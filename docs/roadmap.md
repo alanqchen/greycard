@@ -772,10 +772,6 @@ comes across with its ratings and collections.
       Flip and the Upright transforms carried, not counted; a camera
       rule passing some cameras carried once the filter has a union of
       terms; a root guessed from a folder holding part of a shoot
-- [ ] A map: the frames' EXIF GPS on tiles, a click to select them, a
-      position given to a frame by hand, and a position copied from a
-      frame that has one to frames that do not. Low priority; asked
-      again 2026-10-19 (issue 30)
 - [ ] The survey's ends for NEF, ARW, RW2 and DNG (§324): the IFD
       chain, EXIF and maker note walked to where they end and read as
       the head, the DNG's directory at its end as the tail, so those
@@ -912,6 +908,65 @@ brackets and the panorama to shoot for testing are in
       merged bracket written with headroom; waits on the guided plane's
       halo measurement under Color, since one slider moving the whole
       plane makes any halo count
+
+### Workspaces
+
+The window says which job you are on: Library, Cull, Develop and Map
+as tabs, each with the same frame round its picture (§756).
+
+- [ ] The menu bar: File, Edit, Photo, Metadata, View, Window and Help
+      through Slint's MenuBar, native on macOS and Windows (muda;
+      SLINT_NO_MUDA off for a snapshot), drawn in its own row on
+      Linux, never sharing the tabs' row; each entry a callback the
+      window has, its chord from the keys table. Offered by a
+      contributor, macOS first (discussion 89, 2026-11-12) (§756)
+- [ ] Out of the panels: MONITOR (a duplicate of Settings), the soft
+      proof's profile and intent to Settings › Display, Cull's Move on
+      to Settings › Culling, Import and the catalogs to File, Keys and
+      the guide to Help (§756)
+- [ ] Advanced options to Settings as the default for new edits, the
+      edit keeping its field and Photo › Advanced the override:
+      Demosaic first (one default for Bayer, one for X-Trans), then
+      Show all cameras, the lens profiles, the enlarged wheel; then
+      every section asked the §756 question (§756)
+- [ ] The workspace tabs in the title row, ⌘1–4, the grid, cull mode
+      and the lightbox's overlays folded into one `workspace` value;
+      Library and Cull as §756 lays them out, compare on a selection
+      of more than one (§756)
+- [ ] Both sidebars and the strip on every workspace, each folded and
+      resized by a handle on its inner border, replacing §178's
+      arrows; the sidebars folded per workspace, the strip one
+      setting (§756)
+- [ ] The jobs list and its button beside the name: exports, merges,
+      imports, catalog imports, the camera match, back up, model
+      downloads, previews; the inline progress texts gone (§756)
+- [ ] The zoom in the Navigator's header, the zoom menu over the
+      picture gone (§757)
+- [ ] The masks popover over the picture's top right: the masks, their
+      shapes and modes under each, Create new mask; the adjustments
+      staying in the panel. Answers "adding to and taking from an AI
+      mask" (asked 2026-10-18) (§757)
+- [ ] On the picture: the radial's feather held by four handles on its
+      outer ring, a rotate cursor outside its axis handles, a retouch
+      patch's size by its edge (§757)
+- [ ] The eye, right-justified on every section and mask row: a click
+      an edit, a hold a peek; white balance's `enabled` and its
+      migration. The peek wants the before-and-after item's kept
+      render (§757)
+- [ ] Before/after as a chip on the picture's bottom left; soft proof's
+      switch and profile in the Scopes header (§757)
+- [ ] Metadata presets: creator, rights, contact and location in the
+      sidecar and XMP (a schema change), the ticked-field editor, and
+      the preset offered in Library, at import and in the menus (§758)
+- [ ] The map spike: mln-rs (wgpu backend only, an exact version
+      behind `greycard-map`) drawing a PMTiles style with labels into a
+      texture on Slint's device at the window's rate, on all three
+      platforms; build time and size measured; its result a section of
+      its own, maplibre-native-rs the fallback (§759)
+- [ ] The Map workspace: pins and clusters, a strip frame dropped to
+      place it, copy and remove position, positions in the sidecar and
+      XMP, tiles cached, off until asked. Waits on the spike; asked
+      again 2026-10-19 (issue 30) (§759)
 
 ### The engine
 
@@ -1144,25 +1199,11 @@ clears or a tester asks for it.
       key again, kept across frame changes and not across runs. The
       full version, the reference redeveloped at the viewport's size
       and following a proof, waits for someone to ask
-- [ ] A menu bar: File, Edit, View, Frame and Help through Slint's
-      MenuBar, which the winit backend hands to the native bar on
-      macOS and Windows (muda, already in the build; SLINT_NO_MUDA
-      turns it off for a snapshot) and draws in the window on Linux;
-      each entry a callback the window already has, its chord shown
-      from the keys table so the menus and the help sheet never
-      drift; the app menu with Quit comes with the backend. On all
-      three platforms, the drawn bar on Linux included. Offered by a
-      contributor, macOS first (discussion 89, 2026-11-12)
 - [ ] The UI scale changed live, without a restart: the scale-changed
       event dispatched on the open window, then every cached size
       checked (the window fit, the strip's row heights, the viewport
       texture, the snapshot path), with the factor pinned in the
       screenshot tests. The §377 handler's dispatch is the machinery
-- [ ] Adding to and taking from an AI mask made obvious: a mask holds
-      shapes with Add and Subtract, so a brush stroke can add to a Sky
-      mask or cut from it, and an experienced tester could not find
-      the way; the Masks tab wants the next shape's entry under the
-      mask it joins, with the mode in view. Asked 2026-10-18
 - [ ] The left pane's gaps as a drag that wins: today a drag moves
       room only between a list cut short and one grown past its floor,
       so on a window where every list fits no gap is live (§603). The

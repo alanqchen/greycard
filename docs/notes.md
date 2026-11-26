@@ -780,3 +780,7 @@ in its section; the roadmap and the changelog only point at it.
 - [§766. A grey look, past its cube](notes/766-a-grey-look-past-its-cube.md) (2026-11-28)
 - [§767. A share that stops answering, mid-pass](notes/767-a-share-that-stops-answering-mid-pass.md) (2026-11-28)
 - [§768. An ARM64 Linux leg](notes/768-an-arm64-linux-leg.md) (2026-11-28)
+- [§756. Workspaces, and the window round them](notes/756-workspaces-and-the-window-round-them.md) (2026-11-26)
+- [§757. The develop surface](notes/757-the-develop-surface.md) (2026-11-26)
+- [§758. Metadata presets](notes/758-metadata-presets.md) (2026-11-26)
+- [§759. The map, drawn with mln-rs](notes/759-the-map-drawn-with-mln-rs.md) (2026-11-26)
