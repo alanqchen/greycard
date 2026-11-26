@@ -6994,3 +6994,51 @@ fn the_wheel_over_a_stand_in_keeps_its_aim() {
         }
     }
 }
+
+/// The workspaces (§756) by Ctrl+1–3: each is the view its own key
+/// reaches, read back as one `workspace`; Cull with no frame open
+/// says so and leaves Library where it is; the lightbox is left on
+/// the way to any of them.
+#[test]
+fn ctrl_and_a_number_reaches_each_workspace() {
+    let app = window(3);
+    let (state, _worker) = state_for(&app, folder(3));
+    let ctrl = |digit: &str| {
+        app.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Control.into(),
+        });
+        press(&app, digit);
+        app.window().dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Control.into(),
+        });
+    };
+    assert_eq!(app.get_workspace(), "develop");
+
+    ctrl("1");
+    assert!(app.get_grid_open());
+    assert_eq!(app.get_workspace(), "library");
+
+    // Nothing open: Cull has no frame to show, and Library stays.
+    ctrl("2");
+    assert_eq!(app.get_workspace(), "library");
+    assert_eq!(app.get_status(), "nothing to cull: open a folder");
+
+    state.borrow_mut().current = Some(0);
+    ctrl("2");
+    assert!(!app.get_grid_open());
+    assert!(app.get_cull_mode());
+    assert_eq!(app.get_workspace(), "cull");
+
+    ctrl("3");
+    assert!(!app.get_cull_mode());
+    assert_eq!(app.get_workspace(), "develop");
+
+    // Asked again for the one on screen: nothing moves.
+    app.invoke_workspace_asked("develop".into());
+    assert_eq!(app.get_workspace(), "develop");
+
+    app.set_lightbox(true);
+    app.invoke_workspace_asked("library".into());
+    assert!(!app.get_lightbox(), "the lightbox left");
+    assert_eq!(app.get_workspace(), "library");
+}

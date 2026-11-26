@@ -242,6 +242,21 @@ pub(crate) const TABLE: &[Group] = &[
                 &["D"],
                 marked::tr!("Develop: the Loupe with the edit panel"),
             ),
+            act(
+                "workspace-library",
+                &["Ctrl+1"],
+                marked::tr!("The Library workspace"),
+            ),
+            act(
+                "workspace-cull",
+                &["Ctrl+2"],
+                marked::tr!("The Cull workspace"),
+            ),
+            act(
+                "workspace-develop",
+                &["Ctrl+3"],
+                marked::tr!("The Develop workspace"),
+            ),
             act("lightbox", &["L"], marked::tr!("The lightbox, and back")),
             act(
                 "overlays",
