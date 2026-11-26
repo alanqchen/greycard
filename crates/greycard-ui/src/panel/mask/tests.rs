@@ -1317,11 +1317,12 @@ fn a_handle_off_the_picture_does_not_take_the_left_bars_clicks() {
         app.on_mask_grabbed(move |_, _| grabbed.set(true));
     }
     // A handle at these view pixels sits at `LEFT_BAR + x` of the
-    // window, so a negative x is over the left bar.
+    // window, and under the title row, so a negative x is over the
+    // left bar.
     let at = |x: f32| {
         app.set_mask_handles(ModelRc::new(VecModel::from(vec![Pt { x, y: 400.0 }])));
         grabbed.set(false);
-        click(&app, LEFT_BAR + x, 400.0);
+        click(&app, LEFT_BAR + x, crate::testing::TITLE_ROW + 400.0);
         grabbed.get()
     };
     assert!(!at(-180.0), "a handle over the left bar took a click");
@@ -1355,10 +1356,10 @@ fn a_handles_press_reports_shift() {
         });
     };
     shift(true);
-    click(&app, LEFT_BAR + 360.0, 400.0);
+    click(&app, LEFT_BAR + 360.0, crate::testing::TITLE_ROW + 400.0);
     shift(false);
     assert_eq!(held.get(), Some(true), "Shift held at the press");
-    click(&app, LEFT_BAR + 360.0, 400.0);
+    click(&app, LEFT_BAR + 360.0, crate::testing::TITLE_ROW + 400.0);
     assert_eq!(held.get(), Some(false), "a plain press");
 }
 
@@ -2399,10 +2400,12 @@ fn the_mode_row_is_hidden_until_the_mask_has_a_shape() {
     );
 
     let with_shape = window(1);
-    // The tall desktop window the test was written at.
-    with_shape
-        .window()
-        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    // The tall desktop window the test was written at, and the title
+    // row (§756) over it, so the row is in the panel's view.
+    with_shape.window().set_size(slint::LogicalSize::new(
+        1500.0,
+        950.0 + crate::testing::TITLE_ROW,
+    ));
     let (_state, _worker) = crate::testing::state_for(&with_shape, Vec::new());
     with_shape.set_panel_tab("Masks".into());
     with_shape.invoke_new_mask();
@@ -3213,8 +3216,9 @@ fn a_short_panel_keeps_its_footer_with_a_long_list() {
             let rows = shown(&app);
             // The vectorscope is as tall as the panel is wide:
             // under it, below about 780 px, even one row and New
-            // mask are more than the panel has.
-            if scope != "Vector" || height >= 800.0 {
+            // mask are more than the panel has; under the waveform
+            // the same at 650, with the title row (§756) over all.
+            if (scope != "Vector" || height >= 800.0) && (scope != "Wave" || height >= 700.0) {
                 assert!(
                     (footer_y(&app) - develop).abs() < 0.5,
                     "{scope} at {height}: the footer stays put"

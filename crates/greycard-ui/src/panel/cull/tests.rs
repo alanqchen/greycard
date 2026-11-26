@@ -3441,14 +3441,14 @@ fn a_mask_handle_is_not_pressable_over_a_camera_picture() {
         app.on_mask_grabbed(move |_, _| grabbed.set(true));
     }
     // A handle at these view pixels sits at 240 + x of the window,
-    // the left bar being 240 wide.
+    // the left bar being 240 wide, and under the title row.
     let press_handle = || {
         app.set_mask_handles(ModelRc::new(VecModel::from(vec![Pt {
             x: 360.0,
             y: 400.0,
         }])));
         grabbed.set(false);
-        click(&app, 240.0 + 360.0, 400.0);
+        click(&app, 240.0 + 360.0, crate::testing::TITLE_ROW + 400.0);
         grabbed.get()
     };
     assert!(press_handle(), "a handle on the developed picture");
@@ -7041,4 +7041,43 @@ fn ctrl_and_a_number_reaches_each_workspace() {
     app.invoke_workspace_asked("library".into());
     assert!(!app.get_lightbox(), "the lightbox left");
     assert_eq!(app.get_workspace(), "library");
+}
+
+/// The title row's tabs (§756): a click on one is its workspace,
+/// the one on screen is checked, and the row goes with the panes
+/// when all three are away, so the window is the picture alone.
+#[test]
+fn a_tab_in_the_title_row_is_its_workspace() {
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1200.0, 800.0));
+    let (state, _worker) = state_for(&app, folder(3));
+    state.borrow_mut().current = Some(0);
+    let tab = |name: &str| {
+        crate::testing::all_by_id(&app, "WorkspaceTab::root")
+            .into_iter()
+            .find(|t| crate::testing::key_of(t).as_deref() == Some(name))
+            .unwrap_or_else(|| panic!("a {name} tab"))
+    };
+    let press_tab = |name: &str| {
+        let t = tab(name);
+        let (at, size) = (t.absolute_position(), t.size());
+        assert!(at.y < 32.0, "{name} in the title row");
+        click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    };
+    assert_eq!(tab("develop").accessible_checked(), Some(true));
+    press_tab("library");
+    assert_eq!(app.get_workspace(), "library");
+    assert_eq!(tab("library").accessible_checked(), Some(true));
+    press_tab("cull");
+    assert_eq!(app.get_workspace(), "cull");
+    press_tab("develop");
+    assert_eq!(app.get_workspace(), "develop");
+
+    assert_eq!(app.get_top_h(), 32.0);
+    app.set_left_hidden(true);
+    app.set_right_hidden(true);
+    app.set_strip_hidden(true);
+    assert_eq!(app.get_top_h(), 0.0, "away with the panes");
+    assert!(crate::testing::all_by_id(&app, "WorkspaceTab::root").is_empty());
 }

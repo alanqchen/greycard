@@ -1132,11 +1132,12 @@ fn a_section_opened_at_the_foot_under_one_at_a_time_comes_into_view() {
     use i_slint_backend_testing::ElementHandle;
     let mut missed = Vec::new();
     // The header that sits in the view at the foot, under LIGHT,
-    // at each size: the one a click can reach there. (1014 tall, the
-    // head's kept time line taken, is the panel 1000 was before it.)
+    // at each size: the one a click can reach there. (1046 tall, the
+    // head's kept time line and the title row taken, is the panel 1000
+    // was before them.)
     for (w, h, name) in [
         (1500.0, 800.0, "DetailSection"),
-        (1683.0, 1014.0, "ColorSection"),
+        (1683.0, 1046.0, "ColorSection"),
     ] {
         let app = window(3);
         app.window().set_size(slint::LogicalSize::new(w, h));

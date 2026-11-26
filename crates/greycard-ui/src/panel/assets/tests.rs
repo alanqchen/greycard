@@ -336,9 +336,11 @@ fn the_bin_asks_and_the_remove_removes() {
     // The pane is 240px wide, its bins in the right-hand strip;
     // the list is one of the first things in it with the
     // navigator folded, so a short sweep finds the first row's
-    // bin well short of anything below the list.
+    // bin well short of anything below the list. The pane begins
+    // under the title row.
+    let top = crate::testing::TITLE_ROW as i32;
     let mut bin = None;
-    'sweep: for y in (60..280).step_by(3) {
+    'sweep: for y in (top + 60..top + 280).step_by(3) {
         for x in (150..240).step_by(6) {
             crate::testing::click(&app, x as f32, y as f32);
             // A section header in the way folds its section:

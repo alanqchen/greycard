@@ -4235,9 +4235,10 @@ fn library_and_loupe_switch_the_view_and_the_one_on_screen_is_pressed() {
     assert_eq!(pressed("App::loupe-view-button"), Some(true));
     assert_eq!(pressed("App::library-view-button"), Some(false));
     let (lx, ly, library_at) = middle("App::library-view-button");
-    // The pane's top left, above everything that scrolls.
+    // The pane's top left, under the title row, above everything
+    // that scrolls.
     assert!(
-        library_at.x < 240.0 && library_at.y < 40.0,
+        library_at.x < 240.0 && library_at.y < crate::testing::TITLE_ROW + 40.0,
         "{library_at:?}"
     );
     click(&app, lx, ly);

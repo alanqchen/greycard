@@ -2477,11 +2477,6 @@ fn a_geometry_control_develops_a_fill_once_its_change_is_over() {
             });
     }
     let id = "RotateSection::angle";
-    let (at, size) = crate::testing::by_id(&app, id);
-    let from = at.x + app.global::<crate::LabelColumn>().get_width();
-    let to = at.x + size.width - 60.0;
-    let (x, y) = ((from + to) / 2.0, at.y + size.height / 2.0);
-    let at = |x: f32| slint::LogicalPosition::new(x, y);
     let button = PointerEventButton::Left;
     let before = generation(&state);
 
@@ -2494,6 +2489,14 @@ fn a_geometry_control_develops_a_fill_once_its_change_is_over() {
     }
     wait(2500);
     assert_eq!(generation(&state), before + 1, "one once the wheel rests");
+    // The slider measured after the wheel, which may have scrolled
+    // the panel (it scrolls once the title row leaves it short): its
+    // track's middle, right of the label.
+    let (at, size) = crate::testing::by_id(&app, id);
+    let from = at.x + app.global::<crate::LabelColumn>().get_width();
+    let to = at.x + size.width - 60.0;
+    let (x, y) = ((from + to) / 2.0, at.y + size.height / 2.0);
+    let at = |x: f32| slint::LogicalPosition::new(x, y);
 
     // Held, moved, paused past the develop's wait, moved again.
     app.window()

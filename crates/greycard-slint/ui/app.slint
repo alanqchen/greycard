@@ -37,6 +37,7 @@ import { LookRemoveSheet } from "panel/look-remove-sheet.slint";
 import { LookRenameSheet } from "panel/look-rename-sheet.slint";
 import { TimeShiftSheet } from "panel/time-shift-sheet.slint";
 import { OverwriteSheet } from "panel/overwrite-sheet.slint";
+import { TitleRow } from "panel/title-row.slint";
 import { ArchiveSheet, ArchiveCard } from "panel/archive-sheet.slint";
 import { ArchiveRejectsSheet } from "panel/archive-rejects-sheet.slint";
 import { MatchSheet } from "panel/match-sheet.slint";
@@ -3308,6 +3309,9 @@ export component App inherits Window {
     pure function all-hidden() -> bool {
         return root.left-hidden && root.right-hidden && root.strip-hidden;
     }
+    /// The title row's height, and where everything drawn over the
+    /// window's body starts: none with all three panes away.
+    out property <length> top-h: root.all-hidden() ? 0px : Theme.title-row;
     /// What Tab put away and will bring back. Rust holds the rule
     /// (`panes.rs`).
     property <Panes> tab-kept;
@@ -4137,6 +4141,14 @@ export component App inherits Window {
     }
 
     VerticalLayout {
+        // The title row (§756): the name, and the workspaces as tabs.
+        // Away with everything else when all three panes are, so Tab's
+        // picture alone is still the picture alone.
+        if root.top-h > 0: TitleRow {
+            height: root.top-h;
+            workspace: root.workspace;
+            asked(w) => { root.workspace-asked(w); keys.focus(); }
+        }
         HorizontalLayout {
             // The left pane's room: the pane itself is drawn over it,
             // after the grid (below), so that the grid, which covers
@@ -4399,7 +4411,7 @@ export component App inherits Window {
                         // scope, whose height is the scope's), the tab
                         // bar and over the footer, none of which reads
                         // the list.
-                        room: root.height - root.strip-h - head.preferred-height - tabs.preferred-height - panel-foot.height;
+                        room: root.height - root.top-h - root.strip-h - head.preferred-height - tabs.preferred-height - panel-foot.height;
                         adjustment-names <=> root.adjustment-names;
                         target <=> root.target;
                         adjustment-on <=> root.adjustment-on;
@@ -5662,7 +5674,7 @@ export component App inherits Window {
     // the viewport, not beside it, so they take no width from the
     // picture; under the grid and the sheets, which are declared
     // after. With all three away they go quiet (see EdgeArrow).
-    property <length> view-mid: (root.height - root.strip-h) / 2;
+    property <length> view-mid: root.top-h + (root.height - root.top-h - root.strip-h) / 2;
     // The crop the arrows step off: the crop as it stands, or while a
     // handle is held or a crop drawn, the crop at the press. Read live,
     // a dragged edge crossing an arrow's band moved the arrow aside and
@@ -5677,7 +5689,8 @@ export component App inherits Window {
     property <length> held-crop-width;
     property <length> held-crop-height;
     property <length> arrow-crop-left: root.crop-held ? root.held-crop-left : root.crop-left;
-    property <length> arrow-crop-top: root.crop-held ? root.held-crop-top : root.crop-top;
+    // In the window: the crop is the viewport's, under the title row.
+    property <length> arrow-crop-top: root.top-h + (root.crop-held ? root.held-crop-top : root.crop-top);
     property <length> arrow-crop-width: root.crop-held ? root.held-crop-width : root.crop-width;
     property <length> arrow-crop-height: root.crop-held ? root.held-crop-height : root.crop-height;
     // The Custom aspect typed and not yet accepted when a crop handle
@@ -5709,7 +5722,7 @@ export component App inherits Window {
     // under its picture-wide press area too. `ax` is the arrow's left
     // and `hx` the handles' column, in the window.
     pure function arrow-clears(top: length) -> bool {
-        if (top < 0 || top + 40px > root.height - root.strip-h) { return false; }
+        if (top < root.top-h || top + 40px > root.height - root.strip-h) { return false; }
         // A handle is 20 px; 2 px more of air either side.
         let ct = root.arrow-crop-top;
         let cm = root.arrow-crop-top + root.arrow-crop-height / 2;
@@ -5811,9 +5824,9 @@ export component App inherits Window {
     // of the window can reach it.
     if root.grid-open: GridSheet {
         x: root.left-w;
-        y: 0;
+        y: root.top-h;
         width: root.width - root.left-w;
-        height: root.height;
+        height: root.height - root.top-h;
         thumbs: root.thumbs;
         cells: root.grid-cells;
         selected <=> root.selected;
@@ -5957,9 +5970,9 @@ export component App inherits Window {
     // grow tall.
     if !root.left-hidden: Rectangle {
         x: 0;
-        y: 0;
+        y: root.top-h;
         width: root.left-w;
-        height: root.grid-open ? root.height : root.height - root.strip-h;
+        height: (root.grid-open ? root.height : root.height - root.strip-h) - root.top-h;
         background: Theme.surface;
         // Over the grid the pane lies over the strip's left end, which
         // the grid leaves drawn under it: a press or a wheel in the
@@ -6626,9 +6639,9 @@ export component App inherits Window {
     if !root.left-hidden: left-edge := DragEdge {
         along-y: false;
         x: root.left-w - 4px;
-        y: 0;
+        y: root.top-h;
         width: 4px;
-        height: root.grid-open ? root.height : root.height - root.strip-h;
+        height: (root.grid-open ? root.height : root.height - root.strip-h) - root.top-h;
         started => { root.size-from = root.left-w; }
         dragged(d) => { root.left-size = clamp(root.size-from + d, 200px, root.left-most); }
         evened => { root.left-size = 240px; }
@@ -6636,9 +6649,9 @@ export component App inherits Window {
     if !root.right-hidden && !root.grid-open: right-edge := DragEdge {
         along-y: false;
         x: root.width - root.right-w;
-        y: 0;
+        y: root.top-h;
         width: 4px;
-        height: root.height - root.strip-h;
+        height: root.height - root.top-h - root.strip-h;
         started => { root.size-from = root.right-w; }
         dragged(d) => { root.right-size = clamp(root.size-from - d, 280px, root.right-most); }
         evened => { root.right-size = 334px; }
@@ -6662,7 +6675,7 @@ export component App inherits Window {
     // pictures until the pointer asks; there its ground is the canvas.
     EdgeArrow {
         x: root.left-w;
-        y: root.grid-open ? (root.height - self.height) / 2 : root.arrow-top(self.x, root.left-w + root.arrow-crop-left);
+        y: root.grid-open ? root.top-h + (root.height - root.top-h - self.height) / 2 : root.arrow-top(self.x, root.left-w + root.arrow-crop-left);
         width: 16px;
         height: 40px;
         quiet: (root.all-hidden() && !root.grid-open) || (root.lightbox && root.grid-open);

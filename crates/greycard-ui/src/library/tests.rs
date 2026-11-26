@@ -1354,8 +1354,8 @@ fn a_plain_wheel_scrolls_a_long_facet_row_sideways() {
     // With no camera or lens row, the short facets take the
     // first row's place: the header's third, under the selection's
     // line and the meta chips with the words; the sheet starts at
-    // the left pane's edge, 240 in.
-    let (x, y) = (440.0, 92.0);
+    // the left pane's edge, 240 in, and under the title row.
+    let (x, y) = (440.0, crate::testing::TITLE_ROW + 92.0);
     crate::testing::click(&app, x, y);
     let position = slint::LogicalPosition::new(x, y);
     app.window().dispatch_event(WindowEvent::PointerScrolled {
