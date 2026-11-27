@@ -4729,14 +4729,14 @@ fn recorded_rejects(app: &App) -> Rc<RefCell<Vec<String>>> {
 }
 
 /// CULLING's Move back button.
-const MOVE_BACK: &str = "CullSection::move-back-button";
+const MOVE_BACK: &str = "RejectsSection::move-back-button";
 /// CULLING's Move rejects button.
-const MOVE_REJECTS: &str = "CullSection::move-rejects-button";
+const MOVE_REJECTS: &str = "RejectsSection::move-rejects-button";
 /// CULLING's Delete rejects folder button.
-const DELETE_REJECTS: &str = "CullSection::delete-rejects-button";
+const DELETE_REJECTS: &str = "RejectsSection::delete-rejects-button";
 /// CULLING's buttons for the rejects' copies on an archive, keyed by
 /// their place among its choices.
-const ARCHIVE_REJECTS: &str = "CullSection::archive-rejects-button";
+const ARCHIVE_REJECTS: &str = "RejectsSection::archive-rejects-button";
 
 /// The rejects' actions as CULLING's buttons and the grid's menu
 /// have them, each its title in the menu, in the window's language.

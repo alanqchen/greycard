@@ -4927,10 +4927,10 @@ fn each_workspace_captured_when_asked() {
     let app = crate::testing::window(12);
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
-    let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(12));
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(12));
     app.invoke_select(0);
-    for (name, grid) in [("develop", false), ("library", true)] {
-        app.set_grid_open(grid);
+    app.set_library_right_away(false);
+    let shot = |name: &str| {
         crate::testing::settle(&app);
         crate::testing::settle(&app);
         let s = app.window().take_snapshot().expect("a drawing backend");
@@ -4938,7 +4938,13 @@ fn each_workspace_captured_when_asked() {
             .unwrap()
             .save(dir.join(format!("{name}.png")))
             .unwrap();
-    }
+    };
+    shot("develop");
+    app.set_grid_open(true);
+    shot("library");
+    app.set_grid_open(false);
+    crate::panel::cull::enter_cull(&mut state.borrow_mut(), &app, 0);
+    shot("cull");
 }
 
 /// The sidebars are each workspace's own (§756): the left pane put

@@ -53,14 +53,21 @@ pub(crate) const VIEWS: &[View] = &[
     },
     View {
         name: "loupe",
-        first: &["folders", "presets", "snapshots", "history"],
+        first: &[
+            "folders",
+            "filter",
+            "rejects",
+            "presets",
+            "snapshots",
+            "history",
+        ],
         pane: "left",
         get: App::get_left_order,
         set: App::set_left_order,
     },
     View {
         name: "cull",
-        first: &["culling", "metadata"],
+        first: &["info", "culling", "metadata"],
         pane: "cull",
         get: App::get_cull_order,
         set: App::set_cull_order,

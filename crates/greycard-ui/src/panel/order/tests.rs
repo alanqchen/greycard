@@ -147,16 +147,16 @@ fn every_move_lands_where_it_was_dropped() {
     }
 }
 
-/// The left pane looks back seven places for the list above and counts
-/// eight (`left-before` and `left-shown-count` in app.slint): its
-/// model stays that short. Library's and the Loupe's orders come back
+/// The left pane looks back eight places for the list above and counts
+/// nine (`left-before` and `left-shown-count` in app.slint): its model
+/// stays that short. Library's and the Loupe's orders come back
 /// whole from the one model, whatever either is: FOLDERS once, each
 /// view's own in its order.
 #[test]
 fn the_left_pane_holds_both_views_in_one_model() {
     let library = names_of(first_of("library"));
     let loupe = names_of(first_of("loupe"));
-    assert!(pane_order(&[library.clone(), loupe.clone()]).len() <= 8);
+    assert!(pane_order(&[library.clone(), loupe.clone()]).len() <= 9);
     let own = |model: &[String], first: &[&str]| -> Vec<String> {
         model
             .iter()
@@ -715,12 +715,19 @@ fn every_name_in_every_order_is_a_section() {
     let develop_left: Vec<&str> = first_of("loupe")
         .iter()
         .copied()
-        .filter(|n| *n != "folders")
+        .filter(|n| !["folders", "filter", "rejects"].contains(n))
         .collect();
     check(&app, "left-stack", "loupe", &develop_left);
     app.set_culling(true);
-    check(&app, "left-stack", "loupe", &["folders"]);
+    app.set_panel_tab(crate::panel::cull::CULL_TAB.into());
+    check(
+        &app,
+        "left-stack",
+        "loupe",
+        &["folders", "filter", "rejects"],
+    );
     app.set_culling(false);
+    app.set_panel_tab("Develop".into());
     app.set_grid_open(true);
     check(&app, "left-stack", "library", first_of("library"));
 }

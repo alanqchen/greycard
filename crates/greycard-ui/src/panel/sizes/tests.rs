@@ -455,17 +455,14 @@ fn the_wheel_leaves_a_chip_row_at_its_end() {
             break;
         }
         assert!(now < x, "the row moves sideways");
-        assert_eq!(app.get_panel_scroll(), 0.0, "the panel stays");
+        assert_eq!(app.get_left_scroll(), 0.0, "the panel stays");
         x = now;
         turns += 1;
         assert!(turns < 50, "the row reaches its end");
     }
     assert!(turns > 0, "the row scrolled at all");
     // The turn that found the end went on to the panel.
-    assert!(
-        app.get_panel_scroll() < 0.0,
-        "at its end, the panel scrolls"
-    );
+    assert!(app.get_left_scroll() < 0.0, "at its end, the panel scrolls");
 }
 
 /// A range as the CULLING section shows one: `values` as shown, the
@@ -1050,10 +1047,10 @@ fn a_handle_reached_by_the_keys_is_brought_into_view() {
             .map(|e| crate::testing::bounds_of(&e))
             .collect::<Vec<_>>()
     };
-    let (view, _) = ElementHandle::find_by_element_id(&app, "App::panel-view")
+    let (view, _) = ElementHandle::find_by_element_id(&app, "App::left-sections-view")
         .next()
         .map(|e| crate::testing::bounds_of(&e))
-        .expect("the panel's view");
+        .expect("the left pane's view");
     // The keys in the filter's words, then the panel scrolled until
     // the focal range's top half is above the view.
     // Slint scrolls an item that takes the focus into view, and
@@ -1061,14 +1058,14 @@ fn a_handle_reached_by_the_keys_is_brought_into_view() {
     app.set_filter_focus(true);
     rest(&app);
     let focal = sliders()[1];
-    let scrolled = app.get_panel_scroll() - (focal.0.y + focal.1.height / 2.0 - view.y);
-    app.set_panel_scroll(scrolled);
+    let scrolled = app.get_left_scroll() - (focal.0.y + focal.1.height / 2.0 - view.y);
+    app.set_left_scroll(scrolled);
     settle(&app);
     let focal = *sliders().last().expect("the focal range, cut");
     assert!(focal.0.y < view.y, "cut by the edge first: {focal:?}");
     crate::testing::press(&app, slint::platform::Key::Backtab);
     rest(&app);
-    assert!(app.get_panel_scroll() > scrolled, "the panel scrolled back");
+    assert!(app.get_left_scroll() > scrolled, "the panel scrolled back");
     // The handles, on the track's middle line, in view; the row's
     // edges around them may stay cut. Slint brings the focused
     // handle to the view's very edge, to a float's rounding.

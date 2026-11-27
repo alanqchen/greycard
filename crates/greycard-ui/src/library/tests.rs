@@ -1078,10 +1078,10 @@ fn a_scrub_and_a_double_click_leave_the_open_frame_and_the_set() {
     // since the frame was set open without opening it.)
     use i_slint_backend_testing::ElementHandle;
     let bounds = |kind: &str| -> Vec<(f32, f32, f32)> {
-        let top = ElementHandle::find_by_element_type_name(&app, "CullSection")
+        let top = ElementHandle::find_by_element_type_name(&app, "FilterSection")
             .next()
             .map(|e| crate::testing::bounds_of(&e).0.y)
-            .expect("the CULLING section");
+            .expect("the FILTER section");
         ElementHandle::find_by_element_type_name(&app, kind)
             .map(|e| crate::testing::bounds_of(&e))
             .map(|(p, s)| (p.x, p.y - top, s.height))
@@ -2172,10 +2172,11 @@ fn a_pass_ticking_moves_nothing_in_the_culling_section() {
         app.get_filter_facets().row_count() > 1,
         "facet rows to keep"
     );
-    // Under the chips and the facet rows, in the same section.
-    let below = ElementHandle::find_by_element_id(&app, "CullSection::compare-words")
+    // Under the chips and the facet rows, in the same pane: REJECTS,
+    // under FILTER in Cull's left sidebar (§756).
+    let below = ElementHandle::find_by_element_id(&app, "RejectsSection::move-rejects-button")
         .next()
-        .expect("the Compare row");
+        .expect("REJECTS' first row");
     let generation = state.borrow().views.index_generation;
     let word = |done: usize| {
         told(

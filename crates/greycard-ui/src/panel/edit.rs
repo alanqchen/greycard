@@ -1128,6 +1128,16 @@ pub(crate) const FOLDS: &[Fold] = &[
     ),
     ("info", App::get_collapsed_info, App::set_collapsed_info),
     (
+        "filter",
+        App::get_collapsed_filter,
+        App::set_collapsed_filter,
+    ),
+    (
+        "rejects",
+        App::get_collapsed_rejects,
+        App::set_collapsed_rejects,
+    ),
+    (
         "snapshots",
         App::get_collapsed_snapshots,
         App::set_collapsed_snapshots,

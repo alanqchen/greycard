@@ -1707,7 +1707,7 @@ mod tests {
             .trash_refused
             .insert(c.there.clone());
         // The section's one archive's button.
-        crate::testing::click_key(&c.app, "CullSection::archive-rejects-button", 0);
+        crate::testing::click_key(&c.app, "RejectsSection::archive-rejects-button", 0);
         assert_eq!(c.land(), 1);
         assert!(c.app.get_archive_rejects_open());
         crate::testing::click_id(&c.app, "ArchiveRejectsSheet::permanent-button");

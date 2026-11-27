@@ -14,7 +14,7 @@ import { Tips, EdgeArrow, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys } from "controls.slint";
 import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetRange, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes } from "structs.slint";
-import { CullSection } from "panel/cull.slint";
+import { CullSection, FilterSection, RejectsSection } from "panel/cull.slint";
 import { AdjustmentsList, AdjustmentsSection } from "panel/mask.slint";
 import { CameraSection, LookSection } from "panel/assets.slint";
 import { PresetsSection, PresetWords } from "panel/presets.slint";
@@ -1237,6 +1237,9 @@ export component App inherits Window {
     in-out property <string> root-sheet-name;
     callback root-sheet-done();
     in-out property <bool> collapsed-culling: false;
+    // Cull's left sidebar's FILTER and REJECTS (§756).
+    in-out property <bool> collapsed-filter: false;
+    in-out property <bool> collapsed-rejects: false;
     callback filter-star-picked(int);
     callback filter-flag-toggled(int, bool);
     callback filter-label-toggled(int, bool);
@@ -1333,6 +1336,9 @@ export component App inherits Window {
     // their height, as the ScrollPane puts an earlier value back to
     // the top when it first lays out.
     in-out property <length> panel-scroll: 0px;
+    /// The left pane's scroll, as `panel-scroll` is the right's: Cull's
+    /// FILTER is there (§756).
+    in-out property <length> left-scroll: 0px;
     // Straighten and crop. The crop is fractions of the source; the
     // overlay's rectangle is in view pixels, set by Rust each frame.
     in-out property <bool> crop-mode: false;
@@ -1716,8 +1722,9 @@ export component App inherits Window {
         return root.left-order[i];
     }
     pure function left-shown(name: string) -> bool {
-        return name == "folders" ? root.folder-tree-shown
-            : name == "roots" || name == "collections" || name == "queue" || name == "metadata" ? root.grid-open
+        return name == "folders" ? root.folder-tree-shown && (root.grid-open || root.cull-mode)
+            : name == "roots" || name == "collections" || name == "queue" ? root.grid-open
+            : name == "filter" || name == "rejects" ? root.shown-tab == "Cull" && !root.grid-open
             : name == "presets" || name == "snapshots" || name == "history"
                 ? !root.grid-open && !root.cull-mode && !root.frozen
             : false;
@@ -1730,13 +1737,15 @@ export component App inherits Window {
             : i >= 5 && root.left-shown(root.left-name(i - 5)) ? root.left-name(i - 5)
             : i >= 6 && root.left-shown(root.left-name(i - 6)) ? root.left-name(i - 6)
             : i >= 7 && root.left-shown(root.left-name(i - 7)) ? root.left-name(i - 7)
+            : i >= 8 && root.left-shown(root.left-name(i - 8)) ? root.left-name(i - 8)
             : "";
     }
     pure function left-shown-count() -> int {
         return (root.left-shown(root.left-name(0)) ? 1 : 0) + (root.left-shown(root.left-name(1)) ? 1 : 0)
             + (root.left-shown(root.left-name(2)) ? 1 : 0) + (root.left-shown(root.left-name(3)) ? 1 : 0)
             + (root.left-shown(root.left-name(4)) ? 1 : 0) + (root.left-shown(root.left-name(5)) ? 1 : 0)
-            + (root.left-shown(root.left-name(6)) ? 1 : 0) + (root.left-shown(root.left-name(7)) ? 1 : 0);
+            + (root.left-shown(root.left-name(6)) ? 1 : 0) + (root.left-shown(root.left-name(7)) ? 1 : 0)
+            + (root.left-shown(root.left-name(8)) ? 1 : 0);
     }
     // Two lists on show at least, or a drag would only move one past
     // lists the view hides.
@@ -3377,7 +3386,13 @@ export component App inherits Window {
     changed height => { root.ceilings(); }
     changed strip-photo-default => { root.ceilings(); }
     changed strip-foot => { root.ceilings(); }
-    property <length> left-w: root.left-hidden ? 0px : clamp(root.left-size, 200px, root.left-most);
+    // Cull's left sidebar holds FILTER, whose rows are laid out for the
+    // panel's width (§756): there the pane is never narrower than the
+    // panel's default.
+    property <bool> left-wide: root.shown-tab == "Cull" && !root.grid-open;
+    property <length> left-w: root.left-hidden ? 0px
+        : root.left-wide ? clamp(root.left-size, 334px, max(root.left-most, 334px))
+        : clamp(root.left-size, 200px, root.left-most);
     property <length> right-w: root.right-hidden ? 0px : clamp(root.right-size, 280px, root.right-most);
     // The panel's label column follows its width; Slint runs the
     // handler before the next frame, so a kept width is right on the
@@ -4943,9 +4958,23 @@ export component App inherits Window {
                                 index: i;
                                 drag: cull-stack.state;
                                 consider(at, top) => { cull-stack.consider(at, top); }
-                                // Culling: what the mode is, the browser's
-                                // filter, the compare view, and the two ways
-                                // out of it, one of them for the rejects.
+                                // What the file says of the frame (§756).
+                                if section == "info": InfoSection {
+                                    reorderable: cull-stack.movable;
+                                    reorder-started => { cull-stack.start(i); }
+                                    reorder-moved(x, y) => { cull-stack.move(x, y); }
+                                    reorder-ended(commit) => { return cull-stack.end(commit); }
+                                    file-name: root.file-name;
+                                    shot-camera: root.shot-camera;
+                                    shot-exposure: root.shot-exposure;
+                                    shot-size: root.shot-size;
+                                    shot-time: root.shot-time;
+                                    collapsed-info <=> root.collapsed-info;
+                                }
+                                // VIEW: the picture's source, the mode's keys,
+                                // the frame's turn, the compare view and the way
+                                // out to Develop; FILTER and REJECTS are Cull's
+                                // left sidebar's (§756).
                                 if section == "culling": CullSection {
                                     reorderable: cull-stack.movable;
                                     reorder-started => { cull-stack.start(i); }
@@ -6397,6 +6426,7 @@ export component App inherits Window {
         // height past the screen's (see the note above about
         // Windows leaving fullscreen).
         left-sections-view := ScrollPane {
+            content-y <=> root.left-scroll;
             // This pane only scrolls vertically. The Flickable would
             // otherwise infer a wider content area from its children.
             content-width: self.visible-width;
@@ -6705,6 +6735,61 @@ export component App inherits Window {
                         // the grid is where a set is chosen to be named. Below
                         // the roots, folders, and collections at first, which
                         // say where the user is; this says what is chosen there.
+                        // Cull's left sidebar (§756): its filter and the
+                        // ways a frame leaves, under FOLDERS.
+                        if section == "filter" && root.shown-tab == "Cull" && !root.grid-open: FilterSection {
+                            reorderable: left-stack.movable;
+                            reorder-started => { left-stack.start(i); }
+                            reorder-moved(x, y) => { left-stack.move(x, y); }
+                            reorder-ended(commit) => { return left-stack.end(commit); }
+                            vertical-stretch: 0;
+                            grid-open <=> root.grid-open;
+                            filter-stars <=> root.filter-stars;
+                            filter-flags <=> root.filter-flags;
+                            filter-labels <=> root.filter-labels;
+                            filter-exact <=> root.filter-exact;
+                            filter-text <=> root.filter-text;
+                            filter-shown <=> root.filter-shown;
+                            filter-total <=> root.filter-total;
+                            filter-on <=> root.filter-on;
+                            filter-bar: root.filter-bar;
+                            filter-focus <=> root.filter-focus;
+                            filter-facets: root.filter-facets;
+                            filter-facet-note: root.filter-facet-note;
+                            filter-facet-toggled(a, b, x) => { root.filter-facet-toggled(a, b, x); }
+                            filter-iso-range: root.filter-iso-range;
+                            filter-focal-range: root.filter-focal-range;
+                            filter-range-moved(c, e, l, h) => { root.filter-range-moved(c, e, l, h); }
+                            filter-range-reset(c) => { root.filter-range-reset(c); }
+                            collapsed-filter <=> root.collapsed-filter;
+                            filter-star-picked(a) => { root.filter-star-picked(a); }
+                            filter-flag-toggled(a, x) => { root.filter-flag-toggled(a, x); }
+                            filter-label-toggled(a, x) => { root.filter-label-toggled(a, x); }
+                            filter-exact-toggled => { root.filter-exact-toggled(); }
+                            filter-text-edited(a) => { root.filter-text-edited(a); }
+                            filter-cleared => { root.filter-cleared(); }
+                            sort-menu: root.sort-menu;
+                            sort-picked(a) => { root.sort-picked(a); }
+                            sort-turned(a) => { root.sort-turned(a); }
+                            focus-keys => { keys.focus(); }
+                        }
+                        if section == "rejects" && root.shown-tab == "Cull" && !root.grid-open: RejectsSection {
+                            reorderable: left-stack.movable;
+                            reorder-started => { left-stack.start(i); }
+                            reorder-moved(x, y) => { left-stack.move(x, y); }
+                            reorder-ended(commit) => { return left-stack.end(commit); }
+                            vertical-stretch: 0;
+                            queue-view: root.frozen;
+                            collapsed-rejects <=> root.collapsed-rejects;
+                            reject-count: root.reject-count;
+                            rejects-asked => { root.rejects-asked(); }
+                            back-count: root.back-count;
+                            back-to: root.back-to;
+                            move-back => { root.move-back-asked(); }
+                            delete-asked(w) => { root.delete-asked(w); }
+                            archive-rejects-choices: root.archive-rejects-choices;
+                            archive-rejects-asked(i) => { root.archive-rejects-asked(i); }
+                        }
                         // The presets: a click lays one over the edit, the
                         // bin removes it, and the edit is saved or a
                         // Lightroom preset brought in below the list. Not
