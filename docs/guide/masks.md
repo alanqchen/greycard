@@ -14,7 +14,8 @@ Drag the grip along its top to move it anywhere over the picture
 (greycard keeps the place for next time), and click its header to
 fold it.
 
-- The dot before a mask switches it on and off.
+- The eye at the end of a mask's row switches it on and off.
+- **⋯** on the chosen row opens its menu, as a right-click does.
 - The bin on the chosen row deletes that mask.
 - **New mask** adds an empty mask named "Mask 1", "Mask 2" and so on,
   and takes the sections back to their top. Its name field has the

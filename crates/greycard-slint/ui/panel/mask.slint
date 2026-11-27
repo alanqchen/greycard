@@ -214,34 +214,6 @@ export component AdjustmentsList inherits Section {
                             // over the rows, so the bin stays clickable.
                             padding-right: Theme.space-1 + Theme.scrollbar-band;
                             spacing: Theme.space-2;
-                            if i > 0: Rectangle {
-                                // To a screen reader the mask's switch,
-                                // named by the mask, as a section's is
-                                // by its title.
-                                accessible-role: switch;
-                                accessible-label: name;
-                                accessible-checkable: true;
-                                accessible-checked: lit;
-                                accessible-action-default => { root.adjustment-toggled(i - 1); }
-                                width: 14px;
-                                Rectangle {
-                                    width: 8px;
-                                    height: 8px;
-                                    border-radius: 4px;
-                                    background: lit ? Theme.accent : transparent;
-                                    border-width: 1px;
-                                    border-color: lit ? Theme.accent : Theme.text-secondary;
-                                }
-                                TouchArea {
-                                    mouse-cursor: MouseCursor.pointer;
-                                    changed has-hover => {
-                                        on-switch = self.has-hover;
-                                        root.mask-lit = self.has-hover ? -1 : i - 1;
-                                        root.lit-changed();
-                                    }
-                                    clicked => { root.adjustment-toggled(i - 1); }
-                                }
-                            }
                             Text {
                                 // Said by the control it names.
                                 accessible-role: none;
@@ -270,6 +242,64 @@ export component AdjustmentsList inherits Section {
                                     words: @tr("Remove");
                                     mouse-cursor: MouseCursor.pointer;
                                     clicked => { root.delete-adjustment(); }
+                                }
+                            }
+                            // The chosen mask's menu by a button too, the
+                            // one a right-click opens.
+                            if on && i > 0: mask-more := Rectangle {
+                                width: Theme.control-height - 4px;
+                                accessible-role: button;
+                                // Masks list: the chosen mask's menu
+                                accessible-label: @tr("More for {}", name);
+                                accessible-action-default => {
+                                    root.open-menu(i, self.absolute-position.x, self.absolute-position.y + self.height);
+                                }
+                                Text {
+                                    accessible-role: none;
+                                    text: "⋯";
+                                    color: more-ta.has-hover ? Theme.text : Theme.text-secondary;
+                                    font-size: Theme.font-sm;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                more-ta := TipArea {
+                                    // Masks list: the ⋯ button's word
+                                    words: @tr("More");
+                                    mouse-cursor: MouseCursor.pointer;
+                                    clicked => {
+                                        root.open-menu(i, parent.absolute-position.x, parent.absolute-position.y + parent.height);
+                                    }
+                                }
+                            }
+                            // The mask's eye, last on the row (§757), the
+                            // eyes in one column: Global keeps the room.
+                            if i == 0: Rectangle { width: Theme.control-height - 4px; }
+                            if i > 0: mask-eye := Rectangle {
+                                // To a screen reader the mask's switch,
+                                // named by the mask, as a section's is
+                                // by its title.
+                                accessible-role: switch;
+                                accessible-label: name;
+                                accessible-checkable: true;
+                                accessible-checked: lit;
+                                accessible-action-default => { root.adjustment-toggled(i - 1); }
+                                width: Theme.control-height - 4px;
+                                Image {
+                                    source: lit ? @image-url("../icons/eye.svg") : @image-url("../icons/eye-off.svg");
+                                    colorize: eye-ta.has-hover ? Theme.text : lit ? Theme.text-secondary : Theme.text-muted;
+                                    width: Theme.icon;
+                                    height: Theme.icon;
+                                    x: (parent.width - self.width) / 2;
+                                    y: (parent.height - self.height) / 2;
+                                }
+                                eye-ta := TouchArea {
+                                    mouse-cursor: MouseCursor.pointer;
+                                    changed has-hover => {
+                                        on-switch = self.has-hover;
+                                        root.mask-lit = self.has-hover ? -1 : i - 1;
+                                        root.lit-changed();
+                                    }
+                                    clicked => { root.adjustment-toggled(i - 1); }
                                 }
                             }
                         }

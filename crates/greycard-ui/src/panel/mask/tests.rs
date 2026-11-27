@@ -3946,8 +3946,16 @@ fn a_hovered_masks_row_lights_its_mask() {
     // The chosen row's bin counts as the row. Its switch does not:
     // the overlay goes down there, so a toggle shows the
     // adjustment's effect alone, and comes back on the row.
-    let (row, _) = crate::testing::by_key(&app, MASK_ROW, 2);
-    to(slint::LogicalPosition::new(row.x + 8.0 + 7.0, right.y));
+    // The eye, last on the row (§757).
+    let eye = crate::testing::all_by_id(&app, "AdjustmentsList::mask-eye")
+        .into_iter()
+        .map(|e| (e.absolute_position(), e.size()))
+        .find(|(p, s)| (p.y + s.height / 2.0 - right.y).abs() < 1.0)
+        .expect("the Right row's eye");
+    to(slint::LogicalPosition::new(
+        eye.0.x + eye.1.width / 2.0,
+        eye.0.y + eye.1.height / 2.0,
+    ));
     assert_eq!(app.get_mask_lit(), -1, "on the switch");
     assert_eq!(shown(), None, "the overlay down on the switch");
     to(right);
@@ -4104,4 +4112,34 @@ fn a_radials_feather_and_turn_handles_drag_on_the_picture() {
     };
     assert!(angle > 5.0 && angle < 90.0, "{angle}");
     assert_eq!(radius, [0.2, 0.1]);
+}
+
+/// A mask's row (§757): its eye, last on the row, turns it off and on;
+/// the chosen mask's ⋯ opens the menu a right-click does.
+#[test]
+fn a_masks_eye_turns_it_off_and_its_more_opens_its_menu() {
+    let app = window(1);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 900.0));
+    let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    crate::testing::settle(&app);
+    let toggled = Rc::new(std::cell::Cell::new(-2));
+    app.on_adjustment_toggled({
+        let toggled = toggled.clone();
+        move |i| toggled.set(i)
+    });
+    crate::testing::click_id(&app, "AdjustmentsList::mask-eye");
+    assert_eq!(toggled.get(), 0, "the first mask's eye");
+    assert_eq!(
+        crate::testing::count_menu_entries(&app, "Duplicate mask"),
+        0
+    );
+    crate::testing::click_id(&app, "AdjustmentsList::mask-more");
+    crate::testing::settle(&app);
+    assert_eq!(
+        crate::testing::count_menu_entries(&app, "Duplicate mask"),
+        1
+    );
 }
