@@ -4744,16 +4744,11 @@ export component App inherits Window {
                 // on tabs of their own. The bar
                 // stays put above the sections, so it is always within
                 // reach however far a tab has scrolled.
-                // The Loupe's two modes, Cull first and Develop's four
-                // tabs after a gap, the pressed one the mode: Cull hands
-                // the keys to the ratings and puts the CULLING section
-                // here, any of the four the edit on that tab (a click on
-                // one from Cull is the way out to it).
-                // None over a frozen frame, the export queue's: its
-                // edit is not to be changed, and Cull's rating, flags,
-                // and labels are on their keys and the strip, so a
-                // lone Cull tab would be a mode switch posing as a bar.
-                // In its place, over a frame, a line saying why.
+                // Develop's four tabs, the pressed one the edit on that
+                // tab (a click on one from Cull is the way out to it);
+                // Cull is the title row's workspace (§756). None over a
+                // frozen frame, the export queue's: its edit is not to be
+                // changed. In its place, over a frame, a line saying why.
                 tabs := HorizontalLayout {
                     padding-left: Theme.space-1;
                     padding-right: Theme.space-1;
@@ -4765,31 +4760,6 @@ export component App inherits Window {
                         font-size: Theme.font-xs;
                         wrap: word-wrap;
                     }
-                    if !root.frozen: cull-mode-button := Segmented {
-                        // The panel's Tab is the window's: no stop here.
-                        tab-stop: false;
-                        width: 40px;
-                        options: ["Cull"];
-                        // The Loupe's mode button at the top of the develop panel
-                        labels: [@tr("Cull")];
-                        // Rust enters Cull, or says why not.
-                        picks: false;
-                        current: root.cull-mode ? "Cull" : "";
-                        accessible-role: button;
-                        accessible-label: @tr("Cull mode");
-                        accessible-checked: root.cull-mode;
-                        rounded: false;
-                        padded: false;
-                        bordered: false;
-                        accessible-action-default => {
-                            keys.focus();
-                            root.cull-asked();
-                        }
-                        selected(t) => {
-                            keys.focus();
-                            root.cull-asked();
-                        }
-                    }
                     if !root.frozen: panel-tabs := Segmented {
                         // The panel's Tab is the window's: no stop here.
                         tab-stop: false;
@@ -4800,7 +4770,7 @@ export component App inherits Window {
                         // The Loupe's mode buttons at the top of the develop panel
                         labels: [@tr("Develop"), @tr("Crop"), @tr("Masks"), @tr("Retouch")];
                         // Apart in French too, where the four only
-                        // just fit beside Cull.
+                        // just fit.
                         label-margin: 2px;
                         rounded: false;
                         padded: false;

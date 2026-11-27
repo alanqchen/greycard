@@ -5308,9 +5308,9 @@ fn library_shows_the_grid_and_the_left_pane_and_the_loupe_one_picture() {
 #[test]
 fn the_loupe_comes_back_from_library_in_the_mode_it_was_left_in() {
     let (app, state, _worker) = modes_window();
-    click_on(&app, "App::cull-mode-button");
+    crate::testing::click_workspace_tab(&app, "cull");
     assert_eq!(seen(&app, &state), Seen::CullCamera);
-    assert_eq!(pressed(&app, "App::cull-mode-button"), Some(true));
+    assert_eq!(crate::testing::workspace_tab_on(&app, "cull"), Some(true));
     assert!(state.borrow().culling.loupe_cull);
     for back in ["tab", "double-click", "return", "g", "e"] {
         crate::testing::click_workspace_tab(&app, "library");
@@ -5371,7 +5371,7 @@ fn develop_from_library_lands_in_the_loupe_in_develop_with_the_edit_panel() {
     press(&app, "d");
     assert_eq!(seen(&app, &state), Seen::Develop);
     assert_eq!(app.get_panel_tab(), "Crop", "the tab Cull was entered from");
-    assert_eq!(pressed(&app, "App::cull-mode-button"), Some(false));
+    assert_eq!(crate::testing::workspace_tab_on(&app, "cull"), Some(false));
     assert_eq!(chosen(&app, &state), (Some(2), 2, vec![2]));
     // From the developed Cull too.
     press(&app, "c");
@@ -5438,7 +5438,7 @@ fn d_goes_straight_to_develop_from_cull_library_and_the_lightbox() {
 fn the_cull_and_develop_switch_changes_the_picture_and_the_panel() {
     let (app, state, _worker) = modes_window();
     assert_eq!(crate::testing::count_id(&app, "LightSection::exposure"), 1);
-    click_on(&app, "App::cull-mode-button");
+    crate::testing::click_workspace_tab(&app, "cull");
     assert_eq!(seen(&app, &state), Seen::CullCamera);
     assert_eq!(pressed(&app, "CullSection::camera-jpeg"), Some(true));
     assert_eq!(pressed(&app, "CullSection::developed"), Some(false));
@@ -5476,13 +5476,13 @@ fn the_cull_and_develop_switch_changes_the_picture_and_the_panel() {
 #[test]
 fn the_developed_switch_inside_cull_shows_the_developed_picture_with_no_edit_panel() {
     let (app, state, _worker) = modes_window();
-    click_on(&app, "App::cull-mode-button");
+    crate::testing::click_workspace_tab(&app, "cull");
     click_on(&app, "CullSection::developed");
     assert_eq!(seen(&app, &state), Seen::CullDeveloped);
     assert!(state.borrow().culling.show_developed);
     assert!(state.borrow().culling.loupe_cull);
     assert_eq!(pressed(&app, "CullSection::developed"), Some(true));
-    assert_eq!(pressed(&app, "App::cull-mode-button"), Some(true));
+    assert_eq!(crate::testing::workspace_tab_on(&app, "cull"), Some(true));
     assert_eq!(
         crate::testing::count_id(&app, "LightSection::exposure"),
         0,
@@ -5520,7 +5520,7 @@ fn the_developed_switch_inside_cull_shows_the_developed_picture_with_no_edit_pan
     assert_eq!(seen(&app, &state), Seen::Develop);
     assert_eq!(app.get_panel_tab(), "Develop");
     assert!(!app.get_notice_on(), "the word goes with the mode");
-    click_on(&app, "App::cull-mode-button");
+    crate::testing::click_workspace_tab(&app, "cull");
     assert_eq!(seen(&app, &state), Seen::CullDeveloped);
     // A tab of the edit is the way out, as it is from Cull on the
     // camera's JPEG.
@@ -5577,7 +5577,7 @@ fn a_rating_in_the_loupes_cull_moves_on() {
     let (app, state, _worker) = modes_window();
     app.set_cull_move_on(true);
     app.invoke_cull_move_on_changed();
-    click_on(&app, "App::cull-mode-button");
+    crate::testing::click_workspace_tab(&app, "cull");
     assert_eq!(seen(&app, &state), Seen::CullCamera);
     press(&app, "5");
     assert_eq!(state.borrow().sidecars[2].meta.rating, 5);
@@ -5780,7 +5780,7 @@ fn cull_developed_is_refused_beside_the_camera_culls_flags() {
 #[test]
 fn a_compare_on_the_camera_jpeg_holds_through_cull_asked_again() {
     let (app, state, _worker) = modes_window();
-    click_on(&app, "App::cull-mode-button");
+    crate::testing::click_workspace_tab(&app, "cull");
     click_on(&app, "CullSection::developed");
     assert!(state.borrow().culling.show_developed);
     click_tab(&app, "Develop");
@@ -5789,7 +5789,7 @@ fn a_compare_on_the_camera_jpeg_holds_through_cull_asked_again() {
     enter_cull(&mut state.borrow_mut(), &app, 2);
     assert_eq!(seen(&app, &state), Seen::CullCamera);
     let generation = state.borrow().develop.generation;
-    click_on(&app, "App::cull-mode-button");
+    crate::testing::click_workspace_tab(&app, "cull");
     assert_eq!(seen(&app, &state), Seen::CullCamera);
     assert_eq!(app.get_compare(), 2, "the compare stands");
     press(&app, "g");
@@ -5831,7 +5831,7 @@ fn a_preset_in_cull_forgets_what_as_shot_replaced() {
         path: PathBuf::new(),
         preset: Preset::from_edit("Bright", &edit, &[Section::Light]),
     }];
-    click_on(&app, "App::cull-mode-button");
+    crate::testing::click_workspace_tab(&app, "cull");
     assert_eq!(seen(&app, &state), Seen::CullCamera);
     {
         let mut st = state.borrow_mut();
@@ -5859,7 +5859,7 @@ fn an_edit_in_developed_cull_leaves_to_develop() {
         path: PathBuf::new(),
         preset: Preset::from_edit("Bright", &edit, &[Section::Light]),
     }];
-    click_on(&app, "App::cull-mode-button");
+    crate::testing::click_workspace_tab(&app, "cull");
     click_on(&app, "CullSection::developed");
     assert_eq!(seen(&app, &state), Seen::CullDeveloped);
     app.invoke_meta_key("3".into());
@@ -5877,7 +5877,7 @@ fn an_edit_in_developed_cull_leaves_to_develop() {
         "the rating stays"
     );
     // The switch is still on for the next Cull.
-    click_on(&app, "App::cull-mode-button");
+    crate::testing::click_workspace_tab(&app, "cull");
     assert_eq!(seen(&app, &state), Seen::CullDeveloped);
 }
 
