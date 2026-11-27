@@ -253,6 +253,73 @@ export component Switch inherits Rectangle {
     }
 }
 
+// A section's eye (§757): the section's switch drawn as an eye, open
+// while the section acts and shut while it does not. To a screen
+// reader still a switch, named by the section, as the switch it
+// replaces was. A press flips it, as the switch's did.
+export component Eye inherits Rectangle {
+    in-out property <bool> checked: true;
+    in property <bool> enabled: true;
+    in property <string> label;
+    // Shown shut whatever `checked` says, for a section another has
+    // taken over, which keeps what it was set to.
+    in property <bool> force-off: false;
+    callback toggled();
+    property <bool> shown: root.checked && !root.force-off;
+    border-radius: Theme.radius-sm;
+    background: !root.enabled ? transparent
+        : ta.pressed ? Theme.pressed : ta.has-hover ? Theme.hover : transparent;
+    border-width: fs.has-focus ? 2px : 0;
+    border-color: Theme.focus-ring;
+    animate background { duration: Theme.quick; }
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.shown;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) {
+            fs.focus();
+            root.checked = !root.checked;
+            root.toggled();
+        }
+    }
+    Image {
+        source: root.shown ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
+        colorize: !root.enabled ? Theme.text-muted
+            : ta.has-hover ? Theme.text : root.shown ? Theme.text-secondary : Theme.text-muted;
+        width: Theme.icon;
+        height: Theme.icon;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
+    fs := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == " " || e.text == Key.Return) {
+                if (root.enabled) {
+                    root.checked = !root.checked;
+                    root.toggled();
+                }
+                return accept;
+            }
+            return ButtonKeys.pass(e) ? accept : reject;
+        }
+    }
+    // Enabled either way, so a press on a dead eye never falls through
+    // to the header row under it, which would fold the section.
+    ta := TouchArea {
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
+        clicked => {
+            if (root.enabled) {
+                fs.focus();
+                root.checked = !root.checked;
+                root.toggled();
+            }
+        }
+    }
+}
+
 // The panel's sections, one open at a time when the Settings sheet
 // asks: a section of the panel that opens, by its header or by a key,
 // says so here, and every other section of the panel then folds. Only
@@ -324,7 +391,10 @@ export component Section inherits VerticalLayout {
     in property <bool> reset-live: true;
     callback reset-clicked();
     property <length> reset-width: Theme.icon + 2 * Theme.space-1;
-    property <length> switch-width: 28px;
+    // The eye's column (§757): the last in the header, kept by every
+    // section, so the eyes and the resets beside them line up down the
+    // panel.
+    property <length> switch-width: Theme.icon + 2 * Theme.space-1;
     // Whether the focused slider is in this section, by where it last
     // said it was (it says so at each move).
     pure function holds-the-keys() -> bool {
@@ -583,7 +653,8 @@ export component Section inherits VerticalLayout {
                         // Said by the fold, which it names.
                         accessible-role: none;
                         text: (root.owner == "" ? "" : "\u{00b7}  ") + root.title;
-                        color: Theme.text;
+                        // Greyed while the section's eye is shut.
+                        color: (root.switchable && !root.on) || root.superseded ? Theme.text-muted : Theme.text;
                         font-size: Theme.font-xs;
                         font-weight: Theme.weight-semibold;
                         letter-spacing: 0.8px;
@@ -670,17 +741,17 @@ export component Section inherits VerticalLayout {
                     clicked => { if (reset-slot.live) { root.reset-clicked(); } }
                 }
             }
-            if root.switchable: header-switch := Switch {
+            if root.switchable: header-switch := Eye {
                 label: root.title;
                 checked <=> root.on;
                 enabled: !root.superseded;
                 force-off: root.superseded;
-                y: (parent.height - self.height) / 2;
+                width: root.switch-width;
                 toggled => { root.switched(); }
             }
-            // A reset with no switch beside it keeps the switch's room,
-            // so the resets stand in one column down the panel.
-            if root.has-reset && !root.switchable: Rectangle {
+            // A section with no eye keeps its room, so the eyes and the
+            // resets stand in their columns down the panel.
+            if !root.switchable: Rectangle {
                 width: root.switch-width;
             }
         }

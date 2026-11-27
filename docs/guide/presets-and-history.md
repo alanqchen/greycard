@@ -218,7 +218,7 @@ Each step is named for what it did:
 | A step from | Reads like |
 |---|---|
 | One slider | "Exposure +0.50" |
-| A section's switch | "Color tint off" |
+| A section's eye | "Color tint off" |
 | A section's Reset | "Color tint reset" |
 | One grading wheel | "Color grading shadows 40°" |
 | Several sections | "Light, Curves off, Grain" |

@@ -1260,3 +1260,45 @@ fn capture_the_header_resets() {
     shot("fr-280-masks");
     slint::select_bundled_translation("").unwrap();
 }
+
+/// The eyes (§757): last in each header, in one column down the
+/// panel; a press shuts the section's as one step of the history,
+/// which an undo opens again.
+#[test]
+fn the_eyes_line_up_and_a_press_is_a_step_undone() {
+    let (app, state) = open_with(Edit::default());
+    for (_, _, set) in crate::panel::edit::FOLDS {
+        set(&app, true);
+    }
+    slint::platform::update_timers_and_animations();
+    // Only the sections in view are made: Light's eye among them, and
+    // every made reset, with an eye after it or the eye's room, in
+    // one column.
+    let (eye, _) = crate::testing::section_bounds(&app, "LightSection", "Section::header-switch");
+    let rights: Vec<f32> = crate::testing::all_by_id(&app, "Section::reset-slot")
+        .iter()
+        .filter(|e| e.size().width > 0.0)
+        .map(|e| e.absolute_position().x + e.size().width)
+        .collect();
+    assert!(rights.len() > 3, "{rights:?}");
+    assert!(
+        rights.iter().all(|r| (r - rights[0]).abs() < 0.5),
+        "one column: {rights:?}"
+    );
+    // The eye after them, the header's spacing between.
+    assert!(
+        eye.x > rights[0] && eye.x - rights[0] <= 16.0,
+        "{} after {rights:?}",
+        eye.x
+    );
+    let n = steps(&state);
+    let (at, size) = crate::testing::section_bounds(&app, "LightSection", "Section::header-switch");
+    click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    assert!(!app.get_light_enabled(), "the press shuts it");
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+    slint::platform::update_timers_and_animations();
+    assert!(!current(&state).light.enabled, "in the edit");
+    assert_eq!(steps(&state), n + 1, "as one step");
+    app.invoke_undo();
+    assert!(current(&state).light.enabled, "the undo opens it");
+}

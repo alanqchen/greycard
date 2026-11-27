@@ -135,7 +135,7 @@ afterward.
 | **Clone** | Copies another part of the picture as it is. | Repeating a pattern or edge exactly. |
 | **Fill** | Makes up new content from what is around the area. | Removing a small object where nothing nearby would match. |
 
-The section's switch turns every repair off at once, for a before and
+The section's eye turns every repair off at once, for a before and
 after.
 
 ### Making a repair

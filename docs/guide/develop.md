@@ -95,11 +95,14 @@ panel". The word goes when you click, press a key or scroll.
   Masks share one order, and the left pane's lists move the same way.
   **Reset section order**, in Settings under Interface, puts every
   section back where it started.
-- Most sections have a **switch** at the right of the title. Off, the
-  picture is as if the section were not there. Its settings stay, dimmed,
-  for when you turn it back on. Use it to compare before and after.
-- The **reset** arrow at the right of a header puts the whole section,
-  its switch too, back to what a new edit has, as one step. It shows only
+- Most sections have an **eye**, last in the header, the eyes in one
+  column down the panel. Click it to turn the section off: the eye
+  shuts, the title greys, and the picture is as if the section were
+  not there. Its settings stay, dimmed, for when you turn it back on.
+  Each click is a step in the history ("Color off"). Use it to compare
+  before and after.
+- The **reset** arrow, just before the eye, puts the whole section,
+  on or off too, back to what a new edit has, as one step. It shows only
   while the section is off its defaults. On the Masks tab it resets the
   chosen mask's section, never the mask itself.
 - Some sections also have a **Reset** button in their body.
@@ -450,7 +453,7 @@ greys take the tint's hue.
 - **Hue** (0 to 360°) is for fine adjustment. **Amount** goes from 0
   to 100%.
 - The small swatch shows what a mid grey turns into.
-- The switch at the title turns the tint off and on, keeping its hue
+- The eye in the header turns the tint off and on, keeping its hue
   and amount, like any other section.
 - **Reset** clears the hue and the amount and leaves the switch as it
   is. The history calls it "Color tint reset".
