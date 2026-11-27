@@ -755,8 +755,9 @@ const PANEL_FILES: [&str; 9] = [
     "panel/cull.slint",
     "panel/edit.slint",
 ];
-const SHEET_FILES: [&str; 7] = [
+const SHEET_FILES: [&str; 8] = [
     "panel/carry-list.slint",
+    "panel/meta-preset-sheet.slint",
     "panel/sync-sheet.slint",
     "panel/match-sheet.slint",
     "panel/time-shift-sheet.slint",

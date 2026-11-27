@@ -34,6 +34,7 @@ import { RejectsSheet } from "panel/rejects-sheet.slint";
 import { DeleteSheet } from "panel/delete-sheet.slint";
 import { LookRemoveSheet } from "panel/look-remove-sheet.slint";
 import { LookRenameSheet } from "panel/look-rename-sheet.slint";
+import { MetaPresetSheet } from "panel/meta-preset-sheet.slint";
 import { TimeShiftSheet } from "panel/time-shift-sheet.slint";
 import { OverwriteSheet } from "panel/overwrite-sheet.slint";
 import { TitleRow } from "panel/title-row.slint";
@@ -2722,6 +2723,24 @@ export component App inherits Window {
     /// The set was told to stop and is finishing the frame in hand.
     in property <bool> export-stopping: false;
     callback export-stop();
+    /// The metadata presets (§763): their names, one laid on the
+    /// selection, and the editor sheet with its fields by place (see
+    /// `MetaPresetSheet`).
+    in property <[string]> meta-preset-names;
+    /// The frames chosen: their credit and place, a line each (§763).
+    in property <string> frame-credit;
+    in property <string> frame-place;
+    callback meta-preset-applied(string);
+    callback meta-presets-asked();
+    in-out property <bool> meta-preset-open: false;
+    in-out property <string> meta-preset-chosen;
+    in-out property <[bool]> meta-preset-ticks;
+    in-out property <[string]> meta-preset-texts;
+    in-out property <bool> meta-preset-replace;
+    in-out property <string> meta-preset-save-name;
+    callback meta-preset-chose(string);
+    callback meta-preset-saved(string);
+    callback meta-preset-deleted(string);
     /// The jobs list (§756): Rust's rows, the count running, a failure
     /// among them, the share of the running work done (-1 for none),
     /// and the list shown by Window › Jobs.
@@ -3455,7 +3474,7 @@ export component App inherits Window {
             || root.time-shift-open
             || root.settings-open || root.sync-open || root.import-open || root.match-open
             || root.root-sheet-open || root.collection-picker-open || root.choice-sheet-open || root.collection-sheet-open || root.preset-group-sheet-open || root.preset-report-open
-            || root.lr-open || root.rt-open || root.keys-open;
+            || root.lr-open || root.rt-open || root.keys-open || root.meta-preset-open;
     }
 
     /// A mouse's back (true) or forward button pressed anywhere over
@@ -3837,6 +3856,20 @@ export component App inherits Window {
                 // Menu bar: Photo
                 title: @tr("Add to collection or take out");
                 activated => { root.menu-chord("B", false); }
+            }
+            Menu {
+                // Menu bar: Photo, a metadata preset laid on the selection
+                title: @tr("Apply metadata preset");
+                for name in root.meta-preset-names: MenuItem {
+                    title: name;
+                    activated => { root.meta-preset-applied(name); }
+                }
+                if root.meta-preset-names.length > 0: MenuSeparator { }
+                MenuItem {
+                    // Menu bar: Photo, the metadata presets' editor
+                    title: @tr("Edit metadata presets...");
+                    activated => { root.meta-presets-asked(); }
+                }
             }
             MenuSeparator { }
             MenuItem {
@@ -5059,6 +5092,11 @@ export component App inherits Window {
                                 // their place at the top until the user moves
                                 // them.
                                 if section == "metadata": MetaSection {
+                                    frame-credit: root.frame-credit;
+                                    frame-place: root.frame-place;
+                                    presets: root.meta-preset-names;
+                                    preset-applied(n) => { root.meta-preset-applied(n); }
+                                    presets-edit => { root.meta-presets-asked(); }
                                     reorderable: cull-stack.movable;
                                     reorder-started => { cull-stack.start(i); }
                                     reorder-moved(x, y) => { cull-stack.move(x, y); }
@@ -6392,6 +6430,11 @@ export component App inherits Window {
                     collapsed-info <=> root.collapsed-info;
                 }
                 library-meta := MetaSection {
+                    frame-credit: root.frame-credit;
+                    frame-place: root.frame-place;
+                    presets: root.meta-preset-names;
+                    preset-applied(n) => { root.meta-preset-applied(n); }
+                    presets-edit => { root.meta-presets-asked(); }
                     frame-meta-on: root.frame-meta-on;
                     frame-title: root.frame-title;
                     frame-title-mixed: root.frame-title-mixed;
@@ -7193,6 +7236,19 @@ export component App inherits Window {
         }
     }
 
+    // The metadata presets' editor (§763).
+    if root.meta-preset-open: MetaPresetSheet {
+        names: root.meta-preset-names;
+        chosen <=> root.meta-preset-chosen;
+        ticks <=> root.meta-preset-ticks;
+        texts <=> root.meta-preset-texts;
+        keywords-replace <=> root.meta-preset-replace;
+        save-name <=> root.meta-preset-save-name;
+        chose(n) => { root.meta-preset-chose(n); }
+        saved(n) => { root.meta-preset-saved(n); }
+        deleted(n) => { root.meta-preset-deleted(n); }
+        closed => { root.meta-preset-open = false; keys.focus(); }
+    }
     // The rename-a-look sheet: the new name, what the files become and
     // who names the look. The keys go back to the window after.
     if root.look-rename-open: LookRenameSheet {
@@ -7749,6 +7805,8 @@ export component App inherits Window {
         meta(k, v) => { root.menu-meta(k, v); root.menu-done(); }
         // The sheet takes the focus itself: no `menu-done` when it
         // opens, whose timer would take it back.
+        meta-presets: root.meta-preset-names;
+        meta-preset(n) => { root.meta-preset-applied(n); }
         time-shift => {
             if (!root.sheet-open()) { root.time-shift-asked(); }
             if (!root.time-shift-open) { root.menu-done(); }

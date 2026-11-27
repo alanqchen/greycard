@@ -27,6 +27,7 @@ pub(crate) mod look_rename;
 pub(crate) mod mask;
 pub(crate) mod menu;
 pub(crate) mod merge;
+pub(crate) mod meta_presets;
 pub(crate) mod models;
 pub(crate) mod order;
 pub(crate) mod original;

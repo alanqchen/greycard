@@ -70,6 +70,9 @@ export component FrameMenu inherits Rectangle {
     callback meta(string, int);
     /// The shift-capture-time sheet over the selection.
     callback time-shift();
+    /// The metadata presets by name (§763), and one laid on the frames.
+    in property <[string]> meta-presets;
+    callback meta-preset(string);
     callback reveal();
     callback export();
     /// The apps Edit in hands the frame to, by name: one is an item of
@@ -313,6 +316,15 @@ export component FrameMenu inherits Rectangle {
                     : @tr("Shift capture time...");
                 enabled: root.can-meta;
                 activated => { root.time-shift(); }
+            }
+            if root.meta-presets.length > 0: Menu {
+                // Frame menu: a metadata preset laid on the frames
+                title: @tr("Apply metadata preset");
+                enabled: root.can-meta;
+                for name in root.meta-presets: MenuItem {
+                    title: name;
+                    activated => { root.meta-preset(name); }
+                }
             }
             MenuSeparator { }
             Menu {

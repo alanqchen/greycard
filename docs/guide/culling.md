@@ -100,6 +100,33 @@ offered under the field: **Up** and **Down** move through them, and
 **Tab**, **Enter** or a click takes one. **Esc** leaves the field, and
 the keys are rating keys again.
 
+### Metadata presets
+
+A metadata preset writes the same credit and place on many frames at
+once: the creator, the copyright and its status (Copyrighted or
+Public domain), a rights URL, the creator's e-mail and website, and
+the sublocation, city, state and country, with a title, a caption and
+keywords if you want them. Choose **Photo** › **Apply metadata
+preset** › **Edit metadata presets...** to make one. Tick each field
+the preset should write (typing in a field ticks it); only the ticked
+fields are written, so a copyright preset never clears a title, and
+two presets can be applied one after the other. Keywords are added to
+the frame's, unless **Replace the frame's keywords** is ticked. Name
+it and press **Save as**.
+
+To apply one, select the frames and choose it from **Presets** in
+the METADATA section, from **Photo** › **Apply metadata preset**, or
+from **Apply metadata preset** in a frame's right-click menu.
+**Ctrl+Z** takes it back off them in Library. Under **Presets**, the
+section shows the frames' credit and place, or "Mixed" when they
+differ.
+
+The credit and the place are written to the XMP sidecar too, under
+the names Lightroom and darktable read (`dc:creator`, `dc:rights`,
+`Iptc4xmpCore:Location`, `photoshop:City` and the rest), and read
+from it. A frame given either can still be opened by an older greycard,
+but only to look at: that build would lose them on a save.
+
 Both act on every selected frame, as a rating does. With several
 selected, a keyword only some of them carry is dimmed (click its word
 to put it on the rest), and titles that differ show as **Mixed**; a

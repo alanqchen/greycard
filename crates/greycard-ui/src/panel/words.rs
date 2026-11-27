@@ -94,6 +94,48 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
         Some(title) => (title, false),
         None => (String::new(), true),
     };
+    // The credit and the place (§763), in a line each: the frames'
+    // own when they agree, Mixed when they do not.
+    let line_of = |of: &dyn Fn(&meta::Meta) -> String| {
+        let mut said: Option<String> = None;
+        for m in metas(true) {
+            let l = of(m);
+            match &said {
+                None => said = Some(l),
+                Some(s) if *s != l => return crate::tr!("Mixed"),
+                Some(_) => {}
+            }
+        }
+        said.unwrap_or_default()
+    };
+    let credit = line_of(&|m: &meta::Meta| {
+        let c = &m.credit;
+        [
+            c.copyright.clone(),
+            c.creator.join(", "),
+            c.email.clone(),
+            c.website.clone(),
+        ]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" · ")
+    });
+    let place = line_of(&|m: &meta::Meta| {
+        let p = &m.place;
+        [&p.sublocation, &p.city, &p.state, &p.country]
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(", ")
+    });
+    if app.get_frame_credit() != credit.as_str() {
+        app.set_frame_credit(credit.into());
+    }
+    if app.get_frame_place() != place.as_str() {
+        app.set_frame_place(place.into());
+    }
     let mut words = st.views.words.borrow_mut();
     if !same_frames(&words.shown_for, &keys) {
         if app.get_title_dirty() {

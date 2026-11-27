@@ -1,0 +1,107 @@
+use super::*;
+use crate::testing::{folder, state_for, window};
+
+/// A scratch store in place of the user's, and gone after.
+struct Scratch(std::path::PathBuf);
+
+impl Scratch {
+    fn new(tag: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!(
+            "greycard-meta-presets-{tag}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        STORE.with(|s| *s.borrow_mut() = Some(Store::at(dir.clone())));
+        Self(dir)
+    }
+
+    fn store(&self) -> Store {
+        Store::at(self.0.clone())
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        STORE.with(|s| *s.borrow_mut() = None);
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// The sheet's fields and a preset are one another's, the unticked
+/// out and the lists comma-separated.
+#[test]
+fn the_sheets_fields_are_a_preset() {
+    let p = Preset {
+        creator: Some(vec!["A".into(), "B".into()]),
+        status: Some(CopyrightStatus::PublicDomain),
+        city: Some("Lisbon".into()),
+        keywords: Some(vec!["dusk".into(), "harbor".into()]),
+        keywords_replace: true,
+        ..Preset::default()
+    };
+    let (ticks, texts) = fields_of(&p);
+    assert_eq!(ticks.len(), FIELDS);
+    assert_eq!(texts.len(), FIELDS);
+    assert_eq!(texts[0], "A, B");
+    assert_eq!(texts[2], "PublicDomain");
+    assert_eq!(texts[12], "dusk, harbor");
+    assert_eq!(preset_of(&ticks, &texts, true), p);
+    // Typed but not ticked: not the preset's.
+    let mut texts = texts;
+    texts[1] = "© C".into();
+    assert_eq!(preset_of(&ticks, &texts, true).copyright, None);
+}
+
+/// The editor saves a preset under a name, the menus then offer it,
+/// and applying it lays its fields on the selection, one undo taking
+/// them back.
+#[test]
+fn a_preset_is_saved_offered_and_laid_on_the_selection() {
+    let scratch = Scratch::new("apply");
+    let app = window(2);
+    let (state, worker) = state_for(&app, folder(2));
+    show_names(&app);
+    app.invoke_select(0);
+    // In Library's loupe, where a preset is laid and its undo is in reach.
+    crate::panel::cull::enter_cull(&mut state.borrow_mut(), &app, 1);
+    assert_eq!(app.get_meta_preset_names().row_count(), 0);
+    app.invoke_meta_presets_asked();
+    assert!(app.get_meta_preset_open());
+    let mut ticks = vec![false; FIELDS];
+    let mut texts = vec![String::new(); FIELDS];
+    ticks[1] = true;
+    texts[1] = "© 2026 A".into();
+    ticks[7] = true;
+    texts[7] = "Lisbon".into();
+    app.set_meta_preset_ticks(ModelRc::new(VecModel::from(ticks)));
+    let texts: Vec<slint::SharedString> = texts.into_iter().map(Into::into).collect();
+    app.set_meta_preset_texts(ModelRc::new(VecModel::from(texts)));
+    app.invoke_meta_preset_saved("Studio".into());
+    assert_eq!(scratch.store().list().len(), 1);
+    let names: Vec<String> = app
+        .get_meta_preset_names()
+        .iter()
+        .map(|n| n.to_string())
+        .collect();
+    assert_eq!(names, ["Studio"]);
+    assert_eq!(app.get_meta_preset_chosen(), "Studio");
+
+    assert!(apply(&state, &app, &worker, "Studio"));
+    let meta = |st: &crate::State| st.sidecars[0].meta.clone();
+    let laid = meta(&state.borrow());
+    assert_eq!(laid.credit.copyright, "© 2026 A");
+    assert_eq!(laid.place.city, "Lisbon");
+    assert!(app.get_status().contains("Studio"), "{}", app.get_status());
+    // The METADATA section's lines say them.
+    crate::panel::words::show_frame_words(&state.borrow(), &app);
+    assert_eq!(app.get_frame_credit(), "© 2026 A");
+    assert_eq!(app.get_frame_place(), "Lisbon");
+    app.invoke_undo();
+    let back = meta(&state.borrow());
+    assert!(back.credit.is_empty() && back.place.is_empty(), "{back:?}");
+
+    // Deleted: the menus no longer offer it.
+    app.invoke_meta_preset_deleted("Studio".into());
+    assert_eq!(app.get_meta_preset_names().row_count(), 0);
+    assert!(!apply(&state, &app, &worker, "Studio"));
+}

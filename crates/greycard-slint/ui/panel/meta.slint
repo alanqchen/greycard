@@ -5,7 +5,7 @@
 import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { KeywordChip } from "../structs.slint";
-import { Section, Typing } from "../controls.slint";
+import { Section, Typing, PanelButton } from "../controls.slint";
 
 // A keyword on the selection: the word, and a cross that takes it off
 // every frame. One that only some of the frames carry is dimmed, and
@@ -84,6 +84,13 @@ export component MetaSection inherits Section {
     in-out property <int> keyword-pick;
     in property <int> set-count;
     in-out property <bool> collapsed-metadata;
+    /// The credit and the place (§763), a line each; and the metadata
+    /// presets, one laid on the frames chosen, or the editor asked for.
+    in property <string> frame-credit;
+    in property <string> frame-place;
+    in property <[string]> presets;
+    callback preset-applied(string);
+    callback presets-edit();
     callback title-edited(string);
     callback keyword-typed(string);
     callback keyword-added(string);
@@ -114,6 +121,45 @@ export component MetaSection inherits Section {
         root.keyword-pick = -1;
     }
 
+    // The presets, first: a preset fills what it ticks on every frame
+    // chosen at once.
+    HorizontalLayout {
+        alignment: end;
+        presets-button := PanelButton {
+            // Metadata: the menu of metadata presets
+            text: @tr("Presets");
+            enabled: root.frame-meta-on;
+            clicked => { presets-menu.show({ x: 0, y: self.height }); }
+            presets-menu := ContextMenuArea {
+                width: 0px;
+                height: 0px;
+                enabled: false;
+                Menu {
+                    for name in root.presets: MenuItem {
+                        title: name;
+                        activated => { root.preset-applied(name); }
+                    }
+                    if root.presets.length > 0: MenuSeparator { }
+                    MenuItem {
+                        title: @tr("Edit metadata presets...");
+                        activated => { root.presets-edit(); }
+                    }
+                }
+            }
+        }
+    }
+    if root.frame-credit != "": credit-line := Text {
+        text: root.frame-credit;
+        color: Theme.text-secondary;
+        font-size: Theme.font-xs;
+        wrap: word-wrap;
+    }
+    if root.frame-place != "": place-line := Text {
+        text: root.frame-place;
+        color: Theme.text-secondary;
+        font-size: Theme.font-xs;
+        wrap: word-wrap;
+    }
     // Each name over its field rather than beside it: the left pane,
     // where the section is over the grid, is narrower than the panel,
     // and a field there beside its name would run past its edge.

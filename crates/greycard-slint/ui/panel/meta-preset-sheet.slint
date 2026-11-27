@@ -1,0 +1,223 @@
+// The metadata presets' editor (§758, §763): a preset chosen, its
+// fields each with its tick (only the ticked are written when it is
+// applied), and Save, Save as and Delete. The fields are Rust's, by
+// their place: creator, copyright, status, rights URL, e-mail,
+// website, sublocation, city, state, country, title, caption,
+// keywords.
+
+import { LineEdit, ComboBox } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { PanelButton, Segmented } from "../controls.slint";
+
+export component MetaPresetSheet inherits Rectangle {
+    in property <[string]> names;
+    /// The preset the fields are of; empty for a new one.
+    in-out property <string> chosen;
+    in-out property <[bool]> ticks;
+    in-out property <[string]> texts;
+    in-out property <bool> keywords-replace;
+    /// The name a Save as gives it.
+    in-out property <string> save-name;
+    callback chose(string);
+    callback saved(string);
+    callback deleted(string);
+    callback closed();
+
+    property <[string]> labels: [
+        @tr("Creator"), @tr("Copyright"), @tr("Copyright status"), @tr("Rights URL"),
+        @tr("E-mail"), @tr("Website"), @tr("Sublocation"), @tr("City"), @tr("State"),
+        @tr("Country"), @tr("Title"), @tr("Caption"), @tr("Keywords"),
+    ];
+
+    background: #000000a0;
+    TouchArea { clicked => { root.closed(); } }
+    Rectangle {
+        width: 560px;
+        height: sheet.preferred-height;
+        background: Theme.surface;
+        border-radius: Theme.radius-lg;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-blur: 32px;
+        drop-shadow-color: #00000099;
+        TouchArea { }
+        FocusScope {
+            focus-on-tab-navigation: false;
+            key-pressed(e) => {
+                if (e.text == Key.Escape) {
+                    root.closed();
+                    return accept;
+                }
+                return reject;
+            }
+            sheet := VerticalLayout {
+                padding: Theme.space-5;
+                spacing: Theme.space-2;
+                Text {
+                    // The metadata presets' sheet: its heading
+                    text: @tr("Metadata presets");
+                    font-size: Theme.font-lg;
+                    font-weight: Theme.weight-medium;
+                    color: Theme.text;
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    Text {
+                        // The metadata presets' sheet: the preset shown
+                        text: @tr("Preset");
+                        width: 120px;
+                        color: Theme.text;
+                        font-size: Theme.font-sm;
+                        vertical-alignment: center;
+                    }
+                    preset-pick := ComboBox {
+                        model: root.names;
+                        current-value: root.chosen;
+                        horizontal-stretch: 1;
+                        selected(v) => { root.chose(v); }
+                    }
+                }
+                Text {
+                    // The metadata presets' sheet: what a tick means
+                    text: @tr("Only the ticked fields are written when the preset is applied.");
+                    font-size: Theme.font-xs;
+                    color: Theme.text-muted;
+                    wrap: word-wrap;
+                }
+                for label[i] in root.labels: field-row := HorizontalLayout {
+                    spacing: Theme.space-2;
+                    height: Theme.control-height;
+                    tick := Rectangle {
+                        width: 16px;
+                        accessible-role: checkbox;
+                        accessible-label: label;
+                        accessible-checkable: true;
+                        accessible-checked: root.ticks[i];
+                        accessible-action-default => { root.ticks[i] = !root.ticks[i]; }
+                        Rectangle {
+                            width: 14px;
+                            height: 14px;
+                            border-radius: 3px;
+                            border-width: 1px;
+                            border-color: root.ticks[i] ? Theme.accent : Theme.border-strong;
+                            background: root.ticks[i] ? Theme.accent : transparent;
+                            Text {
+                                accessible-role: none;
+                                text: root.ticks[i] ? "✓" : "";
+                                color: Theme.knob;
+                                font-size: 10px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.ticks[i] = !root.ticks[i]; }
+                        }
+                    }
+                    Text {
+                        accessible-role: none;
+                        text: label;
+                        width: 100px;
+                        color: root.ticks[i] ? Theme.text : Theme.text-secondary;
+                        font-size: Theme.font-sm;
+                        vertical-alignment: center;
+                    }
+                    if i == 2: status-row := Segmented {
+                        name: label;
+                        options: ["Unknown", "Copyrighted", "PublicDomain"];
+                        labels: [@tr("Unknown"), @tr("Copyrighted"), @tr("Public domain")];
+                        current: root.texts[2];
+                        horizontal-stretch: 1;
+                        selected(v) => { root.texts[2] = v; root.ticks[2] = true; }
+                    }
+                    if i != 2: field := LineEdit {
+                        accessible-label: label;
+                        text: root.texts[i];
+                        horizontal-stretch: 1;
+                        // A field typed in is a field the preset writes.
+                        edited(t) => { root.texts[i] = t; root.ticks[i] = true; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    Rectangle { width: 16px + 100px + Theme.space-2; }
+                    replace-row := Rectangle {
+                        accessible-role: checkbox;
+                        // The metadata presets' sheet: the keywords replace a frame's
+                        accessible-label: @tr("Replace the frame's keywords");
+                        accessible-checkable: true;
+                        accessible-checked: root.keywords-replace;
+                        accessible-action-default => { root.keywords-replace = !root.keywords-replace; }
+                        height: Theme.control-height;
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            Rectangle {
+                                width: 14px;
+                                height: 14px;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 3px;
+                                border-width: 1px;
+                                border-color: root.keywords-replace ? Theme.accent : Theme.border-strong;
+                                background: root.keywords-replace ? Theme.accent : transparent;
+                            }
+                            Text {
+                                accessible-role: none;
+                                text: replace-row.accessible-label;
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-sm;
+                                vertical-alignment: center;
+                            }
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.keywords-replace = !root.keywords-replace; }
+                        }
+                    }
+                }
+                Rectangle { height: Theme.space-2; }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    Text {
+                        // The metadata presets' sheet: the name a Save as gives
+                        text: @tr("Name");
+                        width: 120px;
+                        color: Theme.text;
+                        font-size: Theme.font-sm;
+                        vertical-alignment: center;
+                    }
+                    name-field := LineEdit {
+                        accessible-label: @tr("Name");
+                        text <=> root.save-name;
+                        horizontal-stretch: 1;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    delete-button := PanelButton {
+                        text: @tr("Delete");
+                        enabled: root.chosen != "";
+                        clicked => { root.deleted(root.chosen); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    PanelButton {
+                        text: @tr("Close");
+                        clicked => { root.closed(); }
+                    }
+                    save-as-button := PanelButton {
+                        // The metadata presets' sheet: save under the name typed
+                        text: @tr("Save as");
+                        enabled: root.save-name != "" && root.save-name != root.chosen;
+                        clicked => { root.saved(root.save-name); }
+                    }
+                    save-button := PanelButton {
+                        text: @tr("Save");
+                        primary: true;
+                        enabled: root.chosen != "";
+                        clicked => { root.saved(root.chosen); }
+                    }
+                }
+            }
+        }
+    }
+}
