@@ -790,6 +790,44 @@ pub(crate) fn cull_select(st: &mut State, app: &App, cell: usize) {
 /// first; a full-size copy of the frame at 1:1 before any of them.
 /// The whole list every time, less what is cached; the prefetcher
 /// leaves out what a thread is on. What the window left is dropped.
+/// Compare on the selection (§756): two to four frames chosen when
+/// Library's loupe opens are its tiles, in the browser's order, as
+/// Compare stack sets them; the selection's own frame is the chosen
+/// tile. One frame, or more than four, leaves the view as it is. Not
+/// on the developed picture, which has no compare.
+pub(crate) fn compare_selection(st: &mut State, app: &App) -> bool {
+    let mut rows: Vec<usize> = st
+        .views
+        .picked
+        .iter()
+        .filter_map(|c| st.views.shown.binary_search(c).ok())
+        .collect();
+    rows.sort_unstable();
+    rows.dedup();
+    if !(2..=4).contains(&rows.len()) {
+        return false;
+    }
+    let set: Vec<usize> = rows.iter().map(|&r| st.views.shown[r]).collect();
+    let up = set.len();
+    let Some(cull) = st.culling.cull.as_mut() else {
+        return false;
+    };
+    cull.compare = up;
+    cull.anchor = rows[0];
+    cull.note = None;
+    cull.versions_of = None;
+    cull.stack_of = None;
+    cull.set = Some(set);
+    cull.status.clear();
+    app.set_compare(up as i32);
+    app.set_compare_text(up.to_string().into());
+    st.develop.zoom = 0.0;
+    st.develop.image_size = (0, 0);
+    cull_refresh(st);
+    app.window().request_redraw();
+    true
+}
+
 pub(crate) fn cull_refresh(st: &mut State) {
     let Some(c) = st.current else {
         return;
@@ -3421,13 +3459,15 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             }
             // A Cull already on under the grid stays as it is: a
-            // compare it holds is not ended. Culling first, then the
-            // grid closed, so the workspace stays Library's on the way.
+            // compare it holds is not ended, unless the selection asks
+            // for one of its own. Culling first, then the grid closed,
+            // so the workspace stays Library's on the way.
             {
                 let mut st = state.borrow_mut();
                 if !cull_mode(&st) {
                     to_cull(&mut st, &app, &worker);
                 }
+                compare_selection(&mut st, &app);
             }
             app.set_grid_open(false);
         });
@@ -3451,8 +3491,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
-            // Already lit: a compare Cull holds is not ended.
+            // Already lit: a compare Cull holds is not ended, unless the
+            // selection asks for one of its own.
             if cull_mode(&st) {
+                compare_selection(&mut st, &app);
                 return;
             }
             if st.current.is_none() {
@@ -3460,6 +3502,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             }
             to_cull(&mut st, &app, &worker);
+            compare_selection(&mut st, &app);
         });
     }
     // Cull's switch: Camera JPEG or Developed.

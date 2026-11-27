@@ -786,7 +786,7 @@ export component App inherits Window {
     /// way. With no frame there is nothing to cull, and the loupe is
     /// the empty one.
     function show-loupe() {
-        if (!root.cull-mode) { root.cull-asked(); }
+        root.cull-asked();
         root.grid-open = false;
     }
     /// Cull's switch: true for the developed picture.

@@ -7144,3 +7144,37 @@ fn a_part_of_the_filter_is_a_chip_and_its_cross_takes_it_off() {
     assert!(state.borrow().views.filter.is_empty());
     assert_eq!(app.get_filter_parts().row_count(), 0);
 }
+
+/// Compare on the selection (§756): two frames chosen in the grid open
+/// Library's loupe on both, side by side, the set kept; one frame alone
+/// opens it on that frame.
+#[test]
+fn a_selection_of_two_opens_the_loupe_compared() {
+    let (app, state, _worker) = modes_window();
+    app.invoke_frame_clicked(3, true, false);
+    let set = chosen(&app, &state);
+    assert_eq!(set.2.len(), 2, "a set of two");
+    press(&app, "g");
+    press(&app, "e");
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert_eq!(app.get_compare(), 2);
+    let tiles: Vec<usize> = {
+        let st = state.borrow();
+        let cull = st.culling.cull.as_ref().expect("culling");
+        cull.rows(&st.views.shown)
+            .into_iter()
+            .map(|r| st.views.shown[r])
+            .collect()
+    };
+    let mut want = set.2.clone();
+    want.sort_unstable();
+    assert_eq!(tiles, want);
+    assert_eq!(chosen(&app, &state), set, "the set kept");
+    // Back in the grid, one frame chosen: E opens the loupe on it, the
+    // compare as the set left it until V or an arrow moves it.
+    press(&app, "g");
+    app.invoke_frame_clicked(2, false, false);
+    press(&app, "e");
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert_eq!(state.borrow().views.picked.len(), 1);
+}

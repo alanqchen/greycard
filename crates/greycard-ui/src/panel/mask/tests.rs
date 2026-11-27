@@ -4179,7 +4179,10 @@ fn a_radials_feather_and_turn_handles_drag_on_the_picture() {
     };
     // The +x feather handle out toward the edge: less fade.
     let (shape, _app) = run(a_radial(0.2, 0.1), 5, (25.0, 0.0));
-    let Shape::Radial { feather, radius, .. } = shape else {
+    let Shape::Radial {
+        feather, radius, ..
+    } = shape
+    else {
         panic!("{shape:?}")
     };
     assert!(feather < was, "{feather} after {was}");

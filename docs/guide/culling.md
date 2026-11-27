@@ -159,6 +159,9 @@ They fill in once greycard has indexed the folder.
 - **Shift+J** paints the sharpest parts of each frame green, to see
   at a glance where the focus landed
   ([Focus peaking](scopes-and-color.md#focus-peaking)).
+- Select two to four frames in the grid (**Ctrl**-click or
+  **Shift**-click) and press **E**, or **Enter**, to open them side by
+  side in the loupe.
 - **V** cycles through comparing 1, 2 or 4 frames side by side. The
   **Compare** buttons (**1**, **2**, **4**) do the same. Click a frame
   in the compare view to choose it.
