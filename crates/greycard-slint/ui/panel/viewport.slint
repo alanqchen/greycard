@@ -196,6 +196,16 @@ export component Viewport inherits Rectangle {
     in-out property <float> mask-rx;
     in-out property <float> mask-ry;
     in-out property <float> mask-feather-scale;
+    /// The resize cursor nearest a drag along `degrees` (0 right, 90
+    /// down, as the view's angles run): what a handle that resizes
+    /// along its axis shows.
+    pure function resize-cursor(degrees: float) -> MouseCursor {
+        let a = mod(mod(degrees, 180) + 180, 180);
+        return a < 22.5 || a >= 157.5 ? MouseCursor.ew-resize
+            : a < 67.5 ? MouseCursor.nwse-resize
+            : a < 112.5 ? MouseCursor.ns-resize
+            : MouseCursor.nesw-resize;
+    }
     // Shift at the handle's press: the shape held as it is placed.
     callback mask-grabbed(int, bool);
     // Alt as the handle's own pointer event reported it on this move
@@ -1404,17 +1414,21 @@ export component Viewport inherits Rectangle {
         // ring, and its turn handles (9 to 12), rings past the axis
         // ends (§757): under the others, so an end its feather handle
         // sits on (no fade) is still the end's.
-        for h[i] in root.mask-handles: CropHandle {
+        for h[i] in root.mask-handles: feather-or-turn := CropHandle {
             id: i;
             visible: i >= 5;
             x: h.x * 1px - 9px;
             y: h.y * 1px - 9px;
             width: 18px;
             height: 18px;
-            cursor: i >= 9 ? MouseCursor.grab : MouseCursor.crosshair;
+            // A turn's grab, a feather's resize along its own axis
+            // (§757): the hit box says what a drag will do.
+            cursor: i >= 9 ? (self.pressed ? MouseCursor.grabbing : MouseCursor.grab)
+                : root.resize-cursor(root.mask-angle + (i >= 7 ? 90 : 0));
+            property <length> grow: self.has-hover || self.pressed ? 2px : 0px;
             Rectangle {
-                x: i >= 9 ? 3px : 5px; y: i >= 9 ? 3px : 5px;
-                width: i >= 9 ? 12px : 8px; height: i >= 9 ? 12px : 8px;
+                x: (i >= 9 ? 3px : 5px) - parent.grow; y: (i >= 9 ? 3px : 5px) - parent.grow;
+                width: (i >= 9 ? 12px : 8px) + 2 * parent.grow; height: (i >= 9 ? 12px : 8px) + 2 * parent.grow;
                 background: i >= 9 ? transparent : #ffffffd0;
                 border-radius: self.width / 2;
                 border-width: i >= 9 ? 2px : 1px;
@@ -1425,17 +1439,23 @@ export component Viewport inherits Rectangle {
             dropped => { root.mask-dropped(); }
             middle(e, x, y) => { root.middle-at(e, x, y); }
         }
-        for h[i] in root.mask-handles: CropHandle {
+        for h[i] in root.mask-handles: end-handle := CropHandle {
             id: i;
             visible: i < 5;
             x: h.x * 1px - 10px;
             y: h.y * 1px - 10px;
             width: 20px;
             height: 20px;
-            cursor: i == 0 ? MouseCursor.move : MouseCursor.crosshair;
+            // The center moves the shape; an end resizes it along its
+            // axis: a radial's 1 and 2 along its angle, 3 and 4 across;
+            // a linear's two ends across its lines.
+            cursor: i == 0 ? MouseCursor.move
+                : root.mask-kind == "Linear" ? root.resize-cursor(root.mask-angle - 90)
+                : root.resize-cursor(root.mask-angle + (i >= 3 ? 90 : 0));
+            property <length> grow: self.has-hover || self.pressed ? 2px : 0px;
             Rectangle {
-                x: i == 0 ? 4px : 5px; y: i == 0 ? 4px : 5px;
-                width: i == 0 ? 12px : 10px; height: i == 0 ? 12px : 10px;
+                x: (i == 0 ? 4px : 5px) - parent.grow; y: (i == 0 ? 4px : 5px) - parent.grow;
+                width: (i == 0 ? 12px : 10px) + 2 * parent.grow; height: (i == 0 ? 12px : 10px) + 2 * parent.grow;
                 background: i == 0 ? Theme.overlay : #ffffff;
                 border-radius: i == 0 ? 6px : 2px;
                 border-width: 1px;
