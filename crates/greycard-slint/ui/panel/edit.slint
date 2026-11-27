@@ -810,35 +810,3 @@ export component GrainSection inherits Section {
         selected(k) => { root.view-changed(); }
     }
 }
-
-export component DemosaicSection inherits Section {
-    in-out property <bool> collapsed-demosaic;
-    in property <bool> raw-input;
-    in property <string> source-note;
-    in-out property <string> demosaic;
-    in property <[string]> demosaics;
-    // Why the menu rests (the raw's mosaic not read yet), or "".
-    in property <string> menu-hint;
-    // A pick from the menu: the window stores it in the edit.
-    callback picked(string);
-
-    title: @tr("DEMOSAIC");
-    icon: @image-url("../icons/grid-2x2.svg");
-    hint: root.raw-input ? root.menu-hint : @tr("raw only");
-    collapsed <=> root.collapsed-demosaic;
-    if root.raw-input: Segmented {
-        // The panel's Tab is the window's: no stop here.
-        tab-stop: false;
-        name: @tr("Demosaic");
-        options: root.demosaics;
-        enabled: root.menu-hint == "";
-        current <=> root.demosaic;
-        selected(v) => { root.picked(v); }
-    }
-    if !root.raw-input: Text {
-        text: root.source-note;
-        color: Theme.text-secondary;
-        font-size: Theme.font-sm;
-        wrap: word-wrap;
-    }
-}

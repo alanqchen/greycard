@@ -89,7 +89,7 @@ fn a_new_section_lands_after_its_first_order_neighbor() {
     let order = reconcile(&later, &saved);
     assert_eq!(order[..3], names_of(&["mask", "detail", "texture"]));
     assert_eq!(order.len(), later.len());
-    assert_eq!(order.last().unwrap(), "demosaic", "not at the foot");
+    assert_eq!(order.last().unwrap(), "proof", "not at the foot");
 
     // Two new in a row, and one new at the very top.
     let first = ["new-top", "a", "b", "x", "y", "c"];

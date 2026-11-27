@@ -21,7 +21,7 @@ import { PresetsSection, PresetWords } from "panel/presets.slint";
 export { PresetWords }
 import { WhiteBalanceSection, ColorSection, MixerSection, BlackWhiteSection, GradingSection, TintSection } from "panel/color.slint";
 import { CurvesSection } from "panel/curve.slint";
-import { LightSection, NoiseSection, DetailSection, OutputSharpenSection, SharpenSection, VignetteSection, GrainSection, DemosaicSection } from "panel/edit.slint";
+import { LightSection, NoiseSection, DetailSection, OutputSharpenSection, SharpenSection, VignetteSection, GrainSection } from "panel/edit.slint";
 export { DetailWords, NoiseWords } from "panel/edit.slint";
 import { LensSection } from "panel/lens.slint";
 import { ProofSection } from "panel/display.slint";
@@ -3807,6 +3807,25 @@ export component App inherits Window {
                 title: @tr("Shift capture time...");
                 activated => { root.menu-picked("time-shift"); }
             }
+            // What most frames never need, out of the panel (§757):
+            // the open frame's in Develop.
+            Menu {
+                // Menu bar: Photo, the options most frames never need
+                title: @tr("Advanced");
+                Menu {
+                    title: @tr("Demosaic");
+                    enabled: root.develop-view && root.raw-input && root.demosaic-hint == "";
+                    for d in root.demosaics: MenuItem {
+                        title: d;
+                        checkable: true;
+                        checked: d == root.demosaic;
+                        activated => {
+                            root.demosaic = d;
+                            root.demosaic-picked(d);
+                        }
+                    }
+                }
+            }
             MenuItem {
                 // Menu bar: Photo
                 title: @tr("Add to collection or take out");
@@ -5758,23 +5777,6 @@ export component App inherits Window {
                                     proofing <=> root.proofing;
                                     gamut-warning <=> root.gamut-warning;
                                     proof-changed => { root.proof-changed(); }
-                                }
-                                if section == "demosaic" && root.shown-tab == "Develop": DemosaicSection {
-                                    reorderable: develop-stack.movable;
-                                    reorder-started => { develop-stack.start(i); }
-                                    reorder-moved(x, y) => { develop-stack.move(x, y); }
-                                    reorder-ended(commit) => { return develop-stack.end(commit); }
-                                    one-of-panel: !root.grid-open;
-                                    has-reset: true;
-                                    reset-live: root.section-resets.demosaic;
-                                    reset-clicked => { root.section-reset(section); }
-                                    collapsed-demosaic <=> root.collapsed-demosaic;
-                                    raw-input: root.raw-input;
-                                    source-note: root.source-note;
-                                    demosaic <=> root.demosaic;
-                                    demosaics: root.demosaics;
-                                    menu-hint: root.demosaic-hint;
-                                    picked(v) => { root.demosaic-picked(v); }
                                 }
                             }
                         }
