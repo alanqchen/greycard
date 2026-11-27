@@ -868,6 +868,8 @@ mod tests {
         let app = window(2);
         app.window()
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        // Library's right sidebar out, METADATA in it over the loupe.
+        app.set_library_right_away(false);
         let (state, _worker) = state_for(&app, folder(2));
         app.invoke_select(0);
         assert_eq!(testing::count_id(&app, "MetaSection::title-field"), 0);

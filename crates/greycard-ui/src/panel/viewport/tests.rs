@@ -4987,7 +4987,10 @@ fn each_workspace_keeps_its_own_sidebars() {
     let kept = crate::panel::startup::remember(&app);
     assert_eq!(kept.sidebars["develop"], [true, false]);
     assert_eq!(kept.sidebars["library"], [true, false]);
-    assert_eq!(kept.sidebars["cull"], [false, false]);
+    assert!(
+        !kept.sidebars.contains_key("cull"),
+        "Cull's tab gone (§762)"
+    );
 
     // Read back at the next start, in Library: Library's shown.
     let next = crate::testing::window(3);

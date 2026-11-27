@@ -786,3 +786,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§759. The map, drawn with mln-rs](notes/759-the-map-drawn-with-mln-rs.md) (2026-11-26)
 - [§760. The menu bar, and the keys it takes](notes/760-the-menu-bar-and-the-keys-it-takes.md) (2026-11-26)
 - [§761. The filter, built up a part at a time](notes/761-the-filter-built-up-a-part-at-a-time.md) (2026-11-27)
+- [§762. Culling in Library's loupe](notes/762-culling-in-librarys-loupe.md) (2026-11-27)

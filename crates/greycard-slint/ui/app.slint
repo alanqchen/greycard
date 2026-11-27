@@ -780,7 +780,12 @@ export component App inherits Window {
     /// the mode it was left in, which stays on under the grid. The
     /// pane's Loupe in the export queue's view leaves the view instead
     /// (`queue-leave`).
+    /// Library's loupe on the frame (§762): culling first, then the
+    /// grid closed over it, so the workspace stays Library's on the
+    /// way. With no frame there is nothing to cull, and the loupe is
+    /// the empty one.
     function show-loupe() {
+        if (!root.cull-mode) { root.cull-asked(); }
         root.grid-open = false;
     }
     /// Cull's switch: true for the developed picture.
@@ -807,11 +812,14 @@ export component App inherits Window {
     /// The Loupe's Develop: not Library, Cull, or the lightbox, which
     /// show badges of their own.
     property <bool> develop-view: !root.cull-mode && !root.grid-open && !root.lightbox;
-    /// The workspace on screen (§756): "library" over the grid, else
-    /// the Loupe's "cull" or "develop". Read from the views' own
-    /// flags, which stay the truth until each guard reads this; the
-    /// lightbox is drawn over the Loupe's workspace and is not one.
-    out property <string> workspace: root.grid-open ? "library" : root.cull-mode ? "cull" : "develop";
+    /// The workspace on screen (§756, §762): "library" over the grid
+    /// and over its loupe, which is culling (`cull-mode`), else
+    /// "develop". Read from the views' own flags, which stay the truth
+    /// until each guard reads this; the lightbox is drawn over the
+    /// Loupe's workspace and is not one.
+    out property <string> workspace: root.grid-open || root.cull-mode ? "library" : "develop";
+    /// Library's view: "grid", or "loupe" for its loupe (§762).
+    out property <string> library-view: root.grid-open ? "grid" : "loupe";
     /// Each workspace's sidebars as put away (§756): the left pane and
     /// the right panel shown are `folds-for`'s, the others wait here.
     /// The strip is one for every workspace. Rust fills them at the
@@ -819,13 +827,10 @@ export component App inherits Window {
     in-out property <string> folds-for: "develop";
     in-out property <bool> library-left-away;
     in-out property <bool> library-right-away;
-    in-out property <bool> cull-left-away;
-    in-out property <bool> cull-right-away;
     in-out property <bool> develop-left-away;
     in-out property <bool> develop-right-away;
     // Tab's memory, each workspace's own as its sidebars are.
     property <Panes> library-tab-kept;
-    property <Panes> cull-tab-kept;
     property <Panes> develop-tab-kept;
     // The sidebars handed from the workspace left to the one shown.
     // Not while the lightbox is up: it puts the panes away itself and
@@ -836,10 +841,6 @@ export component App inherits Window {
             root.library-left-away = root.left-hidden;
             root.library-right-away = root.right-hidden;
             root.library-tab-kept = root.tab-kept;
-        } else if (root.folds-for == "cull") {
-            root.cull-left-away = root.left-hidden;
-            root.cull-right-away = root.right-hidden;
-            root.cull-tab-kept = root.tab-kept;
         } else {
             root.develop-left-away = root.left-hidden;
             root.develop-right-away = root.right-hidden;
@@ -849,10 +850,6 @@ export component App inherits Window {
             root.left-hidden = root.library-left-away;
             root.right-hidden = root.library-right-away;
             root.tab-kept = root.library-tab-kept;
-        } else if (root.workspace == "cull") {
-            root.left-hidden = root.cull-left-away;
-            root.right-hidden = root.cull-right-away;
-            root.tab-kept = root.cull-tab-kept;
         } else {
             root.left-hidden = root.develop-left-away;
             root.right-hidden = root.develop-right-away;
@@ -868,10 +865,10 @@ export component App inherits Window {
         root.swap-folds();
         if (!Typing.editing && Typing.boxes == 0 && !root.sheet-open()) { keys.focus(); }
     }
-    /// To a workspace by its name, the one way the tabs and Ctrl+1–3
-    /// go: each the path its key already takes (G's grid, C's Cull, D's
-    /// Develop), the lightbox left first. Cull needs a frame: with
-    /// none, `cull-asked` says so and the grid stays.
+    /// To a workspace by its name, the one way the tabs and Ctrl+1–2
+    /// go: each the path its key already takes (G's grid, D's
+    /// Develop), the lightbox left first. Library's loupe is E's, and
+    /// its tab from there is the grid.
     callback workspace-asked(string);
     workspace-asked(w) => {
         // The export queue's view left first, as the pane's Library and
@@ -883,14 +880,11 @@ export component App inherits Window {
             root.queue-leave(w != "library");
             return;
         }
-        if (w == root.workspace && !root.lightbox) { return; }
+        // Library's tab over its loupe is the grid, as G (§762).
+        if (w == root.workspace && !root.lightbox && !(w == "library" && !root.grid-open)) { return; }
         if (w == "library") {
             root.lightbox-leave();
             root.grid-open = true;
-        } else if (w == "cull") {
-            root.lightbox-leave();
-            root.cull-asked();
-            if (root.cull-mode) { root.grid-open = false; }
         } else if (w == "develop") {
             root.lightbox-leave();
             root.grid-open = false;
@@ -1731,7 +1725,7 @@ export component App inherits Window {
     }
     pure function left-shown(name: string) -> bool {
         return name == "folders" ? root.folder-tree-shown && (root.grid-open || root.cull-mode)
-            : name == "roots" || name == "collections" || name == "queue" ? root.grid-open
+            : name == "roots" || name == "collections" || name == "queue" ? root.grid-open || root.cull-mode
             : name == "filter" || name == "rejects" ? root.shown-tab == "Cull" && !root.grid-open
             : name == "presets" || name == "snapshots" || name == "history"
                 ? !root.grid-open && !root.cull-mode && !root.frozen
@@ -3831,14 +3825,9 @@ export component App inherits Window {
                 activated => { root.menu-chord("Ctrl+1", false); }
             }
             MenuItem {
-                title: @tr("Cull");
+                title: @tr("Develop");
                 shortcut: root.menu-key("Ctrl+2", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+2", false); }
-            }
-            MenuItem {
-                title: @tr("Develop");
-                shortcut: root.menu-key("Ctrl+3", root.keys-rev, root.menu-live);
-                activated => { root.menu-chord("Ctrl+3", false); }
             }
             MenuItem {
                 title: @tr("Lightbox");
@@ -4097,8 +4086,9 @@ export component App inherits Window {
             // The grid takes the window: its own arrows, its own
             // zoom, and three ways back to the loupe.
             if (root.grid-open && !root.sheet-open()) {
-                // Held, one step out and no further.
-                if (chord == "Esc" || chord == "Return") {
+                // Held, one step out and no further. Escape is not
+                // the grid's (§762): in the loupe it comes back here.
+                if (chord == "Return") {
                     if (!repeat) { root.show-loupe(); }
                     return EventResult.accept;
                 }
@@ -4190,11 +4180,10 @@ export component App inherits Window {
                 if (!repeat) { root.full-screen-toggled(); }
                 return EventResult.accept;
             }
-            // G: a round trip, Library from the Loupe and back to the
-            // Loupe in the mode it was left in. E: the Loupe in that
-            // mode, as Lightroom has E for its loupe. D: Develop from
-            // anywhere, the Loupe with the edit panel, as Lightroom has
-            // D for its Develop.
+            // G: Library's grid, and from it back to its loupe. E:
+            // Library's loupe from anywhere, as Lightroom has E for its
+            // loupe (§762). D: Develop from anywhere, the Loupe with
+            // the edit panel, as Lightroom has D for its Develop.
             if (chord == "G" && !root.sheet-open()) {
                 if (root.grid-open) {
                     root.show-loupe();
@@ -4205,9 +4194,7 @@ export component App inherits Window {
             }
             if (chord == "E" && !root.sheet-open()) {
                 root.lightbox-leave();
-                if (root.grid-open) {
-                    root.show-loupe();
-                }
+                root.show-loupe();
                 return EventResult.accept;
             }
             if (chord == "D" && !root.sheet-open()) {
@@ -4218,8 +4205,8 @@ export component App inherits Window {
             }
             // Ctrl+1–3 (Cmd on a Mac): the workspaces by their place
             // in the tabs, as Resolve numbers its pages (§756).
-            if ((chord == "Ctrl+1" || chord == "Ctrl+2" || chord == "Ctrl+3") && !root.sheet-open()) {
-                root.workspace-asked(chord == "Ctrl+1" ? "library" : chord == "Ctrl+2" ? "cull" : "develop");
+            if ((chord == "Ctrl+1" || chord == "Ctrl+2") && !root.sheet-open()) {
+                root.workspace-asked(chord == "Ctrl+1" ? "library" : "develop");
                 return EventResult.accept;
             }
             // Stacks, as Lightroom has them: Ctrl+G the selection into
@@ -4255,8 +4242,12 @@ export component App inherits Window {
             // Culling: Return or Escape leaves it on the frame the
             // selection is on and develops that; V cycles the compare
             // view; C is the way in and out.
-            if (root.cull-mode && !root.sheet-open() && (chord == "Return" || chord == "Esc")) {
+            if (root.cull-mode && !root.sheet-open() && chord == "Return") {
                 root.cull-leave();
+                return EventResult.accept;
+            }
+            if (root.cull-mode && !root.grid-open && !root.sheet-open() && chord == "Esc") {
+                if (!repeat) { root.grid-open = true; }
                 return EventResult.accept;
             }
             // An import stops on Escape only when nothing above took
@@ -4282,7 +4273,10 @@ export component App inherits Window {
                 root.compare-changed(root.compare == 1 ? 2 : root.compare == 2 || root.compare == 3 ? 4 : 1);
                 return EventResult.accept;
             }
+            // C, which was Cull's, goes to Library's loupe as E does
+            // (§762): a hand that learned it keeps it.
             if (chord == "C" && !root.sheet-open()) {
+                root.lightbox-leave();
                 root.cull-toggled();
                 return EventResult.accept;
             }
@@ -6611,7 +6605,7 @@ export component App inherits Window {
                 // gap for it at the foot either.
                 if root.left-shown-count() > 0: left-stack := SectionStack {
                     vertical-stretch: 1;
-                    view: root.grid-open ? "library" : "loupe";
+                    view: root.grid-open || root.cull-mode ? "library" : "loupe";
                     count: root.left-order.length;
                     movable: root.left-movable();
                     viewport-x: left-sections-view.absolute-position.x;
@@ -6641,7 +6635,7 @@ export component App inherits Window {
                         resize-dragged(d) => { root.share-drag(d); }
                         resize-evened => { root.share-even(root.share-index(root.left-before(i)), root.share-index(section)); }
                         // The library's roots, with the grid: a row a root.
-                        if section == "roots" && root.grid-open: RootsSection {
+                        if section == "roots" && (root.grid-open || root.cull-mode): RootsSection {
                             reorderable: left-stack.movable;
                             reorder-started => { left-stack.start(i); }
                             reorder-moved(x, y) => { left-stack.move(x, y); }
@@ -6713,7 +6707,7 @@ export component App inherits Window {
                         // The collections, beside the roots and the folders.
                         // Its share of the pane's height (see `share-folders`):
                         // the section's own bounds, its weight, how it lies now.
-                        if section == "collections" && root.grid-open: Rectangle {
+                        if section == "collections" && (root.grid-open || root.cull-mode): Rectangle {
                             min-height: collections-section.min-height;
                             preferred-height: collections-section.preferred-height;
                             max-height: collections-section.max-height;
@@ -6753,7 +6747,7 @@ export component App inherits Window {
                         // first under the collections, rather than among the
                         // roots, since it is no folder; with nothing to fold,
                         // so folding one never hides the one way into its view.
-                        if section == "queue" && root.grid-open: queue-header := QueueHeader {
+                        if section == "queue" && (root.grid-open || root.cull-mode): queue-header := QueueHeader {
                             reorderable: left-stack.movable;
                             reorder-started => { left-stack.start(i); }
                             reorder-moved(x, y) => { left-stack.move(x, y); }

@@ -88,9 +88,8 @@ XMP too, for Lightroom or darktable; picks and rejects stay in the
 ## Keywords and a title
 
 The **METADATA** section holds the frame's **Title** and its
-**Keywords**. It is under the CULLING section in Cull, the last on
-the Develop tab, and in the left pane beside the grid, under the
-import buttons.
+**Keywords**. It is in Library's right sidebar, under INFO beside
+the grid and under VIEW in the loupe.
 
 Type a title and press **Enter** or **Tab**, or click a frame, to keep it;
 **Esc** puts back what was there. In the Keywords field a comma or
@@ -113,29 +112,25 @@ chips and its `keyword:` term find the words you add.
 
 ## Culling mode
 
-The loupe has two modes, **Cull** and **Develop**. The right panel's
-tab row reads **Cull** | **Develop**, **Crop**, **Masks**,
-**Retouch**: Cull first, then after a gap the four tabs of Develop,
-and the one you are on is lit. Click **Cull**, or press **C**, to
-cull; from the grid, **C** opens the loupe in Cull. A click on any of
-the four tabs goes back to Develop on that tab.
-Cull shows each frame's own embedded camera JPEG instead of developing
-the raw, so moving from frame to frame is instant. A frame you have
-edited shows its edit instead, as it does in the grid. The right
-panel shows the **CULLING** section in place of the develop tools.
+You cull in **Library's loupe**: from the grid, double-click a frame
+or press **E** or **Enter** (**C** does the same). It shows each
+frame's own embedded camera JPEG instead of developing the raw, so
+moving from frame to frame is instant. A frame you have edited shows
+its edit instead, as it does in the grid. Library's right sidebar
+shows the **VIEW** section, and its left pane adds **FILTER** and
+**REJECTS** under the folders and collections.
 
-Leave the loupe in Cull for the grid and come back (**Loupe**, **G**,
-**E** or **Enter**), and it is still in Cull; greycard remembers the
-mode, and the frame you were on, for the next session too. **D** goes straight to Develop, from
-the grid or the loupe.
+**G** or **Esc** goes back to the grid, and **E** comes back to the
+loupe on the frame you were on. **D** or **Enter** goes to Develop on
+that frame, and the **Develop** tab does too.
 
 The grid has no culling mode of its own. The rating, flag and label
 keys work there as everywhere, and with **Move on** turned on in the
-CULLING section a key moves to the next frame in the grid too.
+VIEW section a key moves to the next frame in the grid too.
 
 ### The developed picture
 
-**Picture** at the top of the CULLING section switches between
+**Picture** at the top of the VIEW section switches between
 **Camera JPEG** and **Developed**. Developed shows each frame as
 greycard develops it, still without the edit panel and with the same
 keys: **Move on**, the word over the picture and Ctrl+Z for your
@@ -177,10 +172,9 @@ They fill in once greycard has indexed the folder.
   moved since; undoing it brings that frame back. A change over
   several frames is undone whole, or for the open frame alone when
   another of them changed since.
-- **Enter**, **Esc** or **D**, or **Develop** at the CULLING
-  section's foot, go to Develop on the frame you are on, on the tab
-  you were on before Cull. **C** does too, and so does a click on one
-  of Develop's tabs, on that tab.
+- **Enter** or **D**, or **Develop** at the VIEW section's foot, go
+  to Develop on the frame you are on, on the tab you were on before.
+  **Esc** goes back to the grid.
 
 A word over the picture confirms each key, such as the new rating.
 When the key makes the frame fall outside the filter, the word says
@@ -211,7 +205,7 @@ For a frame on a drive that is offline or on the network, culling
 shows "the local preview" greycard keeps of it, so you can cull frames
 that aren't reachable right now, or are slow to read.
 
-### The CULLING section
+### The VIEW section
 
 - **Turn** with its **Left** and **Right** buttons turns the selected
   frames a quarter left or right, for a shot the camera recorded the

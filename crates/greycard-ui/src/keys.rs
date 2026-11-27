@@ -235,7 +235,7 @@ pub(crate) const TABLE: &[Group] = &[
             act(
                 "loupe",
                 &["E"],
-                marked::tr!("The Loupe (one frame), in the mode it was left in: Cull or Develop"),
+                marked::tr!("Library's loupe: one frame, to cull"),
             ),
             act(
                 "develop",
@@ -248,13 +248,8 @@ pub(crate) const TABLE: &[Group] = &[
                 marked::tr!("The Library workspace"),
             ),
             act(
-                "workspace-cull",
-                &["Ctrl+2"],
-                marked::tr!("The Cull workspace"),
-            ),
-            act(
                 "workspace-develop",
-                &["Ctrl+3"],
+                &["Ctrl+2"],
                 marked::tr!("The Develop workspace"),
             ),
             act("lightbox", &["L"], marked::tr!("The lightbox, and back")),
@@ -263,15 +258,11 @@ pub(crate) const TABLE: &[Group] = &[
                 &["J"],
                 marked::tr!("In the lightbox, the rating, flag, and label on the tiles, or not"),
             ),
-            act(
-                "cull",
-                &["C"],
-                marked::tr!("Cull; in the Loupe, Cull or Develop in turn"),
-            ),
+            act("cull", &["C"], marked::tr!("Library's loupe, as E")),
             act(
                 "compare",
                 &["V"],
-                marked::tr!("In Cull, compare two or four frames"),
+                marked::tr!("In Library's loupe, compare two or four frames"),
             ),
             shown(
                 &["Return"],

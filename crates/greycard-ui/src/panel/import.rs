@@ -1554,19 +1554,19 @@ mod tests {
         crate::testing::remove_dir_retry(&dir);
     }
 
-    /// Escape leaves the grid (or culling, or a set)
-    /// before it stops an import; only when nothing else takes it does
-    /// it stop one.
+    /// Escape leaves Library's loupe for its grid (or lets go of a
+    /// set) before it stops an import; only when nothing else takes it
+    /// does it stop one.
     #[test]
-    fn escape_leaves_the_grid_before_it_stops_an_import() {
+    fn escape_leaves_the_loupe_before_it_stops_an_import() {
         let app = crate::testing::window(3);
         let (state, _worker) = crate::testing::state_for(&app, Vec::new());
         let job = Arc::new(Job::default());
         state.borrow_mut().import.job = Some(job.clone());
         app.set_import_running(true);
-        app.set_grid_open(true);
+        app.set_culling(true);
         crate::testing::press(&app, slint::platform::Key::Escape);
-        assert!(!app.get_grid_open());
+        assert!(app.get_grid_open());
         assert!(!job.is_canceled());
         crate::testing::press(&app, slint::platform::Key::Escape);
         assert!(job.is_canceled());

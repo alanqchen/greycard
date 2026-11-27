@@ -76,7 +76,7 @@ as boxes.
 
 Off by default. On, opening a section of the develop panel folds every
 other section of its tab, so the one you are working in has the room.
-The Develop, Crop, Masks, Retouch, and Cull tabs each fold their own,
+The Develop, Crop, Masks, and Retouch tabs, and Library's loupe, each fold their own,
 but a section on both Develop and Masks (Light, Color, Curves, Mixer,
 Grading, Tint, and Detail) is folded or open on both at once. The left
 pane's sections are not touched. Turning it on folds nothing until the
@@ -114,7 +114,7 @@ Loupe whatever this says.
 ### Show the filter bar
 
 On by default. Turn it off and the filter bar leaves the grid's header
-and the Cull tab, and the grid takes its room. A filter you set stays
+and the loupe's FILTER, and the grid takes its room. A filter you set stays
 on, so the grid may show fewer frames than the folder holds; turn the
 bar back on to see or clear it. **Sort** moves to the grid's top row
 while the bar is off.

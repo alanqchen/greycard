@@ -90,7 +90,7 @@ const LEAST: [(&str, [usize; 3]); 34] = [
     ("the settings sheet, About", [72, 28, 14]),
     ("the settings sheet, Editing", [69, 28, 22]),
     ("the settings sheet, Interface", [69, 28, 17]),
-    ("the settings sheet, Keys", [112, 27, 14]),
+    ("the settings sheet, Keys", [111, 27, 14]),
     ("the settings sheet, Library", [68, 31, 17]),
     ("the settings sheet, Models", [69, 27, 14]),
     ("the sync sheet", [71, 27, 14]),
@@ -414,11 +414,12 @@ fn walk() -> Vec<(String, Survey)> {
         unwalked.join("\n")
     );
     app.set_panel_tab("Develop".into());
+    // Library as a first run has it: its right sidebar out (§756),
+    // VIEW in it over the loupe (§762).
+    app.set_library_right_away(false);
     app.set_culling(true);
     look("Cull", &app);
     app.set_culling(false);
-    // Library as a first run has it: its right sidebar out (§756).
-    app.set_library_right_away(false);
     app.set_grid_open(true);
     settle(&app);
     look("the grid", &app);

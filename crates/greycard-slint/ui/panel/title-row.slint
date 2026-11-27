@@ -76,16 +76,8 @@ export component TitleRow inherits Rectangle {
         Rectangle { horizontal-stretch: 1; }
         WorkspaceTab {
             name: "library";
-            // Workspace tab: the grid, its sources and metadata
+            // Workspace tab: the grid and the loupe, the sources, culling and metadata
             label: @tr("Library");
-            on: root.workspace == self.name;
-            clicked => { root.asked(self.name); }
-        }
-        Rule { }
-        WorkspaceTab {
-            name: "cull";
-            // Workspace tab: flags, stars and compare
-            label: @tr("Cull");
             on: root.workspace == self.name;
             clicked => { root.asked(self.name); }
         }

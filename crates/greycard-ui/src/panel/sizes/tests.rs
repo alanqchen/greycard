@@ -16,6 +16,8 @@ fn sized(app: &App, w: f32, h: f32) {
 fn loupe() -> App {
     let app = window(40);
     sized(&app, W, H);
+    // Library's right sidebar out: VIEW is in it over its loupe (§762).
+    app.set_library_right_away(false);
     app
 }
 
@@ -115,6 +117,7 @@ fn the_left_edge_drags_the_pane_within_its_range() {
 #[test]
 fn the_left_edge_drags_over_the_grid_too() {
     let app = loupe();
+    app.set_library_right_away(true);
     app.set_grid_open(true);
     settle(&app);
     assert!(

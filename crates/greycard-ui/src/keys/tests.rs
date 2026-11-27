@@ -1854,11 +1854,12 @@ fn escape_leaves_the_crop_once_nothing_is_in_hand() {
     // Out of the crop, Escape is nothing more here.
     press(&app, Key::Escape);
     assert!(!app.get_crop_mode());
-    // The grid over a crop left on: its Escape, back to the loupe.
+    // The grid over a crop left on: Escape is not the grid's (§762),
+    // and the crop under it stays.
     press(&app, "r");
     app.set_grid_open(true);
     press(&app, Key::Escape);
-    assert!(!app.get_grid_open());
+    assert!(app.get_grid_open());
     assert!(app.get_crop_mode(), "the grid's Escape");
 }
 

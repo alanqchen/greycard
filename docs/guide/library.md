@@ -41,25 +41,23 @@ own and leaves the window alone.
   canvas, for judging a set side by side. Press **L**. See
   [the lightbox](culling.md#the-lightbox).
 
-**Library** and **Loupe** at the top of the left pane switch
-between the grid and the loupe, and the one you are in is lit. In the
-grid, a double-click on a frame, **E**, **Enter**, or **Esc** also go
-to the loupe. (With several frames
-selected, the first **Esc** clears the selection.)
+The title row's tabs, **Library** and **Develop**, switch between
+the two workspaces (**Ctrl+1** and **Ctrl+2**, **Cmd** on a Mac).
+Library has two views, as Lightroom's does: the **grid** and the
+**loupe**, one frame large, which is where you cull (see
+[Culling mode](culling.md#culling-mode)). Develop is the loupe with
+the edit panel.
 
-The loupe has two modes, **Cull** and **Develop**, first in the right
-panel's tab row (Cull, then Develop's tabs): Cull for rating a shoot
-fast, Develop for editing (see
-[Culling mode](culling.md#culling-mode)). The loupe comes back in the
-mode you left it in, and greycard remembers it for the next session.
-The grid has no mode of its own: the rating, flag and label keys, and
-**Move on**, work there whichever mode the loupe is in.
+In the grid, a double-click on a frame, **E** or **Enter** opens
+Library's loupe on it, and **G** goes back. **Esc** in the loupe goes
+back to the grid too. (With several frames selected, the first **Esc**
+clears the selection.) **D** goes straight to Develop, from the grid
+or the loupe, and **Enter** in the loupe does the same. **C** is the
+same as **E**. Library's loupe remembers its picture (the camera's
+JPEG or the developed frame) for the next session.
 
-**G** goes from the loupe to the grid, and from the grid back to the
-loupe in the mode you left it in; **E** goes from the grid to the loupe
-the same way. **D** goes straight to Develop, from the grid or the
-loupe. **C** goes from the grid to the loupe in Cull; in the loupe it
-switches between Cull and Develop.
+The rating, flag and label keys, and **Move on**, work in the grid as
+in the loupe.
 
 In the grid:
 

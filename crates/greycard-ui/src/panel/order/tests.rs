@@ -710,26 +710,23 @@ fn every_name_in_every_order_is_a_section() {
         app.set_panel_tab(tab.into());
         check(&app, id, view, first_of(view));
     }
-    // Develop's pane puts FOLDERS away (§756); Cull's shows it alone.
+    // Develop's pane has its own three, FOLDERS put away (§756);
+    // Library's loupe has every one of Library's, FILTER and REJECTS
+    // its own; the grid has them but those two (§762).
     app.set_folder_tree_shown(true);
-    let develop_left: Vec<&str> = first_of("loupe")
-        .iter()
-        .copied()
-        .filter(|n| !["folders", "filter", "rejects"].contains(n))
-        .collect();
-    check(&app, "left-stack", "loupe", &develop_left);
+    check(&app, "left-stack", "loupe", first_of("loupe"));
     app.set_culling(true);
     app.set_panel_tab(crate::panel::cull::CULL_TAB.into());
-    check(
-        &app,
-        "left-stack",
-        "loupe",
-        &["folders", "filter", "rejects"],
-    );
+    check(&app, "left-stack", "library", first_of("library"));
     app.set_culling(false);
     app.set_panel_tab("Develop".into());
     app.set_grid_open(true);
-    check(&app, "left-stack", "library", first_of("library"));
+    let grid: Vec<&str> = first_of("library")
+        .iter()
+        .copied()
+        .filter(|n| !["filter", "rejects"].contains(n))
+        .collect();
+    check(&app, "left-stack", "library", &grid);
 }
 
 /// The left pane in Library order `order`, the folder tree shown or not.
@@ -808,7 +805,14 @@ fn an_order_without_the_queue_gets_it_after_the_collections() {
     let saved = names_of(&["metadata", "collections", "roots", "folders"]);
     assert_eq!(
         reconcile(first, &saved),
-        names_of(&["collections", "queue", "roots", "folders"])
+        names_of(&[
+            "collections",
+            "queue",
+            "filter",
+            "rejects",
+            "roots",
+            "folders"
+        ])
     );
     let app = window(3);
     app.window()
@@ -819,7 +823,14 @@ fn an_order_without_the_queue_gets_it_after_the_collections() {
     settle(&app);
     assert_eq!(
         order_of(&app, "library"),
-        names_of(&["collections", "queue", "roots", "folders"])
+        names_of(&[
+            "collections",
+            "queue",
+            "filter",
+            "rejects",
+            "roots",
+            "folders"
+        ])
     );
 }
 
@@ -849,7 +860,14 @@ fn the_export_queue_header_is_dragged_as_a_section() {
         from,
         &[(from.0, from.1 - 12.0), (from.0, folders.1 - 10.0)],
     );
-    let want = names_of(&["roots", "queue", "folders", "collections"]);
+    let want = names_of(&[
+        "roots",
+        "queue",
+        "folders",
+        "collections",
+        "filter",
+        "rejects",
+    ]);
     assert_eq!(order_of(&app, "library"), want, "the queue above FOLDERS");
     assert_eq!(saved().get("library"), Some(&want));
     assert!(
@@ -863,7 +881,14 @@ fn the_export_queue_header_is_dragged_as_a_section() {
     settle(&app);
     assert_eq!(
         order_of(&app, "library"),
-        names_of(&["collections", "roots", "queue", "folders"])
+        names_of(&[
+            "collections",
+            "roots",
+            "queue",
+            "folders",
+            "filter",
+            "rejects"
+        ])
     );
 }
 
@@ -1224,15 +1249,16 @@ fn new_mask_at_the_most_masks_leaves_no_reveal_waiting() {
     assert_eq!(app.get_panel_scroll(), 0.0, "no reveal waiting");
 }
 
-/// With no list on show (culling with no tree) there is no stack, so no
-/// gap is left for an empty one at the pane's foot.
+/// With no list on show (Develop over the export queue's view, which
+/// has none of its own) there is no stack, so no gap is left for an
+/// empty one at the pane's foot.
 #[test]
 fn no_list_on_show_leaves_no_stack() {
     let app = window(3);
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 1000.0));
     install(&app);
-    app.set_culling(true);
+    app.set_frozen(true);
     settle(&app);
     assert!(
         ElementHandle::find_by_element_id(&app, "App::left-stack")
@@ -1240,6 +1266,8 @@ fn no_list_on_show_leaves_no_stack() {
             .is_none(),
         "no stack with nothing in it"
     );
+    app.set_frozen(false);
+    app.set_culling(true);
     app.set_folder_tree_shown(true);
     settle(&app);
     assert!(element(&app, "FoldersSection").is_some());

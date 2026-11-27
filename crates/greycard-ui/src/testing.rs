@@ -850,8 +850,8 @@ pub(crate) fn click_switch_by_id(app: &App, id: &str) {
     click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
 }
 
-/// The title row's tab for workspace `name` ("library", "cull",
-/// "develop"), if it is drawn (§756).
+/// The title row's tab for workspace `name` ("library", "develop"),
+/// if it is drawn (§756).
 pub(crate) fn workspace_tab(
     app: &App,
     name: &str,
@@ -866,6 +866,16 @@ pub(crate) fn click_workspace_tab(app: &App, name: &str) {
     let t = workspace_tab(app, name).unwrap_or_else(|| panic!("a {name} tab"));
     let (at, size) = (t.absolute_position(), t.size());
     click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+}
+
+/// Library's loupe, culling, opened by its key, E (§762), with
+/// Library's right sidebar out: the test window keeps it away for the
+/// grid's width, and VIEW is in it.
+pub(crate) fn open_loupe(app: &App) {
+    press(app, "e");
+    settle(app);
+    app.set_right_hidden(false);
+    settle(app);
 }
 
 /// Whether the workspace tab `name` is the one checked.

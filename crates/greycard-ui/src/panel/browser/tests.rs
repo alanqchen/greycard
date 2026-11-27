@@ -1428,7 +1428,7 @@ fn a_thumbnail_follows_the_frames_own_turn() {
 }
 
 #[test]
-fn g_opens_the_grid_and_three_keys_leave_it() {
+fn g_opens_the_grid_and_two_keys_leave_it() {
     let app = window(11);
     assert!(!app.get_grid_open());
     press(&app, "g");
@@ -1437,7 +1437,10 @@ fn g_opens_the_grid_and_three_keys_leave_it() {
     assert!(!app.get_grid_open());
     press(&app, "G");
     assert!(app.get_grid_open());
+    // Escape is not the grid's (§762): the loupe's comes back here.
     press(&app, Key::Escape);
+    assert!(app.get_grid_open());
+    press(&app, "g");
     assert!(!app.get_grid_open());
     press(&app, "g");
     press(&app, "g");

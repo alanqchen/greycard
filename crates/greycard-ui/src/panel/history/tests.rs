@@ -675,7 +675,7 @@ fn a_carry_ends_when_cull_steps_off_the_frame() {
     app.invoke_cull_toggled();
     crate::panel::cull::cull_select(&mut state.borrow_mut(), &app, 2);
     crate::panel::cull::cull_select(&mut state.borrow_mut(), &app, 1);
-    app.invoke_cull_toggled();
+    app.invoke_cull_leave();
     assert!(!crate::panel::cull::cull_mode(&state.borrow()));
     assert_eq!(state.borrow().current, Some(1));
     app.invoke_undo();
@@ -765,7 +765,7 @@ fn a_reject_in_cull_that_moved_the_window_is_undone_in_develop() {
             app.invoke_select(1);
             assert_eq!(state.borrow().current, Some(2));
         }
-        app.invoke_cull_toggled();
+        app.invoke_cull_leave();
         assert!(!crate::panel::cull::cull_mode(&state.borrow()));
         app.invoke_undo();
         let st = state.borrow();

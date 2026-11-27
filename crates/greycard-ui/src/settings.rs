@@ -119,8 +119,9 @@ pub struct Settings {
     pub hide_strip: bool,
     /// Each workspace's left pane and right panel, `[left, right]`, as
     /// put away when the window closed (§756), by the workspace's name:
-    /// "library", "cull", "develop". One not named takes `hide_left`
-    /// and `hide_right`, as every one does from a file before them.
+    /// "library", "develop" ("cull", a tab of its own until §762, is
+    /// let be). One not named takes `hide_left` and `hide_right`, as
+    /// every one does from a file before them.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub sidebars: std::collections::BTreeMap<String, [bool; 2]>,
     /// The left pane's and the develop panel's widths and the strip's
@@ -1441,7 +1442,7 @@ mod tests {
             hide_left: true,
             hide_right: false,
             hide_strip: true,
-            sidebars: [("cull".to_string(), [true, true])].into(),
+            sidebars: [("develop".to_string(), [true, true])].into(),
             left_width: Some(300.0),
             right_width: Some(420.0),
             strip_photo: Some(150.0),
