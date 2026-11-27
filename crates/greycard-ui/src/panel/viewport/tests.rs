@@ -123,11 +123,11 @@ fn the_pick_sample_starts_at_five_and_is_kept_in_the_settings() {
 }
 
 /// The vectorscope's circle sits square in the middle of its box,
-/// and the shot's lines fold away while it shows, so the sections
-/// below move only by what the two heights differ; switching back
-/// brings the lines back and the sections to where they were.
+/// and the sections below move only by what the two heights differ;
+/// the photo's card under the scopes keeps its one line through it.
+/// The card opens on a click, shows the size, and stays open.
 #[test]
-fn the_vectorscope_folds_the_shot_away_and_back() {
+fn the_vectorscope_sits_square_and_the_card_opens_on_a_click() {
     use i_slint_backend_testing::ElementHandle;
     let app = window(1);
     let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
@@ -166,7 +166,7 @@ fn the_vectorscope_folds_the_shot_away_and_back() {
         assert_eq!(shot(), 1, "{from}: the shot's lines");
 
         choose("Vector");
-        assert_eq!(shot(), 0, "folded under the vectorscope");
+        assert_eq!(shot(), 1, "the card's line kept under the vectorscope");
         let (box_at, box_size) = bounds("PanelHead::scope-box");
         let (plot_at, plot_size) = bounds("PanelHead::scope-plot");
         assert_eq!(box_size.height, 180.0);
@@ -174,19 +174,19 @@ fn the_vectorscope_folds_the_shot_away_and_back() {
         let left = plot_at.x - box_at.x;
         let right = box_at.x + box_size.width - (plot_at.x + plot_size.width);
         assert!((left - right).abs() <= 0.5, "centered: {left} and {right}");
-        // Four 14 px lines (the time's kept when empty), a 6 px
-        // spacer, and 2 px of net spacing fold away.
         let moved = bounds("App::panel-view").0.y - top;
-        assert_eq!(
-            moved,
-            180.0 - before.height - (4.0 * 14.0 + 6.0 + 2.0),
-            "from {from}"
-        );
+        assert_eq!(moved, 180.0 - before.height, "from {from}");
 
         choose(from);
-        assert_eq!(shot(), 1, "{from}: the lines back");
+        assert_eq!(shot(), 1, "{from}: the line still");
         assert_eq!(bounds("App::panel-view").0.y, top, "{from}: back in place");
     }
+    // Compact: no size line; a click opens the card and it stays so.
+    assert_eq!(crate::testing::count_labeled(&app, "6000 x 4000"), 0);
+    assert!(!app.get_info_expanded());
+    crate::testing::click_id(&app, "PanelHead::info-card");
+    assert!(app.get_info_expanded());
+    assert_eq!(crate::testing::count_labeled(&app, "6000 x 4000"), 1);
 }
 
 #[test]

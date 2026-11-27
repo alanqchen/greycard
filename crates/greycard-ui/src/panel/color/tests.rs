@@ -910,6 +910,9 @@ fn a_lone_release_on_the_tint_ring_is_nothing() {
     let (_state, _worker) = testing::state_for(&app, testing::folder(1));
     app.invoke_select(0);
     app.set_panel_tab("Develop".into());
+    // The sections' folds at rest, so the ring is where it stays.
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+    slint::platform::update_timers_and_animations();
     let releases = Rc::new(std::cell::Cell::new(0));
     {
         let releases = releases.clone();
@@ -920,7 +923,7 @@ fn a_lone_release_on_the_tint_ring_is_nothing() {
             .next()
             .expect("the tint ring is on screen");
     let (at, size) = (ring.absolute_position(), ring.size());
-    let (x, y) = (at.x + size.width / 2.0, at.y + size.height / 2.0);
+    let (x, y) = (at.x + size.width / 2.0, at.y + 40.0);
     let position = slint::LogicalPosition::new(x, y);
     app.window()
         .dispatch_event(WindowEvent::PointerMoved { position });

@@ -2730,6 +2730,9 @@ export component App inherits Window {
     /// selection, and the editor sheet with its fields by place (see
     /// `MetaPresetSheet`).
     in property <[string]> meta-preset-names;
+    /// The panel's photo card expanded, kept from photo to photo.
+    in-out property <bool> info-expanded: false;
+    callback info-toggled();
     /// The frames chosen: their credit and place, a line each (§763).
     in property <string> frame-credit;
     in property <string> frame-place;
@@ -4823,6 +4826,8 @@ export component App inherits Window {
                 // at the top while the sections scroll under them, so
                 // the histogram is in sight of whatever slider moves it.
                 head := PanelHead {
+                    info-expanded <=> root.info-expanded;
+                    info-toggled => { root.info-toggled(); }
                     proofing <=> root.proofing;
                     gamut-warning <=> root.gamut-warning;
                     proof-name: root.proof-shown;

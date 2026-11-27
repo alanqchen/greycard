@@ -632,6 +632,10 @@ fn hidden_the_switch_is_absent_and_a_carried_fill_stays_on() {
 #[test]
 fn hidden_the_switch_takes_no_room_in_light() {
     let (app, _state, _worker) = open(1);
+    // Tall enough that Light is in view whole, wherever the panel scrolls.
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 1400.0));
+    crate::testing::settle(&app);
     // Read without scrolling between, so each pair shares the panel's
     // offset.
     let bounds = |id: &str| {

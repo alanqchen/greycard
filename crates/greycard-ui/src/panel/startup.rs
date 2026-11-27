@@ -594,6 +594,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         cli.grid_cell.unwrap_or(remembered.grid_cell),
     ));
     app.set_wheel_resizes(remembered.grid_wheel);
+    app.set_info_expanded(remembered.info_expanded);
     if let Some([dx, dy]) = remembered.masks_place {
         app.set_masks_dx(dx);
         app.set_masks_dy(dy);
@@ -2544,6 +2545,7 @@ fn merged(
         actual_pixels,
         grid_wheel,
         masks_place,
+        info_expanded,
         folder_tree_subfolders,
         profiles_all_cameras,
         one_section,
@@ -2617,6 +2619,7 @@ fn merged(
     settings.actual_pixels = actual_pixels;
     settings.grid_wheel = grid_wheel;
     settings.masks_place = masks_place;
+    settings.info_expanded = info_expanded;
     settings.folder_tree_subfolders = folder_tree_subfolders;
     settings.profiles_all_cameras = profiles_all_cameras;
     settings.shared.xmp_sidecars = xmp_sidecars;
@@ -2905,6 +2908,8 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         grid_wheel: true,
         // Written as its drag ends; the caller keeps the file's.
         masks_place: None,
+        // Written as it is clicked; the caller keeps the file's.
+        info_expanded: false,
         lightbox_across: app.get_lightbox_across(),
         range_sample: app.get_range_sample(),
         // The lightbox puts the panes away for as long as it is on:

@@ -1513,7 +1513,9 @@ export component EditSlider inherits Rectangle {
     accessible-value-step: root.step;
     accessible-enabled: root.enabled;
 
-    height: Theme.control-height;
+    // Thin, as Lightroom's: a row of 22 px, a 2 px track and a 10 px
+    // thumb, in the small type (the feedback of 2026-11-27).
+    height: Theme.slider-height;
     // The develop panel's label column, or wider for a block whose
     // labels run long; the sliders of one block share it so their
     // tracks line up.
@@ -1730,7 +1732,7 @@ export component EditSlider inherits Rectangle {
         width: label-width - Theme.space-2;
         text: root.label;
         color: root.enabled ? Theme.text : Theme.text-muted;
-        font-size: Theme.font-sm;
+        font-size: Theme.font-xs;
         vertical-alignment: center;
         overflow: elide;
         height: 100%;
@@ -1739,7 +1741,7 @@ export component EditSlider inherits Rectangle {
         x: track-left;
         width: track-width;
         y: (root.height - self.height) / 2;
-        height: root.active ? 5px : 4px;
+        height: root.active ? 3px : 2px;
         border-radius: self.height / 2;
         background: root.tinted && root.enabled ? root.tint
             : root.enabled ? Theme.border-strong
@@ -1768,7 +1770,7 @@ export component EditSlider inherits Rectangle {
         }
     }
     handle := Rectangle {
-        property <length> size: root.active ? 16px : 14px;
+        property <length> size: root.active ? 12px : 10px;
         x: root.handle-center-x - self.width / 2;
         y: (root.height - self.height) / 2;
         width: size;
@@ -1921,7 +1923,8 @@ export component EditSlider inherits Rectangle {
         x: track-right + Theme.space-2;
         width: value-width - Theme.space-2;
         y: (root.height - self.height) / 2;
-        height: Theme.control-height - 4px;
+        // Within the row, as thin as it.
+        height: root.height - 2px;
         shown: root.text;
         // Spoken by a screen reader: the typed value of the slider named {}
         label: @tr("{} value", root.label);

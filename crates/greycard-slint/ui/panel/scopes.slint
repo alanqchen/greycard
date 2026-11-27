@@ -43,6 +43,9 @@ component HeadToggle inherits Rectangle {
 }
 
 export component PanelHead inherits VerticalLayout {
+    /// The photo's card expanded (`info_expanded`), and its click.
+    in-out property <bool> info-expanded: false;
+    callback info-toggled();
     /// The soft proof (§757): on or off, the profile's name, and its
     /// gamut warning; the profile and intent are Settings'.
     in-out property <bool> proofing;
@@ -98,57 +101,18 @@ export component PanelHead inherits VerticalLayout {
     /// A middle click on the Sync button: the sync at once.
     callback sync-now-asked();
 
-    // While the vectorscope shows, the shot's lines fold away to make
-    // room for its circle; the file's name and the undo buttons stay.
-    property <bool> shot-folded: !root.culling && root.scope == "Vector";
 
     padding-left: Theme.space-1;
     padding-right: Theme.space-1;
     padding-top: Theme.space-3;
     spacing: Theme.space-2;
-    // The file and what it was shot at, as one
-    // caption: the name, then the body and its
-    // lens, then the exposure triangle, which
-    // wants two lines since the whole of it does
-    // not fit the panel's width. Those lines and
-    // the size and the time keep their height when
-    // the file says nothing, so the panel below
-    // does not jump between one picture and the
-    // next. The companion's line comes and goes
-    // with it. The vectorscope folds them away
-    // (`shot-folded`).
-    VerticalLayout {
-        spacing: 2px;
-        HorizontalLayout {
-            padding-left: Theme.space-1;
-            padding-right: Theme.space-1;
-            spacing: Theme.space-2;
-            file-text := Text {
-                text: root.file-name;
-                color: Theme.text;
-                font-size: Theme.font-lg;
-                font-weight: Theme.weight-semibold;
-                overflow: elide;
-                vertical-alignment: center;
-                // Cut short, the whole name at the pointer.
-                file-ta := TouchArea {
-                    property <int> downs;
-                    pointer-event(e) => {
-                        if (e.kind == PointerEventKind.down) { self.downs += 1; }
-                    }
-                }
-                NameTip {
-                    width: 100%;
-                    height: 100%;
-                    name: root.file-name;
-                    cut: file-text.preferred-width > file-text.width;
-                    row-hover: file-ta.has-hover;
-                    hover: file-ta.has-hover;
-                    pointer-x: file-ta.mouse-x;
-                    pointer-y: file-ta.mouse-y;
-                    downs: file-ta.downs;
-                }
-            }
+    // Undo and redo, at the top; the photo's file and shot are the
+    // card under the scopes (`info-card`).
+    HorizontalLayout {
+        padding-left: Theme.space-1;
+        padding-right: Theme.space-1;
+        spacing: Theme.space-2;
+        Rectangle { horizontal-stretch: 1; }
             undo-button := PanelButton {
                 icon: @image-url("../icons/rotate-ccw.svg");
                 words: @tr("Undo");
@@ -169,47 +133,6 @@ export component PanelHead inherits VerticalLayout {
                 width: Theme.control-height + Theme.space-2;
                 clicked => { root.redo(); }
             }
-        }
-        if !root.shot-folded: Rectangle { height: Theme.space-1 + 2px; }
-        VerticalLayout {
-            padding-left: Theme.space-1 - 2px;
-            padding-right: Theme.space-1 - 2px;
-            if !root.shot-folded: Text {
-                text: root.shot-camera;
-                height: 14px;
-                color: Theme.text-secondary;
-                font-size: Theme.font-sm;
-                overflow: elide;
-            }
-            if !root.shot-folded: shot-exposure-text := Text {
-                text: root.shot-exposure;
-                height: 14px;
-                color: Theme.text-secondary;
-                font-size: Theme.font-sm;
-                overflow: elide;
-            }
-            if !root.shot-folded: Text {
-                text: root.shot-size;
-                height: 14px;
-                color: Theme.text-secondary;
-                font-size: Theme.font-sm;
-                overflow: elide;
-            }
-            if !root.shot-folded: Text {
-                text: root.shot-time;
-                height: 14px;
-                color: Theme.text-secondary;
-                font-size: Theme.font-sm;
-                overflow: elide;
-            }
-            if !root.shot-folded && root.file-companion != "": Text {
-                text: root.file-companion;
-                height: 14px;
-                color: Theme.text-secondary;
-                font-size: Theme.font-sm;
-                overflow: elide;
-            }
-        }
     }
     // A batch edit, where a hand from Lightroom looks for it: with
     // frames chosen beside this one, the sheet that lays this one's
@@ -417,4 +340,95 @@ export component PanelHead inherits VerticalLayout {
             }
         }
     }
+    // The photo's card (§757's feedback): the exposure on one line, as
+    // Lightroom's; a click opens the body and lens, the size, the file
+    // and the time under it, and it stays open from photo to photo
+    // (`info_expanded`).
+    info-card := Rectangle {
+        height: card-col.preferred-height;
+        background: Theme.base;
+        border-radius: Theme.radius-md;
+        card-ta := TouchArea {
+            mouse-cursor: MouseCursor.pointer;
+            clicked => {
+                root.info-expanded = !root.info-expanded;
+                root.info-toggled();
+            }
+        }
+        card-col := VerticalLayout {
+            padding: Theme.space-2;
+            spacing: Theme.space-1;
+            shot-exposure-text := Text {
+                accessible-role: button;
+                // The photo's card: its button's name with no exposure to say
+                accessible-label: root.shot-exposure != "" ? root.shot-exposure : @tr("Photo info");
+                accessible-checkable: true;
+                accessible-checked: root.info-expanded;
+                accessible-action-default => {
+                    root.info-expanded = !root.info-expanded;
+                    root.info-toggled();
+                }
+                text: root.shot-exposure;
+                color: Theme.text-secondary;
+                font-size: Theme.font-sm;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            if root.info-expanded: Rectangle { height: 1px; background: Theme.border; }
+            if root.info-expanded: Text {
+                text: root.shot-camera;
+                color: Theme.text-secondary;
+                font-size: Theme.font-sm;
+                overflow: elide;
+            }
+            if root.info-expanded: Text {
+                text: root.shot-size;
+                color: Theme.text-secondary;
+                font-size: Theme.font-sm;
+                overflow: elide;
+            }
+            if root.info-expanded: Rectangle { height: 1px; background: Theme.border; }
+            if root.info-expanded: HorizontalLayout {
+                file-text := Text {
+                    text: root.file-name;
+                    color: Theme.text;
+                    font-size: Theme.font-lg;
+                    font-weight: Theme.weight-semibold;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    // Cut short, the whole name at the pointer.
+                    file-ta := TouchArea {
+                        property <int> downs;
+                        pointer-event(e) => {
+                            if (e.kind == PointerEventKind.down) { self.downs += 1; }
+                        }
+                    }
+                    NameTip {
+                        width: 100%;
+                        height: 100%;
+                        name: root.file-name;
+                        cut: file-text.preferred-width > file-text.width;
+                        row-hover: file-ta.has-hover;
+                        hover: file-ta.has-hover;
+                        pointer-x: file-ta.mouse-x;
+                        pointer-y: file-ta.mouse-y;
+                        downs: file-ta.downs;
+                    }
+                }
+            }
+            if root.info-expanded: Text {
+                text: root.shot-time;
+                color: Theme.text-secondary;
+                font-size: Theme.font-sm;
+                overflow: elide;
+            }
+            if root.info-expanded && root.file-companion != "": Text {
+                text: root.file-companion;
+                color: Theme.text-secondary;
+                font-size: Theme.font-sm;
+                overflow: elide;
+            }
+        }
+    }
+
 }
