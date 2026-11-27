@@ -80,6 +80,16 @@ export component App inherits Window {
     // clamped below the least would only be pushed back up.
     in-out property <length> asked-width: self.preferred-width;
     in-out property <length> asked-height: self.preferred-height;
+    // The least the window takes: the content's (`content`, below,
+    // which the menu bar's row leaves out) and the drawn bar's row.
+    min-width: content.min-width;
+    min-height: content.min-height + root.bar-h;
+    // The drawn menu bar's row over the content, 0 where the bar is
+    // the system's: set, not bound, as the window's least height read
+    // through the bar's layout would be a loop.
+    property <length> bar-h;
+    property <length> bar-at: content.absolute-position.y;
+    changed bar-at => { root.bar-h = root.bar-at; }
     out property <length> least-width: self.min-width;
     out property <length> least-height: self.min-height;
     background: Theme.canvas;
@@ -3341,6 +3351,7 @@ export component App inherits Window {
         MenuFit.window-height = root.height;
     }
     init => {
+        root.bar-h = root.bar-at;
         root.ceilings();
         LabelColumn.panel-width = root.right-w;
         LabelColumn.masks = root.shown-tab == "Masks";
@@ -3522,6 +3533,320 @@ export component App inherits Window {
     property <bool> hand-panned: false;
     // Keys that are nobody's: arrows step files, ctrl+z undoes.
     forward-focus: keys;
+    /// The menu bar's row drawn in the window where there is no native
+    /// one (Linux, and the tests' window, which leave it out so the
+    /// window's places are as on a Mac).
+    in property <bool> menu-bar-drawn: true;
+    /// Bumped by Rust when the key bindings change: the menu's
+    /// shortcuts asked again.
+    in property <int> keys-rev: 0;
+    /// The menu's shortcut for a key's default chord, as bound now
+    /// (`keys.rs`): none for a single key, or when `live` is false.
+    pure callback menu-key(string, int, bool) -> keys;
+    /// Quit greycard: the window's own close, which an import running
+    /// may still refuse.
+    callback quit-asked();
+    // The window's keys its own, or a menu of the drawn bar open over
+    // them: never a field's, a slider's typing, or a key the Settings
+    // sheet is recording. The menu takes its chords only then.
+    property <bool> menu-live: keys.has-focus || root.menu-up;
+    property <bool> menu-warning: root.warn-shadows || root.warn-highlights;
+    // An item of the menu bar a key does, by the key's default chord:
+    // that key's own path, the keys handed back to the window first.
+    function menu-chord(chord: string, shift: bool) {
+        keys.focus();
+        keys.on-chord(chord, chord, false, shift);
+    }
+    // An item of the menu bar that no key does.
+    function menu-picked(what: string) {
+        root.menu-pick(what);
+        if (!root.sheet-open()) { keys.focus(); }
+    }
+    function menu-pick(what: string) {
+        if (what == "lightroom") { root.lr-asked(); }
+        else if (what == "quit") { root.quit-asked(); }
+        else if (what == "hdr") { root.merge-hdr(); }
+        else if (what == "panorama") { root.merge-pano(); }
+        else if (what == "focus") { root.merge-focus(); }
+        else if (what == "time-shift") { if (!root.sheet-open()) { root.time-shift-asked(); } }
+        else if (what == "full-screen") { root.full-screen-toggled(); }
+        else if (what == "proof") { root.proofing = !root.proofing; root.proof-changed(); }
+        else if (what == "clipping") {
+            let on = !(root.warn-shadows || root.warn-highlights);
+            root.warn-shadows = on;
+            root.warn-highlights = on;
+            root.warn-changed();
+        }
+        else if (what == "keys") { root.keys-open = true; }
+        else if (what == "guide") { root.guide-asked(); }
+        else if (what == "report") { root.report-asked(); }
+    }
+    // The menu bar (§756): File, Edit, Photo, View and Help. Native on
+    // macOS and Windows (muda), drawn by Slint in a row of its own over
+    // the title row on Linux; Settings and Quit go to the macOS
+    // application menu by their roles.
+    //
+    // An item a key does goes through that key's own path
+    // (`keys.on-chord`), so the view's rules (S a stack in the grid, a
+    // proof in the Loupe) and the sheets' guards are the same from
+    // either. Only a chord with Ctrl (Cmd on a Mac) is shown and taken
+    // by the menu: single keys and held keys stay the window's, and the
+    // keys sheet lists them. `menu-key` gives each shown chord as it is
+    // bound now, and none while the window's keys are not its own (a
+    // field typing, a key being recorded), so the menu never takes a
+    // key from what holds the focus.
+    MenuBar {
+        visible: root.menu-bar-drawn;
+        Menu {
+            // Menu bar: a menu's title
+            title: @tr("File");
+            MenuItem {
+                title: @tr("Open folder...");
+                shortcut: root.menu-key("Ctrl+O", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+O", false); }
+            }
+            MenuItem {
+                // Menu bar: File
+                title: @tr("Import from a card or folder...");
+                shortcut: root.menu-key("Ctrl+Shift+I", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+Shift+I", true); }
+            }
+            MenuItem {
+                // Menu bar: File
+                title: @tr("Import a Lightroom catalog...");
+                activated => { root.menu-picked("lightroom"); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Export...");
+                shortcut: root.menu-key("Ctrl+Shift+E", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+Shift+E", true); }
+            }
+            MenuItem {
+                // Menu bar: File
+                title: @tr("Export with the last settings");
+                shortcut: root.menu-key("Ctrl+E", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+E", false); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                // Menu bar: File; on a Mac, the application menu's
+                title: @tr("Quit greycard");
+                role: quit;
+                activated => { root.menu-picked("quit"); }
+            }
+        }
+        Menu {
+            // Menu bar: a menu's title
+            title: @tr("Edit");
+            MenuItem {
+                title: @tr("Undo");
+                shortcut: root.menu-key("Ctrl+Z", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+Z", false); }
+            }
+            MenuItem {
+                title: @tr("Redo");
+                shortcut: root.menu-key("Ctrl+Shift+Z", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+Shift+Z", true); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                // Menu bar: Edit
+                title: @tr("Copy settings");
+                shortcut: root.menu-key("Ctrl+C", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+C", false); }
+            }
+            MenuItem {
+                // Menu bar: Edit
+                title: @tr("Paste settings");
+                shortcut: root.menu-key("Ctrl+V", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+V", false); }
+            }
+            MenuItem {
+                // Menu bar: Edit
+                title: @tr("Sync settings...");
+                shortcut: root.menu-key("Ctrl+Shift+S", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+Shift+S", true); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                // Menu bar: Edit
+                title: @tr("Select all");
+                shortcut: root.menu-key("Ctrl+A", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+A", false); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                // Menu bar: Edit; on a Mac, the application menu's
+                title: @tr("Settings...");
+                role: preferences;
+                shortcut: root.menu-key("Ctrl+,", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+,", false); }
+            }
+        }
+        Menu {
+            // Menu bar: a menu's title, for the selected frames
+            title: @tr("Photo");
+            MenuItem {
+                // Menu bar: Photo, a flag
+                title: @tr("Pick");
+                activated => { root.menu-chord("P", false); }
+            }
+            MenuItem {
+                // Menu bar: Photo, a flag
+                title: @tr("Reject");
+                activated => { root.menu-chord("X", false); }
+            }
+            MenuItem {
+                // Menu bar: Photo, a flag
+                title: @tr("Unflag");
+                activated => { root.menu-chord("U", false); }
+            }
+            Menu {
+                // Menu bar: Photo, the stars
+                title: @tr("Rating");
+                MenuItem {
+                    title: @tr("No stars");
+                    activated => { root.menu-chord("0", false); }
+                }
+                for n in [1, 2, 3, 4, 5]: MenuItem {
+                    // Menu bar: Photo › Rating, a number of stars
+                    title: @tr("{n} star" | "{n} stars" % n);
+                    activated => { root.menu-chord("" + n, false); }
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                // Menu bar: Photo
+                title: @tr("New version");
+                shortcut: root.menu-key("Ctrl+'", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+'", false); }
+            }
+            MenuItem {
+                // Menu bar: Photo
+                title: @tr("Stack");
+                shortcut: root.menu-key("Ctrl+G", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+G", false); }
+            }
+            MenuItem {
+                // Menu bar: Photo
+                title: @tr("Unstack");
+                shortcut: root.menu-key("Ctrl+Shift+G", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+Shift+G", true); }
+            }
+            Menu {
+                // Menu bar: Photo, the merges
+                title: @tr("Merge");
+                MenuItem {
+                    title: @tr("Merge to HDR");
+                    activated => { root.menu-picked("hdr"); }
+                }
+                MenuItem {
+                    title: @tr("Merge to Panorama");
+                    activated => { root.menu-picked("panorama"); }
+                }
+                MenuItem {
+                    title: @tr("Merge to Focus stack");
+                    activated => { root.menu-picked("focus"); }
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Shift capture time...");
+                activated => { root.menu-picked("time-shift"); }
+            }
+            MenuItem {
+                // Menu bar: Photo
+                title: @tr("Add to collection or take out");
+                activated => { root.menu-chord("B", false); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                // Menu bar: Photo
+                title: @tr("Delete...");
+                activated => { root.menu-chord("Delete", false); }
+            }
+        }
+        Menu {
+            // Menu bar: a menu's title
+            title: @tr("View");
+            MenuItem {
+                title: @tr("Library");
+                shortcut: root.menu-key("Ctrl+1", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+1", false); }
+            }
+            MenuItem {
+                title: @tr("Cull");
+                shortcut: root.menu-key("Ctrl+2", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+2", false); }
+            }
+            MenuItem {
+                title: @tr("Develop");
+                shortcut: root.menu-key("Ctrl+3", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+3", false); }
+            }
+            MenuItem {
+                title: @tr("Lightbox");
+                activated => { root.menu-chord("L", false); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                // Menu bar: View
+                title: root.left-hidden ? @tr("Show the left panel") : @tr("Hide the left panel");
+                activated => { root.menu-chord("F7", false); }
+            }
+            MenuItem {
+                // Menu bar: View
+                title: root.right-hidden ? @tr("Show the right panel") : @tr("Hide the right panel");
+                activated => { root.menu-chord("F8", false); }
+            }
+            MenuItem {
+                // Menu bar: View
+                title: root.strip-hidden ? @tr("Show the filmstrip") : @tr("Hide the filmstrip");
+                activated => { root.menu-chord("F6", false); }
+            }
+            MenuItem {
+                // Menu bar: View
+                title: @tr("Full screen");
+                activated => { root.menu-picked("full-screen"); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                // Menu bar: View, the frame as it was
+                title: @tr("Original");
+                activated => { root.menu-chord("\\", false); }
+            }
+            MenuItem {
+                // Menu bar: View
+                title: root.proofing ? @tr("Soft proof off") : @tr("Soft proof");
+                activated => { root.menu-picked("proof"); }
+            }
+            MenuItem {
+                // Menu bar: View
+                title: root.menu-warning ? @tr("Clipping warnings off") : @tr("Clipping warnings");
+                activated => { root.menu-picked("clipping"); }
+            }
+        }
+        Menu {
+            // Menu bar: a menu's title
+            title: @tr("Help");
+            MenuItem {
+                // Menu bar: Help
+                title: @tr("Keys");
+                activated => { root.menu-picked("keys"); }
+            }
+            MenuItem {
+                title: @tr("User guide");
+                activated => { root.menu-picked("guide"); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Report a problem...");
+                activated => { root.menu-picked("report"); }
+            }
+        }
+    }
+
     keys := FocusScope {
         focus-lost(reason) => {
             if (reason == FocusReason.popup-activation) { root.menu-up = true; }
@@ -4202,7 +4527,15 @@ export component App inherits Window {
         }
     }
 
-    VerticalLayout {
+    // Placed, so the menu bar's wrapper (Slint's lowering of a drawn
+    // MenuBar puts the window's children in a layout under it) takes
+    // no size from it: `root.height` then stays the window's, less the
+    // bar, and never waits on what is laid out in it, which read from
+    // a part as it is made (the Masks list's room) lays that part out
+    // half made. The window's least size is said above.
+    content := VerticalLayout {
+        x: 0;
+        y: 0;
         // The title row (§756): the name, and the workspaces as tabs.
         // Away with everything else when all three panes are, so Tab's
         // picture alone is still the picture alone.

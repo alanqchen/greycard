@@ -123,6 +123,10 @@ pub(crate) fn window(count: usize) -> App {
         format!("../../target/scratch/profiles-{}", std::process::id()),
     ));
     let app = App::new().expect("the window builds");
+    // No menu bar drawn in the window, as on a Mac and Windows, where
+    // it is the system's: the window's places stay the window's own.
+    // Its shortcuts are still the window's to match.
+    app.set_menu_bar_drawn(false);
     // English, whatever the machine's locale, which Slint would pick
     // for its bundled catalogs on its own. `GREYCARD_TEST_LANG` names a
     // catalog to run the suite in instead: what fails then is a test

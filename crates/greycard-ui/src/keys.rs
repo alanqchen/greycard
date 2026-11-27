@@ -1412,6 +1412,58 @@ pub(crate) fn load(app: &App, saved: &BTreeMap<String, String>) {
     KEYMAP.with(|m| *m.borrow_mut() = map);
     show(app, "");
     show_bindings(app);
+    app.set_keys_rev(app.get_keys_rev() + 1);
+}
+
+/// The menu bar's shortcut for the key whose default chord is
+/// `default` (§756): the chord that key is bound to now, as Slint's
+/// keys, when it holds Ctrl (Cmd on a Mac), Alt or Meta. None for a
+/// single key, which stays the window's alone, for an action bound to
+/// no key, and while `live` is false, so the menu never takes a chord
+/// from a field or from the Settings sheet recording one.
+pub(crate) fn menu_keys(default: &str, live: bool) -> slint::Keys {
+    if !live {
+        return slint::Keys::default();
+    }
+    let now = with_map(|m| {
+        actions()
+            .iter()
+            .find(|a| a.default == default)
+            .map_or_else(|| default.to_string(), |a| m.chord_of(a).to_string())
+    });
+    menu_chord_keys(&now).unwrap_or_default()
+}
+
+/// A chord's name ("Ctrl+Shift+E") as Slint's keys, if it holds a
+/// modifier the menu may take. Slint's Control is the Command key on a
+/// Mac, as the chord's Ctrl is.
+fn menu_chord_keys(chord: &str) -> Option<slint::Keys> {
+    // The key is what follows the last `+`, itself a `+` for "Ctrl++".
+    let (mods, key) = match chord.strip_suffix("++") {
+        Some(mods) => (mods, "+"),
+        None => chord.rsplit_once('+')?,
+    };
+    if key.is_empty() {
+        return None;
+    }
+    let mut parts = Vec::new();
+    for m in mods.split('+') {
+        parts.push(match m {
+            "Ctrl" => "Control",
+            "Shift" => "Shift",
+            "Alt" => "Alt",
+            "Meta" => "Meta",
+            _ => return None,
+        });
+    }
+    if !parts
+        .iter()
+        .any(|p| matches!(*p, "Control" | "Alt" | "Meta"))
+    {
+        return None;
+    }
+    parts.push(key);
+    slint::Keys::from_parts(parts).ok()
 }
 
 /// The bindings changed from the Settings sheet: logged, written to
@@ -1424,11 +1476,13 @@ fn changed(app: &App, state: &Rc<Shared>) {
     crate::panel::prefs::keep(&state.borrow(), |s| s.keys = saved);
     show(app, "");
     show_bindings(app);
+    app.set_keys_rev(app.get_keys_rev() + 1);
 }
 
 /// The Settings sheet's Keys section: a press taken as an action's
 /// new chord, and Reset to defaults.
 pub(crate) fn install_sheet(app: &App, state: &Rc<Shared>) {
+    app.on_menu_key(|default, _, live| menu_keys(&default, live));
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         // True when the press ends the listening: a chord, taken or

@@ -823,6 +823,19 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
         });
     }
+    // Quit from the menu bar: the window's own close, so an import
+    // running asks first, as at the window's button.
+    {
+        let weak = app.as_weak();
+        app.on_quit_asked(move || {
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
+            crate::window_fit::kept::close_requested();
+            app.window()
+                .dispatch_event(slint::platform::WindowEvent::CloseRequested);
+        });
+    }
     {
         let state = state.clone();
         let weak = app.as_weak();

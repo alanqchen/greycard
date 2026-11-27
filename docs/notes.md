@@ -784,3 +784,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§757. The develop surface](notes/757-the-develop-surface.md) (2026-11-26)
 - [§758. Metadata presets](notes/758-metadata-presets.md) (2026-11-26)
 - [§759. The map, drawn with mln-rs](notes/759-the-map-drawn-with-mln-rs.md) (2026-11-26)
+- [§760. The menu bar, and the keys it takes](notes/760-the-menu-bar-and-the-keys-it-takes.md) (2026-11-26)
