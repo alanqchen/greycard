@@ -1000,10 +1000,23 @@ fn picked(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, id: &str) {
     }
 }
 
+/// The filter presets (§761): the smart collections of `rows`, kept
+/// as they change, by name and id for the filter bars' Presets menus.
+pub(crate) fn presets(rows: ModelRc<CollectionChip>) -> ModelRc<CollectionChoice> {
+    use slint::ModelExt;
+    ModelRc::new(rows.filter(|c| c.smart).map(|c| CollectionChoice {
+        name: full_name(&c.set, &c.name).into(),
+        id: c.id,
+    }))
+}
+
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     app.set_collections(ModelRc::from(
         state.borrow().views.collections_held.rows.clone(),
     ));
+    app.set_filter_presets(presets(ModelRc::from(
+        state.borrow().views.collections_held.rows.clone(),
+    )));
     app.set_collection_quick(ModelRc::from(
         state.borrow().views.collections_held.quick.clone(),
     ));

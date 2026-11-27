@@ -134,6 +134,12 @@ On by default. Turn it off and **Ctrl+wheel** scrolls the grid and the
 lightbox as the wheel alone does, never resizing them. **+** and **−**
 still resize.
 
+### Move on after a rating, flag or label
+
+Off by default. On, a rating, flag or label key steps to the next
+frame, in Library's loupe and the grid. See
+[Move on](culling.md#move-on).
+
 ### Sidecars
 
 #### Edits go
@@ -207,20 +213,19 @@ watched and need no rescan.
 ### Canvas
 
 The surround behind the picture, **Black**, **Dark grey**, **Mid
-grey**, **Light grey**, or **White**: the same choice as the swatches
-beside **Canvas** in the Develop tab's **MONITOR** section.
+grey**, **Light grey**, or **White**.
 
 ### Monitor
 
-The monitor's color profile, the same choice as the **MONITOR**
-section's, with a chosen file's path and **Choose...** under the row
-when it is **File**.
+The monitor's color profile, with a chosen file's path and
+**Choose...** under the row when it is **File**. See
+[your monitor's profile](scopes-and-color.md#your-monitors-profile).
 
 ### Soft proof
 
 The profile and the intent, **Perceptual** or **Relative**, the soft
-proof shows the picture through: the same choices as the **SOFT
-PROOF** section's, which still turns the proof on and off.
+proof shows the picture through. The **SOFT PROOF** section, and
+**S**, turn the proof on and off.
 
 ### Lens corrections on new edits
 

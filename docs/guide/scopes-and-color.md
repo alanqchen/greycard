@@ -88,14 +88,18 @@ A soft proof shows how the picture will look in a narrower color
 space, or on a printer, before you export. Press **S**, or use the
 switch on **SOFT PROOF** at the end of the **Develop** tab.
 
+The space to proof against, and how colors outside it are brought in,
+are in **Settings** › **Editing** under **Soft proof**:
+
 - **sRGB**, **Display P3**, **Rec.2020**, **Adobe RGB** or **File**: the space to
   proof against. **File** takes an ICC profile, such as a printer's,
   through **Choose...**.
 - **Perceptual** or **Relative**: how colors outside the profile are
   brought in. For sRGB, Display P3, Rec.2020 and Adobe RGB the two look the same;
   the choice matters for a printer profile.
-- **Gamut warning** paints grey where a color falls outside the
-  profile. It is off until you switch it on.
+
+**Gamut warning**, in the SOFT PROOF section, paints grey where a
+color falls outside the profile. It is off until you switch it on.
 
 The profile and the intent are remembered; whether the proof is on is
 not.
@@ -108,7 +112,7 @@ proofed.
 
 ## Your monitor's profile
 
-The **MONITOR** section, after SOFT PROOF, sets the profile greycard
+**Monitor**, in **Settings** › **Editing**, sets the profile greycard
 uses to show colors on your screen. A line under it says what the
 profile changes.
 

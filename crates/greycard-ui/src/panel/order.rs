@@ -97,7 +97,6 @@ pub(crate) const VIEWS: &[View] = &[
             "vignette",
             "grain",
             "proof",
-            "monitor",
             "demosaic",
         ],
         pane: "develop",

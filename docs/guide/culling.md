@@ -125,8 +125,8 @@ loupe on the frame you were on. **D** or **Enter** goes to Develop on
 that frame, and the **Develop** tab does too.
 
 The grid has no culling mode of its own. The rating, flag and label
-keys work there as everywhere, and with **Move on** turned on in the
-VIEW section a key moves to the next frame in the grid too.
+keys work there as everywhere, and with [Move on](#move-on) turned
+on a key moves to the next frame in the grid too.
 
 ### The developed picture
 
@@ -205,6 +205,15 @@ For a frame on a drive that is offline or on the network, culling
 shows "the local preview" greycard keeps of it, so you can cull frames
 that aren't reachable right now, or are slow to read.
 
+### Move on
+
+**Move on after a rating, flag or label**, in **Settings** › **Library**
+under **CULLING**, steps to the next frame after each key, so rating a
+shoot is one key a frame. It is off until you turn it on, and acts
+only when one frame is selected. It acts in Library's loupe, either
+picture, and in the grid, but not in Develop. In the lightbox it acts
+only while the loupe is culling.
+
 ### The VIEW section
 
 - **Turn** with its **Left** and **Right** buttons turns the selected
@@ -214,19 +223,14 @@ that aren't reachable right now, or are slow to read.
   when they size it. In culling nothing is developed.
 - **Show** filters the folder by rating, flag, label or words, the
   same filter as the grid's header. See [the library](library.md).
-- **Move on after a rating, flag or label** steps to the next frame
-  after each key, so rating a shoot is one key a frame. It is off
-  until you turn it on, and acts only when one frame is selected. It
-  acts in Cull, either picture, and in the grid, but not in Develop.
-  In the lightbox it acts only while the loupe is in Cull.
 - The rejects buttons and **Delete selection...**, described below.
 
 ## The lightbox
 
 The lightbox is for judging a set as a whole: whether a run of frames
 holds together in color and tone, before you send it out. It shows
-each frame large and as edited, on the canvas you chose under
-**MONITOR** (black unless you changed it), with nothing else drawn
+each frame large and as edited, on the canvas you chose in
+**Settings** › **Editing** (black unless you changed it), with nothing else drawn
 at rest: no names, no badges, no marks, no header. A
 [stack](#stacks)'s badge is the one exception, so a closed stack is
 not taken for a single frame.

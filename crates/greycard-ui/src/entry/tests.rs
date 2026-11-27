@@ -1188,7 +1188,7 @@ fn a_slider_near_the_top_is_kept_as_the_sections_above_it_fold() {
     };
     let (app, _state, _worker) = exposure_focused();
     app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 800.0));
+        .set_size(slint::LogicalSize::new(1500.0, 650.0));
     for (_, _, set) in crate::panel::edit::FOLDS {
         set(&app, false);
     }

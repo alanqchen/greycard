@@ -3,7 +3,7 @@
 
 import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
-import { FilterChip, FacetRow, FacetRange, SortMenu, FilterPart } from "../structs.slint";
+import { FilterChip, FacetRow, FacetRange, SortMenu, FilterPart, CollectionChoice } from "../structs.slint";
 import { NameTip, PanelButton, RangeSlider, Typing } from "../controls.slint";
 
 // A chip of the filter: a pill that says what it asks and how many
@@ -503,6 +503,10 @@ export component FilterBar inherits Rectangle {
     /// collection: the grid's does, the CULLING section's does not.
     in property <bool> can-save: false;
     callback save-smart();
+    /// The filter presets (§761): the smart collections, each opened
+    /// by its id as the collections pane opens it.
+    in property <[CollectionChoice]> presets;
+    callback preset-picked(string);
     /// The field is done with: the window's keys want it back.
     callback released();
     /// The Sort menu, at the bar's end: the view's order and its way
@@ -687,12 +691,31 @@ export component FilterBar inherits Rectangle {
             }
             // The buttons keep their words: the chips before them give
             // way first, clipped at a narrow window.
-            if root.can-save: save-button := PanelButton {
-                // Filter bar: save the filter as a smart collection
-                text: @tr("Save...");
+            // Presets: the saved filters, and the filter on show saved
+            // as one (§761).
+            presets-button := PanelButton {
+                // Filter bar: the menu of saved filters
+                text: @tr("Presets");
                 min-width: self.preferred-width;
-                enabled: root.on;
-                clicked => { root.released(); root.save-smart(); }
+                clicked => { presets-menu.show({ x: 0, y: self.height }); }
+                presets-menu := ContextMenuArea {
+                    width: 0px;
+                    height: 0px;
+                    enabled: false;
+                    Menu {
+                        for p in root.presets: MenuItem {
+                            title: p.name;
+                            activated => { root.released(); root.preset-picked(p.id); }
+                        }
+                        if root.presets.length > 0: MenuSeparator { }
+                        MenuItem {
+                            // Filter bar's Presets: keep the filter as a smart collection
+                            title: @tr("Save current filter...");
+                            enabled: root.on && root.can-save;
+                            activated => { root.released(); root.save-smart(); }
+                        }
+                    }
+                }
             }
             PanelButton {
                 text: @tr("Clear");

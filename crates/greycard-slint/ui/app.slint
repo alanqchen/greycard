@@ -24,7 +24,7 @@ import { CurvesSection } from "panel/curve.slint";
 import { LightSection, NoiseSection, DetailSection, OutputSharpenSection, SharpenSection, VignetteSection, GrainSection, DemosaicSection } from "panel/edit.slint";
 export { DetailWords, NoiseWords } from "panel/edit.slint";
 import { LensSection } from "panel/lens.slint";
-import { ProofSection, MonitorSection } from "panel/display.slint";
+import { ProofSection } from "panel/display.slint";
 import { CropSection, RotateSection, PerspectiveSection } from "panel/crop.slint";
 import { RetouchSection } from "panel/retouch.slint";
 import { NavigatorSection } from "panel/navigator.slint";
@@ -1068,8 +1068,12 @@ export component App inherits Window {
     /// frame, from its row to before another's.
     in property <bool> collection-reorder: false;
     callback collection-moved(int, int);
-    /// The filter bar's Save...: the filter kept as a smart collection.
+    /// The filter bar's Save current filter...: the filter kept as a
+    /// smart collection.
     callback filter-save-smart();
+    /// The filter presets (§761): the smart collections, from
+    /// `collections`, as the bars' Presets menus list them.
+    in property <[CollectionChoice]> filter-presets;
     /// The collection sheet: a name asked for, or a delete.
     in-out property <bool> collection-sheet-open: false;
     in property <string> collection-sheet-title;
@@ -1491,7 +1495,6 @@ export component App inherits Window {
             root.collapsed-output-sharpen = true;
             root.collapsed-vignette = true;
             root.collapsed-proof = true;
-            root.collapsed-monitor = true;
             root.collapsed-demosaic = true;
             root.collapsed-metadata = true;
         } else if (root.shown-tab == "Develop") {
@@ -1532,7 +1535,6 @@ export component App inherits Window {
             root.collapsed-vignette = true;
             root.collapsed-grain = true;
             root.collapsed-proof = true;
-            root.collapsed-monitor = true;
             root.collapsed-demosaic = true;
         } else if (root.shown-tab == "Develop") {
             root.collapsed-culling = true;
@@ -1605,7 +1607,6 @@ export component App inherits Window {
     in-out property <bool> collapsed-vignette: false;
     in-out property <bool> collapsed-grain: false;
     in-out property <bool> collapsed-proof: false;
-    in-out property <bool> collapsed-monitor: false;
     in-out property <bool> collapsed-crop: false;
     in-out property <bool> collapsed-rotate: false;
     in-out property <bool> collapsed-perspective: false;
@@ -5009,8 +5010,6 @@ export component App inherits Window {
                                     cull-leave => { root.cull-leave(); }
                                     compare-text <=> root.compare-text;
                                     compare-changed(a) => { root.compare-changed(a); }
-                                    move-on <=> root.cull-move-on;
-                                    move-on-changed => { root.cull-move-on-changed(); }
                                     filter-stars <=> root.filter-stars;
                                     filter-flags <=> root.filter-flags;
                                     filter-labels <=> root.filter-labels;
@@ -5755,31 +5754,8 @@ export component App inherits Window {
                                     one-of-panel: !root.grid-open;
                                     collapsed-proof <=> root.collapsed-proof;
                                     proofing <=> root.proofing;
-                                    proof-profile <=> root.proof-profile;
-                                    proof-file <=> root.proof-file;
-                                    proof-intent <=> root.proof-intent;
                                     gamut-warning <=> root.gamut-warning;
                                     proof-changed => { root.proof-changed(); }
-                                    choose-proof-file => { root.choose-proof-file(); }
-                                }
-                                if section == "monitor" && root.shown-tab == "Develop": MonitorSection {
-                                    reorderable: develop-stack.movable;
-                                    reorder-started => { develop-stack.start(i); }
-                                    reorder-moved(x, y) => { develop-stack.move(x, y); }
-                                    reorder-ended(commit) => { return develop-stack.end(commit); }
-                                    one-of-panel: !root.grid-open;
-                                    collapsed-monitor <=> root.collapsed-monitor;
-                                    display-profile <=> root.display-profile;
-                                    display-monitor <=> root.display-monitor;
-                                    display-file <=> root.display-file;
-                                    monitors: root.monitors;
-                                    display-note: root.display-note;
-                                    display-changed => { root.display-changed(); }
-                                    choose-display-file => { root.choose-display-file(); }
-                                    canvas-choice <=> root.canvas-choice;
-                                    canvas-colors: root.canvas-colors;
-                                    canvas-names: root.canvas-names;
-                                    canvas-changed => { root.canvas-changed(); }
                                 }
                                 if section == "demosaic" && root.shown-tab == "Develop": DemosaicSection {
                                     reorderable: develop-stack.movable;
@@ -6315,6 +6291,8 @@ export component App inherits Window {
         filter-exact-toggled => { root.filter-exact-toggled(); }
         filter-text-edited(a) => { root.filter-text-edited(a); }
         filter-save-smart => { root.filter-save-smart(); }
+        filter-presets: root.filter-presets;
+        filter-preset-picked(id) => { root.commit-title(); root.collection-picked(id); }
         // No Save... over a collection: its list is no place a filter
         // can be kept over.
         filter-can-save: root.collection-open == "";
@@ -6807,6 +6785,10 @@ export component App inherits Window {
                             sort-picked(a) => { root.sort-picked(a); }
                             sort-turned(a) => { root.sort-turned(a); }
                             focus-keys => { keys.focus(); }
+                            filter-presets: root.filter-presets;
+                            filter-preset-picked(id) => { root.commit-title(); root.collection-picked(id); }
+                            filter-can-save: root.collection-open == "";
+                            filter-save-smart => { root.filter-save-smart(); }
                         }
                         if section == "rejects" && root.shown-tab == "Cull" && !root.grid-open: RejectsSection {
                             reorderable: left-stack.movable;
@@ -7680,6 +7662,8 @@ export component App inherits Window {
         grid-cell-typed-changed => { root.grid-cell-typed-changed(); }
         wheel-resizes <=> root.wheel-resizes;
         wheel-resizes-changed => { root.wheel-resizes-changed(); }
+        move-on <=> root.cull-move-on;
+        move-on-changed => { root.cull-move-on-changed(); }
         open-frames: root.open-frames;
         sidecars-written: root.sidecars-written;
         sidecars-elsewhere: root.sidecars-elsewhere;

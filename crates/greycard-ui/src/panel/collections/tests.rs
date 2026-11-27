@@ -2103,3 +2103,73 @@ fn no_list_fed_menu_passes_the_texture_limit() {
         teardown(s);
     }
 }
+
+/// The filter presets (§761) are the smart collections alone, named
+/// with their sets, and follow the collections as they change.
+#[test]
+fn the_filter_presets_are_the_smart_collections() {
+    let rows = Rc::new(VecModel::from(vec![
+        CollectionChip {
+            id: "a".into(),
+            name: "Selects".into(),
+            ..Default::default()
+        },
+        CollectionChip {
+            id: "b".into(),
+            name: "High ISO".into(),
+            set: "Night".into(),
+            smart: true,
+            ..Default::default()
+        },
+    ]));
+    let held = presets(ModelRc::from(rows.clone()));
+    let names = |m: &ModelRc<CollectionChoice>| -> Vec<(String, String)> {
+        m.iter()
+            .map(|c| (c.name.to_string(), c.id.to_string()))
+            .collect()
+    };
+    assert_eq!(names(&held), [("Night/High ISO".into(), "b".into())]);
+    rows.push(CollectionChip {
+        id: "c".into(),
+        name: "Picks".into(),
+        smart: true,
+        ..Default::default()
+    });
+    assert_eq!(held.row_count(), 2);
+}
+
+/// The bar's Presets menu lists them, under Save current filter...;
+/// one chosen opens it, as the collections pane does.
+#[test]
+fn the_presets_menu_lists_the_saved_filters_and_opens_one() {
+    use crate::testing::settle;
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    app.set_filter_presets(ModelRc::new(VecModel::from(vec![CollectionChoice {
+        name: "Night shots".into(),
+        id: "n1".into(),
+    }])));
+    let picked = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let seen = picked.clone();
+    app.on_collection_picked(move |id| seen.borrow_mut().push(id.to_string()));
+    app.set_grid_open(true);
+    settle(&app);
+    crate::testing::click_id(&app, "FilterBar::presets-button");
+    settle(&app);
+    assert_eq!(
+        crate::testing::count_menu_entries(&app, "Save current filter..."),
+        1
+    );
+    let titles: Vec<String> = crate::testing::menu_entries(&app)
+        .iter()
+        .filter_map(|e| e.accessible_label().map(|l| l.to_string()))
+        .collect();
+    assert_eq!(titles[0], "Night shots", "{titles:?}");
+    // The first entry by the keys, as a hand can: the testing backend
+    // places a menu's entries where a pointer would miss them.
+    crate::testing::press(&app, slint::platform::Key::DownArrow);
+    crate::testing::press(&app, slint::platform::Key::Return);
+    settle(&app);
+    assert_eq!(*picked.borrow(), ["n1"]);
+}

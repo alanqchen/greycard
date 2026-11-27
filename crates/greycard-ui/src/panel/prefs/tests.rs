@@ -367,17 +367,20 @@ fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
         tip: TIP.into(),
         ..Default::default()
     });
-    // "Save..." is the grid's bar's alone; the Sort button is the
+    // Presets is the bar's, gone with it; the Sort button is the
     // bar's, and the header's top row's while the bar is away.
     app.set_grid_open(true);
-    let grid_on = crate::testing::count_id(&app, "FilterBar::save-button");
+    let grid_on = crate::testing::count_id(&app, "FilterBar::presets-button");
     assert_eq!(grid_on, 1);
     assert_eq!(crate::testing::count_id(&app, SORT), 1);
     assert_eq!(crate::testing::label_of(&app, SORT), TIP);
     let (bar_sort, _) = crate::testing::by_id(&app, SORT);
     app.set_filter_bar(false);
     app.invoke_filter_bar_changed();
-    assert_eq!(crate::testing::count_id(&app, "FilterBar::save-button"), 0);
+    assert_eq!(
+        crate::testing::count_id(&app, "FilterBar::presets-button"),
+        0
+    );
     assert_eq!(crate::testing::count_id(&app, SORT), 1, "Sort stays");
     assert_eq!(crate::testing::label_of(&app, SORT), TIP);
     let (row_sort, _) = crate::testing::by_id(&app, SORT);
@@ -385,7 +388,10 @@ fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
     assert!(app.get_filter_on(), "the filter still applies");
     app.set_filter_bar(true);
     app.invoke_filter_bar_changed();
-    assert_eq!(crate::testing::count_id(&app, "FilterBar::save-button"), 1);
+    assert_eq!(
+        crate::testing::count_id(&app, "FilterBar::presets-button"),
+        1
+    );
     assert_eq!(crate::testing::count_id(&app, SORT), 1);
     // Culling's section, with its "Show" over a stacked bar.
     app.set_grid_open(false);
@@ -913,13 +919,6 @@ fn click_row(app: &App, id: &str, option: &str) {
     crate::testing::click_segment(app, &format!("SettingsSheet::{id}"), option);
 }
 
-/// A click on the one `option` the panel shows, the sheet closed.
-fn click_panel(app: &App, id: &str, option: &str) {
-    crate::testing::by_id(app, id);
-    assert_eq!(crate::testing::count_id(app, id), 1, "{id}");
-    crate::testing::click_segment(app, id, option);
-}
-
 fn open_editing(app: &App) {
     app.set_settings_category("Editing".into());
     app.invoke_settings_asked();
@@ -927,10 +926,11 @@ fn open_editing(app: &App) {
 }
 
 /// The canvas, the monitor's profile, and the soft proof's profile
-/// and intent: a row of the sheet changes the setting the panel's
-/// control changes, and the panel's control shows on the row.
+/// and intent, the sheet's alone since they left the panel (§756): a
+/// row of the sheet changes the setting, and a setting changed from
+/// elsewhere (a launch's, the keys') shows on the row.
 #[test]
-fn the_editing_rows_are_the_panels_own_choices() {
+fn the_editing_rows_keep_the_display_choices() {
     let (app, _state, _worker) = develop_window();
     // The canvases' names, in the window's language: the row's
     // options, where the settings keep the English.
@@ -975,17 +975,18 @@ fn the_editing_rows_are_the_panels_own_choices() {
         crate::testing::label_of(&app, "SettingsSheet::display-file-text"),
         "/profiles/monitor.icc"
     );
-    // The panel's controls, the sheet closed; the rows show them.
+    // Changed from elsewhere, the sheet closed; the rows show them.
     app.set_settings_open(false);
-    click_panel(&app, "MonitorSection::profile-row", "System");
+    app.set_display_profile("System".into());
+    app.invoke_display_changed();
     assert_eq!(kept().display_profile, "System");
-    click_panel(&app, "ProofSection::proof-row", "Rec.2020");
+    app.set_proof_profile("Rec.2020".into());
+    app.set_proof_intent("Perceptual".into());
+    app.invoke_proof_changed();
     assert_eq!(kept().proof_profile, "Rec.2020");
-    click_panel(&app, "ProofSection::intent-row", "Perceptual");
     assert_eq!(kept().proof_intent, "Perceptual");
-    // The canvas's first swatch, at the left of its row of swatches.
-    let (at, size) = crate::testing::by_id(&app, "MonitorSection::canvas-swatches");
-    crate::testing::click(&app, at.x + 4.0, at.y + size.height / 2.0);
+    app.set_canvas_choice(0);
+    app.invoke_canvas_changed();
     assert_eq!(kept().canvas_color, crate::render::CANVAS_NAMES[0]);
     open_editing(&app);
     // A row says its option's label, in the window's language: the
@@ -1605,4 +1606,18 @@ fn the_wheel_switch_off_only_scrolls() {
     app.invoke_wheel_resizes_changed();
     wheel(&app, -60.0, true);
     assert_eq!(app.get_grid_cell(), cell);
+}
+
+/// Culling's Move on is the Settings sheet's, under Library (§756):
+/// the switch there turns it on and off, out of the VIEW section.
+#[test]
+fn move_on_is_a_setting_of_the_library() {
+    let (app, state, _worker) = develop_window();
+    assert_eq!(crate::testing::count_id(&app, "CullSection::move-on"), 0);
+    app.set_settings_category("Library".into());
+    app.invoke_settings_asked();
+    let was = app.get_cull_move_on();
+    crate::testing::click_switch_by_id(&app, "SettingsSheet::move-on-toggle");
+    assert_eq!(app.get_cull_move_on(), !was);
+    assert_eq!(state.borrow().culling.cull_move_on, !was);
 }

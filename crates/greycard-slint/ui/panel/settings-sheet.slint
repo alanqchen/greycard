@@ -128,6 +128,10 @@ export component SettingsSheet inherits Rectangle {
     callback grid-cell-typed-changed();
     in-out property <bool> wheel-resizes;
     callback wheel-resizes-changed();
+    /// Culling's Move on: the next frame after a rating, flag or label
+    /// (out of the VIEW section, §756).
+    in-out property <bool> move-on;
+    callback move-on-changed();
     /// "Beside the raw" or "Hidden folder", as the row spells it.
     in-out property <string> sidecar-placement;
     in-out property <bool> xmp-sidecars;
@@ -678,6 +682,18 @@ export component SettingsSheet inherits Rectangle {
                                 label: @tr("Resize with the wheel");
                                 checked <=> root.wheel-resizes;
                                 toggled => { root.wheel-resizes-changed(); }
+                            }
+                            Rectangle { height: Theme.space-1; }
+                            Text {
+                                text: @tr("CULLING");
+                                font-size: Theme.font-xs;
+                                font-weight: Theme.weight-medium;
+                                color: Theme.text-secondary;
+                            }
+                            move-on-toggle := Toggle {
+                                label: @tr("Move on after a rating, flag or label");
+                                checked <=> root.move-on;
+                                toggled => { root.move-on-changed(); }
                             }
                             Rectangle { height: Theme.space-1; }
                             sidecars-heading := Text {

@@ -3,7 +3,7 @@
 // a row of tiles for the folders in the folder open.
 
 import { Theme, MenuFit } from "../theme.slint";
-import { Thumb, ThumbCell, FilterChip, FacetRow, FacetRange, FolderTile, SortMenu, GridHead, GridPlace, FilterPart } from "../structs.slint";
+import { Thumb, ThumbCell, FilterChip, FacetRow, FacetRange, FolderTile, SortMenu, GridHead, GridPlace, FilterPart, CollectionChoice } from "../structs.slint";
 import { ButtonKeys, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
 import { FilterBar, HeaderRanges, SortButton } from "filter.slint";
 import { LoadingCard } from "loading.slint";
@@ -316,8 +316,12 @@ export component GridSheet inherits Rectangle {
     callback filter-range-reset(int);
     /// The filter kept as a smart collection: its name asked for.
     callback filter-save-smart();
-    /// Whether the bar offers Save...: not over a collection.
+    /// Whether the bar's Presets offers Save current filter...: not
+    /// over a collection.
     in property <bool> filter-can-save: true;
+    /// The filter presets, the smart collections (§761), and one picked.
+    in property <[CollectionChoice]> filter-presets;
+    callback filter-preset-picked(string);
     /// The bar's Sort menu, and its two picks.
     in property <SortMenu> sort-menu;
     callback sort-picked(int);
@@ -661,6 +665,8 @@ export component GridSheet inherits Rectangle {
                     cleared => { root.filter-cleared(); }
                     can-save: root.filter-can-save;
                     save-smart => { root.filter-save-smart(); }
+                    presets: root.filter-presets;
+                    preset-picked(id) => { root.filter-preset-picked(id); }
                     sort: root.sort-menu;
                     sort-shown <=> root.sort-shown;
                     sort-picked(i) => { root.sort-picked(i); }

@@ -5,7 +5,7 @@
 // ways a frame leaves.
 
 import { Theme, LabelColumn } from "../theme.slint";
-import { FilterChip, FacetRow, FacetRange, SortMenu, FilterPart } from "../structs.slint";
+import { FilterChip, FacetRow, FacetRange, SortMenu, FilterPart, CollectionChoice } from "../structs.slint";
 import { Section, PanelButton, Segmented, Toggle } from "../controls.slint";
 import { FilterBar } from "filter.slint";
 
@@ -21,8 +21,6 @@ export component CullSection inherits Section {
     callback cull-leave();
     in-out property <string> compare-text;
     callback compare-changed(int);
-    in-out property <bool> move-on;
-    callback move-on-changed();
     in-out property <[FilterChip]> filter-stars;
     in-out property <[FilterChip]> filter-flags;
     in-out property <[FilterChip]> filter-labels;
@@ -147,11 +145,6 @@ export component CullSection inherits Section {
     // One press instead of two: the key and then the arrow. Off
     // until asked for, and the keys go back to the picture after
     // the press, as the filter's chips give them back.
-    Toggle {
-        label: @tr("Move on after a rating, flag or label");
-        checked <=> root.move-on;
-        toggled => { root.move-on-changed(); root.focus-keys(); }
-    }
     Rectangle { height: Theme.space-2; }
     PanelButton {
         text: @tr("Develop");
@@ -198,6 +191,12 @@ export component FilterSection inherits Section {
     callback sort-picked(int);
     callback sort-turned(bool);
     callback focus-keys();
+    /// The filter presets, the smart collections (§761): one picked,
+    /// or the filter on show saved as one.
+    in property <[CollectionChoice]> filter-presets;
+    callback filter-preset-picked(string);
+    in property <bool> filter-can-save;
+    callback filter-save-smart();
 
     title: @tr("FILTER");
     icon: @image-url("../icons/star.svg");
@@ -247,6 +246,10 @@ export component FilterSection inherits Section {
         sort: root.sort-menu;
         sort-picked(i) => { root.sort-picked(i); }
         sort-turned(d) => { root.sort-turned(d); }
+        presets: root.filter-presets;
+        preset-picked(id) => { root.filter-preset-picked(id); }
+        can-save: root.filter-can-save;
+        save-smart => { root.filter-save-smart(); }
     }
 }
 
