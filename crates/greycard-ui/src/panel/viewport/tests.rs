@@ -1727,20 +1727,22 @@ fn tab_puts_the_panels_away_and_brings_them_back() {
     crate::testing::press(&app, tab);
     assert_eq!(hidden(&app), (false, false, false), "Develop's Tab");
 
-    // The strip's arrow, a hand like F6: shown and put away again
-    // while Tab has all three away, it stays away.
+    // The bottom strip (§756), a hand like F6: shown and put away
+    // again while Tab has all three away, it stays away.
+    app.set_edge_strips(true);
     crate::testing::press(&app, tab);
     let arrow_click = |app: &App| {
-        let (at, arrow) = crate::testing::by_id(app, "App::strip-arrow");
+        let (at, arrow) = crate::testing::by_id(app, "App::bottom-strip");
         crate::testing::click(app, at.x + arrow.width / 2.0, at.y + arrow.height / 2.0);
     };
     arrow_click(&app);
-    assert_eq!(hidden(&app), (true, true, false), "the arrow shows it");
+    assert_eq!(hidden(&app), (true, true, false), "the strip shows it");
     arrow_click(&app);
     assert_eq!(hidden(&app), (true, true, true));
     crate::testing::press(&app, tab);
-    assert_eq!(hidden(&app), (false, false, true), "the arrow's hand kept");
+    assert_eq!(hidden(&app), (false, false, true), "the strip's hand kept");
     crate::testing::press(&app, Key::F6);
+    app.set_edge_strips(false);
 
     // The loupe's memory holds across a visit to Library, whatever
     // Library's own Tab does there (§756).
@@ -4372,14 +4374,15 @@ fn the_fit_buttons_menu_chooses_a_zoom_and_a_click_still_fits() {
     assert_eq!(Shown::sheet("zoom"), Ok(Shown::Zoom));
 }
 
-/// The edge arrows and the undo and redo buttons show a picture
+/// The edge strips and the undo and redo buttons show a picture
 /// and no text: each says its word at the pointer after a rest,
 /// the word names what a press will do, and the press takes it
 /// down.
 #[test]
-fn the_edge_arrows_and_undo_say_their_words_after_a_rest() {
+fn the_edge_strips_and_undo_say_their_words_after_a_rest() {
     use crate::testing::rest_on_id;
     let app = window(1);
+    app.set_edge_strips(true);
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
     app.set_can_undo(true);
@@ -4395,8 +4398,8 @@ fn the_edge_arrows_and_undo_say_their_words_after_a_rest() {
     for (label, words) in [
         ("PanelHead::undo-button", "Undo"),
         ("PanelHead::redo-button", "Redo"),
-        ("App::right-arrow", "Hide panel"),
-        ("App::strip-arrow", "Hide filmstrip"),
+        ("App::right-strip", "Hide panel"),
+        ("App::bottom-strip", "Hide filmstrip"),
     ] {
         assert_eq!(app.get_tip_text(), "", "no word before a rest on {label}");
         rest_on_id(&app, label);
@@ -4426,13 +4429,13 @@ fn the_edge_arrows_and_undo_say_their_words_after_a_rest() {
     away();
     // The press: the word, then the panel gone and the word with it,
     // and the arrow's next word is the way back.
-    let (x, y) = crate::testing::rest_on_id(&app, "App::right-arrow");
+    let (x, y) = crate::testing::rest_on_id(&app, "App::right-strip");
     assert_eq!(app.get_tip_text(), "Hide panel");
     click(&app, x, y);
     assert_eq!(app.get_tip_text(), "", "the press took the word down");
     assert!(app.get_right_hidden());
     away();
-    crate::testing::rest_on_id(&app, "App::right-arrow");
+    crate::testing::rest_on_id(&app, "App::right-strip");
     assert_eq!(app.get_tip_text(), "Show panel");
 }
 

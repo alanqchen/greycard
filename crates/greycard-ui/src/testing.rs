@@ -131,6 +131,9 @@ pub(crate) fn window(count: usize) -> App {
     // the sheet at the width they were written at; the sidebar's own
     // tests unfold it.
     app.set_library_right_away(true);
+    // No edge strips (§756), so places are where the tests were written
+    // for them; the strips' own tests put them back.
+    app.set_edge_strips(false);
     // English, whatever the machine's locale, which Slint would pick
     // for its bundled catalogs on its own. `GREYCARD_TEST_LANG` names a
     // catalog to run the suite in instead: what fails then is a test
@@ -885,8 +888,8 @@ pub(crate) fn strip_cell(app: &App, i: usize) -> (f32, f32) {
         .to_logical(app.window().scale_factor())
         .height;
     (
-        left + width / 2.0 - app.get_strip_scroll(),
-        height - app.get_strip_h()
+        app.get_edge() + left + width / 2.0 - app.get_strip_scroll(),
+        height - app.get_edge() - app.get_strip_h()
             + crate::strip::PAD
             + crate::strip::RING
             + app.get_strip_photo() / 2.0,

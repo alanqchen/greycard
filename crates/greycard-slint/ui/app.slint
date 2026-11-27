@@ -10,7 +10,7 @@ import { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 // The theme's name, the label column, and the menus' fit are read on
 // the Rust side's tests.
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
-import { Tips, EdgeArrow, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
+import { Tips, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys } from "controls.slint";
 import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetRange, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes } from "structs.slint";
@@ -3407,6 +3407,11 @@ export component App inherits Window {
     /// The title row's height, and where everything drawn over the
     /// window's body starts: none with all three panes away.
     out property <length> top-h: root.all-hidden() ? 0px : Theme.title-row;
+    /// The strips' width along the window's left, right and bottom
+    /// edges, the frame the panes and the picture sit in (§756); none
+    /// without them (the tests' window, whose places are the panes').
+    in property <bool> edge-strips: true;
+    out property <length> edge: root.edge-strips ? Theme.edge-strip : 0px;
     /// What Tab put away and will bring back. Rust holds the rule
     /// (`panes.rs`).
     property <Panes> tab-kept;
@@ -4578,6 +4583,9 @@ export component App inherits Window {
             asked(w) => { root.workspace-asked(w); keys.focus(); }
         }
         HorizontalLayout {
+            // In from the side strips (§756).
+            padding-left: root.edge;
+            padding-right: root.edge;
             // The left pane's room: the pane itself is drawn over it,
             // after the grid (below), so that the grid, which covers
             // the rest of the window, leaves it showing.
@@ -4665,10 +4673,10 @@ export component App inherits Window {
                 crop-spiral(a, b) => { return root.crop-spiral(a, b); }
                 crop-pressed(a) => { root.hold-crop(); root.crop-pressed(a); }
                 crop-dragged(a, b, c) => { root.crop-dragged(a, b, c); }
-                crop-released => { root.crop-held = false; root.crop-released(); root.aspect-settle(); }
+                crop-released => { root.crop-released(); root.aspect-settle(); }
                 crop-draw-pressed(a, b) => { root.hold-crop(); root.crop-draw-pressed(a, b); }
                 crop-draw-dragged(a, b) => { root.crop-draw-dragged(a, b); }
-                crop-draw-released => { root.crop-held = false; root.crop-draw-released(); root.aspect-settle(); }
+                crop-draw-released => { root.crop-draw-released(); root.aspect-settle(); }
                 crop-done => { if (root.crop-mode) { root.crop-in-or-out(); } }
                 crop-draw-armed <=> root.crop-draw-armed;
                 level-end(a, b, c, d) => { root.level-end(a, b, c, d); }
@@ -4809,7 +4817,7 @@ export component App inherits Window {
                         // scope, whose height is the scope's), the tab
                         // bar and over the footer, none of which reads
                         // the list.
-                        room: root.height - root.top-h - root.strip-h - head.preferred-height - tabs.preferred-height - panel-foot.height;
+                        room: root.height - root.top-h - root.strip-h - root.edge - head.preferred-height - tabs.preferred-height - panel-foot.height;
                         adjustment-names <=> root.adjustment-names;
                         target <=> root.target;
                         adjustment-on <=> root.adjustment-on;
@@ -6016,7 +6024,10 @@ export component App inherits Window {
             }
         }
 
-        // Filmstrip.
+        // Filmstrip, in from the side strips and over the bottom one.
+        HorizontalLayout {
+            padding-left: root.edge;
+            padding-right: root.edge;
         strip := Filmstrip {
             height: root.strip-h;
             visible: !root.strip-hidden;
@@ -6050,32 +6061,10 @@ export component App inherits Window {
             bar-awake <=> root.strip-bar-awake;
             focus-keys => { keys.focus(); }
         }
+        }
+        Rectangle { height: root.edge; }
     }
 
-    // The arrows on the viewport's edges, one for each thing that
-    // puts away: the left pane, the develop panel and the strip. Over
-    // the viewport, not beside it, so they take no width from the
-    // picture; under the grid and the sheets, which are declared
-    // after. With all three away they go quiet (see EdgeArrow).
-    property <length> view-mid: root.top-h + (root.height - root.top-h - root.strip-h) / 2;
-    // The crop the arrows step off: the crop as it stands, or while a
-    // handle is held or a crop drawn, the crop at the press. Read live,
-    // a dragged edge crossing an arrow's band moved the arrow aside and
-    // back with every pixel of the pointer, so it flashed from side to
-    // side under the drag; held, it moves once, when the drag ends.
-    // The Viewport ends a handle's drag itself when the handles go
-    // mid-drag (its `crop-shown`), and a drawn crop's press area
-    // outlives them, so each hold meets its release.
-    property <bool> crop-held;
-    property <length> held-crop-left;
-    property <length> held-crop-top;
-    property <length> held-crop-width;
-    property <length> held-crop-height;
-    property <length> arrow-crop-left: root.crop-held ? root.held-crop-left : root.crop-left;
-    // In the window: the crop is the viewport's, under the title row.
-    property <length> arrow-crop-top: root.top-h + (root.crop-held ? root.held-crop-top : root.crop-top);
-    property <length> arrow-crop-width: root.crop-held ? root.held-crop-width : root.crop-width;
-    property <length> arrow-crop-height: root.crop-held ? root.held-crop-height : root.crop-height;
     // The Custom aspect typed and not yet accepted when a crop handle
     // is taken: the press takes no focus, so its typing is over here,
     // and what it does to a Fill is asked at the release, never along
@@ -6092,82 +6081,21 @@ export component App inherits Window {
             root.aspect-typing = false;
             root.aspect-settle-due = true;
         }
-        root.held-crop-left = root.crop-left;
-        root.held-crop-top = root.crop-top;
-        root.held-crop-width = root.crop-width;
-        root.held-crop-height = root.crop-height;
-        root.crop-held = true;
     }
-    // With the crop in hand, an arrow over the crop's handles on its
-    // edge (a full-width crop's) moves along the edge until it clears
-    // them: the arrows are drawn over the viewport, so a handle under
-    // one never sees the pointer, and drawn under it they would be
-    // under its picture-wide press area too. `ax` is the arrow's left
-    // and `hx` the handles' column, in the window.
-    pure function arrow-clears(top: length) -> bool {
-        if (top < root.top-h || top + 40px > root.height - root.strip-h) { return false; }
-        // A handle is 20 px; 2 px more of air either side.
-        let ct = root.arrow-crop-top;
-        let cm = root.arrow-crop-top + root.arrow-crop-height / 2;
-        let cb = root.arrow-crop-top + root.arrow-crop-height;
-        return !(ct > top - 12px && ct < top + 52px) && !(cm > top - 12px && cm < top + 52px)
-            && !(cb > top - 12px && cb < top + 52px);
-    }
-    pure function arrow-top(ax: length, hx: length) -> length {
-        let rest = root.view-mid - 20px;
-        if (!root.crop-mode || root.grid-open || root.placeholder || abs(hx - ax - 8px) >= 18px
-            || root.arrow-clears(rest)) {
-            return rest;
-        }
-        let cm = root.arrow-crop-top + root.arrow-crop-height / 2;
-        if (root.arrow-clears(cm + 12px)) { return cm + 12px; }
-        if (root.arrow-clears(cm - 52px)) { return cm - 52px; }
-        if (root.arrow-clears(root.arrow-crop-top + root.arrow-crop-height + 12px)) { return root.arrow-crop-top + root.arrow-crop-height + 12px; }
-        if (root.arrow-clears(root.arrow-crop-top - 52px)) { return root.arrow-crop-top - 52px; }
-        return rest;
-    }
-    // The strip's handle the same way along the foot, off a
-    // full-height crop's bottom handles; declared after the grid, below.
-    pure function strip-arrow-clears(left: length) -> bool {
-        if (left < root.left-w || left + 40px > root.width - root.right-w) { return false; }
-        let cl = root.left-w + root.arrow-crop-left;
-        let cm = cl + root.arrow-crop-width / 2;
-        let cr = cl + root.arrow-crop-width;
-        return !(cl > left - 12px && cl < left + 52px) && !(cm > left - 12px && cm < left + 52px)
-            && !(cr > left - 12px && cr < left + 52px);
-    }
-    pure function strip-arrow-left() -> length {
-        // Under the grid, the middle of the sheet, which has the panel's
-        // room too.
-        let rest = root.left-w + (root.width - root.left-w - (root.grid-open ? 0px : root.right-w) - 40px) / 2;
-        let cb = root.arrow-crop-top + root.arrow-crop-height;
-        if (!root.crop-mode || root.grid-open || root.placeholder
-            || abs(cb - (root.height - root.strip-h - 8px)) >= 18px || root.strip-arrow-clears(rest)) {
-            return rest;
-        }
-        let cl = root.left-w + root.arrow-crop-left;
-        let cm = cl + root.arrow-crop-width / 2;
-        if (root.strip-arrow-clears(cm + 12px)) { return cm + 12px; }
-        if (root.strip-arrow-clears(cm - 52px)) { return cm - 52px; }
-        if (root.strip-arrow-clears(cl + root.arrow-crop-width + 12px)) { return cl + root.arrow-crop-width + 12px; }
-        if (root.strip-arrow-clears(cl - 52px)) { return cl - 52px; }
-        return rest;
-    }
-
     // A view's load in the loupe: over the viewport's bottom, above
     // the strip it will fill and clear of the status plate, whose own
     // bar is a develop's. Under the grid and the sheets; it takes no
     // clicks.
     if root.loading-shown && !root.grid-open: LoadingCard {
         width: 280px;
-        x: root.left-w + (root.width - root.left-w - root.right-w - self.width) / 2;
+        x: root.edge + root.left-w + (root.width - 2 * root.edge - root.left-w - root.right-w - self.width) / 2;
         // Above the plate's row (24px on a space-3 margin), so a long
         // status line on a narrow window runs under neither. In culling
         // also above the notice (40px, 56px up; viewport.slint), which
         // says what the key just pressed did and must not be covered;
         // held there for the whole of culling so the card does not jump
         // as the notice comes and goes.
-        y: root.height - root.strip-h - self.height
+        y: root.height - root.edge - root.strip-h - self.height
             - (root.cull-mode ? 56px + 40px + Theme.space-2 : 24px + Theme.space-3 + Theme.space-4);
         fraction: root.loading-fraction;
         line: root.loading-line;
@@ -6188,10 +6116,10 @@ export component App inherits Window {
     // Over the viewport and the develop panel, not the strip, and in
     // Library beside its own right sidebar (§756).
     if root.grid-open: GridSheet {
-        x: root.left-w;
+        x: root.edge + root.left-w;
         y: root.top-h;
-        width: root.width - root.left-w - (root.library-right ? root.right-w : 0px);
-        height: root.height - root.top-h - root.strip-h;
+        width: root.width - 2 * root.edge - root.left-w - (root.library-right ? root.right-w : 0px);
+        height: root.height - root.top-h - root.strip-h - root.edge;
         thumbs: root.thumbs;
         cells: root.grid-cells;
         selected <=> root.selected;
@@ -6336,10 +6264,10 @@ export component App inherits Window {
     // Library's right sidebar (§756): what the file says of the frame,
     // and its title and keywords, moved here from the left pane.
     if root.library-right: Rectangle {
-        x: root.width - root.right-w;
+        x: root.width - root.edge - root.right-w;
         y: root.top-h;
         width: root.right-w;
-        height: root.height - root.top-h - root.strip-h;
+        height: root.height - root.top-h - root.strip-h - root.edge;
         background: Theme.surface;
         // Its presses and its wheel are its own, not the grid's under it.
         TouchArea {
@@ -6384,10 +6312,10 @@ export component App inherits Window {
         }
     }
     if !root.left-hidden: Rectangle {
-        x: 0;
+        x: root.edge;
         y: root.top-h;
         width: root.left-w;
-        height: root.height - root.top-h - root.strip-h;
+        height: root.height - root.top-h - root.strip-h - root.edge;
         background: Theme.surface;
         // Over the grid the pane lies over the strip's left end, which
         // the grid leaves drawn under it: a press or a wheel in the
@@ -7030,28 +6958,28 @@ export component App inherits Window {
     property <length> size-from;
     if !root.left-hidden: left-edge := DragEdge {
         along-y: false;
-        x: root.left-w - 4px;
+        x: root.edge + root.left-w - 4px;
         y: root.top-h;
         width: 4px;
-        height: root.height - root.top-h - root.strip-h;
+        height: root.height - root.top-h - root.strip-h - root.edge;
         started => { root.size-from = root.left-w; }
         dragged(d) => { root.left-size = clamp(root.size-from + d, 200px, root.left-most); }
         evened => { root.left-size = 240px; }
     }
     if !root.right-hidden && (!root.grid-open || root.library-right): right-edge := DragEdge {
         along-y: false;
-        x: root.width - root.right-w;
+        x: root.width - root.edge - root.right-w;
         y: root.top-h;
         width: 4px;
-        height: root.height - root.top-h - root.strip-h;
+        height: root.height - root.top-h - root.strip-h - root.edge;
         started => { root.size-from = root.right-w; }
         dragged(d) => { root.right-size = clamp(root.size-from - d, 280px, root.right-most); }
         evened => { root.right-size = 334px; }
     }
     if !root.strip-hidden: strip-edge := DragEdge {
-        x: 0;
-        y: root.height - root.strip-h;
-        width: root.width;
+        x: root.edge;
+        y: root.height - root.edge - root.strip-h;
+        width: root.width - 2 * root.edge;
         height: 4px;
         started => { root.size-from = root.strip-photo; }
         dragged(d) => {
@@ -7060,54 +6988,40 @@ export component App inherits Window {
         evened => { root.strip-size = root.strip-photo-default; }
     }
 
-    // The left pane's arrow, over the grid too, at the grid's edge
-    // and the window's middle there: the grid keeps the pane, and the
-    // arrow is its way back. Quiet in the loupe with all three away,
-    // as the others, and in the lightbox, which shows nothing but the
-    // pictures until the pointer asks; there its ground is the canvas.
-    EdgeArrow {
-        x: root.left-w;
-        y: root.grid-open ? root.top-h + (root.height - root.top-h - self.height) / 2 : root.arrow-top(self.x, root.left-w + root.arrow-crop-left);
-        width: 16px;
-        height: 40px;
-        side: "left";
-        quiet: (root.all-hidden() && !root.grid-open) || (root.lightbox && root.grid-open);
-        light-ground: root.canvas-light && (!root.grid-open || root.lightbox);
+    // The strips along the window's edges (§756): outside the picture,
+    // as Lightroom's, each folding the panel beside it or bringing it
+    // back. Over the grid too, and the lightbox's, which puts the panes
+    // away.
+    left-strip := EdgeStrip {
+        x: 0;
+        y: root.top-h;
+        width: root.edge;
+        height: root.height - root.top-h;
+        // View menu
         label: @tr("Left panel");
         words: root.left-hidden ? @tr("Show panel") : @tr("Hide panel");
         icon: root.left-hidden ? @image-url("icons/chevron-right.svg") : @image-url("icons/chevron-left.svg");
         clicked => { root.left-hidden = !root.left-hidden; root.panes-by-hand(true, false, false); keys.focus(); }
     }
-    // The right panel's handle, over the grid too: Library has a right
-    // sidebar of its own (§756).
-    right-arrow := EdgeArrow {
-        x: root.width - root.right-w - self.width;
-        y: root.arrow-top(self.x, root.left-w + root.arrow-crop-left + root.arrow-crop-width);
-        width: 16px;
-        height: 40px;
-        side: "right";
-        quiet: (root.all-hidden() && !root.grid-open) || (root.lightbox && root.grid-open);
-        light-ground: root.canvas-light;
+    right-strip := EdgeStrip {
+        x: root.width - root.edge;
+        y: root.top-h;
+        width: root.edge;
+        height: root.height - root.top-h;
         // View menu
         label: @tr("Right panel");
-        // View menu
         words: root.right-hidden ? @tr("Show panel") : @tr("Hide panel");
         icon: root.right-hidden ? @image-url("icons/chevron-left.svg") : @image-url("icons/chevron-right.svg");
         clicked => { root.right-hidden = !root.right-hidden; root.panes-by-hand(false, true, false); keys.focus(); }
     }
-    // The strip's handle, over the grid too: Library keeps the strip
-    // under the sheet (§756), and this is its way back.
-    strip-arrow := EdgeArrow {
-        x: root.strip-arrow-left();
-        y: root.height - root.strip-h - self.height;
-        width: 40px;
-        height: 16px;
-        side: "bottom";
-        quiet: (root.all-hidden() && !root.grid-open) || (root.lightbox && root.grid-open);
-        light-ground: root.canvas-light;
+    bottom-strip := EdgeStrip {
+        x: root.edge;
+        y: root.height - root.edge;
+        width: root.width - 2 * root.edge;
+        height: root.edge;
+        across: true;
         // View menu: the filmstrip
         label: @tr("Filmstrip");
-        // View menu: the filmstrip
         words: root.strip-hidden ? @tr("Show filmstrip") : @tr("Hide filmstrip");
         icon: root.strip-hidden ? @image-url("icons/chevron-up.svg") : @image-url("icons/chevron-down.svg");
         clicked => { root.strip-hidden = !root.strip-hidden; root.panes-by-hand(false, false, true); keys.focus(); }

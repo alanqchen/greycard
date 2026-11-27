@@ -3249,6 +3249,35 @@ export component EdgeArrow inherits Rectangle {
     }
 }
 
+// One of the thin strips along the window's left, right and bottom
+// edges (§756): outside the picture, as Lightroom's, the whole strip a
+// press that folds the panel beside it or brings it back, a small
+// chevron at its middle pointing the way the panel will move. Lighter
+// under the pointer.
+export component EdgeStrip inherits Rectangle {
+    in property <image> icon;
+    in property <string> words;
+    in property <string> label;
+    /// Along the foot rather than down a side.
+    in property <bool> across: false;
+    callback clicked();
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    background: touch.has-hover ? Theme.hover : Theme.base;
+    touch := TipArea {
+        words: root.words;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Image {
+        width: root.across ? 10px : 8px;
+        height: root.across ? 8px : 10px;
+        source: root.icon;
+        colorize: touch.has-hover ? Theme.text : Theme.text-muted;
+    }
+}
+
 // A scroll bar over the edge of something scrolled: the grid's sheet
 // down its right edge, the strip along its foot, and a `ScrollPane`'s
 // lists and panels. A thin thumb that widens on a track under the
