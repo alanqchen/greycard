@@ -3926,6 +3926,11 @@ fn scrolled_view(zoom: f32) -> (App, Rc<Shared>, Rc<crate::worker::Worker>) {
 #[test]
 fn only_a_drag_that_starts_on_the_picture_pans_it() {
     let (app, state, _worker) = scrolled_view(0.0);
+    // Taller than the 3:2 picture's fit, so there is canvas above and
+    // below it and in the corner.
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 900.0));
+    crate::testing::settle(&app);
     let base = i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "Viewport")
         .next()
         .expect("the viewport is on screen")
@@ -4263,7 +4268,9 @@ fn help_has_the_keys_and_the_guide_and_a_test_opens_no_browser() {
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
     let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
-    assert_eq!(crate::testing::count_id(&app, "App::help-button"), 1);
+    // In the menu bar (§760), and a popup under the title row for the
+    // capture: no button in the left pane.
+    assert_eq!(crate::testing::count_id(&app, "App::help-anchor"), 1);
     app.invoke_guide_asked();
     assert_eq!(app.get_status(), "the guide is open in the browser");
     assert_eq!(Shown::sheet("keys"), Ok(Shown::Keys));
@@ -4276,7 +4283,7 @@ fn help_has_the_keys_and_the_guide_and_a_test_opens_no_browser() {
     // The menu asked for opens it, and the ask is spent.
     slint::platform::update_timers_and_animations();
     Shown::Help.open(&app);
-    crate::testing::count_id(&app, "App::help-button");
+    crate::testing::count_id(&app, "App::help-anchor");
     slint::platform::update_timers_and_animations();
     assert!(!app.get_help_menu_shown());
 }

@@ -7071,7 +7071,7 @@ fn a_tab_in_the_title_row_is_its_workspace() {
     let press_tab = |name: &str| {
         let t = tab(name);
         let (at, size) = (t.absolute_position(), t.size());
-        assert!(at.y < 32.0, "{name} in the title row");
+        assert!(at.y < crate::testing::TITLE_ROW, "{name} in the title row");
         click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     };
     assert_eq!(tab("develop").accessible_checked(), Some(true));
@@ -7083,7 +7083,7 @@ fn a_tab_in_the_title_row_is_its_workspace() {
     press_tab("develop");
     assert_eq!(app.get_workspace(), "develop");
 
-    assert_eq!(app.get_top_h(), 32.0);
+    assert_eq!(app.get_top_h(), crate::testing::TITLE_ROW);
     app.set_left_hidden(true);
     app.set_right_hidden(true);
     app.set_strip_hidden(true);

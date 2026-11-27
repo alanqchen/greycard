@@ -952,7 +952,7 @@ fn a_roots_count_changing_moves_nothing_in_the_left_pane() {
     // Tall enough that the pane, over the strip Library keeps (§756),
     // still has every place watched in view.
     app.window()
-        .set_size(slint::LogicalSize::new(1200.0, 820.0));
+        .set_size(slint::LogicalSize::new(1200.0, 712.0));
     app.set_grid_open(true);
     let (state, worker) = state_for(&app, Vec::new());
     {

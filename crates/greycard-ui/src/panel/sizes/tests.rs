@@ -411,7 +411,8 @@ fn the_culling_filter_rows_fit_at_the_default_width() {
 fn the_wheel_leaves_a_chip_row_at_its_end() {
     use slint::Model;
     let app = window(40);
-    sized(&app, W, 640.0);
+    // Short enough that Cull's left pane, FILTER's (§756), scrolls.
+    sized(&app, W, 560.0);
     let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(4));
     app.set_culling(true);
     app.set_panel_tab("Cull".into());
@@ -1041,7 +1042,15 @@ fn a_handle_reached_by_the_keys_is_brought_into_view() {
     let (app, _state) = ranged(RIGHT, ("ISO", "Focal"));
     // Short, so the panel can scroll the ranges up past its top:
     // it scrolls no further than its sections reach.
-    sized(&app, W, 520.0);
+    sized(&app, W, 480.0);
+    // REJECTS under FILTER in Cull's left pane (§756) with an archive's
+    // rows, so the pane has the ranges to scroll past its top.
+    app.set_archive_rejects_choices(slint::ModelRc::new(slint::VecModel::from(
+        (0..4)
+            .map(|i| slint::SharedString::from(format!("Remove rejects from Archive {i}...")))
+            .collect::<Vec<_>>(),
+    )));
+    settle(&app);
     let sliders = || {
         ElementHandle::find_by_element_type_name(&app, "RangeSlider")
             .map(|e| crate::testing::bounds_of(&e))

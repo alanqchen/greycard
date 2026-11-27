@@ -61,40 +61,40 @@ const COUNTED: [AccessibleRole; 3] = [
 /// a pin when a place gains controls; lower one only for a control
 /// taken out on purpose.
 const LEAST: [(&str, [usize; 3]); 34] = [
-    ("Cull", [49, 27, 13]),
-    ("the Crop tab", [49, 1, 2]),
-    ("the Develop tab", [70, 27, 14]),
-    ("the Lightroom sheet", [72, 27, 14]),
-    ("the Masks tab", [75, 15, 6]),
-    ("the RawTherapee sheet", [72, 27, 14]),
-    ("the Retouch tab", [39, 1, 2]),
-    ("the archive rejects sheet", [71, 27, 14]),
-    ("the archive sheet", [72, 27, 14]),
-    ("the collection sheet", [72, 27, 14]),
-    ("the delete sheet", [72, 27, 14]),
-    ("the export sheet", [76, 28, 24]),
-    ("the grid", [65, 27, 14]),
-    ("the import sheet", [75, 28, 15]),
-    ("the keys sheet", [71, 27, 14]),
-    ("the lightbox", [58, 27, 14]),
-    ("the look remove sheet", [72, 27, 14]),
-    ("the look rename sheet", [72, 27, 14]),
-    ("the match sheet", [72, 28, 15]),
-    ("the model sheet", [72, 27, 14]),
-    ("the overwrite sheet", [73, 27, 14]),
-    ("the preset group sheet", [72, 27, 14]),
-    ("the preset report", [71, 27, 14]),
-    ("the preset sheet", [74, 27, 14]),
-    ("the rejects sheet", [72, 27, 14]),
-    ("the root sheet", [72, 27, 14]),
-    ("the settings sheet, About", [75, 28, 14]),
-    ("the settings sheet, Editing", [72, 28, 22]),
-    ("the settings sheet, Interface", [72, 28, 17]),
-    ("the settings sheet, Keys", [114, 27, 14]),
-    ("the settings sheet, Library", [71, 31, 17]),
-    ("the settings sheet, Models", [72, 27, 14]),
-    ("the sync sheet", [74, 27, 14]),
-    ("the time shift sheet", [73, 27, 15]),
+    ("Cull", [46, 27, 13]),
+    ("the Crop tab", [46, 1, 2]),
+    ("the Develop tab", [67, 27, 14]),
+    ("the Lightroom sheet", [69, 27, 14]),
+    ("the Masks tab", [72, 15, 6]),
+    ("the RawTherapee sheet", [69, 27, 14]),
+    ("the Retouch tab", [36, 1, 2]),
+    ("the archive rejects sheet", [68, 27, 14]),
+    ("the archive sheet", [69, 27, 14]),
+    ("the collection sheet", [69, 27, 14]),
+    ("the delete sheet", [69, 27, 14]),
+    ("the export sheet", [73, 28, 24]),
+    ("the grid", [62, 27, 14]),
+    ("the import sheet", [72, 28, 15]),
+    ("the keys sheet", [68, 27, 14]),
+    ("the lightbox", [55, 27, 14]),
+    ("the look remove sheet", [69, 27, 14]),
+    ("the look rename sheet", [69, 27, 14]),
+    ("the match sheet", [69, 28, 15]),
+    ("the model sheet", [69, 27, 14]),
+    ("the overwrite sheet", [70, 27, 14]),
+    ("the preset group sheet", [69, 27, 14]),
+    ("the preset report", [68, 27, 14]),
+    ("the preset sheet", [71, 27, 14]),
+    ("the rejects sheet", [69, 27, 14]),
+    ("the root sheet", [69, 27, 14]),
+    ("the settings sheet, About", [72, 28, 14]),
+    ("the settings sheet, Editing", [69, 28, 22]),
+    ("the settings sheet, Interface", [69, 28, 17]),
+    ("the settings sheet, Keys", [112, 27, 14]),
+    ("the settings sheet, Library", [68, 31, 17]),
+    ("the settings sheet, Models", [69, 27, 14]),
+    ("the sync sheet", [71, 27, 14]),
+    ("the time shift sheet", [70, 27, 15]),
 ];
 
 /// Controls left unnamed on purpose, by element id, each with why.
@@ -771,12 +771,11 @@ fn every_menu_item_has_a_name() {
             "the help menu",
             2,
             Box::new(|app: &App| {
+                // In the menu bar (§760); the popup under the title row
+                // as `--menu help` opens it.
                 settle(app);
-                let help = ElementHandle::find_by_accessible_label(app, "Help menu")
-                    .next()
-                    .expect("the Help button");
-                let (x, y) = center(&help);
-                crate::testing::click(app, x, y);
+                app.set_help_menu_shown(true);
+                settle(app);
             }),
         ),
     ];

@@ -6888,59 +6888,8 @@ export component App inherits Window {
                     clicked => { root.update-dismissed(); }
                 }
             }
-            PanelButton {
-                text: @tr("Settings...");
-                icon: @image-url("icons/settings.svg");
-                clicked => { root.settings-asked(); }
-            }
-            // Help: the keys sheet, the guide in the browser, and the
-            // report, which also has its own button below, where the
-            // guide has always said it is.
-            help-button := PanelButton {
-                text: @tr("Help");
-                icon: @image-url("icons/circle-help.svg");
-                accessible-role: button;
-                accessible-label: @tr("Help menu");
-                clicked => {
-                    keys.focus();
-                    help-menu.show({ x: 0, y: self.height });
-                }
-                property <bool> asked: root.help-menu-shown;
-                changed asked => {
-                    if (self.asked) {
-                        root.help-menu-shown = false;
-                        help-menu.show({ x: 0, y: self.height });
-                    }
-                }
-                help-menu := ContextMenuArea {
-                    width: 0px;
-                    height: 0px;
-                    enabled: false;
-                    Menu {
-                        // The sheet takes the focus itself: no
-                        // `menu-done`, whose timer would take it back.
-                        MenuItem {
-                            // Help menu: the keys sheet, with the key that opens it
-                            title: @tr("Keys (?)");
-                            activated => { root.keys-open = true; }
-                        }
-                        MenuItem {
-                            title: @tr("User guide");
-                            activated => { root.guide-asked(); root.menu-done(); }
-                        }
-                        MenuSeparator { }
-                        MenuItem {
-                            title: @tr("Report a problem...");
-                            activated => { root.report-asked(); root.menu-done(); }
-                        }
-                    }
-                }
-            }
-            PanelButton {
-                text: @tr("Report a problem...");
-                icon: @image-url("icons/bug.svg");
-                clicked => { root.report-asked(); }
-            }
+            // Settings, Help and Report a problem are the menu bar's
+            // (§756, §760).
         }
         }
     }
@@ -6992,6 +6941,45 @@ export component App inherits Window {
     // as Lightroom's, each folding the panel beside it or bringing it
     // back. Over the grid too, and the lightbox's, which puts the panes
     // away.
+    // The Help menu as a popup under the title row's left end, for the
+    // `--menu help` capture and whatever asks for it by `help-menu-shown`;
+    // a hand has it in the menu bar (§760).
+    help-anchor := Rectangle {
+        x: root.edge;
+        y: root.top-h;
+        width: 0px;
+        height: 0px;
+        property <bool> asked: root.help-menu-shown;
+        changed asked => {
+            if (self.asked) {
+                root.help-menu-shown = false;
+                help-menu.show({ x: 0, y: 0 });
+            }
+        }
+        help-menu := ContextMenuArea {
+            width: 0px;
+            height: 0px;
+            enabled: false;
+            Menu {
+                // The sheet takes the focus itself: no `menu-done`,
+                // whose timer would take it back.
+                MenuItem {
+                    // Help menu: the keys sheet, with the key that opens it
+                    title: @tr("Keys (?)");
+                    activated => { root.keys-open = true; }
+                }
+                MenuItem {
+                    title: @tr("User guide");
+                    activated => { root.guide-asked(); root.menu-done(); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: @tr("Report a problem...");
+                    activated => { root.report-asked(); root.menu-done(); }
+                }
+            }
+        }
+    }
     left-strip := EdgeStrip {
         x: 0;
         y: root.top-h;
