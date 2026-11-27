@@ -60,7 +60,7 @@ import { FolderName, RecentMenu } from "panel/recent.slint";
 import { FoldersSection } from "panel/folders.slint";
 import { RootsSection, QueueHeader } from "panel/roots.slint";
 import { CollectionsSection } from "panel/collections.slint";
-import { MetaSection } from "panel/meta.slint";
+import { MetaSection, InfoSection } from "panel/meta.slint";
 import { CollectionSheet } from "panel/collection-sheet.slint";
 import { CollectionPickerSheet } from "panel/collection-picker-sheet.slint";
 import { ChoiceSheet } from "panel/choice-sheet.slint";
@@ -860,7 +860,14 @@ export component App inherits Window {
         }
         root.folds-for = root.workspace;
     }
-    changed workspace => { root.swap-folds(); }
+    // The keys back to the window on a change of workspace (§756): a
+    // control that held them may have gone with its panel, which
+    // leaves the keys nobody's until the next click. Not from a field
+    // being typed in, nor under a sheet, which holds its own.
+    changed workspace => {
+        root.swap-folds();
+        if (!Typing.editing && Typing.boxes == 0 && !root.sheet-open()) { keys.focus(); }
+    }
     /// To a workspace by its name, the one way the tabs and Ctrl+1–3
     /// go: each the path its key already takes (G's grid, C's Cull, D's
     /// Develop), the lightbox left first. Cull needs a frame: with
@@ -925,6 +932,7 @@ export component App inherits Window {
     in-out property <[string]> keyword-completions: [];
     in-out property <int> keyword-pick: -1;
     in-out property <bool> collapsed-metadata: false;
+    in-out property <bool> collapsed-info: false;
     callback title-edited(string);
     callback keyword-typed(string);
     callback keyword-added(string);
@@ -4099,19 +4107,20 @@ export component App inherits Window {
                 root.delete-asked("selection");
                 return EventResult.accept;
             }
-            // Over the grid, F7 and Tab put the left pane away and
-            // bring it back: the pane is the one of the three the
-            // grid leaves showing.
-            if ((chord == "Tab" || chord == "F7") && root.grid-open && !root.sheet-open()) {
+            // Over the lightbox, F7 and Tab put the left pane away and
+            // bring it back: the pane is the one of the three it
+            // leaves showing.
+            if ((chord == "Tab" || chord == "F7") && root.grid-open && root.lightbox && !root.sheet-open()) {
                 root.left-hidden = !root.left-hidden;
                 root.panes-by-hand(true, false, false);
                 return EventResult.accept;
             }
             // Tab as Lightroom has it. Nothing else here binds it, and
             // a LineEdit with the focus has it first, so typing in the
-            // filter or a name never reaches this. Over the grid it is
-            // the pane's alone (above).
-            if (chord == "Tab" && !root.sheet-open() && !root.grid-open) {
+            // filter or a name never reaches this. Library's as the
+            // Loupe's (§756); over the lightbox's grid the pane's alone
+            // (above), and in its loupe as the Loupe's.
+            if (chord == "Tab" && !root.sheet-open() && !(root.grid-open && root.lightbox)) {
                 // Any one showing: all away, those showing kept. All
                 // away: the kept back, or all three with none kept.
                 let step = root.tab-panes(
@@ -4125,10 +4134,10 @@ export component App inherits Window {
             }
             // One at a time, as Lightroom has F7 and F8 for its side
             // panels. F6 for the strip, where Lightroom has it. Not
-            // under a sheet; in Library the left pane and the strip, the
-            // develop panel being the Loupe's.
+            // under a sheet, nor over the lightbox's grid, which has its
+            // own.
             if ((chord == "F6" || chord == "F7" || chord == "F8") && !root.sheet-open()
-                && (!root.grid-open || (chord != "F8" && !root.lightbox))) {
+                && !(root.grid-open && root.lightbox)) {
                 if (chord == "F6") { root.strip-hidden = !root.strip-hidden; }
                 if (chord == "F7") { root.left-hidden = !root.left-hidden; }
                 if (chord == "F8") { root.right-hidden = !root.right-hidden; }
@@ -6147,21 +6156,6 @@ export component App inherits Window {
         if (root.arrow-clears(root.arrow-crop-top - 52px)) { return root.arrow-crop-top - 52px; }
         return rest;
     }
-    right-arrow := EdgeArrow {
-        x: root.width - root.right-w - self.width;
-        y: root.arrow-top(self.x, root.left-w + root.arrow-crop-left + root.arrow-crop-width);
-        width: 16px;
-        height: 40px;
-        side: "right";
-        quiet: root.all-hidden();
-        light-ground: root.canvas-light;
-        // View menu
-        label: @tr("Right panel");
-        // View menu
-        words: root.right-hidden ? @tr("Show panel") : @tr("Hide panel");
-        icon: root.right-hidden ? @image-url("icons/chevron-left.svg") : @image-url("icons/chevron-right.svg");
-        clicked => { root.right-hidden = !root.right-hidden; root.panes-by-hand(false, true, false); keys.focus(); }
-    }
     // The strip's handle the same way along the foot, off a
     // full-height crop's bottom handles; declared after the grid, below.
     pure function strip-arrow-clears(left: length) -> bool {
@@ -6215,11 +6209,18 @@ export component App inherits Window {
     // over them rather than swapped in for them so the viewport's
     // texture, and everything named inside it, stays where the rest
     // of the window can reach it.
-    // Over the viewport and the right panel, not the strip (§756).
+    /// Library's right sidebar shown (§756): INFO and METADATA beside
+    /// the grid, as F8 and its handle leave it. Not over the lightbox.
+    /// Library's own fold read until `swap-folds` has handed it over, so
+    /// the grid is laid out once, at its width, on the way in.
+    out property <bool> library-right: root.grid-open && !root.lightbox
+        && (root.folds-for == "library" ? !root.right-hidden : !root.library-right-away);
+    // Over the viewport and the develop panel, not the strip, and in
+    // Library beside its own right sidebar (§756).
     if root.grid-open: GridSheet {
         x: root.left-w;
         y: root.top-h;
-        width: root.width - root.left-w;
+        width: root.width - root.left-w - (root.library-right ? root.right-w : 0px);
         height: root.height - root.top-h - root.strip-h;
         thumbs: root.thumbs;
         cells: root.grid-cells;
@@ -6362,6 +6363,56 @@ export component App inherits Window {
     // and over the grid, which covers everything else. Put away by F7
     // or Tab: gone altogether. At zero width its wrapping texts would
     // grow tall.
+    // Library's right sidebar (§756): what the file says of the frame,
+    // and its title and keywords, moved here from the left pane.
+    if root.library-right: Rectangle {
+        x: root.width - root.right-w;
+        y: root.top-h;
+        width: root.right-w;
+        height: root.height - root.top-h - root.strip-h;
+        background: Theme.surface;
+        // Its presses and its wheel are its own, not the grid's under it.
+        TouchArea {
+            scroll-event(e) => { return accept; }
+        }
+        Rectangle { x: 0; width: 1px; height: 100%; background: Theme.border; }
+        library-right-view := ScrollPane {
+            x: 1px;
+            width: parent.width - 1px;
+            VerticalLayout {
+                padding: Theme.space-1;
+                spacing: Theme.space-2;
+                library-info := InfoSection {
+                    file-name: root.file-name;
+                    shot-camera: root.shot-camera;
+                    shot-exposure: root.shot-exposure;
+                    shot-size: root.shot-size;
+                    shot-time: root.shot-time;
+                    collapsed-info <=> root.collapsed-info;
+                }
+                library-meta := MetaSection {
+                    frame-meta-on: root.frame-meta-on;
+                    frame-title: root.frame-title;
+                    frame-title-mixed: root.frame-title-mixed;
+                    title-text <=> root.title-text;
+                    title-dirty <=> root.title-dirty;
+                    frame-keywords: root.frame-keywords;
+                    keyword-text <=> root.keyword-text;
+                    keyword-completions <=> root.keyword-completions;
+                    keyword-pick <=> root.keyword-pick;
+                    set-count: root.set-count;
+                    collapsed-metadata <=> root.collapsed-metadata;
+                    title-edited(t) => { root.title-edited(t); }
+                    keyword-typed(t) => { root.keyword-typed(t); }
+                    keyword-added(t) => { root.keyword-added(t); }
+                    keyword-removed(t) => { root.keyword-removed(t); }
+                    keyword-focused => { root.keyword-focused(); }
+                    focus-keys => { keys.focus(); }
+                }
+                Rectangle { vertical-stretch: 1; }
+            }
+        }
+    }
     if !root.left-hidden: Rectangle {
         x: 0;
         y: root.top-h;
@@ -6707,30 +6758,6 @@ export component App inherits Window {
                         // the grid is where a set is chosen to be named. Below
                         // the roots, folders, and collections at first, which
                         // say where the user is; this says what is chosen there.
-                        if section == "metadata" && root.grid-open: MetaSection {
-                            reorderable: left-stack.movable;
-                            reorder-started => { left-stack.start(i); }
-                            reorder-moved(x, y) => { left-stack.move(x, y); }
-                            reorder-ended(commit) => { return left-stack.end(commit); }
-                            vertical-stretch: 0;
-                            frame-meta-on: root.frame-meta-on;
-                            frame-title: root.frame-title;
-                            frame-title-mixed: root.frame-title-mixed;
-                            title-text <=> root.title-text;
-                            title-dirty <=> root.title-dirty;
-                            frame-keywords: root.frame-keywords;
-                            keyword-text <=> root.keyword-text;
-                            keyword-completions <=> root.keyword-completions;
-                            keyword-pick <=> root.keyword-pick;
-                            set-count: root.set-count;
-                            collapsed-metadata <=> root.collapsed-metadata;
-                            title-edited(t) => { root.title-edited(t); }
-                            keyword-typed(t) => { root.keyword-typed(t); }
-                            keyword-added(t) => { root.keyword-added(t); }
-                            keyword-removed(t) => { root.keyword-removed(t); }
-                            keyword-focused => { root.keyword-focused(); }
-                            focus-keys => { keys.focus(); }
-                        }
                         // The presets: a click lays one over the edit, the
                         // bin removes it, and the edit is saved or a
                         // Lightroom preset brought in below the list. Not
@@ -6979,7 +7006,7 @@ export component App inherits Window {
         dragged(d) => { root.left-size = clamp(root.size-from + d, 200px, root.left-most); }
         evened => { root.left-size = 240px; }
     }
-    if !root.right-hidden && !root.grid-open: right-edge := DragEdge {
+    if !root.right-hidden && (!root.grid-open || root.library-right): right-edge := DragEdge {
         along-y: false;
         x: root.width - root.right-w;
         y: root.top-h;
@@ -7018,6 +7045,23 @@ export component App inherits Window {
         words: root.left-hidden ? @tr("Show panel") : @tr("Hide panel");
         icon: root.left-hidden ? @image-url("icons/chevron-right.svg") : @image-url("icons/chevron-left.svg");
         clicked => { root.left-hidden = !root.left-hidden; root.panes-by-hand(true, false, false); keys.focus(); }
+    }
+    // The right panel's handle, over the grid too: Library has a right
+    // sidebar of its own (§756).
+    right-arrow := EdgeArrow {
+        x: root.width - root.right-w - self.width;
+        y: root.arrow-top(self.x, root.left-w + root.arrow-crop-left + root.arrow-crop-width);
+        width: 16px;
+        height: 40px;
+        side: "right";
+        quiet: (root.all-hidden() && !root.grid-open) || (root.lightbox && root.grid-open);
+        light-ground: root.canvas-light;
+        // View menu
+        label: @tr("Right panel");
+        // View menu
+        words: root.right-hidden ? @tr("Show panel") : @tr("Hide panel");
+        icon: root.right-hidden ? @image-url("icons/chevron-left.svg") : @image-url("icons/chevron-right.svg");
+        clicked => { root.right-hidden = !root.right-hidden; root.panes-by-hand(false, true, false); keys.focus(); }
     }
     // The strip's handle, over the grid too: Library keeps the strip
     // under the sheet (§756), and this is its way back.

@@ -76,7 +76,7 @@ const LEAST: [(&str, [usize; 3]); 34] = [
     ("the grid", [66, 27, 14]),
     ("the import sheet", [77, 28, 15]),
     ("the keys sheet", [73, 27, 14]),
-    ("the lightbox", [61, 27, 14]),
+    ("the lightbox", [60, 27, 14]),
     ("the look remove sheet", [74, 27, 14]),
     ("the look rename sheet", [74, 27, 14]),
     ("the match sheet", [74, 28, 15]),
@@ -417,7 +417,10 @@ fn walk() -> Vec<(String, Survey)> {
     app.set_culling(true);
     look("Cull", &app);
     app.set_culling(false);
+    // Library as a first run has it: its right sidebar out (§756).
+    app.set_library_right_away(false);
     app.set_grid_open(true);
+    settle(&app);
     look("the grid", &app);
     app.set_lightbox(true);
     look("the lightbox", &app);

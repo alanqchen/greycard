@@ -164,13 +164,13 @@ fn the_left_pane_holds_both_views_in_one_model() {
             .cloned()
             .collect()
     };
-    let lib = ["roots", "folders", "collections", "queue", "metadata"];
+    let lib = ["roots", "folders", "collections", "queue"];
     let lou = ["folders", "presets", "snapshots", "history"];
     for a in permutations(&lib) {
         for b in permutations(&lou) {
             let (a, b) = (names_of(&a), names_of(&b));
             let model = pane_order(&[a.clone(), b.clone()]);
-            assert_eq!(model.len(), 8);
+            assert_eq!(model.len(), 7);
             assert_eq!(own(&model, &lib), a);
             assert_eq!(own(&model, &lou), b);
         }
@@ -753,7 +753,6 @@ fn the_export_queue_header_stands_where_its_order_puts_it() {
         ("roots", "RootsSection"),
         ("folders", "FoldersSection"),
         ("collections", "CollectionsSection"),
-        ("metadata", "MetaSection"),
     ];
     let queue_y = |app: &App, said: &str| {
         let queue: Vec<_> = ElementHandle::find_by_element_type_name(app, "QueueHeader")
@@ -788,10 +787,12 @@ fn an_order_without_the_queue_gets_it_after_the_collections() {
     let first = first_of("library");
     let at = first.iter().position(|n| *n == "collections").unwrap();
     assert_eq!(first[at + 1], "queue", "{first:?}");
+    // Kept before METADATA went to Library's right sidebar (§756): it
+    // drops out, as a section the view no longer has.
     let saved = names_of(&["metadata", "collections", "roots", "folders"]);
     assert_eq!(
         reconcile(first, &saved),
-        names_of(&["metadata", "collections", "queue", "roots", "folders"])
+        names_of(&["collections", "queue", "roots", "folders"])
     );
     let app = window(3);
     app.window()
@@ -802,7 +803,7 @@ fn an_order_without_the_queue_gets_it_after_the_collections() {
     settle(&app);
     assert_eq!(
         order_of(&app, "library"),
-        names_of(&["metadata", "collections", "queue", "roots", "folders"])
+        names_of(&["collections", "queue", "roots", "folders"])
     );
 }
 
@@ -832,7 +833,7 @@ fn the_export_queue_header_is_dragged_as_a_section() {
         from,
         &[(from.0, from.1 - 12.0), (from.0, folders.1 - 10.0)],
     );
-    let want = names_of(&["roots", "queue", "folders", "collections", "metadata"]);
+    let want = names_of(&["roots", "queue", "folders", "collections"]);
     assert_eq!(order_of(&app, "library"), want, "the queue above FOLDERS");
     assert_eq!(saved().get("library"), Some(&want));
     assert!(
@@ -846,7 +847,7 @@ fn the_export_queue_header_is_dragged_as_a_section() {
     settle(&app);
     assert_eq!(
         order_of(&app, "library"),
-        names_of(&["collections", "roots", "queue", "folders", "metadata"])
+        names_of(&["collections", "roots", "queue", "folders"])
     );
 }
 
@@ -861,21 +862,17 @@ fn a_hidden_list_takes_no_room() {
         .set_size(slint::LogicalSize::new(1500.0, 1000.0));
     install(&app);
     let at = |app: &App| -> Vec<f32> {
-        ["RootsSection", "CollectionsSection", "MetaSection"]
+        ["RootsSection", "CollectionsSection"]
             .iter()
             .map(|t| header(app, t).1)
             .collect()
     };
-    library(
-        &app,
-        &["roots", "collections", "metadata", "folders"],
-        false,
-    );
+    library(&app, &["roots", "collections", "queue", "folders"], false);
     let last = at(&app);
     for order in [
-        ["folders", "roots", "collections", "metadata"],
-        ["roots", "folders", "collections", "metadata"],
-        ["roots", "collections", "folders", "metadata"],
+        ["folders", "roots", "collections", "queue"],
+        ["roots", "folders", "collections", "queue"],
+        ["roots", "collections", "folders", "queue"],
     ] {
         library(&app, &order, false);
         assert_eq!(at(&app), last, "{order:?}");
@@ -1055,7 +1052,7 @@ fn a_switch_of_the_left_panes_view_remakes_no_list_it_keeps() {
     keeps(&app, "back to Library");
 
     // The tree going and coming: Library's other lists stay made...
-    let others: Vec<ElementHandle> = ["RootsSection", "CollectionsSection", "MetaSection"]
+    let others: Vec<ElementHandle> = ["RootsSection", "CollectionsSection"]
         .iter()
         .map(|k| element(&app, k).unwrap_or_else(|| panic!("{k}")))
         .collect();
@@ -1152,16 +1149,16 @@ fn a_view_change_under_a_drag_cancels_it() {
     app.set_grid_open(true);
     settle(&app);
     let roots = header(&app, "RootsSection");
-    let metadata = header(&app, "MetaSection");
+    let collections = header(&app, "CollectionsSection");
     pointer(&app, "move", roots);
     pointer(&app, "down", roots);
     pointer(&app, "move", (roots.0, roots.1 + 12.0));
-    pointer(&app, "move", (roots.0, metadata.1 + 20.0));
+    pointer(&app, "move", (roots.0, collections.1 + 20.0));
     settle(&app);
     app.set_folder_tree_shown(true);
     settle(&app);
-    pointer(&app, "move", (roots.0, metadata.1 + 22.0));
-    pointer(&app, "up", (roots.0, metadata.1 + 22.0));
+    pointer(&app, "move", (roots.0, collections.1 + 22.0));
+    pointer(&app, "up", (roots.0, collections.1 + 22.0));
     settle(&app);
     assert_eq!(order_of(&app, "library"), names_of(first_of("library")));
     assert!(saved().is_empty());

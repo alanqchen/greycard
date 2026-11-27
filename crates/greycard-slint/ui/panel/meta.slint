@@ -269,3 +269,57 @@ export component MetaSection inherits Section {
         wrap: word-wrap;
     }
 }
+
+// The INFO section (§756): what the file says of the frame chosen, read
+// only: its name, the body and its lens, the exposure, the developed
+// size and when it was taken, each line only when the file says it.
+// Library's right sidebar, beside METADATA.
+export component InfoSection inherits Section {
+    in property <string> file-name;
+    in property <string> shot-camera;
+    in property <string> shot-exposure;
+    in property <string> shot-size;
+    in property <string> shot-time;
+    in-out property <bool> collapsed-info;
+
+    title: @tr("INFO");
+    icon: @image-url("../icons/aperture.svg");
+    collapsed <=> root.collapsed-info;
+
+    if root.file-name == "": Text {
+        // INFO with no frame chosen
+        text: @tr("No frame chosen");
+        color: Theme.text-secondary;
+        font-size: Theme.font-sm;
+    }
+    if root.file-name != "": Text {
+        text: root.file-name;
+        color: Theme.text;
+        font-size: Theme.font-sm;
+        wrap: word-wrap;
+    }
+    if root.shot-camera != "": Text {
+        text: root.shot-camera;
+        color: Theme.text-secondary;
+        font-size: Theme.font-sm;
+        wrap: word-wrap;
+    }
+    if root.shot-exposure != "": Text {
+        text: root.shot-exposure;
+        color: Theme.text-secondary;
+        font-size: Theme.font-sm;
+        wrap: word-wrap;
+    }
+    if root.shot-size != "": Text {
+        text: root.shot-size;
+        color: Theme.text-secondary;
+        font-size: Theme.font-sm;
+        wrap: word-wrap;
+    }
+    if root.shot-time != "": Text {
+        text: root.shot-time;
+        color: Theme.text-secondary;
+        font-size: Theme.font-sm;
+        wrap: word-wrap;
+    }
+}

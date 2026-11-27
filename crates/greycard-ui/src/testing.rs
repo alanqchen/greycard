@@ -127,6 +127,10 @@ pub(crate) fn window(count: usize) -> App {
     // it is the system's: the window's places stay the window's own.
     // Its shortcuts are still the window's to match.
     app.set_menu_bar_drawn(false);
+    // Library's right sidebar folded (§756), so the grid's tests read
+    // the sheet at the width they were written at; the sidebar's own
+    // tests unfold it.
+    app.set_library_right_away(true);
     // English, whatever the machine's locale, which Slint would pick
     // for its bundled catalogs on its own. `GREYCARD_TEST_LANG` names a
     // catalog to run the suite in instead: what fails then is a test

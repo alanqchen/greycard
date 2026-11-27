@@ -1598,11 +1598,12 @@ fn the_grid_lays_out_and_reports_what_it_shows() {
     assert!(app.get_left_hidden());
     press(&app, Key::Shift);
     assert_eq!(seen.borrow().last().map(|r| (r.1, r.2)), Some((631.0, 8)));
-    // And back by Tab, which over the grid is the pane's alone.
-    press(&app, Key::Tab);
+    // And back by F7 again; Library's right sidebar folded, as the test
+    // window has it (§756).
+    press(&app, Key::F7);
     press(&app, Key::Shift);
     assert!(!app.get_left_hidden());
-    assert!(!app.get_right_hidden() && !app.get_strip_hidden());
+    assert!(app.get_right_hidden() && !app.get_strip_hidden());
     assert_eq!(seen.borrow().last().map(|r| r.2), Some(6));
 }
 

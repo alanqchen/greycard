@@ -2291,7 +2291,9 @@ fn alt_and_the_arrows_go_back_and_forward_in_the_grid() {
 }
 
 /// After a click on a button the keys stay with it, which passes
-/// them on: G and then Alt+← still go back.
+/// them on: G, and then Alt+← still goes back, the change of
+/// workspace having handed the keys back to the window (§756) as the
+/// button's panel may have gone.
 #[test]
 fn alt_left_after_a_clicked_button_goes_back() {
     use crate::testing::click;
@@ -2305,7 +2307,7 @@ fn alt_left_after_a_clicked_button_goes_back() {
     assert!(app.get_grid_open());
     alt(&app, Key::LeftArrow);
     assert_eq!(*visits.borrow(), [true]);
-    assert!(app.global::<crate::ButtonKeys>().get_passed() >= passed + 2);
+    assert!(app.global::<crate::ButtonKeys>().get_passed() > passed);
 }
 
 /// The way back moved to another key goes by it, and Alt+← is then

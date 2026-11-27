@@ -710,7 +710,10 @@ mod tests {
         press(&app, Key::Escape);
         assert!(!app.get_lightbox());
         assert!(app.get_grid_open(), "Escape leaves to the grid");
-        assert!(!app.get_left_hidden() && !app.get_right_hidden() && !app.get_strip_hidden());
+        // Library's own sidebars (§756), its right one folded as the
+        // test window has it; the strip as before.
+        assert!(!app.get_left_hidden() && !app.get_strip_hidden());
+        assert!(app.get_right_hidden());
         assert!(state.borrow().culling.lightbox.is_none());
         // From the grid, with the left pane put away: kept so.
         app.set_left_hidden(true);
@@ -718,7 +721,9 @@ mod tests {
         assert!(app.get_lightbox());
         press(&app, "g");
         assert!(!app.get_lightbox() && app.get_grid_open());
-        assert!(app.get_left_hidden() && !app.get_right_hidden());
+        // Library's left pane as it was put away; its right sidebar
+        // folded, as the test window has it.
+        assert!(app.get_left_hidden() && app.get_right_hidden());
         press(&app, "l");
         press(&app, "l");
         assert!(!app.get_lightbox() && app.get_grid_open());
@@ -1221,7 +1226,8 @@ mod tests {
         let kept = crate::panel::startup::remember(&app);
         assert_eq!(
             (kept.hide_left, kept.hide_right, kept.hide_strip),
-            (false, false, false)
+            (false, true, false),
+            "Library's, its right sidebar folded as the test window has it"
         );
         assert_eq!(kept.sidebars["develop"], [false, true]);
     }
@@ -1261,7 +1267,7 @@ mod tests {
         // Out to Library, whose sidebars are its own (§756); the
         // strip, one for all, as before the lightbox.
         settle(&app);
-        assert_eq!(hidden(&app), (false, false, true), "Library's own");
+        assert_eq!(hidden(&app), (false, true, true), "Library's own");
         app.set_grid_open(false);
         settle(&app);
         assert_eq!(

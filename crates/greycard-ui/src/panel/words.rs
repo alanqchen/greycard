@@ -868,9 +868,12 @@ mod tests {
         assert_eq!(app.get_panel_tab(), "Cull");
         testing::by_id(&app, "MetaSection::keyword-field");
         assert_eq!(testing::count_id(&app, "MetaSection::keyword-field"), 1);
+        // Library's right sidebar out, as a first run has it (§756).
+        app.set_library_right_away(false);
         app.set_grid_open(true);
+        testing::settle(&app);
         // The panel's own are under the grid, and one of the panel's
-        // tabs is always up: the left pane's is the second.
+        // tabs is always up: Library's right sidebar's is the second.
         assert_eq!(testing::count_id(&app, "MetaSection::keyword-field"), 2);
     }
 
@@ -900,6 +903,7 @@ mod tests {
         testing::settle(&app);
         let full = testing::by_id(&app, "MetaSection::keyword-field").1.height;
         assert_eq!(full, empty, "on the Develop tab");
+        app.set_library_right_away(false);
         app.set_grid_open(true);
         testing::settle(&app);
         testing::settle(&app);
@@ -911,7 +915,7 @@ mod tests {
         assert_eq!(
             heights.len(),
             2,
-            "the panel's under the grid, and the pane's"
+            "the panel's under the grid, and Library's right sidebar's"
         );
         for h in heights {
             assert_eq!(h, empty, "beside the grid");

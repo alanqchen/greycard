@@ -1717,9 +1717,10 @@ fn tab_puts_the_panels_away_and_brings_them_back() {
     crate::testing::press(&app, tab);
     app.set_grid_open(true);
     crate::testing::settle(&app);
-    assert_eq!(hidden(&app), (false, false, true), "Library's own");
+    // Library's right sidebar folded, as the test window has it.
+    assert_eq!(hidden(&app), (false, true, true), "Library's own");
     crate::testing::press(&app, tab);
-    assert_eq!(hidden(&app), (true, false, true), "the grid's left pane");
+    assert_eq!(hidden(&app), (true, true, true), "Library's Tab");
     app.set_grid_open(false);
     crate::testing::settle(&app);
     assert_eq!(hidden(&app), (true, true, true));
@@ -1765,17 +1766,16 @@ fn tab_puts_the_panels_away_and_brings_them_back() {
     assert_eq!(hidden(&app), (false, false, false), "not under a sheet");
     app.set_export_open(false);
 
-    // Over the grid Tab is the left pane's alone, and F6 the strip's,
-    // which Library keeps under the grid (§756).
+    // In Library Tab is the Loupe's, all three away, and F6 the
+    // strip's, which Library keeps under the grid (§756).
     app.set_grid_open(true);
     crate::testing::settle(&app);
-    let left = app.get_left_hidden();
     crate::testing::press(&app, tab);
     crate::testing::press(&app, Key::F6);
     assert_eq!(
         hidden(&app),
-        (!left, false, true),
-        "over the grid Tab is the left pane's alone, F6 the strip's"
+        (true, true, false),
+        "Library's Tab the Loupe's, F6 the strip's"
     );
 }
 
@@ -4948,6 +4948,8 @@ fn each_workspace_captured_when_asked() {
 #[test]
 fn each_workspace_keeps_its_own_sidebars() {
     let app = crate::testing::window(3);
+    // Library's right sidebar out, as a first run has it.
+    app.set_library_right_away(false);
     let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
     let shown = |app: &App| (app.get_left_hidden(), app.get_right_hidden());
     assert_eq!(app.get_workspace(), "develop");
