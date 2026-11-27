@@ -24,7 +24,6 @@ import { CurvesSection } from "panel/curve.slint";
 import { LightSection, NoiseSection, DetailSection, OutputSharpenSection, SharpenSection, VignetteSection, GrainSection } from "panel/edit.slint";
 export { DetailWords, NoiseWords } from "panel/edit.slint";
 import { LensSection } from "panel/lens.slint";
-import { ProofSection } from "panel/display.slint";
 import { CropSection, RotateSection, PerspectiveSection } from "panel/crop.slint";
 import { RetouchSection } from "panel/retouch.slint";
 import { NavigatorSection } from "panel/navigator.slint";
@@ -1496,7 +1495,6 @@ export component App inherits Window {
             root.collapsed-sharpen = true;
             root.collapsed-output-sharpen = true;
             root.collapsed-vignette = true;
-            root.collapsed-proof = true;
             root.collapsed-demosaic = true;
             root.collapsed-metadata = true;
         } else if (root.shown-tab == "Develop") {
@@ -1536,7 +1534,6 @@ export component App inherits Window {
             root.collapsed-output-sharpen = true;
             root.collapsed-vignette = true;
             root.collapsed-grain = true;
-            root.collapsed-proof = true;
             root.collapsed-demosaic = true;
         } else if (root.shown-tab == "Develop") {
             root.collapsed-culling = true;
@@ -1608,7 +1605,6 @@ export component App inherits Window {
     in-out property <bool> collapsed-sharpen: false;
     in-out property <bool> collapsed-vignette: false;
     in-out property <bool> collapsed-grain: false;
-    in-out property <bool> collapsed-proof: false;
     in-out property <bool> collapsed-crop: false;
     in-out property <bool> collapsed-rotate: false;
     in-out property <bool> collapsed-perspective: false;
@@ -4675,6 +4671,8 @@ export component App inherits Window {
                 placeholder: root.placeholder;
                 original: root.original-on;
                 original-off => { root.original-off(); }
+                before-chip: root.develop-view && root.selected >= 0 && !root.placeholder;
+                original-key => { root.original-key(); }
                 compare-tiles: root.compare-tiles;
                 // The badge and the key's word: either Cull's.
                 culling: root.cull-mode;
@@ -4789,6 +4787,10 @@ export component App inherits Window {
                 // at the top while the sections scroll under them, so
                 // the histogram is in sight of whatever slider moves it.
                 head := PanelHead {
+                    proofing <=> root.proofing;
+                    gamut-warning <=> root.gamut-warning;
+                    proof-name: root.proof-shown;
+                    proof-changed => { root.proof-changed(); }
                     culling <=> root.culling;
                     file-name: root.file-name;
                     file-companion: root.file-companion;
@@ -5794,17 +5796,6 @@ export component App inherits Window {
                                     grain-size <=> root.grain-size;
                                     grain-kind <=> root.grain-kind;
                                     view-changed => { root.view-changed(); }
-                                }
-                                if section == "proof" && root.shown-tab == "Develop": ProofSection {
-                                    reorderable: develop-stack.movable;
-                                    reorder-started => { develop-stack.start(i); }
-                                    reorder-moved(x, y) => { develop-stack.move(x, y); }
-                                    reorder-ended(commit) => { return develop-stack.end(commit); }
-                                    one-of-panel: !root.grid-open;
-                                    collapsed-proof <=> root.collapsed-proof;
-                                    proofing <=> root.proofing;
-                                    gamut-warning <=> root.gamut-warning;
-                                    proof-changed => { root.proof-changed(); }
                                 }
                             }
                         }

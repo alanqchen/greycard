@@ -86,7 +86,8 @@ hides. The choice is remembered.
 
 A soft proof shows how the picture will look in a narrower color
 space, or on a printer, before you export. Press **S**, or use the
-switch on **SOFT PROOF** at the end of the **Develop** tab.
+**Proof** in the scopes' row at the top of the panel, which names the
+profile it proofs to.
 
 The space to proof against, and how colors outside it are brought in,
 are in **Settings** › **Editing** under **Soft proof**:
@@ -98,8 +99,8 @@ are in **Settings** › **Editing** under **Soft proof**:
   brought in. For sRGB, Display P3, Rec.2020 and Adobe RGB the two look the same;
   the choice matters for a printer profile.
 
-**Gamut warning**, in the SOFT PROOF section, paints grey where a
-color falls outside the profile. It is off until you switch it on.
+**Gamut**, beside **Proof** and live only while the proof is on,
+paints grey where a color falls outside the profile. It is off until you switch it on.
 
 The profile and the intent are remembered; whether the proof is on is
 not.

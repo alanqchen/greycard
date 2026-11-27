@@ -224,7 +224,7 @@ The monitor's color profile, with a chosen file's path and
 ### Soft proof
 
 The profile and the intent, **Perceptual** or **Relative**, the soft
-proof shows the picture through. The **SOFT PROOF** section, and
+proof shows the picture through. **Proof** in the scopes' row, and
 **S**, turn the proof on and off.
 
 ### Lens corrections on new edits

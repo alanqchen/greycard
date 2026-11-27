@@ -1200,7 +1200,6 @@ pub(crate) const FOLDS: &[Fold] = &[
         App::set_collapsed_vignette,
     ),
     ("grain", App::get_collapsed_grain, App::set_collapsed_grain),
-    ("proof", App::get_collapsed_proof, App::set_collapsed_proof),
     ("crop", App::get_collapsed_crop, App::set_collapsed_crop),
     (
         "rotate",

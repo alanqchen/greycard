@@ -4979,3 +4979,52 @@ fn each_workspace_keeps_its_own_sidebars() {
     crate::testing::settle(&next);
     assert_eq!(shown(&next), (true, false));
 }
+
+/// The soft proof in the scope row (§757): Proof turns it on, named by
+/// its profile, and Gamut is live only while it is; the chip at the
+/// picture's foot says After and asks for the Original as `\` does.
+#[test]
+fn the_proof_is_in_the_scope_row_and_the_chip_asks_for_the_before() {
+    use std::cell::Cell;
+    use std::rc::Rc;
+    let app = window(1);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    crate::testing::settle(&app);
+    let proofs = Rc::new(Cell::new(0));
+    app.on_proof_changed({
+        let proofs = proofs.clone();
+        move || proofs.set(proofs.get() + 1)
+    });
+    assert!(!app.get_proofing());
+    let gamut = crate::testing::all_by_id(&app, "PanelHead::gamut-toggle");
+    assert_eq!(gamut.len(), 1);
+    crate::testing::click_id(&app, "PanelHead::gamut-toggle");
+    assert!(!app.get_gamut_warning(), "dead while the proof is off");
+    crate::testing::click_id(&app, "PanelHead::proof-toggle");
+    assert!(app.get_proofing());
+    assert_eq!(proofs.get(), 1);
+    assert!(
+        app.get_proof_badge().contains("sRGB"),
+        "{}",
+        app.get_proof_badge()
+    );
+    crate::testing::click_id(&app, "PanelHead::gamut-toggle");
+    assert!(app.get_gamut_warning());
+    assert_eq!(proofs.get(), 2);
+
+    let asked = Rc::new(Cell::new(0));
+    app.on_original_key({
+        let asked = asked.clone();
+        move || asked.set(asked.get() + 1)
+    });
+    assert_eq!(crate::testing::count_id(&app, "Viewport::before-pill"), 1);
+    crate::testing::click_id(&app, "Viewport::before-pill");
+    assert_eq!(asked.get(), 1, "the chip is the key's");
+    // Not over the grid, nor in culling.
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
+    assert_eq!(crate::testing::count_id(&app, "Viewport::before-pill"), 0);
+}

@@ -5,7 +5,50 @@ import { Theme } from "../theme.slint";
 import { NameTip, PanelButton, Segmented, ClipMark } from "../controls.slint";
 import { ScopeMark } from "../structs.slint";
 
+// A switch of the scope row in words, lit while on: the soft proof
+// and its gamut warning (§757), beside Selection.
+component HeadToggle inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    callback clicked();
+    horizontal-stretch: 0;
+    width: words.preferred-width + 2 * Theme.space-2;
+    height: Theme.control-height;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: root.on ? Theme.raised : (touch.has-hover && root.enabled ? Theme.hover : Theme.base);
+    opacity: root.enabled ? 1 : 0.45;
+    animate background { duration: Theme.quick; }
+    words := Text {
+        accessible-role: none;
+        text: root.text;
+        color: root.on ? Theme.text : Theme.text-secondary;
+        font-size: Theme.font-xs;
+        font-weight: root.on ? Theme.weight-medium : Theme.weight-regular;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea {
+        accessible-role: button;
+        accessible-label: words.text;
+        accessible-checkable: true;
+        accessible-checked: root.on;
+        accessible-enabled: root.enabled;
+        accessible-action-default => { if (root.enabled) { root.clicked(); } }
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
+        clicked => { root.clicked(); }
+    }
+}
+
 export component PanelHead inherits VerticalLayout {
+    /// The soft proof (§757): on or off, the profile's name, and its
+    /// gamut warning; the profile and intent are Settings'.
+    in-out property <bool> proofing;
+    in-out property <bool> gamut-warning;
+    in property <string> proof-name;
+    callback proof-changed();
     in-out property <bool> culling;
     in property <string> file-name;
     /// The camera's JPEG beside the raw, in words; empty for none.
@@ -350,6 +393,26 @@ export component PanelHead inherits VerticalLayout {
                         root.scope-selection = !root.scope-selection;
                         root.scope-selection-changed();
                     }
+                }
+            }
+            // The camera's JPEG is never proofed: not in culling.
+            if !root.culling: proof-toggle := HeadToggle {
+                // Scopes: the soft proof's switch, with the profile it proofs to
+                text: @tr("Proof {}", root.proof-name);
+                on: root.proofing;
+                clicked => {
+                    root.proofing = !root.proofing;
+                    root.proof-changed();
+                }
+            }
+            if !root.culling: gamut-toggle := HeadToggle {
+                // Scopes: the soft proof's gamut warning
+                text: @tr("Gamut");
+                on: root.gamut-warning && root.proofing;
+                enabled: root.proofing;
+                clicked => {
+                    root.gamut-warning = !root.gamut-warning;
+                    root.proof-changed();
                 }
             }
         }

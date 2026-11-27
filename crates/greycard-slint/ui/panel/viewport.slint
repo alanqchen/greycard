@@ -122,6 +122,11 @@ export component Viewport inherits Rectangle {
     // it is not.
     in property <bool> original: false;
     callback original-off();
+    /// The before and after chip (§757): drawn in Develop on a frame,
+    /// it says which is shown and a click is `\`'s. The Original is
+    /// the only before there is yet.
+    in property <bool> before-chip: false;
+    callback original-key();
     property <bool> bare: root.placeholder || root.original;
     in property <[CompareTile]> compare-tiles;
     /// Culling: the frame on screen's badge in the corner, or one on
@@ -874,6 +879,36 @@ export component Viewport inherits Rectangle {
         TipArea {
             words: @tr("Soft proof on (S turns it off)");
             clicked => { root.proof-off(); }
+        }
+    }
+    // Before and after (§757), in the bottom left corner: dim while
+    // the pointer is off the picture, and lit while the before shows.
+    if root.before-chip: before-pill := Rectangle {
+        x: Theme.space-3;
+        y: root.height - self.height - Theme.space-3;
+        width: before-word.preferred-width + 2 * Theme.space-2;
+        height: 20px;
+        border-radius: Theme.radius-sm;
+        background: root.plate-ground;
+        opacity: ta.has-hover || before-tip.has-hover || root.original ? 1 : 0.4;
+        animate opacity { duration: Theme.quick; }
+        accessible-role: button;
+        accessible-label: before-word.text;
+        accessible-checkable: true;
+        accessible-checked: root.original;
+        accessible-action-default => { root.original-key(); }
+        before-word := Text {
+            accessible-role: none;
+            // The picture's chip: which of the two is shown
+            text: root.original ? @tr("Before") : @tr("After");
+            color: Theme.over-text;
+            font-size: Theme.font-xs;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+        before-tip := TipArea {
+            words: @tr("Before and after (\\)");
+            clicked => { root.original-key(); }
         }
     }
     // The compare view's frames: a rule round the one the

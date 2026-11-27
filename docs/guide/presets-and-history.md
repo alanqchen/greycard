@@ -245,7 +245,9 @@ balance on".
 - **\\** (backslash) shows the frame as it was, its Original, under the
   edit's crop and at the same zoom, and the status line says
   "Original". Press it again, or press any other key or change
-  anything, to see the edit.
+  anything, to see the edit. The **After** chip at the picture's
+  bottom left does the same, and reads **Before** while the Original
+  shows.
 - **Reset to Original**, in the section's head while the edit is not
   the Original, puts the edit back there as one step, "Reset to
   Original", which Ctrl+Z takes back. It is there with the section
