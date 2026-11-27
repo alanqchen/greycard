@@ -7178,3 +7178,27 @@ fn a_selection_of_two_opens_the_loupe_compared() {
     assert_eq!(seen(&app, &state), Seen::CullCamera);
     assert_eq!(state.borrow().views.picked.len(), 1);
 }
+
+/// A double-click on a strip cell over Library's grid opens its loupe,
+/// as a double-click in the grid does.
+#[test]
+fn a_double_click_in_the_strip_opens_the_loupe_from_the_grid() {
+    let (app, state, _worker) = modes_window();
+    app.set_strip_hidden(false);
+    press(&app, "g");
+    crate::testing::settle(&app);
+    assert_eq!(seen(&app, &state), Seen::Library);
+    let (x, y) = crate::testing::strip_cell(&app, 3);
+    let position = slint::LogicalPosition::new(x, y);
+    let button = slint::platform::PointerEventButton::Left;
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    for _ in 0..2 {
+        app.window()
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        app.window()
+            .dispatch_event(WindowEvent::PointerReleased { position, button });
+    }
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert_eq!(state.borrow().current, Some(3));
+}

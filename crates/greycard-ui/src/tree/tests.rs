@@ -1339,22 +1339,24 @@ fn the_tiles_shift_the_cells_and_the_keys_skip_them() {
     app.set_grid_open(true);
     slint::platform::update_timers_and_animations();
     crate::testing::press(&app, slint::platform::Key::Shift);
-    // Six columns beside the pane; one tile row, 88 and its gap.
-    let top = crate::grid::tiles_top(1, 176.0, 6);
-    assert_eq!(top, 92.0);
+    // One tile row beside the pane, 40 and its gap.
+    let top = crate::grid::tiles_top(1, 176.0, app.get_grid_w());
+    assert_eq!(top, 44.0);
     assert_eq!(seen.borrow().last().map(|r| (r.2, r.3)), Some((6, top)));
-    // The tile at the sheet's first place: under the title row, the
-    // header (its two rows: the selection's line and the filter's, 81)
-    // and the padding, at the pane's edge (240), the padding and the slack
+    // The sheet's first place: under the title row, the header (its
+    // two rows: the selection's line and the filter's, 81) and the
+    // padding, at the pane's edge (240), the padding and the slack
     // beside six cells in 1,260.
     let slack = crate::grid::slack(1260.0, 176.0, 6);
     let (x0, y0) = (
         240.0 + crate::grid::PAD + slack,
         crate::testing::TITLE_ROW + 81.0 + crate::grid::PAD,
     );
+    // The tile at the padding, a line tall (`grid::TILE_HEIGHT`); the
+    // cells beside their slack.
     let (at, size) = crate::testing::by_key(&app, FOLDER_TILE, "export");
-    assert_eq!((at.x, at.y), (x0, y0));
-    assert_eq!((size.width, size.height), (176.0, 88.0));
+    assert_eq!((at.x, at.y), (240.0 + crate::grid::PAD, y0));
+    assert_eq!((size.width, size.height), (176.0, crate::grid::TILE_HEIGHT));
     // A frame's cell, a tile row lower: a click on the third opens
     // it.
     let cell = |i: f32| (x0 + i * 180.0 + 88.0, y0 + top + 88.0);
@@ -1376,9 +1378,9 @@ fn the_tiles_shift_the_cells_and_the_keys_skip_them() {
         ["c1.tif", "c2.tif", "c3.tif"],
         "nothing opened"
     );
-    // And the tile, where the first cell was without it, opens the
-    // export folder.
-    click(&app, x0 + 88.0, y0 + 44.0);
+    // And the tile, at the sheet's first place, opens the export
+    // folder.
+    click(&app, 240.0 + crate::grid::PAD + 88.0, y0 + 20.0);
     land_sent(&state, &app, &worker);
     assert_eq!(listed(&state), ["ce1.tif", "ce2.tif"]);
     assert!(tiles(&app).is_empty());

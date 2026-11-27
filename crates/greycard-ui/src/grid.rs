@@ -62,18 +62,30 @@ pub fn row_pitch(room: f32) -> f32 {
     room + LABEL + GAP
 }
 
-/// A folder tile's height: half a cell's picture, whatever the cell.
-/// Its width is the cell's.
-pub fn tile_height(cell: f32) -> f32 {
-    cell / 2.0
+/// A folder tile's height: one line's room for its icon, its name and
+/// its count, whatever the cell, so a large cell does not make a
+/// folder a wall of empty tile.
+pub const TILE_HEIGHT: f32 = 40.0;
+
+/// The widest a folder tile is: a cell's width up to this.
+pub const TILE_WIDTH: f32 = 240.0;
+
+/// A folder tile's width: the cell's, up to [`TILE_WIDTH`].
+pub fn tile_width(cell: f32) -> f32 {
+    cell.min(TILE_WIDTH)
+}
+
+/// How many folder tiles go across `width`: columns of their own.
+pub fn tile_columns(width: f32, cell: f32) -> i32 {
+    columns(width, tile_width(cell))
 }
 
 /// How far the folder tiles push the cells down: their rows, each a
-/// tile's height and the gap below it, in the grid's columns. Nothing
-/// when there are no tiles. Every offset below takes it as `top`, the
-/// cells starting at the padding and this.
-pub fn tiles_top(tiles: i32, cell: f32, columns: i32) -> f32 {
-    rows(tiles, columns) as f32 * (tile_height(cell) + GAP)
+/// tile's height and the gap below it, in the tiles' own columns
+/// across `width`. Nothing when there are no tiles. Every offset below
+/// takes it as `top`, the cells starting at the padding and this.
+pub fn tiles_top(tiles: i32, cell: f32, width: f32) -> f32 {
+    rows(tiles, tile_columns(width, cell)) as f32 * (TILE_HEIGHT + GAP)
 }
 
 /// How many cells fit across `width`; at least one, however narrow
@@ -892,21 +904,26 @@ mod tests {
         );
     }
 
-    /// The folder tiles above the cells: a row of them per row of the
-    /// grid's columns, half a cell tall and a gap below each, shift the
-    /// cells down by as much and lengthen the sheet by as much.
+    /// The folder tiles above the cells: a row of them per row of their
+    /// own columns, a line tall and a gap below each, shift the cells
+    /// down by as much and lengthen the sheet by as much.
     #[test]
     fn the_folder_tiles_push_the_cells_down_by_their_rows() {
         let (cols, count, cell, height) = (4, 40, 176.0, 500.0);
-        assert_eq!(tile_height(cell), 88.0);
-        assert_eq!(tiles_top(0, cell, cols), 0.0);
-        // One tile to four: one row of 88 and its gap; a fifth wraps.
-        assert_eq!(tiles_top(1, cell, cols), 92.0);
-        assert_eq!(tiles_top(4, cell, cols), 92.0);
-        assert_eq!(tiles_top(5, cell, cols), 184.0);
-        // At the smallest cell the row is 48 and its gap.
-        assert_eq!(tiles_top(3, STEPS[0], cols), 52.0);
-        let top = tiles_top(2, cell, cols);
+        // 176 px tiles across 764 px: four, as the cells.
+        let width = 2.0 * PAD + 4.0 * cell + 3.0 * GAP;
+        assert_eq!(tile_columns(width, cell), 4);
+        assert_eq!(tiles_top(0, cell, width), 0.0);
+        // One tile to four: one row of 40 and its gap; a fifth wraps.
+        assert_eq!(tiles_top(1, cell, width), 44.0);
+        assert_eq!(tiles_top(4, cell, width), 44.0);
+        assert_eq!(tiles_top(5, cell, width), 88.0);
+        // A large cell: tiles no wider than 240, so more across, and no
+        // taller.
+        assert_eq!(tile_width(900.0), TILE_WIDTH);
+        assert_eq!(tile_columns(2000.0, 900.0), 8);
+        assert_eq!(tiles_top(5, 900.0, 2000.0), 44.0);
+        let top = tiles_top(2, cell, width);
         // The scroll range grows by exactly the tiles' rows.
         assert_eq!(
             max_scroll(height, cell, cols, count, top),
@@ -915,7 +932,7 @@ mod tests {
         // Tiles alone, no frames: the sheet is the padding and a row.
         assert_eq!(
             max_scroll(50.0, cell, cols, 0, top),
-            2.0 * PAD + 88.0 - 50.0
+            2.0 * PAD + TILE_HEIGHT - 50.0
         );
         assert_eq!(max_scroll(height, cell, cols, 0, top), 0.0);
         // What is on screen, and the cells made, move down a tile row:
@@ -929,10 +946,10 @@ mod tests {
             window(top + PAD + 3.0 * 202.0, height, cell, cols, count, top).0,
             2 * 4
         );
-        // At the top, the tiles take room the cells had: 300 tall
+        // At the top, the tiles take room the cells had: 230 tall
         // shows the second row's top edge without them and not with.
-        assert_eq!(visible(0.0, 300.0, cell, cols, count, 0.0), Some((0, 7)));
-        assert_eq!(visible(0.0, 300.0, cell, cols, count, top), Some((0, 3)));
+        assert_eq!(visible(0.0, 230.0, cell, cols, count, 0.0), Some((0, 7)));
+        assert_eq!(visible(0.0, 230.0, cell, cols, count, top), Some((0, 3)));
         // A frame of the first row brings the tiles back into view; one
         // further down comes up against the foot by the tiles' height
         // more.
@@ -946,13 +963,14 @@ mod tests {
         let down = reveal(0.0, height, cell, cols, count, 39, top);
         assert_eq!(reveal(down, height, cell, cols, count, 4, top), top + 202.0);
 
-        // Tiles taller than the sheet: six columns, 820 px, and 54
-        // folders make nine tile rows, 828 px. Scrolled past them, a
+        // Tiles taller than the sheet: six columns, 300 px, and 54
+        // folders make nine tile rows, 396 px. Scrolled past them, a
         // frame of the first row is shown where it is, not under the
         // tiles at the top.
-        let (cols, height) = (6, 820.0);
-        let top = tiles_top(54, cell, cols);
-        assert_eq!(top, 828.0);
+        let (cols, height) = (6, 300.0);
+        let width = 2.0 * PAD + 6.0 * cell + 5.0 * GAP;
+        let top = tiles_top(54, cell, width);
+        assert_eq!(top, 396.0);
         let first_row_y = PAD + top;
         let at = reveal(first_row_y - PAD, height, cell, cols, count, 2, top);
         assert_eq!(at, first_row_y - PAD);

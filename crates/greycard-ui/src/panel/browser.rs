@@ -1777,7 +1777,11 @@ pub(crate) fn reshape(app: &App) {
     let cols = grid::columns(app.get_grid_w(), cell);
     let count = app.get_thumbs().row_count() as i32;
     let height = app.get_grid_h();
-    let top = grid::tiles_top(app.get_grid_tiles().row_count() as i32, cell, cols);
+    let top = grid::tiles_top(
+        app.get_grid_tiles().row_count() as i32,
+        cell,
+        app.get_grid_w(),
+    );
     let selected = app.get_selected();
     let on_screen = shown.is_some_and(|(f, l)| (f..=l).contains(&selected));
     let anchor = if on_screen {

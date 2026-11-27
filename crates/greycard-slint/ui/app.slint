@@ -477,9 +477,9 @@ export component App inherits Window {
     property <int> grid-cols: root.grid-columns(root.grid-w, root.tile-cell);
     /// How far the folder tiles push the cells down: none without
     /// tiles.
-    pure callback grid-tiles-top(int, length, int) -> length;
+    pure callback grid-tiles-top(int, length, length) -> length;
     property <length> grid-top: root.lightbox ? 0px
-        : root.grid-tiles-top(root.grid-tiles.length, root.tile-cell, root.grid-cols);
+        : root.grid-tiles-top(root.grid-tiles.length, root.tile-cell, root.grid-w);
     property <length> grid-max:
         root.grid-max-scroll(root.grid-h, root.tile-cell, root.grid-cols, root.thumbs.length,
             root.grid-top, root.grid-head-at, root.grid-shape-at);
@@ -6090,6 +6090,10 @@ export component App inherits Window {
             cells: root.strip-cells;
             selected <=> root.selected;
             frame-clicked(a, b, c) => { root.commit-title(); root.frame-clicked(a, b, c); }
+            // As a double-click in the grid: Library's loupe on it.
+            frame-double-clicked(r) => {
+                if (root.grid-open && !root.lightbox && !root.sheet-open()) { root.show-loupe(); }
+            }
             frame-middle-clicked(r) => {
                 if (!root.sheet-open()) { root.frame-sync-asked(r); }
             }

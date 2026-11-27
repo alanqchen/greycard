@@ -211,6 +211,12 @@ export component GridSheet inherits Rectangle {
     in property <length> grid-scroll;
     in property <length> grid-gap;
     property <length> grid-pitch: root.grid-cell + root.grid-gap;
+    // The folder tiles (`grid::tile_width`, `TILE_HEIGHT`): a line tall,
+    // no wider than 240, in columns of their own.
+    property <length> tile-h: 40px;
+    property <length> tile-w: min(root.grid-cell, 240px);
+    property <int> tile-cols: max(1, floor((root.grid-w - 2 * root.grid-pad + root.grid-gap)
+        / (root.tile-w + root.grid-gap)));
     pure callback grid-slack(length, length, int) -> length;
     property <length> grid-left:
         root.grid-pad + root.grid-slack(root.grid-w, root.grid-cell, root.grid-cols);
@@ -708,10 +714,10 @@ export component GridSheet inherits Rectangle {
                 for t[k] in root.tiles: folder-tile := Rectangle {
                     // Its key, for automation: the folder's name.
                     accessible-id: t.name;
-                    x: root.grid-left + mod(k, root.grid-cols) * root.grid-pitch;
-                    y: root.grid-pad + floor(k / root.grid-cols) * (root.grid-cell / 2 + root.grid-gap);
-                    width: root.grid-cell;
-                    height: root.grid-cell / 2;
+                    x: root.grid-pad + mod(k, root.tile-cols) * (root.tile-w + root.grid-gap);
+                    y: root.grid-pad + floor(k / root.tile-cols) * (root.tile-h + root.grid-gap);
+                    width: root.tile-w;
+                    height: root.tile-h;
                     border-radius: Theme.radius-md;
                     background: tile-ta.has-hover ? Theme.hover : Theme.surface;
                     border-width: 1px;
