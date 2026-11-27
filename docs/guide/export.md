@@ -242,6 +242,15 @@ The status line shows progress. For several frames, the **Export...**
 button becomes **Stop export**. Click it or press Esc to finish the
 frame in hand and leave the rest.
 
+Each export is also a job on the **jobs** list. While there are jobs,
+a ring and a count sit after the greycard name in the title row: the
+ring fills as the frames go, and turns red if a frame did not. Click
+it, or choose **Window** › **Jobs**, for the list: each job's frames
+and where they go, how far it has got, **Stop** while it runs, and
+**Retry** on an export where a frame failed, which sends those frames
+again to the same place with the same settings. **Clear finished**
+takes the jobs that have ended off the list.
+
 If an edit uses something this computer has not got, such as a
 Subject mask whose model is not downloaded, the file is still written
 without it, and the status line says so.

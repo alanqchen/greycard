@@ -29,6 +29,7 @@ mod finder;
 mod gpu_errors;
 mod gpu_lost;
 mod headless;
+mod jobs;
 mod keys;
 mod library;
 mod lightbox;
@@ -858,6 +859,7 @@ impl State {
                 mask_clipboard: None,
             },
             work: owners::Work {
+                jobs: Default::default(),
                 exporting: None,
                 export_choosing: false,
                 export_checks: 0,

@@ -69,4 +69,7 @@ pub(crate) struct Work {
     /// The frames whose last write failed and what the status line was
     /// told of them: see [`crate::sidecars::Unsaved`].
     pub(crate) unsaved: crate::sidecars::Unsaved,
+    /// The jobs list (§756): the work that runs behind the title row's
+    /// jobs button, an export's set first among it.
+    pub(crate) jobs: crate::jobs::Jobs,
 }

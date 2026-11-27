@@ -13,7 +13,7 @@ export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys } from "controls.slint";
-import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetRange, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, FilterPart } from "structs.slint";
+import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetRange, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, FilterPart, JobRow } from "structs.slint";
 import { CullSection, FilterSection, RejectsSection } from "panel/cull.slint";
 import { AdjustmentsList, AdjustmentsSection } from "panel/mask.slint";
 import { CameraSection, LookSection } from "panel/assets.slint";
@@ -2726,6 +2726,17 @@ export component App inherits Window {
     /// The set was told to stop and is finishing the frame in hand.
     in property <bool> export-stopping: false;
     callback export-stop();
+    /// The jobs list (§756): Rust's rows, the count running, a failure
+    /// among them, the share of the running work done (-1 for none),
+    /// and the list shown by Window › Jobs.
+    in property <[JobRow]> jobs;
+    in property <int> jobs-running;
+    in property <bool> jobs-failed;
+    in property <float> jobs-share: -1;
+    in-out property <bool> jobs-shown;
+    callback job-stopped(int);
+    callback job-retried(int);
+    callback jobs-cleared();
     /// The export queue: sets waiting to be exported later, counted at
     /// the export sheet's foot, run in order by Export the queue.
     in property <int> export-queue-sets: 0;
@@ -3895,6 +3906,15 @@ export component App inherits Window {
         }
         Menu {
             // Menu bar: a menu's title
+            title: @tr("Window");
+            MenuItem {
+                // Menu bar: Window, the list of the work running
+                title: @tr("Jobs");
+                activated => { root.jobs-shown = true; }
+            }
+        }
+        Menu {
+            // Menu bar: a menu's title
             title: @tr("Help");
             MenuItem {
                 // Menu bar: Help
@@ -4615,6 +4635,14 @@ export component App inherits Window {
             height: root.top-h;
             workspace: root.workspace;
             asked(w) => { root.workspace-asked(w); keys.focus(); }
+            jobs: root.jobs;
+            jobs-running: root.jobs-running;
+            jobs-failed: root.jobs-failed;
+            jobs-share: root.jobs-share;
+            jobs-shown <=> root.jobs-shown;
+            job-stopped(id) => { root.job-stopped(id); }
+            job-retried(id) => { root.job-retried(id); }
+            jobs-cleared => { root.jobs-cleared(); }
         }
         HorizontalLayout {
             // In from the side strips (§756).

@@ -3263,3 +3263,109 @@ fn a_waiting_frame_its_header_measures_is_exported_on_the_first_press() {
     );
     crate::testing::remove_scratch(state, &dir);
 }
+
+/// An export is a job on the jobs list (§756): its row and the title
+/// row's button come with it, its frames move it on, a frame that did
+/// not go ends it failed and red, and Retry sends that frame alone as
+/// a job of its own.
+#[test]
+fn an_export_is_a_job_and_a_failed_one_retries_its_frame() {
+    use crate::testing::{folder, state_for, window};
+    use crate::worker::Outcome;
+    let app = window(2);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (state, _worker) = state_for(&app, folder(2));
+    assert_eq!(app.get_jobs().row_count(), 0);
+    assert_eq!(crate::testing::count_id(&app, "TitleRow::jobs-button"), 0);
+    let files = state.borrow().files.clone();
+    let frames: SetFrames = files
+        .iter()
+        .map(|f| (f.clone(), Edit::default(), 0, false, None))
+        .collect();
+    let pending = Pending {
+        frames,
+        folder: Some(PathBuf::from("/nowhere/out")),
+        sub: None,
+        settings: export::Settings::default(),
+        preset: None,
+        stems: vec!["a".into(), "b".into()],
+    };
+    let set = start_set(
+        &mut state.borrow_mut(),
+        &app,
+        pending,
+        export::OnExists::Increment,
+    )
+    .expect("a set");
+    assert_eq!(app.get_jobs().row_count(), 1);
+    assert_eq!(app.get_jobs_running(), 1);
+    assert_eq!(crate::testing::count_id(&app, "TitleRow::jobs-button"), 1);
+    let id = app.get_jobs().row_data(0).unwrap().id;
+    deliver(
+        &app,
+        Outcome::SetFrameStarted {
+            set: set.clone(),
+            index: 0,
+            name: "a".into(),
+        },
+    );
+    for (index, done) in [
+        queue::Done::Exported {
+            path: PathBuf::from("/nowhere/out/a.jpg"),
+            seconds: 1.0,
+            note: None,
+            left_out: Vec::new(),
+        },
+        queue::Done::Failed {
+            message: "no room".into(),
+        },
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        deliver(
+            &app,
+            Outcome::SetFrameDone {
+                set: set.clone(),
+                index,
+                source: files[index].clone(),
+                edit: Edit::default(),
+                version: None,
+                done,
+            },
+        );
+    }
+    assert_eq!(app.get_jobs_share(), 1.0, "both frames through");
+    deliver(
+        &app,
+        Outcome::SetDone {
+            set: set.clone(),
+            tally: queue::Tally::default(),
+        },
+    );
+    let row = app.get_jobs().row_data(0).unwrap();
+    assert_eq!(row.phase, "failed");
+    assert!(row.can_retry && !row.can_stop);
+    assert!(app.get_jobs_failed());
+    assert_eq!(app.get_jobs_running(), 0);
+    app.invoke_job_retried(id);
+    let again = state.borrow().work.exporting.clone().expect("the retry");
+    assert_eq!(again.total, 1, "the failed frame alone");
+    assert!(!Arc::ptr_eq(&again, &set));
+    assert_eq!(again.folder, set.folder);
+    assert_eq!(app.get_jobs().row_count(), 1, "the failed job gave way");
+    assert_eq!(app.get_jobs().row_data(0).unwrap().phase, "running");
+    assert!(!app.get_jobs_failed());
+    // Its row's Stop is the export's.
+    app.invoke_job_stopped(app.get_jobs().row_data(0).unwrap().id);
+    assert!(again.is_canceled());
+    assert_eq!(app.get_jobs().row_data(0).unwrap().phase, "stopping");
+    // Window › Jobs: the list, a row a job.
+    app.set_jobs_shown(true);
+    crate::testing::settle(&app);
+    assert_eq!(
+        i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "JobLine").count(),
+        1
+    );
+}

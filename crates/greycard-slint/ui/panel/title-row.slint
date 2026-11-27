@@ -1,9 +1,125 @@
 // The title row over every workspace (§756): the app's name at the
 // left, and the workspaces as tabs at the right, in words as
 // Lightroom's module picker has them, so a new hand reads them and a
-// translation fits. The jobs button (§756) joins the name later.
+// translation fits. After the name, the jobs button (§756): the work
+// running, as a ring and a count, and the list of it under a click.
 
 import { Theme } from "../theme.slint";
+import { JobRow } from "../structs.slint";
+import { PanelButton } from "../controls.slint";
+
+// The ring of how far the work running has got: a full turn is all
+// of it. `share` below 0 is a ring that cannot say, drawn as a
+// quarter.
+component Ring inherits Rectangle {
+    in property <float> share;
+    in property <color> ink;
+    width: 16px;
+    height: 16px;
+    property <float> s: root.share < 0 ? 0.25 : clamp(root.share, 0.001, 0.999);
+    property <float> end-x: 8 + 6 * sin(self.s * 360deg);
+    property <float> end-y: 8 - 6 * cos(self.s * 360deg);
+    Rectangle {
+        border-radius: self.width / 2;
+        border-width: 2px;
+        border-color: Theme.border-strong;
+    }
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        fill: transparent;
+        stroke: root.ink;
+        stroke-width: 2px;
+        commands: root.share >= 0.999 ? "M 8 2 A 6 6 0 1 1 7.99 2"
+            : "M 8 2 A 6 6 0 " + (root.s > 0.5 ? "1" : "0") + " 1 " + root.end-x + " " + root.end-y;
+    }
+}
+
+// The jobs button: the ring and the count of the work running, red
+// once a job has failed; a click lists the jobs.
+component JobsButton inherits Rectangle {
+    in property <int> running;
+    in property <bool> failed;
+    in property <float> share;
+    callback clicked();
+    accessible-role: button;
+    // Title row: the jobs button, and how many are running
+    accessible-label: @tr("Jobs: {} running", root.running);
+    accessible-action-default => { root.clicked(); }
+    width: row.preferred-width + 2 * Theme.space-2;
+    height: Theme.control-height;
+    border-radius: Theme.radius-md;
+    background: touch.has-hover ? Theme.hover : transparent;
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    row := HorizontalLayout {
+        alignment: center;
+        spacing: Theme.space-1;
+        Ring {
+            y: (parent.height - self.height) / 2;
+            share: root.running > 0 ? root.share : 1;
+            ink: root.failed ? Theme.warn-red : Theme.accent;
+        }
+        Text {
+            accessible-role: none;
+            text: root.running;
+            font-size: Theme.font-sm;
+            color: root.failed ? Theme.warn-red : Theme.text-secondary;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// A job's row in the list: its name, the line under it, its bar, and
+// Stop or Retry.
+component JobLine inherits Rectangle {
+    in property <JobRow> job;
+    callback stopped(int);
+    callback retried(int);
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        VerticalLayout {
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.job.name;
+                font-size: Theme.font-sm;
+                color: Theme.text;
+                overflow: elide;
+            }
+            Text {
+                text: root.job.line;
+                font-size: Theme.font-xs;
+                color: root.job.phase == "failed" ? Theme.warn-red : Theme.text-secondary;
+                overflow: elide;
+            }
+            Rectangle {
+                height: 3px;
+                border-radius: 1.5px;
+                background: Theme.border;
+                Rectangle {
+                    x: 0;
+                    width: parent.width * max(0, root.job.progress);
+                    border-radius: 1.5px;
+                    background: root.job.phase == "failed" ? Theme.warn-red : Theme.accent;
+                }
+            }
+        }
+        if root.job.can-stop: stop-button := PanelButton {
+            text: @tr("Stop");
+            clicked => { root.stopped(root.job.id); }
+        }
+        if root.job.can-retry: retry-button := PanelButton {
+            // Jobs list: send a failed export's frames again
+            text: @tr("Retry");
+            clicked => { root.retried(root.job.id); }
+        }
+    }
+}
 
 // One workspace's tab: its word, brighter and heavier when it is the
 // one on screen, brighter under the pointer otherwise.
@@ -49,6 +165,23 @@ export component TitleRow inherits Rectangle {
     in property <string> workspace;
     /// A tab clicked: the workspace it names, by the same names.
     callback asked(string);
+    /// The jobs list (§756), its count running, a failure among it,
+    /// and the share of the running work done (-1 for none).
+    in property <[JobRow]> jobs;
+    in property <int> jobs-running;
+    in property <bool> jobs-failed;
+    in property <float> jobs-share;
+    callback job-stopped(int);
+    callback job-retried(int);
+    callback jobs-cleared();
+    /// Set to show the list, as Window › Jobs does.
+    in-out property <bool> jobs-shown;
+    changed jobs-shown => {
+        if (self.jobs-shown) {
+            self.jobs-shown = false;
+            jobs-list.show();
+        }
+    }
     background: Theme.base;
     // A choice of one, as a row of radio buttons is.
     accessible-role: radio-group;
@@ -73,6 +206,13 @@ export component TitleRow inherits Rectangle {
             vertical-alignment: center;
             accessible-role: none;
         }
+        if root.jobs.length > 0: jobs-button := JobsButton {
+            y: (parent.height - self.height) / 2;
+            running: root.jobs-running;
+            failed: root.jobs-failed;
+            share: root.jobs-share;
+            clicked => { jobs-list.show(); }
+        }
         Rectangle { horizontal-stretch: 1; }
         WorkspaceTab {
             name: "library";
@@ -88,6 +228,51 @@ export component TitleRow inherits Rectangle {
             label: @tr("Develop");
             on: root.workspace == self.name;
             clicked => { root.asked(self.name); }
+        }
+    }
+    jobs-list := PopupWindow {
+        x: Theme.space-4;
+        y: root.height;
+        width: 360px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.raised;
+            border-radius: Theme.radius-md;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            drop-shadow-blur: 12px;
+            drop-shadow-color: #00000080;
+            VerticalLayout {
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
+                HorizontalLayout {
+                    Text {
+                        // Jobs list: its title
+                        text: @tr("JOBS");
+                        font-size: Theme.font-xs;
+                        font-weight: Theme.weight-medium;
+                        color: Theme.text-secondary;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    PanelButton {
+                        // Jobs list: take the finished jobs off it
+                        text: @tr("Clear finished");
+                        enabled: root.jobs.length > root.jobs-running;
+                        clicked => { root.jobs-cleared(); }
+                    }
+                }
+                if root.jobs.length == 0: Text {
+                    text: @tr("Nothing running");
+                    font-size: Theme.font-sm;
+                    color: Theme.text-muted;
+                }
+                for job in root.jobs: JobLine {
+                    job: job;
+                    stopped(id) => { root.job-stopped(id); }
+                    retried(id) => { root.job-retried(id); }
+                }
+            }
         }
     }
 }

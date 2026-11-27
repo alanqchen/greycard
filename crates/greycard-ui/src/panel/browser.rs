@@ -2511,6 +2511,10 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 // Their own types, which follow what they keep or let
                 // a path that no longer matches go.
                 exporting: _,
+                // A failed export's frames keep the paths they were
+                // sent with, as the set does: a retry of one moved
+                // since fails again, saying so.
+                jobs: _,
                 export_one_line: _,
                 export_pending: _,
                 export_queue: _,

@@ -1569,6 +1569,10 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             let mut st = state.borrow_mut();
             if exporting(&st, &set) {
                 let line = crate::panel::export_queue::progress_line(&st, &set, index, &name);
+                if let Some(id) = st.work.jobs.of_set(&set) {
+                    st.work.jobs.progress(id, index, line.clone());
+                    st.work.jobs.show(app);
+                }
                 app.set_status(line.into());
             }
             crate::panel::queue_view::began(&mut st, app, &set, index);
@@ -1584,6 +1588,22 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             let at = format!("{} of {}", index + 1, set.total);
             let ran = !matches!(done, queue::Done::Canceled);
             let failed = matches!(done, queue::Done::Failed { .. });
+            {
+                let mut st = state.borrow_mut();
+                if let Some(id) = st.work.jobs.of_set(&set) {
+                    if failed {
+                        st.work.jobs.frame_failed(id, index);
+                    }
+                    let line = st
+                        .work
+                        .jobs
+                        .get(id)
+                        .map(|j| j.line.clone())
+                        .unwrap_or_default();
+                    st.work.jobs.progress(id, index + 1, line);
+                    st.work.jobs.show(app);
+                }
+            }
             crate::panel::edit_in::frame_done(&mut state.borrow_mut(), app, &set, &done);
             match done {
                 queue::Done::Exported {
@@ -1668,6 +1688,10 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 app.set_export_running(false);
                 app.set_export_stopping(false);
                 app.set_status(line.clone().into());
+            }
+            if let Some(id) = st.work.jobs.of_set(&set) {
+                st.work.jobs.finish(id, set.is_canceled(), line.clone());
+                st.work.jobs.show(app);
             }
             // The queue's entry: what is left of it kept, and the next
             // begun unless the set was stopped.
@@ -2087,6 +2111,14 @@ pub(crate) fn start_set(
             .with_preset(preset)
             .with_sub(sub),
     );
+    send_set(st, app, set.clone(), frames);
+    Some(set)
+}
+
+/// `set` of `frames`, named already, sent to the worker and shown on
+/// the jobs list (§756): what `start_set` ends with, and a failed
+/// export's Retry.
+fn send_set(st: &mut State, app: &App, set: Arc<queue::Set>, frames: Vec<queue::Frame>) {
     tracing::info!(
         "exporting {} {}: {}",
         queue::frames(frames.len()),
@@ -2097,15 +2129,44 @@ pub(crate) fn start_set(
     app.set_export_running(true);
     app.set_export_stopping(false);
     st.work.exporting = Some(set.clone());
+    st.work.jobs.start(
+        crate::jobs::export_name(&set),
+        frames.len(),
+        crate::jobs::Of::Export {
+            set: set.clone(),
+            frames: frames.clone(),
+            failed: Vec::new(),
+        },
+    );
+    st.work.jobs.show(app);
     WORKER.with(|w| {
         if let Some(w) = &*w.borrow() {
-            w.send(Job::ExportSet {
-                set: set.clone(),
-                frames,
-            });
+            w.send(Job::ExportSet { set, frames });
         }
     });
-    Some(set)
+}
+
+/// A failed export's frames sent again (§756), as a set of their own
+/// with the first's folder, settings and policy, when no export runs.
+pub(crate) fn retry_job(st: &mut State, app: &App, id: i32) {
+    if st.work.exporting.is_some() {
+        app.set_status(tr!("an export is running; try again when it is done").into());
+        return;
+    }
+    let Some((was, frames)) = st.work.jobs.take_retry(id) else {
+        return;
+    };
+    let set = Arc::new(
+        queue::Set::new(
+            frames.len(),
+            was.folder.clone(),
+            was.settings.clone(),
+            was.on_exists,
+        )
+        .with_preset(was.preset.clone())
+        .with_sub(was.sub.clone()),
+    );
+    send_set(st, app, set, frames);
 }
 
 /// What `start_set` takes, but the policy: a set held while the
@@ -2453,7 +2514,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            if let Some(set) = &state.borrow().work.exporting
+            let mut st = state.borrow_mut();
+            if let Some(set) = st.work.exporting.clone()
                 && !set.is_canceled()
             {
                 set.cancel();
@@ -2461,6 +2523,48 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 // hand finishes.
                 app.set_export_stopping(true);
                 app.set_status(tr!("stopping the export after the frame in hand...").into());
+                if let Some(id) = st.work.jobs.of_set(&set) {
+                    st.work.jobs.stopping(id);
+                    st.work.jobs.show(&app);
+                }
+            }
+        });
+    }
+    // The jobs list's rows (§756): Stop is the export's own; Retry
+    // sends a failed export's frames again; Clear finished.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_job_stopped(move |id| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let ours = {
+                let st = state.borrow();
+                st.work
+                    .exporting
+                    .as_ref()
+                    .is_some_and(|set| st.work.jobs.of_set(set) == Some(id))
+            };
+            if ours {
+                app.invoke_export_stop();
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_job_retried(move |id| {
+            if let Some(app) = app_weak.upgrade() {
+                retry_job(&mut state.borrow_mut(), &app, id);
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_jobs_cleared(move || {
+            if let Some(app) = app_weak.upgrade() {
+                let mut st = state.borrow_mut();
+                st.work.jobs.clear_finished();
+                st.work.jobs.show(&app);
             }
         });
     }
