@@ -9,8 +9,12 @@
 //! counts as a hand. The lightbox keeps the memory with the panes it
 //! puts back. It is never saved: a session opened with all three away
 //! has none, and Tab brings all three back.
+//!
+//! The left pane and the right panel are each workspace's own (§756):
+//! `App.swap-folds` hands them over as the workspace changes, and the
+//! settings keep all three workspaces' (`show_folds`, `folds`).
 
-use crate::{Panes, TabPanes};
+use crate::{App, Panes, TabPanes};
 
 const NONE: Panes = Panes {
     left: false,
@@ -45,6 +49,78 @@ pub(crate) fn tab(hidden: Panes, kept: Panes) -> TabPanes {
             strip: !back.strip,
         },
         kept: NONE,
+    }
+}
+
+/// The workspaces whose sidebars are kept apart (§756), by
+/// `App.workspace`'s names.
+const WORKSPACES: [&str; 3] = ["library", "cull", "develop"];
+
+/// Each workspace's sidebars from the settings, `[left, right]` put
+/// away, and the workspace on screen's shown; with `all_away` (the
+/// command line's `--hide-panels`) both shown away for this run, the
+/// others as kept.
+pub(crate) fn show_folds(app: &App, settings: &crate::settings::Settings, all_away: bool) {
+    let kept = |w: &str| {
+        settings
+            .sidebars
+            .get(w)
+            .copied()
+            .unwrap_or([settings.hide_left, settings.hide_right])
+    };
+    for w in WORKSPACES {
+        set_slot(app, w, kept(w));
+    }
+    let shown = app.get_workspace();
+    let [left, right] = kept(&shown);
+    app.set_folds_for(shown);
+    app.set_left_hidden(all_away || left);
+    app.set_right_hidden(all_away || right);
+}
+
+/// Each workspace's sidebars as they stand, for the settings: the one
+/// on screen's as shown, or under the lightbox as they were before it.
+pub(crate) fn folds(app: &App) -> std::collections::BTreeMap<String, [bool; 2]> {
+    let shown = app.get_folds_for();
+    WORKSPACES
+        .iter()
+        .map(|w| {
+            let pair = if *w == shown.as_str() {
+                if app.get_lightbox() {
+                    [app.get_lightbox_left_was(), app.get_lightbox_right_was()]
+                } else {
+                    [app.get_left_hidden(), app.get_right_hidden()]
+                }
+            } else {
+                slot(app, w)
+            };
+            (w.to_string(), pair)
+        })
+        .collect()
+}
+
+fn slot(app: &App, w: &str) -> [bool; 2] {
+    match w {
+        "library" => [app.get_library_left_away(), app.get_library_right_away()],
+        "cull" => [app.get_cull_left_away(), app.get_cull_right_away()],
+        _ => [app.get_develop_left_away(), app.get_develop_right_away()],
+    }
+}
+
+fn set_slot(app: &App, w: &str, [left, right]: [bool; 2]) {
+    match w {
+        "library" => {
+            app.set_library_left_away(left);
+            app.set_library_right_away(right);
+        }
+        "cull" => {
+            app.set_cull_left_away(left);
+            app.set_cull_right_away(right);
+        }
+        _ => {
+            app.set_develop_left_away(left);
+            app.set_develop_right_away(right);
+        }
     }
 }
 

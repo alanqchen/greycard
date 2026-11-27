@@ -629,6 +629,9 @@ export component App inherits Window {
         root.strip-hidden = root.lightbox-strip-was;
         root.tab-kept = root.lightbox-tab-was;
         root.grid-open = true;
+        // The panes as they were, which are the workspace's it was
+        // entered from: handed on if Library is another.
+        root.swap-folds();
         root.lightbox-changed();
     }
     /// The loupe on the frame chosen, and back.
@@ -799,6 +802,55 @@ export component App inherits Window {
     /// flags, which stay the truth until each guard reads this; the
     /// lightbox is drawn over the Loupe's workspace and is not one.
     out property <string> workspace: root.grid-open ? "library" : root.cull-mode ? "cull" : "develop";
+    /// Each workspace's sidebars as put away (§756): the left pane and
+    /// the right panel shown are `folds-for`'s, the others wait here.
+    /// The strip is one for every workspace. Rust fills them at the
+    /// start and keeps them at the close (`panes::folds`).
+    in-out property <string> folds-for: "develop";
+    in-out property <bool> library-left-away;
+    in-out property <bool> library-right-away;
+    in-out property <bool> cull-left-away;
+    in-out property <bool> cull-right-away;
+    in-out property <bool> develop-left-away;
+    in-out property <bool> develop-right-away;
+    // Tab's memory, each workspace's own as its sidebars are.
+    property <Panes> library-tab-kept;
+    property <Panes> cull-tab-kept;
+    property <Panes> develop-tab-kept;
+    // The sidebars handed from the workspace left to the one shown.
+    // Not while the lightbox is up: it puts the panes away itself and
+    // flips the views under it, and hands back on leaving.
+    function swap-folds() {
+        if (root.lightbox || root.workspace == root.folds-for) { return; }
+        if (root.folds-for == "library") {
+            root.library-left-away = root.left-hidden;
+            root.library-right-away = root.right-hidden;
+            root.library-tab-kept = root.tab-kept;
+        } else if (root.folds-for == "cull") {
+            root.cull-left-away = root.left-hidden;
+            root.cull-right-away = root.right-hidden;
+            root.cull-tab-kept = root.tab-kept;
+        } else {
+            root.develop-left-away = root.left-hidden;
+            root.develop-right-away = root.right-hidden;
+            root.develop-tab-kept = root.tab-kept;
+        }
+        if (root.workspace == "library") {
+            root.left-hidden = root.library-left-away;
+            root.right-hidden = root.library-right-away;
+            root.tab-kept = root.library-tab-kept;
+        } else if (root.workspace == "cull") {
+            root.left-hidden = root.cull-left-away;
+            root.right-hidden = root.cull-right-away;
+            root.tab-kept = root.cull-tab-kept;
+        } else {
+            root.left-hidden = root.develop-left-away;
+            root.right-hidden = root.develop-right-away;
+            root.tab-kept = root.develop-tab-kept;
+        }
+        root.folds-for = root.workspace;
+    }
+    changed workspace => { root.swap-folds(); }
     /// To a workspace by its name, the one way the tabs and Ctrl+1–3
     /// go: each the path its key already takes (G's grid, C's Cull, D's
     /// Develop), the lightbox left first. Cull needs a frame: with

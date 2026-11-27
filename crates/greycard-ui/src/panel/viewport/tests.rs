@@ -1711,17 +1711,20 @@ fn tab_puts_the_panels_away_and_brings_them_back() {
     crate::testing::press(&app, tab);
     assert_eq!(hidden(&app), (false, false, false), "a glance at the strip");
 
-    // Tab in the loupe, the grid's Tab bringing the left pane out,
-    // a frame opened, Tab twice: all three back, nothing having
-    // been put away by hand.
+    // Tab in the loupe, then Library, whose sidebars and Tab are its
+    // own (§756): its Tab the left pane's alone; back in the loupe its
+    // panes as Tab left them, and the next Tab brings all three back.
     crate::testing::press(&app, tab);
     app.set_grid_open(true);
+    crate::testing::settle(&app);
+    assert_eq!(hidden(&app), (false, false, true), "Library's own");
     crate::testing::press(&app, tab);
+    assert_eq!(hidden(&app), (true, false, true), "the grid's left pane");
     app.set_grid_open(false);
-    assert_eq!(hidden(&app), (false, true, true));
+    crate::testing::settle(&app);
+    assert_eq!(hidden(&app), (true, true, true));
     crate::testing::press(&app, tab);
-    crate::testing::press(&app, tab);
-    assert_eq!(hidden(&app), (false, false, false), "the grid's left pane");
+    assert_eq!(hidden(&app), (false, false, false), "Develop's Tab");
 
     // The strip's arrow, a hand like F6: shown and put away again
     // while Tab has all three away, it stays away.
@@ -1738,26 +1741,20 @@ fn tab_puts_the_panels_away_and_brings_them_back() {
     assert_eq!(hidden(&app), (false, false, true), "the arrow's hand kept");
     crate::testing::press(&app, Key::F6);
 
-    // Grid and loupe: the strip away, Tab in the loupe, the grid's
-    // Tab twice (the left pane out and away again, the hand's last
-    // word), then Tab in the loupe: the panel back, the strip and
-    // the left pane away.
+    // The loupe's memory holds across a visit to Library, whatever
+    // Library's own Tab does there (§756).
     crate::testing::press(&app, Key::F6);
     crate::testing::press(&app, tab);
+    assert_eq!(hidden(&app), (true, true, true));
     app.set_grid_open(true);
+    crate::testing::settle(&app);
     crate::testing::press(&app, tab);
     crate::testing::press(&app, tab);
     app.set_grid_open(false);
+    crate::testing::settle(&app);
     assert_eq!(hidden(&app), (true, true, true));
     crate::testing::press(&app, tab);
-    assert_eq!(hidden(&app), (true, false, true), "the grid's Tab a hand");
-    crate::testing::press(&app, Key::F7);
-    // Without the grid's Tab, the loupe's memory holds across.
-    crate::testing::press(&app, tab);
-    app.set_grid_open(true);
-    app.set_grid_open(false);
-    crate::testing::press(&app, tab);
-    assert_eq!(hidden(&app), (false, false, true), "kept across the grid");
+    assert_eq!(hidden(&app), (false, false, true), "kept across Library");
     crate::testing::press(&app, Key::F6);
     assert_eq!(hidden(&app), (false, false, false));
 
@@ -1771,11 +1768,13 @@ fn tab_puts_the_panels_away_and_brings_them_back() {
     // Over the grid Tab is the left pane's alone, and F6 the strip's,
     // which Library keeps under the grid (§756).
     app.set_grid_open(true);
+    crate::testing::settle(&app);
+    let left = app.get_left_hidden();
     crate::testing::press(&app, tab);
     crate::testing::press(&app, Key::F6);
     assert_eq!(
         hidden(&app),
-        (true, false, true),
+        (!left, false, true),
         "over the grid Tab is the left pane's alone, F6 the strip's"
     );
 }
@@ -4959,4 +4958,44 @@ fn each_workspace_captured_when_asked() {
             .save(dir.join(format!("{name}.png")))
             .unwrap();
     }
+}
+
+/// The sidebars are each workspace's own (§756): the left pane put
+/// away in Develop is out again in Library and away again back in
+/// Develop; the strip is one for all; the settings keep each
+/// workspace's, the one on screen's as shown.
+#[test]
+fn each_workspace_keeps_its_own_sidebars() {
+    let app = crate::testing::window(3);
+    let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    let shown = |app: &App| (app.get_left_hidden(), app.get_right_hidden());
+    assert_eq!(app.get_workspace(), "develop");
+    crate::testing::press(&app, slint::platform::Key::F7);
+    crate::testing::press(&app, slint::platform::Key::F6);
+    assert_eq!(shown(&app), (true, false));
+    crate::testing::press(&app, "g");
+    crate::testing::settle(&app);
+    assert_eq!(app.get_workspace(), "library");
+    assert_eq!(shown(&app), (false, false), "Library's own");
+    assert!(app.get_strip_hidden(), "the strip one for all");
+    crate::testing::press(&app, slint::platform::Key::F7);
+    crate::testing::press(&app, "d");
+    crate::testing::settle(&app);
+    assert_eq!(shown(&app), (true, false), "Develop's again");
+    let kept = crate::panel::startup::remember(&app);
+    assert_eq!(kept.sidebars["develop"], [true, false]);
+    assert_eq!(kept.sidebars["library"], [true, false]);
+    assert_eq!(kept.sidebars["cull"], [false, false]);
+
+    // Read back at the next start, in Library: Library's shown.
+    let next = crate::testing::window(3);
+    let (_s, _w) = crate::testing::state_for(&next, crate::testing::folder(3));
+    let mut settings = kept.clone();
+    settings.sidebars.insert("library".into(), [false, true]);
+    next.set_grid_open(true);
+    crate::panes::show_folds(&next, &settings, false);
+    assert_eq!(shown(&next), (false, true));
+    crate::testing::press(&next, "d");
+    crate::testing::settle(&next);
+    assert_eq!(shown(&next), (true, false));
 }

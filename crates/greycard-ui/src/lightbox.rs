@@ -1215,11 +1215,15 @@ mod tests {
             (false, true, false)
         );
         press(&app, Key::Escape);
+        settle(&app);
+        // Out to Library, whose sidebars are its own (§756): Develop's
+        // kept as the lightbox found them.
         let kept = crate::panel::startup::remember(&app);
         assert_eq!(
             (kept.hide_left, kept.hide_right, kept.hide_strip),
-            (false, true, false)
+            (false, false, false)
         );
+        assert_eq!(kept.sidebars["develop"], [false, true]);
     }
 
     /// What Tab put away rides through the lightbox with the panes: the
@@ -1254,8 +1258,17 @@ mod tests {
         assert!(!app.get_lightbox_loupe());
         press(&app, Key::Escape);
         assert!(!app.get_lightbox());
-        assert_eq!(hidden(&app), (true, true, true), "as before the lightbox");
+        // Out to Library, whose sidebars are its own (§756); the
+        // strip, one for all, as before the lightbox.
+        settle(&app);
+        assert_eq!(hidden(&app), (false, false, true), "Library's own");
         app.set_grid_open(false);
+        settle(&app);
+        assert_eq!(
+            hidden(&app),
+            (true, true, true),
+            "Develop's as before the lightbox"
+        );
         press(&app, Key::Tab);
         assert_eq!(
             hidden(&app),
