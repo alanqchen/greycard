@@ -3190,12 +3190,13 @@ fn footer_y(app: &App) -> f32 {
         .y
 }
 
-/// In a short window, or under a tall scope, the list gives up
-/// rows before the panel gives up room: with ten masks, the footer
-/// is where it is on Develop, not pushed down under the strip,
-/// whichever scope is over the panel.
+/// The masks list floats over the picture's top right (§757): the
+/// panel keeps its footer where Develop has it, whatever the height;
+/// the list stays within the picture, gives up rows in a short window
+/// with the chosen row in sight, and shows six in a tall one.
 #[test]
-fn a_short_panel_keeps_its_footer_with_a_long_list() {
+fn the_masks_list_floats_over_the_picture() {
+    use i_slint_backend_testing::ElementHandle;
     let app = window(1);
     let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
     app.set_panel_tab("Masks".into());
@@ -3203,176 +3204,85 @@ fn a_short_panel_keeps_its_footer_with_a_long_list() {
         app.invoke_new_mask();
     }
     let shown = |app: &App| (0..=10).filter(|i| !mask_row(app, *i).is_empty()).count();
-    for scope in ["RGB", "Wave", "Vector"] {
-        app.set_scope(scope.into());
-        for height in [650.0, 700.0, 800.0, 900.0] {
-            app.window()
-                .set_size(slint::LogicalSize::new(1500.0, height));
-            app.set_panel_tab("Develop".into());
-            settle_layout(&app);
-            let develop = footer_y(&app);
-            app.set_panel_tab("Masks".into());
-            settle_layout(&app);
-            let rows = shown(&app);
-            // The vectorscope is as tall as the panel is wide:
-            // under it, below about 780 px, even one row and New
-            // mask are more than the panel has; under the waveform
-            // the same at 650, with the title row (§756) over all.
-            if (scope != "Vector" || height >= 800.0) && (scope != "Wave" || height >= 700.0) {
-                assert!(
-                    (footer_y(&app) - develop).abs() < 0.5,
-                    "{scope} at {height}: the footer stays put"
-                );
-            }
-            assert!(rows >= 1, "{scope} at {height}: a row in sight");
-            // A row is given up before the sections' view goes
-            // under 214 px (`sections-view` in mask.slint).
-            let view =
-                i_slint_backend_testing::ElementHandle::find_by_element_id(&app, "App::panel-view")
-                    .next()
-                    .expect("the sections' view")
-                    .size()
-                    .height;
-            assert!(
-                rows == 1 || view >= 213.5,
-                "{scope} at {height}: {rows} rows over a view of {view}"
-            );
-            assert!(
-                !mask_row(&app, 10).is_empty(),
-                "{scope} at {height}: the chosen row is in sight"
-            );
-        }
+    let bounds = |id: &str| {
+        let e = ElementHandle::find_by_element_id(&app, id)
+            .next()
+            .unwrap_or_else(|| panic!("no {id}"));
+        let (p, s) = (e.absolute_position(), e.size());
+        (p.x, p.y, p.x + s.width, p.y + s.height)
+    };
+    for height in [650.0, 800.0, 900.0] {
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, height));
+        app.set_panel_tab("Develop".into());
+        settle_layout(&app);
+        let develop = footer_y(&app);
+        app.set_panel_tab("Masks".into());
+        settle_layout(&app);
+        assert!(
+            (footer_y(&app) - develop).abs() < 0.5,
+            "{height}: the footer stays put"
+        );
+        let (fx, fy, fr, fb) = bounds("App::masks-float");
+        let (vx, vy, vr, vb) = bounds("App::view");
+        assert!(
+            fx >= vx && fy >= vy && fr <= vr && fb <= vb,
+            "{height}: within the picture"
+        );
+        assert!(shown(&app) >= 1, "{height}: a row in sight");
+        assert!(
+            !mask_row(&app, 10).is_empty(),
+            "{height}: the chosen row in sight"
+        );
     }
-    // And with the room, all six.
-    app.set_scope("RGB".into());
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 1100.0));
     settle_layout(&app);
     assert_eq!(shown(&app), 6, "six rows in a tall window");
 }
 
-/// The pinned list leaves the sections their room in a short window
-/// (issue 157): with one, four, or twelve masks, at 720 to 1000 px
-/// high, the sections' view keeps at least 214 px unless the list is
-/// down to one row; the first section's controls
-/// are wholly under the list's foot at the top, and again as Tab
-/// reaches each of them; and the sections scroll down to their foot
-/// and no further.
+/// A drag of the list's grip moves it over the picture, held within
+/// it, and the place is kept for the next run.
 #[test]
-fn the_masks_sections_keep_their_room_under_the_list() {
-    use crate::testing::{assert_panel_in_range, panel_to_end, press};
-    use i_slint_backend_testing::ElementHandle;
-    use slint::platform::Key;
-    for masks in [1usize, 4, 12] {
-        let app = window(1);
-        let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
-        app.set_panel_tab("Masks".into());
-        for _ in 0..masks {
-            app.invoke_new_mask();
-        }
-        app.invoke_target_changed(1);
-        for height in [720.0, 768.0, 800.0, 900.0, 1000.0] {
-            let what = format!("{masks} masks at {height} px");
-            app.window()
-                .set_size(slint::LogicalSize::new(1500.0, height));
-            app.set_panel_scroll(0.0);
-            settle_layout(&app);
-            let one = |id: &str| {
-                ElementHandle::find_by_element_id(&app, id)
-                    .next()
-                    .unwrap_or_else(|| panic!("{what}: no {id}"))
-            };
-            let edges = |id: &str| {
-                let e = one(id);
-                let top = e.absolute_position().y;
-                (top, top + e.size().height)
-            };
-            let (_, list_foot) = edges("App::list-foot");
-            let (view_top, view_bottom) = edges("App::panel-view");
-            assert!(
-                view_top >= list_foot - 0.5,
-                "{what}: the view starts under the list"
-            );
-            let pitch = 30.0;
-            let rows = ((one("AdjustmentsList::frame").size().height - 2.0) / pitch).round();
-            assert!(rows >= 1.0, "{what}: a row in sight");
-            // The floor (`sections-view` in mask.slint): rows go
-            // before the view goes under 214 px, down to one; and
-            // where one row leaves 214 px, the view has them.
-            let view = view_bottom - view_top;
-            let one_row_view = view + (rows - 1.0) * pitch;
-            assert!(
-                rows <= 1.0 || view >= 213.5,
-                "{what}: {rows} rows over a view of {view}"
-            );
-            assert!(
-                one_row_view < 213.5 || view >= 213.5,
-                "{what}: a view of {view} where one row would leave {one_row_view}"
-            );
-            let in_view = |id: &str| {
-                let (top, bottom) = edges(id);
-                assert!(
-                    top >= list_foot && top >= view_top && bottom <= view_bottom + 0.5,
-                    "{what}: {id} at {top}..{bottom}, the list's foot at {list_foot}, \
-                     the view {view_top}..{view_bottom}"
-                );
-                (top, bottom)
-            };
-
-            // At the top, and through the section by Tab from its name.
-            let (top, bottom) = in_view("AdjustmentsSection::name-field");
-            let name = one("AdjustmentsSection::name-field");
-            let x = name.absolute_position().x + name.size().width / 2.0;
-            click(&app, x, (top + bottom) / 2.0);
-            settle_layout(&app);
-            assert!(
-                app.global::<crate::Typing>().get_boxes() > 0,
-                "{what}: the name took the keys"
-            );
-            let keys = app.global::<crate::SliderKeys>();
-            for (id, slider) in [
-                ("AdjustmentsSection::show-mask-toggle", false),
-                ("AdjustmentsSection::invert-toggle", false),
-                ("AdjustmentsSection::refine-slider", true),
-                ("AdjustmentsSection::opacity-slider", true),
-            ] {
-                press(&app, Key::Tab);
-                settle_layout(&app);
-                let (top, _) = in_view(id);
-                // The control Tab reached: a slider says where the
-                // keys are, a switch flips at a space (and back).
-                if slider {
-                    assert_ne!(keys.get_holder(), 0, "{what}: {id} has the keys");
-                    assert!(
-                        (keys.get_reveal_y() - top).abs() < 0.5,
-                        "{what}: {id} has the keys"
-                    );
-                } else {
-                    let checked = || one(id).accessible_checked();
-                    let before = checked();
-                    press(&app, " ");
-                    assert_ne!(checked(), before, "{what}: {id} has the keys");
-                    press(&app, " ");
-                    assert_eq!(checked(), before);
-                }
-            }
-            press(&app, Key::Escape);
-
-            // The sections' foot, the last control on it, in view; and
-            // no further (§693).
-            panel_to_end(&app);
-            settle_layout(&app);
-            let (_, sections_foot) = edges("App::panel-sections");
-            let (_, view_bottom) = edges("App::panel-view");
-            assert!(
-                (sections_foot - view_bottom).abs() < 0.5,
-                "{what}: the sections end at {sections_foot}, the view at {view_bottom}"
-            );
-            app.set_panel_scroll(app.get_panel_scroll() - 500.0);
-            settle_layout(&app);
-            assert_panel_in_range(&app, &what);
-        }
-    }
+fn the_masks_list_is_dragged_by_its_grip_and_keeps_its_place() {
+    let app = window(1);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
+    let placed = Rc::new(std::cell::Cell::new(0));
+    app.on_masks_placed({
+        let placed = placed.clone();
+        move || placed.set(placed.get() + 1)
+    });
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    settle_layout(&app);
+    let (at, size) = crate::testing::by_id(&app, "App::masks-grip");
+    let from = (at.x + size.width / 2.0, at.y + size.height / 2.0);
+    crate::testing::drag(
+        &app,
+        &[
+            from,
+            (from.0 - 100.0, from.1 + 25.0),
+            (from.0 - 200.0, from.1 + 50.0),
+        ],
+    );
+    assert!(
+        (app.get_masks_dx() + 200.0).abs() < 1.0,
+        "{}",
+        app.get_masks_dx()
+    );
+    assert!(
+        (app.get_masks_dy() - 50.0).abs() < 1.0,
+        "{}",
+        app.get_masks_dy()
+    );
+    assert_eq!(placed.get(), 1, "kept as the drag ended");
+    // Far up and to the right: held at the picture's corner.
+    let (at, size) = crate::testing::by_id(&app, "App::masks-grip");
+    let from = (at.x + size.width / 2.0, at.y + size.height / 2.0);
+    crate::testing::drag(&app, &[from, (from.0 + 2000.0, from.1 - 2000.0)]);
+    assert_eq!((app.get_masks_dx(), app.get_masks_dy()), (0.0, 0.0));
 }
 
 /// The chosen row is in sight when the list is built again: on

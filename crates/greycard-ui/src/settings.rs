@@ -104,6 +104,11 @@ pub struct Settings {
     /// flipped.
     #[serde(default = "on", deserialize_with = "bool_on_leniently")]
     pub grid_wheel: bool,
+    /// Where the masks list floats over the picture (§757): its offset
+    /// from the picture's top right corner, logical pixels; none for
+    /// that corner. Written as a drag of it ends.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub masks_place: Option<[f32; 2]>,
     /// How many tiles go across the lightbox, as it was left. Held to
     /// the lightbox's own range when read.
     pub lightbox_across: i32,
@@ -821,6 +826,7 @@ impl Default for Settings {
             one_section: false,
             grid_cell: crate::grid::CELL,
             grid_wheel: true,
+            masks_place: None,
             lightbox_across: crate::lightbox::ACROSS,
             range_sample: crate::panel::viewport::SAMPLE_SIZES[0],
             hide_left: false,
@@ -1437,6 +1443,7 @@ mod tests {
             one_section: true,
             grid_cell: 256.0,
             grid_wheel: false,
+            masks_place: Some([-40.0, 12.0]),
             lightbox_across: 5,
             range_sample: 21,
             hide_left: true,

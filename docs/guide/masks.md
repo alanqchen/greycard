@@ -7,9 +7,12 @@ on the **Develop** tab stays under all of them.
 
 ## The Masks tab
 
-The **ADJUSTMENTS** list at the top of the tab holds **Global** and
-then your masks. Click a row to choose it. The sections below edit
-what you chose.
+The **ADJUSTMENTS** list floats over the picture's top right corner
+while the Masks tab is open. It holds **Global** and then your masks.
+Click a row to choose it; the panel's sections edit what you chose.
+Drag the grip along its top to move it anywhere over the picture
+(greycard keeps the place for next time), and click its header to
+fold it.
 
 - The dot before a mask switches it on and off.
 - The bin on the chosen row deletes that mask.

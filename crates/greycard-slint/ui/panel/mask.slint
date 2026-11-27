@@ -66,8 +66,9 @@ export component AdjustmentsList inherits Section {
     // (8 + 8), the box's padding round the body (8 + 8), the list's
     // border (2), and New mask (28), right under it: 95 px.
     property <length> chrome: Theme.space-2 * 2 + 1px + Theme.space-2 + Theme.icon + Theme.space-2 + Theme.space-2 * 2 + 2px + Theme.control-height;
-    // The least view of the sections a row is given up for.
-    property <length> sections-view: 214px;
+    // The least view of the sections a row is given up for: none when
+    // the list floats over the picture (§757), with no sections under.
+    in property <length> sections-view: 214px;
     // Set when the room changes, not bound: the window's height itself
     // answers to what is laid out in it, this list among it, and a
     // binding would be a loop.

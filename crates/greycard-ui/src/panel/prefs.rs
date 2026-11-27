@@ -365,6 +365,13 @@ pub(crate) fn ui_scale_typed(app: &App) -> Option<u32> {
     (now != was).then_some(now)
 }
 
+/// The masks list's place over the picture (§757), as its drag left
+/// it: kept as an offset from the picture's top right corner.
+pub(crate) fn masks_placed(st: &State, app: &App) {
+    let place = [app.get_masks_dx(), app.get_masks_dy()];
+    keep(st, |s| s.masks_place = Some(place));
+}
+
 /// Ctrl and the wheel sizing the grid's cells, or only scrolling:
 /// kept as flipped.
 pub(crate) fn wheel_resizes_changed(st: &State, app: &App) {
@@ -1044,6 +1051,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             wheel_resizes_changed(&state.borrow(), &app);
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_masks_placed(move || {
+            if let Some(app) = app_weak.upgrade() {
+                masks_placed(&state.borrow(), &app);
+            }
         });
     }
     // One section of the panel open at a time: kept as flipped.

@@ -594,6 +594,10 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         cli.grid_cell.unwrap_or(remembered.grid_cell),
     ));
     app.set_wheel_resizes(remembered.grid_wheel);
+    if let Some([dx, dy]) = remembered.masks_place {
+        app.set_masks_dx(dx);
+        app.set_masks_dy(dy);
+    }
     app.set_lightbox_across(crate::lightbox::held(remembered.lightbox_across));
     app.set_range_sample(crate::panel::viewport::sample_size(remembered.range_sample));
     // The Library at the start when the Settings sheet chose it, as
@@ -2537,6 +2541,7 @@ fn merged(
         filter_bar,
         actual_pixels,
         grid_wheel,
+        masks_place,
         folder_tree_subfolders,
         profiles_all_cameras,
         one_section,
@@ -2609,6 +2614,7 @@ fn merged(
     settings.filter_bar = filter_bar;
     settings.actual_pixels = actual_pixels;
     settings.grid_wheel = grid_wheel;
+    settings.masks_place = masks_place;
     settings.folder_tree_subfolders = folder_tree_subfolders;
     settings.profiles_all_cameras = profiles_all_cameras;
     settings.shared.xmp_sidecars = xmp_sidecars;
@@ -2895,6 +2901,8 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         grid_cell: app.get_grid_cell(),
         // Written as the switch is flipped; the caller keeps the file's.
         grid_wheel: true,
+        // Written as its drag ends; the caller keeps the file's.
+        masks_place: None,
         lightbox_across: app.get_lightbox_across(),
         range_sample: app.get_range_sample(),
         // The lightbox puts the panes away for as long as it is on:

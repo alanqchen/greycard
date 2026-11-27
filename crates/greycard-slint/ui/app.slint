@@ -4871,50 +4871,6 @@ export component App inherits Window {
                 // another mask is one click away. The sections scroll
                 // under it, and the scroll counts from its foot, so
                 // the list's own height never moves what they show.
-                if root.shown-tab == "Masks": list-block := VerticalLayout {
-                    padding-left: Theme.space-1;
-                    padding-right: Theme.space-1;
-                    padding-top: Theme.space-2;
-                    padding-bottom: Theme.space-2;
-                    AdjustmentsList {
-                        // What the panel has under its head (the
-                        // scope, whose height is the scope's), the tab
-                        // bar and over the footer, none of which reads
-                        // the list.
-                        room: root.height - root.top-h - root.strip-room - root.edge - head.preferred-height - tabs.preferred-height - panel-foot.height;
-                        adjustment-names <=> root.adjustment-names;
-                        target <=> root.target;
-                        adjustment-on <=> root.adjustment-on;
-                        collapsed-adjustments <=> root.collapsed-adjustments;
-                        target-changed(a) => { root.handles-down = false; root.target-changed(a); }
-                        adjustment-toggled(a) => { root.adjustment-toggled(a); }
-                        mask-lit <=> root.mask-lit;
-                        lit-changed => { root.lit-changed(); }
-                        // The button's new mask is named at once: its
-                        // name takes the keys. M's is not, as its shape
-                        // is in hand for a drag.
-                        new-mask => {
-                            let before = root.adjustment-names.length;
-                            root.mask-new();
-                            if (root.adjustment-names.length > before) {
-                                root.mask-name-wanted = true;
-                            }
-                        }
-                        delete-adjustment => { root.delete-adjustment(); }
-                        ctrl-click-menu: root.ctrl-click-menu;
-                        mask-held: root.mask-held;
-                        duplicate-mask(i) => { root.mask-duplicated(i); }
-                        copy-mask(i) => { root.mask-copied(i); }
-                        copy-masks => { root.masks-copied(); }
-                        paste-mask => { root.mask-pasted(); }
-                        focus-keys => { keys.focus(); }
-                        menu-done => { root.menu-done(); }
-                        menu-shown => { return root.menu-shown(); }
-                    }
-                }
-                // The list's foot, so a section scrolled up under it
-                // reads as going under and not as round New mask.
-                if root.shown-tab == "Masks": list-foot := Rectangle { height: 1px; background: Theme.border; }
                 // Named so the tests find the view's own edges.
                 panel-view := ScrollPane {
                     content-y <=> root.panel-scroll;
@@ -6144,6 +6100,100 @@ export component App inherits Window {
         fraction: root.loading-fraction;
         line: root.loading-line;
         light-ground: root.canvas-light;
+    }
+
+    // The masks list (§757), floating over the picture's top right on
+    // the Masks tab, where Global or another mask is one click from any
+    // slider in the panel: dragged by its grip, folded by its header,
+    // its place kept (`masks_place`) as an offset from that corner.
+    in-out property <length> masks-dx: 0px;
+    in-out property <length> masks-dy: 0px;
+    callback masks-placed();
+    if root.shown-tab == "Masks" && root.develop-view && !root.right-hidden: masks-float := Rectangle {
+        property <length> left-most: view.absolute-position.x + Theme.space-3;
+        property <length> top-most: view.absolute-position.y + Theme.space-3;
+        property <length> right-most: view.absolute-position.x + view.width - self.width - Theme.space-3;
+        property <length> bottom-most: view.absolute-position.y + view.height - self.height - Theme.space-3;
+        width: 260px;
+        height: masks-col.preferred-height;
+        x: max(self.left-most, min(self.right-most, self.right-most + root.masks-dx));
+        y: max(self.top-most, min(self.bottom-most, self.top-most + root.masks-dy));
+        background: Theme.surface;
+        border-radius: Theme.radius-md;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        drop-shadow-blur: 12px;
+        drop-shadow-color: #00000060;
+        // Its presses and its wheel are its own, not the picture's.
+        TouchArea {
+            scroll-event(e) => { return accept; }
+        }
+        masks-col := VerticalLayout {
+            padding: Theme.space-1;
+            spacing: 2px;
+            // The grip: a drag here moves the list over the picture.
+            masks-grip := Rectangle {
+                height: 10px;
+                Rectangle {
+                    width: 28px;
+                    height: 3px;
+                    border-radius: 1.5px;
+                    background: grip-ta.has-hover || grip-ta.pressed ? Theme.text-secondary : Theme.border-strong;
+                }
+                grip-ta := TouchArea {
+                    mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+                    pointer-event(e) => {
+                        if (e.kind == PointerEventKind.up) { root.masks-placed(); }
+                    }
+                    // The grip moves with the list, so the pointer's
+                    // way from the press is the step since the last
+                    // move; held to the picture, so the offset kept is
+                    // where it shows.
+                    moved => {
+                        if (self.pressed) {
+                            let x = masks-float.x + self.mouse-x - self.pressed-x;
+                            let y = masks-float.y + self.mouse-y - self.pressed-y;
+                            root.masks-dx = max(masks-float.left-most, min(masks-float.right-most, x)) - masks-float.right-most;
+                            root.masks-dy = max(masks-float.top-most, min(masks-float.bottom-most, y)) - masks-float.top-most;
+                        }
+                    }
+                }
+            }
+            AdjustmentsList {
+                // The picture's height, less the float's own
+                // grip and its margins: no sections under it.
+                room: view.height - 2 * Theme.space-3 - 10px;
+                sections-view: 0px;
+                adjustment-names <=> root.adjustment-names;
+                target <=> root.target;
+                adjustment-on <=> root.adjustment-on;
+                collapsed-adjustments <=> root.collapsed-adjustments;
+                target-changed(a) => { root.handles-down = false; root.target-changed(a); }
+                adjustment-toggled(a) => { root.adjustment-toggled(a); }
+                mask-lit <=> root.mask-lit;
+                lit-changed => { root.lit-changed(); }
+                // The button's new mask is named at once: its
+                // name takes the keys. M's is not, as its shape
+                // is in hand for a drag.
+                new-mask => {
+                    let before = root.adjustment-names.length;
+                    root.mask-new();
+                    if (root.adjustment-names.length > before) {
+                        root.mask-name-wanted = true;
+                    }
+                }
+                delete-adjustment => { root.delete-adjustment(); }
+                ctrl-click-menu: root.ctrl-click-menu;
+                mask-held: root.mask-held;
+                duplicate-mask(i) => { root.mask-duplicated(i); }
+                copy-mask(i) => { root.mask-copied(i); }
+                copy-masks => { root.masks-copied(); }
+                paste-mask => { root.mask-pasted(); }
+                focus-keys => { keys.focus(); }
+                menu-done => { root.menu-done(); }
+                menu-shown => { return root.menu-shown(); }
+            }
+        }
     }
 
     // The grid, over the window: the folder as a contact sheet, in
