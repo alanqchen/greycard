@@ -242,7 +242,8 @@ The status line shows progress. For several frames, the **Export...**
 button becomes **Stop export**. Click it or press Esc to finish the
 frame in hand and leave the rest.
 
-Each export is also a job on the **jobs** list. While there are jobs,
+Each export is also a job on the **jobs** list, beside imports,
+merges, camera match, the archive copies and model downloads. While there are jobs,
 a ring and a count sit after the greycard name in the title row: the
 ring fills as the frames go, and turns red if a frame did not. Click
 it, or choose **Window** › **Jobs**, for the list: each job's frames

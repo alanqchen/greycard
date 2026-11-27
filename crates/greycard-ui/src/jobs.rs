@@ -1,8 +1,9 @@
 //! The jobs list (§756): the work that runs while the window goes on,
-//! one row each, behind the title row's jobs button. Export is its
-//! first producer; the others (merges, imports, a catalog, the model
-//! downloads) join it one at a time, each giving up its own inline
-//! progress as it does.
+//! one row each, behind the title row's jobs button. Its producers:
+//! the export's sets (with Retry for the frames that failed), a card's
+//! import, a Lightroom catalog's write, the merges, camera match, the
+//! archives' copies and the model downloads. Each keeps its own Stop
+//! where it has one; the row's reaches it.
 //!
 //! The list is the UI thread's. A producer starts a job, says how far
 //! it has got, and finishes it; the window is shown the list as rows
@@ -148,11 +149,11 @@ impl Jobs {
         id
     }
 
-    /// The running job of `kind`, the latest begun.
+    /// The running job of `kind` begun first: the one in hand, where
+    /// work of a kind runs one at a time and in order (the merges).
     pub(crate) fn running_of(&self, kind: Kind) -> Option<i32> {
         self.list
             .iter()
-            .rev()
             .find(|j| !j.phase.finished() && matches!(j.of, Of::Work(k) if k == kind))
             .map(|j| j.id)
     }

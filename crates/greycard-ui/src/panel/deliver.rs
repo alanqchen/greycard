@@ -2551,8 +2551,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             // Another kind of work: its own Stop.
             let kind = state.borrow().work.jobs.kind(id);
-            if kind == Some(crate::jobs::Kind::Import) {
-                app.invoke_import_stop();
+            match kind {
+                Some(crate::jobs::Kind::Import) => app.invoke_import_stop(),
+                Some(crate::jobs::Kind::Match) => app.invoke_match_cancel(),
+                Some(crate::jobs::Kind::Archive) => app.invoke_archive_cancel(),
+                _ => {}
             }
         });
     }

@@ -211,6 +211,11 @@ pub(crate) fn size_words(bytes: u64) -> String {
 /// The name a line shows: the registry's, up to its first comma, as
 /// the status line names a model.
 fn short(name: &'static str) -> &'static str {
+    short_of(name)
+}
+
+/// [`short`] of a name borrowed.
+fn short_of(name: &str) -> &str {
     name.split(',').next().unwrap_or(name)
 }
 
@@ -430,6 +435,7 @@ pub(crate) fn pump(st: &mut State, app: &App) {
             st.sheets.fetching = true;
             st.sheets.runtime_next = Some(crate::panel::assets::AfterRuntime::Nothing);
             app.set_status(tr!("downloading {}", short(runtime.name)).into());
+            job_start(st, runtime.name);
             send_runtime(st, runtime);
         } else {
             while let Some(m) = st.sheets.models.waiting.pop_front() {
@@ -439,6 +445,7 @@ pub(crate) fn pump(st: &mut State, app: &App) {
                 }
                 st.sheets.models.coming = Some((m, 0));
                 st.sheets.fetching = true;
+                job_start(st, m.name);
                 send(st, m, true);
                 break;
             }
@@ -452,7 +459,34 @@ pub(crate) fn pump(st: &mut State, app: &App) {
 pub(crate) fn sheet_fetch(st: &mut State, model: &'static Model) {
     st.sheets.fetching = true;
     st.sheets.models.sheet = Some((model, 0));
+    job_start(st, model.name);
     send(st, model, false);
+}
+
+/// A download's row on the jobs list (§756), by percent; it runs to
+/// its end. Shown with the rest by `show`.
+fn job_start(st: &mut State, name: &'static str) {
+    st.work.jobs.start_work(
+        tr!("Download {}", short(name)),
+        100,
+        crate::jobs::Kind::Models,
+        false,
+    );
+}
+
+/// The download in hand's row ended, `failed` with its error or not.
+fn job_end(st: &mut State, app: &App, name: &str, failed: Option<&str>) {
+    if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Models) {
+        let line = match failed {
+            Some(message) => {
+                st.work.jobs.mark_failed(id);
+                tr!("{} did not download: {}", short_of(name), brief(message))
+            }
+            None => tr!("{} downloaded", short_of(name)),
+        };
+        st.work.jobs.finish(id, false, line);
+        st.work.jobs.show(app);
+    }
 }
 
 #[cfg(not(test))]
@@ -512,6 +546,10 @@ pub(crate) fn progress(st: &mut State, app: &App, name: &str, file: &str, done: 
         if pct != was {
             *slot = Some((m, pct));
             moved = true;
+            if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Models) {
+                st.work.jobs.progress(id, pct as usize, format!("{pct}%"));
+                st.work.jobs.show(app);
+            }
         }
         break;
     }
@@ -524,6 +562,13 @@ pub(crate) fn progress(st: &mut State, app: &App, name: &str, file: &str, done: 
 /// ours its line says so, and the next waiting starts whatever came of
 /// it.
 pub(crate) fn landed(st: &mut State, app: &App, id: &str, failed: Option<&str>) {
+    let all = &st.sheets.models;
+    let name = [all.coming, all.sheet]
+        .into_iter()
+        .flatten()
+        .find(|(m, _)| m.id == id)
+        .map_or(id, |(m, _)| m.name);
+    job_end(st, app, name, failed);
     let all = &mut st.sheets.models;
     if all.sheet.is_some_and(|(m, _)| m.id == id) {
         all.sheet = None;
@@ -551,6 +596,10 @@ pub(crate) fn landed(st: &mut State, app: &App, id: &str, failed: Option<&str>) 
 /// ours failed, the models that waited on it cannot run, and each line
 /// says so.
 pub(crate) fn runtime_landed(st: &mut State, app: &App, id: &str, failed: Option<&str>) {
+    if st.sheets.models.runtime_coming.is_some_and(|r| r.id == id) {
+        let name = st.sheets.models.runtime_coming.map_or("", |r| r.name);
+        job_end(st, app, name, failed);
+    }
     let all = &mut st.sheets.models;
     if all.runtime_coming.is_some_and(|r| r.id == id) {
         all.runtime_coming = None;
@@ -1248,5 +1297,33 @@ mod tests {
             "No cache directory, so nothing can be downloaded."
         );
         assert!(!app.get_models_fetch_enabled());
+    }
+
+    /// A model's download is a row on the jobs list (§756): it moves
+    /// by percent, has no Stop, and ends with its line, failed red.
+    #[test]
+    fn a_download_is_a_row_on_the_jobs_list() {
+        let app = crate::testing::window(0);
+        let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+        let mut st = state.borrow_mut();
+        sheet_fetch(&mut st, &SKY);
+        st.work.jobs.show(&app);
+        let row = |app: &App| app.get_jobs().row_data(0).expect("a row");
+        assert_eq!(row(&app).phase, "running");
+        assert!(!row(&app).can_stop);
+        let file = SKY.files[0].name;
+        progress(
+            &mut st,
+            &app,
+            SKY.name,
+            file,
+            SKY.files[0].bytes / 2,
+            SKY.files[0].bytes,
+        );
+        assert!(row(&app).progress > 0.0, "{}", row(&app).progress);
+        landed(&mut st, &app, SKY.id, Some("no network"));
+        assert_eq!(row(&app).phase, "failed");
+        assert!(app.get_jobs_failed());
+        assert!(row(&app).line.contains("no network"), "{}", row(&app).line);
     }
 }

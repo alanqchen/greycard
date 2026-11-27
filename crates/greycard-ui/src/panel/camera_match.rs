@@ -687,6 +687,14 @@ fn start_run(st: &mut State, app: &App) {
     show(st, app);
     app.set_match_progress(tr!("starting...").into());
     app.set_match_fraction(-1.0);
+    // On the jobs list (§756), by thousandths of the run.
+    st.work.jobs.start_work(
+        tr!("Match the camera's looks"),
+        1000,
+        crate::jobs::Kind::Match,
+        true,
+    );
+    st.work.jobs.show(app);
     let app_weak = app.as_weak();
     // Each message is handled on the window's thread, in order.
     let post = move |message: Message| {
@@ -799,6 +807,18 @@ fn heard(st: &mut State, app: &App, generation: u64, message: Message) {
                 .as_ref()
                 .is_some_and(|c| c.load(Ordering::Relaxed));
             if let Some((fraction, words)) = progress_view(stopped, &p) {
+                if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Match) {
+                    let was = st
+                        .work
+                        .jobs
+                        .get(id)
+                        .map_or((0, String::new()), |j| (j.done, j.line.clone()));
+                    let done =
+                        fraction.map_or(was.0, |f| (f.clamp(0.0, 1.0) * 1000.0).round() as usize);
+                    let line = words.clone().unwrap_or(was.1);
+                    st.work.jobs.progress(id, done, line);
+                    st.work.jobs.show(app);
+                }
                 if let Some(fraction) = fraction {
                     app.set_match_fraction(fraction);
                 }
@@ -810,8 +830,19 @@ fn heard(st: &mut State, app: &App, generation: u64, message: Message) {
         Message::Finished { end, complete } => {
             // Whatever is still on its way is of a run that is over.
             st.camera_match.generation += 1;
-            st.camera_match.cancel = None;
+            let stopped = st
+                .camera_match
+                .cancel
+                .take()
+                .is_some_and(|c| c.load(Ordering::Relaxed));
             st.camera_match.done = complete;
+            if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Match) {
+                if !complete && !stopped {
+                    st.work.jobs.mark_failed(id);
+                }
+                st.work.jobs.finish(id, stopped, end.clone());
+                st.work.jobs.show(app);
+            }
             app.set_match_fraction(-1.0);
             app.set_match_progress(end.into());
             show(st, app);
@@ -918,10 +949,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            let st = state.borrow();
+            let mut st = state.borrow_mut();
             if let Some(cancel) = &st.camera_match.cancel {
                 cancel.store(true, Ordering::Relaxed);
                 app.set_match_progress(stopping_words(st.camera_match.fitting).into());
+                if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Match) {
+                    st.work.jobs.stopping(id);
+                    st.work.jobs.show(&app);
+                }
             }
         });
     }

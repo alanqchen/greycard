@@ -1216,6 +1216,21 @@ fn start(st: &mut State, app: &App, asked: Asked, plan: Plan) {
         .into(),
     );
     app.set_archive_running(true);
+    // On the jobs list (§756), by thousandths of the bytes.
+    let job_name = match asked.ask.direction {
+        Direction::BackUp => tr!(
+            "Back up {n} frame to {label}" | "Back up {n} frames to {label}" % n,
+            label = asked.label
+        ),
+        Direction::BringBack => tr!(
+            "Bring back {n} frame from {label}" | "Bring back {n} frames from {label}" % n,
+            label = asked.label
+        ),
+    };
+    st.work
+        .jobs
+        .start_work(job_name, 1000, crate::jobs::Kind::Archive, true);
+    st.work.jobs.show(app);
     let index = plan.ask.index.clone();
     let (direction, label) = (asked.ask.direction, asked.label.clone());
     let sent = send(
@@ -1240,10 +1255,23 @@ fn start(st: &mut State, app: &App, asked: Asked, plan: Plan) {
     if !sent {
         st.archive.running = None;
         app.set_archive_running(false);
-        app.set_status(tr!("the copy could not be started; nothing was copied").into());
+        let line = tr!("the copy could not be started; nothing was copied");
+        job_end(st, app, false, true, &line);
+        app.set_status(line.into());
         return;
     }
     start_timer(st, app);
+}
+
+/// The copy's row on the jobs list ended (§756), however it went.
+fn job_end(st: &mut State, app: &App, stopped: bool, failed: bool, line: &str) {
+    if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Archive) {
+        if failed {
+            st.work.jobs.mark_failed(id);
+        }
+        st.work.jobs.finish(id, stopped, line.to_string());
+        st.work.jobs.show(app);
+    }
 }
 
 /// The card's bar filled from the job's count, five times a second.
@@ -1260,6 +1288,29 @@ fn start_timer(st: &State, app: &App) {
                 return;
             };
             tick(&state.borrow(), &app);
+            // And the copy's row on the jobs list, where it can be had.
+            if let Ok(mut st) = state.try_borrow_mut() {
+                let done = st.archive.running.as_ref().map(|r| {
+                    let d = r.bytes.load(Ordering::Relaxed);
+                    if r.total == 0 {
+                        1000
+                    } else {
+                        (d as f64 / r.total as f64 * 1000.0) as usize
+                    }
+                });
+                if let (Some(done), Some(id)) =
+                    (done, st.work.jobs.running_of(crate::jobs::Kind::Archive))
+                {
+                    let line = st
+                        .work
+                        .jobs
+                        .get(id)
+                        .map(|j| j.line.clone())
+                        .unwrap_or_default();
+                    st.work.jobs.progress(id, done, line);
+                    st.work.jobs.show(&app);
+                }
+            }
         },
     );
 }
@@ -1327,14 +1378,13 @@ fn land_run(state: &Rc<Shared>, app: &App, _worker: &Rc<Worker>, token: u64, hea
                 st.archive.aside.push((token, r.archive.clone()));
                 st.archive.timer.stop();
                 app.set_archive_running(false);
-                app.set_status(
-                    tr!(
-                        "{label} timed out after {seconds} s; stopping after this frame",
-                        label = r.label,
-                        seconds = COPY_WAIT.as_secs()
-                    )
-                    .into(),
+                let line = tr!(
+                    "{label} timed out after {seconds} s; stopping after this frame",
+                    label = r.label,
+                    seconds = COPY_WAIT.as_secs()
                 );
+                job_end(&mut st, app, false, true, &line);
+                app.set_status(line.into());
             }
         }
         Heard::Lost => {
@@ -1347,10 +1397,12 @@ fn land_run(state: &Rc<Shared>, app: &App, _worker: &Rc<Worker>, token: u64, hea
             }
             st.archive.aside.retain(|(t, _)| *t != token);
             tracing::error!("archive: the copy's thread ended without a report");
-            app.set_status(
-                tr!("the copy stopped without a report; the next Back up checks it (see the log)")
-                    .into(),
-            );
+            let line =
+                tr!("the copy stopped without a report; the next Back up checks it (see the log)");
+            if ours {
+                job_end(&mut st, app, false, true, &line);
+            }
+            app.set_status(line.into());
             rejects::run_due(&mut st, app);
         }
         Heard::Done { result, late } => {
@@ -1372,6 +1424,15 @@ fn land_run(state: &Rc<Shared>, app: &App, _worker: &Rc<Worker>, token: u64, hea
             tracing::info!("archive: {words}");
             for (f, why) in &report.failed {
                 tracing::warn!("archive: {}: {why}", f.display());
+            }
+            if ours {
+                job_end(
+                    &mut st,
+                    app,
+                    report.canceled > 0,
+                    !report.failed.is_empty(),
+                    &words,
+                );
             }
             app.set_status(words.into());
             // The folders written to, passed over now rather than at the
