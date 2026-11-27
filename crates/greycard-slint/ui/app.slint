@@ -3401,6 +3401,16 @@ export component App inherits Window {
     // The strip's foot grows with the scroll bar's size, so a wider
     // thumb still keeps off the frames.
     out property <length> strip-h: root.strip-hidden ? 0px : root.strip-pad + root.strip-cell-h + root.strip-foot;
+    /// The bar over the strip (§756): the source and its menu, the
+    /// count, the selection and the frame's name; folded with the
+    /// strip. Left out of the tests' window, whose places are the
+    /// strip's own.
+    in property <bool> strip-head-shown: true;
+    out property <length> strip-head-h: root.strip-hidden || !root.strip-head-shown ? 0px : Theme.strip-head;
+    /// The strip and its bar: the room the window's foot gives them.
+    out property <length> strip-room: root.strip-h + root.strip-head-h;
+    /// The bar's source menu's Clear recent.
+    callback recent-cleared();
     pure function all-hidden() -> bool {
         return root.left-hidden && root.right-hidden && root.strip-hidden;
     }
@@ -4817,7 +4827,7 @@ export component App inherits Window {
                         // scope, whose height is the scope's), the tab
                         // bar and over the footer, none of which reads
                         // the list.
-                        room: root.height - root.top-h - root.strip-h - root.edge - head.preferred-height - tabs.preferred-height - panel-foot.height;
+                        room: root.height - root.top-h - root.strip-room - root.edge - head.preferred-height - tabs.preferred-height - panel-foot.height;
                         adjustment-names <=> root.adjustment-names;
                         target <=> root.target;
                         adjustment-on <=> root.adjustment-on;
@@ -6024,6 +6034,91 @@ export component App inherits Window {
             }
         }
 
+        // The strip's bar (§756), over the strip and folding with it.
+        if root.strip-head-h > 0: HorizontalLayout {
+            padding-left: root.edge;
+            padding-right: root.edge;
+            height: root.strip-head-h;
+            Rectangle {
+                background: Theme.base;
+                HorizontalLayout {
+                    padding-left: Theme.space-2;
+                    padding-right: Theme.space-2;
+                    spacing: Theme.space-3;
+                    strip-source := Rectangle {
+                        accessible-role: button;
+                        // The strip's bar: what the strip and the grid show
+                        accessible-label: @tr("Source: {}", root.open-folder-name);
+                        accessible-action-default => { strip-source-menu.show({ x: 0, y: self.height }); }
+                        min-width: source-words.preferred-width + 16px;
+                        horizontal-stretch: 0;
+                        source-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { strip-source-menu.show({ x: 0, y: parent.height }); }
+                        }
+                        HorizontalLayout {
+                            spacing: Theme.space-1;
+                            source-words := Text {
+                                text: root.open-folder-name != "" ? root.open-folder-name : @tr("No folder open");
+                                color: source-touch.has-hover ? Theme.text : Theme.text-secondary;
+                                font-size: Theme.font-sm;
+                                font-weight: Theme.weight-medium;
+                                vertical-alignment: center;
+                                accessible-role: none;
+                            }
+                            Image {
+                                source: @image-url("icons/chevron-down.svg");
+                                width: 10px;
+                                height: 10px;
+                                y: (parent.height - self.height) / 2;
+                                colorize: source-touch.has-hover ? Theme.text : Theme.text-muted;
+                            }
+                        }
+                        strip-source-menu := ContextMenuArea {
+                            x: 0;
+                            y: parent.height;
+                            width: 0px;
+                            height: 0px;
+                            enabled: false;
+                            Menu {
+                                MenuItem {
+                                    // The strip's source menu: every root's frames
+                                    title: @tr("All photographs");
+                                    activated => { root.library-root-picked(""); root.menu-done(); }
+                                }
+                                if root.collections.length > 0: MenuSeparator { }
+                                for c in root.collections: MenuItem {
+                                    title: c.name;
+                                    activated => { root.collection-picked(c.id); root.menu-done(); }
+                                }
+                                if root.recent-folders.length > 0: MenuSeparator { }
+                                for r in root.recent-folders: MenuItem {
+                                    title: r.title;
+                                    checked: r.open;
+                                    activated => { root.recent-chosen(r.path); root.menu-done(); }
+                                }
+                                if root.recent-folders.length > 0: MenuItem {
+                                    // The strip's source menu
+                                    title: @tr("Clear recent folders");
+                                    activated => { root.recent-cleared(); root.menu-done(); }
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        text: (root.filter-on ? @tr("{} of {} frames", root.filter-shown, root.filter-total)
+                                : @tr("{n} frame" | "{n} frames" % root.thumbs.length))
+                            + (root.set-count > 1 ? " / " + @tr("{n} selected" | "{n} selected" % root.set-count) : "")
+                            + (root.file-name != "" ? " / " + root.file-name : "");
+                        color: Theme.text-secondary;
+                        font-size: Theme.font-sm;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+        }
         // Filmstrip, in from the side strips and over the bottom one.
         HorizontalLayout {
             padding-left: root.edge;
@@ -6095,7 +6190,7 @@ export component App inherits Window {
         // says what the key just pressed did and must not be covered;
         // held there for the whole of culling so the card does not jump
         // as the notice comes and goes.
-        y: root.height - root.edge - root.strip-h - self.height
+        y: root.height - root.edge - root.strip-room - self.height
             - (root.cull-mode ? 56px + 40px + Theme.space-2 : 24px + Theme.space-3 + Theme.space-4);
         fraction: root.loading-fraction;
         line: root.loading-line;
@@ -6119,7 +6214,7 @@ export component App inherits Window {
         x: root.edge + root.left-w;
         y: root.top-h;
         width: root.width - 2 * root.edge - root.left-w - (root.library-right ? root.right-w : 0px);
-        height: root.height - root.top-h - root.strip-h - root.edge;
+        height: root.height - root.top-h - root.strip-room - root.edge;
         thumbs: root.thumbs;
         cells: root.grid-cells;
         selected <=> root.selected;
@@ -6267,7 +6362,7 @@ export component App inherits Window {
         x: root.width - root.edge - root.right-w;
         y: root.top-h;
         width: root.right-w;
-        height: root.height - root.top-h - root.strip-h - root.edge;
+        height: root.height - root.top-h - root.strip-room - root.edge;
         background: Theme.surface;
         // Its presses and its wheel are its own, not the grid's under it.
         TouchArea {
@@ -6315,7 +6410,7 @@ export component App inherits Window {
         x: root.edge;
         y: root.top-h;
         width: root.left-w;
-        height: root.height - root.top-h - root.strip-h - root.edge;
+        height: root.height - root.top-h - root.strip-room - root.edge;
         background: Theme.surface;
         // Over the grid the pane lies over the strip's left end, which
         // the grid leaves drawn under it: a press or a wheel in the
@@ -6910,7 +7005,7 @@ export component App inherits Window {
         x: root.edge + root.left-w - 4px;
         y: root.top-h;
         width: 4px;
-        height: root.height - root.top-h - root.strip-h - root.edge;
+        height: root.height - root.top-h - root.strip-room - root.edge;
         started => { root.size-from = root.left-w; }
         dragged(d) => { root.left-size = clamp(root.size-from + d, 200px, root.left-most); }
         evened => { root.left-size = 240px; }
@@ -6920,14 +7015,14 @@ export component App inherits Window {
         x: root.width - root.edge - root.right-w;
         y: root.top-h;
         width: 4px;
-        height: root.height - root.top-h - root.strip-h - root.edge;
+        height: root.height - root.top-h - root.strip-room - root.edge;
         started => { root.size-from = root.right-w; }
         dragged(d) => { root.right-size = clamp(root.size-from - d, 280px, root.right-most); }
         evened => { root.right-size = 334px; }
     }
     if !root.strip-hidden: strip-edge := DragEdge {
         x: root.edge;
-        y: root.height - root.edge - root.strip-h;
+        y: root.height - root.edge - root.strip-room;
         width: root.width - 2 * root.edge;
         height: 4px;
         started => { root.size-from = root.strip-photo; }

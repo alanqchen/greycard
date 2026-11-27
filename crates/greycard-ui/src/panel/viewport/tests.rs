@@ -4940,6 +4940,9 @@ fn each_workspace_captured_when_asked() {
     let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(12));
     app.invoke_select(0);
     app.set_library_right_away(false);
+    // The window as a run has it: its edge strips and the strip's bar.
+    app.set_edge_strips(true);
+    app.set_strip_head_shown(true);
     let shot = |name: &str| {
         crate::testing::settle(&app);
         crate::testing::settle(&app);

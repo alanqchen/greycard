@@ -134,6 +134,8 @@ pub(crate) fn window(count: usize) -> App {
     // No edge strips (§756), so places are where the tests were written
     // for them; the strips' own tests put them back.
     app.set_edge_strips(false);
+    // Nor the strip's bar, for the same reason.
+    app.set_strip_head_shown(false);
     // English, whatever the machine's locale, which Slint would pick
     // for its bundled catalogs on its own. `GREYCARD_TEST_LANG` names a
     // catalog to run the suite in instead: what fails then is a test
