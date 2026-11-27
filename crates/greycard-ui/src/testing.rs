@@ -841,6 +841,29 @@ pub(crate) fn click_switch_by_id(app: &App, id: &str) {
     click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
 }
 
+/// The title row's tab for workspace `name` ("library", "cull",
+/// "develop"), if it is drawn (§756).
+pub(crate) fn workspace_tab(
+    app: &App,
+    name: &str,
+) -> Option<i_slint_backend_testing::ElementHandle> {
+    all_by_id(app, "WorkspaceTab::root")
+        .into_iter()
+        .find(|t| key_of(t).as_deref() == Some(name))
+}
+
+/// The workspace tab `name` clicked at its middle.
+pub(crate) fn click_workspace_tab(app: &App, name: &str) {
+    let t = workspace_tab(app, name).unwrap_or_else(|| panic!("a {name} tab"));
+    let (at, size) = (t.absolute_position(), t.size());
+    click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+}
+
+/// Whether the workspace tab `name` is the one checked.
+pub(crate) fn workspace_tab_on(app: &App, name: &str) -> Option<bool> {
+    workspace_tab(app, name).and_then(|t| t.accessible_checked())
+}
+
 /// The title row's height (§756): the viewport, the left pane and the
 /// grid begin this far under the window's top while any pane shows.
 pub(crate) const TITLE_ROW: f32 = 32.0;

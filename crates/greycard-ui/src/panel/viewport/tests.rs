@@ -4215,60 +4215,41 @@ fn ctrl_and_a_touchpad_scroll_zooms() {
     assert_ne!(state.borrow().develop.center, before);
 }
 
-/// Library and Loupe at the left pane's top: the grid and the
-/// one frame, the one on screen pressed, in the same place in
-/// both. The Loupe's modes are `panel::cull`'s tests.
+/// The title row's Library and Develop tabs (§756): the grid and the
+/// one frame, the one on screen checked; G agrees with them; from the
+/// lightbox, each its own way out.
 #[test]
-fn library_and_loupe_switch_the_view_and_the_one_on_screen_is_pressed() {
+fn the_tabs_switch_the_view_and_the_one_on_screen_is_checked() {
+    use crate::testing::{click_workspace_tab, workspace_tab_on};
     let app = window(6);
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
     let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(6));
     app.invoke_select(0);
-    let pressed = |id: &str| crate::testing::pressed_id(&app, id);
-    let middle = |id: &str| {
-        let (at, size) = crate::testing::by_id(&app, id);
-        (at.x + size.width / 2.0, at.y + size.height / 2.0, at)
-    };
     assert!(!app.get_grid_open());
-    assert_eq!(pressed("App::loupe-view-button"), Some(true));
-    assert_eq!(pressed("App::library-view-button"), Some(false));
-    let (lx, ly, library_at) = middle("App::library-view-button");
-    // The pane's top left, under the title row, above everything
-    // that scrolls.
-    assert!(
-        library_at.x < 240.0 && library_at.y < crate::testing::TITLE_ROW + 40.0,
-        "{library_at:?}"
-    );
-    click(&app, lx, ly);
+    assert_eq!(workspace_tab_on(&app, "develop"), Some(true));
+    assert_eq!(workspace_tab_on(&app, "library"), Some(false));
+    click_workspace_tab(&app, "library");
     assert!(app.get_grid_open());
-    assert_eq!(pressed("App::library-view-button"), Some(true));
-    assert_eq!(pressed("App::loupe-view-button"), Some(false));
-    // Where it was in the loupe.
-    let (_, _, there) = middle("App::library-view-button");
-    assert_eq!((there.x, there.y), (library_at.x, library_at.y));
-    // Library again is still the library; G agrees with the two.
-    click(&app, lx, ly);
+    assert_eq!(workspace_tab_on(&app, "library"), Some(true));
+    assert_eq!(workspace_tab_on(&app, "develop"), Some(false));
+    // Library again is still the library; G agrees with the tabs.
+    click_workspace_tab(&app, "library");
     assert!(app.get_grid_open());
-    let (dx, dy, _) = middle("App::loupe-view-button");
-    click(&app, dx, dy);
+    click_workspace_tab(&app, "develop");
     assert!(!app.get_grid_open());
     crate::testing::press(&app, "g");
     assert!(app.get_grid_open());
-    assert_eq!(pressed("App::library-view-button"), Some(true));
-    // From the lightbox with the pane brought back: Loupe leaves
-    // it for the frame, Library for the grid, as its own ways out.
-    for (label, grid) in [
-        ("App::loupe-view-button", false),
-        ("App::library-view-button", true),
-    ] {
+    assert_eq!(workspace_tab_on(&app, "library"), Some(true));
+    // From the lightbox with the pane brought back, so the title row
+    // is up: Develop leaves it for the frame, Library for the grid.
+    for (tab, grid) in [("develop", false), ("library", true)] {
         app.invoke_lightbox_enter();
         assert!(app.get_lightbox());
         app.set_left_hidden(false);
-        let (x, y, _) = middle(label);
-        click(&app, x, y);
-        assert!(!app.get_lightbox(), "{label}");
-        assert_eq!(app.get_grid_open(), grid, "{label}");
+        click_workspace_tab(&app, tab);
+        assert!(!app.get_lightbox(), "{tab}");
+        assert_eq!(app.get_grid_open(), grid, "{tab}");
     }
 }
 

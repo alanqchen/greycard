@@ -5266,36 +5266,45 @@ fn seen(app: &App, state: &Rc<Shared>) -> Seen {
     }
 }
 
-/// Library is the grid with the left pane, Loupe the one frame:
+/// Library is the grid with the left pane, Develop the one frame:
 /// the header's own buttons are there in the one and not the
-/// other, and the pane's Library | Loupe say which is on.
+/// other, and the title row's tabs say which is on (§756).
 #[test]
 fn library_shows_the_grid_and_the_left_pane_and_the_loupe_one_picture() {
     let (app, state, _worker) = modes_window();
     assert_eq!(seen(&app, &state), Seen::Develop);
-    assert_eq!(pressed(&app, "App::loupe-view-button"), Some(true));
+    assert_eq!(
+        crate::testing::workspace_tab_on(&app, "develop"),
+        Some(true)
+    );
     assert_eq!(
         crate::testing::count_id(&app, "GridSheet::lightbox-button"),
         0
     );
-    click_on(&app, "App::library-view-button");
+    crate::testing::click_workspace_tab(&app, "library");
     assert_eq!(seen(&app, &state), Seen::Library);
     assert!(!app.get_left_hidden(), "the left pane is the library's");
-    assert_eq!(pressed(&app, "App::library-view-button"), Some(true));
-    assert_eq!(pressed(&app, "App::loupe-view-button"), Some(false));
+    assert_eq!(
+        crate::testing::workspace_tab_on(&app, "library"),
+        Some(true)
+    );
+    assert_eq!(
+        crate::testing::workspace_tab_on(&app, "develop"),
+        Some(false)
+    );
     assert_eq!(
         crate::testing::count_id(&app, "GridSheet::lightbox-button"),
         1,
         "the grid's header"
     );
-    click_on(&app, "App::loupe-view-button");
+    crate::testing::click_workspace_tab(&app, "develop");
     assert_eq!(seen(&app, &state), Seen::Develop);
     assert_eq!(chosen(&app, &state), (Some(2), 2, vec![2]));
 }
 
 /// The Loupe comes back from Library in the mode it was left in,
-/// Cull or Develop, by the pane's Loupe, the grid's Loupe, a
-/// double-click on a cell, Return in the grid, G or E.
+/// Cull or Develop, by that mode's tab, a double-click on a cell,
+/// Return in the grid, G or E.
 #[test]
 fn the_loupe_comes_back_from_library_in_the_mode_it_was_left_in() {
     let (app, state, _worker) = modes_window();
@@ -5303,14 +5312,14 @@ fn the_loupe_comes_back_from_library_in_the_mode_it_was_left_in() {
     assert_eq!(seen(&app, &state), Seen::CullCamera);
     assert_eq!(pressed(&app, "App::cull-mode-button"), Some(true));
     assert!(state.borrow().culling.loupe_cull);
-    for back in ["pane", "double-click", "return", "g", "e"] {
-        click_on(&app, "App::library-view-button");
+    for back in ["tab", "double-click", "return", "g", "e"] {
+        crate::testing::click_workspace_tab(&app, "library");
         assert_eq!(seen(&app, &state), Seen::Library, "{back}");
-        // The grid's header has no Loupe button of its own: the one
-        // "Loupe" is the pane's switch, the one way between the views.
-        assert_eq!(crate::testing::spoken(&app, "Loupe").len(), 1);
+        // The grid's header has no Loupe button of its own: the title
+        // row's tabs are the way between the views (§756).
+        assert!(crate::testing::spoken(&app, "Loupe").is_empty());
         match back {
-            "pane" => click_on(&app, "App::loupe-view-button"),
+            "tab" => crate::testing::click_workspace_tab(&app, "cull"),
             "double-click" => {
                 // The cell's name (the test window's names, not the
                 // files'), as wide as the grid's cell: not the
@@ -5343,8 +5352,8 @@ fn the_loupe_comes_back_from_library_in_the_mode_it_was_left_in() {
     click_tab(&app, "Develop");
     assert_eq!(seen(&app, &state), Seen::Develop);
     assert!(!state.borrow().culling.loupe_cull);
-    click_on(&app, "App::library-view-button");
-    click_on(&app, "App::loupe-view-button");
+    crate::testing::click_workspace_tab(&app, "library");
+    crate::testing::click_workspace_tab(&app, "develop");
     assert_eq!(seen(&app, &state), Seen::Develop);
     assert_eq!(chosen(&app, &state), (Some(2), 2, vec![2]));
 }
@@ -5528,7 +5537,7 @@ fn the_developed_switch_inside_cull_shows_the_developed_picture_with_no_edit_pan
 #[test]
 fn a_rating_in_library_works_and_moves_on_with_no_toggle() {
     let (app, state, _worker) = modes_window();
-    click_on(&app, "App::library-view-button");
+    crate::testing::click_workspace_tab(&app, "library");
     assert_eq!(seen(&app, &state), Seen::Library);
     assert!(state.borrow().culling.cull.is_none());
     press(&app, "3");

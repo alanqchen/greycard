@@ -867,6 +867,15 @@ export component App inherits Window {
     /// none, `cull-asked` says so and the grid stays.
     callback workspace-asked(string);
     workspace-asked(w) => {
+        // The export queue's view left first, as the pane's Library and
+        // Loupe left it: to the folder's grid, or to the frame open
+        // before it (`queue-leave`).
+        if (root.queue-view-on) {
+            root.lightbox-leave();
+            if (w == "library") { root.grid-open = true; }
+            root.queue-leave(w != "library");
+            return;
+        }
         if (w == root.workspace && !root.lightbox) { return; }
         if (w == "library") {
             root.lightbox-leave();
@@ -6368,67 +6377,6 @@ export component App inherits Window {
         }
         Rectangle { x: parent.width - 1px; width: 1px; height: 100%; background: Theme.border; }
         VerticalLayout {
-        // Library and Loupe: the grid and the one frame, the one on
-        // screen pressed. At the pane's top in both, above what
-        // scrolls, so a hand from Lightroom looking for its modules
-        // finds the way to the other from either. The Loupe comes back
-        // in the mode it was left in, Cull or Develop.
-        HorizontalLayout {
-            // The buttons and the foot stand space-2 in from the
-            // pane's sides, as the right panel's do; the boxes between
-            // them run to space-1, what scrolls kept clear of its
-            // scroll bar on the right.
-            padding-left: Theme.space-2;
-            padding-right: Theme.space-2;
-            padding-top: Theme.space-3;
-            padding-bottom: Theme.space-3;
-            spacing: Theme.space-2;
-            library-view-button := PanelButton {
-                // The view button at the top left: the grid
-                text: @tr("Library");
-                icon: @image-url("icons/library.svg");
-                primary: root.grid-open;
-                accessible-role: button;
-                accessible-label: @tr("Library view");
-                accessible-checked: root.grid-open;
-                // Out of the lightbox first, to the grid, as G and L
-                // leave it. In the export queue's view, out of it too,
-                // to what was open before.
-                clicked => {
-                    keys.focus();
-                    root.lightbox-leave();
-                    root.grid-open = true;
-                    if (root.queue-view-on) { root.queue-leave(false); }
-                }
-            }
-            loupe-view-button := PanelButton {
-                // The view button at the top left: one frame
-                text: @tr("Loupe");
-                icon: @image-url("icons/image.svg");
-                primary: !root.grid-open;
-                accessible-role: button;
-                accessible-label: @tr("Loupe view");
-                accessible-checked: !root.grid-open;
-                // Out of the lightbox and its loupe both, to the frame.
-                // In the export queue's view, out of it, to the frame
-                // open before it and its tools; Rust shows the Loupe
-                // once that list is in.
-                clicked => {
-                    keys.focus();
-                    root.lightbox-leave();
-                    if (root.queue-view-on) {
-                        root.queue-leave(true);
-                    } else {
-                        root.show-loupe();
-                    }
-                }
-            }
-        }
-        Rectangle {
-            height: 1px;
-            width: 100%;
-            background: Theme.border;
-        }
         // The Navigator stays in sight above the scrolling sections,
         // as Analysis does on the right. It is the Loupe's alone, a
         // header over a box as every section is.
