@@ -2,7 +2,7 @@
 // has, and a press or a drag to move the view there.
 
 import { Theme } from "../theme.slint";
-import { Section } from "../controls.slint";
+import { Section, PanelButton } from "../controls.slint";
 
 export component NavigatorSection inherits Section {
     in property <string> zoom-text;
@@ -18,12 +18,68 @@ export component NavigatorSection inherits Section {
     in property <bool> reserve;
     callback navigate(float, float);
     callback focus-keys();
+    /// The zooms (§757): Fit, Fill, 1:1, and a level from the menu,
+    /// each about the view's center as the keys' are.
+    callback fit-asked();
+    callback fill-asked();
+    callback level-asked(float);
+    /// Set to open the menu of levels, for a capture of it.
+    in-out property <bool> levels-shown: false;
 
     title: @tr("NAVIGATOR");
     icon: @image-url("../icons/maximize.svg");
     note: root.zoom-text;
     collapsed <=> root.collapsed-navigator;
-    empty: root.navigator.width <= 0 && !root.reserve;
+    empty: false;
+    // The zooms, over the frame: in culling too, where the frame is not
+    // drawn here.
+    zoom-row := HorizontalLayout {
+        spacing: Theme.space-1;
+        fit-button := PanelButton {
+            text: @tr("zoom" => "Fit");
+            horizontal-stretch: 1;
+            clicked => { root.focus-keys(); root.fit-asked(); }
+        }
+        fill-button := PanelButton {
+            // Navigator: the zoom at which the frame fills the view
+            text: @tr("zoom" => "Fill");
+            horizontal-stretch: 1;
+            clicked => { root.focus-keys(); root.fill-asked(); }
+        }
+        one-button := PanelButton {
+            text: "1:1";
+            horizontal-stretch: 1;
+            clicked => { root.focus-keys(); root.level-asked(1); }
+        }
+        levels-button := PanelButton {
+            // Navigator: the other zooms, in a menu
+            words: @tr("More zooms");
+            text: "";
+            icon: @image-url("../icons/chevron-down.svg");
+            clicked => { root.focus-keys(); levels.show({ x: 0, y: self.height }); }
+            property <bool> asked: root.levels-shown;
+            changed asked => {
+                if (self.asked) {
+                    root.levels-shown = false;
+                    root.focus-keys();
+                    levels.show({ x: 0, y: self.height });
+                }
+            }
+            levels := ContextMenuArea {
+                width: 0px;
+                height: 0px;
+                enabled: false;
+                Menu {
+                    for z in [{ level: 0.25, title: "25%" }, { level: 1.0 / 3, title: "33%" },
+                              { level: 0.5, title: "50%" }, { level: 1, title: "100%" },
+                              { level: 2, title: "200%" }, { level: 4, title: "400%" }]: MenuItem {
+                        title: z.title;
+                        activated => { root.level-asked(z.level); }
+                    }
+                }
+            }
+        }
+    }
     // One height, the pane's width at 3:2 but never past a 3:2 box
     // 260 px wide, whatever the frame's shape and while it is on its
     // way: a frame loading, or a portrait after a landscape, moves

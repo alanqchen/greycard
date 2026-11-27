@@ -73,10 +73,10 @@ const LEAST: [(&str, [usize; 3]); 34] = [
     ("the collection sheet", [68, 27, 12]),
     ("the delete sheet", [68, 27, 12]),
     ("the export sheet", [72, 28, 22]),
-    ("the grid", [61, 27, 12]),
+    ("the grid", [60, 27, 12]),
     ("the import sheet", [71, 28, 13]),
     ("the keys sheet", [67, 27, 12]),
-    ("the lightbox", [54, 27, 12]),
+    ("the lightbox", [53, 27, 12]),
     ("the look remove sheet", [68, 27, 12]),
     ("the look rename sheet", [68, 27, 12]),
     ("the match sheet", [68, 28, 13]),
@@ -740,7 +740,7 @@ fn every_menu_item_has_a_name() {
     let menus: Vec<(&str, usize, Open)> = vec![
         (
             "the zoom menu",
-            8,
+            6,
             Box::new(|app: &App| app.set_zoom_menu_shown(true)),
         ),
         (

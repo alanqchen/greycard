@@ -4288,94 +4288,69 @@ fn help_has_the_keys_and_the_guide_and_a_test_opens_no_browser() {
     assert!(!app.get_help_menu_shown());
 }
 
-/// The Fit button's menu, opened by a right-click on it: 200%
-/// zooms to 2:1 about the view's center, Fit fits again, and a
-/// plain click on the button still fits.
+/// The Navigator's zooms (§757): 1:1, Fill and Fit, each about the
+/// view's center, and the menu's levels (200% here), opened by its
+/// button or from Rust; Escape puts the menu away and leaves the
+/// window's keys with the focus.
 #[test]
-fn the_fit_buttons_menu_chooses_a_zoom_and_a_click_still_fits() {
-    use slint::platform::{PointerEventButton, WindowEvent};
+fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     let app = window(1);
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
     let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.set_left_hidden(false);
+    app.invoke_select(0);
     {
         let mut st = state.borrow_mut();
         st.develop.image_size = (6000, 4000);
         st.develop.center = (3000.0, 2000.0);
     }
+    crate::testing::settle(&app);
     let zoom = || {
         let (vw, vh) = (app.get_view_width() as u32, app.get_view_height() as u32);
         effective_zoom(&state.borrow(), vw, vh)
     };
     let fitted = zoom();
     assert!(fitted < 1.0, "{fitted}");
-    // The open menu's entries titled `title`, data here.
-    let found = |title: &str| -> Vec<(f32, f32)> {
+    let found = |title: &str| -> usize {
         crate::testing::menu_entries(&app)
             .into_iter()
             .filter(|e| e.accessible_label().as_deref() == Some(title))
-            .map(|e| {
-                let (at, size) = (e.absolute_position(), e.size());
-                (at.x + size.width / 2.0, at.y + size.height / 2.0)
-            })
-            .collect()
+            .count()
     };
-    // The footer's Fit.
-    let button = {
-        let (at, size) = crate::testing::by_id(&app, "App::fit-button");
-        (at.x + size.width / 2.0, at.y + size.height / 2.0)
-    };
-    // An entry of the open menu by its place, from the keys: the
-    // menu is a popup of its own, with places of its own. Its
-    // last entry's words are nowhere else.
+    crate::testing::click_id(&app, "NavigatorSection::one-button");
+    assert_eq!(zoom(), 1.0);
+    crate::testing::click_id(&app, "NavigatorSection::fill-button");
+    let filled = zoom();
+    let (vw, vh) = (app.get_view_width() as f32, app.get_view_height() as f32);
+    assert!(filled > fitted, "{filled} over {fitted}");
+    assert!(6000.0 * filled >= vw - 1.0 && 4000.0 * filled >= vh - 1.0);
+    assert_eq!(state.borrow().develop.center, (3000.0, 2000.0));
+    crate::testing::click_id(&app, "NavigatorSection::fit-button");
+    assert!((zoom() - fitted).abs() < 1e-6);
+    // The menu's sixth level, 400% last: by the keys, as the menu is
+    // a popup of its own with places of its own.
     let pick = |nth: usize| {
-        assert_eq!(found("400%").len(), 1, "the menu is up");
+        assert_eq!(found("400%"), 1, "the menu is up");
         for _ in 0..nth {
             crate::testing::press(&app, slint::platform::Key::DownArrow);
         }
         crate::testing::press(&app, slint::platform::Key::Return);
         slint::platform::update_timers_and_animations();
     };
-    assert!(found("400%").is_empty(), "no menu yet");
-    let right_click = || {
-        let position = slint::LogicalPosition::new(button.0, button.1);
-        let right = PointerEventButton::Right;
-        for event in [
-            WindowEvent::PointerMoved { position },
-            WindowEvent::PointerPressed {
-                position,
-                button: right,
-            },
-            WindowEvent::PointerReleased {
-                position,
-                button: right,
-            },
-        ] {
-            app.window().dispatch_event(event);
-        }
-    };
-    right_click();
-    pick(6);
+    assert_eq!(found("400%"), 0, "no menu yet");
+    crate::testing::click_id(&app, "NavigatorSection::levels-button");
+    pick(5);
     assert_eq!(zoom(), 2.0);
-    assert_eq!(state.borrow().develop.center, (3000.0, 2000.0));
-    // The ask from Rust opens the same menu, and Fit in it fits.
+    // The ask from Rust opens the same menu.
     app.set_zoom_menu_shown(true);
     pick(1);
-    assert!((zoom() - fitted).abs() < 1e-6);
-    // Back at 2:1, a plain click on the button fits as before.
+    assert_eq!(zoom(), 0.25);
     app.set_zoom_menu_shown(true);
-    pick(6);
-    assert_eq!(zoom(), 2.0);
-    crate::testing::click(&app, button.0, button.1);
-    assert!((zoom() - fitted).abs() < 1e-6);
-    // Escape puts the menu away and leaves the window's keys with
-    // the focus, not the button: Space zooms to 1:1 rather than
-    // pressing Fit.
-    right_click();
-    assert_eq!(found("400%").len(), 1, "the menu is up");
+    assert_eq!(found("400%"), 1, "the menu is up");
     crate::testing::press(&app, slint::platform::Key::Escape);
     slint::platform::update_timers_and_animations();
-    assert!(found("400%").is_empty(), "the menu is away");
+    assert_eq!(found("400%"), 0, "the menu is away");
     crate::testing::press(&app, " ");
     assert_eq!(zoom(), 1.0);
     assert_eq!(Shown::sheet("zoom"), Ok(Shown::Zoom));

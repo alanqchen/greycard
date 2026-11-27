@@ -125,8 +125,10 @@ export component App inherits Window {
     callback mat-key();
     /// The effective zoom in words: "Fit", or a percentage.
     in property <string> zoom-text: @tr("zoom" => "Fit");
-    /// Set to open the Fit button's menu of zooms, for a capture of it.
+    /// Set to open the Navigator's menu of zooms, for a capture of it.
     in-out property <bool> zoom-menu-shown: false;
+    /// The zoom at which the frame fills the view (the Navigator's Fill).
+    callback zoom-fill();
     /// Full screen, or back to the window as it was (`window_fit`).
     callback full-screen-toggled();
 
@@ -5944,59 +5946,7 @@ export component App inherits Window {
                         padding-left: Theme.space-2;
                         padding-right: Theme.space-2;
                         spacing: Theme.space-2;
-                        // A click fits; the chevron or a right-click
-                        // offers the zooms, each about the view's
-                        // center, as the keys' are.
-                        fit-button := PanelButton {
-                            text: @tr("zoom" => "Fit");
-                            icon: @image-url("icons/maximize.svg");
-                            has-menu: true;
-                            clicked => { root.reset-view(); }
-                            // The keys first, as the other menus do, so the
-                            // window's keys have the focus back when it
-                            // closes.
-                            menu(x, y) => {
-                                keys.focus();
-                                zoom-menu.show({ x: x, y: y });
-                            }
-                            property <bool> asked: root.zoom-menu-shown;
-                            changed asked => {
-                                if (self.asked) {
-                                    root.zoom-menu-shown = false;
-                                    keys.focus();
-                                    zoom-menu.show({ x: self.width - self.chevron-w, y: self.height });
-                                }
-                            }
-                            zoom-menu := ContextMenuArea {
-                                width: 0px;
-                                height: 0px;
-                                enabled: false;
-                                Menu {
-                                    MenuItem {
-                                        title: @tr("zoom" => "Fit");
-                                        activated => { root.reset-view(); root.menu-done(); }
-                                    }
-                                    for z in [{ level: 0.25, title: "25%" }, { level: 1.0 / 3, title: "33%" },
-                                              { level: 0.5, title: "50%" }, { level: 1, title: "100%" },
-                                              { level: 2, title: "200%" }, { level: 4, title: "400%" }]: MenuItem {
-                                        title: z.title;
-                                        activated => {
-                                            root.zoom-to(z.level, root.view-width * 1phx / 2, root.view-height * 1phx / 2);
-                                            root.menu-done();
-                                        }
-                                    }
-                                    MenuSeparator { }
-                                    // The key beside it where there is one:
-                                    // a Mac's is the green button.
-                                    MenuItem {
-                                        // View menu
-                                        title: Platform.os == OperatingSystemType.macos ? @tr("Full screen") : @tr("Full screen (F11)");
-                                        activated => { root.full-screen-toggled(); root.menu-done(); }
-                                    }
-                                }
-                            }
-                        }
-                        PanelButton {
+                        export-button := PanelButton {
                             // File menu
                             text: root.export-running ? @tr("Stop export") : @tr("Export...");
                             icon: @image-url("icons/image-down.svg");
@@ -6424,6 +6374,10 @@ export component App inherits Window {
                 nav-height: root.nav-height;
                 navigate(a, b) => { root.navigate(a, b); }
                 focus-keys => { keys.focus(); }
+                fit-asked => { root.reset-view(); }
+                fill-asked => { root.zoom-fill(); }
+                level-asked(z) => { root.zoom-to(z, root.view-width * 1phx / 2, root.view-height * 1phx / 2); }
+                levels-shown <=> root.zoom-menu-shown;
             }
         }
         // The lists share the pane's remaining height (see

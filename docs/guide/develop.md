@@ -23,16 +23,17 @@ pan and zoom straight away.
   where.
 - A **middle click** on the picture zooms to 200% there, and another
   goes back to where you were.
-- The **Fit** button at the panel's foot fits the picture; its chevron,
-  or a right-click on it, offers Fit, 25%, 33%, 50%, 100%, 200%, and
-  400%; under them, **Full screen** (**F11**). Past 100% the picture
-  is magnified smoothly. To see each pixel as a crisp block, as an
-  export writes it, turn on **Settings > Editing > Show actual pixels
-  at 200% and above**: the blocks show at whole zooms (200%, 300%,
-  400%, and so on), and zooms in between, such as 250%, stay smooth,
-  since blocks there would come out uneven. While it is on, the mouse
-  wheel and **+** and **−** step through those whole zooms past 200%;
-  a pinch still zooms freely.
+- The **NAVIGATOR** section's buttons: **Fit** fits the picture,
+  **Fill** zooms until it fills the view, and **1:1** shows it at
+  full size; the chevron beside them offers 25%, 33%, 50%, 100%, 200%,
+  and 400%. **Full screen** (**F11**) is in the **View** menu. Past 100%
+  the picture is magnified smoothly. To see each pixel as a crisp block,
+  as an export writes it, turn on **Settings > Editing > Show actual
+  pixels at 200% and above**: the blocks show at whole zooms (200%,
+  300%, 400%, and so on), and zooms in between, such as 250%, stay
+  smooth, since blocks there would come out uneven. While it is on, the
+  mouse wheel and **+** and **−** step through those whole zooms past
+  200%; a pinch still zooms freely.
 - While the camera's preview stands in for a raw still developing, it
   is never enlarged past its own pixels or the fit, whichever is
   larger. A full-size camera JPEG stays at its own 100% even at 200%,

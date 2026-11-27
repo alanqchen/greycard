@@ -2456,6 +2456,28 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             app.window().request_redraw();
         });
     }
+    // The Navigator's Fill (§757): the frame across the whole cell,
+    // about its center.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_zoom_fill(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let mut st = state.borrow_mut();
+            let (vw, vh) = (
+                app.get_view_width().max(1) as u32,
+                app.get_view_height().max(1) as u32,
+            );
+            let level = zoom::fill(zoom_cell(&st, vw, vh), st.develop.image_size);
+            let (iw, ih) = st.develop.image_size;
+            st.develop.center = (iw as f32 / 2.0, ih as f32 / 2.0);
+            st.develop.zoom = level.clamp(0.02, 16.0);
+            st.develop.zoom_free = false;
+            st.develop.zoom_back = None;
+            app.window().request_redraw();
+        });
+    }
 }
 
 #[cfg(test)]

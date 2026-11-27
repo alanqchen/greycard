@@ -99,6 +99,15 @@ pub fn effective(asked: f32, cell: (u32, u32), image: (u32, u32)) -> f32 {
     (cw / iw).min(ch / ih).min(1.0)
 }
 
+/// The zoom at which an `image` fills a `cell`: the picture's shorter
+/// side to the cell's, the rest cut at the cell's edges. It may
+/// enlarge, as asking for it says to.
+pub fn fill(cell: (u32, u32), image: (u32, u32)) -> f32 {
+    let (cw, ch) = (cell.0 as f32, cell.1 as f32);
+    let (iw, ih) = (image.0.max(1) as f32, image.1.max(1) as f32);
+    (cw / iw).max(ch / ih)
+}
+
 /// One axis of a touchpad's pan: the view's center along a `frame`
 /// of image pixels, `shown` of them in view, moved `by` image pixels
 /// the way the content goes (so the center goes the other).
@@ -145,6 +154,18 @@ pub fn in_view(view: (u32, u32), zoom: f32, center: (f32, f32), image: (u32, u32
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn fill_covers_the_cell_on_both_axes() {
+        // A 3:2 frame in a square cell: its height to the cell's.
+        assert_eq!(super::fill((1000, 1000), (6000, 4000)), 0.25);
+        // In a wide cell: its width.
+        assert_eq!(super::fill((2000, 500), (6000, 4000)), 1.0 / 3.0);
+        // A small frame is enlarged to fill.
+        assert_eq!(super::fill((1200, 800), (600, 400)), 2.0);
+        let z = super::fill((1500, 900), (6000, 4000));
+        assert!(6000.0 * z >= 1500.0 && 4000.0 * z >= 900.0);
+    }
+
     use super::*;
 
     #[test]
