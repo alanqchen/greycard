@@ -18,6 +18,8 @@ pub(crate) struct Launch {
     /// `--time-texture`: the moves left, when the last was sent, and
     /// the milliseconds each took to its frame.
     pub(crate) time_sharpen: Option<crate::panel::edit::Timing>,
+    /// `--time-eye`: as the moves', for the Light section's eye.
+    pub(crate) time_eye: Option<crate::panel::edit::Timing>,
     pub(crate) time_clarity: Option<crate::panel::edit::Timing>,
     pub(crate) time_dehaze: Option<crate::panel::edit::Timing>,
     pub(crate) time_texture: Option<crate::panel::edit::Timing>,

@@ -788,3 +788,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§761. The filter, built up a part at a time](notes/761-the-filter-built-up-a-part-at-a-time.md) (2026-11-27)
 - [§762. Culling in Library's loupe](notes/762-culling-in-librarys-loupe.md) (2026-11-27)
 - [§763. Metadata presets as built](notes/763-metadata-presets-as-built.md) (2026-11-27)
+- [§764. The eye held to peek](notes/764-the-eye-held-to-peek.md) (2026-11-27)

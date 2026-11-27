@@ -103,6 +103,8 @@ pub(crate) const DEBOUNCE_MS: u64 = 300;
 #[derive(Clone, Copy)]
 enum Timed {
     Sharpen,
+    /// The Light section's eye, flipped: the change a peek makes.
+    Eye,
     Clarity,
     Dehaze,
     Texture,
@@ -119,6 +121,7 @@ pub(crate) type Timing = (u32, Option<std::time::Instant>, Vec<f64>);
 /// the mean on the log and the terminal, and the editor quits.
 pub(crate) fn time_moves(st: &mut State, app: &App) {
     time_move(st, app, Timed::Sharpen);
+    time_move(st, app, Timed::Eye);
     time_move(st, app, Timed::Clarity);
     time_move(st, app, Timed::Dehaze);
     time_move(st, app, Timed::Texture);
@@ -127,6 +130,7 @@ pub(crate) fn time_moves(st: &mut State, app: &App) {
 fn time_move(st: &mut State, app: &App, which: Timed) {
     let (name, timing) = match which {
         Timed::Sharpen => ("sharpen", &mut st.launch.time_sharpen),
+        Timed::Eye => ("eye", &mut st.launch.time_eye),
         Timed::Clarity => ("clarity", &mut st.launch.time_clarity),
         Timed::Dehaze => ("dehaze", &mut st.launch.time_dehaze),
         Timed::Texture => ("texture", &mut st.launch.time_texture),
@@ -182,6 +186,7 @@ fn send_move(st: &mut State, app: &App, which: Timed, low: bool) {
     }
     let timing = match which {
         Timed::Sharpen => &mut st.launch.time_sharpen,
+        Timed::Eye => &mut st.launch.time_eye,
         Timed::Clarity => &mut st.launch.time_clarity,
         Timed::Dehaze => &mut st.launch.time_dehaze,
         Timed::Texture => &mut st.launch.time_texture,
@@ -195,6 +200,7 @@ fn send_move(st: &mut State, app: &App, which: Timed, low: bool) {
             st.develop.edit.sharpen.auto_radius = false;
             st.develop.edit.sharpen.radius = if low { 0.6 } else { 1.0 };
         }
+        Timed::Eye => st.develop.edit.light.enabled = low,
         Timed::Clarity => {
             st.develop.edit.detail.enabled = true;
             st.develop.edit.detail.clarity = if low { 0.3 } else { 0.6 };
@@ -1390,3 +1396,88 @@ mod tests;
 
 #[cfg(test)]
 mod fill_tests;
+
+/// Flip section `name`'s switch on the panel, by the property its eye
+/// is bound to: false for a section with none here.
+fn flip_switch(app: &App, name: &str) -> bool {
+    macro_rules! flip {
+        ($get:ident, $set:ident) => {{
+            app.$set(!app.$get());
+            true
+        }};
+    }
+    match name {
+        "light" => flip!(get_light_enabled, set_light_enabled),
+        "noise" => flip!(get_noise_enabled, set_noise_enabled),
+        "detail" => flip!(get_detail_enabled, set_detail_enabled),
+        "sharpen" => flip!(get_sharpen, set_sharpen),
+        "output-sharpen" => flip!(get_output_sharpen_enabled, set_output_sharpen_enabled),
+        "vignette" => flip!(get_vignette_enabled, set_vignette_enabled),
+        "grain" => flip!(get_grain_enabled, set_grain_enabled),
+        "lens" => flip!(get_lens_enabled, set_lens_enabled),
+        "curves" => flip!(get_curves_enabled, set_curves_enabled),
+        "color" => flip!(get_color_enabled, set_color_enabled),
+        "mixer" => flip!(get_mixer_enabled, set_mixer_enabled),
+        "black-and-white" => flip!(get_bw_enabled, set_bw_enabled),
+        "grading" => flip!(get_grading_enabled, set_grading_enabled),
+        "tint" => flip!(get_tint_enabled, set_tint_enabled),
+        _ => false,
+    }
+}
+
+/// The edit a peek shows (§757): the panel's, section `name` flipped,
+/// the panel left as it was. None for a section with no switch.
+pub(crate) fn peeked_edit(st: &State, app: &App, name: &str) -> Option<Edit> {
+    if !flip_switch(app, name) {
+        return None;
+    }
+    let edit = read_edit(app, &st.develop.edit, st.develop.target);
+    flip_switch(app, name);
+    Some(edit)
+}
+
+/// `edit` developed for the view alone: a new generation, nothing
+/// recorded or saved.
+fn develop_for_view(st: &mut State, app: &App, edit: Edit) {
+    st.develop.generation += 1;
+    app.set_busy(true);
+    let job = Job::Develop {
+        edit,
+        generation: st.develop.generation,
+        turn: current_turn(st),
+        of: develop_of(st),
+    };
+    WORKER.with(|w| {
+        if let Some(w) = &*w.borrow() {
+            w.send(job);
+        }
+    });
+}
+
+/// The eye held (§757): on Develop's tab, the section flipped for the
+/// view while held, and the panel's own edit again on release. Not on
+/// the Masks tab, whose sections are a mask's.
+pub(crate) fn install_peek(app: &App, state: &Rc<Shared>) {
+    let (state, weak) = (state.clone(), app.as_weak());
+    app.on_section_peeked(move |name, on| {
+        let Some(app) = weak.upgrade() else {
+            return;
+        };
+        if app.get_panel_tab() != "Develop" {
+            return;
+        }
+        let mut st = state.borrow_mut();
+        if !develops_here(&st) {
+            return;
+        }
+        let edit = if on {
+            match peeked_edit(&st, &app, &name) {
+                Some(e) => e,
+                None => return,
+            }
+        } else {
+            read_edit(&app, &st.develop.edit, st.develop.target)
+        };
+        develop_for_view(&mut st, &app, edit);
+    });
+}

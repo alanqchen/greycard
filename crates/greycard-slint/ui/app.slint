@@ -2723,6 +2723,9 @@ export component App inherits Window {
     /// The set was told to stop and is finishing the frame in hand.
     in property <bool> export-stopping: false;
     callback export-stop();
+    /// A section's eye held (§757): the section, by its order's name,
+    /// flipped for the view alone, and back.
+    callback section-peeked(string, bool);
     /// The metadata presets (§763): their names, one laid on the
     /// selection, and the editor sheet with its fields by place (see
     /// `MetaPresetSheet`).
@@ -5351,6 +5354,7 @@ export component App inherits Window {
                                     camera-profiles-all-changed => { root.camera-profiles-all-changed(); }
                                 }
                                 if section == "light" && (root.shown-tab == "Develop" || (root.shown-tab == "Masks" && root.target > 0)): LightSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }
@@ -5383,6 +5387,7 @@ export component App inherits Window {
                                     develop-changed => { root.develop-changed(); }
                                 }
                                 if section == "color" && (root.shown-tab == "Develop" || (root.shown-tab == "Masks" && root.target > 0)): ColorSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }
@@ -5402,6 +5407,7 @@ export component App inherits Window {
                                     view-changed => { root.view-changed(); }
                                 }
                                 if section == "curves" && (root.shown-tab == "Develop" || (root.shown-tab == "Masks" && root.target > 0)): CurvesSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }
@@ -5444,6 +5450,7 @@ export component App inherits Window {
                                     view-changed => { root.view-changed(); }
                                 }
                                 if section == "mixer" && (root.shown-tab == "Develop" || (root.shown-tab == "Masks" && root.target > 0)): MixerSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }
@@ -5474,6 +5481,7 @@ export component App inherits Window {
                                 // picture is mono or it is not, so this one
                                 // is not offered on the Masks tab.
                                 if section == "black-and-white" && root.shown-tab == "Develop": BlackWhiteSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }
@@ -5497,6 +5505,7 @@ export component App inherits Window {
                                     view-changed => { root.view-changed(); }
                                 }
                                 if section == "grading" && (root.shown-tab == "Develop" || (root.shown-tab == "Masks" && root.target > 0)): GradingSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }
@@ -5533,6 +5542,7 @@ export component App inherits Window {
                                 // every mask can carry one, each with its
                                 // switch.
                                 if section == "tint" && (root.shown-tab == "Develop" || (root.shown-tab == "Masks" && root.target > 0)): TintSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }
@@ -5598,6 +5608,7 @@ export component App inherits Window {
                                     develop-changed => { root.view-changed(); }
                                 }
                                 if section == "noise" && root.shown-tab == "Develop": NoiseSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }
@@ -5625,6 +5636,7 @@ export component App inherits Window {
                                     merge-again => { root.merge-again(); }
                                 }
                                 if section == "lens" && root.shown-tab == "Develop": LensSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }
@@ -5680,6 +5692,7 @@ export component App inherits Window {
                                 // develop op, so the worker runs it, after the
                                 // retouch and before the sharpen.
                                 if section == "detail" && root.shown-tab == "Develop": DetailSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }
@@ -5698,6 +5711,7 @@ export component App inherits Window {
                                     develop-changed => { root.develop-changed(); }
                                 }
                                 if section == "sharpen" && root.shown-tab == "Develop": SharpenSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }
@@ -5722,6 +5736,7 @@ export component App inherits Window {
                                 // The unsharp mask on the finished picture,
                                 // after the tone work: the viewport's to draw.
                                 if section == "output-sharpen" && root.shown-tab == "Develop": OutputSharpenSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }
@@ -5738,6 +5753,7 @@ export component App inherits Window {
                                     view-changed => { root.view-changed(); }
                                 }
                                 if section == "vignette" && root.shown-tab == "Develop": VignetteSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }
@@ -5775,6 +5791,7 @@ export component App inherits Window {
                                     view-changed => { root.view-changed(); }
                                 }
                                 if section == "grain" && root.shown-tab == "Develop": GrainSection {
+                                    peeked(p) => { root.section-peeked(section, p); }
                                     reorderable: develop-stack.movable;
                                     reorder-started => { develop-stack.start(i); }
                                     reorder-moved(x, y) => { develop-stack.move(x, y); }

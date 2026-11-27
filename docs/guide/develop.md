@@ -100,7 +100,9 @@ panel". The word goes when you click, press a key or scroll.
   shuts, the title greys, and the picture is as if the section were
   not there. Its settings stay, dimmed, for when you turn it back on.
   Each click is a step in the history ("Color off"). Use it to compare
-  before and after.
+  before and after. **Press and hold** an eye to see the picture with
+  that section flipped for as long as you hold it; letting go puts it
+  back, and nothing is changed or recorded.
 - The **reset** arrow, just before the eye, puts the whole section,
   on or off too, back to what a new edit has, as one step. It shows only
   while the section is off its defaults. On the Masks tab it resets the

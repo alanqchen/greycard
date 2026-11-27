@@ -503,6 +503,12 @@ struct Cli {
     /// then quit with the mean
     #[arg(long, value_name = "N", hide = true)]
     time_sharpen: Option<u32>,
+    /// Once the first develop is on screen, flip the Light section's
+    /// eye this many times, logging the time from each flip to its
+    /// frame, then quit with the mean: what a press-and-hold peek
+    /// waits (§763's companion, the plan's 3.1)
+    #[arg(long, value_name = "N", hide = true)]
+    time_eye: Option<u32>,
     /// Once the first develop is on screen, move Clarity this many
     /// times, logging the time from each move to its frame, then quit
     /// with the mean
@@ -772,6 +778,7 @@ impl State {
             launch: owners::Launch {
                 tweak_at_start: None,
                 time_sharpen: None,
+                time_eye: None,
                 time_clarity: None,
                 time_dehaze: None,
                 time_texture: None,
@@ -1190,6 +1197,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     roots::install(app, &state, &worker);
     panel::collections::install(app, &state, &worker);
     panel::meta_presets::install(app, &state, &worker);
+    panel::edit::install_peek(app, &state);
     panel::choices::install(app);
     panel::stacks::install(app, &state, &worker);
     panel::sort::install(app, &state, &worker);

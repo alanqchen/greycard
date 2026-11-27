@@ -1,0 +1,25 @@
+# §764. The eye held to peek (2026-11-27)
+
+A section's eye (§757) flips it with a click, and the flip is a step
+of the history. Held, it peeks instead: after 250 ms the section is
+developed flipped for the view alone, and on release the panel's own
+edit is developed again. A peek records nothing and saves nothing,
+and the eye's switch is not moved; the release that ends one is not
+taken for a click. It is Develop's alone; on the Masks tab the
+sections are a mask's, and a hold there does nothing yet.
+
+**How.** The window's `section-peeked(name, on)` comes from each
+switchable section's slot. Rust flips the section's switch property,
+reads the edit as the panel makes it (`read_edit`, so every section
+maps the way it always has), flips the property back, and sends that
+edit to the worker at a new generation, as a slider's move goes
+(`panel::edit::install_peek`).
+
+**Not measured yet.** The plan asked how long a 45 MP raw at fit takes
+from the flip to its frame before building this, since a peek is
+only worth having if it is quick, and the roadmap's kept render (the
+last develop held when a section is switched) would make it so. This
+machine had no such raw. `--time-eye N` measures it, as
+`--time-sharpen` does a slider: it flips Light N times and prints the
+mean. Over about 150 ms, the kept render is the next step, and the
+peek is built on it without change to the window's side.

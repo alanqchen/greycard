@@ -2404,6 +2404,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 snapshot: _,
                 tweak_at_start: _,
                 time_sharpen: _,
+                time_eye: _,
                 time_clarity: _,
                 time_dehaze: _,
                 time_texture: _,

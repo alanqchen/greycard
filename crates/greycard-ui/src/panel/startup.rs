@@ -715,6 +715,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         let scripted = scripted_start(&cli);
         let deletes_allowed = !scripted;
         let time_sharpen = cli.time_sharpen.map(|n| (n, None, Vec::new()));
+        let time_eye = cli.time_eye.map(|n| (n, None, Vec::new()));
         let time_clarity = cli.time_clarity.map(|n| (n, None, Vec::new()));
         let time_dehaze = cli.time_dehaze.map(|n| (n, None, Vec::new()));
         let time_texture = cli.time_texture.map(|n| (n, None, Vec::new()));
@@ -757,6 +758,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         st.launch.snapshot_shown = snapshot_shown;
         st.window.batch = batch;
         st.launch.time_sharpen = time_sharpen;
+        st.launch.time_eye = time_eye;
         st.launch.time_clarity = time_clarity;
         st.launch.time_dehaze = time_dehaze;
         st.launch.time_texture = time_texture;
@@ -3019,6 +3021,7 @@ pub(crate) fn scripted_start(cli: &crate::Cli) -> bool {
     cli.snapshot.is_some()
         || cli.screenshot.is_some()
         || cli.time_sharpen.is_some()
+        || cli.time_eye.is_some()
         || cli.time_clarity.is_some()
         || cli.time_dehaze.is_some()
         || cli.time_texture.is_some()

@@ -1302,3 +1302,45 @@ fn the_eyes_line_up_and_a_press_is_a_step_undone() {
     app.invoke_undo();
     assert!(current(&state).light.enabled, "the undo opens it");
 }
+
+/// The eye held (§757): past a beat, the section is developed flipped
+/// for the view, the panel and the edit left as they are; let go, the
+/// edit is developed again, and nothing was switched or recorded. A
+/// quick press is the click it always was.
+#[test]
+fn an_eye_held_peeks_and_records_nothing() {
+    use slint::platform::{PointerEventButton, WindowEvent};
+    let (app, state) = open_with(Edit::default());
+    app.set_collapsed_light(false);
+    slint::platform::update_timers_and_animations();
+    let peek = crate::panel::edit::peeked_edit(&state.borrow(), &app, "light").expect("light");
+    assert!(!peek.light.enabled, "the peek's edit has Light off");
+    assert!(app.get_light_enabled(), "the panel as it was");
+    let (at, size) = crate::testing::section_bounds(&app, "LightSection", "Section::header-switch");
+    let position = slint::LogicalPosition::new(at.x + size.width / 2.0, at.y + size.height / 2.0);
+    let button = PointerEventButton::Left;
+    let (n, generation) = (steps(&state), state.borrow().develop.generation);
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    app.window()
+        .dispatch_event(WindowEvent::PointerPressed { position, button });
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(300));
+    slint::platform::update_timers_and_animations();
+    assert!(
+        state.borrow().develop.generation > generation,
+        "developed flipped for the view"
+    );
+    let peeked = state.borrow().develop.generation;
+    app.window()
+        .dispatch_event(WindowEvent::PointerReleased { position, button });
+    slint::platform::update_timers_and_animations();
+    assert!(state.borrow().develop.generation > peeked, "and back");
+    assert!(app.get_light_enabled(), "not switched");
+    assert!(current(&state).light.enabled);
+    assert_eq!(steps(&state), n, "nothing recorded");
+    // A quick press still switches it, the eye found again: the panel
+    // above it may have settled since.
+    let (at, size) = crate::testing::section_bounds(&app, "LightSection", "Section::header-switch");
+    click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    assert!(!app.get_light_enabled());
+}
