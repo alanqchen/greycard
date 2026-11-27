@@ -396,7 +396,7 @@ export component App inherits Window {
     /// Tell Rust which frames are on screen. Sent on every move; the
     /// Rust side drops a repeat of the range it last acted on.
     function strip-report() {
-        if (root.thumbs.length == 0 || strip.width <= 0px || root.grid-open) { return; }
+        if (root.thumbs.length == 0 || strip.width <= 0px || root.strip-hidden) { return; }
         let span = root.strip-shown(-strip.content-x, strip.width, root.grid-shape);
         root.strip-range(span.first, span.last);
     }
@@ -3738,9 +3738,11 @@ export component App inherits Window {
                 return EventResult.accept;
             }
             // One at a time, as Lightroom has F7 and F8 for its side
-            // panels. F6 for the strip, where Lightroom has it. The
-            // same guards as Tab's.
-            if ((chord == "F6" || chord == "F7" || chord == "F8") && !root.sheet-open() && !root.grid-open) {
+            // panels. F6 for the strip, where Lightroom has it. Not
+            // under a sheet; in Library the left pane and the strip, the
+            // develop panel being the Loupe's.
+            if ((chord == "F6" || chord == "F7" || chord == "F8") && !root.sheet-open()
+                && (!root.grid-open || (chord != "F8" && !root.lightbox))) {
                 if (chord == "F6") { root.strip-hidden = !root.strip-hidden; }
                 if (chord == "F7") { root.left-hidden = !root.left-hidden; }
                 if (chord == "F8") { root.right-hidden = !root.right-hidden; }
@@ -5756,6 +5758,7 @@ export component App inherits Window {
         y: root.arrow-top(self.x, root.left-w + root.arrow-crop-left + root.arrow-crop-width);
         width: 16px;
         height: 40px;
+        side: "right";
         quiet: root.all-hidden();
         light-ground: root.canvas-light;
         // View menu
@@ -5765,8 +5768,8 @@ export component App inherits Window {
         icon: root.right-hidden ? @image-url("icons/chevron-left.svg") : @image-url("icons/chevron-right.svg");
         clicked => { root.right-hidden = !root.right-hidden; root.panes-by-hand(false, true, false); keys.focus(); }
     }
-    // The strip's arrow the same way along the foot, off a
-    // full-height crop's bottom handles.
+    // The strip's handle the same way along the foot, off a
+    // full-height crop's bottom handles; declared after the grid, below.
     pure function strip-arrow-clears(left: length) -> bool {
         if (left < root.left-w || left + 40px > root.width - root.right-w) { return false; }
         let cl = root.left-w + root.arrow-crop-left;
@@ -5776,7 +5779,9 @@ export component App inherits Window {
             && !(cr > left - 12px && cr < left + 52px);
     }
     pure function strip-arrow-left() -> length {
-        let rest = root.left-w + (root.width - root.left-w - root.right-w - 40px) / 2;
+        // Under the grid, the middle of the sheet, which has the panel's
+        // room too.
+        let rest = root.left-w + (root.width - root.left-w - (root.grid-open ? 0px : root.right-w) - 40px) / 2;
         let cb = root.arrow-crop-top + root.arrow-crop-height;
         if (!root.crop-mode || root.grid-open || root.placeholder
             || abs(cb - (root.height - root.strip-h - 8px)) >= 18px || root.strip-arrow-clears(rest)) {
@@ -5789,20 +5794,6 @@ export component App inherits Window {
         if (root.strip-arrow-clears(cl + root.arrow-crop-width + 12px)) { return cl + root.arrow-crop-width + 12px; }
         if (root.strip-arrow-clears(cl - 52px)) { return cl - 52px; }
         return rest;
-    }
-    strip-arrow := EdgeArrow {
-        x: root.strip-arrow-left();
-        y: root.height - root.strip-h - self.height;
-        width: 40px;
-        height: 16px;
-        quiet: root.all-hidden();
-        light-ground: root.canvas-light;
-        // View menu: the filmstrip
-        label: @tr("Filmstrip");
-        // View menu: the filmstrip
-        words: root.strip-hidden ? @tr("Show filmstrip") : @tr("Hide filmstrip");
-        icon: root.strip-hidden ? @image-url("icons/chevron-up.svg") : @image-url("icons/chevron-down.svg");
-        clicked => { root.strip-hidden = !root.strip-hidden; root.panes-by-hand(false, false, true); keys.focus(); }
     }
 
     // A view's load in the loupe: over the viewport's bottom, above
@@ -5830,11 +5821,12 @@ export component App inherits Window {
     // over them rather than swapped in for them so the viewport's
     // texture, and everything named inside it, stays where the rest
     // of the window can reach it.
+    // Over the viewport and the right panel, not the strip (§756).
     if root.grid-open: GridSheet {
         x: root.left-w;
         y: root.top-h;
         width: root.width - root.left-w;
-        height: root.height - root.top-h;
+        height: root.height - root.top-h - root.strip-h;
         thumbs: root.thumbs;
         cells: root.grid-cells;
         selected <=> root.selected;
@@ -5980,7 +5972,7 @@ export component App inherits Window {
         x: 0;
         y: root.top-h;
         width: root.left-w;
-        height: (root.grid-open ? root.height : root.height - root.strip-h) - root.top-h;
+        height: root.height - root.top-h - root.strip-h;
         background: Theme.surface;
         // Over the grid the pane lies over the strip's left end, which
         // the grid leaves drawn under it: a press or a wheel in the
@@ -6649,7 +6641,7 @@ export component App inherits Window {
         x: root.left-w - 4px;
         y: root.top-h;
         width: 4px;
-        height: (root.grid-open ? root.height : root.height - root.strip-h) - root.top-h;
+        height: root.height - root.top-h - root.strip-h;
         started => { root.size-from = root.left-w; }
         dragged(d) => { root.left-size = clamp(root.size-from + d, 200px, root.left-most); }
         evened => { root.left-size = 240px; }
@@ -6664,7 +6656,7 @@ export component App inherits Window {
         dragged(d) => { root.right-size = clamp(root.size-from - d, 280px, root.right-most); }
         evened => { root.right-size = 334px; }
     }
-    if !root.strip-hidden && !root.grid-open: strip-edge := DragEdge {
+    if !root.strip-hidden: strip-edge := DragEdge {
         x: 0;
         y: root.height - root.strip-h;
         width: root.width;
@@ -6686,12 +6678,30 @@ export component App inherits Window {
         y: root.grid-open ? root.top-h + (root.height - root.top-h - self.height) / 2 : root.arrow-top(self.x, root.left-w + root.arrow-crop-left);
         width: 16px;
         height: 40px;
+        side: "left";
         quiet: (root.all-hidden() && !root.grid-open) || (root.lightbox && root.grid-open);
         light-ground: root.canvas-light && (!root.grid-open || root.lightbox);
         label: @tr("Left panel");
         words: root.left-hidden ? @tr("Show panel") : @tr("Hide panel");
         icon: root.left-hidden ? @image-url("icons/chevron-right.svg") : @image-url("icons/chevron-left.svg");
         clicked => { root.left-hidden = !root.left-hidden; root.panes-by-hand(true, false, false); keys.focus(); }
+    }
+    // The strip's handle, over the grid too: Library keeps the strip
+    // under the sheet (§756), and this is its way back.
+    strip-arrow := EdgeArrow {
+        x: root.strip-arrow-left();
+        y: root.height - root.strip-h - self.height;
+        width: 40px;
+        height: 16px;
+        side: "bottom";
+        quiet: (root.all-hidden() && !root.grid-open) || (root.lightbox && root.grid-open);
+        light-ground: root.canvas-light;
+        // View menu: the filmstrip
+        label: @tr("Filmstrip");
+        // View menu: the filmstrip
+        words: root.strip-hidden ? @tr("Show filmstrip") : @tr("Hide filmstrip");
+        icon: root.strip-hidden ? @image-url("icons/chevron-up.svg") : @image-url("icons/chevron-down.svg");
+        clicked => { root.strip-hidden = !root.strip-hidden; root.panes-by-hand(false, false, true); keys.focus(); }
     }
 
     // Under every sheet, over everything else: a wheel or a touchpad's

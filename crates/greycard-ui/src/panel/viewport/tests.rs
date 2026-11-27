@@ -1768,15 +1768,15 @@ fn tab_puts_the_panels_away_and_brings_them_back() {
     assert_eq!(hidden(&app), (false, false, false), "not under a sheet");
     app.set_export_open(false);
 
-    // Over the grid, which has the window already, Tab is the
-    // left pane's alone, and F6 nobody's.
+    // Over the grid Tab is the left pane's alone, and F6 the strip's,
+    // which Library keeps under the grid (§756).
     app.set_grid_open(true);
     crate::testing::press(&app, tab);
     crate::testing::press(&app, Key::F6);
     assert_eq!(
         hidden(&app),
-        (true, false, false),
-        "over the grid Tab is the left pane's alone"
+        (true, false, true),
+        "over the grid Tab is the left pane's alone, F6 the strip's"
     );
 }
 
@@ -4930,5 +4930,33 @@ fn the_wheel_steps_through_whole_zooms_with_the_switch_on() {
         // A pinch is free.
         app.invoke_zoom_to(2.0, mx, my);
         assert!(near(wheel(1.3), 2.6), "a pinch at {scale}");
+    }
+}
+
+/// Each workspace drawn to a PNG under `GREYCARD_WORKSPACE_CAPTURES`,
+/// for a look at the frame round it (§756) without a screen; nothing
+/// without the variable.
+#[test]
+fn each_workspace_captured_when_asked() {
+    let Some(dir) = std::env::var_os("GREYCARD_WORKSPACE_CAPTURES") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    crate::testing::drawing_backend();
+    let app = crate::testing::window(12);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(12));
+    app.invoke_select(0);
+    for (name, grid) in [("develop", false), ("library", true)] {
+        app.set_grid_open(grid);
+        crate::testing::settle(&app);
+        crate::testing::settle(&app);
+        let s = app.window().take_snapshot().expect("a drawing backend");
+        image::RgbaImage::from_raw(s.width(), s.height(), s.as_bytes().to_vec())
+            .unwrap()
+            .save(dir.join(format!("{name}.png")))
+            .unwrap();
     }
 }

@@ -129,7 +129,10 @@ fn the_left_edge_drags_over_the_grid_too() {
         at(&app, "right-edge").is_none(),
         "the grid covers the panel"
     );
-    assert!(at(&app, "strip-edge").is_none(), "and the strip");
+    assert!(
+        at(&app, "strip-edge").is_some(),
+        "the strip's, which Library keeps (§756)"
+    );
     drag_by(&app, "left-edge", 40.0, 0.0);
     assert_eq!(app.get_left_size(), 280.0);
 }

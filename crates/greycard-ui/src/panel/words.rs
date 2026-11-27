@@ -880,8 +880,10 @@ mod tests {
     #[test]
     fn the_keyword_field_keeps_its_height_under_many_words() {
         let app = window(2);
+        // Tall enough that the pane beside the grid, over the strip
+        // Library keeps (§756), still has METADATA in view.
         app.window()
-            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+            .set_size(slint::LogicalSize::new(1500.0, 1100.0));
         let (state, _worker) = state_for(&app, folder(2));
         app.invoke_select(0);
         app.set_panel_tab("Develop".into());

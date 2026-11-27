@@ -3202,18 +3202,25 @@ export component SizeSlider inherits Rectangle {
     }
 }
 
-// The arrow on a panel's edge that puts the panel away and brings it
-// back: a small plate over the viewport's edge, its chevron pointing
-// the way the edge will move. Quiet, it shows only under the pointer,
-// so a picture with everything put away is the picture alone and the
-// arrows are still there to be found.
+// The handle on a panel's edge that puts the panel away and brings it
+// back (§756): a tab hanging from the panel's border into the picture,
+// in the panel's own colour, its chevron pointing the way the edge will
+// move; the border beside it is the drag that sizes the panel. Quiet,
+// it shows only under the pointer, so a picture with everything put
+// away is the picture alone and the handles are still there to be
+// found.
 export component EdgeArrow inherits Rectangle {
     in property <image> icon;
     in property <bool> quiet: false;
     in property <string> words;
     in property <string> label;
-    /// Over a light surround: a denser plate, the same at rest and
-    /// under the pointer, where the chevron's brightening says it.
+    /// The border the handle hangs from (§756): "left" for the left
+    /// pane's right edge, "right" for the right panel's left edge,
+    /// "bottom" for the strip's top. Its open side is that border's,
+    /// its rounded side the picture's.
+    in property <string> side: "left";
+    /// Kept for the callers: the handle is the panel's own colour on
+    /// any ground, so a light surround changes nothing.
     in property <bool> light-ground: false;
     callback clicked();
     accessible-role: button;
@@ -3226,13 +3233,18 @@ export component EdgeArrow inherits Rectangle {
     }
     Rectangle {
         opacity: root.quiet && !touch.has-hover ? 0 : 1;
-        border-radius: Theme.radius-sm;
-        background: root.light-ground ? Theme.over-plate-dense : touch.has-hover ? #000000c0 : #00000080;
+        background: touch.has-hover ? Theme.hover : Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-top-left-radius: root.side == "right" || root.side == "bottom" ? Theme.radius-sm : 0;
+        border-bottom-left-radius: root.side == "right" ? Theme.radius-sm : 0;
+        border-top-right-radius: root.side == "left" || root.side == "bottom" ? Theme.radius-sm : 0;
+        border-bottom-right-radius: root.side == "left" ? Theme.radius-sm : 0;
         Image {
-            width: 14px;
-            height: 14px;
+            width: 12px;
+            height: 12px;
             source: root.icon;
-            colorize: touch.has-hover ? Theme.over-text : Theme.over-text-secondary;
+            colorize: touch.has-hover ? Theme.text : Theme.text-secondary;
         }
     }
 }

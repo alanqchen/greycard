@@ -3812,8 +3812,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // The strip's pictures at its row's height, as the grid's
             // at its cell: a taller strip asks for larger ones, and
             // those on screen made too small are asked for again, once.
+            // In Library the grid's cells set the size, which the strip
+            // under it shares (§756).
             let want = strip::render_size(app.get_strip_photo());
-            if want != st.views.thumb_want {
+            if !app.get_grid_open() && want != st.views.thumb_want {
                 st.views.thumb_want = want;
                 worker.set_thumb_size(want);
             }
