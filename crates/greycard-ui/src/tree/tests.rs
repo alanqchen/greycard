@@ -515,6 +515,10 @@ fn a_click_on_a_folder_sends_the_title_typed_to_its_own_frame() {
     assert_eq!(state.borrow().files[0], d1);
     assert!(crate::rows::is_loaded(&state.borrow(), 0));
     slint::platform::update_timers_and_animations();
+    // In Library, where the title and the tree are both (§756).
+    app.set_library_right_away(false);
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
     let (at, size) = crate::testing::by_id(&app, "MetaSection::title-field");
     click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     crate::testing::type_text(&app, "Dusk");

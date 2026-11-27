@@ -803,7 +803,7 @@ mod tests {
         let (state, _worker) = state_for(&app, folder(2));
         state.borrow_mut().sidecars[1].meta.add_keyword("seaside");
         app.invoke_select(0);
-        app.set_panel_tab("Develop".into());
+        in_library(&app);
 
         // Not focused: a 2 is the rating key's.
         press(&app, "2");
@@ -852,34 +852,37 @@ mod tests {
         assert_eq!(state.borrow().sidecars[0].meta.title, "Dusk");
     }
 
-    /// The fields are where a hand looks for them in each view: on the
-    /// Develop tab, under CULLING in culling, and in the left pane
-    /// beside the grid, which covers the panel; once in each.
+    /// Library with its right sidebar out, where the title and the
+    /// keywords are beside the grid (§756).
+    fn in_library(app: &App) {
+        app.set_library_right_away(false);
+        app.set_grid_open(true);
+        testing::settle(app);
+    }
+
+    /// The fields are where a hand looks for them in each view (§756):
+    /// under CULLING in culling and in Library's right sidebar, and
+    /// not on the Develop tab, which is the edit's.
     #[test]
-    fn the_fields_are_on_the_develop_tab_in_culling_and_beside_the_grid() {
+    fn the_fields_are_in_culling_and_beside_the_grid_and_not_in_develop() {
         let app = window(2);
         app.window()
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         let (state, _worker) = state_for(&app, folder(2));
         app.invoke_select(0);
-        testing::by_id(&app, "MetaSection::keyword-field");
-        assert_eq!(testing::count_id(&app, "MetaSection::title-field"), 1);
+        assert_eq!(testing::count_id(&app, "MetaSection::title-field"), 0);
         crate::panel::cull::enter_cull(&mut state.borrow_mut(), &app, 1);
         assert_eq!(app.get_panel_tab(), "Cull");
         testing::by_id(&app, "MetaSection::keyword-field");
         assert_eq!(testing::count_id(&app, "MetaSection::keyword-field"), 1);
-        // Library's right sidebar out, as a first run has it (§756).
-        app.set_library_right_away(false);
-        app.set_grid_open(true);
-        testing::settle(&app);
-        // The panel's own are under the grid, and one of the panel's
-        // tabs is always up: Library's right sidebar's is the second.
+        in_library(&app);
+        // CULLING's own under the grid, and Library's right sidebar's.
         assert_eq!(testing::count_id(&app, "MetaSection::keyword-field"), 2);
     }
 
     /// However many words are on a frame, the field under them keeps
     /// its own height: the section grows with the chips and the pane
-    /// scrolls, on the Develop tab and beside the grid.
+    /// scrolls, under CULLING and beside the grid.
     #[test]
     fn the_keyword_field_keeps_its_height_under_many_words() {
         let app = window(2);
@@ -889,7 +892,7 @@ mod tests {
             .set_size(slint::LogicalSize::new(1500.0, 1100.0));
         let (state, _worker) = state_for(&app, folder(2));
         app.invoke_select(0);
-        app.set_panel_tab("Develop".into());
+        app.set_panel_tab(crate::panel::cull::CULL_TAB.into());
         app.set_collapsed_metadata(false);
         let empty = testing::by_id(&app, "MetaSection::keyword-field").1.height;
         assert!(empty > 10.0, "a line of its own: {empty}");
@@ -902,7 +905,7 @@ mod tests {
         testing::settle(&app);
         testing::settle(&app);
         let full = testing::by_id(&app, "MetaSection::keyword-field").1.height;
-        assert_eq!(full, empty, "on the Develop tab");
+        assert_eq!(full, empty, "under CULLING");
         app.set_library_right_away(false);
         app.set_grid_open(true);
         testing::settle(&app);
@@ -932,7 +935,7 @@ mod tests {
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         let (state, _worker) = state_for(&app, folder(3));
         app.invoke_select(0);
-        app.set_panel_tab("Develop".into());
+        in_library(&app);
         let (at, size) = testing::by_id(&app, "MetaSection::title-field");
         testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
         type_text(&app, "Dusk");
@@ -973,6 +976,7 @@ mod tests {
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         let (state, _worker) = state_for(&app, folder(3));
         app.invoke_select(0);
+        in_library(&app);
         let (at, size) = testing::by_id(&app, "MetaSection::title-field");
         testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
         type_text(&app, "Dusk");

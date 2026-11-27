@@ -91,7 +91,6 @@ pub(crate) const VIEWS: &[View] = &[
             "proof",
             "monitor",
             "demosaic",
-            "metadata",
         ],
         pane: "develop",
         get: App::get_develop_order,

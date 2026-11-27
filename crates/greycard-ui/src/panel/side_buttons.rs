@@ -333,6 +333,7 @@ mod tests {
         };
         let mut b = SideButtons::default();
         app.set_culling(true);
+        app.set_panel_tab(crate::panel::cull::CULL_TAB.into());
         app.invoke_select(1);
         settle();
         let (at, size) = crate::testing::by_id(&app, "MetaSection::title-field");

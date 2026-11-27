@@ -1966,7 +1966,11 @@ fn a_text_box_keeps_the_keys_over_the_picture() {
         assert_eq!(rating(&state), expected, "{what}: the keys are back");
     };
 
-    // The title and the keywords, on the Develop tab.
+    // The title and the keywords, in Library's right sidebar (§756),
+    // the pointer over the grid.
+    app.set_library_right_away(false);
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
     click_on(&app, "MetaSection::title-field");
     over_the_picture(&app);
     type_text(&app, "5");
@@ -1977,6 +1981,8 @@ fn a_text_box_keeps_the_keys_over_the_picture() {
     type_text(&app, "5");
     assert_eq!(app.get_keyword_text(), "5");
     keys_back(&app, "the keywords");
+    app.set_grid_open(false);
+    crate::testing::settle(&app);
 
     // A custom aspect, in the crop: its Escape gives the keys
     // back and leaves the crop on.
