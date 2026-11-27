@@ -3,7 +3,7 @@
 // a row of tiles for the folders in the folder open.
 
 import { Theme, MenuFit } from "../theme.slint";
-import { Thumb, ThumbCell, FilterChip, FacetRow, FacetRange, FolderTile, SortMenu, GridHead, GridPlace } from "../structs.slint";
+import { Thumb, ThumbCell, FilterChip, FacetRow, FacetRange, FolderTile, SortMenu, GridHead, GridPlace, FilterPart } from "../structs.slint";
 import { ButtonKeys, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
 import { FilterBar, HeaderRanges, SortButton } from "filter.slint";
 import { LoadingCard } from "loading.slint";
@@ -287,6 +287,12 @@ export component GridSheet inherits Rectangle {
     /// The Loupe asked for, by the header's button or a double-click on
     /// a cell: the window's one way back to it.
     callback loupe-asked();
+    /// The filter's parts in use (§761), and a chip's ✕.
+    in property <[FilterPart]> filter-parts;
+    callback filter-part-cleared(string, int);
+    in property <int> filter-open-ask;
+    in property <string> filter-open-kind;
+    in property <int> filter-open-code;
     in-out property <[FilterChip]> filter-stars;
     in-out property <[FilterChip]> filter-flags;
     in-out property <[FilterChip]> filter-labels;
@@ -392,24 +398,13 @@ export component GridSheet inherits Rectangle {
         // window's height and re-flow once the header came in.
         Rectangle {
             visible: !root.lightbox;
-            // Two rows of controls and two of chips: the selection's
-            // line, the filter's meta chips with its words, and its
-            // facets on two rows, camera and lens first, the rest under
-            // them. Spelled out rather than asked of the layout: a
-            // header whose height settles a frame late re-flows the
-            // sheet twice on the way in, and the second re-flow is a
-            // folder's worth of thumbnails asked for again. The
-            // facets' rows are there before the index has anything to
-            // put in them for the same reason, and a row the folder
-            // has no facet for leaves its room empty. The ranges' row,
-            // between them, is there only while a range has values,
-            // and the header grows by it: room left for it always would
-            // be a gap over most folders.
+            // Two rows: the selection's line, then the filter's parts
+            // with its words (§761). Spelled out rather than asked of
+            // the layout: a header whose height settles a frame late
+            // re-flows the sheet twice on the way in, and the second
+            // re-flow is a folder's worth of thumbnails asked for again.
             height: root.lightbox ? 0px
-                : root.filter-bar ? 2 * Theme.control-height + 2 * (Theme.control-height - 4px)
-                    + 5 * Theme.space-2 + 1px
-                    + HeaderRanges.room(root.filter-iso-range.values.length > 1,
-                        root.filter-focal-range.values.length > 1, self.width - 2 * Theme.space-4)
+                : root.filter-bar ? 2 * Theme.control-height + 3 * Theme.space-2 + 1px
                 : Theme.control-height + 2 * Theme.space-2 + 1px;
             clip: true;
             background: Theme.surface;
@@ -635,6 +630,11 @@ export component GridSheet inherits Rectangle {
                 // bar comes and goes only from the Settings sheet, and
                 // the one re-flow then is the change asked for.
                 if root.filter-bar: FilterBar {
+                    open-ask: root.filter-open-ask;
+                    ask-kind: root.filter-open-kind;
+                    ask-code: root.filter-open-code;
+                    parts: root.filter-parts;
+                    part-cleared(k, c) => { root.filter-part-cleared(k, c); }
                     takes-focus: true;
                     wanted <=> root.filter-focus;
                     stars: root.filter-stars;

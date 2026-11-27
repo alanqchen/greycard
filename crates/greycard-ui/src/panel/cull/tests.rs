@@ -3838,6 +3838,8 @@ fn the_flag_chips_say_their_flags_in_the_window_language() {
     for (f, word) in meta::Flag::ALL.iter().zip(&said) {
         assert_ne!(word, f.name(), "French has a word for {}", f.name());
     }
+    // The Flag choices open (§761).
+    crate::testing::open_filter_choices(&app, "flag", 0);
     let chips: Vec<String> = ElementHandle::find_by_element_id(&app, "FilterBar::flag-chip")
         .filter_map(|c| c.accessible_label())
         .map(|s| s.to_string())
@@ -7089,4 +7091,39 @@ fn a_tab_in_the_title_row_is_its_workspace() {
     app.set_strip_hidden(true);
     assert_eq!(app.get_top_h(), 0.0, "away with the panes");
     assert!(crate::testing::all_by_id(&app, "WorkspaceTab::root").is_empty());
+}
+
+/// The filter's parts (§761): a flag ticked is a part with its words
+/// on the bar, and its ✕ takes it off and empties the filter.
+#[test]
+fn a_part_of_the_filter_is_a_chip_and_its_cross_takes_it_off() {
+    use i_slint_backend_testing::ElementHandle;
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (state, _worker) = state_for(&app, folder(3));
+    app.invoke_select(0);
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
+    assert_eq!(app.get_filter_parts().row_count(), 0);
+    let pick = meta::Flag::ALL
+        .iter()
+        .position(|f| *f == meta::Flag::Pick)
+        .unwrap() as i32;
+    app.invoke_filter_flag_toggled(pick, false);
+    crate::testing::settle(&app);
+    let words: Vec<String> = app
+        .get_filter_parts()
+        .iter()
+        .map(|p| p.words.to_string())
+        .collect();
+    assert_eq!(words, ["Flag: Pick"]);
+    assert_eq!(crate::testing::count_id(&app, "PartChip::root"), 1);
+    let cross = ElementHandle::find_by_element_id(&app, "PartChip::part-cross")
+        .next()
+        .expect("the part's ✕");
+    cross.invoke_accessible_default_action();
+    crate::testing::settle(&app);
+    assert!(state.borrow().views.filter.is_empty());
+    assert_eq!(app.get_filter_parts().row_count(), 0);
 }

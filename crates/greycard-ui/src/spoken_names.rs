@@ -554,6 +554,8 @@ fn a_chip_held_out_says_excluded() {
         chip(out, false, true),
         chip(on, true, false),
     ])));
+    // The Flag choices open (§761).
+    crate::testing::open_filter_choices(&app, "flag", 0);
     let held = found(&app, AccessibleRole::Button, out);
     assert!(!held.is_empty(), "the held-out chip {out:?}");
     for chip in held {

@@ -439,6 +439,15 @@ export struct FolderTile {
 
 /// A facet's row of chips: its caption, which facet it is (its place
 /// in `greycard_library::Facet::ALL`), and the chips.
+/// A part of the filter in use, a chip on the bar (§761): its kind
+/// ("stars", "flag", "label", "facet" or "range"), its code (a facet's
+/// slot), and what it asks, in words.
+export struct FilterPart {
+    kind: string,
+    code: int,
+    words: string,
+}
+
 export struct FacetRow {
     name: string,
     code: int,

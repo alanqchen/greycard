@@ -3233,7 +3233,29 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     let (long, short) = crate::library::split_facet_rows(&rows);
     // ISO and the focal length are the CULLING section's ranges over
     // the folder's values, and chips nowhere.
-    let mut ranges = crate::library::facet_ranges(st).into_iter();
+    let ranges: Vec<_> = crate::library::facet_ranges(st);
+    // The parts in use, a chip each on the bar (§761): the filter's,
+    // then each range set, by its ends.
+    let mut parts: Vec<crate::FilterPart> = filter::parts(&st.views.filter)
+        .into_iter()
+        .map(|p| crate::FilterPart {
+            kind: p.kind.into(),
+            code: p.code as i32,
+            words: p.words.into(),
+        })
+        .collect();
+    for r in &ranges {
+        let at = |i: i32| r.values.row_data(i.max(0) as usize).unwrap_or_default();
+        if r.on {
+            parts.push(crate::FilterPart {
+                kind: "range".into(),
+                code: r.code,
+                words: format!("{} {}–{}", r.name, at(r.low), at(r.high)).into(),
+            });
+        }
+    }
+    app.set_filter_parts(slint::ModelRc::new(slint::VecModel::from(parts)));
+    let mut ranges = ranges.into_iter();
     app.set_filter_iso_range(ranges.next().unwrap_or_default());
     app.set_filter_focal_range(ranges.next().unwrap_or_default());
     keep_facets(app.get_filter_facets(), |m| app.set_filter_facets(m), rows);
@@ -3656,6 +3678,30 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             let text = filter::without_range(&state.borrow().views.filter.text, facet);
             set_filter_text(&state, &app, text, true);
+        });
+    }
+    // A part's chip's ✕ (§761): that part off, a range's terms out of
+    // the text, and the filter applied.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_filter_part_cleared(move |kind, code| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            if kind == "range" {
+                let Some(&facet) = filter::Facet::ALL.get(code.max(0) as usize) else {
+                    return;
+                };
+                let text = filter::without_range(&state.borrow().views.filter.text, facet);
+                set_filter_text(&state, &app, text, true);
+                return;
+            }
+            filter::clear_part(
+                &mut state.borrow_mut().views.filter,
+                &kind,
+                code.max(0) as usize,
+            );
+            apply_filter(&state, &app);
         });
     }
     {

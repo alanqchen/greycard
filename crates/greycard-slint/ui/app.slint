@@ -13,7 +13,7 @@ export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys } from "controls.slint";
-import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetRange, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes } from "structs.slint";
+import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetRange, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, FilterPart } from "structs.slint";
 import { CullSection, FilterSection, RejectsSection } from "panel/cull.slint";
 import { AdjustmentsList, AdjustmentsSection } from "panel/mask.slint";
 import { CameraSection, LookSection } from "panel/assets.slint";
@@ -962,6 +962,14 @@ export component App inherits Window {
     in-out property <bool> filter-exact: false;
     in-out property <string> filter-text: "";
     /// How many frames the filter shows, and how many there are.
+    /// The filter's parts in use, a chip each (§761), and a chip's ✕.
+    in property <[FilterPart]> filter-parts: [];
+    callback filter-part-cleared(string, int);
+    /// A part's choices asked open on the bar on screen: its kind and
+    /// code, and a count raised for each ask (`--menu`, the tests).
+    in-out property <int> filter-open-ask: 0;
+    in-out property <string> filter-open-kind: "";
+    in-out property <int> filter-open-code: 0;
     in-out property <int> filter-shown: 0;
     in-out property <int> filter-total: 0;
     /// Whether the filter asks anything of a frame at all.
@@ -6211,6 +6219,11 @@ export component App inherits Window {
     // Over the viewport and the develop panel, not the strip, and in
     // Library beside its own right sidebar (§756).
     if root.grid-open: GridSheet {
+        filter-parts: root.filter-parts;
+        filter-part-cleared(k, c) => { root.filter-part-cleared(k, c); }
+        filter-open-ask: root.filter-open-ask;
+        filter-open-kind: root.filter-open-kind;
+        filter-open-code: root.filter-open-code;
         x: root.edge + root.left-w;
         y: root.top-h;
         width: root.width - 2 * root.edge - root.left-w - (root.library-right ? root.right-w : 0px);
@@ -6761,6 +6774,11 @@ export component App inherits Window {
                         // Cull's left sidebar (§756): its filter and the
                         // ways a frame leaves, under FOLDERS.
                         if section == "filter" && root.shown-tab == "Cull" && !root.grid-open: FilterSection {
+                            filter-parts: root.filter-parts;
+                            filter-part-cleared(k, c) => { root.filter-part-cleared(k, c); }
+                            filter-open-ask: root.filter-open-ask;
+                            filter-open-kind: root.filter-open-kind;
+                            filter-open-code: root.filter-open-code;
                             reorderable: left-stack.movable;
                             reorder-started => { left-stack.start(i); }
                             reorder-moved(x, y) => { left-stack.move(x, y); }

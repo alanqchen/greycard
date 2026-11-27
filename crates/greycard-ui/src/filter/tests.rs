@@ -720,3 +720,36 @@ fn the_filter_kept_comes_back_as_it_was_left() {
     assert!(read.chosen(Facet::Kind).is_empty());
     assert_eq!(Saved::of(&read), before);
 }
+
+/// The bar's parts (§761): one a kind in use, its words what it asks,
+/// a chip held out said as "not"; each taken off alone.
+#[test]
+fn the_parts_in_use_are_said_and_each_comes_off_alone() {
+    let mut f = Filter {
+        stars: Stars::AtLeast(3),
+        flags: vec![Flag::Pick],
+        not_labels: vec![Label::Red],
+        ..Filter::default()
+    };
+    let camera = facet_slot(Facet::Camera);
+    f.facets[camera] = vec!["NIKON Z6_3".into(), "D850".into()];
+    let said: Vec<(&str, String)> = parts(&f).into_iter().map(|p| (p.kind, p.words)).collect();
+    assert_eq!(
+        said,
+        [
+            ("stars", "3 stars or more".to_string()),
+            ("flag", "Flag: Pick".to_string()),
+            ("label", "Label: not Red".to_string()),
+            ("facet", "Camera: NIKON Z6_3, D850".to_string()),
+        ]
+    );
+    assert_eq!(parts(&f)[3].code, camera);
+    clear_part(&mut f, "flag", 0);
+    assert!(f.flags.is_empty());
+    assert_eq!(f.stars, Stars::AtLeast(3), "the others kept");
+    clear_part(&mut f, "facet", camera);
+    clear_part(&mut f, "label", 0);
+    clear_part(&mut f, "stars", 0);
+    assert!(f.is_empty());
+    assert!(parts(&f).is_empty());
+}

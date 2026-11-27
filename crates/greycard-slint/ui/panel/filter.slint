@@ -3,7 +3,7 @@
 
 import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
-import { FilterChip, FacetRow, FacetRange, SortMenu } from "../structs.slint";
+import { FilterChip, FacetRow, FacetRange, SortMenu, FilterPart } from "../structs.slint";
 import { NameTip, PanelButton, RangeSlider, Typing } from "../controls.slint";
 
 // A chip of the filter: a pill that says what it asks and how many
@@ -115,92 +115,9 @@ component LabelChip inherits Chip {
         : transparent;
 }
 
-// A facet's row: its caption, then its chips, scrolled sideways when
-// they run past the bar rather than wrapped. The caption goes first
-// and stays with them, so a row of numbers says what it counts. The
-// wheel scrolls it: Slint's Flickable moves sideways only for a drag
-// or Shift and the wheel, which most people would never find, so an
-// up-and-down turn over the row is taken as a sideways one, up to the
-// row's end, where it goes on to scroll the panel.
-component FacetChips inherits Rectangle {
-    in property <[FacetRow]> facets;
-    in property <string> note;
-    in property <bool> tight: false;
-    callback toggled(int, string, bool);
-    height: Theme.control-height - 4px;
-    clip: true;
-    flick := Flickable {
-        content-width: max(self.width, row.preferred-width);
-        content-height: self.height;
-        TouchArea {
-            width: max(flick.width, row.preferred-width);
-            height: flick.height;
-            scroll-event(e) => {
-                if (row.preferred-width <= flick.width) { return reject; }
-                let to = max(flick.width - row.preferred-width,
-                    min(0px, flick.content-x + (e.delta-x != 0px ? e.delta-x : e.delta-y)));
-                // At its end the wheel goes on to the panel.
-                if (to == flick.content-x) { return reject; }
-                flick.content-x = to;
-                return accept;
-            }
-        row := HorizontalLayout {
-            spacing: Theme.space-1;
-            alignment: start;
-            // Never wider than the bar: a long note is cut at its end,
-            // where a path goes, and shown whole at the pointer.
-            if root.note != "": note-text := Text {
-                text: root.note;
-                color: Theme.text-muted;
-                font-size: Theme.font-xs;
-                vertical-alignment: center;
-                max-width: flick.width;
-                overflow: elide;
-                note-ta := TouchArea {
-                    property <int> downs;
-                    pointer-event(e) => {
-                        if (e.kind == PointerEventKind.down) { self.downs += 1; }
-                    }
-                }
-                NameTip {
-                    width: 100%;
-                    height: 100%;
-                    name: note-text.text;
-                    cut: note-text.preferred-width > note-text.width;
-                    row-hover: note-ta.has-hover;
-                    hover: note-ta.has-hover;
-                    pointer-x: note-ta.mouse-x;
-                    pointer-y: note-ta.mouse-y;
-                    downs: note-ta.downs;
-                }
-            }
-            for facet in root.facets: HorizontalLayout {
-                spacing: root.tight ? 3px : Theme.space-1;
-                Text {
-                    text: facet.name;
-                    color: Theme.text-secondary;
-                    font-size: Theme.font-xs;
-                    vertical-alignment: center;
-                }
-                for chip in facet.chips: Chip {
-                    text: chip.text;
-                    count: chip.count;
-                    on: chip.on;
-                    out: chip.out;
-                    tight: root.tight;
-                    clicked(ctrl) => { root.toggled(facet.code, chip.key, ctrl); }
-                }
-                Rectangle { width: Theme.space-2; }
-            }
-        }
-        }
-    }
-}
-
-// A number facet's range on the CULLING section: its caption, the low
-// end's value, the slider over the folder's values, and the high end's.
-// The numbers keep widths the bar measures over both ranges, so the
-// tracks line up. One value: the caption and it, as its lone chip was.
+// A number facet's range: its caption, the low end's value, the slider
+// over the folder's values, and the high end's. The numbers keep widths
+// the bar measures over both ranges. One value: the caption and it.
 component RangeRow inherits HorizontalLayout {
     in property <FacetRange> range;
     in property <length> caption-width;
@@ -209,6 +126,9 @@ component RangeRow inherits HorizontalLayout {
     /// the high's after it, each empty at the folder's own end.
     callback moved(int, string, string);
     callback reset();
+    /// Whether the keys go to the low end once the row is made: the
+    /// row a popover opened for (§761).
+    in property <bool> grabs: false;
     property <int> last: root.range.values.length - 1;
     // The end the slider holds (-1 none) and where, shown before asked.
     property <int> held: -1;
@@ -240,6 +160,7 @@ component RangeRow inherits HorizontalLayout {
         vertical-alignment: center;
     }
     if root.last > 0: RangeSlider {
+        grabs: root.grabs;
         horizontal-stretch: 1;
         values: root.range.values;
         low: root.range.low;
@@ -289,6 +210,176 @@ export global HeaderRanges {
 // The Sort button and its menu: at the end of the filter bar, and on
 // the grid's top row while the bar is put away. The button says what
 // the list is by and which way up, and opens the menu.
+// A part of the filter in use (§761): what it asks, a press on which
+// opens its choices again, and its ✕, which takes it off.
+component PartChip inherits Rectangle {
+    in property <string> words;
+    callback opened();
+    callback cleared();
+    height: Theme.control-height - 4px;
+    min-width: 48px;
+    preferred-width: part-words.preferred-width + 2 * Theme.space-2 + 16px;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    border-color: Theme.accent;
+    background: open-ta.has-hover ? Theme.hover : Theme.selection;
+    accessible-role: button;
+    accessible-label: root.words;
+    accessible-action-default => { root.opened(); }
+    open-ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.opened(); }
+    }
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-1;
+        spacing: Theme.space-1;
+        part-words := Text {
+            accessible-role: none;
+            text: root.words;
+            color: Theme.text;
+            font-size: Theme.font-xs;
+            font-weight: Theme.weight-medium;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        part-cross := Rectangle {
+            width: 14px;
+            accessible-role: button;
+            // Filter bar: a part's ✕, which takes it off
+            accessible-label: @tr("Remove {}", root.words);
+            accessible-action-default => { root.cleared(); }
+            x-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.cleared(); }
+            }
+            Image {
+                source: @image-url("../icons/x.svg");
+                width: 10px;
+                height: 10px;
+                colorize: x-ta.has-hover ? Theme.text : Theme.text-secondary;
+            }
+        }
+    }
+}
+
+// Add filter (§761): the kinds of part, a menu of them, each opening
+// its choices.
+component AddFilter inherits Rectangle {
+    in property <string> stars-word;
+    in property <[FacetRow]> facets;
+    in property <FacetRange> iso-range;
+    in property <FacetRange> focal-range;
+    in property <bool> iso-there;
+    in property <bool> focal-there;
+    callback chosen(string, int);
+    height: Theme.control-height - 4px;
+    min-width: add-words.preferred-width + 2 * Theme.space-2;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: add-ta.has-hover ? Theme.hover : Theme.base;
+    accessible-role: button;
+    // Filter bar: the button that adds a part to the filter
+    accessible-label: @tr("Add filter");
+    accessible-action-default => { kinds.show({ x: 0, y: self.height }); }
+    add-ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { kinds.show({ x: 0, y: root.height }); }
+    }
+    add-words := Text {
+        accessible-role: none;
+        // Filter bar: the button that adds a part to the filter
+        text: @tr("+ Add filter");
+        color: add-ta.has-hover ? Theme.text : Theme.text-secondary;
+        font-size: Theme.font-xs;
+        vertical-alignment: center;
+    }
+    kinds := ContextMenuArea {
+        width: 0px;
+        height: 0px;
+        enabled: false;
+        Menu {
+            MenuItem {
+                title: root.stars-word;
+                activated => { root.chosen("stars", 0); }
+            }
+            MenuItem {
+                // Filter bar: Add filter's kind
+                title: @tr("Flag");
+                activated => { root.chosen("flag", 0); }
+            }
+            MenuItem {
+                // Filter bar: Add filter's kind
+                title: @tr("Label");
+                activated => { root.chosen("label", 0); }
+            }
+            for row in root.facets: MenuItem {
+                title: row.name;
+                activated => { root.chosen("facet", row.code); }
+            }
+            if root.iso-there: MenuItem {
+                title: root.iso-range.name;
+                activated => { root.chosen("range", root.iso-range.code); }
+            }
+            if root.focal-there: MenuItem {
+                title: root.focal-range.name;
+                activated => { root.chosen("range", root.focal-range.code); }
+            }
+        }
+    }
+}
+
+// One of a facet's values in a part's choices: a row to tick, its count
+// beside it; Ctrl holds it out, as a chip's press does.
+component ValueRow inherits Rectangle {
+    in property <string> text;
+    in property <int> count;
+    in property <bool> on;
+    in property <bool> out;
+    callback clicked(bool);
+    height: Theme.control-height - 2px;
+    border-radius: Theme.radius-sm;
+    background: root.on ? Theme.selection : row-ta.has-hover ? Theme.hover : transparent;
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-description: root.out ? @tr("excluded") : "";
+    accessible-value: root.count;
+    accessible-action-default => { root.clicked(false); }
+    row-ta := TouchArea {
+        property <bool> ctrl;
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) { self.ctrl = e.modifiers.control; }
+        }
+        clicked => { root.clicked(self.ctrl); }
+    }
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        spacing: Theme.space-2;
+        Text {
+            accessible-role: none;
+            text: root.text;
+            color: root.out ? Theme.warn-red : Theme.text;
+            font-size: Theme.font-xs;
+            font-weight: root.on || root.out ? Theme.weight-medium : Theme.weight-regular;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        Text {
+            accessible-role: none;
+            text: root.count;
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            vertical-alignment: center;
+        }
+    }
+}
+
 export component SortButton inherits PanelButton {
     in property <SortMenu> sort;
     /// Raised from Rust, for a snapshot of the menu open: the button
@@ -378,6 +469,15 @@ export component FilterBar inherits Rectangle {
     in property <int> total;
     in property <bool> on;
     in property <bool> stacked: false;
+    /// The parts in use, a chip each (§761), and a chip's ✕.
+    in property <[FilterPart]> parts;
+    callback part-cleared(string, int);
+    /// A part's choices asked open from outside (a capture, a test): the
+    /// bar on screen opens `ask-kind`'s, `ask-code`'s, at each count.
+    in property <int> open-ask;
+    in property <string> ask-kind;
+    in property <int> ask-code;
+    changed open-ask => { if (root.takes-focus) { root.open(root.ask-kind, root.ask-code); } }
     /// A key has asked for the text field. The bar on screen takes
     /// the focus and puts this back to false, so that one press is
     /// answered once: the grid's header is built when the grid
@@ -454,241 +554,90 @@ export component FilterBar inherits Rectangle {
             font-weight: Theme.weight-medium;
         }
     }
+    // The part whose choices the popover shows (§761): its kind and code.
+    property <string> open-kind: "";
+    property <int> open-code: -1;
+    function open(kind: string, code: int) {
+        root.open-kind = kind;
+        root.open-code = code;
+        choices.show();
+    }
+    // The kinds Add filter offers, by the words it says each.
+    property <bool> iso-there: root.iso-range.values.length > 1;
+    property <bool> focal-there: root.focal-range.values.length > 1;
     VerticalLayout {
-        spacing: Theme.space-2;
-        // The panel's chip groups: Stars keeps its mode on the caption
-        // row; each chip row scrolls sideways when it runs past the panel.
+        spacing: Theme.space-1;
+        // Cull's pane: a part to a line, Add filter under them, then the
+        // words, the count and the order.
         if root.stacked: VerticalLayout {
             spacing: Theme.space-1;
-            HorizontalLayout {
-                spacing: Theme.space-2;
-                stars-caption := Text {
-                    // Filter bar: the rating row
-                    text: @tr("Stars");
-                    color: Theme.text-secondary;
-                    font-size: Theme.font-xs;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                }
-                Chip {
-                    // Filter bar: the rating's two modes
-                    text: root.exact ? @tr("exactly") : @tr("or more");
-                    shows-count: false;
-                    tight: true;
-                    on: root.exact;
-                    clicked(ctrl) => { root.exact-toggled(); }
-                }
+            for part in root.parts: PartChip {
+                words: part.words;
+                opened => { root.open(part.kind, part.code); }
+                cleared => { root.part-cleared(part.kind, part.code); }
             }
-            Rectangle {
-                height: Theme.control-height - 4px;
-                clip: true;
-                stars-flick := Flickable {
-                    content-width: max(self.width, stars-row.preferred-width);
-                    content-height: self.height;
-                    TouchArea {
-                        width: max(stars-flick.width, stars-row.preferred-width);
-                        height: stars-flick.height;
-                        scroll-event(e) => {
-                            if (stars-row.preferred-width <= stars-flick.width) { return reject; }
-                            let to = max(stars-flick.width - stars-row.preferred-width,
-                                min(0px, stars-flick.content-x + (e.delta-x != 0px ? e.delta-x : e.delta-y)));
-                            // At its end the wheel goes on to the panel.
-                            if (to == stars-flick.content-x) { return reject; }
-                            stars-flick.content-x = to;
-                            return accept;
-                        }
-                    }
-                    stars-row := HorizontalLayout {
-                        spacing: 3px;
-                        alignment: start;
-                        for chip[i] in root.stars: Chip {
-                            text: chip.text;
-                            count: chip.count;
-                            on: chip.on;
-                            tight: true;
-                            clicked(ctrl) => { root.star-picked(i); }
-                        }
-                    }
-                }
-            }
-            Rectangle {
-                height: Theme.control-height - 4px;
-                clip: true;
-                flag-flick := Flickable {
-                    content-width: max(self.width, flag-row.preferred-width);
-                    content-height: self.height;
-                    TouchArea {
-                        width: max(flag-flick.width, flag-row.preferred-width);
-                        height: flag-flick.height;
-                        scroll-event(e) => {
-                            if (flag-row.preferred-width <= flag-flick.width) { return reject; }
-                            let to = max(flag-flick.width - flag-row.preferred-width,
-                                min(0px, flag-flick.content-x + (e.delta-x != 0px ? e.delta-x : e.delta-y)));
-                            // At its end the wheel goes on to the panel.
-                            if (to == flag-flick.content-x) { return reject; }
-                            flag-flick.content-x = to;
-                            return accept;
-                        }
-                    }
-                    flag-row := HorizontalLayout {
-                        spacing: Theme.space-1;
-                        alignment: start;
-                        Text {
-                            // Filter bar: the flag row
-                            text: @tr("Flag");
-                            color: Theme.text-secondary;
-                            font-size: Theme.font-xs;
-                            vertical-alignment: center;
-                        }
-                        HorizontalLayout {
-                            spacing: 3px;
-                            alignment: start;
-                            for chip[i] in root.flags: flag-chip := Chip {
-                                text: chip.text;
-                                count: chip.count;
-                                on: chip.on;
-                                out: chip.out;
-                                tight: true;
-                                clicked(ctrl) => { root.flag-toggled(i, ctrl); }
-                            }
-                        }
-                    }
-                }
-            }
-            Rectangle {
-                height: Theme.control-height - 4px;
-                clip: true;
-                label-flick := Flickable {
-                    content-width: max(self.width, label-row.preferred-width);
-                    content-height: self.height;
-                    TouchArea {
-                        width: max(label-flick.width, label-row.preferred-width);
-                        height: label-flick.height;
-                        scroll-event(e) => {
-                            if (label-row.preferred-width <= label-flick.width) { return reject; }
-                            let to = max(label-flick.width - label-row.preferred-width,
-                                min(0px, label-flick.content-x + (e.delta-x != 0px ? e.delta-x : e.delta-y)));
-                            // At its end the wheel goes on to the panel.
-                            if (to == label-flick.content-x) { return reject; }
-                            label-flick.content-x = to;
-                            return accept;
-                        }
-                    }
-                    label-row := HorizontalLayout {
-                        spacing: Theme.space-1;
-                        alignment: start;
-                        Text {
-                            // Filter bar: the label row
-                            text: @tr("Label");
-                            color: Theme.text-secondary;
-                            font-size: Theme.font-xs;
-                            vertical-alignment: center;
-                        }
-                        HorizontalLayout {
-                            spacing: 1px;
-                            alignment: start;
-                            for chip[i] in root.labels: LabelChip {
-                                text: chip.text;
-                                count: chip.count;
-                                on: chip.on;
-                                out: chip.out;
-                                tight: true;
-                                label-code: chip.code;
-                                clicked(ctrl) => { root.label-toggled(i, ctrl); }
-                            }
-                        }
-                    }
-                }
-            }
-            // The ranges above the facets: their stops are the whole
-            // folder's and stay, where the facet rows below come and go
-            // with the filter a range sets, which would move the range
-            // out from under the pointer. Each `if` of its own rather
-            // than a `for`: a model put again would build its rows
-            // again, and a drag under way with them.
-            if root.iso-range.values.length > 0: RangeRow {
-                range: root.iso-range;
-                caption-width: root.range-caption;
-                value-width: root.range-value;
-                moved(end, low, high) => { root.range-moved(root.iso-range.code, end, low, high); }
-                reset => { root.range-reset(root.iso-range.code); }
-            }
-            if root.focal-range.values.length > 0: RangeRow {
-                range: root.focal-range;
-                caption-width: root.range-caption;
-                value-width: root.range-value;
-                moved(end, low, high) => { root.range-moved(root.focal-range.code, end, low, high); }
-                reset => { root.range-reset(root.focal-range.code); }
-            }
-            // A facet to a row here, each scrolled on its own: a
-            // lens's name alone can be most of the panel's width.
-            if root.facet-note != "": Text {
+            // Why the index has no facets yet, or how it is getting on.
+            if root.facet-note != "": stacked-note := Text {
                 text: root.facet-note;
                 color: Theme.text-muted;
                 font-size: Theme.font-xs;
-                wrap: word-wrap;
+                overflow: elide;
             }
-            for facet in root.facets: FacetChips {
-                facets: [facet];
-                tight: true;
-                toggled(code, key, ctrl) => { root.facet-toggled(code, key, ctrl); }
+            HorizontalLayout {
+                alignment: start;
+                AddFilter {
+                    stars-word: @tr("Stars");
+                    facets: root.facets;
+                    iso-range: root.iso-range;
+                    focal-range: root.focal-range;
+                    iso-there: root.iso-there;
+                    focal-there: root.focal-there;
+                    chosen(k, c) => { root.open(k, c); }
+                }
             }
         }
         HorizontalLayout {
             spacing: Theme.space-2;
-            // The header's chips, every group along the row before
-            // the words, with a rule between the groups. They keep
-            // their width while the field has some to give, and past
-            // that are clipped rather than wrapped at a narrow window.
+            // The header's parts along the row, then Add filter; they
+            // give way, clipped, before the words and the buttons do.
             if !root.stacked: Rectangle {
                 clip: true;
                 min-width: 0px;
-                preferred-width: chips.preferred-width;
+                preferred-width: header-parts.preferred-width;
                 horizontal-stretch: 0;
-                chips := HorizontalLayout {
+                header-parts := HorizontalLayout {
                     x: 0;
                     width: max(parent.width, self.preferred-width);
                     height: Theme.control-height - 4px;
                     y: (parent.height - self.height) / 2;
                     spacing: Theme.space-1;
                     alignment: start;
-                    for chip[i] in root.stars: Chip {
-                        text: chip.text;
-                        count: chip.count;
-                        on: chip.on;
-                        clicked(ctrl) => { root.star-picked(i); }
+                    for part in root.parts: PartChip {
+                        words: part.words;
+                        opened => { root.open(part.kind, part.code); }
+                        cleared => { root.part-cleared(part.kind, part.code); }
                     }
-                    Chip {
-                        text: root.exact ? @tr("exactly") : @tr("or more");
-                        shows-count: false;
-                        on: root.exact;
-                        clicked(ctrl) => { root.exact-toggled(); }
+                    AddFilter {
+                        stars-word: @tr("Stars");
+                        facets: root.facets;
+                        iso-range: root.iso-range;
+                        focal-range: root.focal-range;
+                        iso-there: root.iso-there;
+                        focal-there: root.focal-there;
+                        chosen(k, c) => { root.open(k, c); }
                     }
-                    Rectangle { width: Theme.space-2; }
-                    Rectangle { width: 1px; background: Theme.border; }
-                    Rectangle { width: Theme.space-2; }
-                    for chip[i] in root.flags: bar-flag-chip := Chip {
-                        text: chip.text;
-                        count: chip.count;
-                        on: chip.on;
-                        out: chip.out;
-                        clicked(ctrl) => { root.flag-toggled(i, ctrl); }
-                    }
-                    Rectangle { width: Theme.space-2; }
-                    Rectangle { width: 1px; background: Theme.border; }
-                    Rectangle { width: Theme.space-2; }
-                    for chip[i] in root.labels: LabelChip {
-                        text: chip.text;
-                        count: chip.count;
-                        on: chip.on;
-                        out: chip.out;
-                        label-code: chip.code;
-                        clicked(ctrl) => { root.label-toggled(i, ctrl); }
+                    // Why the index has no facets yet, or how it is
+                    // getting on: cut short before the words are.
+                    if root.facet-note != "": facet-note := Text {
+                        text: root.facet-note;
+                        color: Theme.text-muted;
+                        font-size: Theme.font-xs;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        max-width: 280px;
                     }
                 }
             }
-            // What is left over, between the chips and the words, so
-            // the words, the count and Clear keep to the right.
             if !root.stacked: Rectangle { horizontal-stretch: 1; }
             field := LineEdit {
                 text <=> root.text;
@@ -762,67 +711,93 @@ export component FilterBar inherits Rectangle {
                 released => { root.released(); }
             }
         }
-        // ISO and the focal length, side by side on a row of their
-        // own, each there with two values or more. Under the top row
-        // and above the facets' rows: those come and go with the filter
-        // a range sets, and above it they would move it under the
-        // pointer. Each at a width a track is easy to set at, so a wide
-        // window does not draw them long, and narrower when the window
-        // is: a laptop's header holds both. A header narrower than the
-        // two at their least (the window at its own least, with the
-        // left pane open) puts one under the other, the width of the
-        // header.
-        if !root.stacked && root.ranges-side-by-side: HorizontalLayout {
-            spacing: Theme.space-5;
-            alignment: start;
-            if root.iso-range.values.length > 1: RangeRow {
-                range: root.iso-range;
-                caption-width: root.range-caption;
-                value-width: root.range-value;
-                preferred-width: 420px;
-                min-width: 220px;
-                moved(end, low, high) => { root.range-moved(root.iso-range.code, end, low, high); }
-                reset => { root.range-reset(root.iso-range.code); }
+    }
+    // A part's choices, under the bar: the stars, the flags, the
+    // labels, a facet's values with their counts, or a range (§761).
+    // Each choice is the bar's as it was, by the same callbacks.
+    choices := PopupWindow {
+        x: 0;
+        y: root.height + 2px;
+        width: root.stacked ? root.width : 360px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.raised;
+            border-radius: Theme.radius-md;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            drop-shadow-blur: 12px;
+            drop-shadow-color: #00000080;
+            VerticalLayout {
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
+                if root.open-kind == "stars": HorizontalLayout {
+                    spacing: Theme.space-1;
+                    alignment: start;
+                    for chip[i] in root.stars: Chip {
+                        text: chip.text;
+                        count: chip.count;
+                        on: chip.on;
+                        tight: true;
+                        clicked(ctrl) => { root.star-picked(i); }
+                    }
+                }
+                if root.open-kind == "stars": HorizontalLayout {
+                    alignment: start;
+                    Chip {
+                        text: root.exact ? @tr("exactly") : @tr("or more");
+                        shows-count: false;
+                        on: root.exact;
+                        clicked(ctrl) => { root.exact-toggled(); }
+                    }
+                }
+                if root.open-kind == "flag": HorizontalLayout {
+                    spacing: Theme.space-1;
+                    alignment: start;
+                    for chip[i] in root.flags: flag-chip := Chip {
+                        text: chip.text;
+                        count: chip.count;
+                        on: chip.on;
+                        out: chip.out;
+                        clicked(ctrl) => { root.flag-toggled(i, ctrl); }
+                    }
+                }
+                if root.open-kind == "label": HorizontalLayout {
+                    spacing: Theme.space-1;
+                    alignment: start;
+                    for chip[i] in root.labels: LabelChip {
+                        text: chip.text;
+                        count: chip.count;
+                        on: chip.on;
+                        out: chip.out;
+                        tight: true;
+                        label-code: chip.code;
+                        clicked(ctrl) => { root.label-toggled(i, ctrl); }
+                    }
+                }
+                if root.open-kind == "facet": Flickable {
+                    height: min(facet-list.preferred-height, 280px);
+                    content-height: facet-list.preferred-height;
+                    facet-list := VerticalLayout {
+                        for row in root.facets: VerticalLayout {
+                            for chip in row.code == root.open-code ? row.chips : []: ValueRow {
+                                text: chip.text;
+                                count: chip.count;
+                                on: chip.on;
+                                out: chip.out;
+                                clicked(ctrl) => { root.facet-toggled(row.code, chip.key, ctrl); }
+                            }
+                        }
+                    }
+                }
+                if root.open-kind == "range": RangeRow {
+                    grabs: true;
+                    range: root.open-code == root.iso-range.code ? root.iso-range : root.focal-range;
+                    caption-width: root.range-caption;
+                    value-width: root.range-value;
+                    moved(e, l, h) => { root.range-moved(root.open-code, e, l, h); }
+                    reset => { root.range-reset(root.open-code); }
+                }
             }
-            if root.focal-range.values.length > 1: RangeRow {
-                range: root.focal-range;
-                caption-width: root.range-caption;
-                value-width: root.range-value;
-                preferred-width: 420px;
-                min-width: 220px;
-                moved(end, low, high) => { root.range-moved(root.focal-range.code, end, low, high); }
-                reset => { root.range-reset(root.focal-range.code); }
-            }
-        }
-        if !root.stacked && root.ranges-one-under-other: VerticalLayout {
-            spacing: Theme.space-1;
-            if root.iso-range.values.length > 1: RangeRow {
-                range: root.iso-range;
-                caption-width: root.range-caption;
-                value-width: root.range-value;
-                moved(end, low, high) => { root.range-moved(root.iso-range.code, end, low, high); }
-                reset => { root.range-reset(root.iso-range.code); }
-            }
-            if root.focal-range.values.length > 1: RangeRow {
-                range: root.focal-range;
-                caption-width: root.range-caption;
-                value-width: root.range-value;
-                moved(end, low, high) => { root.range-moved(root.focal-range.code, end, low, high); }
-                reset => { root.range-reset(root.focal-range.code); }
-            }
-        }
-        // The first row also carries the note, before its chips: the
-        // index's progress, or why it has nothing. The second is there
-        // only when it has something.
-        if !root.stacked && (root.facets-long.length > 0 || root.facets-short.length == 0
-            || root.facet-note != ""): FacetChips {
-            facets: root.facets-long;
-            note: root.facet-note;
-            toggled(code, key, ctrl) => { root.facet-toggled(code, key, ctrl); }
-        }
-        if !root.stacked && root.facets-short.length > 0: FacetChips {
-            facets: root.facets-short;
-            toggled(code, key, ctrl) => { root.facet-toggled(code, key, ctrl); }
         }
     }
 }

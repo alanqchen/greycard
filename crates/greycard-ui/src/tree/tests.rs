@@ -1344,13 +1344,13 @@ fn the_tiles_shift_the_cells_and_the_keys_skip_them() {
     assert_eq!(top, 92.0);
     assert_eq!(seen.borrow().last().map(|r| (r.2, r.3)), Some((6, top)));
     // The tile at the sheet's first place: under the title row, the
-    // header (its two rows of controls, two of facets, and the ranges'
-    // row, 177) and the padding, at the pane's edge (240), the padding and the slack
+    // header (its two rows: the selection's line and the filter's, 81)
+    // and the padding, at the pane's edge (240), the padding and the slack
     // beside six cells in 1,260.
     let slack = crate::grid::slack(1260.0, 176.0, 6);
     let (x0, y0) = (
         240.0 + crate::grid::PAD + slack,
-        crate::testing::TITLE_ROW + 177.0 + crate::grid::PAD,
+        crate::testing::TITLE_ROW + 81.0 + crate::grid::PAD,
     );
     let (at, size) = crate::testing::by_key(&app, FOLDER_TILE, "export");
     assert_eq!((at.x, at.y), (x0, y0));

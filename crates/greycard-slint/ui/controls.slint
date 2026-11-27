@@ -1877,6 +1877,8 @@ component RangeHandle inherits Rectangle {
         }
         return root.number;
     }
+    /// The keys to this handle: a range's choices opened (§761).
+    public function grab() { fs.focus(); }
     fs := FocusScope {
         key-pressed(e) => {
             if (e.text == Key.Escape) {
@@ -2031,6 +2033,10 @@ export component RangeSlider inherits Rectangle {
     }
     // Under the touch area, so a press on a handle is the drag's and
     // does not focus it.
+    /// Whether the keys go to the low end's handle once the slider is
+    /// made: a range's choices opened (§761).
+    in property <bool> grabs: false;
+    init => { if (root.grabs) { lo.grab(); } }
     lo := RangeHandle {
         x: root.x-of(root.shown-low) - self.width / 2;
         y: (root.height - self.height) / 2;

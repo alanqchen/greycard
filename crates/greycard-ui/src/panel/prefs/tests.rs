@@ -390,12 +390,12 @@ fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
     // Culling's section, with its "Show" over a stacked bar.
     app.set_grid_open(false);
     app.set_panel_tab(crate::panel::cull::CULL_TAB.into());
-    let cull_on = crate::testing::count_id(&app, "FilterBar::stars-caption");
-    assert!(cull_on >= 1, "the stacked bar's Stars");
+    let cull_on = crate::testing::count_id(&app, "FilterBar::field");
+    assert!(cull_on >= 1, "the stacked bar's words");
     app.set_filter_bar(false);
     app.invoke_filter_bar_changed();
     assert_eq!(
-        crate::testing::count_id(&app, "FilterBar::stars-caption"),
+        crate::testing::count_id(&app, "FilterBar::field"),
         cull_on - 1
     );
     assert!(app.get_filter_on(), "the filter still applies");

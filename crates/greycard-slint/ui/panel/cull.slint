@@ -5,7 +5,7 @@
 // ways a frame leaves.
 
 import { Theme, LabelColumn } from "../theme.slint";
-import { FilterChip, FacetRow, FacetRange, SortMenu } from "../structs.slint";
+import { FilterChip, FacetRow, FacetRange, SortMenu, FilterPart } from "../structs.slint";
 import { Section, PanelButton, Segmented, Toggle } from "../controls.slint";
 import { FilterBar } from "filter.slint";
 
@@ -163,6 +163,11 @@ export component CullSection inherits Section {
 
 export component FilterSection inherits Section {
     in-out property <bool> grid-open;
+    in property <[FilterPart]> filter-parts;
+    callback filter-part-cleared(string, int);
+    in property <int> filter-open-ask;
+    in property <string> filter-open-kind;
+    in property <int> filter-open-code;
     in-out property <[FilterChip]> filter-stars;
     in-out property <[FilterChip]> filter-flags;
     in-out property <[FilterChip]> filter-labels;
@@ -209,6 +214,11 @@ export component FilterSection inherits Section {
         vertical-alignment: center;
     }
     if root.filter-bar: FilterBar {
+        open-ask: root.filter-open-ask;
+        ask-kind: root.filter-open-kind;
+        ask-code: root.filter-open-code;
+        parts: root.filter-parts;
+        part-cleared(k, c) => { root.filter-part-cleared(k, c); }
         stacked: true;
         takes-focus: !root.grid-open;
         wanted <=> root.filter-focus;

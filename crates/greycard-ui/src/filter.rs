@@ -376,6 +376,114 @@ pub fn facet_chip_text(facet: Facet, label: &str) -> String {
     }
 }
 
+/// A part of the filter in use, as the bar's chip says it (§761): its
+/// kind ("stars", "flag", "label" or "facet"), its code (a facet's slot
+/// in [`Facet::ALL`], 0 otherwise), and its words. Ranges are the
+/// window's to add, from the ranges it shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Part {
+    pub kind: &'static str,
+    pub code: usize,
+    pub words: String,
+}
+
+/// The parts of `filter` in use, in the bar's order: the stars, the
+/// flags, the labels, then each facet with a chip on or held out. The
+/// text and its terms are the field's, and none of these.
+pub fn parts(filter: &Filter) -> Vec<Part> {
+    let mut out = Vec::new();
+    let n = filter.stars.count();
+    if n > 0 || filter.stars.is_exact() {
+        out.push(Part {
+            kind: "stars",
+            code: 0,
+            words: if filter.stars.is_exact() {
+                // Filter bar: a stars chip, exactly so many
+                tr!("{n} star" | "{n} stars" % n)
+            } else {
+                // Filter bar: a stars chip, so many or more
+                tr!("{n} star or more" | "{n} stars or more" % n)
+            },
+        });
+    }
+    let list = |on: Vec<String>, out: Vec<String>| -> String {
+        on.into_iter()
+            // Filter bar: a chip held out of a part, "not Reject"
+            .chain(out.into_iter().map(|w| tr!("not {}", w)))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    if !filter.flags.is_empty() || !filter.not_flags.is_empty() {
+        let name = |f: &Flag| text(f.name());
+        out.push(Part {
+            kind: "flag",
+            code: 0,
+            words: format!(
+                "{}: {}",
+                tr!("Flag"),
+                list(
+                    filter.flags.iter().map(name).collect(),
+                    filter.not_flags.iter().map(name).collect()
+                )
+            ),
+        });
+    }
+    if !filter.labels.is_empty() || !filter.not_labels.is_empty() {
+        let name = |l: &Label| text(l.name());
+        out.push(Part {
+            kind: "label",
+            code: 0,
+            words: format!(
+                "{}: {}",
+                tr!("Label"),
+                list(
+                    filter.labels.iter().map(name).collect(),
+                    filter.not_labels.iter().map(name).collect()
+                )
+            ),
+        });
+    }
+    for (slot, facet) in Facet::ALL.iter().enumerate() {
+        let (on, held) = (&filter.facets[slot], &filter.not_facets[slot]);
+        if on.is_empty() && held.is_empty() {
+            continue;
+        }
+        let say = |v: &String| facet_chip_text(*facet, v);
+        out.push(Part {
+            kind: "facet",
+            code: slot,
+            words: format!(
+                "{}: {}",
+                text(facet_caption(*facet)),
+                list(on.iter().map(say).collect(), held.iter().map(say).collect())
+            ),
+        });
+    }
+    out
+}
+
+/// The part of kind `kind` and code `code` taken off `filter`: its
+/// chips on and held out. A range is its terms out of the text
+/// ([`without_range`]), the window's to do.
+pub fn clear_part(filter: &mut Filter, kind: &str, code: usize) {
+    match kind {
+        "stars" => filter.stars = Stars::default(),
+        "flag" => {
+            filter.flags.clear();
+            filter.not_flags.clear();
+        }
+        "label" => {
+            filter.labels.clear();
+            filter.not_labels.clear();
+        }
+        "facet" if code < Facet::ALL.len() => {
+            filter.facets[code].clear();
+            filter.not_facets[code].clear();
+        }
+        _ => {}
+    }
+}
+
 /// The facets the CULLING section filters by a range rather than by a
 /// chip a value, each with the number field its terms test. The range
 /// reads and writes those terms in the text, so a range set is a

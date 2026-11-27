@@ -1,5 +1,3 @@
-use std::cell::RefCell;
-
 use super::*;
 use greycard_edit::{Sidecar, meta};
 use greycard_library::fixture::{A7, R5, R6, write_frame, write_mosaic_dng};
@@ -735,9 +733,9 @@ fn a_newer_library_is_said_reason_first_and_left_as_it_was() {
     app.window().set_size(slint::LogicalSize::new(700.0, 600.0));
     settle(&app);
     let notes: Vec<ElementHandle> =
-        ElementHandle::find_by_element_id(&app, "FacetChips::note-text").collect();
+        ElementHandle::find_by_element_id(&app, "FilterBar::facet-note").collect();
     assert!(!notes.is_empty(), "the header's note");
-    let widest_row = ElementHandle::find_by_element_id(&app, "FacetChips::flick")
+    let widest_row = ElementHandle::find_by_element_type_name(&app, "FilterBar")
         .map(|f| f.size().width)
         .fold(0.0f32, f32::max);
     for note in notes {
@@ -865,71 +863,6 @@ fn a_range_writes_its_terms_and_shows_the_typed_ones() {
     crate::testing::remove_dir_retry(&dir);
 }
 
-/// The grid's header has room for every row its filter bar draws: with
-/// the ranges' row up, side by side at a wide window and one under the
-/// other at a narrow one, the second facet row (kind, day, and keyword)
-/// still sits whole above the sheet rather than clipped under it.
-#[test]
-fn the_grid_header_holds_both_facet_rows_under_the_ranges() {
-    use i_slint_backend_testing::ElementHandle;
-    use slint::Model;
-
-    use crate::testing::{settle, state_for, window};
-    let dir = scratch("header-rows");
-    let app = window(0);
-    let (files, sidecars, reader) = folder(&dir);
-    let (state, _worker) = state_for(&app, files);
-    {
-        let mut st = state.borrow_mut();
-        st.sidecars = sidecars;
-        st.views.index_reader = Some(reader);
-        refresh_ids(&mut st);
-        crate::panel::browser::rebuild_browser(&mut st, &app);
-    }
-    assert!(app.get_filter_facets_long().row_count() > 0, "camera, lens");
-    assert!(
-        app.get_filter_facets_short().row_count() > 0,
-        "day, keyword"
-    );
-    app.set_filter_bar(true);
-    app.set_grid_open(true);
-    // The ranges side by side, then one under the other.
-    for (width, ranges_rows) in [(1500.0, 1), (420.0, 2)] {
-        app.window().set_size(slint::LogicalSize::new(width, 900.0));
-        settle(&app);
-        let sheet = ElementHandle::find_by_element_id(&app, "GridSheet::grid-sheet")
-            .next()
-            .expect("the sheet");
-        let (sheet_at, sheet_size) = crate::testing::bounds_of(&sheet);
-        let in_header = |e: &ElementHandle| {
-            let at = e.absolute_position();
-            at.x >= sheet_at.x && at.x < sheet_at.x + sheet_size.width && at.y < sheet_at.y
-        };
-        let mut ranges: Vec<f32> = ElementHandle::find_by_element_type_name(&app, "RangeRow")
-            .filter(in_header)
-            .map(|r| r.absolute_position().y)
-            .collect();
-        ranges.dedup_by(|a, b| (*a - *b).abs() < 1.0);
-        assert_eq!(ranges.len(), ranges_rows, "at {width} px: {ranges:?}");
-        let rows: Vec<(f32, f32)> = ElementHandle::find_by_element_id(&app, "FacetChips::flick")
-            .filter(in_header)
-            .map(|f| (f.absolute_position().y, f.size().height))
-            .collect();
-        assert_eq!(rows.len(), 2, "at {width} px: {rows:?}");
-        for (y, h) in rows {
-            assert!(
-                y + h <= sheet_at.y + 0.5,
-                "at {width} px a facet row at {y}..{} runs under the sheet at {}",
-                y + h,
-                sheet_at.y
-            );
-        }
-    }
-    state.borrow_mut().views.index_reader = None;
-    drop(state);
-    crate::testing::remove_dir_retry(&dir);
-}
-
 /// ISO and the focal length have no chips: `--filter iso:3200` at
 /// launch, and an older build's chips kept in a filter, come in as
 /// the range's terms in the text, and the range shows them and
@@ -1024,10 +957,12 @@ fn a_scrub_and_a_double_click_leave_the_open_frame_and_the_set() {
     settle(&app);
     settle(&app);
     assert_eq!(app.get_filter_iso_range().values.row_count(), 3);
+    // ISO's choices open (§761).
+    crate::testing::open_filter_choices(&app, "range", app.get_filter_iso_range().code);
     let (at, s) =
         i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "RangeSlider")
             .next()
-            .map(|e| crate::testing::bounds_of(&e))
+            .map(|e| crate::testing::choice_bounds(&app, &e))
             .expect("the ISO range");
     let y = at.y + s.height / 2.0;
     let stop = |i: f32| slint::LogicalPosition::new(at.x + 8.0 + (s.width - 16.0) * i / 2.0, y);
@@ -1070,37 +1005,6 @@ fn a_scrub_and_a_double_click_leave_the_open_frame_and_the_set() {
     crate::testing::click(&app, stop(0.0).x, y);
     settle(&app);
     alone("double-clicked");
-    // The ranges sit above the panel's facet rows, which come and go
-    // with the filter a range sets: applied, to the R6s alone, the
-    // ranges keep their place in the section. (Measured from the
-    // section's top: the panel's head, above the sections, is not
-    // the filter's, and here it is drawn again at the first rebuild
-    // since the frame was set open without opening it.)
-    use i_slint_backend_testing::ElementHandle;
-    let bounds = |kind: &str| -> Vec<(f32, f32, f32)> {
-        let top = ElementHandle::find_by_element_type_name(&app, "FilterSection")
-            .next()
-            .map(|e| crate::testing::bounds_of(&e).0.y)
-            .expect("the FILTER section");
-        ElementHandle::find_by_element_type_name(&app, kind)
-            .map(|e| crate::testing::bounds_of(&e))
-            .map(|(p, s)| (p.x, p.y - top, s.height))
-            .collect()
-    };
-    let ranges = bounds("RangeRow");
-    assert_eq!(ranges.len(), 2);
-    let (panel_x, bottom) = (ranges[0].0, ranges[1].1 + ranges[1].2);
-    let facets: Vec<_> = (bounds("FacetChips").into_iter())
-        .filter(|f| f.0 >= panel_x - 1.0)
-        .collect();
-    assert!(!facets.is_empty(), "the panel's facet rows");
-    for f in &facets {
-        assert!(
-            f.1 >= bottom,
-            "a facet row at {} above a range ending at {bottom}",
-            f.1
-        );
-    }
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
     crate::testing::drag(
         &app,
@@ -1109,7 +1013,6 @@ fn a_scrub_and_a_double_click_leave_the_open_frame_and_the_set() {
     settle(&app);
     settle(&app);
     assert_eq!(state.borrow().views.filter.text, "iso>=6400");
-    assert_eq!(bounds("RangeRow"), ranges);
     state.borrow_mut().views.index_reader = None;
     drop(state);
     crate::testing::remove_dir_retry(&dir);
@@ -1156,224 +1059,6 @@ fn the_headers_facets_split_into_camera_and_lens_then_the_rest() {
     state.borrow_mut().views.index_reader = None;
     drop(state);
     crate::testing::remove_dir_retry(&dir);
-}
-
-/// The grid's header has the ranges too, side by side on a row of
-/// their own under the top row and above the facets' rows, a fair
-/// width at a laptop's window, the default, and a wide one, and no
-/// taller than a chip row. A drag applies on release, as in Cull,
-/// and the ranges stay put when the facets' rows change with it. A
-/// facet with one value has no range here.
-#[test]
-fn the_grids_header_has_the_ranges_where_the_filter_cannot_move_them() {
-    use crate::testing::{settle, state_for, window};
-    use i_slint_backend_testing::ElementHandle;
-    let dir = scratch("header-ranges");
-    let app = window(0);
-    let (files, sidecars, reader) = folder(&dir);
-    let (state, _worker) = state_for(&app, files);
-    {
-        let mut st = state.borrow_mut();
-        st.sidecars = sidecars;
-        st.views.index_reader = Some(reader);
-        refresh_ids(&mut st);
-        st.current = Some(2);
-        crate::panel::browser::rebuild_browser(&mut st, &app);
-    }
-    app.set_grid_open(true);
-    // The header's, inside the grid's sheet, by kind: left, top,
-    // width, and height.
-    let header = |kind: &str| -> Vec<(f32, f32, f32, f32)> {
-        let (sheet, size) = ElementHandle::find_by_element_type_name(&app, "GridSheet")
-            .next()
-            .map(|e| crate::testing::bounds_of(&e))
-            .expect("the grid");
-        ElementHandle::find_by_element_type_name(&app, kind)
-            .map(|e| crate::testing::bounds_of(&e))
-            .filter(|(p, _)| p.x >= sheet.x && p.x < sheet.x + size.width)
-            .map(|(p, s)| (p.x, p.y, s.width, s.height))
-            .collect()
-    };
-    // The window at its least and on up to wide, the left pane open
-    // and put away: the ranges side by side where both fit, else one
-    // under the other, whole inside the grid either way.
-    let sheet_right = || {
-        ElementHandle::find_by_element_type_name(&app, "GridSheet")
-            .next()
-            .map(|e| {
-                let (p, s) = crate::testing::bounds_of(&e);
-                p.x + s.width
-            })
-            .expect("the grid")
-    };
-    let sizes = [
-        (574.0, 768.0),
-        (640.0, 768.0),
-        (700.0, 768.0),
-        (736.0, 768.0),
-        (1366.0, 768.0),
-        (1500.0, 800.0),
-        (2560.0, 1440.0),
-    ];
-    for hidden in [false, true] {
-        app.set_left_hidden(hidden);
-        for (w, h) in sizes {
-            app.window().set_size(slint::LogicalSize::new(w, h));
-            settle(&app);
-            settle(&app);
-            let at = format!(
-                "{w} wide, left pane {}",
-                if hidden { "away" } else { "open" }
-            );
-            let rows = header("RangeRow");
-            assert_eq!(rows.len(), 2, "{at}: both ranges");
-            let right = sheet_right().min(w);
-            if w >= 1366.0 {
-                assert_eq!(rows[0].1, rows[1].1, "{at}: on one row");
-            }
-            let chip_row = header("FacetChips")
-                .iter()
-                .map(|f| f.3)
-                .fold(f32::MAX, f32::min);
-            for r in &rows {
-                assert!(
-                    r.3 <= chip_row,
-                    "{at}: a range {} tall, a chip row {chip_row}",
-                    r.3
-                );
-                assert!(
-                    r.2 <= 420.5 || rows[0].1 != rows[1].1,
-                    "{at}: a range {} wide",
-                    r.2
-                );
-                assert!(
-                    r.0 + r.2 <= right + 0.5,
-                    "{at}: a range to {}, the grid to {right}",
-                    r.0 + r.2
-                );
-            }
-            for t in header("RangeSlider") {
-                assert!(t.2 >= 100.0, "{at}: a track {} wide", t.2);
-                assert!(t.0 + t.2 <= right + 0.5, "{at}: a track past the grid");
-            }
-            let bottom = rows.iter().map(|r| r.1 + r.3).fold(0.0, f32::max);
-            for f in header("FacetChips") {
-                assert!(
-                    f.1 >= bottom,
-                    "{at}: a facet row at {} above the ranges",
-                    f.1
-                );
-            }
-        }
-    }
-    app.set_left_hidden(false);
-    // A drag of the ISO's low end, to 6400: nothing during it, the
-    // filter on release, and the ranges where they were.
-    app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 800.0));
-    settle(&app);
-    settle(&app);
-    let rows = header("RangeRow");
-    let track = header("RangeSlider")[0];
-    let y = track.1 + track.3 / 2.0;
-    let stop = |i: f32| track.0 + 8.0 + (track.2 - 16.0) * i / 2.0;
-    let pointer = |e: slint::platform::WindowEvent| app.window().dispatch_event(e);
-    let at = |x: f32| slint::LogicalPosition::new(x, y);
-    let button = slint::platform::PointerEventButton::Left;
-    use slint::platform::WindowEvent::{PointerMoved, PointerPressed, PointerReleased};
-    pointer(PointerMoved {
-        position: at(stop(0.0)),
-    });
-    pointer(PointerPressed {
-        position: at(stop(0.0)),
-        button,
-    });
-    pointer(PointerMoved {
-        position: at(stop(1.0)),
-    });
-    pointer(PointerMoved {
-        position: at(stop(2.0)),
-    });
-    assert_eq!(
-        state.borrow().views.filter.text,
-        "",
-        "nothing during a drag"
-    );
-    pointer(PointerReleased {
-        position: at(stop(2.0)),
-        button,
-    });
-    settle(&app);
-    settle(&app);
-    assert_eq!(state.borrow().views.filter.text, "iso>=6400");
-    assert_eq!(app.get_filter_text(), "iso>=6400");
-    assert_eq!(header("RangeRow"), rows, "the ranges stay put");
-    // Typed, the other way: the handles follow the text.
-    app.invoke_filter_text_edited("focal:35".into());
-    settle(&app);
-    let focal = app.get_filter_focal_range();
-    assert_eq!((focal.low, focal.high, focal.on), (1, 1, true));
-    // One value: no range in the header.
-    let mut one = app.get_filter_iso_range();
-    one.values = ModelRc::new(VecModel::from(vec![slint::SharedString::from("100")]));
-    one.keys = one.values.clone();
-    (one.low, one.high) = (0, 0);
-    app.set_filter_iso_range(one);
-    settle(&app);
-    assert_eq!(header("RangeRow").len(), 1);
-    state.borrow_mut().views.index_reader = None;
-    drop(state);
-    crate::testing::remove_dir_retry(&dir);
-}
-
-/// A facet row longer than the header scrolls sideways under a
-/// plain wheel, which is the only wheel most mice have.
-#[test]
-fn a_plain_wheel_scrolls_a_long_facet_row_sideways() {
-    use slint::platform::WindowEvent;
-    let app = crate::testing::window(0);
-    app.window().set_size(slint::LogicalSize::new(800.0, 600.0));
-    app.set_grid_open(true);
-    let chips: Vec<FacetChip> = (0..40)
-        .map(|i| FacetChip {
-            text: format!("{}", 100 * (i + 1)).into(),
-            key: format!("k{i}").into(),
-            count: 1,
-            on: false,
-            out: false,
-        })
-        .collect();
-    app.set_filter_facets_short(ModelRc::new(VecModel::from(vec![FacetRow {
-        name: "ISO".into(),
-        code: 2,
-        chips: ModelRc::new(VecModel::from(chips)),
-    }])));
-    let pressed = Rc::new(RefCell::new(Vec::new()));
-    let seen = pressed.clone();
-    app.on_filter_facet_toggled(move |_, key, _| seen.borrow_mut().push(key.to_string()));
-    // With no camera or lens row, the short facets take the
-    // first row's place: the header's third, under the selection's
-    // line and the meta chips with the words; the sheet starts at
-    // the left pane's edge, 240 in, and under the title row.
-    let (x, y) = (440.0, crate::testing::TITLE_ROW + 92.0);
-    crate::testing::click(&app, x, y);
-    let position = slint::LogicalPosition::new(x, y);
-    app.window().dispatch_event(WindowEvent::PointerScrolled {
-        position,
-        delta_x: 0.0,
-        delta_y: -400.0,
-    });
-    // A pointer that has not moved since the wheel still points
-    // at the chip that was under it, as far as Slint's hover is
-    // concerned; a hand moves, and so does this.
-    crate::testing::click(&app, x + 5.0, y);
-    let pressed = pressed.borrow();
-    assert_eq!(pressed.len(), 2, "{pressed:?}");
-    let at = |k: &str| k[1..].parse::<i32>().unwrap();
-    assert!(
-        at(&pressed[1]) > at(&pressed[0]),
-        "down the wheel is along the row"
-    );
 }
 
 /// The indexer's thread: it makes the library, indexes the folders
@@ -2131,132 +1816,6 @@ fn a_tick_waits_behind_the_launch_and_is_never_doubled() {
     q.clear();
     assert!(queue_poll(&mut q, below.clone()));
     assert_eq!(Vec::from(q), vec![Background::Poll(below)]);
-}
-
-/// A pass over the window's own folder says how far it has got at
-/// every batch, and each word puts the filter on the window again:
-/// the CULLING section holds still through them. A facet row scrolled
-/// sideways stays scrolled, which a row made again at each word would
-/// not (it would snap back to its start), and nothing under the rows
-/// moves up or down, read from the handle found before with no walk
-/// first, then at each frame of the next 160 ms. The pass's note comes
-/// with its first word and stays while it runs: that line is the one
-/// move, and it is made before the rest are watched.
-#[test]
-fn a_pass_ticking_moves_nothing_in_the_culling_section() {
-    use crate::testing::{press, state_for, window};
-    use i_slint_backend_testing::ElementHandle;
-    let dir = scratch("cull-still");
-    let app = window(0);
-    app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 950.0));
-    let (files, mut sidecars, reader) = folder(&dir);
-    // Keywords enough that their row runs past the panel and scrolls.
-    let words: Vec<String> = (0..10).map(|k| format!("a long keyword {k}")).collect();
-    sidecars[1].meta.set_keywords(words);
-    let (state, _worker) = state_for(&app, files);
-    {
-        let mut st = state.borrow_mut();
-        st.sidecars = sidecars;
-        st.views.index_reader = Some(reader);
-        refresh_ids(&mut st);
-        crate::panel::browser::rebuild_browser(&mut st, &app);
-    }
-    crate::STATE.with(|s| *s.borrow_mut() = Some(state.clone()));
-    app.set_filter_bar(true);
-    app.invoke_select(0);
-    press(&app, "c");
-    assert!(app.get_culling());
-    crate::testing::settle(&app);
-    assert!(
-        app.get_filter_facets().row_count() > 1,
-        "facet rows to keep"
-    );
-    // Under the chips and the facet rows, in the same pane: REJECTS,
-    // under FILTER in Cull's left sidebar (§756).
-    let below = ElementHandle::find_by_element_id(&app, "RejectsSection::move-rejects-button")
-        .next()
-        .expect("REJECTS' first row");
-    let generation = state.borrow().views.index_generation;
-    let word = |done: usize| {
-        told(
-            &app,
-            Told::Progress {
-                generation,
-                done,
-                total: 8,
-            },
-        )
-    };
-    word(1);
-    crate::testing::settle(&app);
-    assert_ne!(app.get_filter_facet_note(), "", "the pass's note");
-    // The facet rows in the panel, each its chips' left edge, top first:
-    // where its sideways scroll has it.
-    let panel_x = below.absolute_position().x;
-    let rows = || -> Vec<(f32, f32)> {
-        crate::testing::settle(&app);
-        let mut found: Vec<(f32, f32)> = ElementHandle::find_by_element_id(&app, "FacetChips::row")
-            .map(|r| (r.absolute_position().y, r.absolute_position().x))
-            .filter(|(_, x)| *x >= panel_x - 40.0)
-            .collect();
-        found.sort_by(|a, b| a.0.total_cmp(&b.0));
-        found
-    };
-    // The row that runs past the panel: wider than its scroller.
-    let flicks: Vec<ElementHandle> = ElementHandle::find_by_element_id(&app, "FacetChips::flick")
-        .filter(|f| f.absolute_position().x >= panel_x - 40.0)
-        .collect();
-    let long = flicks
-        .iter()
-        .find(|f| {
-            let y = f.absolute_position().y;
-            ElementHandle::find_by_element_id(&app, "FacetChips::row").any(|r| {
-                (r.absolute_position().y - y).abs() < 1.0 && r.size().width > f.size().width + 10.0
-            })
-        })
-        .expect("a facet row past the panel");
-    let unscrolled = rows();
-    // Turned sideways by a wheel short of its end.
-    let (at, size) = crate::testing::bounds_of(long);
-    app.window()
-        .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
-            position: slint::LogicalPosition::new(
-                at.x + size.width / 2.0,
-                at.y + size.height / 2.0,
-            ),
-            delta_x: 0.0,
-            delta_y: -40.0,
-        });
-    let scrolled = rows();
-    assert!(
-        scrolled
-            .iter()
-            .zip(&unscrolled)
-            .any(|(now, was)| now.1 < was.1 - 1.0),
-        "no facet row scrolled sideways: {unscrolled:?} then {scrolled:?}"
-    );
-    // A row at its end hands the wheel on to the panel, which may have
-    // scrolled too: the section is watched from where it is now.
-    let before = below.absolute_position().y;
-    for done in 2..=6 {
-        word(done);
-        for tick in 0..=10 {
-            assert_eq!(
-                below.absolute_position().y,
-                before,
-                "word {done}: the Compare row moved {} ms after it",
-                tick * 16
-            );
-            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(16));
-            slint::platform::update_timers_and_animations();
-        }
-        assert_eq!(rows(), scrolled, "word {done}: a facet row's scroll");
-    }
-    crate::STATE.with(|s| *s.borrow_mut() = None);
-    drop(flicks);
-    drop(below);
-    crate::testing::remove_scratch(state, &dir);
 }
 
 /// The folders a test takes for a share: the lane reads under them as a
