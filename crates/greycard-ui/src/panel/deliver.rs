@@ -2547,6 +2547,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             if ours {
                 app.invoke_export_stop();
+                return;
+            }
+            // Another kind of work: its own Stop.
+            let kind = state.borrow().work.jobs.kind(id);
+            if kind == Some(crate::jobs::Kind::Import) {
+                app.invoke_import_stop();
             }
         });
     }

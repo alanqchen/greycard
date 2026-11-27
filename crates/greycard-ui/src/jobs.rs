@@ -43,14 +43,28 @@ impl Phase {
     }
 }
 
+/// The work a job is, other than an export's set: what its row's Stop
+/// reaches, for the kinds that can stop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Import,
+    Lightroom,
+    Merge,
+    Match,
+    Archive,
+    Models,
+}
+
 /// What a job is of, for what its row can do: an export's set, with
-/// its frames and the places of those that failed, to send again.
+/// its frames and the places of those that failed, to send again; or
+/// another kind of work.
 pub(crate) enum Of {
     Export {
         set: Arc<queue::Set>,
         frames: Vec<queue::Frame>,
         failed: Vec<usize>,
     },
+    Work(Kind),
 }
 
 pub(crate) struct Job {
@@ -62,6 +76,10 @@ pub(crate) struct Job {
     pub(crate) total: usize,
     pub(crate) phase: Phase,
     pub(crate) of: Of,
+    /// Something of it did not go: it ends failed.
+    pub(crate) failed_any: bool,
+    /// Its Stop reaches the work: false for work that runs to its end.
+    pub(crate) stops: bool,
 }
 
 impl Job {
@@ -69,6 +87,7 @@ impl Job {
     pub(crate) fn failed(&self) -> &[usize] {
         match &self.of {
             Of::Export { failed, .. } => failed,
+            Of::Work(_) => &[],
         }
     }
 
@@ -83,7 +102,7 @@ impl Job {
                 self.done as f32 / self.total as f32
             },
             phase: self.phase.name().into(),
-            can_stop: self.phase == Phase::Running,
+            can_stop: self.phase == Phase::Running && self.stops,
             can_retry: self.phase == Phase::Failed && !self.failed().is_empty(),
         }
     }
@@ -107,8 +126,50 @@ impl Jobs {
             total,
             phase: Phase::Running,
             of,
+            failed_any: false,
+            stops: true,
         });
         self.next
+    }
+
+    /// Work of `kind` begun: its id. `total` 0 for work that cannot say
+    /// how far it has got; `stops` false for work that runs to its end.
+    pub(crate) fn start_work(
+        &mut self,
+        name: String,
+        total: usize,
+        kind: Kind,
+        stops: bool,
+    ) -> i32 {
+        let id = self.start(name, total, Of::Work(kind));
+        if let Some(j) = self.get_mut(id) {
+            j.stops = stops;
+        }
+        id
+    }
+
+    /// The running job of `kind`, the latest begun.
+    pub(crate) fn running_of(&self, kind: Kind) -> Option<i32> {
+        self.list
+            .iter()
+            .rev()
+            .find(|j| !j.phase.finished() && matches!(j.of, Of::Work(k) if k == kind))
+            .map(|j| j.id)
+    }
+
+    /// The kind of work job `id` is, none for an export.
+    pub(crate) fn kind(&self, id: i32) -> Option<Kind> {
+        match self.get(id)?.of {
+            Of::Work(k) => Some(k),
+            Of::Export { .. } => None,
+        }
+    }
+
+    /// Something of job `id` did not go: it ends failed.
+    pub(crate) fn mark_failed(&mut self, id: i32) {
+        if let Some(j) = self.get_mut(id) {
+            j.failed_any = true;
+        }
     }
 
     pub(crate) fn get(&self, id: i32) -> Option<&Job> {
@@ -125,6 +186,7 @@ impl Jobs {
             .iter()
             .find(|j| match &j.of {
                 Of::Export { set: s, .. } => Arc::ptr_eq(s, set),
+                Of::Work(_) => false,
             })
             .map(|j| j.id)
     }
@@ -140,8 +202,10 @@ impl Jobs {
     /// A frame of export job `id`, at `index` in its set, did not go.
     pub(crate) fn frame_failed(&mut self, id: i32, index: usize) {
         if let Some(j) = self.get_mut(id) {
-            let Of::Export { failed, .. } = &mut j.of;
-            if !failed.contains(&index) {
+            j.failed_any = true;
+            if let Of::Export { failed, .. } = &mut j.of
+                && !failed.contains(&index)
+            {
                 failed.push(index);
             }
         }
@@ -158,7 +222,7 @@ impl Jobs {
     /// when anything did not go, done otherwise.
     pub(crate) fn finish(&mut self, id: i32, stopped: bool, line: String) {
         if let Some(j) = self.get_mut(id) {
-            let failed = !j.failed().is_empty();
+            let failed = j.failed_any;
             j.phase = if stopped {
                 Phase::Stopped
             } else if failed {
@@ -211,7 +275,10 @@ impl Jobs {
             set,
             frames,
             failed,
-        } = &self.list[at].of;
+        } = &self.list[at].of
+        else {
+            return None;
+        };
         let again: Vec<queue::Frame> = failed
             .iter()
             .filter_map(|&i| frames.get(i).cloned())

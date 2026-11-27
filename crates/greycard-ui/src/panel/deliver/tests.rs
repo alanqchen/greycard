@@ -3369,3 +3369,37 @@ fn an_export_is_a_job_and_a_failed_one_retries_its_frame() {
         1
     );
 }
+
+/// Another kind of work on the jobs list (§756): an import's row stops
+/// the import, as its own Stop does, and a catalog's has no Stop.
+#[test]
+fn an_imports_row_stops_it_and_a_catalogs_has_no_stop() {
+    use crate::jobs::Kind;
+    use crate::testing::{state_for, window};
+    let app = window(0);
+    let (state, _worker) = state_for(&app, Vec::new());
+    let stops = Rc::new(std::cell::Cell::new(0));
+    app.on_import_stop({
+        let stops = stops.clone();
+        move || stops.set(stops.get() + 1)
+    });
+    let (import, catalog) = {
+        let mut st = state.borrow_mut();
+        let import = st
+            .work
+            .jobs
+            .start_work("Import".into(), 10, Kind::Import, true);
+        let catalog = st
+            .work
+            .jobs
+            .start_work("Catalog".into(), 1000, Kind::Lightroom, false);
+        st.work.jobs.show(&app);
+        (import, catalog)
+    };
+    let rows: Vec<bool> = app.get_jobs().iter().map(|r| r.can_stop).collect();
+    assert_eq!(rows, [true, false]);
+    app.invoke_job_stopped(import);
+    assert_eq!(stops.get(), 1);
+    app.invoke_job_stopped(catalog);
+    assert_eq!(stops.get(), 1, "nothing to stop");
+}

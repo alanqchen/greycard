@@ -6326,7 +6326,9 @@ export component App inherits Window {
         sort-turned(a) => { root.sort-turned(a); }
         // Said here only with the pane, which says it under Import,
         // put away.
-        import-line: root.left-hidden ? root.import-status : "";
+        // The one place Library says an import's line (§756): the pane's
+        // Import button left for the File menu and the jobs list.
+        import-line: root.import-status;
         status-line: root.status-shown;
         sync-note: root.sync-note;
         sync-retry => { root.sync-retry(); }
@@ -6541,64 +6543,6 @@ export component App inherits Window {
                                 clicked => { keys.focus(); root.rt-offer-dismissed(); }
                             }
                         }
-                    }
-                }
-                // The other way a folder fills, from a card, and while
-                // it runs its progress under it: the grid covers the
-                // status plate. Ctrl+Shift+I reaches the same sheet.
-                if root.grid-open: VerticalLayout {
-                    vertical-stretch: 0;
-                    spacing: 2px;
-                    // One button for the ways in: a click opens a menu
-                    // of them. While a card import runs it is that
-                    // import's Stop, and while a catalog writes its
-                    // face says so and it waits.
-                    import-button := PanelButton {
-                        text: root.import-running ? (root.import-stopping ? @tr("Stopping...") : @tr("Stop import"))
-                            : root.lr-running ? @tr("Importing the catalog...") : @tr("Import...");
-                        icon: @image-url("icons/camera.svg");
-                        enabled: !root.import-stopping && (root.import-running || !root.lr-running);
-                        clicked => {
-                            keys.focus();
-                            if (root.import-running) {
-                                root.import-stop();
-                            } else {
-                                import-menu.show({ x: 0, y: self.height });
-                            }
-                        }
-                        import-menu := ContextMenuArea {
-                            width: 0px;
-                            height: 0px;
-                            enabled: false;
-                            Menu {
-                                // The sheets take the focus themselves:
-                                // no `menu-done`, whose timer would take
-                                // it back.
-                                MenuItem {
-                                    // File menu, under Import
-                                    title: @tr("From a card or folder...");
-                                    activated => { root.import-asked(); }
-                                }
-                                MenuItem {
-                                    // File menu, under Import
-                                    title: @tr("A Lightroom catalog...");
-                                    activated => { root.lr-asked(); }
-                                }
-                            }
-                        }
-                    }
-                    if root.import-status != "": import-status-line := Text {
-                        text: root.import-status;
-                        color: Theme.text-secondary;
-                        font-size: Theme.font-xs;
-                        wrap: word-wrap;
-                    }
-                    // A catalog's progress, under it while it writes.
-                    if root.lr-status != "": Text {
-                        text: root.lr-status;
-                        color: Theme.text-secondary;
-                        font-size: Theme.font-xs;
-                        wrap: word-wrap;
                     }
                 }
                 // The lists, in the view's order (`panel::order`): Library's

@@ -22,10 +22,10 @@ the import is done, you format the card in the camera as usual.
 
 ## Opening the sheet
 
-Press **Ctrl+Shift+I**, or click **Import...** at the top of the left
-pane while the grid is up and choose **From a card or folder...**. You
-don't need a folder open first. The same menu has **A Lightroom
-catalog...**, described [below](#a-lightroom-classic-catalog).
+Press **Ctrl+Shift+I**, or choose **File** › **Import from a card or
+folder...**. You don't need a folder open first. The same menu has
+**Import a Lightroom catalog...**, described
+[below](#a-lightroom-classic-catalog).
 
 When the sheet opens, greycard looks for a card: the first mounted
 drive with a `DCIM` folder on it. If it finds none, the **From** line
@@ -150,10 +150,11 @@ was damaged.
 
 ## While it runs, and when it's done
 
-The import runs in the background. Its progress shows under
-**Import...** in the left pane (the button becomes **Stop import**),
-and on the status line in the loupe. **Stop import**, or **Esc** when
-nothing else is using it, finishes the frame in hand and stops. If you
+The import runs in the background. It is a job on the **jobs** list,
+whose ring and count sit after the greycard name in the title row, and
+its progress shows in the grid's header and on the status line in the
+loupe. **Stop** on its row in the list, or **Esc** when nothing else is
+using it, finishes the frame in hand and stops. If you
 close the window during an import, greycard waits for the frame in
 hand before it closes.
 
@@ -271,8 +272,8 @@ and says so when a catalog is from another version.
 
 ### Importing one
 
-1. Click **Import...** at the top of the left pane, choose **A
-   Lightroom catalog...**, and pick the `.lrcat` file.
+1. Choose **File** › **Import a Lightroom catalog...**, and pick the
+   `.lrcat` file. While it writes, it is a job on the jobs list.
 2. The sheet lists the catalog's folders, one line each: the folder's
    name, whether its files were found, and **Choose...** to say where
    it is now. Under the name is where greycard found it on this

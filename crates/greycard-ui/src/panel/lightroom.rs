@@ -385,6 +385,15 @@ pub(crate) fn write(state: &Rc<Shared>, app: &App) {
     app.set_lr_busy_text(tr!("writing...").into());
     app.set_lr_fraction(0.0);
     app.set_lr_running(true);
+    // On the jobs list (§756), by thousandths of the write; it runs to
+    // its end.
+    st.work.jobs.start_work(
+        tr!("Import a Lightroom catalog"),
+        1000,
+        crate::jobs::Kind::Lightroom,
+        false,
+    );
+    st.work.jobs.show(app);
     say(app, tr!("importing the catalog: reading it..."));
     let weak = app.as_weak();
     st.lightroom.thread = Some(std::thread::spawn(move || {
@@ -398,6 +407,15 @@ pub(crate) fn write(state: &Rc<Shared>, app: &App) {
                 let line = progress_line(p);
                 let _ = told.upgrade_in_event_loop(move |app| {
                     if app.get_lr_running() {
+                        if let Some(state) = STATE.with(|s| s.borrow().clone()) {
+                            let mut st = state.borrow_mut();
+                            if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Lightroom)
+                            {
+                                let done = (fraction_of(p) * 1000.0).round() as usize;
+                                st.work.jobs.progress(id, done, line.clone());
+                                st.work.jobs.show(&app);
+                            }
+                        }
                         say(&app, line);
                         app.set_lr_busy_text(format!("{}...", progress_words(p)).into());
                         app.set_lr_fraction(fraction_of(p));
@@ -531,6 +549,16 @@ pub(crate) fn wrote(
             }
         }
     };
+    {
+        let mut st = state.borrow_mut();
+        if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Lightroom) {
+            if st.lightroom.report.is_none() || app.get_lr_note() != "" {
+                st.work.jobs.mark_failed(id);
+            }
+            st.work.jobs.finish(id, false, line.clone());
+            st.work.jobs.show(app);
+        }
+    }
     took_up(state, app);
     reread_written(state, app, keys, "lightroom import");
     say(app, line.clone());
