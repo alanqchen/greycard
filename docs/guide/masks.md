@@ -141,9 +141,13 @@ Press at the center and drag outward. Drag anywhere inside the
 ellipse, or its center handle, to move it; the pointer turns to a
 move arrow there. Drag a handle at the end of either axis to change
 that radius and turn the ellipse. **Feather** (50% to start) is how
-much of the ellipse fades out toward its edge. Hold **Shift** during
-the drag, placing it or moving an axis handle, to keep it a circle.
-Pressing the **middle button** during the drag does the same.
+much of the ellipse fades out toward its edge. The four dots on the
+inner ring are where the fade begins: drag one out to fade less, in
+to fade more. The four rings just past the axis ends turn the ellipse
+without changing its size; hold **Shift** to turn it in steps. Hold
+**Shift** during the drag, placing it or moving an axis handle, to
+keep it a circle. Pressing the **middle button** during the drag does
+the same.
 
 ### Brush
 

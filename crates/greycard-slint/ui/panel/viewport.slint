@@ -1325,7 +1325,7 @@ export component Viewport inherits Rectangle {
             y1: h.y + self.dy;
         }
     }
-    if root.mask-kind == "Radial" && root.mask-handles.length == 5 && !root.bare && !root.handles-down: Rectangle {
+    if root.mask-kind == "Radial" && root.mask-handles.length == 13 && !root.bare && !root.handles-down: Rectangle {
         for s[k] in [1.0, root.mask-feather-scale]: Ring {
             stroke: s == 1.0 ? #ffffffcc : #ffffff50;
             halo: k == 0;
@@ -1400,8 +1400,34 @@ export component Viewport inherits Rectangle {
         clicked => { root.all-people(); }
     }
     if root.mask-kind != "" && !root.bare && !root.handles-down: Rectangle {
+        // A radial's feather handles (5 to 8), dots on the fade's inner
+        // ring, and its turn handles (9 to 12), rings past the axis
+        // ends (§757): under the others, so an end its feather handle
+        // sits on (no fade) is still the end's.
         for h[i] in root.mask-handles: CropHandle {
             id: i;
+            visible: i >= 5;
+            x: h.x * 1px - 9px;
+            y: h.y * 1px - 9px;
+            width: 18px;
+            height: 18px;
+            cursor: i >= 9 ? MouseCursor.grab : MouseCursor.crosshair;
+            Rectangle {
+                x: i >= 9 ? 3px : 5px; y: i >= 9 ? 3px : 5px;
+                width: i >= 9 ? 12px : 8px; height: i >= 9 ? 12px : 8px;
+                background: i >= 9 ? transparent : #ffffffd0;
+                border-radius: self.width / 2;
+                border-width: i >= 9 ? 2px : 1px;
+                border-color: i >= 9 ? #ffffffcc : #00000080;
+            }
+            grabbed(k) => { root.mask-grabbed(k, self.press-modifiers.shift); }
+            dragged(k, dx, dy) => { root.mask-dragged(k, dx, dy, self.alt, self.shift); }
+            dropped => { root.mask-dropped(); }
+            middle(e, x, y) => { root.middle-at(e, x, y); }
+        }
+        for h[i] in root.mask-handles: CropHandle {
+            id: i;
+            visible: i < 5;
             x: h.x * 1px - 10px;
             y: h.y * 1px - 10px;
             width: 20px;

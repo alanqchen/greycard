@@ -118,6 +118,11 @@ impl Turned {
 /// drag that short is a click and a radius that short is that much.
 pub const MIN_RADIUS: f32 = 0.005;
 
+/// How far past a radial gradient's axis ends its turn handles sit,
+/// as a share of each radius: clear of the end handles' own squares
+/// at any size the shape is drawn.
+pub const TURN_REACH: f32 = 1.2;
+
 /// The point at least `MIN_RADIUS` from `anchor` toward `p` — `p`
 /// itself once that is far enough. `p` on (or all but on) `anchor`
 /// gives no direction to take from it, so it takes the direction from
@@ -843,16 +848,27 @@ impl Shape {
                 center,
                 radius,
                 angle,
-                ..
+                feather,
             } => {
+                // The center, the four axis ends, then the same four
+                // ends on the feather's inner ring (a drag there sets
+                // the feather), then four just past the axis ends (a
+                // drag there turns the ellipse and keeps its radii).
                 let (s, c) = angle.to_radians().sin_cos();
-                vec![
-                    (center[0], center[1]),
-                    (center[0] + radius[0] * c, center[1] + radius[0] * s),
-                    (center[0] - radius[0] * c, center[1] - radius[0] * s),
-                    (center[0] - radius[1] * s, center[1] + radius[1] * c),
-                    (center[0] + radius[1] * s, center[1] - radius[1] * c),
-                ]
+                let ends = |scale: f32| {
+                    let (a, b) = (radius[0] * scale, radius[1] * scale);
+                    [
+                        (center[0] + a * c, center[1] + a * s),
+                        (center[0] - a * c, center[1] - a * s),
+                        (center[0] - b * s, center[1] + b * c),
+                        (center[0] + b * s, center[1] - b * c),
+                    ]
+                };
+                let mut all = vec![(center[0], center[1])];
+                all.extend(ends(1.0));
+                all.extend(ends(1.0 - feather.clamp(0.0, 1.0)));
+                all.extend(ends(TURN_REACH));
+                all
             }
         }
     }
@@ -961,11 +977,45 @@ impl Shape {
                         feather,
                     };
                 }
+                let (dx, dy) = (p.0 - center[0], p.1 - center[1]);
+                // A feather handle: how far along its own axis the
+                // pointer is, as a share of that radius, is where the
+                // fade begins; the shape is otherwise as it was.
+                if (5..=8).contains(&handle) {
+                    let (s, c) = angle.to_radians().sin_cos();
+                    let (along, r) = if handle <= 6 {
+                        ((dx * c + dy * s).abs(), radius[0])
+                    } else {
+                        ((-dx * s + dy * c).abs(), radius[1])
+                    };
+                    let inner = if r > f32::EPSILON { along / r } else { 1.0 };
+                    return Shape::Radial {
+                        center,
+                        radius,
+                        angle,
+                        feather: (1.0 - inner).clamp(0.0, 1.0),
+                    };
+                }
+                let towards = dy.atan2(dx).to_degrees();
+                // A turn handle: its direction turns the ellipse, the
+                // radii kept.
+                if (9..=12).contains(&handle) {
+                    let angle = match handle {
+                        9 => towards,
+                        10 => towards + 180.0,
+                        11 => towards - 90.0,
+                        _ => towards + 90.0,
+                    };
+                    return Shape::Radial {
+                        center,
+                        radius,
+                        angle: angle.rem_euclid(360.0),
+                        feather,
+                    };
+                }
                 // An axis end: its distance is that radius, its direction
                 // turns the ellipse.
-                let (dx, dy) = (p.0 - center[0], p.1 - center[1]);
                 let reach = (dx * dx + dy * dy).sqrt().max(MIN_RADIUS);
-                let towards = dy.atan2(dx).to_degrees();
                 let (angle, radius) = match handle {
                     1 => (towards, [reach, radius[1]]),
                     2 => (towards + 180.0, [reach, radius[1]]),
@@ -1011,8 +1061,8 @@ impl Shape {
     /// linear gradient's end turned by `step` about the point it turns
     /// on (the center, or the far end when free), `step(anchor, p)`
     /// being [`on_angle_step`] as the caller sees the picture; a
-    /// radial's axis end giving both radii its reach, a circle. A
-    /// center moves as plainly.
+    /// radial's axis end giving both radii its reach, a circle, and its
+    /// turn handle stepped about the center. A center moves as plainly.
     pub fn dragged_held(
         &self,
         handle: usize,
@@ -1036,6 +1086,9 @@ impl Shape {
                 };
                 plain(step(anchor, p))
             }
+            // A turn handle steps the angle about the center, as a
+            // linear gradient's end does.
+            (Shape::Radial { center, .. }, 9..=12) => plain(step((center[0], center[1]), p)),
             (Shape::Radial { .. }, 1..=4) => match plain(p) {
                 Shape::Radial {
                     center,
@@ -1333,8 +1386,9 @@ mod tests {
         assert!(radial.on_body((0.59, 0.4)));
         assert!(!radial.on_body((0.5, 0.61)));
         assert!(!radial.on_body((0.65, 0.4)), "the long axis is not across");
-        // Just inside every axis end, and just beyond each.
-        for (u, v) in radial.handles() {
+        // Just inside every axis end, and just beyond each: the center
+        // and the four ends, before the feather's and the turn's.
+        for (u, v) in radial.handles().into_iter().take(5) {
             let toward = |k: f32| (0.5 + (u - 0.5) * k, 0.4 + (v - 0.4) * k);
             assert!(radial.on_body(toward(0.99)));
             assert!(u == 0.5 && v == 0.4 || !radial.on_body(toward(1.01)));
@@ -1452,6 +1506,69 @@ mod tests {
             panic!()
         };
         assert_eq!(center, [0.1, 0.1]);
+    }
+
+    /// A radial gradient's feather handles sit on the fade's inner
+    /// ring, and a drag along an axis sets the feather; its turn
+    /// handles sit past the ends and turn it, the radii kept.
+    #[test]
+    fn a_radials_feather_and_turn_handles() {
+        let disc = Shape::Radial {
+            center: [0.5, 0.5],
+            radius: [0.2, 0.1],
+            angle: 0.0,
+            feather: 0.5,
+        };
+        let h = disc.handles();
+        assert_eq!(h.len(), 13);
+        let near =
+            |a: (f32, f32), b: (f32, f32)| (a.0 - b.0).abs() < 1e-6 && (a.1 - b.1).abs() < 1e-6;
+        // The inner ring, at half the radii.
+        assert!(near(h[5], (0.6, 0.5)), "{:?}", h[5]);
+        assert!(near(h[7], (0.5, 0.55)), "{:?}", h[7]);
+        // The turn handles, a fifth past the ends.
+        assert!(near(h[9], (0.74, 0.5)), "{:?}", h[9]);
+        assert!(near(h[11], (0.5, 0.62)), "{:?}", h[11]);
+        // The +x feather handle out to 0.65: the fade over the outer
+        // quarter. Off its axis, only the part along it counts.
+        let Shape::Radial {
+            feather,
+            radius,
+            angle,
+            ..
+        } = disc.dragged(5, (0.65, 0.58))
+        else {
+            panic!()
+        };
+        assert!((feather - 0.25).abs() < 1e-5, "{feather}");
+        assert_eq!((radius, angle), ([0.2, 0.1], 0.0));
+        // The -y one out past the edge: no fade; into the center: all.
+        let Shape::Radial { feather, .. } = disc.dragged(8, (0.5, 0.3)) else {
+            panic!()
+        };
+        assert_eq!(feather, 0.0);
+        let Shape::Radial { feather, .. } = disc.dragged(6, (0.5, 0.5)) else {
+            panic!()
+        };
+        assert_eq!(feather, 1.0);
+        // The +x turn handle dragged straight down: a quarter turn,
+        // however far, with the radii and the feather kept.
+        let Shape::Radial {
+            angle,
+            radius,
+            feather,
+            center,
+        } = disc.dragged(9, (0.5, 0.95))
+        else {
+            panic!()
+        };
+        assert!((angle - 90.0).abs() < 1e-3, "{angle}");
+        assert_eq!((radius, feather, center), ([0.2, 0.1], 0.5, [0.5, 0.5]));
+        // The +y one dragged to the left: +y points left, so +x up.
+        let Shape::Radial { angle, .. } = disc.dragged(11, (0.3, 0.5)) else {
+            panic!()
+        };
+        assert!((angle - 90.0).abs() < 1e-3, "{angle}");
     }
 
     #[test]

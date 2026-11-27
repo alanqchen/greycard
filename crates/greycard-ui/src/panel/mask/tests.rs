@@ -4145,3 +4145,50 @@ fn a_shift_drag_holds_a_linear_to_steps_and_a_radial_to_a_circle() {
     assert!(p[0] != p[1] && r[0] != r[1], "{p:?} {r:?}");
     assert_eq!(held_steps, plain_steps);
 }
+
+/// A radial's handles on the picture (§757): a feather handle dragged
+/// out sets the feather, and a turn handle dragged round turns the
+/// ellipse and keeps its radii; the panel's sliders follow.
+#[test]
+fn a_radials_feather_and_turn_handles_drag_on_the_picture() {
+    let run = |shape: Shape, h: usize, (dx, dy): (f32, f32)| {
+        let (app, state, _worker, base) = body_setup(shape.clone());
+        let pts: Vec<Pt> = shape
+            .handles()
+            .into_iter()
+            .map(|(u, v)| {
+                let (x, y) = source_to_view(&state.borrow(), &app, u, v);
+                Pt { x, y }
+            })
+            .collect();
+        app.set_mask_handles(ModelRc::new(VecModel::from(pts)));
+        let (u, v) = shape.handles()[h];
+        let at = shown_at(&app, &state, base, u, v);
+        crate::testing::drag(
+            &app,
+            &[
+                at,
+                (at.0 + dx / 2.0, at.1 + dy / 2.0),
+                (at.0 + dx, at.1 + dy),
+            ],
+        );
+        (the_shape(&state), app)
+    };
+    let Shape::Radial { feather: was, .. } = a_radial(0.2, 0.1) else {
+        panic!()
+    };
+    // The +x feather handle out toward the edge: less fade.
+    let (shape, _app) = run(a_radial(0.2, 0.1), 5, (25.0, 0.0));
+    let Shape::Radial { feather, radius, .. } = shape else {
+        panic!("{shape:?}")
+    };
+    assert!(feather < was, "{feather} after {was}");
+    assert_eq!(radius, [0.2, 0.1], "the radii kept");
+    // The +x turn handle down: turned, the radii kept.
+    let (shape, _app) = run(a_radial(0.2, 0.1), 9, (0.0, 80.0));
+    let Shape::Radial { angle, radius, .. } = shape else {
+        panic!("{shape:?}")
+    };
+    assert!(angle > 5.0 && angle < 90.0, "{angle}");
+    assert_eq!(radius, [0.2, 0.1]);
+}
