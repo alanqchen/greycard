@@ -3568,7 +3568,7 @@ fn meta_on(
         )),
         many => Some(tags::hidden_by_filter(
             &settled,
-            &tr!("{n} frame" | "{n} frames" % many.len()),
+            &tr!("{n} photo" | "{n} photos" % many.len()),
             true,
             &st.views.filter.describe(),
         )),

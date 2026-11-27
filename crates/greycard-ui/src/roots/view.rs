@@ -290,7 +290,7 @@ fn send_view(
     };
     st.views.library.readable.clear();
     st.views.library.readable_epoch += 1;
-    let line = tr!("reading {n} frame..." | "reading {n} frames..." % count);
+    let line = tr!("reading {n} photo..." | "reading {n} photos..." % count);
     app.set_status(line.as_str().into());
     // The pick's end clears it while it is still up, as it does a
     // pick's own reading line.
@@ -517,7 +517,7 @@ fn give_up_view(st: &mut State, app: &App) {
     loading_done(&mut st.views.library, app);
     st.views.library.awaiting = false;
     st.views.view_generation += 1;
-    app.set_status(tr!("the library's frames did not come in; the list is as it was").into());
+    app.set_status(tr!("the library's photos did not come in; the list is as it was").into());
 }
 
 /// The bar's words: "Reading sidecars... 3,400 of 11,711", or "Waiting

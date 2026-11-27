@@ -1484,7 +1484,7 @@ mod tests {
         let l = Layout::new(176.0, 8, 20_000, &[], &aspect);
         let took = started.elapsed();
         assert_eq!(l.lines(), 2500);
-        println!("layout of 20000 frames: {:.3} ms", took.as_secs_f64() * 1e3);
+        println!("layout of 20000 photos: {:.3} ms", took.as_secs_f64() * 1e3);
         assert!(took.as_secs_f64() < 0.05, "{took:?}");
     }
 }

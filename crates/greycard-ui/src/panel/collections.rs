@@ -378,20 +378,20 @@ pub(crate) fn opened_words(st: &State, missing: usize) -> Option<String> {
     let name = full_name(&c.set, &c.name);
     Some(if c.refs.is_empty() {
         tr!(
-            "{name} is empty: add frames with B, or Add to collection in the frame menu",
+            "{name} is empty: add photos with B, or Add to collection in the photo menu",
             name = name
         )
     } else if missing > 0 {
         tr!(
-            "{name}: {n} frame shown, {missing} missing (moved or deleted, and kept until found)"
-                | "{name}: {n} frames shown, {missing} missing (moved or deleted, and kept until found)"
+            "{name}: {n} photo shown, {missing} missing (moved or deleted, and kept until found)"
+                | "{name}: {n} photos shown, {missing} missing (moved or deleted, and kept until found)"
                     % st.cells.len(),
             name = name,
             missing = missing
         )
     } else {
         tr!(
-            "{name}: {n} frame" | "{name}: {n} frames" % st.cells.len(),
+            "{name}: {n} photo" | "{name}: {n} photos" % st.cells.len(),
             name = name
         )
     })
@@ -499,7 +499,7 @@ fn add_to(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, id: &str, frames: 
                 (0, 0) => tr!("already in {name}", name = name),
                 (0, _) => tr!("already in {name}; shown from this copy now", name = name),
                 (n, _) => tr!(
-                    "{n} frame added to {name}" | "{n} frames added to {name}" % n,
+                    "{n} photo added to {name}" | "{n} photos added to {name}" % n,
                     name = name
                 ),
             }
@@ -571,7 +571,7 @@ fn remove_from(
         members_changed(&mut st, app);
         app.set_status(
             tr!(
-                "{n} frame taken out of {name}" | "{n} frames taken out of {name}" % n,
+                "{n} photo taken out of {name}" | "{n} photos taken out of {name}" % n,
                 name = name
             )
             .into(),
@@ -697,15 +697,15 @@ fn forget_missing(state: &Rc<Shared>, app: &App, id: &str) {
     let words = opened_words(st, forgot.missing).unwrap_or_default();
     let said = match (forgot.forgotten, forgot.away, forgot.on_disk) {
         (0, 0, 0) if forgot.unsure > 0 => tr!(
-            "{words}; nothing forgotten: the sidecar of {n} frame could not be read"
-                | "{words}; nothing forgotten: the sidecar of {n} frames could not be read"
+            "{words}; nothing forgotten: the sidecar of {n} photo could not be read"
+                | "{words}; nothing forgotten: the sidecar of {n} photos could not be read"
                     % forgot.unsure,
             words = words
         ),
         (0, 0, 0) => tr!("{words}; nothing to forget", words = words),
         (0, away, 0) => tr!(
-            "{words}; nothing forgotten: {n} frame on a drive that is offline or not answering"
-                | "{words}; nothing forgotten: {n} frames on a drive that is offline or not answering"
+            "{words}; nothing forgotten: {n} photo on a drive that is offline or not answering"
+                | "{words}; nothing forgotten: {n} photos on a drive that is offline or not answering"
                     % away,
             words = words
         ),
@@ -725,7 +725,7 @@ fn ask(st: &mut State, app: &App, asked: Asked) {
             tr!("New collection"),
             match add.len() {
                 0 => String::new(),
-                n => tr!("{n} frame go into it" | "{n} frames go into it" % n),
+                n => tr!("{n} photo go into it" | "{n} photos go into it" % n),
             },
             true,
             tr!("Create"),
@@ -751,14 +751,14 @@ fn ask(st: &mut State, app: &App, asked: Asked) {
         ),
         Asked::Delete(id) => (
             tr!("Delete {}?", name_of(st, id)),
-            tr!("Its file is deleted. The frames in it are not touched."),
+            tr!("Its file is deleted. The photos in it are not touched."),
             false,
             tr!("Delete"),
             String::new(),
         ),
         Asked::QueueOut { out, .. } => (
-            tr!("Take {n} frame out of the queue?"
-                | "Take {n} frames out of the queue?" % out.len()),
+            tr!("Take {n} photo out of the queue?"
+                | "Take {n} photos out of the queue?" % out.len()),
             String::new(),
             false,
             tr!("Remove"),
@@ -827,7 +827,7 @@ fn sheet_done(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
                 match added {
                     0 => tr!("made {name}", name = name),
                     n => tr!(
-                        "made {name} with {n} frame" | "made {name} with {n} frames" % n,
+                        "made {name} with {n} photo" | "made {name} with {n} photos" % n,
                         name = name
                     ),
                 }
@@ -873,7 +873,7 @@ fn sheet_done(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
                 // Its order goes with it.
                 st.views.sort.forget(&id);
                 crate::panel::prefs::keep(&st, |s| s.sort.forget(&id));
-                app.set_status(tr!("deleted {name}; no frame was touched", name = name).into());
+                app.set_status(tr!("deleted {name}; no photo was touched", name = name).into());
                 if st.views.view.collection() == Some(id.as_str()) {
                     reopen = Some(View::Roots(None));
                 }
@@ -1188,7 +1188,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             let mut st = state.borrow_mut();
             if st.views.filter.is_empty() {
-                app.set_status(tr!("nothing to save: the filter shows every frame").into());
+                app.set_status(tr!("nothing to save: the filter shows every photo").into());
                 return;
             }
             // The view's own scope: a root, or a folder of one with the

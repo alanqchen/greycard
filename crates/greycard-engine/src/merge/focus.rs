@@ -322,7 +322,7 @@ pub fn frames(
     progress: &dyn Progress,
 ) -> Result<Stacked> {
     if files.len() < 2 {
-        bail!("a stack wants at least two frames; got {}", files.len());
+        bail!("a stack wants at least two photos; got {}", files.len());
     }
     if let Some(file) = files
         .iter()
@@ -368,7 +368,7 @@ pub fn frames(
     if let Some(placed) = &options.placed {
         let Some(r) = known.filter(|_| placed.len() == of) else {
             bail!(
-                "the recipe places {} frames and {of} were given, or names no reference",
+                "the recipe places {} photos and {of} were given, or names no reference",
                 placed.len()
             );
         };
@@ -531,8 +531,8 @@ pub fn frames(
     let merging = started.elapsed().as_secs_f64() - developing;
     if known.or(chained) != Some(report.reference) {
         bail!(
-            "the frames were blended at the white of frame {:?} and the merge's reference \
-             is frame {}",
+            "the photos were blended at the white of photo {:?} and the merge's reference \
+             is photo {}",
             known.or(chained),
             report.reference
         );
@@ -546,7 +546,7 @@ pub fn frames(
     let (frame, metadata, balance) = heads
         .into_inner()
         .swap_remove(report.reference)
-        .expect("every frame is read in the first pass");
+        .expect("every photo is read in the first pass");
     // Held to what the frames held: the pyramid's blend overshoots an
     // edge, and rings under black. With nothing reconstructed over the
     // clip, or the highlights clipped, that is the clip, as the file
@@ -612,7 +612,7 @@ pub fn frames(
         }),
     };
     log::info!(
-        "stack: {of} frames read in {developing:.1} s, {:.1} s of it the blends' walks; \
+        "stack: {of} photos read in {developing:.1} s, {:.1} s of it the blends' walks; \
          merged in {merging:.1} s; {:.2} stops of headroom",
         walks.seconds,
         headroom.log2()
@@ -759,7 +759,7 @@ pub fn stack(
     progress: &dyn Progress,
 ) -> Result<Report> {
     if files.len() < 2 {
-        bail!("a stack wants at least two frames; got {}", files.len());
+        bail!("a stack wants at least two photos; got {}", files.len());
     }
     let started = Instant::now();
     let out = match &options.out {
@@ -972,7 +972,7 @@ mod tests {
             .iter()
             .flat_map(|f| f.data.iter().copied())
             .fold(1.0f32, f32::max);
-        assert!(top > 1.0, "the frames reconstruct nothing over the clip");
+        assert!(top > 1.0, "the photos reconstruct nothing over the clip");
         for v in &mut merged.data {
             *v = v.clamp(0.0, top);
         }
@@ -1773,8 +1773,8 @@ mod tests {
             &mut NoModels,
             &|_: Step| {},
         )
-        .expect_err("a frame refused");
-        assert!(e.to_string().contains("one of the frames"), "{e}");
+        .expect_err("a photo refused");
+        assert!(e.to_string().contains("one of the photos"), "{e}");
         let one = stack(
             &files[..1],
             &Edit::default(),
@@ -1782,7 +1782,7 @@ mod tests {
             &mut NoModels,
             &|_: Step| {},
         )
-        .expect_err("one frame");
+        .expect_err("one photo");
         assert!(one.to_string().contains("at least two"), "{one}");
         greycard_core::testing::remove_dir_retry(&dir);
     }
@@ -2045,8 +2045,8 @@ mod tests {
             ("clipped merge (before)", profile(&old.merged.data)),
             ("reconstructed merge (now)", profile(&new.merged.data)),
             ("reconstructed, selectivity 0", profile(&flat.merged.data)),
-            ("focused frame, reconstructed", profile(&focused)),
-            ("focused frame, clipped", profile(&focused_clipped)),
+            ("focused photo, reconstructed", profile(&focused)),
+            ("focused photo, clipped", profile(&focused_clipped)),
         ];
         let frames_profiles: Vec<Vec<f64>> = each.iter().map(|f| profile(f)).collect();
         let ground = |p: &[f64]| p[45..to].iter().sum::<f64>() / (to - 45) as f64;
@@ -2079,7 +2079,7 @@ mod tests {
             );
         }
         println!(
-            "frames' blown radii: {:?}",
+            "photos' blown radii: {:?}",
             frames_profiles
                 .iter()
                 .map(|p| blown_radius(p))
@@ -2099,14 +2099,14 @@ mod tests {
                 .step_by(2)
                 .map(|r| format!("{r}:{}", nearest(p, r)))
                 .collect();
-            println!("nearest frame by radius, {name}: {}", line.join(" "));
+            println!("nearest photo by radius, {name}: {}", line.join(" "));
         }
         for (name, p) in rows.iter().take(3) {
             let diff: Vec<String> = (0..30)
                 .step_by(2)
                 .map(|r| format!("{r}:{:+.2}", p[r] - rows[3].1[r]))
                 .collect();
-            println!("against the focused frame, {name}: {}", diff.join(" "));
+            println!("against the focused photo, {name}: {}", diff.join(" "));
         }
         if let Ok(out) = std::env::var("GREYCARD_SYNTHETIC_OUT") {
             let out = PathBuf::from(out);

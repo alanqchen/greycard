@@ -102,10 +102,10 @@ fn path_text(p: &Option<PathBuf>) -> slint::SharedString {
 pub(crate) fn note_text(scan: &Scan) -> String {
     let n = scan.items.len();
     if n == 0 {
-        return tr!("no frames here the editor opens");
+        return tr!("no photos here the editor opens");
     }
     let files = scan.files();
-    let mut s = tr!("{n} frame" | "{n} frames" % n);
+    let mut s = tr!("{n} photo" | "{n} photos" % n);
     if files > n {
         s.push_str(&tr!(
             ", {files} files with the JPEGs and XMPs that go with their raws",
@@ -130,12 +130,12 @@ pub(crate) fn place_note(held: &Held) -> String {
     };
     let mut s = if held.frames == 0 {
         tr!(
-            "no frames here the editor opens; {folders}",
+            "no photos here the editor opens; {folders}",
             folders = folders
         )
     } else {
         tr!(
-            "{n} frame, {folders}" | "{n} frames, {folders}" % held.frames,
+            "{n} photo, {folders}" | "{n} photos, {folders}" % held.frames,
             folders = folders
         )
     };
@@ -625,7 +625,7 @@ pub(crate) fn start(st: &mut State, app: &App) {
     app.set_import_stopping(false);
     // On the jobs list (§756), a frame at a time.
     st.work.jobs.start_work(
-        tr!("Import {n} frame" | "Import {n} frames" % scan.items.len()),
+        tr!("Import {n} photo" | "Import {n} photos" % scan.items.len()),
         scan.items.len(),
         crate::jobs::Kind::Import,
         true,
@@ -633,7 +633,7 @@ pub(crate) fn start(st: &mut State, app: &App) {
     st.work.jobs.show(app);
     say(
         app,
-        tr!("importing {n} frame..." | "importing {n} frames..." % scan.items.len()),
+        tr!("importing {n} photo..." | "importing {n} photos..." % scan.items.len()),
     );
     let weak = app.as_weak();
     st.import.thread = Some(std::thread::spawn(move || {
@@ -905,7 +905,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if let Some(job) = &st.import.job {
                 job.cancel();
                 app.set_import_stopping(true);
-                say(&app, tr!("stopping the import after the frame in hand..."));
+                say(&app, tr!("stopping the import after the photo in hand..."));
                 if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Import) {
                     st.work.jobs.stopping(id);
                     st.work.jobs.show(&app);
@@ -1139,17 +1139,17 @@ mod tests {
     #[test]
     fn the_note_counts_frames_companions_and_what_is_left() {
         let mut scan = scan_of(&["a.CR3", "b.JPG"]);
-        assert_eq!(note_text(&scan), "2 frames");
+        assert_eq!(note_text(&scan), "2 photos");
         scan.items[0].companions.push(PathBuf::from("card/a.JPG"));
         scan.left.push(PathBuf::from("card/MVI.MP4"));
         assert_eq!(
             note_text(&scan),
-            "2 frames, 3 files with the JPEGs and XMPs that go with their raws; \
+            "2 photos, 3 files with the JPEGs and XMPs that go with their raws; \
              1 left on the card (videos, and files the editor does not open)"
         );
         assert_eq!(
             note_text(&Scan::default()),
-            "no frames here the editor opens"
+            "no photos here the editor opens"
         );
     }
 
@@ -1214,7 +1214,7 @@ mod tests {
         );
         assert!(app.get_import_ready());
         assert_eq!(app.get_import_count(), 1);
-        assert_eq!(app.get_import_note(), "1 frame");
+        assert_eq!(app.get_import_note(), "1 photo");
         // An older reading that answers late says nothing.
         scanned(
             &mut state.borrow_mut(),
@@ -1320,7 +1320,7 @@ mod tests {
             unreadable: scan.unreadable,
         });
         place_read(&mut state.borrow_mut(), &app, generation, read);
-        assert_eq!(app.get_import_place_note(), "3 frames, 3 subfolders");
+        assert_eq!(app.get_import_place_note(), "3 photos, 3 subfolders");
         assert_eq!(app.get_import_count(), 3);
         assert!(app.get_import_ready());
 
@@ -1380,7 +1380,7 @@ mod tests {
         place_read(&mut state.borrow_mut(), &app, generation, Ok(held));
         assert_eq!(
             app.get_import_place_note(),
-            "2 frames, 2 subfolders; 1 folder could not be read"
+            "2 photos, 2 subfolders; 1 folder could not be read"
         );
         assert!(app.get_import_ready());
         assert_eq!(app.get_import_count(), 2);
@@ -1427,7 +1427,7 @@ mod tests {
         assert!(!report.whole());
         let line = report.line(&dir.join("photos"));
         assert!(
-            line.ends_with("; 1 folder could not be read, its frames not imported"),
+            line.ends_with("; 1 folder could not be read, its photos not imported"),
             "{line}"
         );
 
@@ -1444,7 +1444,7 @@ mod tests {
             Ok((scan, Some(fields()))),
             0.01,
         );
-        assert_eq!(app.get_import_count(), 2, "only the frames it reached");
+        assert_eq!(app.get_import_count(), 2, "only the photos it reached");
         assert!(
             app.get_import_note()
                 .ends_with("; 1 folder could not be read")
@@ -1452,7 +1452,7 @@ mod tests {
         finished(&state, &app, &o, report);
         assert!(
             app.get_status()
-                .contains("1 folder could not be read, its frames not imported"),
+                .contains("1 folder could not be read, its photos not imported"),
             "{}",
             app.get_status()
         );
@@ -1661,7 +1661,7 @@ mod tests {
         app.invoke_import_asked();
         app.set_import_source("/card/DCIM".into());
         app.set_import_note(
-            "582 frames; 9 left on the card (videos, and files the editor does not open)".into(),
+            "582 photos; 9 left on the card (videos, and files the editor does not open)".into(),
         );
         app.set_import_destination("~/Pictures".into());
         app.set_import_preview("5M0A7819.CR3 becomes ~/Pictures/2026-10-25/5M0A7819.CR3".into());

@@ -916,7 +916,7 @@ mod tests {
         assert!(s.app.get_collection_sheet_open());
         assert_eq!(
             s.app.get_collection_sheet_title(),
-            "Take 2 frames out of the queue?"
+            "Take 2 photos out of the queue?"
         );
         s.app.invoke_collection_sheet_done();
         {
@@ -937,7 +937,7 @@ mod tests {
         }
         assert!(s.files.iter().all(|f| f.exists()), "no file is touched");
         assert_eq!(listed(&s), [0]);
-        assert_eq!(s.app.get_export_queue_line(), "1 set, 1 frame queued");
+        assert_eq!(s.app.get_export_queue_line(), "1 set, 1 photo queued");
         assert_eq!(s.app.get_queue_view_count(), 1);
 
         // The menu over a tile outside the selection: that tile alone.
@@ -955,7 +955,7 @@ mod tests {
         s.app.invoke_queue_menu_remove();
         assert_eq!(
             s.app.get_collection_sheet_title(),
-            "Take 1 frame out of the queue?"
+            "Take 1 photo out of the queue?"
         );
         s.app.invoke_collection_sheet_done();
         assert_eq!(listed(&s), [0, 1]);
@@ -1061,7 +1061,7 @@ mod tests {
                 .shown
                 .iter()
                 .position(|&c| ids.get(c).copied().flatten() == Some(id))
-                .expect("the frame has a tile");
+                .expect("the photo has a tile");
             s.app.get_thumbs().row_data(row).unwrap().queue_done
         };
         done(
@@ -1079,8 +1079,8 @@ mod tests {
                 left_out: Vec::new(),
             },
         );
-        assert!(!marked(failed), "a failed frame is not marked exported");
-        assert!(marked(written), "a written frame is");
+        assert!(!marked(failed), "a failed photo is not marked exported");
+        assert!(marked(written), "a written photo is");
         let set = s
             .state
             .borrow()
@@ -1100,7 +1100,7 @@ mod tests {
                 .export_queue
                 .iter()
                 .all(|e| e.frames.iter().all(|f| f.id != failed)),
-            "the failed frame left the queue"
+            "the failed photo left the queue"
         );
         drop(st);
         teardown(s);
@@ -1579,7 +1579,7 @@ mod tests {
         crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
         open(&s);
         assert!(s.app.get_grid_open());
-        assert_eq!(s.app.get_export_queue_line(), "2 sets, 2 frames queued");
+        assert_eq!(s.app.get_export_queue_line(), "2 sets, 2 photos queued");
         let (x, y) = run_button(&s).expect("the run control in the header");
         crate::testing::click(&s.app, x, y);
         {
@@ -1639,7 +1639,7 @@ mod tests {
         assert_eq!(s.app.get_status(), "exporting 1 of 3: IMG_0000.jpg");
         // The run empties the queue: no "nothing queued" over its line.
         s.app
-            .set_status("exported 3 frames in 2.0 s; the queue is done".into());
+            .set_status("exported 3 photos in 2.0 s; the queue is done".into());
         {
             let mut st = s.state.borrow_mut();
             st.work.export_queue.clear();
@@ -1649,7 +1649,7 @@ mod tests {
         assert!(listed(&s).is_empty());
         assert_eq!(
             s.app.get_status(),
-            "exported 3 frames in 2.0 s; the queue is done"
+            "exported 3 photos in 2.0 s; the queue is done"
         );
         teardown(s);
     }

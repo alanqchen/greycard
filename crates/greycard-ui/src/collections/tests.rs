@@ -921,7 +921,7 @@ fn a_version_is_found_by_its_id_and_a_gone_one_is_missing() {
         ]
     );
     let listed: Vec<&PathBuf> = shown.listed.iter().map(|(p, _)| p).collect();
-    assert_eq!(listed, [&a], "the file once for its two frames");
+    assert_eq!(listed, [&a], "the file once for its two photos");
     assert_eq!(shown.missing, 1);
     assert!(shown.gone.is_empty());
     assert_eq!(shown.lost.len(), 1);

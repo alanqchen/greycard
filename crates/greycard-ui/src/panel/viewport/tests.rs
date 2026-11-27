@@ -522,7 +522,7 @@ fn a_ctrl_click_with_a_wheel_in_hand_takes_the_hue_there() {
     app.set_tint_amount(0.0);
     ctrl_click(false);
     let chroma = wheel_pick(&mut state.borrow_mut(), &app, color).1;
-    assert!(chroma > 0.0, "a colored frame");
+    assert!(chroma > 0.0, "a colored photo");
     let amount = app.get_tint_amount();
     assert!(amount > 0.0, "the pick shows");
     assert!(
@@ -1220,7 +1220,7 @@ fn the_200_percent_click_is_the_pictures_and_its_memory_the_frames() {
     app.invoke_select(1);
     set(2.0, (3000.0, 2000.0));
     click_with(&app, middle, x, y);
-    assert_eq!(zoom(), 0.0, "another frame's memory fits");
+    assert_eq!(zoom(), 0.0, "another photo's memory fits");
 
     // Any other zoom change forgets it: the wheel at 200% and back.
     set(1.0, (2000.0, 1500.0));
@@ -1410,7 +1410,7 @@ fn the_view_maps_onto_the_frame_the_scopes_cover() {
         // held while the next develops, which the scopes measure by
         // another edit than the panel's.
         state.borrow_mut().develop.shown_turn = Some((7, 0));
-        assert_eq!(at(x, y), None, "another frame's develop");
+        assert_eq!(at(x, y), None, "another photo's develop");
         {
             let mut st = state.borrow_mut();
             st.develop.shown_turn = Some((0, current_turn(&st)));
@@ -1524,7 +1524,7 @@ fn the_readout_reads_the_spot_under_the_pointer() {
     HOVER_PICTURE.with(|p| *p.borrow_mut() = Some(Default::default()));
     state.borrow_mut().develop.shown_turn = Some((7, 0));
     show_hover(&mut state.borrow_mut(), &app);
-    assert_eq!(app.get_scope_readout(), "", "a frame step");
+    assert_eq!(app.get_scope_readout(), "", "a photo step");
     assert_eq!(app.get_scope_marks().row_count(), 0);
     HOVER_PICTURE.with(|p| p.borrow_mut().take());
 }
@@ -4501,7 +4501,7 @@ fn the_navigator_keeps_one_height_whatever_the_frame() {
         held_at.x + held.width / 2.0,
         held_at.y + held.height / 2.0,
     );
-    assert_eq!(asked.get(), (-1.0, -1.0), "no frame, no navigating");
+    assert_eq!(asked.get(), (-1.0, -1.0), "no photo, no navigating");
     assert!(
         heights.iter().all(|h| (h - heights[0]).abs() < 0.5),
         "{heights:?}"
@@ -4729,7 +4729,7 @@ fn a_carried_center_stays_over_the_same_source_pixel() {
         worst = worst.max(((at.0 - want.0).powi(2) + (at.1 - want.1).powi(2)).sqrt());
         checked += 1;
     }
-    assert!(checked > 50, "only {checked} cases the new frame holds");
+    assert!(checked > 50, "only {checked} cases the new photo holds");
     assert!(worst < 0.05, "{worst} px off the source pixel");
 }
 

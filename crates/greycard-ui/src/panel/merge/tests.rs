@@ -33,9 +33,9 @@ fn a_merge_that_went_without_the_tier_says_why() {
     };
     assert_eq!(
         landed(Some(merge::LearnedSkipped::OffCard)),
-        "merged 3 frames into IMG_0-HDR.dng; no learned denoise on this graphics card"
+        "merged 3 photos into IMG_0-HDR.dng; no learned denoise on this graphics card"
     );
-    assert_eq!(landed(None), "merged 3 frames into IMG_0-HDR.dng");
+    assert_eq!(landed(None), "merged 3 photos into IMG_0-HDR.dng");
 }
 
 /// A frame the window has not read takes the setting for new edits
@@ -139,7 +139,7 @@ fn a_bracket_is_merged_named_stacked_and_given_its_reference_edit() {
     app.invoke_select(row(cell(0)));
     state.borrow_mut().views.picked = vec![cell(0)];
     app.invoke_merge_hdr();
-    assert_eq!(app.get_status(), "choose two frames or more to merge");
+    assert_eq!(app.get_status(), "choose two photos or more to merge");
 
     // All three, on a card the learned denoiser lost: an HDR asks
     // for no tier, so its line says nothing of it.
@@ -149,7 +149,7 @@ fn a_bracket_is_merged_named_stacked_and_given_its_reference_edit() {
     app.invoke_merge_hdr();
     crate::ai::set_test_off_card(None);
     let out = shoot.join("IMG_0-HDR.dng");
-    assert_eq!(app.get_status(), "merged 3 frames into IMG_0-HDR.dng");
+    assert_eq!(app.get_status(), "merged 3 photos into IMG_0-HDR.dng");
     assert!(out.is_file());
     assert!(!with_queue(|q| q.running));
     // Its row on the jobs list (§756), ended with the same line.
@@ -161,9 +161,9 @@ fn a_bracket_is_merged_named_stacked_and_given_its_reference_edit() {
     assert_eq!(
         rows,
         [(
-            "Merge 3 frames to HDR".to_string(),
+            "Merge 3 photos to HDR".to_string(),
             "done".to_string(),
-            "merged 3 frames into IMG_0-HDR.dng".to_string()
+            "merged 3 photos into IMG_0-HDR.dng".to_string()
         )]
     );
 
@@ -209,7 +209,7 @@ fn a_bracket_is_merged_named_stacked_and_given_its_reference_edit() {
     }
     state.borrow_mut().views.picked = vec![cell(0), cell(1), cell(2)];
     app.invoke_merge_hdr();
-    assert_eq!(app.get_status(), "merged 3 frames into IMG_0-HDR-1.dng");
+    assert_eq!(app.get_status(), "merged 3 photos into IMG_0-HDR-1.dng");
     assert!(shoot.join("IMG_0-HDR-1.dng").is_file());
     let stacks = state.borrow().views.stacks.list.clone();
     assert_eq!(stacks.len(), 1);
@@ -252,7 +252,7 @@ fn a_bracket_is_merged_named_stacked_and_given_its_reference_edit() {
     }
     app.invoke_merge_hdr();
     let third = shoot.join("IMG_0-HDR-2.dng");
-    assert_eq!(app.get_status(), "merged 3 frames into IMG_0-HDR-2.dng");
+    assert_eq!(app.get_status(), "merged 3 photos into IMG_0-HDR-2.dng");
     assert!(Sidecar::load_as_file(&third).unwrap().is_none());
     assert!(state.borrow().work.merge_edits.contains_key(&third));
     writer.index_tree(&root, &mut |_| {}).unwrap();
@@ -357,7 +357,7 @@ fn a_focus_stack_is_merged_named_stacked_and_given_its_reference_edit() {
     app.invoke_select(row(cell(0)));
     state.borrow_mut().views.picked = vec![cell(0)];
     app.invoke_merge_focus();
-    assert_eq!(app.get_status(), "choose two frames or more to merge");
+    assert_eq!(app.get_status(), "choose two photos or more to merge");
     let out = shoot.join("IMG_0 stack.dng");
     assert!(!out.exists());
 
@@ -372,11 +372,11 @@ fn a_focus_stack_is_merged_named_stacked_and_given_its_reference_edit() {
     state.borrow_mut().views.picked = vec![cell(0), cell(1)];
     app.invoke_merge_focus();
     HEARD.with(|h| *h.borrow_mut() = None);
-    assert_eq!(app.get_status(), "merged 2 frames into IMG_0 stack.dng");
+    assert_eq!(app.get_status(), "merged 2 photos into IMG_0 stack.dng");
     assert!(out.is_file());
     assert_eq!(
         heard.borrow()[..2],
-        ["merging frame 1 of 2", "merging frame 2 of 2"]
+        ["merging photo 1 of 2", "merging photo 2 of 2"]
     );
     assert_eq!(
         heard.borrow().last().map(String::as_str),
@@ -470,7 +470,7 @@ fn a_panorama_is_merged_named_stacked_and_given_its_reference_edit() {
     state.borrow_mut().views.picked = vec![cell(0), cell(1)];
     app.invoke_merge_pano();
     let out = shoot.join("IMG_0-pano.dng");
-    assert_eq!(app.get_status(), "merged 2 frames into IMG_0-pano.dng");
+    assert_eq!(app.get_status(), "merged 2 photos into IMG_0-pano.dng");
     assert!(out.is_file());
     let sidecar = Sidecar::load_as_file(&out)
         .unwrap()
@@ -687,7 +687,7 @@ fn a_panorama_whose_edits_walk_alike_is_written_once() {
     let t = turned_merged("merge-pano-alike", &[(2, reference_edit(false))], |shoot| {
         listening(shoot, &heard)
     });
-    assert_eq!(t.app.get_status(), "merged 4 frames into IMG_0-pano.dng");
+    assert_eq!(t.app.get_status(), "merged 4 photos into IMG_0-pano.dng");
     assert_eq!(writes(&heard), 1);
     assert!(t.out.is_file());
     assert!(!t.folder.exists());
@@ -707,7 +707,7 @@ fn a_panorama_whose_edits_walk_apart_is_written_under_its_folder() {
     let t = turned_merged("merge-pano-apart", &[(2, reference_edit(true))], |shoot| {
         listening(shoot, &heard)
     });
-    assert_eq!(t.app.get_status(), "merged 4 frames into IMG_0-pano.dng");
+    assert_eq!(t.app.get_status(), "merged 4 photos into IMG_0-pano.dng");
     assert_eq!(writes(&heard), 2);
     // The second run's first line: the first file under the folder,
     // the name still free.
@@ -718,7 +718,7 @@ fn a_panorama_whose_edits_walk_apart_is_written_under_its_folder() {
         .map(|k| k + 1)
         .unwrap();
     let (line, held, at_name) = &heard[second];
-    assert_eq!(line, "merging frame 1 of 4");
+    assert_eq!(line, "merging photo 1 of 4");
     assert!(held.iter().any(|n| n == FIRST), "{held:?}");
     assert!(!at_name);
     assert!(heard.iter().all(|(_, _, at_name)| !at_name));
@@ -750,7 +750,7 @@ fn a_panorama_whose_second_run_fails_keeps_its_first() {
             let _ = std::fs::create_dir(folder.join(SECOND));
         })
     });
-    assert_eq!(t.app.get_status(), "merged 4 frames into IMG_0-pano.dng");
+    assert_eq!(t.app.get_status(), "merged 4 photos into IMG_0-pano.dng");
     assert_eq!(writes(&heard), 2);
     assert!(t.out.is_file());
     assert!(!t.folder.exists());
@@ -870,7 +870,7 @@ fn rig_of(name: &str, kind: Kind) -> Rig {
     };
     app.set_grid_open(false);
     let out = shoot.join(name);
-    assert_eq!(app.get_status(), format!("merged 3 frames into {name}"));
+    assert_eq!(app.get_status(), format!("merged 3 photos into {name}"));
     writer.index_tree(&root, &mut |_| {}).unwrap();
     open_view(&state, &app, &worker, View::Roots(None));
     land_sent(&state, &app, &worker);
@@ -1056,7 +1056,7 @@ fn the_row_makes_the_merge_again_and_the_picture_reloads() {
 
     r.app.set_merge_again_tier("balanced".into());
     r.app.invoke_merge_again();
-    assert_eq!(r.app.get_status(), "merged 3 frames into IMG_0-HDR.dng");
+    assert_eq!(r.app.get_status(), "merged 3 photos into IMG_0-HDR.dng");
     assert!(!r.app.get_merge_running());
     let made = greycard_core::decode::merge_tag_path(&r.out)
         .unwrap()
@@ -1090,7 +1090,7 @@ fn the_row_makes_the_merge_again_and_the_picture_reloads() {
     assert!(r.app.get_merge_again_shown());
     // The merge's words, put back by the develop that landed, and
     // no word of a denoise the recipe left off.
-    assert_eq!(r.app.get_status(), "merged 3 frames into IMG_0-HDR.dng");
+    assert_eq!(r.app.get_status(), "merged 3 photos into IMG_0-HDR.dng");
     assert_eq!(r.app.get_merge_again_tier(), "balanced", "the recipe's");
     assert_eq!(
         Sidecar::load_as_file(&r.out)
@@ -1121,7 +1121,7 @@ fn the_row_makes_the_merge_again_and_the_picture_reloads() {
         r.app.get_status(),
         format!(
             "not merged: IMG_0.dng is not beside {}: a merge is made again from its \
-             frames, in its folder",
+             photos, in its folder",
             r.out.display()
         )
     );
@@ -1147,7 +1147,7 @@ fn the_row_makes_a_focus_stack_again() {
     assert_eq!(r.app.get_merge_again_tier(), "off", "the recipe ran none");
     r.app.set_merge_again_tier("balanced".into());
     r.app.invoke_merge_again();
-    assert_eq!(r.app.get_status(), "merged 3 frames into IMG_0 stack.dng");
+    assert_eq!(r.app.get_status(), "merged 3 photos into IMG_0 stack.dng");
     assert!(!r.app.get_merge_running());
     let made = greycard_core::decode::merge_tag_path(&r.out)
         .unwrap()

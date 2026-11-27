@@ -145,7 +145,7 @@ export component MetaPresetSheet inherits Rectangle {
                     replace-row := Rectangle {
                         accessible-role: checkbox;
                         // The metadata presets' sheet: the keywords replace a frame's
-                        accessible-label: @tr("Replace the frame's keywords");
+                        accessible-label: @tr("Replace the photo's keywords");
                         accessible-checkable: true;
                         accessible-checked: root.keywords-replace;
                         accessible-action-default => { root.keywords-replace = !root.keywords-replace; }

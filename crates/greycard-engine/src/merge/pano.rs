@@ -207,12 +207,12 @@ pub fn default_output(first: &Path) -> PathBuf {
 /// the frames are placed ([`geo::Model::middle`]).
 pub fn reference_of(count: usize, asked: Option<usize>) -> Result<usize> {
     if count < 2 {
-        bail!("a panorama wants two frames or more; got {count}");
+        bail!("a panorama wants two photos or more; got {count}");
     }
     match asked {
         Some(r) if r < count => Ok(r),
         Some(r) => bail!(
-            "there is no frame {r}: the frames count from 0 to {}",
+            "there is no photo {r}: the photos count from 0 to {}",
             count - 1
         ),
         None => Ok((count - 1) / 2),
@@ -388,7 +388,7 @@ fn laid(
     if let Some(g) = given {
         let placed = g.placed.len();
         if placed != n || g.gains.len() != n {
-            bail!("the recipe places {placed} frames and the merge has {n}");
+            bail!("the recipe places {placed} photos and the merge has {n}");
         }
     }
     // One body: the frames' heads, before anything is read whole.
@@ -439,7 +439,7 @@ fn laid(
         let (raw, metadata) = sources.load(k)?;
         if k != anchor && (raw.width, raw.height) != raw_size {
             bail!(
-                "{} is {}x{} and the reference {}x{}: a panorama wants frames of one size",
+                "{} is {}x{} and the reference {}x{}: a panorama wants photos of one size",
                 names[k],
                 raw.width,
                 raw.height,
@@ -450,7 +450,7 @@ fn laid(
         if k != anchor && raw.shot.focal_length != focal_mm {
             bail!(
                 "{} was shot at another focal length than the reference: a panorama wants \
-                 frames of one focal length",
+                 photos of one focal length",
                 names[k]
             );
         }
@@ -466,7 +466,7 @@ fn laid(
             };
             if corrections.is_empty() {
                 let said = match given {
-                    Some(_) => "the frames were not corrected for their lens when they were \
+                    Some(_) => "the photos were not corrected for their lens when they were \
                                 merged, and are not now"
                         .to_string(),
                     None => uncorrected(edit, &raw, lenses.is_some()),
@@ -523,7 +523,7 @@ fn laid(
             }
         } else if (f.width, f.height) != size {
             bail!(
-                "{} is {}x{} and the reference {}x{}: a panorama wants frames of one size",
+                "{} is {}x{} and the reference {}x{}: a panorama wants photos of one size",
                 names[k],
                 f.width,
                 f.height,
@@ -596,7 +596,7 @@ fn laid(
                     pairs.push(report);
                 }
                 None if b - a == 1 => bail!(
-                    "{} and {} share no matches: a panorama wants frames that overlap",
+                    "{} and {} share no matches: a panorama wants photos that overlap",
                     names[a],
                     names[b]
                 ),
@@ -633,7 +633,7 @@ fn laid(
             ref_walked = Some(f);
         }
     }
-    seconds.push(("walk the frames", walk_s));
+    seconds.push(("walk the photos", walk_s));
     seconds.push(("features", features_s));
     seconds.push(("pairs: match and fit", fit_s));
     for kp in kept.iter_mut().flatten() {
@@ -643,7 +643,7 @@ fn laid(
         && let Some(k) = geo::unjoined(&links, n, anchor)
     {
         bail!(
-            "{} shares no matches with the others: a panorama wants frames that overlap",
+            "{} shares no matches with the others: a panorama wants photos that overlap",
             names[k]
         );
     }
@@ -712,7 +712,7 @@ fn laid(
                 && !(0.6..=1.6).contains(&(focal / f0))
             {
                 warnings.push(format!(
-                    "the frames' fitted focal length ({focal:.0} px) was far from the EXIF's \
+                    "the photos' fitted focal length ({focal:.0} px) was far from the EXIF's \
                      ({f0:.0} px); the EXIF's is used"
                 ));
                 adjusted = geo::adjust_turned(&links, n, anchor, f0, false, (w, h));
@@ -798,11 +798,11 @@ fn laid(
         Laid::Turned {
             projection: geo::Projection::Cylinder(geo::Axis::Down),
             ..
-        } => "a cylinder, its axis down the frames".to_string(),
+        } => "a cylinder, its axis down the photos".to_string(),
         Laid::Turned {
             projection: geo::Projection::Cylinder(geo::Axis::Across),
             ..
-        } => "a cylinder, its axis across the frames".to_string(),
+        } => "a cylinder, its axis across the photos".to_string(),
         Laid::Planar { .. } => "planar, by homographies".to_string(),
     };
     let placement = Placement {
@@ -814,10 +814,10 @@ fn laid(
         Some(g) => (
             g.canvas,
             geo::boxes_on(&placement, &frame_lens, n, &g.canvas)
-                .context("the frames could not be laid on the recipe's canvas")?,
+                .context("the photos could not be laid on the recipe's canvas")?,
         ),
         None => geo::canvas(&placement, &frame_lens, n)
-            .context("the frames could not be laid on one canvas")?,
+            .context("the photos could not be laid on one canvas")?,
     };
     if canvas
         .width
@@ -825,7 +825,7 @@ fn laid(
         .is_none_or(|area| area > 16 * CANVAS_CAP)
     {
         bail!(
-            "the frames would lie on a canvas of {}x{}: past what a panorama holds",
+            "the photos would lie on a canvas of {}x{}: past what a panorama holds",
             canvas.width,
             canvas.height
         );
@@ -928,7 +928,7 @@ fn laid(
             let inner = geo::largest_rectangle(&covered, lw, lh);
             if inner.width < 3 || inner.height < 3 {
                 bail!(
-                    "the frames cover no rectangle together: a panorama wants frames that overlap"
+                    "the photos cover no rectangle together: a panorama wants photos that overlap"
                 );
             }
             // A reduced pixel in from each side, so the full canvas's
@@ -1070,7 +1070,7 @@ fn laid(
     let sensor = noise.fit().unwrap_or(ref_walked.noise);
     if noise.fit().is_none() {
         warnings.push(
-            "too little the frames share held well to measure their noise; the reference's \
+            "too little the photos share held well to measure their noise; the reference's \
              own estimate is written"
                 .into(),
         );
@@ -1111,7 +1111,7 @@ fn laid(
     };
     let preview = merge::preview(&image, &ref_walked.white_balance, merge::PREVIEW_SIDE)?;
     let software = concat!("greycard ", env!("CARGO_PKG_VERSION"));
-    let (ref_frame, ref_meta) = frame_tags[reference].take().expect("every frame walked");
+    let (ref_frame, ref_meta) = frame_tags[reference].take().expect("every photo walked");
     let metadata = without_lens(&ref_meta);
     let dng = LinearDngOptions {
         metadata: Some(&metadata),
@@ -1202,15 +1202,15 @@ fn uncorrected(edit: &Edit, frame: &RawFrame, has_database: bool) -> String {
     let lens = &edit.lens;
     let adobe = matches!(lens.chosen, greycard_edit::LensChoice::Lcp(_));
     if !lens.enabled {
-        "the reference's Lens section is off: the frames were not corrected".into()
+        "the reference's Lens section is off: the photos were not corrected".into()
     } else if !lens.wants_profile() {
-        "the reference's edit wants no lens profile: the frames were not corrected".into()
+        "the reference's edit wants no lens profile: the photos were not corrected".into()
     } else if !has_database && !adobe {
-        "no lens database: the frames were not corrected".into()
+        "no lens database: the photos were not corrected".into()
     } else {
         match &frame.shot.lens_model {
-            Some(name) => format!("no lens profile for {name}: the frames were not corrected"),
-            None => "no lens profile for a lens the frames do not name: the frames were not \
+            Some(name) => format!("no lens profile for {name}: the photos were not corrected"),
+            None => "no lens profile for a lens the photos do not name: the photos were not \
                      corrected"
                 .into(),
         }
@@ -1871,11 +1871,11 @@ mod tests {
         };
         assert_eq!(
             run(&files),
-            "IMG_0.dng and IMG_1.dng share no matches: a panorama wants frames that overlap"
+            "IMG_0.dng and IMG_1.dng share no matches: a panorama wants photos that overlap"
         );
         assert_eq!(
             run(&files[..1]),
-            "a panorama wants two frames or more; got 1"
+            "a panorama wants two photos or more; got 1"
         );
         let other = dir.join("other.dng");
         write_dng_shot(
@@ -1891,7 +1891,7 @@ mod tests {
         );
         assert_eq!(
             run(&[files[0].clone(), other]),
-            "a merge wants frames of one body"
+            "a merge wants photos of one body"
         );
         // A frame of another size is refused before it is walked, not
         // by the reference's CA fit.
@@ -1910,7 +1910,7 @@ mod tests {
         assert_eq!(
             run(&[files[0].clone(), small]),
             format!(
-                "small.dng is {}x{H} and the reference {W}x{H}: a panorama wants frames of one size",
+                "small.dng is {}x{H} and the reference {W}x{H}: a panorama wants photos of one size",
                 W / 2
             )
         );
@@ -1930,7 +1930,7 @@ mod tests {
         assert_eq!(
             run(&[files[0].clone(), longer]),
             "longer.dng was shot at another focal length than the reference: a panorama \
-             wants frames of one focal length"
+             wants photos of one focal length"
         );
         assert!(!dir.join("IMG_0-pano.dng").exists());
         greycard_core::testing::remove_dir_retry(&dir);
@@ -1950,12 +1950,12 @@ mod tests {
             (
                 Edit::default(),
                 body_only(),
-                "no lens profile for Synthetic 35mm: the frames were not corrected",
+                "no lens profile for Synthetic 35mm: the photos were not corrected",
             ),
             (
                 off,
                 lenses(),
-                "the reference's Lens section is off: the frames were not corrected",
+                "the reference's Lens section is off: the photos were not corrected",
             ),
         ] {
             let report = pano(
@@ -2131,7 +2131,7 @@ mod tests {
         assert_eq!(
             report.warnings,
             [
-                "no lens profile for Synthetic 35mm: the frames were not corrected",
+                "no lens profile for Synthetic 35mm: the photos were not corrected",
                 "the size of the Synthetic Pano's sensor is not known here: the panorama is \
                  laid on a plane"
             ]
@@ -2153,7 +2153,7 @@ mod tests {
         assert_eq!(
             again.warnings,
             [
-                "the frames were not corrected for their lens when they were merged, and are \
+                "the photos were not corrected for their lens when they were merged, and are \
                  not now",
                 "the panorama is laid on a plane, as its recipe says"
             ]
@@ -2230,7 +2230,7 @@ mod tests {
     /// hundred columns about each seam) and over the whole, against
     /// Lanczos's; with the time each took.
     #[test]
-    #[ignore = "reads real frames from GREYCARD_PANO_FRAMES"]
+    #[ignore = "reads real photos from GREYCARD_PANO_FRAMES"]
     fn measure_the_kernels() {
         let Some(files) = real_frames() else {
             return;
@@ -2287,7 +2287,7 @@ mod tests {
     /// panorama with each tier against without, and the noise the file
     /// then says.
     #[test]
-    #[ignore = "reads real frames from GREYCARD_PANO_FRAMES and runs the learned denoiser"]
+    #[ignore = "reads real photos from GREYCARD_PANO_FRAMES and runs the learned denoiser"]
     fn measure_the_denoiser() {
         let Some(files) = real_frames() else {
             return;
@@ -2314,7 +2314,7 @@ mod tests {
                 "MEASURE denoiser {}: walk {:.2} s, total {:.2} s, denoised {}, noise S {:.3e} O {:.3e}, \
                  pairs {:?}, warnings {:?}",
                 tier.unwrap_or("off"),
-                at("walk the frames"),
+                at("walk the photos"),
                 at("total"),
                 report.denoised,
                 report.noise_profile[0],

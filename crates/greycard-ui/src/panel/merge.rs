@@ -211,7 +211,7 @@ pub(crate) fn ask(st: &mut State, app: &App, worker: &Worker, kind: Kind) {
         }
     }
     if cells.len() < 2 {
-        app.set_status(tr!("choose two frames or more to merge").into());
+        app.set_status(tr!("choose two photos or more to merge").into());
         return;
     }
     let files: Vec<PathBuf> = cells
@@ -356,15 +356,15 @@ fn job_name(job: &Job) -> String {
     let n = job.frames();
     match job {
         Job::Merge(m) => match m.kind {
-            Kind::Hdr => tr!("Merge {n} frame to HDR" | "Merge {n} frames to HDR" % n),
+            Kind::Hdr => tr!("Merge {n} photo to HDR" | "Merge {n} photos to HDR" % n),
             Kind::Pano => {
-                tr!("Merge {n} frame to a panorama" | "Merge {n} frames to a panorama" % n)
+                tr!("Merge {n} photo to a panorama" | "Merge {n} photos to a panorama" % n)
             }
             Kind::Focus => {
-                tr!("Merge {n} frame to a focus stack" | "Merge {n} frames to a focus stack" % n)
+                tr!("Merge {n} photo to a focus stack" | "Merge {n} photos to a focus stack" % n)
             }
         },
-        Job::Again(_) => tr!("Merge {n} frame again" | "Merge {n} frames again" % n),
+        Job::Again(_) => tr!("Merge {n} photo again" | "Merge {n} photos again" % n),
     }
 }
 
@@ -408,18 +408,18 @@ fn queue(st: &mut State, app: &App, worker: &Worker, job: Job) {
 
 /// The status line for a merge asked while another runs.
 fn queued() -> String {
-    tr!("these frames are merged once the merge in hand is done")
+    tr!("these photos are merged once the merge in hand is done")
 }
 
 /// A merge's progress as the status line says it.
 fn step_line(step: Step) -> String {
     match step {
         Step::Frame { index, of } => {
-            tr!("merging frame {index} of {of}", index = index, of = of)
+            tr!("merging photo {index} of {of}", index = index, of = of)
         }
-        Step::Placing => tr!("merging: placing the frames"),
+        Step::Placing => tr!("merging: placing the photos"),
         Step::Blending { index, of } => tr!(
-            "merging: blending frame {index} of {of}",
+            "merging: blending photo {index} of {of}",
             index = index,
             of = of
         ),
@@ -733,7 +733,7 @@ fn denoise_models() -> greycard_engine::testing::PlainDenoiser {
 fn send_off(st: &mut State, app: &App, _worker: &Worker, job: Job) {
     app.set_status(
         tr!(
-            "merging frame {index} of {of}",
+            "merging photo {index} of {of}",
             index = 1,
             of = job.frames()
         )
@@ -805,7 +805,7 @@ fn send_off(st: &mut State, app: &App, _worker: &Worker, job: Job) {
 fn send_off(st: &mut State, app: &App, _worker: &Worker, job: Job) {
     app.set_status(
         tr!(
-            "merging frame {index} of {of}",
+            "merging photo {index} of {of}",
             index = 1,
             of = job.frames()
         )
@@ -879,7 +879,7 @@ fn land(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, done: Done) {
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let said = tr!(
-        "merged {n} frame into {name}" | "merged {n} frames into {name}" % done.frames,
+        "merged {n} photo into {name}" | "merged {n} photos into {name}" % done.frames,
         name = name
     );
     let said = match made.learned_skipped.map(skipped_words) {

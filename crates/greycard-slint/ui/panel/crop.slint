@@ -309,13 +309,13 @@ export component RotateSection inherits Section {
             PanelButton {
                 text: @tr("Turn left");
                 icon: @image-url("../icons/rotate-ccw.svg");
-                words: @tr("Turn the frame left");
+                words: @tr("Turn the photo left");
                 clicked => { root.frame-turned(-1); }
             }
             PanelButton {
                 text: @tr("Turn right");
                 icon: @image-url("../icons/rotate-cw.svg");
-                words: @tr("Turn the frame right");
+                words: @tr("Turn the photo right");
                 clicked => { root.frame-turned(1); }
             }
         }

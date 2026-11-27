@@ -1089,7 +1089,7 @@ fn the_panel_keeps_to_its_sections_through_shrinks_in_a_row() {
     app.set_collapsed_curves(true);
     app.set_collapsed_mixer(true);
     app.set_collapsed_grading(true);
-    assert_panel_in_range(&app, "three shrinks in one frame");
+    assert_panel_in_range(&app, "three shrinks in one photo");
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 1000.0));
     assert_panel_in_range(&app, "then taller");

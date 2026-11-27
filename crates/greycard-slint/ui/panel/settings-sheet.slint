@@ -275,9 +275,9 @@ export component SettingsSheet inherits Rectangle {
     property <string> elsewhere-words: @tr("{n} sidecar" | "{n} sidecars" % root.sidecars-elsewhere);
     property <string> frames-words: root.open-frames == 1
         // Sidecars: what the move row moves
-        ? @tr("the open frame")
+        ? @tr("the open photo")
         // Sidecars: what the move row moves
-        : @tr("the {n} open frame" | "the {n} open frames" % root.open-frames);
+        : @tr("the {n} open photo" | "the {n} open photos" % root.open-frames);
     /// The category shown, one of `categories`; kept between runs by
     /// the host, which hears of a change.
     in-out property <string> category: "Interface";
@@ -745,7 +745,7 @@ export component SettingsSheet inherits Rectangle {
                                     wrap: word-wrap;
                                 }
                                 if !root.confirming: PanelButton {
-                                    text: root.open-frames == 1 ? @tr("Move the open frame's sidecar") : @tr("Move the open frames' sidecars");
+                                    text: root.open-frames == 1 ? @tr("Move the open photo's sidecar") : @tr("Move the open photos' sidecars");
                                     icon: @image-url("../icons/folder-open.svg");
                                     enabled: root.sidecars-written && root.sidecars-elsewhere > 0;
                                     clicked => { root.confirming = true; }
@@ -791,14 +791,14 @@ export component SettingsSheet inherits Rectangle {
                                 color: Theme.text-secondary;
                             }
                             Toggle {
-                                label: @tr("Treat a JPEG beside its raw as a separate frame");
+                                label: @tr("Treat a JPEG beside its raw as a separate photo");
                                 checked <=> root.jpegs-apart;
                                 toggled => { root.jpegs-apart-changed(); }
                             }
                             Text {
                                 text: root.jpegs-apart
-                                    ? @tr("IMG_0001.JPG is a frame of its own, with its own rating.")
-                                    : @tr("IMG_0001.JPG goes with IMG_0001.CR3: one frame, marked +JPEG.");
+                                    ? @tr("IMG_0001.JPG is a photo of its own, with its own rating.")
+                                    : @tr("IMG_0001.JPG goes with IMG_0001.CR3: one photo, marked +JPEG.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;
@@ -855,7 +855,7 @@ export component SettingsSheet inherits Rectangle {
                                 Text { text: @tr("MB, 0 for none"); color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; horizontal-stretch: 1; }
                             }
                             Text {
-                                text: @tr("Previews let you cull offline drives; about 0.5 MB a frame.");
+                                text: @tr("Previews let you cull offline drives; about 0.5 MB a photo.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;
@@ -1027,10 +1027,10 @@ export component SettingsSheet inherits Rectangle {
                             }
                             Text {
                                 text: root.crop-start == "Last used"
-                                    ? @tr("An uncropped frame's crop opens at the aspect last picked.")
+                                    ? @tr("An uncropped photo's crop opens at the aspect last picked.")
                                     : root.crop-start == "Free"
-                                    ? @tr("An uncropped frame's crop opens free, any shape.")
-                                    : @tr("An uncropped frame's crop opens at the frame's own shape.");
+                                    ? @tr("An uncropped photo's crop opens free, any shape.")
+                                    : @tr("An uncropped photo's crop opens at the photo's own shape.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;

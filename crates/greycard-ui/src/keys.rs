@@ -156,12 +156,12 @@ const POINTER: &[Binding] = &[
     shown(
         &[],
         "Ctrl+click",
-        marked::tr!("Add a frame to the selection, or take it out"),
+        marked::tr!("Add a photo to the selection, or take it out"),
     ),
     shown(
         &[],
         "Shift+click",
-        marked::tr!("Select every frame from the open one to this one (with Ctrl, added)"),
+        marked::tr!("Select every photo from the open one to this one (with Ctrl, added)"),
     ),
 ];
 
@@ -179,18 +179,18 @@ pub(crate) const TABLE: &[Group] = &[
                 ["previous-frame", "next-frame"],
                 &["Left", "Right"],
                 "← →",
-                marked::tr!("Previous or next frame"),
+                marked::tr!("Previous or next photo"),
             ),
             // These follow the pair above (`SHIFT_FORMS`).
             shown(
                 &["Shift+Left", "Shift+Right"],
                 "Shift+← →",
-                marked::tr!("Previous or next frame, added to the selection"),
+                marked::tr!("Previous or next photo, added to the selection"),
             ),
             shown(
                 &["Up", "Down", "Shift+Up", "Shift+Down"],
                 "↑ ↓",
-                marked::tr!("In the grid, the frame above or below (with Shift, added)"),
+                marked::tr!("In the grid, the photo above or below (with Shift, added)"),
             ),
             shown(
                 // With Ctrl too, as master took them.
@@ -205,7 +205,7 @@ pub(crate) const TABLE: &[Group] = &[
                     "Ctrl+Shift+End",
                 ],
                 "Home, End",
-                marked::tr!("The first or the last frame (with Shift, added)"),
+                marked::tr!("The first or the last photo (with Shift, added)"),
             ),
             // The mouse's back and forward side buttons over the grid
             // (`panel::visited`). Not Cmd+[ and Cmd+] on a Mac as well:
@@ -219,7 +219,7 @@ pub(crate) const TABLE: &[Group] = &[
             act(
                 "select-all",
                 &["Ctrl+A"],
-                marked::tr!("Select every frame shown"),
+                marked::tr!("Select every photo shown"),
             ),
         ],
     },
@@ -235,7 +235,7 @@ pub(crate) const TABLE: &[Group] = &[
             act(
                 "loupe",
                 &["E"],
-                marked::tr!("Library's loupe: one frame, to cull"),
+                marked::tr!("Library's loupe: one photo, to cull"),
             ),
             act(
                 "develop",
@@ -262,13 +262,13 @@ pub(crate) const TABLE: &[Group] = &[
             act(
                 "compare",
                 &["V"],
-                marked::tr!("In Library's loupe, compare two or four frames"),
+                marked::tr!("In Library's loupe, compare two or four photos"),
             ),
             shown(
                 &["Return"],
                 "Enter",
                 marked::tr!(
-                    "Open the frame chosen in the grid or the lightbox; from Cull, Develop"
+                    "Open the photo chosen in the grid or the lightbox; from Cull, Develop"
                 ),
             ),
             shown(
@@ -345,38 +345,38 @@ pub(crate) const TABLE: &[Group] = &[
                 ["turn-left", "turn-right"],
                 &["[", "]"],
                 "[ ]",
-                marked::tr!("Turn the frame a quarter left or right; not part of the edit"),
+                marked::tr!("Turn the photo a quarter left or right; not part of the edit"),
             ),
             act(
                 "collection",
                 &["B"],
-                marked::tr!("Add the selected frames to a collection, or take them out"),
+                marked::tr!("Add the selected photos to a collection, or take them out"),
             ),
             act(
                 "stack",
                 &["Ctrl+G"],
-                marked::tr!("Stack the selected frames"),
+                marked::tr!("Stack the selected photos"),
             ),
             act("unstack", &["Ctrl+Shift+G"], marked::tr!("Unstack them")),
             shown(
                 &["S", "Shift+S"],
                 "S, Shift+S",
-                marked::tr!("In the grid, open or close a stack; make the frame its top"),
+                marked::tr!("In the grid, open or close a stack; make the photo its top"),
             ),
             // A brace is Shift and a bracket on most boards.
             shown(
                 &["{", "}"],
                 "Shift+[ Shift+]",
-                marked::tr!("In the grid, move the frame up or down in its stack"),
+                marked::tr!("In the grid, move the photo up or down in its stack"),
             ),
             act(
                 "version",
                 &["Ctrl+'"],
-                marked::tr!("New version of the frame"),
+                marked::tr!("New version of the photo"),
             ),
             line(
                 &["Delete", "Backspace"],
-                marked::tr!("Delete the selected frames, after a confirmation"),
+                marked::tr!("Delete the selected photos, after a confirmation"),
             ),
         ],
     },
@@ -393,17 +393,17 @@ pub(crate) const TABLE: &[Group] = &[
             act(
                 "copy",
                 &["Ctrl+C"],
-                marked::tr!("Copy the open frame's settings"),
+                marked::tr!("Copy the open photo's settings"),
             ),
             act(
                 "paste",
                 &["Ctrl+V"],
-                marked::tr!("Paste them onto the selected frames"),
+                marked::tr!("Paste them onto the selected photos"),
             ),
             act(
                 "sync",
                 &["Ctrl+Shift+S"],
-                marked::tr!("Sync the selected frames to the open one"),
+                marked::tr!("Sync the selected photos to the open one"),
             ),
             act("crop", &["R"], marked::tr!("Crop, and Done")),
             act(
@@ -458,7 +458,7 @@ pub(crate) const TABLE: &[Group] = &[
             act(
                 "original",
                 &["\\"],
-                marked::tr!("Show the frame as it was, and back"),
+                marked::tr!("Show the photo as it was, and back"),
             ),
         ],
     },
@@ -510,7 +510,7 @@ pub(crate) const TABLE: &[Group] = &[
             line(
                 &["Esc"],
                 marked::tr!(
-                    "Close a sheet, put a tool down, leave the crop, let go of a set, or go back to one frame"
+                    "Close a sheet, put a tool down, leave the crop, let go of a set, or go back to one photo"
                 ),
             ),
         ],

@@ -639,7 +639,7 @@ fn the_rating_chips_are_named_for_the_reading_they_are_in() {
 
 #[test]
 fn the_filter_says_what_it_is_in_words() {
-    assert_eq!(Filter::default().describe(), "all frames");
+    assert_eq!(Filter::default().describe(), "all photos");
     assert_eq!(
         Filter {
             stars: Stars::AtLeast(4),

@@ -1529,7 +1529,7 @@ fn another_frame_picked_shows_no_lens_until_its_open_says() {
     assert!(state.borrow().develop.lens_options.is_empty());
     assert!(
         !app.get_lens_available(),
-        "no switch shows the last frame's"
+        "no switch shows the last photo's"
     );
     assert_eq!(app.get_lens_profile(), "");
 

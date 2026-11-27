@@ -30,7 +30,7 @@ fn a_folder_locked_and_unlocked_leaves_and_comes_back_by_its_own_passes() {
         &s.state, &s.app, &s.d, &nothing, false, true
     ));
     land_all(&s.state, &s.app, &s.worker);
-    assert_eq!(s.in_d(), 0, "its frames leave");
+    assert_eq!(s.in_d(), 0, "its photos leave");
 
     std::fs::set_permissions(&s.d, std::fs::Permissions::from_mode(0o755)).unwrap();
     let report = s.writer.index_folder(&s.d, &mut |_| {}).unwrap();
@@ -135,7 +135,7 @@ fn a_view_of_the_roots_reads_no_sidecar() {
         let st = state.borrow();
         assert_eq!(st.files, files);
         assert_eq!(disk_reads_under(&dir), 0, "no sidecar read for the view");
-        assert!(st.from_row.iter().all(|r| !r.read), "every frame stands in");
+        assert!(st.from_row.iter().all(|r| !r.read), "every photo stands in");
         assert_eq!(st.sidecars[0].meta.rating, 3);
         assert_eq!(st.sidecars[0].meta.flag, meta::Flag::Pick);
         assert_eq!(st.sidecars[1].meta.keywords, ["Harbor"]);
@@ -507,7 +507,7 @@ fn a_folder_s_sidecar_that_will_not_read_is_held_and_never_written_over() {
     assert_eq!(land_all(&state, &app, &worker), 1);
     {
         let st = state.borrow();
-        assert_eq!(st.files, files, "every frame listed");
+        assert_eq!(st.files, files, "every photo listed");
         for f in [0, 1] {
             assert!(!st.from_row[f].read, "{f} held");
             assert!(st.from_row[f].unread.is_some(), "{f} held");

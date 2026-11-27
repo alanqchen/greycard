@@ -1057,7 +1057,7 @@ mod tests {
         app.set_title_dirty(true);
         app.set_keyword_text("har".into());
         app.invoke_select(1);
-        assert_eq!(app.get_title_text(), "", "the new frame's");
+        assert_eq!(app.get_title_text(), "", "the new photo's");
         assert!(!app.get_title_dirty());
         assert_eq!(app.get_keyword_text(), "");
         settle();

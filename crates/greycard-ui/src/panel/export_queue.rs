@@ -229,7 +229,7 @@ pub(crate) fn show_queue(st: &State, app: &App) {
         .enumerate()
         .map(|(i, e)| QueueRow {
             name: export_queue::name(e).into(),
-            frames: tr!("{n} frame" | "{n} frames" % e.frames.len()).into(),
+            frames: tr!("{n} photo" | "{n} photos" % e.frames.len()).into(),
             folder: export_queue::place_shown(e).into(),
             running: on == Some(i),
         })
@@ -272,7 +272,7 @@ pub(crate) fn keep(st: &State) {
 fn left_behind(n: usize) -> String {
     match n {
         0 => String::new(),
-        n => tr!("; {n} frame not there, left queued" | "; {n} frames not there, left queued" % n),
+        n => tr!("; {n} photo not there, left queued" | "; {n} photos not there, left queued" % n),
     }
 }
 
@@ -380,7 +380,7 @@ pub(crate) fn add(st: &mut State, app: &App, entry: Entry) {
     show_queue(st, app);
     app.set_status(
         tr!(
-            "{n} frame queued; {sets} in the queue" | "{n} frames queued; {sets} in the queue" % n,
+            "{n} photo queued; {sets} in the queue" | "{n} photos queued; {sets} in the queue" % n,
             sets = export_queue::sets(st.work.export_queue.len())
         )
         .into(),
@@ -668,8 +668,8 @@ fn found_files(st: &mut State, app: &App, probe: u64, found: Found) {
     show_queue(st, app);
     app.set_status(
         tr!(
-            "exporting {n} frame from the queue, {sets} after it...{deleted}"
-                | "exporting {n} frames from the queue, {sets} after it...{deleted}" % count,
+            "exporting {n} photo from the queue, {sets} after it...{deleted}"
+                | "exporting {n} photos from the queue, {sets} after it...{deleted}" % count,
             sets = export_queue::sets(after),
             deleted = deleted_said
         )

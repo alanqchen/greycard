@@ -150,7 +150,7 @@ pub(crate) fn apply(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, name: &s
     if ran {
         app.set_status(
             tr!(
-                "{name} applied to {n} frame" | "{name} applied to {n} frames" % n,
+                "{name} applied to {n} photo" | "{name} applied to {n} photos" % n,
                 name = name
             )
             .into(),

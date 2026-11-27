@@ -439,7 +439,7 @@ mod tests {
             crate::panel::edit::show_edit(&st, &edit, &app, None);
             st.develop.edit = edit.clone();
         }
-        app.set_status("Portra 400 onto 2 frames".into());
+        app.set_status("Portra 400 onto 2 photos".into());
         (app, state, worker, edit)
     }
 
@@ -543,7 +543,7 @@ mod tests {
         press(&app, "\\");
         assert!(!app.get_original_on());
         assert!(!state.borrow().develop.original.on);
-        assert_eq!(app.get_status(), "Portra 400 onto 2 frames");
+        assert_eq!(app.get_status(), "Portra 400 onto 2 photos");
         assert_eq!(drawn(&state, &app).light.exposure, 1.0);
 
         // Any other key turns it back too.
@@ -668,6 +668,6 @@ mod tests {
             .find(|b| b.action == Some("original"))
             .expect("the line");
         assert_eq!(line.chords, &["\\"]);
-        assert_eq!(line.does, "Show the frame as it was, and back");
+        assert_eq!(line.does, "Show the photo as it was, and back");
     }
 }

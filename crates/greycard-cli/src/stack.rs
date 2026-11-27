@@ -604,7 +604,7 @@ mod tests {
             OnExists::Overwrite,
         )
         .expect_err("a frame as the output");
-        assert!(e.to_string().contains("one of the frames"), "{e}");
+        assert!(e.to_string().contains("one of the photos"), "{e}");
         assert_eq!(std::fs::read(&files[0]).expect("the frame"), before);
         greycard_core::testing::remove_dir_retry(&dir);
     }

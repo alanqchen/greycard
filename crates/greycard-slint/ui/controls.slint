@@ -3152,7 +3152,7 @@ export component ThumbStack inherits Rectangle {
     accessible-role: button;
     accessible-label: root.open
         // Spoken by a screen reader: a thumbnail's stack badge
-        ? @tr("Frame {} of a stack of {}, open", root.place, root.count)
+        ? @tr("Photo {} of a stack of {}, open", root.place, root.count)
         // Spoken by a screen reader: a thumbnail's stack badge
         : @tr("Stack of {}", root.count);
     accessible-action-default => { root.clicked(); }

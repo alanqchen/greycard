@@ -261,7 +261,7 @@ pub(crate) fn ask_delete(st: &mut State, app: &App, which: Which) {
                 let what = if frames.is_empty() {
                     tr!(": nothing to delete")
                 } else {
-                    tr!(": its frames are left out")
+                    tr!(": its photos are left out")
                 };
                 crate::rows::say_offline_for(st, app, i, &what);
                 if frames.is_empty() {
@@ -359,7 +359,7 @@ pub(crate) fn ask_delete(st: &mut State, app: &App, which: Which) {
                 }
             };
             if frames.is_empty() {
-                app.set_status(tr!("{} has no frames in it", shown(&dir)).into());
+                app.set_status(tr!("{} has no photos in it", shown(&dir)).into());
                 return;
             }
             Over {
@@ -443,7 +443,7 @@ fn rejects_listed(st: &State, app: &App) -> Option<Over> {
                     .into(),
             );
         } else {
-            app.set_status(tr!("no frame here is in a rejects folder").into());
+            app.set_status(tr!("no photo here is in a rejects folder").into());
         }
         return None;
     }
@@ -481,12 +481,12 @@ fn ask_sheet(st: &mut State, app: &App, which: Which, over: Over) {
     let n = planned.len();
     let title = match which {
         Which::Selection if n == 1 => tr!("Delete {}?", file_name(&planned[0])),
-        Which::Selection => tr!("Delete {n} frame?" | "Delete {n} frames?" % n),
-        Which::Rejects if folders.len() == 1 => tr!("Delete the rejects folder's {n} frame?"
-            | "Delete the rejects folder's {n} frames?" % n),
+        Which::Selection => tr!("Delete {n} photo?" | "Delete {n} photos?" % n),
+        Which::Rejects if folders.len() == 1 => tr!("Delete the rejects folder's {n} photo?"
+            | "Delete the rejects folder's {n} photos?" % n),
         Which::Rejects => tr!(
-            "Delete {n} frame from {folders} rejects folders?"
-                | "Delete {n} frames from {folders} rejects folders?" % n,
+            "Delete {n} photo from {folders} rejects folders?"
+                | "Delete {n} photos from {folders} rejects folders?" % n,
             folders = folders.len()
         ),
     };
@@ -499,7 +499,7 @@ fn ask_sheet(st: &mut State, app: &App, which: Which, over: Over) {
     };
     let mut text = tr!(
         "{frames}{companions} and {sidecars}, from {place}.",
-        frames = tr!("{n} frame" | "{n} frames" % n),
+        frames = tr!("{n} photo" | "{n} photos" % n),
         companions = delete::companion_words(plan.companions()),
         sidecars = tr!("{n} sidecar" | "{n} sidecars" % plan.sidecars()),
         place = place
@@ -517,8 +517,8 @@ fn ask_sheet(st: &mut State, app: &App, which: Which, over: Over) {
     }
     if archived > 0 {
         text.push_str(&tr!(
-            " {n} frame on an archive left alone: delete it from the archive's own view."
-                | " {n} frames on an archive left alone: delete them from the archive's own view."
+            " {n} photo on an archive left alone: delete it from the archive's own view."
+                | " {n} photos on an archive left alone: delete them from the archive's own view."
                     % archived
         ));
     }
@@ -589,7 +589,7 @@ pub(crate) fn answered(st: &mut State, app: &App, answer: i32) {
     );
     let n = plan.frames.len();
     st.sheets.deleting = Some(plan.frames.iter().map(|d| d.frame.clone()).collect());
-    app.set_status(tr!("deleting {n} frame..." | "deleting {n} frames..." % n).into());
+    app.set_status(tr!("deleting {n} photo..." | "deleting {n} photos..." % n).into());
     let job = Job {
         which: asked.which,
         plan,
@@ -688,9 +688,9 @@ pub(crate) fn land(st: &mut State, app: &App, worker: &Worker, done: Done) {
         Some(message) => {
             tracing::error!("the delete failed: {message}");
             tr!(
-                "the delete failed, and nothing more was deleted ({n} frame went before it did; \
+                "the delete failed, and nothing more was deleted ({n} photo went before it did; \
                  the log has why)"
-                    | "the delete failed, and nothing more was deleted ({n} frames went before it did; \
+                    | "the delete failed, and nothing more was deleted ({n} photos went before it did; \
                        the log has why)"
                         % done.deleted.frames.len()
             )
@@ -871,9 +871,9 @@ pub(crate) mod tests {
         app.invoke_delete_asked("selection".into());
         assert!(app.get_delete_open());
         assert!(app.get_delete_trash() && app.get_delete_permanent());
-        assert_eq!(app.get_delete_title(), "Delete 2 frames?");
+        assert_eq!(app.get_delete_title(), "Delete 2 photos?");
         let text = app.get_delete_text();
-        assert!(text.starts_with("2 frames and 3 sidecars, from "), "{text}");
+        assert!(text.starts_with("2 photos and 3 sidecars, from "), "{text}");
         assert!(app.get_delete_note().contains("can't be undone"));
 
         app.invoke_delete_answered(2);
@@ -882,7 +882,7 @@ pub(crate) mod tests {
         assert_eq!(names(&shoot_dir), ["a.tif", "c.tif", "e.tif", "notes.txt"]);
         let status = app.get_status();
         assert!(
-            status.starts_with("deleted permanently: 2 frames and 3 sidecars"),
+            status.starts_with("deleted permanently: 2 photos and 3 sidecars"),
             "{status}"
         );
         {
@@ -960,7 +960,7 @@ pub(crate) mod tests {
         app.invoke_delete_asked("selection".into());
         let text = app.get_delete_text();
         assert!(
-            text.starts_with("1 frame, 1 camera JPEG and 0 sidecars, from "),
+            text.starts_with("1 photo, 1 camera JPEG and 0 sidecars, from "),
             "{text}"
         );
         app.invoke_delete_answered(2);
@@ -968,7 +968,7 @@ pub(crate) mod tests {
         assert_eq!(names(&shoot_dir), ["q.tif"]);
         let status = app.get_status();
         assert!(
-            status.starts_with("deleted permanently: 1 frame, 1 camera JPEG and 0 sidecars"),
+            status.starts_with("deleted permanently: 1 photo, 1 camera JPEG and 0 sidecars"),
             "{status}"
         );
         match wait(&|t| matches!(t, Told::Forgotten(..))) {
@@ -1006,7 +1006,7 @@ pub(crate) mod tests {
         assert_eq!(app.get_delete_title(), "Delete a.tif?");
         assert!(
             app.get_delete_text()
-                .starts_with("1 frame and 0 sidecars, from ")
+                .starts_with("1 photo and 0 sidecars, from ")
         );
         assert_eq!(app.get_delete_trash(), TRASH_SUPPORTED);
         assert!(!app.get_delete_permanent());
@@ -1071,7 +1071,7 @@ pub(crate) mod tests {
         assert!(dir.join("moved").join("a.tif").exists());
         assert_eq!(
             app.get_status(),
-            "nothing was deleted; 1 frame not deleted (a.tif: a.tif is not in the folder open)"
+            "nothing was deleted; 1 photo not deleted (a.tif: a.tif is not in the folder open)"
         );
         assert_eq!(state.borrow().files.len(), files.len());
         crate::testing::remove_dir_retry(&dir);
@@ -1089,7 +1089,7 @@ pub(crate) mod tests {
         app.invoke_delete_asked("selection".into());
         app.invoke_delete_answered(2);
         assert!(state.borrow().sheets.deleting.is_some());
-        assert_eq!(app.get_status(), "deleting 1 frame...");
+        assert_eq!(app.get_status(), "deleting 1 photo...");
         assert!(
             files[0].exists(),
             "nothing is deleted on the window's thread"
@@ -1119,7 +1119,7 @@ pub(crate) mod tests {
         assert!(state.borrow().sheets.deleting.is_none());
         assert_eq!(
             app.get_status(),
-            "the delete failed, and nothing more was deleted (0 frames went before it \
+            "the delete failed, and nothing more was deleted (0 photos went before it \
              did; the log has why)"
         );
         assert!(files.iter().all(|f| f.exists()));
@@ -1182,7 +1182,7 @@ pub(crate) mod tests {
         land_all(&state, &app, &worker);
         let status = app.get_status();
         assert!(
-            status.starts_with("deleted permanently: 2 frames and 0 sidecars (1 gone already)"),
+            status.starts_with("deleted permanently: 2 photos and 0 sidecars (1 gone already)"),
             "{status}"
         );
         assert_eq!(
@@ -1226,11 +1226,11 @@ pub(crate) mod tests {
         app.invoke_delete_asked("rejects".into());
         assert_eq!(
             app.get_delete_title(),
-            "Delete the rejects folder's 2 frames?"
+            "Delete the rejects folder's 2 photos?"
         );
         assert!(
             app.get_delete_text()
-                .starts_with("2 frames and 2 sidecars, from ")
+                .starts_with("2 photos and 2 sidecars, from ")
         );
         app.invoke_delete_answered(2);
         land_all(&state, &app, &worker);
@@ -1239,7 +1239,7 @@ pub(crate) mod tests {
         assert_eq!(state.borrow().files, files);
         assert!(
             app.get_status()
-                .starts_with("deleted permanently: 2 frames and 2 sidecars")
+                .starts_with("deleted permanently: 2 photos and 2 sidecars")
         );
         crate::testing::remove_dir_retry(&dir);
     }
@@ -1291,13 +1291,13 @@ pub(crate) mod tests {
         app.invoke_delete_asked("rejects".into());
         assert_eq!(
             app.get_delete_title(),
-            "Delete 3 frames from 2 rejects folders?",
+            "Delete 3 photos from 2 rejects folders?",
             "{}",
             app.get_status()
         );
         let text = app.get_delete_text().to_string();
         assert!(
-            text.starts_with("3 frames and 3 sidecars, from 2 rejects folders."),
+            text.starts_with("3 photos and 3 sidecars, from 2 rejects folders."),
             "{text}"
         );
         #[cfg(unix)]
@@ -1314,7 +1314,7 @@ pub(crate) mod tests {
         assert!(listed[..6].iter().all(|f| f.exists()));
         assert!(
             app.get_status()
-                .starts_with("deleted permanently: 3 frames and 3 sidecars"),
+                .starts_with("deleted permanently: 3 photos and 3 sidecars"),
             "{}",
             app.get_status()
         );
@@ -1372,12 +1372,12 @@ pub(crate) mod tests {
         let (app, ..) = ask(vec![here.clone(), there.clone()], View::Roots(None));
         assert_eq!(
             app.get_delete_title(),
-            "Delete the rejects folder's 1 frame?"
+            "Delete the rejects folder's 1 photo?"
         );
         let text = app.get_delete_text().to_string();
         assert!(
             text.ends_with(
-                " 1 frame on an archive left alone: delete it from the archive's own view."
+                " 1 photo on an archive left alone: delete it from the archive's own view."
             ),
             "{text}"
         );
@@ -1391,7 +1391,7 @@ pub(crate) mod tests {
         let (app, ..) = ask(vec![there.clone()], View::Roots(Some(nas.clone())));
         assert_eq!(
             app.get_delete_title(),
-            "Delete the rejects folder's 1 frame?"
+            "Delete the rejects folder's 1 photo?"
         );
         assert!(
             !app.get_delete_text().contains("left alone"),
@@ -1424,7 +1424,7 @@ pub(crate) mod tests {
         app.invoke_delete_asked("rejects".into());
         assert_eq!(
             app.get_delete_title(),
-            "Delete the rejects folder's 1 frame?"
+            "Delete the rejects folder's 1 photo?"
         );
         app.invoke_delete_answered(2);
         land_all(&state, &app, &worker);
@@ -1446,7 +1446,7 @@ pub(crate) mod tests {
         state.borrow_mut().views.view = View::Roots(None);
         app.invoke_delete_asked("rejects".into());
         assert!(!app.get_delete_open());
-        assert_eq!(app.get_status(), "no frame here is in a rejects folder");
+        assert_eq!(app.get_status(), "no photo here is in a rejects folder");
         drop(state);
         crate::testing::remove_dir_retry(&dir);
     }

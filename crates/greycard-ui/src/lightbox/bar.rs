@@ -334,7 +334,7 @@ fn the_bar_says_the_selection_and_the_count() {
     let (app, _state) = session(12);
     into_lightbox(&app);
     let words = |app: &App| crate::testing::label_of(app, "GridSheet::bar-words");
-    let count = crate::tr!("{n} frame" | "{n} frames" % 12);
+    let count = crate::tr!("{n} photo" | "{n} photos" % 12);
     assert_eq!(words(&app), format!("f00.CR3 · {count}"));
     app.invoke_frame_clicked(2, true, false);
     app.invoke_frame_clicked(3, true, false);
@@ -626,7 +626,7 @@ fn the_header_keeps_its_words_beside_the_slider_at_1366() {
         let (count, rejects, lightbox) = match lang {
             "es" => ("24 fotos", "Rechazadas", "Mesa de luz"),
             "fr" => ("24 photos", "Photos rejetées", "Table lumineuse"),
-            _ => ("24 frames", "Rejects", "Lightbox"),
+            _ => ("24 photos", "Rejects", "Lightbox"),
         };
         for word in [count, rejects, lightbox] {
             assert!(

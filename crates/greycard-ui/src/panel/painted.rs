@@ -787,7 +787,7 @@ mod tests {
             ("Cull drawn developed", |app, state| {
                 crate::panel::cull::enter_developed(&mut state.borrow_mut(), app)
             }),
-            ("another frame", |app, _| app.invoke_select(1)),
+            ("another photo", |app, _| app.invoke_select(1)),
             ("the quit", quit),
             ("an export", |app, _| app.invoke_export()),
             ("the export queue", |app, _| app.invoke_export_queue_add()),
@@ -832,18 +832,18 @@ mod tests {
                 crate::panel::cull::enter_cull(&mut state.borrow_mut(), app, 1);
                 crate::panel::cull::leave_cull(&mut state.borrow_mut(), app, worker, None);
             }),
-            ("the frame", |app, state, _| {
+            ("the photo", |app, state, _| {
                 app.invoke_select(1);
                 state.borrow_mut().develop.retouching = Some(RetouchMethod::Fill);
                 app.invoke_patch_changed(-1);
-                assert!(!app.get_fill_painted(), "not on another frame");
+                assert!(!app.get_fill_painted(), "not on another photo");
                 let (edge, _) = {
                     let mut st = state.borrow_mut();
                     st.develop.source_size = (400, 300);
                     let edit = st.develop.edit.clone();
                     crate::panel::retouch::shown_outlines(&mut st, app, &edit)
                 };
-                assert!(edge.is_empty(), "not drawn on another frame");
+                assert!(edge.is_empty(), "not drawn on another photo");
                 press(app, Key::Return);
                 assert!(
                     state.borrow().develop.edit.retouch.patches.is_empty(),

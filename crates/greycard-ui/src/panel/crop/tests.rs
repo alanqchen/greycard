@@ -545,7 +545,7 @@ fn a_crop_drawn_with_draw_holds_the_aspect() {
     let (w, h) = (app.get_geo_crop_w() * SW, app.get_geo_crop_h() * SH);
     assert!(
         w < 0.99 * SW,
-        "a fresh crop, not the whole frame: {w} by {h}"
+        "a fresh crop, not the whole photo: {w} by {h}"
     );
     assert!((w / h - 1.5).abs() < 0.02, "{w} by {h} is not 3:2");
 }
@@ -644,7 +644,7 @@ fn a_turned_original_from_an_older_sidecar_is_not_re_cropped() {
                "crop":{"x":0.0,"y":0.0,"w":1.0,"h":1.0}}}"#,
     )
     .expect("an older sidecar reads");
-    assert!(edit.needs_frame(), "it waits for the frame");
+    assert!(edit.needs_frame(), "it waits for the photo");
     // The frame is landscape; its plane, turned once, is upright.
     edit.migrate_with_frame(false);
     assert!(!edit.geometry.portrait);
@@ -728,7 +728,7 @@ fn a_ratio_picked_on_a_tall_frame_is_tall_with_the_switch_on() {
     assert!(!app.get_portrait());
 
     pick(&app, "3:2");
-    assert!(app.get_portrait(), "the switch took the frame's way up");
+    assert!(app.get_portrait(), "the switch took the photo's way up");
     let [_, _, w, h] = crop_px(&app, sw, sh);
     assert!((h / w - 1.5).abs() < 1e-3, "{w} by {h} is not a tall 3:2");
     // A 3:2 frame on end is its own tall 3:2.
@@ -756,7 +756,7 @@ fn a_ratio_picked_on_a_tall_frame_is_tall_with_the_switch_on() {
     let [_, _, w, h] = crop_px(&app, sw, sh);
     assert!(
         (h / w - 1.5).abs() < 1e-3,
-        "{w} by {h} is not the frame's shape"
+        "{w} by {h} is not the photo's shape"
     );
     pick(&app, "5:4");
     assert!(app.get_portrait());
@@ -961,7 +961,7 @@ fn the_switch_reads_tall_under_original_as_under_a_ratio() {
     app.set_panel_tab("Crop".into());
 
     pick(&app, "Original");
-    assert!(app.get_portrait_shown(), "a tall frame's own shape is tall");
+    assert!(app.get_portrait_shown(), "a tall photo's own shape is tall");
     assert!(!app.get_portrait(), "and the stored flag is off for it");
     let [_, _, w, h] = crop_px(&app, sw, sh);
     assert!((w - sw).abs() < 1.0 && (h - sh).abs() < 1.0, "{w} by {h}");
@@ -1091,7 +1091,7 @@ fn the_switch_is_off_and_still_under_free() {
         let c = g.effective_crop(4000.0, 6000.0, None);
         assert!(
             c.h * 6000.0 > c.w * 4000.0,
-            "the whole tall frame went wide"
+            "the whole tall photo went wide"
         );
     }
     assert!(!app.get_portrait_live(), "the switch is live under Free");
@@ -1113,7 +1113,7 @@ fn the_switch_is_off_and_still_under_free() {
     let (pw, ph) = g.plane_size(4000.0, 6000.0);
     assert!(
         c.w * pw > c.h * ph,
-        "a turned tall frame's own shape is wide"
+        "a turned tall photo's own shape is wide"
     );
 }
 
@@ -1226,7 +1226,7 @@ fn the_crop_opens_under_the_starting_aspect() {
     open_frame(&app, &state, 4, tall);
     press_crop(&app);
     assert_eq!(app.get_aspect_name(), "3:2");
-    assert!(app.get_portrait(), "a tall frame's 3:2 is tall");
+    assert!(app.get_portrait(), "a tall photo's 3:2 is tall");
     // A custom ratio typed is a pick too.
     app.set_aspect_custom("7:5".into());
     pick(&app, "Custom");
@@ -1399,7 +1399,7 @@ fn a_frame_the_camera_framed_crops_from_the_cameras_frame() {
     assert_eq!(
         in_force(&state),
         band,
-        "the box opens on the camera's frame"
+        "the box opens on the camera's photo"
     );
     rest();
     press_done(&app);
@@ -1414,7 +1414,7 @@ fn a_frame_the_camera_framed_crops_from_the_cameras_frame() {
         assert!(st.sidecars[0].history.is_empty(), "no step");
         assert!(
             !crate::panel::cull::crop_stored(&st, 0),
-            "stands in cut to the camera's frame"
+            "stands in cut to the camera's photo"
         );
     }
     press_crop(&app);
@@ -1499,7 +1499,7 @@ fn opening_the_crop_under_original_stores_nothing() {
     let c = geometry.crop.expect("the drag made a crop");
     assert!(
         ((c.w * 6000.0) / (c.h * 4000.0) - 1.5).abs() < 1e-3,
-        "held to the frame's shape: {c:?}"
+        "held to the photo's shape: {c:?}"
     );
     assert_eq!(st.sidecars[0].history.len(), 1);
     drop(st);
@@ -2352,7 +2352,7 @@ fn an_undo_across_a_crop_over_a_fill_develops() {
         let mut st = state.borrow_mut();
         let mut edit = st.develop.edit.clone();
         edit.geometry = g;
-        st.line_mut(0).expect("the open frame's line").record(edit);
+        st.line_mut(0).expect("the open photo's line").record(edit);
         crate::panel::history::take_current_settled(&mut st, &app, &worker);
     };
     let before = generation(&state);

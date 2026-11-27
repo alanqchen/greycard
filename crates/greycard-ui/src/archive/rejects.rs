@@ -1267,7 +1267,7 @@ mod tests {
             ..hooks(&cancel, &count)
         };
         let moves = run_moves(&c.nas, &look.items(), Some(&c.db), &hooks, &no_beat());
-        assert_eq!(moves.moved.len(), 1, "the frame begun finishes");
+        assert_eq!(moves.moved.len(), 1, "the photo begun finishes");
         assert_eq!(moves.canceled.len(), 1);
         assert_eq!(moves.canceled[0].name, "b.tif");
         assert!(c.there.join("b.tif").is_file());

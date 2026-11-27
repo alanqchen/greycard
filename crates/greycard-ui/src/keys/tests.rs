@@ -313,10 +313,10 @@ fn the_sheet_says_the_platforms_modifier() {
     let or = |a: &str, b: &str| crate::tr!("{} or {}", a, b);
     assert_eq!(find(false, "Redo"), Some(or("Ctrl+Shift+Z", "Ctrl+Y")));
     assert_eq!(find(true, "Redo"), Some(or("Cmd+Shift+Z", "Cmd+Y")));
-    let delete = "Delete the selected frames, after a confirmation";
+    let delete = "Delete the selected photos, after a confirmation";
     assert_eq!(find(false, delete).as_deref(), Some("Delete"));
     assert_eq!(find(true, delete).as_deref(), Some("Delete, ⌫"));
-    let pointer = "Add a frame to the selection, or take it out";
+    let pointer = "Add a photo to the selection, or take it out";
     assert_eq!(find(true, pointer).as_deref(), Some("Cmd+click"));
 }
 
@@ -470,7 +470,7 @@ fn w_arms_the_white_balance_pipette() {
     assert!(app.get_crop_mode());
     press(&app, "w");
     assert_eq!(app.get_panel_tab(), "Develop");
-    assert!(!app.get_crop_mode(), "the frame shown whole again");
+    assert!(!app.get_crop_mode(), "the photo shown whole again");
     assert_eq!(app.get_picking(), "White");
 }
 
@@ -583,7 +583,7 @@ fn the_brackets_size_the_brush_in_hand_and_else_turn_the_frame() {
     let size = app.get_brush_size();
     press(&app, "]");
     assert!((app.get_brush_size() - size * 1.1).abs() < 1e-6);
-    assert_eq!(turns.get(), 1, "the brush sized, the frame not turned");
+    assert_eq!(turns.get(), 1, "the brush sized, the photo not turned");
     press(&app, "[");
     press(&app, "[");
     assert!((app.get_brush_size() - size / 1.1).abs() < 1e-6);
@@ -666,7 +666,7 @@ fn the_step_on_a_shifted_chord_is_a_plain_step() {
 /// Shift+Left is free, and an action there conflicts with nothing.
 #[test]
 fn the_steps_shift_form_is_in_the_conflicts() {
-    let added = "Previous or next frame, added to the selection";
+    let added = "Previous or next photo, added to the selection";
     let mut map = Keymap::default();
     assert!(map.set("previous-frame", "M"));
     let found = map.conflicts(false);
@@ -778,9 +778,9 @@ fn the_loupes_step_rebound_leaves_the_grids_arrows() {
             .find(|r| r.does == crate::i18n::text(does))
             .map(|r| r.keys.to_string())
     };
-    assert_eq!(keys("Previous or next frame").as_deref(), Some("A, →"));
+    assert_eq!(keys("Previous or next photo").as_deref(), Some("A, →"));
     assert_eq!(
-        keys("Previous or next frame, added to the selection").as_deref(),
+        keys("Previous or next photo, added to the selection").as_deref(),
         Some("Shift+A, Shift+→")
     );
     // A key that carries its Shift has no Shift form.
@@ -844,7 +844,7 @@ fn an_action_bound_to_no_key_reads_none() {
     let crop = rows.iter().find(|r| r.id == "crop").unwrap();
     assert_eq!(crop.keys, no_chord());
     let sheet = rows_in(&map, "", false);
-    let turn = crate::i18n::text("Turn the frame a quarter left or right; not part of the edit");
+    let turn = crate::i18n::text("Turn the photo a quarter left or right; not part of the edit");
     assert!(
         sheet
             .iter()
@@ -1112,12 +1112,12 @@ fn a_rebinding_moves_the_action_and_frees_its_old_chord() {
         Some("Q")
     );
     assert_eq!(
-        keys("In the grid, open or close a stack; make the frame its top").as_deref(),
+        keys("In the grid, open or close a stack; make the photo its top").as_deref(),
         Some("Q, Shift+S"),
         "S's other line goes with it"
     );
     assert_eq!(
-        keys("In the grid, move the frame up or down in its stack").as_deref(),
+        keys("In the grid, move the photo up or down in its stack").as_deref(),
         Some("Shift+[ Shift+]"),
         "the braces' own line, as the sheet writes them"
     );
@@ -2259,7 +2259,7 @@ fn alt_and_the_arrows_go_back_and_forward_in_the_grid() {
     alt(&app, left.clone());
     alt(&app, right.clone());
     assert_eq!(*visits.borrow(), [true, false]);
-    assert_eq!(app.get_selected(), selected, "no frame stepped");
+    assert_eq!(app.get_selected(), selected, "no photo stepped");
     press(&app, right.clone());
     assert_eq!(app.get_selected(), selected + 1, "the arrow steps");
 
@@ -2358,7 +2358,7 @@ fn the_keys_sheet_keeps_its_last_row_under_wrapped_rows() {
         keys: "Viewing".into(),
         does: "".into(),
     }];
-    let does = "shows the frame at its own size, centered on the point under \
+    let does = "shows the photo at its own size, centered on the point under \
                 the pointer, and back to the fit on a second press";
     rows.extend((0..12).map(|i| KeyRow {
         heading: false,
@@ -2584,7 +2584,7 @@ fn walk_holds(
         assert_eq!(
             state.borrow().current,
             current,
-            "the frame moved at Tab {i}"
+            "the photo moved at Tab {i}"
         );
         assert_eq!(
             (

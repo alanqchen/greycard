@@ -853,7 +853,7 @@ pub(crate) fn after_mosaics(
         landed: false,
         at: greycard_edit::Order::act(),
     });
-    let line = tr!("reading {n} frame..." | "reading {n} frames..." % paths.len());
+    let line = tr!("reading {n} photo..." | "reading {n} photos..." % paths.len());
     app.set_status(line.as_str().into());
     st.views.reading_line = Some(line);
     #[cfg(test)]
@@ -1222,8 +1222,8 @@ fn say_gone(app: &App, frames: &[Key], at: &[Option<usize>], what: &Request) {
             not_applied = what.not_applied(1)
         ),
         many => tr!(
-            "{n} frame moved or is gone; {not_applied}"
-                | "{n} frames moved or are gone; {not_applied}" % many.len(),
+            "{n} photo moved or is gone; {not_applied}"
+                | "{n} photos moved or are gone; {not_applied}" % many.len(),
             not_applied = what.not_applied(many.len())
         ),
     };

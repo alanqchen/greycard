@@ -367,7 +367,7 @@ fn a_frame_loaded_after_the_give_up_takes_its_own_edit_onto_the_panel() {
         assert_eq!(st.current, Some(1));
         assert!(st.from_row[1].read);
         assert!(st.views.panel_stand_in.is_none());
-        assert_eq!(st.develop.edit.geometry.turns, 1, "the frame's own edit");
+        assert_eq!(st.develop.edit.geometry.turns, 1, "the photo's own edit");
         let mut e = read_edit(&app, &st.develop.edit, st.develop.target);
         assert_eq!(e.geometry.turns, 1);
         e.light.exposure = 0.8;
@@ -1057,7 +1057,7 @@ fn a_key_during_a_pick_s_read_reaches_the_pick_alone() {
     assert_eq!(
         std::fs::read(Sidecar::path_for(&files[0])).unwrap(),
         x_before,
-        "the frame before the pick, as it was"
+        "the photo before the pick, as it was"
     );
     state.borrow_mut().views.index_reader = None;
     drop(state);
@@ -1087,8 +1087,8 @@ fn a_preset_lands_on_the_frames_it_was_pressed_on() {
     assert_eq!(crate::rows::land_pending(&state, &app, &worker), 1);
     let st = state.borrow();
     for (f, s) in st.sidecars[..50].iter().enumerate() {
-        assert_eq!(s.history.len(), 1, "frame {f} took the preset");
-        assert_eq!(s.current().light.exposure, 1.5, "frame {f}");
+        assert_eq!(s.history.len(), 1, "photo {f} took the preset");
+        assert_eq!(s.current().light.exposure, 1.5, "photo {f}");
     }
     assert_eq!(st.sidecars[50].history.len(), 0, "not chosen");
     assert_eq!(
@@ -1200,7 +1200,7 @@ fn a_dropped_read_clears_the_bar() {
     let since = state.borrow().views.loads.since.expect("a read out");
     assert!(state.borrow().views.loads.timer.running());
     crate::rows::bar_tick(&state, &app, &worker, since + Duration::from_millis(300));
-    assert!(app.get_loading_shown(), "the frames' bar, after the moment");
+    assert!(app.get_loading_shown(), "the photos' bar, after the moment");
     assert_eq!(app.get_loading_line(), "Reading sidecars... 0 of 1");
     let waited = since + LOADING_WAITING_AFTER + Duration::from_millis(500);
     crate::rows::bar_tick(&state, &app, &worker, waited);
@@ -1411,7 +1411,7 @@ fn culling_s_move_on_steps_at_the_press_and_each_key_finds_its_frame() {
     let st = state.borrow();
     for k in 0..10u8 {
         let f = usize::from(k);
-        assert_eq!(st.sidecars[f].meta.rating, k % 5 + 1, "frame {f}");
+        assert_eq!(st.sidecars[f].meta.rating, k % 5 + 1, "photo {f}");
         assert_eq!(
             Sidecar::load_as_file(&files[f])
                 .unwrap()
@@ -1531,7 +1531,7 @@ fn giving_up_names_what_was_dropped_and_lets_a_pick_go() {
         assert_eq!(
             st.current,
             Some(1),
-            "the frame stays shown, its stand-in on the panel"
+            "the photo stays shown, its stand-in on the panel"
         );
         assert_eq!(st.sidecars[1].meta.rating, 0, "nothing applied");
     }
@@ -1612,7 +1612,7 @@ fn frames_gone_before_their_request_ran_are_said_together() {
     assert_eq!(state.borrow().sidecars[0].meta.rating, 5, "x took it");
     assert_eq!(
         app.get_status(),
-        "2 frames moved or are gone; the rating key was not applied to them"
+        "2 photos moved or are gone; the rating key was not applied to them"
     );
     state.borrow_mut().views.index_reader = None;
     drop(state);
@@ -1718,7 +1718,7 @@ fn a_queued_key_on_the_last_frame_ends_where_the_key_applied_now_would() {
         assert_eq!(
             st.current,
             Some(1),
-            "the same frame as the key applied at once"
+            "the same photo as the key applied at once"
         );
         assert!(st.from_row[1].read, "opened");
         assert!(st.views.pick_pending.is_none());
@@ -1743,7 +1743,7 @@ fn a_queued_key_on_the_last_frame_ends_where_the_key_applied_now_would() {
     {
         let st = state.borrow();
         assert_eq!(st.views.shown, [0, 2]);
-        assert_eq!(st.current, Some(2), "the next frame, once");
+        assert_eq!(st.current, Some(2), "the next photo, once");
     }
     state.borrow_mut().views.index_reader = None;
     drop(state);
@@ -1826,7 +1826,7 @@ fn culling_s_undo_takes_back_the_last_key_pressed_not_the_last_landed() {
             "the 1 applied, then taken back"
         );
         assert_eq!(st.sidecars[0].meta.rating, 5, "the 5 stands");
-        assert_eq!(st.current, Some(1), "over to the frame put back, not f00");
+        assert_eq!(st.current, Some(1), "over to the photo put back, not f00");
         assert!(st.views.loads.queue.is_empty());
         assert!(
             !app.get_status().starts_with("reading"),
@@ -2068,7 +2068,7 @@ fn a_held_undo_in_develop_passes_over_another_frame_s_mark() {
     crate::rows::land_pending(&state, &app, &worker);
     {
         let st = state.borrow();
-        assert_eq!(st.current, Some(1), "never off the frame");
+        assert_eq!(st.current, Some(1), "never off the photo");
         assert_eq!(st.sidecars[1].position(), 0, "f01's own step undone");
         assert_eq!(st.sidecars[0].meta.rating, 3, "f00's mark passed over");
     }
@@ -2334,7 +2334,7 @@ fn asks_no_develop(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>, held: &st
         crate::panel::edit::DEBOUNCE_MS + 50,
     ));
     app.invoke_original_key();
-    let current = state.borrow().current.expect("a frame chosen");
+    let current = state.borrow().current.expect("a photo chosen");
     crate::panel::browser::turn_frames(&mut state.borrow_mut(), app, worker, &[current], 1);
     assert_eq!(worker.slot_by_test(), before, "{held}: no develop sent");
     assert_eq!(state.borrow().develop.generation, generation, "{held}");

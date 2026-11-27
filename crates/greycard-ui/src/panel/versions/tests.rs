@@ -251,7 +251,7 @@ fn a_version_is_deleted_after_the_sheet_asks() {
     let st = state.borrow();
     assert_eq!(cells(&st), [(0, None), (0, Some(cool.clone()))]);
     assert!(st.sidecars[0].version(&warm).is_none());
-    assert_eq!(st.current, Some(0), "the file's own frame in its place");
+    assert_eq!(st.current, Some(0), "the file's own photo in its place");
     assert_eq!(app.get_delete_confirm(), "");
     drop(st);
     assert_eq!(rows(&app)[1].1, "Cool");
@@ -710,7 +710,7 @@ fn a_version_s_picture_is_asked_by_its_own_frame() {
     let frame = frame_of(&st, 1).1;
     assert!(
         worker.edited().holds(&frame),
-        "the version's frame is held as edited by its save"
+        "the version's photo is held as edited by its save"
     );
     assert!(
         !worker.edited().holds(&Key::file(&st.files[0])),
@@ -851,7 +851,7 @@ fn a_paste_reaches_a_version_and_its_file_and_writes_once() {
     let saved = state.borrow().sidecars[0].saved;
     state.borrow_mut().views.picked = vec![0, 1, 2];
     app.invoke_paste_asked();
-    assert_eq!(app.get_sync_text(), "Onto 3 frames.");
+    assert_eq!(app.get_sync_text(), "Onto 3 photos.");
     app.invoke_sync_applied();
     let st = state.borrow();
     let exposures: Vec<f32> = st.sidecars[0]
@@ -1059,7 +1059,7 @@ fn a_middle_click_on_a_version_syncs_it_onto_the_files_own() {
     let warm_steps = state.borrow().line(1).unwrap().history.len();
     app.invoke_frame_sync_asked(1);
     crate::rows::land_pending(&state, &app, &worker);
-    assert_eq!(app.get_exposure(), 1.2, "the open frame's panel");
+    assert_eq!(app.get_exposure(), 1.2, "the open photo's panel");
     {
         let st = state.borrow();
         assert_eq!(st.current, Some(0));
@@ -1401,7 +1401,7 @@ fn delete_under_compare_takes_the_version_and_the_set_closes_up() {
         ]
     );
     assert!(st.culling.cull.is_some(), "still culling");
-    assert_eq!(st.current, Some(1), "the file's own frame in focus");
+    assert_eq!(st.current, Some(1), "the file's own photo in focus");
     assert_eq!(st.culling.cull.as_ref().unwrap().anchor, 1);
     assert_eq!(st.culling.cull.as_ref().unwrap().compare, 2);
     assert_eq!(compared(&st), [1, 2], "the set closed up, no stranger");
@@ -1518,7 +1518,7 @@ fn a_versions_compare_shows_each_edit_and_the_camera_s_after_it() {
     for c in [3, 4] {
         assert!(!wants(c).is_empty() && wants(c).iter().all(|w| !w.camera));
     }
-    assert!(wants(2).iter().all(|w| w.camera), "a frame beside the set");
+    assert!(wants(2).iter().all(|w| w.camera), "a photo beside the set");
     // 4's camera picture asked before the compare lands first: turned
     // away, and the edit's still asked.
     deliver(4, Kind::Camera);
@@ -1757,7 +1757,7 @@ fn compare_in_a_collection_takes_the_file_s_cells_where_they_stand() {
     assert_eq!(cull.compare, 1);
     assert_eq!(cull.set, None);
     let own = st.cell_of(0, None).unwrap();
-    assert_eq!(st.current, Some(own), "the file's own frame in focus");
+    assert_eq!(st.current, Some(own), "the file's own photo in focus");
 }
 
 /// Another folder opened while a versions compare stands: culling

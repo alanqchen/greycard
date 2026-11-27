@@ -286,8 +286,8 @@ export component ImportSheet inherits Rectangle {
                     PanelButton {
                         // Add in place copies nothing, and says so.
                         text: root.import-mode == "Copy"
-                            ? @tr("Import {n} frame" | "Import {n} frames" % root.import-count)
-                            : @tr("Add {n} frame" | "Add {n} frames" % root.import-count);
+                            ? @tr("Import {n} photo" | "Import {n} photos" % root.import-count)
+                            : @tr("Add {n} photo" | "Add {n} photos" % root.import-count);
                         icon: @image-url("../icons/camera.svg");
                         primary: true;
                         enabled: root.import-ready;

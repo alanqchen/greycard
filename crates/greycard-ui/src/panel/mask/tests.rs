@@ -1038,7 +1038,7 @@ fn a_refined_mask_is_made_again_only_when_its_making_moves() {
     };
     let first = made(&edit, &picture, 0.0).expect("refined");
     let again = made(&edit, &picture, 0.0).expect("refined");
-    assert!(Arc::ptr_eq(&first.0, &again.0), "kept the next frame");
+    assert!(Arc::ptr_eq(&first.0, &again.0), "kept the next photo");
     let brighter = made(&edit, &picture, 1.0).expect("refined");
     assert!(!Arc::ptr_eq(&first.0, &brighter.0), "an exposure");
     let Shape::Brush { strokes } = &mut edit.adjustments[0].mask.components[0].shape else {
@@ -1089,7 +1089,7 @@ fn a_brush_baked_again_unchanged_is_the_same_mask() {
         |edit: &Edit, aspect: f32| bake_locals(edit, &mut rasters, &mut learned, aspect, None).0;
     let held = bake(&edit, 2.0 / 3.0);
     let again = bake(&edit, 2.0 / 3.0);
-    assert_eq!(held, again, "the same mask the next frame");
+    assert_eq!(held, again, "the same mask the next photo");
     let (a, b) = (
         held[0].rasters[0].as_ref().unwrap(),
         again[0].rasters[0].as_ref().unwrap(),
@@ -1176,7 +1176,7 @@ fn an_idle_frame_with_a_brush_settles() {
     }
     assert!(settled, "the first analysis lands");
     for i in 0..5 {
-        assert_eq!(frame(&mut renderer), (false, false), "idle frame {i}");
+        assert_eq!(frame(&mut renderer), (false, false), "idle photo {i}");
     }
 }
 
@@ -3392,7 +3392,7 @@ fn esc_drops_a_tools_hint_and_leaves_what_replaced_it() {
         filling,
         "developing...",
         "failed: no memory",
-        "exporting 3 frames...",
+        "exporting 3 photos...",
     ];
     for keep in lines {
         app.invoke_add_shape("Brush".into(), "Add".into());

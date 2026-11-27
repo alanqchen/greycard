@@ -101,8 +101,8 @@ pub(crate) const SHOWN_FRAMES: usize = 200;
 /// The offer's words for `n` frames waiting: frames, since a picture
 /// with no raw of its name beside it can have a profile too.
 fn offer_words(n: usize) -> String {
-    tr!("RawTherapee profiles found beside {n} frame"
-        | "RawTherapee profiles found beside {n} frames" % n)
+    tr!("RawTherapee profiles found beside {n} photo"
+        | "RawTherapee profiles found beside {n} photos" % n)
 }
 
 /// What the sheet says when the run writes no sidecars.
@@ -376,8 +376,8 @@ pub(crate) fn show(st: &State, app: &App) {
     if let (Some(r), Some(dir)) = (report, st.rawtherapee.folder.as_deref()) {
         app.set_rt_subtitle(
             tr!(
-                "{dir}; {n} frame, {profiled} with a profile"
-                    | "{dir}; {n} frames, {profiled} with a profile" % r.frames,
+                "{dir}; {n} photo, {profiled} with a profile"
+                    | "{dir}; {n} photos, {profiled} with a profile" % r.frames,
                 dir = tilde(dir),
                 profiled = r.profiled.len()
             )
@@ -470,7 +470,7 @@ pub(crate) fn keys_of(report: &std::result::Result<Report, String>) -> Vec<PathB
 /// The words for how far the write has come.
 pub(crate) fn progress_line(p: Progress) -> String {
     tr!(
-        "importing the RawTherapee profiles: {} of {} frames",
+        "importing the RawTherapee profiles: {} of {} photos",
         p.done,
         p.of
     )
@@ -495,8 +495,8 @@ pub(crate) fn wrote(
                 let written = report.written().len();
                 let left = report.held();
                 let failed = report.failed();
-                let mut line = tr!("imported the RawTherapee profiles: {n} frame written"
-                    | "imported the RawTherapee profiles: {n} frames written" % written);
+                let mut line = tr!("imported the RawTherapee profiles: {n} photo written"
+                    | "imported the RawTherapee profiles: {n} photos written" % written);
                 if left > 0 {
                     line.push_str(&tr!(", {left} left alone", left = left));
                 }
@@ -675,7 +675,7 @@ Enabled=true
         assert!(!state.borrow().rawtherapee.busy());
         assert_eq!(
             app.get_rt_offer(),
-            "RawTherapee profiles found beside 2 frames"
+            "RawTherapee profiles found beside 2 photos"
         );
         // Opened again this run: offered from what the look found, not
         // looked at again.
@@ -683,7 +683,7 @@ Enabled=true
         assert!(state.borrow().rawtherapee.looking.is_none());
         assert_eq!(
             app.get_rt_offer(),
-            "RawTherapee profiles found beside 2 frames"
+            "RawTherapee profiles found beside 2 photos"
         );
         // Another folder open: the bar goes with its folder.
         state.borrow_mut().views.recent.open = Some(dir.clone());
@@ -881,7 +881,7 @@ Enabled=true
         let seen = write_now(&state, &app);
         assert!(
             seen.iter()
-                .any(|l| l == "importing the RawTherapee profiles: 2 of 2 frames"),
+                .any(|l| l == "importing the RawTherapee profiles: 2 of 2 photos"),
             "{seen:?}"
         );
         assert_eq!(app.get_rt_step(), 1);
@@ -893,7 +893,7 @@ Enabled=true
         assert_eq!(app.get_rt_offer(), "");
         assert_eq!(
             app.get_status(),
-            "imported the RawTherapee profiles: 2 frames written"
+            "imported the RawTherapee profiles: 2 photos written"
         );
         let totals = texts(app.get_rt_totals());
         assert!(
@@ -956,7 +956,7 @@ Enabled=true
         folder_opened(&mut state.borrow_mut(), &app);
         assert_eq!(
             app.get_rt_offer(),
-            "RawTherapee profiles found beside 2 frames"
+            "RawTherapee profiles found beside 2 photos"
         );
         // And a write that brings nothing in answers nothing either: both
         // frames given a history first, so both are held back.
@@ -1027,7 +1027,7 @@ Enabled=true
             lines.last().unwrap(),
             &(
                 "and more".to_string(),
-                "50 more frames with a profile, not listed here; the totals count them".to_string()
+                "50 more photos with a profile, not listed here; the totals count them".to_string()
             )
         );
         let named: Vec<&String> = lines
@@ -1121,11 +1121,11 @@ Enabled=true
             .unwrap();
         assert_eq!(a.current().light.exposure, 0.8);
         let report = state.borrow().rawtherapee.report.clone().unwrap();
-        assert_eq!(report.held(), 1, "the frame with the user's edit");
+        assert_eq!(report.held(), 1, "the photo with the user's edit");
         assert_eq!(report.written(), [shots.join("b.tif")]);
         assert_eq!(
             app.get_status(),
-            "imported the RawTherapee profiles: 1 frame written, 1 left alone"
+            "imported the RawTherapee profiles: 1 photo written, 1 left alone"
         );
         crate::testing::remove_scratch(state, &dir);
     }

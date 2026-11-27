@@ -326,11 +326,11 @@ fn the_archive_menus_offer_all_archives_only_past_the_window() {
         let app = &a.app;
         assert_eq!(rows(app, 0), FIT);
         for (menu, prefix, own) in [
-            ("frame menu", "arch", 0),
+            ("photo menu", "arch", 0),
             ("GridSheet::archive-button", "Back up to arch", 0),
             ("GridSheet::rejects-button", "Remove rejects from arch", 5),
         ] {
-            if own == 0 && menu == "frame menu" {
+            if own == 0 && menu == "photo menu" {
                 frame_submenu(app, "Back up to");
             } else {
                 a.header_menu(menu);
@@ -370,7 +370,7 @@ fn the_frame_menu_s_all_archives_backs_the_selection_up() {
     assert_eq!(app.get_archive_title(), "Back up to arch123");
     assert_eq!(land_sent(state, app, &a.worker), 1, "the look");
     let text = app.get_archive_text();
-    assert!(text.starts_with("2 frames to copy"), "{text}");
+    assert!(text.starts_with("2 photos to copy"), "{text}");
     app.invoke_archive_answered(false);
 
     close_menus(app);

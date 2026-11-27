@@ -397,7 +397,7 @@ pub fn fill(template: &str, args: &[Arg]) -> String {
 /// - `tr!("Exporting {} of {}", done, total)`, or with names a
 ///   translator may put in another order:
 ///   `tr!("Exporting {done} of {total}", done = d, total = t)`
-/// - `tr!("{n} frame" | "{n} frames" % count)`, the form chosen by the
+/// - `tr!("{n} photo" | "{n} photos" % count)`, the form chosen by the
 ///   catalog's plural rule, `{n}` the count; values may follow.
 /// - `tr!("zoom" => "Fit")`, any of the above in a context: the
 ///   catalog's `msgctxt`, for one English word with two meanings.
@@ -519,8 +519,8 @@ msgstr "Sur {total}, {done} exportées"
 msgid "{} of {}"
 msgstr "{1} sur {0}"
 
-msgid "{n} frame"
-msgid_plural "{n} frames"
+msgid "{n} photo"
+msgid_plural "{n} photos"
 msgstr[0] "{n} vue"
 msgstr[1] "{n} vues"
 
@@ -651,13 +651,13 @@ msgstr "\a\b\f\v\101\x42\t"
                 value: &n,
             }];
             (
-                fill(fr.plural("{n} frame", "{n} frames", n), &n_arg),
-                fill(english_plural("{n} frame", "{n} frames", n), &n_arg),
+                fill(fr.plural("{n} photo", "{n} photos", n), &n_arg),
+                fill(english_plural("{n} photo", "{n} photos", n), &n_arg),
             )
         };
-        assert_eq!(form(0), ("0 vue".into(), "0 frames".into()));
-        assert_eq!(form(1), ("1 vue".into(), "1 frame".into()));
-        assert_eq!(form(2), ("2 vues".into(), "2 frames".into()));
+        assert_eq!(form(0), ("0 vue".into(), "0 photos".into()));
+        assert_eq!(form(1), ("1 vue".into(), "1 photo".into()));
+        assert_eq!(form(2), ("2 vues".into(), "2 photos".into()));
         assert_eq!(fr.plural("{n} file", "{n} files", 0), "{n} files");
     }
 
@@ -766,11 +766,11 @@ msgstr "\a\b\f\v\101\x42\t"
         assert_eq!(shown!("{{braces}}"), "{braces}");
         assert_eq!(shown!("{} of {}", a, b), "2 of 5");
         assert_eq!(shown!("{b} then {a}", a = a, b = b + 1), "6 then 2");
-        assert_eq!(shown!("{n} frame" | "{n} frames" % 1), "1 frame");
-        assert_eq!(shown!("{n} frame" | "{n} frames" % 3usize), "3 frames");
+        assert_eq!(shown!("{n} photo" | "{n} photos" % 1), "1 photo");
+        assert_eq!(shown!("{n} photo" | "{n} photos" % 3usize), "3 photos");
         assert_eq!(
-            shown!("{n} frames in {}" | "{n} frames in {}" % 4, "Here"),
-            "4 frames in Here"
+            shown!("{n} photos in {}" | "{n} photos in {}" % 4, "Here"),
+            "4 photos in Here"
         );
         assert_eq!(
             shown!("{n} in {place}" | "{n} in {place}" % -1i32, place = "x"),

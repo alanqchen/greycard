@@ -475,7 +475,7 @@ fn a_time_shift_reorders_a_list_by_capture_time_once_the_index_has_it() {
     app.invoke_time_shift_edited();
     assert_eq!(
         app.get_time_shift_said(),
-        "Moves 2 frames 0:02 later; _DSC0001.tif to 2026-05-01 10:00:02"
+        "Moves 2 photos 0:02 later; _DSC0001.tif to 2026-05-01 10:00:02"
     );
     app.invoke_time_shift_answered(1);
     assert!(!app.get_time_shift_open());

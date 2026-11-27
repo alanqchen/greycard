@@ -2125,7 +2125,7 @@ fn send_set(st: &mut State, app: &App, set: Arc<queue::Set>, frames: Vec<queue::
         set.place(),
         set.settings.describe()
     );
-    app.set_status(tr!("exporting {n} frame..." | "exporting {n} frames..." % frames.len()).into());
+    app.set_status(tr!("exporting {n} photo..." | "exporting {n} photos..." % frames.len()).into());
     app.set_export_running(true);
     app.set_export_stopping(false);
     st.work.exporting = Some(set.clone());
@@ -2522,7 +2522,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 // Escape is the window's again while the frame in
                 // hand finishes.
                 app.set_export_stopping(true);
-                app.set_status(tr!("stopping the export after the frame in hand...").into());
+                app.set_status(tr!("stopping the export after the photo in hand...").into());
                 if let Some(id) = st.work.jobs.of_set(&set) {
                     st.work.jobs.stopping(id);
                     st.work.jobs.show(&app);

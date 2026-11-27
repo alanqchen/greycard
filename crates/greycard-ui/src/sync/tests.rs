@@ -790,7 +790,7 @@ fn two_frames_with_one_hash_keep_their_own_edits() {
     };
     assert!(
         !show(&a).contains(&-2.0),
-        "the selects edit joined into the shoot's frame"
+        "the selects edit joined into the shoot's photo"
     );
     assert!(!show(&nas.join("selects").join("a.tif")).contains(&1.5));
     assert_eq!(show(&nas.join("shoot").join("a.tif")), show(&a));
@@ -827,7 +827,7 @@ fn a_catch_up_racing_a_save_queues_behind_it() {
     assert_eq!(
         state.borrow().work.sync.in_flight.len(),
         1,
-        "one job for the frame"
+        "one job for the photo"
     );
     land_sent(&state, &app, &worker);
     let copy = nas.join("shoot").join("a.tif");
@@ -940,7 +940,7 @@ fn the_frame_on_screen_follows_to_the_archives_copy_once_the_copy_is_settled() {
         heard_over(&mut st, &app, &HashSet::new());
         assert!(
             st.work.sync.in_flight.contains(&copy),
-            "one job, through the frame's queue"
+            "one job, through the photo's queue"
         );
     }
     land_sent(&state, &app, &worker);
@@ -1292,7 +1292,7 @@ fn a_quit_from_culling_still_writes_a_followed_frames_copy() {
             Duration::from_millis(200)
         ),
         QuitWrites { ended: 0, noted: 1 },
-        "the followed frame's write made, and noted"
+        "the followed photo's write made, and noted"
     );
     assert_eq!(
         pending_for(&db, &nas)
@@ -1532,7 +1532,7 @@ fn a_frames_unknown_copy_row_is_not_cleared_by_another_frames_write() {
     let p = pending_for(&db, &nas);
     assert!(
         p.iter().any(|r| r.frame == a2),
-        "the selects frame's row stands: {p:?}"
+        "the selects photo's row stands: {p:?}"
     );
     assert!(
         show(&nas.join("selects").join("a.tif")).is_empty(),
@@ -1582,7 +1582,7 @@ fn a_sole_hit_that_is_another_frames_copy_is_not_written() {
     );
     assert!(
         !show(&a2).contains(&1.0),
-        "the shoot's edit joined into the selects frame"
+        "the shoot's edit joined into the selects photo"
     );
     assert_eq!(show(&there), show(&a));
     let p = pending_for(&db, &nas);

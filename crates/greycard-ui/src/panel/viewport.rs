@@ -464,7 +464,7 @@ impl NeutralMiss {
         };
         match self {
             Self::Waiting => tr!("{what}: wait for the develop", what = what),
-            Self::NoProfile => tr!("{what}: no camera profile for this frame", what = what),
+            Self::NoProfile => tr!("{what}: no camera profile for this photo", what = what),
             Self::NoWhite if auto => tr!("{what}: nothing neutral to read", what = what),
             Self::NoWhite => tr!("nothing to read there"),
             Self::Unresolved(e) => tr!("{what}: {why}", what = what, why = e),

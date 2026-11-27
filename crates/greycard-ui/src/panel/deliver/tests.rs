@@ -301,7 +301,7 @@ fn an_actions_words_and_a_warning_are_joined() {
     {
         let mut st = state.borrow_mut();
         st.develop.status_after_develop =
-            Some((st.develop.generation, "Portra 400 onto 2 frames".into()));
+            Some((st.develop.generation, "Portra 400 onto 2 photos".into()));
     }
     let status = land_develop(
         &app,
@@ -311,7 +311,7 @@ fn an_actions_words_and_a_warning_are_joined() {
     );
     assert_eq!(
         status,
-        "Portra 400 onto 2 frames; no denoise: no version for it"
+        "Portra 400 onto 2 photos; no denoise: no version for it"
     );
 }
 
@@ -1221,7 +1221,7 @@ fn a_set_takes_each_frame_s_edit_and_stops_on_escape() {
     app.set_set_count(2);
     crate::testing::press(&app, slint::platform::Key::Escape);
     assert_eq!(chosen_frames(&state.borrow()), vec![0]);
-    assert!(app.get_export_running(), "the frame in hand still runs");
+    assert!(app.get_export_running(), "the photo in hand still runs");
 
     // Its end: the line, and the button is Export again.
     let tally = queue::Tally {
@@ -1322,13 +1322,13 @@ fn the_primary_button_reads_export_and_the_row_names_the_subfolder() {
     assert_eq!(
         label_of(&app, "ExportSheet::folder-line-text"),
         "/nowhere",
-        "the frame's own folder"
+        "the photo's own folder"
     );
     // A set: the title counts the frames, the button is the same.
     app.set_set_count(3);
     assert_eq!(
         label_of(&app, title),
-        crate::tr!("Export {n} frame" | "Export {n} frames" % 3)
+        crate::tr!("Export {n} photo" | "Export {n} photos" % 3)
     );
     assert_eq!(label_of(&app, button), crate::tr!("Export"), "the button");
 
@@ -1911,7 +1911,7 @@ fn a_set_of_one_ends_on_the_file_s_own_line() {
     };
     deliver(&app, Outcome::SetDone { set, tally });
     assert!(
-        app.get_status().starts_with("exported 2 frames"),
+        app.get_status().starts_with("exported 2 photos"),
         "{}",
         app.get_status()
     );
@@ -2135,7 +2135,7 @@ fn the_sheet_says_an_output_sharpen_takes_its_sharpens_place() {
     assert_eq!(said(&app), 0, "no Output sharpen");
     app.set_output_sharpen_amount(0.6);
     reopen(&app);
-    assert_eq!(said(&app), 1, "the frame's Output sharpen acts");
+    assert_eq!(said(&app), 1, "the photo's Output sharpen acts");
     app.set_export_sharpen("Off".into());
     assert_eq!(said(&app), 0, "the row Off");
     app.set_export_sharpen("Standard".into());
@@ -2322,7 +2322,7 @@ fn opened_raw(generation: u64, model: &str, width: usize, as_shot: (f64, f64)) -
             greycard_core::color::profile_from_frame(
                 &crate::panel::viewport::tests::daylight_frame(),
             )
-            .expect("the frame's profile"),
+            .expect("the photo's profile"),
         )),
         lens: LensReport::Found {
             lens: format!("{model} lens"),
@@ -2574,7 +2574,7 @@ fn an_open_of_a_frame_left_says_nothing() {
     app.invoke_select(1);
     let second = generation(&state);
     deliver(&app, opened_raw(first, "Zero", 2, (5000.0, 0.0)));
-    assert_eq!(taken(&app, &state), None, "frame 0's open, frame 1 chosen");
+    assert_eq!(taken(&app, &state), None, "photo 0's open, photo 1 chosen");
     nudge(&app, 0.3);
     deliver(&app, opened_raw(first, "Zero", 2, (5000.0, 0.0)));
     assert_eq!(taken(&app, &state), None, "nor with a develop asked since");
@@ -2582,7 +2582,7 @@ fn an_open_of_a_frame_left_says_nothing() {
     assert_eq!(
         taken(&app, &state).map(|t| t.0),
         Some("One".into()),
-        "frame 1's own, behind the develop"
+        "photo 1's own, behind the develop"
     );
 
     // Back to frame 0, and on, and back again before either lands.
@@ -2728,7 +2728,7 @@ fn a_return_without_an_open_takes_no_word_of_the_last_visit() {
     {
         let mut st = state.borrow_mut();
         crate::panel::browser::current_moved(&mut st);
-        assert!(st.develop.open_sent.is_some(), "the same frame");
+        assert!(st.develop.open_sent.is_some(), "the same photo");
     }
     deliver(&app, opened_raw(open, "One", 4, (3200.0, 0.0)));
     assert_eq!(taken(&app, &state).map(|t| t.0), Some("One".into()));
@@ -3043,7 +3043,7 @@ fn the_way_back_from_200_percent_follows_a_move() {
     app.invoke_select(0);
     let to = std::path::PathBuf::from("/nowhere/moved/IMG_0000.CR3");
     let mut st = state.borrow_mut();
-    let key = st.key_of(0).expect("frame 0");
+    let key = st.key_of(0).expect("photo 0");
     st.develop.zoom_back = Some(crate::owners::ZoomBack {
         frame: Some((key, (60, 40))),
         zoom: 0.5,
@@ -3336,7 +3336,7 @@ fn an_export_is_a_job_and_a_failed_one_retries_its_frame() {
             },
         );
     }
-    assert_eq!(app.get_jobs_share(), 1.0, "both frames through");
+    assert_eq!(app.get_jobs_share(), 1.0, "both photos through");
     deliver(
         &app,
         Outcome::SetDone {
@@ -3351,7 +3351,7 @@ fn an_export_is_a_job_and_a_failed_one_retries_its_frame() {
     assert_eq!(app.get_jobs_running(), 0);
     app.invoke_job_retried(id);
     let again = state.borrow().work.exporting.clone().expect("the retry");
-    assert_eq!(again.total, 1, "the failed frame alone");
+    assert_eq!(again.total, 1, "the failed photo alone");
     assert!(!Arc::ptr_eq(&again, &set));
     assert_eq!(again.folder, set.folder);
     assert_eq!(app.get_jobs().row_count(), 1, "the failed job gave way");

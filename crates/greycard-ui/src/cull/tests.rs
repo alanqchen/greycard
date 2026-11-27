@@ -814,7 +814,7 @@ fn move_back_writes_the_frames_sidecar_over_its_own_orphan() {
     assert!(dir.join("A.CR3").exists());
     let now = greycard_edit::Sidecar::load_as_file(&dir.join("A.CR3"))
         .unwrap()
-        .expect("the frame's own sidecar");
+        .expect("the photo's own sidecar");
     assert_eq!(now.meta.flag, greycard_edit::meta::Flag::Reject);
     assert_ne!(std::fs::read(hidden.join("A.CR3.gcd")).unwrap(), STALE);
     greycard_render::testing::remove_dir_retry(&dir);
@@ -874,7 +874,7 @@ fn an_orphan_under_the_other_placement_goes_or_keeps_the_frame_whole() {
         .unwrap()
         .unwrap();
     assert_eq!(now.meta.flag, greycard_edit::meta::Flag::Reject);
-    assert_eq!(now.meta.rating, 0, "the frame's own, not the orphan's");
+    assert_eq!(now.meta.rating, 0, "the photo's own, not the orphan's");
 
     // Kept: the same shape the other way, into the rejects folder.
     let b = dir.join("B.CR3");
@@ -1333,7 +1333,7 @@ fn a_want_with_a_companion_decodes_the_jpeg_beside_the_raw() {
     let [Loaded::Ok { preview, frame, .. }] = &got[..] else {
         panic!("the JPEG beside the raw decoded");
     };
-    assert_eq!(frame.path, raw, "the frame is the raw's");
+    assert_eq!(frame.path, raw, "the photo is the raw's");
     assert!(preview.companion);
     assert_eq!(preview.origin(), Origin::Companion);
     assert_eq!(preview.source, (60, 40));

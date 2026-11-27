@@ -349,7 +349,7 @@ fn heads(sources: &dyn Sources, asked: Option<usize>) -> Result<Heads> {
         .collect::<Result<Vec<_>>>()?;
     let body = |h: &Head| (h.make.clone(), h.model.clone());
     if heads.iter().any(|h| body(h) != body(&heads[0])) {
-        bail!("a merge wants frames of one body");
+        bail!("a merge wants photos of one body");
     }
     let exif: Vec<Option<f64>> = heads
         .iter()
@@ -358,7 +358,7 @@ fn heads(sources: &dyn Sources, asked: Option<usize>) -> Result<Heads> {
     let reference = match asked {
         Some(r) if r < of => r,
         Some(r) => bail!(
-            "there is no frame {r}: the frames count from 0 to {}",
+            "there is no photo {r}: the photos count from 0 to {}",
             of.saturating_sub(1)
         ),
         None => merge::middle(&exif),
@@ -381,7 +381,7 @@ fn heads(sources: &dyn Sources, asked: Option<usize>) -> Result<Heads> {
 /// it: for a caller that wants the reference's edit before the merge.
 pub fn reference_of(files: &[PathBuf], asked: Option<usize>) -> Result<usize> {
     if files.len() < 2 {
-        bail!("a merge wants two frames or more; got {}", files.len());
+        bail!("a merge wants two photos or more; got {}", files.len());
     }
     Ok(heads(&Files(files), asked)?.reference)
 }
@@ -483,7 +483,7 @@ fn walk_frame(
         && (frame.width, frame.height) != (w, h)
     {
         bail!(
-            "{name} is {}x{} and the reference {w}x{h}: a merge wants frames of one size",
+            "{name} is {}x{} and the reference {w}x{h}: a merge wants photos of one size",
             frame.width,
             frame.height
         );
@@ -610,7 +610,7 @@ pub fn hdr_of(
     let mut seconds = Vec::new();
     let of = sources.len();
     if of < 2 {
-        bail!("a merge wants two frames or more; got {of}");
+        bail!("a merge wants two photos or more; got {of}");
     }
     let Heads {
         exif,
@@ -630,12 +630,12 @@ pub fn hdr_of(
                 .total_cmp(&relative[b].unwrap_or(1.0))
                 .then(a.cmp(&b))
         })
-        .expect("two frames or more");
+        .expect("two photos or more");
     if let Some(given) = &options.registration
         && given.len() != of
     {
         bail!(
-            "the recipe registers {} frames and the merge has {of}",
+            "the recipe registers {} photos and the merge has {of}",
             given.len()
         );
     }
@@ -757,7 +757,7 @@ pub fn hdr_of(
         // differ.
         if (f.width, f.height) != (w, h) {
             bail!(
-                "{} prepares to {}x{} and the reference to {w}x{h}: a merge wants frames \
+                "{} prepares to {}x{} and the reference to {w}x{h}: a merge wants photos \
                  of one size",
                 sources.name(k),
                 f.width,
@@ -813,7 +813,7 @@ pub fn hdr_of(
                     (Some(m), _) => m.ratio,
                     (None, Some(e)) => {
                         warnings.push(format!(
-                            "{}: too little held well in both frames to measure its \
+                            "{}: too little held well in both photos to measure its \
                              exposure; its EXIF's taken",
                             sources.name(k)
                         ));
@@ -948,7 +948,7 @@ pub fn hdr_of(
     let e_min = exposures.iter().copied().fold(1.0f64, f64::min);
     let held = merge::hold_to(&mut image, (f64::from(top) / e_min) as f32);
     if held > 0 {
-        log::info!("merge: {held} samples above the darkest frame's clip, held to it");
+        log::info!("merge: {held} samples above the darkest photo's clip, held to it");
     }
 
     progress.step(Step::Writing);
@@ -1063,7 +1063,7 @@ pub enum Again {
 
 /// What [`again`] says of a file written before its recipe was kept.
 pub const NO_RECIPE: &str =
-    "this merge was written before its recipe was kept; merge the frames again";
+    "this merge was written before its recipe was kept; merge the photos again";
 
 /// The frames the merged file `file`, whose tag is `tag`, is made
 /// again from, and the recipe: each found beside it by its name and
@@ -1101,12 +1101,12 @@ pub fn frames_of(file: &Path, tag: &merge::Tag) -> Result<(Recipe, Vec<PathBuf>)
             )
             && !frame.contains(['/', '\\']);
         if !plain {
-            bail!("the recipe in {name} names a frame {frame:?} that is not a file's name");
+            bail!("the recipe in {name} names a photo {frame:?} that is not a file's name");
         }
         let path = dir.join(frame);
         if !path.is_file() {
             bail!(
-                "{frame} is not beside {}: a merge is made again from its frames, in its folder",
+                "{frame} is not beside {}: a merge is made again from its photos, in its folder",
                 file.display()
             );
         }
@@ -1122,7 +1122,7 @@ pub fn frames_of(file: &Path, tag: &merge::Tag) -> Result<(Recipe, Vec<PathBuf>)
             };
         if !same {
             bail!(
-                "{frame} is not the frame that was merged: it has changed since, or another \
+                "{frame} is not the photo that was merged: it has changed since, or another \
                  file has its name"
             );
         }
@@ -1342,7 +1342,7 @@ pub fn hold(sources: &dyn Sources, out: &Path, on_exists: OnExists) -> Result<Re
         (0..sources.len()).find(|&k| sources.path(k).is_some_and(|p| same_file(&p, out)))
     {
         bail!(
-            "{} is one of the frames: a merge is never written over its frames",
+            "{} is one of the photos: a merge is never written over its photos",
             sources.name(k)
         );
     }
@@ -1820,7 +1820,7 @@ mod tests {
             .to_string();
         assert_eq!(
             refused,
-            "IMG_1.dng is one of the frames: a merge is never written over its frames"
+            "IMG_1.dng is one of the photos: a merge is never written over its photos"
         );
         let out = dir.join("merged.dng");
         std::fs::write(&out, b"there").unwrap();
@@ -1979,7 +1979,7 @@ mod tests {
             panic!("a bracket's recipe");
         };
         assert_eq!(deghost.as_deref(), Some("auto"));
-        let found = registration[2].shift.expect("the turned frame moved");
+        let found = registration[2].shift.expect("the turned photo moved");
         let truth = hand.inverse().unwrap();
         let off = found.corner_distance(&truth, W, H);
         println!("a hand's similarity found to {off:.3} px at the corners");
@@ -2954,7 +2954,7 @@ mod tests {
         let outside = spoiled(b"frame=IMG_1.dng", b"frame=../_1.dng", "outside-HDR.dng");
         assert_eq!(
             refused(&outside),
-            "the recipe in outside-HDR.dng names a frame \"../_1.dng\" that is not a file's name"
+            "the recipe in outside-HDR.dng names a photo \"../_1.dng\" that is not a file's name"
         );
 
         let before = std::fs::read(&report.out).unwrap();
@@ -2963,7 +2963,7 @@ mod tests {
         assert_eq!(
             refused(&report.out),
             format!(
-                "IMG_0.dng is not beside {}: a merge is made again from its frames, in its folder",
+                "IMG_0.dng is not beside {}: a merge is made again from its photos, in its folder",
                 report.out.display()
             )
         );
@@ -2974,7 +2974,7 @@ mod tests {
         write_dng(&files[2], samples, W, H, (1, 25), "Bracket");
         assert_eq!(
             refused(&report.out),
-            "IMG_2.dng is not the frame that was merged: it has changed since, or another \
+            "IMG_2.dng is not the photo that was merged: it has changed since, or another \
              file has its name"
         );
         assert_eq!(std::fs::read(&report.out).unwrap(), before);
@@ -3010,7 +3010,7 @@ mod tests {
         let mixed = [files[0].clone(), other];
         assert_eq!(
             run(&mixed, &Options::default()),
-            "a merge wants frames of one body"
+            "a merge wants photos of one body"
         );
         // A frame of another size says so, not what the CA fit made on
         // the reference would say of it.
@@ -3029,17 +3029,17 @@ mod tests {
         assert_eq!(
             run(&sizes, &Options::default()),
             format!(
-                "small.dng is {}x{} and the reference {W}x{H}: a merge wants frames of one size",
+                "small.dng is {}x{} and the reference {W}x{H}: a merge wants photos of one size",
                 W / 2,
                 H / 2
             )
         );
-        assert!(run(&files[..1], &Options::default()).starts_with("a merge wants two frames"));
+        assert!(run(&files[..1], &Options::default()).starts_with("a merge wants two photos"));
         let past = Options {
             reference: Some(3),
             ..Default::default()
         };
-        assert!(run(&files, &past).starts_with("there is no frame 3"));
+        assert!(run(&files, &past).starts_with("there is no photo 3"));
         // Never over a frame, whatever is asked of a name that is there,
         // and by whatever path it is named.
         for on_exists in [OnExists::Overwrite, OnExists::Increment, OnExists::Skip] {
@@ -3050,7 +3050,7 @@ mod tests {
             };
             assert_eq!(
                 run(&files, &over),
-                "IMG_1.dng is one of the frames: a merge is never written over its frames"
+                "IMG_1.dng is one of the photos: a merge is never written over its photos"
             );
         }
         assert!(!dir.join("IMG_0-HDR.dng").exists());
@@ -3555,7 +3555,7 @@ mod tests {
         let took = started.elapsed().as_secs_f64();
         let peak = peak_gb();
         println!(
-            "frames {}, {}x{}",
+            "photos {}, {}x{}",
             truth_gain.len(),
             report.width,
             report.height

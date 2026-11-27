@@ -497,18 +497,18 @@ impl Report {
     pub fn line(&self, destination: &Path) -> String {
         let mut s = if self.canceled {
             tr!(
-                "import stopped: {done} of {n} frame imported"
-                    | "import stopped: {done} of {n} frames imported" % self.total,
+                "import stopped: {done} of {n} photo imported"
+                    | "import stopped: {done} of {n} photos imported" % self.total,
                 done = self.frames
             )
         } else if self.error.is_some() {
             tr!(
-                "import failed after {done} of {n} frame"
-                    | "import failed after {done} of {n} frames" % self.total,
+                "import failed after {done} of {n} photo"
+                    | "import failed after {done} of {n} photos" % self.total,
                 done = self.frames
             )
         } else {
-            tr!("imported {n} frame" | "imported {n} frames" % self.frames)
+            tr!("imported {n} photo" | "imported {n} photos" % self.frames)
         };
         s.push_str(&tr!(" to {}", destination.display()));
         if self.bytes > 0 {
@@ -541,15 +541,15 @@ impl Report {
         }
         if self.profile_left_off > 0 {
             s.push_str(&tr!(
-                ", the preset's camera profile left off {n} frame (made for another camera)"
-                    | ", the preset's camera profile left off {n} frames (made for another camera)"
+                ", the preset's camera profile left off {n} photo (made for another camera)"
+                    | ", the preset's camera profile left off {n} photos (made for another camera)"
                         % self.profile_left_off
             ));
         }
         if self.unreadable > 0 {
             s.push_str(&tr!(
-                "; {n} folder could not be read, its frames not imported"
-                    | "; {n} folders could not be read, their frames not imported"
+                "; {n} folder could not be read, its photos not imported"
+                    | "; {n} folders could not be read, their photos not imported"
                         % self.unreadable
             ));
         }

@@ -71,8 +71,8 @@ fn progress_view(stopped: bool, p: &Progress) -> Option<(Option<f32>, Option<Str
         } => Some((
             Some((*done as f32 / (*total).max(1) as f32).clamp(0.0, 1.0)),
             Some(tr!(
-                "{index} of {n} frame \u{b7} {group}"
-                    | "{index} of {n} frames \u{b7} {group}" % *of,
+                "{index} of {n} photo \u{b7} {group}"
+                    | "{index} of {n} photos \u{b7} {group}" % *of,
                 index = index,
                 group = group
             )),
@@ -99,7 +99,7 @@ fn stopping_words(fitting: bool) -> String {
     if fitting {
         tr!("stopping after this group...")
     } else {
-        tr!("stopping after this frame...")
+        tr!("stopping after this photo...")
     }
 }
 
@@ -349,8 +349,8 @@ fn indexed_whole(ids: &[Option<i64>]) -> bool {
 pub(crate) fn group_line(g: &Group, plan: &Plan) -> String {
     let n = g.frames.len();
     let mut out = tr!(
-        "{name}: {n} frame, {fixed} with the adaptive settings off"
-            | "{name}: {n} frames, {fixed} with the adaptive settings off" % n,
+        "{name}: {n} photo, {fixed} with the adaptive settings off"
+            | "{name}: {n} photos, {fixed} with the adaptive settings off" % n,
         name = g.name(),
         fixed = g.fixed()
     );
@@ -424,7 +424,7 @@ pub(crate) fn no_group() -> String {
 }
 /// What the list says while the scope is surveyed.
 pub(crate) fn reading() -> String {
-    tr!("Reading the frames' picture styles...")
+    tr!("Reading the photos' picture styles...")
 }
 
 /// What the list says when it has no group, and the line under it:
@@ -998,13 +998,13 @@ mod tests {
         assert!((fraction.unwrap() - 3.0 / 29.0).abs() < 1e-6);
         assert_eq!(
             words.as_deref(),
-            Some("3 of 24 frames \u{b7} Canon EOS R6m2 Faithful")
+            Some("3 of 24 photos \u{b7} Canon EOS R6m2 Faithful")
         );
         // The second group carries on from where the first left off.
         let (fraction, words) =
             progress_view(false, &frame("Canon EOS R5 Faithful", 1, 5, 24, 29)).unwrap();
         assert!((fraction.unwrap() - 24.0 / 29.0).abs() < 1e-6);
-        assert!(words.unwrap().starts_with("1 of 5 frames"));
+        assert!(words.unwrap().starts_with("1 of 5 photos"));
         // The last frame fills the bar, and a total of nothing does not
         // divide by it.
         assert_eq!(
@@ -1049,7 +1049,7 @@ mod tests {
         assert!(progress_view(false, &frame).is_some());
         assert!(progress_view(true, &frame).is_none());
         assert!(progress_view(true, &fit).is_none());
-        assert_eq!(stopping_words(false), "stopping after this frame...");
+        assert_eq!(stopping_words(false), "stopping after this photo...");
         assert_eq!(stopping_words(true), "stopping after this group...");
     }
 
@@ -1180,7 +1180,7 @@ mod tests {
         let g = group("Canon EOS R6m2", &["a", "b"], 60, 30);
         let line = group_line(&g, &Plan::Fit { replaces: None });
         assert!(
-            line.starts_with("Canon EOS R6m2 Faithful: 60 frames, 30 with"),
+            line.starts_with("Canon EOS R6m2 Faithful: 60 photos, 30 with"),
             "{line}"
         );
         assert!(line.contains("fits on 30"), "{line}");
@@ -1202,9 +1202,9 @@ mod tests {
                 .ends_with(" — skipped: all from one folder, so the fit would be narrow")
         );
         let warned = Plan::Fit {
-            replaces: Some("replaces a table fitted on this body from 60 frames".into()),
+            replaces: Some("replaces a table fitted on this body from 60 photos".into()),
         };
-        assert!(group_line(&one, &warned).ends_with("from 60 frames"));
+        assert!(group_line(&one, &warned).ends_with("from 60 photos"));
         let skipped = Plan::Skip("the table there was fitted on this body itself".into());
         assert!(group_line(&one, &skipped).contains("skipped: the table there"));
         let few = group("Canon EOS R5m2", &["a"], 5, 5);
@@ -1598,9 +1598,9 @@ mod tests {
             .map(|i| MatchGroup {
                 name: format!("Body {i} Standard").into(),
                 text: format!(
-                    "Body {i} Standard: 14 frames, under the 20 a fit needs, so it \
+                    "Body {i} Standard: 14 photos, under the 20 a fit needs, so it \
                      borrows the fit of the body's Neutral, the nearest style with \
-                     enough frames of its own, and is replaced only when asked"
+                     enough photos of its own, and is replaced only when asked"
                 )
                 .into(),
                 checked: true,

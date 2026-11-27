@@ -101,7 +101,7 @@ fn a_step_on_a_newer_build_s_frame_is_refused_and_said() {
         assert!(st.line_mut(0).is_none());
         assert_eq!(app.get_status(), WORDS);
         app.set_status("".into());
-        assert!(st.line_mut(1).is_some(), "a frame of this build's is not");
+        assert!(st.line_mut(1).is_some(), "a photo of this build's is not");
         assert_eq!(app.get_status(), "");
         let edit = st.sidecars[0].current().clone();
         crate::panel::history::record_export(

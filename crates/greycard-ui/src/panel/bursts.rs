@@ -307,7 +307,7 @@ fn land(st: &mut State, app: &App, worker: &Worker, done: Done) {
     if made > 0 {
         crate::panel::stacks::settle(st, app, worker);
     }
-    app.set_status(tr!("{n} frame stacked" | "{n} frames stacked" % frames).into());
+    app.set_status(tr!("{n} photo stacked" | "{n} photos stacked" % frames).into());
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
@@ -476,7 +476,7 @@ mod tests {
         }
 
         app.invoke_stack_bursts();
-        assert_eq!(app.get_status(), "3 frames stacked");
+        assert_eq!(app.get_status(), "3 photos stacked");
         let stacks = on_disk(&dir);
         assert_eq!(stacks.len(), 2, "{stacks:?}");
         assert_eq!(stacks[1], ["x3.tif", "x4.tif"], "the hand's stack kept");
@@ -504,7 +504,7 @@ mod tests {
 
         // Again: nothing more to stack.
         app.invoke_stack_bursts();
-        assert_eq!(app.get_status(), "0 frames stacked");
+        assert_eq!(app.get_status(), "0 photos stacked");
         assert_eq!(on_disk(&dir), stacks);
 
         drop(reader);

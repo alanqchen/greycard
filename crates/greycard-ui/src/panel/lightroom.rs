@@ -530,7 +530,7 @@ pub(crate) fn wrote(
                     Some(w) => tr!(
                         "imported the catalog: {frames} written, {left} left alone, \
                          {collections}, {stacks}",
-                        frames = tr!("{n} frame" | "{n} frames" % w.sidecars),
+                        frames = tr!("{n} photo" | "{n} photos" % w.sidecars),
                         left = w.left_alone,
                         collections = tr!("{n} collection"
                             | "{n} collections" % w.collections + w.joined + w.smart),
@@ -933,7 +933,7 @@ mod tests {
         assert_eq!(app.get_lr_step(), 1);
         assert_eq!(
             app.get_lr_summary(),
-            "2 frames, all found. 1 with edits. 1 collection."
+            "2 photos, all found. 1 with edits. 1 collection."
         );
         assert_eq!(app.get_lr_warning(), "", "the catalog has no log to miss");
         assert_eq!(app.get_lr_done(), "", "nothing written yet");
@@ -960,7 +960,7 @@ mod tests {
                 && has("folder", ", as chosen: 2 of 2 files found"),
             "{details:?}"
         );
-        assert!(has("", "Picks: 2 frames, 2 found"), "{details:?}");
+        assert!(has("", "Picks: 2 photos, 2 found"), "{details:?}");
         assert!(has("left out", "Album"), "{details:?}");
         assert!(has("sidecars", "new ones"), "{details:?}");
         // Only what applies: nothing missing, no copies, no stacks.
@@ -1271,7 +1271,7 @@ mod tests {
         assert_eq!(saved.current().light.exposure, 0.8);
         let report = lrcat::import_with(&catalog, &opts, &mut |_| {}).unwrap();
         let w = report.written.unwrap();
-        assert_eq!(w.left_alone, 1, "the frame with the user's edit");
+        assert_eq!(w.left_alone, 1, "the photo with the user's edit");
         let after = greycard_edit::Sidecar::load_as_file(&a).unwrap().unwrap();
         assert_eq!(after.current().light.exposure, 0.8);
         crate::testing::remove_scratch(state, &dir);
@@ -1346,7 +1346,7 @@ mod tests {
         let report = lrcat::import_with(&catalog, &opts, &mut |p| seen.push(progress_line(p)));
         assert!(
             seen.iter()
-                .any(|l| l == "importing the catalog: writing 2 of 2 frames"),
+                .any(|l| l == "importing the catalog: writing 2 of 2 photos"),
             "{seen:?}"
         );
         let report = report.map_err(|e| e.to_string());
@@ -1365,7 +1365,7 @@ mod tests {
         assert!(!app.get_lr_running());
         assert!(
             app.get_status()
-                .starts_with("imported the catalog: 2 frames written"),
+                .starts_with("imported the catalog: 2 photos written"),
             "{}",
             app.get_status()
         );
@@ -1505,7 +1505,7 @@ mod tests {
              and choose the copy."
                 .into(),
         );
-        app.set_lr_summary("12 frames to write, 3 collections, and 40 keywords.".into());
+        app.set_lr_summary("12 photos to write, 3 collections, and 40 keywords.".into());
         let details: Vec<ReportLine> = (0..20)
             .map(|i| ReportLine {
                 label: "frame".into(),

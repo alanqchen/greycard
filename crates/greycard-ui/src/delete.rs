@@ -495,7 +495,7 @@ pub fn summary(done: &Deleted, how: How, refused: &[(PathBuf, String)]) -> Strin
                 How::Trash => tr!("moved to the trash:"),
                 How::Permanent => tr!("deleted permanently:"),
             },
-            frames = tr!("{n} frame" | "{n} frames" % done.frames.len()),
+            frames = tr!("{n} photo" | "{n} photos" % done.frames.len()),
             companions = companion_words(done.companions.len()),
             sidecars = tr!("{n} sidecar" | "{n} sidecars" % done.sidecars),
             gone = if done.vanished > 0 {
@@ -551,8 +551,8 @@ pub fn summary(done: &Deleted, how: How, refused: &[(PathBuf, String)]) -> Strin
         let stayed = usize::from(!r.frame_gone) + done.untried;
         if stayed > 0 {
             out.push_str(&tr!(
-                "; {n} frame still where it was: ask again to delete permanently"
-                    | "; {n} frames still where they were: ask again to delete permanently"
+                "; {n} photo still where it was: ask again to delete permanently"
+                    | "; {n} photos still where they were: ask again to delete permanently"
                         % stayed
             ));
         }
@@ -560,8 +560,8 @@ pub fn summary(done: &Deleted, how: How, refused: &[(PathBuf, String)]) -> Strin
     let not: Vec<&(PathBuf, String)> = refused.iter().chain(&done.failed).collect();
     if let Some((frame, why)) = not.first() {
         out.push_str(&tr!(
-            "; {n} frame not deleted ({name}: {why}{each})"
-                | "; {n} frames not deleted ({name}: {why}{each})" % not.len(),
+            "; {n} photo not deleted ({name}: {why}{each})"
+                | "; {n} photos not deleted ({name}: {why}{each})" % not.len(),
             name = name(frame),
             why = why,
             each = if not.len() > 1 {
@@ -809,7 +809,7 @@ mod tests {
         assert_eq!(all(&dir), ["Q.CR3", "Q.JPG"]);
         assert_eq!(
             summary(&done, How::Permanent, &[]),
-            "deleted permanently: 2 frames, 1 camera JPEG and 2 sidecars"
+            "deleted permanently: 2 photos, 1 camera JPEG and 2 sidecars"
         );
         // Half a pair, a JPEG that would not go with its raw, is said.
         let half = Deleted {
@@ -1070,8 +1070,8 @@ mod tests {
         let said = summary(&done, How::Trash, &[]);
         assert_eq!(
             said,
-            "moved to the trash: 1 frame and 3 sidecars; the trash refused B.CR3 \
-             (no trash on this disk); 2 frames still where they were: ask again to \
+            "moved to the trash: 1 photo and 3 sidecars; the trash refused B.CR3 \
+             (no trash on this disk); 2 photos still where they were: ask again to \
              delete permanently"
         );
         greycard_render::testing::remove_dir_retry(&dir);
@@ -1110,8 +1110,8 @@ mod tests {
         assert_eq!(all(&bin), ["B.CR3"]);
         assert_eq!(
             summary(&done, How::Trash, &[]),
-            "moved to the trash: 1 frame and 0 sidecars; the trash took B.CR3 but \
-             refused B.CR3.gcd (left in .greycard): the sidecar would not go; 1 frame \
+            "moved to the trash: 1 photo and 0 sidecars; the trash took B.CR3 but \
+             refused B.CR3.gcd (left in .greycard): the sidecar would not go; 1 photo \
              still where it was: ask again to delete permanently"
         );
         greycard_render::testing::remove_dir_retry(&dir);
@@ -1137,7 +1137,7 @@ mod tests {
         assert_eq!(r.left.len(), 3);
         assert_eq!(
             summary(&done, How::Trash, &[]),
-            "moved to the trash: 1 frame and 0 sidecars (1 gone already); A.CR3 was \
+            "moved to the trash: 1 photo and 0 sidecars (1 gone already); A.CR3 was \
              gone already, and the trash refused A.CR3.gcd (left in the folder), \
              A.CR3.xmp (left in the folder), A.xmp (left in the folder): refused"
         );
@@ -1175,7 +1175,7 @@ mod tests {
         assert_eq!(done.failed.len(), 1);
         assert!(away.exists());
         let said = summary(&done, How::Permanent, &[]);
-        assert!(said.ends_with("; 1 frame not deleted (A.CR3: A.CR3 is not in the folder open)"));
+        assert!(said.ends_with("; 1 photo not deleted (A.CR3: A.CR3 is not in the folder open)"));
         #[cfg(unix)]
         {
             // Planned, then the folder swapped for a link to one

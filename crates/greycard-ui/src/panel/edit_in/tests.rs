@@ -465,7 +465,7 @@ fn edit_in_as(s: &Setup, i: usize, write: &dyn Fn(&Path)) -> PathBuf {
         t.exported + t.canceled + t.skipped + t.failed.len()
     } == 0
     {
-        assert!(Instant::now() < deadline, "waiting for the set's frame");
+        assert!(Instant::now() < deadline, "waiting for the set's photo");
         std::thread::sleep(Duration::from_millis(1));
     }
     // What the worker writes: the frame as a TIFF.
@@ -880,14 +880,14 @@ fn a_save_shows_on_the_open_frame() {
     saved(&mut h.s, &out, MIDDLE);
     h.pump(
         &|h| h.developed.get().is_some_and(|m| m > dark * 1.3),
-        "the open frame's develop of the first save",
+        "the open photo's develop of the first save",
     );
     let middle = h.developed.get().unwrap();
     assert_eq!(h.s.state.borrow().develop.edit.light.exposure, 0.25);
     saved(&mut h.s, &out, BRIGHT);
     h.pump(
         &|h| h.developed.get().is_some_and(|m| m > middle * 1.3),
-        "the open frame's develop of the save",
+        "the open photo's develop of the save",
     );
     assert_eq!(h.s.state.borrow().develop.edit.light.exposure, 0.25);
     let open_bright = h.developed.get().unwrap();

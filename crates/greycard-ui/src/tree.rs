@@ -422,7 +422,7 @@ pub(crate) fn nothing_in(folder: &Path, deep: bool) -> String {
         tr!("nothing under {name}", name = name)
     } else {
         tr!(
-            "nothing directly in {name}: turn on With subfolders to see the frames under it",
+            "nothing directly in {name}: turn on With subfolders to see the photos under it",
             name = name
         )
     }

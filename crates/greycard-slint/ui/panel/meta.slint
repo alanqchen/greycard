@@ -172,7 +172,7 @@ export component MetaSection inherits Section {
     Rectangle { height: Theme.space-1; }
     title-field := LineEdit {
         text <=> root.title-text;
-        accessible-label: @tr("Frame title");
+        accessible-label: @tr("Photo title");
         enabled: root.frame-meta-on;
         // Metadata: the Title hint when the chosen frames' titles differ
         placeholder-text: root.frame-title-mixed ? @tr("Mixed") : "";
@@ -309,7 +309,7 @@ export component MetaSection inherits Section {
         }
     }
     if root.set-count > 1: Text {
-        text: @tr("What is typed goes on all {n} frame chosen; a dimmed word is on some of them." | "What is typed goes on all {n} frames chosen; a dimmed word is on some of them." % root.set-count);
+        text: @tr("What is typed goes on all {n} photo chosen; a dimmed word is on some of them." | "What is typed goes on all {n} photos chosen; a dimmed word is on some of them." % root.set-count);
         color: Theme.text-muted;
         font-size: Theme.font-xs;
         wrap: word-wrap;
@@ -334,7 +334,7 @@ export component InfoSection inherits Section {
 
     if root.file-name == "": Text {
         // INFO with no frame chosen
-        text: @tr("No frame chosen");
+        text: @tr("No photo chosen");
         color: Theme.text-secondary;
         font-size: Theme.font-sm;
     }

@@ -73,7 +73,7 @@ export component TimeShiftSheet inherits Rectangle {
                 shift-choice := Segmented {
                     name: title.text;
                     options: ["Shift by", "Set this frame to"];
-                    labels: [@tr("Shift by"), @tr("Set this frame to")];
+                    labels: [@tr("Shift by"), @tr("Set this photo to")];
                     current <=> root.shift-mode;
                     selected(o) => { root.shift-edited(); }
                 }

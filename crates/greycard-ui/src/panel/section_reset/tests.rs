@@ -306,7 +306,7 @@ fn resets_through_the_window(
         app.get_section_resets(),
         panel(app, state).geometry
     );
-    assert_eq!(state.borrow().sidecars[1], other, "the other frame");
+    assert_eq!(state.borrow().sidecars[1], other, "the other photo");
 
     app.invoke_undo();
     assert_eq!(current(state), before, "{title}: undone");
@@ -659,7 +659,7 @@ fn review_rotate_reset_after_a_quarter_turn_keeps_the_crops_pixels() {
     assert_eq!(after.turns, 0);
     assert!(
         near(after.crop, g.crop),
-        "the crop frames what it framed before the turn: {:?}",
+        "the crop photos what it framed before the turn: {:?}",
         after.crop
     );
     assert_eq!(
@@ -692,7 +692,7 @@ fn review_rotate_reset_after_a_flip_keeps_the_crops_pixels() {
     assert!(!after.flip);
     assert!(
         near(after.crop, g.crop),
-        "the crop frames what it framed before the flip: {:?}",
+        "the crop photos what it framed before the flip: {:?}",
         after.crop
     );
 }
@@ -742,18 +742,18 @@ fn review_dimming_follows_a_frame_switch_and_undo_redo() {
     e1.light.exposure = 1.0;
     let (app, state) = open_with(Edit::default());
     state.borrow_mut().sidecars[1].record(e1.clone());
-    assert!(!live(&app, "light"), "frame 0 at defaults");
+    assert!(!live(&app, "light"), "photo 0 at defaults");
     app.invoke_select(1);
     crate::testing::settle(&app);
     assert_eq!(state.borrow().current, Some(1));
     assert!(
         live(&app, "light"),
-        "frame 1 moved: {:?}",
+        "photo 1 moved: {:?}",
         app.get_section_resets()
     );
     app.invoke_select(0);
     crate::testing::settle(&app);
-    assert!(!live(&app, "light"), "back on frame 0");
+    assert!(!live(&app, "light"), "back on photo 0");
     app.invoke_select(1);
     crate::testing::settle(&app);
     click_reset(&app, "LightSection");

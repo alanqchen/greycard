@@ -51,12 +51,12 @@ fn undo_in_develop_takes_back_a_mark_and_brings_the_frame_back() {
 
     app.invoke_meta_key("x".into());
     assert_eq!(state.borrow().views.shown, vec![1, 2]);
-    assert_eq!(state.borrow().current, Some(1), "on to the next frame");
+    assert_eq!(state.borrow().current, Some(1), "on to the next photo");
 
     app.invoke_undo();
     assert_eq!(state.borrow().sidecars[0].meta.flag, Flag::None);
     assert_eq!(state.borrow().views.shown, vec![0, 1, 2]);
-    assert_eq!(state.borrow().current, Some(0), "back on the frame");
+    assert_eq!(state.borrow().current, Some(0), "back on the photo");
     assert_eq!(app.get_status(), "Undo: Unflagged");
     for i in 0..3 {
         assert_eq!(state.borrow().sidecars[i].states(), 1, "no edit moved");
@@ -359,8 +359,8 @@ fn the_undo_after_a_mark_s_steps_the_frame_it_went_to() {
     assert_eq!(state.borrow().current, Some(0), "moved before it returns");
     app.invoke_undo();
     let st = state.borrow();
-    assert_eq!(st.sidecars[0].position(), 0, "the frame gone to");
-    assert_eq!(st.sidecars[1].position(), 1, "the frame left untouched");
+    assert_eq!(st.sidecars[0].position(), 0, "the photo gone to");
+    assert_eq!(st.sidecars[1].position(), 1, "the photo left untouched");
 }
 
 /// A mark's undo that moves to another frame with a tool in hand or
@@ -443,15 +443,15 @@ fn undo_in_develop_reaches_only_the_open_frame_s_marks() {
     assert_eq!(
         ratings(&state),
         [3, 0, 5],
-        "the open frame's mark, past 2's"
+        "the open photo's mark, past 2's"
     );
     assert_eq!(position(&state), 1);
     app.invoke_undo();
     assert_eq!(position(&state), 0, "then its edit");
     assert_eq!(app.get_exposure(), 0.0);
     app.invoke_undo();
-    assert_eq!(ratings(&state), [3, 0, 5], "never frame 0's");
-    assert_eq!(state.borrow().current, Some(1), "never off the frame");
+    assert_eq!(ratings(&state), [3, 0, 5], "never photo 0's");
+    assert_eq!(state.borrow().current, Some(1), "never off the photo");
 
     app.invoke_redo();
     assert_eq!(position(&state), 1, "the edit, undone last");
@@ -459,7 +459,7 @@ fn undo_in_develop_reaches_only_the_open_frame_s_marks() {
     app.invoke_redo();
     assert_eq!(ratings(&state), [3, 4, 5], "then the mark");
     app.invoke_redo();
-    assert_eq!(ratings(&state), [3, 4, 5], "nothing of another frame's");
+    assert_eq!(ratings(&state), [3, 4, 5], "nothing of another photo's");
     assert_eq!(state.borrow().current, Some(1));
 
     // Cull walks every frame's marks, the redone one first, then
@@ -506,9 +506,9 @@ fn the_mark_that_moved_the_window_is_undone_and_no_older_one() {
     assert_eq!(ratings(&state), [0, 0, 2], "its mark");
     app.invoke_undo();
     assert_eq!(flag(&state), Flag::None, "then the reject");
-    assert_eq!(state.borrow().current, Some(0), "back on its frame");
+    assert_eq!(state.borrow().current, Some(0), "back on its photo");
     app.invoke_undo();
-    assert_eq!(ratings(&state), [0, 0, 2], "frame 2's not reached");
+    assert_eq!(ratings(&state), [0, 0, 2], "photo 2's not reached");
     assert_eq!(state.borrow().current, Some(0));
 
     // Moved away from where the reject landed, and back: the reject
@@ -591,7 +591,7 @@ fn a_mark_over_a_selection_goes_whole_or_the_open_frame_s_share() {
     app.invoke_select(2);
     app.invoke_select(1);
     app.invoke_undo();
-    assert_eq!(ratings(&state), [0, 1, 0], "both frames");
+    assert_eq!(ratings(&state), [0, 1, 0], "both photos");
     app.invoke_redo();
     assert_eq!(ratings(&state), [3, 3, 0], "both again");
 
@@ -599,7 +599,7 @@ fn a_mark_over_a_selection_goes_whole_or_the_open_frame_s_share() {
     app.invoke_meta_key("5".into());
     app.invoke_select(1);
     app.invoke_undo();
-    assert_eq!(ratings(&state), [5, 1, 0], "frame 1's share");
+    assert_eq!(ratings(&state), [5, 1, 0], "photo 1's share");
     assert_eq!(state.borrow().current, Some(1));
     app.invoke_undo();
     assert_eq!(ratings(&state), [5, 0, 0], "then its older mark");
@@ -629,7 +629,7 @@ fn a_frame_back_at_the_same_value_still_blocks_the_selection_s_mark() {
     assert_eq!(ratings(&state), [5, 5, 0]);
     app.invoke_select(0);
     app.invoke_undo();
-    assert_eq!(ratings(&state), [0, 5, 0], "frame 0's share alone");
+    assert_eq!(ratings(&state), [0, 5, 0], "photo 0's share alone");
     assert_eq!(cull_walk(&app, &state, 5), (vec![0, 0, 0], vec![5, 5, 0]));
     assert_eq!(cull_walk(&app, &state, 5), (vec![0, 0, 0], vec![5, 5, 0]));
 }
@@ -654,9 +654,9 @@ fn a_blocked_redo_makes_again_the_open_frame_s_share() {
     assert_eq!(ratings(&state), [0, 0]);
     app.invoke_select(0);
     app.invoke_redo();
-    assert_eq!(ratings(&state), [5, 0], "frame 0's share");
+    assert_eq!(ratings(&state), [5, 0], "photo 0's share");
     app.invoke_redo();
-    assert_eq!(ratings(&state), [5, 0], "nothing more of frame 0's");
+    assert_eq!(ratings(&state), [5, 0], "nothing more of photo 0's");
     assert_eq!(cull_walk(&app, &state, 4), (vec![0, 0], vec![5, 5]));
 }
 
@@ -887,7 +887,7 @@ fn a_saved_edit_shows_its_mark_and_a_reset_hides_it() {
     app.set_exposure(0.5);
     save(&app, &state);
     assert_eq!(marks(&app, 0), (true, false));
-    assert_eq!(marks(&app, 1), (false, false), "the other frame is bare");
+    assert_eq!(marks(&app, 1), (false, false), "the other photo is bare");
     assert_eq!(
         crate::testing::count_id(&app, "ThumbMarks::edited-mark"),
         1,
@@ -1468,10 +1468,10 @@ fn a_set_records_a_row_on_each_frame_it_wrote() {
         .enumerate()
     {
         let s = &st.sidecars[i];
-        assert_eq!(s.states(), 2, "frame {i}");
+        assert_eq!(s.states(), 2, "photo {i}");
         match want {
             Some(file) => {
-                assert_eq!(s.current_exports.len(), 1, "frame {i}");
+                assert_eq!(s.current_exports.len(), 1, "photo {i}");
                 assert_eq!(s.current_exports[0].file, file);
                 assert_eq!(s.current_exports[0].preset.as_deref(), Some("Print"));
                 assert_eq!(
@@ -1479,7 +1479,7 @@ fn a_set_records_a_row_on_each_frame_it_wrote() {
                     format!("{} · Print", &file[5..])
                 );
             }
-            None => assert!(s.current_exports.is_empty(), "frame {i}"),
+            None => assert!(s.current_exports.is_empty(), "photo {i}"),
         }
     }
 }
@@ -1982,7 +1982,7 @@ fn a_waiting_restore_is_dropped_when_the_frame_changes() {
     app.invoke_select(1);
     past_double_click();
     past_double_click();
-    assert_eq!(restores.get(), 1, "nothing restored on either frame");
+    assert_eq!(restores.get(), 1, "nothing restored on either photo");
 }
 
 /// The pencil on one row while another row's new name is being

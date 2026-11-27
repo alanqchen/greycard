@@ -405,9 +405,9 @@ fn same_file(a: &Path, b: &Path) -> bool {
     }
 }
 
-/// "1 frame", "3 frames".
+/// "1 photo", "3 photos".
 pub fn frames(n: usize) -> String {
-    format!("{n} frame{}", if n == 1 { "" } else { "s" })
+    format!("{n} photo{}", if n == 1 { "" } else { "s" })
 }
 
 /// The status line while frame `index` (from zero) is being written.
@@ -563,7 +563,7 @@ mod tests {
         let line = finished_line(&t, 4, &place(Some(Path::new("/tmp/out")), None), 2.5);
         assert_eq!(
             line,
-            "exported 2 frames to /tmp/out in 2.5 s, 2 failed (see the log)"
+            "exported 2 photos to /tmp/out in 2.5 s, 2 failed (see the log)"
         );
         // One failure is said in full.
         let one = Tally {
@@ -573,7 +573,7 @@ mod tests {
         };
         assert_eq!(
             finished_line(&one, 5, &place(None, None), 1.0),
-            "exported 4 frames beside their files in 1.0 s, 1 failed (IMG_0009.CR3: no such file)"
+            "exported 4 photos beside their files in 1.0 s, 1 failed (IMG_0009.CR3: no such file)"
         );
         assert_eq!(
             progress_line(2, 5, "5M0A3021.jpg"),

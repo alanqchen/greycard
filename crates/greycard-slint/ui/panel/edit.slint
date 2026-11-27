@@ -295,7 +295,7 @@ export component NoiseSection inherits Section {
             current <=> root.again-tier;
         }
         merge-again-button := PanelButton {
-            text: @tr("Denoise the frames and merge again");
+            text: @tr("Denoise the photos and merge again");
             enabled: root.unavailable == "" && !root.merging;
             clicked => { root.merge-again(); }
         }

@@ -352,8 +352,8 @@ pub(crate) fn said_asides(st: &mut State, bad: &[(PathBuf, PathBuf)], kept: &[(P
             name = file_name(raw),
             file = file_name(to)
         ),
-        ([], more) => tr!("{n} frame was edited elsewhere; other copy kept beside it"
-            | "{n} frames were edited elsewhere; other copies kept beside them" % more.len()),
+        ([], more) => tr!("{n} photo was edited elsewhere; other copy kept beside it"
+            | "{n} photos were edited elsewhere; other copies kept beside them" % more.len()),
         (set_aside, _) => said_bad(set_aside),
     };
     if st.window.batch {
@@ -372,8 +372,8 @@ fn said_bad(set_aside: &[(PathBuf, PathBuf)]) -> String {
             name = file_name(raw),
             file = file_name(to)
         ),
-        more => tr!("{n} unreadable sidecar kept beside its frame; edit saved"
-            | "{n} unreadable sidecars kept beside their frames; edits saved" % more.len()),
+        more => tr!("{n} unreadable sidecar kept beside its photo; edit saved"
+            | "{n} unreadable sidecars kept beside their photos; edits saved" % more.len()),
     }
 }
 

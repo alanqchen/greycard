@@ -1127,7 +1127,7 @@ mod tests {
         assert_eq!(
             v.forward,
             [left("d", Some("d/5")), left("c", Some("c/2"))],
-            "c keeps its frame, d has the one it was left on"
+            "c keeps its photo, d has the one it was left on"
         );
         // Forward one, from b on b/4.
         v.asked = Some(Asked {
@@ -1217,10 +1217,10 @@ mod tests {
         pick(&state, &app, &b[1]);
         press(&state, &app, &worker, true);
         assert_eq!(open_now(&state), Some(dir.join("a")));
-        assert_eq!(current(&state), Some(a[2].clone()), "back on a's frame");
+        assert_eq!(current(&state), Some(a[2].clone()), "back on a's photo");
         press(&state, &app, &worker, false);
         assert_eq!(open_now(&state), Some(dir.join("b")));
-        assert_eq!(current(&state), Some(b[1].clone()), "forward on b's frame");
+        assert_eq!(current(&state), Some(b[1].clone()), "forward on b's photo");
         // a's frame gone: back to a as an open of it would land.
         std::fs::remove_file(&a[2]).unwrap();
         press(&state, &app, &worker, true);
@@ -1228,7 +1228,7 @@ mod tests {
         assert_eq!(
             current(&state),
             Some(a[0].clone()),
-            "the frame gone, the first"
+            "the photo gone, the first"
         );
         drop(state);
         crate::testing::remove_dir_retry(&dir);
@@ -1295,14 +1295,14 @@ mod tests {
         assert_eq!(
             current(&state),
             Some(files[1].clone()),
-            "the folder on its frame"
+            "the folder on its photo"
         );
         press(&state, &app, &worker, true);
         assert_eq!(state.borrow().views.view, View::Roots(None));
         assert_eq!(
             current(&state),
             Some(files[4].clone()),
-            "every root on its frame"
+            "every root on its photo"
         );
         press(&state, &app, &worker, false);
         assert_eq!(current(&state), Some(files[1].clone()));
@@ -1311,7 +1311,7 @@ mod tests {
         assert_eq!(
             current(&state),
             Some(files[5].clone()),
-            "the collection on its frame"
+            "the collection on its photo"
         );
         crate::testing::remove_scratch(state, &dir);
     }

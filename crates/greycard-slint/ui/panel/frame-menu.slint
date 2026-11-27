@@ -171,13 +171,13 @@ export component FrameMenu inherits Rectangle {
             MenuItem {
                 title: root.paste-from == "" ? @tr("Paste settings")
                     : root.paste-count < 1 ? @tr("Paste settings from {}", root.paste-from)
-                    : @tr("Paste settings from {} onto {n} frame..." | "Paste settings from {} onto {n} frames..." % root.paste-count, root.paste-from);
+                    : @tr("Paste settings from {} onto {n} photo..." | "Paste settings from {} onto {n} photos..." % root.paste-count, root.paste-from);
                 enabled: root.paste-from != "" && !root.queue;
                 activated => { root.paste(); }
             }
             if root.count > 1: MenuItem {
                 enabled: !root.queue;
-                title: @tr("Sync {n} frame to {}..." | "Sync {n} frames to {}..." % (root.count - 1),
+                title: @tr("Sync {n} photo to {}..." | "Sync {n} photos to {}..." % (root.count - 1),
                     // Fills {} in 'Sync N frames to {}...' for an unnamed open frame
                     root.current == "" ? @tr("this one") : root.current);
                 activated => { root.sync(); }
@@ -224,7 +224,7 @@ export component FrameMenu inherits Rectangle {
             // The stack's items, on Lightroom's keys where it has them
             // (Ctrl+G, S, Shift+S, Ctrl+Shift+G).
             if root.can-stack: MenuItem {
-                title: @tr("Stack {n} frame" | "Stack {n} frames" % root.stack-holds);
+                title: @tr("Stack {n} photo" | "Stack {n} photos" % root.stack-holds);
                 activated => { root.stack-make(); }
             }
             if root.stack > 0: MenuItem {
@@ -312,7 +312,7 @@ export component FrameMenu inherits Rectangle {
                 }
             }
             MenuItem {
-                title: root.count > 1 ? @tr("Shift capture time of {n} frame..." | "Shift capture time of {n} frames..." % root.count)
+                title: root.count > 1 ? @tr("Shift capture time of {n} photo..." | "Shift capture time of {n} photos..." % root.count)
                     : @tr("Shift capture time...");
                 enabled: root.can-meta;
                 activated => { root.time-shift(); }
@@ -348,7 +348,7 @@ export component FrameMenu inherits Rectangle {
             }
             if root.collection-open != "": MenuItem {
                 title: root.count > 1
-                    ? @tr("Remove {n} frame from {}" | "Remove {n} frames from {}" % root.count, root.collection-open)
+                    ? @tr("Remove {n} photo from {}" | "Remove {n} photos from {}" % root.count, root.collection-open)
                     : @tr("Remove from {}", root.collection-open);
                 activated => { root.collection-remove(); }
             }
@@ -362,7 +362,7 @@ export component FrameMenu inherits Rectangle {
                 activated => { root.reveal(); }
             }
             MenuItem {
-                title: root.count > 1 ? @tr("Export {n} frame..." | "Export {n} frames..." % root.count) : @tr("Export...");
+                title: root.count > 1 ? @tr("Export {n} photo..." | "Export {n} photos..." % root.count) : @tr("Export...");
                 enabled: root.can-export;
                 activated => { root.export(); }
             }
@@ -388,7 +388,7 @@ export component FrameMenu inherits Rectangle {
             }
             if root.back-count > 0: MenuItem {
                 title: root.back-count > 1
-                    ? @tr("Move {n} frame back to {}" | "Move {n} frames back to {}" % root.back-count, root.back-to)
+                    ? @tr("Move {n} photo back to {}" | "Move {n} photos back to {}" % root.back-count, root.back-to)
                     : @tr("Move back to {}", root.back-to);
                 activated => { root.move-back(); }
             }

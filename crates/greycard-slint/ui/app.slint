@@ -6071,8 +6071,8 @@ export component App inherits Window {
                         }
                     }
                     Text {
-                        text: (root.filter-on ? @tr("{} of {} frames", root.filter-shown, root.filter-total)
-                                : @tr("{n} frame" | "{n} frames" % root.thumbs.length))
+                        text: (root.filter-on ? @tr("{} of {} photos", root.filter-shown, root.filter-total)
+                                : @tr("{n} photo" | "{n} photos" % root.thumbs.length))
                             + (root.set-count > 1 ? " / " + @tr("{n} selected" | "{n} selected" % root.set-count) : "")
                             + (root.file-name != "" ? " / " + root.file-name : "");
                         color: Theme.text-secondary;

@@ -286,7 +286,7 @@ mod tests {
         (0..n)
             .map(|i| {
                 let p = dir.join(format!("IMG_000{i}.CR3"));
-                std::fs::write(&p, format!("frame {i}")).unwrap();
+                std::fs::write(&p, format!("photo {i}")).unwrap();
                 p
             })
             .collect()
@@ -347,7 +347,7 @@ mod tests {
                 n.sort();
                 n
             },
-            "written beside the frames"
+            "written beside the photos"
         );
 
         // The desk has a set of its own, and the shoot through a backup.
@@ -835,7 +835,7 @@ mod tests {
         assert_eq!(
             b.collections.collection(&id).unwrap().refs[0].hint,
             crate::collections::hint_of(&dest.join("IMG_0000.CR3")),
-            "the desk's own copy of the frame"
+            "the desk's own copy of the photo"
         );
         b.collections.collection_mut(&id).unwrap().name = "Renamed on desk".into();
         b.collections.save(&id);

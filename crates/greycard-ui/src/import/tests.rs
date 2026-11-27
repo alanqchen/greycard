@@ -545,7 +545,7 @@ fn a_cancel_lands_the_frame_in_hand_and_leaves_no_partial_file() {
         std::fs::read(dest.join("IMG_0002.CR3")).unwrap().len(),
         CHUNK + 17
     );
-    assert!(r.line(&dest).starts_with("import stopped: 2 of 4 frames"));
+    assert!(r.line(&dest).starts_with("import stopped: 2 of 4 photos"));
     no_temporaries(&root);
 }
 
@@ -889,7 +889,7 @@ fn a_preset_s_camera_profile_is_left_off_another_body() {
     );
     assert!(
         r.line(Path::new("x"))
-            .contains("camera profile left off 1 frame")
+            .contains("camera profile left off 1 photo")
     );
 }
 

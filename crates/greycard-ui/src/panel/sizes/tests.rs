@@ -877,7 +877,7 @@ fn the_strip_holds_its_selected_frame_as_its_edge_is_dragged() {
         let whole = |app: &App, (left, width): (f32, f32)| {
             assert!(
                 left >= 0.0 && left + width <= app.get_strip_view() + 0.5,
-                "frame {selected} whole: {left} {width} in {}",
+                "photo {selected} whole: {left} {width} in {}",
                 app.get_strip_view()
             );
         };
@@ -902,7 +902,7 @@ fn the_strip_holds_its_selected_frame_as_its_edge_is_dragged() {
             whole(&app, now);
             assert!(
                 (now.0 - was.0).abs() <= (now.1 - was.1) + 1.0,
-                "frame {selected}, step {step}: {was:?} to {now:?}"
+                "photo {selected}, step {step}: {was:?} to {now:?}"
             );
             was = now;
         }
@@ -931,7 +931,7 @@ fn a_late_picture_on_a_taller_strip_is_asked_for_again() {
         .borrow()
         .views
         .strip_shown
-        .expect("the strip's frames");
+        .expect("the strip's photos");
     let row = first as usize;
     let late = crate::worker::Outcome::Thumbnail {
         index: row,

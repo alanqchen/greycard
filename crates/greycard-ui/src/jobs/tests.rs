@@ -40,7 +40,7 @@ fn export_of(n: usize) -> (Arc<queue::Set>, Of) {
 fn a_job_runs_and_ends_done() {
     let mut jobs = Jobs::default();
     let (set, of) = export_of(4);
-    let id = jobs.start("Export 4 frames".into(), 4, of);
+    let id = jobs.start("Export 4 photos".into(), 4, of);
     assert_eq!(jobs.of_set(&set), Some(id));
     assert_eq!(jobs.running(), 1);
     assert_eq!(jobs.share_done(), Some(0.0));

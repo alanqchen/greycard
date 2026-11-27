@@ -48,7 +48,7 @@ fn a_list_merged_keeps_each_frames_own_by_its_path() {
         assert!(st.views.thumb_base[3].is_some());
         assert_eq!(st.current, Some(2));
         assert_eq!(st.views.picked, vec![2, 3]);
-        assert_eq!(row, None, "the frame on screen stays");
+        assert_eq!(row, None, "the photo on screen stays");
         assert_eq!(app.get_thumbs().row_count(), 4);
         assert_eq!(app.get_selected(), 2);
     }
@@ -425,7 +425,7 @@ fn a_merge_while_the_pictures_are_coming_asks_for_every_one_still_owed() {
         }
     }
     came.sort();
-    assert_eq!(came, owed, "each frame still owed a picture gets one");
+    assert_eq!(came, owed, "each photo still owed a picture gets one");
     worker.stop();
     drop(state);
     crate::testing::remove_dir_retry(&dir);
@@ -466,7 +466,7 @@ fn a_frame_deleted_after_a_backup_is_gone_not_followed_to_the_copy() {
     let row = merge_read(&state, &app, &worker, listed.clone(), Some(&db));
     {
         let st = state.borrow();
-        assert_eq!(st.current, None, "the frame is gone, not followed");
+        assert_eq!(st.current, None, "the photo is gone, not followed");
         assert_eq!(st.files, listed, "each path once");
         assert!(row.is_some(), "the nearest row opens next");
         let copy = st.files.iter().position(|p| *p == backup.join("b.tif"));
@@ -871,7 +871,7 @@ fn an_offline_root_is_listed_dimmed_and_its_frames_left_alone() {
         assert_eq!(
             st.files,
             [a.join("x.tif"), a.join("day").join("y.tif"), z.clone()],
-            "the offline root's frame is listed"
+            "the offline root's photo is listed"
         );
         assert_eq!(
             st.views.library.counts,
@@ -957,7 +957,7 @@ fn an_offline_root_is_listed_dimmed_and_its_frames_left_alone() {
             assert_eq!(
                 state.borrow().files,
                 [a.join("x.tif"), z.clone()],
-                "the locked folder's frame left out"
+                "the locked folder's photo left out"
             );
         }
     }
@@ -1239,7 +1239,7 @@ fn the_frame_on_screen_under_a_root_gone_offline_stays() {
     assert_eq!(
         st.files,
         [a.join("x.tif"), y, b.join("z.tif")],
-        "the root's frames stay, dimmed, the frame on screen among them"
+        "the root's photos stay, dimmed, the photo on screen among them"
     );
     let thumbs = app.get_thumbs();
     assert!(!thumbs.row_data(0).unwrap().offline);

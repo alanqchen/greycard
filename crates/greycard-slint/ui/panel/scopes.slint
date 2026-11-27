@@ -139,7 +139,7 @@ export component PanelHead inherits VerticalLayout {
     // settings over them, which Ctrl+Shift+S and the frame menu open
     // too, and whose words these are.
     if root.set-count > 1: sync-button := PanelButton {
-        text: @tr("Sync {n} frame to this one..." | "Sync {n} frames to this one..." % (root.set-count - 1));
+        text: @tr("Sync {n} photo to this one..." | "Sync {n} photos to this one..." % (root.set-count - 1));
         icon: @image-url("../icons/layers.svg");
         accessible-role: button;
         accessible-label: @tr("Sync");

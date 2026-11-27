@@ -180,7 +180,7 @@ impl fmt::Display for Progress {
                     n(of)
                 )
             }
-            Progress::Writing { done, of } => write!(f, "writing {} of {} frames", n(done), n(of)),
+            Progress::Writing { done, of } => write!(f, "writing {} of {} photos", n(done), n(of)),
             Progress::Finishing => f.write_str("the collections, the stacks and the roots"),
         }
     }
@@ -3623,7 +3623,7 @@ impl Report {
                 }
                 if w.time_shifted + w.time_unread > 0 {
                     let mut times = format!(
-                        "{} frames keep the capture time corrected in Lightroom",
+                        "{} photos keep the capture time corrected in Lightroom",
                         w.time_shifted
                     );
                     if w.time_unread > 0 {
@@ -4367,13 +4367,13 @@ pub(crate) mod tests {
         let said = report.lines();
         assert!(
             said.iter()
-                .any(|(_, t)| t.starts_with("2 frames keep the capture time corrected")),
+                .any(|(_, t)| t.starts_with("2 photos keep the capture time corrected")),
             "{said:?}"
         );
         let shown = report.sheet(&|p| p.display().to_string()).details;
         assert!(
             shown.iter().any(|(_, t)| t
-                .starts_with("capture times: 2 frames keep the time corrected in Lightroom")),
+                .starts_with("capture times: 2 photos keep the time corrected in Lightroom")),
             "{shown:?}"
         );
         greycard_core::testing::remove_dir_retry(&s.dir);

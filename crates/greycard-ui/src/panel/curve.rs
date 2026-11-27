@@ -1454,7 +1454,7 @@ mod tests {
         assert_eq!(
             backdrop(&app, &state.borrow().develop),
             None,
-            "the whole frame's input drawn as the mask's weighing"
+            "the whole photo's input drawn as the mask's weighing"
         );
     }
 

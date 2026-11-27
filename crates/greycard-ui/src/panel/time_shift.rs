@@ -272,8 +272,8 @@ pub(crate) fn moved(st: &mut State, app: &App, files: &[usize]) {
                 }
             }
             many => {
-                tr!("capture time of {n} frame moved"
-                    | "capture time of {n} frames moved" % many.len())
+                tr!("capture time of {n} photo moved"
+                    | "capture time of {n} photos moved" % many.len())
             }
         };
         app.set_status(said.into());
@@ -359,8 +359,8 @@ pub(crate) fn ask(st: &mut State, app: &App) {
         match asked.count {
             1 => tr!("Shift the capture time of {}", asked.name),
             n => {
-                tr!("Shift the capture time of {n} frame"
-                    | "Shift the capture time of {n} frames" % n)
+                tr!("Shift the capture time of {n} photo"
+                    | "Shift the capture time of {n} photos" % n)
             }
         }
         .into(),
@@ -388,9 +388,9 @@ fn frame_line(asked: &Asked) -> String {
     let others =
         match asked.count {
             1 => String::new(),
-            2 => tr!("; the other frame moves with it"),
-            n => tr!("; the other {n} frame moves with it"
-                | "; the other {n} frames move with it" % n - 1),
+            2 => tr!("; the other photo moves with it"),
+            n => tr!("; the other {n} photo moves with it"
+                | "; the other {n} photos move with it" % n - 1),
         };
     match asked.shift {
         0 => tr!(
@@ -451,7 +451,7 @@ pub(crate) fn show(st: &State, app: &App) {
         Ok(by) => {
             let whom = match asked.count {
                 1 => asked.name.clone(),
-                n => tr!("{n} frame" | "{n} frames" % n),
+                n => tr!("{n} photo" | "{n} photos" % n),
             };
             let lands = asked
                 .camera
@@ -573,7 +573,7 @@ mod tests {
         assert!(app.get_time_shift_open());
         assert_eq!(
             app.get_time_shift_title(),
-            "Shift the capture time of 2 frames"
+            "Shift the capture time of 2 photos"
         );
         // Nothing on disk under these: no camera time to name or set.
         assert!(
@@ -588,7 +588,7 @@ mod tests {
         app.set_time_shift_delta("+0:05:00".into());
         app.invoke_time_shift_edited();
         assert!(app.get_time_shift_ready());
-        assert_eq!(app.get_time_shift_said(), "Moves 2 frames 5:00 later");
+        assert_eq!(app.get_time_shift_said(), "Moves 2 photos 5:00 later");
         app.set_time_shift_delta("five".into());
         app.invoke_time_shift_edited();
         assert!(!app.get_time_shift_ready());
@@ -773,6 +773,6 @@ mod tests {
             "{}",
             frame_line(&a)
         );
-        assert!(frame_line(&a).contains("the other 2 frames move with it"));
+        assert!(frame_line(&a).contains("the other 2 photos move with it"));
     }
 }

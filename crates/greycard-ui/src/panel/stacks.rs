@@ -155,12 +155,12 @@ pub(crate) fn make(st: &mut State, app: &App, worker: &Worker) {
         .map(|&c| crate::stacks::folder_of(st, st.file_of(c)))
         .collect();
     if folders.len() > 1 {
-        app.set_status(tr!("a stack is made of frames in one folder").into());
+        app.set_status(tr!("a stack is made of photos in one folder").into());
         return;
     }
     let frames = frames_of(st, &cells);
     if frames.len() != cells.len() {
-        app.set_status(tr!("not stacked: a frame chosen could not be read").into());
+        app.set_status(tr!("not stacked: a photo chosen could not be read").into());
         return;
     }
     let mut hashes = frames.into_iter();
@@ -184,7 +184,7 @@ pub(crate) fn make(st: &mut State, app: &App, worker: &Worker) {
         }
     }
     if refs.len() < 2 {
-        app.set_status(tr!("choose two frames or more to stack").into());
+        app.set_status(tr!("choose two photos or more to stack").into());
         return;
     }
     let n = refs.len();
@@ -192,7 +192,7 @@ pub(crate) fn make(st: &mut State, app: &App, worker: &Worker) {
     let name = st.current.and_then(|c| st.key_of(c)).map(|k| k.said());
     settle(st, app, worker);
     let said = tr!(
-        "{n} frame stacked{under}" | "{n} frames stacked{under}" % n,
+        "{n} photo stacked{under}" | "{n} photos stacked{under}" % n,
         under = name.map(|n| tr!(" under {n}", n = n)).unwrap_or_default()
     );
     tracing::info!("{said}");
@@ -320,7 +320,7 @@ pub(crate) fn remove(st: &mut State, app: &App, worker: &Worker) {
         }
     }
     if out.is_empty() {
-        app.set_status(tr!("no frame chosen is in a stack").into());
+        app.set_status(tr!("no photo chosen is in a stack").into());
         return;
     }
     let n: usize = out
@@ -330,7 +330,7 @@ pub(crate) fn remove(st: &mut State, app: &App, worker: &Worker) {
     settle(st, app, worker);
     app.set_status(
         tr!(
-            "{n} frame taken out of {stacks}" | "{n} frames taken out of {stacks}" % n,
+            "{n} photo taken out of {stacks}" | "{n} photos taken out of {stacks}" % n,
             stacks = if out.len() == 1 {
                 tr!("its stack")
             } else {
@@ -372,7 +372,7 @@ pub(crate) fn compare(st: &mut State, app: &App, worker: &Worker, from_menu: boo
         return;
     };
     if set.len() < 2 {
-        app.set_status(tr!("the stack's frames are hidden by the filter").into());
+        app.set_status(tr!("the stack's photos are hidden by the filter").into());
         return;
     }
     let focus = st
@@ -932,7 +932,7 @@ mod tests {
         );
         choose(&s, 1, &[3, 4]);
         with_modifier(app, Key::Control, || press(app, "g"));
-        assert_eq!(app.get_status(), "3 frames stacked under x1.tif");
+        assert_eq!(app.get_status(), "3 photos stacked under x1.tif");
         assert_eq!(rows(app), ["x0.tif", "x1.tif [3]", "x2.tif"]);
         assert!(app.get_rows_held(), "the strip holds under a stack");
         assert_eq!(on_disk(&s), [["x1.tif", "x3.tif", "x4.tif"]]);
@@ -986,7 +986,7 @@ mod tests {
         // x1 out: a plain frame where it stands.
         app.invoke_select(row(&s, cell(&s, 1)));
         app.invoke_stack_remove();
-        assert_eq!(app.get_status(), "1 frame taken out of its stack");
+        assert_eq!(app.get_status(), "1 photo taken out of its stack");
         assert_eq!(
             rows(app),
             ["x0.tif", "x1.tif", "x2.tif", "x4.tif [1/2]", "x3.tif [2/2]"]
@@ -1403,7 +1403,7 @@ mod tests {
         assert!(app.get_menu_can_stack());
         assert_eq!(app.get_menu_stack_holds(), 3);
         app.invoke_stack_make();
-        assert_eq!(app.get_status(), "3 frames stacked under x0.tif");
+        assert_eq!(app.get_status(), "3 photos stacked under x0.tif");
         // Both gave their frames up and, left with one or none, went.
         assert_eq!(on_disk(&s), [["x0.tif", "x2.tif", "x4.tif"]]);
         assert_eq!(rows(app), ["x0.tif [3]", "x1.tif", "x3.tif"]);
@@ -1473,7 +1473,7 @@ mod tests {
         s.app.invoke_stack_make();
         assert_eq!(
             s.app.get_status(),
-            "a stack is made of frames in one folder"
+            "a stack is made of photos in one folder"
         );
         assert!(on_disk(&s).is_empty());
         s.state.borrow_mut().views.collection_frames = Some(Vec::new());

@@ -538,7 +538,7 @@ fn the_greyed_state_follows_the_frame_chosen() {
     failed(&app);
     assert!(!takes_a_hand(&app), "its open said");
     app.invoke_select(1);
-    assert!(takes_a_hand(&app), "not the last frame's");
+    assert!(takes_a_hand(&app), "not the last photo's");
     failed(&app);
     assert!(takes_a_hand(&app), "a failed open leaves it free");
     crate::panel::deliver::deliver(&app, opened(&state, xtrans()));
@@ -566,13 +566,13 @@ fn the_pending_word_waits_with_the_editor() {
     );
     app.set_grid_open(false);
     crate::edited::note_editing(&mut state.borrow_mut(), &app, &worker, false);
-    assert_eq!(app.get_status(), PENDING, "back on the frame");
+    assert_eq!(app.get_status(), PENDING, "back on the photo");
     // What else the line says is kept either way.
-    app.set_status(format!("Portra onto 2 frames; {PENDING}").into());
+    app.set_status(format!("Portra onto 2 photos; {PENDING}").into());
     crate::edited::note_editing(&mut state.borrow_mut(), &app, &worker, true);
-    assert_eq!(app.get_status(), "Portra onto 2 frames");
+    assert_eq!(app.get_status(), "Portra onto 2 photos");
     crate::edited::note_editing(&mut state.borrow_mut(), &app, &worker, false);
-    assert_eq!(app.get_status(), format!("Portra onto 2 frames; {PENDING}"));
+    assert_eq!(app.get_status(), format!("Portra onto 2 photos; {PENDING}"));
     app.invoke_cull_toggled();
     assert!(state.borrow().culling.cull.is_some());
     assert!(!app.get_status().contains(PENDING), "{}", app.get_status());

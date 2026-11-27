@@ -50,7 +50,7 @@ fn a_folder_unreadable_for_a_moment_is_back_at_the_next_read() {
         land(&s.state, &s.app, &s.worker, look.run());
         land_all(&s.state, &s.app, &s.worker);
     }
-    assert_eq!(s.in_d(), 2, "d is readable again, and its frames are back");
+    assert_eq!(s.in_d(), 2, "d is readable again, and its photos are back");
     s.done();
 }
 

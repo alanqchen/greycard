@@ -292,7 +292,7 @@ fn the_menu_and_the_sidebar_make_fill_and_open_a_collection() {
     state.borrow_mut().views.picked = vec![1, 3];
     app.invoke_collection_menu_new();
     assert!(app.get_collection_sheet_open());
-    assert_eq!(app.get_collection_sheet_note(), "2 frames go into it");
+    assert_eq!(app.get_collection_sheet_note(), "2 photos go into it");
     app.set_collection_sheet_name("Clients/Cover picks".into());
     app.invoke_collection_sheet_done();
     assert!(!app.get_collection_sheet_open());
@@ -330,7 +330,7 @@ fn the_menu_and_the_sidebar_make_fill_and_open_a_collection() {
     assert_eq!(names(&state.borrow()), ["shoot/x.tif", "shoot/z.tif"]);
     assert_eq!(app.get_collection_open(), "Clients/Cover picks");
     assert!(app.get_collection_reorder());
-    assert_eq!(app.get_status(), "Clients/Cover picks: 2 frames");
+    assert_eq!(app.get_status(), "Clients/Cover picks: 2 photos");
     assert!(
         state
             .borrow()
@@ -349,14 +349,14 @@ fn the_menu_and_the_sidebar_make_fill_and_open_a_collection() {
     let y = row_of(&state.borrow(), &s.files[1]);
     app.invoke_select(y);
     crate::testing::press(app, "b");
-    assert_eq!(app.get_status(), "1 frame added to Clients/Cover picks");
+    assert_eq!(app.get_status(), "1 photo added to Clients/Cover picks");
     assert_eq!(
         hints(&s, &id),
         ["shoot/x.tif", "shoot/z.tif", "shoot/y.tif"]
     );
     // B again on y, all of it in: out again.
     crate::testing::press(app, "b");
-    assert_eq!(app.get_status(), "1 frame taken out of Clients/Cover picks");
+    assert_eq!(app.get_status(), "1 photo taken out of Clients/Cover picks");
     assert_eq!(hints(&s, &id), ["shoot/x.tif", "shoot/z.tif"]);
     // The selects' x through the menu: already in, its hint moved.
     let copy = row_of(&state.borrow(), &s.copy);
@@ -559,7 +559,7 @@ fn a_missing_frame_is_kept_and_a_rewritten_one_healed() {
     assert_eq!(names(&state.borrow()), ["shoot/x.tif"]);
     assert_eq!(
         app.get_status(),
-        "Kept: 1 frame shown, 1 missing (moved or deleted, and kept until found)"
+        "Kept: 1 photo shown, 1 missing (moved or deleted, and kept until found)"
     );
     assert_eq!(file_of(&s, &id)["refs"].as_array().unwrap().len(), 2);
     let old = file_of(&s, &id)["refs"][0]["hash"]
@@ -633,7 +633,7 @@ fn forget_missing_drops_the_gone_and_keeps_the_offline() {
     assert_eq!(names(&state.borrow()), ["shoot/x.tif"]);
     assert_eq!(
         app.get_status(),
-        "Kept: 1 frame shown, 2 missing (moved or deleted, and kept until found)"
+        "Kept: 1 photo shown, 2 missing (moved or deleted, and kept until found)"
     );
     assert_eq!(offered(app), 1, "the offline one is not offered");
     // A pass under way: nothing offered, and a press refused.
@@ -651,7 +651,7 @@ fn forget_missing_drops_the_gone_and_keeps_the_offline() {
     app.invoke_collection_forget_missing(id.as_str().into());
     assert_eq!(
         app.get_status(),
-        "Kept: 1 frame shown, 1 missing (moved or deleted, and kept until found); \
+        "Kept: 1 photo shown, 1 missing (moved or deleted, and kept until found); \
          forgot 1 missing"
     );
     assert_eq!(hints(&s, &id), ["shoot/x.tif", "drive/b.tif"]);
@@ -660,8 +660,8 @@ fn forget_missing_drops_the_gone_and_keeps_the_offline() {
     app.invoke_collection_forget_missing(id.as_str().into());
     assert_eq!(
         app.get_status(),
-        "Kept: 1 frame shown, 1 missing (moved or deleted, and kept until found); \
-         nothing forgotten: 1 frame on a drive that is offline or not answering"
+        "Kept: 1 photo shown, 1 missing (moved or deleted, and kept until found); \
+         nothing forgotten: 1 photo on a drive that is offline or not answering"
     );
     // The drive pulled since the window last looked: the set it holds
     // does not say offline, but the root answers no, and b is kept.
@@ -669,8 +669,8 @@ fn forget_missing_drops_the_gone_and_keeps_the_offline() {
     app.invoke_collection_forget_missing(id.as_str().into());
     assert_eq!(
         app.get_status(),
-        "Kept: 1 frame shown, 1 missing (moved or deleted, and kept until found); \
-         nothing forgotten: 1 frame on a drive that is offline or not answering"
+        "Kept: 1 photo shown, 1 missing (moved or deleted, and kept until found); \
+         nothing forgotten: 1 photo on a drive that is offline or not answering"
     );
     assert_eq!(hints(&s, &id), ["shoot/x.tif", "drive/b.tif"]);
     state
@@ -686,7 +686,7 @@ fn forget_missing_drops_the_gone_and_keeps_the_offline() {
     land_sent(state, app, worker);
     assert_eq!(
         app.get_status(),
-        "Kept: 1 frame shown, 1 missing (moved or deleted, and kept until found)"
+        "Kept: 1 photo shown, 1 missing (moved or deleted, and kept until found)"
     );
     teardown(s);
 }
@@ -945,7 +945,7 @@ fn b_works_again_after_the_sheet_closes() {
     let y = row_of(&state.borrow(), &s.files[1]);
     app.invoke_select(y);
     crate::testing::press(app, "b");
-    assert_eq!(app.get_status(), "1 frame added to Picks");
+    assert_eq!(app.get_status(), "1 photo added to Picks");
     assert_eq!(state.borrow().views.collections.list[0].refs.len(), 2);
     let _ = worker;
     teardown(s);
@@ -1102,18 +1102,18 @@ fn a_version_in_a_collection_is_its_own_tile_and_mark() {
     let own = row_of_frame(&state.borrow(), &s.files[0], None);
     app.invoke_select(own);
     crate::testing::press(app, "b");
-    assert_eq!(app.get_status(), "1 frame added to Warm ones");
+    assert_eq!(app.get_status(), "1 photo added to Warm ones");
     // Every copy of the picture wears the original's mark; Warm's
     // cell its own.
     assert_eq!(marks(app), [true, true, true, false, false]);
     // B on Warm, all of it in: Warm out, the original kept.
     app.invoke_select(row);
     crate::testing::press(app, "b");
-    assert_eq!(app.get_status(), "1 frame taken out of Warm ones");
+    assert_eq!(app.get_status(), "1 photo taken out of Warm ones");
     assert_eq!(marks(app), [true, true, false, false, false]);
     assert_eq!(file_of(&s, &id)["version"], 1, "no version left in it");
     crate::testing::press(app, "b");
-    assert_eq!(app.get_status(), "1 frame added to Warm ones");
+    assert_eq!(app.get_status(), "1 photo added to Warm ones");
 
     // Opened: the original, then Warm, in the collection's order, a
     // tile each of the one file.
@@ -1127,7 +1127,7 @@ fn a_version_in_a_collection_is_its_own_tile_and_mark() {
         ]
     );
     assert_eq!(names(&state.borrow()), ["shoot/x.tif"]);
-    assert_eq!(app.get_status(), "Warm ones: 2 frames");
+    assert_eq!(app.get_status(), "Warm ones: 2 photos");
     assert_eq!(marks(app), [true, true]);
     // A second reference to Warm (two editors' joined files): shown
     // once.
@@ -1198,12 +1198,12 @@ fn a_version_gone_from_its_sidecar_is_missing_and_forgettable() {
     assert_eq!(frames(&state.borrow()), [("shoot/x.tif".to_string(), None)]);
     assert_eq!(
         app.get_status(),
-        "Both: 1 frame shown, 1 missing (moved or deleted, and kept until found)"
+        "Both: 1 photo shown, 1 missing (moved or deleted, and kept until found)"
     );
     assert_eq!(file_of(&s, &id)["refs"].as_array().unwrap().len(), 2);
     assert_eq!(app.invoke_collection_forgettable(id.as_str().into()), 1);
     app.invoke_collection_forget_missing(id.as_str().into());
-    assert_eq!(app.get_status(), "Both: 1 frame; forgot 1 missing");
+    assert_eq!(app.get_status(), "Both: 1 photo; forgot 1 missing");
     let refs = file_of(&s, &id)["refs"].clone();
     assert_eq!(refs.as_array().unwrap().len(), 1);
     assert!(refs[0].get("version").is_none());
@@ -1387,11 +1387,11 @@ fn a_rewritten_file_s_version_is_not_forgotten_by_a_copy() {
         frames(&state.borrow()),
         [("shoot/x.tif".to_string(), Some(warm.clone()))]
     );
-    assert_eq!(app.get_status(), "Warm: 1 frame");
+    assert_eq!(app.get_status(), "Warm: 1 photo");
     let refs = file_of(&s, &id)["refs"].clone();
     assert_ne!(refs[0]["hash"].as_str().unwrap(), old, "the hash healed");
     app.invoke_collection_forget_missing(id.as_str().into());
-    assert_eq!(app.get_status(), "Warm: 1 frame; nothing to forget");
+    assert_eq!(app.get_status(), "Warm: 1 photo; nothing to forget");
     assert_eq!(file_of(&s, &id)["refs"].as_array().unwrap().len(), 1);
     teardown(s);
 }
@@ -1587,7 +1587,7 @@ fn the_picker_s_keys_move_the_light_and_return_takes_it() {
     press(app, Key::DownArrow);
     press(app, Key::Return);
     assert!(!app.get_collection_picker_open());
-    assert_eq!(app.get_status(), "1 frame added to Shoot 0030");
+    assert_eq!(app.get_status(), "1 photo added to Shoot 0030");
     assert_eq!(hints(&s, &ids[30]), ["shoot/x.tif"]);
 
     // Tab from the field: past the rows to the buttons, and a word
@@ -1700,7 +1700,7 @@ fn new_collection_on_the_picker_asks_a_name_and_fills_it() {
     crate::testing::settle(app);
     assert!(!app.get_collection_picker_open());
     assert!(app.get_collection_sheet_open());
-    assert_eq!(app.get_collection_sheet_note(), "1 frame go into it");
+    assert_eq!(app.get_collection_sheet_note(), "1 photo go into it");
     app.set_collection_sheet_name("Fresh".into());
     app.invoke_collection_sheet_done();
     let id = {
@@ -1745,7 +1745,7 @@ fn the_picker_adds_by_id_and_says_a_collection_gone() {
         show(&st, app);
     }
     press(app, Key::Return);
-    assert_eq!(app.get_status(), "1 frame added to Shoot 0002");
+    assert_eq!(app.get_status(), "1 photo added to Shoot 0002");
     assert_eq!(hints(&s, &ids[2]), ["shoot/x.tif"]);
     // From the submenu, the collection deleted (as another window
     // deletes it) and the window's lists made again while it was up:
@@ -1790,7 +1790,7 @@ fn the_ones_added_to_last_head_the_menu_and_stay_with_the_library() {
     open_picker(app);
     type_text(app, "0007");
     press(app, Key::Return);
-    assert_eq!(app.get_status(), "1 frame added to Shoot 0007");
+    assert_eq!(app.get_status(), "1 photo added to Shoot 0007");
     let named = menu_names(app);
     assert_eq!(named.len(), 10);
     assert_eq!(named[..3], ["Shoot 0007", "Shoot 0024", "Shoot 0023"]);

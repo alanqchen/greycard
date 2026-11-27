@@ -710,7 +710,7 @@ fn shaped(count: i32) -> grid::Layout {
 fn row_top(app: &App, cols: i32, frame: i32) -> f32 {
     let count = app.get_thumbs().row_count() as i32;
     let layout = cells::layout(app, app.get_tile_cell(), cols, count, &[], grid_shape(app));
-    grid::PAD + layout.place(frame).expect("a frame").y
+    grid::PAD + layout.place(frame).expect("a photo").y
 }
 
 fn cells_on_screen(app: &App, id: &str) -> usize {
@@ -860,7 +860,7 @@ fn shapes_that_come_later_keep_the_selection_and_the_end_in_view() {
         let (y, h, s) = (grid::PAD + p.y, app.get_grid_h(), app.get_grid_scroll());
         assert!(
             s <= y && y + p.pic + grid::LABEL <= s + h,
-            "frame {i} at {y} to {}, the sheet {s} to {}",
+            "photo {i} at {y} to {}, the sheet {s} to {}",
             y + p.pic + grid::LABEL,
             s + h
         );
@@ -1067,7 +1067,7 @@ fn the_strips_cells_take_their_shapes_and_a_late_one_moves_nothing_in_view() {
     settle();
     assert!(app.get_strip_scroll() < scroll, "the row before shrank");
     let now: Vec<_> = (first..=last).map(on_screen).collect();
-    assert_eq!(now, was, "the frames on screen moved");
+    assert_eq!(now, was, "the photos on screen moved");
     crate::testing::click(&app, x, y);
     assert_eq!(*clicks.borrow(), vec![first + 2]);
     // The first frame past the right edge, chosen: in view with the
@@ -1236,7 +1236,7 @@ fn scrolling_to_the_end_and_back_keeps_the_current_frame_and_its_picture() {
         press(&app, Key::Shift);
         assert!(
             cell_of(cells(), 4999).is_some(),
-            "the last frame has a cell"
+            "the last photo has a cell"
         );
         assert!(cell_of(cells(), 0).is_none());
         assert_eq!(app.get_cells_made(), made, "as many cells at the end");
@@ -1264,9 +1264,9 @@ fn scrolling_to_the_end_and_back_keeps_the_current_frame_and_its_picture() {
         );
         assert!(app.invoke_scroll_by(-1e9));
         press(&app, Key::Shift);
-        let back = cell_of(cells(), 0).expect("the first frame's cell again");
+        let back = cell_of(cells(), 0).expect("the first photo's cell again");
         assert_eq!(back.thumb.image.size().width, w, "the newer picture");
-        assert_eq!(app.get_selected(), 0, "still the current frame, ringed");
+        assert_eq!(app.get_selected(), 0, "still the current photo, ringed");
         assert_eq!(state.borrow().current, Some(0));
         if grid {
             press(&app, "g");
@@ -1672,7 +1672,7 @@ fn a_frame_without_its_own_develop_does_not_borrow_the_last_ones_shape() {
     assert_eq!(
         frame_aspect(&mut st, 1),
         None,
-        "the last frame's shape is not this one's"
+        "the last photo's shape is not this one's"
     );
     // Its thumbnail arrives: a picture of the frame is never its shape
     // (§724), so nothing is claimed still.
@@ -2317,7 +2317,7 @@ fn a_press_on_the_bar_with_a_menu_up_only_closes_the_menu() {
         .dispatch_event(WindowEvent::PointerPressed { position, button });
     app.window()
         .dispatch_event(WindowEvent::PointerReleased { position, button });
-    assert!(app.get_menu_up(), "the frame menu");
+    assert!(app.get_menu_up(), "the photo menu");
     let reports = seen.borrow().len();
     // A press in the track below the thumb: the menu closes and
     // the sheet does not page.
@@ -2351,12 +2351,12 @@ fn a_click_on_a_frame_with_a_menu_up_only_closes_the_menu() {
         .dispatch_event(WindowEvent::PointerPressed { position, button });
     app.window()
         .dispatch_event(WindowEvent::PointerReleased { position, button });
-    assert!(app.get_menu_up(), "the frame menu");
+    assert!(app.get_menu_up(), "the photo menu");
     // On another frame, clear of the menu, which opens down and
     // right of the press.
     crate::testing::click(&app, 400.0, 250.0);
     assert!(!app.get_menu_up(), "the press closed the menu");
-    assert_eq!(clicks.get(), 0, "and picked no frame");
+    assert_eq!(clicks.get(), 0, "and picked no photo");
     crate::testing::click(&app, 400.0, 250.0);
     assert_eq!(clicks.get(), 1, "the next click picks it");
 }
@@ -2481,7 +2481,7 @@ fn one_frame_has_no_strip_bar_and_a_folder_loaded_brings_one() {
     // above the foot: its last pixel row is its own.
     let cell = ElementHandle::find_by_element_id(&app, "Filmstrip::tt")
         .next()
-        .expect("the frame's cell");
+        .expect("the photo's cell");
     let foot = cell.absolute_position().y + cell.size().height;
     assert_eq!(foot, 950.0 - 12.0);
     crate::testing::click(&app, 100.0, foot - 1.0);
@@ -2719,7 +2719,7 @@ fn ctrl_a_chooses_every_frame_shown_and_leaves_the_current_one() {
     let rows = crate::keys::rows("Ctrl+A", false);
     assert!(
         rows.iter()
-            .any(|r| !r.heading && r.does == crate::i18n::text("Select every frame shown")),
+            .any(|r| !r.heading && r.does == crate::i18n::text("Select every photo shown")),
         "{:?}",
         rows.iter().map(|r| r.does.to_string()).collect::<Vec<_>>()
     );
@@ -3027,7 +3027,7 @@ fn a_turn_from_the_window_changes_no_written_state_and_needs_the_shape() {
     for k in 1..=4u8 {
         turn_frames(&mut state.borrow_mut(), &app, &worker, &[0, 1], 1);
         for (f, was) in before.iter().enumerate() {
-            assert_eq!(written(f), *was, "frame {f}, turn {k}");
+            assert_eq!(written(f), *was, "photo {f}, turn {k}");
         }
         let st = state.borrow();
         // Turned, its mask with it by the shape.
@@ -3172,7 +3172,7 @@ fn a_refused_turn_in_a_selection_keeps_its_words_over_the_develop() {
     app.invoke_select(0);
     turn_frames(&mut state.borrow_mut(), &app, &worker, &[0, 1], 1);
     let words = "Read-only: IMG_0001.CR3's masks cannot be placed until its raw is reachable";
-    assert_eq!(state.borrow().sidecar(0).turn, 1, "the open frame turned");
+    assert_eq!(state.borrow().sidecar(0).turn, 1, "the open photo turned");
     assert_eq!(state.borrow().sidecar(1).turn, 0, "the other not");
     assert_eq!(app.get_status().as_str(), words);
     let landed = crate::testing::land_develop(

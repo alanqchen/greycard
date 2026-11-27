@@ -803,7 +803,7 @@ mod tests {
             badges >= 6 && edited >= 6 && exported >= 6,
             "the grid draws them"
         );
-        assert!(name >= 1, "the grid names the frame");
+        assert!(name >= 1, "the grid names the photo");
         assert_eq!(button, 1, "the header offers the lightbox");
         press(&app, "l");
         assert_eq!(counts(&app), (0, 0, 0, 0, 0));
@@ -907,7 +907,7 @@ mod tests {
         assert!(app.get_sync_open());
         assert_eq!(
             app.get_sync_text(),
-            "From IMG_0002.CR3 onto 2 other frames."
+            "From IMG_0002.CR3 onto 2 other photos."
         );
         assert_eq!(state.borrow().current, Some(2));
         press(&app, Key::Escape);
@@ -1398,7 +1398,7 @@ mod tests {
                 let to = want.unwrap_or(middle);
                 assert!(
                     (at.0 - to.0).abs() < 0.5 && (at.1 - to.1).abs() < 0.5,
-                    "frame {file} at {level}: {at:?}"
+                    "photo {file} at {level}: {at:?}"
                 );
             }
             press(&app, Key::LeftArrow);

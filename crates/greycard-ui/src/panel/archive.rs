@@ -281,7 +281,7 @@ fn frames_word(n: usize) -> String {
 
 /// [`frames_word`] as the window shows it.
 fn frames_shown(n: usize) -> String {
-    tr!("{n} frame" | "{n} frames" % n)
+    tr!("{n} photo" | "{n} photos" % n)
 }
 
 /// What a job on an archive is doing.
@@ -315,7 +315,7 @@ impl Doing {
                 total = total
             ),
             (Self::BackUp, true) => tr!(
-                "backing up to {label}: {done} of {total}; stopping after this frame",
+                "backing up to {label}: {done} of {total}; stopping after this photo",
                 label = label,
                 done = done,
                 total = total
@@ -327,7 +327,7 @@ impl Doing {
                 total = total
             ),
             (Self::BringBack, true) => tr!(
-                "bringing back to {label}: {done} of {total}; stopping after this frame",
+                "bringing back to {label}: {done} of {total}; stopping after this photo",
                 label = label,
                 done = done,
                 total = total
@@ -339,7 +339,7 @@ impl Doing {
                 total = total
             ),
             (Self::MoveRejects, true) => tr!(
-                "moving the rejects on {label}: {done} of {total}; stopping after this frame",
+                "moving the rejects on {label}: {done} of {total}; stopping after this photo",
                 label = label,
                 done = done,
                 total = total
@@ -351,7 +351,7 @@ impl Doing {
                 total = total
             ),
             (Self::DeleteRejects, true) => tr!(
-                "deleting the rejects from {label}: {done} of {total}; stopping after this frame",
+                "deleting the rejects from {label}: {done} of {total}; stopping after this photo",
                 label = label,
                 done = done,
                 total = total
@@ -435,16 +435,16 @@ pub(crate) fn header_words(missing: usize, unknown: usize, label: &str) -> Strin
     match (missing, unknown) {
         (0, 0) => tr!("All on {label}", label = label),
         (n, 0) => tr!(
-            "{n} frame not on {label}" | "{n} frames not on {label}" % n,
+            "{n} photo not on {label}" | "{n} photos not on {label}" % n,
             label = label
         ),
         (0, u) => tr!(
-            "{n} frame not known on {label}" | "{n} frames not known on {label}" % u,
+            "{n} photo not known on {label}" | "{n} photos not known on {label}" % u,
             label = label
         ),
         (n, u) => tr!(
-            "{n} frame not on {label}, {unknown} not known"
-                | "{n} frames not on {label}, {unknown} not known" % n,
+            "{n} photo not on {label}, {unknown} not known"
+                | "{n} photos not on {label}, {unknown} not known" % n,
             label = label,
             unknown = u
         ),
@@ -628,7 +628,7 @@ pub(crate) fn ask(state: &Rc<Shared>, app: &App, from: Pressed, choice: usize) {
         }
         Side::None => {
             app.set_status(
-                tr!("these frames are under more than one root: back up a root's or a folder's at a time")
+                tr!("these photos are under more than one root: back up a root's or a folder's at a time")
                     .into(),
             );
             return;
@@ -953,13 +953,13 @@ fn fill(app: &App, asked: &Asked, plan: &Plan) {
         let size = archive::size_words(bytes);
         lines.push(if plan.ask.sidecars {
             tr!(
-                "{n} frame to copy, {size}, with their sidecars."
-                    | "{n} frames to copy, {size}, with their sidecars." % n,
+                "{n} photo to copy, {size}, with their sidecars."
+                    | "{n} photos to copy, {size}, with their sidecars." % n,
                 size = size
             )
         } else {
             tr!(
-                "{n} frame to copy, {size}." | "{n} frames to copy, {size}." % n,
+                "{n} photo to copy, {size}." | "{n} photos to copy, {size}." % n,
                 size = size
             )
         });
@@ -970,13 +970,13 @@ fn fill(app: &App, asked: &Asked, plan: &Plan) {
     if sidecars > 0 {
         lines.push(match asked.ask.direction {
             Direction::BackUp => tr!(
-                "{n} frame already there has newer sidecars here; only the sidecars copy."
-                    | "{n} frames already there have newer sidecars here; only the sidecars copy."
+                "{n} photo already there has newer sidecars here; only the sidecars copy."
+                    | "{n} photos already there have newer sidecars here; only the sidecars copy."
                     % sidecars
             ),
             Direction::BringBack => tr!(
-                "{n} frame already there has newer sidecars on the archive; only the sidecars copy."
-                    | "{n} frames already there have newer sidecars on the archive; only the sidecars copy."
+                "{n} photo already there has newer sidecars on the archive; only the sidecars copy."
+                    | "{n} photos already there have newer sidecars on the archive; only the sidecars copy."
                     % sidecars
             ),
         });
@@ -984,24 +984,24 @@ fn fill(app: &App, asked: &Asked, plan: &Plan) {
     if same > 0 {
         lines.push(match (asked.ask.direction, elsewhere > 0) {
             (Direction::BackUp, false) => tr!(
-                "{n} frame already on {label}, skipped."
-                    | "{n} frames already on {label}, skipped."
+                "{n} photo already on {label}, skipped."
+                    | "{n} photos already on {label}, skipped."
                     % same,
                 label = label
             ),
             (Direction::BackUp, true) => tr!(
-                "{n} frame already on {label}, {elsewhere} under a different folder, skipped."
-                    | "{n} frames already on {label}, {elsewhere} under a different folder, skipped."
+                "{n} photo already on {label}, {elsewhere} under a different folder, skipped."
+                    | "{n} photos already on {label}, {elsewhere} under a different folder, skipped."
                     % same,
                 label = label,
                 elsewhere = elsewhere
             ),
             (Direction::BringBack, false) => tr!(
-                "{n} frame already here, skipped." | "{n} frames already here, skipped." % same
+                "{n} photo already here, skipped." | "{n} photos already here, skipped." % same
             ),
             (Direction::BringBack, true) => tr!(
-                "{n} frame already here, {elsewhere} under a different folder, skipped."
-                    | "{n} frames already here, {elsewhere} under a different folder, skipped."
+                "{n} photo already here, {elsewhere} under a different folder, skipped."
+                    | "{n} photos already here, {elsewhere} under a different folder, skipped."
                     % same,
                 elsewhere = elsewhere
             ),
@@ -1064,13 +1064,13 @@ fn fill(app: &App, asked: &Asked, plan: &Plan) {
     app.set_archive_confirm(
         if n > 0 {
             match asked.ask.direction {
-                Direction::BackUp => tr!("Back up {n} frame" | "Back up {n} frames" % n),
+                Direction::BackUp => tr!("Back up {n} photo" | "Back up {n} photos" % n),
                 Direction::BringBack => {
-                    tr!("Bring back {n} frame" | "Bring back {n} frames" % n)
+                    tr!("Bring back {n} photo" | "Bring back {n} photos" % n)
                 }
             }
         } else if sidecars > 0 {
-            tr!("Copy the sidecars of {n} frame" | "Copy the sidecars of {n} frames" % sidecars)
+            tr!("Copy the sidecars of {n} photo" | "Copy the sidecars of {n} photos" % sidecars)
         } else {
             verb
         }
@@ -1204,12 +1204,12 @@ fn start(st: &mut State, app: &App, asked: Asked, plan: Plan) {
     app.set_archive_line(
         match asked.ask.direction {
             Direction::BackUp => tr!(
-                "backing up {n} frame to {label}..." | "backing up {n} frames to {label}..." % n,
+                "backing up {n} photo to {label}..." | "backing up {n} photos to {label}..." % n,
                 label = asked.label
             ),
             Direction::BringBack => tr!(
-                "bringing back {n} frame to {label}..."
-                    | "bringing back {n} frames to {label}..." % n,
+                "bringing back {n} photo to {label}..."
+                    | "bringing back {n} photos to {label}..." % n,
                 label = asked.label
             ),
         }
@@ -1219,11 +1219,11 @@ fn start(st: &mut State, app: &App, asked: Asked, plan: Plan) {
     // On the jobs list (§756), by thousandths of the bytes.
     let job_name = match asked.ask.direction {
         Direction::BackUp => tr!(
-            "Back up {n} frame to {label}" | "Back up {n} frames to {label}" % n,
+            "Back up {n} photo to {label}" | "Back up {n} photos to {label}" % n,
             label = asked.label
         ),
         Direction::BringBack => tr!(
-            "Bring back {n} frame from {label}" | "Bring back {n} frames from {label}" % n,
+            "Bring back {n} photo from {label}" | "Bring back {n} photos from {label}" % n,
             label = asked.label
         ),
     };
@@ -1379,7 +1379,7 @@ fn land_run(state: &Rc<Shared>, app: &App, _worker: &Rc<Worker>, token: u64, hea
                 st.archive.timer.stop();
                 app.set_archive_running(false);
                 let line = tr!(
-                    "{label} timed out after {seconds} s; stopping after this frame",
+                    "{label} timed out after {seconds} s; stopping after this photo",
                     label = r.label,
                     seconds = COPY_WAIT.as_secs()
                 );
@@ -1458,29 +1458,29 @@ pub(crate) fn summary(report: &Report, direction: Direction, label: &str) -> Str
     let size = archive::size_words(report.copied.iter().map(|c| c.2).sum());
     parts.push(match (direction, label.is_empty()) {
         (Direction::BackUp, true) => tr!(
-            "backed up {n} frame ({size})" | "backed up {n} frames ({size})" % n,
+            "backed up {n} photo ({size})" | "backed up {n} photos ({size})" % n,
             size = size
         ),
         (Direction::BackUp, false) => tr!(
-            "backed up {n} frame to {label} ({size})"
-                | "backed up {n} frames to {label} ({size})" % n,
+            "backed up {n} photo to {label} ({size})"
+                | "backed up {n} photos to {label} ({size})" % n,
             label = label,
             size = size
         ),
         (Direction::BringBack, true) => tr!(
-            "brought back {n} frame ({size})" | "brought back {n} frames ({size})" % n,
+            "brought back {n} photo ({size})" | "brought back {n} photos ({size})" % n,
             size = size
         ),
         (Direction::BringBack, false) => tr!(
-            "brought back {n} frame to {label} ({size})"
-                | "brought back {n} frames to {label} ({size})" % n,
+            "brought back {n} photo to {label} ({size})"
+                | "brought back {n} photos to {label} ({size})" % n,
             label = label,
             size = size
         ),
     });
     if report.sidecars_only > 0 {
-        parts.push(tr!("the sidecars of {n} frame already there"
-            | "the sidecars of {n} frames already there"
+        parts.push(tr!("the sidecars of {n} photo already there"
+            | "the sidecars of {n} photos already there"
                 % report.sidecars_only));
     }
     if report.same > 0 {
@@ -1527,8 +1527,8 @@ pub(crate) fn summary(report: &Report, direction: Direction, label: &str) -> Str
     }
     if report.canceled > 0 {
         parts
-            .push(tr!("canceled, {n} frame not copied"
-                | "canceled, {n} frames not copied" % report.canceled));
+            .push(tr!("canceled, {n} photo not copied"
+                | "canceled, {n} photos not copied" % report.canceled));
     }
     parts.join("; ")
 }
@@ -2168,10 +2168,10 @@ pub(crate) mod tests {
             "1 of these is on no other root."
         );
         assert_eq!(header_words(0, 0, "nas"), "All on nas");
-        assert_eq!(header_words(0, 2, "nas"), "2 frames not known on nas");
+        assert_eq!(header_words(0, 2, "nas"), "2 photos not known on nas");
         assert_eq!(
             header_words(3, 1, "nas"),
-            "3 frames not on nas, 1 not known"
+            "3 photos not on nas, 1 not known"
         );
     }
 
@@ -2316,7 +2316,7 @@ pub(crate) mod tests {
         assert!(app.get_archive_open());
         assert_eq!(app.get_archive_title(), "Back up to nas");
         assert!(
-            app.get_archive_text().starts_with("3 frames to copy"),
+            app.get_archive_text().starts_with("3 photos to copy"),
             "{}",
             app.get_archive_text()
         );
@@ -2337,8 +2337,8 @@ pub(crate) mod tests {
         app.set_archive_include_rejects(true);
         app.invoke_archive_look_again();
         assert_eq!(land_sent(&state, &app, &worker), 1);
-        assert!(app.get_archive_text().starts_with("4 frames to copy"));
-        assert_eq!(app.get_archive_confirm(), "Back up 4 frames");
+        assert!(app.get_archive_text().starts_with("4 photos to copy"));
+        assert_eq!(app.get_archive_confirm(), "Back up 4 photos");
 
         app.invoke_archive_answered(true);
         assert!(!app.get_archive_open());
@@ -2352,7 +2352,7 @@ pub(crate) mod tests {
         }
         assert!(there.join(crate::cull::REJECTS).join("r.tif").is_file());
         let status = app.get_status();
-        assert!(status.starts_with("backed up 4 frames to nas"), "{status}");
+        assert!(status.starts_with("backed up 4 photos to nas"), "{status}");
         // The folder chosen is kept as the folder's pairing (§219).
         let kept = greycard_library::Roots::load(&dir.join("roots.json")).unwrap();
         assert_eq!(kept.backup_folder(&shoot, &nas), Some(chosen.as_path()));
@@ -2372,7 +2372,7 @@ pub(crate) mod tests {
             want_count(&mut st, &app);
         }
         assert_eq!(land_sent(&state, &app, &worker), 1);
-        assert_eq!(app.get_archive_header(), "1 frame not on nas");
+        assert_eq!(app.get_archive_header(), "1 photo not on nas");
 
         // From the archive's own view: Bring back, the pairing unwound
         // to the root it came from, and every frame already home.
@@ -2399,7 +2399,7 @@ pub(crate) mod tests {
         assert_eq!(app.get_archive_title(), "Bring back to local");
         assert_eq!(app.get_archive_dest(), shoot.to_string_lossy());
         assert!(
-            app.get_archive_text().contains("3 frames already here"),
+            app.get_archive_text().contains("3 photos already here"),
             "{}",
             app.get_archive_text()
         );
@@ -2561,15 +2561,15 @@ pub(crate) mod tests {
         land_once(&state, &app, &worker);
         let status = app.get_status();
         assert!(
-            status.starts_with("the timed-out copy finished: backed up 0 frames to nas"),
+            status.starts_with("the timed-out copy finished: backed up 0 photos to nas"),
             "{status}"
         );
-        assert!(status.contains("canceled, 4 frames not copied"), "{status}");
+        assert!(status.contains("canceled, 4 photos not copied"), "{status}");
         land_sent(&state, &app, &worker);
         app.invoke_archive_header_pressed(0);
         assert_eq!(land_sent(&state, &app, &worker), 1);
         assert!(app.get_archive_open());
-        assert!(app.get_archive_text().starts_with("4 frames to copy"));
+        assert!(app.get_archive_text().starts_with("4 photos to copy"));
         assert!(!nas.join("local").exists());
         crate::testing::remove_scratch(state, &dir);
     }
@@ -2606,12 +2606,12 @@ pub(crate) mod tests {
         }
         assert_eq!(land_sent(&state, &app, &worker), 1);
         // a, b, c and the export; the rejects' frame left out.
-        assert_eq!(app.get_archive_header(), "2 frames not on nas");
+        assert_eq!(app.get_archive_header(), "2 photos not on nas");
         assert_eq!(
             app.get_archive_header_choices().iter().collect::<Vec<_>>(),
             [
-                "Back up to nas (2 frames not on nas)...",
-                "Back up to cloud (4 frames not on cloud)..."
+                "Back up to nas (2 photos not on nas)...",
+                "Back up to cloud (4 photos not on cloud)..."
             ]
         );
         // The count lists and stats the archives and reads nothing
@@ -2635,7 +2635,7 @@ pub(crate) mod tests {
         app.invoke_archive_header_pressed(0);
         land_sent(&state, &app, &worker);
         let text = app.get_archive_text();
-        assert!(text.starts_with("4 frames to copy, "), "{text}");
+        assert!(text.starts_with("4 photos to copy, "), "{text}");
         assert!(!text.contains("with their sidecars"), "{text}");
         assert!(text.contains("Sidecars are off"), "{text}");
         app.invoke_archive_answered(false);
@@ -2761,7 +2761,7 @@ pub(crate) mod tests {
         // root has been backed up.
         index(&db, &[&nas]);
         open_branch(&state, &app, &worker, &local, &b);
-        assert_eq!(app.get_archive_header(), "1 frame not on nas");
+        assert_eq!(app.get_archive_header(), "1 photo not on nas");
         assert_eq!(
             sheet_dest(&state, &app, &worker),
             year.join("shoot-b").to_string_lossy()
@@ -2831,7 +2831,7 @@ pub(crate) mod tests {
         open_branch(&state, &app, &worker, &nas, &year.join("exports"));
         assert_eq!(sheet_dest(&state, &app, &worker), shoot.to_string_lossy());
         assert!(
-            app.get_archive_text().contains("1 frame already here"),
+            app.get_archive_text().contains("1 photo already here"),
             "{}",
             app.get_archive_text()
         );

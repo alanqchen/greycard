@@ -134,7 +134,7 @@ fn sync_words(st: &State) -> String {
     let n = sync_targets(st).len();
     let from = st.current.map(|c| frame_name(st, c)).unwrap_or_default();
     tr!(
-        "From {from} onto {n} other frame." | "From {from} onto {n} other frames." % n,
+        "From {from} onto {n} other photo." | "From {from} onto {n} other photos." % n,
         from = from
     )
 }
@@ -174,18 +174,18 @@ fn show_shift(st: &State, app: &App) {
     app.set_sync_shift_words(
         if unread {
             tr!(
-                "This frame's as-shot light cannot be read (it is no raw, or its raw does not \
+                "This photo's as-shot light cannot be read (it is no raw, or its raw does not \
                  say): its Temperature and Tint are set."
             )
         } else if shift.is_none() {
             tr!(
-                "Set gives every frame this frame's value. Shift moves each frame from its own \
-                 by this frame's difference from its as-shot light (Temperature, Tint) or from \
+                "Set gives every photo this photo's value. Shift moves each photo from its own \
+                 by this photo's difference from its as-shot light (Temperature, Tint) or from \
                  0 EV (Exposure)."
             )
         } else {
             tr!(
-                "Each frame moves from its own value: {}. That is this frame's difference from \
+                "Each photo moves from its own value: {}. That is this photo's difference from \
                  its as-shot light and from 0 EV.",
                 shift.sheet_words()
             )
@@ -793,7 +793,7 @@ fn sync_quick(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, from: usize) {
     }
     let targets = frame_sync_targets(&st, from);
     if targets.is_empty() {
-        app.set_status(tr!("choose the frames to sync onto: Ctrl+click or Shift+click").into());
+        app.set_status(tr!("choose the photos to sync onto: Ctrl+click or Shift+click").into());
         return;
     }
     let frames: Vec<crate::versions::Key> = std::iter::once(from)
@@ -848,7 +848,7 @@ fn run_sync(
         crate::rows::Request::Sync,
         Box::new(move |state, app, worker, at| {
             let Some(from) = at.first().copied().flatten() else {
-                app.set_status(tr!("the frame to sync from is gone; nothing synced").into());
+                app.set_status(tr!("the photo to sync from is gone; nothing synced").into());
                 return;
             };
             let targets: Vec<usize> = at.into_iter().skip(1).flatten().collect();
@@ -901,7 +901,7 @@ fn run_sync(
                     let _held = held;
                     let Some(from) = at.first().copied().flatten() else {
                         app.set_status(
-                            tr!("the frame to sync from is gone; nothing synced").into(),
+                            tr!("the photo to sync from is gone; nothing synced").into(),
                         );
                         return;
                     };
@@ -988,7 +988,7 @@ impl Shift {
                 .from_kelvin
                 .map(|k| {
                     tr!(
-                        "{} K at this frame's {k} K, ",
+                        "{} K at this photo's {k} K, ",
                         format!("{:+.0}", at(k)),
                         k = format!("{k:.0}")
                     )
@@ -1552,11 +1552,11 @@ pub(crate) fn carried_words(sections: usize, parts: usize) -> String {
 /// frames kept their own camera profile.
 fn synced_words(st: &State, choice: &Choice, asked: usize, synced: &Synced) -> String {
     let mut said = if synced.moved.is_empty() {
-        tr!("the other {n} frame had these already"
-            | "the other {n} frames had these already" % asked)
+        tr!("the other {n} photo had these already"
+            | "the other {n} photos had these already" % asked)
     } else {
         tr!(
-            "synced {what} onto {n} frame" | "synced {what} onto {n} frames" % synced.moved.len(),
+            "synced {what} onto {n} photo" | "synced {what} onto {n} photos" % synced.moved.len(),
             what = choice_words(choice)
         )
     };
@@ -1579,7 +1579,7 @@ pub(crate) fn preset_onto_words(
         tr!("{name} is on already", name = name)
     } else {
         tr!(
-            "{name} onto {n} frame" | "{name} onto {n} frames" % moved,
+            "{name} onto {n} photo" | "{name} onto {n} photos" % moved,
             name = name
         )
     };
@@ -1597,7 +1597,7 @@ pub(crate) fn preset_onto_words(
 /// is not the frame's.
 pub(crate) fn copy_settings(st: &mut State, app: &App) {
     let Some(c) = st.current else {
-        app.set_status(tr!("open a frame to copy its settings").into());
+        app.set_status(tr!("open a photo to copy its settings").into());
         return;
     };
     copy_settings_of(st, app, c);
@@ -1719,7 +1719,7 @@ fn paste_last(st: &State) -> carry::Checks {
 fn paste_words(st: &State, clip: &Clipboard, targets: &[usize]) -> String {
     let onto = match targets {
         [one] => frame_name(st, *one),
-        _ => tr!("{n} frame" | "{n} frames" % targets.len()),
+        _ => tr!("{n} photo" | "{n} photos" % targets.len()),
     };
     let set = chosen_frames(st);
     if set.len() > targets.len() {
@@ -1739,7 +1739,7 @@ fn paste_words(st: &State, clip: &Clipboard, targets: &[usize]) -> String {
 pub(crate) fn paste_open(st: &mut State, app: &App) {
     let Some(clip) = st.sheets.clipboard.clone() else {
         app.set_status(
-            tr!("nothing copied yet: right-click a frame for Copy settings, or Ctrl+C").into(),
+            tr!("nothing copied yet: right-click a photo for Copy settings, or Ctrl+C").into(),
         );
         return;
     };
@@ -1754,7 +1754,7 @@ pub(crate) fn paste_open(st: &mut State, app: &App) {
     if targets.is_empty() {
         app.set_status(
             tr!(
-                "{} is the frame these came from; choose the frames to paste onto",
+                "{} is the photo these came from; choose the photos to paste onto",
                 clip.name()
             )
             .into(),
@@ -1944,10 +1944,10 @@ fn lay_paste(
         }
     }
     let mut said = if synced.moved.is_empty() {
-        tr!("the {n} frame had these already" | "the {n} frames had these already" % targets.len())
+        tr!("the {n} photo had these already" | "the {n} photos had these already" % targets.len())
     } else {
         tr!(
-            "pasted {what} onto {n} frame" | "pasted {what} onto {n} frames" % synced.moved.len(),
+            "pasted {what} onto {n} photo" | "pasted {what} onto {n} photos" % synced.moved.len(),
             what = pasted.what
         )
     };
@@ -1984,7 +1984,7 @@ fn sync_ready(st: &mut State, app: &App) -> bool {
         return false;
     };
     if targets.is_empty() {
-        app.set_status(tr!("choose the frames to sync onto: Ctrl+click or Shift+click").into());
+        app.set_status(tr!("choose the photos to sync onto: Ctrl+click or Shift+click").into());
         return false;
     }
     st.sheets.sync_asked = Some((c, targets));

@@ -1426,7 +1426,7 @@ fn a_whole_hash_on_a_row_is_trusted_only_while_the_file_is_unchanged() {
     assert_eq!(
         second.items[0].what,
         What::Taken { to: copy.clone() },
-        "not the frame backed up before"
+        "not the photo backed up before"
     );
     greycard_render::testing::remove_dir_retry(&dir);
 }

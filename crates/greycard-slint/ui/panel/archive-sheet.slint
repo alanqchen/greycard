@@ -96,7 +96,7 @@ export component ArchiveSheet inherits Rectangle {
                     wrap: word-wrap;
                 }
                 if root.rejects >= 0: Toggle {
-                    label: @tr("Include the rejects folder ({n} frame)" | "Include the rejects folder ({n} frames)" % root.rejects);
+                    label: @tr("Include the rejects folder ({n} photo)" | "Include the rejects folder ({n} photos)" % root.rejects);
                     checked <=> root.include-rejects;
                     toggled => { root.look-again(); }
                 }

@@ -3271,7 +3271,7 @@ pub(crate) fn skipped_words(roots: &greycard_library::Roots, root: &Path) -> Str
         root.display().to_string()
     };
     tr!(
-        "{name} isn't reachable; showing its last indexed frames",
+        "{name} isn't reachable; showing its last indexed photos",
         name = name
     )
 }

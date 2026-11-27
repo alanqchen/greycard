@@ -1003,7 +1003,7 @@ fn the_switch_turned_on_keeps_the_frame_on_screen() {
     assert_eq!(
         on_screen(&state),
         before,
-        "the same frame, not opened again"
+        "the same photo, not opened again"
     );
     assert!(tiles(&app).is_empty());
     assert!(app.get_folder_tree_subfolders());
@@ -1036,7 +1036,7 @@ fn the_switch_turned_off_keeps_a_frame_of_the_folders_own() {
     assert_eq!(
         on_screen(&state),
         before,
-        "the same frame, not opened again"
+        "the same photo, not opened again"
     );
     assert_eq!(tiles(&app), [("more".into(), 1)]);
     assert!(!app.get_folder_tree_subfolders());
@@ -1092,7 +1092,7 @@ fn the_switch_over_the_root_keeps_the_roots_own_frame() {
     assert_eq!(
         on_screen(&state),
         before,
-        "the same frame, not opened again"
+        "the same photo, not opened again"
     );
     assert!(tiles(&app).is_empty());
     assert_eq!(state.borrow().views.recent.open, None, "the root's view");
@@ -1110,7 +1110,7 @@ fn the_switch_over_the_root_keeps_the_roots_own_frame() {
     assert_eq!(
         on_screen(&state),
         before,
-        "the same frame, not opened again"
+        "the same photo, not opened again"
     );
     assert_eq!(tiles(&app), [("day".into(), 3)]);
     assert_eq!(state.borrow().views.recent.open, Some(root));
@@ -1141,7 +1141,7 @@ fn the_switch_turned_on_over_a_disk_folder_keeps_the_frame_on_screen() {
     assert_eq!(
         on_screen(&state),
         before,
-        "the same frame, not opened again"
+        "the same photo, not opened again"
     );
     assert!(app.get_folder_tree_subfolders());
     crate::testing::remove_scratch(state, &dir);
@@ -1289,7 +1289,7 @@ fn the_switch_on_takes_the_tiles_away() {
     assert_eq!(
         listed(&state).len(),
         5,
-        "the export's frames with the switch"
+        "the export's photos with the switch"
     );
     assert!(tiles(&app).is_empty());
     pick(&app, "studio");
@@ -1642,7 +1642,7 @@ fn a_folder_under_no_root_has_its_own_folders_as_tiles() {
     app.invoke_delete_asked("rejects".into());
     assert_eq!(
         app.get_delete_title(),
-        "Delete the rejects folder's 2 frames?",
+        "Delete the rejects folder's 2 photos?",
         "{}",
         app.get_status()
     );

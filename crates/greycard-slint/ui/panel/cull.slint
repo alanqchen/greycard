@@ -115,13 +115,13 @@ export component CullSection inherits Section {
         PanelButton {
             text: @tr("Left");
             icon: @image-url("../icons/rotate-ccw.svg");
-            words: @tr("Turn the frame left");
+            words: @tr("Turn the photo left");
             clicked => { root.frame-turned(-1); }
         }
         PanelButton {
             text: @tr("Right");
             icon: @image-url("../icons/rotate-cw.svg");
-            words: @tr("Turn the frame right");
+            words: @tr("Turn the photo right");
             clicked => { root.frame-turned(1); }
         }
     }
@@ -284,7 +284,7 @@ export component RejectsSection inherits Section {
     // nothing is written over and the frame can go out again.
     if root.back-count > 0: move-back-button := PanelButton {
         text: root.back-count > 1
-            ? @tr("Move {n} frame back to {}" | "Move {n} frames back to {}" % root.back-count, root.back-to)
+            ? @tr("Move {n} photo back to {}" | "Move {n} photos back to {}" % root.back-count, root.back-to)
             : @tr("Move back to {}", root.back-to);
         icon: @image-url("../icons/folder-open.svg");
         clicked => { root.move-back(); }

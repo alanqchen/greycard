@@ -126,14 +126,14 @@ impl Report {
     fn summary(&self) -> String {
         let mut said = Vec::new();
         said.push(if self.images == 0 {
-            "No frames.".to_string()
+            "No photos.".to_string()
         } else {
             let found = match self.found {
                 0 => "none found".to_string(),
                 n if n == self.images => "all found".to_string(),
                 n => format!("{} found", grouped(n)),
             };
-            format!("{}, {found}.", count(self.images, "frame", "frames"))
+            format!("{}, {found}.", count(self.images, "photo", "photos"))
         });
         if self.with_edits > 0 {
             said.push(format!("{} with edits.", grouped(self.with_edits)));
@@ -174,7 +174,7 @@ impl Report {
         if self.missing > 0 {
             line.push_str(&format!(
                 "; {} not found",
-                count(self.missing, "frame", "frames")
+                count(self.missing, "photo", "photos")
             ));
         }
         line.push('.');
@@ -205,7 +205,7 @@ impl Report {
                 (
                     w.collections_there,
                     format!(
-                        "{} there already with every frame",
+                        "{} there already with every photo",
                         grouped(w.collections_there)
                     ),
                 ),
@@ -252,7 +252,7 @@ impl Report {
             if w.time_shifted + w.time_unread > 0 {
                 let mut times = format!(
                     "capture times: {} keep the time corrected in Lightroom",
-                    count(w.time_shifted, "frame", "frames")
+                    count(w.time_shifted, "photo", "photos")
                 );
                 if w.time_unread > 0 {
                     times.push_str(&format!(
@@ -284,7 +284,7 @@ impl Report {
                 out.line(
                     "wrote",
                     format!(
-                        "{} in collections as their file's own frame, their sidecar \
+                        "{} in collections as their file's own photo, their sidecar \
                          left alone",
                         count(w.copies_as_own, "virtual copy", "virtual copies")
                     ),
@@ -316,7 +316,7 @@ impl Report {
             },
         );
         if self.missing > 0 {
-            out.line("not found", count(self.missing, "frame", "frames"));
+            out.line("not found", count(self.missing, "photo", "photos"));
         }
         for r in &self.roots {
             let files = count(r.files, "file", "files");
@@ -361,7 +361,7 @@ impl Report {
                 format!(
                     "{}, {} found; each comes across as one named state, its settings \
                      approximated",
-                    count(self.with_edits, "frame", "frames"),
+                    count(self.with_edits, "photo", "photos"),
                     grouped(self.with_edits_found)
                 ),
             );
@@ -385,8 +385,8 @@ impl Report {
                     "{} will not read",
                     count(
                         self.unreadable_develop,
-                        "frame's develop settings",
-                        "frames' develop settings"
+                        "photo's develop settings",
+                        "photos' develop settings"
                     )
                 ),
             );
@@ -405,7 +405,7 @@ impl Report {
         if self.oriented > 0 {
             turns.push(format!(
                 "{} carried as Lightroom shows them",
-                count(self.oriented, "frame", "frames")
+                count(self.oriented, "photo", "photos")
             ));
         }
         if self.flipped > 0 {
@@ -468,7 +468,7 @@ impl Report {
             out.line(
                 "stacks",
                 format!(
-                    "{}, {} with two frames or more found",
+                    "{}, {} with two photos or more found",
                     grouped(self.stacks),
                     grouped(self.stacks_found)
                 ),
@@ -491,12 +491,12 @@ impl Report {
                 let creation = c
                     .creation
                     .as_deref()
-                    .map(|k| format!(" (a {k}: its frames, not its layout)"))
+                    .map(|k| format!(" (a {k}: its photos, not its layout)"))
                     .unwrap_or_default();
                 out.more(format!(
                     "{}{creation}: {}, {} found",
                     c.name,
-                    count(c.frames, "frame", "frames"),
+                    count(c.frames, "photo", "photos"),
                     grouped(c.found)
                 ));
             }
@@ -539,7 +539,7 @@ impl Report {
                 "edits here",
                 format!(
                     "{}, left alone unless written over",
-                    count(self.already, "frame", "frames")
+                    count(self.already, "photo", "photos")
                 ),
             );
         }
@@ -625,7 +625,7 @@ mod tests {
         let r = report();
         assert_eq!(
             r.sheet(&shown).summary,
-            "1,240 frames, 1,198 found. 312 with edits. 13 collections, 3 stacks, 7 virtual copies."
+            "1,240 photos, 1,198 found. 312 with edits. 13 collections, 3 stacks, 7 virtual copies."
         );
         // Nothing with edits and nothing held: one sentence.
         let bare = Report {
@@ -633,7 +633,7 @@ mod tests {
             found: 2,
             ..Report::default()
         };
-        assert_eq!(bare.sheet(&shown).summary, "2 frames, all found.");
+        assert_eq!(bare.sheet(&shown).summary, "2 photos, all found.");
         let one = Report {
             images: 1,
             with_edits: 1,
@@ -642,7 +642,7 @@ mod tests {
         };
         assert_eq!(
             one.sheet(&shown).summary,
-            "1 frame, none found. 1 with edits. 1 virtual copy."
+            "1 photo, none found. 1 with edits. 1 virtual copy."
         );
     }
 
@@ -663,14 +663,14 @@ mod tests {
             "written by",
             "Lightroom Classic 15.4 and 15.5, schema 1504001"
         ));
-        assert!(has("not found", "42 frames"));
+        assert!(has("not found", "42 photos"));
         assert!(has(
             "folder",
             "D:/Away/Shoots/ at /here/Shoots, beside the catalog: 1,191 of 1,233 files found"
         ));
-        assert!(has("edits", "312 frames, 300 found"));
+        assert!(has("edits", "312 photos, 300 found"));
         assert!(has("sidecars", "beside their file"));
-        assert!(has("", "Set/C0: 2 frames, 2 found"));
+        assert!(has("", "Set/C0: 2 photos, 2 found"));
         assert!(has("smart", "1 translated, 1 skipped"));
         assert!(has("", "Odd: skipped, no term for it"));
         // Nothing of what the catalog does not have.
@@ -709,10 +709,10 @@ mod tests {
         };
         assert!(has("not carried", "Grain ×4"));
         assert!(has("old process", "2 edits on the 2003 or 2010 process"));
-        assert!(has("edits here", "1 frame, left alone unless written over"));
+        assert!(has("edits here", "1 photo, left alone unless written over"));
         assert!(has(
             "turns",
-            "4 frames carried as Lightroom shows them; 1 flipped, 0 found"
+            "4 photos carried as Lightroom shows them; 1 flipped, 0 found"
         ));
     }
 
@@ -755,7 +755,7 @@ mod tests {
         let sheet = r.sheet(&shown);
         assert_eq!(
             sheet.done.as_deref(),
-            Some("Wrote 1,198 sidecars; 42 frames not found.")
+            Some("Wrote 1,198 sidecars; 42 photos not found.")
         );
         assert!(sheet.details.contains(&(
             "wrote".into(),
@@ -785,7 +785,7 @@ mod tests {
         w.written_over = 30;
         assert_eq!(
             r.sheet(&shown).done.as_deref(),
-            Some("Wrote 1,198 sidecars, 30 written over; 42 frames not found.")
+            Some("Wrote 1,198 sidecars, 30 written over; 42 photos not found.")
         );
     }
 

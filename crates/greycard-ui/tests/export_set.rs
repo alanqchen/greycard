@@ -208,7 +208,7 @@ fn a_set_exported_from_the_command_line_carries_each_frame_s_exif() {
         tag(frames[0].1, "Exif.Photo.DateTimeOriginal")
     );
     println!(
-        "three frames as a set in {:.2} s; one frame alone in {:.2} s",
+        "three photos as a set in {:.2} s; one photo alone in {:.2} s",
         set_time.as_secs_f64(),
         single_time.as_secs_f64()
     );

@@ -462,9 +462,9 @@ mod tests {
                 "importing the catalog: looking for the catalog's folders, 2 of 2",
                 "importing the catalog: looking for the catalog's files, 25 of 100",
                 "importing the catalog: looking for the catalog's files, 100 of 100",
-                "importing the catalog: writing 0 of 400 frames",
-                "importing the catalog: writing 121 of 400 frames",
-                "importing the catalog: writing 400 of 400 frames",
+                "importing the catalog: writing 0 of 400 photos",
+                "importing the catalog: writing 121 of 400 photos",
+                "importing the catalog: writing 400 of 400 photos",
                 "importing the catalog: the collections, the stacks and the roots",
             ]
         );

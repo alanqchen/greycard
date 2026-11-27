@@ -269,7 +269,7 @@ export component ExportSheet inherits Rectangle {
                     padding-bottom: Theme.space-3;
                     spacing: Theme.space-2;
                     title := Text {
-                        text: root.set-count > 1 ? @tr("Export {n} frame" | "Export {n} frames" % root.set-count) : @tr("Export");
+                        text: root.set-count > 1 ? @tr("Export {n} photo" | "Export {n} photos" % root.set-count) : @tr("Export");
                         font-size: Theme.font-lg;
                         font-weight: Theme.weight-medium;
                         color: Theme.text;
@@ -416,7 +416,7 @@ export component ExportSheet inherits Rectangle {
                             spacing: Theme.space-2;
                             Rectangle { width: root.label-column; }
                             output-sharpen-words := Text {
-                                text: @tr("Frames with Output sharpen use it instead");
+                                text: @tr("Photos with Output sharpen use it instead");
                                 color: Theme.text-secondary;
                                 font-size: Theme.font-sm;
                                 wrap: word-wrap;

@@ -753,7 +753,7 @@ mod tests {
         h.opened(d);
         h.opened(None);
         h.opened(d);
-        assert_eq!(h.reach(true, Path::new("d")), None, "no frame");
+        assert_eq!(h.reach(true, Path::new("d")), None, "no photo");
     }
 
     /// A step over two frames, one of them named by a later step even

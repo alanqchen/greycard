@@ -114,7 +114,7 @@ fn a_panoramas_exit_code_says_how_it_went() {
     assert_eq!(ran.status.code(), Some(1));
     assert!(
         String::from_utf8_lossy(&ran.stderr).contains(
-            "IMG_0.dng and IMG_1.dng share no matches: a panorama wants frames that overlap"
+            "IMG_0.dng and IMG_1.dng share no matches: a panorama wants photos that overlap"
         ),
         "{}",
         String::from_utf8_lossy(&ran.stderr)

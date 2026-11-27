@@ -154,7 +154,7 @@ fn a_held_out_iso_chip_kept_by_an_older_build_hides_no_frame_without_one() {
     .unwrap();
     st.views.filter = kept.filter();
     assert_eq!(st.views.filter.text, "");
-    assert_eq!(shown(&st), [0, 1, 2], "the frame with no ISO stays");
+    assert_eq!(shown(&st), [0, 1, 2], "the photo with no ISO stays");
     drop(st);
     crate::testing::remove_dir_retry(&dir);
 }
@@ -969,7 +969,7 @@ fn a_scrub_and_a_double_click_leave_the_open_frame_and_the_set() {
     let rows = app.get_thumbs();
     let alone = |when: &str| {
         let st = state.borrow();
-        assert_eq!(st.current, Some(2), "{when}: the open frame");
+        assert_eq!(st.current, Some(2), "{when}: the open photo");
         assert_eq!(st.views.picked, [2, 3], "{when}: the set");
         assert_eq!(st.views.filter.text, "", "{when}: the filter");
         assert!(app.get_thumbs() == rows, "{when}: no rebuild");

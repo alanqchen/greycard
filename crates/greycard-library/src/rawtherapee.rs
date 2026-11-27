@@ -385,7 +385,7 @@ impl Report {
                 "and more".to_string(),
                 format!(
                     "{more} more {} with a profile, not listed here; the totals count them",
-                    if more == 1 { "frame" } else { "frames" }
+                    if more == 1 { "photo" } else { "photos" }
                 ),
             ));
         }

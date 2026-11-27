@@ -307,7 +307,7 @@ impl Jobs {
 /// set says it ("to Exports", "beside their files").
 pub(crate) fn export_name(set: &queue::Set) -> String {
     tr!(
-        "Export {n} frame {place}" | "Export {n} frames {place}" % set.total,
+        "Export {n} photo {place}" | "Export {n} photos {place}" % set.total,
         place = set.place()
     )
 }

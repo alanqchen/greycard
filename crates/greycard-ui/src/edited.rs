@@ -572,12 +572,12 @@ mod tests {
         }
         pump(
             &|st| st.views.thumb_base[0].is_some(),
-            "the turned frame's picture",
+            "the turned photo's picture",
         );
         let turned = shown(&state.borrow(), &app, 0).0;
         assert!(
             (turned - edited.0).abs() < 1.0,
-            "the turned frame shows its edit: {turned:.1}, the edit's {:.1}, the camera's {:.1}",
+            "the turned photo shows its edit: {turned:.1}, the edit's {:.1}, the camera's {:.1}",
             edited.0,
             camera.0
         );

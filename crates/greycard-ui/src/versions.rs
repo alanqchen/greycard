@@ -817,7 +817,7 @@ mod tests {
         assert_eq!(st.files[0], copy);
         assert!(!crate::rows::versions_differ(&st, 0));
         assert!(!settle(&mut st, &app, &worker));
-        assert_eq!(st.cells.len(), 2, "the followed frame's cell stays");
+        assert_eq!(st.cells.len(), 2, "the followed photo's cell stays");
         assert_eq!(st.views.collection_frames.as_ref().unwrap()[0].path, copy);
     }
 }

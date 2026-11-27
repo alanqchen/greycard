@@ -128,7 +128,7 @@ export component RawTherapeeSheet inherits Rectangle {
             }
             // The foot: the switch, then the buttons.
             if root.rt-step == 0 && root.rt-held > 0: Toggle {
-                label: @tr("Write over the {n} frame developed or rated here already" | "Write over the {n} frames developed or rated here already" % root.rt-held);
+                label: @tr("Write over the {n} photo developed or rated here already" | "Write over the {n} photos developed or rated here already" % root.rt-held);
                 enabled: !root.rt-busy;
                 checked <=> root.rt-force;
                 toggled => { root.rt-force-toggled(); }

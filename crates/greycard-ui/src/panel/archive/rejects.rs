@@ -255,7 +255,7 @@ fn land_look(
             if look.rejects.is_empty() {
                 app.set_status(
                     tr!(
-                        "{} has no frames in it",
+                        "{} has no photos in it",
                         dunce::simplified(&look.dir).display()
                     )
                     .into(),
@@ -585,7 +585,7 @@ fn land_run(state: &Rc<Shared>, app: &App, _worker: &Rc<Worker>, token: u64, hea
                 app.set_archive_running(false);
                 app.set_status(
                     tr!(
-                        "{} timed out after {} s; stopping after this frame",
+                        "{} timed out after {} s; stopping after this photo",
                         r.label,
                         COPY_WAIT.as_secs()
                     )
@@ -713,15 +713,15 @@ fn landed_words(
                 st.archive.rejects.tried.remove(&archive);
                 match enqueue(st, &archive, &moves.canceled) {
                     Ok(dropped) => words.push_str(&tr!(
-                        "; the {n} frame not reached are queued until {label} is back{dropped}"
-                            | "; the {n} frames not reached are queued until {label} is back{dropped}"
+                        "; the {n} photo not reached are queued until {label} is back{dropped}"
+                            | "; the {n} photos not reached are queued until {label} is back{dropped}"
                             % moves.canceled.len(),
                         label = label,
                         dropped = dropped
                     )),
                     Err(e) => words.push_str(&tr!(
-                        "; the {n} frame not reached could not be queued: {e}"
-                            | "; the {n} frames not reached could not be queued: {e}"
+                        "; the {n} photo not reached could not be queued: {e}"
+                            | "; the {n} photos not reached could not be queued: {e}"
                             % moves.canceled.len(),
                         e = e
                     )),
@@ -853,8 +853,8 @@ pub(crate) fn moves_words(m: &Moves, label: &str) -> String {
         parts.push(tr!("a copy not known, left alone: {}", names(&m.not_known)));
     }
     if !m.canceled.is_empty() {
-        parts.push(tr!("canceled, {n} frame not reached"
-            | "canceled, {n} frames not reached" % m.canceled.len()));
+        parts.push(tr!("canceled, {n} photo not reached"
+            | "canceled, {n} photos not reached" % m.canceled.len()));
     }
     parts.join("; ")
 }
@@ -883,7 +883,7 @@ pub(crate) fn deletes_words(d: &Deletes, how: How, label: &str) -> String {
             tr!("canceled,")
         };
         words.push_str(&tr!(
-            "; {why} {n} frame not reached" | "; {why} {n} frames not reached" % d.canceled,
+            "; {why} {n} photo not reached" | "; {why} {n} photos not reached" % d.canceled,
             why = why
         ));
     }
@@ -1256,7 +1256,7 @@ mod tests {
         assert!(c.rejects.join("a.tif").is_file(), "the rejects here stay");
         let status = c.app.get_status();
         assert!(
-            status.starts_with("on nas, deleted permanently: 2 frames and 2 sidecars"),
+            status.starts_with("on nas, deleted permanently: 2 photos and 2 sidecars"),
             "{status}"
         );
         assert!(!c.queue().exists(), "a delete is never queued");
@@ -1600,11 +1600,11 @@ mod tests {
             "{status}"
         );
         assert!(
-            status.contains("canceled, 2 frames not reached"),
+            status.contains("canceled, 2 photos not reached"),
             "{status}"
         );
         assert!(
-            status.contains("the 2 frames not reached are queued until"),
+            status.contains("the 2 photos not reached are queued until"),
             "{status}"
         );
         assert!(c.there.join("a.tif").is_file());
@@ -1820,13 +1820,13 @@ mod tests {
         assert!(
             c.app
                 .get_archive_line()
-                .contains("stopping after this frame")
+                .contains("stopping after this photo")
         );
         c.land();
         assert!(
             c.app
                 .get_status()
-                .contains("canceled, 2 frames not reached"),
+                .contains("canceled, 2 photos not reached"),
             "{}",
             c.app.get_status()
         );

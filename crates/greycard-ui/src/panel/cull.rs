@@ -2725,7 +2725,7 @@ pub(crate) fn ask_rejects(st: &State, app: &App) {
     }
     let n = reject_count(st);
     if n == 0 {
-        app.set_status(tr!("no frames are flagged reject").into());
+        app.set_status(tr!("no photos are flagged reject").into());
         return;
     }
     let Some(dir) = rejects_where(st) else {
@@ -2733,8 +2733,8 @@ pub(crate) fn ask_rejects(st: &State, app: &App) {
     };
     app.set_rejects_text(
         tr!(
-            "{n} frame flagged reject, with its sidecar, will be moved to {folder}."
-                | "{n} frames flagged reject, with their sidecars, will be moved to {folder}." % n,
+            "{n} photo flagged reject, with its sidecar, will be moved to {folder}."
+                | "{n} photos flagged reject, with their sidecars, will be moved to {folder}." % n,
             folder = dir
         )
         .into(),
@@ -2784,8 +2784,8 @@ pub(crate) fn move_rejects(st: &mut State, app: &App, worker: &Worker) {
     // them where they were.
     let dir = rejects_where_of(st, &moved.files).unwrap_or_default();
     let mut status = tr!(
-        "moved {n} frame{companions} and {sidecars} to {folder}"
-            | "moved {n} frames{companions} and {sidecars} to {folder}" % moved.files.len(),
+        "moved {n} photo{companions} and {sidecars} to {folder}"
+            | "moved {n} photos{companions} and {sidecars} to {folder}" % moved.files.len(),
         companions = crate::delete::companion_words(moved.companions.len()),
         sidecars = sidecars_word(moved.sidecars),
         folder = dir
@@ -2952,7 +2952,7 @@ pub(crate) fn move_back(st: &mut State, app: &App, worker: &Worker) {
     }
     let frames = back_frames(st);
     if frames.is_empty() {
-        app.set_status(tr!("no frame chosen is in a rejects folder").into());
+        app.set_status(tr!("no photo chosen is in a rejects folder").into());
         return;
     }
     crate::panel::saves::finish(st, None);
@@ -2965,8 +2965,8 @@ pub(crate) fn move_back(st: &mut State, app: &App, worker: &Worker) {
     let mut status = match above.as_slice() {
         [] => tr!("nothing moved back"),
         many => tr!(
-            "moved {n} frame{companions} and {sidecars} back to {folder}"
-                | "moved {n} frames{companions} and {sidecars} back to {folder}"
+            "moved {n} photo{companions} and {sidecars} back to {folder}"
+                | "moved {n} photos{companions} and {sidecars} back to {folder}"
                     % moved.files.len(),
             companions = crate::delete::companion_words(moved.companions.len()),
             sidecars = sidecars_word(moved.sidecars),

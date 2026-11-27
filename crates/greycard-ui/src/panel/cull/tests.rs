@@ -51,7 +51,7 @@ fn a_launch_in_cull_takes_the_open_note_off_once_the_loupe_draws() {
     let restored = state.borrow().path_of(1).clone();
     assert_eq!(crate::open_note::start_in(&dir, Some(&restored)), None);
     let note = dir.join("opening");
-    assert!(note.exists(), "the restored frame noted");
+    assert!(note.exists(), "the restored photo noted");
     {
         let mut st = state.borrow_mut();
         st.develop.renderer = Some(crate::render::Renderer::new(&device, &queue));
@@ -240,7 +240,7 @@ fn a_frame_stepped_to_in_cull_is_kept_for_the_next_run_once_it_settles() {
     }
     assert_eq!(kept.last_file(), "planted", "not written as it passed");
     kept.tick();
-    assert_eq!(kept.last_file(), kept.canonical(0), "the frame it rests on");
+    assert_eq!(kept.last_file(), kept.canonical(0), "the photo it rests on");
     // Resting there, the loupe drawing it again between the ticks
     // (a redraw owes nothing): no write at the ticks after.
     kept.plant("planted");
@@ -305,7 +305,7 @@ fn a_develop_landing_writes_at_once_and_wins_over_an_older_cull_frame() {
     kept.land();
     assert_eq!(kept.last_file(), kept.canonical(2), "as the develop lands");
     kept.tick();
-    assert_eq!(kept.last_file(), kept.canonical(2), "not the older frame");
+    assert_eq!(kept.last_file(), kept.canonical(2), "not the older photo");
     to_cull(&mut kept.state.borrow_mut(), &kept.app, &kept.worker);
     kept.step(1);
     kept.tick();
@@ -416,7 +416,7 @@ fn a_frame_left_for_another_folder_before_the_tick_is_not_written() {
     crate::panel::browser::open_loaded(&kept.state, &kept.app, &kept.worker, files, held, true, 0);
     kept.tick();
     crate::panel::startup::keep_last_file(&mut kept.state.borrow_mut(), &kept.app);
-    assert_eq!(kept.last_file(), "planted", "the old folder's frame");
+    assert_eq!(kept.last_file(), "planted", "the old folder's photo");
 }
 
 /// Develop's landings forget the frame Cull last drew: Cull drawing
@@ -532,7 +532,7 @@ impl Kept {
             .expect("the cell on the sheet");
         let (at, size) = (cell.absolute_position(), cell.size());
         click(&self.app, at.x + size.width / 2.0, at.y + size.height / 2.0);
-        assert_eq!(self.state.borrow().current, Some(row), "the cell's frame");
+        assert_eq!(self.state.borrow().current, Some(row), "the cell's photo");
     }
 
     /// The session ended as the loop's exit ends it (`at_exit`).
@@ -601,7 +601,7 @@ fn a_frame_chosen_in_the_library_grid_is_where_the_next_run_starts() {
     kept.app.invoke_frame_clicked(3, true, false);
     assert_eq!(kept.state.borrow().views.picked, [1, 3]);
     kept.end();
-    assert_eq!(kept.last_file(), kept.canonical(1), "the current frame");
+    assert_eq!(kept.last_file(), kept.canonical(1), "the current photo");
     assert_eq!(kept.next_run(), Some(kept.canonical(1)));
 }
 
@@ -645,7 +645,7 @@ fn a_frame_dying_in_its_develop_under_the_grid_is_not_restored() {
         assert_eq!(
             kept.next_run(),
             Some(kept.canonical(1)),
-            "launch {launch}: the frame before"
+            "launch {launch}: the photo before"
         );
     }
 }
@@ -775,7 +775,7 @@ fn a_frame_kept_and_gone_since_falls_back_at_the_next_run() {
     assert_eq!(
         start_on(left, Some(PathBuf::from(last))),
         Some(kept.canonical(0)),
-        "the folder's first frame"
+        "the folder's first photo"
     );
 }
 
@@ -1113,7 +1113,7 @@ fn two_frames_compared_at_one_to_one_are_each_held_whole() {
         let st = state.borrow();
         let cull = st.culling.cull.as_ref().unwrap();
         assert!(cull.cache.has_own_size(0) && cull.cache.has_own_size(1));
-        assert!(cull.cache.full(3).is_none(), "frame 3 is not shown");
+        assert!(cull.cache.full(3).is_none(), "photo 3 is not shown");
         assert_eq!(cull.full_said.as_deref(), Some(&[0, 1][..]));
     }
     // On to frame 2: the set is 1 and 2, so frame 0's copy goes, 1
@@ -1291,7 +1291,7 @@ fn a_frame_chosen_shows_its_camera_picture_until_its_develop_lands() {
             .culling
             .placeholder
             .as_ref()
-            .expect("a frame is waited on");
+            .expect("a photo is waited on");
         assert_eq!(wait.file, 1);
         assert!(!wait.up(), "nothing stands in until the JPEG is decoded");
         assert_eq!(standing_in(&st), None);
@@ -1381,7 +1381,7 @@ fn the_command_lines_zoom_stands_through_the_first_placeholder() {
     assert_eq!(
         state.borrow().develop.zoom,
         0.0,
-        "a later frame opens fitted"
+        "a later photo opens fitted"
     );
     assert!(
         app.get_placeholder_status()
@@ -1463,7 +1463,7 @@ fn stand_in_for(
 ) {
     app.invoke_select(file as i32);
     let mut st = state.borrow_mut();
-    assert!(st.develop.held.is_some(), "the last frame is held");
+    assert!(st.develop.held.is_some(), "the last photo is held");
     focus_frame(&mut st, file, source, point);
     assert_eq!(standing_in(&st), Some(file));
     st.develop.zoom = 0.0;
@@ -1687,7 +1687,7 @@ fn a_small_camera_picture_stands_in_at_the_develops_size() {
     assert_ne!(
         standing_in(&state.borrow()),
         Some(1),
-        "the small picture waits for the frame's size"
+        "the small picture waits for the photo's size"
     );
     open_said(&app, &state, 1, (5912, 2896));
     assert_eq!(standing_in(&state.borrow()), Some(1), "then goes up");
@@ -2032,7 +2032,7 @@ fn tiles_are_planned_as_they_were_drawn() {
                         assert_eq!(
                             now,
                             then.as_ref(),
-                            "{compare} to a compare, frame {c}, mat {mat}, zoom {zoom}"
+                            "{compare} to a compare, photo {c}, mat {mat}, zoom {zoom}"
                         );
                         checked += usize::from(now.is_some());
                     }
@@ -2163,7 +2163,7 @@ fn a_frame_chosen_before_the_draw_takes_no_zoom_from_the_last() {
     app.invoke_select(2);
     assert!(
         state.borrow().develop.stood_view.is_none(),
-        "gone with its frame"
+        "gone with its photo"
     );
     let loaded = camera_picture(&state.borrow(), 2, (6000, 4000));
     deliver_preview(&app, loaded);
@@ -2550,12 +2550,12 @@ fn leaving_cull_onto_another_frame_keeps_the_last_picture_under_its_look() {
     app.invoke_cull_leave();
     assert_eq!(state.borrow().current, Some(1));
     assert_eq!(standing_in(&state.borrow()), None);
-    assert_eq!(app.get_exposure(), 0.0, "the panel is frame 1's");
+    assert_eq!(app.get_exposure(), 0.0, "the panel is photo 1's");
     draw(&app, &state);
     assert_eq!(
         drawn_look(&app, &state),
         1.5,
-        "frame 0's look over its picture"
+        "photo 0's look over its picture"
     );
 
     // Frame 1's own develop lands, under frame 1's panel.
@@ -2896,7 +2896,7 @@ fn a_frame_with_no_camera_picture_keeps_the_last_develop_on_screen() {
     assert_eq!(
         st.develop.source_size,
         (0, 0),
-        "the open frame has no develop of its own yet"
+        "the open photo has no develop of its own yet"
     );
     assert_eq!(
         placeholder::drawn_source(st.develop.source_size, st.develop.shown_size),
@@ -2925,7 +2925,7 @@ fn a_second_frame_chosen_first_keeps_the_picture_there_is() {
             .culling
             .placeholder
             .as_ref()
-            .expect("the second frame waits");
+            .expect("the second photo waits");
         assert_eq!(wait.file, 2);
         assert!(!wait.up());
         assert_eq!(standing_in(&st), Some(1), "the picture there is stays");
@@ -3117,7 +3117,7 @@ fn a_turn_over_the_placeholder_keeps_it_up_and_turns_the_picture() {
         "the camera picture would be drawn the same way up"
     );
     assert!(app.get_placeholder());
-    assert!(st.develop.bins.is_none(), "the last frame's bins came back");
+    assert!(st.develop.bins.is_none(), "the last photo's bins came back");
 }
 
 /// A frame turned with its develop on screen is drawn turned on
@@ -3228,7 +3228,7 @@ fn the_measured_size_follows_a_turn_however_it_came() {
         assert_eq!(
             st.develop.source_size,
             (4000, 6000),
-            "back on frame 1 under the loupe"
+            "back on photo 1 under the loupe"
         );
     }
     app.invoke_cull_leave();
@@ -3323,7 +3323,7 @@ fn a_frame_with_no_camera_jpeg_is_not_asked_for_again() {
     let st = state.borrow();
     assert!(
         st.culling.hold.as_ref().unwrap().failed.contains_key(&1),
-        "the frame is asked for again on every select"
+        "the photo is asked for again on every select"
     );
     assert!(
         st.culling.placeholder.is_none(),
@@ -3392,7 +3392,7 @@ fn the_curve_editor_does_not_paint_the_last_frames_histogram_back() {
     assert_ne!(
         bytes(&app.get_curve_image()),
         bytes(&draw_curve(&app, Some(&last))),
-        "the last frame's histogram came back behind the camera picture"
+        "the last photo's histogram came back behind the camera picture"
     );
 }
 
@@ -3487,7 +3487,7 @@ fn the_frame_on_screen_dropped_from_the_list_hands_on_to_the_next() {
     assert_eq!(
         state.borrow().current,
         Some(2),
-        "the frame after took its place"
+        "the photo after took its place"
     );
     assert_eq!(app.get_selected(), 2);
     assert_eq!(app.get_file_name(), "IMG_0003.CR3");
@@ -3545,7 +3545,7 @@ fn a_frame_deleted_mid_strip_leaves_the_strip_where_it_was() {
     assert!(scroll > 0.0 && whole_in_strip(&app, 20));
     drop_files(&mut state.borrow_mut(), &app, &worker, &[20], "gone".into());
     settle();
-    assert_eq!(app.get_selected(), 20, "the frame after took its place");
+    assert_eq!(app.get_selected(), 20, "the photo after took its place");
     assert_eq!(app.get_strip_scroll(), scroll, "the strip jumped");
     assert!(whole_in_strip(&app, 20));
     // A new list after it is laid out afresh, from the start.
@@ -3619,7 +3619,7 @@ fn the_last_frames_deleted_pull_the_sheet_back_to_its_new_end() {
     let gone: Vec<usize> = (28..40).collect();
     drop_files(&mut state.borrow_mut(), &app, &worker, &gone, "gone".into());
     settle();
-    assert_eq!(app.get_selected(), 27, "the frame before them");
+    assert_eq!(app.get_selected(), 27, "the photo before them");
     let held = app.get_grid_scroll();
     assert!(0.0 < held && held < end, "{held} against {end}");
     app.invoke_scroll_by(10_000.0);
@@ -3753,7 +3753,7 @@ fn a_filter_leaves_the_rows_it_says_it_leaves() {
     rebuild_browser(&mut state.borrow_mut(), &app);
     assert_eq!(app.get_filter_total(), 6);
     assert_eq!(app.get_filter_shown(), 6);
-    assert!(!app.get_filter_on(), "nothing asked of a frame yet");
+    assert!(!app.get_filter_on(), "nothing asked of a photo yet");
 
     // Three stars or more: the two fives and the two threes, and
     // the chips say so before they are pressed.
@@ -3879,7 +3879,7 @@ fn a_rating_that_hides_the_shown_frame_hands_the_selection_on() {
     }
     app.invoke_filter_star_picked(4);
     assert_eq!(state.borrow().views.shown, vec![0, 1, 2, 4]);
-    assert_eq!(app.get_selected(), 2, "the frame kept its own row");
+    assert_eq!(app.get_selected(), 2, "the photo kept its own row");
 
     // One star on it: it leaves the list, and file 4 — the next
     // one still shown, at row 2 now — is what opens.
@@ -3929,7 +3929,7 @@ fn a_rating_under_a_hiding_filter_says_where_the_frame_went() {
 
     app.invoke_meta_key("0".into());
     assert_eq!(state.borrow().views.shown, vec![0, 2]);
-    assert_eq!(state.borrow().current, Some(2), "on to the next frame");
+    assert_eq!(state.borrow().current, Some(2), "on to the next photo");
     assert_eq!(app.get_selected(), 1);
     assert_eq!(
         app.get_status(),
@@ -4056,7 +4056,7 @@ fn move_on_advances_after_a_key_stops_at_the_end_and_undo_goes_back() {
     app.invoke_meta_key("3".into());
     assert_eq!(state.borrow().current, Some(1));
     assert_eq!(app.get_selected(), 1);
-    assert_eq!(app.get_frame_rating(), 0, "the next frame's badge");
+    assert_eq!(app.get_frame_rating(), 0, "the next photo's badge");
     assert_eq!(app.get_notice(), "3 stars");
     assert!(app.get_notice_on(), "moving on does not take the word down");
     app.invoke_meta_key("p".into());
@@ -4198,7 +4198,7 @@ fn a_held_culling_key_is_one_press_and_one_step() {
     let st = state.borrow();
     assert_eq!(st.current, Some(1), "one step");
     let ratings: Vec<u8> = st.sidecars.iter().map(|s| s.meta.rating).collect();
-    assert_eq!(ratings, vec![3, 0, 0, 0, 0, 0], "one frame rated");
+    assert_eq!(ratings, vec![3, 0, 0, 0, 0, 0], "one photo rated");
     assert_eq!(app.get_notice(), "3 stars");
 }
 
@@ -4437,7 +4437,7 @@ fn move_back_takes_the_frame_home_unflagged_and_leaves_a_taken_name_whole() {
     let status = app.get_status().to_string();
     assert!(
         status.starts_with(&format!(
-            "moved 1 frame and 1 sidecar back to {}",
+            "moved 1 photo and 1 sidecar back to {}",
             shoot.display()
         )),
         "{status}"
@@ -4639,7 +4639,7 @@ fn move_back_leaves_a_frame_under_an_offline_root_alone() {
     }
     assert_eq!(app.get_back_count(), 0);
     app.invoke_move_back_asked();
-    assert_eq!(app.get_status(), "no frame chosen is in a rejects folder");
+    assert_eq!(app.get_status(), "no photo chosen is in a rejects folder");
     assert!(files[1].exists() && !shoot.join("a.tif").exists());
     drop(state);
     drop(worker);
@@ -5151,7 +5151,7 @@ fn a_quit_from_culling_at_launch_leaves_the_edited_frame_alone() {
         assert_ne!(
             read_edit(&app, &st.develop.edit, st.develop.target),
             *st.sidecars[0].current(),
-            "the panel is not the frame's"
+            "the panel is not the photo's"
         );
     }
     quit(&state, &app);
@@ -5470,7 +5470,7 @@ fn the_cull_and_develop_switch_changes_the_picture_and_the_panel() {
     assert_eq!(app.get_panel_tab(), "Develop");
     assert!(
         state.borrow().develop.generation > generation,
-        "the frame develops"
+        "the photo develops"
     );
     assert_eq!(chosen(&app, &state), (Some(3), 3, vec![3]));
     // C is E's way in (§762), and does not leave: Return does.
@@ -5850,7 +5850,7 @@ fn a_preset_in_cull_forgets_what_as_shot_replaced() {
     assert_eq!(seen(&app, &state), Seen::CullCamera);
     {
         let mut st = state.borrow_mut();
-        let key = st.current.and_then(|c| st.key_of(c)).expect("a frame");
+        let key = st.current.and_then(|c| st.key_of(c)).expect("a photo");
         st.develop.before_as_shot = Some((key, (4000.0, 0.01)));
     }
     app.invoke_preset_applied(0);
@@ -6225,11 +6225,11 @@ fn the_zoom_key_in_cull_goes_to_each_frames_own_point() {
             };
             app.invoke_zoom_key(level);
             let st = state.borrow();
-            assert_eq!(st.develop.zoom, level, "frame {file}");
+            assert_eq!(st.develop.zoom, level, "photo {file}");
             let at = st.develop.center;
             match want {
-                Some(w) => assert!(near(at, *w), "frame {file} at {level}: {at:?}"),
-                None => assert!(near(at, middle), "frame {file}: {at:?}"),
+                Some(w) => assert!(near(at, *w), "photo {file} at {level}: {at:?}"),
+                None => assert!(near(at, middle), "photo {file}: {at:?}"),
             }
         }
     }
@@ -6703,7 +6703,7 @@ fn a_compare_turned_while_zoomed_keeps_the_turned_frames_point_and_its_link() {
                 .iter()
                 .map(|&r| st.views.shown[r])
                 .find(|&f| f != 1)
-                .expect("another frame is up");
+                .expect("another photo is up");
             (rows, other)
         };
         assert_eq!(rows.len(), 2);
@@ -6716,7 +6716,7 @@ fn a_compare_turned_while_zoomed_keeps_the_turned_frames_point_and_its_link() {
         }
         let current = lay_out_loupe(&app, &state);
         let st = state.borrow();
-        assert_eq!(st.sidecars[1].turn, 1, "frame 1 turned");
+        assert_eq!(st.sidecars[1].turn, 1, "photo 1 turned");
         assert_eq!(
             st.sidecars[other_file].turn,
             u8::from(both),
@@ -6736,7 +6736,7 @@ fn a_compare_turned_while_zoomed_keeps_the_turned_frames_point_and_its_link() {
             .unwrap();
         let (view, _) = views[other].clone().expect("the other's picture");
         let other_center = (view.center.0 / view.pixel, view.center.1 / view.pixel);
-        let (_, cur) = current.expect("frame 1 laid out");
+        let (_, cur) = current.expect("photo 1 laid out");
         let (turns, flip) = thumb_turns_of(
             &st.sidecars,
             &st.from_row,

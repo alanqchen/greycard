@@ -158,7 +158,7 @@ export component CollectionsSection inherits Section {
                     activated => { root.capture-toggled(root.menu-id); root.menu-done(); }
                 }
                 if !root.menu-smart && root.menu-forgettable > 0: MenuItem {
-                    title: @tr("Forget {n} missing frame" | "Forget {n} missing frames" % root.menu-forgettable);
+                    title: @tr("Forget {n} missing photo" | "Forget {n} missing photos" % root.menu-forgettable);
                     activated => { root.forget-missing(root.menu-id); root.menu-done(); }
                 }
                 MenuSeparator { }

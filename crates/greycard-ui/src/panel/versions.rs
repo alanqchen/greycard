@@ -82,7 +82,7 @@ pub(crate) fn new_version(
 ) {
     let mut st = state.borrow_mut();
     let Some(c) = cell_for(&st, from_menu) else {
-        app.set_status(tr!("no frame to make a version of").into());
+        app.set_status(tr!("no photo to make a version of").into());
         return;
     };
     if let Some(why) = refused(&mut st, app, c) {
@@ -182,7 +182,7 @@ pub(crate) fn ask_rename(st: &mut State, app: &App, from_menu: bool) {
         return;
     };
     let (Some(id), Some(name)) = (st.version_of(c).map(str::to_string), st.version_name(c)) else {
-        app.set_status(tr!("the file's own frame is renamed as a file, not as a version").into());
+        app.set_status(tr!("the file's own photo is renamed as a file, not as a version").into());
         return;
     };
     let path = st.path_of(c).clone();
@@ -473,7 +473,7 @@ pub(crate) fn compare_set(st: &State, file: usize) -> (Vec<usize>, usize) {
 /// and the status line says how many were left out.
 pub(crate) fn compare(st: &mut State, app: &App, worker: &Worker, from_menu: bool) {
     let Some(c) = cell_for(st, from_menu) else {
-        app.set_status(tr!("no frame to compare").into());
+        app.set_status(tr!("no photo to compare").into());
         return;
     };
     let Some(file) = st.file_at(c) else {

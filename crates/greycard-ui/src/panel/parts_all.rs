@@ -595,7 +595,7 @@ mod tests {
                 values: vec![7.0; 22],
             },
             at: [0.9, 0.9],
-            picture: Some("the first frame".into()),
+            picture: Some("the first photo".into()),
         }
     }
 
@@ -622,7 +622,7 @@ mod tests {
                     values: vec![(10 * n + i) as f32; 22],
                 },
                 body: None,
-                picture: Some(format!("frame {n}")),
+                picture: Some(format!("photo {n}")),
             })
             .collect()
     }

@@ -318,7 +318,7 @@ fn a_geometry_changed_at_fit_stays_fitted_in_the_middle() {
         assert!(
             (cx - shown.frame.size.0 / 2.0).abs() < 0.5
                 && (cy - shown.frame.size.1 / 2.0).abs() < 0.5,
-            "{which:?}: ({cx}, {cy}) in a frame of {:?}",
+            "{which:?}: ({cx}, {cy}) in a photo of {:?}",
             shown.frame.size
         );
     }
@@ -472,7 +472,7 @@ fn another_frame_is_never_carried_through_the_last_ones_geometry() {
     );
     assert!(
         in_the_middle(&state, &shown),
-        "centered as a new frame: {:?} in {:?}",
+        "centered as a new photo: {:?} in {:?}",
         state.borrow().develop.center,
         shown.frame.size
     );

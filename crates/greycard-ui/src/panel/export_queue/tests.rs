@@ -165,8 +165,8 @@ fn add_to_queue_keeps_what_export_would_take_and_writes_it() {
     assert_eq!(e.folder.as_deref(), Some(dir.join("out").as_path()));
     assert_eq!(export_queue::load(&queue_file(&dir)), st.work.export_queue);
     assert_eq!(app.get_export_queue_sets(), 1);
-    assert_eq!(app.get_export_queue_line(), "1 set, 2 frames queued");
-    assert_eq!(app.get_status(), "2 frames queued; 1 set in the queue");
+    assert_eq!(app.get_export_queue_line(), "1 set, 2 photos queued");
+    assert_eq!(app.get_status(), "2 photos queued; 1 set in the queue");
     // Nothing was exported.
     assert!(st.work.exporting.is_none() && st.work.queue_run.is_none());
     assert!(!dir.join("out").exists());
@@ -195,8 +195,8 @@ fn add_to_queue_keeps_what_export_would_take_and_writes_it() {
         st.work.export_last_folder = None;
     }
     app.invoke_export_queue_add();
-    assert_eq!(app.get_export_queue_line(), "2 sets, 3 frames queued");
-    assert_eq!(app.get_status(), "1 frame queued; 2 sets in the queue");
+    assert_eq!(app.get_export_queue_line(), "2 sets, 3 photos queued");
+    assert_eq!(app.get_status(), "1 photo queued; 2 sets in the queue");
     let second = state.borrow().work.export_queue[1].clone();
     assert_eq!(second.sheet.size, "1024");
     assert_eq!(second.preset, None, "an edited sheet names no preset");
@@ -255,7 +255,7 @@ fn the_queue_runs_in_order_and_each_entry_leaves_when_done() {
         assert_eq!(set.total, 1);
         assert_eq!(set.preset.as_deref(), Some("Print"));
         assert_eq!(set.settings.long_edge, None);
-        assert_eq!(app.get_export_queue_line(), "1 set, 1 frame queued");
+        assert_eq!(app.get_export_queue_line(), "1 set, 1 photo queued");
     }
     frame(&app, &state, 0, exported("/nowhere/out/IMG_0002.jpg"));
     finish(&app, &state);
@@ -273,7 +273,7 @@ fn the_queue_runs_in_order_and_each_entry_leaves_when_done() {
     // Each frame a line in its history, with its entry's preset.
     for (i, preset) in [(0, "Web"), (1, "Web"), (2, "Print")] {
         let s = &st.sidecars[i];
-        assert_eq!(s.current_exports.len(), 1, "frame {i}");
+        assert_eq!(s.current_exports.len(), 1, "photo {i}");
         assert_eq!(s.current_exports[0].preset.as_deref(), Some(preset));
         assert!(
             s.current_exports[0]
@@ -385,7 +385,7 @@ fn a_stop_leaves_the_rest_queued() {
     assert_eq!(export_queue::load(&queue_file(&dir)), st.work.export_queue);
     assert!(
         app.get_status()
-            .ends_with("; 2 sets, 3 frames queued left in the queue"),
+            .ends_with("; 2 sets, 3 photos queued left in the queue"),
         "{}",
         app.get_status()
     );
@@ -424,7 +424,7 @@ fn a_failed_frame_does_not_stop_the_queue() {
     assert_eq!(
         st.work.export_queue.len(),
         1,
-        "the failed frame's entry is done"
+        "the failed photo's entry is done"
     );
     assert!(st.work.queue_run.is_some(), "and the next entry runs");
     assert!(st.sidecars[0].current_exports.is_empty());
@@ -459,7 +459,7 @@ fn the_queue_is_kept_across_a_restart_and_not_run() {
     assert_eq!(st.work.export_queue, queued);
     assert_eq!(st.work.export_queue[1].frames[1].edit.light.exposure, 0.5);
     assert_eq!(app.get_export_queue_sets(), 2);
-    assert_eq!(app.get_export_queue_line(), "2 sets, 3 frames queued");
+    assert_eq!(app.get_export_queue_line(), "2 sets, 3 photos queued");
     assert!(st.work.exporting.is_none() && st.work.queue_run.is_none());
     assert!(!app.get_export_running());
     drop(st);
@@ -519,7 +519,7 @@ fn a_missing_file_is_left_queued_and_said() {
     assert_eq!(export_queue::load(&queue_file(&dir)), st.work.export_queue);
     let status = app.get_status().to_string();
     assert!(
-        status.contains("; 2 frames not there, left queued; 2 sets, 2 frames queued left"),
+        status.contains("; 2 photos not there, left queued; 2 sets, 2 photos queued left"),
         "{status}"
     );
     drop(st);
@@ -959,7 +959,7 @@ fn a_queued_version_deleted_before_the_run_is_left_out_and_said() {
         .queue_run
         .as_ref()
         .expect("the run began on the file's own");
-    assert_eq!(run.sent.len(), 1, "the file's own frame alone");
+    assert_eq!(run.sent.len(), 1, "the file's own photo alone");
     assert_eq!(
         st.work.export_queue[0].frames.len(),
         1,
@@ -1027,11 +1027,11 @@ fn the_rows_mirror_the_file() {
         vec![
             (
                 "Web".into(),
-                "2 frames".into(),
+                "2 photos".into(),
                 crate::report::path_shown(&home),
                 false
             ),
-            ("JPEG".into(), "1 frame".into(), "export".into(), false),
+            ("JPEG".into(), "1 photo".into(), "export".into(), false),
         ]
     );
     if cfg!(unix) {
@@ -1062,7 +1062,7 @@ fn removing_the_middle_set_leaves_the_others_in_order() {
         presets_on_disk(&dir),
         [Some("A".to_string()), Some("C".to_string())]
     );
-    assert_eq!(app.get_export_queue_line(), "2 sets, 2 frames queued");
+    assert_eq!(app.get_export_queue_line(), "2 sets, 2 photos queued");
     // Out of range is nothing.
     app.invoke_export_queue_remove(7);
     app.invoke_export_queue_remove(-1);
