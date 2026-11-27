@@ -6633,15 +6633,21 @@ export component App inherits Window {
                         // The open root's folder tree, from the index.
                         // Its share of the pane's height (see `share-folders`):
                         // the section's own bounds, its weight, how it lies now.
+                        // Library's and Cull's: Develop's way to another
+                        // folder is the pane's Open folder and its recent
+                        // folders (§756). Put away there, not unmade, so
+                        // the tree keeps its scroll for the way back.
                         if section == "folders" && root.folder-tree-shown: Rectangle {
-                            min-height: folders-section.min-height;
-                            preferred-height: folders-section.preferred-height;
-                            max-height: folders-section.max-height;
+                            property <bool> here: root.grid-open || root.cull-mode;
+                            visible: self.here;
+                            min-height: self.here ? folders-section.min-height : 0px;
+                            preferred-height: self.here ? folders-section.preferred-height : 0px;
+                            max-height: self.here ? folders-section.max-height : 0px;
                             min-width: folders-section.min-width;
                             preferred-width: folders-section.preferred-width;
-                            vertical-stretch: root.share-folders;
-                            property <length> grown: self.height - folders-section.preferred-height;
-                            property <length> room: folders-section.max-height - self.height;
+                            vertical-stretch: self.here ? root.share-folders : 0;
+                            property <length> grown: self.here ? self.height - folders-section.preferred-height : 0px;
+                            property <length> room: self.here ? folders-section.max-height - self.height : 0px;
                             // Told only when a gap asks (a hover, a press, or a release): a
                             // handler on the height itself would lay the section out
                             // as it is made, and its fold would then move as its list

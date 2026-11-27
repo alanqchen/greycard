@@ -916,12 +916,15 @@ fn the_folders_section_keeps_a_fold_for_each_view() {
     assert!(app.get_collapsed_folders(), "folded in the Library");
     assert!(moving > height(), "a click's fold moves");
 
+    // Back to the Loupe, in Cull: Develop has no FOLDERS (§756), and
+    // Cull's is the Loupe's fold.
+    app.set_culling(true);
     press(&app, "G");
     frame();
     let landed = height();
     rest();
     assert!(!app.get_grid_open());
-    assert!(!app.get_collapsed_folders(), "open in the Loupe");
+    assert!(!app.get_collapsed_folders(), "open in the Loupe's Cull");
     assert_eq!(landed, height(), "a view's fold lands at once");
     assert_eq!(
         read_folds(&app)

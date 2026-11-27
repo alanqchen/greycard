@@ -228,6 +228,9 @@ fn open_root(
     }
     open_view(&state, &app, &worker, View::Roots(Some(root.clone())));
     land_sent(&state, &app, &worker);
+    // In Library, where the tree is (§756).
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
     (app, state, worker)
 }
 
@@ -515,9 +518,9 @@ fn a_click_on_a_folder_sends_the_title_typed_to_its_own_frame() {
     assert_eq!(state.borrow().files[0], d1);
     assert!(crate::rows::is_loaded(&state.borrow(), 0));
     slint::platform::update_timers_and_animations();
-    // In Library, where the title and the tree are both (§756).
-    app.set_library_right_away(false);
-    app.set_grid_open(true);
+    // Library's right sidebar out, the title's place beside the tree
+    // (§756).
+    app.set_right_hidden(false);
     crate::testing::settle(&app);
     let (at, size) = crate::testing::by_id(&app, "MetaSection::title-field");
     click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
@@ -1828,7 +1831,7 @@ fn a_folder_found_above_moves_no_mark_across_the_rows() {
     for i in 0..12 {
         frames(&root.join(format!("s{i:02}")), &["x.tif"]);
     }
-    let (app, state, worker) = open_root(&dir, &root, Some((1200.0, 700.0)));
+    let (app, state, worker) = open_root(&dir, &root, Some((1200.0, 860.0)));
     pick(&app, "s05");
     land_sent(&state, &app, &worker);
     let (open, above) = (root.join("s05"), root.join("s04"));

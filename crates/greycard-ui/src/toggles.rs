@@ -247,7 +247,10 @@ fn the_editors_switches_sit_where_their_rows_ask() {
     press(&app, " ");
     assert_eq!(app.get_as_shot(), was, "Space after the row's empty left");
 
+    // FOLDERS is Library's (§756).
     app.set_folder_tree_shown(true);
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
     let sub = crate::testing::toggle_by_id(&app, "FoldersSection::subfolders-toggle");
     assert_eq!(left(sub.switch), right(sub.label) + GAP, "{sub:?}");
     assert!(right(sub.switch) < right(sub.row) - 40.0, "{sub:?}");
@@ -265,8 +268,12 @@ fn the_editors_switches_sit_where_their_rows_ask() {
         "Space after the row's empty right"
     );
 
+    app.set_grid_open(false);
+    crate::testing::settle(&app);
     crate::testing::click_switch_by_id(&app, "WhiteBalanceSection::as-shot-toggle");
     assert_eq!(app.get_as_shot(), !was);
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
     let sub = crate::testing::toggle_by_id(&app, "FoldersSection::subfolders-toggle");
     let was = was_sub;
     click(&app, left(sub.label) + 4.0, middle_y(sub.row));
