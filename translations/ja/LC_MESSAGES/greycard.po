@@ -393,149 +393,149 @@ msgstr "ユーザーガイド"
 msgid "Report a problem..."
 msgstr "問題を報告..."
 
-#: crates/greycard-slint/ui/app.slint:4878
+#: crates/greycard-slint/ui/app.slint:4885
 msgid "Queued for export, shown as it will export. Edit it from its folder."
 msgstr ""
 "書き出し待ちのため、書き出される状態で表示しています。編集はそのフォルダーか"
 "ら行ってください。"
 
 #. Develop, Crop, Masks, and Retouch
-#: crates/greycard-slint/ui/app.slint:4888
+#: crates/greycard-slint/ui/app.slint:4895
 msgid "Panel tabs"
 msgstr "パネルのタブ"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4891
+#: crates/greycard-slint/ui/app.slint:4898
 msgid "Crop"
 msgstr "切り抜き"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4891
+#: crates/greycard-slint/ui/app.slint:4898
 msgid "Masks"
 msgstr "マスク"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4891
+#: crates/greycard-slint/ui/app.slint:4898
 msgid "Retouch"
 msgstr "レタッチ"
 
 #. File menu
-#: crates/greycard-slint/ui/app.slint:5980
+#: crates/greycard-slint/ui/app.slint:5987
 msgid "Stop export"
 msgstr "書き出しを停止"
 
 #. The strip's bar: what the strip and the grid show
-#: crates/greycard-slint/ui/app.slint:6008
+#: crates/greycard-slint/ui/app.slint:6015
 #, fuzzy
 msgid "Source: {}"
 msgstr "並べ替え：{}"
 
-#: crates/greycard-slint/ui/app.slint:6019
+#: crates/greycard-slint/ui/app.slint:6026
 #, fuzzy
 msgid "No folder open"
 msgstr "フォルダーが選択されていません"
 
 #. The strip's source menu: every root's frames
-#: crates/greycard-slint/ui/app.slint:6043
+#: crates/greycard-slint/ui/app.slint:6050
 msgid "All photographs"
 msgstr ""
 
 #. The strip's source menu
-#: crates/greycard-slint/ui/app.slint:6059
+#: crates/greycard-slint/ui/app.slint:6066
 #, fuzzy
 msgid "Clear recent folders"
 msgstr "除外フォルダーを削除..."
 
-#: crates/greycard-slint/ui/app.slint:6066
+#: crates/greycard-slint/ui/app.slint:6073
 #, fuzzy
 msgid "{} of {} photos"
 msgstr "{1}枚中{0}枚"
 
-#: crates/greycard-slint/ui/app.slint:6067
+#: crates/greycard-slint/ui/app.slint:6074
 #, fuzzy
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "書き出し{n}件"
 
-#: crates/greycard-slint/ui/app.slint:6068
+#: crates/greycard-slint/ui/app.slint:6075
 #, fuzzy
 msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] "{n}セット"
 
 #. Frame menu: {} is Back up or Bring back, over a list of archives
-#: crates/greycard-slint/ui/app.slint:6409
+#: crates/greycard-slint/ui/app.slint:6416
 msgid "{} to"
 msgstr "{}先"
 
 #. File menu
-#: crates/greycard-slint/ui/app.slint:6597
+#: crates/greycard-slint/ui/app.slint:6604
 msgid "Import..."
 msgstr "読み込み..."
 
 #. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/app.slint:6994
+#: crates/greycard-slint/ui/app.slint:7001
 msgid "{} is available"
 msgstr "{}が利用可能です"
 
 #. Help menu: under the version note
-#: crates/greycard-slint/ui/app.slint:7003
+#: crates/greycard-slint/ui/app.slint:7010
 msgid "Not now: do not offer {} again"
 msgstr "後で：{}を今後表示しない"
 
 #. Help menu: the keys sheet, with the key that opens it
-#: crates/greycard-slint/ui/app.slint:7087
+#: crates/greycard-slint/ui/app.slint:7094
 msgid "Keys (?)"
 msgstr "キー操作 (?)"
 
 #. View menu
-#: crates/greycard-slint/ui/app.slint:7108
+#: crates/greycard-slint/ui/app.slint:7115
 msgid "Left panel"
 msgstr "左パネル"
 
-#: crates/greycard-slint/ui/app.slint:7109
+#: crates/greycard-slint/ui/app.slint:7116
 msgid "Hide panel"
 msgstr "パネルを隠す"
 
-#: crates/greycard-slint/ui/app.slint:7109
+#: crates/greycard-slint/ui/app.slint:7116
 msgid "Show panel"
 msgstr "パネルを表示"
 
 #. View menu
-#: crates/greycard-slint/ui/app.slint:7119
+#: crates/greycard-slint/ui/app.slint:7126
 msgid "Right panel"
 msgstr "右パネル"
 
 #. View menu: the filmstrip
-#: crates/greycard-slint/ui/app.slint:7131
+#: crates/greycard-slint/ui/app.slint:7138
 msgid "Filmstrip"
 msgstr "フィルムストリップ"
 
-#: crates/greycard-slint/ui/app.slint:7132
+#: crates/greycard-slint/ui/app.slint:7139
 msgid "Hide filmstrip"
 msgstr "フィルムストリップを隠す"
 
-#: crates/greycard-slint/ui/app.slint:7132
+#: crates/greycard-slint/ui/app.slint:7139
 msgid "Show filmstrip"
 msgstr "フィルムストリップを表示"
 
-#: crates/greycard-slint/ui/app.slint:7480
+#: crates/greycard-slint/ui/app.slint:7487
 msgid "Search apps"
 msgstr "アプリを検索"
 
-#: crates/greycard-slint/ui/app.slint:7480
+#: crates/greycard-slint/ui/app.slint:7487
 msgid "Search archives"
 msgstr "アーカイブを検索"
 
-#: crates/greycard-slint/ui/app.slint:7481
+#: crates/greycard-slint/ui/app.slint:7488
 msgid "No matching apps."
 msgstr "一致するアプリはありません。"
 
-#: crates/greycard-slint/ui/app.slint:7481
+#: crates/greycard-slint/ui/app.slint:7488
 msgid "No matching archives."
 msgstr "一致するアーカイブはありません。"
 
-#: crates/greycard-slint/ui/app.slint:7833
+#: crates/greycard-slint/ui/app.slint:7840
 msgid "Edit in"
 msgstr "外部編集"
 
@@ -2951,49 +2951,49 @@ msgstr "+ このフォルダー"
 msgid "+ Add a root..."
 msgstr "+ 追加..."
 
-#: crates/greycard-slint/ui/panel/scopes.slint:142
+#: crates/greycard-slint/ui/panel/scopes.slint:173
 #, fuzzy
 msgid "Sync {n} photo to this one..."
 msgid_plural "Sync {n} photos to this one..."
 msgstr[0] "{n}枚をこの写真と同期..."
 
-#: crates/greycard-slint/ui/panel/scopes.slint:145
+#: crates/greycard-slint/ui/panel/scopes.slint:176
 msgid "Sync"
 msgstr "同期"
 
 #. paints the shadows' clipping over the picture
-#: crates/greycard-slint/ui/panel/scopes.slint:235
+#: crates/greycard-slint/ui/panel/scopes.slint:312
 msgid "Shadow clipping"
 msgstr "シャドウのクリッピング"
 
 #. paints the highlights' clipping over the picture
-#: crates/greycard-slint/ui/panel/scopes.slint:249
+#: crates/greycard-slint/ui/panel/scopes.slint:326
 msgid "Highlight clipping"
 msgstr "ハイライトのクリッピング"
 
 #. histogram or a scope
-#: crates/greycard-slint/ui/panel/scopes.slint:266
+#: crates/greycard-slint/ui/panel/scopes.slint:343
 msgid "Scope"
 msgstr "スコープ"
 
 #. Scopes: the button that reads the selected area only
-#: crates/greycard-slint/ui/panel/scopes.slint:293
+#: crates/greycard-slint/ui/panel/scopes.slint:370
 msgid "Selection"
 msgstr "選択"
 
 #. Scopes: the soft proof's switch, with the profile it proofs to
-#: crates/greycard-slint/ui/panel/scopes.slint:324
+#: crates/greycard-slint/ui/panel/scopes.slint:401
 #, fuzzy
 msgid "Proof {}"
 msgstr "校正：{}"
 
 #. Scopes: the soft proof's gamut warning
-#: crates/greycard-slint/ui/panel/scopes.slint:333
+#: crates/greycard-slint/ui/panel/scopes.slint:410
 msgid "Gamut"
 msgstr ""
 
 #. The photo's card: its button's name with no exposure to say
-#: crates/greycard-slint/ui/panel/scopes.slint:364
+#: crates/greycard-slint/ui/panel/scopes.slint:441
 msgid "Photo info"
 msgstr ""
 

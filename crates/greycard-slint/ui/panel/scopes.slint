@@ -43,6 +43,37 @@ component HeadToggle inherits Rectangle {
 }
 
 export component PanelHead inherits VerticalLayout {
+    /// Light's five tones, set by a drag in the histogram, and the
+    /// develop asked for after each move (`view-changed`); whether
+    /// the drag is offered (Develop, the global target).
+    in-out property <float> exposure;
+    in-out property <float> highlights;
+    in-out property <float> shadows;
+    in-out property <float> whites;
+    in-out property <float> blacks;
+    in property <bool> light-draggable;
+    callback light-dragged();
+    pure function tone-value(r: int) -> float {
+        return r == 0 ? root.blacks : r == 1 ? root.shadows : r == 2 ? root.exposure
+            : r == 3 ? root.highlights : root.whites;
+    }
+    pure function tone-name(r: int) -> string {
+        return r == 0 ? @tr("Blacks") : r == 1 ? @tr("Shadows") : r == 2 ? @tr("Exposure")
+            : r == 3 ? @tr("Highlights") : @tr("Whites");
+    }
+    pure function tone-text(r: int) -> string {
+        let v = root.tone-value(r);
+        return r == 0 ? ((v >= 0 ? "+" : "") + round(v * 100) + "%")
+            : ((v >= 0 ? "+" : "") + round(v * 100) / 100 + " EV");
+    }
+    function set-tone(r: int, v: float) {
+        if (r == 0) { root.blacks = clamp(v, -0.3, 0.3); }
+        else if (r == 1) { root.shadows = clamp(v, -2, 2); }
+        else if (r == 2) { root.exposure = clamp(v, -5, 5); }
+        else if (r == 3) { root.highlights = clamp(v, -2, 2); }
+        else { root.whites = clamp(v, -2, 2); }
+        root.light-dragged();
+    }
     /// The photo's card expanded (`info_expanded`), and its click.
     in-out property <bool> info-expanded: false;
     callback info-toggled();
@@ -225,6 +256,52 @@ export component PanelHead inherits VerticalLayout {
                         border-width: 1px;
                         border-color: #000000c0;
                     }
+                }
+            }
+            // Lightroom's drag in the histogram (the feedback of
+            // 2026-11-27): its fifths from the left are Blacks, Shadows,
+            // Exposure, Highlights and Whites; a press picks one, and a
+            // drag sideways moves its slider. Under the clipping marks,
+            // which keep their clicks. Develop's alone.
+            if root.scope == "RGB" && !root.culling && root.light-draggable: tone-ta := TouchArea {
+                property <int> region: self.mouse-x < self.width * 0.1 ? 0
+                    : self.mouse-x < self.width * 0.35 ? 1
+                    : self.mouse-x < self.width * 0.65 ? 2
+                    : self.mouse-x < self.width * 0.9 ? 3 : 4;
+                property <int> held: -1;
+                property <float> start;
+                mouse-cursor: MouseCursor.ew-resize;
+                pointer-event(e) => {
+                    if (e.button != PointerEventButton.left) { return; }
+                    if (e.kind == PointerEventKind.down) {
+                        self.held = self.region;
+                        self.start = root.tone-value(self.held);
+                    } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                        self.held = -1;
+                    }
+                }
+                moved => {
+                    if (self.pressed && self.held >= 0) {
+                        let span = self.held == 0 ? 0.6 : 4;
+                        root.set-tone(self.held,
+                            self.start + (self.mouse-x - self.pressed-x) / self.width * span);
+                    }
+                }
+                // The region under the pointer, and its value.
+                if self.has-hover || self.pressed: tone-band := Rectangle {
+                    property <int> r: tone-ta.pressed ? tone-ta.held : tone-ta.region;
+                    x: (r == 0 ? 0 : r == 1 ? 0.1 : r == 2 ? 0.35 : r == 3 ? 0.65 : 0.9) * parent.width;
+                    width: (r == 0 ? 0.1 : r == 1 ? 0.25 : r == 2 ? 0.3 : r == 3 ? 0.25 : 0.1) * parent.width;
+                    height: parent.height;
+                    background: #ffffff14;
+                }
+                if self.has-hover || self.pressed: tone-word := Text {
+                    property <int> r: tone-ta.pressed ? tone-ta.held : tone-ta.region;
+                    x: Theme.space-2;
+                    y: parent.height - self.height - 2px;
+                    text: root.tone-name(r) + " " + root.tone-text(r);
+                    color: Theme.text;
+                    font-size: Theme.font-xs;
                 }
             }
             if root.scope == "RGB": ClipMark {

@@ -394,72 +394,72 @@ msgstr "Gebruikershandleiding"
 msgid "Report a problem..."
 msgstr "Een probleem melden..."
 
-#: crates/greycard-slint/ui/app.slint:4878
+#: crates/greycard-slint/ui/app.slint:4885
 msgid "Queued for export, shown as it will export. Edit it from its folder."
 msgstr ""
 "In de wachtrij voor export, getoond zoals hij wordt geëxporteerd. Bewerk hem "
 "vanuit zijn map."
 
 #. Develop, Crop, Masks, and Retouch
-#: crates/greycard-slint/ui/app.slint:4888
+#: crates/greycard-slint/ui/app.slint:4895
 msgid "Panel tabs"
 msgstr "Paneeltabbladen"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4891
+#: crates/greycard-slint/ui/app.slint:4898
 msgid "Crop"
 msgstr "Uitsnijden"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4891
+#: crates/greycard-slint/ui/app.slint:4898
 msgid "Masks"
 msgstr "Maskers"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4891
+#: crates/greycard-slint/ui/app.slint:4898
 msgid "Retouch"
 msgstr "Retouche"
 
 #. File menu
-#: crates/greycard-slint/ui/app.slint:5980
+#: crates/greycard-slint/ui/app.slint:5987
 msgid "Stop export"
 msgstr "Export stoppen"
 
 #. The strip's bar: what the strip and the grid show
-#: crates/greycard-slint/ui/app.slint:6008
+#: crates/greycard-slint/ui/app.slint:6015
 #, fuzzy
 msgid "Source: {}"
 msgstr "Sorteren: {}"
 
-#: crates/greycard-slint/ui/app.slint:6019
+#: crates/greycard-slint/ui/app.slint:6026
 #, fuzzy
 msgid "No folder open"
 msgstr "Geen map gekozen"
 
 #. The strip's source menu: every root's frames
-#: crates/greycard-slint/ui/app.slint:6043
+#: crates/greycard-slint/ui/app.slint:6050
 msgid "All photographs"
 msgstr ""
 
 #. The strip's source menu
-#: crates/greycard-slint/ui/app.slint:6059
+#: crates/greycard-slint/ui/app.slint:6066
 #, fuzzy
 msgid "Clear recent folders"
 msgstr "Map met afgewezen foto's verwijderen..."
 
-#: crates/greycard-slint/ui/app.slint:6066
+#: crates/greycard-slint/ui/app.slint:6073
 #, fuzzy
 msgid "{} of {} photos"
 msgstr "{} van {}"
 
-#: crates/greycard-slint/ui/app.slint:6067
+#: crates/greycard-slint/ui/app.slint:6074
 #, fuzzy
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} export"
 msgstr[1] "{n} exports"
 
-#: crates/greycard-slint/ui/app.slint:6068
+#: crates/greycard-slint/ui/app.slint:6075
 #, fuzzy
 msgid "{n} selected"
 msgid_plural "{n} selected"
@@ -467,78 +467,78 @@ msgstr[0] "{n} set"
 msgstr[1] "{n} sets"
 
 #. Frame menu: {} is Back up or Bring back, over a list of archives
-#: crates/greycard-slint/ui/app.slint:6409
+#: crates/greycard-slint/ui/app.slint:6416
 msgid "{} to"
 msgstr "{} naar"
 
 #. File menu
-#: crates/greycard-slint/ui/app.slint:6597
+#: crates/greycard-slint/ui/app.slint:6604
 msgid "Import..."
 msgstr "Import..."
 
 #. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/app.slint:6994
+#: crates/greycard-slint/ui/app.slint:7001
 msgid "{} is available"
 msgstr "{} is beschikbaar"
 
 #. Help menu: under the version note
-#: crates/greycard-slint/ui/app.slint:7003
+#: crates/greycard-slint/ui/app.slint:7010
 msgid "Not now: do not offer {} again"
 msgstr "Niet nu: {} niet meer aanbieden"
 
 #. Help menu: the keys sheet, with the key that opens it
-#: crates/greycard-slint/ui/app.slint:7087
+#: crates/greycard-slint/ui/app.slint:7094
 msgid "Keys (?)"
 msgstr "Sneltoetsen (?)"
 
 #. View menu
-#: crates/greycard-slint/ui/app.slint:7108
+#: crates/greycard-slint/ui/app.slint:7115
 msgid "Left panel"
 msgstr "Linkerpaneel"
 
-#: crates/greycard-slint/ui/app.slint:7109
+#: crates/greycard-slint/ui/app.slint:7116
 msgid "Hide panel"
 msgstr "Paneel verbergen"
 
-#: crates/greycard-slint/ui/app.slint:7109
+#: crates/greycard-slint/ui/app.slint:7116
 msgid "Show panel"
 msgstr "Paneel tonen"
 
 #. View menu
-#: crates/greycard-slint/ui/app.slint:7119
+#: crates/greycard-slint/ui/app.slint:7126
 msgid "Right panel"
 msgstr "Rechterpaneel"
 
 #. View menu: the filmstrip
-#: crates/greycard-slint/ui/app.slint:7131
+#: crates/greycard-slint/ui/app.slint:7138
 msgid "Filmstrip"
 msgstr "Filmstrook"
 
-#: crates/greycard-slint/ui/app.slint:7132
+#: crates/greycard-slint/ui/app.slint:7139
 msgid "Hide filmstrip"
 msgstr "Filmstrook verbergen"
 
-#: crates/greycard-slint/ui/app.slint:7132
+#: crates/greycard-slint/ui/app.slint:7139
 msgid "Show filmstrip"
 msgstr "Filmstrook tonen"
 
-#: crates/greycard-slint/ui/app.slint:7480
+#: crates/greycard-slint/ui/app.slint:7487
 msgid "Search apps"
 msgstr "Apps zoeken"
 
-#: crates/greycard-slint/ui/app.slint:7480
+#: crates/greycard-slint/ui/app.slint:7487
 msgid "Search archives"
 msgstr "Archieven zoeken"
 
-#: crates/greycard-slint/ui/app.slint:7481
+#: crates/greycard-slint/ui/app.slint:7488
 msgid "No matching apps."
 msgstr "Geen overeenkomende apps."
 
-#: crates/greycard-slint/ui/app.slint:7481
+#: crates/greycard-slint/ui/app.slint:7488
 msgid "No matching archives."
 msgstr "Geen overeenkomende archieven."
 
-#: crates/greycard-slint/ui/app.slint:7833
+#: crates/greycard-slint/ui/app.slint:7840
 msgid "Edit in"
 msgstr "Bewerken in"
 
@@ -2975,50 +2975,50 @@ msgstr "+ Deze map"
 msgid "+ Add a root..."
 msgstr "+ Bronmap..."
 
-#: crates/greycard-slint/ui/panel/scopes.slint:142
+#: crates/greycard-slint/ui/panel/scopes.slint:173
 #, fuzzy
 msgid "Sync {n} photo to this one..."
 msgid_plural "Sync {n} photos to this one..."
 msgstr[0] "{n} foto synchroniseren met deze..."
 msgstr[1] "{n} foto's synchroniseren met deze..."
 
-#: crates/greycard-slint/ui/panel/scopes.slint:145
+#: crates/greycard-slint/ui/panel/scopes.slint:176
 msgid "Sync"
 msgstr "Synchroniseren"
 
 #. paints the shadows' clipping over the picture
-#: crates/greycard-slint/ui/panel/scopes.slint:235
+#: crates/greycard-slint/ui/panel/scopes.slint:312
 msgid "Shadow clipping"
 msgstr "Schaduwclipping"
 
 #. paints the highlights' clipping over the picture
-#: crates/greycard-slint/ui/panel/scopes.slint:249
+#: crates/greycard-slint/ui/panel/scopes.slint:326
 msgid "Highlight clipping"
 msgstr "Hooglichtclipping"
 
 #. histogram or a scope
-#: crates/greycard-slint/ui/panel/scopes.slint:266
+#: crates/greycard-slint/ui/panel/scopes.slint:343
 msgid "Scope"
 msgstr "Grafiek"
 
 #. Scopes: the button that reads the selected area only
-#: crates/greycard-slint/ui/panel/scopes.slint:293
+#: crates/greycard-slint/ui/panel/scopes.slint:370
 msgid "Selection"
 msgstr "Selectie"
 
 #. Scopes: the soft proof's switch, with the profile it proofs to
-#: crates/greycard-slint/ui/panel/scopes.slint:324
+#: crates/greycard-slint/ui/panel/scopes.slint:401
 #, fuzzy
 msgid "Proof {}"
 msgstr "Proef: {}"
 
 #. Scopes: the soft proof's gamut warning
-#: crates/greycard-slint/ui/panel/scopes.slint:333
+#: crates/greycard-slint/ui/panel/scopes.slint:410
 msgid "Gamut"
 msgstr ""
 
 #. The photo's card: its button's name with no exposure to say
-#: crates/greycard-slint/ui/panel/scopes.slint:364
+#: crates/greycard-slint/ui/panel/scopes.slint:441
 msgid "Photo info"
 msgstr ""
 

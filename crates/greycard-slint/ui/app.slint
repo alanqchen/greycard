@@ -4826,6 +4826,13 @@ export component App inherits Window {
                 // at the top while the sections scroll under them, so
                 // the histogram is in sight of whatever slider moves it.
                 head := PanelHead {
+                    exposure <=> root.exposure;
+                    highlights <=> root.highlights;
+                    shadows <=> root.shadows;
+                    whites <=> root.whites;
+                    blacks <=> root.blacks;
+                    light-draggable: root.develop-view && root.shown-tab == "Develop" && root.target == 0;
+                    light-dragged => { root.view-changed(); }
                     info-expanded <=> root.info-expanded;
                     info-toggled => { root.info-toggled(); }
                     proofing <=> root.proofing;

@@ -391,147 +391,147 @@ msgstr "使用者指南"
 msgid "Report a problem..."
 msgstr "回報問題..."
 
-#: crates/greycard-slint/ui/app.slint:4878
+#: crates/greycard-slint/ui/app.slint:4885
 msgid "Queued for export, shown as it will export. Edit it from its folder."
 msgstr "已排入匯出佇列，顯示的是匯出後的樣子。請到它所在的資料夾中編輯。"
 
 #. Develop, Crop, Masks, and Retouch
-#: crates/greycard-slint/ui/app.slint:4888
+#: crates/greycard-slint/ui/app.slint:4895
 msgid "Panel tabs"
 msgstr "面板分頁"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4891
+#: crates/greycard-slint/ui/app.slint:4898
 msgid "Crop"
 msgstr "裁切"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4891
+#: crates/greycard-slint/ui/app.slint:4898
 msgid "Masks"
 msgstr "遮色片"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4891
+#: crates/greycard-slint/ui/app.slint:4898
 msgid "Retouch"
 msgstr "修飾"
 
 #. File menu
-#: crates/greycard-slint/ui/app.slint:5980
+#: crates/greycard-slint/ui/app.slint:5987
 msgid "Stop export"
 msgstr "停止匯出"
 
 #. The strip's bar: what the strip and the grid show
-#: crates/greycard-slint/ui/app.slint:6008
+#: crates/greycard-slint/ui/app.slint:6015
 #, fuzzy
 msgid "Source: {}"
 msgstr "排序：{}"
 
-#: crates/greycard-slint/ui/app.slint:6019
+#: crates/greycard-slint/ui/app.slint:6026
 #, fuzzy
 msgid "No folder open"
 msgstr "未選擇資料夾"
 
 #. The strip's source menu: every root's frames
-#: crates/greycard-slint/ui/app.slint:6043
+#: crates/greycard-slint/ui/app.slint:6050
 msgid "All photographs"
 msgstr ""
 
 #. The strip's source menu
-#: crates/greycard-slint/ui/app.slint:6059
+#: crates/greycard-slint/ui/app.slint:6066
 #, fuzzy
 msgid "Clear recent folders"
 msgstr "刪除排除資料夾..."
 
-#: crates/greycard-slint/ui/app.slint:6066
+#: crates/greycard-slint/ui/app.slint:6073
 #, fuzzy
 msgid "{} of {} photos"
 msgstr "{} / {}"
 
-#: crates/greycard-slint/ui/app.slint:6067
+#: crates/greycard-slint/ui/app.slint:6074
 #, fuzzy
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} 次匯出"
 
-#: crates/greycard-slint/ui/app.slint:6068
+#: crates/greycard-slint/ui/app.slint:6075
 #, fuzzy
 msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] "{n} 組"
 
 #. Frame menu: {} is Back up or Bring back, over a list of archives
-#: crates/greycard-slint/ui/app.slint:6409
+#: crates/greycard-slint/ui/app.slint:6416
 msgid "{} to"
 msgstr "{}到"
 
 #. File menu
-#: crates/greycard-slint/ui/app.slint:6597
+#: crates/greycard-slint/ui/app.slint:6604
 msgid "Import..."
 msgstr "匯入..."
 
 #. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/app.slint:6994
+#: crates/greycard-slint/ui/app.slint:7001
 msgid "{} is available"
 msgstr "{} 已推出"
 
 #. Help menu: under the version note
-#: crates/greycard-slint/ui/app.slint:7003
+#: crates/greycard-slint/ui/app.slint:7010
 msgid "Not now: do not offer {} again"
 msgstr "以後再說：不再提示 {}"
 
 #. Help menu: the keys sheet, with the key that opens it
-#: crates/greycard-slint/ui/app.slint:7087
+#: crates/greycard-slint/ui/app.slint:7094
 msgid "Keys (?)"
 msgstr "快速鍵 (?)"
 
 #. View menu
-#: crates/greycard-slint/ui/app.slint:7108
+#: crates/greycard-slint/ui/app.slint:7115
 msgid "Left panel"
 msgstr "左側面板"
 
-#: crates/greycard-slint/ui/app.slint:7109
+#: crates/greycard-slint/ui/app.slint:7116
 msgid "Hide panel"
 msgstr "隱藏面板"
 
-#: crates/greycard-slint/ui/app.slint:7109
+#: crates/greycard-slint/ui/app.slint:7116
 msgid "Show panel"
 msgstr "顯示面板"
 
 #. View menu
-#: crates/greycard-slint/ui/app.slint:7119
+#: crates/greycard-slint/ui/app.slint:7126
 msgid "Right panel"
 msgstr "右側面板"
 
 #. View menu: the filmstrip
-#: crates/greycard-slint/ui/app.slint:7131
+#: crates/greycard-slint/ui/app.slint:7138
 msgid "Filmstrip"
 msgstr "底片列"
 
-#: crates/greycard-slint/ui/app.slint:7132
+#: crates/greycard-slint/ui/app.slint:7139
 msgid "Hide filmstrip"
 msgstr "隱藏底片列"
 
-#: crates/greycard-slint/ui/app.slint:7132
+#: crates/greycard-slint/ui/app.slint:7139
 msgid "Show filmstrip"
 msgstr "顯示底片列"
 
-#: crates/greycard-slint/ui/app.slint:7480
+#: crates/greycard-slint/ui/app.slint:7487
 msgid "Search apps"
 msgstr "搜尋應用程式"
 
-#: crates/greycard-slint/ui/app.slint:7480
+#: crates/greycard-slint/ui/app.slint:7487
 msgid "Search archives"
 msgstr "搜尋封存"
 
-#: crates/greycard-slint/ui/app.slint:7481
+#: crates/greycard-slint/ui/app.slint:7488
 msgid "No matching apps."
 msgstr "沒有符合的應用程式。"
 
-#: crates/greycard-slint/ui/app.slint:7481
+#: crates/greycard-slint/ui/app.slint:7488
 msgid "No matching archives."
 msgstr "沒有符合的封存。"
 
-#: crates/greycard-slint/ui/app.slint:7833
+#: crates/greycard-slint/ui/app.slint:7840
 msgid "Edit in"
 msgstr "外部編輯"
 
@@ -2940,49 +2940,49 @@ msgstr "+ 加入此資料夾"
 msgid "+ Add a root..."
 msgstr "+ 加入根資料夾..."
 
-#: crates/greycard-slint/ui/panel/scopes.slint:142
+#: crates/greycard-slint/ui/panel/scopes.slint:173
 #, fuzzy
 msgid "Sync {n} photo to this one..."
 msgid_plural "Sync {n} photos to this one..."
 msgstr[0] "將 {n} 張相片同步到此相片..."
 
-#: crates/greycard-slint/ui/panel/scopes.slint:145
+#: crates/greycard-slint/ui/panel/scopes.slint:176
 msgid "Sync"
 msgstr "同步"
 
 #. paints the shadows' clipping over the picture
-#: crates/greycard-slint/ui/panel/scopes.slint:235
+#: crates/greycard-slint/ui/panel/scopes.slint:312
 msgid "Shadow clipping"
 msgstr "陰影剪裁"
 
 #. paints the highlights' clipping over the picture
-#: crates/greycard-slint/ui/panel/scopes.slint:249
+#: crates/greycard-slint/ui/panel/scopes.slint:326
 msgid "Highlight clipping"
 msgstr "亮部剪裁"
 
 #. histogram or a scope
-#: crates/greycard-slint/ui/panel/scopes.slint:266
+#: crates/greycard-slint/ui/panel/scopes.slint:343
 msgid "Scope"
 msgstr "示波器"
 
 #. Scopes: the button that reads the selected area only
-#: crates/greycard-slint/ui/panel/scopes.slint:293
+#: crates/greycard-slint/ui/panel/scopes.slint:370
 msgid "Selection"
 msgstr "選取範圍"
 
 #. Scopes: the soft proof's switch, with the profile it proofs to
-#: crates/greycard-slint/ui/panel/scopes.slint:324
+#: crates/greycard-slint/ui/panel/scopes.slint:401
 #, fuzzy
 msgid "Proof {}"
 msgstr "校樣：{}"
 
 #. Scopes: the soft proof's gamut warning
-#: crates/greycard-slint/ui/panel/scopes.slint:333
+#: crates/greycard-slint/ui/panel/scopes.slint:410
 msgid "Gamut"
 msgstr ""
 
 #. The photo's card: its button's name with no exposure to say
-#: crates/greycard-slint/ui/panel/scopes.slint:364
+#: crates/greycard-slint/ui/panel/scopes.slint:441
 msgid "Photo info"
 msgstr ""
 

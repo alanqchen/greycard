@@ -1344,3 +1344,45 @@ fn an_eye_held_peeks_and_records_nothing() {
     click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     assert!(!app.get_light_enabled());
 }
+
+/// A drag in the histogram (the feedback of 2026-11-27): in its
+/// middle it moves Exposure, at its left Blacks, by how far it goes,
+/// as Lightroom's does; the panel's sliders follow.
+#[test]
+fn a_drag_in_the_histogram_moves_the_tone_under_it() {
+    let (app, _state) = open_with(Edit::default());
+    app.set_scope("RGB".into());
+    slint::platform::update_timers_and_animations();
+    let (at, size) = crate::testing::by_id(&app, "PanelHead::scope-box");
+    let y = at.y + size.height / 2.0;
+    let mid = at.x + size.width / 2.0;
+    crate::testing::drag(
+        &app,
+        &[
+            (mid, y),
+            (mid + size.width / 8.0, y),
+            (mid + size.width / 4.0, y),
+        ],
+    );
+    assert!(
+        (app.get_exposure() - 1.0).abs() < 0.05,
+        "{}",
+        app.get_exposure()
+    );
+    assert_eq!(app.get_blacks(), 0.0);
+    let left = at.x + size.width * 0.05;
+    crate::testing::drag(
+        &app,
+        &[
+            (left, y),
+            (left + size.width / 20.0, y),
+            (left + size.width / 10.0, y),
+        ],
+    );
+    assert!(
+        (app.get_blacks() - 0.06).abs() < 0.01,
+        "{}",
+        app.get_blacks()
+    );
+    assert!((app.get_exposure() - 1.0).abs() < 0.05, "Exposure kept");
+}
