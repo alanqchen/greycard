@@ -71,6 +71,7 @@ pub(crate) fn fields_of(p: &Preset) -> (Vec<bool>, Vec<String>) {
         s(&p.caption),
         l(&p.keywords),
     ];
+    debug_assert!(ticks.len() == FIELDS && texts.len() == FIELDS);
     (ticks, texts)
 }
 
