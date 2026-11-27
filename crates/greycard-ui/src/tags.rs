@@ -36,6 +36,11 @@ pub struct Tags {
     pub keywords: Vec<String>,
     pub title: String,
     pub time_shift: i64,
+    /// What a metadata preset writes besides (§763), so its undo puts
+    /// them back too.
+    pub caption: String,
+    pub credit: greycard_edit::meta::Credit,
+    pub place: greycard_edit::meta::Place,
 }
 
 impl Tags {
@@ -47,6 +52,9 @@ impl Tags {
             keywords: meta.keywords.clone(),
             title: meta.title.clone(),
             time_shift: meta.time_shift,
+            caption: meta.caption.clone(),
+            credit: meta.credit.clone(),
+            place: meta.place.clone(),
         }
     }
 
@@ -57,6 +65,9 @@ impl Tags {
         meta.keywords = self.keywords;
         meta.title = self.title;
         meta.set_time_shift(self.time_shift);
+        meta.caption = self.caption;
+        meta.credit = self.credit;
+        meta.place = self.place;
     }
 }
 
@@ -84,6 +95,7 @@ pub fn notice(change: &Change) -> String {
         Change::Title(_) => tr!("Titled"),
         Change::TimeShift(by) => tr!("Capture time {}", signed(*by)),
         Change::ClearTimeShift => tr!("Capture time as the camera set it"),
+        Change::Preset(_) => tr!("Metadata preset"),
     }
 }
 
@@ -124,6 +136,8 @@ pub fn hidden_by_filter(change: &Change, who: &str, many: bool, filter: &str) ->
         Change::Title(text) if text.is_empty() => tr!("untitled"),
         Change::Title(_) => tr!("titled"),
         Change::TimeShift(_) | Change::ClearTimeShift => tr!("moved in time"),
+        // In 'N frames given a metadata preset and hidden by the filter'
+        Change::Preset(_) => tr!("given a metadata preset"),
     };
     if many {
         tr!(
@@ -521,6 +535,9 @@ mod tests {
             keywords: Vec::new(),
             title: String::new(),
             time_shift: 0,
+            caption: String::new(),
+            credit: Default::default(),
+            place: Default::default(),
         }
     }
 

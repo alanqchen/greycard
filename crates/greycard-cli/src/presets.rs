@@ -460,7 +460,7 @@ mod tests {
         assert_eq!(
             e.to_string(),
             format!(
-                "{}: read-only: made with a newer greycard (it asks for schema 11 to write \
+                "{}: read-only: made with a newer greycard (it asks for schema 12 to write \
                  it), so Fine Grain was not applied",
                 raw.display()
             )
@@ -471,7 +471,7 @@ mod tests {
 
     /// A sidecar a build at schema 11 wrote, past this build's write
     /// floor.
-    const NEWER: &str = r#"{"floors": {"read": 10, "write": 11}, "current": {"version": 11, "light": {"exposure": 0.5, "sparkle": 1}}, "meta": {"rating": 2}}"#;
+    const NEWER: &str = r#"{"floors": {"read": 10, "write": 12}, "current": {"version": 11, "light": {"exposure": 0.5, "sparkle": 1}}, "meta": {"rating": 2}}"#;
 
     /// `--import` refuses a name the store has and says how to
     /// replace it, tries every file whatever is refused, and fails at

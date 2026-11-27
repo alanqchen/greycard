@@ -386,6 +386,20 @@ impl Floors {
         write: VERSION,
     };
 
+    /// The floors a file holding `meta` is written with (§763): this
+    /// build's, the write floor raised to [`crate::WRITES`] while the
+    /// meta holds a credit or a place, which an older build would drop.
+    pub fn for_meta(meta: &crate::meta::Meta) -> Floors {
+        if meta.credit.is_empty() && meta.place.is_empty() {
+            Floors::OURS
+        } else {
+            Floors {
+                read: VERSION,
+                write: crate::WRITES,
+            }
+        }
+    }
+
     /// The floors `v` says, loosely: a floor that is not a whole number
     /// is none (0).
     fn read(v: &serde_json::Value) -> Floors {
@@ -530,7 +544,7 @@ impl Serialize for Sidecar {
             original_at: u64,
         }
         let mut out = Out {
-            floors: Floors::OURS,
+            floors: Floors::for_meta(&self.meta),
             line: &self.line,
             stop: None,
             meta: &self.meta,
@@ -848,7 +862,7 @@ impl Sidecar {
         if floors.read > VERSION {
             return Err(crate::Error::Newer(floors.read));
         }
-        let newer = (floors.write > VERSION).then_some(floors.write);
+        let newer = (floors.write > crate::WRITES).then_some(floors.write);
         if let Some(obj) = value.as_object_mut() {
             // The turn as the struct reads it, loosely: every state a
             // build before version 10 wrote was turned to it in place.
@@ -1592,7 +1606,7 @@ fn by_newer_build(path: &Path) -> bool {
     serde_json::from_str::<serde_json::Value>(&rest[open..=close])
         .ok()
         .map(|v| Floors::read(&v))
-        .is_some_and(|f| f.read > VERSION || f.write > VERSION)
+        .is_some_and(|f| f.read > VERSION || f.write > crate::WRITES)
 }
 
 /// What a copy of a frame's sidecar is to this build, for whether it
@@ -1634,7 +1648,7 @@ impl Sidecar {
                 Ok(v)
                     if v.get("floors")
                         .map(Floors::read)
-                        .is_some_and(|f| f.read > VERSION || f.write > VERSION) =>
+                        .is_some_and(|f| f.read > VERSION || f.write > crate::WRITES) =>
                 {
                     CopyIs::Kept
                 }

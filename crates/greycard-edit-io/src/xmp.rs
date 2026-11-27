@@ -90,7 +90,7 @@ use std::path::{Path, PathBuf};
 
 use greycard_core::raw::Orientation;
 
-use greycard_edit::meta::{Flag, Label, Meta, STARS};
+use greycard_edit::meta::{CopyrightStatus, Flag, Label, Meta, STARS};
 pub use greycard_edit::xmp::{Adopted, Culled};
 use greycard_edit::{Error, Result};
 
@@ -113,6 +113,10 @@ const EXIF: &str = "http://ns.adobe.com/exif/1.0/";
 /// Photoshop's, for `photoshop:DateCreated`, the one of the three
 /// dates IPTC readers look at.
 const PHOTOSHOP: &str = "http://ns.adobe.com/photoshop/1.0/";
+/// The XMP rights namespace: `xmpRights:Marked`, `xmpRights:WebStatement`.
+const XMP_RIGHTS: &str = "http://ns.adobe.com/xap/1.0/rights/";
+/// IPTC Core: `Iptc4xmpCore:Location` and the creator's contact.
+const IPTC: &str = "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/";
 const HIERARCHICAL: &str = "hierarchicalSubject";
 /// Greycard's own, shared with the packet an export carries (§51).
 /// The pick flag lives here because standard XMP has nowhere for it.
@@ -137,10 +141,23 @@ enum Prop {
     DateTimeOriginal,
     CreateDate,
     DateCreated,
+    /// The credit and the place (§763). Written only while the meta
+    /// says something under them, and otherwise left as the file has
+    /// them: a Lightroom copyright this build never took in is not
+    /// this build's to take out.
+    Creator,
+    Rights,
+    Marked,
+    WebStatement,
+    Contact,
+    Location,
+    City,
+    State,
+    Country,
 }
 
 impl Prop {
-    const ALL: [Prop; 11] = [
+    const ALL: [Prop; 20] = [
         Prop::Rating,
         Prop::Label,
         Prop::Flag,
@@ -152,6 +169,15 @@ impl Prop {
         Prop::DateTimeOriginal,
         Prop::CreateDate,
         Prop::DateCreated,
+        Prop::Creator,
+        Prop::Rights,
+        Prop::Marked,
+        Prop::WebStatement,
+        Prop::Contact,
+        Prop::Location,
+        Prop::City,
+        Prop::State,
+        Prop::Country,
     ];
 
     fn ns(self) -> &'static str {
@@ -160,8 +186,10 @@ impl Prop {
             Prop::Flag | Prop::TimeShift => GREYCARD,
             Prop::Orientation => TIFF,
             Prop::DateTimeOriginal => EXIF,
-            Prop::DateCreated => PHOTOSHOP,
-            Prop::Subject | Prop::Title | Prop::Description => DC,
+            Prop::DateCreated | Prop::City | Prop::State | Prop::Country => PHOTOSHOP,
+            Prop::Subject | Prop::Title | Prop::Description | Prop::Creator | Prop::Rights => DC,
+            Prop::Marked | Prop::WebStatement => XMP_RIGHTS,
+            Prop::Contact | Prop::Location => IPTC,
         }
     }
 
@@ -173,6 +201,8 @@ impl Prop {
             TIFF => "tiff",
             EXIF => "exif",
             PHOTOSHOP => "photoshop",
+            XMP_RIGHTS => "xmpRights",
+            IPTC => "Iptc4xmpCore",
             _ => "dc",
         }
     }
@@ -190,13 +220,65 @@ impl Prop {
             Prop::DateTimeOriginal => "DateTimeOriginal",
             Prop::CreateDate => "CreateDate",
             Prop::DateCreated => "DateCreated",
+            Prop::Creator => "creator",
+            Prop::Rights => "rights",
+            Prop::Marked => "Marked",
+            Prop::WebStatement => "WebStatement",
+            Prop::Contact => "CreatorContactInfo",
+            Prop::Location => "Location",
+            Prop::City => "City",
+            Prop::State => "State",
+            Prop::Country => "Country",
         }
     }
 
     /// Whether the value is one word, so it can sit in an attribute.
     /// The other three are `rdf:Bag`s and `rdf:Alt`s and cannot.
     fn scalar(self) -> bool {
-        !matches!(self, Prop::Subject | Prop::Title | Prop::Description)
+        !matches!(
+            self,
+            Prop::Subject
+                | Prop::Title
+                | Prop::Description
+                | Prop::Creator
+                | Prop::Rights
+                | Prop::Contact
+        )
+    }
+
+    /// One of the credit's and the place's (§763): written only while
+    /// the meta has a value for it.
+    fn is_credit(self) -> bool {
+        matches!(
+            self,
+            Prop::Creator
+                | Prop::Rights
+                | Prop::Marked
+                | Prop::WebStatement
+                | Prop::Contact
+                | Prop::Location
+                | Prop::City
+                | Prop::State
+                | Prop::Country
+        )
+    }
+
+    /// Whether `meta` has a value under this property, for the
+    /// credit's and the place's: one it has not is left alone.
+    fn said(self, meta: &Meta) -> bool {
+        let (c, p) = (&meta.credit, &meta.place);
+        match self {
+            Prop::Creator => !c.creator.is_empty(),
+            Prop::Rights => !c.copyright.is_empty(),
+            Prop::Marked => c.status != CopyrightStatus::Unknown,
+            Prop::WebStatement => !c.rights_url.is_empty(),
+            Prop::Contact => !c.email.is_empty() || !c.website.is_empty(),
+            Prop::Location => !p.sublocation.is_empty(),
+            Prop::City => !p.city.is_empty(),
+            Prop::State => !p.state.is_empty(),
+            Prop::Country => !p.country.is_empty(),
+            _ => true,
+        }
     }
 
     /// One of the three dates the capture time is written to.
@@ -211,7 +293,7 @@ impl Prop {
         Prop::ALL.iter().position(|p| *p == self).unwrap_or(0)
     }
 
-    fn bit(self) -> u16 {
+    fn bit(self) -> u32 {
         1 << self.index()
     }
 }
@@ -285,6 +367,16 @@ fn scalar_value(prop: Prop, meta: &Meta, turn: Option<Turn>, when: Option<&str>)
             Flag::Pick => Some("pick".into()),
             Flag::Reject => Some("reject".into()),
         },
+        Prop::Marked => match meta.credit.status {
+            CopyrightStatus::Unknown => None,
+            CopyrightStatus::Copyrighted => Some("True".into()),
+            CopyrightStatus::PublicDomain => Some("False".into()),
+        },
+        Prop::WebStatement => Some(meta.credit.rights_url.clone()).filter(|s| !s.is_empty()),
+        Prop::Location => Some(meta.place.sublocation.clone()).filter(|s| !s.is_empty()),
+        Prop::City => Some(meta.place.city.clone()).filter(|s| !s.is_empty()),
+        Prop::State => Some(meta.place.state.clone()).filter(|s| !s.is_empty()),
+        Prop::Country => Some(meta.place.country.clone()).filter(|s| !s.is_empty()),
         _ => None,
     }
 }
@@ -305,7 +397,7 @@ pub struct Packet {
     /// frame's whole orientation, camera tag and turn together.
     /// [`Packet::turn_over`] takes the turn back out of it.
     orientation: Orientation,
-    present: u16,
+    present: u32,
     /// Lightroom's keyword paths (`lr:hierarchicalSubject`), slashed
     /// as the meta keeps a path, when the packet has them.
     paths: Option<Vec<String>>,
@@ -378,6 +470,36 @@ impl Packet {
         if self.has(Prop::TimeShift) {
             out.time_shift = self.meta.time_shift;
         }
+        // The credit's and the place's, each as the packet said it.
+        let (c, p) = (&self.meta.credit, &self.meta.place);
+        if self.has(Prop::Creator) {
+            out.credit.creator.clone_from(&c.creator);
+        }
+        if self.has(Prop::Rights) {
+            out.credit.copyright.clone_from(&c.copyright);
+        }
+        if self.has(Prop::Marked) {
+            out.credit.status = c.status;
+        }
+        if self.has(Prop::WebStatement) {
+            out.credit.rights_url.clone_from(&c.rights_url);
+        }
+        if self.has(Prop::Contact) {
+            out.credit.email.clone_from(&c.email);
+            out.credit.website.clone_from(&c.website);
+        }
+        if self.has(Prop::Location) {
+            out.place.sublocation.clone_from(&p.sublocation);
+        }
+        if self.has(Prop::City) {
+            out.place.city.clone_from(&p.city);
+        }
+        if self.has(Prop::State) {
+            out.place.state.clone_from(&p.state);
+        }
+        if self.has(Prop::Country) {
+            out.place.country.clone_from(&p.country);
+        }
         out
     }
 }
@@ -425,8 +547,21 @@ fn read_doc(doc: &roxmltree::Document<'_>) -> Packet {
                     packet.meta.set_keywords(items(&child));
                     packet.mark(prop);
                 }
-                Prop::Title | Prop::Description => {
+                Prop::Title | Prop::Description | Prop::Rights => {
                     put(&mut packet, prop, default_text(&child), &mut flag_is_ours);
+                }
+                Prop::Creator => {
+                    let mut names = items(&child);
+                    names.iter_mut().for_each(|n| *n = n.trim().to_string());
+                    names.retain(|n| !n.is_empty());
+                    packet.meta.credit.creator = names;
+                    packet.mark(prop);
+                }
+                Prop::Contact => {
+                    let (email, website) = contact(&child);
+                    packet.meta.credit.email = email;
+                    packet.meta.credit.website = website;
+                    packet.mark(prop);
                 }
                 _ => {
                     if let Some(text) = child.text() {
@@ -520,7 +655,84 @@ fn put(packet: &mut Packet, prop: Prop, value: &str, flag_is_ours: &mut bool) {
         // back and taken against the camera's would shift the frame a
         // second time over.
         Prop::DateTimeOriginal | Prop::CreateDate | Prop::DateCreated => {}
+        Prop::Rights => {
+            meta.credit.copyright = trimmed.to_string();
+            packet.mark(prop);
+        }
+        // "True" a copyright, "False" the public domain; anything else
+        // is not a status that was said.
+        Prop::Marked => {
+            let status = match trimmed.to_ascii_lowercase().as_str() {
+                "true" => Some(CopyrightStatus::Copyrighted),
+                "false" => Some(CopyrightStatus::PublicDomain),
+                _ => None,
+            };
+            if let Some(s) = status {
+                meta.credit.status = s;
+                packet.mark(prop);
+            }
+        }
+        Prop::WebStatement => {
+            meta.credit.rights_url = trimmed.to_string();
+            packet.mark(prop);
+        }
+        Prop::Location => {
+            meta.place.sublocation = trimmed.to_string();
+            packet.mark(prop);
+        }
+        Prop::City => {
+            meta.place.city = trimmed.to_string();
+            packet.mark(prop);
+        }
+        Prop::State => {
+            meta.place.state = trimmed.to_string();
+            packet.mark(prop);
+        }
+        Prop::Country => {
+            meta.place.country = trimmed.to_string();
+            packet.mark(prop);
+        }
+        // A list and a struct, read from their elements; as bare text,
+        // one creator.
+        Prop::Creator => {
+            if !trimmed.is_empty() {
+                meta.credit.creator = vec![trimmed.to_string()];
+            }
+            packet.mark(prop);
+        }
+        Prop::Contact => {}
     }
+}
+
+/// The creator's work e-mail and website from
+/// `Iptc4xmpCore:CreatorContactInfo`, however the struct is written:
+/// as attributes on it, as elements in it (`rdf:parseType="Resource"`),
+/// or in an `rdf:Description` of its own.
+fn contact(node: &roxmltree::Node<'_, '_>) -> (String, String) {
+    let mut email = String::new();
+    let mut website = String::new();
+    let mut take = |name: &str, value: &str| match name {
+        "CiEmailWork" => email = value.trim().to_string(),
+        "CiUrlWork" => website = value.trim().to_string(),
+        _ => {}
+    };
+    let holders = std::iter::once(*node).chain(node.children().filter(|n| {
+        n.is_element()
+            && n.tag_name().namespace() == Some(RDF)
+            && n.tag_name().name() == "Description"
+    }));
+    for h in holders {
+        for a in h.attributes().filter(|a| a.namespace() == Some(IPTC)) {
+            take(a.name(), a.value());
+        }
+        for c in h
+            .children()
+            .filter(|c| c.is_element() && c.tag_name().namespace() == Some(IPTC))
+        {
+            take(c.tag_name().name(), c.text().unwrap_or_default());
+        }
+    }
+    (email, website)
 }
 
 /// The packet's top-level descriptions: those inside no other. A
@@ -688,6 +900,14 @@ pub fn write_dated(
             done[prop.index()] = true;
         }
     }
+    // Nor, with nothing under a credit's or a place's property, about
+    // it (§763): the file's stays.
+    for prop in Prop::ALL
+        .into_iter()
+        .filter(|p| p.is_credit() && !p.said(meta))
+    {
+        done[prop.index()] = true;
+    }
 
     // What the target already has and can keep: a scalar's value
     // moves and its form does not, and a property that already says
@@ -741,6 +961,7 @@ pub fn write_dated(
     let mine = |ns: Option<&str>, name: &str| match prop_of(ns, name) {
         Some(Prop::Orientation) => turn.is_some(),
         Some(p) if p.is_date() => when.is_some(),
+        Some(p) if p.is_credit() => p.said(meta),
         Some(_) => true,
         None => false,
     };
@@ -902,10 +1123,35 @@ fn element(
         let name = format!("{}:{}", bind(prop.ns(), prop.prefix()), prop.name());
         return Some(format!("<{name}>{}</{name}>", escape(&value, false)));
     }
+    if prop == Prop::Contact {
+        let c = &meta.credit;
+        if c.email.is_empty() && c.website.is_empty() {
+            return None;
+        }
+        let name = format!("{}:{}", bind(prop.ns(), prop.prefix()), prop.name());
+        let rdf = bind(RDF, "rdf");
+        let iptc = bind(IPTC, "Iptc4xmpCore");
+        let mut fields = String::new();
+        for (field, value) in [("CiEmailWork", &c.email), ("CiUrlWork", &c.website)] {
+            if !value.is_empty() {
+                fields.push_str(&format!(
+                    "\n{indent} <{iptc}:{field}>{}</{iptc}:{field}>",
+                    escape(value, false)
+                ));
+            }
+        }
+        return Some(format!(
+            "<{name} {rdf}:parseType=\"Resource\">{fields}\n{indent}</{name}>"
+        ));
+    }
     let (container, words): (&str, Vec<String>) = match prop {
         Prop::Subject if !meta.keywords.is_empty() => ("Bag", meta.keywords.clone()),
         Prop::Title if !meta.title.is_empty() => ("Alt", vec![meta.title.clone()]),
         Prop::Description if !meta.caption.is_empty() => ("Alt", vec![meta.caption.clone()]),
+        Prop::Creator if !meta.credit.creator.is_empty() => ("Seq", meta.credit.creator.clone()),
+        Prop::Rights if !meta.credit.copyright.is_empty() => {
+            ("Alt", vec![meta.credit.copyright.clone()])
+        }
         _ => return None,
     };
     let name = format!("{}:{}", bind(prop.ns(), prop.prefix()), prop.name());
@@ -976,6 +1222,12 @@ fn unchanged(prop: Prop, node: &roxmltree::Node<'_, '_>, meta: &Meta) -> bool {
             theirs.set_caption(default_text(node));
             !meta.caption.is_empty() && theirs.caption == meta.caption
         }
+        Prop::Creator => {
+            let names: Vec<String> = items(node).iter().map(|n| n.trim().to_string()).collect();
+            names == meta.credit.creator
+        }
+        Prop::Rights => default_text(node).trim() == meta.credit.copyright,
+        Prop::Contact => contact(node) == (meta.credit.email.clone(), meta.credit.website.clone()),
         _ => false,
     }
 }
@@ -3352,5 +3604,110 @@ mod tests {
             .unwrap()
             .set_modified(stamp(secs))
             .unwrap();
+    }
+
+    fn credited() -> Meta {
+        let mut m = Meta::default();
+        m.credit.creator = vec!["A. Photographer".into(), "B. Assistant".into()];
+        m.credit.copyright = "© 2026 A. Photographer".into();
+        m.credit.status = CopyrightStatus::Copyrighted;
+        m.credit.rights_url = "https://example.com/rights".into();
+        m.credit.email = "a@example.com".into();
+        m.credit.website = "https://example.com".into();
+        m.place.sublocation = "Alfama".into();
+        m.place.city = "Lisbon".into();
+        m.place.state = "Lisboa".into();
+        m.place.country = "Portugal".into();
+        m
+    }
+
+    /// The credit and the place (§763) are written under their
+    /// standard names and read back whole: the creators in order, the
+    /// status as `xmpRights:Marked`, the contact as a struct.
+    #[test]
+    fn the_credit_and_the_place_round_trip() {
+        let meta = credited();
+        let xml = fresh(&meta, None);
+        for want in [
+            "<dc:creator>",
+            "<rdf:Seq>",
+            "<dc:rights>",
+            "<xmpRights:Marked>True</xmpRights:Marked>",
+            "<xmpRights:WebStatement>https://example.com/rights</xmpRights:WebStatement>",
+            "<Iptc4xmpCore:CreatorContactInfo rdf:parseType=\"Resource\">",
+            "<Iptc4xmpCore:CiEmailWork>a@example.com</Iptc4xmpCore:CiEmailWork>",
+            "<Iptc4xmpCore:Location>Alfama</Iptc4xmpCore:Location>",
+            "<photoshop:City>Lisbon</photoshop:City>",
+            "<photoshop:Country>Portugal</photoshop:Country>",
+        ] {
+            assert!(xml.contains(want), "{want} in\n{xml}");
+        }
+        let back = read(&xml).unwrap().over(&Meta::default());
+        assert_eq!(back.credit, meta.credit);
+        assert_eq!(back.place, meta.place);
+        // Written again over itself: nothing moves.
+        assert_eq!(write(&xml, &meta, None).unwrap(), xml);
+    }
+
+    /// A Lightroom sidecar's copyright and contact are read in, the
+    /// contact written as attributes; and a meta that says nothing of
+    /// them leaves them in the file as they are, with its own rating
+    /// written beside.
+    #[test]
+    fn another_tools_credit_is_read_and_kept() {
+        let xml = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+    xmlns:dc="http://purl.org/dc/elements/1.1/"
+    xmlns:xmpRights="http://ns.adobe.com/xap/1.0/rights/"
+    xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/"
+    xmlns:Iptc4xmpCore="http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/"
+    xmpRights:Marked="False"
+    photoshop:City="Porto">
+   <dc:creator>
+    <rdf:Seq>
+     <rdf:li>C. Someone</rdf:li>
+    </rdf:Seq>
+   </dc:creator>
+   <dc:rights>
+    <rdf:Alt>
+     <rdf:li xml:lang="x-default">CC0</rdf:li>
+    </rdf:Alt>
+   </dc:rights>
+   <Iptc4xmpCore:CreatorContactInfo
+    Iptc4xmpCore:CiEmailWork="c@example.org"
+    Iptc4xmpCore:CiUrlWork="https://example.org"/>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+"#;
+        let read_in = read(xml).unwrap().over(&Meta::default());
+        assert_eq!(read_in.credit.creator, ["C. Someone"]);
+        assert_eq!(read_in.credit.copyright, "CC0");
+        assert_eq!(read_in.credit.status, CopyrightStatus::PublicDomain);
+        assert_eq!(read_in.credit.email, "c@example.org");
+        assert_eq!(read_in.credit.website, "https://example.org");
+        assert_eq!(read_in.place.city, "Porto");
+        let rated = Meta {
+            rating: 4,
+            ..Meta::default()
+        };
+        let out = write(xml, &rated, None).unwrap();
+        let again = read(&out).unwrap().over(&Meta::default());
+        assert_eq!(again.rating, 4);
+        assert_eq!(
+            again.credit, read_in.credit,
+            "the file's credit kept:\n{out}"
+        );
+        assert_eq!(again.place, read_in.place);
+        // Ours laid over it: the copyright and the city move.
+        let mut ours = read_in.clone();
+        ours.credit.copyright = "© 2026 C. Someone".into();
+        ours.place.city = "Braga".into();
+        let out = write(xml, &ours, None).unwrap();
+        let again = read(&out).unwrap().over(&Meta::default());
+        assert_eq!(again.credit.copyright, "© 2026 C. Someone");
+        assert_eq!(again.place.city, "Braga");
+        assert_eq!(again.credit.email, "c@example.org");
     }
 }

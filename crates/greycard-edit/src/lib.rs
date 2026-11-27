@@ -30,6 +30,7 @@ pub mod lens;
 pub mod look;
 pub mod mask;
 pub mod meta;
+pub mod meta_preset;
 pub mod mixer;
 pub mod output_sharpen;
 pub mod preset;
@@ -98,6 +99,12 @@ pub use sidecar::{changed_reads, synced_writes};
 
 /// The schema version this build writes.
 pub const VERSION: u32 = 10;
+
+/// The highest write floor this build writes and reads as its own
+/// (§763): its states are at [`VERSION`], but a file holding the
+/// meta's credit or place is written with this write floor, so a build
+/// that would drop them on a write reads it and does not write it.
+pub const WRITES: u32 = 11;
 
 /// The rendering this build makes of a state: what a state the user
 /// makes is stamped with ([`Edit::process`]). Before 1.0 it only
