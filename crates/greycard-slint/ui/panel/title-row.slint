@@ -5,7 +5,7 @@
 // running, as a ring and a count, and the list of it under a click.
 
 import { Theme } from "../theme.slint";
-import { JobRow } from "../structs.slint";
+import { JobRow, QueueRow } from "../structs.slint";
 import { PanelButton, TipArea } from "../controls.slint";
 
 // The ring of how far the work running has got: a full turn is all
@@ -43,6 +43,9 @@ component JobsButton inherits Rectangle {
     in property <int> running;
     in property <bool> failed;
     in property <float> share;
+    /// The title row's right, with the sidebars (§770): there when
+    /// nothing runs too, a bare ring, and no count while it is 0.
+    in property <bool> quiet;
     callback clicked();
     accessible-role: button;
     // Title row: the jobs button, and how many are running
@@ -62,9 +65,10 @@ component JobsButton inherits Rectangle {
         Ring {
             y: (parent.height - self.height) / 2;
             share: root.running > 0 ? root.share : 1;
-            ink: root.failed ? Theme.warn-red : Theme.accent;
+            ink: root.failed ? Theme.warn-red
+                : root.quiet && root.running == 0 ? transparent : Theme.accent;
         }
-        Text {
+        if !root.quiet || root.running > 0: Text {
             accessible-role: none;
             text: root.running;
             font-size: Theme.font-sm;
@@ -117,6 +121,107 @@ component JobLine inherits Rectangle {
             // Jobs list: send a failed export's frames again
             text: @tr("Retry");
             clicked => { root.retried(root.job.id); }
+        }
+    }
+}
+
+// The export queue's button (§770): the Export icon, and the count
+// of sets waiting on it in a blue badge; a click lists them.
+component QueueButton inherits Rectangle {
+    in property <int> sets;
+    callback clicked();
+    accessible-role: button;
+    // Title row: the export queue's button, and how many sets wait
+    accessible-label: @tr("Export queue: {n} set" | "Export queue: {n} sets" % root.sets);
+    accessible-action-default => { root.clicked(); }
+    width: 32px;
+    height: 32px;
+    border-radius: Theme.radius-md;
+    background: touch.has-hover ? Theme.hover : transparent;
+    Image {
+        source: @image-url("../icons/image-down.svg");
+        colorize: touch.has-hover ? Theme.text : Theme.text-secondary;
+        width: 18px;
+        height: 18px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
+    if root.sets > 0: Rectangle {
+        x: parent.width - self.width;
+        y: 2px;
+        height: 14px;
+        width: max(14px, badge.preferred-width + 6px);
+        border-radius: 7px;
+        background: Theme.accent;
+        badge := Text {
+            accessible-role: none;
+            text: root.sets;
+            font-size: 9px;
+            font-weight: 600;
+            color: Theme.on-accent;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    touch := TipArea {
+        // Title row: the export queue button's hover words
+        words: @tr("Export queue");
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A set in the queue's list: its name, the line of its frames and
+// where they go, and an x taking it out, on a hover, while it waits.
+component QueueLine inherits Rectangle {
+    in property <QueueRow> set;
+    callback removed();
+    height: 40px;
+    border-radius: Theme.radius-md;
+    background: ta.has-hover ? Theme.hover : transparent;
+    ta := TouchArea { }
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-1;
+        spacing: Theme.space-2;
+        VerticalLayout {
+            alignment: center;
+            spacing: 1px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.set.name;
+                font-size: Theme.font-sm;
+                color: Theme.text;
+                overflow: elide;
+            }
+            Text {
+                // Export queue: a set's frames, and running when it is
+                text: root.set.running ? @tr("{}, running", root.set.frames)
+                    : root.set.folder == "" ? root.set.frames : root.set.frames + " · " + root.set.folder;
+                font-size: Theme.font-xs;
+                color: Theme.text-secondary;
+                overflow: elide;
+            }
+        }
+        if !root.set.running: remove := Rectangle {
+            width: 24px;
+            accessible-role: button;
+            // Export queue: remove the set named {}
+            accessible-label: @tr("Remove {}", root.set.name);
+            accessible-action-default => { root.removed(); }
+            Image {
+                source: @image-url("../icons/x.svg");
+                colorize: x-ta.has-hover ? Theme.text : Theme.text-secondary;
+                opacity: ta.has-hover || x-ta.has-hover ? 1 : 0;
+                width: 14px;
+                height: 14px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+            }
+            x-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.removed(); }
+            }
         }
     }
 }
@@ -180,6 +285,21 @@ export component TitleRow inherits Rectangle {
     callback job-stopped(int);
     callback job-retried(int);
     callback jobs-cleared();
+    /// The export queue's button and list (§770), at the row's right
+    /// between the jobs and help, there with the module strip: the sets
+    /// waiting, their count and line, whether one is running, whether
+    /// Export now can start them.
+    in property <int> queue-sets;
+    in property <string> queue-line;
+    in property <[QueueRow]> queue-rows;
+    in property <bool> queue-running;
+    in property <bool> queue-can-run;
+    callback queue-run();
+    callback queue-remove(int);
+    callback queue-clear();
+    /// Show in grid: the queue's view, in Library.
+    callback queue-view();
+    property <bool> queue-confirm: false;
     /// Set to show the list, as Window › Jobs does.
     in-out property <bool> jobs-shown;
     changed jobs-shown => {
@@ -212,7 +332,7 @@ export component TitleRow inherits Rectangle {
             vertical-alignment: center;
             accessible-role: none;
         }
-        if root.jobs.length > 0: jobs-button := JobsButton {
+        if root.tabs && root.jobs.length > 0: jobs-button := JobsButton {
             y: (parent.height - self.height) / 2;
             running: root.jobs-running;
             failed: root.jobs-failed;
@@ -220,6 +340,23 @@ export component TitleRow inherits Rectangle {
             clicked => { jobs-list.show(); }
         }
         Rectangle { horizontal-stretch: 1; }
+        // Jobs, the export queue, then help (§770).
+        if !root.tabs: HorizontalLayout {
+            spacing: Theme.space-1;
+            JobsButton {
+                y: (parent.height - self.height) / 2;
+                quiet: true;
+                running: root.jobs-running;
+                failed: root.jobs-failed;
+                share: root.jobs-share;
+                clicked => { jobs-list.show(); }
+            }
+            queue-button := QueueButton {
+                y: (parent.height - self.height) / 2;
+                sets: root.queue-sets;
+                clicked => { root.queue-confirm = false; queue-list.show(); }
+            }
+        }
         if !root.tabs: help := Rectangle {
             y: (parent.height - self.height) / 2;
             width: 32px;
@@ -261,7 +398,7 @@ export component TitleRow inherits Rectangle {
         }
     }
     jobs-list := PopupWindow {
-        x: Theme.space-4;
+        x: root.tabs ? Theme.space-4 : root.width - self.width - Theme.space-4 - 32px - Theme.space-3;
         y: root.height;
         width: 360px;
         close-policy: close-on-click-outside;
@@ -301,6 +438,123 @@ export component TitleRow inherits Rectangle {
                     job: job;
                     stopped(id) => { root.job-stopped(id); }
                     retried(id) => { root.job-retried(id); }
+                }
+            }
+        }
+    }
+    queue-list := PopupWindow {
+        x: root.width - self.width - Theme.space-4 - 32px - Theme.space-3;
+        y: root.height;
+        width: 340px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.raised;
+            border-radius: Theme.radius-lg;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000080;
+            VerticalLayout {
+                padding-top: Theme.space-1;
+                padding-bottom: Theme.space-3;
+                spacing: Theme.space-1;
+                HorizontalLayout {
+                    height: 36px;
+                    padding-left: Theme.space-3 + 2px;
+                    padding-right: Theme.space-3;
+                    spacing: Theme.space-2;
+                    Text {
+                        // Export queue's list: its title
+                        text: @tr("EXPORT QUEUE");
+                        font-size: Theme.font-xs;
+                        font-weight: Theme.weight-semibold;
+                        letter-spacing: 0.9px;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    Text {
+                        text: root.queue-line;
+                        font-size: Theme.font-xs;
+                        color: Theme.text-secondary;
+                        vertical-alignment: center;
+                    }
+                }
+                if root.queue-rows.length == 0: VerticalLayout {
+                    padding-left: Theme.space-3 + 2px;
+                    padding-right: Theme.space-3 + 2px;
+                    spacing: Theme.space-1;
+                    Text {
+                        // Export queue's list, empty
+                        text: @tr("Nothing queued.");
+                        font-size: Theme.font-sm;
+                        color: Theme.text-secondary;
+                    }
+                    Text {
+                        // Export queue's list, empty: how a set gets there
+                        text: @tr("Add to queue on the Export sheet keeps a set here until you export it.");
+                        font-size: Theme.font-xs;
+                        color: Theme.text-muted;
+                        wrap: word-wrap;
+                    }
+                }
+                if root.queue-rows.length > 0: VerticalLayout {
+                    padding-left: Theme.space-1 + 2px;
+                    padding-right: Theme.space-1 + 2px;
+                    spacing: 2px;
+                    for row[i] in root.queue-rows: QueueLine {
+                        set: row;
+                        removed => { root.queue-remove(i); }
+                    }
+                }
+                if root.queue-rows.length > 0 && !root.queue-confirm: HorizontalLayout {
+                    padding-top: Theme.space-2;
+                    padding-left: Theme.space-3;
+                    padding-right: Theme.space-3;
+                    spacing: Theme.space-2;
+                    PanelButton {
+                        // Export queue's list: empty it, after asking
+                        text: @tr("Clear");
+                        enabled: !root.queue-running;
+                        clicked => { root.queue-confirm = true; }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    queue-view := PanelButton {
+                        // Export queue's list: show its photos in Library's grid
+                        text: @tr("Show in grid");
+                        clicked => { root.queue-view(); queue-list.close(); }
+                    }
+                    PanelButton {
+                        // Export queue's list: export every set in it, in order
+                        text: @tr("Export now");
+                        icon: @image-url("../icons/image-down.svg");
+                        primary: true;
+                        enabled: root.queue-can-run;
+                        clicked => { root.queue-run(); queue-list.close(); }
+                    }
+                }
+                if root.queue-rows.length > 0 && root.queue-confirm: HorizontalLayout {
+                    padding-top: Theme.space-2;
+                    padding-left: Theme.space-3 + 2px;
+                    padding-right: Theme.space-3;
+                    spacing: Theme.space-2;
+                    Text {
+                        text: @tr("Clear the queue of {n} set?" | "Clear the queue of {n} sets?" % root.queue-sets);
+                        font-size: Theme.font-sm;
+                        color: Theme.text-secondary;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        wrap: word-wrap;
+                    }
+                    PanelButton {
+                        text: @tr("Cancel");
+                        clicked => { root.queue-confirm = false; }
+                    }
+                    PanelButton {
+                        text: @tr("Clear");
+                        primary: true;
+                        clicked => { root.queue-confirm = false; root.queue-clear(); }
+                    }
                 }
             }
         }

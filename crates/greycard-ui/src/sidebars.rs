@@ -169,8 +169,7 @@ mod tests {
         let app = crate::testing::window(3);
         app.set_sidebars(true);
         app.set_strip_head_shown(true);
-        let (_state, _worker) =
-            crate::testing::state_for(&app, crate::testing::folder(3));
+        let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
         app.invoke_select(0);
         crate::testing::settle(&app);
         let count = |id: &str| crate::testing::count_id(&app, id);

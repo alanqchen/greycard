@@ -1746,7 +1746,9 @@ export component App inherits Window {
     }
     pure function left-shown(name: string) -> bool {
         return name == "folders" ? root.folder-tree-shown && (root.grid-open || root.cull-mode)
-            : name == "roots" || name == "collections" || name == "queue" ? root.grid-open || root.cull-mode
+            : name == "roots" || name == "collections" ? root.grid-open || root.cull-mode
+            // The export queue's row: in the title row with the sidebars (§770).
+            : name == "queue" ? !root.sidebars && (root.grid-open || root.cull-mode)
             : name == "filter" || name == "rejects" ? root.shown-tab == "Cull" && !root.grid-open
             : name == "presets" || name == "snapshots" || name == "history"
                 ? !root.grid-open && !root.cull-mode && !root.frozen
@@ -4759,6 +4761,19 @@ export component App inherits Window {
             job-stopped(id) => { root.job-stopped(id); }
             job-retried(id) => { root.job-retried(id); }
             jobs-cleared => { root.jobs-cleared(); }
+            queue-sets: root.export-queue-sets;
+            queue-line: root.export-queue-line;
+            queue-rows: root.export-queue-rows;
+            queue-running: root.export-queue-running;
+            queue-can-run: root.export-queue-sets > 0 && !root.export-running && !root.export-queue-busy;
+            queue-run => { root.export-queue-run(); keys.focus(); }
+            queue-remove(i) => { root.export-queue-remove(i); }
+            queue-clear => { root.export-queue-clear(); keys.focus(); }
+            queue-view => {
+                if (root.workspace != "library") { root.workspace-asked("library"); }
+                root.queue-view-picked();
+                keys.focus();
+            }
         }
         HorizontalLayout {
             // In from the side strips (§756).
@@ -6921,7 +6936,7 @@ export component App inherits Window {
                         // first under the collections, rather than among the
                         // roots, since it is no folder; with nothing to fold,
                         // so folding one never hides the one way into its view.
-                        if section == "queue" && (root.grid-open || root.cull-mode): queue-header := QueueHeader {
+                        if section == "queue" && !root.sidebars && (root.grid-open || root.cull-mode): queue-header := QueueHeader {
                             reorderable: left-stack.movable;
                             reorder-started => { left-stack.start(i); }
                             reorder-moved(x, y) => { left-stack.move(x, y); }

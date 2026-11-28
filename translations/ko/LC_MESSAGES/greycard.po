@@ -40,515 +40,515 @@ msgid "Create"
 msgstr "만들기"
 
 #. The camera match sheet's Fit button; it also reads 'Fit N groups'
-#: crates/greycard-slint/ui/app.slint:2563
+#: crates/greycard-slint/ui/app.slint:2565
 msgid "Fit"
 msgstr "맞추기"
 
 #. The status line as shown.
-#: crates/greycard-slint/ui/app.slint:2601
+#: crates/greycard-slint/ui/app.slint:2603
 msgid "preparing..."
 msgstr "준비 중..."
 
-#: crates/greycard-slint/ui/app.slint:2686
+#: crates/greycard-slint/ui/app.slint:2688
 msgid "Proof: {}"
 msgstr "교정: {}"
 
-#: crates/greycard-slint/ui/app.slint:2686
+#: crates/greycard-slint/ui/app.slint:2688
 msgid "Proof: {} · gamut"
 msgstr "교정: {} · 색역"
 
 #. Menu bar: a menu's title
-#: crates/greycard-slint/ui/app.slint:2689
+#: crates/greycard-slint/ui/app.slint:2691
 msgid "File"
 msgstr "파일"
 
 #. The five canvas shades, in Settings and the View menu
-#: crates/greycard-slint/ui/app.slint:2714
+#: crates/greycard-slint/ui/app.slint:2716
 msgid "Black"
 msgstr "검정"
 
 #. The five canvas shades, in Settings and the View menu
-#: crates/greycard-slint/ui/app.slint:2714
+#: crates/greycard-slint/ui/app.slint:2716
 msgid "Dark grey"
 msgstr "진한 회색"
 
 #. The five canvas shades, in Settings and the View menu
-#: crates/greycard-slint/ui/app.slint:2714
+#: crates/greycard-slint/ui/app.slint:2716
 msgid "Light grey"
 msgstr "밝은 회색"
 
 #. The five canvas shades, in Settings and the View menu
-#: crates/greycard-slint/ui/app.slint:2714
+#: crates/greycard-slint/ui/app.slint:2716
 msgid "Mid grey"
 msgstr "중간 회색"
 
 #. The five canvas shades, in Settings and the View menu
-#: crates/greycard-slint/ui/app.slint:2714
+#: crates/greycard-slint/ui/app.slint:2716
 msgid "White"
 msgstr "흰색"
 
 #. The download ask's yes button, for a model or the lens database
-#: crates/greycard-slint/ui/app.slint:2860
+#: crates/greycard-slint/ui/app.slint:2862
 msgid "Download"
 msgstr "다운로드"
 
 #. The download ask's button that declines for now
-#: crates/greycard-slint/ui/app.slint:2862
+#: crates/greycard-slint/ui/app.slint:2864
 msgid "Not now"
 msgstr "나중에"
 
 #. The models ask's button that downloads every model
-#: crates/greycard-slint/ui/app.slint:2869
+#: crates/greycard-slint/ui/app.slint:2871
 msgid "Download all"
 msgstr "모두 다운로드"
 
 #. File menu
-#: crates/greycard-slint/ui/app.slint:3749
+#: crates/greycard-slint/ui/app.slint:3751
 msgid "Open folder..."
 msgstr "폴더 열기..."
 
 #. Menu bar: File
-#: crates/greycard-slint/ui/app.slint:3755
+#: crates/greycard-slint/ui/app.slint:3757
 #, fuzzy
 msgid "Import from a card or folder..."
 msgstr "카드 또는 폴더에서..."
 
 #. Menu bar: File
-#: crates/greycard-slint/ui/app.slint:3761
+#: crates/greycard-slint/ui/app.slint:3763
 #, fuzzy
 msgid "Import a Lightroom catalog..."
 msgstr "Lightroom 카탈로그 가져오기"
 
-#: crates/greycard-slint/ui/app.slint:3766
+#: crates/greycard-slint/ui/app.slint:3768
 msgid "Export..."
 msgstr "내보내기..."
 
 #. Menu bar: File
-#: crates/greycard-slint/ui/app.slint:3772
+#: crates/greycard-slint/ui/app.slint:3774
 msgid "Export with the last settings"
 msgstr "마지막 설정으로 내보내기"
 
 #. Menu bar: File; on a Mac, the application menu's
-#: crates/greycard-slint/ui/app.slint:3779
+#: crates/greycard-slint/ui/app.slint:3781
 #, fuzzy
 msgid "Quit greycard"
 msgstr "밝은 회색"
 
 #. Menu bar: a menu's title
-#: crates/greycard-slint/ui/app.slint:3786
+#: crates/greycard-slint/ui/app.slint:3788
 #, fuzzy
 msgid "Edit"
 msgstr "편집됨"
 
-#: crates/greycard-slint/ui/app.slint:3788
+#: crates/greycard-slint/ui/app.slint:3790
 msgid "Undo"
 msgstr "실행 취소"
 
-#: crates/greycard-slint/ui/app.slint:3793
+#: crates/greycard-slint/ui/app.slint:3795
 msgid "Redo"
 msgstr "다시 실행"
 
 #. Menu bar: Edit
-#: crates/greycard-slint/ui/app.slint:3800
+#: crates/greycard-slint/ui/app.slint:3802
 msgid "Copy settings"
 msgstr "설정 복사"
 
 #. Menu bar: Edit
-#: crates/greycard-slint/ui/app.slint:3806
+#: crates/greycard-slint/ui/app.slint:3808
 msgid "Paste settings"
 msgstr "설정 붙여넣기"
 
 #. Menu bar: Edit
-#: crates/greycard-slint/ui/app.slint:3812
+#: crates/greycard-slint/ui/app.slint:3814
 #, fuzzy
 msgid "Sync settings..."
 msgstr "설정 동기화"
 
 #. Menu bar: Edit
-#: crates/greycard-slint/ui/app.slint:3819
+#: crates/greycard-slint/ui/app.slint:3821
 #, fuzzy
 msgid "Select all"
 msgstr "모두 재설정"
 
 #. Menu bar: Edit; on a Mac, the application menu's
-#: crates/greycard-slint/ui/app.slint:3826
+#: crates/greycard-slint/ui/app.slint:3828
 msgid "Settings..."
 msgstr "설정..."
 
 #. Menu bar: a menu's title, for the selected frames
-#: crates/greycard-slint/ui/app.slint:3834
+#: crates/greycard-slint/ui/app.slint:3836
 msgid "Photo"
 msgstr ""
 
 #. Menu bar: Photo, a flag
-#: crates/greycard-slint/ui/app.slint:3837
+#: crates/greycard-slint/ui/app.slint:3839
 msgid "Pick"
 msgstr "채택"
 
 #. Menu bar: Photo, a flag
-#: crates/greycard-slint/ui/app.slint:3842
+#: crates/greycard-slint/ui/app.slint:3844
 msgid "Reject"
 msgstr "제외"
 
 #. Menu bar: Photo, a flag
-#: crates/greycard-slint/ui/app.slint:3847
+#: crates/greycard-slint/ui/app.slint:3849
 msgid "Unflag"
 msgstr "플래그 해제"
 
 #. Menu bar: Photo, the stars
-#: crates/greycard-slint/ui/app.slint:3852
+#: crates/greycard-slint/ui/app.slint:3854
 msgid "Rating"
 msgstr "등급"
 
-#: crates/greycard-slint/ui/app.slint:3854
+#: crates/greycard-slint/ui/app.slint:3856
 msgid "No stars"
 msgstr "별 없음"
 
 #. Menu bar: Photo › Rating, a number of stars
-#: crates/greycard-slint/ui/app.slint:3859
+#: crates/greycard-slint/ui/app.slint:3861
 msgid "{n} star"
 msgid_plural "{n} stars"
 msgstr[0] "별 {n}개"
 
 #. Menu bar: Photo
-#: crates/greycard-slint/ui/app.slint:3866
+#: crates/greycard-slint/ui/app.slint:3868
 msgid "New version"
 msgstr "새 버전"
 
 #. Menu bar: Photo
-#: crates/greycard-slint/ui/app.slint:3872
+#: crates/greycard-slint/ui/app.slint:3874
 #, fuzzy
 msgid "Stack"
 msgstr "스택 해제"
 
 #. Menu bar: Photo
-#: crates/greycard-slint/ui/app.slint:3878
+#: crates/greycard-slint/ui/app.slint:3880
 msgid "Unstack"
 msgstr "스택 해제"
 
 #. Menu bar: Photo, the merges
-#: crates/greycard-slint/ui/app.slint:3884
+#: crates/greycard-slint/ui/app.slint:3886
 msgid "Merge"
 msgstr ""
 
-#: crates/greycard-slint/ui/app.slint:3886
+#: crates/greycard-slint/ui/app.slint:3888
 msgid "Merge to HDR"
 msgstr "HDR 병합"
 
-#: crates/greycard-slint/ui/app.slint:3890
+#: crates/greycard-slint/ui/app.slint:3892
 msgid "Merge to Panorama"
 msgstr "파노라마 병합"
 
-#: crates/greycard-slint/ui/app.slint:3894
+#: crates/greycard-slint/ui/app.slint:3896
 msgid "Merge to Focus stack"
 msgstr "초점 합성"
 
-#: crates/greycard-slint/ui/app.slint:3900
+#: crates/greycard-slint/ui/app.slint:3902
 msgid "Shift capture time..."
 msgstr "촬영 시간 이동..."
 
 #. Menu bar: Photo, the options most frames never need
-#: crates/greycard-slint/ui/app.slint:3907
+#: crates/greycard-slint/ui/app.slint:3909
 msgid "Advanced"
 msgstr ""
 
-#: crates/greycard-slint/ui/app.slint:3909
+#: crates/greycard-slint/ui/app.slint:3911
 msgid "Demosaic"
 msgstr "디모자이크"
 
 #. Menu bar: Photo
-#: crates/greycard-slint/ui/app.slint:3924
+#: crates/greycard-slint/ui/app.slint:3926
 #, fuzzy
 msgid "Add to collection or take out"
 msgstr "컬렉션에 추가"
 
 #. Menu bar: Photo, a metadata preset laid on the selection
-#: crates/greycard-slint/ui/app.slint:3929
+#: crates/greycard-slint/ui/app.slint:3931
 msgid "Apply metadata preset"
 msgstr ""
 
 #. Menu bar: Photo, the metadata presets' editor
-#: crates/greycard-slint/ui/app.slint:3937
+#: crates/greycard-slint/ui/app.slint:3939
 msgid "Edit metadata presets..."
 msgstr ""
 
 #. Menu bar: Photo
-#: crates/greycard-slint/ui/app.slint:3944
+#: crates/greycard-slint/ui/app.slint:3946
 msgid "Delete..."
 msgstr "삭제..."
 
 #. Menu bar: a menu's title
-#: crates/greycard-slint/ui/app.slint:3950
+#: crates/greycard-slint/ui/app.slint:3952
 #, fuzzy
 msgid "View"
 msgstr "보기"
 
 #. Settings: the category names on the sheet's left
-#: crates/greycard-slint/ui/app.slint:3952
+#: crates/greycard-slint/ui/app.slint:3954
 msgid "Library"
 msgstr "라이브러리"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:3957
+#: crates/greycard-slint/ui/app.slint:3959
 msgid "Develop"
 msgstr "현상"
 
-#: crates/greycard-slint/ui/app.slint:3962
+#: crates/greycard-slint/ui/app.slint:3964
 msgid "Lightbox"
 msgstr "라이트 박스"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3968
+#: crates/greycard-slint/ui/app.slint:3970
 #, fuzzy
 msgid "Hide the left panel"
 msgstr "패널 숨기기"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3968
+#: crates/greycard-slint/ui/app.slint:3970
 #, fuzzy
 msgid "Show the left panel"
 msgstr "패널 표시"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3973
+#: crates/greycard-slint/ui/app.slint:3975
 #, fuzzy
 msgid "Hide the right panel"
 msgstr "패널 숨기기"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3973
+#: crates/greycard-slint/ui/app.slint:3975
 #, fuzzy
 msgid "Show the right panel"
 msgstr "필터 막대 표시"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3978
+#: crates/greycard-slint/ui/app.slint:3980
 #, fuzzy
 msgid "Hide the filmstrip"
 msgstr "필름 스트립 숨기기"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3978
+#: crates/greycard-slint/ui/app.slint:3980
 #, fuzzy
 msgid "Show the filmstrip"
 msgstr "필름 스트립 표시"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3983
+#: crates/greycard-slint/ui/app.slint:3985
 msgid "Full screen"
 msgstr "전체 화면"
 
 #. Menu bar: View, the frame as it was
-#: crates/greycard-slint/ui/app.slint:3989
+#: crates/greycard-slint/ui/app.slint:3991
 msgid "Original"
 msgstr "원본"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3994
+#: crates/greycard-slint/ui/app.slint:3996
 msgid "Soft proof"
 msgstr "소프트 교정"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3994
+#: crates/greycard-slint/ui/app.slint:3996
 #, fuzzy
 msgid "Soft proof off"
 msgstr "소프트 교정"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3999
+#: crates/greycard-slint/ui/app.slint:4001
 msgid "Clipping warnings"
 msgstr ""
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3999
+#: crates/greycard-slint/ui/app.slint:4001
 msgid "Clipping warnings off"
 msgstr ""
 
 #. Menu bar: a menu's title
-#: crates/greycard-slint/ui/app.slint:4005
+#: crates/greycard-slint/ui/app.slint:4007
 msgid "Window"
 msgstr ""
 
 #. Menu bar: Window, the list of the work running
-#: crates/greycard-slint/ui/app.slint:4008
+#: crates/greycard-slint/ui/app.slint:4010
 msgid "Jobs"
 msgstr ""
 
 #. Menu bar: a menu's title
-#: crates/greycard-slint/ui/app.slint:4014
+#: crates/greycard-slint/ui/app.slint:4016
 msgid "Help"
 msgstr "도움말"
 
 #. Menu bar: Help
-#: crates/greycard-slint/ui/app.slint:4017
+#: crates/greycard-slint/ui/app.slint:4019
 msgid "Keys"
 msgstr "단축키"
 
-#: crates/greycard-slint/ui/app.slint:4021
+#: crates/greycard-slint/ui/app.slint:4023
 msgid "User guide"
 msgstr "사용 설명서"
 
-#: crates/greycard-slint/ui/app.slint:4026
+#: crates/greycard-slint/ui/app.slint:4028
 msgid "Report a problem..."
 msgstr "문제 보고..."
 
-#: crates/greycard-slint/ui/app.slint:4964
+#: crates/greycard-slint/ui/app.slint:4979
 msgid "Queued for export, shown as it will export. Edit it from its folder."
 msgstr ""
 "내보내기 대기 중이라 내보낼 모습으로 표시합니다. 편집은 해당 폴더에서 하십시"
 "오."
 
 #. Develop, Crop, Masks, and Retouch
-#: crates/greycard-slint/ui/app.slint:4976
+#: crates/greycard-slint/ui/app.slint:4991
 msgid "Panel tabs"
 msgstr "패널 탭"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4979
+#: crates/greycard-slint/ui/app.slint:4994
 msgid "Crop"
 msgstr "자르기"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4979
+#: crates/greycard-slint/ui/app.slint:4994
 msgid "Masks"
 msgstr "마스크"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4979
+#: crates/greycard-slint/ui/app.slint:4994
 msgid "Retouch"
 msgstr "리터치"
 
 #. The strip's bar: what the strip and the grid show
-#: crates/greycard-slint/ui/app.slint:6084
+#: crates/greycard-slint/ui/app.slint:6099
 #, fuzzy
 msgid "Source: {}"
 msgstr "정렬: {}"
 
-#: crates/greycard-slint/ui/app.slint:6095
+#: crates/greycard-slint/ui/app.slint:6110
 #, fuzzy
 msgid "No folder open"
 msgstr "선택한 폴더 없음"
 
 #. The strip's source menu: every root's frames
-#: crates/greycard-slint/ui/app.slint:6119
+#: crates/greycard-slint/ui/app.slint:6134
 msgid "All photographs"
 msgstr ""
 
 #. The strip's source menu
-#: crates/greycard-slint/ui/app.slint:6140
+#: crates/greycard-slint/ui/app.slint:6155
 #, fuzzy
 msgid "Clear recent folders"
 msgstr "제외 폴더 삭제..."
 
-#: crates/greycard-slint/ui/app.slint:6147
+#: crates/greycard-slint/ui/app.slint:6162
 #, fuzzy
 msgid "{} of {} photos"
 msgstr "{1}장 중 {0}장"
 
-#: crates/greycard-slint/ui/app.slint:6148
+#: crates/greycard-slint/ui/app.slint:6163
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "사진 {n}장"
 
-#: crates/greycard-slint/ui/app.slint:6149
+#: crates/greycard-slint/ui/app.slint:6164
 #, fuzzy
 msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] "{n}세트"
 
 #. The filmstrip's bar: the button that shuts it
-#: crates/greycard-slint/ui/app.slint:6178
+#: crates/greycard-slint/ui/app.slint:6193
 msgid "Hide filmstrip"
 msgstr "필름 스트립 숨기기"
 
 #. Frame menu: {} is Back up or Bring back, over a list of archives
-#: crates/greycard-slint/ui/app.slint:6531
+#: crates/greycard-slint/ui/app.slint:6546
 msgid "{} to"
 msgstr "{} 대상"
 
-#: crates/greycard-slint/ui/app.slint:6622
+#: crates/greycard-slint/ui/app.slint:6637
 msgid "DEVELOP"
 msgstr ""
 
-#: crates/greycard-slint/ui/app.slint:6622
+#: crates/greycard-slint/ui/app.slint:6637
 msgid "LIBRARY"
 msgstr "라이브러리"
 
 #. The left panel's head: the button that shuts it
-#: crates/greycard-slint/ui/app.slint:6638
+#: crates/greycard-slint/ui/app.slint:6653
 msgid "Hide panel"
 msgstr "패널 숨기기"
 
 #. File menu
-#: crates/greycard-slint/ui/app.slint:6755
+#: crates/greycard-slint/ui/app.slint:6770
 msgid "Import..."
 msgstr "가져오기..."
 
 #. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/app.slint:7156
+#: crates/greycard-slint/ui/app.slint:7171
 msgid "{} is available"
 msgstr "{} 버전 사용 가능"
 
 #. Help menu: under the version note
-#: crates/greycard-slint/ui/app.slint:7165
+#: crates/greycard-slint/ui/app.slint:7180
 msgid "Not now: do not offer {} again"
 msgstr "나중에: {} 버전 다시 알리지 않기"
 
 #. Help menu: the keys sheet, with the key that opens it
-#: crates/greycard-slint/ui/app.slint:7249
+#: crates/greycard-slint/ui/app.slint:7264
 msgid "Keys (?)"
 msgstr "단축키 (?)"
 
 #. The module strip, to a screen reader
-#: crates/greycard-slint/ui/app.slint:7272
+#: crates/greycard-slint/ui/app.slint:7287
 msgid "Modules"
 msgstr ""
 
 #. The tool strip, to a screen reader
-#: crates/greycard-slint/ui/app.slint:7288
+#: crates/greycard-slint/ui/app.slint:7303
 msgid "Tools"
 msgstr ""
 
 #. View menu
-#: crates/greycard-slint/ui/app.slint:7301
+#: crates/greycard-slint/ui/app.slint:7316
 msgid "Left panel"
 msgstr "왼쪽 패널"
 
-#: crates/greycard-slint/ui/app.slint:7302
+#: crates/greycard-slint/ui/app.slint:7317
 msgid "Show panel"
 msgstr "패널 표시"
 
 #. View menu
-#: crates/greycard-slint/ui/app.slint:7323
+#: crates/greycard-slint/ui/app.slint:7338
 msgid "Right panel"
 msgstr "오른쪽 패널"
 
 #. View menu: the filmstrip
-#: crates/greycard-slint/ui/app.slint:7335
+#: crates/greycard-slint/ui/app.slint:7350
 msgid "Filmstrip"
 msgstr "필름 스트립"
 
-#: crates/greycard-slint/ui/app.slint:7336
+#: crates/greycard-slint/ui/app.slint:7351
 msgid "Show filmstrip"
 msgstr "필름 스트립 표시"
 
-#: crates/greycard-slint/ui/app.slint:7684
+#: crates/greycard-slint/ui/app.slint:7699
 msgid "Search apps"
 msgstr "앱 검색"
 
-#: crates/greycard-slint/ui/app.slint:7684
+#: crates/greycard-slint/ui/app.slint:7699
 msgid "Search archives"
 msgstr "아카이브 검색"
 
-#: crates/greycard-slint/ui/app.slint:7685
+#: crates/greycard-slint/ui/app.slint:7700
 msgid "No matching apps."
 msgstr "일치하는 앱이 없습니다."
 
-#: crates/greycard-slint/ui/app.slint:7685
+#: crates/greycard-slint/ui/app.slint:7700
 msgid "No matching archives."
 msgstr "일치하는 아카이브가 없습니다."
 
-#: crates/greycard-slint/ui/app.slint:8037
+#: crates/greycard-slint/ui/app.slint:8052
 msgid "Edit in"
 msgstr "외부 편집"
 
@@ -2960,6 +2960,7 @@ msgstr "아카이브, {}"
 msgid "offline"
 msgstr "오프라인"
 
+#. Title row: the export queue button's hover words
 #: crates/greycard-slint/ui/panel/roots.slint:219
 msgid "Export queue"
 msgstr "내보내기 대기열"
@@ -3490,36 +3491,72 @@ msgid "Clear shift"
 msgstr "이동 지우기"
 
 #. Title row: the jobs button, and how many are running
-#: crates/greycard-slint/ui/panel/title-row.slint:49
+#: crates/greycard-slint/ui/panel/title-row.slint:52
 #, fuzzy
 msgid "Jobs: {} running"
 msgstr "{}, 실행 중"
 
 #. Jobs list: send a failed export's frames again
-#: crates/greycard-slint/ui/panel/title-row.slint:118
+#: crates/greycard-slint/ui/panel/title-row.slint:122
 msgid "Retry"
 msgstr ""
 
+#. Title row: the export queue's button, and how many sets wait
+#: crates/greycard-slint/ui/panel/title-row.slint:135
+#, fuzzy
+msgid "Export queue: {n} set"
+msgid_plural "Export queue: {n} sets"
+msgstr[0] "내보내기 대기열"
+
 #. Workspace tabs: their row, to a screen reader
-#: crates/greycard-slint/ui/panel/title-row.slint:196
+#: crates/greycard-slint/ui/panel/title-row.slint:316
 msgid "Workspaces"
 msgstr ""
 
 #. Jobs list: its title
-#: crates/greycard-slint/ui/panel/title-row.slint:281
+#: crates/greycard-slint/ui/panel/title-row.slint:418
 msgid "JOBS"
 msgstr ""
 
 #. Jobs list: take the finished jobs off it
-#: crates/greycard-slint/ui/panel/title-row.slint:290
+#: crates/greycard-slint/ui/panel/title-row.slint:427
 #, fuzzy
 msgid "Clear finished"
 msgstr "이동 지우기"
 
-#: crates/greycard-slint/ui/panel/title-row.slint:296
+#: crates/greycard-slint/ui/panel/title-row.slint:433
 #, fuzzy
 msgid "Nothing running"
 msgstr "{}, 실행 중"
+
+#. Export queue's list: its title
+#: crates/greycard-slint/ui/panel/title-row.slint:468
+#, fuzzy
+msgid "EXPORT QUEUE"
+msgstr "내보내기"
+
+#. Export queue's list, empty
+#: crates/greycard-slint/ui/panel/title-row.slint:489
+#, fuzzy
+msgid "Nothing queued."
+msgstr "대기열이 비어 있습니다"
+
+#. Export queue's list, empty: how a set gets there
+#: crates/greycard-slint/ui/panel/title-row.slint:495
+msgid "Add to queue on the Export sheet keeps a set here until you export it."
+msgstr ""
+
+#. Export queue's list: show its photos in Library's grid
+#: crates/greycard-slint/ui/panel/title-row.slint:524
+#, fuzzy
+msgid "Show in grid"
+msgstr "필름 스트립 표시"
+
+#. Export queue's list: export every set in it, in order
+#: crates/greycard-slint/ui/panel/title-row.slint:529
+#, fuzzy
+msgid "Export now"
+msgstr "내보내기"
 
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint:836

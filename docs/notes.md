@@ -794,3 +794,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§767. Alt shows what a slider moves](notes/767-alt-shows-what-a-slider-moves.md) (2026-11-28)
 - [§768. METADATA laid out as Lightroom's](notes/768-metadata-laid-out-as-lightrooms.md) (2026-11-28)
 - [§769. Modules on the left, a module's tools on the right](notes/769-modules-on-the-left-tools-on-the-right.md) (2026-11-28)
+- [§770. The styling pass: the rest of the window as the mockups](notes/770-the-styling-pass.md) (2026-11-28)
