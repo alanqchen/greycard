@@ -8,7 +8,7 @@
 // and touches no frame.
 
 import { Theme } from "../theme.slint";
-import { Section, ScrollPane } from "../controls.slint";
+import { Section, ScrollPane, Look, EmptyLink } from "../controls.slint";
 import { CollectionChip } from "../structs.slint";
 
 component CollectionRow inherits Rectangle {
@@ -202,6 +202,10 @@ export component CollectionsSection inherits Section {
             color: Theme.text-muted;
             font-size: Theme.font-xs;
             wrap: word-wrap;
+        }
+        if root.collections.length == 0 && Look.plain: new-link := EmptyLink {
+            text: @tr("New collection...");
+            clicked => { root.focus-keys(); root.add(); }
         }
     }
 }

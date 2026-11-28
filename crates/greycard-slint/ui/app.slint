@@ -10,7 +10,7 @@ import { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 // The theme's name, the label column, and the menus' fit are read on
 // the Rust side's tests.
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
-import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, AltView, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
+import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, AltView, Look, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys, Folds, AltView } from "controls.slint";
 import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
@@ -3448,6 +3448,7 @@ export component App inherits Window {
         root.ceilings();
         LabelColumn.panel-width = root.right-w;
         LabelColumn.masks = root.shown-tab == "Masks";
+        Look.plain = root.sidebars;
     }
     changed width => { root.ceilings(); }
     changed height => { root.ceilings(); }
@@ -3493,6 +3494,7 @@ export component App inherits Window {
     /// they are the left and right edges; off (the tests' window), the
     /// edges are the edge strips' as they were.
     in property <bool> sidebars: true;
+    changed sidebars => { Look.plain = self.sidebars; }
     /// The registry's entries (§769): the modules down the left, the
     /// Settings icon at their foot, and each module's tools.
     in property <[SidebarEntry]> module-entries;
@@ -6650,6 +6652,15 @@ export component App inherits Window {
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
+            // Library's way to a folder (§770), left of the collapse.
+            if root.workspace == "library": left-open := PanelButton {
+                y: (parent.height - self.height) / 2;
+                quiet: true;
+                // File menu
+                words: @tr("Open folder...");
+                icon: @image-url("icons/folder-plus.svg");
+                clicked => { keys.focus(); root.open-folder(); }
+            }
             left-collapse := Rectangle {
                 y: (parent.height - self.height) / 2;
                 width: 28px;
@@ -6749,7 +6760,7 @@ export component App inherits Window {
                     spacing: 2px;
                     // Library's alone: Develop works on the photos at
                     // hand, and File › Open folder... is there for it.
-                    if root.workspace == "library": PanelButton {
+                    if root.workspace == "library" && !root.sidebars: PanelButton {
                         // File menu
                         text: @tr("Open folder...");
                         icon: @image-url("icons/folder-open.svg");

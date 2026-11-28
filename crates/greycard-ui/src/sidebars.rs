@@ -187,6 +187,32 @@ mod tests {
         assert!(!app.get_strip_hidden());
     }
 
+    /// Library's left panel with the strips (§770): Open folder is an
+    /// icon in its head, not a button over the sections, and an empty
+    /// ROOTS and COLLECTIONS each offer their first step as a link.
+    #[test]
+    fn librarys_panel_opens_from_its_head_and_empty_lists_offer_a_step() {
+        let app = crate::testing::window(3);
+        app.set_sidebars(true);
+        let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+        app.invoke_workspace_asked("library".into());
+        // No roots, as the roots' pane says when there are none.
+        app.set_library_note(crate::tr!("No folders in the library yet").into());
+        crate::testing::settle(&app);
+        let count = |id: &str| crate::testing::count_id(&app, id);
+        assert_eq!(count("App::left-open"), 1, "the head's icon");
+        assert_eq!(
+            crate::testing::label_of(&app, "App::left-open"),
+            crate::tr!("Open folder...")
+        );
+        assert_eq!(count("RootsSection::add-link"), 1);
+        assert_eq!(count("CollectionsSection::new-link"), 1);
+        app.set_sidebars(false);
+        crate::testing::settle(&app);
+        assert_eq!(count("App::left-open"), 0);
+        assert_eq!(count("RootsSection::add-link"), 0, "the old look has none");
+    }
+
     /// Every entry's icon reads as an SVG, and its id is its own.
     #[test]
     fn every_entry_has_an_icon_and_a_unique_id() {

@@ -398,6 +398,12 @@ export global AltView {
     in-out property <string> showing: "";
 }
 
+// The window drawn as the sidebars' (§769, §770): sections without
+// the icons beside their names, an empty list offering its first step.
+export global Look {
+    in-out property <bool> plain: false;
+}
+
 export global Folds {
     in-out property <bool> one-open: false;
     /// Alt+click on a section's header turned one-open over (§767):
@@ -420,6 +426,21 @@ export global Folds {
     // section is let go of rather than pulled back from the wheel.
     in-out property <bool> reveal-first;
     in-out property <int> let-go: 0;
+}
+
+// An empty list's first step (§770): the words in the accent, a
+// press doing what the section's + menu's first entry does.
+export component EmptyLink inherits Text {
+    callback clicked();
+    color: ta.has-hover ? Theme.accent-hover : Theme.accent;
+    font-size: Theme.font-xs;
+    accessible-role: button;
+    accessible-label: self.text;
+    accessible-action-default => { root.clicked(); }
+    ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
 }
 
 // A header dragged to move its section, by whichever stack holds it.
@@ -730,7 +751,7 @@ export component Section inherits VerticalLayout {
                         transform-rotation: root.collapsed ? -90deg : 0deg;
                         animate transform-rotation { duration: root.fold-time; easing: ease-out; }
                     }
-                    if root.icon.width > 0: Image {
+                    if root.icon.width > 0 && !Look.plain: Image {
                         source: root.icon;
                         colorize: Theme.text;
                         width: Theme.icon;
