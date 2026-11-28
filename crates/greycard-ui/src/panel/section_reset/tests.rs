@@ -1386,3 +1386,43 @@ fn a_drag_in_the_histogram_moves_the_tone_under_it() {
     );
     assert!((app.get_exposure() - 1.0).abs() < 0.05, "Exposure kept");
 }
+
+/// The eye held in a panel that scrolls, as the app's does: its
+/// Flickable holds the press back a beat before the eye has it.
+#[test]
+fn an_eye_held_peeks_in_a_panel_that_scrolls() {
+    use slint::platform::{PointerEventButton, WindowEvent};
+    let (app, state) = open_with(Edit::default());
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 600.0));
+    app.set_collapsed_light(false);
+    app.set_collapsed_color(false);
+    app.set_collapsed_detail(false);
+    for _ in 0..5 {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(400));
+        slint::platform::update_timers_and_animations();
+    }
+    let (at, size) = crate::testing::section_bounds(&app, "LightSection", "Section::header-switch");
+    let position = slint::LogicalPosition::new(at.x + size.width / 2.0, at.y + size.height / 2.0);
+    let button = PointerEventButton::Left;
+    let generation = state.borrow().develop.generation;
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    app.window()
+        .dispatch_event(WindowEvent::PointerPressed { position, button });
+    for _ in 0..4 {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(120));
+        slint::platform::update_timers_and_animations();
+    }
+    assert!(
+        state.borrow().develop.generation > generation,
+        "developed flipped for the view"
+    );
+    let peeked = state.borrow().develop.generation;
+    app.window()
+        .dispatch_event(WindowEvent::PointerReleased { position, button });
+    slint::platform::update_timers_and_animations();
+    assert!(state.borrow().develop.generation > peeked, "and back");
+    assert!(app.get_light_enabled(), "not switched");
+    assert!(current(&state).light.enabled);
+}

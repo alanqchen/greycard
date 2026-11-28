@@ -279,6 +279,10 @@ export component Eye inherits Rectangle {
         running: root.holding && !root.peeking && root.enabled;
         triggered => {
             root.peeking = true;
+            // The click that ends the hold is no click, whichever comes
+            // first: a scrolling panel's Flickable hands the eye its
+            // press late, and then the click before the release.
+            root.swallow = true;
             root.peeked(true);
         }
     }
@@ -332,12 +336,12 @@ export component Eye inherits Rectangle {
                 root.holding = true;
                 // A release that ended a peek may bring no click to
                 // eat: the next press starts afresh.
-                root.swallow = false;
+                if (!root.peeking) { root.swallow = false; }
             } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
                 root.holding = false;
                 if (root.peeking) {
                     root.peeking = false;
-                    root.swallow = e.kind == PointerEventKind.up;
+                    root.swallow = root.swallow && e.kind == PointerEventKind.up;
                     root.peeked(false);
                 }
             }
@@ -345,6 +349,11 @@ export component Eye inherits Rectangle {
         clicked => {
             if (root.swallow) {
                 root.swallow = false;
+                if (root.peeking) {
+                    root.holding = false;
+                    root.peeking = false;
+                    root.peeked(false);
+                }
                 return;
             }
             if (root.enabled) {

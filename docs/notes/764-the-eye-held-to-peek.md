@@ -23,3 +23,14 @@ machine had no such raw. `--time-eye N` measures it, as
 `--time-sharpen` does a slider: it flips Light N times and prints the
 mean. Over about 150 ms, the kept render is the next step, and the
 peek is built on it without change to the window's side.
+
+**The click before the release.** As first built, a hold in the app
+flipped the section for good. The panel scrolls, and Slint's Flickable
+holds a press back 100 ms to see whether it turns into a drag, then
+replays it to the eye. A press replayed like that ends with the eye's
+`clicked` before its `pointer-event` up, so the release had not yet
+said "this was a hold" when the click arrived. The eye now marks the
+click to be swallowed when the peek begins, and whichever of the two
+comes first ends the peek. The first test's panel did not scroll, so
+it never saw the replay; a second test holds the eye in a panel that
+does.
