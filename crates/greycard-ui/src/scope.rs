@@ -169,7 +169,10 @@ fn add_at(px: &mut [slint::Rgb8Pixel], w: usize, h: usize, x: isize, y: isize, r
     p.b = p.b.saturating_add(rgb[2]);
 }
 
-/// Bars per channel, additive, as an editor's histogram.
+/// Each channel a line over a see-through fill of its color, as
+/// Resolve's and Lightroom's are (the feedback of 2026-11-28): the
+/// fills add, so where the three overlap the ground lightens toward
+/// grey, and each channel's line stays its own color on top.
 fn histogram(px: &mut [slint::Rgb8Pixel], w: usize, h: usize, bins: &[u32]) {
     // The end bins hold everything clipped; they set no scale.
     let peak = (0..3)
@@ -182,27 +185,48 @@ fn histogram(px: &mut [slint::Rgb8Pixel], w: usize, h: usize, bins: &[u32]) {
         .unwrap_or(1)
         .max(1) as f32;
     let height = |n: u32| ((n as f32 / peak).min(1.0).sqrt() * h as f32).ceil() as usize;
-    for x in 0..w {
-        let bin = x * LEVELS / w;
-        let hs = [
-            height(bins[bin]),
-            height(bins[LEVELS + bin]),
-            height(bins[2 * LEVELS + bin]),
-        ];
-        for y in 0..h {
-            let from_bottom = h - 1 - y;
-            let on = [
-                hs[0] > from_bottom,
-                hs[1] > from_bottom,
-                hs[2] > from_bottom,
-            ];
-            if !on.iter().any(|&o| o) {
+    // The channels' colors: the fill a share of them, the line whole.
+    const COLORS: [[u8; 3]; 3] = [[240, 82, 72], [84, 214, 112], [92, 136, 255]];
+    const FILL: f32 = 0.24;
+    let heights: Vec<[usize; 3]> = (0..w)
+        .map(|x| {
+            let bin = x * LEVELS / w;
+            [
+                height(bins[bin]),
+                height(bins[LEVELS + bin]),
+                height(bins[2 * LEVELS + bin]),
+            ]
+        })
+        .collect();
+    for (ch, color) in COLORS.iter().enumerate() {
+        let fill = color.map(|c| (c as f32 * FILL) as u8);
+        for (x, hs) in heights.iter().enumerate() {
+            let top = hs[ch];
+            for from_bottom in 0..top.min(h) {
+                add_at(px, w, h, x as isize, (h - 1 - from_bottom) as isize, fill);
+            }
+        }
+    }
+    // The lines over every fill: each column's top joined to its
+    // neighbor's, so a steep side is a line and not a gap.
+    for (ch, color) in COLORS.iter().enumerate() {
+        for x in 0..w {
+            let here = heights[x][ch];
+            let before = if x > 0 { heights[x - 1][ch] } else { here };
+            if here == 0 && before == 0 {
                 continue;
             }
-            let p = &mut px[y * w + x];
-            p.r = if on[0] { 0xd0 } else { 0x30 };
-            p.g = if on[1] { 0xd0 } else { 0x30 };
-            p.b = if on[2] { 0xd0 } else { 0x30 };
+            let (lo, hi) = (here.min(before), here.max(before));
+            for from_bottom in lo.saturating_sub(2)..hi.max(2) {
+                let y = h as isize - 1 - from_bottom as isize;
+                if y < 0 {
+                    continue;
+                }
+                let p = &mut px[y as usize * w + x];
+                p.r = p.r.max(color[0]);
+                p.g = p.g.max(color[1]);
+                p.b = p.b.max(color[2]);
+            }
         }
     }
 }
@@ -339,9 +363,14 @@ mod tests {
         let (px, w, _) = pixels(&draw(Scope::Rgb, &bins));
         let at = |x: usize, y: usize| px[y * w + x];
         // Column 20 is red to the top; column 200 blue to about
-        // sqrt(1/2) of the height; column 100 is background.
-        assert!(at(20, 1).r > 0xc0 && at(20, 1).b < 0x40);
-        assert!(at(200, 79).b > 0xc0 && at(200, 79).r < 0x40);
+        // sqrt(1/2) of the height, its side a line; column 100 is
+        // background. Red and blue as the lines draw them, each well
+        // over the others.
+        let reddish = |p: slint::Rgb8Pixel| p.r > 0xc0 && p.b < p.r / 2 && p.g < p.r / 2;
+        let bluish =
+            |p: slint::Rgb8Pixel| p.b > 0xc0 && p.r < p.b / 2 && (p.g as u16) < p.b as u16 * 2 / 3;
+        assert!(reddish(at(20, 1)), "{:?}", at(20, 1));
+        assert!(bluish(at(200, 79)), "{:?}", at(200, 79));
         assert!(at(200, 10).b < 0x20, "blue does not reach the top");
         assert!(at(100, 79).r < 0x20 && at(100, 79).g < 0x20);
     }

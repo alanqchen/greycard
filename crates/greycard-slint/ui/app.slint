@@ -10,7 +10,7 @@ import { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 // The theme's name, the label column, and the menus' fit are read on
 // the Rust side's tests.
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
-import { Tips, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, AltView, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
+import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, AltView, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys, Folds, AltView } from "controls.slint";
 import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
@@ -3521,8 +3521,13 @@ export component App inherits Window {
                 : id == "remove" ? "Retouch" : "Develop");
         }
     }
-    out property <length> edge-l: root.sidebars ? Theme.sidebar-strip : root.edge;
+    out property <length> edge-l: root.sidebars
+        ? Theme.sidebar-strip + (root.left-hidden ? Theme.edge-handle : 0px) : root.edge;
     out property <length> edge-r: root.sidebars ? Theme.sidebar-strip : root.edge;
+    /// The foot: with the strips on, nothing while the filmstrip shows
+    /// (it collapses from its bar) and its handle while it is shut.
+    out property <length> edge-b: root.sidebars
+        ? (root.strip-hidden ? Theme.edge-handle : 0px) : root.edge;
     /// What Tab put away and will bring back. Rust holds the rule
     /// (`panes.rs`).
     property <Panes> tab-kept;
@@ -4786,7 +4791,6 @@ export component App inherits Window {
                 placeholder: root.placeholder;
                 original: root.original-on;
                 original-off => { root.original-off(); }
-                before-chip: root.develop-view && root.selected >= 0 && !root.placeholder;
                 original-key => { root.original-key(); }
                 compare-tiles: root.compare-tiles;
                 // The badge and the key's word: either Cull's.
@@ -6171,6 +6175,30 @@ export component App inherits Window {
                         exact-toggled => { root.filter-exact-toggled(); }
                         cleared => { root.filter-cleared(); }
                     }
+                    // Last on the bar (§769): the filmstrip shut; shut,
+                    // its handle along the foot brings it back.
+                    if root.sidebars: strip-collapse := Rectangle {
+                        width: Theme.icon + 2 * Theme.space-1 + 6px;
+                        border-radius: Theme.radius-sm;
+                        background: strip-collapse-ta.has-hover ? Theme.hover : transparent;
+                        accessible-role: button;
+                        // The filmstrip's bar: the button that shuts it
+                        accessible-label: @tr("Hide filmstrip");
+                        accessible-action-default => { root.strip-hidden = true; root.panes-by-hand(false, false, true); keys.focus(); }
+                        Image {
+                            source: @image-url("icons/panel-bottom-close.svg");
+                            colorize: strip-collapse-ta.has-hover ? Theme.text : Theme.text-secondary;
+                            width: Theme.icon;
+                            height: Theme.icon;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                        }
+                        strip-collapse-ta := TipArea {
+                            words: @tr("Hide filmstrip");
+                            mouse-cursor: MouseCursor.pointer;
+                            clicked => { root.strip-hidden = true; root.panes-by-hand(false, false, true); keys.focus(); }
+                        }
+                    }
                 }
             }
         }
@@ -6217,7 +6245,7 @@ export component App inherits Window {
             focus-keys => { keys.focus(); }
         }
         }
-        Rectangle { height: root.edge; }
+        Rectangle { height: root.edge-b; }
     }
 
     // The Custom aspect typed and not yet accepted when a crop handle
@@ -6250,7 +6278,7 @@ export component App inherits Window {
         // says what the key just pressed did and must not be covered;
         // held there for the whole of culling so the card does not jump
         // as the notice comes and goes.
-        y: root.height - root.edge - root.strip-room - self.height
+        y: root.height - root.edge-b - root.strip-room - self.height
             - (root.cull-mode ? 56px + 40px + Theme.space-2 : 24px + Theme.space-3 + Theme.space-4);
         fraction: root.loading-fraction;
         line: root.loading-line;
@@ -6369,7 +6397,7 @@ export component App inherits Window {
         x: root.edge-l + root.left-w;
         y: root.top-h;
         width: root.width - root.edge-l - root.edge-r - root.left-w - (root.library-right ? root.right-w : 0px);
-        height: root.height - root.top-h - root.strip-room - root.edge;
+        height: root.height - root.top-h - root.strip-room - root.edge-b;
         thumbs: root.thumbs;
         cells: root.grid-cells;
         selected <=> root.selected;
@@ -6528,7 +6556,7 @@ export component App inherits Window {
         x: root.width - root.edge-r - root.right-w;
         y: root.top-h;
         width: root.right-w;
-        height: root.height - root.top-h - root.strip-room - root.edge;
+        height: root.height - root.top-h - root.strip-room - root.edge-b;
         background: Theme.surface;
         // Its presses and its wheel are its own, not the grid's under it.
         TouchArea {
@@ -6581,7 +6609,7 @@ export component App inherits Window {
         x: root.edge-l;
         y: root.top-h;
         width: root.left-w;
-        height: root.height - root.top-h - root.strip-room - root.edge;
+        height: root.height - root.top-h - root.strip-room - root.edge-b;
         background: Theme.surface;
         // Over the grid the pane lies over the strip's left end, which
         // the grid leaves drawn under it: a press or a wheel in the
@@ -6592,6 +6620,46 @@ export component App inherits Window {
         }
         Rectangle { x: parent.width - 1px; width: 1px; height: 100%; background: Theme.border; }
         VerticalLayout {
+        // The panel's head with the strips on (§769): the module's name
+        // and, last, the button that shuts the panel.
+        if root.sidebars: HorizontalLayout {
+            height: 36px;
+            padding-left: Theme.space-3;
+            padding-right: Theme.space-1;
+            Text {
+                text: root.workspace == "develop" ? @tr("DEVELOP") : @tr("LIBRARY");
+                color: Theme.text-secondary;
+                font-size: Theme.font-xs;
+                font-weight: Theme.weight-semibold;
+                letter-spacing: 0.9px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            left-collapse := Rectangle {
+                y: (parent.height - self.height) / 2;
+                width: 28px;
+                height: 28px;
+                border-radius: Theme.radius-md;
+                background: left-collapse-ta.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                // The left panel's head: the button that shuts it
+                accessible-label: @tr("Hide panel");
+                accessible-action-default => { root.left-hidden = true; root.panes-by-hand(true, false, false); keys.focus(); }
+                Image {
+                    source: @image-url("icons/panel-left-close.svg");
+                    colorize: left-collapse-ta.has-hover ? Theme.text : Theme.text-secondary;
+                    width: 16px;
+                    height: 16px;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                }
+                left-collapse-ta := TipArea {
+                    words: @tr("Hide panel");
+                    mouse-cursor: MouseCursor.pointer;
+                    clicked => { root.left-hidden = true; root.panes-by-hand(true, false, false); keys.focus(); }
+                }
+            }
+        }
         // The Navigator stays in sight above the scrolling sections,
         // as Analysis does on the right. It is the Loupe's alone, a
         // header over a box as every section is.
@@ -7131,7 +7199,7 @@ export component App inherits Window {
         x: root.edge-l + root.left-w - 4px;
         y: root.top-h;
         width: 4px;
-        height: root.height - root.top-h - root.strip-room - root.edge;
+        height: root.height - root.top-h - root.strip-room - root.edge-b;
         started => { root.size-from = root.left-w; }
         dragged(d) => { root.left-size = clamp(root.size-from + d, 200px, root.left-most); }
         evened => { root.left-size = 240px; }
@@ -7141,14 +7209,14 @@ export component App inherits Window {
         x: root.width - root.edge-r - root.right-w;
         y: root.top-h;
         width: 4px;
-        height: root.height - root.top-h - root.strip-room - root.edge;
+        height: root.height - root.top-h - root.strip-room - root.edge-b;
         started => { root.size-from = root.right-w; }
         dragged(d) => { root.right-size = clamp(root.size-from - d, 280px, root.right-most); }
         evened => { root.right-size = 334px; }
     }
     if !root.strip-hidden: strip-edge := DragEdge {
         x: root.edge-l;
-        y: root.height - root.edge - root.strip-room;
+        y: root.height - root.edge-b - root.strip-room;
         width: root.width - root.edge-l - root.edge-r;
         height: 4px;
         started => { root.size-from = root.strip-photo; }
@@ -7206,7 +7274,7 @@ export component App inherits Window {
     if root.sidebars: SidebarStrip {
         x: 0;
         y: root.top-h;
-        width: root.edge-l;
+        width: Theme.sidebar-strip;
         height: root.height - root.top-h;
         // The module strip, to a screen reader
         label: @tr("Modules");
@@ -7229,6 +7297,19 @@ export component App inherits Window {
         entries: root.workspace == "develop" ? root.develop-tools : root.library-tools;
         lit: root.tool-lit;
         chosen(id) => { root.tool-chosen(id); keys.focus(); }
+    }
+    // The left panel shut, with the strips on: its handle, just right
+    // of the module strip (§769); open, it shuts from its header.
+    if root.sidebars && root.left-hidden: left-handle := EdgeStrip {
+        x: Theme.sidebar-strip;
+        y: root.top-h;
+        width: Theme.edge-handle;
+        height: root.height - root.top-h - root.edge-b;
+        // View menu
+        label: @tr("Left panel");
+        words: @tr("Show panel");
+        icon: @image-url("icons/chevron-right.svg");
+        clicked => { root.left-hidden = false; root.panes-by-hand(true, false, false); keys.focus(); }
     }
     if !root.sidebars: left-strip := EdgeStrip {
         x: 0;
@@ -7254,9 +7335,9 @@ export component App inherits Window {
     }
     bottom-strip := EdgeStrip {
         x: root.edge-l;
-        y: root.height - root.edge;
+        y: root.height - root.edge-b;
         width: root.width - root.edge-l - root.edge-r;
-        height: root.edge;
+        height: root.edge-b;
         across: true;
         // View menu: the filmstrip
         label: @tr("Filmstrip");

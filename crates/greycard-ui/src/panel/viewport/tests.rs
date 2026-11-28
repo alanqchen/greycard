@@ -5017,16 +5017,7 @@ fn the_proof_is_in_the_scope_row_and_the_chip_asks_for_the_before() {
     assert!(app.get_gamut_warning());
     assert_eq!(proofs.get(), 2);
 
-    let asked = Rc::new(Cell::new(0));
-    app.on_original_key({
-        let asked = asked.clone();
-        move || asked.set(asked.get() + 1)
-    });
-    assert_eq!(crate::testing::count_id(&app, "Viewport::before-pill"), 1);
-    crate::testing::click_id(&app, "Viewport::before-pill");
-    assert_eq!(asked.get(), 1, "the chip is the key's");
-    // Not over the grid, nor in culling.
-    app.set_grid_open(true);
-    crate::testing::settle(&app);
+    // No Before/After chip over the picture (the feedback of
+    // 2026-11-28): \ is the way to it.
     assert_eq!(crate::testing::count_id(&app, "Viewport::before-pill"), 0);
 }

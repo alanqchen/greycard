@@ -161,6 +161,33 @@ mod tests {
         assert_eq!(app.get_workspace(), "library");
     }
 
+    /// The collapse (§769): the left panel shuts from its head and the
+    /// filmstrip from its bar; shut, each leaves a handle that brings
+    /// it back, and open there is none.
+    #[test]
+    fn the_left_panel_and_the_strip_shut_from_their_heads() {
+        let app = crate::testing::window(3);
+        app.set_sidebars(true);
+        app.set_strip_head_shown(true);
+        let (_state, _worker) =
+            crate::testing::state_for(&app, crate::testing::folder(3));
+        app.invoke_select(0);
+        crate::testing::settle(&app);
+        let count = |id: &str| crate::testing::count_id(&app, id);
+        assert_eq!(count("App::left-handle"), 0, "open, no handle");
+        assert_eq!(app.get_edge_b(), 0.0, "nor at the foot");
+        crate::testing::click_id(&app, "App::left-collapse");
+        assert!(app.get_left_hidden());
+        assert_eq!(count("App::left-handle"), 1);
+        crate::testing::click_id(&app, "App::left-handle");
+        assert!(!app.get_left_hidden());
+        crate::testing::click_id(&app, "App::strip-collapse");
+        assert!(app.get_strip_hidden());
+        assert!(app.get_edge_b() > 0.0, "its handle along the foot");
+        crate::testing::click_id(&app, "App::bottom-strip");
+        assert!(!app.get_strip_hidden());
+    }
+
     /// Every entry's icon reads as an SVG, and its id is its own.
     #[test]
     fn every_entry_has_an_icon_and_a_unique_id() {

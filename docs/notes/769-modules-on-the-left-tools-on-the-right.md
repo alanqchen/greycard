@@ -57,3 +57,14 @@ mockups were drawn to.
 **Order of work.** The registry and the two strips first, the tool strip
 driving the panel tabs that exist; the hover cards; the collapse and its
 handles; then the title row's help icon. Each its own commit.
+
+**Built, with two more from the same round.** The edges the strips
+take are the window's left and right edges (`edge-l`, `edge-r`), the
+foot its own (`edge-b`, nothing while the filmstrip shows, its handle
+while it is shut); the tests' window keeps the strips off, as it keeps
+§756's edge strips off, so every layout measured before is as it was.
+The histogram is drawn as Resolve and Lightroom draw theirs, each
+channel a line over a see-through fill of its color, the fills adding
+toward grey where they overlap. And the words over the picture's foot
+go: the Before/After chip (\ is the way to it) and the status line's
+plate, which keeps only a develop's bar and a sync's note to click.
