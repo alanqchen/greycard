@@ -4062,11 +4062,50 @@ msgstr "{}（附帶 {}）"
 msgid "the backup copy"
 msgstr "備份副本"
 
-#: crates/greycard-ui/src/jobs.rs:310
+#: crates/greycard-ui/src/jobs.rs:350
 #, fuzzy
 msgid "Export {n} photo {place}"
 msgid_plural "Export {n} photos {place}"
 msgstr[0] "匯出 {n} 張相片"
+
+#: crates/greycard-ui/src/jobs.rs:371
+#, fuzzy
+msgid "Index {name}"
+msgstr "已建立 {name}"
+
+#: crates/greycard-ui/src/jobs.rs:393 crates/greycard-ui/src/jobs.rs:424
+#, fuzzy
+msgid "not indexed: {e}"
+msgstr "未加入：{e}"
+
+#: crates/greycard-ui/src/jobs.rs:395 crates/greycard-ui/src/jobs.rs:426
+msgid "indexed"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs:406
+#, fuzzy
+msgid "Index the folder"
+msgstr "此資料夾中"
+
+#: crates/greycard-ui/src/jobs.rs:411
+#, fuzzy
+msgid "{done} of {total} files"
+msgstr "{file} 的 {name}"
+
+#: crates/greycard-ui/src/jobs.rs:447
+#, fuzzy
+msgid "Denoise {name}"
+msgstr "不在 {name} 中"
+
+#: crates/greycard-ui/src/jobs.rs:463
+#, fuzzy
+msgid "not denoised: {e}"
+msgstr "無降噪：{why}"
+
+#: crates/greycard-ui/src/jobs.rs:465
+#, fuzzy
+msgid "denoised"
+msgstr "降噪"
 
 #: crates/greycard-ui/src/keys.rs:159
 #, fuzzy
@@ -4365,7 +4404,7 @@ msgid "Filter the folder by rating, flag, label or words"
 msgstr "依星等、旗標、色標或文字篩選資料夾"
 
 #: crates/greycard-ui/src/keys.rs:496
-#: crates/greycard-ui/src/panel/startup.rs:1881
+#: crates/greycard-ui/src/panel/startup.rs:1882
 msgid "Open a folder"
 msgstr "開啟資料夾"
 
@@ -4453,15 +4492,15 @@ msgstr "這些檔案的 EXIF 中沒有相機、鏡頭或日期"
 msgid "Opening the library index"
 msgstr "正在開啟圖庫索引"
 
-#: crates/greycard-ui/src/library.rs:2696
+#: crates/greycard-ui/src/library.rs:2699
 msgid "Library index busy; trying again ({e})"
 msgstr "圖庫索引忙碌中；正在重試（{e}）"
 
-#: crates/greycard-ui/src/library.rs:2716
+#: crates/greycard-ui/src/library.rs:2719
 msgid "Library index unavailable: {e}"
 msgstr "圖庫索引無法使用：{e}"
 
-#: crates/greycard-ui/src/library.rs:2798
+#: crates/greycard-ui/src/library.rs:2801
 #, fuzzy
 msgid "{name} isn't reachable; showing its last indexed photos"
 msgstr "{name} 無法存取；顯示上次編入索引的相片"
@@ -5626,8 +5665,8 @@ msgstr "附相機 JPEG，{}"
 
 #: crates/greycard-ui/src/panel/browser.rs:912
 #: crates/greycard-ui/src/panel/cull.rs:446
-#: crates/greycard-ui/src/panel/deliver.rs:1706
-#: crates/greycard-ui/src/panel/deliver.rs:1740
+#: crates/greycard-ui/src/panel/deliver.rs:1707
+#: crates/greycard-ui/src/panel/deliver.rs:1741
 #: crates/greycard-ui/src/panel/edit.rs:564
 #: crates/greycard-ui/src/panel/edit.rs:1380
 #: crates/greycard-ui/src/panel/history.rs:488
@@ -6316,211 +6355,211 @@ msgstr "影像"
 msgid "the engine's denoise until the model is fetched"
 msgstr "取得模型前，使用引擎內建的降噪"
 
-#: crates/greycard-ui/src/panel/deliver.rs:878
+#: crates/greycard-ui/src/panel/deliver.rs:879
 msgid "the engine's denoise: the learned one failed ({message})"
 msgstr "引擎內建的降噪：AI 降噪失敗（{message}）"
 
-#: crates/greycard-ui/src/panel/deliver.rs:883
+#: crates/greycard-ui/src/panel/deliver.rs:884
 msgid "no denoise: {why}"
 msgstr "無降噪：{why}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:891
+#: crates/greycard-ui/src/panel/deliver.rs:892
 msgid "{names} left as it was until the fill model is fetched"
 msgid_plural "{names} left as they were until the fill model is fetched"
 msgstr[0] "取得填補模型前，{names} 保持原樣"
 
-#: crates/greycard-ui/src/panel/deliver.rs:927
+#: crates/greycard-ui/src/panel/deliver.rs:928
 msgid "{name} left as it was: the remove needs a GPU"
 msgstr "{name} 保持原樣：移除需要 GPU"
 
-#: crates/greycard-ui/src/panel/deliver.rs:938
+#: crates/greycard-ui/src/panel/deliver.rs:939
 msgid "{name} left as it was: the fill model failed ({why})"
 msgstr "{name} 保持原樣：填補模型失敗（{why}）"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1107
+#: crates/greycard-ui/src/panel/deliver.rs:1108
 msgid "developing... the fill model is at work on {name}, {at} of {of}"
 msgstr "正在處理...填補模型正在處理 {name}，{at}/{of}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1114
+#: crates/greycard-ui/src/panel/deliver.rs:1115
 msgid "developing... the fill model is at work on {name}"
 msgstr "正在處理...填補模型正在處理 {name}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1141
+#: crates/greycard-ui/src/panel/deliver.rs:1142
 msgid "failed: {message}"
 msgstr "失敗：{message}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1261
+#: crates/greycard-ui/src/panel/deliver.rs:1262
 msgid "{name} found on {provider} in {seconds} s"
 msgstr "在 {provider} 上找到 {name}，耗時 {seconds} s"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1328
+#: crates/greycard-ui/src/panel/deliver.rs:1329
 msgid "mask: {message}"
 msgstr "遮色片：{message}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1345
+#: crates/greycard-ui/src/panel/deliver.rs:1346
 msgid "downloading {name}: {done} of {total} MB"
 msgstr "正在下載 {name}：{done}/{total} MB"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1360
+#: crates/greycard-ui/src/panel/deliver.rs:1361
 msgid "{name} is ready"
 msgstr "{name} 已就緒"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1405
+#: crates/greycard-ui/src/panel/deliver.rs:1406
 msgid "{name} is ready: the AI features run on the CPU, slower"
 msgstr "{name} 已就緒：AI 功能在 CPU 上執行，速度較慢"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1461
+#: crates/greycard-ui/src/panel/deliver.rs:1462
 msgid "downloading the lens profiles: {done} of {total} KB"
 msgstr "正在下載鏡頭描述檔：{done}/{total} KB"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1504
+#: crates/greycard-ui/src/panel/deliver.rs:1505
 msgid "the lens profiles are ready"
 msgstr "鏡頭描述檔已就緒"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1534
+#: crates/greycard-ui/src/panel/deliver.rs:1535
 msgid "the lens profiles could not be fetched: {message}"
 msgstr "無法取得鏡頭描述檔：{message}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1616
+#: crates/greycard-ui/src/panel/deliver.rs:1617
 msgid "{name} is there already: nothing exported"
 msgstr "{name} 已存在：未匯出任何內容"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1869
+#: crates/greycard-ui/src/panel/deliver.rs:1870
 msgid " ({note})"
 msgstr "（{note}）"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1875
+#: crates/greycard-ui/src/panel/deliver.rs:1876
 msgid ", without {what}"
 msgstr "，未使用{what}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1879
+#: crates/greycard-ui/src/panel/deliver.rs:1880
 msgid "exported {name} in {seconds} s{said}"
 msgstr "已匯出 {name}，耗時 {seconds} s{said}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1890
+#: crates/greycard-ui/src/panel/deliver.rs:1891
 msgid "one thing the edit names that this machine has not got (see the log)"
 msgid_plural ""
 "{n} things the edit names that this machine has not got (see the log)"
 msgstr[0] "編輯所指定的 {n} 項內容此電腦上沒有（見記錄檔）"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2050
+#: crates/greycard-ui/src/panel/deliver.rs:2051
 msgid "nothing to export"
 msgstr "沒有可匯出的內容"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2100
+#: crates/greycard-ui/src/panel/deliver.rs:2101
 #, fuzzy
 msgid "exporting {n} photo..."
 msgid_plural "exporting {n} photos..."
 msgstr[0] "正在匯出 {n} 張相片..."
 
-#: crates/greycard-ui/src/panel/deliver.rs:2125
+#: crates/greycard-ui/src/panel/deliver.rs:2126
 #, fuzzy
 msgid "an export is running; try again when it is done"
 msgstr "正在匯出；請在完成後再重新命名風格"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2178
+#: crates/greycard-ui/src/panel/deliver.rs:2179
 msgid "{name} is there already"
 msgstr "{name} 已存在"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2179
+#: crates/greycard-ui/src/panel/deliver.rs:2180
 msgid "{n} file is there already"
 msgid_plural "{n} files are there already"
 msgstr[0] "{n} 個檔案已存在"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2189
+#: crates/greycard-ui/src/panel/deliver.rs:2190
 msgid "{title}: overwrite?"
 msgstr "{title}：覆寫？"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2211
+#: crates/greycard-ui/src/panel/deliver.rs:2212
 msgid "export canceled"
 msgstr "已取消匯出"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2237
+#: crates/greycard-ui/src/panel/deliver.rs:2238
 msgid " beside each original"
 msgstr "，位於每張原始相片旁"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2318
+#: crates/greycard-ui/src/panel/deliver.rs:2319
 msgid "Export to a folder"
 msgstr "匯出到資料夾"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2350
+#: crates/greycard-ui/src/panel/deliver.rs:2351
 #: crates/greycard-ui/src/panel/export_queue.rs:504
 msgid "{folder} is not there"
 msgstr "{folder} 不存在"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2351
+#: crates/greycard-ui/src/panel/deliver.rs:2352
 msgid "{folder} is not a folder"
 msgstr "{folder} 不是資料夾"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2370
+#: crates/greycard-ui/src/panel/deliver.rs:2371
 #: crates/greycard-ui/src/sidecars.rs:244
 msgid "{folder} cannot be written to"
 msgstr "無法寫入 {folder}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2440
+#: crates/greycard-ui/src/panel/deliver.rs:2441
 msgid "choosing the folder exports go to..."
 msgstr "正在選擇匯出資料夾..."
 
-#: crates/greycard-ui/src/panel/deliver.rs:2454
+#: crates/greycard-ui/src/panel/deliver.rs:2455
 msgid "exports go to {folder}"
 msgstr "匯出到 {folder}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2456
+#: crates/greycard-ui/src/panel/deliver.rs:2457
 msgid "the export folder is as it was"
 msgstr "匯出資料夾未變更"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2464
+#: crates/greycard-ui/src/panel/deliver.rs:2465
 msgid "; the export waiting on {folder} was not started"
 msgstr "；等待 {folder} 的匯出未開始"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2497
+#: crates/greycard-ui/src/panel/deliver.rs:2498
 #, fuzzy
 msgid "stopping the export after the photo in hand..."
 msgstr "完成目前相片後停止匯出..."
 
-#: crates/greycard-ui/src/panel/deliver.rs:2619
+#: crates/greycard-ui/src/panel/deliver.rs:2620
 msgid "export preset {name}"
 msgstr "匯出預設集 {name}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2636
+#: crates/greycard-ui/src/panel/deliver.rs:2637
 msgid "{none} is the picker's; choose another name"
 msgstr "{none} 是選擇器內建的名稱；請換一個名稱"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2648
+#: crates/greycard-ui/src/panel/deliver.rs:2649
 msgid "export preset {name} saved"
 msgstr "已儲存匯出預設集 {name}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2673
+#: crates/greycard-ui/src/panel/deliver.rs:2674
 msgid "export preset {name} deleted"
 msgstr "已刪除匯出預設集 {name}"
 
 #. The frame on screen with a panel that is not its own (its
 #. root offline, its sidecar not read): nothing to export, and
 #. the worker's open picture is another frame's.
-#: crates/greycard-ui/src/panel/deliver.rs:2813
+#: crates/greycard-ui/src/panel/deliver.rs:2814
 msgid "nothing is exported"
 msgstr "沒有匯出任何內容"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2868
-#: crates/greycard-ui/src/panel/deliver.rs:2875
-#: crates/greycard-ui/src/panel/deliver.rs:2963
+#: crates/greycard-ui/src/panel/deliver.rs:2869
+#: crates/greycard-ui/src/panel/deliver.rs:2876
+#: crates/greycard-ui/src/panel/deliver.rs:2964
 msgid "not exported: {why}"
 msgstr "未匯出：{why}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2911
+#: crates/greycard-ui/src/panel/deliver.rs:2912
 msgid "exporting to {folder}..."
 msgstr "正在匯出到 {folder}..."
 
-#: crates/greycard-ui/src/panel/deliver.rs:2943
+#: crates/greycard-ui/src/panel/deliver.rs:2944
 #: crates/greycard-ui/src/panel/edit_in.rs:365
 msgid "not exported: another export is under way"
 msgstr "未匯出：另一項匯出正在進行"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2951
+#: crates/greycard-ui/src/panel/deliver.rs:2952
 msgid "{why}: choose another folder"
 msgstr "{why}：請選擇其他資料夾"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2968
+#: crates/greycard-ui/src/panel/deliver.rs:2969
 msgid "not exported: {why}; {failed}"
 msgstr "未匯出：{why}；{failed}"
 
@@ -7929,27 +7968,27 @@ msgstr "正在比較 {name} 的堆疊"
 msgid "{left} more of the stack left out"
 msgstr "堆疊中另有 {left} 張未列入"
 
-#: crates/greycard-ui/src/panel/startup.rs:2297
+#: crates/greycard-ui/src/panel/startup.rs:2298
 msgid "{}'s profile from {}"
 msgstr "{} 的描述檔，來自 {}"
 
-#: crates/greycard-ui/src/panel/startup.rs:2301
+#: crates/greycard-ui/src/panel/startup.rs:2302
 msgid "{} knows no display profile"
 msgstr "{} 未提供顯示器描述檔"
 
-#: crates/greycard-ui/src/panel/startup.rs:2333
+#: crates/greycard-ui/src/panel/startup.rs:2334
 msgid "{from}: nothing changed on the way to the screen"
 msgstr "{from}：到螢幕的過程中未做任何變更"
 
-#: crates/greycard-ui/src/panel/startup.rs:2345
+#: crates/greycard-ui/src/panel/startup.rs:2346
 msgid "{from}: up to {d} of 255 from sRGB"
 msgstr "{from}：與 sRGB 最多相差 {d}/255"
 
-#: crates/greycard-ui/src/panel/startup.rs:2356
+#: crates/greycard-ui/src/panel/startup.rs:2357
 msgid "{from}: cannot be read; nothing changed on the way to the screen"
 msgstr "{from}：無法讀取；到螢幕的過程中未做任何變更"
 
-#: crates/greycard-ui/src/panel/startup.rs:2996
+#: crates/greycard-ui/src/panel/startup.rs:2997
 #, fuzzy
 msgid ""
 "Library and Loupe, top left (or G), switch between the grid and one photo; "
@@ -8646,12 +8685,12 @@ msgid "adding {}..."
 msgstr "正在加入 {}..."
 
 #: crates/greycard-ui/src/roots/pane.rs:233
-#: crates/greycard-ui/src/roots/pane.rs:545
+#: crates/greycard-ui/src/roots/pane.rs:546
 msgid "{} is not in the library"
 msgstr "{} 不在圖庫中"
 
 #: crates/greycard-ui/src/roots/pane.rs:236
-#: crates/greycard-ui/src/roots/pane.rs:488
+#: crates/greycard-ui/src/roots/pane.rs:489
 msgid "not removed: {e}"
 msgstr "未移出：{e}"
 
@@ -8682,19 +8721,19 @@ msgstr[0] "{root} 現已在圖庫中，取代了其下的 {n} 個資料夾"
 msgid "already in the library, under {}"
 msgstr "已在圖庫中，位於 {} 下"
 
-#: crates/greycard-ui/src/roots/pane.rs:498
+#: crates/greycard-ui/src/roots/pane.rs:499
 msgid "{was} is out of the library; its files are where they were"
 msgstr "{was} 已移出圖庫；其檔案仍在原處"
 
-#: crates/greycard-ui/src/roots/pane.rs:550
+#: crates/greycard-ui/src/roots/pane.rs:551
 msgid "not renamed: {e}"
 msgstr "未重新命名：{e}"
 
-#: crates/greycard-ui/src/roots/pane.rs:561
+#: crates/greycard-ui/src/roots/pane.rs:562
 msgid "{folder} is called {name} in the library; the folder is as it was"
 msgstr "{folder} 在圖庫中名為 {name}；資料夾本身未變更"
 
-#: crates/greycard-ui/src/roots/pane.rs:565
+#: crates/greycard-ui/src/roots/pane.rs:566
 msgid "{} goes by its folder's name"
 msgstr "{} 使用其資料夾的名稱"
 

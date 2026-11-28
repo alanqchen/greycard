@@ -874,6 +874,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 }
                 LearnedReport::Failed(message) => {
                     tracing::warn!("learned denoiser failed: {message}; the engine's denoise");
+                    crate::jobs::denoise_ended(&mut st, app, Some(&message));
                     without.push(tr!(
                         "the engine's denoise: the learned one failed ({message})",
                         message = message

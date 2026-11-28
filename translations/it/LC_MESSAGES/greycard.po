@@ -4139,12 +4139,51 @@ msgstr "{} (con {})"
 msgid "the backup copy"
 msgstr "la copia di backup"
 
-#: crates/greycard-ui/src/jobs.rs:310
+#: crates/greycard-ui/src/jobs.rs:350
 #, fuzzy
 msgid "Export {n} photo {place}"
 msgid_plural "Export {n} photos {place}"
 msgstr[0] "Esporta {n} foto"
 msgstr[1] "Esporta {n} foto"
+
+#: crates/greycard-ui/src/jobs.rs:371
+#, fuzzy
+msgid "Index {name}"
+msgstr "creata {name}"
+
+#: crates/greycard-ui/src/jobs.rs:393 crates/greycard-ui/src/jobs.rs:424
+#, fuzzy
+msgid "not indexed: {e}"
+msgstr "non aggiunto: {e}"
+
+#: crates/greycard-ui/src/jobs.rs:395 crates/greycard-ui/src/jobs.rs:426
+msgid "indexed"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs:406
+#, fuzzy
+msgid "Index the folder"
+msgstr "in questa cartella"
+
+#: crates/greycard-ui/src/jobs.rs:411
+#, fuzzy
+msgid "{done} of {total} files"
+msgstr "{name} di {file}"
+
+#: crates/greycard-ui/src/jobs.rs:447
+#, fuzzy
+msgid "Denoise {name}"
+msgstr "non in {name}"
+
+#: crates/greycard-ui/src/jobs.rs:463
+#, fuzzy
+msgid "not denoised: {e}"
+msgstr "nessuna riduzione disturbo: {why}"
+
+#: crates/greycard-ui/src/jobs.rs:465
+#, fuzzy
+msgid "denoised"
+msgstr "Riduci disturbo"
 
 #: crates/greycard-ui/src/keys.rs:159
 #, fuzzy
@@ -4454,7 +4493,7 @@ msgid "Filter the folder by rating, flag, label or words"
 msgstr "Filtra la cartella per valutazione, contrassegno, etichetta o parole"
 
 #: crates/greycard-ui/src/keys.rs:496
-#: crates/greycard-ui/src/panel/startup.rs:1881
+#: crates/greycard-ui/src/panel/startup.rs:1882
 msgid "Open a folder"
 msgstr "Apre una cartella"
 
@@ -4545,15 +4584,15 @@ msgstr "Nessuna fotocamera, obiettivo o data negli EXIF di questi file"
 msgid "Opening the library index"
 msgstr "Apertura dell'indice della libreria"
 
-#: crates/greycard-ui/src/library.rs:2696
+#: crates/greycard-ui/src/library.rs:2699
 msgid "Library index busy; trying again ({e})"
 msgstr "Indice della libreria occupato; nuovo tentativo ({e})"
 
-#: crates/greycard-ui/src/library.rs:2716
+#: crates/greycard-ui/src/library.rs:2719
 msgid "Library index unavailable: {e}"
 msgstr "Indice della libreria non disponibile: {e}"
 
-#: crates/greycard-ui/src/library.rs:2798
+#: crates/greycard-ui/src/library.rs:2801
 #, fuzzy
 msgid "{name} isn't reachable; showing its last indexed photos"
 msgstr "{name} non è raggiungibile; mostro le ultime foto indicizzate"
@@ -5823,8 +5862,8 @@ msgstr "Con il JPEG della fotocamera, {}"
 
 #: crates/greycard-ui/src/panel/browser.rs:912
 #: crates/greycard-ui/src/panel/cull.rs:446
-#: crates/greycard-ui/src/panel/deliver.rs:1706
-#: crates/greycard-ui/src/panel/deliver.rs:1740
+#: crates/greycard-ui/src/panel/deliver.rs:1707
+#: crates/greycard-ui/src/panel/deliver.rs:1741
 #: crates/greycard-ui/src/panel/edit.rs:564
 #: crates/greycard-ui/src/panel/edit.rs:1380
 #: crates/greycard-ui/src/panel/history.rs:488
@@ -6594,16 +6633,16 @@ msgstr "immagine"
 msgid "the engine's denoise until the model is fetched"
 msgstr "la riduzione disturbo del motore finché il modello non è scaricato"
 
-#: crates/greycard-ui/src/panel/deliver.rs:878
+#: crates/greycard-ui/src/panel/deliver.rs:879
 msgid "the engine's denoise: the learned one failed ({message})"
 msgstr ""
 "la riduzione disturbo del motore: quella appresa non è riuscita ({message})"
 
-#: crates/greycard-ui/src/panel/deliver.rs:883
+#: crates/greycard-ui/src/panel/deliver.rs:884
 msgid "no denoise: {why}"
 msgstr "nessuna riduzione disturbo: {why}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:891
+#: crates/greycard-ui/src/panel/deliver.rs:892
 msgid "{names} left as it was until the fill model is fetched"
 msgid_plural "{names} left as they were until the fill model is fetched"
 msgstr[0] ""
@@ -6611,77 +6650,77 @@ msgstr[0] ""
 msgstr[1] ""
 "{names} lasciati com'erano finché il modello di riempimento non è scaricato"
 
-#: crates/greycard-ui/src/panel/deliver.rs:927
+#: crates/greycard-ui/src/panel/deliver.rs:928
 msgid "{name} left as it was: the remove needs a GPU"
 msgstr "{name} lasciato com'era: la rimozione richiede una GPU"
 
-#: crates/greycard-ui/src/panel/deliver.rs:938
+#: crates/greycard-ui/src/panel/deliver.rs:939
 msgid "{name} left as it was: the fill model failed ({why})"
 msgstr ""
 "{name} lasciato com'era: il modello di riempimento non è riuscito ({why})"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1107
+#: crates/greycard-ui/src/panel/deliver.rs:1108
 msgid "developing... the fill model is at work on {name}, {at} of {of}"
 msgstr ""
 "sviluppo... il modello di riempimento è al lavoro su {name}, {at} di {of}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1114
+#: crates/greycard-ui/src/panel/deliver.rs:1115
 msgid "developing... the fill model is at work on {name}"
 msgstr "sviluppo... il modello di riempimento è al lavoro su {name}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1141
+#: crates/greycard-ui/src/panel/deliver.rs:1142
 msgid "failed: {message}"
 msgstr "non riuscito: {message}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1261
+#: crates/greycard-ui/src/panel/deliver.rs:1262
 msgid "{name} found on {provider} in {seconds} s"
 msgstr "{name} trovato su {provider} in {seconds} s"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1328
+#: crates/greycard-ui/src/panel/deliver.rs:1329
 msgid "mask: {message}"
 msgstr "maschera: {message}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1345
+#: crates/greycard-ui/src/panel/deliver.rs:1346
 msgid "downloading {name}: {done} of {total} MB"
 msgstr "download di {name}: {done} di {total} MB"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1360
+#: crates/greycard-ui/src/panel/deliver.rs:1361
 msgid "{name} is ready"
 msgstr "{name} è pronto"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1405
+#: crates/greycard-ui/src/panel/deliver.rs:1406
 msgid "{name} is ready: the AI features run on the CPU, slower"
 msgstr "{name} è pronto: le funzioni IA girano sulla CPU, più lentamente"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1461
+#: crates/greycard-ui/src/panel/deliver.rs:1462
 msgid "downloading the lens profiles: {done} of {total} KB"
 msgstr "download dei profili obiettivo: {done} di {total} KB"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1504
+#: crates/greycard-ui/src/panel/deliver.rs:1505
 msgid "the lens profiles are ready"
 msgstr "i profili obiettivo sono pronti"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1534
+#: crates/greycard-ui/src/panel/deliver.rs:1535
 msgid "the lens profiles could not be fetched: {message}"
 msgstr "non è stato possibile scaricare i profili obiettivo: {message}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1616
+#: crates/greycard-ui/src/panel/deliver.rs:1617
 msgid "{name} is there already: nothing exported"
 msgstr "{name} esiste già: nulla esportato"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1869
+#: crates/greycard-ui/src/panel/deliver.rs:1870
 msgid " ({note})"
 msgstr " ({note})"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1875
+#: crates/greycard-ui/src/panel/deliver.rs:1876
 msgid ", without {what}"
 msgstr ", senza {what}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1879
+#: crates/greycard-ui/src/panel/deliver.rs:1880
 msgid "exported {name} in {seconds} s{said}"
 msgstr "esportato {name} in {seconds} s{said}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1890
+#: crates/greycard-ui/src/panel/deliver.rs:1891
 msgid "one thing the edit names that this machine has not got (see the log)"
 msgid_plural ""
 "{n} things the edit names that this machine has not got (see the log)"
@@ -6690,126 +6729,126 @@ msgstr[0] ""
 msgstr[1] ""
 "{n} cose indicate dalla modifica che questo computer non ha (vedi il log)"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2050
+#: crates/greycard-ui/src/panel/deliver.rs:2051
 msgid "nothing to export"
 msgstr "niente da esportare"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2100
+#: crates/greycard-ui/src/panel/deliver.rs:2101
 #, fuzzy
 msgid "exporting {n} photo..."
 msgid_plural "exporting {n} photos..."
 msgstr[0] "esportazione di {n} foto..."
 msgstr[1] "esportazione di {n} foto..."
 
-#: crates/greycard-ui/src/panel/deliver.rs:2125
+#: crates/greycard-ui/src/panel/deliver.rs:2126
 #, fuzzy
 msgid "an export is running; try again when it is done"
 msgstr "un'esportazione è in corso; rinomina il look quando è finita"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2178
+#: crates/greycard-ui/src/panel/deliver.rs:2179
 msgid "{name} is there already"
 msgstr "{name} esiste già"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2179
+#: crates/greycard-ui/src/panel/deliver.rs:2180
 msgid "{n} file is there already"
 msgid_plural "{n} files are there already"
 msgstr[0] "{n} file esiste già"
 msgstr[1] "{n} file esistono già"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2189
+#: crates/greycard-ui/src/panel/deliver.rs:2190
 msgid "{title}: overwrite?"
 msgstr "{title}: sovrascrivere?"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2211
+#: crates/greycard-ui/src/panel/deliver.rs:2212
 msgid "export canceled"
 msgstr "esportazione annullata"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2237
+#: crates/greycard-ui/src/panel/deliver.rs:2238
 msgid " beside each original"
 msgstr " accanto a ogni originale"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2318
+#: crates/greycard-ui/src/panel/deliver.rs:2319
 msgid "Export to a folder"
 msgstr "Esporta in una cartella"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2350
+#: crates/greycard-ui/src/panel/deliver.rs:2351
 #: crates/greycard-ui/src/panel/export_queue.rs:504
 msgid "{folder} is not there"
 msgstr "{folder} non esiste"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2351
+#: crates/greycard-ui/src/panel/deliver.rs:2352
 msgid "{folder} is not a folder"
 msgstr "{folder} non è una cartella"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2370
+#: crates/greycard-ui/src/panel/deliver.rs:2371
 #: crates/greycard-ui/src/sidecars.rs:244
 msgid "{folder} cannot be written to"
 msgstr "{folder} non è scrivibile"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2440
+#: crates/greycard-ui/src/panel/deliver.rs:2441
 msgid "choosing the folder exports go to..."
 msgstr "scelta della cartella delle esportazioni..."
 
-#: crates/greycard-ui/src/panel/deliver.rs:2454
+#: crates/greycard-ui/src/panel/deliver.rs:2455
 msgid "exports go to {folder}"
 msgstr "le esportazioni vanno in {folder}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2456
+#: crates/greycard-ui/src/panel/deliver.rs:2457
 msgid "the export folder is as it was"
 msgstr "la cartella di esportazione resta com'era"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2464
+#: crates/greycard-ui/src/panel/deliver.rs:2465
 msgid "; the export waiting on {folder} was not started"
 msgstr "; l'esportazione in attesa di {folder} non è stata avviata"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2497
+#: crates/greycard-ui/src/panel/deliver.rs:2498
 #, fuzzy
 msgid "stopping the export after the photo in hand..."
 msgstr "interruzione dell'esportazione dopo la foto in corso..."
 
-#: crates/greycard-ui/src/panel/deliver.rs:2619
+#: crates/greycard-ui/src/panel/deliver.rs:2620
 msgid "export preset {name}"
 msgstr "preset di esportazione {name}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2636
+#: crates/greycard-ui/src/panel/deliver.rs:2637
 msgid "{none} is the picker's; choose another name"
 msgstr "{none} appartiene al selettore; scegli un altro nome"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2648
+#: crates/greycard-ui/src/panel/deliver.rs:2649
 msgid "export preset {name} saved"
 msgstr "preset di esportazione {name} salvato"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2673
+#: crates/greycard-ui/src/panel/deliver.rs:2674
 msgid "export preset {name} deleted"
 msgstr "preset di esportazione {name} eliminato"
 
 #. The frame on screen with a panel that is not its own (its
 #. root offline, its sidecar not read): nothing to export, and
 #. the worker's open picture is another frame's.
-#: crates/greycard-ui/src/panel/deliver.rs:2813
+#: crates/greycard-ui/src/panel/deliver.rs:2814
 msgid "nothing is exported"
 msgstr "non viene esportato nulla"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2868
-#: crates/greycard-ui/src/panel/deliver.rs:2875
-#: crates/greycard-ui/src/panel/deliver.rs:2963
+#: crates/greycard-ui/src/panel/deliver.rs:2869
+#: crates/greycard-ui/src/panel/deliver.rs:2876
+#: crates/greycard-ui/src/panel/deliver.rs:2964
 msgid "not exported: {why}"
 msgstr "non esportato: {why}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2911
+#: crates/greycard-ui/src/panel/deliver.rs:2912
 msgid "exporting to {folder}..."
 msgstr "esportazione in {folder}..."
 
-#: crates/greycard-ui/src/panel/deliver.rs:2943
+#: crates/greycard-ui/src/panel/deliver.rs:2944
 #: crates/greycard-ui/src/panel/edit_in.rs:365
 msgid "not exported: another export is under way"
 msgstr "non esportato: è in corso un'altra esportazione"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2951
+#: crates/greycard-ui/src/panel/deliver.rs:2952
 msgid "{why}: choose another folder"
 msgstr "{why}: scegli un'altra cartella"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2968
+#: crates/greycard-ui/src/panel/deliver.rs:2969
 msgid "not exported: {why}; {failed}"
 msgstr "non esportato: {why}; {failed}"
 
@@ -8338,27 +8377,27 @@ msgstr "confronto della pila di {name}"
 msgid "{left} more of the stack left out"
 msgstr "altre {left} della pila escluse"
 
-#: crates/greycard-ui/src/panel/startup.rs:2297
+#: crates/greycard-ui/src/panel/startup.rs:2298
 msgid "{}'s profile from {}"
 msgstr "profilo di {} da {}"
 
-#: crates/greycard-ui/src/panel/startup.rs:2301
+#: crates/greycard-ui/src/panel/startup.rs:2302
 msgid "{} knows no display profile"
 msgstr "{} non conosce alcun profilo del display"
 
-#: crates/greycard-ui/src/panel/startup.rs:2333
+#: crates/greycard-ui/src/panel/startup.rs:2334
 msgid "{from}: nothing changed on the way to the screen"
 msgstr "{from}: nulla cambia nel percorso verso lo schermo"
 
-#: crates/greycard-ui/src/panel/startup.rs:2345
+#: crates/greycard-ui/src/panel/startup.rs:2346
 msgid "{from}: up to {d} of 255 from sRGB"
 msgstr "{from}: fino a {d} su 255 da sRGB"
 
-#: crates/greycard-ui/src/panel/startup.rs:2356
+#: crates/greycard-ui/src/panel/startup.rs:2357
 msgid "{from}: cannot be read; nothing changed on the way to the screen"
 msgstr "{from}: illeggibile; nulla cambia nel percorso verso lo schermo"
 
-#: crates/greycard-ui/src/panel/startup.rs:2996
+#: crates/greycard-ui/src/panel/startup.rs:2997
 #, fuzzy
 msgid ""
 "Library and Loupe, top left (or G), switch between the grid and one photo; "
@@ -9091,12 +9130,12 @@ msgid "adding {}..."
 msgstr "aggiunta di {}..."
 
 #: crates/greycard-ui/src/roots/pane.rs:233
-#: crates/greycard-ui/src/roots/pane.rs:545
+#: crates/greycard-ui/src/roots/pane.rs:546
 msgid "{} is not in the library"
 msgstr "{} non è nella libreria"
 
 #: crates/greycard-ui/src/roots/pane.rs:236
-#: crates/greycard-ui/src/roots/pane.rs:488
+#: crates/greycard-ui/src/roots/pane.rs:489
 msgid "not removed: {e}"
 msgstr "non rimosso: {e}"
 
@@ -9130,19 +9169,19 @@ msgstr[1] ""
 msgid "already in the library, under {}"
 msgstr "già nella libreria, sotto {}"
 
-#: crates/greycard-ui/src/roots/pane.rs:498
+#: crates/greycard-ui/src/roots/pane.rs:499
 msgid "{was} is out of the library; its files are where they were"
 msgstr "{was} è fuori dalla libreria; i suoi file sono dov'erano"
 
-#: crates/greycard-ui/src/roots/pane.rs:550
+#: crates/greycard-ui/src/roots/pane.rs:551
 msgid "not renamed: {e}"
 msgstr "non rinominato: {e}"
 
-#: crates/greycard-ui/src/roots/pane.rs:561
+#: crates/greycard-ui/src/roots/pane.rs:562
 msgid "{folder} is called {name} in the library; the folder is as it was"
 msgstr "{folder} si chiama {name} nella libreria; la cartella è com'era"
 
-#: crates/greycard-ui/src/roots/pane.rs:565
+#: crates/greycard-ui/src/roots/pane.rs:566
 msgid "{} goes by its folder's name"
 msgstr "{} prende il nome della sua cartella"
 

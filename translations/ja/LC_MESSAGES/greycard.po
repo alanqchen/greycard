@@ -4086,11 +4086,50 @@ msgstr "{}（{}を含む）"
 msgid "the backup copy"
 msgstr "バックアップのコピー"
 
-#: crates/greycard-ui/src/jobs.rs:310
+#: crates/greycard-ui/src/jobs.rs:350
 #, fuzzy
 msgid "Export {n} photo {place}"
 msgid_plural "Export {n} photos {place}"
 msgstr[0] "{n}枚を書き出し"
+
+#: crates/greycard-ui/src/jobs.rs:371
+#, fuzzy
+msgid "Index {name}"
+msgstr "{name}を作成しました"
+
+#: crates/greycard-ui/src/jobs.rs:393 crates/greycard-ui/src/jobs.rs:424
+#, fuzzy
+msgid "not indexed: {e}"
+msgstr "追加しませんでした：{e}"
+
+#: crates/greycard-ui/src/jobs.rs:395 crates/greycard-ui/src/jobs.rs:426
+msgid "indexed"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs:406
+#, fuzzy
+msgid "Index the folder"
+msgstr "このフォルダー内"
+
+#: crates/greycard-ui/src/jobs.rs:411
+#, fuzzy
+msgid "{done} of {total} files"
+msgstr "{file}の{name}"
+
+#: crates/greycard-ui/src/jobs.rs:447
+#, fuzzy
+msgid "Denoise {name}"
+msgstr "{name}にはありません"
+
+#: crates/greycard-ui/src/jobs.rs:463
+#, fuzzy
+msgid "not denoised: {e}"
+msgstr "ノイズ除去なし：{why}"
+
+#: crates/greycard-ui/src/jobs.rs:465
+#, fuzzy
+msgid "denoised"
+msgstr "ノイズ除去"
 
 #: crates/greycard-ui/src/keys.rs:159
 #, fuzzy
@@ -4390,7 +4429,7 @@ msgid "Filter the folder by rating, flag, label or words"
 msgstr "フォルダーをレーティング、フラグ、ラベル、語句で絞り込む"
 
 #: crates/greycard-ui/src/keys.rs:496
-#: crates/greycard-ui/src/panel/startup.rs:1881
+#: crates/greycard-ui/src/panel/startup.rs:1882
 msgid "Open a folder"
 msgstr "フォルダーを開く"
 
@@ -4481,15 +4520,15 @@ msgstr "これらのファイルのEXIFにはカメラ、レンズ、日付が�
 msgid "Opening the library index"
 msgstr "ライブラリのインデックスを開いています"
 
-#: crates/greycard-ui/src/library.rs:2696
+#: crates/greycard-ui/src/library.rs:2699
 msgid "Library index busy; trying again ({e})"
 msgstr "ライブラリのインデックスが使用中です。再試行します（{e}）"
 
-#: crates/greycard-ui/src/library.rs:2716
+#: crates/greycard-ui/src/library.rs:2719
 msgid "Library index unavailable: {e}"
 msgstr "ライブラリのインデックスを利用できません：{e}"
 
-#: crates/greycard-ui/src/library.rs:2798
+#: crates/greycard-ui/src/library.rs:2801
 #, fuzzy
 msgid "{name} isn't reachable; showing its last indexed photos"
 msgstr ""
@@ -5700,8 +5739,8 @@ msgstr "カメラのJPEGあり、{}"
 
 #: crates/greycard-ui/src/panel/browser.rs:912
 #: crates/greycard-ui/src/panel/cull.rs:446
-#: crates/greycard-ui/src/panel/deliver.rs:1706
-#: crates/greycard-ui/src/panel/deliver.rs:1740
+#: crates/greycard-ui/src/panel/deliver.rs:1707
+#: crates/greycard-ui/src/panel/deliver.rs:1741
 #: crates/greycard-ui/src/panel/edit.rs:564
 #: crates/greycard-ui/src/panel/edit.rs:1380
 #: crates/greycard-ui/src/panel/history.rs:488
@@ -6414,211 +6453,211 @@ msgstr "画像"
 msgid "the engine's denoise until the model is fetched"
 msgstr "モデルを取得するまではエンジンのノイズ除去"
 
-#: crates/greycard-ui/src/panel/deliver.rs:878
+#: crates/greycard-ui/src/panel/deliver.rs:879
 msgid "the engine's denoise: the learned one failed ({message})"
 msgstr "エンジンのノイズ除去：学習型が失敗しました（{message}）"
 
-#: crates/greycard-ui/src/panel/deliver.rs:883
+#: crates/greycard-ui/src/panel/deliver.rs:884
 msgid "no denoise: {why}"
 msgstr "ノイズ除去なし：{why}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:891
+#: crates/greycard-ui/src/panel/deliver.rs:892
 msgid "{names} left as it was until the fill model is fetched"
 msgid_plural "{names} left as they were until the fill model is fetched"
 msgstr[0] "塗りつぶしモデルを取得するまで、{names}は元のままです"
 
-#: crates/greycard-ui/src/panel/deliver.rs:927
+#: crates/greycard-ui/src/panel/deliver.rs:928
 msgid "{name} left as it was: the remove needs a GPU"
 msgstr "{name}は元のまま：除去にはGPUが必要です"
 
-#: crates/greycard-ui/src/panel/deliver.rs:938
+#: crates/greycard-ui/src/panel/deliver.rs:939
 msgid "{name} left as it was: the fill model failed ({why})"
 msgstr "{name}は元のまま：塗りつぶしモデルが失敗しました（{why}）"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1107
+#: crates/greycard-ui/src/panel/deliver.rs:1108
 msgid "developing... the fill model is at work on {name}, {at} of {of}"
 msgstr "現像中... 塗りつぶしモデルが{name}を処理中（{of}中{at}）"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1114
+#: crates/greycard-ui/src/panel/deliver.rs:1115
 msgid "developing... the fill model is at work on {name}"
 msgstr "現像中... 塗りつぶしモデルが{name}を処理中"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1141
+#: crates/greycard-ui/src/panel/deliver.rs:1142
 msgid "failed: {message}"
 msgstr "失敗：{message}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1261
+#: crates/greycard-ui/src/panel/deliver.rs:1262
 msgid "{name} found on {provider} in {seconds} s"
 msgstr "{provider}で{name}を検出（{seconds}秒）"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1328
+#: crates/greycard-ui/src/panel/deliver.rs:1329
 msgid "mask: {message}"
 msgstr "マスク：{message}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1345
+#: crates/greycard-ui/src/panel/deliver.rs:1346
 msgid "downloading {name}: {done} of {total} MB"
 msgstr "{name}をダウンロード中：{total} MB中{done} MB"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1360
+#: crates/greycard-ui/src/panel/deliver.rs:1361
 msgid "{name} is ready"
 msgstr "{name}の準備ができました"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1405
+#: crates/greycard-ui/src/panel/deliver.rs:1406
 msgid "{name} is ready: the AI features run on the CPU, slower"
 msgstr "{name}の準備ができました：AI機能はCPUで低速に動作します"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1461
+#: crates/greycard-ui/src/panel/deliver.rs:1462
 msgid "downloading the lens profiles: {done} of {total} KB"
 msgstr "レンズプロファイルをダウンロード中：{total} KB中{done} KB"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1504
+#: crates/greycard-ui/src/panel/deliver.rs:1505
 msgid "the lens profiles are ready"
 msgstr "レンズプロファイルの準備ができました"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1534
+#: crates/greycard-ui/src/panel/deliver.rs:1535
 msgid "the lens profiles could not be fetched: {message}"
 msgstr "レンズプロファイルを取得できませんでした：{message}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1616
+#: crates/greycard-ui/src/panel/deliver.rs:1617
 msgid "{name} is there already: nothing exported"
 msgstr "{name}は既にあります：何も書き出していません"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1869
+#: crates/greycard-ui/src/panel/deliver.rs:1870
 msgid " ({note})"
 msgstr "（{note}）"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1875
+#: crates/greycard-ui/src/panel/deliver.rs:1876
 msgid ", without {what}"
 msgstr "、{what}を除く"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1879
+#: crates/greycard-ui/src/panel/deliver.rs:1880
 msgid "exported {name} in {seconds} s{said}"
 msgstr "{name}を{seconds}秒で書き出しました{said}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:1890
+#: crates/greycard-ui/src/panel/deliver.rs:1891
 msgid "one thing the edit names that this machine has not got (see the log)"
 msgid_plural ""
 "{n} things the edit names that this machine has not got (see the log)"
 msgstr[0] "編集で指定された、このコンピューターにないもの{n}件（ログを参照）"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2050
+#: crates/greycard-ui/src/panel/deliver.rs:2051
 msgid "nothing to export"
 msgstr "書き出すものがありません"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2100
+#: crates/greycard-ui/src/panel/deliver.rs:2101
 #, fuzzy
 msgid "exporting {n} photo..."
 msgid_plural "exporting {n} photos..."
 msgstr[0] "{n}枚を書き出し中..."
 
-#: crates/greycard-ui/src/panel/deliver.rs:2125
+#: crates/greycard-ui/src/panel/deliver.rs:2126
 #, fuzzy
 msgid "an export is running; try again when it is done"
 msgstr "書き出しを実行中です。完了してからルックの名前を変更してください"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2178
+#: crates/greycard-ui/src/panel/deliver.rs:2179
 msgid "{name} is there already"
 msgstr "{name}は既にあります"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2179
+#: crates/greycard-ui/src/panel/deliver.rs:2180
 msgid "{n} file is there already"
 msgid_plural "{n} files are there already"
 msgstr[0] "{n}個のファイルが既にあります"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2189
+#: crates/greycard-ui/src/panel/deliver.rs:2190
 msgid "{title}: overwrite?"
 msgstr "{title}：上書きしますか？"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2211
+#: crates/greycard-ui/src/panel/deliver.rs:2212
 msgid "export canceled"
 msgstr "書き出しをキャンセルしました"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2237
+#: crates/greycard-ui/src/panel/deliver.rs:2238
 msgid " beside each original"
 msgstr "（各元画像と同じ場所）"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2318
+#: crates/greycard-ui/src/panel/deliver.rs:2319
 msgid "Export to a folder"
 msgstr "フォルダーに書き出し"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2350
+#: crates/greycard-ui/src/panel/deliver.rs:2351
 #: crates/greycard-ui/src/panel/export_queue.rs:504
 msgid "{folder} is not there"
 msgstr "{folder}がありません"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2351
+#: crates/greycard-ui/src/panel/deliver.rs:2352
 msgid "{folder} is not a folder"
 msgstr "{folder}はフォルダーではありません"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2370
+#: crates/greycard-ui/src/panel/deliver.rs:2371
 #: crates/greycard-ui/src/sidecars.rs:244
 msgid "{folder} cannot be written to"
 msgstr "{folder}に書き込めません"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2440
+#: crates/greycard-ui/src/panel/deliver.rs:2441
 msgid "choosing the folder exports go to..."
 msgstr "書き出し先のフォルダーを選択中..."
 
-#: crates/greycard-ui/src/panel/deliver.rs:2454
+#: crates/greycard-ui/src/panel/deliver.rs:2455
 msgid "exports go to {folder}"
 msgstr "書き出し先：{folder}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2456
+#: crates/greycard-ui/src/panel/deliver.rs:2457
 msgid "the export folder is as it was"
 msgstr "書き出し先のフォルダーは変更されていません"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2464
+#: crates/greycard-ui/src/panel/deliver.rs:2465
 msgid "; the export waiting on {folder} was not started"
 msgstr "。{folder}を待っていた書き出しは開始されませんでした"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2497
+#: crates/greycard-ui/src/panel/deliver.rs:2498
 #, fuzzy
 msgid "stopping the export after the photo in hand..."
 msgstr "処理中の写真の後で書き出しを停止します..."
 
-#: crates/greycard-ui/src/panel/deliver.rs:2619
+#: crates/greycard-ui/src/panel/deliver.rs:2620
 msgid "export preset {name}"
 msgstr "書き出しプリセット「{name}」"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2636
+#: crates/greycard-ui/src/panel/deliver.rs:2637
 msgid "{none} is the picker's; choose another name"
 msgstr "「{none}」は選択肢用の名前です。別の名前を選んでください"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2648
+#: crates/greycard-ui/src/panel/deliver.rs:2649
 msgid "export preset {name} saved"
 msgstr "書き出しプリセット「{name}」を保存しました"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2673
+#: crates/greycard-ui/src/panel/deliver.rs:2674
 msgid "export preset {name} deleted"
 msgstr "書き出しプリセット「{name}」を削除しました"
 
 #. The frame on screen with a panel that is not its own (its
 #. root offline, its sidecar not read): nothing to export, and
 #. the worker's open picture is another frame's.
-#: crates/greycard-ui/src/panel/deliver.rs:2813
+#: crates/greycard-ui/src/panel/deliver.rs:2814
 msgid "nothing is exported"
 msgstr "何も書き出されません"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2868
-#: crates/greycard-ui/src/panel/deliver.rs:2875
-#: crates/greycard-ui/src/panel/deliver.rs:2963
+#: crates/greycard-ui/src/panel/deliver.rs:2869
+#: crates/greycard-ui/src/panel/deliver.rs:2876
+#: crates/greycard-ui/src/panel/deliver.rs:2964
 msgid "not exported: {why}"
 msgstr "書き出しませんでした：{why}"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2911
+#: crates/greycard-ui/src/panel/deliver.rs:2912
 msgid "exporting to {folder}..."
 msgstr "{folder}に書き出し中..."
 
-#: crates/greycard-ui/src/panel/deliver.rs:2943
+#: crates/greycard-ui/src/panel/deliver.rs:2944
 #: crates/greycard-ui/src/panel/edit_in.rs:365
 msgid "not exported: another export is under way"
 msgstr "書き出しませんでした：別の書き出しが進行中です"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2951
+#: crates/greycard-ui/src/panel/deliver.rs:2952
 msgid "{why}: choose another folder"
 msgstr "{why}：別のフォルダーを選んでください"
 
-#: crates/greycard-ui/src/panel/deliver.rs:2968
+#: crates/greycard-ui/src/panel/deliver.rs:2969
 msgid "not exported: {why}; {failed}"
 msgstr "書き出しませんでした：{why}。{failed}"
 
@@ -8066,27 +8105,27 @@ msgstr "{name}のスタックを比較中"
 msgid "{left} more of the stack left out"
 msgstr "スタックの残り{left}枚は表示していません"
 
-#: crates/greycard-ui/src/panel/startup.rs:2297
+#: crates/greycard-ui/src/panel/startup.rs:2298
 msgid "{}'s profile from {}"
 msgstr "{}のプロファイル（{}から）"
 
-#: crates/greycard-ui/src/panel/startup.rs:2301
+#: crates/greycard-ui/src/panel/startup.rs:2302
 msgid "{} knows no display profile"
 msgstr "{}にはディスプレイプロファイルが設定されていません"
 
-#: crates/greycard-ui/src/panel/startup.rs:2333
+#: crates/greycard-ui/src/panel/startup.rs:2334
 msgid "{from}: nothing changed on the way to the screen"
 msgstr "{from}：画面への出力では何も変換されません"
 
-#: crates/greycard-ui/src/panel/startup.rs:2345
+#: crates/greycard-ui/src/panel/startup.rs:2346
 msgid "{from}: up to {d} of 255 from sRGB"
 msgstr "{from}：sRGBとの差は最大{d}/255"
 
-#: crates/greycard-ui/src/panel/startup.rs:2356
+#: crates/greycard-ui/src/panel/startup.rs:2357
 msgid "{from}: cannot be read; nothing changed on the way to the screen"
 msgstr "{from}：読み取れません。画面への出力では何も変換されません"
 
-#: crates/greycard-ui/src/panel/startup.rs:2996
+#: crates/greycard-ui/src/panel/startup.rs:2997
 #, fuzzy
 msgid ""
 "Library and Loupe, top left (or G), switch between the grid and one photo; "
@@ -8794,12 +8833,12 @@ msgid "adding {}..."
 msgstr "{}を追加中..."
 
 #: crates/greycard-ui/src/roots/pane.rs:233
-#: crates/greycard-ui/src/roots/pane.rs:545
+#: crates/greycard-ui/src/roots/pane.rs:546
 msgid "{} is not in the library"
 msgstr "{}はライブラリにありません"
 
 #: crates/greycard-ui/src/roots/pane.rs:236
-#: crates/greycard-ui/src/roots/pane.rs:488
+#: crates/greycard-ui/src/roots/pane.rs:489
 msgid "not removed: {e}"
 msgstr "削除しませんでした：{e}"
 
@@ -8831,21 +8870,21 @@ msgstr[0] ""
 msgid "already in the library, under {}"
 msgstr "既にライブラリにあります（{}内）"
 
-#: crates/greycard-ui/src/roots/pane.rs:498
+#: crates/greycard-ui/src/roots/pane.rs:499
 msgid "{was} is out of the library; its files are where they were"
 msgstr "{was}をライブラリから外しました。ファイルは元の場所にあります"
 
-#: crates/greycard-ui/src/roots/pane.rs:550
+#: crates/greycard-ui/src/roots/pane.rs:551
 msgid "not renamed: {e}"
 msgstr "名前を変更しませんでした：{e}"
 
-#: crates/greycard-ui/src/roots/pane.rs:561
+#: crates/greycard-ui/src/roots/pane.rs:562
 msgid "{folder} is called {name} in the library; the folder is as it was"
 msgstr ""
 "{folder}はライブラリで{name}という名前になりました。フォルダー自体は変更され"
 "ていません"
 
-#: crates/greycard-ui/src/roots/pane.rs:565
+#: crates/greycard-ui/src/roots/pane.rs:566
 msgid "{} goes by its folder's name"
 msgstr "{}はフォルダー名で表示されます"
 

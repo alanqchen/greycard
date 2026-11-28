@@ -49,6 +49,10 @@ impl Phase {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Kind {
     Import,
+    /// The library's index: a root's pass, or the open folder's.
+    Index,
+    /// A develop with the learned denoiser in it.
+    Denoise,
     Lightroom,
     Merge,
     Match,
@@ -81,6 +85,9 @@ pub(crate) struct Job {
     pub(crate) failed_any: bool,
     /// Its Stop reaches the work: false for work that runs to its end.
     pub(crate) stops: bool,
+    /// What the producer finds it again by (a root's path), when a kind
+    /// runs more than one at a time.
+    pub(crate) key: String,
 }
 
 impl Job {
@@ -129,8 +136,41 @@ impl Jobs {
             of,
             failed_any: false,
             stops: true,
+            key: String::new(),
         });
         self.next
+    }
+
+    /// [`Jobs::start_work`] found again by `key`; one already running
+    /// with that key is kept rather than begun again.
+    pub(crate) fn start_keyed(&mut self, kind: Kind, key: &str, name: String, total: usize) -> i32 {
+        if let Some(id) = self.running_key(kind, key) {
+            return id;
+        }
+        let id = self.start_work(name, total, kind, false);
+        if let Some(j) = self.get_mut(id) {
+            j.key = key.to_string();
+        }
+        id
+    }
+
+    /// The running job of `kind` started with `key`.
+    pub(crate) fn running_key(&self, kind: Kind, key: &str) -> Option<i32> {
+        self.list
+            .iter()
+            .find(|j| {
+                !j.phase.finished() && j.key == key && matches!(j.of, Of::Work(k) if k == kind)
+            })
+            .map(|j| j.id)
+    }
+
+    /// How far job `id` has got of a total that may have grown.
+    pub(crate) fn progress_of(&mut self, id: i32, done: usize, total: usize, line: String) {
+        if let Some(j) = self.get_mut(id).filter(|j| !j.phase.finished()) {
+            j.total = total;
+            j.done = done.min(total);
+            j.line = line;
+        }
     }
 
     /// Work of `kind` begun: its id. `total` 0 for work that cannot say
@@ -310,6 +350,122 @@ pub(crate) fn export_name(set: &queue::Set) -> String {
         "Export {n} photo {place}" | "Export {n} photos {place}" % set.total,
         place = set.place()
     )
+}
+
+/// A root's pass begun (a root added): its row, shown.
+pub(crate) fn index_root_begun(st: &mut crate::State, app: &App, root: &std::path::Path) {
+    index_root_queued(st, root);
+    st.work.jobs.show(app);
+}
+
+/// A root's pass begun, its row shown by the caller's next show (the
+/// launch's, which has no window at hand).
+pub(crate) fn index_root_queued(st: &mut crate::State, root: &std::path::Path) {
+    let name = root
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| root.display().to_string());
+    st.work.jobs.start_keyed(
+        Kind::Index,
+        &root.display().to_string(),
+        tr!("Index {name}", name = name),
+        0,
+    );
+}
+
+/// A root's pass done: its row ended, failed with `error`.
+pub(crate) fn index_root_done(
+    st: &mut crate::State,
+    app: &App,
+    root: &std::path::Path,
+    error: Option<&str>,
+) {
+    let Some(id) = st
+        .work
+        .jobs
+        .running_key(Kind::Index, &root.display().to_string())
+    else {
+        return;
+    };
+    let line = match error {
+        Some(e) => {
+            st.work.jobs.mark_failed(id);
+            tr!("not indexed: {e}", e = e)
+        }
+        None => tr!("indexed"),
+    };
+    st.work.jobs.finish(id, false, line);
+    st.work.jobs.show(app);
+}
+
+/// The open folder's pass, `done` of `total` files: its row.
+pub(crate) fn index_folder_progress(st: &mut crate::State, app: &App, done: usize, total: usize) {
+    let id = st
+        .work
+        .jobs
+        .start_keyed(Kind::Index, "the folder", tr!("Index the folder"), total);
+    st.work.jobs.progress_of(
+        id,
+        done,
+        total,
+        tr!("{done} of {total} files", done = done, total = total),
+    );
+    st.work.jobs.show(app);
+}
+
+/// The open folder's pass done: its row ended, failed with `error`.
+pub(crate) fn index_folder_done(st: &mut crate::State, app: &App, error: Option<&str>) {
+    let Some(id) = st.work.jobs.running_key(Kind::Index, "the folder") else {
+        return;
+    };
+    let line = match error {
+        Some(e) => {
+            st.work.jobs.mark_failed(id);
+            tr!("not indexed: {e}", e = e)
+        }
+        None => tr!("indexed"),
+    };
+    st.work.jobs.finish(id, false, line);
+    st.work.jobs.show(app);
+}
+
+/// A develop with the learned denoiser in it, as each frame sees it:
+/// its row while the develop is out, and ended once it is not.
+pub(crate) fn denoise_seen(st: &mut crate::State, app: &App) {
+    let learning = app.get_busy() && st.develop.edit.noise.tier().is_some();
+    let running = st.work.jobs.running_of(Kind::Denoise);
+    match (learning, running) {
+        (true, None) => {
+            let name = st
+                .current
+                .and_then(|c| st.files.get(c))
+                .and_then(|f| f.file_name())
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            st.work
+                .jobs
+                .start_work(tr!("Denoise {name}", name = name), 0, Kind::Denoise, false);
+            st.work.jobs.show(app);
+        }
+        (false, Some(_)) => denoise_ended(st, app, None),
+        _ => {}
+    }
+}
+
+/// The denoising develop landed: its row ended, failed with `error`.
+pub(crate) fn denoise_ended(st: &mut crate::State, app: &App, error: Option<&str>) {
+    let Some(id) = st.work.jobs.running_of(Kind::Denoise) else {
+        return;
+    };
+    let line = match error {
+        Some(e) => {
+            st.work.jobs.mark_failed(id);
+            tr!("not denoised: {e}", e = e)
+        }
+        None => tr!("denoised"),
+    };
+    st.work.jobs.finish(id, false, line);
+    st.work.jobs.show(app);
 }
 
 #[cfg(test)]

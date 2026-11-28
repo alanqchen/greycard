@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::*;
+use slint::Model as _;
 
 fn frame(name: &str) -> queue::Frame {
     queue::Frame {
@@ -102,4 +103,83 @@ fn a_stopped_job_is_not_a_failure() {
     jobs.clear_finished();
     assert!(jobs.get(first).is_none());
     assert!(jobs.get(second).is_some());
+}
+
+/// A keyed job is one row per key while it runs: the index's passes
+/// over two roots are two rows, a second start of either the same row,
+/// and a pass whose total grows keeps its share honest.
+#[test]
+fn keyed_work_is_one_row_a_key() {
+    let mut jobs = Jobs::default();
+    let a = jobs.start_keyed(Kind::Index, "/a", "Index a".into(), 0);
+    let b = jobs.start_keyed(Kind::Index, "/b", "Index b".into(), 0);
+    assert_ne!(a, b);
+    assert_eq!(jobs.start_keyed(Kind::Index, "/a", "Index a".into(), 0), a);
+    assert_eq!(jobs.running_key(Kind::Index, "/b"), Some(b));
+    assert_eq!(jobs.running_key(Kind::Denoise, "/b"), None);
+    assert!(!jobs.get(a).unwrap().row().can_stop);
+    jobs.progress_of(a, 5, 10, "5 of 10".into());
+    jobs.progress_of(a, 6, 20, "6 of 20".into());
+    assert_eq!(jobs.get(a).unwrap().row().progress, 0.3);
+    jobs.finish(a, false, "indexed".into());
+    assert_eq!(jobs.running_key(Kind::Index, "/a"), None);
+    // A new pass over the same root is a new row.
+    assert_ne!(jobs.start_keyed(Kind::Index, "/a", "Index a".into(), 0), a);
+}
+
+/// The index's passes are rows on the window's list: a root's from
+/// its start to its end, the open folder's from its first progress,
+/// moving by files, and ending failed red with its error.
+#[test]
+fn the_index_passes_are_rows_on_the_list() {
+    let app = crate::testing::window(0);
+    let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    let mut st = state.borrow_mut();
+    let root = PathBuf::from("/photos/2026");
+    index_root_begun(&mut st, &app, &root);
+    assert_eq!(app.get_jobs().row_count(), 1);
+    assert_eq!(app.get_jobs_running(), 1);
+    let row = |i: usize| app.get_jobs().row_data(i).expect("a row");
+    assert_eq!(row(0).name, "Index 2026");
+    index_folder_progress(&mut st, &app, 3, 12);
+    index_folder_progress(&mut st, &app, 6, 12);
+    assert_eq!(app.get_jobs().row_count(), 2, "one row for the folder");
+    let folder = (0..2).find(|&i| row(i).name == "Index the folder").unwrap();
+    assert_eq!(row(folder).progress, 0.5);
+    index_root_done(&mut st, &app, &root, None);
+    index_folder_done(&mut st, &app, Some("disk gone"));
+    assert_eq!(app.get_jobs_running(), 0);
+    assert!(app.get_jobs_failed());
+    assert!(
+        row(folder).line.contains("disk gone"),
+        "{}",
+        row(folder).line
+    );
+    // An end with nothing running is no row.
+    index_folder_done(&mut st, &app, None);
+    assert_eq!(app.get_jobs().row_count(), 2);
+}
+
+/// A develop with the learned denoiser on is a row while it is out,
+/// done once it lands; with the section off it is no row.
+#[test]
+fn a_learned_denoise_is_a_row_while_it_runs() {
+    let app = crate::testing::window(1);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    let mut st = state.borrow_mut();
+    st.develop.edit.noise.learned = greycard_edit::Learned::Fast;
+    st.develop.edit.noise.enabled = false;
+    app.set_busy(true);
+    denoise_seen(&mut st, &app);
+    assert_eq!(st.work.jobs.running_of(Kind::Denoise), None, "section off");
+    st.develop.edit.noise.enabled = true;
+    denoise_seen(&mut st, &app);
+    denoise_seen(&mut st, &app);
+    assert_eq!(app.get_jobs_running(), 1);
+    let row = || app.get_jobs().row_data(0).expect("a row");
+    assert!(row().name.starts_with("Denoise"), "{}", row().name);
+    app.set_busy(false);
+    denoise_seen(&mut st, &app);
+    assert_eq!(app.get_jobs_running(), 0);
+    assert_eq!(row().phase, "done");
 }

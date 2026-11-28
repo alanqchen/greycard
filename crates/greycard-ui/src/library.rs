@@ -2936,6 +2936,7 @@ pub(crate) fn told(app: &App, told: Told) {
             error,
         } => {
             let what = if launch { "root" } else { "change" };
+            crate::jobs::index_root_done(&mut state.borrow_mut(), app, &path, error.as_deref());
             match &error {
                 Some(e) => tracing::debug!("index: {what} {}: {e}", path.display()),
                 None => tracing::info!(
@@ -3092,6 +3093,7 @@ pub(crate) fn told(app: &App, told: Told) {
             if generation != state.borrow().views.index_generation {
                 return;
             }
+            crate::jobs::index_folder_progress(&mut state.borrow_mut(), app, done, total);
             state.borrow_mut().views.index_progress = Some((done, total));
             reread(&state, app, false);
         }
@@ -3112,6 +3114,7 @@ pub(crate) fn told(app: &App, told: Told) {
             if generation != state.borrow().views.index_generation {
                 return;
             }
+            crate::jobs::index_folder_done(&mut state.borrow_mut(), app, error.as_deref());
             tracing::info!(
                 "indexed the folder in {seconds:.2} s: {} added, {} moved, {} changed, \
                  {} meta refreshed, {} unchanged ({} styles read), {} missing{}",
