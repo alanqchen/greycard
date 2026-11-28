@@ -578,89 +578,89 @@ msgid "{} value"
 msgstr "Valore di {}"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3118
+#: crates/greycard-slint/ui/controls.slint:3126
 msgid "pick"
 msgstr "scelta"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3118
+#: crates/greycard-slint/ui/controls.slint:3126
 msgid "reject"
 msgstr "scarto"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3122
+#: crates/greycard-slint/ui/controls.slint:3130
 msgid "green"
 msgstr "verde"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3122
+#: crates/greycard-slint/ui/controls.slint:3130
 msgid "red"
 msgstr "rosso"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3122
+#: crates/greycard-slint/ui/controls.slint:3130
 msgid "yellow"
 msgstr "giallo"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3124
+#: crates/greycard-slint/ui/controls.slint:3132
 msgid "blue"
 msgstr "blu"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3124
+#: crates/greycard-slint/ui/controls.slint:3132
 msgid "purple"
 msgstr "viola"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3223
+#: crates/greycard-slint/ui/controls.slint:3231
 msgid "Edited"
 msgstr "Modificata"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3229
+#: crates/greycard-slint/ui/controls.slint:3237
 #, fuzzy
 msgid "Cropped"
 msgstr "Ritaglio"
 
 #. Spoken by a screen reader: a thumbnail's badge, the learned denoiser on
-#: crates/greycard-slint/ui/controls.slint:3235
+#: crates/greycard-slint/ui/controls.slint:3243
 #, fuzzy
 msgid "Denoised"
 msgstr "Riduci disturbo"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3241
+#: crates/greycard-slint/ui/controls.slint:3249
 msgid "Exported"
 msgstr "Esportata"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3247
+#: crates/greycard-slint/ui/controls.slint:3255
 msgid "In a collection"
 msgstr "In una raccolta"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3269
+#: crates/greycard-slint/ui/controls.slint:3277
 msgid "With the camera's JPEG"
 msgstr "Con il JPEG della fotocamera"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3296
+#: crates/greycard-slint/ui/controls.slint:3304
 msgid "Photo {} of a stack of {}, open"
 msgstr "Foto {} di una pila di {}, aperta"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3298
+#: crates/greycard-slint/ui/controls.slint:3306
 msgid "Stack of {}"
 msgstr "Pila di {}"
 
 #. Spoken by a screen reader: a thumbnail's version badge
-#: crates/greycard-slint/ui/controls.slint:3345
+#: crates/greycard-slint/ui/controls.slint:3353
 msgid "Version {}"
 msgstr "Versione {}"
 
 #. Spoken by a screen reader: a scroll bar
-#: crates/greycard-slint/ui/controls.slint:3840
+#: crates/greycard-slint/ui/controls.slint:3848
 msgid "Scroll"
 msgstr "Scorrimento"
 
@@ -1828,78 +1828,84 @@ msgid "excluded"
 msgstr "escluso"
 
 #. Spoken: a Library filter tab whose criteria apply while it is shut
-#: crates/greycard-slint/ui/panel/filter.slint:300
+#: crates/greycard-slint/ui/panel/filter.slint:301
 msgid "in use"
 msgstr ""
 
 #. A Metadata column's header: the menu of facets it can show
-#: crates/greycard-slint/ui/panel/filter.slint:355
+#: crates/greycard-slint/ui/panel/filter.slint:356
 #, fuzzy
 msgid "Column: {}"
 msgstr "Ordina: {}"
 
 #. A Metadata column's menu
-#: crates/greycard-slint/ui/panel/filter.slint:371
+#: crates/greycard-slint/ui/panel/filter.slint:372
 #, fuzzy
 msgid "Remove column"
 msgstr "Rimuovi da {}"
 
 #. Filter bar: frames shown of the frames in the folder
-#: crates/greycard-slint/ui/panel/filter.slint:423
+#: crates/greycard-slint/ui/panel/filter.slint:424
 msgid "{} of {}"
 msgstr "{} di {}"
 
 #. Filter bar: the menu of saved filters
-#: crates/greycard-slint/ui/panel/filter.slint:434
+#: crates/greycard-slint/ui/panel/filter.slint:435
 msgid "Presets"
 msgstr "Preset"
 
 #. Filter bar's Presets: keep the filter as a smart collection
-#: crates/greycard-slint/ui/panel/filter.slint:449
+#: crates/greycard-slint/ui/panel/filter.slint:451
 msgid "Save current filter..."
 msgstr ""
 
+#. Filter bar: take every filter off
+#: crates/greycard-slint/ui/panel/filter.slint:460
+#, fuzzy
+msgid "Clear the filter"
+msgstr "Dal file"
+
 #. The Attribute section: the flags' group
-#: crates/greycard-slint/ui/panel/filter.slint:507
+#: crates/greycard-slint/ui/panel/filter.slint:511
 msgid "Flag"
 msgstr "Contrassegno"
 
-#: crates/greycard-slint/ui/panel/filter.slint:530
+#: crates/greycard-slint/ui/panel/filter.slint:534
 msgid "exactly"
 msgstr "esattamente"
 
-#: crates/greycard-slint/ui/panel/filter.slint:530
+#: crates/greycard-slint/ui/panel/filter.slint:534
 msgid "or more"
 msgstr "o più"
 
 #. The Attribute section: the color labels' group
-#: crates/greycard-slint/ui/panel/filter.slint:539
+#: crates/greycard-slint/ui/panel/filter.slint:543
 msgid "Label"
 msgstr "Etichetta"
 
 #. The Library filter's label, before its sections' toggles
-#: crates/greycard-slint/ui/panel/filter.slint:713
+#: crates/greycard-slint/ui/panel/filter.slint:717
 #, fuzzy
 msgid "Filters"
 msgstr "Filtro"
 
 #. The Library filter's tab: flags, stars, labels and the kind
-#: crates/greycard-slint/ui/panel/filter.slint:729
+#: crates/greycard-slint/ui/panel/filter.slint:733
 msgid "Attribute"
 msgstr ""
 
 #. Filter bar's search hint; camera: and iso>= stay English
-#: crates/greycard-slint/ui/panel/filter.slint:796
+#: crates/greycard-slint/ui/panel/filter.slint:800
 msgid "Name, keyword, or camera:R6 iso>=3200"
 msgstr "Nome, parola chiave o camera:R6 iso>=3200"
 
 #. The Metadata section's button: one more column
-#: crates/greycard-slint/ui/panel/filter.slint:849
+#: crates/greycard-slint/ui/panel/filter.slint:853
 msgid "Add column"
 msgstr ""
 
 #. The strip's filter: the color labels' row
-#: crates/greycard-slint/ui/panel/filter.slint:986
+#: crates/greycard-slint/ui/panel/filter.slint:990
 #, fuzzy
 msgid "Color Label"
 msgstr "Miscelatore colore"
@@ -2065,38 +2071,38 @@ msgstr "per {}"
 msgid "Tile size"
 msgstr "Dimensione miniature"
 
-#: crates/greycard-slint/ui/panel/grid.slint:574
+#: crates/greycard-slint/ui/panel/grid.slint:578
 msgid "Rejects"
 msgstr "Scarti"
 
-#: crates/greycard-slint/ui/panel/grid.slint:575
+#: crates/greycard-slint/ui/panel/grid.slint:579
 msgid "{n} reject"
 msgid_plural "{n} rejects"
 msgstr[0] "{n} scarto"
 msgstr[1] "{n} scarti"
 
 #. Spoken by a screen reader: a folder tile
-#: crates/greycard-slint/ui/panel/grid.slint:732
+#: crates/greycard-slint/ui/panel/grid.slint:737
 msgid "Folder {}"
 msgstr "Cartella {}"
 
 #. A tile's word when its picture could not be read
-#: crates/greycard-slint/ui/panel/grid.slint:964
+#: crates/greycard-slint/ui/panel/grid.slint:969
 msgid "Unreadable"
 msgstr "Illeggibile"
 
 #. A tile's word while its picture is made
-#: crates/greycard-slint/ui/panel/grid.slint:978
+#: crates/greycard-slint/ui/panel/grid.slint:983
 msgid "Developing"
 msgstr "In sviluppo"
 
 #. Spoken by a screen reader: the grid's scroll bar
-#: crates/greycard-slint/ui/panel/grid.slint:1316
+#: crates/greycard-slint/ui/panel/grid.slint:1321
 msgid "Grid scroll"
 msgstr "Scorrimento griglia"
 
 #. language.
-#: crates/greycard-slint/ui/panel/grid.slint:1390
+#: crates/greycard-slint/ui/panel/grid.slint:1395
 msgid "Close lightbox"
 msgstr "Chiudi tavolo luminoso"
 

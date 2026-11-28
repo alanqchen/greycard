@@ -534,7 +534,10 @@ export component GridSheet inherits Rectangle {
                         released => { root.focus-keys(); }
                     }
                     if root.archive-text != "": archive-button := PanelButton {
-                        text: root.archive-text;
+                        // Quiet icons from here to Sort (§770): their
+                        // words at the pointer, and to a screen reader.
+                        quiet: true;
+                        words: root.archive-text;
                         icon: @image-url("../icons/cloud.svg");
                         clicked => {
                             root.focus-keys();
@@ -571,9 +574,10 @@ export component GridSheet inherits Rectangle {
                     // back is in both, as it is in CULLING beside Move
                     // rejects. One menu, so the header keeps its width.
                     rejects-button := PanelButton {
-                        text: root.reject-count == 0 ? @tr("Rejects")
+                        quiet: true;
+                        words: root.reject-count == 0 ? @tr("Rejects")
                             : @tr("{n} reject" | "{n} rejects" % root.reject-count);
-                        icon: @image-url("../icons/folder-open.svg");
+                        icon: @image-url("../icons/ban.svg");
                         clicked => {
                             root.focus-keys();
                             rejects-menu.show({ x: 0, y: self.height });
@@ -619,13 +623,14 @@ export component GridSheet inherits Rectangle {
                                 }
                                 if root.rejects-cut: MenuItem {
                                     title: @tr("All archives...");
-                                    activated => { root.archive-rejects-all(rejects-button.text); }
+                                    activated => { root.archive-rejects-all(rejects-button.words); }
                                 }
                             }
                         }
                     }
                     lightbox-button := PanelButton {
-                        text: @tr("Lightbox");
+                        quiet: true;
+                        words: @tr("Lightbox");
                         icon: @image-url("../icons/grid-2x2.svg");
                         clicked => { root.focus-keys(); root.lightbox-asked(); }
                     }

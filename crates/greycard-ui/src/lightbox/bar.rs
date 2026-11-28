@@ -622,17 +622,24 @@ fn the_header_keeps_its_words_beside_the_slider_at_1366() {
         app.set_left_size(200.0);
         let wide = header_texts(&app);
         assert_eq!(app.get_tile_cell(), 512.0);
-        // The words checked: the count and the size, and the buttons.
+        // The words checked: the count and the size, and the buttons'
+        // names.
         let (count, rejects, lightbox) = match lang {
             "es" => ("24 fotos", "Rechazadas", "Mesa de luz"),
             "fr" => ("24 photos", "Photos rejetées", "Table lumineuse"),
             _ => ("24 photos", "Rejects", "Lightbox"),
         };
-        for word in [count, rejects, lightbox] {
-            assert!(
-                wide.iter().any(|(l, ..)| l.starts_with(word)),
-                "{lang}: {word:?} in {wide:?}"
-            );
+        assert!(
+            wide.iter().any(|(l, ..)| l.starts_with(count)),
+            "{lang}: {count:?} in {wide:?}"
+        );
+        // The buttons are quiet icons (§770): their words are their
+        // names, to the pointer and a screen reader.
+        for (id, word) in [
+            ("GridSheet::rejects-button", rejects),
+            ("GridSheet::lightbox-button", lightbox),
+        ] {
+            assert_eq!(crate::testing::label_of(&app, id), word, "{lang}");
         }
         for left in [200.0, 240.0, 455.0] {
             let at_1366 = |app: &App| {

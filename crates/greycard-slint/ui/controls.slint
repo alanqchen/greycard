@@ -2521,14 +2521,21 @@ export component PanelButton inherits Rectangle {
     /// Whether the keys are the button's: a sheet that keeps Tab
     /// within itself asks.
     out property <bool> focused: fs.has-focus;
+    /// No edge and no fill until the pointer is over it, its picture
+    /// in the secondary ink: a toolbar's icon (§770), square when it
+    /// has no words.
+    in property <bool> quiet: false;
     forward-focus: fs;
     // The focus came by a click, not the keys: no ring for it.
     property <bool> clicked-in: false;
     height: Theme.control-height;
+    min-width: root.quiet && root.text == "" ? self.height : 0px;
     border-radius: Theme.radius-md;
-    border-width: root.primary && root.enabled ? 0 : 1px;
+    border-width: root.quiet ? (fs.has-focus && !root.clicked-in ? 1px : 0px)
+        : root.primary && root.enabled ? 0 : 1px;
     border-color: fs.has-focus ? Theme.focus-ring : Theme.border-strong;
-    background: !root.enabled ? Theme.base
+    background: root.quiet ? (!root.enabled ? transparent : ta.pressed ? Theme.pressed : ta.has-hover ? Theme.hover : transparent)
+        : !root.enabled ? Theme.base
         : root.primary ? (ta.pressed ? Theme.accent-pressed : ta.has-hover ? Theme.accent-hover : Theme.accent)
         : (ta.pressed ? Theme.pressed : ta.has-hover ? Theme.hover : Theme.raised);
     animate background { duration: Theme.quick; }
@@ -2539,7 +2546,8 @@ export component PanelButton inherits Rectangle {
         padding-right: root.text == "" ? 0 : root.has-menu ? root.chevron-w : Theme.space-3;
         if root.icon.width > 0: Image {
             source: root.icon;
-            colorize: !root.enabled ? Theme.text-muted : root.primary ? Theme.on-accent : Theme.text;
+            colorize: !root.enabled ? Theme.text-muted : root.primary ? Theme.on-accent
+                : root.quiet && !ta.has-hover ? Theme.text-secondary : Theme.text;
             width: Theme.icon;
             height: Theme.icon;
             y: (parent.height - self.height) / 2;
