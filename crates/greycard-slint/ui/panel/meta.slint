@@ -5,7 +5,7 @@
 import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { KeywordChip, MetaField } from "../structs.slint";
-import { Section, Typing, PanelButton } from "../controls.slint";
+import { Section, Typing, PanelButton, Look } from "../controls.slint";
 
 // A keyword on the selection: the word, and a cross that takes it off
 // every frame. One that only some of the frames carry is dimmed, and
@@ -408,7 +408,8 @@ export component InfoSection inherits Section {
     in property <string> shot-time;
     in-out property <bool> collapsed-info;
 
-    title: @tr("INFO");
+    // Under the panel's own INFO head (§770), the file's section.
+    title: Look.plain ? @tr("FILE") : @tr("INFO");
     icon: @image-url("../icons/aperture.svg");
     collapsed <=> root.collapsed-info;
 

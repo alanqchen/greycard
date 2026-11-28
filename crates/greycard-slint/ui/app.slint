@@ -10,7 +10,7 @@ import { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 // The theme's name, the label column, and the menus' fit are read on
 // the Rust side's tests.
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
-import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, AltView, Look, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
+import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, AltView, Look, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys, Folds, AltView } from "controls.slint";
 import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
@@ -3474,7 +3474,8 @@ export component App inherits Window {
     /// strip. Left out of the tests' window, whose places are the
     /// strip's own.
     in property <bool> strip-head-shown: true;
-    out property <length> strip-head-h: root.strip-hidden || !root.strip-head-shown ? 0px : Theme.strip-head;
+    out property <length> strip-head-h: root.strip-hidden || !root.strip-head-shown ? 0px
+        : root.sidebars ? 36px : Theme.strip-head;
     /// The strip and its bar: the room the window's foot gives them.
     out property <length> strip-room: root.strip-h + root.strip-head-h;
     /// The bar's source menu's Clear recent.
@@ -4919,6 +4920,11 @@ export component App inherits Window {
                 // The sections scroll; the view and export buttons stay
                 // put under them, so a long tab never hides them.
                 VerticalLayout {
+                // The tool's name over its panel (§770).
+                if root.sidebars: right-head := SideHead {
+                    title: root.panel-tab == "Crop" ? @tr("CROP") : root.panel-tab == "Masks" ? @tr("MASKS")
+                        : root.panel-tab == "Retouch" ? @tr("REMOVE") : @tr("EDIT");
+                }
                 // The file, what it was shot at and the scopes stay
                 // at the top while the sections scroll under them, so
                 // the histogram is in sight of whatever slider moves it.
@@ -6580,9 +6586,18 @@ export component App inherits Window {
             scroll-event(e) => { return accept; }
         }
         Rectangle { x: 0; width: 1px; height: 100%; background: Theme.border; }
+        // Its tool's name over it (§770).
+        if root.sidebars: library-head := SideHead {
+            x: 1px;
+            y: 0;
+            width: parent.width - 1px;
+            title: @tr("INFO");
+        }
         library-right-view := ScrollPane {
             x: 1px;
+            y: root.sidebars ? 36px : 0;
             width: parent.width - 1px;
+            height: parent.height - self.y;
             VerticalLayout {
                 padding: Theme.space-1;
                 spacing: Theme.space-2;
@@ -6637,53 +6652,24 @@ export component App inherits Window {
         }
         Rectangle { x: parent.width - 1px; width: 1px; height: 100%; background: Theme.border; }
         VerticalLayout {
-        // The panel's head with the strips on (§769): the module's name
-        // and, last, the button that shuts the panel.
-        if root.sidebars: HorizontalLayout {
-            height: 36px;
-            padding-left: Theme.space-3;
-            padding-right: Theme.space-1;
-            Text {
-                text: root.workspace == "develop" ? @tr("DEVELOP") : @tr("LIBRARY");
-                color: Theme.text-secondary;
-                font-size: Theme.font-xs;
-                font-weight: Theme.weight-semibold;
-                letter-spacing: 0.9px;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
+        // The panel's head with the strips on (§769, §770): the module's
+        // name and, last, the button that shuts the panel.
+        if root.sidebars: SideHead {
+            title: root.workspace == "develop" ? @tr("DEVELOP") : @tr("LIBRARY");
             // Library's way to a folder (§770), left of the collapse.
             if root.workspace == "library": left-open := PanelButton {
-                y: (parent.height - self.height) / 2;
                 quiet: true;
                 // File menu
                 words: @tr("Open folder...");
                 icon: @image-url("icons/folder-plus.svg");
                 clicked => { keys.focus(); root.open-folder(); }
             }
-            left-collapse := Rectangle {
-                y: (parent.height - self.height) / 2;
-                width: 28px;
-                height: 28px;
-                border-radius: Theme.radius-md;
-                background: left-collapse-ta.has-hover ? Theme.hover : transparent;
-                accessible-role: button;
+            left-collapse := PanelButton {
+                quiet: true;
                 // The left panel's head: the button that shuts it
-                accessible-label: @tr("Hide panel");
-                accessible-action-default => { root.left-hidden = true; root.panes-by-hand(true, false, false); keys.focus(); }
-                Image {
-                    source: @image-url("icons/panel-left-close.svg");
-                    colorize: left-collapse-ta.has-hover ? Theme.text : Theme.text-secondary;
-                    width: 16px;
-                    height: 16px;
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                }
-                left-collapse-ta := TipArea {
-                    words: @tr("Hide panel");
-                    mouse-cursor: MouseCursor.pointer;
-                    clicked => { root.left-hidden = true; root.panes-by-hand(true, false, false); keys.focus(); }
-                }
+                words: @tr("Hide panel");
+                icon: @image-url("icons/panel-left-close.svg");
+                clicked => { root.left-hidden = true; root.panes-by-hand(true, false, false); keys.focus(); }
             }
         }
         // The Navigator stays in sight above the scrolling sections,

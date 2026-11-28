@@ -428,6 +428,36 @@ export global Folds {
     in-out property <int> let-go: 0;
 }
 
+// A sidebar's head (§770): one for the left panel, the right panel
+// and the filmstrip's bar, 36 px, its name in small capitals, the
+// actions given as children at its right (collapse last), a rule
+// under it.
+export component SideHead inherits Rectangle {
+    in property <string> title;
+    height: 36px;
+    vertical-stretch: 0;
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+    HorizontalLayout {
+        padding-left: Theme.space-3 + 2px;
+        padding-right: Theme.space-1 + 2px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        spacing: 2px;
+        Text {
+            text: root.title;
+            color: Theme.text;
+            font-size: Theme.font-xs;
+            font-weight: Theme.weight-semibold;
+            letter-spacing: 0.9px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+            accessible-role: none;
+        }
+        @children
+    }
+}
+
 // An empty list's first step (§770): the words in the accent, a
 // press doing what the section's + menu's first entry does.
 export component EmptyLink inherits Text {
