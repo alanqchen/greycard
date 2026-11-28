@@ -52,6 +52,7 @@ export component LightSection inherits Section {
     // Named so the tests find it.
     exposure := EditSlider {
         label: @tr("Exposure");
+        alt-shows: "both";
         minimum: -5;
         maximum: 5;
         default: 0;
@@ -75,6 +76,7 @@ export component LightSection inherits Section {
     }
     highlights-slider := EditSlider {
         label: @tr("Highlights");
+        alt-shows: "highlights";
         minimum: -2;
         maximum: 2;
         default: 0;
@@ -97,6 +99,7 @@ export component LightSection inherits Section {
     }
     shadows-slider := EditSlider {
         label: @tr("Shadows");
+        alt-shows: "shadows";
         minimum: -2;
         maximum: 2;
         default: 0;
@@ -121,6 +124,7 @@ export component LightSection inherits Section {
     }
     whites-slider := EditSlider {
         label: @tr("Whites");
+        alt-shows: "highlights";
         minimum: -2;
         maximum: 2;
         default: 0;
@@ -132,6 +136,7 @@ export component LightSection inherits Section {
     }
     blacks-slider := EditSlider {
         label: @tr("Blacks");
+        alt-shows: "shadows";
         minimum: -0.3;
         maximum: 0.3;
         default: 0;
@@ -421,6 +426,7 @@ export component DetailSection inherits Section {
     }
     dehaze-slider := EditSlider {
         label: @tr("Dehaze");
+        alt-shows: "both";
         enabled: root.detail-enabled;
         minimum: -1;
         maximum: 1;
@@ -567,6 +573,7 @@ export component SharpenSection inherits Section {
     threshold-slider := EditSlider {
         label: @tr("Threshold");
         enabled: root.sharpen && !root.sharpen-auto-threshold;
+        alt-shows: "sharpen-mask";
         minimum: 0;
         maximum: 2;
         default: 0.1;

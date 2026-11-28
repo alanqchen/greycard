@@ -2833,13 +2833,19 @@ pub(crate) fn develop_view(app: &App, edit: &Edit, d: Drawn) -> View {
         frame_size: d.frame.size,
         white: d.white,
         locals: d.locals,
-        warn: render::Warn {
-            shadows: app.get_warn_shadows(),
-            highlights: app.get_warn_highlights(),
+        // Held to Alt's drag too (§767): a slider says
+        // which side's clipping it moves.
+        warn: {
+            let alt = app.get_alt_view();
+            render::Warn {
+                shadows: app.get_warn_shadows() || alt == "shadows" || alt == "both",
+                highlights: app.get_warn_highlights() || alt == "highlights" || alt == "both",
+            }
         },
         peaking: peaking_of(app),
         show_mask: crate::panel::mask::shown_mask(app, d.target),
-        show_sharpen: app.get_show_sharpen_mask() && app.get_sharpen(),
+        show_sharpen: (app.get_show_sharpen_mask() || app.get_alt_view() == "sharpen-mask")
+            && app.get_sharpen(),
         mask_alone: false,
         weigh_by: None,
         canvas: render::canvas_rgb(app.get_canvas_choice()),

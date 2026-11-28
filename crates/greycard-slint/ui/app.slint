@@ -10,9 +10,9 @@ import { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 // The theme's name, the label column, and the menus' fit are read on
 // the Rust side's tests.
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
-import { Tips, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
+import { Tips, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, AltView, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
-export { Typing, TypedNumber, SliderKeys, ButtonKeys } from "controls.slint";
+export { Typing, TypedNumber, SliderKeys, ButtonKeys, Folds, AltView } from "controls.slint";
 import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow } from "structs.slint";
 import { CullSection, FilterSection, RejectsSection } from "panel/cull.slint";
 import { AdjustmentsList, AdjustmentsSection } from "panel/mask.slint";
@@ -3248,6 +3248,12 @@ export component App inherits Window {
     /// The Settings sheet's switch: opening one of the panel's
     /// sections folds the others (`Folds`).
     in-out property <bool> one-section <=> Folds.one-open;
+    /// What a slider dragged with Alt held shows on the picture
+    /// (§767): "highlights", "shadows", "both", "sharpen-mask", or
+    /// empty; and its change, for the picture to be drawn again.
+    out property <string> alt-view: AltView.showing;
+    callback alt-view-changed();
+    changed alt-view => { root.alt-view-changed(); }
     callback one-section-changed();
     /// The Settings sheet's Start in: "Last folder" or "Chosen
     /// folder", the chosen folder as shown, and a click on either.

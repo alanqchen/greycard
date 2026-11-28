@@ -791,3 +791,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§764. The eye held to peek](notes/764-the-eye-held-to-peek.md) (2026-11-27)
 - [§765. The Library filter in columns, and the strip's filter](notes/765-the-library-filter-in-columns-and-the-strips-filter.md) (2026-11-27)
 - [§766. A section's + menu](notes/766-a-sections-plus-menu.md) (2026-11-28)
+- [§767. Alt shows what a slider moves](notes/767-alt-shows-what-a-slider-moves.md) (2026-11-28)

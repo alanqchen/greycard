@@ -1086,6 +1086,28 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             keep(&state.borrow(), |s| s.one_section = on);
         });
     }
+    // Alt+click on a section's header turned solo over (§767): kept as
+    // the Settings switch keeps it.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.global::<crate::Folds>().on_solo_toggled(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let on = app.get_one_section();
+            keep(&state.borrow(), |s| s.one_section = on);
+        });
+    }
+    // A slider's Alt drag showing or taking down its view: the picture
+    // drawn again.
+    {
+        let app_weak = app.as_weak();
+        app.on_alt_view_changed(move || {
+            if let Some(app) = app_weak.upgrade() {
+                app.window().request_redraw();
+            }
+        });
+    }
     // The aspect an uncropped frame's crop opens at: kept as chosen.
     {
         let (state, app_weak) = (state.clone(), app.as_weak());

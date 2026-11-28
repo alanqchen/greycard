@@ -92,10 +92,19 @@ on it: "Remove", "Hide panel". Undo and redo are **Ctrl+Z** and
   the number shows it (Ctrl+Shift with the wheel on a slider not
   clicked). Hold Shift while dragging a slider and it moves a tenth as
   far as the mouse does.
+- **Alt** (**Option** on a Mac) held while you drag shows on the
+  picture what the slider moves: **Whites** and **Highlights** paint
+  the clipped highlights, **Blacks** and **Shadows** the crushed
+  shadows, **Exposure** and **Dehaze** both, and SHARPEN's
+  **Threshold** its mask. Let go of either and it goes.
 
 ### Sections
 
 - Click a section's title to fold it away or open it again.
+- **Alt**+click (**Option**+click on a Mac) a section's title to turn
+  solo on or off: one section open at a time, the others folding as
+  you open one. It is the same as Settings' **One section open at a
+  time**.
 - Drag a section's title up or down to move the section; a line shows
   where it will land, and Esc while dragging puts it back. Develop and
   Masks share one order, and the left pane's lists move the same way.

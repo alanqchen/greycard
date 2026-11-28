@@ -389,8 +389,20 @@ export component Eye inherits Rectangle {
 // asks: a section of the panel that opens, by its header or by a key,
 // says so here, and every other section of the panel then folds. Only
 // the tab on screen has its sections made, so the others are its own.
+// What a slider dragged with Alt held asks the picture to show (§767),
+// as Lightroom Classic's Option-drag does: "highlights" or "shadows"
+// for the clipping on that side, "both", "sharpen-mask" for the
+// sharpen's mask; empty for none. Set by the slider for as long as the
+// drag and the key are both down.
+export global AltView {
+    in-out property <string> showing: "";
+}
+
 export global Folds {
     in-out property <bool> one-open: false;
+    /// Alt+click on a section's header turned one-open over (§767):
+    /// the window keeps it as the Settings switch does.
+    callback solo-toggled();
     // The sections numbered as they first open, the last to open, and
     // a count of openings that the others watch.
     in-out property <int> count: 0;
@@ -554,12 +566,22 @@ export component Section inherits VerticalLayout {
             root.reorder-swallow = true;
         }
     }
+    // Alt held at the header's press: the click turns solo over.
+    property <bool> header-alt: false;
     function header-clicked() {
         if (root.reorder-swallow) {
             root.reorder-swallow = false;
             return;
         }
         if (root.reorder-finish(true)) { return; }
+        // Alt+click, as Lightroom Classic's: solo, one section open at
+        // a time, turned over, and this one opened (§767).
+        if (root.header-alt) {
+            Folds.one-open = !Folds.one-open;
+            Folds.solo-toggled();
+            if (root.collapsed) { root.fold-clicked(); }
+            return;
+        }
         root.fold-clicked();
     }
     // Whether a fold moves or lands at once: a click on the header
@@ -681,7 +703,10 @@ export component Section inherits VerticalLayout {
             accessible-action-default => { root.fold-clicked(); }
             accessible-action-expand => { if (root.collapsed) { root.fold-clicked(); } }
             mouse-cursor: root.reorder-dragging ? MouseCursor.grabbing : MouseCursor.pointer;
-            pointer-event(e) => { root.reorder-press(e, self.absolute-position.y + self.mouse-y); }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) { root.header-alt = e.modifiers.alt; }
+                root.reorder-press(e, self.absolute-position.y + self.mouse-y);
+            }
             moved => { root.reorder-motion(self.absolute-position.x + self.mouse-x,
                 self.absolute-position.y + self.mouse-y); }
             clicked => { root.header-clicked(); }
@@ -1582,6 +1607,8 @@ export component EditSlider inherits Rectangle {
     // typed over the value is read back through it. A logarithmic
     // slider shows its multiplier, so a typed one is the multiplier.
     in property <float> scale: 1;
+    /// What a drag with Alt held shows on the picture (`AltView`).
+    in property <string> alt-shows: "";
     callback changed(float);
     // A slider whose default is not a number of its own: the
     // double-click calls `reset` and leaves the value to the owner.
@@ -1925,6 +1952,18 @@ export component EditSlider inherits Rectangle {
             // Shift as of this event, read by `moved` straight after a
             // move's.
             root.fine-held = e.modifiers.shift;
+            // Alt held through the drag shows what this slider moves
+            // on the picture; either let go, it goes.
+            if (root.alt-shows != "") {
+                let held = (e.kind == PointerEventKind.down || self.pressed)
+                    && e.kind != PointerEventKind.up && e.kind != PointerEventKind.cancel
+                    && e.modifiers.alt;
+                if (held) {
+                    AltView.showing = root.alt-shows;
+                } else if (AltView.showing == root.alt-shows) {
+                    AltView.showing = "";
+                }
+            }
             if (e.button != PointerEventButton.left) { return; }
             if (e.kind == PointerEventKind.down) {
                 fs.focus();

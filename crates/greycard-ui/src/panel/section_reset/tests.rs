@@ -1442,3 +1442,60 @@ fn an_eye_held_peeks_in_a_panel_that_scrolls() {
     assert!(app.get_detail_enabled(), "not switched");
     assert!(current(&state).detail.enabled);
 }
+
+/// Exposure dragged with Alt held shows both sides' clipping for as
+/// long as the drag and the key are down (§767), and a plain drag shows
+/// none; Alt+click on a header turns solo over and opens the section.
+#[test]
+fn alt_shows_the_clipping_while_a_slider_drags_and_soloes_a_header() {
+    use slint::platform::{PointerEventButton, WindowEvent};
+    let (app, _state) = open_with(Edit::default());
+    app.set_collapsed_light(false);
+    slint::platform::update_timers_and_animations();
+    let (at, size) = crate::testing::section_bounds(&app, "LightSection", "LightSection::exposure");
+    let y = at.y + size.height / 2.0;
+    let x = at.x + size.width * 0.6;
+    let alt: slint::SharedString = slint::platform::Key::Alt.into();
+    let button = PointerEventButton::Left;
+    let drag = |alt_held: bool| {
+        if alt_held {
+            app.window()
+                .dispatch_event(WindowEvent::KeyPressed { text: alt.clone() });
+        }
+        let p = |x: f32| slint::LogicalPosition::new(x, y);
+        app.window()
+            .dispatch_event(WindowEvent::PointerMoved { position: p(x) });
+        app.window().dispatch_event(WindowEvent::PointerPressed {
+            position: p(x),
+            button,
+        });
+        app.window().dispatch_event(WindowEvent::PointerMoved {
+            position: p(x + 30.0),
+        });
+        let during = app.get_alt_view();
+        app.window().dispatch_event(WindowEvent::PointerReleased {
+            position: p(x + 30.0),
+            button,
+        });
+        if alt_held {
+            app.window()
+                .dispatch_event(WindowEvent::KeyReleased { text: alt.clone() });
+        }
+        (during.to_string(), app.get_alt_view().to_string())
+    };
+    assert_eq!(drag(true), ("both".to_string(), String::new()));
+    assert_eq!(drag(false), (String::new(), String::new()));
+
+    // Alt+click on COLOR's header: solo on, and COLOR open.
+    app.set_collapsed_color(true);
+    app.set_one_section(false);
+    slint::platform::update_timers_and_animations();
+    let (at, size) = crate::testing::section_bounds(&app, "ColorSection", "Section::row");
+    app.window()
+        .dispatch_event(WindowEvent::KeyPressed { text: alt.clone() });
+    click(&app, at.x + 30.0, at.y + size.height / 2.0);
+    app.window()
+        .dispatch_event(WindowEvent::KeyReleased { text: alt.clone() });
+    assert!(app.get_one_section(), "solo on");
+    assert!(!app.get_collapsed_color(), "and COLOR open");
+}
