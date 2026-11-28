@@ -407,6 +407,11 @@ pub(crate) const TABLE: &[Group] = &[
             ),
             act("crop", &["R"], marked::tr!("Crop, and Done")),
             act(
+                "remove",
+                &["Q"],
+                marked::tr!("Remove: the healing, clone and fill tools, and back"),
+            ),
+            act(
                 "white-balance",
                 &["W"],
                 marked::tr!("White balance from a neutral patch: the pipette"),
@@ -1199,7 +1204,7 @@ fn said(chord: &str, mac: bool) -> String {
 }
 
 /// Ctrl as the platform names it.
-fn platform(text: &str, mac: bool) -> String {
+pub(crate) fn platform(text: &str, mac: bool) -> String {
     if mac {
         text.replace("Ctrl+", "Cmd+")
     } else {

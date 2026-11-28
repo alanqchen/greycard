@@ -1,0 +1,181 @@
+//! The registry of modules and tools the window's two strips draw from
+//! (§769): the modules down the left edge, each module's tools down the
+//! right. An entry is an id, the words of its name, its key and its
+//! icon's SVG; the window lights one by its id and hands a click back
+//! by it. A later module or tool is an entry here, not a tab written
+//! into the window.
+
+use slint::{ModelRc, VecModel};
+
+use crate::{App, SidebarEntry, tr};
+
+/// One module or tool: the id the window knows it by, its name's
+/// words, its key (as the keys table spells it, "" for none) and its
+/// icon.
+pub(crate) struct Entry {
+    pub(crate) id: &'static str,
+    pub(crate) name: fn() -> String,
+    pub(crate) key: &'static str,
+    pub(crate) icon: &'static [u8],
+}
+
+macro_rules! icon {
+    ($file:literal) => {
+        include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../greycard-slint/ui/icons/",
+            $file
+        ))
+    };
+}
+
+/// The modules, top first. Map joins them once it is built (§759).
+pub(crate) const MODULES: &[Entry] = &[
+    Entry {
+        id: "library",
+        // The module strip: the grid and the loupe
+        name: || tr!("Library"),
+        key: "G",
+        icon: icon!("grid-2x2.svg"),
+    },
+    Entry {
+        id: "develop",
+        // The module strip: the edit
+        name: || tr!("Develop"),
+        key: "D",
+        icon: icon!("sliders-horizontal.svg"),
+    },
+];
+
+/// The module strip's foot.
+pub(crate) const MODULE_FOOT: &[Entry] = &[Entry {
+    id: "settings",
+    // The module strip: the Settings sheet
+    name: || tr!("Settings"),
+    key: "Ctrl+,",
+    icon: icon!("settings.svg"),
+}];
+
+/// Develop's tools: the right sidebar's panels, Develop's tabs as they
+/// were (Retouch is Lightroom's Remove).
+pub(crate) const DEVELOP_TOOLS: &[Entry] = &[
+    Entry {
+        id: "edit",
+        // The tool strip: the Develop panel's sections
+        name: || tr!("Edit"),
+        key: "",
+        icon: icon!("sliders-horizontal.svg"),
+    },
+    Entry {
+        id: "crop",
+        // The tool strip
+        name: || tr!("Crop"),
+        key: "R",
+        icon: icon!("crop.svg"),
+    },
+    Entry {
+        id: "masks",
+        // The tool strip
+        name: || tr!("Masks"),
+        key: "M",
+        icon: icon!("circle-dashed.svg"),
+    },
+    Entry {
+        id: "remove",
+        // The tool strip: the healing, clone and fill tools, Lightroom's Remove
+        name: || tr!("Remove"),
+        key: "Q",
+        icon: icon!("eraser.svg"),
+    },
+];
+
+/// Library's tools: the right sidebar of INFO and METADATA.
+pub(crate) const LIBRARY_TOOLS: &[Entry] = &[Entry {
+    id: "info",
+    // The tool strip: Library's INFO and METADATA
+    name: || tr!("Info"),
+    key: "",
+    icon: icon!("info.svg"),
+}];
+
+fn model(entries: &[Entry]) -> ModelRc<SidebarEntry> {
+    let mac = cfg!(target_os = "macos");
+    let rows: Vec<SidebarEntry> = entries
+        .iter()
+        .map(|e| SidebarEntry {
+            id: e.id.into(),
+            name: (e.name)().into(),
+            key: if e.key.is_empty() {
+                Default::default()
+            } else {
+                crate::keys::platform(e.key, mac).into()
+            },
+            icon: slint::Image::load_from_svg_data(e.icon).unwrap_or_default(),
+        })
+        .collect();
+    ModelRc::new(VecModel::from(rows))
+}
+
+/// The strips' entries on the window, in the window's language.
+pub(crate) fn show(app: &App) {
+    app.set_module_entries(model(MODULES));
+    app.set_module_foot(model(MODULE_FOOT));
+    app.set_develop_tools(model(DEVELOP_TOOLS));
+    app.set_library_tools(model(LIBRARY_TOOLS));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The strips on (§769): a tool's icon opens its panel, the lit
+    /// one's shuts the right sidebar and another opens it again; Q is
+    /// Remove's; a module's icon switches the workspace.
+    #[test]
+    fn the_strips_open_their_panels_and_the_lit_one_shuts() {
+        let app = crate::testing::window(3);
+        app.set_sidebars(true);
+        let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+        app.invoke_select(0);
+        crate::testing::settle(&app);
+        let icon = |id: &str| {
+            crate::testing::keyed(&app, "StripIcon::root", id)
+                .unwrap_or_else(|| panic!("the {id} icon"))
+        };
+        assert_eq!(app.get_tool_lit(), "edit");
+        icon("crop").invoke_accessible_default_action();
+        assert_eq!(app.get_panel_tab(), "Crop");
+        assert_eq!(app.get_tool_lit(), "crop");
+        icon("crop").invoke_accessible_default_action();
+        assert!(app.get_right_hidden(), "the lit one shuts it");
+        assert_eq!(app.get_tool_lit(), "");
+        icon("masks").invoke_accessible_default_action();
+        assert!(!app.get_right_hidden());
+        assert_eq!(app.get_panel_tab(), "Masks");
+        crate::testing::press(&app, "q");
+        assert_eq!(app.get_panel_tab(), "Retouch");
+        crate::testing::press(&app, "q");
+        assert!(app.get_right_hidden(), "Q again shuts it");
+        icon("library").invoke_accessible_default_action();
+        crate::testing::settle(&app);
+        assert_eq!(app.get_workspace(), "library");
+    }
+
+    /// Every entry's icon reads as an SVG, and its id is its own.
+    #[test]
+    fn every_entry_has_an_icon_and_a_unique_id() {
+        for set in [MODULES, MODULE_FOOT, DEVELOP_TOOLS, LIBRARY_TOOLS] {
+            for e in set {
+                assert!(
+                    slint::Image::load_from_svg_data(e.icon).is_ok(),
+                    "{}'s icon",
+                    e.id
+                );
+            }
+            let mut ids: Vec<&str> = set.iter().map(|e| e.id).collect();
+            ids.sort();
+            ids.dedup();
+            assert_eq!(ids.len(), set.len());
+        }
+    }
+}

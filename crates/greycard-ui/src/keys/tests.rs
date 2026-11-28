@@ -244,7 +244,7 @@ fn a_press_is_named_as_the_table_names_it() {
         "",
         "Alt+G is nobody's"
     );
-    assert_eq!(chord_on("q", false, false, false, false, false, LOUPE), "");
+    assert_eq!(chord_on("y", false, false, false, false, false, LOUPE), "");
     // What master took, kept: the flags with Shift, the tiles' size
     // and the ends with Ctrl.
     assert_eq!(
@@ -703,7 +703,7 @@ fn the_steps_shift_form_is_in_the_conflicts() {
 #[test]
 fn the_turn_on_the_other_bracket_conflicts_with_nothing() {
     let mut map = Keymap::default();
-    assert!(map.set("turn-right", "Q"));
+    assert!(map.set("turn-right", "Y"));
     assert!(map.set("turn-left", "]"));
     assert!(
         map.conflicts(false).is_empty(),
@@ -739,13 +739,13 @@ fn the_grid_keeps_shift_left_from_an_action_there() {
 #[test]
 fn a_pairs_own_partner_is_red_without_words() {
     let mut map = Keymap::default();
-    assert!(map.set("turn-left", "Q"));
-    assert!(map.set("turn-right", "Q"));
+    assert!(map.set("turn-left", "Y"));
+    assert!(map.set("turn-right", "Y"));
     let rows = binding_rows(&map, false);
     let turn = rows.iter().find(|r| r.id == "turn-left").unwrap();
     assert!(turn.warn);
     assert_eq!(turn.also, "");
-    assert!(map.set("crop", "Q"));
+    assert!(map.set("crop", "Y"));
     let rows = binding_rows(&map, false);
     let turn = rows.iter().find(|r| r.id == "turn-left").unwrap();
     assert!(turn.warn);

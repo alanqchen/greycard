@@ -134,6 +134,9 @@ pub(crate) fn window(count: usize) -> App {
     // No edge strips (§756), so places are where the tests were written
     // for them; the strips' own tests put them back.
     app.set_edge_strips(false);
+    // Nor the module and tool strips (§769), whose edges the edge
+    // strips' were; their own tests put them back.
+    app.set_sidebars(false);
     // Nor the strip's bar, for the same reason.
     app.set_strip_head_shown(false);
     // The Library filter's Metadata columns shut (§765), so the grid's

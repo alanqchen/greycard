@@ -578,3 +578,12 @@ export struct MetaField {
     mixed: bool,
     editable: bool,
 }
+
+/// A module or a tool as the sidebars' strips show it (§769): its id,
+/// its name and key for the hover card, and its icon.
+export struct SidebarEntry {
+    id: string,
+    name: string,
+    key: string,
+    icon: image,
+}

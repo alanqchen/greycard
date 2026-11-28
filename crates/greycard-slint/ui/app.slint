@@ -13,7 +13,7 @@ export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, AltView, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys, Folds, AltView } from "controls.slint";
-import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow, MetaField } from "structs.slint";
+import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
 import { CullSection, FilterSection, RejectsSection } from "panel/cull.slint";
 import { AdjustmentsList, AdjustmentsSection } from "panel/mask.slint";
 import { CameraSection, LookSection } from "panel/assets.slint";
@@ -54,6 +54,7 @@ import { GridSheet } from "panel/grid.slint";
 import { LoadingCard } from "panel/loading.slint";
 import { Filmstrip } from "panel/strip.slint";
 import { StripFilter } from "panel/filter.slint";
+import { SidebarStrip } from "panel/sidebars.slint";
 import { Viewport } from "panel/viewport.slint";
 import { FrameMenu } from "panel/frame-menu.slint";
 import { RootSheet } from "panel/root-sheet.slint";
@@ -3486,6 +3487,42 @@ export component App inherits Window {
     /// without them (the tests' window, whose places are the panes').
     in property <bool> edge-strips: true;
     out property <length> edge: root.edge-strips ? Theme.edge-strip : 0px;
+    /// The module and tool strips down the window's sides (§769): on,
+    /// they are the left and right edges; off (the tests' window), the
+    /// edges are the edge strips' as they were.
+    in property <bool> sidebars: true;
+    /// The registry's entries (§769): the modules down the left, the
+    /// Settings icon at their foot, and each module's tools.
+    in property <[SidebarEntry]> module-entries;
+    in property <[SidebarEntry]> module-foot;
+    in property <[SidebarEntry]> library-tools;
+    in property <[SidebarEntry]> develop-tools;
+    /// The tool whose panel the right sidebar shows, "" with it shut:
+    /// Develop's tabs by the tool strip's names (Retouch is Remove).
+    out property <string> tool-lit: root.right-hidden ? ""
+        : root.workspace == "develop"
+            ? (root.panel-tab == "Crop" ? "crop" : root.panel-tab == "Masks" ? "masks"
+                : root.panel-tab == "Retouch" ? "remove" : "edit")
+            : "info";
+    /// A tool's icon or key: its panel, or, the lit one's, the right
+    /// sidebar shut.
+    function tool-chosen(id: string) {
+        if (id == root.tool-lit) {
+            root.right-hidden = true;
+            root.panes-by-hand(false, true, false);
+            return;
+        }
+        if (root.right-hidden) {
+            root.right-hidden = false;
+            root.panes-by-hand(false, true, false);
+        }
+        if (root.workspace == "develop") {
+            root.tab-chosen(id == "crop" ? "Crop" : id == "masks" ? "Masks"
+                : id == "remove" ? "Retouch" : "Develop");
+        }
+    }
+    out property <length> edge-l: root.sidebars ? Theme.sidebar-strip : root.edge;
+    out property <length> edge-r: root.sidebars ? Theme.sidebar-strip : root.edge;
     /// What Tab put away and will bring back. Rust holds the rule
     /// (`panes.rs`).
     property <Panes> tab-kept;
@@ -4621,6 +4658,12 @@ export component App inherits Window {
             // with a Radial, the next drag placing it. Each brings its
             // tab, and puts down whatever else was in hand. Held, one
             // press; with no frame open, nothing.
+            // Q: Remove's panel, as Lightroom's key (§769), or the right
+            // sidebar shut from it, as its lit icon does.
+            if (!root.grid-open && !root.cull-mode && !root.frozen && chord == "Q") {
+                if (!repeat && root.selected >= 0) { root.tool-chosen("remove"); }
+                return EventResult.accept;
+            }
             if (!root.grid-open && !root.cull-mode && !root.frozen
                 && (chord == "R" || chord == "W" || chord == "M" || chord == "Shift+M")) {
                 if (repeat || root.selected < 0) { return EventResult.accept; }
@@ -4701,6 +4744,8 @@ export component App inherits Window {
             height: root.top-h;
             workspace: root.workspace;
             asked(w) => { root.workspace-asked(w); keys.focus(); }
+            tabs: !root.sidebars;
+            help-asked => { root.menu-picked("guide"); keys.focus(); }
             jobs: root.jobs;
             jobs-running: root.jobs-running;
             jobs-failed: root.jobs-failed;
@@ -4712,8 +4757,8 @@ export component App inherits Window {
         }
         HorizontalLayout {
             // In from the side strips (§756).
-            padding-left: root.edge;
-            padding-right: root.edge;
+            padding-left: root.edge-l;
+            padding-right: root.edge-r;
             // The left pane's room: the pane itself is drawn over it,
             // after the grid (below), so that the grid, which covers
             // the rest of the window, leaves it showing.
@@ -4912,9 +4957,12 @@ export component App inherits Window {
                 // frozen frame, the export queue's: its edit is not to be
                 // changed. In its place, over a frame, a line saying why.
                 tabs := HorizontalLayout {
+                    // Empty under the tool strip (§769): it takes no
+                    // share of the panel's height.
+                    vertical-stretch: 0;
                     padding-left: Theme.space-1;
                     padding-right: Theme.space-1;
-                    padding-top: root.frozen && root.selected < 0 ? 0 : Theme.space-2;
+                    padding-top: (root.frozen && root.selected < 0) || (!root.frozen && root.sidebars) ? 0 : Theme.space-2;
                     spacing: Theme.space-2;
                     if root.frozen && root.selected >= 0: frozen-note := Text {
                         text: @tr("Queued for export, shown as it will export. Edit it from its folder.");
@@ -4922,7 +4970,9 @@ export component App inherits Window {
                         font-size: Theme.font-xs;
                         wrap: word-wrap;
                     }
-                    if !root.frozen: panel-tabs := Segmented {
+                    // With the tool strip down the right edge (§769), its
+                    // icons are these tabs: not said twice.
+                    if !root.frozen && !root.sidebars: panel-tabs := Segmented {
                         // The panel's Tab is the window's: no stop here.
                         tab-stop: false;
                         // Spoken by a screen reader: the Loupe's row of
@@ -6023,8 +6073,8 @@ export component App inherits Window {
 
         // The strip's bar (§756), over the strip and folding with it.
         if root.strip-head-h > 0: HorizontalLayout {
-            padding-left: root.edge;
-            padding-right: root.edge;
+            padding-left: root.edge-l;
+            padding-right: root.edge-r;
             height: root.strip-head-h;
             Rectangle {
                 background: Theme.base;
@@ -6126,8 +6176,8 @@ export component App inherits Window {
         }
         // Filmstrip, in from the side strips and over the bottom one.
         HorizontalLayout {
-            padding-left: root.edge;
-            padding-right: root.edge;
+            padding-left: root.edge-l;
+            padding-right: root.edge-r;
         strip := Filmstrip {
             cell-info(r, h) => { return root.strip-cell-info(r); }
             height: root.strip-h;
@@ -6193,7 +6243,7 @@ export component App inherits Window {
     // clicks.
     if root.loading-shown && !root.grid-open: LoadingCard {
         width: 280px;
-        x: root.edge + root.left-w + (root.width - 2 * root.edge - root.left-w - root.right-w - self.width) / 2;
+        x: root.edge-l + root.left-w + (root.width - root.edge-l - root.edge-r - root.left-w - root.right-w - self.width) / 2;
         // Above the plate's row (24px on a space-3 margin), so a long
         // status line on a narrow window runs under neither. In culling
         // also above the notice (40px, 56px up; viewport.slint), which
@@ -6316,9 +6366,9 @@ export component App inherits Window {
     // Over the viewport and the develop panel, not the strip, and in
     // Library beside its own right sidebar (§756).
     if root.grid-open: GridSheet {
-        x: root.edge + root.left-w;
+        x: root.edge-l + root.left-w;
         y: root.top-h;
-        width: root.width - 2 * root.edge - root.left-w - (root.library-right ? root.right-w : 0px);
+        width: root.width - root.edge-l - root.edge-r - root.left-w - (root.library-right ? root.right-w : 0px);
         height: root.height - root.top-h - root.strip-room - root.edge;
         thumbs: root.thumbs;
         cells: root.grid-cells;
@@ -6475,7 +6525,7 @@ export component App inherits Window {
     // Library's right sidebar (§756): what the file says of the frame,
     // and its title and keywords, moved here from the left pane.
     if root.library-right: Rectangle {
-        x: root.width - root.edge - root.right-w;
+        x: root.width - root.edge-r - root.right-w;
         y: root.top-h;
         width: root.right-w;
         height: root.height - root.top-h - root.strip-room - root.edge;
@@ -6528,7 +6578,7 @@ export component App inherits Window {
         }
     }
     if !root.left-hidden: Rectangle {
-        x: root.edge;
+        x: root.edge-l;
         y: root.top-h;
         width: root.left-w;
         height: root.height - root.top-h - root.strip-room - root.edge;
@@ -7078,7 +7128,7 @@ export component App inherits Window {
     property <length> size-from;
     if !root.left-hidden: left-edge := DragEdge {
         along-y: false;
-        x: root.edge + root.left-w - 4px;
+        x: root.edge-l + root.left-w - 4px;
         y: root.top-h;
         width: 4px;
         height: root.height - root.top-h - root.strip-room - root.edge;
@@ -7088,7 +7138,7 @@ export component App inherits Window {
     }
     if !root.right-hidden && (!root.grid-open || root.library-right): right-edge := DragEdge {
         along-y: false;
-        x: root.width - root.edge - root.right-w;
+        x: root.width - root.edge-r - root.right-w;
         y: root.top-h;
         width: 4px;
         height: root.height - root.top-h - root.strip-room - root.edge;
@@ -7097,9 +7147,9 @@ export component App inherits Window {
         evened => { root.right-size = 334px; }
     }
     if !root.strip-hidden: strip-edge := DragEdge {
-        x: root.edge;
+        x: root.edge-l;
         y: root.height - root.edge - root.strip-room;
-        width: root.width - 2 * root.edge;
+        width: root.width - root.edge-l - root.edge-r;
         height: 4px;
         started => { root.size-from = root.strip-photo; }
         dragged(d) => {
@@ -7116,7 +7166,7 @@ export component App inherits Window {
     // `--menu help` capture and whatever asks for it by `help-menu-shown`;
     // a hand has it in the menu bar (§760).
     help-anchor := Rectangle {
-        x: root.edge;
+        x: root.edge-l;
         y: root.top-h;
         width: 0px;
         height: 0px;
@@ -7151,7 +7201,36 @@ export component App inherits Window {
             }
         }
     }
-    left-strip := EdgeStrip {
+    // The modules down the left edge and the module's tools down the
+    // right (§769), in the side edge strips' place.
+    if root.sidebars: SidebarStrip {
+        x: 0;
+        y: root.top-h;
+        width: root.edge-l;
+        height: root.height - root.top-h;
+        // The module strip, to a screen reader
+        label: @tr("Modules");
+        entries: root.module-entries;
+        foot: root.module-foot;
+        lit: root.workspace;
+        chosen(id) => {
+            if (id == "settings") { root.settings-asked(); } else { root.workspace-asked(id); }
+            keys.focus();
+        }
+    }
+    if root.sidebars: SidebarStrip {
+        x: root.width - root.edge-r;
+        y: root.top-h;
+        width: root.edge-r;
+        height: root.height - root.top-h;
+        right: true;
+        // The tool strip, to a screen reader
+        label: @tr("Tools");
+        entries: root.workspace == "develop" ? root.develop-tools : root.library-tools;
+        lit: root.tool-lit;
+        chosen(id) => { root.tool-chosen(id); keys.focus(); }
+    }
+    if !root.sidebars: left-strip := EdgeStrip {
         x: 0;
         y: root.top-h;
         width: root.edge;
@@ -7162,7 +7241,7 @@ export component App inherits Window {
         icon: root.left-hidden ? @image-url("icons/chevron-right.svg") : @image-url("icons/chevron-left.svg");
         clicked => { root.left-hidden = !root.left-hidden; root.panes-by-hand(true, false, false); keys.focus(); }
     }
-    right-strip := EdgeStrip {
+    if !root.sidebars: right-strip := EdgeStrip {
         x: root.width - root.edge;
         y: root.top-h;
         width: root.edge;
@@ -7174,9 +7253,9 @@ export component App inherits Window {
         clicked => { root.right-hidden = !root.right-hidden; root.panes-by-hand(false, true, false); keys.focus(); }
     }
     bottom-strip := EdgeStrip {
-        x: root.edge;
+        x: root.edge-l;
         y: root.height - root.edge;
-        width: root.width - 2 * root.edge;
+        width: root.width - root.edge-l - root.edge-r;
         height: root.edge;
         across: true;
         // View menu: the filmstrip

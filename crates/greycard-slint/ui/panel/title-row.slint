@@ -6,7 +6,7 @@
 
 import { Theme } from "../theme.slint";
 import { JobRow } from "../structs.slint";
-import { PanelButton } from "../controls.slint";
+import { PanelButton, TipArea } from "../controls.slint";
 
 // The ring of how far the work running has got: a full turn is all
 // of it. `share` below 0 is a ring that cannot say, drawn as a
@@ -165,6 +165,12 @@ export component TitleRow inherits Rectangle {
     in property <string> workspace;
     /// A tab clicked: the workspace it names, by the same names.
     callback asked(string);
+    /// The workspaces as words at the row's right: off with the module
+    /// strip down the window's left edge (§769), which names them.
+    in property <bool> tabs: true;
+    /// The help icon at the row's right, there with the module strip:
+    /// the user guide.
+    callback help-asked();
     /// The jobs list (§756), its count running, a failure among it,
     /// and the share of the running work done (-1 for none).
     in property <[JobRow]> jobs;
@@ -214,15 +220,39 @@ export component TitleRow inherits Rectangle {
             clicked => { jobs-list.show(); }
         }
         Rectangle { horizontal-stretch: 1; }
-        WorkspaceTab {
+        if !root.tabs: help := Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 32px;
+            height: 32px;
+            border-radius: Theme.radius-md;
+            background: help-ta.has-hover ? Theme.hover : transparent;
+            accessible-role: button;
+            // The title row's help icon: the user guide
+            accessible-label: @tr("Help");
+            accessible-action-default => { root.help-asked(); }
+            Image {
+                source: @image-url("../icons/circle-help.svg");
+                colorize: help-ta.has-hover ? Theme.text : Theme.text-secondary;
+                width: 18px;
+                height: 18px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+            }
+            help-ta := TipArea {
+                words: @tr("Help");
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { root.help-asked(); }
+            }
+        }
+        if root.tabs: WorkspaceTab {
             name: "library";
             // Workspace tab: the grid and the loupe, the sources, culling and metadata
             label: @tr("Library");
             on: root.workspace == self.name;
             clicked => { root.asked(self.name); }
         }
-        Rule { }
-        WorkspaceTab {
+        if root.tabs: Rule { }
+        if root.tabs: WorkspaceTab {
             name: "develop";
             // Workspace tab: the edit
             label: @tr("Develop");

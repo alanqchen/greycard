@@ -901,7 +901,7 @@ export component StripFilter inherits Rectangle {
     accessible-description: root.on ? @tr("in use") : "";
     accessible-action-default => { pop.show(); }
     Image {
-        source: @image-url("../icons/sliders-horizontal.svg");
+        source: @image-url("../icons/list-filter.svg");
         colorize: root.on ? Theme.accent : (button-ta.has-hover ? Theme.text : Theme.text-secondary);
         width: Theme.icon;
         height: Theme.icon;
