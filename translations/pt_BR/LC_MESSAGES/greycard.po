@@ -573,7 +573,7 @@ msgstr "Nenhum aplicativo correspondente."
 msgid "No matching archives."
 msgstr "Nenhum acervo correspondente."
 
-#: crates/greycard-slint/ui/app.slint:8049
+#: crates/greycard-slint/ui/app.slint:8050
 msgid "Edit in"
 msgstr "Editar em"
 
@@ -598,89 +598,89 @@ msgid "{} value"
 msgstr "Valor de {}"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3177
+#: crates/greycard-slint/ui/controls.slint:3180
 msgid "pick"
 msgstr "escolhida"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3177
+#: crates/greycard-slint/ui/controls.slint:3180
 msgid "reject"
 msgstr "rejeitada"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3181
+#: crates/greycard-slint/ui/controls.slint:3184
 msgid "green"
 msgstr "verde"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3181
+#: crates/greycard-slint/ui/controls.slint:3184
 msgid "red"
 msgstr "vermelho"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3181
+#: crates/greycard-slint/ui/controls.slint:3184
 msgid "yellow"
 msgstr "amarelo"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3183
+#: crates/greycard-slint/ui/controls.slint:3186
 msgid "blue"
 msgstr "azul"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3183
+#: crates/greycard-slint/ui/controls.slint:3186
 msgid "purple"
 msgstr "roxo"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3282
+#: crates/greycard-slint/ui/controls.slint:3285
 msgid "Edited"
 msgstr "Editada"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3288
+#: crates/greycard-slint/ui/controls.slint:3291
 #, fuzzy
 msgid "Cropped"
 msgstr "Cortar"
 
 #. Spoken by a screen reader: a thumbnail's badge, the learned denoiser on
-#: crates/greycard-slint/ui/controls.slint:3294
+#: crates/greycard-slint/ui/controls.slint:3297
 #, fuzzy
 msgid "Denoised"
 msgstr "Reduzir ruído"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3300
+#: crates/greycard-slint/ui/controls.slint:3303
 msgid "Exported"
 msgstr "Exportada"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3306
+#: crates/greycard-slint/ui/controls.slint:3309
 msgid "In a collection"
 msgstr "Em uma coleção"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3328
+#: crates/greycard-slint/ui/controls.slint:3331
 msgid "With the camera's JPEG"
 msgstr "Com o JPEG da câmera"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3355
+#: crates/greycard-slint/ui/controls.slint:3358
 msgid "Photo {} of a stack of {}, open"
 msgstr "Foto {} de uma pilha de {}, aberta"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3357
+#: crates/greycard-slint/ui/controls.slint:3360
 msgid "Stack of {}"
 msgstr "Pilha de {}"
 
 #. Spoken by a screen reader: a thumbnail's version badge
-#: crates/greycard-slint/ui/controls.slint:3404
+#: crates/greycard-slint/ui/controls.slint:3407
 msgid "Version {}"
 msgstr "Versão {}"
 
 #. Spoken by a screen reader: a scroll bar
-#: crates/greycard-slint/ui/controls.slint:3899
+#: crates/greycard-slint/ui/controls.slint:3902
 msgid "Scroll"
 msgstr "Rolar"
 
@@ -1349,311 +1349,311 @@ msgstr "Excluir permanentemente"
 msgid "Move to the trash"
 msgstr "Mover para a lixeira"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:113
+#: crates/greycard-slint/ui/panel/deliver.slint:116
 msgctxt "watermark place"
 msgid "Top left"
 msgstr "Superior esquerdo"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:114
+#: crates/greycard-slint/ui/panel/deliver.slint:117
 msgctxt "watermark place"
 msgid "Top"
 msgstr "Superior"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:115
+#: crates/greycard-slint/ui/panel/deliver.slint:118
 msgctxt "watermark place"
 msgid "Top right"
 msgstr "Superior direito"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:116
+#: crates/greycard-slint/ui/panel/deliver.slint:119
 msgctxt "watermark place"
 msgid "Left"
 msgstr "Esquerda"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:117
+#: crates/greycard-slint/ui/panel/deliver.slint:120
 msgctxt "watermark place"
 msgid "Center"
 msgstr "Centro"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:118
+#: crates/greycard-slint/ui/panel/deliver.slint:121
 msgctxt "watermark place"
 msgid "Right"
 msgstr "Direita"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:119
+#: crates/greycard-slint/ui/panel/deliver.slint:122
 msgctxt "watermark place"
 msgid "Bottom left"
 msgstr "Inferior esquerdo"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:120
+#: crates/greycard-slint/ui/panel/deliver.slint:123
 msgctxt "watermark place"
 msgid "Bottom"
 msgstr "Inferior"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:121
+#: crates/greycard-slint/ui/panel/deliver.slint:124
 msgctxt "watermark place"
 msgid "Bottom right"
 msgstr "Inferior direito"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:272
+#: crates/greycard-slint/ui/panel/deliver.slint:275
 msgid "Export"
 msgstr "Exportar"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:272
+#: crates/greycard-slint/ui/panel/deliver.slint:275
 msgid "Export {n} photo"
 msgid_plural "Export {n} photos"
 msgstr[0] "Exportar {n} foto"
 msgstr[1] "Exportar {n} fotos"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:279
+#: crates/greycard-slint/ui/panel/deliver.slint:282
 msgid "{} and {n} other, each under its own edit"
 msgid_plural "{} and {n} others, each under its own edit"
 msgstr[0] "{} e mais {n}, cada uma com sua edição"
 msgstr[1] "{} e mais {n}, cada uma com sua edição"
 
 #. The metadata presets' sheet: the preset shown
-#: crates/greycard-slint/ui/panel/deliver.slint:287
+#: crates/greycard-slint/ui/panel/deliver.slint:290
 msgid "Preset"
 msgstr "Preset"
 
 #. Export sheet: after a preset's name once its settings were changed
-#: crates/greycard-slint/ui/panel/deliver.slint:297
+#: crates/greycard-slint/ui/panel/deliver.slint:300
 msgid "(edited)"
 msgstr "(editada)"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:308
+#: crates/greycard-slint/ui/panel/deliver.slint:311
 msgid "Save as..."
 msgstr "Salvar como..."
 
-#: crates/greycard-slint/ui/panel/deliver.slint:315
+#: crates/greycard-slint/ui/panel/deliver.slint:318
 msgid "Delete"
 msgstr "Excluir"
 
 #. The snapshot's name, as it is typed.
-#: crates/greycard-slint/ui/panel/deliver.slint:323
+#: crates/greycard-slint/ui/panel/deliver.slint:326
 msgid "Name"
 msgstr "Nome"
 
 #. Export sheet: the built-in preset's name
-#: crates/greycard-slint/ui/panel/deliver.slint:329
+#: crates/greycard-slint/ui/panel/deliver.slint:332
 msgid "Web 2048"
 msgstr "Web 2048"
 
 #. Over a preset of that name, in any case.
-#: crates/greycard-slint/ui/panel/deliver.slint:337
+#: crates/greycard-slint/ui/panel/deliver.slint:340
 msgid "Replace"
 msgstr "Substituir"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:360
+#: crates/greycard-slint/ui/panel/deliver.slint:363
 msgid "Format"
 msgstr "Formato"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:361
+#: crates/greycard-slint/ui/panel/deliver.slint:364
 msgid "TIFF 16-bit"
 msgstr "TIFF 16 bits"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:364
+#: crates/greycard-slint/ui/panel/deliver.slint:367
 msgid "Quality"
 msgstr "Qualidade"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:378
+#: crates/greycard-slint/ui/panel/deliver.slint:381
 msgid "Long edge"
 msgstr "Lado maior"
 
 #. Export size: the full size, with the pixel counts beside it
-#: crates/greycard-slint/ui/panel/deliver.slint:380
+#: crates/greycard-slint/ui/panel/deliver.slint:383
 msgid "Full"
 msgstr "Inteira"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:384
+#: crates/greycard-slint/ui/panel/deliver.slint:387
 msgid "Pixels"
 msgstr "Pixels"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:398
+#: crates/greycard-slint/ui/panel/deliver.slint:401
 msgid "{} × {}, as it is"
 msgstr "{} × {}, como está"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:409
+#: crates/greycard-slint/ui/panel/deliver.slint:412
 msgid "Sharpen"
 msgstr "Nitidez"
 
 #. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint:411
+#: crates/greycard-slint/ui/panel/deliver.slint:414
 msgid "High"
 msgstr "Alta"
 
 #. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint:411
+#: crates/greycard-slint/ui/panel/deliver.slint:414
 msgid "Low"
 msgstr "Baixa"
 
 #. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint:411
+#: crates/greycard-slint/ui/panel/deliver.slint:414
 msgid "Off"
 msgstr "Desligada"
 
 #. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint:411
+#: crates/greycard-slint/ui/panel/deliver.slint:414
 msgid "Standard"
 msgstr "Padrão"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:419
+#: crates/greycard-slint/ui/panel/deliver.slint:422
 #, fuzzy
 msgid "Photos with Output sharpen use it instead"
 msgstr "Fotos com Nitidez de saída usam essa no lugar"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:440
+#: crates/greycard-slint/ui/panel/deliver.slint:443
 msgid "Embed profile"
 msgstr "Incorporar perfil"
 
 #. The Library filter's tab: the columns of facets
-#: crates/greycard-slint/ui/panel/deliver.slint:445
+#: crates/greycard-slint/ui/panel/deliver.slint:448
 msgid "Metadata"
 msgstr "Metadados"
 
 #. Export metadata: all, all but greycard's edit record, or none
-#: crates/greycard-slint/ui/panel/deliver.slint:447
+#: crates/greycard-slint/ui/panel/deliver.slint:450
 msgctxt "metadata"
 msgid "All"
 msgstr "Todos"
 
 #. Export metadata: all, all but greycard's edit record, or none
-#: crates/greycard-slint/ui/panel/deliver.slint:447
+#: crates/greycard-slint/ui/panel/deliver.slint:450
 msgid "No edit"
 msgstr "Sem edição"
 
 #. Export metadata: all, all but greycard's edit record, or none
-#: crates/greycard-slint/ui/panel/deliver.slint:447
+#: crates/greycard-slint/ui/panel/deliver.slint:450
 msgctxt "metadata"
 msgid "None"
 msgstr "Nenhum"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:453
+#: crates/greycard-slint/ui/panel/deliver.slint:456
 msgid "Subfolder"
 msgstr "Subpasta"
 
 #. Export subfolder: none, the folder itself
-#: crates/greycard-slint/ui/panel/deliver.slint:459
+#: crates/greycard-slint/ui/panel/deliver.slint:462
 msgid "None: the folder below"
 msgstr "Nenhuma: a pasta abaixo"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:465
+#: crates/greycard-slint/ui/panel/deliver.slint:468
 msgid "Saved in {} beside each original."
 msgstr "Salvo em {} ao lado de cada original."
 
-#: crates/greycard-slint/ui/panel/deliver.slint:494
+#: crates/greycard-slint/ui/panel/deliver.slint:497
 msgid "If it exists"
 msgstr "Se existir"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:495
+#: crates/greycard-slint/ui/panel/deliver.slint:498
 msgid "Increment"
 msgstr "Numerar"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:495
+#: crates/greycard-slint/ui/panel/deliver.slint:498
 msgid "Overwrite"
 msgstr "Sobrescrever"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:495
+#: crates/greycard-slint/ui/panel/deliver.slint:498
 msgid "Skip"
 msgstr "Pular"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:499
+#: crates/greycard-slint/ui/panel/deliver.slint:502
 msgid "Watermark"
 msgstr "Marca"
 
 #. Export watermark: off, a text, or a PNG
-#: crates/greycard-slint/ui/panel/deliver.slint:501
+#: crates/greycard-slint/ui/panel/deliver.slint:504
 msgid "Image"
 msgstr "Imagem"
 
 #. Export watermark: off, a text, or a PNG
-#: crates/greycard-slint/ui/panel/deliver.slint:501
+#: crates/greycard-slint/ui/panel/deliver.slint:504
 msgid "Text"
 msgstr "Texto"
 
 #. Export watermark: the text's default, which the user replaces
-#: crates/greycard-slint/ui/panel/deliver.slint:511
+#: crates/greycard-slint/ui/panel/deliver.slint:514
 msgid "© Your Name"
 msgstr "© Seu Nome"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:519
+#: crates/greycard-slint/ui/panel/deliver.slint:522
 msgid "No PNG chosen"
 msgstr "Nenhum PNG escolhido"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:527
+#: crates/greycard-slint/ui/panel/deliver.slint:530
 msgid "Choose..."
 msgstr "Escolher..."
 
 #. three by three grid of places
-#: crates/greycard-slint/ui/panel/deliver.slint:542
+#: crates/greycard-slint/ui/panel/deliver.slint:545
 msgid "Position"
 msgstr "Posição"
 
 #. Export watermark: the slider
-#: crates/greycard-slint/ui/panel/deliver.slint:557
+#: crates/greycard-slint/ui/panel/deliver.slint:560
 msgid "Size"
 msgstr "Tamanho"
 
 #. Export watermark: the slider
-#: crates/greycard-slint/ui/panel/deliver.slint:569
+#: crates/greycard-slint/ui/panel/deliver.slint:572
 msgid "Margin"
 msgstr "Margem"
 
 #. Export watermark: the slider
-#: crates/greycard-slint/ui/panel/deliver.slint:581
+#: crates/greycard-slint/ui/panel/deliver.slint:584
 msgid "Opacity"
 msgstr "Opacidade"
 
 #. reader: the row has no box of its own to be one.
-#: crates/greycard-slint/ui/panel/deliver.slint:600
+#: crates/greycard-slint/ui/panel/deliver.slint:603
 msgid "Border"
 msgstr "Borda"
 
 #. Export border: a border in the canvas shade
-#: crates/greycard-slint/ui/panel/deliver.slint:609
+#: crates/greycard-slint/ui/panel/deliver.slint:612
 msgid "Match"
 msgstr "Igualar"
 
 #. Export border: the slider
-#: crates/greycard-slint/ui/panel/deliver.slint:667
+#: crates/greycard-slint/ui/panel/deliver.slint:670
 msgid "Width"
 msgstr "Largura"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:679
+#: crates/greycard-slint/ui/panel/deliver.slint:682
 msgid "Added outside the picture; the file is {} × {}."
 msgstr "Adicionada fora da imagem; o arquivo fica com {} × {}."
 
-#: crates/greycard-slint/ui/panel/deliver.slint:680
+#: crates/greycard-slint/ui/panel/deliver.slint:683
 msgid "Added outside the picture."
 msgstr "Adicionada fora da imagem."
 
-#: crates/greycard-slint/ui/panel/deliver.slint:697
+#: crates/greycard-slint/ui/panel/deliver.slint:700
 msgid "Folder"
 msgstr "Pasta"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:719
+#: crates/greycard-slint/ui/panel/deliver.slint:722
 msgid "Add to queue"
 msgstr "Adicionar à fila"
 
 #. Export queue: the set now exporting; {} is its name
-#: crates/greycard-slint/ui/panel/deliver.slint:765
+#: crates/greycard-slint/ui/panel/deliver.slint:768
 msgid "{}, running"
 msgstr "{}, em andamento"
 
 #. Export queue: remove the set named {}
-#: crates/greycard-slint/ui/panel/deliver.slint:782
+#: crates/greycard-slint/ui/panel/deliver.slint:785
 msgid "Remove {}"
 msgstr "Remover {}"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:818
+#: crates/greycard-slint/ui/panel/deliver.slint:821
 msgid "Export the queue"
 msgstr "Exportar a fila"
 
 #. Export queue: the button that empties it
-#: crates/greycard-slint/ui/panel/deliver.slint:824
+#: crates/greycard-slint/ui/panel/deliver.slint:827
 msgid "Clear"
 msgstr "Limpar"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:832
+#: crates/greycard-slint/ui/panel/deliver.slint:835
 msgid "Clear the queue of {n} set?"
 msgid_plural "Clear the queue of {n} sets?"
 msgstr[0] "Limpar a fila de {n} conjunto?"
@@ -3575,41 +3575,41 @@ msgid "JOBS"
 msgstr ""
 
 #. Jobs list: take the finished jobs off it
-#: crates/greycard-slint/ui/panel/title-row.slint:427
+#: crates/greycard-slint/ui/panel/title-row.slint:429
 #, fuzzy
 msgid "Clear finished"
 msgstr "Limpar deslocamento"
 
-#: crates/greycard-slint/ui/panel/title-row.slint:433
+#: crates/greycard-slint/ui/panel/title-row.slint:435
 #, fuzzy
 msgid "Nothing running"
 msgstr "{}, em andamento"
 
 #. Export queue's list: its title
-#: crates/greycard-slint/ui/panel/title-row.slint:468
+#: crates/greycard-slint/ui/panel/title-row.slint:470
 #, fuzzy
 msgid "EXPORT QUEUE"
 msgstr "EXPORTAR"
 
 #. Export queue's list, empty
-#: crates/greycard-slint/ui/panel/title-row.slint:489
+#: crates/greycard-slint/ui/panel/title-row.slint:491
 #, fuzzy
 msgid "Nothing queued."
 msgstr "nada na fila"
 
 #. Export queue's list, empty: how a set gets there
-#: crates/greycard-slint/ui/panel/title-row.slint:495
+#: crates/greycard-slint/ui/panel/title-row.slint:497
 msgid "Add to queue on the Export sheet keeps a set here until you export it."
 msgstr ""
 
 #. Export queue's list: show its photos in Library's grid
-#: crates/greycard-slint/ui/panel/title-row.slint:524
+#: crates/greycard-slint/ui/panel/title-row.slint:526
 #, fuzzy
 msgid "Show in grid"
 msgstr "Mostrar tira de filme"
 
 #. Export queue's list: export every set in it, in order
-#: crates/greycard-slint/ui/panel/title-row.slint:529
+#: crates/greycard-slint/ui/panel/title-row.slint:531
 #, fuzzy
 msgid "Export now"
 msgstr "Exportar"

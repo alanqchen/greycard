@@ -74,6 +74,9 @@ export component ExportSheet inherits Rectangle {
     /// The sets queued, one row each, and the bin that takes one out.
     in property <[QueueRow]> queue-rows;
     callback queue-remove(int);
+    /// The queue has its own list in the title row (§770): the sheet
+    /// says only how much waits.
+    in property <bool> queue-elsewhere: false;
     /// A row's height, and how many show before the list scrolls.
     property <length> queue-row-height: Theme.control-height - 6px;
     property <int> queue-rows-shown: 5;
@@ -731,7 +734,7 @@ export component ExportSheet inherits Rectangle {
                     // The queue's sets, one row each, the bin at its end
                     // taking that set out at once; past five rows the list
                     // scrolls in its own box, so the sheet does not grow.
-                    if root.queue-rows.length > 0: Rectangle {
+                    if root.queue-rows.length > 0 && !root.queue-elsewhere: Rectangle {
                         border-radius: Theme.radius-md;
                         background: Theme.base;
                         border-width: 1px;
@@ -814,12 +817,12 @@ export component ExportSheet inherits Rectangle {
                             horizontal-stretch: 1;
                             overflow: elide;
                         }
-                        queue-run-button := PanelButton {
+                        if !root.queue-elsewhere: queue-run-button := PanelButton {
                             text: @tr("Export the queue");
                             enabled: !root.exporting;
                             clicked => { root.export-open = false; root.queue-run(); }
                         }
-                        queue-clear-button := PanelButton {
+                        if !root.queue-elsewhere: queue-clear-button := PanelButton {
                             // Export queue: the button that empties it
                             text: @tr("Clear");
                             enabled: !root.queue-running;

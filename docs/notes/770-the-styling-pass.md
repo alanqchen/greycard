@@ -43,3 +43,19 @@ for values, 12 for rows and buttons, a muted 11 for labels and counts,
 raised ground, a 1 px edge, 10 px corners, one shadow), no boxes inside
 it; groups are a caps name and space; what is seldom touched folds to
 a line that says its setting; the button that does it last and blue.
+
+**Built, and where it gives.** All of it is the sidebars' look: the
+tests' window, which keeps the strips off, is drawn as before, through
+a `Look.plain` global the window sets with `sidebars`. The queue's
+button and list are the title row's, and the Export sheet keeps only
+its count line (the list and its Export the queue and Clear moved).
+The grid head's buttons are `PanelButton { quiet }` icons; Rejects
+stays the menu it was (move, delete, archive the rejects), not the
+show-or-hide toggle a mockup drew, and there is no Filters icon, the
+filter bar being Settings' to show. The count keeps its size in pixels,
+which the size's tests read. The panel heads are one `SideHead`; the
+right panel's names its tool (EDIT, CROP, MASKS, REMOVE; INFO), and
+Library's file section under it is FILE. Sections lose their icons.
+A plain button is a fill with no edge, the edge left to the keys'
+focus. The menus are Slint's own and keep its look; the sheets already
+shared one card, so the pass changed what is in them, not the card.

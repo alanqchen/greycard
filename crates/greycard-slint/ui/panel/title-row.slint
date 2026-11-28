@@ -404,10 +404,10 @@ export component TitleRow inherits Rectangle {
         close-policy: close-on-click-outside;
         Rectangle {
             background: Theme.raised;
-            border-radius: Theme.radius-md;
+            border-radius: Theme.radius-lg;
             border-width: 1px;
             border-color: Theme.border-strong;
-            drop-shadow-blur: 12px;
+            drop-shadow-blur: 24px;
             drop-shadow-color: #00000080;
             VerticalLayout {
                 padding: Theme.space-3;
@@ -417,12 +417,14 @@ export component TitleRow inherits Rectangle {
                         // Jobs list: its title
                         text: @tr("JOBS");
                         font-size: Theme.font-xs;
-                        font-weight: Theme.weight-medium;
-                        color: Theme.text-secondary;
+                        font-weight: Theme.weight-semibold;
+                        letter-spacing: 0.9px;
+                        color: Theme.text;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                     }
                     PanelButton {
+                        quiet: !root.tabs;
                         // Jobs list: take the finished jobs off it
                         text: @tr("Clear finished");
                         enabled: root.jobs.length > root.jobs-running;

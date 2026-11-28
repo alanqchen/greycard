@@ -7778,6 +7778,7 @@ export component App inherits Window {
         queue-clear => { root.export-queue-clear(); }
         queue-rows: root.export-queue-rows;
         queue-remove(i) => { root.export-queue-remove(i); }
+        queue-elsewhere: root.sidebars;
         export-open <=> root.export-open;
         export-format <=> root.export-format;
         export-quality <=> root.export-quality;

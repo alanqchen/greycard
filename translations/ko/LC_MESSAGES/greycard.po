@@ -570,7 +570,7 @@ msgstr "일치하는 앱이 없습니다."
 msgid "No matching archives."
 msgstr "일치하는 아카이브가 없습니다."
 
-#: crates/greycard-slint/ui/app.slint:8049
+#: crates/greycard-slint/ui/app.slint:8050
 msgid "Edit in"
 msgstr "외부 편집"
 
@@ -595,89 +595,89 @@ msgid "{} value"
 msgstr "{} 값"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3177
+#: crates/greycard-slint/ui/controls.slint:3180
 msgid "pick"
 msgstr "채택"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3177
+#: crates/greycard-slint/ui/controls.slint:3180
 msgid "reject"
 msgstr "제외"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3181
+#: crates/greycard-slint/ui/controls.slint:3184
 msgid "green"
 msgstr "초록"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3181
+#: crates/greycard-slint/ui/controls.slint:3184
 msgid "red"
 msgstr "빨강"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3181
+#: crates/greycard-slint/ui/controls.slint:3184
 msgid "yellow"
 msgstr "노랑"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3183
+#: crates/greycard-slint/ui/controls.slint:3186
 msgid "blue"
 msgstr "파랑"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3183
+#: crates/greycard-slint/ui/controls.slint:3186
 msgid "purple"
 msgstr "자주"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3282
+#: crates/greycard-slint/ui/controls.slint:3285
 msgid "Edited"
 msgstr "편집됨"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3288
+#: crates/greycard-slint/ui/controls.slint:3291
 #, fuzzy
 msgid "Cropped"
 msgstr "자르기"
 
 #. Spoken by a screen reader: a thumbnail's badge, the learned denoiser on
-#: crates/greycard-slint/ui/controls.slint:3294
+#: crates/greycard-slint/ui/controls.slint:3297
 #, fuzzy
 msgid "Denoised"
 msgstr "노이즈 제거"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3300
+#: crates/greycard-slint/ui/controls.slint:3303
 msgid "Exported"
 msgstr "내보냄"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3306
+#: crates/greycard-slint/ui/controls.slint:3309
 msgid "In a collection"
 msgstr "컬렉션에 있음"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3328
+#: crates/greycard-slint/ui/controls.slint:3331
 msgid "With the camera's JPEG"
 msgstr "카메라 JPEG 있음"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3355
+#: crates/greycard-slint/ui/controls.slint:3358
 msgid "Photo {} of a stack of {}, open"
 msgstr "스택 {1}장 중 {0}번째, 펼침"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3357
+#: crates/greycard-slint/ui/controls.slint:3360
 msgid "Stack of {}"
 msgstr "{}장 스택"
 
 #. Spoken by a screen reader: a thumbnail's version badge
-#: crates/greycard-slint/ui/controls.slint:3404
+#: crates/greycard-slint/ui/controls.slint:3407
 msgid "Version {}"
 msgstr "버전 {}"
 
 #. Spoken by a screen reader: a scroll bar
-#: crates/greycard-slint/ui/controls.slint:3899
+#: crates/greycard-slint/ui/controls.slint:3902
 msgid "Scroll"
 msgstr "스크롤"
 
@@ -1342,309 +1342,309 @@ msgstr "영구 삭제"
 msgid "Move to the trash"
 msgstr "휴지통으로 이동"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:113
+#: crates/greycard-slint/ui/panel/deliver.slint:116
 msgctxt "watermark place"
 msgid "Top left"
 msgstr "왼쪽 위"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:114
+#: crates/greycard-slint/ui/panel/deliver.slint:117
 msgctxt "watermark place"
 msgid "Top"
 msgstr "위"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:115
+#: crates/greycard-slint/ui/panel/deliver.slint:118
 msgctxt "watermark place"
 msgid "Top right"
 msgstr "오른쪽 위"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:116
+#: crates/greycard-slint/ui/panel/deliver.slint:119
 msgctxt "watermark place"
 msgid "Left"
 msgstr "왼쪽"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:117
+#: crates/greycard-slint/ui/panel/deliver.slint:120
 msgctxt "watermark place"
 msgid "Center"
 msgstr "가운데"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:118
+#: crates/greycard-slint/ui/panel/deliver.slint:121
 msgctxt "watermark place"
 msgid "Right"
 msgstr "오른쪽"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:119
+#: crates/greycard-slint/ui/panel/deliver.slint:122
 msgctxt "watermark place"
 msgid "Bottom left"
 msgstr "왼쪽 아래"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:120
+#: crates/greycard-slint/ui/panel/deliver.slint:123
 msgctxt "watermark place"
 msgid "Bottom"
 msgstr "아래"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:121
+#: crates/greycard-slint/ui/panel/deliver.slint:124
 msgctxt "watermark place"
 msgid "Bottom right"
 msgstr "오른쪽 아래"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:272
+#: crates/greycard-slint/ui/panel/deliver.slint:275
 msgid "Export"
 msgstr "내보내기"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:272
+#: crates/greycard-slint/ui/panel/deliver.slint:275
 msgid "Export {n} photo"
 msgid_plural "Export {n} photos"
 msgstr[0] "사진 {n}장 내보내기"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:279
+#: crates/greycard-slint/ui/panel/deliver.slint:282
 msgid "{} and {n} other, each under its own edit"
 msgid_plural "{} and {n} others, each under its own edit"
 msgstr[0] "{} 외 {n}장, 각각 자체 편집으로"
 
 #. The metadata presets' sheet: the preset shown
-#: crates/greycard-slint/ui/panel/deliver.slint:287
+#: crates/greycard-slint/ui/panel/deliver.slint:290
 msgid "Preset"
 msgstr "프리셋"
 
 #. Export sheet: after a preset's name once its settings were changed
-#: crates/greycard-slint/ui/panel/deliver.slint:297
+#: crates/greycard-slint/ui/panel/deliver.slint:300
 msgid "(edited)"
 msgstr "(변경됨)"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:308
+#: crates/greycard-slint/ui/panel/deliver.slint:311
 msgid "Save as..."
 msgstr "다른 이름으로 저장..."
 
-#: crates/greycard-slint/ui/panel/deliver.slint:315
+#: crates/greycard-slint/ui/panel/deliver.slint:318
 msgid "Delete"
 msgstr "삭제"
 
 #. The snapshot's name, as it is typed.
-#: crates/greycard-slint/ui/panel/deliver.slint:323
+#: crates/greycard-slint/ui/panel/deliver.slint:326
 msgid "Name"
 msgstr "이름"
 
 #. Export sheet: the built-in preset's name
-#: crates/greycard-slint/ui/panel/deliver.slint:329
+#: crates/greycard-slint/ui/panel/deliver.slint:332
 msgid "Web 2048"
 msgstr "Web 2048"
 
 #. Over a preset of that name, in any case.
-#: crates/greycard-slint/ui/panel/deliver.slint:337
+#: crates/greycard-slint/ui/panel/deliver.slint:340
 msgid "Replace"
 msgstr "바꾸기"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:360
+#: crates/greycard-slint/ui/panel/deliver.slint:363
 msgid "Format"
 msgstr "형식"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:361
+#: crates/greycard-slint/ui/panel/deliver.slint:364
 msgid "TIFF 16-bit"
 msgstr "TIFF 16비트"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:364
+#: crates/greycard-slint/ui/panel/deliver.slint:367
 msgid "Quality"
 msgstr "품질"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:378
+#: crates/greycard-slint/ui/panel/deliver.slint:381
 msgid "Long edge"
 msgstr "긴 변"
 
 #. Export size: the full size, with the pixel counts beside it
-#: crates/greycard-slint/ui/panel/deliver.slint:380
+#: crates/greycard-slint/ui/panel/deliver.slint:383
 msgid "Full"
 msgstr "전체 크기"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:384
+#: crates/greycard-slint/ui/panel/deliver.slint:387
 msgid "Pixels"
 msgstr "픽셀"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:398
+#: crates/greycard-slint/ui/panel/deliver.slint:401
 msgid "{} × {}, as it is"
 msgstr "{} × {}, 원본 그대로"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:409
+#: crates/greycard-slint/ui/panel/deliver.slint:412
 msgid "Sharpen"
 msgstr "선명도"
 
 #. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint:411
+#: crates/greycard-slint/ui/panel/deliver.slint:414
 msgid "High"
 msgstr "높음"
 
 #. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint:411
+#: crates/greycard-slint/ui/panel/deliver.slint:414
 msgid "Low"
 msgstr "낮음"
 
 #. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint:411
+#: crates/greycard-slint/ui/panel/deliver.slint:414
 msgid "Off"
 msgstr "끔"
 
 #. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint:411
+#: crates/greycard-slint/ui/panel/deliver.slint:414
 msgid "Standard"
 msgstr "표준"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:419
+#: crates/greycard-slint/ui/panel/deliver.slint:422
 #, fuzzy
 msgid "Photos with Output sharpen use it instead"
 msgstr "출력 선명도가 설정된 사진은 대신 그 설정을 사용합니다"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:440
+#: crates/greycard-slint/ui/panel/deliver.slint:443
 msgid "Embed profile"
 msgstr "프로필 포함"
 
 #. The Library filter's tab: the columns of facets
-#: crates/greycard-slint/ui/panel/deliver.slint:445
+#: crates/greycard-slint/ui/panel/deliver.slint:448
 msgid "Metadata"
 msgstr "메타데이터"
 
 #. Export metadata: all, all but greycard's edit record, or none
-#: crates/greycard-slint/ui/panel/deliver.slint:447
+#: crates/greycard-slint/ui/panel/deliver.slint:450
 msgctxt "metadata"
 msgid "All"
 msgstr "모두"
 
 #. Export metadata: all, all but greycard's edit record, or none
-#: crates/greycard-slint/ui/panel/deliver.slint:447
+#: crates/greycard-slint/ui/panel/deliver.slint:450
 msgid "No edit"
 msgstr "편집 제외"
 
 #. Export metadata: all, all but greycard's edit record, or none
-#: crates/greycard-slint/ui/panel/deliver.slint:447
+#: crates/greycard-slint/ui/panel/deliver.slint:450
 msgctxt "metadata"
 msgid "None"
 msgstr "없음"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:453
+#: crates/greycard-slint/ui/panel/deliver.slint:456
 msgid "Subfolder"
 msgstr "하위 폴더"
 
 #. Export subfolder: none, the folder itself
-#: crates/greycard-slint/ui/panel/deliver.slint:459
+#: crates/greycard-slint/ui/panel/deliver.slint:462
 msgid "None: the folder below"
 msgstr "없음: 아래 폴더"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:465
+#: crates/greycard-slint/ui/panel/deliver.slint:468
 msgid "Saved in {} beside each original."
 msgstr "각 원본 옆의 {}에 저장합니다."
 
-#: crates/greycard-slint/ui/panel/deliver.slint:494
+#: crates/greycard-slint/ui/panel/deliver.slint:497
 msgid "If it exists"
 msgstr "이미 있으면"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:495
+#: crates/greycard-slint/ui/panel/deliver.slint:498
 msgid "Increment"
 msgstr "번호 붙이기"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:495
+#: crates/greycard-slint/ui/panel/deliver.slint:498
 msgid "Overwrite"
 msgstr "덮어쓰기"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:495
+#: crates/greycard-slint/ui/panel/deliver.slint:498
 msgid "Skip"
 msgstr "건너뛰기"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:499
+#: crates/greycard-slint/ui/panel/deliver.slint:502
 msgid "Watermark"
 msgstr "워터마크"
 
 #. Export watermark: off, a text, or a PNG
-#: crates/greycard-slint/ui/panel/deliver.slint:501
+#: crates/greycard-slint/ui/panel/deliver.slint:504
 msgid "Image"
 msgstr "이미지"
 
 #. Export watermark: off, a text, or a PNG
-#: crates/greycard-slint/ui/panel/deliver.slint:501
+#: crates/greycard-slint/ui/panel/deliver.slint:504
 msgid "Text"
 msgstr "텍스트"
 
 #. Export watermark: the text's default, which the user replaces
-#: crates/greycard-slint/ui/panel/deliver.slint:511
+#: crates/greycard-slint/ui/panel/deliver.slint:514
 msgid "© Your Name"
 msgstr "© 이름"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:519
+#: crates/greycard-slint/ui/panel/deliver.slint:522
 msgid "No PNG chosen"
 msgstr "선택한 PNG 없음"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:527
+#: crates/greycard-slint/ui/panel/deliver.slint:530
 msgid "Choose..."
 msgstr "선택..."
 
 #. three by three grid of places
-#: crates/greycard-slint/ui/panel/deliver.slint:542
+#: crates/greycard-slint/ui/panel/deliver.slint:545
 msgid "Position"
 msgstr "위치"
 
 #. Export watermark: the slider
-#: crates/greycard-slint/ui/panel/deliver.slint:557
+#: crates/greycard-slint/ui/panel/deliver.slint:560
 msgid "Size"
 msgstr "크기"
 
 #. Export watermark: the slider
-#: crates/greycard-slint/ui/panel/deliver.slint:569
+#: crates/greycard-slint/ui/panel/deliver.slint:572
 msgid "Margin"
 msgstr "여백"
 
 #. Export watermark: the slider
-#: crates/greycard-slint/ui/panel/deliver.slint:581
+#: crates/greycard-slint/ui/panel/deliver.slint:584
 msgid "Opacity"
 msgstr "불투명도"
 
 #. reader: the row has no box of its own to be one.
-#: crates/greycard-slint/ui/panel/deliver.slint:600
+#: crates/greycard-slint/ui/panel/deliver.slint:603
 msgid "Border"
 msgstr "테두리"
 
 #. Export border: a border in the canvas shade
-#: crates/greycard-slint/ui/panel/deliver.slint:609
+#: crates/greycard-slint/ui/panel/deliver.slint:612
 msgid "Match"
 msgstr "캔버스 색"
 
 #. Export border: the slider
-#: crates/greycard-slint/ui/panel/deliver.slint:667
+#: crates/greycard-slint/ui/panel/deliver.slint:670
 msgid "Width"
 msgstr "너비"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:679
+#: crates/greycard-slint/ui/panel/deliver.slint:682
 msgid "Added outside the picture; the file is {} × {}."
 msgstr "이미지 바깥에 추가됩니다. 파일 크기: {} × {}."
 
-#: crates/greycard-slint/ui/panel/deliver.slint:680
+#: crates/greycard-slint/ui/panel/deliver.slint:683
 msgid "Added outside the picture."
 msgstr "이미지 바깥에 추가됩니다."
 
-#: crates/greycard-slint/ui/panel/deliver.slint:697
+#: crates/greycard-slint/ui/panel/deliver.slint:700
 msgid "Folder"
 msgstr "폴더"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:719
+#: crates/greycard-slint/ui/panel/deliver.slint:722
 msgid "Add to queue"
 msgstr "대기열에 추가"
 
 #. Export queue: the set now exporting; {} is its name
-#: crates/greycard-slint/ui/panel/deliver.slint:765
+#: crates/greycard-slint/ui/panel/deliver.slint:768
 msgid "{}, running"
 msgstr "{}, 실행 중"
 
 #. Export queue: remove the set named {}
-#: crates/greycard-slint/ui/panel/deliver.slint:782
+#: crates/greycard-slint/ui/panel/deliver.slint:785
 msgid "Remove {}"
 msgstr "{} 제거"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:818
+#: crates/greycard-slint/ui/panel/deliver.slint:821
 msgid "Export the queue"
 msgstr "대기열 내보내기"
 
 #. Export queue: the button that empties it
-#: crates/greycard-slint/ui/panel/deliver.slint:824
+#: crates/greycard-slint/ui/panel/deliver.slint:827
 msgid "Clear"
 msgstr "비우기"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:832
+#: crates/greycard-slint/ui/panel/deliver.slint:835
 msgid "Clear the queue of {n} set?"
 msgid_plural "Clear the queue of {n} sets?"
 msgstr[0] "대기열의 세트 {n}개를 비우시겠습니까?"
@@ -3545,41 +3545,41 @@ msgid "JOBS"
 msgstr ""
 
 #. Jobs list: take the finished jobs off it
-#: crates/greycard-slint/ui/panel/title-row.slint:427
+#: crates/greycard-slint/ui/panel/title-row.slint:429
 #, fuzzy
 msgid "Clear finished"
 msgstr "이동 지우기"
 
-#: crates/greycard-slint/ui/panel/title-row.slint:433
+#: crates/greycard-slint/ui/panel/title-row.slint:435
 #, fuzzy
 msgid "Nothing running"
 msgstr "{}, 실행 중"
 
 #. Export queue's list: its title
-#: crates/greycard-slint/ui/panel/title-row.slint:468
+#: crates/greycard-slint/ui/panel/title-row.slint:470
 #, fuzzy
 msgid "EXPORT QUEUE"
 msgstr "내보내기"
 
 #. Export queue's list, empty
-#: crates/greycard-slint/ui/panel/title-row.slint:489
+#: crates/greycard-slint/ui/panel/title-row.slint:491
 #, fuzzy
 msgid "Nothing queued."
 msgstr "대기열이 비어 있습니다"
 
 #. Export queue's list, empty: how a set gets there
-#: crates/greycard-slint/ui/panel/title-row.slint:495
+#: crates/greycard-slint/ui/panel/title-row.slint:497
 msgid "Add to queue on the Export sheet keeps a set here until you export it."
 msgstr ""
 
 #. Export queue's list: show its photos in Library's grid
-#: crates/greycard-slint/ui/panel/title-row.slint:524
+#: crates/greycard-slint/ui/panel/title-row.slint:526
 #, fuzzy
 msgid "Show in grid"
 msgstr "필름 스트립 표시"
 
 #. Export queue's list: export every set in it, in order
-#: crates/greycard-slint/ui/panel/title-row.slint:529
+#: crates/greycard-slint/ui/panel/title-row.slint:531
 #, fuzzy
 msgid "Export now"
 msgstr "내보내기"

@@ -566,7 +566,7 @@ msgstr "没有匹配的应用。"
 msgid "No matching archives."
 msgstr "没有匹配的归档。"
 
-#: crates/greycard-slint/ui/app.slint:8049
+#: crates/greycard-slint/ui/app.slint:8050
 msgid "Edit in"
 msgstr "用以下应用编辑"
 
@@ -591,89 +591,89 @@ msgid "{} value"
 msgstr "{}的数值"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3177
+#: crates/greycard-slint/ui/controls.slint:3180
 msgid "pick"
 msgstr "留用"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3177
+#: crates/greycard-slint/ui/controls.slint:3180
 msgid "reject"
 msgstr "排除"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3181
+#: crates/greycard-slint/ui/controls.slint:3184
 msgid "green"
 msgstr "绿色"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3181
+#: crates/greycard-slint/ui/controls.slint:3184
 msgid "red"
 msgstr "红色"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3181
+#: crates/greycard-slint/ui/controls.slint:3184
 msgid "yellow"
 msgstr "黄色"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3183
+#: crates/greycard-slint/ui/controls.slint:3186
 msgid "blue"
 msgstr "蓝色"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3183
+#: crates/greycard-slint/ui/controls.slint:3186
 msgid "purple"
 msgstr "紫色"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3282
+#: crates/greycard-slint/ui/controls.slint:3285
 msgid "Edited"
 msgstr "已编辑"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3288
+#: crates/greycard-slint/ui/controls.slint:3291
 #, fuzzy
 msgid "Cropped"
 msgstr "裁剪"
 
 #. Spoken by a screen reader: a thumbnail's badge, the learned denoiser on
-#: crates/greycard-slint/ui/controls.slint:3294
+#: crates/greycard-slint/ui/controls.slint:3297
 #, fuzzy
 msgid "Denoised"
 msgstr "降噪"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3300
+#: crates/greycard-slint/ui/controls.slint:3303
 msgid "Exported"
 msgstr "已导出"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3306
+#: crates/greycard-slint/ui/controls.slint:3309
 msgid "In a collection"
 msgstr "在收藏夹中"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3328
+#: crates/greycard-slint/ui/controls.slint:3331
 msgid "With the camera's JPEG"
 msgstr "带相机 JPEG"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3355
+#: crates/greycard-slint/ui/controls.slint:3358
 msgid "Photo {} of a stack of {}, open"
 msgstr "堆叠中的第 {} 张，共 {} 张，已展开"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3357
+#: crates/greycard-slint/ui/controls.slint:3360
 msgid "Stack of {}"
 msgstr "堆叠，共 {} 张"
 
 #. Spoken by a screen reader: a thumbnail's version badge
-#: crates/greycard-slint/ui/controls.slint:3404
+#: crates/greycard-slint/ui/controls.slint:3407
 msgid "Version {}"
 msgstr "版本 {}"
 
 #. Spoken by a screen reader: a scroll bar
-#: crates/greycard-slint/ui/controls.slint:3899
+#: crates/greycard-slint/ui/controls.slint:3902
 msgid "Scroll"
 msgstr "滚动条"
 
@@ -1338,309 +1338,309 @@ msgstr "永久删除"
 msgid "Move to the trash"
 msgstr "移到回收站"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:113
+#: crates/greycard-slint/ui/panel/deliver.slint:116
 msgctxt "watermark place"
 msgid "Top left"
 msgstr "左上"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:114
+#: crates/greycard-slint/ui/panel/deliver.slint:117
 msgctxt "watermark place"
 msgid "Top"
 msgstr "上"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:115
+#: crates/greycard-slint/ui/panel/deliver.slint:118
 msgctxt "watermark place"
 msgid "Top right"
 msgstr "右上"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:116
+#: crates/greycard-slint/ui/panel/deliver.slint:119
 msgctxt "watermark place"
 msgid "Left"
 msgstr "左"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:117
+#: crates/greycard-slint/ui/panel/deliver.slint:120
 msgctxt "watermark place"
 msgid "Center"
 msgstr "居中"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:118
+#: crates/greycard-slint/ui/panel/deliver.slint:121
 msgctxt "watermark place"
 msgid "Right"
 msgstr "右"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:119
+#: crates/greycard-slint/ui/panel/deliver.slint:122
 msgctxt "watermark place"
 msgid "Bottom left"
 msgstr "左下"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:120
+#: crates/greycard-slint/ui/panel/deliver.slint:123
 msgctxt "watermark place"
 msgid "Bottom"
 msgstr "下"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:121
+#: crates/greycard-slint/ui/panel/deliver.slint:124
 msgctxt "watermark place"
 msgid "Bottom right"
 msgstr "右下"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:272
+#: crates/greycard-slint/ui/panel/deliver.slint:275
 msgid "Export"
 msgstr "导出"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:272
+#: crates/greycard-slint/ui/panel/deliver.slint:275
 msgid "Export {n} photo"
 msgid_plural "Export {n} photos"
 msgstr[0] "导出 {n} 张照片"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:279
+#: crates/greycard-slint/ui/panel/deliver.slint:282
 msgid "{} and {n} other, each under its own edit"
 msgid_plural "{} and {n} others, each under its own edit"
 msgstr[0] "{} 和其他 {n} 张照片，各按各自的编辑"
 
 #. The metadata presets' sheet: the preset shown
-#: crates/greycard-slint/ui/panel/deliver.slint:287
+#: crates/greycard-slint/ui/panel/deliver.slint:290
 msgid "Preset"
 msgstr "预设"
 
 #. Export sheet: after a preset's name once its settings were changed
-#: crates/greycard-slint/ui/panel/deliver.slint:297
+#: crates/greycard-slint/ui/panel/deliver.slint:300
 msgid "(edited)"
 msgstr "（已修改）"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:308
+#: crates/greycard-slint/ui/panel/deliver.slint:311
 msgid "Save as..."
 msgstr "另存为..."
 
-#: crates/greycard-slint/ui/panel/deliver.slint:315
+#: crates/greycard-slint/ui/panel/deliver.slint:318
 msgid "Delete"
 msgstr "删除"
 
 #. The snapshot's name, as it is typed.
-#: crates/greycard-slint/ui/panel/deliver.slint:323
+#: crates/greycard-slint/ui/panel/deliver.slint:326
 msgid "Name"
 msgstr "名称"
 
 #. Export sheet: the built-in preset's name
-#: crates/greycard-slint/ui/panel/deliver.slint:329
+#: crates/greycard-slint/ui/panel/deliver.slint:332
 msgid "Web 2048"
 msgstr "Web 2048"
 
 #. Over a preset of that name, in any case.
-#: crates/greycard-slint/ui/panel/deliver.slint:337
+#: crates/greycard-slint/ui/panel/deliver.slint:340
 msgid "Replace"
 msgstr "替换"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:360
+#: crates/greycard-slint/ui/panel/deliver.slint:363
 msgid "Format"
 msgstr "格式"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:361
+#: crates/greycard-slint/ui/panel/deliver.slint:364
 msgid "TIFF 16-bit"
 msgstr "TIFF 16 位"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:364
+#: crates/greycard-slint/ui/panel/deliver.slint:367
 msgid "Quality"
 msgstr "品质"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:378
+#: crates/greycard-slint/ui/panel/deliver.slint:381
 msgid "Long edge"
 msgstr "长边"
 
 #. Export size: the full size, with the pixel counts beside it
-#: crates/greycard-slint/ui/panel/deliver.slint:380
+#: crates/greycard-slint/ui/panel/deliver.slint:383
 msgid "Full"
 msgstr "全尺寸"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:384
+#: crates/greycard-slint/ui/panel/deliver.slint:387
 msgid "Pixels"
 msgstr "像素"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:398
+#: crates/greycard-slint/ui/panel/deliver.slint:401
 msgid "{} × {}, as it is"
 msgstr "{} × {}，原样"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:409
+#: crates/greycard-slint/ui/panel/deliver.slint:412
 msgid "Sharpen"
 msgstr "锐化"
 
 #. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint:411
+#: crates/greycard-slint/ui/panel/deliver.slint:414
 msgid "High"
 msgstr "高"
 
 #. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint:411
+#: crates/greycard-slint/ui/panel/deliver.slint:414
 msgid "Low"
 msgstr "低"
 
 #. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint:411
+#: crates/greycard-slint/ui/panel/deliver.slint:414
 msgid "Off"
 msgstr "关"
 
 #. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint:411
+#: crates/greycard-slint/ui/panel/deliver.slint:414
 msgid "Standard"
 msgstr "标准"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:419
+#: crates/greycard-slint/ui/panel/deliver.slint:422
 #, fuzzy
 msgid "Photos with Output sharpen use it instead"
 msgstr "设有输出锐化的照片改用其输出锐化"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:440
+#: crates/greycard-slint/ui/panel/deliver.slint:443
 msgid "Embed profile"
 msgstr "嵌入配置文件"
 
 #. The Library filter's tab: the columns of facets
-#: crates/greycard-slint/ui/panel/deliver.slint:445
+#: crates/greycard-slint/ui/panel/deliver.slint:448
 msgid "Metadata"
 msgstr "元数据"
 
 #. Export metadata: all, all but greycard's edit record, or none
-#: crates/greycard-slint/ui/panel/deliver.slint:447
+#: crates/greycard-slint/ui/panel/deliver.slint:450
 msgctxt "metadata"
 msgid "All"
 msgstr "全部"
 
 #. Export metadata: all, all but greycard's edit record, or none
-#: crates/greycard-slint/ui/panel/deliver.slint:447
+#: crates/greycard-slint/ui/panel/deliver.slint:450
 msgid "No edit"
 msgstr "不含编辑"
 
 #. Export metadata: all, all but greycard's edit record, or none
-#: crates/greycard-slint/ui/panel/deliver.slint:447
+#: crates/greycard-slint/ui/panel/deliver.slint:450
 msgctxt "metadata"
 msgid "None"
 msgstr "无"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:453
+#: crates/greycard-slint/ui/panel/deliver.slint:456
 msgid "Subfolder"
 msgstr "子文件夹"
 
 #. Export subfolder: none, the folder itself
-#: crates/greycard-slint/ui/panel/deliver.slint:459
+#: crates/greycard-slint/ui/panel/deliver.slint:462
 msgid "None: the folder below"
 msgstr "无：即下方的文件夹"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:465
+#: crates/greycard-slint/ui/panel/deliver.slint:468
 msgid "Saved in {} beside each original."
 msgstr "保存在每张原片旁的 {} 中。"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:494
+#: crates/greycard-slint/ui/panel/deliver.slint:497
 msgid "If it exists"
 msgstr "如已存在"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:495
+#: crates/greycard-slint/ui/panel/deliver.slint:498
 msgid "Increment"
 msgstr "递增编号"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:495
+#: crates/greycard-slint/ui/panel/deliver.slint:498
 msgid "Overwrite"
 msgstr "覆盖"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:495
+#: crates/greycard-slint/ui/panel/deliver.slint:498
 msgid "Skip"
 msgstr "跳过"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:499
+#: crates/greycard-slint/ui/panel/deliver.slint:502
 msgid "Watermark"
 msgstr "水印"
 
 #. Export watermark: off, a text, or a PNG
-#: crates/greycard-slint/ui/panel/deliver.slint:501
+#: crates/greycard-slint/ui/panel/deliver.slint:504
 msgid "Image"
 msgstr "图像"
 
 #. Export watermark: off, a text, or a PNG
-#: crates/greycard-slint/ui/panel/deliver.slint:501
+#: crates/greycard-slint/ui/panel/deliver.slint:504
 msgid "Text"
 msgstr "文本"
 
 #. Export watermark: the text's default, which the user replaces
-#: crates/greycard-slint/ui/panel/deliver.slint:511
+#: crates/greycard-slint/ui/panel/deliver.slint:514
 msgid "© Your Name"
 msgstr "© 姓名"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:519
+#: crates/greycard-slint/ui/panel/deliver.slint:522
 msgid "No PNG chosen"
 msgstr "未选择 PNG"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:527
+#: crates/greycard-slint/ui/panel/deliver.slint:530
 msgid "Choose..."
 msgstr "选择..."
 
 #. three by three grid of places
-#: crates/greycard-slint/ui/panel/deliver.slint:542
+#: crates/greycard-slint/ui/panel/deliver.slint:545
 msgid "Position"
 msgstr "位置"
 
 #. Export watermark: the slider
-#: crates/greycard-slint/ui/panel/deliver.slint:557
+#: crates/greycard-slint/ui/panel/deliver.slint:560
 msgid "Size"
 msgstr "大小"
 
 #. Export watermark: the slider
-#: crates/greycard-slint/ui/panel/deliver.slint:569
+#: crates/greycard-slint/ui/panel/deliver.slint:572
 msgid "Margin"
 msgstr "边距"
 
 #. Export watermark: the slider
-#: crates/greycard-slint/ui/panel/deliver.slint:581
+#: crates/greycard-slint/ui/panel/deliver.slint:584
 msgid "Opacity"
 msgstr "不透明度"
 
 #. reader: the row has no box of its own to be one.
-#: crates/greycard-slint/ui/panel/deliver.slint:600
+#: crates/greycard-slint/ui/panel/deliver.slint:603
 msgid "Border"
 msgstr "边框"
 
 #. Export border: a border in the canvas shade
-#: crates/greycard-slint/ui/panel/deliver.slint:609
+#: crates/greycard-slint/ui/panel/deliver.slint:612
 msgid "Match"
 msgstr "同画布"
 
 #. Export border: the slider
-#: crates/greycard-slint/ui/panel/deliver.slint:667
+#: crates/greycard-slint/ui/panel/deliver.slint:670
 msgid "Width"
 msgstr "宽度"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:679
+#: crates/greycard-slint/ui/panel/deliver.slint:682
 msgid "Added outside the picture; the file is {} × {}."
 msgstr "加在图像之外；文件为 {} × {}。"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:680
+#: crates/greycard-slint/ui/panel/deliver.slint:683
 msgid "Added outside the picture."
 msgstr "加在图像之外。"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:697
+#: crates/greycard-slint/ui/panel/deliver.slint:700
 msgid "Folder"
 msgstr "文件夹"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:719
+#: crates/greycard-slint/ui/panel/deliver.slint:722
 msgid "Add to queue"
 msgstr "加入队列"
 
 #. Export queue: the set now exporting; {} is its name
-#: crates/greycard-slint/ui/panel/deliver.slint:765
+#: crates/greycard-slint/ui/panel/deliver.slint:768
 msgid "{}, running"
 msgstr "{}，正在运行"
 
 #. Export queue: remove the set named {}
-#: crates/greycard-slint/ui/panel/deliver.slint:782
+#: crates/greycard-slint/ui/panel/deliver.slint:785
 msgid "Remove {}"
 msgstr "移除 {}"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:818
+#: crates/greycard-slint/ui/panel/deliver.slint:821
 msgid "Export the queue"
 msgstr "开始导出队列"
 
 #. Export queue: the button that empties it
-#: crates/greycard-slint/ui/panel/deliver.slint:824
+#: crates/greycard-slint/ui/panel/deliver.slint:827
 msgid "Clear"
 msgstr "清空"
 
-#: crates/greycard-slint/ui/panel/deliver.slint:832
+#: crates/greycard-slint/ui/panel/deliver.slint:835
 msgid "Clear the queue of {n} set?"
 msgid_plural "Clear the queue of {n} sets?"
 msgstr[0] "清空队列中的 {n} 组？"
@@ -3533,41 +3533,41 @@ msgid "JOBS"
 msgstr ""
 
 #. Jobs list: take the finished jobs off it
-#: crates/greycard-slint/ui/panel/title-row.slint:427
+#: crates/greycard-slint/ui/panel/title-row.slint:429
 #, fuzzy
 msgid "Clear finished"
 msgstr "清除偏移"
 
-#: crates/greycard-slint/ui/panel/title-row.slint:433
+#: crates/greycard-slint/ui/panel/title-row.slint:435
 #, fuzzy
 msgid "Nothing running"
 msgstr "{}，正在运行"
 
 #. Export queue's list: its title
-#: crates/greycard-slint/ui/panel/title-row.slint:468
+#: crates/greycard-slint/ui/panel/title-row.slint:470
 #, fuzzy
 msgid "EXPORT QUEUE"
 msgstr "导出"
 
 #. Export queue's list, empty
-#: crates/greycard-slint/ui/panel/title-row.slint:489
+#: crates/greycard-slint/ui/panel/title-row.slint:491
 #, fuzzy
 msgid "Nothing queued."
 msgstr "队列为空"
 
 #. Export queue's list, empty: how a set gets there
-#: crates/greycard-slint/ui/panel/title-row.slint:495
+#: crates/greycard-slint/ui/panel/title-row.slint:497
 msgid "Add to queue on the Export sheet keeps a set here until you export it."
 msgstr ""
 
 #. Export queue's list: show its photos in Library's grid
-#: crates/greycard-slint/ui/panel/title-row.slint:524
+#: crates/greycard-slint/ui/panel/title-row.slint:526
 #, fuzzy
 msgid "Show in grid"
 msgstr "显示胶片栏"
 
 #. Export queue's list: export every set in it, in order
-#: crates/greycard-slint/ui/panel/title-row.slint:529
+#: crates/greycard-slint/ui/panel/title-row.slint:531
 #, fuzzy
 msgid "Export now"
 msgstr "导出"
