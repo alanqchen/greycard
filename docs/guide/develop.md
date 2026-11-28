@@ -29,7 +29,8 @@ pan and zoom straight away.
   own zoom, chosen from its chevron or set by zooming by hand. The one
   the view is at is lit. Click the Navigator's picture at fit or fill
   to zoom to your own zoom there; while zoomed, a click moves the view
-  there, and a double-click goes back to fit or fill. **Full screen**
+  there, and a double-click goes back to fit or fill. A quick second
+  click after the one that zoomed in only moves the view. **Full screen**
   (**F11**) is in the **View** menu. Past 100% the picture is magnified
   smoothly. To see each pixel as a crisp block, as an export writes it,
   turn on **Settings > Editing > Show actual pixels at 200% and above**:

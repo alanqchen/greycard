@@ -295,13 +295,23 @@ export component PanelHead inherits VerticalLayout {
                     height: parent.height;
                     background: #ffffff14;
                 }
-                if self.has-hover || self.pressed: tone-word := Text {
-                    property <int> r: tone-ta.pressed ? tone-ta.held : tone-ta.region;
-                    x: Theme.space-2;
+                // On a dark plate, so it reads over a histogram that
+                // runs up to white under it.
+                if self.has-hover || self.pressed: Rectangle {
+                    x: Theme.space-1;
                     y: parent.height - self.height - 2px;
-                    text: root.tone-name(r) + " " + root.tone-text(r);
-                    color: Theme.text;
-                    font-size: Theme.font-xs;
+                    width: tone-word.preferred-width + 2 * Theme.space-1;
+                    height: tone-word.preferred-height + 2px;
+                    border-radius: Theme.radius-sm;
+                    background: #000000a0;
+                    tone-word := Text {
+                        property <int> r: tone-ta.pressed ? tone-ta.held : tone-ta.region;
+                        x: Theme.space-1;
+                        y: 1px;
+                        text: root.tone-name(r) + " " + root.tone-text(r);
+                        color: #ffffff;
+                        font-size: Theme.font-xs;
+                    }
                 }
             }
             if root.scope == "RGB": ClipMark {

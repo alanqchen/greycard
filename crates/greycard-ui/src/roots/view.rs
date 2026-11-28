@@ -11,8 +11,8 @@ use std::time::Instant;
 use slint::ComponentHandle;
 
 use super::{
-    LOADING_SHOWN_AFTER, LOADING_STALLED, LOADING_TICK, LOADING_WAITING_AFTER, Library, Listing,
-    Look, Progress, Purpose, READ_GIVES_UP, Select, Source, View, count_listed, one_root_named,
+    LOADING_SHOWN_AFTER, LOADING_STALLED, LOADING_TICK, LOADING_WAITING_AFTER, Listing, Look,
+    Progress, Purpose, READ_GIVES_UP, Select, Source, View, count_listed, one_root_named,
     rows_listed, send_off, show,
 };
 use crate::panel::browser::open_loaded;
@@ -167,7 +167,7 @@ pub(crate) fn open_view_on(
                 Err(e) => {
                     tracing::warn!("library: {e}");
                     app.set_status(tr!("the library index could not be read: {e}", e = e).into());
-                    loading_done(&mut st.views.library, app);
+                    loading_done(&mut st, app);
                     return false;
                 }
             }
@@ -205,7 +205,7 @@ pub(crate) fn open_view_on(
                 tracing::warn!("library: {e}");
                 app.set_status(tr!("the library index could not be read: {e}", e = e).into());
                 st.views.library.awaiting = false;
-                loading_done(&mut st.views.library, app);
+                loading_done(&mut st, app);
                 return false;
             }
         }
@@ -234,7 +234,7 @@ pub(crate) fn open_nothing(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
     {
         let mut st = state.borrow_mut();
         st.views.view_generation += 1;
-        loading_done(&mut st.views.library, app);
+        loading_done(&mut st, app);
         crate::panel::browser::save_leaving(&mut st, app);
         st.views.view = View::Folder;
         // A view's own frames and the queue's listing go with it: no
@@ -324,7 +324,7 @@ fn send_view(
     if !send_off(app, look) {
         let mut st = state.borrow_mut();
         st.views.library.awaiting = false;
-        loading_done(&mut st.views.library, app);
+        loading_done(&mut st, app);
     }
 }
 
@@ -354,7 +354,7 @@ pub(crate) fn open_listing(
     // A view of the roots still being read is dropped by the
     // generation, and nothing is loading any more.
     st.views.view_generation += 1;
-    loading_done(&mut st.views.library, app);
+    loading_done(&mut st, app);
     let (source, what) = match listing {
         Listing::Folder(dir) => {
             let what = dir.display().to_string();
@@ -411,7 +411,7 @@ pub(crate) fn open_listing(
     loading_started(state, app, progress, at);
     if !send_off(app, look) {
         let mut st = state.borrow_mut();
-        loading_done(&mut st.views.library, app);
+        loading_done(&mut st, app);
         app.set_status(tr!("the folder could not be read: no thread to read it on").into());
     }
 }
@@ -456,7 +456,7 @@ pub(crate) fn loading_tick(st: &mut State, app: &App, now: Instant) {
     let lib = &mut st.views.library;
     let (true, Some(since), Some(progress)) = (lib.loading, lib.loading_since, &lib.progress)
     else {
-        loading_done(lib, app);
+        loading_done(st, app);
         return;
     };
     let total = progress.total.load(Ordering::Relaxed);
@@ -488,6 +488,7 @@ pub(crate) fn loading_tick(st: &mut State, app: &App, now: Instant) {
         .then_some(lib.loading_where.as_deref())
         .flatten();
     app.set_loading_line(loading_words(read, total, waiting).into());
+    crate::jobs::reading(st, app, "the library", read, total);
     if !app.get_loading_shown() {
         tracing::info!(
             "library: the view's bar shown {:.0} ms after it was asked for, {read} of {total} read",
@@ -499,7 +500,9 @@ pub(crate) fn loading_tick(st: &mut State, app: &App, now: Instant) {
 
 /// The view's read done, dropped or given up on: nothing loading, the
 /// timer stopped and the bar gone.
-pub(crate) fn loading_done(lib: &mut Library, app: &App) {
+pub(crate) fn loading_done(st: &mut State, app: &App) {
+    crate::jobs::read_done(st, app, "the library", None);
+    let lib = &mut st.views.library;
     lib.loading = false;
     lib.loading_since = None;
     lib.progress = None;
@@ -514,7 +517,13 @@ pub(crate) fn loading_done(lib: &mut Library, app: &App) {
 /// go, and the read dropped by its generation if it ever lands.
 fn give_up_view(st: &mut State, app: &App) {
     tracing::warn!("library: the view's read has not come in; given up");
-    loading_done(&mut st.views.library, app);
+    crate::jobs::read_done(
+        st,
+        app,
+        "the library",
+        Some(&tr!("the photos did not come in")),
+    );
+    loading_done(st, app);
     st.views.library.awaiting = false;
     st.views.view_generation += 1;
     app.set_status(tr!("the library's photos did not come in; the list is as it was").into());

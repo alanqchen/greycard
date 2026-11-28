@@ -1353,6 +1353,7 @@ pub(crate) fn bar_tick(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, now: 
                 "requests dropped, the sidecars did not come in: {}",
                 kinds.join(", ")
             );
+            crate::jobs::read_done(&mut st, app, "the folder's sidecars", Some(&said));
             bar_done(&mut st, app);
             app.set_status(said.into());
             true
@@ -1378,6 +1379,7 @@ pub(crate) fn bar_tick(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, now: 
                     crate::roots::loading_words(read, total, waiting.as_deref()).into(),
                 );
                 app.set_loading_shown(true);
+                crate::jobs::reading(&mut st, app, "the folder's sidecars", read, total);
             }
             false
         }
@@ -1390,6 +1392,7 @@ pub(crate) fn bar_tick(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, now: 
 /// No frames' read is out: the bar's timer stopped, and the bar gone
 /// unless a view's read has it.
 pub(crate) fn bar_done(st: &mut State, app: &App) {
+    crate::jobs::read_done(st, app, "the folder's sidecars", None);
     st.views.loads.since = None;
     st.views.loads.progress = None;
     st.views.loads.moved = None;

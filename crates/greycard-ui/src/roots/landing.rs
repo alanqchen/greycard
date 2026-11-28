@@ -174,7 +174,7 @@ pub(super) fn land(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, found: Fo
             // it was.
             let Some(files) = files.filter(|f| view != View::Folder || !f.is_empty()) else {
                 let mut st = state.borrow_mut();
-                loading_done(&mut st.views.library, app);
+                loading_done(&mut st, app);
                 st.views.library.awaiting = false;
                 let why = said.unwrap_or_else(|| tr!("nothing to open"));
                 tracing::warn!("{why}");
@@ -209,7 +209,7 @@ pub(super) fn land(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, found: Fo
                 // written is that view's question, not the new one's.
                 crate::panel::browser::save_leaving(&mut st, app);
                 st.views.view = view;
-                loading_done(&mut st.views.library, app);
+                loading_done(&mut st, app);
             }
             open_loaded(state, app, worker, files, held, rows.is_some(), select);
             crate::panel::queue_view::landed(state, app, generation);
@@ -337,7 +337,7 @@ fn take_empty(
     };
     open_loaded(state, app, worker, Vec::new(), Vec::new(), true, 0);
     let mut st = state.borrow_mut();
-    loading_done(&mut st.views.library, app);
+    loading_done(&mut st, app);
     st.views.library.painted = Some((asked, "the view asked for"));
     crate::tree::want(&mut st, app);
     show(&st, app);

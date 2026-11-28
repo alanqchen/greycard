@@ -196,9 +196,17 @@ export component NavigatorSection inherits Section {
                 background: root.nav-partial ? #ffffff1a : transparent;
             }
             TouchArea {
+                // Whether the press before this one, and this one, came
+                // while zoomed: a double-click resets only when both
+                // did, so the click that zoomed in and a quick one
+                // after it that moves the view are not a reset.
+                property <bool> before-zoomed;
+                property <bool> now-zoomed;
                 mouse-cursor: pointer;
                 pointer-event(e) => {
                     if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                        self.before-zoomed = self.now-zoomed;
+                        self.now-zoomed = root.zoom-mode != "fit" && root.zoom-mode != "fill";
                         root.focus-keys();
                         // At fit or fill, the user's zoom where it was
                         // pressed; zoomed, the view moved there.
@@ -211,7 +219,7 @@ export component NavigatorSection inherits Section {
                 }
                 // Zoomed, a double-click goes back to fit or fill.
                 double-clicked => {
-                    if (root.zoom-mode != root.fit-pref) { root.apply-fit(); }
+                    if (self.before-zoomed && self.now-zoomed) { root.apply-fit(); }
                 }
                 moved => {
                     if (self.pressed) {

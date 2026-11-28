@@ -506,6 +506,7 @@ pub(crate) fn thumb_for(path: &Path, meta: &Meta, marks: (bool, bool)) -> Thumb 
         offline: false,
         edited: marks.0,
         exported: marks.1,
+        cropped: false,
         collected: false,
         paired: false,
         version: Default::default(),
@@ -535,6 +536,27 @@ pub(crate) fn frame_marks(st: &State, c: usize) -> (bool, bool) {
         }),
         _ => (false, false),
     }
+}
+
+/// Whether cell `c`'s edit crops the photo or turns it off level: a
+/// crop that keeps less than the whole frame, or an angle. Read from
+/// the sidecar the window holds; false while its row stands in.
+pub(crate) fn frame_cropped(st: &State, c: usize) -> bool {
+    let Some(cell) = st.cell(c) else {
+        return false;
+    };
+    if st.from_row.get(cell.file).is_some_and(|r| !r.read) {
+        return false;
+    }
+    let Some(line) = (st.sidecars.get(cell.file)).and_then(|s| s.line(cell.version.as_deref()))
+    else {
+        return false;
+    };
+    let g = &line.current().geometry;
+    let crops = g
+        .crop
+        .is_some_and(|c| c.x > 1e-3 || c.y > 1e-3 || c.w < 0.999 || c.h < 0.999);
+    crops || g.angle.abs() > 1e-3
 }
 
 /// The selection as it is acted on: the current frame and the rest
@@ -586,17 +608,19 @@ pub(crate) fn show_badges(st: &State, app: &App, c: usize) {
         return;
     };
     let marks = frame_marks(st, c);
+    let cropped = frame_cropped(st, c);
     let model = app.get_thumbs();
     if let Some(mut t) = model.row_data(row) {
-        let was = (t.rating, t.flag, t.label, t.edited, t.exported);
+        let was = (t.rating, t.flag, t.label, t.edited, t.exported, t.cropped);
         t.rating = meta.rating.min(meta::STARS) as i32;
         t.flag = meta.flag.code();
         t.label = meta.label.code();
         t.edited = marks.0;
         t.exported = marks.1;
+        t.cropped = cropped;
         // Only a row that changed is written, so a cell not touched
         // is not drawn again.
-        if was != (t.rating, t.flag, t.label, t.edited, t.exported) {
+        if was != (t.rating, t.flag, t.label, t.edited, t.exported, t.cropped) {
             model.set_row_data(row, t);
         }
     }
@@ -1976,6 +2000,7 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
                 paired: st.cells[c].version.is_none()
                     && st.views.companions.contains_key(&st.files[file]),
                 version: st.version_name(c).unwrap_or_default().into(),
+                cropped: frame_cropped(st, c),
                 ..thumb_for(&st.files[file], &st.sidecars[file].meta, frame_marks(st, c))
             }
         })

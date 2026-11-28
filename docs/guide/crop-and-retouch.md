@@ -13,8 +13,10 @@ arrow in a section's header puts back that section alone.
 
 ### Cropping
 
-1. Click **Crop**. The whole frame shows, with the area outside the
-   crop shaded and a rule-of-thirds grid inside it. The button now
+1. Choose the **Crop** tab, or press **R**: the crop's handles are up
+   at once. (Done with them, click **Crop** to bring them back.) The
+   whole frame shows, with the area outside the crop shaded and a
+   rule-of-thirds grid inside it. The button now
    reads **Done**. **Guides** picks another guide for the grid's
    place: the golden ratio, the golden spiral, diagonals, triangles,
    or none. **O** steps through them, and **Shift+O** turns the

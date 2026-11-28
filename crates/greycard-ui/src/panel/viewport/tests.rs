@@ -4386,15 +4386,31 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     let c = state.borrow().develop.center;
     assert!(c.0 < 3000.0 && c.1 < 2000.0, "toward the click: {c:?}");
     // The mode as a frame would say it, with no time passing: the next
-    // press is the second of a double-click.
-    {
+    // press makes a double-click of the one that zoomed in, which moves
+    // the view and is no reset (the feedback of 2026-11-27).
+    let shown = || {
         let (vw, vh) = (app.get_view_width() as u32, app.get_view_height() as u32);
         show_zoom_mode(&state.borrow(), &app, vw, vh);
-    }
+    };
+    shown();
+    let press = |position| {
+        app.window()
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        app.window()
+            .dispatch_event(WindowEvent::PointerReleased { position, button });
+    };
+    let further = slint::LogicalPosition::new(p.x + z.width * 0.75, p.y + z.height * 0.75);
     app.window()
-        .dispatch_event(WindowEvent::PointerPressed { position, button });
-    app.window()
-        .dispatch_event(WindowEvent::PointerReleased { position, button });
+        .dispatch_event(WindowEvent::PointerMoved { position: further });
+    press(further);
+    assert_eq!(zoom(), 2.0, "still zoomed");
+    let moved = state.borrow().develop.center;
+    assert!(moved.0 > c.0 && moved.1 > c.1, "moved there: {moved:?}");
+    // A double-click made while zoomed goes back.
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+    shown();
+    press(further);
+    press(further);
     crate::testing::settle(&app);
     assert_eq!(mode(), "fill", "the double-click back");
 }

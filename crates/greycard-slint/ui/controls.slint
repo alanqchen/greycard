@@ -274,8 +274,13 @@ export component Eye inherits Rectangle {
     // The release that ends a peek is not the click that flips.
     property <bool> swallow: false;
     property <bool> shown: (root.checked != root.peeking) && !root.force-off;
+    // Whether this press asked for the flipped develop (`peeked(true)`
+    // on the press, so a hold's picture is on its way before the hold
+    // is even known; a click flips to that same edit, so the work is
+    // never lost).
+    property <bool> primed: false;
     hold := Timer {
-        interval: 250ms;
+        interval: 200ms;
         running: root.holding && !root.peeking && root.enabled;
         triggered => {
             root.peeking = true;
@@ -283,7 +288,6 @@ export component Eye inherits Rectangle {
             // first: a scrolling panel's Flickable hands the eye its
             // press late, and then the click before the release.
             root.swallow = true;
-            root.peeked(true);
         }
     }
     border-radius: Theme.radius-sm;
@@ -337,11 +341,23 @@ export component Eye inherits Rectangle {
                 // A release that ended a peek may bring no click to
                 // eat: the next press starts afresh.
                 if (!root.peeking) { root.swallow = false; }
+                if (root.enabled && !root.primed) {
+                    root.primed = true;
+                    root.peeked(true);
+                }
             } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
                 root.holding = false;
                 if (root.peeking) {
                     root.peeking = false;
+                    root.primed = false;
                     root.swallow = root.swallow && e.kind == PointerEventKind.up;
+                    root.peeked(false);
+                } else if (root.primed && (e.kind == PointerEventKind.cancel
+                        || self.mouse-x < 0 || self.mouse-y < 0
+                        || self.mouse-x > self.width || self.mouse-y > self.height)) {
+                    // Neither a hold nor a click (taken away, or let go
+                    // off the eye): the view as it was.
+                    root.primed = false;
                     root.peeked(false);
                 }
             }
@@ -352,10 +368,13 @@ export component Eye inherits Rectangle {
                 if (root.peeking) {
                     root.holding = false;
                     root.peeking = false;
+                    root.primed = false;
                     root.peeked(false);
                 }
                 return;
             }
+            // A click: the flip the press began is now the edit's.
+            root.primed = false;
             if (root.enabled) {
                 fs.focus();
                 root.checked = !root.checked;
@@ -3069,11 +3088,12 @@ export component ThumbBadges inherits Rectangle {
 // JPEG beside it says so in a word, "+JPEG", after them.
 export component ThumbMarks inherits Rectangle {
     in property <bool> edited;
+    in property <bool> cropped;
     in property <bool> exported;
     in property <bool> collected;
     in property <bool> paired;
     in property <length> glyph: 9px;
-    visible: root.edited || root.exported || root.collected || root.paired;
+    visible: root.edited || root.cropped || root.exported || root.collected || root.paired;
     width: marks.preferred-width;
     height: root.glyph + 6px;
     border-radius: Theme.radius-sm;
@@ -3095,6 +3115,20 @@ export component ThumbMarks inherits Rectangle {
                 accessible-role: image;
                 // Spoken by a screen reader: a thumbnail's badge
                 accessible-label: @tr("Edited");
+            }
+        }
+        if root.cropped: Rectangle {
+            width: root.glyph;
+            height: root.height;
+            cropped-mark := Image {
+                source: @image-url("icons/crop.svg");
+                colorize: Theme.over-text-secondary;
+                width: root.glyph;
+                height: root.glyph;
+                y: (parent.height - self.height) / 2;
+                accessible-role: image;
+                // Spoken by a screen reader: a thumbnail's badge
+                accessible-label: @tr("Cropped");
             }
         }
         if root.exported: Rectangle {

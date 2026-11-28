@@ -53,6 +53,8 @@ pub(crate) enum Kind {
     Index,
     /// A develop with the learned denoiser in it.
     Denoise,
+    /// Photos' sidecars read in: a folder's, or the library's view.
+    Read,
     Lightroom,
     Merge,
     Match,
@@ -424,6 +426,40 @@ pub(crate) fn index_folder_done(st: &mut crate::State, app: &App, error: Option<
             tr!("not indexed: {e}", e = e)
         }
         None => tr!("indexed"),
+    };
+    st.work.jobs.finish(id, false, line);
+    st.work.jobs.show(app);
+}
+
+/// A read of sidecars out long enough for its bar, `read` of `total`:
+/// its row, by `key` ("the folder's sidecars", "the library"), shown
+/// from the bar's first showing.
+pub(crate) fn reading(st: &mut crate::State, app: &App, key: &str, read: usize, total: usize) {
+    let id = st
+        .work
+        .jobs
+        .start_keyed(Kind::Read, key, tr!("Read sidecars"), total);
+    st.work.jobs.progress_of(
+        id,
+        read,
+        total,
+        tr!("{read} of {total}", read = read, total = total),
+    );
+    st.work.jobs.show(app);
+}
+
+/// The read `key` done, or given up with `error`: its row ended, if
+/// the read ran long enough to have one.
+pub(crate) fn read_done(st: &mut crate::State, app: &App, key: &str, error: Option<&str>) {
+    let Some(id) = st.work.jobs.running_key(Kind::Read, key) else {
+        return;
+    };
+    let line = match error {
+        Some(e) => {
+            st.work.jobs.mark_failed(id);
+            e.to_string()
+        }
+        None => tr!("read"),
     };
     st.work.jobs.finish(id, false, line);
     st.work.jobs.show(app);

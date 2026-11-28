@@ -1324,12 +1324,14 @@ fn an_eye_held_peeks_and_records_nothing() {
         .dispatch_event(WindowEvent::PointerMoved { position });
     app.window()
         .dispatch_event(WindowEvent::PointerPressed { position, button });
-    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(300));
-    slint::platform::update_timers_and_animations();
+    // On the press itself, before the hold is known (the feedback of
+    // 2026-11-27): the picture is on its way by the time it is.
     assert!(
         state.borrow().develop.generation > generation,
-        "developed flipped for the view"
+        "developed flipped for the view at the press"
     );
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(300));
+    slint::platform::update_timers_and_animations();
     let peeked = state.borrow().develop.generation;
     app.window()
         .dispatch_event(WindowEvent::PointerReleased { position, button });

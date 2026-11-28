@@ -11,8 +11,8 @@ them in one place.
 
 ## Opening a folder
 
-Press **Ctrl+O**, or click **Open folder...** at the top of the left
-pane, and choose a folder of raws.
+Press **Ctrl+O**, or click **Open folder...** at the top of Library's
+left pane, and choose a folder of raws.
 
 Under the button, the pane names the open folder, with "in" and the
 root's name after it when the folder is in your library. Rest the
@@ -118,6 +118,7 @@ Small marks sit in the top right corner of a thumbnail, in the grid
 and the filmstrip:
 
 - a **pencil** on a frame whose edit is not the default;
+- a **crop** mark on a frame whose edit crops or straightens it;
 - a **picture with a down arrow** on a frame that has been exported;
 - a **bookmark** on a frame that is in a collection (see
   [Collections](#collections));

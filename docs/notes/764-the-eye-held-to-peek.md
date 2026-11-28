@@ -34,3 +34,16 @@ click to be swallowed when the peek begins, and whichever of the two
 comes first ends the peek. The first test's panel did not scroll, so
 it never saw the replay; a second test holds the eye in a panel that
 does.
+
+**The develop starts on the press.** Measured with `--time-eye` on a
+12 MP JPEG in a debug build, a flip took about 280 ms from the ask to
+its frame. The peek asked only once the hold was known: 100 ms of the
+Flickable's delay, then 250 ms of the hold. A hold of half a second
+had its release's develop out before the peek's landed, so the peek
+was dropped by its generation. The eye now flipped the icon but never
+the picture, which is what a user saw. The eye now asks for the
+flipped develop on the press itself. A click flips the section to
+that same edit, so the work is never lost; a press that is neither (let
+go off the eye, or taken by a scroll) asks for the panel's edit again.
+The hold is 200 ms. The kept render stays the way to make the release
+instant as well.

@@ -180,6 +180,8 @@ export struct Thumb {
     /// owns what they mean; see `greycard_library::develop_marks`.
     edited: bool,
     exported: bool,
+    /// The edit crops the photo: a crop mark beside the pencil.
+    cropped: bool,
     /// The picture is in a collection: a third mark beside those two.
     collected: bool,
     /// The camera's JPEG of the frame is beside its raw, and goes where
