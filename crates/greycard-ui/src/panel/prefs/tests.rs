@@ -370,7 +370,7 @@ fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
     // Presets is the bar's, gone with it; the Sort button is the
     // bar's, and the header's top row's while the bar is away.
     app.set_grid_open(true);
-    let grid_on = crate::testing::count_id(&app, "FilterBar::presets-button");
+    let grid_on = crate::testing::count_id(&app, "BarButtons::presets-button");
     assert_eq!(grid_on, 1);
     assert_eq!(crate::testing::count_id(&app, SORT), 1);
     assert_eq!(crate::testing::label_of(&app, SORT), TIP);
@@ -378,7 +378,7 @@ fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
     app.set_filter_bar(false);
     app.invoke_filter_bar_changed();
     assert_eq!(
-        crate::testing::count_id(&app, "FilterBar::presets-button"),
+        crate::testing::count_id(&app, "BarButtons::presets-button"),
         0
     );
     assert_eq!(crate::testing::count_id(&app, SORT), 1, "Sort stays");
@@ -389,19 +389,19 @@ fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
     app.set_filter_bar(true);
     app.invoke_filter_bar_changed();
     assert_eq!(
-        crate::testing::count_id(&app, "FilterBar::presets-button"),
+        crate::testing::count_id(&app, "BarButtons::presets-button"),
         1
     );
     assert_eq!(crate::testing::count_id(&app, SORT), 1);
     // Culling's section, with its "Show" over a stacked bar.
     app.set_grid_open(false);
     app.set_panel_tab(crate::panel::cull::CULL_TAB.into());
-    let cull_on = crate::testing::count_id(&app, "FilterBar::field");
+    let cull_on = crate::testing::count_id(&app, "FilterBar::text-tab");
     assert!(cull_on >= 1, "the stacked bar's words");
     app.set_filter_bar(false);
     app.invoke_filter_bar_changed();
     assert_eq!(
-        crate::testing::count_id(&app, "FilterBar::field"),
+        crate::testing::count_id(&app, "FilterBar::text-tab"),
         cull_on - 1
     );
     assert!(app.get_filter_on(), "the filter still applies");

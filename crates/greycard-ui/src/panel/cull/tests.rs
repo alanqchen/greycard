@@ -3840,9 +3840,14 @@ fn the_flag_chips_say_their_flags_in_the_window_language() {
     for (f, word) in meta::Flag::ALL.iter().zip(&said) {
         assert_ne!(word, f.name(), "French has a word for {}", f.name());
     }
-    // The Flag choices open (§761).
-    crate::testing::open_filter_choices(&app, "flag", 0);
-    let chips: Vec<String> = ElementHandle::find_by_element_id(&app, "FilterBar::flag-chip")
+    // Cull's pane's Attribute section open (§765).
+    app.set_cull_filter_attribute_open(true);
+    crate::testing::settle(&app);
+    let chips: Vec<String> = ElementHandle::find_by_element_id(&app, "Attributes::flag-chip")
+        .chain(ElementHandle::find_by_element_id(
+            &app,
+            "Attributes::stacked-flag-chip",
+        ))
         .filter_map(|c| c.accessible_label())
         .map(|s| s.to_string())
         .collect();
@@ -7110,10 +7115,12 @@ fn a_tab_in_the_title_row_is_its_workspace() {
     assert!(crate::testing::all_by_id(&app, "WorkspaceTab::root").is_empty());
 }
 
-/// The filter's parts (§761): a flag ticked is a part with its words
-/// on the bar, and its ✕ takes it off and empties the filter.
+/// The Library filter's tabs (§765): Metadata open at first; a tab
+/// pressed opens it alone and again shuts it, Shift+press opens it
+/// beside; a section's criteria stay while it is shut and its tab
+/// says so; None shuts them all and clears the filter.
 #[test]
-fn a_part_of_the_filter_is_a_chip_and_its_cross_takes_it_off() {
+fn the_filters_tabs_open_their_sections_and_none_clears() {
     use i_slint_backend_testing::ElementHandle;
     let app = window(3);
     app.window()
@@ -7121,28 +7128,50 @@ fn a_part_of_the_filter_is_a_chip_and_its_cross_takes_it_off() {
     let (state, _worker) = state_for(&app, folder(3));
     app.invoke_select(0);
     app.set_grid_open(true);
+    crate::panel::cull::show_filter(&state.borrow(), &app);
+    // The window's own start, which the test window shuts.
+    app.set_filter_metadata_open(true);
     crate::testing::settle(&app);
-    assert_eq!(app.get_filter_parts().row_count(), 0);
+    let tab = |name: &str| {
+        ElementHandle::find_by_element_id(&app, &format!("FilterBar::{name}-tab"))
+            .find(|e| e.size().height > 0.0)
+            .unwrap_or_else(|| panic!("the {name} tab"))
+    };
+    let open = || {
+        (
+            app.get_filter_text_open(),
+            app.get_filter_attribute_open(),
+            app.get_filter_metadata_open(),
+        )
+    };
+    assert_eq!(open(), (false, false, true));
+    assert!(crate::testing::count_id(&app, "FilterColumn::root") >= 1);
+    tab("attribute").invoke_accessible_default_action();
+    crate::testing::settle(&app);
+    assert_eq!(open(), (false, true, false));
     let pick = meta::Flag::ALL
         .iter()
         .position(|f| *f == meta::Flag::Pick)
         .unwrap() as i32;
     app.invoke_filter_flag_toggled(pick, false);
     crate::testing::settle(&app);
-    let words: Vec<String> = app
-        .get_filter_parts()
-        .iter()
-        .map(|p| p.words.to_string())
-        .collect();
-    assert_eq!(words, ["Flag: Pick"]);
-    assert_eq!(crate::testing::count_id(&app, "PartChip::root"), 1);
-    let cross = ElementHandle::find_by_element_id(&app, "PartChip::part-cross")
-        .next()
-        .expect("the part's ✕");
-    cross.invoke_accessible_default_action();
+    assert!(app.get_filter_attribute_in_force());
+    tab("text").invoke_accessible_default_action();
+    crate::testing::settle(&app);
+    assert_eq!(open(), (true, false, false));
+    assert_eq!(
+        tab("attribute").accessible_description().as_deref(),
+        Some("in use")
+    );
+    assert!(!state.borrow().views.filter.is_empty(), "still in force");
+    // Pressed again while alone, Text shuts.
+    tab("text").invoke_accessible_default_action();
+    crate::testing::settle(&app);
+    assert_eq!(open(), (false, false, false));
+    tab("none").invoke_accessible_default_action();
     crate::testing::settle(&app);
     assert!(state.borrow().views.filter.is_empty());
-    assert_eq!(app.get_filter_parts().row_count(), 0);
+    assert!(!app.get_filter_attribute_in_force());
 }
 
 /// Compare on the selection (§756): two frames chosen in the grid open

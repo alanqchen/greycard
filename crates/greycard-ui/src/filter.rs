@@ -686,6 +686,21 @@ pub fn with_range(text: &str, facet: Facet, moved_low: bool, low: &str, high: &s
     append(kept, &terms)
 }
 
+/// The text with the facet's range set to `low`..=`high`, as keys a
+/// term writes ("800", "23.9"): every bound on the field spliced out
+/// and both ends written, as a Metadata column's value picks one
+/// (§765). Every other byte stays as typed.
+pub fn with_span(text: &str, facet: Facet, low: &str, high: &str) -> String {
+    if ranged(facet).is_none() {
+        return text.to_string();
+    }
+    let name = facet.field();
+    append(
+        without_range(text, facet),
+        &[format!("{name}>={low}"), format!("{name}<={high}")],
+    )
+}
+
 /// The text with the facet's range bounds spliced out, every other byte
 /// as typed: the folder's whole range, which asks nothing.
 pub fn without_range(text: &str, facet: Facet) -> String {

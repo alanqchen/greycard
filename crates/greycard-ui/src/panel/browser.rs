@@ -2611,6 +2611,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 stacks_listed: _,
                 stacks: _,
                 filter: _,
+                filter_columns: _,
+                strip_filter: _,
                 index: _,
                 index_reader: _,
                 facets_last: _,

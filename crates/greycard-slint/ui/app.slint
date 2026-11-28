@@ -13,7 +13,7 @@ export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys } from "controls.slint";
-import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetRange, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, FilterPart, JobRow } from "structs.slint";
+import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow } from "structs.slint";
 import { CullSection, FilterSection, RejectsSection } from "panel/cull.slint";
 import { AdjustmentsList, AdjustmentsSection } from "panel/mask.slint";
 import { CameraSection, LookSection } from "panel/assets.slint";
@@ -53,6 +53,7 @@ export { LanguageWords } from "panel/settings-sheet.slint";
 import { GridSheet } from "panel/grid.slint";
 import { LoadingCard } from "panel/loading.slint";
 import { Filmstrip } from "panel/strip.slint";
+import { StripFilter } from "panel/filter.slint";
 import { Viewport } from "panel/viewport.slint";
 import { FrameMenu } from "panel/frame-menu.slint";
 import { RootSheet } from "panel/root-sheet.slint";
@@ -962,15 +963,43 @@ export component App inherits Window {
     in-out property <[FilterChip]> filter-labels: [];
     in-out property <bool> filter-exact: false;
     in-out property <string> filter-text: "";
+    /// The Library filter's sections open (§765), kept here so the
+    /// grid's header and Cull's pane, each made afresh, agree; and
+    /// whether each asks something while it is shut.
+    in-out property <bool> filter-text-open: false;
+    in-out property <bool> filter-attribute-open: false;
+    in-out property <bool> filter-metadata-open: true;
+    /// Cull's FILTER pane keeps its own (§765): too narrow for the
+    /// columns side by side, it opens with every section shut, as
+    /// short as the bar was, its tabs' dots saying what is in force.
+    in-out property <bool> cull-filter-text-open: false;
+    in-out property <bool> cull-filter-attribute-open: false;
+    in-out property <bool> cull-filter-metadata-open: false;
+    in property <bool> filter-text-in-force: false;
+    in property <bool> filter-attribute-in-force: false;
+    in property <bool> filter-metadata-in-force: false;
+    /// The Metadata columns, each All and its facet's values; every
+    /// facet, for a column's menu; the kind's chips, for Attribute.
+    in property <[FacetRow]> filter-columns: [];
+    in property <[FacetRow]> filter-facet-kinds: [];
+    in property <FacetRow> filter-kind-row;
+    /// A column's facet chosen (its place, the facet's code), a column
+    /// removed or added, and a value clicked (the facet's code, its
+    /// key or empty for All, Ctrl, Shift), in a column or the strip.
+    callback filter-column-chosen(int, int);
+    callback filter-column-removed(int);
+    callback filter-column-added();
+    callback filter-value-clicked(int, string, bool, bool);
+    /// The strip's filter (§765): its type ("", "flag", "stars",
+    /// "label", "facet"), the type's word, and for a facet its code,
+    /// what its button says and its values; a type chosen.
+    in property <string> strip-filter-kind: "";
+    in property <string> strip-filter-word: "";
+    in property <int> strip-filter-code: 0;
+    in property <string> strip-filter-values: "";
+    in property <[FacetChip]> strip-filter-chips: [];
+    callback strip-filter-chosen(string, int);
     /// How many frames the filter shows, and how many there are.
-    /// The filter's parts in use, a chip each (§761), and a chip's ✕.
-    in property <[FilterPart]> filter-parts: [];
-    callback filter-part-cleared(string, int);
-    /// A part's choices asked open on the bar on screen: its kind and
-    /// code, and a count raised for each ask (`--menu`, the tests).
-    in-out property <int> filter-open-ask: 0;
-    in-out property <string> filter-open-kind: "";
-    in-out property <int> filter-open-code: 0;
     in-out property <int> filter-shown: 0;
     in-out property <int> filter-total: 0;
     /// Whether the filter asks anything of a frame at all.
@@ -982,20 +1011,8 @@ export component App inherits Window {
     /// from the library index, the keyword's and the kind's from the
     /// frames in hand; and what to say while there are none.
     in property <[FacetRow]> filter-facets: [];
-    /// The same rows split for the grid's header: camera and lens, then
-    /// the others.
-    in property <[FacetRow]> filter-facets-long: [];
-    in property <[FacetRow]> filter-facets-short: [];
     in property <string> filter-facet-note: "";
     callback filter-facet-toggled(int, string, bool);
-    /// The CULLING section's ISO and focal length, each a range over
-    /// the folder's values, which have no chips anywhere; an end moved
-    /// (the facet's code, which end, both ends' keys) and the whole
-    /// range asked for again.
-    in property <FacetRange> filter-iso-range;
-    in property <FacetRange> filter-focal-range;
-    callback filter-range-moved(int, int, string, string);
-    callback filter-range-reset(int);
     /// The library's roots, in the left pane with the grid: each with
     /// its file count, the all-roots view, and whether the folder open
     /// can be added with a press.
@@ -5083,10 +5100,19 @@ export component App inherits Window {
                                     filter-facets: root.filter-facets;
                                     filter-facet-note: root.filter-facet-note;
                                     filter-facet-toggled(a, b, x) => { root.filter-facet-toggled(a, b, x); }
-                                    filter-iso-range: root.filter-iso-range;
-                                    filter-focal-range: root.filter-focal-range;
-                                    filter-range-moved(c, e, l, h) => { root.filter-range-moved(c, e, l, h); }
-                                    filter-range-reset(c) => { root.filter-range-reset(c); }
+                                    filter-text-open <=> root.cull-filter-text-open;
+                                    filter-attribute-open <=> root.cull-filter-attribute-open;
+                                    filter-metadata-open <=> root.cull-filter-metadata-open;
+                                    filter-text-in-force: root.filter-text-in-force;
+                                    filter-attribute-in-force: root.filter-attribute-in-force;
+                                    filter-metadata-in-force: root.filter-metadata-in-force;
+                                    filter-columns: root.filter-columns;
+                                    filter-facet-kinds: root.filter-facet-kinds;
+                                    filter-kind-row: root.filter-kind-row;
+                                    filter-column-chosen(p, c) => { root.filter-column-chosen(p, c); }
+                                    filter-column-removed(p) => { root.filter-column-removed(p); }
+                                    filter-column-added => { root.filter-column-added(); }
+                                    filter-value-clicked(c, k, x, s) => { root.filter-value-clicked(c, k, x, s); }
                                     collapsed-culling <=> root.collapsed-culling;
                                     filter-star-picked(a) => { root.filter-star-picked(a); }
                                     filter-flag-toggled(a, x) => { root.filter-flag-toggled(a, x); }
@@ -6093,6 +6119,27 @@ export component App inherits Window {
                         overflow: elide;
                         horizontal-stretch: 1;
                     }
+                    // The strip's filter (§765): a type, then its controls.
+                    StripFilter {
+                        kind: root.strip-filter-kind;
+                        word: root.strip-filter-word;
+                        code: root.strip-filter-code;
+                        values-word: root.strip-filter-values;
+                        chips: root.strip-filter-chips;
+                        kinds: root.filter-facet-kinds;
+                        stars: root.filter-stars;
+                        flags: root.filter-flags;
+                        labels: root.filter-labels;
+                        exact: root.filter-exact;
+                        on: root.filter-on;
+                        chosen(k, c) => { root.strip-filter-chosen(k, c); keys.focus(); }
+                        star-picked(i) => { root.filter-star-picked(i); keys.focus(); }
+                        flag-toggled(i, x) => { root.filter-flag-toggled(i, x); keys.focus(); }
+                        label-toggled(i, x) => { root.filter-label-toggled(i, x); keys.focus(); }
+                        exact-toggled => { root.filter-exact-toggled(); keys.focus(); }
+                        value-clicked(c, k, x, s) => { root.filter-value-clicked(c, k, x, s); keys.focus(); }
+                        cleared => { root.filter-cleared(); keys.focus(); }
+                    }
                 }
             }
         }
@@ -6286,11 +6333,6 @@ export component App inherits Window {
     // Over the viewport and the develop panel, not the strip, and in
     // Library beside its own right sidebar (§756).
     if root.grid-open: GridSheet {
-        filter-parts: root.filter-parts;
-        filter-part-cleared(k, c) => { root.filter-part-cleared(k, c); }
-        filter-open-ask: root.filter-open-ask;
-        filter-open-kind: root.filter-open-kind;
-        filter-open-code: root.filter-open-code;
         x: root.edge + root.left-w;
         y: root.top-h;
         width: root.width - 2 * root.edge - root.left-w - (root.library-right ? root.right-w : 0px);
@@ -6374,14 +6416,21 @@ export component App inherits Window {
         filter-on <=> root.filter-on;
         filter-bar: root.filter-bar;
         filter-focus <=> root.filter-focus;
-        filter-facets-long: root.filter-facets-long;
-        filter-facets-short: root.filter-facets-short;
         filter-facet-note: root.filter-facet-note;
         filter-facet-toggled(a, b, x) => { root.filter-facet-toggled(a, b, x); }
-        filter-iso-range: root.filter-iso-range;
-        filter-focal-range: root.filter-focal-range;
-        filter-range-moved(c, e, l, h) => { root.filter-range-moved(c, e, l, h); }
-        filter-range-reset(c) => { root.filter-range-reset(c); }
+        filter-text-open <=> root.filter-text-open;
+        filter-attribute-open <=> root.filter-attribute-open;
+        filter-metadata-open <=> root.filter-metadata-open;
+        filter-text-in-force: root.filter-text-in-force;
+        filter-attribute-in-force: root.filter-attribute-in-force;
+        filter-metadata-in-force: root.filter-metadata-in-force;
+        filter-columns: root.filter-columns;
+        filter-facet-kinds: root.filter-facet-kinds;
+        filter-kind-row: root.filter-kind-row;
+        filter-column-chosen(p, c) => { root.filter-column-chosen(p, c); }
+        filter-column-removed(p) => { root.filter-column-removed(p); }
+        filter-column-added => { root.filter-column-added(); }
+        filter-value-clicked(c, k, x, s) => { root.filter-value-clicked(c, k, x, s); }
         filter-star-picked(a) => { root.filter-star-picked(a); }
         filter-flag-toggled(a, x) => { root.filter-flag-toggled(a, x); }
         filter-label-toggled(a, x) => { root.filter-label-toggled(a, x); }
@@ -6799,11 +6848,6 @@ export component App inherits Window {
                         // Cull's left sidebar (§756): its filter and the
                         // ways a frame leaves, under FOLDERS.
                         if section == "filter" && root.shown-tab == "Cull" && !root.grid-open: FilterSection {
-                            filter-parts: root.filter-parts;
-                            filter-part-cleared(k, c) => { root.filter-part-cleared(k, c); }
-                            filter-open-ask: root.filter-open-ask;
-                            filter-open-kind: root.filter-open-kind;
-                            filter-open-code: root.filter-open-code;
                             reorderable: left-stack.movable;
                             reorder-started => { left-stack.start(i); }
                             reorder-moved(x, y) => { left-stack.move(x, y); }
@@ -6823,10 +6867,19 @@ export component App inherits Window {
                             filter-facets: root.filter-facets;
                             filter-facet-note: root.filter-facet-note;
                             filter-facet-toggled(a, b, x) => { root.filter-facet-toggled(a, b, x); }
-                            filter-iso-range: root.filter-iso-range;
-                            filter-focal-range: root.filter-focal-range;
-                            filter-range-moved(c, e, l, h) => { root.filter-range-moved(c, e, l, h); }
-                            filter-range-reset(c) => { root.filter-range-reset(c); }
+                            filter-text-open <=> root.cull-filter-text-open;
+                            filter-attribute-open <=> root.cull-filter-attribute-open;
+                            filter-metadata-open <=> root.cull-filter-metadata-open;
+                            filter-text-in-force: root.filter-text-in-force;
+                            filter-attribute-in-force: root.filter-attribute-in-force;
+                            filter-metadata-in-force: root.filter-metadata-in-force;
+                            filter-columns: root.filter-columns;
+                            filter-facet-kinds: root.filter-facet-kinds;
+                            filter-kind-row: root.filter-kind-row;
+                            filter-column-chosen(p, c) => { root.filter-column-chosen(p, c); }
+                            filter-column-removed(p) => { root.filter-column-removed(p); }
+                            filter-column-added => { root.filter-column-added(); }
+                            filter-value-clicked(c, k, x, s) => { root.filter-value-clicked(c, k, x, s); }
                             collapsed-filter <=> root.collapsed-filter;
                             filter-star-picked(a) => { root.filter-star-picked(a); }
                             filter-flag-toggled(a, x) => { root.filter-flag-toggled(a, x); }

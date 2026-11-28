@@ -2155,7 +2155,7 @@ fn the_presets_menu_lists_the_saved_filters_and_opens_one() {
     app.on_collection_picked(move |id| seen.borrow_mut().push(id.to_string()));
     app.set_grid_open(true);
     settle(&app);
-    crate::testing::click_id(&app, "FilterBar::presets-button");
+    crate::testing::click_id(&app, "BarButtons::presets-button");
     settle(&app);
     assert_eq!(
         crate::testing::count_menu_entries(&app, "Save current filter..."),

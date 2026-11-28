@@ -265,63 +265,96 @@ the drive is back.
 ## The filter
 
 The filter narrows what the grid and the filmstrip show. It sits in
-the grid's header, and in the **CULLING** section while you cull.
-Press **Ctrl+F** or **/** to type in it.
+the grid's header, as a row of tabs: **Text**, **Attribute**,
+**Metadata** and **None**. Press **Ctrl+F** or **/** to type in it.
 
-### Chips
+- Click a tab to open its section on its own. Click it again to shut it.
+- **Shift**+click a tab to open it beside the others.
+- A shut section keeps filtering. Its tab shows a dot while it does,
+  so a filter never hides behind a shut tab.
+- **None** shuts every section and clears the whole filter.
 
-- **Stars**: **Any**, **1+** up to **5**. Click **or more** to switch
+The count at the end of the row says how many photos are shown, for
+example "120 of 640". **Clear** shows the whole folder again.
+**Presets** lists your smart collections and keeps the filter as a
+new one (see [Collections](#collections)).
+
+### Attribute
+
+- **Flag**: **Pick**, **Unflagged** and **Reject**.
+- **Rating**: **Any**, **1+** up to **5**. Click **or more** to switch
   to **exactly**, which shows only that rating.
-- **Flag**: **Pick**, **Reject** and **Unflagged**.
 - **Label**: the five colors and **No label**.
+- **Kind**, from the file's name (**Raw**, **JPEG**, **PNG** or
+  **TIFF**), when the folder holds more than one.
 
-Each chip shows how many frames it would leave. Chips in one group
+Each chip shows how many photos it would leave. Chips in one group
 add up (Red or Green); different groups narrow each other (Red and
 3+). A chip that would leave nothing is dimmed.
+**Ctrl**+click a chip (**Cmd** on a Mac) to hold it out instead: the
+photos it names are hidden, and it is drawn red.
 
-Under them are chips read from the cameras' data: **Camera**,
-**Lens**, **Style** (the camera's picture style), **Day**, and
-**Keyword**. They fill in once greycard has indexed the folder.
-Beside them is **Kind**, from the file's name: **Raw**, **JPEG**,
-**PNG** or **TIFF**, shown when the frames shown hold more than one. Keywords are added in the **METADATA** section (see
+### Metadata
+
+Metadata shows columns read from the cameras' data. At first they are
+**Day**, **Camera**, **Lens** and **Keyword**. Each column lists
+**All** and then every value, with how many photos have it.
+
+- Click a value to tick it, and again to untick it. Values in one
+  column add up; columns narrow each other.
+- **Ctrl**+click a value (**Cmd** on a Mac) to hold it out.
+- **All** unticks the whole column.
+
+A column's counts are the photos the rest of the filter leaves, so
+they change as you tick values elsewhere.
+
+Click a column's name to show another facet in it: **Camera**,
+**Lens**, **Kind**, **Style** (the camera's picture style), **ISO**,
+**Focal**, **Day** or **Keyword**. The same menu has
+**Remove column**. **+** after the last column adds one, up to six.
+greycard remembers the columns you chose.
+
+The columns fill in once greycard has indexed the folder. Keywords are
+added in the **METADATA** section (see
 [Keywords and a title](culling.md#keywords-and-a-title)) or brought
 in with a Lightroom catalog or an XMP.
 
-When the chips do not fit the row, it scrolls sideways: turn the
-mouse wheel over it, drag it, or hold Shift and turn the wheel.
+### ISO and focal length
 
-The count at the end of the row says how many frames are shown, for
-example "120 of 640". **Clear** shows the whole folder again.
-**Save...**, beside it, keeps the filter as a smart collection (see
-[Collections](#collections)).
+In an **ISO** or **Focal** column, a click picks a range.
 
-When a rating, flag or label key makes the frame fall outside the
+- Click a value to show only that value.
+- **Shift**+click another value to stretch the range to it.
+- Click the value again, while it is the only one picked, to take the
+  range off. **All** takes it off too.
+
+A range writes its terms into the Text field (`iso>=400 iso<=1600`),
+and terms you type there show as the values picked. A photo with no
+ISO or focal length in its data, such as a scan, is hidden while a
+range is on.
+
+### The filmstrip's filter
+
+The filmstrip's bar has a filter of its own, at its right end:
+**Filter:** and a menu.
+
+- Choose **Flag**, **Rating** or **Label** to put those chips on the
+  bar.
+- Choose a facet, such as **Camera**, to get a menu of its values with
+  their counts.
+- Choose **Off** to take the chips off the bar.
+
+It is the same filter as the grid's. What you set in the filmstrip
+shows in the grid's header, and the other way round. Changing the menu
+does not clear what you set; **Clear** on the bar does.
+
+In the **CULLING** section the filter is stacked to fit the panel: the
+same tabs, with the columns one under another.
+
+When a rating, flag or label key makes the photo fall outside the
 filter, it leaves the view and the status line says why, such as
 "IMG_0001.CR3 rated 0 and hidden by the filter (1 star or more);
 Clear the filter to see it".
-
-### ISO and focal length
-
-**ISO** and **Focal** are sliders with two ends. In the **CULLING**
-section they sit under the stars, flags, and labels; in the grid's
-header, under its top row. In both they are above the **Camera**,
-**Lens**, and **Day** rows. Each runs over the ISOs or focal lengths
-the folder's frames were shot at, every value one step apart however
-far apart the numbers are, with the low end's value on the left and
-the high end's on the right.
-
-- Drag an end to narrow the range. The filter changes when you let go.
-- Double-click a slider to take in its whole range again.
-- From the filter's text field, press **Shift+Tab** in the CULLING
-  section, or **Tab** in the grid's header, to reach an end. The arrow
-  keys then step it one value at a time; the filter changes when you
-  let go of the key.
-
-A range set writes its terms into the text field (`iso>=400`,
-`focal<=70`), and terms you type there move the ends. A frame with no
-ISO or focal length in its data, such as a scan, is shown only while
-that slider covers its whole range. A slider is there once the folder
-has two values or more.
 
 ### Typing
 

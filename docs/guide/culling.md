@@ -48,7 +48,7 @@ one on a version and every cell of that file follows.
 
 When a second camera's clock was off, its frames sort in the wrong
 place among the first camera's. Select every frame from that camera
-(the **Camera** chip in the [filter](library.md#chips) does it in one
+(the **Camera** column in the [filter](library.md#metadata) does it in one
 click), right-click one, and choose **Shift capture time...**. Type
 the difference, such as `+0:05:00` for a clock five minutes slow, or
 `5m`, `-1h`, `30s`; or switch to **Set this frame to** and type the

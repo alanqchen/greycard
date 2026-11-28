@@ -136,6 +136,10 @@ pub(crate) fn window(count: usize) -> App {
     app.set_edge_strips(false);
     // Nor the strip's bar, for the same reason.
     app.set_strip_head_shown(false);
+    // The Library filter's Metadata columns shut (§765), so the grid's
+    // header is the height the sheet's tests were written for; the
+    // filter's own tests open them.
+    app.set_filter_metadata_open(false);
     // English, whatever the machine's locale, which Slint would pick
     // for its bundled catalogs on its own. `GREYCARD_TEST_LANG` names a
     // catalog to run the suite in instead: what fails then is a test
@@ -881,34 +885,6 @@ pub(crate) fn open_loupe(app: &App) {
 /// Whether the workspace tab `name` is the one checked.
 pub(crate) fn workspace_tab_on(app: &App, name: &str) -> Option<bool> {
     workspace_tab(app, name).and_then(|t| t.accessible_checked())
-}
-
-/// The choices of the filter's part `kind` (`code` a facet's or a
-/// range's) opened on the bar on screen, as a press on its chip opens
-/// them (§761).
-pub(crate) fn open_filter_choices(app: &App, kind: &str, code: i32) {
-    app.set_filter_open_kind(kind.into());
-    app.set_filter_open_code(code);
-    app.set_filter_open_ask(app.get_filter_open_ask() + 1);
-    settle(app);
-}
-
-/// An element of the filter's choices' popover (§761) in the window:
-/// the popover reports its elements from its own corner, which is the
-/// bar's foot (`choices` in filter.slint, 2 px under the bar).
-pub(crate) fn choice_bounds(
-    app: &App,
-    e: &i_slint_backend_testing::ElementHandle,
-) -> (slint::LogicalPosition, slint::LogicalSize) {
-    let bar = i_slint_backend_testing::ElementHandle::find_by_element_type_name(app, "FilterBar")
-        .find(|b| b.size().height > 0.0)
-        .expect("a filter bar on screen");
-    let (at, size) = bounds_of(e);
-    let (b, bs) = bounds_of(&bar);
-    (
-        slint::LogicalPosition::new(b.x + at.x, b.y + bs.height + 2.0 + at.y),
-        size,
-    )
 }
 
 /// The title row's height (§756): the viewport, the left pane and the

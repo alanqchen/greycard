@@ -3,9 +3,9 @@
 // a row of tiles for the folders in the folder open.
 
 import { Theme, MenuFit } from "../theme.slint";
-import { Thumb, ThumbCell, FilterChip, FacetRow, FacetRange, FolderTile, SortMenu, GridHead, GridPlace, FilterPart, CollectionChoice } from "../structs.slint";
+import { Thumb, ThumbCell, FilterChip, FacetRow, FolderTile, SortMenu, GridHead, GridPlace, CollectionChoice } from "../structs.slint";
 import { ButtonKeys, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
-import { FilterBar, HeaderRanges, SortButton } from "filter.slint";
+import { FilterBar, FilterRoom, SortButton } from "filter.slint";
 import { LoadingCard } from "loading.slint";
 
 // A button on the lightbox's bar: an icon alone on the bar's dark
@@ -294,11 +294,6 @@ export component GridSheet inherits Rectangle {
     /// a cell: the window's one way back to it.
     callback loupe-asked();
     /// The filter's parts in use (§761), and a chip's ✕.
-    in property <[FilterPart]> filter-parts;
-    callback filter-part-cleared(string, int);
-    in property <int> filter-open-ask;
-    in property <string> filter-open-kind;
-    in property <int> filter-open-code;
     in-out property <[FilterChip]> filter-stars;
     in-out property <[FilterChip]> filter-flags;
     in-out property <[FilterChip]> filter-labels;
@@ -311,15 +306,22 @@ export component GridSheet inherits Rectangle {
     /// off, the header is that row alone and the filter still applies.
     in property <bool> filter-bar: true;
     in-out property <bool> filter-focus;
-    in property <[FacetRow]> filter-facets-long;
-    in property <[FacetRow]> filter-facets-short;
     in property <string> filter-facet-note;
     callback filter-facet-toggled(int, string, bool);
     /// ISO and the focal length, a range each over the folder's values.
-    in property <FacetRange> filter-iso-range;
-    in property <FacetRange> filter-focal-range;
-    callback filter-range-moved(int, int, string, string);
-    callback filter-range-reset(int);
+    in-out property <bool> filter-text-open;
+    in-out property <bool> filter-attribute-open;
+    in-out property <bool> filter-metadata-open;
+    in property <bool> filter-text-in-force;
+    in property <bool> filter-attribute-in-force;
+    in property <bool> filter-metadata-in-force;
+    in property <[FacetRow]> filter-columns;
+    in property <[FacetRow]> filter-facet-kinds;
+    in property <FacetRow> filter-kind-row;
+    callback filter-column-chosen(int, int);
+    callback filter-column-removed(int);
+    callback filter-column-added();
+    callback filter-value-clicked(int, string, bool, bool);
     /// The filter kept as a smart collection: its name asked for.
     callback filter-save-smart();
     /// Whether the bar's Presets offers Save current filter...: not
@@ -408,13 +410,14 @@ export component GridSheet inherits Rectangle {
         // window's height and re-flow once the header came in.
         Rectangle {
             visible: !root.lightbox;
-            // Two rows: the selection's line, then the filter's parts
-            // with its words (§761). Spelled out rather than asked of
-            // the layout: a header whose height settles a frame late
+            // Two rows: the selection's line, then the filter's tabs
+            // (§765), and under them its open sections. Spelled out
+            // rather than asked of the layout: a header whose height settles a frame late
             // re-flows the sheet twice on the way in, and the second
             // re-flow is a folder's worth of thumbnails asked for again.
             height: root.lightbox ? 0px
                 : root.filter-bar ? 2 * Theme.control-height + 3 * Theme.space-2 + 1px
+                    + FilterRoom.sections(root.filter-text-open, root.filter-attribute-open, root.filter-metadata-open)
                 : Theme.control-height + 2 * Theme.space-2 + 1px;
             clip: true;
             background: Theme.surface;
@@ -640,24 +643,26 @@ export component GridSheet inherits Rectangle {
                 // bar comes and goes only from the Settings sheet, and
                 // the one re-flow then is the change asked for.
                 if root.filter-bar: FilterBar {
-                    open-ask: root.filter-open-ask;
-                    ask-kind: root.filter-open-kind;
-                    ask-code: root.filter-open-code;
-                    parts: root.filter-parts;
-                    part-cleared(k, c) => { root.filter-part-cleared(k, c); }
                     takes-focus: true;
                     wanted <=> root.filter-focus;
                     stars: root.filter-stars;
                     flags: root.filter-flags;
                     labels: root.filter-labels;
-                    facets-long: root.filter-facets-long;
-                    facets-short: root.filter-facets-short;
                     facet-note: root.filter-facet-note;
                     facet-toggled(c, k, x) => { root.filter-facet-toggled(c, k, x); }
-                    iso-range: root.filter-iso-range;
-                    focal-range: root.filter-focal-range;
-                    range-moved(c, e, l, h) => { root.filter-range-moved(c, e, l, h); }
-                    range-reset(c) => { root.filter-range-reset(c); }
+                    text-open <=> root.filter-text-open;
+                    attribute-open <=> root.filter-attribute-open;
+                    metadata-open <=> root.filter-metadata-open;
+                    text-in-force: root.filter-text-in-force;
+                    attribute-in-force: root.filter-attribute-in-force;
+                    metadata-in-force: root.filter-metadata-in-force;
+                    columns: root.filter-columns;
+                    facet-kinds: root.filter-facet-kinds;
+                    kind-row: root.filter-kind-row;
+                    column-chosen(p, c) => { root.filter-column-chosen(p, c); }
+                    column-removed(p) => { root.filter-column-removed(p); }
+                    column-added => { root.filter-column-added(); }
+                    value-clicked(c, k, x, s) => { root.filter-value-clicked(c, k, x, s); }
                     exact: root.filter-exact;
                     shown: root.filter-shown;
                     total: root.filter-total;

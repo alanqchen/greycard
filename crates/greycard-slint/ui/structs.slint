@@ -437,38 +437,10 @@ export struct FolderTile {
     offline: bool,
 }
 
-/// A facet's row of chips: its caption, which facet it is (its place
-/// in `greycard_library::Facet::ALL`), and the chips.
-/// A part of the filter in use, a chip on the bar (§761): its kind
-/// ("stars", "flag", "label", "facet" or "range"), its code (a facet's
-/// slot), and what it asks, in words.
-export struct FilterPart {
-    kind: string,
-    code: int,
-    words: string,
-}
-
 export struct FacetRow {
     name: string,
     code: int,
     chips: [FacetChip],
-}
-
-/// A number facet as the CULLING section's range (ISO, the focal
-/// length): its caption and code as a `FacetRow`'s, the folder's
-/// values in order as shown ("24 mm") and as a term writes them
-/// ("24"), the longest of them as shown, for the width its numbers
-/// keep, the ends shown by their place among them, and whether a term
-/// on the field is typed. No values, no row.
-export struct FacetRange {
-    name: string,
-    code: int,
-    values: [string],
-    keys: [string],
-    widest: string,
-    low: int,
-    high: int,
-    on: bool,
 }
 
 /// One row of the history, newest first: a state, named for what it

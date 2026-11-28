@@ -334,3 +334,24 @@ fn kept_as_typed(text: &str, out: &str, gone: &dyn Fn(&str) -> bool) {
         assert_eq!(&out[a.1..], &text[before[l].1..], "{text:?} -> {out:?}");
     }
 }
+
+/// A column's value picks its range alone, the field's other bounds
+/// gone and every other word kept (§765).
+#[test]
+fn a_span_replaces_the_fields_bounds() {
+    assert_eq!(
+        with_span("beach iso>=200 lens:35", Facet::Iso, "800", "800"),
+        "beach lens:35 iso>=800 iso<=800"
+    );
+    assert_eq!(
+        with_span("", Facet::Focal, "24", "70"),
+        "focal>=24 focal<=70"
+    );
+    assert_eq!(with_span("beach", Facet::Camera, "x", "y"), "beach");
+    let values = [100.0, 200.0, 800.0, 1600.0];
+    let text = with_span("", Facet::Iso, "200", "800");
+    assert_eq!(
+        range_ends(&text, ranged(Facet::Iso).unwrap(), &values),
+        (1, 2, true)
+    );
+}

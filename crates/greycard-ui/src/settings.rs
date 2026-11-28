@@ -224,6 +224,24 @@ pub struct Settings {
     /// is flipped.
     #[serde(default = "on", deserialize_with = "bool_on_leniently")]
     pub filter_bar: bool,
+    /// The Library filter's Metadata columns (§765), left to right,
+    /// each by its facet's field ("camera"); empty for the first four.
+    /// A field this build does not know is passed over when read.
+    /// Written as a column is chosen, added or removed.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "strings_leniently"
+    )]
+    pub filter_columns: Vec<String>,
+    /// The strip's filter type (§765): "flag", "stars", "label" or a
+    /// facet's field; empty for none. Written as it is chosen.
+    #[serde(
+        default,
+        skip_serializing_if = "String::is_empty",
+        deserialize_with = "string_leniently"
+    )]
+    pub strip_filter: String,
     /// Whether a folder chosen in a root's tree in the left pane opens
     /// with the frames of the folders under it too, or only its own.
     /// Off by default: a folder's own frames are the cheap way into a
@@ -473,6 +491,30 @@ where
         other => {
             tracing::warn!("settings: {other} is not a string; empty");
             Ok(String::new())
+        }
+    }
+}
+
+/// A list of strings in a file edited by hand: its strings in order,
+/// anything else in it left out; anything but a list reads as empty.
+fn strings_leniently<'de, D>(d: D) -> Result<Vec<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    match serde_json::Value::deserialize(d)? {
+        serde_json::Value::Array(list) => Ok(list
+            .into_iter()
+            .filter_map(|v| match v {
+                serde_json::Value::String(s) => Some(s),
+                other => {
+                    tracing::warn!("settings: {other} is not a string; left out");
+                    None
+                }
+            })
+            .collect()),
+        other => {
+            tracing::warn!("settings: {other} is not a list; empty");
+            Ok(Vec::new())
         }
     }
 }
@@ -855,6 +897,8 @@ impl Default for Settings {
             start_folder: String::new(),
             start_view: START_VIEWS[0].into(),
             filter_bar: true,
+            filter_columns: Vec::new(),
+            strip_filter: String::new(),
             folder_tree_subfolders: false,
             profiles_all_cameras: false,
             thumb_cache_mb: greycard_library::thumbs::DEFAULT_CAP / (1024 * 1024),
@@ -1479,6 +1523,8 @@ mod tests {
             start_folder: "~/Pictures/start".into(),
             start_view: "Library".into(),
             filter_bar: false,
+            filter_columns: vec!["iso".into(), "camera".into()],
+            strip_filter: "flag".into(),
             folder_tree_subfolders: true,
             profiles_all_cameras: true,
             thumb_cache_mb: 1024,

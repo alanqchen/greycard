@@ -172,8 +172,11 @@ fn a_focal_stop_off_the_whole_millimeter_passes_its_own_terms() {
         .find(|(f, _)| *f == Facet::Focal)
         .map(|(_, c)| c)
         .unwrap();
-    let focal = range_of(Facet::Focal, &counts, "");
-    let keys: Vec<String> = focal.keys.iter().map(|k| k.to_string()).collect();
+    assert_eq!(counts.len(), 2);
+    let focal = crate::panel::filter_columns::column(&st, Facet::Focal, &[], 3);
+    let keys: Vec<String> = (focal.chips.iter().skip(1))
+        .map(|k| k.key.to_string())
+        .collect();
     assert_eq!(keys, ["23.9", "50"]);
     for text in ["focal>=23.9", "focal<=23.9", "focal>=23.9 focal<=23.9"] {
         st.views.filter.text = text.into();
@@ -408,7 +411,7 @@ fn slot(facet: Facet) -> i32 {
 }
 
 /// The kind's row: counted from the paths, left out of a folder of
-/// one kind until its chip is on, first in the short row of a
+/// one kind until its chip is on, and a row of its own in a
 /// folder of more. Its chip, or `--filter kind:raw`, holds every
 /// frame to it from the start: one the index has no row for, and
 /// every one with no index at all.
@@ -465,12 +468,13 @@ fn the_kind_row_is_counted_from_the_paths_and_holds_a_frame_with_no_row() {
     refresh_ids(&mut st);
     assert_eq!(st.views.index_ids[3], None, "the JPEG has no row");
     let rows = facet_rows(&st);
-    let (long, short) = split_facet_rows(&rows);
-    assert!(kind_row(&long).is_none());
-    assert_eq!(short[0].name, "Kind", "first in the short row");
-    assert_eq!(short[0].code, filter::facet_slot(Facet::Kind) as i32);
+    let kind = rows
+        .iter()
+        .find(|r| r.code == filter::facet_slot(Facet::Kind) as i32)
+        .expect("a kind row");
+    assert_eq!(kind.name, "Kind");
     assert_eq!(
-        chips(&short[0]),
+        chips(kind),
         [
             ("TIFF".to_string(), 2, false),
             ("JPEG".to_string(), 1, false),
@@ -795,114 +799,104 @@ fn a_locked_library_is_an_error_in_the_pass_not_an_empty_folder() {
     crate::testing::remove_dir_retry(&dir);
 }
 
-/// The CULLING section's ISO and focal length are ranges over the
-/// folder's values: an end moved writes its term into the text and
-/// filters by it, a term typed shows on the ends, and the whole
-/// range again takes the terms out.
-#[test]
-fn a_range_writes_its_terms_and_shows_the_typed_ones() {
+/// The window's Metadata column at `place`: its name, and each row
+/// as its words, its key and whether it is on, All first.
+fn column_at(app: &App, place: usize) -> (String, Vec<(String, String, bool)>) {
     use slint::Model;
+    let col = app.get_filter_columns().row_data(place).expect("a column");
+    let rows = col
+        .chips
+        .iter()
+        .map(|c| (c.text.to_string(), c.key.to_string(), c.on))
+        .collect();
+    (col.name.to_string(), rows)
+}
 
-    use crate::testing::{state_for, window};
-    let dir = scratch("ranges");
-    let app = window(0);
-    let (files, sidecars, reader) = folder(&dir);
-    let (state, _worker) = state_for(&app, files);
+/// The keys of a column's rows that are on, All's empty one aside.
+fn on_keys(rows: &[(String, String, bool)]) -> Vec<String> {
+    rows.iter()
+        .filter(|(_, k, on)| *on && !k.is_empty())
+        .map(|(_, k, _)| k.clone())
+        .collect()
+}
+
+/// A state over [`folder`] on the window, the index read, the browser
+/// built, with the Metadata columns `columns`.
+fn columns_state(
+    app: &App,
+    dir: &Path,
+    columns: &[Facet],
+) -> (
+    std::rc::Rc<crate::Shared>,
+    std::rc::Rc<crate::worker::Worker>,
+) {
+    let (files, sidecars, reader) = folder(dir);
+    let (state, worker) = crate::testing::state_for(app, files);
     {
         let mut st = state.borrow_mut();
         st.sidecars = sidecars;
         st.views.index_reader = Some(reader);
+        st.views.filter_columns = columns.to_vec();
         refresh_ids(&mut st);
-        crate::panel::browser::rebuild_browser(&mut st, &app);
+        crate::panel::browser::rebuild_browser(&mut st, app);
     }
-    let shown =
-        |r: &FacetRange| -> Vec<String> { r.values.iter().map(|v| v.to_string()).collect() };
-    let iso = app.get_filter_iso_range();
-    assert_eq!(shown(&iso), ["100", "3200", "6400"]);
-    assert_eq!((iso.low, iso.high, iso.on), (0, 2, false));
-    assert_eq!(
-        shown(&app.get_filter_focal_range()),
-        ["24 mm", "35 mm", "50 mm"]
-    );
-    // No chips for either, in the panel or the header.
-    let rows: Vec<String> = app
-        .get_filter_facets()
-        .iter()
-        .map(|r| r.name.to_string())
-        .collect();
-    assert!(!rows.iter().any(|n| n == "ISO" || n == "Focal"), "{rows:?}");
+    (state, worker)
+}
 
-    // The low end to 3200: the two R6s, the A7, and the fifth,
-    // which has no row yet.
-    app.invoke_filter_range_moved(iso.code, 0, "3200".into(), "".into());
-    assert_eq!(state.borrow().views.filter.text, "iso>=3200");
-    assert_eq!(app.get_filter_text(), "iso>=3200");
-    assert_eq!(app.get_filter_shown(), 4);
-    let iso = app.get_filter_iso_range();
-    assert_eq!((iso.low, iso.high, iso.on), (1, 2, true));
-    // Its values stay the folder's, the range's own term aside.
-    assert_eq!(shown(&iso), ["100", "3200", "6400"]);
+/// An ISO column (§765) lists the folder's values with their counts:
+/// a click picks one alone and writes its range into the text, Shift
+/// stretches the range, a value typed shows on the nearest the folder
+/// has, a click on the value alone takes it off, and All takes the
+/// range off with every other word kept.
+#[test]
+fn an_iso_column_picks_a_range_and_shows_a_typed_one() {
+    let dir = scratch("iso-column");
+    let app = crate::testing::window(0);
+    let (state, _worker) = columns_state(&app, &dir, &[Facet::Iso, Facet::Focal]);
+    let iso = slot(Facet::Iso);
+    let (name, rows) = column_at(&app, 0);
+    assert_eq!(name, "ISO");
+    let keys: Vec<&str> = rows.iter().map(|(_, k, _)| k.as_str()).collect();
+    assert_eq!(keys, ["", "100", "3200", "6400"]);
+    assert!(rows[0].2, "All on with nothing chosen");
+    let (_, focal) = column_at(&app, 1);
+    let words: Vec<&str> = focal.iter().skip(1).map(|(w, _, _)| w.as_str()).collect();
+    assert_eq!(words, ["24 mm", "35 mm", "50 mm"]);
 
-    // A value the folder lacks, typed: the ends on the nearest it
-    // has, the text as typed.
+    app.invoke_filter_value_clicked(iso, "3200".into(), false, false);
+    assert_eq!(app.get_filter_text(), "iso>=3200 iso<=3200");
+    let (_, rows) = column_at(&app, 0);
+    assert_eq!(on_keys(&rows), ["3200"]);
+    assert!(!rows[0].2, "All off");
+    assert!(app.get_filter_metadata_in_force());
+    app.invoke_filter_value_clicked(iso, "6400".into(), false, true);
+    assert_eq!(app.get_filter_text(), "iso>=3200 iso<=6400");
+    assert_eq!(on_keys(&column_at(&app, 0).1), ["3200", "6400"]);
+
+    // Typed, a value the folder lacks: on the nearest it has.
     app.invoke_filter_text_edited("harbor iso:5000".into());
-    let iso = app.get_filter_iso_range();
-    assert_eq!((iso.low, iso.high, iso.on), (2, 2, true));
-    assert_eq!(state.borrow().views.filter.text, "harbor iso:5000");
-    // The high end moved up from there to the folder's: the exact
-    // term goes, and the low end is written as shown.
-    app.invoke_filter_range_moved(iso.code, 1, "6400".into(), "".into());
-    assert_eq!(app.get_filter_text(), "harbor iso>=6400");
-
-    // The whole range again.
-    app.invoke_filter_range_reset(iso.code);
+    assert_eq!(on_keys(&column_at(&app, 0).1), ["6400"]);
+    // All: the range off, the word kept.
+    app.invoke_filter_value_clicked(iso, "".into(), false, false);
     assert_eq!(app.get_filter_text(), "harbor");
-    assert!(!app.get_filter_iso_range().on);
+    assert!(column_at(&app, 0).1[0].2);
+    // A value on alone, clicked again, comes off.
+    app.invoke_filter_value_clicked(iso, "100".into(), false, false);
+    app.invoke_filter_value_clicked(iso, "100".into(), false, false);
+    assert_eq!(app.get_filter_text(), "harbor");
     state.borrow_mut().views.index_reader = None;
     drop(state);
     crate::testing::remove_dir_retry(&dir);
 }
 
-/// ISO and the focal length have no chips: `--filter iso:3200` at
-/// launch, and an older build's chips kept in a filter, come in as
-/// the range's terms in the text, and the range shows them and
-/// clears them as a range set by hand.
+/// A filter kept by a build that had ISO and focal chips comes in as
+/// the range's terms, and the columns show them on (§765).
 #[test]
-fn launch_and_kept_chips_show_on_the_range() {
+fn kept_iso_chips_show_on_in_the_column() {
     use crate::filter::SavedBar;
-    use crate::testing::{state_for, window};
-    let dir = scratch("chosen");
-    let app = window(0);
-    let (files, sidecars, reader) = folder(&dir);
-    let (state, _worker) = state_for(&app, files);
-    let rebuild = || {
-        let mut st = state.borrow_mut();
-        crate::panel::browser::rebuild_browser(&mut st, &app);
-    };
-    {
-        let mut st = state.borrow_mut();
-        st.sidecars = sidecars;
-        st.views.index_reader = Some(reader);
-        refresh_ids(&mut st);
-    }
-    rebuild();
-    let ends = |r: FacetRange| (r.low, r.high, r.on);
-    let iso = app.get_filter_iso_range().code;
-    let focal = app.get_filter_focal_range().code;
-
-    // `--filter iso:3200` at launch: the term goes to the text.
-    let (rest, wanted) = filter::from_cli("iso:3200");
-    assert!(wanted.is_empty());
-    app.invoke_filter_text_edited(rest.into());
-    assert_eq!(ends(app.get_filter_iso_range()), (1, 1, true));
-    assert!(app.get_filter_on());
-    // Clear, as for any filter.
-    app.invoke_filter_cleared();
-    assert_eq!(ends(app.get_filter_iso_range()), (0, 2, false));
-    assert!(!app.get_filter_on());
-
-    // A filter kept from the last session or a smart collection by
-    // a build that had the chips.
+    let dir = scratch("kept-iso");
+    let app = crate::testing::window(0);
+    let (state, _worker) = columns_state(&app, &dir, &[Facet::Iso, Facet::Focal]);
     let kept: filter::Saved = serde_json::from_str(
         r#"{"stars": 0, "exact": false, "flags": [], "labels": [], "text": "",
                 "facets": {"iso": ["6400", "100"], "focal": ["50"]}}"#,
@@ -911,150 +905,104 @@ fn launch_and_kept_chips_show_on_the_range() {
     let read = kept.filter();
     app.set_filter_text(read.text.clone().into());
     state.borrow_mut().views.filter = read;
-    rebuild();
+    crate::panel::browser::rebuild_browser(&mut state.borrow_mut(), &app);
     assert_eq!(app.get_filter_text(), "iso>=100 iso<=6400 focal:50");
-    assert_eq!(ends(app.get_filter_iso_range()), (0, 2, true));
-    assert_eq!(ends(app.get_filter_focal_range()), (2, 2, true));
-    // The whole ISO range: its terms go, the focal length's stay.
-    app.invoke_filter_range_reset(iso);
-    assert_eq!(ends(app.get_filter_iso_range()), (0, 2, false));
+    assert_eq!(on_keys(&column_at(&app, 0).1), ["100", "3200", "6400"]);
+    assert_eq!(on_keys(&column_at(&app, 1).1), ["50"]);
+    app.invoke_filter_value_clicked(slot(Facet::Iso), "".into(), false, false);
     assert_eq!(app.get_filter_text(), "focal:50");
-    // The focal length's low end down a stop: the exact term goes,
-    // both ends written as shown.
-    app.invoke_filter_range_moved(focal, 0, "35".into(), "".into());
-    assert_eq!(app.get_filter_text(), "focal>=35");
     state.borrow_mut().views.index_reader = None;
     drop(state);
     crate::testing::remove_dir_retry(&dir);
 }
 
-/// A range's drag filters nothing until release: a scrub past the
-/// open frame's ISO and back, a click on the track, and a
-/// double-click on a handle leave
-/// the open frame, the set, the filter, and the grid's rows alone.
+/// The columns (§765): a column's facet chosen from its menu, one
+/// added (the first facet not shown), one removed, never the last;
+/// a camera's value ticked as its chip was, held out with Ctrl, and
+/// All taking the facet off.
 #[test]
-fn a_scrub_and_a_double_click_leave_the_open_frame_and_the_set() {
-    use crate::testing::{settle, state_for, window};
-    use slint::platform::{PointerEventButton, WindowEvent};
-    let dir = scratch("scrub");
-    let app = window(0);
-    app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 900.0));
-    let (files, sidecars, reader) = folder(&dir);
-    let (state, _worker) = state_for(&app, files);
-    {
-        let mut st = state.borrow_mut();
-        st.sidecars = sidecars;
-        st.views.index_reader = Some(reader);
-        refresh_ids(&mut st);
-        // The R5 at ISO 100 open, the A7 at 3200 with it.
-        st.current = Some(2);
-        st.views.picked = vec![2, 3];
-        crate::panel::browser::rebuild_browser(&mut st, &app);
-    }
-    app.set_culling(true);
-    app.set_panel_tab("Cull".into());
-    settle(&app);
-    settle(&app);
-    assert_eq!(app.get_filter_iso_range().values.row_count(), 3);
-    // ISO's choices open (§761).
-    crate::testing::open_filter_choices(&app, "range", app.get_filter_iso_range().code);
-    let (at, s) =
-        i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "RangeSlider")
-            .next()
-            .map(|e| crate::testing::choice_bounds(&app, &e))
-            .expect("the ISO range");
-    let y = at.y + s.height / 2.0;
-    let stop = |i: f32| slint::LogicalPosition::new(at.x + 8.0 + (s.width - 16.0) * i / 2.0, y);
-    let rows = app.get_thumbs();
-    let alone = |when: &str| {
-        let st = state.borrow();
-        assert_eq!(st.current, Some(2), "{when}: the open photo");
-        assert_eq!(st.views.picked, [2, 3], "{when}: the set");
-        assert_eq!(st.views.filter.text, "", "{when}: the filter");
-        assert!(app.get_thumbs() == rows, "{when}: no rebuild");
+fn columns_are_chosen_added_removed_and_tick_their_values() {
+    let dir = scratch("columns");
+    let app = crate::testing::window(0);
+    let (state, _worker) = columns_state(&app, &dir, &crate::panel::filter_columns::FIRST);
+    let names = || -> Vec<String> {
+        use slint::Model;
+        app.get_filter_columns()
+            .iter()
+            .map(|c| c.name.to_string())
+            .collect()
     };
-    let pointer = |event: WindowEvent| app.window().dispatch_event(event);
-    let button = PointerEventButton::Left;
-    // The low end to 6400 and back to 100.
-    pointer(WindowEvent::PointerMoved {
-        position: stop(0.0),
-    });
-    pointer(WindowEvent::PointerPressed {
-        position: stop(0.0),
-        button,
-    });
-    for i in [1.0, 2.0, 1.0, 0.0] {
-        pointer(WindowEvent::PointerMoved { position: stop(i) });
-        alone(&format!("held at {i}"));
+    assert_eq!(names(), ["Day", "Camera", "Lens", "Keyword"]);
+    app.invoke_filter_column_chosen(0, slot(Facet::Iso));
+    assert_eq!(names(), ["ISO", "Camera", "Lens", "Keyword"]);
+    app.invoke_filter_column_added();
+    assert_eq!(names(), ["ISO", "Camera", "Lens", "Keyword", "Kind"]);
+    for _ in 0..6 {
+        app.invoke_filter_column_removed(0);
     }
-    pointer(WindowEvent::PointerReleased {
-        position: stop(0.0),
-        button,
-    });
-    settle(&app);
-    alone("scrubbed and back");
-    // A click on the track past the open frame's ISO, and a
-    // double-click on the low handle.
-    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
-    crate::testing::click(&app, stop(1.5).x, y);
-    settle(&app);
-    alone("clicked off the handles");
-    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
-    crate::testing::click(&app, stop(0.0).x, y);
-    crate::testing::click(&app, stop(0.0).x, y);
-    settle(&app);
-    alone("double-clicked");
-    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
-    crate::testing::drag(
-        &app,
-        &[(stop(0.0).x, y), (stop(1.0).x, y), (stop(2.0).x, y)],
-    );
-    settle(&app);
-    settle(&app);
-    assert_eq!(state.borrow().views.filter.text, "iso>=6400");
-    state.borrow_mut().views.index_reader = None;
-    drop(state);
-    crate::testing::remove_dir_retry(&dir);
-}
+    assert_eq!(names(), ["Kind"], "the last stays");
+    app.invoke_filter_column_chosen(0, slot(Facet::Camera));
 
-/// The grid's header has two facet rows: camera and lens on the
-/// first, whatever else the index counts on the second.
-#[test]
-fn the_headers_facets_split_into_camera_and_lens_then_the_rest() {
-    use crate::testing::{state_for, window};
-    let dir = scratch("rows");
-    let app = window(0);
-    let (files, sidecars, reader) = folder(&dir);
-    let (state, _worker) = state_for(&app, files);
-    {
-        let mut st = state.borrow_mut();
-        st.sidecars = sidecars;
-        st.views.index_reader = Some(reader);
-        refresh_ids(&mut st);
-        crate::panel::browser::rebuild_browser(&mut st, &app);
-    }
-    let names = |rows: slint::ModelRc<FacetRow>| -> Vec<String> {
-        rows.iter().map(|r| r.name.to_string()).collect()
+    let camera = slot(Facet::Camera);
+    let (_, rows) = column_at(&app, 0);
+    let one = rows[1].1.clone();
+    let count = |key: &str| -> i32 {
+        use slint::Model;
+        let col = app.get_filter_columns().row_data(0).unwrap();
+        col.chips.iter().find(|c| c.key == key).unwrap().count
     };
-    let long = names(app.get_filter_facets_long());
-    let short = names(app.get_filter_facets_short());
-    assert_eq!(long, ["Camera", "Lens"]);
-    assert!(!short.is_empty(), "{short:?}");
-    assert!(
-        short.iter().all(|n| n != "Camera" && n != "Lens"),
-        "{short:?}"
-    );
-    // ISO and the focal length are ranges, here as in the CULLING
-    // section, with no chips.
-    assert!(
-        short.iter().all(|n| n != "ISO" && n != "Focal"),
-        "{short:?}"
-    );
-    // Together they are the rows the stacked bar shows.
+    let want = count(&one);
+    app.invoke_filter_value_clicked(camera, one.clone().into(), false, false);
     assert_eq!(
-        long.len() + short.len(),
-        app.get_filter_facets().row_count()
+        state.borrow().views.filter.chosen(Facet::Camera),
+        std::slice::from_ref(&one)
+    );
+    // Its count, and the photo the index has no row for yet, which a
+    // facet does not hide.
+    assert!(
+        app.get_filter_shown() >= want,
+        "{} {want}",
+        app.get_filter_shown()
+    );
+    app.invoke_filter_value_clicked(camera, "".into(), false, false);
+    assert!(state.borrow().views.filter.chosen(Facet::Camera).is_empty());
+    app.invoke_filter_value_clicked(camera, one.clone().into(), true, false);
+    assert_eq!(state.borrow().views.filter.held_out(Facet::Camera), [one]);
+    state.borrow_mut().views.index_reader = None;
+    drop(state);
+    crate::testing::remove_dir_retry(&dir);
+}
+
+/// The strip's filter (§765) sets the one filter: a camera chosen
+/// there is on in Library's column, its button says it, and another
+/// type chosen leaves it set.
+#[test]
+fn the_strips_filter_sets_the_one_filter() {
+    use slint::Model;
+    let dir = scratch("strip-filter");
+    let app = crate::testing::window(0);
+    let (state, _worker) = columns_state(&app, &dir, &crate::panel::filter_columns::FIRST);
+    assert_eq!(app.get_strip_filter_kind(), "");
+    assert_eq!(app.get_strip_filter_word(), "Off");
+    let camera = slot(Facet::Camera);
+    app.invoke_strip_filter_chosen("facet".into(), camera);
+    assert_eq!(app.get_strip_filter_kind(), "facet");
+    assert_eq!(app.get_strip_filter_word(), "Camera");
+    assert_eq!(app.get_strip_filter_code(), camera);
+    assert_eq!(app.get_strip_filter_values(), "All");
+    let chip = app.get_strip_filter_chips().row_data(1).expect("a camera");
+    app.invoke_filter_value_clicked(camera, chip.key.clone(), false, false);
+    assert_eq!(app.get_strip_filter_values(), chip.text);
+    assert_eq!(on_keys(&column_at(&app, 1).1), [chip.key.to_string()]);
+    app.invoke_strip_filter_chosen("flag".into(), 0);
+    assert_eq!(app.get_strip_filter_kind(), "flag");
+    assert_eq!(
+        state.borrow().views.filter.chosen(Facet::Camera),
+        [chip.key.to_string()]
+    );
+    assert_eq!(
+        state.borrow().views.strip_filter,
+        crate::panel::filter_columns::StripKind::Flag
     );
     state.borrow_mut().views.index_reader = None;
     drop(state);
@@ -1691,16 +1639,17 @@ fn a_folder_pass_that_hangs_is_said_and_the_indexer_goes_on() {
 
 #[test]
 fn a_facet_row_keeps_its_chips_on_and_caps_the_rest() {
-    let counts: Vec<FacetCount> = (0..20)
+    let n = CHIPS_A_FACET + 8;
+    let counts: Vec<FacetCount> = (0..n)
         .map(|i| FacetCount {
             value: (100 * (i + 1)).to_string(),
             label: (100 * (i + 1)).to_string(),
-            count: if i == 3 { 1 } else { 20 - i },
+            count: if i == 3 { 1 } else { n - i },
         })
         .collect();
     let on = vec!["400".to_string(), "99999".to_string()];
     let chips = chips_of(Facet::Iso, &counts, &on, &[], &|v| v.to_string());
-    // Twelve by count, the one on kept past the cut, and a value
+    // The most counted, the one on kept past the cut, and a value
     // on that no frame holds any more, so it can be let go.
     assert_eq!(chips.len(), CHIPS_A_FACET + 2);
     assert!(chips.iter().any(|c| c.key == "400" && c.on));
@@ -1733,17 +1682,17 @@ fn a_facet_row_keeps_its_chips_on_and_caps_the_rest() {
 
 /// Ties at the cut do not push out the values held more often:
 /// a day's many one-frame focal lengths, first in the facet's
-/// order, leave the 200 mm held three times on the row.
+/// order, leave the 2000 mm held three times on the row.
 #[test]
 fn a_facet_row_keeps_the_most_held_when_the_cut_is_a_tie() {
-    let mut counts: Vec<FacetCount> = (1..=16)
+    let mut counts: Vec<FacetCount> = (1..=CHIPS_A_FACET + 4)
         .map(|mm| FacetCount {
             value: mm.to_string(),
             label: mm.to_string(),
             count: 1,
         })
         .collect();
-    for (mm, n) in [(120, 2), (200, 3), (400, 6)] {
+    for (mm, n) in [(1200, 2), (2000, 3), (4000, 6)] {
         counts.push(FacetCount {
             value: mm.to_string(),
             label: mm.to_string(),
@@ -1752,7 +1701,7 @@ fn a_facet_row_keeps_the_most_held_when_the_cut_is_a_tie() {
     }
     let chips = chips_of(Facet::Focal, &counts, &[], &[], &|v| v.to_string());
     assert_eq!(chips.len(), CHIPS_A_FACET);
-    for held in ["120", "200", "400"] {
+    for held in ["1200", "2000", "4000"] {
         assert!(chips.iter().any(|c| c.key == held), "{held} mm kept");
     }
     // The rest of the room goes to the ties, in the facet's order.
@@ -1761,7 +1710,8 @@ fn a_facet_row_keeps_the_most_held_when_the_cut_is_a_tie() {
         .filter(|c| c.count == 1)
         .map(|c| c.key.as_str())
         .collect();
-    assert_eq!(ones, ["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+    let first: Vec<String> = (1..=CHIPS_A_FACET - 3).map(|mm| mm.to_string()).collect();
+    assert_eq!(ones, first);
     // A keyword on that no frame holds is named as written.
     let chips = chips_of(Facet::Keyword, &[], &["harbor".into()], &[], &|_| {
         "Harbor".into()

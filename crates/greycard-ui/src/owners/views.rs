@@ -78,6 +78,10 @@ pub(crate) struct Views {
     /// first and how many.
     pub(crate) pictured: [(usize, usize); 2],
     pub(crate) filter: filter::Filter,
+    /// The Library filter's Metadata columns, left to right (§765).
+    pub(crate) filter_columns: Vec<filter::Facet>,
+    /// What the strip's bar filters by (§765).
+    pub(crate) strip_filter: crate::panel::filter_columns::StripKind,
     /// The library index's thread, which indexes the open folder and
     /// each frame after its sidecar is written; none in a test, or
     /// when the library could not be opened.

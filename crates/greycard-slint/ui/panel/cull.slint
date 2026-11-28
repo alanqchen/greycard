@@ -5,7 +5,7 @@
 // ways a frame leaves.
 
 import { Theme, LabelColumn } from "../theme.slint";
-import { FilterChip, FacetRow, FacetRange, SortMenu, FilterPart, CollectionChoice } from "../structs.slint";
+import { FilterChip, FacetRow, SortMenu, CollectionChoice } from "../structs.slint";
 import { Section, PanelButton, Segmented, Toggle } from "../controls.slint";
 import { FilterBar } from "filter.slint";
 
@@ -36,10 +36,19 @@ export component CullSection inherits Section {
     in property <[FacetRow]> filter-facets;
     in property <string> filter-facet-note;
     callback filter-facet-toggled(int, string, bool);
-    in property <FacetRange> filter-iso-range;
-    in property <FacetRange> filter-focal-range;
-    callback filter-range-moved(int, int, string, string);
-    callback filter-range-reset(int);
+    in-out property <bool> filter-text-open;
+    in-out property <bool> filter-attribute-open;
+    in-out property <bool> filter-metadata-open;
+    in property <bool> filter-text-in-force;
+    in property <bool> filter-attribute-in-force;
+    in property <bool> filter-metadata-in-force;
+    in property <[FacetRow]> filter-columns;
+    in property <[FacetRow]> filter-facet-kinds;
+    in property <FacetRow> filter-kind-row;
+    callback filter-column-chosen(int, int);
+    callback filter-column-removed(int);
+    callback filter-column-added();
+    callback filter-value-clicked(int, string, bool, bool);
     in-out property <bool> collapsed-culling;
     callback filter-star-picked(int);
     callback filter-flag-toggled(int, bool);
@@ -156,11 +165,6 @@ export component CullSection inherits Section {
 
 export component FilterSection inherits Section {
     in-out property <bool> grid-open;
-    in property <[FilterPart]> filter-parts;
-    callback filter-part-cleared(string, int);
-    in property <int> filter-open-ask;
-    in property <string> filter-open-kind;
-    in property <int> filter-open-code;
     in-out property <[FilterChip]> filter-stars;
     in-out property <[FilterChip]> filter-flags;
     in-out property <[FilterChip]> filter-labels;
@@ -176,10 +180,19 @@ export component FilterSection inherits Section {
     in property <[FacetRow]> filter-facets;
     in property <string> filter-facet-note;
     callback filter-facet-toggled(int, string, bool);
-    in property <FacetRange> filter-iso-range;
-    in property <FacetRange> filter-focal-range;
-    callback filter-range-moved(int, int, string, string);
-    callback filter-range-reset(int);
+    in-out property <bool> filter-text-open;
+    in-out property <bool> filter-attribute-open;
+    in-out property <bool> filter-metadata-open;
+    in property <bool> filter-text-in-force;
+    in property <bool> filter-attribute-in-force;
+    in property <bool> filter-metadata-in-force;
+    in property <[FacetRow]> filter-columns;
+    in property <[FacetRow]> filter-facet-kinds;
+    in property <FacetRow> filter-kind-row;
+    callback filter-column-chosen(int, int);
+    callback filter-column-removed(int);
+    callback filter-column-added();
+    callback filter-value-clicked(int, string, bool, bool);
     in-out property <bool> collapsed-filter;
     callback filter-star-picked(int);
     callback filter-flag-toggled(int, bool);
@@ -213,24 +226,27 @@ export component FilterSection inherits Section {
         vertical-alignment: center;
     }
     if root.filter-bar: FilterBar {
-        open-ask: root.filter-open-ask;
-        ask-kind: root.filter-open-kind;
-        ask-code: root.filter-open-code;
-        parts: root.filter-parts;
-        part-cleared(k, c) => { root.filter-part-cleared(k, c); }
         stacked: true;
         takes-focus: !root.grid-open;
         wanted <=> root.filter-focus;
         stars: root.filter-stars;
         flags: root.filter-flags;
         labels: root.filter-labels;
-        facets: root.filter-facets;
         facet-note: root.filter-facet-note;
         facet-toggled(c, k, x) => { root.filter-facet-toggled(c, k, x); }
-        iso-range: root.filter-iso-range;
-        focal-range: root.filter-focal-range;
-        range-moved(c, e, l, h) => { root.filter-range-moved(c, e, l, h); }
-        range-reset(c) => { root.filter-range-reset(c); }
+        text-open <=> root.filter-text-open;
+        attribute-open <=> root.filter-attribute-open;
+        metadata-open <=> root.filter-metadata-open;
+        text-in-force: root.filter-text-in-force;
+        attribute-in-force: root.filter-attribute-in-force;
+        metadata-in-force: root.filter-metadata-in-force;
+        columns: root.filter-columns;
+        facet-kinds: root.filter-facet-kinds;
+        kind-row: root.filter-kind-row;
+        column-chosen(p, c) => { root.filter-column-chosen(p, c); }
+        column-removed(p) => { root.filter-column-removed(p); }
+        column-added => { root.filter-column-added(); }
+        value-clicked(c, k, x, s) => { root.filter-value-clicked(c, k, x, s); }
         exact: root.filter-exact;
         shown: root.filter-shown;
         total: root.filter-total;
