@@ -10,7 +10,7 @@ impl Scratch {
             "greycard-meta-presets-{tag}-{}",
             std::process::id()
         ));
-        let _ = std::fs::remove_dir_all(&dir);
+        greycard_core::testing::remove_dir_retry(&dir);
         STORE.with(|s| *s.borrow_mut() = Some(Store::at(dir.clone())));
         Self(dir)
     }
@@ -23,7 +23,7 @@ impl Scratch {
 impl Drop for Scratch {
     fn drop(&mut self) {
         STORE.with(|s| *s.borrow_mut() = None);
-        let _ = std::fs::remove_dir_all(&self.0);
+        greycard_core::testing::remove_dir_retry(&self.0);
     }
 }
 

@@ -125,7 +125,7 @@ mod tests {
     fn a_preset_is_saved_listed_and_removed() {
         let dir =
             std::env::temp_dir().join(format!("greycard-meta-presets-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        greycard_core::testing::remove_dir_retry(&dir);
         let store = Store::at(dir.clone());
         assert!(store.list().is_empty());
         let mine = Preset {
@@ -150,6 +150,6 @@ mod tests {
         assert_eq!(names, ["Another", "My Copyright"]);
         store.remove("Another").unwrap();
         assert_eq!(store.list().len(), 1);
-        let _ = std::fs::remove_dir_all(&dir);
+        greycard_core::testing::remove_dir_retry(&dir);
     }
 }
