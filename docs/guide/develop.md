@@ -74,10 +74,10 @@ picture behind it.
 
 ### Icon buttons
 
-A button that shows only an icon, such as undo and redo at the top of
-the panel, a bin, or the arrows that put a panel away, says its name
-in a word when you rest the pointer on it: "Undo", "Remove", "Hide
-panel". The word goes when you click, press a key or scroll.
+A button that shows only an icon, such as a bin or the arrows that
+put a panel away, says its name in a word when you rest the pointer
+on it: "Remove", "Hide panel". Undo and redo are **Ctrl+Z** and
+**Ctrl+Shift+Z**, and in the **Edit** menu. The word goes when you click, press a key or scroll.
 
 ### Sliders
 

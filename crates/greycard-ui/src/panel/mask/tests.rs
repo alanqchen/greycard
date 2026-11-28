@@ -3180,18 +3180,18 @@ fn the_folded_adjustments_list_names_the_chosen_row() {
     );
 }
 
-/// Where the bottom of the panel's footer (Export) is: its Export
-/// button's top.
+/// Where the panel's view begins: what a list in the panel would push
+/// down.
 fn footer_y(app: &App) -> f32 {
-    placed_id(app, "App::export-button")
+    placed_id(app, "App::panel-view")
         .last()
-        .expect("the footer")
+        .expect("the panel's view")
         .0
         .y
 }
 
 /// The masks list floats over the picture's top right (§757): the
-/// panel keeps its footer where Develop has it, whatever the height;
+/// panel's view begins where Develop has it, whatever the height;
 /// the list stays within the picture, gives up rows in a short window
 /// with the chosen row in sight, and shows six in a tall one.
 #[test]

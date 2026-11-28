@@ -115,14 +115,20 @@ left.
 ### Edited and exported marks
 
 Small marks sit in the top right corner of a thumbnail, in the grid
-and the filmstrip:
+and the filmstrip, each on its own:
 
 - a **pencil** on a frame whose edit is not the default;
 - a **crop** mark on a frame whose edit crops or straightens it;
+- **sparkles** on a frame whose edit uses the learned denoiser;
 - a **picture with a down arrow** on a frame that has been exported;
 - a **bookmark** on a frame that is in a collection (see
   [Collections](#collections));
-- **+JPEG** on a raw with the camera's JPEG beside it (below).
+- **+JPEG** on a raw with the camera's JPEG beside it (below). In the
+  filmstrip it sits under the picture, on the right.
+
+The filmstrip shows no file names under its pictures. Rest the
+pointer on one to see its file's name, when it was taken and, once
+known, its size.
 
 A frame shows every mark it has. The exported mark stays after you
 undo past the export, or the export's row leaves the history. A
@@ -266,14 +272,14 @@ the drive is back.
 ## The filter
 
 The filter narrows what the grid and the filmstrip show. It sits in
-the grid's header, as a row of tabs: **Text**, **Attribute**,
-**Metadata** and **None**. Press **Ctrl+F** or **/** to type in it.
+the grid's header: **Filters**, then **Text**, **Attribute** and
+**Metadata**. Press **Ctrl+F** or **/** to type in it.
 
-- Click a tab to open its section on its own. Click it again to shut it.
-- **Shift**+click a tab to open it beside the others.
-- A shut section keeps filtering. Its tab shows a dot while it does,
-  so a filter never hides behind a shut tab.
-- **None** shuts every section and clears the whole filter.
+- Click one to turn its section on, and again to turn it off. Each is
+  on or off by itself; on together, they lie top to bottom: the text
+  field, the Attribute row, the Metadata columns.
+- A section turned off keeps filtering. Its name shows a dot while it
+  does, so a filter never hides behind one turned off.
 
 The count at the end of the row says how many photos are shown, for
 example "120 of 640". **Clear** shows the whole folder again.

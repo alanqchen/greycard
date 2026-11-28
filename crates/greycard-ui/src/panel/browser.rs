@@ -507,6 +507,7 @@ pub(crate) fn thumb_for(path: &Path, meta: &Meta, marks: (bool, bool)) -> Thumb 
         edited: marks.0,
         exported: marks.1,
         cropped: false,
+        denoised: false,
         collected: false,
         paired: false,
         version: Default::default(),
@@ -538,25 +539,58 @@ pub(crate) fn frame_marks(st: &State, c: usize) -> (bool, bool) {
     }
 }
 
-/// Whether cell `c`'s edit crops the photo or turns it off level: a
-/// crop that keeps less than the whole frame, or an angle. Read from
-/// the sidecar the window holds; false while its row stands in.
-pub(crate) fn frame_cropped(st: &State, c: usize) -> bool {
+/// Whether cell `c`'s edit crops the photo or turns it off level (a
+/// crop that keeps less than the whole frame, or an angle), and
+/// whether it runs the learned denoiser: the crop's and the denoise's
+/// marks. Read from the sidecar the window holds; neither while its
+/// row stands in.
+pub(crate) fn frame_edit_marks(st: &State, c: usize) -> (bool, bool) {
     let Some(cell) = st.cell(c) else {
-        return false;
+        return (false, false);
     };
     if st.from_row.get(cell.file).is_some_and(|r| !r.read) {
-        return false;
+        return (false, false);
     }
     let Some(line) = (st.sidecars.get(cell.file)).and_then(|s| s.line(cell.version.as_deref()))
     else {
-        return false;
+        return (false, false);
     };
-    let g = &line.current().geometry;
+    let edit = line.current();
+    let g = &edit.geometry;
     let crops = g
         .crop
         .is_some_and(|c| c.x > 1e-3 || c.y > 1e-3 || c.w < 0.999 || c.h < 0.999);
-    crops || g.angle.abs() > 1e-3
+    (crops || g.angle.abs() > 1e-3, edit.noise.tier().is_some())
+}
+
+/// What a rest on the strip's row `row` says (the feedback of
+/// 2026-11-27): the file's name, when it was taken, and its size, a
+/// picture's from its header, a raw's once a develop of it this
+/// session has measured it. A line each, the ones not known left out.
+pub(crate) fn cell_info(st: &mut State, row: usize) -> String {
+    let Some(&c) = st.views.shown.get(row) else {
+        return String::new();
+    };
+    let Some(file) = st.file_at(c) else {
+        return String::new();
+    };
+    let Some(path) = st.files.get(file).cloned() else {
+        return String::new();
+    };
+    let mut lines = vec![file_name(&path)];
+    let when = crate::panel::time_shift::time_words(st, file);
+    if !when.is_empty() {
+        lines.push(when);
+    }
+    let size = st.views.sizes.get(&path).copied().or_else(|| {
+        greycard_core::picture::is_picture_path(&path)
+            .then(|| image::image_dimensions(&path).ok())
+            .flatten()
+    });
+    if let Some((w, h)) = size {
+        lines.push(crate::panel::startup::size_text(w, h));
+    }
+    lines.join("\n")
 }
 
 /// The selection as it is acted on: the current frame and the rest
@@ -608,19 +642,26 @@ pub(crate) fn show_badges(st: &State, app: &App, c: usize) {
         return;
     };
     let marks = frame_marks(st, c);
-    let cropped = frame_cropped(st, c);
+    let (cropped, denoised) = frame_edit_marks(st, c);
     let model = app.get_thumbs();
     if let Some(mut t) = model.row_data(row) {
-        let was = (t.rating, t.flag, t.label, t.edited, t.exported, t.cropped);
+        let was = (
+            t.rating, t.flag, t.label, t.edited, t.exported, t.cropped, t.denoised,
+        );
         t.rating = meta.rating.min(meta::STARS) as i32;
         t.flag = meta.flag.code();
         t.label = meta.label.code();
         t.edited = marks.0;
         t.exported = marks.1;
         t.cropped = cropped;
+        t.denoised = denoised;
         // Only a row that changed is written, so a cell not touched
         // is not drawn again.
-        if was != (t.rating, t.flag, t.label, t.edited, t.exported, t.cropped) {
+        if was
+            != (
+                t.rating, t.flag, t.label, t.edited, t.exported, t.cropped, t.denoised,
+            )
+        {
             model.set_row_data(row, t);
         }
     }
@@ -1704,6 +1745,17 @@ pub(crate) fn strip_layout(app: &App) {
         weak.upgrade()
             .map_or(2.0 * strip::PAD, |app| cells::strip_layout(&app).length())
     });
+    // Asked as a binding is read, so maybe under a borrow of the state:
+    // nothing to say then, rather than a panic.
+    app.on_strip_cell_info(move |row| {
+        let Some(state) = crate::STATE.with(|s| s.borrow().clone()) else {
+            return slint::SharedString::new();
+        };
+        let Ok(mut st) = state.try_borrow_mut() else {
+            return slint::SharedString::new();
+        };
+        cell_info(&mut st, row.max(0) as usize).into()
+    });
     let weak = app.as_weak();
     app.on_strip_shown(move |offset, view, _| {
         let shown = weak
@@ -2000,7 +2052,8 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
                 paired: st.cells[c].version.is_none()
                     && st.views.companions.contains_key(&st.files[file]),
                 version: st.version_name(c).unwrap_or_default().into(),
-                cropped: frame_cropped(st, c),
+                cropped: frame_edit_marks(st, c).0,
+                denoised: frame_edit_marks(st, c).1,
                 ..thumb_for(&st.files[file], &st.sidecars[file].meta, frame_marks(st, c))
             }
         })
@@ -2638,6 +2691,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 filter: _,
                 filter_columns: _,
                 strip_filter: _,
+                sizes: _,
                 index: _,
                 index_reader: _,
                 facets_last: _,
@@ -2791,6 +2845,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 status_after_develop: _,
                 hint: _,
                 peek: _,
+                eye_developed: _,
                 held: _,
                 status_kept: _,
                 view_kept: _,

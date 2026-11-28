@@ -7115,12 +7115,13 @@ fn a_tab_in_the_title_row_is_its_workspace() {
     assert!(crate::testing::all_by_id(&app, "WorkspaceTab::root").is_empty());
 }
 
-/// The Library filter's tabs (§765): Metadata open at first; a tab
-/// pressed opens it alone and again shuts it, Shift+press opens it
-/// beside; a section's criteria stay while it is shut and its tab
-/// says so; None shuts them all and clears the filter.
+/// The Library filter's toggles (§765, the feedback of 2026-11-27):
+/// Metadata on at first; each of Text, Attribute and Metadata turns on
+/// and off by itself, the others as they were, and all three on lie
+/// top to bottom in that order; a section's criteria stay while it is
+/// off and its toggle says so; Clear takes them off.
 #[test]
-fn the_filters_tabs_open_their_sections_and_none_clears() {
+fn the_filters_toggles_turn_their_sections_on_and_off_alone() {
     use i_slint_backend_testing::ElementHandle;
     let app = window(3);
     app.window()
@@ -7135,7 +7136,7 @@ fn the_filters_tabs_open_their_sections_and_none_clears() {
     let tab = |name: &str| {
         ElementHandle::find_by_element_id(&app, &format!("FilterBar::{name}-tab"))
             .find(|e| e.size().height > 0.0)
-            .unwrap_or_else(|| panic!("the {name} tab"))
+            .unwrap_or_else(|| panic!("the {name} toggle"))
     };
     let open = || {
         (
@@ -7145,30 +7146,42 @@ fn the_filters_tabs_open_their_sections_and_none_clears() {
         )
     };
     assert_eq!(open(), (false, false, true));
-    assert!(crate::testing::count_id(&app, "FilterColumn::root") >= 1);
+    assert!(
+        crate::testing::all_by_id(&app, "FilterBar::none-tab").is_empty(),
+        "no None"
+    );
     tab("attribute").invoke_accessible_default_action();
+    tab("text").invoke_accessible_default_action();
     crate::testing::settle(&app);
-    assert_eq!(open(), (false, true, false));
+    assert_eq!(open(), (true, true, true), "each on beside the others");
+    // Top to bottom: the field, the Attribute row, the columns.
+    let y = |id: &str| {
+        ElementHandle::find_by_element_id(&app, id)
+            .find(|e| e.size().height > 0.0)
+            .unwrap_or_else(|| panic!("{id}"))
+            .absolute_position()
+            .y
+    };
+    let (field, row, column) = (
+        y("FilterBar::field"),
+        y("Attributes::flag-chip"),
+        y("FilterColumn::root"),
+    );
+    assert!(field < row && row < column, "{field} {row} {column}");
     let pick = meta::Flag::ALL
         .iter()
         .position(|f| *f == meta::Flag::Pick)
         .unwrap() as i32;
     app.invoke_filter_flag_toggled(pick, false);
+    tab("attribute").invoke_accessible_default_action();
     crate::testing::settle(&app);
-    assert!(app.get_filter_attribute_in_force());
-    tab("text").invoke_accessible_default_action();
-    crate::testing::settle(&app);
-    assert_eq!(open(), (true, false, false));
+    assert_eq!(open(), (true, false, true), "Attribute alone off");
     assert_eq!(
         tab("attribute").accessible_description().as_deref(),
         Some("in use")
     );
     assert!(!state.borrow().views.filter.is_empty(), "still in force");
-    // Pressed again while alone, Text shuts.
-    tab("text").invoke_accessible_default_action();
-    crate::testing::settle(&app);
-    assert_eq!(open(), (false, false, false));
-    tab("none").invoke_accessible_default_action();
+    app.invoke_filter_cleared();
     crate::testing::settle(&app);
     assert!(state.borrow().views.filter.is_empty());
     assert!(!app.get_filter_attribute_in_force());

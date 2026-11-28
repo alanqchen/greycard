@@ -3080,86 +3080,86 @@ export component ThumbBadges inherits Rectangle {
     }
 }
 
+// One of a thumbnail's marks: a glyph on a scrim of its own, so each
+// reads apart from its neighbors (the feedback of 2026-11-27).
+component ThumbMark inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <length> glyph;
+    width: root.glyph + 6px;
+    height: root.glyph + 6px;
+    border-radius: Theme.radius-sm;
+    background: #00000080;
+    Image {
+        source: root.icon;
+        colorize: Theme.over-text-secondary;
+        width: root.glyph;
+        height: root.glyph;
+        x: 3px;
+        y: 3px;
+        accessible-role: image;
+        accessible-label: root.label;
+    }
+}
+
 // What a frame has been through, in the corner of its picture opposite
-// the badges' (rating, flag, color): a pencil for a frame whose edit
-// is not the default, a picture going down for a frame exported. Both
-// when both are so, nothing when neither. Quieter than the badges, in
-// the secondary text color on a lighter scrim. A raw with the camera's
-// JPEG beside it says so in a word, "+JPEG", after them.
-export component ThumbMarks inherits Rectangle {
+// the badges' (rating, flag, color), a mark each on its own scrim: a
+// pencil for a frame whose edit is not the default, a crop for one
+// cropped or straightened, sparkles for the learned denoiser, a
+// picture going down for one exported, a bookmark for one in a
+// collection. A raw with the camera's JPEG beside it says so in a
+// word, "+JPEG", after them, where the cell has no row of its own for
+// it (the grid's; the strip says it under the picture).
+export component ThumbMarks inherits HorizontalLayout {
     in property <bool> edited;
     in property <bool> cropped;
+    in property <bool> denoised;
     in property <bool> exported;
     in property <bool> collected;
     in property <bool> paired;
     in property <length> glyph: 9px;
-    visible: root.edited || root.cropped || root.exported || root.collected || root.paired;
-    width: marks.preferred-width;
-    height: root.glyph + 6px;
-    border-radius: Theme.radius-sm;
-    background: #00000080;
-    marks := HorizontalLayout {
-        padding-left: root.glyph / 3;
-        padding-right: root.glyph / 3;
-        spacing: max(Theme.space-1, root.glyph / 4.5);
-        alignment: center;
-        if root.edited: Rectangle {
-            width: root.glyph;
-            height: root.height;
-            edited-mark := Image {
-                source: @image-url("icons/pencil.svg");
-                colorize: Theme.over-text-secondary;
-                width: root.glyph;
-                height: root.glyph;
-                y: (parent.height - self.height) / 2;
-                accessible-role: image;
-                // Spoken by a screen reader: a thumbnail's badge
-                accessible-label: @tr("Edited");
-            }
-        }
-        if root.cropped: Rectangle {
-            width: root.glyph;
-            height: root.height;
-            cropped-mark := Image {
-                source: @image-url("icons/crop.svg");
-                colorize: Theme.over-text-secondary;
-                width: root.glyph;
-                height: root.glyph;
-                y: (parent.height - self.height) / 2;
-                accessible-role: image;
-                // Spoken by a screen reader: a thumbnail's badge
-                accessible-label: @tr("Cropped");
-            }
-        }
-        if root.exported: Rectangle {
-            width: root.glyph;
-            height: root.height;
-            exported-mark := Image {
-                source: @image-url("icons/image-down.svg");
-                colorize: Theme.over-text-secondary;
-                width: root.glyph;
-                height: root.glyph;
-                y: (parent.height - self.height) / 2;
-                accessible-role: image;
-                // Spoken by a screen reader: a thumbnail's badge
-                accessible-label: @tr("Exported");
-            }
-        }
-        if root.collected: Rectangle {
-            width: root.glyph;
-            height: root.height;
-            Image {
-                source: @image-url("icons/bookmark.svg");
-                colorize: Theme.over-text-secondary;
-                width: root.glyph;
-                height: root.glyph;
-                y: (parent.height - self.height) / 2;
-                accessible-role: image;
-                // Spoken by a screen reader: a thumbnail's badge
-                accessible-label: @tr("In a collection");
-            }
-        }
-        if root.paired: Text {
+    out property <bool> any: root.edited || root.cropped || root.denoised || root.exported
+        || root.collected || root.paired;
+    visible: root.any;
+    spacing: 2px;
+    if root.edited: edited-mark := ThumbMark {
+        icon: @image-url("icons/pencil.svg");
+        glyph: root.glyph;
+        // Spoken by a screen reader: a thumbnail's badge
+        label: @tr("Edited");
+    }
+    if root.cropped: cropped-mark := ThumbMark {
+        icon: @image-url("icons/crop.svg");
+        glyph: root.glyph;
+        // Spoken by a screen reader: a thumbnail's badge
+        label: @tr("Cropped");
+    }
+    if root.denoised: denoised-mark := ThumbMark {
+        icon: @image-url("icons/sparkles.svg");
+        glyph: root.glyph;
+        // Spoken by a screen reader: a thumbnail's badge, the learned denoiser on
+        label: @tr("Denoised");
+    }
+    if root.exported: exported-mark := ThumbMark {
+        icon: @image-url("icons/image-down.svg");
+        glyph: root.glyph;
+        // Spoken by a screen reader: a thumbnail's badge
+        label: @tr("Exported");
+    }
+    if root.collected: collected-mark := ThumbMark {
+        icon: @image-url("icons/bookmark.svg");
+        glyph: root.glyph;
+        // Spoken by a screen reader: a thumbnail's badge
+        label: @tr("In a collection");
+    }
+    if root.paired: Rectangle {
+        height: root.glyph + 6px;
+        width: jpeg.preferred-width + root.glyph * 2 / 3;
+        border-radius: Theme.radius-sm;
+        background: #00000080;
+        jpeg := Text {
+            x: (parent.width - self.width) / 2;
+            height: parent.height;
             text: "+JPEG";
             color: Theme.over-text-secondary;
             font-size: root.glyph;

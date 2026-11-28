@@ -1232,6 +1232,9 @@ export component App inherits Window {
     changed strip-hidden => { root.tip-text = ""; }
     // What a TipArea has to say, from the controls' own global, and the
     // panel scrolled from under the pointer takes it down.
+    /// The words a rest on the strip's row `row` puts up: its file's
+    /// name, when it was taken, its size where known.
+    pure callback strip-cell-info(int) -> string;
     property <int> tips-serial: Tips.serial;
     changed tips-serial => { root.tip-at(Tips.text, Tips.x, Tips.y); }
     changed panel-scroll => { root.tip-text = ""; }
@@ -4131,9 +4134,12 @@ export component App inherits Window {
             if (chord == "Esc" && root.guide-mode != "") { root.guide-mode = ""; root.guide-dropped(); return EventResult.accept; }
             if (chord == "Esc" && root.level-mode) { root.level-mode = false; return EventResult.accept; }
             if (chord == "Esc" && root.crop-draw-armed) { root.crop-draw-armed = false; return EventResult.accept; }
-            // The crop, once nothing in it is in hand: out, as by its
-            // Done. The Develop view's alone, as R is.
-            if (chord == "Esc" && root.crop-mode && !root.grid-open && !root.cull-mode
+            // The crop, once nothing in it is in hand: out, Esc or
+            // Return, as Lightroom's Enter commits a crop (it has no
+            // Done button). The Develop view's alone, as R is; Return
+            // only from the window's keys, a field keeping its own.
+            if ((chord == "Esc" || (chord == "Return" && keys.has-focus && !Typing.editing))
+                && root.crop-mode && !root.grid-open && !root.cull-mode
                 && !root.lightbox && !root.sheet-open()) {
                 if (!repeat) { root.crop-in-or-out(); }
                 return EventResult.accept;
@@ -4891,10 +4897,6 @@ export component App inherits Window {
                     warn-shadows <=> root.warn-shadows;
                     warn-highlights <=> root.warn-highlights;
                     warn-changed => { root.warn-changed(); }
-                    can-undo: root.can-undo && !root.frozen;
-                    can-redo: root.can-redo && !root.frozen;
-                    undo => { root.undo-edit(); }
-                    redo => { root.redo-edit(); }
                     set-count: root.set-count;
                     sync-asked => { root.sync-open-asked(); }
                     sync-now-asked => {
@@ -6018,27 +6020,6 @@ export component App inherits Window {
                         }
                     }
                 }
-                panel-foot := Rectangle {
-                    height: Theme.control-height + 2 * Theme.space-3 + 1px;
-                    background: Theme.surface;
-                    Rectangle { y: 0; height: 1px; width: 100%; background: Theme.border; }
-                    HorizontalLayout {
-                        padding: Theme.space-3;
-                        padding-left: Theme.space-2;
-                        padding-right: Theme.space-2;
-                        spacing: Theme.space-2;
-                        export-button := PanelButton {
-                            // File menu
-                            text: root.export-running ? @tr("Stop export") : @tr("Export...");
-                            icon: @image-url("icons/image-down.svg");
-                            primary: !root.export-running;
-                            enabled: root.export-running || (!root.busy && root.selected >= 0 && !root.culling);
-                            clicked => {
-                                if (root.export-running) { root.export-stop(); } else { root.export-open = true; }
-                            }
-                        }
-                    }
-                }
                 }
             }
         }
@@ -6154,6 +6135,7 @@ export component App inherits Window {
             padding-left: root.edge;
             padding-right: root.edge;
         strip := Filmstrip {
+            cell-info(r, h) => { return root.strip-cell-info(r); }
             height: root.strip-h;
             visible: !root.strip-hidden;
             thumbs: root.thumbs;

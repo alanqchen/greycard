@@ -1082,12 +1082,11 @@ fn the_strips_cells_take_their_shapes_and_a_late_one_moves_nothing_in_view() {
     );
 }
 
-/// A portrait's cell is the floor's width, wide enough for its
-/// twelve-character name, with the picture and its ring centered in
-/// it; a landscape's cell is its picture's, the ring at its edges.
-/// Either way the name sits under the ring, outside it.
+/// A portrait's cell is the floor's width, with the picture and its
+/// ring centered in it; a landscape's cell is its picture's, the ring
+/// at its edges. Neither has its name under it.
 #[test]
-fn a_portraits_cell_shows_its_name_whole_and_a_landscapes_is_its_picture() {
+fn a_portraits_cell_is_the_floors_and_a_landscapes_is_its_picture() {
     use crate::panel::deliver::deliver;
     use i_slint_backend_testing::ElementHandle;
     let app = window(10);
@@ -1154,19 +1153,12 @@ fn a_portraits_cell_shows_its_name_whole_and_a_landscapes_is_its_picture() {
     for ring in &rings {
         assert_eq!(ring.size().height, strip::PHOTO + band + 2.0 * strip::RING);
     }
-    let ring_foot = rings[0].absolute_position().y + rings[0].size().height;
-    // Each name's box is its cell's width, a portrait's the floor,
-    // which these names fit in the theme's face (see `strip::FLOOR`):
-    // no longer cut to the picture's width, and under the ring.
-    for (name, left, width) in [(names[0], p_left, p_width), (names[1], l_left, l_width)] {
-        let text = crate::testing::cell_names(&app, name)
-            .into_iter()
-            .find(|e| e.absolute_position().x == left)
-            .unwrap_or_else(|| panic!("{name} under its cell"));
-        assert_eq!(text.size().width, width);
+    // No name under them (the feedback of 2026-11-27): the row under
+    // the ring is the +JPEG's.
+    for name in names {
         assert!(
-            text.absolute_position().y >= ring_foot,
-            "{name} in the ring"
+            crate::testing::cell_names(&app, name).is_empty(),
+            "{name} under its cell"
         );
     }
 }
@@ -3318,4 +3310,33 @@ fn frames_read_while_the_window_waits_are_measured_by_the_mapped_header() {
     }
     drop(st);
     crate::testing::remove_scratch(state, &dir);
+}
+
+/// A rest on a strip cell says its file's name, and its size once a
+/// develop has measured it (the feedback of 2026-11-27); a row past
+/// the list says nothing.
+#[test]
+fn a_strip_cells_hover_says_its_name_and_size() {
+    let app = window(2);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
+    let path = state.borrow().files[1].clone();
+    let name = super::file_name(&path);
+    let row = state
+        .borrow()
+        .views
+        .shown
+        .iter()
+        .position(|&c| c == 1)
+        .unwrap();
+    assert_eq!(super::cell_info(&mut state.borrow_mut(), row), name);
+    state.borrow_mut().views.sizes.insert(path, (6000, 4000));
+    assert_eq!(
+        super::cell_info(&mut state.borrow_mut(), row),
+        format!("{name}\n{}", crate::panel::startup::size_text(6000, 4000))
+    );
+    assert_eq!(
+        app.invoke_strip_cell_info(row as i32).to_string(),
+        format!("{name}\n{}", crate::panel::startup::size_text(6000, 4000))
+    );
+    assert_eq!(super::cell_info(&mut state.borrow_mut(), 99), "");
 }

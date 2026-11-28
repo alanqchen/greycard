@@ -1068,7 +1068,6 @@ fn a_screen_reader_hears_the_white_balance() {
     let app = &m.app;
     // The words heard, in the window's language.
     let as_shot_words = crate::i18n::text("As shot");
-    let undo_words = crate::i18n::text("Undo");
     let wb_words = crate::i18n::text("WHITE BALANCE");
     for (row, monochrome) in [(1, false), (0, true)] {
         app.set_panel_tab("Develop".into());
@@ -1099,13 +1098,6 @@ fn a_screen_reader_hears_the_white_balance() {
             1,
             "heard once"
         );
-        // The picture-alone button itself.
-        let undo: Vec<_> =
-            i_slint_backend_testing::ElementHandle::find_by_element_id(app, "PanelButton::root")
-                .filter(|e| e.accessible_label().as_deref() == Some(undo_words.as_str()))
-                .collect();
-        assert_eq!(undo.len(), 1, "one button named Undo by its words");
-        assert_eq!(heard(&undo[0]).0, Some(Button));
 
         app.set_panel_tab("Masks".into());
         app.invoke_tab_changed("Masks".into());

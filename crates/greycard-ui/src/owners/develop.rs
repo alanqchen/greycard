@@ -447,6 +447,9 @@ pub(crate) struct Develop {
     /// history or snapshot row is under the pointer, and the status
     /// line it covers meanwhile.
     pub(crate) peek: Option<Edit>,
+    /// A held eye's peek (§764) asked a develop for what the shader
+    /// cannot preview: its release develops the panel's edit again.
+    pub(crate) eye_developed: bool,
     /// The frame's Original on show in place of the edit, on its key,
     /// and the two pictures it swaps between.
     pub(crate) original: panel::original::Original,

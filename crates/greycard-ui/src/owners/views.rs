@@ -80,6 +80,9 @@ pub(crate) struct Views {
     pub(crate) filter: filter::Filter,
     /// The Library filter's Metadata columns, left to right (§765).
     pub(crate) filter_columns: Vec<filter::Facet>,
+    /// Each photo's size as its develop gave it, shown upright: what
+    /// the strip's hover says of a raw opened this session (§765).
+    pub(crate) sizes: std::collections::HashMap<std::path::PathBuf, (u32, u32)>,
     /// What the strip's bar filters by (§765).
     pub(crate) strip_filter: crate::panel::filter_columns::StripKind,
     /// The library index's thread, which indexes the open folder and

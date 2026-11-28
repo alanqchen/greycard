@@ -148,64 +148,6 @@ fn rows(names: &[&str]) -> Vec<Thumb> {
 }
 
 #[test]
-fn the_strips_names_cut_short_come_up_whole() {
-    let (app, _state) = frames(&[LONG, SHORT, "c.CR3"]);
-    let long = *texts(&app, LONG)
-        .last()
-        .expect("the long name in the strip");
-    let short = *texts(&app, SHORT)
-        .last()
-        .expect("the short name in the strip");
-    says_the_whole(&app, long, Some(short), LONG, PointerEventButton::Left);
-    // The picture above the name says nothing.
-    let picture = crate::testing::strip_cell(&app, 0);
-    rest(&app, picture);
-    assert_eq!(app.get_tip_text(), "", "nothing over the picture");
-    away(&app);
-    // A press held on the picture and slid onto the name is no rest
-    // on the name.
-    assert_eq!(held_onto(&app, picture, long), "", "nothing mid-press");
-    away(&app);
-    // A re-flow (a thumbnail's shape come in, which the strip shares
-    // with the grid) leaves another control's word alone.
-    app.set_can_undo(true);
-    crate::testing::rest_on_id(&app, "PanelHead::undo-button");
-    assert_eq!(app.get_tip_text(), crate::tr!("Undo"));
-    assert!(crate::cells::note_aspect(&app, 2, 0.5));
-    assert!(crate::cells::take_aspects(&app));
-    slint::platform::update_timers_and_animations();
-    assert_eq!(
-        app.get_tip_text(),
-        crate::tr!("Undo"),
-        "a re-flow left the word up"
-    );
-    away(&app);
-    crate::testing::rest_on_id(&app, "PanelHead::undo-button");
-    assert_eq!(app.get_tip_text(), crate::tr!("Undo"), "and it comes again");
-    away(&app);
-    let long = *texts(&app, LONG)
-        .last()
-        .expect("the long name in the strip");
-    // A new list makes every cell again, and the one under the pointer
-    // never hears it leave: the name goes with the list.
-    rest(&app, long);
-    assert_eq!(app.get_tip_text(), LONG);
-    crate::cells::set_rows(&app, rows(&[LONG, SHORT, "c.CR3", "d.CR3"]));
-    for _ in 0..5 {
-        mock_elapsed_time(Duration::from_millis(20));
-        slint::platform::update_timers_and_animations();
-    }
-    move_to(&app, (long.0 + 3.0, long.1));
-    assert_eq!(app.get_tip_text(), "", "a new list took the name down");
-    away(&app);
-    // A right press asks for the menu: the name goes, and stays gone.
-    rest(&app, long);
-    assert_eq!(app.get_tip_text(), LONG);
-    press_at(&app, PointerEventButton::Right, long);
-    assert_eq!(app.get_tip_text(), "", "the menu's press takes it down");
-}
-
-#[test]
 fn the_grids_names_and_folders_cut_short_come_up_whole() {
     let mut names = vec![LONG, SHORT];
     let filler: Vec<String> = (0..200).map(|i| format!("f{i:03}.CR3")).collect();

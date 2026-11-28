@@ -16,8 +16,7 @@ arrow in a section's header puts back that section alone.
 1. Choose the **Crop** tab, or press **R**: the crop's handles are up
    at once. (Done with them, click **Crop** to bring them back.) The
    whole frame shows, with the area outside the crop shaded and a
-   rule-of-thirds grid inside it. The button now
-   reads **Done**. **Guides** picks another guide for the grid's
+   rule-of-thirds grid inside it. **Guides** picks another guide for the grid's
    place: the golden ratio, the golden spiral, diagonals, triangles,
    or none. **O** steps through them, and **Shift+O** turns the
    spiral and the triangles. The choice is the editor's, not the
@@ -34,7 +33,7 @@ arrow in a section's header puts back that section alone.
    - Hold **Alt** as you drag inside the rectangle to draw a new crop
      the same way. Some desktops keep Alt and a drag for moving
      windows; use **Draw** there.
-3. Click **Done**, press Esc, or switch to another tab. The picture
+3. Press **Return** or Esc, or switch to another tab. The picture
    shows cropped. With **Draw**, **Level**, or a guide in hand, the
    first Esc puts it down and the next leaves the crop.
 

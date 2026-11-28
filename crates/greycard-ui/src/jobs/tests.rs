@@ -183,3 +183,24 @@ fn a_learned_denoise_is_a_row_while_it_runs() {
     assert_eq!(app.get_jobs_running(), 0);
     assert_eq!(row().phase, "done");
 }
+
+/// A job done or stopped leaves the list by itself once it has been
+/// seen ended for [`LINGER`]; a failed one stays for its Retry; a
+/// running one is untouched (the feedback of 2026-11-27).
+#[test]
+fn finished_jobs_clear_themselves() {
+    let mut jobs = Jobs::default();
+    let done = jobs.start_work("done".into(), 1, Kind::Index, false);
+    let failed = jobs.start_work("failed".into(), 1, Kind::Index, false);
+    let running = jobs.start_work("running".into(), 1, Kind::Index, false);
+    jobs.finish(done, false, "indexed".into());
+    jobs.mark_failed(failed);
+    jobs.finish(failed, false, "not indexed".into());
+    let now = std::time::Instant::now();
+    assert!(jobs.let_go(now), "the done one waits a moment");
+    assert!(jobs.get(done).is_some());
+    assert!(!jobs.let_go(now + LINGER), "nothing done left to go");
+    assert!(jobs.get(done).is_none(), "gone");
+    assert!(jobs.get(failed).is_some(), "the failure stays");
+    assert!(jobs.get(running).is_some());
+}

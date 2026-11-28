@@ -596,7 +596,24 @@ impl Geometry {
         (w, h): (f32, f32),
     ) -> Crop {
         let (pw, ph) = self.plane_size(w, h);
-        let at = |ox: f32, oy: f32| start.dragged(handle, ox, oy, ratio, pw, ph);
+        // Under a held aspect a crop against one edge can grow only by
+        // pushing past it: a corner or a side grows both ways at once.
+        // So the grown crop slides back in off the edges it would pass
+        // wherever its size allows, and a crop made smaller can be
+        // dragged out to the whole frame again (the feedback of
+        // 2026-11-27; before, it could only shrink).
+        let slides = ratio.is_some() && handle != Handle::Move;
+        let slid = |c: Crop| -> Crop {
+            if !slides || c.w > 1.0 || c.h > 1.0 {
+                return c;
+            }
+            Crop {
+                x: c.x.clamp(0.0, 1.0 - c.w),
+                y: c.y.clamp(0.0, 1.0 - c.h),
+                ..c
+            }
+        };
+        let at = |ox: f32, oy: f32| slid(start.dragged(handle, ox, oy, ratio, pw, ph));
         let whole = at(dx, dy);
         if self.fits(&whole, w, h) {
             return whole;
@@ -2717,6 +2734,34 @@ mod tests {
         let d = g.drag_within(&start, Handle::Move, 0.9, 0.2, None, (W, H));
         assert!((d.x + d.w - 1.0).abs() < 1e-3, "{d:?}");
         assert!((d.y - (start.y + 0.2)).abs() < 1e-3, "{d:?}");
+    }
+
+    /// A crop against the left and the bottom edges, its aspect held,
+    /// grows again when its top left corner is dragged out: it slides
+    /// in off the edges it would pass, its aspect kept, until it is the
+    /// whole frame (the feedback of 2026-11-27).
+    #[test]
+    fn a_held_crop_on_two_edges_grows_back_out() {
+        let g = Geometry::default();
+        let ratio = Some(W / H);
+        let start = Crop {
+            x: 0.0,
+            y: 0.4,
+            w: 0.6,
+            h: 0.6,
+        };
+        let c = g.drag_within(&start, Handle::TopLeft, -0.2, -0.2, ratio, (W, H));
+        assert!(g.fits(&c, W, H), "{c:?}");
+        assert!(c.w > start.w && c.h > start.h, "grown: {c:?}");
+        assert!(
+            (c.w * W / (c.h * H) - W / H).abs() < 1e-3,
+            "the aspect held: {c:?}"
+        );
+        let all = g.drag_within(&start, Handle::TopLeft, -0.6, -0.6, ratio, (W, H));
+        assert!(
+            all.w > 0.99 && all.h > 0.99,
+            "out to the whole frame: {all:?}"
+        );
     }
 
     #[test]

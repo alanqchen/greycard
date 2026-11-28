@@ -8,8 +8,7 @@ greycard never changes the raw. The export is a new file.
 
 ## Opening the Export sheet
 
-- Click **Export...** at the bottom of the right panel.
-- Press **Ctrl+Shift+E**.
+- Choose **File** › **Export...**, or press **Ctrl+Shift+E**.
 - Right-click a frame and choose **Export...**.
 
 Export is not available while culling. With two or more frames
@@ -249,8 +248,9 @@ ring fills as the frames go, and turns red if a frame did not. Click
 it, or choose **Window** › **Jobs**, for the list: each job's frames
 and where they go, how far it has got, **Stop** while it runs, and
 **Retry** on an export where a frame failed, which sends those frames
-again to the same place with the same settings. **Clear finished**
-takes the jobs that have ended off the list.
+again to the same place with the same settings. A job that ends
+leaves the list by itself a few seconds later; one that failed stays
+for its **Retry** until **Clear finished** takes it off.
 
 If an edit uses something this computer has not got, such as a
 Subject mask whose model is not downloaded, the file is still written

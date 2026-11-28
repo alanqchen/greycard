@@ -1187,8 +1187,11 @@ fn a_slider_near_the_top_is_kept_as_the_sections_above_it_fold() {
         slint::platform::update_timers_and_animations();
     };
     let (app, _state, _worker) = exposure_focused();
+    // Short, so the panel runs well past its view, its last slider
+    // able to come up near the view's top: shorter than it was, for
+    // the footer and the Undo row the panel no longer has.
     app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 560.0));
+        .set_size(slint::LogicalSize::new(1500.0, 470.0));
     for (_, _, set) in crate::panel::edit::FOLDS {
         set(&app, false);
     }

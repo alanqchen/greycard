@@ -1,5 +1,5 @@
 // The top of the panel, pinned over the sections: the file and what it
-// was shot at, the undo and redo buttons, and the scopes.
+// was shot at, and the scopes.
 
 import { Theme } from "../theme.slint";
 import { NameTip, PanelButton, Segmented, ClipMark } from "../controls.slint";
@@ -121,10 +121,6 @@ export component PanelHead inherits VerticalLayout {
     in-out property <bool> warn-shadows;
     in-out property <bool> warn-highlights;
     callback warn-changed();
-    in property <bool> can-undo;
-    in property <bool> can-redo;
-    callback undo();
-    callback redo();
     /// How many frames are selected, the one on screen among them:
     /// over one, the Sync button, Ctrl+Shift+S's sheet.
     in property <int> set-count;
@@ -137,34 +133,6 @@ export component PanelHead inherits VerticalLayout {
     padding-right: Theme.space-1;
     padding-top: Theme.space-3;
     spacing: Theme.space-2;
-    // Undo and redo, at the top; the photo's file and shot are the
-    // card under the scopes (`info-card`).
-    HorizontalLayout {
-        padding-left: Theme.space-1;
-        padding-right: Theme.space-1;
-        spacing: Theme.space-2;
-        Rectangle { horizontal-stretch: 1; }
-            undo-button := PanelButton {
-                icon: @image-url("../icons/rotate-ccw.svg");
-                words: @tr("Undo");
-                accessible-role: button;
-                accessible-label: @tr("Undo");
-                accessible-action-default => { root.undo(); }
-                enabled: root.can-undo;
-                width: Theme.control-height + Theme.space-2;
-                clicked => { root.undo(); }
-            }
-            redo-button := PanelButton {
-                icon: @image-url("../icons/rotate-cw.svg");
-                words: @tr("Redo");
-                accessible-role: button;
-                accessible-label: @tr("Redo");
-                accessible-action-default => { root.redo(); }
-                enabled: root.can-redo;
-                width: Theme.control-height + Theme.space-2;
-                clicked => { root.redo(); }
-            }
-    }
     // A batch edit, where a hand from Lightroom looks for it: with
     // frames chosen beside this one, the sheet that lays this one's
     // settings over them, which Ctrl+Shift+S and the frame menu open

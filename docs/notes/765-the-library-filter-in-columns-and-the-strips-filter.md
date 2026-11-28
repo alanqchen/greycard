@@ -80,3 +80,11 @@ already had, so `filter::Filter` and its text are untouched.
 
 **Not done.** Lightroom's Date column is a tree of year, month and
 day. Ours lists the days flat, as the Day chips did.
+
+**Toggles, not tabs, and no None (later the same day).** Used, the tabs
+read as one section at a time, and Shift to open more was a key to
+learn. The bar is now **Filters**, then Text, Attribute and Metadata,
+each turned on and off by a click of its own, the others as they were;
+on together, they lie top to bottom in that order. None is gone: a
+section turned off keeps its criteria, its dot says so, and Clear is
+what takes a filter off.

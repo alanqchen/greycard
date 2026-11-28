@@ -11,7 +11,7 @@
 
 use std::sync::Arc;
 
-use slint::{ModelRc, VecModel};
+use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::{App, JobRow, queue, tr};
 
@@ -90,6 +90,9 @@ pub(crate) struct Job {
     /// What the producer finds it again by (a root's path), when a kind
     /// runs more than one at a time.
     pub(crate) key: String,
+    /// When it ended: a job done or stopped leaves the list [`LINGER`]
+    /// after, by itself.
+    pub(crate) ended: Option<std::time::Instant>,
 }
 
 impl Job {
@@ -138,6 +141,7 @@ impl Jobs {
             of,
             failed_any: false,
             stops: true,
+            ended: None,
             key: String::new(),
         });
         self.next
@@ -277,7 +281,23 @@ impl Jobs {
                 j.done = j.total;
             }
             j.line = line;
+            j.ended = Some(std::time::Instant::now());
         }
+    }
+
+    /// The jobs done or stopped [`LINGER`] ago or more taken off; a
+    /// failed one stays for its Retry. Whether any done or stopped are
+    /// left to go later.
+    fn let_go(&mut self, now: std::time::Instant) -> bool {
+        let goes = |j: &Job| {
+            matches!(j.phase, Phase::Done | Phase::Stopped)
+                && j.ended
+                    .is_some_and(|t| now.saturating_duration_since(t) >= LINGER)
+        };
+        self.list.retain(|j| !goes(j));
+        self.list
+            .iter()
+            .any(|j| matches!(j.phase, Phase::Done | Phase::Stopped))
     }
 
     /// The finished jobs taken off the list.
@@ -336,7 +356,22 @@ impl Jobs {
 
     /// The list shown: its rows, the count running, a failure's red,
     /// and the ring's share.
-    pub(crate) fn show(&self, app: &App) {
+    pub(crate) fn show(&mut self, app: &App) {
+        // Finished jobs clear themselves (the feedback of 2026-11-27):
+        // a done one is seen done for a moment, then goes.
+        if self.let_go(std::time::Instant::now()) {
+            let weak = app.as_weak();
+            slint::Timer::single_shot(LINGER, move || {
+                let (Some(app), Some(state)) =
+                    (weak.upgrade(), crate::STATE.with(|s| s.borrow().clone()))
+                else {
+                    return;
+                };
+                if let Ok(mut st) = state.try_borrow_mut() {
+                    st.work.jobs.show(&app);
+                };
+            });
+        }
         let rows: Vec<JobRow> = self.list.iter().map(Job::row).collect();
         app.set_jobs(ModelRc::new(VecModel::from(rows)));
         app.set_jobs_running(self.running() as i32);
@@ -344,6 +379,10 @@ impl Jobs {
         app.set_jobs_share(self.share_done().unwrap_or(-1.0));
     }
 }
+
+/// How long a job done or stopped stays on the list before it goes by
+/// itself.
+pub(crate) const LINGER: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// An export set's job name: its frames, and where they go, as the
 /// set says it ("to Exports", "beside their files").

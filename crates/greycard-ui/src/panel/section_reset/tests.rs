@@ -1325,18 +1325,30 @@ fn an_eye_held_peeks_and_records_nothing() {
     app.window()
         .dispatch_event(WindowEvent::PointerPressed { position, button });
     // On the press itself, before the hold is known (the feedback of
-    // 2026-11-27): the picture is on its way by the time it is.
+    // 2026-11-27): the frame is drawn with Light off at once (§764).
+    // Light is the shader's to preview, so nothing waits on a develop.
+    let drawn = |state: &Rc<Shared>| {
+        let st = state.borrow();
+        let panel = crate::panel::edit::read_edit(&app, &st.develop.edit, st.develop.target);
+        crate::panel::startup::view_edit(&st, &panel)
+    };
     assert!(
-        state.borrow().develop.generation > generation,
-        "developed flipped for the view at the press"
+        !drawn(&state).light.enabled,
+        "drawn with Light off at the press"
+    );
+    assert_eq!(
+        state.borrow().develop.generation,
+        generation,
+        "no develop asked"
     );
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(300));
     slint::platform::update_timers_and_animations();
-    let peeked = state.borrow().develop.generation;
+    assert!(!drawn(&state).light.enabled, "and while held");
     app.window()
         .dispatch_event(WindowEvent::PointerReleased { position, button });
     slint::platform::update_timers_and_animations();
-    assert!(state.borrow().develop.generation > peeked, "and back");
+    assert!(drawn(&state).light.enabled, "and back");
+    assert!(state.borrow().develop.peek.is_none());
     assert!(app.get_light_enabled(), "not switched");
     assert!(current(&state).light.enabled);
     assert_eq!(steps(&state), n, "nothing recorded");
@@ -1390,7 +1402,8 @@ fn a_drag_in_the_histogram_moves_the_tone_under_it() {
 }
 
 /// The eye held in a panel that scrolls, as the app's does: its
-/// Flickable holds the press back a beat before the eye has it.
+/// Flickable holds the press back a beat before the eye has it. On
+/// Detail, which the shader cannot preview, so a develop is asked.
 #[test]
 fn an_eye_held_peeks_in_a_panel_that_scrolls() {
     use slint::platform::{PointerEventButton, WindowEvent};
@@ -1404,7 +1417,8 @@ fn an_eye_held_peeks_in_a_panel_that_scrolls() {
         i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(400));
         slint::platform::update_timers_and_animations();
     }
-    let (at, size) = crate::testing::section_bounds(&app, "LightSection", "Section::header-switch");
+    let (at, size) =
+        crate::testing::section_bounds(&app, "DetailSection", "Section::header-switch");
     let position = slint::LogicalPosition::new(at.x + size.width / 2.0, at.y + size.height / 2.0);
     let button = PointerEventButton::Left;
     let generation = state.borrow().develop.generation;
@@ -1418,13 +1432,13 @@ fn an_eye_held_peeks_in_a_panel_that_scrolls() {
     }
     assert!(
         state.borrow().develop.generation > generation,
-        "developed flipped for the view"
+        "Detail is not the shader's: developed flipped"
     );
     let peeked = state.borrow().develop.generation;
     app.window()
         .dispatch_event(WindowEvent::PointerReleased { position, button });
     slint::platform::update_timers_and_animations();
     assert!(state.borrow().develop.generation > peeked, "and back");
-    assert!(app.get_light_enabled(), "not switched");
-    assert!(current(&state).light.enabled);
+    assert!(app.get_detail_enabled(), "not switched");
+    assert!(current(&state).detail.enabled);
 }

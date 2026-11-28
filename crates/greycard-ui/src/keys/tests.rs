@@ -425,13 +425,14 @@ fn r_takes_the_crop_in_and_out_as_its_button_does() {
     assert!(!app.get_crop_mode());
     assert!(!app.get_level_mode(), "put down as the button does");
     assert_eq!(app.get_panel_tab(), "Crop");
-    // The button and the key are one: in by the key, out by the
-    // button, which reads Done.
-    press(&app, "r");
-    assert!(app.get_crop_mode());
+    // Out, the button is the way back in, as R is.
     let (at, size) = crate::testing::by_id(&app, "CropSection::crop-done-button");
     crate::testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
-    assert!(!app.get_crop_mode());
+    assert!(app.get_crop_mode());
+    assert!(
+        crate::testing::all_by_id(&app, "CropSection::crop-done-button").is_empty(),
+        "no Done in crop mode"
+    );
 }
 
 /// F puts the mat on the fit and takes it off; the settings keep

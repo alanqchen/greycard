@@ -490,10 +490,10 @@ fn escape_puts_draw_down() {
 fn leaving_crop_mode_puts_draw_down() {
     let app = window(1);
     let _base = full_frame_setup(&app);
-    // By the section's own button.
+    // By Return, which commits it as Lightroom's Enter does (no Done
+    // button, the feedback of 2026-11-27).
     click_draw(&app);
-    let (at, size) = crate::testing::by_id(&app, "CropSection::crop-done-button");
-    crate::testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    crate::testing::press(&app, slint::platform::Key::Return);
     assert!(!app.get_crop_mode());
     assert!(!app.get_crop_draw_armed());
     // From outside the section (the tab, culling): put down by the

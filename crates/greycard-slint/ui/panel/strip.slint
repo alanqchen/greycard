@@ -53,6 +53,10 @@ export component Filmstrip inherits Rectangle {
     /// both pads included.
     pure callback strip-place(int, int) -> StripPlace;
     pure callback strip-length(int) -> length;
+    /// What a rest of the pointer on row `row`'s cell says: the file's
+    /// name, when it was taken, its size where known. The bool is only
+    /// the hover's, so each rest asks again.
+    pure callback cell-info(int, bool) -> string;
     /// The pictures' height, and the ring each is inset by inside its
     /// frame; a frame narrower than its cell sits at the place's inset.
     in property <length> strip-photo;
@@ -237,9 +241,11 @@ export component Filmstrip inherits Rectangle {
                         y: ring + Theme.space-1;
                         edited: t.edited;
                         cropped: t.cropped;
+                        denoised: t.denoised;
                         exported: t.exported;
                         collected: t.collected;
-                        paired: t.paired;
+                        // Said under the picture, where the name was.
+                        paired: false;
                     }
                     // A version's name on the top left, short of the
                     // marks.
@@ -264,36 +270,41 @@ export component Filmstrip inherits Rectangle {
                         background: Theme.label-color(t.label);
                     }
                 }
-                name-text := Text {
-                    // Said by the cell, which it names.
-                    accessible-role: none;
-                    x: 0;
+                // Under the picture, where the file's name was (the
+                // feedback of 2026-11-27: the name is not what a strip
+                // is read for): the camera's JPEG beside a raw, to the
+                // right. The name is the cell's to a screen reader and
+                // the grid's to see.
+                if t.paired: Text {
+                    x: parent.width - self.width - ring;
                     y: frame.height + 2px;
-                    width: parent.width;
-                    // To the cell's foot, the descenders' room.
                     height: parent.height - self.y;
-                    text: t.name;
+                    text: "+JPEG";
                     color: in-set ? Theme.text : Theme.text-secondary;
                     font-size: Theme.font-xs;
-                    horizontal-alignment: center;
+                    font-weight: Theme.weight-medium;
                     vertical-alignment: top;
-                    overflow: elide;
-                    // Cut short, the whole name at the pointer.
-                    NameTip {
-                        width: 100%;
-                        height: 100%;
-                        name: t.name;
-                        cut: name-text.preferred-width > name-text.width;
-                        row-hover: tt.has-hover;
-                        shape: root.shape;
-                        // Over the name, not the picture.
-                        hover: tt.has-hover && tt.mouse-y >= name-text.y;
-                        pointer-x: tt.mouse-x;
-                        pointer-y: tt.mouse-y;
-                        downs: tt.downs;
-                        scroll: strip.content-x;
-                        quiet: root.menu-shown();
-                    }
+                    accessible-role: text;
+                    // Spoken by a screen reader: a thumbnail's badge
+                    accessible-label: @tr("With the camera's JPEG");
+                }
+                // The pointer rested on the cell: its file's name, when
+                // it was taken and its size, over the cell (the
+                // feedback of 2026-11-27), the name no longer under it.
+                NameTip {
+                    y: -52px;
+                    width: parent.width;
+                    height: 0px;
+                    name: root.cell-info(i, tt.has-hover);
+                    cut: true;
+                    row-hover: tt.has-hover;
+                    shape: root.shape;
+                    hover: tt.has-hover;
+                    pointer-x: tt.mouse-x;
+                    pointer-y: tt.mouse-y;
+                    downs: tt.downs;
+                    scroll: strip.content-x;
+                    quiet: root.menu-shown();
                 }
                 // `clicked` carries no modifiers, so the press
                 // says which were held and the click reads them.

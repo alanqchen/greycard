@@ -47,3 +47,23 @@ that same edit, so the work is never lost; a press that is neither (let
 go off the eye, or taken by a scroll) asks for the panel's edit again.
 The hold is 200 ms. The kept render stays the way to make the release
 instant as well.
+
+**The peek is drawn, not only developed.** Starting the develop on
+the press did not fix it either: a user's recording showed Light held
+off, the icon shut, and the picture unchanged. The develop's planes
+were never the whole picture. Light, the color, the curves, the B&W,
+the tint, the vignette, the grain and the output sharpen are the
+shader's, applied as each frame is drawn from `view_edit`, which is
+the panel's edit unless something stands in for it. The peek's develop
+landed, and every frame then drew the panel's Light over it. The
+tests only checked that a develop was sent, and no frame is drawn in
+a test, so they could not see it.
+
+The eye now does what a history row under the pointer does
+(`history::peek`): the peeked edit stands in as `develop.peek`, so the
+next frame draws it, and a section the shader previews flips at once
+with no develop at all. Only what `finish::not_previewed` names
+(denoise, demosaic, the camera profile, the lens, retouch, local
+contrast, sharpen) asks for a develop, and its release asks for the
+panel's edit again (`develop.eye_developed`). The tests now read the
+edit a frame would be drawn with.
