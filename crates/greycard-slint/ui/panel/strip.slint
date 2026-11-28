@@ -4,7 +4,7 @@
 
 import { Theme } from "../theme.slint";
 import { StripPlace, Thumb, ThumbCell } from "../structs.slint";
-import { NameTip, ScrollBand, ThumbBadges, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
+import { JpegPill, NameTip, ScrollBand, ThumbBadges, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
 
 export component Filmstrip inherits Rectangle {
     /// Every row; the cells are drawn from `cells`, the rows on screen
@@ -244,8 +244,12 @@ export component Filmstrip inherits Rectangle {
                         denoised: t.denoised;
                         exported: t.exported;
                         collected: t.collected;
-                        // Said under the picture, where the name was.
-                        paired: false;
+                    }
+                    // The camera's JPEG: the picture's bottom right,
+                    // the badges being at its bottom left.
+                    if t.paired: JpegPill {
+                        x: parent.width - ring - Theme.space-1 - self.width;
+                        y: ring + photo-h - self.height - Theme.space-1;
                     }
                     // A version's name on the top left, short of the
                     // marks.
@@ -269,24 +273,6 @@ export component Filmstrip inherits Rectangle {
                         height: 3px;
                         background: Theme.label-color(t.label);
                     }
-                }
-                // Under the picture, where the file's name was (the
-                // feedback of 2026-11-27: the name is not what a strip
-                // is read for): the camera's JPEG beside a raw, to the
-                // right. The name is the cell's to a screen reader and
-                // the grid's to see.
-                if t.paired: Text {
-                    x: parent.width - self.width - ring;
-                    y: frame.height + 2px;
-                    height: parent.height - self.y;
-                    text: "+JPEG";
-                    color: in-set ? Theme.text : Theme.text-secondary;
-                    font-size: Theme.font-xs;
-                    font-weight: Theme.weight-medium;
-                    vertical-alignment: top;
-                    accessible-role: text;
-                    // Spoken by a screen reader: a thumbnail's badge
-                    accessible-label: @tr("With the camera's JPEG");
                 }
                 // The pointer rested on the cell: its file's name, when
                 // it was taken and its size, over the cell (the

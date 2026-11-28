@@ -92,10 +92,22 @@ fn a_preset_is_saved_offered_and_laid_on_the_selection() {
     assert_eq!(laid.credit.copyright, "© 2026 A");
     assert_eq!(laid.place.city, "Lisbon");
     assert!(app.get_status().contains("Studio"), "{}", app.get_status());
-    // The METADATA section's lines say them.
+    // The METADATA section's rows say them (§768).
     crate::panel::words::show_frame_words(&state.borrow(), &app);
-    assert_eq!(app.get_frame_credit(), "© 2026 A");
-    assert_eq!(app.get_frame_place(), "Lisbon");
+    let row = |key: &str| {
+        app.get_meta_fields()
+            .iter()
+            .find(|f| f.key == key)
+            .map(|f| f.value.to_string())
+            .unwrap_or_default()
+    };
+    assert_eq!(row("copyright"), "© 2026 A");
+    assert_eq!(row("city"), "Lisbon");
+    // A row typed into: that field alone, on the photo.
+    app.invoke_meta_field_edited("country".into(), " Portugal ".into());
+    assert_eq!(meta(&state.borrow()).place.country, "Portugal");
+    assert_eq!(meta(&state.borrow()).place.city, "Lisbon", "the rest kept");
+    app.invoke_undo();
     app.invoke_undo();
     let back = meta(&state.borrow());
     assert!(back.credit.is_empty() && back.place.is_empty(), "{back:?}");

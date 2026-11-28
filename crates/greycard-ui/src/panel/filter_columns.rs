@@ -1,8 +1,7 @@
-//! The Library filter's Metadata columns and the strip's filter type
-//! (§765): which facets the columns show, each column's values with
-//! their counts, and what the strip's bar offers. Both set the one
-//! filter the rest of the window has; nothing here keeps a filter of
-//! its own.
+//! The Library filter's Metadata columns (§765): which facets the
+//! columns show, and each column's values with their counts. They set
+//! the one filter the rest of the window has; nothing here keeps a
+//! filter of its own.
 
 use std::rc::Rc;
 
@@ -30,66 +29,6 @@ pub(crate) fn columns_from(fields: &[String]) -> Vec<Facet> {
         columns = FIRST.to_vec();
     }
     columns
-}
-
-/// What the strip's bar filters by (§765).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum StripKind {
-    #[default]
-    Off,
-    Flag,
-    Stars,
-    Label,
-    Facet(Facet),
-}
-
-impl StripKind {
-    /// As the settings keep it: "flag", "stars", "label", a facet's
-    /// field, or empty for none.
-    pub(crate) fn key(self) -> String {
-        match self {
-            StripKind::Off => String::new(),
-            StripKind::Flag => "flag".into(),
-            StripKind::Stars => "stars".into(),
-            StripKind::Label => "label".into(),
-            StripKind::Facet(f) => f.field().into(),
-        }
-    }
-
-    pub(crate) fn from_key(key: &str) -> StripKind {
-        match key {
-            "flag" => StripKind::Flag,
-            "stars" => StripKind::Stars,
-            "label" => StripKind::Label,
-            other => Facet::from_field(other).map_or(StripKind::Off, StripKind::Facet),
-        }
-    }
-
-    /// The window's word for its kind ("facet" for any facet).
-    fn window_kind(self) -> &'static str {
-        match self {
-            StripKind::Off => "",
-            StripKind::Flag => "flag",
-            StripKind::Stars => "stars",
-            StripKind::Label => "label",
-            StripKind::Facet(_) => "facet",
-        }
-    }
-
-    /// Its name on the strip's type button.
-    fn word(self) -> String {
-        match self {
-            // The strip's filter type: no filter on the strip
-            StripKind::Off => tr!("Off"),
-            // The strip's filter type
-            StripKind::Flag => tr!("Flag"),
-            // The strip's filter type
-            StripKind::Stars => tr!("Rating"),
-            // The strip's filter type
-            StripKind::Label => tr!("Label"),
-            StripKind::Facet(f) => crate::i18n::text(filter::facet_caption(f)),
-        }
-    }
 }
 
 /// A column's values: All first (its key empty, on while nothing in
@@ -235,31 +174,6 @@ pub(crate) fn show(st: &State, app: &App, rows: &[FacetRow], total: usize) {
     app.set_filter_text_in_force(!st.views.filter.text.trim().is_empty());
     app.set_filter_attribute_in_force(attribute_in_force(&st.views.filter));
     app.set_filter_metadata_in_force(metadata_in_force(st));
-    let strip = st.views.strip_filter;
-    app.set_strip_filter_kind(strip.window_kind().into());
-    app.set_strip_filter_word(strip.word().into());
-    let row = match strip {
-        StripKind::Facet(f) => column(st, f, rows, total),
-        _ => FacetRow::default(),
-    };
-    let chips: Vec<FacetChip> = row.chips.iter().collect();
-    let chosen: Vec<&FacetChip> = chips.iter().filter(|c| c.on && !c.key.is_empty()).collect();
-    app.set_strip_filter_values(
-        match chosen.len() {
-            // The strip's facet filter: nothing in it chosen
-            0 => tr!("All"),
-            1 => chosen[0].text.to_string(),
-            // The strip's facet filter: how many of its values are on
-            n => tr!("{n} chosen", n = n),
-        }
-        .into(),
-    );
-    app.set_strip_filter_code(row.code);
-    keep(
-        app.get_strip_filter_chips(),
-        |m| app.set_strip_filter_chips(m),
-        chips,
-    );
 }
 
 /// `rows` into the window's list `now` in place where it is one this
@@ -382,25 +296,6 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                 }
             }
             crate::panel::cull::apply_filter(&state, &app);
-        });
-    }
-    {
-        let (state, weak) = (state.clone(), app.as_weak());
-        app.on_strip_filter_chosen(move |kind, code| {
-            let Some(app) = weak.upgrade() else { return };
-            let chosen = match kind.as_str() {
-                "facet" => Facet::ALL
-                    .get(code.max(0) as usize)
-                    .map_or(StripKind::Off, |f| StripKind::Facet(*f)),
-                other => StripKind::from_key(other),
-            };
-            {
-                let mut st = state.borrow_mut();
-                st.views.strip_filter = chosen;
-                let key = chosen.key();
-                crate::panel::prefs::keep(&st, |s| s.strip_filter = key);
-            }
-            crate::panel::cull::show_filter(&state.borrow(), &app);
         });
     }
 }

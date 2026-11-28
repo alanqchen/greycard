@@ -936,7 +936,6 @@ impl State {
                 pictured: [(0, 0); 2],
                 filter: filter::Filter::default(),
                 filter_columns: panel::filter_columns::FIRST.to_vec(),
-                strip_filter: Default::default(),
                 sizes: Default::default(),
                 index: None,
                 index_reader: None,

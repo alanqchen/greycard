@@ -234,14 +234,6 @@ pub struct Settings {
         deserialize_with = "strings_leniently"
     )]
     pub filter_columns: Vec<String>,
-    /// The strip's filter type (§765): "flag", "stars", "label" or a
-    /// facet's field; empty for none. Written as it is chosen.
-    #[serde(
-        default,
-        skip_serializing_if = "String::is_empty",
-        deserialize_with = "string_leniently"
-    )]
-    pub strip_filter: String,
     /// Whether a folder chosen in a root's tree in the left pane opens
     /// with the frames of the folders under it too, or only its own.
     /// Off by default: a folder's own frames are the cheap way into a
@@ -898,7 +890,6 @@ impl Default for Settings {
             start_view: START_VIEWS[0].into(),
             filter_bar: true,
             filter_columns: Vec::new(),
-            strip_filter: String::new(),
             folder_tree_subfolders: false,
             profiles_all_cameras: false,
             thumb_cache_mb: greycard_library::thumbs::DEFAULT_CAP / (1024 * 1024),
@@ -1524,7 +1515,6 @@ mod tests {
             start_view: "Library".into(),
             filter_bar: false,
             filter_columns: vec!["iso".into(), "camera".into()],
-            strip_filter: "flag".into(),
             folder_tree_subfolders: true,
             profiles_all_cameras: true,
             thumb_cache_mb: 1024,

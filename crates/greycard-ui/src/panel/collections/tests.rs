@@ -2081,7 +2081,8 @@ fn no_list_fed_menu_passes_the_texture_limit() {
             settle(app);
         }
 
-        // The recent folders, under the folder's name.
+        // The recent folders, in the strip's source menu (§756), now
+        // the one place they are offered.
         let folders: Vec<crate::RecentFolder> = (0..n)
             .map(|i| crate::RecentFolder {
                 title: format!("Folder {i:04}").into(),
@@ -2092,10 +2093,11 @@ fn no_list_fed_menu_passes_the_texture_limit() {
         app.set_grid_open(false);
         app.set_open_folder_name("Here".into());
         app.set_recent_folders(ModelRc::new(VecModel::from(folders)));
+        app.set_strip_head_shown(true);
         settle(app);
-        ElementHandle::find_by_element_type_name(app, "FolderName")
+        ElementHandle::find_by_element_id(app, "App::strip-source")
             .next()
-            .unwrap()
+            .expect("the strip's source")
             .invoke_accessible_default_action();
         settle(app);
         fits("Recent folders", menu_entries_starting(app, "Folder "), 2);

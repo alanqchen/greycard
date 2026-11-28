@@ -897,8 +897,10 @@ export component Section inherits VerticalLayout {
                 peeked(p) => { root.peeked(p); }
             }
             // A section with no eye keeps its room, so the eyes and the
-            // resets stand in their columns down the panel.
-            if !root.switchable: Rectangle {
+            // resets stand in their columns down the panel; one with a +
+            // menu and no eye (the left pane's lists) gives it to the
+            // +, which then ends the header (§766).
+            if !root.switchable && root.adds.length == 0: Rectangle {
                 width: root.switch-width;
             }
         }
@@ -3195,25 +3197,24 @@ component ThumbMark inherits Rectangle {
     }
 }
 
-// What a frame has been through, in the corner of its picture opposite
-// the badges' (rating, flag, color), a mark each on its own scrim: a
-// pencil for a frame whose edit is not the default, a crop for one
-// cropped or straightened, sparkles for the learned denoiser, a
-// picture going down for one exported, a bookmark for one in a
-// collection. A raw with the camera's JPEG beside it says so in a
-// word, "+JPEG", after them, where the cell has no row of its own for
-// it (the grid's; the strip says it under the picture).
+// What a frame has been through, on its picture's top right corner,
+// a mark each on its own scrim: a pencil for a frame whose edit is not
+// the default, a crop for one cropped or straightened, sparkles for
+// the learned denoiser, a picture going down for one exported, a
+// bookmark for one in a collection. Its own size, so a cell can set it
+// against the picture's corner.
 export component ThumbMarks inherits HorizontalLayout {
     in property <bool> edited;
     in property <bool> cropped;
     in property <bool> denoised;
     in property <bool> exported;
     in property <bool> collected;
-    in property <bool> paired;
     in property <length> glyph: 9px;
     out property <bool> any: root.edited || root.cropped || root.denoised || root.exported
-        || root.collected || root.paired;
+        || root.collected;
     visible: root.any;
+    width: self.preferred-width;
+    height: self.preferred-height;
     spacing: 2px;
     if root.edited: edited-mark := ThumbMark {
         icon: @image-url("icons/pencil.svg");
@@ -3245,23 +3246,27 @@ export component ThumbMarks inherits HorizontalLayout {
         // Spoken by a screen reader: a thumbnail's badge
         label: @tr("In a collection");
     }
-    if root.paired: Rectangle {
-        height: root.glyph + 6px;
-        width: jpeg.preferred-width + root.glyph * 2 / 3;
-        border-radius: Theme.radius-sm;
-        background: #00000080;
-        jpeg := Text {
-            x: (parent.width - self.width) / 2;
-            height: parent.height;
-            text: "+JPEG";
-            color: Theme.over-text-secondary;
-            font-size: root.glyph;
-            font-weight: Theme.weight-medium;
-            vertical-alignment: center;
-            accessible-role: text;
-            // Spoken by a screen reader: a thumbnail's badge
-            accessible-label: @tr("With the camera's JPEG");
-        }
+}
+
+// The camera's JPEG beside a raw: "+JPEG" on a scrim of its own, on
+// the picture's bottom right corner, in the grid and the strip alike.
+export component JpegPill inherits Rectangle {
+    in property <length> glyph: 9px;
+    width: jpeg.preferred-width + root.glyph * 2 / 3;
+    height: root.glyph + 6px;
+    border-radius: Theme.radius-sm;
+    background: #00000080;
+    jpeg := Text {
+        x: (parent.width - self.width) / 2;
+        height: parent.height;
+        text: "+JPEG";
+        color: Theme.over-text-secondary;
+        font-size: root.glyph;
+        font-weight: Theme.weight-medium;
+        vertical-alignment: center;
+        accessible-role: text;
+        // Spoken by a screen reader: a thumbnail's badge
+        accessible-label: @tr("With the camera's JPEG");
     }
 }
 

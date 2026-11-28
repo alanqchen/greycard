@@ -4323,8 +4323,13 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     assert_eq!(mode(), "100");
     // FILL, from FIT's menu: the first entry is Fit, the second Fill.
     app.set_zoom_menu_shown(false);
-    let (at, size) = crate::testing::by_id(&app, "NavigatorSection::fit-button");
-    crate::testing::click(&app, at.x + size.width - 6.0, at.y + size.height / 2.0);
+    // Its chevron, beside the word (the feedback of 2026-11-28).
+    let chevron =
+        i_slint_backend_testing::ElementHandle::find_by_element_id(&app, "NavChoice::chevron-box")
+            .min_by(|a, b| a.absolute_position().x.total_cmp(&b.absolute_position().x))
+            .expect("FIT's chevron");
+    let (at, size) = (chevron.absolute_position(), chevron.size());
+    crate::testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     crate::testing::press(&app, slint::platform::Key::DownArrow);
     crate::testing::press(&app, slint::platform::Key::DownArrow);
     crate::testing::press(&app, slint::platform::Key::Return);
@@ -4334,10 +4339,11 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     assert!(filled > fitted, "{filled} over {fitted}");
     assert!(6000.0 * filled >= vw - 1.0 && 4000.0 * filled >= vh - 1.0);
     assert_eq!(mode(), "fill");
-    // A level from the user's menu, by the keys: 50%, the third.
+    // A level from the user's menu, by the keys: 50%, the fifth
+    // (Lightroom's list, 6% first).
     crate::testing::click_id(&app, "NavigatorSection::fit-button");
     app.set_zoom_menu_shown(true);
-    for _ in 0..3 {
+    for _ in 0..5 {
         crate::testing::press(&app, slint::platform::Key::DownArrow);
     }
     crate::testing::press(&app, slint::platform::Key::Return);

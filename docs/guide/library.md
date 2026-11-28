@@ -342,18 +342,12 @@ range is on.
 
 ### The filmstrip's filter
 
-The filmstrip's bar has a filter of its own, at its right end:
-**Filter:** and a menu.
-
-- Choose **Flag**, **Rating** or **Label** to put those chips on the
-  bar.
-- Choose a facet, such as **Camera**, to get a menu of its values with
-  their counts.
-- Choose **Off** to take the chips off the bar.
+The filmstrip's bar has a filter button at its right end, lit while a
+filter is on. Click it for **Rating** (with **≥** or **=**), **Flag**
+and **Color Label**, all of which you can set at once, and **Clear**.
 
 It is the same filter as the grid's. What you set in the filmstrip
-shows in the grid's header, and the other way round. Changing the menu
-does not clear what you set; **Clear** on the bar does.
+shows in the grid's header, and the other way round.
 
 In the **CULLING** section the filter is stacked to fit the panel: the
 same tabs, with the columns one under another.

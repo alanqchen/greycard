@@ -567,3 +567,14 @@ export struct SectionAdd {
     key: string,
     enabled: bool,
 }
+
+/// One row of the METADATA section, as Lightroom lays them (§768): its
+/// key, the label over it, the chosen photos' value, whether they
+/// differ, and whether it can be typed into.
+export struct MetaField {
+    key: string,
+    label: string,
+    value: string,
+    mixed: bool,
+    editable: bool,
+}

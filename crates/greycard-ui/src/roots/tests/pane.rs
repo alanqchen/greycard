@@ -814,7 +814,7 @@ fn a_roots_count_changing_moves_nothing_in_the_left_pane() {
     // still has every place watched in view, and short enough that it
     // scrolls: ROOTS' links are in its + menu now (§766), a row less.
     app.window()
-        .set_size(slint::LogicalSize::new(1200.0, 650.0));
+        .set_size(slint::LogicalSize::new(1200.0, 620.0));
     app.set_grid_open(true);
     let (state, worker) = state_for(&app, Vec::new());
     {

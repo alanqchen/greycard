@@ -4096,7 +4096,7 @@ fn a_radials_feather_and_turn_handles_drag_on_the_picture() {
         panic!()
     };
     // The +x feather handle out toward the edge: less fade.
-    let (shape, _app) = run(a_radial(0.2, 0.1), 5, (25.0, 0.0));
+    let (shape, app) = run(a_radial(0.2, 0.1), 5, (25.0, 0.0));
     let Shape::Radial {
         feather, radius, ..
     } = shape
@@ -4104,6 +4104,12 @@ fn a_radials_feather_and_turn_handles_drag_on_the_picture() {
         panic!("{shape:?}")
     };
     assert!(feather < was, "{feather} after {was}");
+    // And as a frame reads the edit back from the panel: the Feather
+    // slider moved with it, so the next frame does not undo the drag.
+    assert!(
+        (app.get_mask_feather() - feather).abs() < 1e-6,
+        "the slider"
+    );
     assert_eq!(radius, [0.2, 0.1], "the radii kept");
     // The +x turn handle down: turned, the radii kept.
     let (shape, _app) = run(a_radial(0.2, 0.1), 9, (0.0, 80.0));

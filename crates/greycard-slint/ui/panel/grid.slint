@@ -4,7 +4,7 @@
 
 import { Theme, MenuFit } from "../theme.slint";
 import { Thumb, ThumbCell, FilterChip, FacetRow, FolderTile, SortMenu, GridHead, GridPlace, CollectionChoice } from "../structs.slint";
-import { ButtonKeys, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
+import { ButtonKeys, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, JpegPill, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
 import { FilterBar, FilterRoom, SortButton } from "filter.slint";
 import { LoadingCard } from "loading.slint";
 
@@ -1100,8 +1100,22 @@ export component GridSheet inherits Rectangle {
                         denoised: t.denoised;
                         exported: t.exported || t.queue-done;
                         collected: t.collected;
-                        paired: t.paired;
                         glyph: clamp(root.grid-cell / 16, 9px, 18px);
+                    }
+                    // The camera's JPEG: the picture's bottom right,
+                    // the badges being at its bottom left.
+                    if !root.lightbox && t.paired: JpegPill {
+                        glyph: clamp(root.grid-cell / 16, 9px, 18px);
+                        x: clamp(
+                            Theme.space-1 + (parent.box-w + parent.shown-w) / 2
+                                - self.width - Theme.space-1,
+                            Theme.space-1,
+                            max(Theme.space-1, Theme.space-1 + parent.box-w - self.width));
+                        y: clamp(
+                            Theme.space-1 + (parent.box-h + parent.shown-h) / 2
+                                - self.height - Theme.space-1,
+                            Theme.space-1,
+                            max(Theme.space-1, Theme.space-1 + parent.box-h - self.height));
                     }
                     // The frame the export queue is writing now: the
                     // status plate's running bar, along the foot of

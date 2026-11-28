@@ -1368,6 +1368,27 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             app.invoke_view_changed();
         });
     }
+    // A mask's eye held (§764): the mask flipped for the view alone.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_adjustment_peeked(move |i, on| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let mut st = state.borrow_mut();
+            if !crate::panel::edit::develops_here(&st) {
+                return;
+            }
+            let edit = on.then(|| {
+                let mut e = read_edit(&app, &st.develop.edit, st.develop.target);
+                if let Some(a) = e.adjustments.get_mut(i.max(0) as usize) {
+                    a.enabled = !a.enabled;
+                }
+                e
+            });
+            crate::panel::edit::peek_view(&mut st, &app, edit);
+        });
+    }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         app.on_component_changed(move |c| {
@@ -1992,6 +2013,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .and_then(|i| st.develop.edit.adjustments.get_mut(i))
                 .and_then(|a| a.mask.components.get_mut(which))
             {
+                // The panel's Feather slider is what each frame reads the
+                // radial's feather from (`read_edit`): moved with the
+                // dot, or the dot's drag is undone at the next frame
+                // (the feedback of 2026-11-28, a recording of it).
+                if let Shape::Radial { feather, .. } = &moved {
+                    app.set_mask_feather(*feather);
+                }
                 c.shape = moved;
             }
             app.window().request_redraw();

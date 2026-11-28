@@ -1454,6 +1454,37 @@ fn develop_for_view(st: &mut State, app: &App, edit: Edit) {
     });
 }
 
+/// An eye held (§764), a section's or a mask's: `edit`, the edit with
+/// the thing flipped, shown as a history row's state is
+/// (`history::peek`), so the frame is drawn with it and what the shader
+/// previews (Light, the color, the curves, the vignette...) flips at
+/// once; only what it cannot (denoise, detail, lens, sharpen) waits on a
+/// develop. None: the panel's own edit again, developed only if the
+/// peek asked one. Sending the develop alone was not enough: each frame
+/// drew the panel's own edit over it. No words on the status line.
+pub(crate) fn peek_view(st: &mut State, app: &App, edit: Option<Edit>) {
+    match edit {
+        Some(edit) => {
+            let panel = read_edit(app, &st.develop.edit, st.develop.target);
+            let unseen =
+                !greycard_render::finish::not_previewed(&edit, &panel, st.open_mosaic().kind())
+                    .is_empty();
+            crate::panel::history::peek(st, app, Some(edit.clone()), "");
+            if unseen {
+                st.develop.eye_developed = true;
+                develop_for_view(st, app, edit);
+            }
+        }
+        None => {
+            crate::panel::history::peek(st, app, None, "");
+            if std::mem::take(&mut st.develop.eye_developed) {
+                let edit = read_edit(app, &st.develop.edit, st.develop.target);
+                develop_for_view(st, app, edit);
+            }
+        }
+    }
+}
+
 /// The eye held (§757): on Develop's tab, the section flipped for the
 /// view while held, and the panel's own edit again on release. Not on
 /// the Masks tab, whose sections are a mask's.
@@ -1470,36 +1501,14 @@ pub(crate) fn install_peek(app: &App, state: &Rc<Shared>) {
         if !develops_here(&st) {
             return;
         }
-        // Shown as a history row's state is (`history::peek`): the
-        // frame is drawn with it, so what the shader previews (Light,
-        // the color, the curves, the vignette...) flips at once, and
-        // only what it cannot (denoise, detail, lens, sharpen) waits
-        // on a develop. Sending the develop alone was not enough: each
-        // frame drew the panel's own edit over it.
-        if on {
-            let Some(edit) = peeked_edit(&st, &app, &name) else {
-                return;
-            };
-            let panel = read_edit(&app, &st.develop.edit, st.develop.target);
-            let unseen =
-                !greycard_render::finish::not_previewed(&edit, &panel, st.open_mosaic().kind())
-                    .is_empty();
-            // The status line while the eye is held
-            let what = tr!("the section flipped while its eye is held");
-            crate::panel::history::peek(&mut st, &app, Some(edit.clone()), &what);
-            // Its note of what waits on a restore is a history row's;
-            // the eye develops it now.
-            app.set_status(what.into());
-            if unseen {
-                st.develop.eye_developed = true;
-                develop_for_view(&mut st, &app, edit);
+        let edit = if on {
+            match peeked_edit(&st, &app, &name) {
+                Some(e) => Some(e),
+                None => return,
             }
         } else {
-            crate::panel::history::peek(&mut st, &app, None, "");
-            if std::mem::take(&mut st.develop.eye_developed) {
-                let edit = read_edit(&app, &st.develop.edit, st.develop.target);
-                develop_for_view(&mut st, &app, edit);
-            }
-        }
+            None
+        };
+        peek_view(&mut st, &app, edit);
     });
 }

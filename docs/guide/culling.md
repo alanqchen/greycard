@@ -91,6 +91,15 @@ The **METADATA** section holds the frame's **Title** and its
 **Keywords**. It is in Library's right sidebar, under INFO beside
 the grid and under VIEW in the loupe.
 
+Between them, each field is its name over its value, as in
+Lightroom: **Caption**, **Creator**, **Copyright**, the **File Name**
+and when it was **Captured**, then **Location**, **City**, **State /
+Province** and **Country**. Click a value to type in it; **Enter** or
+clicking elsewhere keeps it, **Esc** puts it back. With several photos
+chosen it goes on all of them, and a field they differ in says
+**Mixed**. Separate several creators with semicolons. File Name and
+Captured are the file's and cannot be typed in.
+
 Type a title and press **Enter** or **Tab**, or click a frame, to keep it;
 **Esc** puts back what was there. In the Keywords field a comma or
 **Enter** ends a word, which goes on at once and shows as a chip under

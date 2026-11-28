@@ -4,7 +4,7 @@
 import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { FilterChip, FacetChip, FacetRow, SortMenu, CollectionChoice } from "../structs.slint";
-import { PanelButton, Typing } from "../controls.slint";
+import { PanelButton, TipArea, Typing } from "../controls.slint";
 
 // A chip of the filter: a pill that says what it asks and how many
 // frames it would leave. A chip that leads nowhere is dimmed rather
@@ -395,143 +395,6 @@ export component FilterColumn inherits Rectangle {
     }
 }
 
-// The filter on the strip's bar (§765): Filter:, a menu of what it
-// filters by, and that filter's controls. The same filter as
-// Library's: what is set here shows there.
-export component StripFilter inherits HorizontalLayout {
-    /// "", "flag", "stars", "label" or "facet".
-    in property <string> kind;
-    in property <string> word;
-    /// A facet's: its code, what its menu button says, and its values.
-    in property <int> code;
-    in property <string> values-word;
-    in property <[FacetChip]> chips;
-    in property <[FacetRow]> kinds;
-    in property <[FilterChip]> stars;
-    in property <[FilterChip]> flags;
-    in property <[FilterChip]> labels;
-    in property <bool> exact;
-    in property <bool> on;
-    callback chosen(string, int);
-    callback star-picked(int);
-    callback flag-toggled(int, bool);
-    callback label-toggled(int, bool);
-    callback exact-toggled();
-    callback value-clicked(int, string, bool, bool);
-    callback cleared();
-    spacing: Theme.space-1;
-    alignment: start;
-    Text {
-        // The strip's bar: before the filter type's menu
-        text: @tr("Filter:");
-        color: Theme.text-muted;
-        font-size: Theme.font-xs;
-        vertical-alignment: center;
-    }
-    type-word := MenuWord {
-        text: root.word;
-        // The strip's bar: the menu of what its filter filters by
-        name: @tr("Filter by: {}", root.word);
-        strong: root.kind != "";
-        clicked => { type-menu.show({ x: 0, y: self.height }); }
-        type-menu := ContextMenuArea {
-            width: 0px;
-            height: 0px;
-            enabled: false;
-            Menu {
-                MenuItem {
-                    title: @tr("Off");
-                    checked: root.kind == "";
-                    activated => { root.chosen("", 0); }
-                }
-                MenuItem {
-                    title: @tr("Flag");
-                    checked: root.kind == "flag";
-                    activated => { root.chosen("flag", 0); }
-                }
-                MenuItem {
-                    title: @tr("Rating");
-                    checked: root.kind == "stars";
-                    activated => { root.chosen("stars", 0); }
-                }
-                MenuItem {
-                    title: @tr("Label");
-                    checked: root.kind == "label";
-                    activated => { root.chosen("label", 0); }
-                }
-                MenuSeparator { }
-                for k in root.kinds: MenuItem {
-                    title: k.name;
-                    checked: root.kind == "facet" && root.code == k.code;
-                    activated => { root.chosen("facet", k.code); }
-                }
-            }
-        }
-    }
-    if root.kind == "flag": HorizontalLayout {
-        spacing: 3px;
-        for chip[i] in root.flags: Chip {
-            text: chip.text;
-            count: chip.count;
-            on: chip.on;
-            out: chip.out;
-            tight: true;
-            clicked(ctrl) => { root.flag-toggled(i, ctrl); }
-        }
-    }
-    if root.kind == "stars": HorizontalLayout {
-        spacing: 3px;
-        for chip[i] in root.stars: Chip {
-            text: chip.text;
-            count: chip.count;
-            on: chip.on;
-            tight: true;
-            clicked(ctrl) => { root.star-picked(i); }
-        }
-        Chip {
-            text: root.exact ? @tr("exactly") : @tr("or more");
-            shows-count: false;
-            on: root.exact;
-            tight: true;
-            clicked(ctrl) => { root.exact-toggled(); }
-        }
-    }
-    if root.kind == "label": HorizontalLayout {
-        spacing: 3px;
-        for chip[i] in root.labels: LabelChip {
-            text: chip.text;
-            count: chip.count;
-            on: chip.on;
-            out: chip.out;
-            tight: true;
-            label-code: chip.code;
-            clicked(ctrl) => { root.label-toggled(i, ctrl); }
-        }
-    }
-    if root.kind == "facet": values-word := MenuWord {
-        text: root.values-word;
-        strong: true;
-        clicked => { values-menu.show({ x: 0, y: self.height }); }
-        values-menu := ContextMenuArea {
-            width: 0px;
-            height: 0px;
-            enabled: false;
-            Menu {
-                for chip in root.chips: MenuItem {
-                    // The strip's facet menu: a value and how many photos have it
-                    title: @tr("{} ({})", chip.text, chip.count);
-                    checked: chip.on;
-                    activated => { root.value-clicked(root.code, chip.key, false, false); }
-                }
-            }
-        }
-    }
-    if root.on: MenuWord {
-        // The strip's bar: takes the whole filter off
-        text: @tr("Clear");
-        clicked => { root.cleared(); }
-    }
-}
 
 // The bar's count and buttons: Presets, Clear and the Sort button, at
 // the end of the tab row over the grid, on a row of their own in
@@ -1008,6 +871,146 @@ export component FilterBar inherits Rectangle {
                     words: @tr("Add column");
                     min-width: self.preferred-width;
                     clicked => { root.column-added(); root.released(); }
+                }
+            }
+        }
+    }
+}
+
+// The filter on the strip's bar (§765, the feedback of 2026-11-28): a
+// filter button, lit while a filter is on, opening a popover of
+// Lightroom's rows, Rating, Flag and Color Label, all settable at once.
+// The same filter as Library's: what is set here shows there.
+export component StripFilter inherits Rectangle {
+    in property <[FilterChip]> stars;
+    in property <[FilterChip]> flags;
+    in property <[FilterChip]> labels;
+    in property <bool> exact;
+    in property <bool> on;
+    callback star-picked(int);
+    callback flag-toggled(int, bool);
+    callback label-toggled(int, bool);
+    callback exact-toggled();
+    callback cleared();
+    width: Theme.icon + 2 * Theme.space-1 + 6px;
+    border-radius: Theme.radius-sm;
+    background: button-ta.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    // The strip's bar: the button that opens its filter
+    accessible-label: @tr("Filter");
+    accessible-description: root.on ? @tr("in use") : "";
+    accessible-action-default => { pop.show(); }
+    Image {
+        source: @image-url("../icons/sliders-horizontal.svg");
+        colorize: root.on ? Theme.accent : (button-ta.has-hover ? Theme.text : Theme.text-secondary);
+        width: Theme.icon;
+        height: Theme.icon;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
+    button-ta := TipArea {
+        // The strip's bar: the filter button, at the pointer
+        words: @tr("Filter");
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { pop.show(); }
+    }
+    property <length> line-h: Theme.control-height - 2px;
+    property <length> pop-h: 4 * root.line-h + 3 * Theme.space-1 + 2 * Theme.space-2;
+    // Above the bar, which is at the window's foot, its right edge on
+    // the button's.
+    pop := PopupWindow {
+        x: root.width - 340px;
+        y: -root.pop-h - 4px;
+        width: 340px;
+        height: root.pop-h;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.raised;
+            border-radius: Theme.radius-md;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            drop-shadow-blur: 12px;
+            drop-shadow-color: #00000080;
+            GridLayout {
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
+                Row {
+                    GroupWord {
+                        // The strip's filter: the stars' row
+                        text: @tr("Rating");
+                        height: root.line-h;
+                    }
+                    HorizontalLayout {
+                        spacing: 3px;
+                        alignment: start;
+                        Chip {
+                            text: root.exact ? "=" : "\u{2265}";
+                            name: root.exact ? @tr("exactly") : @tr("or more");
+                            shows-count: false;
+                            on: root.exact;
+                            tight: true;
+                            clicked(ctrl) => { root.exact-toggled(); }
+                        }
+                        for chip[i] in root.stars: Chip {
+                            text: chip.text;
+                            count: chip.count;
+                            on: chip.on;
+                            tight: true;
+                            shows-count: false;
+                            clicked(ctrl) => { root.star-picked(i); }
+                        }
+                    }
+                }
+                Row {
+                    GroupWord {
+                        // The strip's filter: the flags' row
+                        text: @tr("Flag");
+                        height: root.line-h;
+                    }
+                    HorizontalLayout {
+                        spacing: 3px;
+                        alignment: start;
+                        for chip[i] in root.flags: Chip {
+                            text: chip.text;
+                            count: chip.count;
+                            on: chip.on;
+                            out: chip.out;
+                            tight: true;
+                            clicked(ctrl) => { root.flag-toggled(i, ctrl); }
+                        }
+                    }
+                }
+                Row {
+                    GroupWord {
+                        // The strip's filter: the color labels' row
+                        text: @tr("Color Label");
+                        height: root.line-h;
+                    }
+                    HorizontalLayout {
+                        spacing: 3px;
+                        alignment: start;
+                        for chip[i] in root.labels: LabelChip {
+                            text: chip.text;
+                            count: chip.count;
+                            on: chip.on;
+                            out: chip.out;
+                            tight: true;
+                            shows-count: false;
+                            label-code: chip.code;
+                            clicked(ctrl) => { root.label-toggled(i, ctrl); }
+                        }
+                    }
+                }
+                Row {
+                    Rectangle { }
+                    HorizontalLayout {
+                        alignment: end;
+                        PanelButton {
+                            text: @tr("Clear");
+                            enabled: root.on;
+                            clicked => { root.cleared(); }
+                        }
+                    }
                 }
             }
         }

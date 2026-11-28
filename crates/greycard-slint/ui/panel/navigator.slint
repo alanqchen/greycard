@@ -21,6 +21,13 @@ component NavChoice inherits Rectangle {
     height: Theme.control-height - 6px;
     border-radius: Theme.radius-sm;
     background: root.on ? Theme.raised : (ta.has-hover ? Theme.hover : transparent);
+    // The word's press, under the chevron's own: the chevron is beside
+    // the word in the middle, not at the button's edge, so it answers
+    // for itself (the feedback of 2026-11-28: FIT's menu never opened).
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
     HorizontalLayout {
         padding-left: Theme.space-1;
         padding-right: Theme.space-1;
@@ -34,18 +41,22 @@ component NavChoice inherits Rectangle {
             font-weight: root.on ? Theme.weight-medium : Theme.weight-regular;
             vertical-alignment: center;
         }
-        if root.menu: Image {
-            source: @image-url("../icons/chevron-down.svg");
-            colorize: Theme.text-muted;
-            width: 10px;
-            height: 10px;
-            y: (parent.height - self.height) / 2;
-        }
-    }
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            if (root.menu && self.mouse-x > root.width - 16px) { root.chevron(); } else { root.clicked(); }
+        if root.menu: chevron-box := Rectangle {
+            width: 16px;
+            border-radius: Theme.radius-sm;
+            background: chevron-ta.has-hover ? Theme.hover : transparent;
+            Image {
+                source: @image-url("../icons/chevron-down.svg");
+                colorize: chevron-ta.has-hover ? Theme.text : Theme.text-muted;
+                width: 10px;
+                height: 10px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+            }
+            chevron-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.chevron(); }
+            }
         }
     }
 }
@@ -90,7 +101,8 @@ export component NavigatorSection inherits Section {
 
     title: @tr("NAVIGATOR");
     icon: @image-url("../icons/maximize.svg");
-    note: root.zoom-text;
+    // No zoom in the header (the feedback of 2026-11-28): the row
+    // under it says it.
     collapsed <=> root.collapsed-navigator;
     empty: false;
     // The zooms over the frame, as Lightroom's (the feedback of
@@ -145,11 +157,30 @@ export component NavigatorSection inherits Section {
                 height: 0px;
                 enabled: false;
                 Menu {
-                    for z in [{ level: 0.25, title: "25%" }, { level: 1.0 / 3, title: "33.3%" },
-                              { level: 0.5, title: "50%" }, { level: 2.0 / 3, title: "66.7%" },
-                              { level: 2, title: "200%" }, { level: 3, title: "300%" },
-                              { level: 4, title: "400%" }]: MenuItem {
+                    // Lightroom's (the feedback of 2026-11-28): the
+                    // zooms under 1:1, 1:1, and those past it.
+                    for z in [{ level: 1.0 / 16, title: "6%" }, { level: 0.125, title: "12%" },
+                              { level: 0.25, title: "25%" }, { level: 1.0 / 3, title: "33%" },
+                              { level: 0.5, title: "50%" }, { level: 2.0 / 3, title: "66%" }]: MenuItem {
                         title: z.title;
+                        checkable: true;
+                        checked: root.zoom-mode == "custom" && abs(root.user-level - z.level) < 0.001;
+                        activated => { root.user-level = z.level; root.level-asked(z.level); }
+                    }
+                    MenuSeparator { }
+                    MenuItem {
+                        title: "100%";
+                        checkable: true;
+                        checked: root.zoom-mode == "100";
+                        activated => { root.level-asked(1); }
+                    }
+                    MenuSeparator { }
+                    for z in [{ level: 2, title: "200%" }, { level: 3, title: "300%" },
+                              { level: 4, title: "400%" }, { level: 8, title: "800%" },
+                              { level: 16, title: "1600%" }]: MenuItem {
+                        title: z.title;
+                        checkable: true;
+                        checked: root.zoom-mode == "custom" && abs(root.user-level - z.level) < 0.001;
                         activated => { root.user-level = z.level; root.level-asked(z.level); }
                     }
                 }

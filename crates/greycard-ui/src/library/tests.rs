@@ -973,42 +973,6 @@ fn columns_are_chosen_added_removed_and_tick_their_values() {
     crate::testing::remove_dir_retry(&dir);
 }
 
-/// The strip's filter (§765) sets the one filter: a camera chosen
-/// there is on in Library's column, its button says it, and another
-/// type chosen leaves it set.
-#[test]
-fn the_strips_filter_sets_the_one_filter() {
-    use slint::Model;
-    let dir = scratch("strip-filter");
-    let app = crate::testing::window(0);
-    let (state, _worker) = columns_state(&app, &dir, &crate::panel::filter_columns::FIRST);
-    assert_eq!(app.get_strip_filter_kind(), "");
-    assert_eq!(app.get_strip_filter_word(), "Off");
-    let camera = slot(Facet::Camera);
-    app.invoke_strip_filter_chosen("facet".into(), camera);
-    assert_eq!(app.get_strip_filter_kind(), "facet");
-    assert_eq!(app.get_strip_filter_word(), "Camera");
-    assert_eq!(app.get_strip_filter_code(), camera);
-    assert_eq!(app.get_strip_filter_values(), "All");
-    let chip = app.get_strip_filter_chips().row_data(1).expect("a camera");
-    app.invoke_filter_value_clicked(camera, chip.key.clone(), false, false);
-    assert_eq!(app.get_strip_filter_values(), chip.text);
-    assert_eq!(on_keys(&column_at(&app, 1).1), [chip.key.to_string()]);
-    app.invoke_strip_filter_chosen("flag".into(), 0);
-    assert_eq!(app.get_strip_filter_kind(), "flag");
-    assert_eq!(
-        state.borrow().views.filter.chosen(Facet::Camera),
-        [chip.key.to_string()]
-    );
-    assert_eq!(
-        state.borrow().views.strip_filter,
-        crate::panel::filter_columns::StripKind::Flag
-    );
-    state.borrow_mut().views.index_reader = None;
-    drop(state);
-    crate::testing::remove_dir_retry(&dir);
-}
-
 /// The indexer's thread: it makes the library, indexes the folders
 /// asked for, and brings a row up to date after a save, saying
 /// each as it goes — on a database of the test's own.

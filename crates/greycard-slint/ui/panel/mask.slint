@@ -22,6 +22,9 @@ export component AdjustmentsList inherits Section {
     in-out property <bool> collapsed-adjustments;
     callback target-changed(int);
     callback adjustment-toggled(int);
+    /// A mask's eye held (§764): the mask flipped for the view alone
+    /// (true), and back (false); nothing recorded.
+    callback adjustment-peeked(int, bool);
     // The mask whose row is under the pointer, by its index among the
     // masks, -1 for none: lit over the picture while it is.
     in-out property <int> mask-lit: -1;
@@ -284,8 +287,24 @@ export component AdjustmentsList inherits Section {
                                 accessible-checked: lit;
                                 accessible-action-default => { root.adjustment-toggled(i - 1); }
                                 width: Theme.control-height - 4px;
+                                // Held, as a section's eye (§764): the
+                                // flip asked on the press, the icon
+                                // flipped once the hold is known, and
+                                // the click that ends it no click.
+                                property <bool> holding: false;
+                                property <bool> peeking: false;
+                                property <bool> primed: false;
+                                property <bool> swallow: false;
+                                Timer {
+                                    interval: 200ms;
+                                    running: mask-eye.holding && !mask-eye.peeking;
+                                    triggered => {
+                                        mask-eye.peeking = true;
+                                        mask-eye.swallow = true;
+                                    }
+                                }
                                 Image {
-                                    source: lit ? @image-url("../icons/eye.svg") : @image-url("../icons/eye-off.svg");
+                                    source: (lit != mask-eye.peeking) ? @image-url("../icons/eye.svg") : @image-url("../icons/eye-off.svg");
                                     colorize: eye-ta.has-hover ? Theme.text : lit ? Theme.text-secondary : Theme.text-muted;
                                     width: Theme.icon;
                                     height: Theme.icon;
@@ -299,7 +318,46 @@ export component AdjustmentsList inherits Section {
                                         root.mask-lit = self.has-hover ? -1 : i - 1;
                                         root.lit-changed();
                                     }
-                                    clicked => { root.adjustment-toggled(i - 1); }
+                                    pointer-event(e) => {
+                                        if (e.button != PointerEventButton.left) { return; }
+                                        if (e.kind == PointerEventKind.down) {
+                                            mask-eye.holding = true;
+                                            if (!mask-eye.peeking) { mask-eye.swallow = false; }
+                                            if (!mask-eye.primed) {
+                                                mask-eye.primed = true;
+                                                root.adjustment-peeked(i - 1, true);
+                                            }
+                                        } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                                            mask-eye.holding = false;
+                                            if (mask-eye.peeking) {
+                                                mask-eye.peeking = false;
+                                                mask-eye.primed = false;
+                                                mask-eye.swallow = mask-eye.swallow && e.kind == PointerEventKind.up;
+                                                root.adjustment-peeked(i - 1, false);
+                                            } else if (mask-eye.primed && (e.kind == PointerEventKind.cancel
+                                                    || self.mouse-x < 0 || self.mouse-y < 0
+                                                    || self.mouse-x > self.width || self.mouse-y > self.height)) {
+                                                mask-eye.primed = false;
+                                                root.adjustment-peeked(i - 1, false);
+                                            }
+                                        }
+                                    }
+                                    clicked => {
+                                        if (mask-eye.swallow) {
+                                            mask-eye.swallow = false;
+                                            if (mask-eye.peeking) {
+                                                mask-eye.holding = false;
+                                                mask-eye.peeking = false;
+                                                mask-eye.primed = false;
+                                                root.adjustment-peeked(i - 1, false);
+                                            }
+                                            return;
+                                        }
+                                        // A click: the flip the press began
+                                        // is the edit's now.
+                                        mask-eye.primed = false;
+                                        root.adjustment-toggled(i - 1);
+                                    }
                                 }
                             }
                         }

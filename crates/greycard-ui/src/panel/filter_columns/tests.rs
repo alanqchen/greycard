@@ -11,20 +11,3 @@ fn kept_columns_are_read_by_field() {
     let many: Vec<String> = Facet::ALL.iter().map(|f| f.field().to_string()).collect();
     assert_eq!(columns_from(&many).len(), MOST);
 }
-
-/// The strip's type is kept as a word and read back the same; an
-/// unknown word is no filter.
-#[test]
-fn the_strips_type_reads_back_as_kept() {
-    for kind in [
-        StripKind::Off,
-        StripKind::Flag,
-        StripKind::Stars,
-        StripKind::Label,
-        StripKind::Facet(Facet::Lens),
-        StripKind::Facet(Facet::Iso),
-    ] {
-        assert_eq!(StripKind::from_key(&kind.key()), kind);
-    }
-    assert_eq!(StripKind::from_key("nonsense"), StripKind::Off);
-}

@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 use greycard_core::exif::{seconds_of, shifted};
 use greycard_edit::meta::{Change, SHIFT_LIMIT};
 use greycard_library::export_record::camera_time_of;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 
 use crate::panel::browser::{chosen_frames, file_name, meta_on_selection};
 use crate::worker::Worker;
@@ -250,7 +250,19 @@ pub(crate) fn show_shot_time(st: &mut State, app: &App) {
         }
         None => String::new(),
     };
-    app.set_shot_time(words.into());
+    app.set_shot_time(words.clone().into());
+    // METADATA's Captured row (§768), built before the time was read.
+    let fields = app.get_meta_fields();
+    for i in 0..fields.row_count() {
+        if let Some(mut f) = fields.row_data(i)
+            && f.key == "captured"
+            && !f.mixed
+            && f.value != words.as_str()
+        {
+            f.value = words.as_str().into();
+            fields.set_row_data(i, f);
+        }
+    }
 }
 
 /// The selection's shift was just written (`set_meta`, or culling's

@@ -13,7 +13,7 @@ export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, AltView, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys, Folds, AltView } from "controls.slint";
-import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow } from "structs.slint";
+import { GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow, MetaField } from "structs.slint";
 import { CullSection, FilterSection, RejectsSection } from "panel/cull.slint";
 import { AdjustmentsList, AdjustmentsSection } from "panel/mask.slint";
 import { CameraSection, LookSection } from "panel/assets.slint";
@@ -337,11 +337,10 @@ export component App inherits Window {
     in property <length> strip-pad: 12px;
     property <length> strip-foot: max(root.strip-pad, ScrollBars.band - 2px);
     /// A cell's height: the picture in its ring with the `space-1` for
-    /// a color label's band, and under the ring, 2 px clear of it, the
-    /// name's line, 13 px for its 11 px text and a `space-1` under it
-    /// for the descenders.
+    /// a color label's band. No name under it (the feedback of
+    /// 2026-11-27): the hover says the file's.
     property <length> strip-cell-h: root.strip-photo + root.strip-cell-rest;
-    property <length> strip-cell-rest: 2 * root.strip-ring + Theme.space-1 + 2px + 13px + Theme.space-1;
+    property <length> strip-cell-rest: 2 * root.strip-ring + Theme.space-1;
     /// The strip's cells, each its picture's shape: where a row's cell
     /// is along the row, how long the row is, the rows a scroll shows,
     /// and the scroll that shows a row, asked of the arithmetic in
@@ -990,15 +989,6 @@ export component App inherits Window {
     callback filter-column-removed(int);
     callback filter-column-added();
     callback filter-value-clicked(int, string, bool, bool);
-    /// The strip's filter (§765): its type ("", "flag", "stars",
-    /// "label", "facet"), the type's word, and for a facet its code,
-    /// what its button says and its values; a type chosen.
-    in property <string> strip-filter-kind: "";
-    in property <string> strip-filter-word: "";
-    in property <int> strip-filter-code: 0;
-    in property <string> strip-filter-values: "";
-    in property <[FacetChip]> strip-filter-chips: [];
-    callback strip-filter-chosen(string, int);
     /// How many frames the filter shows, and how many there are.
     in-out property <int> filter-shown: 0;
     in-out property <int> filter-total: 0;
@@ -1961,6 +1951,7 @@ export component App inherits Window {
     in-out property <string> target-name: "";
     callback target-changed(int);
     callback adjustment-toggled(int);
+    callback adjustment-peeked(int, bool);
     callback new-mask();
     callback delete-adjustment();
     // The mask list's menu: a mask, by its index among the masks,
@@ -2764,8 +2755,8 @@ export component App inherits Window {
     in-out property <bool> info-expanded: false;
     callback info-toggled();
     /// The frames chosen: their credit and place, a line each (§763).
-    in property <string> frame-credit;
-    in property <string> frame-place;
+    in property <[MetaField]> meta-fields;
+    callback meta-field-edited(string, string);
     callback meta-preset-applied(string);
     callback meta-presets-asked();
     in-out property <bool> meta-preset-open: false;
@@ -5152,8 +5143,8 @@ export component App inherits Window {
                                 // their place at the top until the user moves
                                 // them.
                                 if section == "metadata": MetaSection {
-                                    frame-credit: root.frame-credit;
-                                    frame-place: root.frame-place;
+                                    meta-fields: root.meta-fields;
+                                    meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                                     presets: root.meta-preset-names;
                                     preset-applied(n) => { root.meta-preset-applied(n); }
                                     presets-edit => { root.meta-presets-asked(); }
@@ -6088,10 +6079,15 @@ export component App inherits Window {
                                     activated => { root.collection-picked(c.id); root.menu-done(); }
                                 }
                                 if root.recent-folders.length > 0: MenuSeparator { }
-                                for r in root.recent-folders: MenuItem {
-                                    title: r.title;
-                                    checked: r.open;
-                                    activated => { root.recent-chosen(r.path); root.menu-done(); }
+                                // As many as the window holds beside the
+                                // menu's own rows: a menu past the
+                                // device's texture limit is never drawn.
+                                for i in min(root.recent-folders.length,
+                                        MenuFit.rows(3 + min(root.collections.length, 1)
+                                            + root.collections.length)): MenuItem {
+                                    title: root.recent-folders[i].title;
+                                    checked: root.recent-folders[i].open;
+                                    activated => { root.recent-chosen(root.recent-folders[i].path); root.menu-done(); }
                                 }
                                 if root.recent-folders.length > 0: MenuItem {
                                     // The strip's source menu
@@ -6112,26 +6108,18 @@ export component App inherits Window {
                         overflow: elide;
                         horizontal-stretch: 1;
                     }
-                    // The strip's filter (§765): a type, then its controls.
+                    // The strip's filter (§765): a button and its popover.
                     StripFilter {
-                        kind: root.strip-filter-kind;
-                        word: root.strip-filter-word;
-                        code: root.strip-filter-code;
-                        values-word: root.strip-filter-values;
-                        chips: root.strip-filter-chips;
-                        kinds: root.filter-facet-kinds;
                         stars: root.filter-stars;
                         flags: root.filter-flags;
                         labels: root.filter-labels;
                         exact: root.filter-exact;
                         on: root.filter-on;
-                        chosen(k, c) => { root.strip-filter-chosen(k, c); keys.focus(); }
-                        star-picked(i) => { root.filter-star-picked(i); keys.focus(); }
-                        flag-toggled(i, x) => { root.filter-flag-toggled(i, x); keys.focus(); }
-                        label-toggled(i, x) => { root.filter-label-toggled(i, x); keys.focus(); }
-                        exact-toggled => { root.filter-exact-toggled(); keys.focus(); }
-                        value-clicked(c, k, x, s) => { root.filter-value-clicked(c, k, x, s); keys.focus(); }
-                        cleared => { root.filter-cleared(); keys.focus(); }
+                        star-picked(i) => { root.filter-star-picked(i); }
+                        flag-toggled(i, x) => { root.filter-flag-toggled(i, x); }
+                        label-toggled(i, x) => { root.filter-label-toggled(i, x); }
+                        exact-toggled => { root.filter-exact-toggled(); }
+                        cleared => { root.filter-cleared(); }
                     }
                 }
             }
@@ -6287,6 +6275,7 @@ export component App inherits Window {
                 collapsed-adjustments <=> root.collapsed-adjustments;
                 target-changed(a) => { root.handles-down = false; root.target-changed(a); }
                 adjustment-toggled(a) => { root.adjustment-toggled(a); }
+                adjustment-peeked(a, on) => { root.adjustment-peeked(a, on); }
                 mask-lit <=> root.mask-lit;
                 lit-changed => { root.lit-changed(); }
                 // The button's new mask is named at once: its
@@ -6511,8 +6500,8 @@ export component App inherits Window {
                     collapsed-info <=> root.collapsed-info;
                 }
                 library-meta := MetaSection {
-                    frame-credit: root.frame-credit;
-                    frame-place: root.frame-place;
+                    meta-fields: root.meta-fields;
+                    meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                     presets: root.meta-preset-names;
                     preset-applied(n) => { root.meta-preset-applied(n); }
                     presets-edit => { root.meta-presets-asked(); }
@@ -6633,18 +6622,9 @@ export component App inherits Window {
                         icon: @image-url("icons/folder-open.svg");
                         clicked => { keys.focus(); root.open-folder(); }
                     }
-                    if root.open-folder-name != "" || root.open-folder-note != ""
-                        || root.recent-folders.length > 0: folder-name := FolderName {
-                        name: root.open-folder-name;
-                        root-name: root.open-folder-root;
-                        path: root.open-folder-path;
-                        note: root.open-folder-note;
-                        has-list: root.recent-folders.length > 0;
-                        quiet: root.sheet-open();
-                        menu(x, y) => { root.recent-menu-at(x, y); }
-                        tip(t, x, y) => { root.tip-at(t, x, y); }
-                        menu-shown => { return root.menu-shown(); }
-                    }
+                    // The open folder's name and its recent folders' menu
+                    // are the strip's source menu's (the feedback of
+                    // 2026-11-28): not said twice.
                     // RawTherapee's profiles found beside the folder's
                     // frames, offered once: Import... opens the sheet,
                     // Not now asks no more for this folder.

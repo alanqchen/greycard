@@ -267,7 +267,9 @@ pub(crate) fn peek(st: &mut State, app: &App, edit: Option<Edit>, what: &str) {
                     what = unseen.join(&tr!(" and "))
                 )
             };
-            if st.develop.status_kept.is_none() {
+            // No words for no `what` (a held eye's peek, §764): the
+            // status line stays as it is.
+            if !what.is_empty() && st.develop.status_kept.is_none() {
                 st.develop.status_kept = Some(app.get_status());
             }
             if st.develop.view_kept.is_none() {
@@ -277,7 +279,9 @@ pub(crate) fn peek(st: &mut State, app: &App, edit: Option<Edit>, what: &str) {
                     st.develop.laid.clone(),
                 ));
             }
-            app.set_status(format!("{what}{note}").into());
+            if !what.is_empty() {
+                app.set_status(format!("{what}{note}").into());
+            }
             st.develop.peek = Some(edit);
         }
         None => {

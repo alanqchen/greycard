@@ -94,47 +94,102 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
         Some(title) => (title, false),
         None => (String::new(), true),
     };
-    // The credit and the place (§763), in a line each: the frames'
-    // own when they agree, Mixed when they do not.
-    let line_of = |of: &dyn Fn(&meta::Meta) -> String| {
+    // The rows after the title (§768), Lightroom's: each the frames'
+    // value when they agree, Mixed when they do not.
+    let shared_of = |of: &dyn Fn(&meta::Meta) -> String| -> (String, bool) {
         let mut said: Option<String> = None;
         for m in metas(true) {
-            let l = of(m);
+            let v = of(m);
             match &said {
-                None => said = Some(l),
-                Some(s) if *s != l => return crate::tr!("Mixed"),
+                None => said = Some(v),
+                Some(s) if *s != v => return (String::new(), true),
                 Some(_) => {}
             }
         }
-        said.unwrap_or_default()
+        (said.unwrap_or_default(), false)
     };
-    let credit = line_of(&|m: &meta::Meta| {
-        let c = &m.credit;
-        [
-            c.copyright.clone(),
-            c.creator.join(", "),
-            c.email.clone(),
-            c.website.clone(),
-        ]
-        .into_iter()
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join(" · ")
-    });
-    let place = line_of(&|m: &meta::Meta| {
-        let p = &m.place;
-        [&p.sublocation, &p.city, &p.state, &p.country]
-            .into_iter()
-            .filter(|s| !s.is_empty())
-            .cloned()
-            .collect::<Vec<_>>()
-            .join(", ")
-    });
-    if app.get_frame_credit() != credit.as_str() {
-        app.set_frame_credit(credit.into());
-    }
-    if app.get_frame_place() != place.as_str() {
-        app.set_frame_place(place.into());
+    let row = |key: &str, label: String, (value, mixed): (String, bool), editable: bool| {
+        crate::MetaField {
+            key: key.into(),
+            label: label.into(),
+            value: value.into(),
+            mixed,
+            editable,
+        }
+    };
+    let one = files.len() <= 1;
+    let file = (
+        if one {
+            files
+                .first()
+                .and_then(|&f| st.files.get(f))
+                .map(|p| crate::panel::browser::file_name(p))
+                .unwrap_or_default()
+        } else {
+            String::new()
+        },
+        !one,
+    );
+    let captured = if one {
+        (app.get_shot_time().to_string(), false)
+    } else {
+        (String::new(), true)
+    };
+    let fields = vec![
+        // METADATA's rows (§768)
+        row(
+            "caption",
+            crate::tr!("Caption"),
+            shared_of(&|m| m.caption.clone()),
+            true,
+        ),
+        row(
+            "creator",
+            crate::tr!("Creator"),
+            shared_of(&|m| m.credit.creator.join("; ")),
+            true,
+        ),
+        row(
+            "copyright",
+            crate::tr!("Copyright"),
+            shared_of(&|m| m.credit.copyright.clone()),
+            true,
+        ),
+        row("file", crate::tr!("File Name"), file, false),
+        row("captured", crate::tr!("Captured"), captured, false),
+        row(
+            "sublocation",
+            crate::tr!("Location"),
+            shared_of(&|m| m.place.sublocation.clone()),
+            true,
+        ),
+        row(
+            "city",
+            crate::tr!("City"),
+            shared_of(&|m| m.place.city.clone()),
+            true,
+        ),
+        row(
+            "state",
+            crate::tr!("State / Province"),
+            shared_of(&|m| m.place.state.clone()),
+            true,
+        ),
+        row(
+            "country",
+            crate::tr!("Country"),
+            shared_of(&|m| m.place.country.clone()),
+            true,
+        ),
+    ];
+    let now = app.get_meta_fields();
+    let same = now.row_count() == fields.len()
+        && fields
+            .iter()
+            .enumerate()
+            .all(|(i, f)| now.row_data(i).as_ref() == Some(f));
+    if !same {
+        app.set_meta_fields(slint::ModelRc::new(slint::VecModel::from(fields)));
     }
     let mut words = st.views.words.borrow_mut();
     if !same_frames(&words.shown_for, &keys) {
@@ -499,6 +554,36 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 unlearn(&state.borrow(), &word);
                 meta_on_selection(&state, &app, &worker, Change::RemoveKeyword(word.into()));
             }
+        });
+    }
+    // A METADATA row typed into (§768): that field alone, on every
+    // photo chosen, as a metadata preset with only it ticked lays it.
+    {
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
+        app.on_meta_field_edited(move |key, text| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let text = text.trim().to_string();
+            let mut p = meta::Preset::default();
+            match key.as_str() {
+                "caption" => p.caption = Some(text),
+                "creator" => {
+                    p.creator = Some(
+                        text.split(';')
+                            .map(|c| c.trim().to_string())
+                            .filter(|c| !c.is_empty())
+                            .collect(),
+                    )
+                }
+                "copyright" => p.copyright = Some(text),
+                "sublocation" => p.sublocation = Some(text),
+                "city" => p.city = Some(text),
+                "state" => p.state = Some(text),
+                "country" => p.country = Some(text),
+                _ => return,
+            }
+            meta_on_selection(&state, &app, &worker, Change::Preset(Box::new(p)));
         });
     }
     // The title, once the field is done with: Enter, the focus gone

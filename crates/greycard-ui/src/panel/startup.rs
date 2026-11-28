@@ -810,8 +810,6 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         st.views.filter = filter;
         st.views.filter_columns =
             crate::panel::filter_columns::columns_from(&remembered.filter_columns);
-        st.views.strip_filter =
-            crate::panel::filter_columns::StripKind::from_key(&remembered.strip_filter);
         st.views.recent = recent;
         st.views.tree = tree;
         st.develop.zoom = zoom;
@@ -2550,7 +2548,6 @@ fn merged(
         filter_bar,
         actual_pixels,
         filter_columns,
-        strip_filter,
         grid_wheel,
         masks_place,
         info_expanded,
@@ -2626,7 +2623,6 @@ fn merged(
     settings.filter_bar = filter_bar;
     settings.actual_pixels = actual_pixels;
     settings.filter_columns = filter_columns;
-    settings.strip_filter = strip_filter;
     settings.grid_wheel = grid_wheel;
     settings.masks_place = masks_place;
     settings.info_expanded = info_expanded;
@@ -2974,7 +2970,6 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         filter_bar: true,
         // Written as they are chosen; the caller keeps the file's.
         filter_columns: Vec::new(),
-        strip_filter: String::new(),
         // Written as the tree's switch is flipped.
         folder_tree_subfolders: false,
         // Written as the profile list's switch is flipped.

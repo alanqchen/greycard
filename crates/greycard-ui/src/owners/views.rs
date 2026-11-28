@@ -83,8 +83,6 @@ pub(crate) struct Views {
     /// Each photo's size as its develop gave it, shown upright: what
     /// the strip's hover says of a raw opened this session (§765).
     pub(crate) sizes: std::collections::HashMap<std::path::PathBuf, (u32, u32)>,
-    /// What the strip's bar filters by (§765).
-    pub(crate) strip_filter: crate::panel::filter_columns::StripKind,
     /// The library index's thread, which indexes the open folder and
     /// each frame after its sidecar is written; none in a test, or
     /// when the library could not be opened.

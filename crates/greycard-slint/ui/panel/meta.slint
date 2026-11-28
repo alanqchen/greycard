@@ -4,7 +4,7 @@
 
 import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
-import { KeywordChip } from "../structs.slint";
+import { KeywordChip, MetaField } from "../structs.slint";
 import { Section, Typing, PanelButton } from "../controls.slint";
 
 // A keyword on the selection: the word, and a cross that takes it off
@@ -66,6 +66,90 @@ component WordChip inherits Rectangle {
     }
 }
 
+// A row of METADATA as Lightroom lays it (§768): the label, small and
+// muted, over the value. One that can be typed into reads as text
+// until it is clicked, a field only while it has the keys; Enter or the
+// focus going elsewhere sends what was typed, Esc puts it back. Empty,
+// it says so in a muted dash, or "Mixed" where the photos differ.
+component MetaRow inherits VerticalLayout {
+    in property <MetaField> field;
+    in property <bool> enabled: true;
+    callback edited(string, string);
+    callback focus-keys();
+    spacing: 1px;
+    property <bool> dirty: false;
+    function send() {
+        if (root.dirty) {
+            root.dirty = false;
+            root.edited(root.field.key, input.text);
+        }
+    }
+    changed field => { if (!input.has-focus) { input.text = root.field.value; root.dirty = false; } }
+    init => { input.text = root.field.value; }
+    // Over the value's text, which sits a `space-1` in its box.
+    HorizontalLayout {
+        padding-left: Theme.space-1;
+        Text {
+            text: root.field.label;
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            accessible-role: none;
+        }
+    }
+    Rectangle {
+        height: Theme.control-height - 6px;
+        border-radius: Theme.radius-sm;
+        background: input.has-focus ? Theme.base : (hover.has-hover && root.field.editable && root.enabled ? Theme.hover : transparent);
+        border-width: input.has-focus ? 1px : 0px;
+        border-color: Theme.focus-ring;
+        hover := TouchArea {
+            enabled: root.field.editable && root.enabled;
+            mouse-cursor: self.enabled ? MouseCursor.text : MouseCursor.default;
+            clicked => { input.focus(); }
+        }
+        // Empty, or the photos differing: said in a muted word, the
+        // field's own text empty under it.
+        if input.text == "" && !input.has-focus: Text {
+            x: Theme.space-1;
+            width: parent.width - 2 * Theme.space-1;
+            height: parent.height;
+            // METADATA: an empty field's mark, or the chosen photos differing
+            text: root.field.mixed ? @tr("Mixed") : "\u{2014}";
+            color: Theme.text-muted;
+            font-size: Theme.font-sm;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        input := TextInput {
+            x: Theme.space-1;
+            width: parent.width - 2 * Theme.space-1;
+            height: parent.height;
+            read-only: !root.field.editable || !root.enabled;
+            enabled: root.field.editable && root.enabled;
+            color: Theme.text;
+            font-size: Theme.font-sm;
+            vertical-alignment: center;
+            single-line: true;
+            accessible-label: root.field.label;
+            edited => { root.dirty = true; }
+            accepted => { root.send(); root.focus-keys(); }
+            changed has-focus => {
+                Typing.box-focus(self.has-focus);
+                if (!self.has-focus) { root.send(); }
+            }
+            key-pressed(e) => {
+                if (e.text == Key.Escape) {
+                    self.text = root.field.value;
+                    root.dirty = false;
+                    root.focus-keys();
+                    return accept;
+                }
+                return reject;
+            }
+        }
+    }
+}
+
 export component MetaSection inherits Section {
     /// Whether a frame is chosen at all: the fields are dead without.
     in property <bool> frame-meta-on;
@@ -86,8 +170,10 @@ export component MetaSection inherits Section {
     in-out property <bool> collapsed-metadata;
     /// The credit and the place (§763), a line each; and the metadata
     /// presets, one laid on the frames chosen, or the editor asked for.
-    in property <string> frame-credit;
-    in property <string> frame-place;
+    /// The rows after the title (§768): the caption, the creator and
+    /// the copyright, the file and when it was taken, and the place.
+    in property <[MetaField]> meta-fields;
+    callback meta-field-edited(string, string);
     in property <[string]> presets;
     callback preset-applied(string);
     callback presets-edit();
@@ -148,25 +234,13 @@ export component MetaSection inherits Section {
             }
         }
     }
-    if root.frame-credit != "": credit-line := Text {
-        text: root.frame-credit;
-        color: Theme.text-secondary;
-        font-size: Theme.font-xs;
-        wrap: word-wrap;
-    }
-    if root.frame-place != "": place-line := Text {
-        text: root.frame-place;
-        color: Theme.text-secondary;
-        font-size: Theme.font-xs;
-        wrap: word-wrap;
-    }
     // Each name over its field rather than beside it: the left pane,
     // where the section is over the grid, is narrower than the panel,
     // and a field there beside its name would run past its edge.
     Text {
         text: @tr("Title");
-        color: Theme.text;
-        font-size: Theme.font-sm;
+        color: Theme.text-muted;
+        font-size: Theme.font-xs;
         vertical-alignment: center;
     }
     Rectangle { height: Theme.space-1; }
@@ -196,11 +270,17 @@ export component MetaSection inherits Section {
             return reject;
         }
     }
+    for f in root.meta-fields: MetaRow {
+        field: f;
+        enabled: root.frame-meta-on;
+        edited(k, v) => { root.meta-field-edited(k, v); }
+        focus-keys => { root.focus-keys(); }
+    }
     Rectangle { height: Theme.space-1; }
     Text {
         text: @tr("Keywords");
-        color: Theme.text;
-        font-size: Theme.font-sm;
+        color: Theme.text-muted;
+        font-size: Theme.font-xs;
         vertical-alignment: center;
     }
     Rectangle { height: Theme.space-1; }
