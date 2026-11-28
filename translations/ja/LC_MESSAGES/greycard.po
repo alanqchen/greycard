@@ -532,99 +532,110 @@ msgstr "一致するアーカイブはありません。"
 msgid "Edit in"
 msgstr "外部編集"
 
-#: crates/greycard-slint/ui/controls.slint:789
+#. Spoken: a section header's menu of what it adds, imports or saves
+#: crates/greycard-slint/ui/controls.slint:769
+#, fuzzy
+msgid "Add to {}"
+msgstr "、読み込み先：{}"
+
+#. A section header's + button, at the pointer
+#: crates/greycard-slint/ui/controls.slint:793
+msgid "Add, import or save"
+msgstr ""
+
+#: crates/greycard-slint/ui/controls.slint:843
 msgid "Reset"
 msgstr "リセット"
 
 #. Spoken by a screen reader: the typed value of the slider named {}
-#: crates/greycard-slint/ui/controls.slint:1958
+#: crates/greycard-slint/ui/controls.slint:2012
 msgid "{} value"
 msgstr "{}の値"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3023
+#: crates/greycard-slint/ui/controls.slint:3077
 msgid "pick"
 msgstr "採用"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3023
+#: crates/greycard-slint/ui/controls.slint:3077
 msgid "reject"
 msgstr "除外"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3027
+#: crates/greycard-slint/ui/controls.slint:3081
 msgid "green"
 msgstr "グリーン"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3027
+#: crates/greycard-slint/ui/controls.slint:3081
 msgid "red"
 msgstr "レッド"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3027
+#: crates/greycard-slint/ui/controls.slint:3081
 msgid "yellow"
 msgstr "イエロー"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3029
+#: crates/greycard-slint/ui/controls.slint:3083
 msgid "blue"
 msgstr "ブルー"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3029
+#: crates/greycard-slint/ui/controls.slint:3083
 msgid "purple"
 msgstr "パープル"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3129
+#: crates/greycard-slint/ui/controls.slint:3183
 msgid "Edited"
 msgstr "編集済み"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3135
+#: crates/greycard-slint/ui/controls.slint:3189
 #, fuzzy
 msgid "Cropped"
 msgstr "切り抜き"
 
 #. Spoken by a screen reader: a thumbnail's badge, the learned denoiser on
-#: crates/greycard-slint/ui/controls.slint:3141
+#: crates/greycard-slint/ui/controls.slint:3195
 #, fuzzy
 msgid "Denoised"
 msgstr "ノイズ除去"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3147
+#: crates/greycard-slint/ui/controls.slint:3201
 msgid "Exported"
 msgstr "書き出し済み"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3153
+#: crates/greycard-slint/ui/controls.slint:3207
 msgid "In a collection"
 msgstr "コレクション内"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3170
+#: crates/greycard-slint/ui/controls.slint:3224
 msgid "With the camera's JPEG"
 msgstr "カメラのJPEGあり"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3198
+#: crates/greycard-slint/ui/controls.slint:3252
 msgid "Photo {} of a stack of {}, open"
 msgstr "{1}枚のスタックの{0}枚目、展開中"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3200
+#: crates/greycard-slint/ui/controls.slint:3254
 msgid "Stack of {}"
 msgstr "{}枚のスタック"
 
 #. Spoken by a screen reader: a thumbnail's version badge
-#: crates/greycard-slint/ui/controls.slint:3247
+#: crates/greycard-slint/ui/controls.slint:3301
 msgid "Version {}"
 msgstr "バージョン{}"
 
 #. Spoken by a screen reader: a scroll bar
-#: crates/greycard-slint/ui/controls.slint:3742
+#: crates/greycard-slint/ui/controls.slint:3796
 msgid "Scroll"
 msgstr "スクロール"
 
@@ -743,6 +754,7 @@ msgstr "コレクションを検索"
 msgid "No matching collections."
 msgstr "一致するコレクションはありません。"
 
+#. Its + menu (§766).
 #: crates/greycard-slint/ui/panel/collection-picker-sheet.slint:15
 msgid "New collection..."
 msgstr "新規コレクション..."
@@ -757,27 +769,23 @@ msgstr "コレクション"
 msgid "smart collection"
 msgstr "スマートコレクション"
 
-#: crates/greycard-slint/ui/panel/collections.slint:127
+#: crates/greycard-slint/ui/panel/collections.slint:130
 msgid "COLLECTIONS"
 msgstr "コレクション"
 
 #. A collection's menu: show it in capture order rather than hand order
-#: crates/greycard-slint/ui/panel/collections.slint:155
+#: crates/greycard-slint/ui/panel/collections.slint:158
 msgid "Capture order"
 msgstr "撮影順"
 
-#: crates/greycard-slint/ui/panel/collections.slint:161
+#: crates/greycard-slint/ui/panel/collections.slint:164
 msgid "Forget {n} missing photo"
 msgid_plural "Forget {n} missing photos"
 msgstr[0] "見つからない{n}枚の登録を解除"
 
-#: crates/greycard-slint/ui/panel/collections.slint:197
+#: crates/greycard-slint/ui/panel/collections.slint:200
 msgid "No collections yet"
 msgstr "コレクションはまだありません"
-
-#: crates/greycard-slint/ui/panel/collections.slint:208
-msgid "+ New collection..."
-msgstr "+ 新規コレクション..."
 
 #: crates/greycard-slint/ui/panel/color.slint:12
 msgid "Aqua"
@@ -2063,46 +2071,46 @@ msgstr "グリッドのスクロール"
 msgid "Close lightbox"
 msgstr "ライトボックスを閉じる"
 
-#: crates/greycard-slint/ui/panel/history.slint:85
+#. Its + menu (§766): the edit as it is, kept.
+#: crates/greycard-slint/ui/panel/history.slint:42
+msgid "Take snapshot"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/history.slint:88
 msgid "SNAPSHOTS"
 msgstr "スナップショット"
 
-#: crates/greycard-slint/ui/panel/history.slint:208
+#: crates/greycard-slint/ui/panel/history.slint:211
 msgid "Restore {}"
 msgstr "{}を復元"
 
-#: crates/greycard-slint/ui/panel/history.slint:209
+#: crates/greycard-slint/ui/panel/history.slint:212
 msgid "Restore"
 msgstr "復元"
 
-#: crates/greycard-slint/ui/panel/history.slint:218
+#: crates/greycard-slint/ui/panel/history.slint:221
 msgid "Rename {}"
 msgstr "{}の名前を変更"
 
-#: crates/greycard-slint/ui/panel/history.slint:219
+#: crates/greycard-slint/ui/panel/history.slint:222
 msgid "Rename"
 msgstr "名前を変更"
 
 #. Snapshots: remove the snapshot
-#: crates/greycard-slint/ui/panel/history.slint:232
+#: crates/greycard-slint/ui/panel/history.slint:235
 msgid "Remove"
 msgstr "削除"
 
 #. Snapshots: the list when there are none
-#: crates/greycard-slint/ui/panel/history.slint:246
+#: crates/greycard-slint/ui/panel/history.slint:249
 msgid "None yet."
 msgstr "まだありません。"
 
-#. Snapshots: take a snapshot of the edit as it is
-#: crates/greycard-slint/ui/panel/history.slint:255
-msgid "Take"
-msgstr "作成"
-
-#: crates/greycard-slint/ui/panel/history.slint:273
+#: crates/greycard-slint/ui/panel/history.slint:269
 msgid "HISTORY"
 msgstr "ヒストリー"
 
-#: crates/greycard-slint/ui/panel/history.slint:360
+#: crates/greycard-slint/ui/panel/history.slint:356
 msgid "No changes yet."
 msgstr "まだ変更はありません。"
 
@@ -2813,24 +2821,29 @@ msgstr "グループから外す"
 msgid "Group name"
 msgstr "グループ名"
 
-#: crates/greycard-slint/ui/panel/presets.slint:89
+#: crates/greycard-slint/ui/panel/presets.slint:48
+#, fuzzy
+msgid "Import preset..."
+msgstr "プリセットを読み込み"
+
+#: crates/greycard-slint/ui/panel/presets.slint:49
+msgid "Save current settings as preset..."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/presets.slint:98
 msgid "PRESETS"
 msgstr "プリセット"
 
-#: crates/greycard-slint/ui/panel/presets.slint:309
+#: crates/greycard-slint/ui/panel/presets.slint:318
 msgid "Save the edit or import a Lightroom preset."
 msgstr "編集を保存するか、Lightroomプリセットを読み込みます。"
 
-#: crates/greycard-slint/ui/panel/presets.slint:322
+#: crates/greycard-slint/ui/panel/presets.slint:331
 msgid "Remove {} from the list?"
 msgstr "{}を一覧から削除しますか？"
 
-#: crates/greycard-slint/ui/panel/presets.slint:355
-msgid "Save..."
-msgstr "保存..."
-
 #. Presets section: the button that opens the sync sheet
-#: crates/greycard-slint/ui/panel/presets.slint:367
+#: crates/greycard-slint/ui/panel/presets.slint:361
 msgid "Sync..."
 msgstr "同期..."
 
@@ -2946,29 +2959,31 @@ msgstr "オフライン"
 msgid "Export queue"
 msgstr "書き出しキュー"
 
-#: crates/greycard-slint/ui/panel/roots.slint:373
+#: crates/greycard-slint/ui/panel/roots.slint:303
+#, fuzzy
+msgid "Add this folder"
+msgstr "+ このフォルダー"
+
+#: crates/greycard-slint/ui/panel/roots.slint:304
+#, fuzzy
+msgid "Add a root..."
+msgstr "+ 追加..."
+
+#: crates/greycard-slint/ui/panel/roots.slint:343
 msgid "ROOTS"
 msgstr "ルートフォルダー"
 
-#: crates/greycard-slint/ui/panel/roots.slint:406
+#: crates/greycard-slint/ui/panel/roots.slint:376
 msgid "Use as an archive"
 msgstr "アーカイブとして使用"
 
-#: crates/greycard-slint/ui/panel/roots.slint:412
+#: crates/greycard-slint/ui/panel/roots.slint:382
 msgid "Remove from library"
 msgstr "ライブラリから削除"
 
-#: crates/greycard-slint/ui/panel/roots.slint:418
+#: crates/greycard-slint/ui/panel/roots.slint:388
 msgid "All roots"
 msgstr "すべてのルートフォルダー"
-
-#: crates/greycard-slint/ui/panel/roots.slint:453
-msgid "+ Add this folder"
-msgstr "+ このフォルダー"
-
-#: crates/greycard-slint/ui/panel/roots.slint:458
-msgid "+ Add a root..."
-msgstr "+ 追加..."
 
 #: crates/greycard-slint/ui/panel/scopes.slint:141
 msgid "Sync {n} photo to this one..."
@@ -9425,6 +9440,15 @@ msgstr "確認中..."
 #: crates/greycard-ui/src/update.rs:415
 msgid "the release page is open in the browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
+
+#~ msgid "+ New collection..."
+#~ msgstr "+ 新規コレクション..."
+
+#~ msgid "Take"
+#~ msgstr "作成"
+
+#~ msgid "Save..."
+#~ msgstr "保存..."
 
 #~ msgid "Stop export"
 #~ msgstr "書き出しを停止"

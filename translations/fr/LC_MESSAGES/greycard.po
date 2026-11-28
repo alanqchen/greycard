@@ -536,99 +536,110 @@ msgstr "Aucune archive correspondante."
 msgid "Edit in"
 msgstr "Modifier dans"
 
-#: crates/greycard-slint/ui/controls.slint:789
+#. Spoken: a section header's menu of what it adds, imports or saves
+#: crates/greycard-slint/ui/controls.slint:769
+#, fuzzy
+msgid "Add to {}"
+msgstr " vers {}"
+
+#. A section header's + button, at the pointer
+#: crates/greycard-slint/ui/controls.slint:793
+msgid "Add, import or save"
+msgstr ""
+
+#: crates/greycard-slint/ui/controls.slint:843
 msgid "Reset"
 msgstr "Réinitialiser"
 
 #. Spoken by a screen reader: the typed value of the slider named {}
-#: crates/greycard-slint/ui/controls.slint:1958
+#: crates/greycard-slint/ui/controls.slint:2012
 msgid "{} value"
 msgstr "Valeur de {}"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3023
+#: crates/greycard-slint/ui/controls.slint:3077
 msgid "pick"
 msgstr "retenue"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3023
+#: crates/greycard-slint/ui/controls.slint:3077
 msgid "reject"
 msgstr "rejetée"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3027
+#: crates/greycard-slint/ui/controls.slint:3081
 msgid "green"
 msgstr "vert"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3027
+#: crates/greycard-slint/ui/controls.slint:3081
 msgid "red"
 msgstr "rouge"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3027
+#: crates/greycard-slint/ui/controls.slint:3081
 msgid "yellow"
 msgstr "jaune"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3029
+#: crates/greycard-slint/ui/controls.slint:3083
 msgid "blue"
 msgstr "bleu"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3029
+#: crates/greycard-slint/ui/controls.slint:3083
 msgid "purple"
 msgstr "violet"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3129
+#: crates/greycard-slint/ui/controls.slint:3183
 msgid "Edited"
 msgstr "Modifiée"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3135
+#: crates/greycard-slint/ui/controls.slint:3189
 #, fuzzy
 msgid "Cropped"
 msgstr "Recadrage"
 
 #. Spoken by a screen reader: a thumbnail's badge, the learned denoiser on
-#: crates/greycard-slint/ui/controls.slint:3141
+#: crates/greycard-slint/ui/controls.slint:3195
 #, fuzzy
 msgid "Denoised"
 msgstr "Réduction du bruit"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3147
+#: crates/greycard-slint/ui/controls.slint:3201
 msgid "Exported"
 msgstr "Exportée"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3153
+#: crates/greycard-slint/ui/controls.slint:3207
 msgid "In a collection"
 msgstr "Dans une collection"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3170
+#: crates/greycard-slint/ui/controls.slint:3224
 msgid "With the camera's JPEG"
 msgstr "Avec le JPEG de l'appareil"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3198
+#: crates/greycard-slint/ui/controls.slint:3252
 msgid "Photo {} of a stack of {}, open"
 msgstr "Photo {} d'une pile de {}, ouverte"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3200
+#: crates/greycard-slint/ui/controls.slint:3254
 msgid "Stack of {}"
 msgstr "Pile de {}"
 
 #. Spoken by a screen reader: a thumbnail's version badge
-#: crates/greycard-slint/ui/controls.slint:3247
+#: crates/greycard-slint/ui/controls.slint:3301
 msgid "Version {}"
 msgstr "Version {}"
 
 #. Spoken by a screen reader: a scroll bar
-#: crates/greycard-slint/ui/controls.slint:3742
+#: crates/greycard-slint/ui/controls.slint:3796
 msgid "Scroll"
 msgstr "Défiler"
 
@@ -748,6 +759,7 @@ msgstr "Rechercher une collection"
 msgid "No matching collections."
 msgstr "Aucune collection correspondante."
 
+#. Its + menu (§766).
 #: crates/greycard-slint/ui/panel/collection-picker-sheet.slint:15
 msgid "New collection..."
 msgstr "Nouvelle collection..."
@@ -762,28 +774,24 @@ msgstr "collection"
 msgid "smart collection"
 msgstr "collection dynamique"
 
-#: crates/greycard-slint/ui/panel/collections.slint:127
+#: crates/greycard-slint/ui/panel/collections.slint:130
 msgid "COLLECTIONS"
 msgstr "COLLECTIONS"
 
 #. A collection's menu: show it in capture order rather than hand order
-#: crates/greycard-slint/ui/panel/collections.slint:155
+#: crates/greycard-slint/ui/panel/collections.slint:158
 msgid "Capture order"
 msgstr "Ordre de prise de vue"
 
-#: crates/greycard-slint/ui/panel/collections.slint:161
+#: crates/greycard-slint/ui/panel/collections.slint:164
 msgid "Forget {n} missing photo"
 msgid_plural "Forget {n} missing photos"
 msgstr[0] "Oublier {n} photo manquante"
 msgstr[1] "Oublier {n} photos manquantes"
 
-#: crates/greycard-slint/ui/panel/collections.slint:197
+#: crates/greycard-slint/ui/panel/collections.slint:200
 msgid "No collections yet"
 msgstr "Aucune collection pour le moment"
-
-#: crates/greycard-slint/ui/panel/collections.slint:208
-msgid "+ New collection..."
-msgstr "+ Nouvelle collection..."
 
 #: crates/greycard-slint/ui/panel/color.slint:12
 msgid "Aqua"
@@ -2083,46 +2091,46 @@ msgstr "Défilement de la grille"
 msgid "Close lightbox"
 msgstr "Quitter la table lumineuse"
 
-#: crates/greycard-slint/ui/panel/history.slint:85
+#. Its + menu (§766): the edit as it is, kept.
+#: crates/greycard-slint/ui/panel/history.slint:42
+msgid "Take snapshot"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/history.slint:88
 msgid "SNAPSHOTS"
 msgstr "INSTANTANÉS"
 
-#: crates/greycard-slint/ui/panel/history.slint:208
+#: crates/greycard-slint/ui/panel/history.slint:211
 msgid "Restore {}"
 msgstr "Restaurer {}"
 
-#: crates/greycard-slint/ui/panel/history.slint:209
+#: crates/greycard-slint/ui/panel/history.slint:212
 msgid "Restore"
 msgstr "Restaurer"
 
-#: crates/greycard-slint/ui/panel/history.slint:218
+#: crates/greycard-slint/ui/panel/history.slint:221
 msgid "Rename {}"
 msgstr "Renommer {}"
 
-#: crates/greycard-slint/ui/panel/history.slint:219
+#: crates/greycard-slint/ui/panel/history.slint:222
 msgid "Rename"
 msgstr "Renommer"
 
 #. Snapshots: remove the snapshot
-#: crates/greycard-slint/ui/panel/history.slint:232
+#: crates/greycard-slint/ui/panel/history.slint:235
 msgid "Remove"
 msgstr "Retirer"
 
 #. Snapshots: the list when there are none
-#: crates/greycard-slint/ui/panel/history.slint:246
+#: crates/greycard-slint/ui/panel/history.slint:249
 msgid "None yet."
 msgstr "Aucun instantané."
 
-#. Snapshots: take a snapshot of the edit as it is
-#: crates/greycard-slint/ui/panel/history.slint:255
-msgid "Take"
-msgstr "Créer"
-
-#: crates/greycard-slint/ui/panel/history.slint:273
+#: crates/greycard-slint/ui/panel/history.slint:269
 msgid "HISTORY"
 msgstr "HISTORIQUE"
 
-#: crates/greycard-slint/ui/panel/history.slint:360
+#: crates/greycard-slint/ui/panel/history.slint:356
 msgid "No changes yet."
 msgstr "Aucune modification."
 
@@ -2838,25 +2846,30 @@ msgstr "Retirer du groupe"
 msgid "Group name"
 msgstr "Nom du groupe"
 
-#: crates/greycard-slint/ui/panel/presets.slint:89
+#: crates/greycard-slint/ui/panel/presets.slint:48
+#, fuzzy
+msgid "Import preset..."
+msgstr "Importer des paramètres prédéfinis"
+
+#: crates/greycard-slint/ui/panel/presets.slint:49
+msgid "Save current settings as preset..."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/presets.slint:98
 msgid "PRESETS"
 msgstr "PARAMÈTRES PRÉDÉFINIS"
 
-#: crates/greycard-slint/ui/panel/presets.slint:309
+#: crates/greycard-slint/ui/panel/presets.slint:318
 msgid "Save the edit or import a Lightroom preset."
 msgstr ""
 "Enregistrer les modifications ou importer un paramètre prédéfini Lightroom."
 
-#: crates/greycard-slint/ui/panel/presets.slint:322
+#: crates/greycard-slint/ui/panel/presets.slint:331
 msgid "Remove {} from the list?"
 msgstr "Retirer {} de la liste ?"
 
-#: crates/greycard-slint/ui/panel/presets.slint:355
-msgid "Save..."
-msgstr "Enregistrer..."
-
 #. Presets section: the button that opens the sync sheet
-#: crates/greycard-slint/ui/panel/presets.slint:367
+#: crates/greycard-slint/ui/panel/presets.slint:361
 msgid "Sync..."
 msgstr "Synchroniser..."
 
@@ -2976,29 +2989,31 @@ msgstr "hors ligne"
 msgid "Export queue"
 msgstr "File d'exportation"
 
-#: crates/greycard-slint/ui/panel/roots.slint:373
+#: crates/greycard-slint/ui/panel/roots.slint:303
+#, fuzzy
+msgid "Add this folder"
+msgstr "+ Ajouter ce dossier"
+
+#: crates/greycard-slint/ui/panel/roots.slint:304
+#, fuzzy
+msgid "Add a root..."
+msgstr "+ Ajouter un dossier racine..."
+
+#: crates/greycard-slint/ui/panel/roots.slint:343
 msgid "ROOTS"
 msgstr "DOSSIERS RACINES"
 
-#: crates/greycard-slint/ui/panel/roots.slint:406
+#: crates/greycard-slint/ui/panel/roots.slint:376
 msgid "Use as an archive"
 msgstr "Utiliser comme archive"
 
-#: crates/greycard-slint/ui/panel/roots.slint:412
+#: crates/greycard-slint/ui/panel/roots.slint:382
 msgid "Remove from library"
 msgstr "Retirer de la bibliothèque"
 
-#: crates/greycard-slint/ui/panel/roots.slint:418
+#: crates/greycard-slint/ui/panel/roots.slint:388
 msgid "All roots"
 msgstr "Tous les dossiers racines"
-
-#: crates/greycard-slint/ui/panel/roots.slint:453
-msgid "+ Add this folder"
-msgstr "+ Ajouter ce dossier"
-
-#: crates/greycard-slint/ui/panel/roots.slint:458
-msgid "+ Add a root..."
-msgstr "+ Ajouter un dossier racine..."
 
 #: crates/greycard-slint/ui/panel/scopes.slint:141
 msgid "Sync {n} photo to this one..."
@@ -9861,6 +9876,15 @@ msgstr "Vérification..."
 #: crates/greycard-ui/src/update.rs:415
 msgid "the release page is open in the browser: {url}"
 msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
+
+#~ msgid "+ New collection..."
+#~ msgstr "+ Nouvelle collection..."
+
+#~ msgid "Take"
+#~ msgstr "Créer"
+
+#~ msgid "Save..."
+#~ msgstr "Enregistrer..."
 
 #~ msgid "Stop export"
 #~ msgstr "Arrêter l'exportation"

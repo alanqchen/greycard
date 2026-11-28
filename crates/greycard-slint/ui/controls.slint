@@ -3,6 +3,7 @@
 // focus. Icons are Lucide (ISC, see icons/LICENSE), tinted here.
 
 import { Theme, ScrollBars, LabelColumn } from "theme.slint";
+import { SectionAdd } from "structs.slint";
 
 // The window's one hover text, written by whatever has rested under the
 // pointer (a `TipArea`) and drawn by the window over everything: it
@@ -445,6 +446,11 @@ export component Section inherits VerticalLayout {
     // the section folded too. Empty for none.
     in property <string> action;
     callback action-clicked();
+    // The header's + menu (§766): what the section adds, imports or
+    // saves, as one button at the header's right, its menu the
+    // entries; there with the section folded too. None, no button.
+    in property <[SectionAdd]> adds;
+    callback add-chosen(string);
     // A reset at the header's right, left of the switch or of its
     // room: a click puts the whole section back to what a new edit
     // has, as one step, and leaves the fold and the section's place as
@@ -751,6 +757,54 @@ export component Section inherits VerticalLayout {
                     font-size: Theme.font-xs;
                     vertical-alignment: center;
                     height: 100%;
+                }
+            }
+            if root.adds.length > 0: add-button := Rectangle {
+                width: Theme.icon + 10px + 2 * Theme.space-1;
+                border-radius: Theme.radius-sm;
+                background: add-area.pressed ? Theme.pressed : add-area.has-hover ? Theme.hover : transparent;
+                animate background { duration: Theme.quick; }
+                accessible-role: button;
+                // Spoken: a section header's menu of what it adds, imports or saves
+                accessible-label: @tr("Add to {}", root.title);
+                accessible-action-default => { add-menu.show({ x: 0, y: self.height }); }
+                HorizontalLayout {
+                    padding-left: Theme.space-1;
+                    padding-right: Theme.space-1;
+                    spacing: 1px;
+                    alignment: center;
+                    Image {
+                        source: @image-url("icons/plus.svg");
+                        colorize: add-area.has-hover ? Theme.text : Theme.text-secondary;
+                        width: Theme.icon;
+                        height: Theme.icon;
+                        y: (parent.height - self.height) / 2;
+                    }
+                    Image {
+                        source: @image-url("icons/chevron-down.svg");
+                        colorize: add-area.has-hover ? Theme.text : Theme.text-muted;
+                        width: 8px;
+                        height: 8px;
+                        y: (parent.height - self.height) / 2 + 3px;
+                    }
+                }
+                add-area := TipArea {
+                    // A section header's + button, at the pointer
+                    words: @tr("Add, import or save");
+                    mouse-cursor: MouseCursor.pointer;
+                    clicked => { add-menu.show({ x: 0, y: parent.height }); }
+                }
+                add-menu := ContextMenuArea {
+                    width: 0px;
+                    height: 0px;
+                    enabled: false;
+                    Menu {
+                        for a in root.adds: MenuItem {
+                            title: a.text;
+                            enabled: a.enabled;
+                            activated => { root.add-chosen(a.key); }
+                        }
+                    }
                 }
             }
             if root.action != "": Rectangle {

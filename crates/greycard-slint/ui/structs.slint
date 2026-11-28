@@ -559,3 +559,11 @@ export struct QueueRow {
     folder: string,
     running: bool,
 }
+
+/// An entry of a section header's + menu (§766): its words, the key
+/// the section's callback is given, and whether it can be chosen now.
+export struct SectionAdd {
+    text: string,
+    key: string,
+    enabled: bool,
+}

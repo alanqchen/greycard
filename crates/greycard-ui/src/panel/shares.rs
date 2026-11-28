@@ -323,8 +323,10 @@ mod tests {
         let app = pane(60, 60);
         sized(&app, 500.0);
         let floors = heights(&app);
-        sized(&app, 600.0);
-        // Still the floors: 600 is short of them too.
+        // The sections' buttons are in their + menus now (§766), so
+        // the floors are shorter than they were.
+        sized(&app, 530.0);
+        // Still the floors: 530 is short of them too.
         for ((h, f), id) in heights(&app).iter().zip(&floors).zip(SECTIONS) {
             near(*h, *f, id);
         }
@@ -595,18 +597,9 @@ mod tests {
         let taken = Rc::new(Cell::new(0));
         let t = taken.clone();
         app.on_snapshot_taken(move || t.set(t.get() + 1));
-        let (at, size) = {
-            let e = ElementHandle::find_by_element_id(&app, "SnapshotsSection::take-button")
-                .next()
-                .expect("TAKE in the left pane");
-            (e.absolute_position(), e.size())
-        };
-        for dy in [2.0, size.height / 2.0, size.height - 2.0] {
-            let before = taken.get();
-            click(&app, at.x + size.width / 2.0, at.y + dy);
-            settle(&app);
-            assert_eq!(taken.get(), before + 1, "TAKE {dy} px down its {size:?}");
-        }
+        // TAKE is the + menu's on the header now (§766).
+        crate::testing::choose_add(&app, "SnapshotsSection", "Take snapshot");
+        assert_eq!(taken.get(), 1, "Take snapshot taken from the + menu");
         // Its title's words, inside the fold that says them.
         let fold = crate::testing::section_part(&app, "SnapshotsSection", "Section::row")
             .expect("SNAPSHOTS in the left pane");
@@ -857,10 +850,12 @@ mod tests {
             after[0],
             floor[0]
         );
-        near(
-            after[1],
-            before[1] + (before[0] - floor[0]),
-            "SNAPSHOTS took all PRESETS had past it",
+        // Less the sliver PRESETS keeps, which grows with the room.
+        let took = before[1] + (before[0] - floor[0]);
+        assert!(
+            (after[1] - took).abs() <= 3.0,
+            "SNAPSHOTS took all PRESETS had past it: {} against {took}",
+            after[1]
         );
         assert_eq!(app.get_share_presets(), 0.01);
     }

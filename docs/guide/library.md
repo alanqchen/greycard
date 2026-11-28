@@ -174,9 +174,9 @@ The roots are in the left pane while the grid is up, under **ROOTS**:
 the frames waiting to be exported; click it to see them (see
 [The queue in the grid](export.md#the-queue-in-the-grid)).
 
-To add a root, click **+ Add a root...** at the foot of the section
-and choose a folder. When the open folder is in no root,
-**+ Add this folder** adds it in one click. The Import sheet's **Add
+To add a root, click the **+** at the right of the **ROOTS** header,
+choose **Add a root...** and choose a folder. When the open folder is
+in no root, the same menu's **Add this folder** adds it in one click. The Import sheet's **Add
 in place** does the same and opens the folder (see
 [Adding a folder in place](import.md#adding-a-folder-in-place)).
 
@@ -472,8 +472,8 @@ it; the grid, the filmstrip and the lightbox then show its frames.
 
 ### Making one and filling it
 
-- **+ New collection...** at the foot of the section makes an empty
-  one.
+- **New collection...**, in the **+** menu at the right of the
+  **COLLECTIONS** header, makes an empty one.
 - Right-click a frame (or a selection) and choose **Add to
   collection**, then a collection, or **New collection...** to make
   one with those frames in it. The menu names the collections used
@@ -540,7 +540,7 @@ earlier, which leaves it alone rather than change it.
 ### Smart collections
 
 A **smart collection** is a saved filter. Set up the grid's filter,
-press **Save...** beside **Clear** and give it a name. It covers what
+choose **Presets** › **Save current filter...** and give it a name. It covers what
 you were looking at: a root, a folder with the folders inside it, or
 every root, and the sheet says which before you save.
 

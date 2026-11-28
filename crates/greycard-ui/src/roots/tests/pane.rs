@@ -23,7 +23,7 @@ fn the_pane_lists_the_roots_with_their_counts() {
         .unwrap();
     let app = window(1);
     app.window()
-        .set_size(slint::LogicalSize::new(1200.0, 700.0));
+        .set_size(slint::LogicalSize::new(1200.0, 620.0));
     app.set_grid_open(true);
     let (state, _worker) = state_for(&app, open);
     let mut st = state.borrow_mut();
@@ -43,8 +43,9 @@ fn the_pane_lists_the_roots_with_their_counts() {
     assert_eq!((count.as_str(), lit), ("3", false));
     assert_eq!(all_roots_row(&app).0, "3");
     assert_eq!(
-        crate::testing::count_id(&app, "RootsSection::add-open-link"),
-        1
+        crate::testing::count_id(&app, "Section::add-button"),
+        2,
+        "ROOTS' + menu and COLLECTIONS'"
     );
     let mut st = state.borrow_mut();
     st.views.library.roots.add(&b).unwrap();
@@ -60,11 +61,6 @@ fn the_pane_lists_the_roots_with_their_counts() {
     assert_eq!((count.as_str(), lit), ("4", true));
     assert_eq!(root_row(&app, &b).0, "1");
     assert!(!root_row(&app, &b).1);
-    assert_eq!(
-        crate::testing::count_id(&app, "RootsSection::add-open-link"),
-        0,
-        "b is a root now"
-    );
     // One root's view: its row lit, All roots not.
     let mut st = state.borrow_mut();
     st.views.view = View::Roots(Some(a.clone()));
@@ -215,7 +211,7 @@ fn row_facts(row: &i_slint_backend_testing::ElementHandle) -> (String, bool, f32
 fn roots_in_the_pane(names: &[&str]) -> (App, Rc<RefCell<Vec<String>>>) {
     let app = window(0);
     app.window()
-        .set_size(slint::LogicalSize::new(1200.0, 700.0));
+        .set_size(slint::LogicalSize::new(1200.0, 620.0));
     app.set_grid_open(true);
     let chips: Vec<RootChip> = names
         .iter()
@@ -252,13 +248,9 @@ fn roots_in_the_pane(names: &[&str]) -> (App, Rc<RefCell<Vec<String>>>) {
 #[test]
 fn the_panes_roots_hand_back_what_was_pressed() {
     let (app, seen) = roots_in_the_pane(&["shoots"]);
-    // The root's row by its name, the rest by their ids.
-    for what in [
-        ALL_ROOTS,
-        "shoots",
-        "RootsSection::add-root-link",
-        "RootsSection::add-open-link",
-    ] {
+    // The root's row by its name, All roots by its id, and the two
+    // ways to add one from the + menu on ROOTS' header (§766).
+    for what in [ALL_ROOTS, "shoots"] {
         let (x, y) = match what {
             "shoots" => middle_of(&app, "/x/shoots"),
             id => middle_of_id(&app, id),
@@ -266,6 +258,8 @@ fn the_panes_roots_hand_back_what_was_pressed() {
         assert!(x < 240.0, "{what} is in the pane, at {x}");
         crate::testing::click(&app, x, y);
     }
+    crate::testing::choose_add(&app, "RootsSection", "Add a root...");
+    crate::testing::choose_add(&app, "RootsSection", "Add this folder");
     assert_eq!(
         *seen.borrow(),
         ["picked ", "picked /x/shoots", "add", "add open"]
@@ -281,10 +275,7 @@ fn the_panes_roots_hand_back_what_was_pressed() {
     assert!(app.get_left_hidden());
     assert_eq!(crate::testing::count_id(&app, ALL_ROOTS), 0);
     assert_eq!(crate::testing::count_keyed(&app, ROOT_ROW, "/x/shoots"), 0);
-    assert_eq!(
-        crate::testing::count_id(&app, "RootsSection::add-root-link"),
-        0
-    );
+    assert_eq!(crate::testing::count_id(&app, "Section::add-button"), 0);
     crate::testing::press(&app, slint::platform::Key::F7);
     assert_eq!(crate::testing::count_id(&app, ALL_ROOTS), 1);
     app.set_grid_open(false);
@@ -347,7 +338,7 @@ fn a_root_is_named_from_its_menu() {
     let open = frames(&b, &["o.tif"]);
     let app = window(1);
     app.window()
-        .set_size(slint::LogicalSize::new(1200.0, 700.0));
+        .set_size(slint::LogicalSize::new(1200.0, 620.0));
     app.set_grid_open(true);
     let (state, _worker) = state_for(&app, open);
     state.borrow_mut().views.library.roots.add(&photos).unwrap();
@@ -418,9 +409,10 @@ fn a_root_is_named_from_its_menu() {
         state.borrow().views.library.roots.name(&photos),
         Some("Archive")
     );
-    // A click beside the sheet closes it too.
+    // A click beside the sheet closes it too: in the left pane, inside
+    // the window, which no longer grows past 620 for the panes' least.
     app.invoke_library_root_rename(photos.to_string_lossy().into_owned().into());
-    crate::testing::click(&app, 20.0, 680.0);
+    crate::testing::click(&app, 20.0, 300.0);
     assert!(!app.get_root_sheet_open());
 
     // The folder open, added at a press with no sheet, by its
@@ -489,13 +481,7 @@ fn the_press_that_closes_a_roots_menu_is_nothing_more() {
 
     // Every row, closing the first's menu, does nothing there: the
     // roots' rows by their names, the rest by their ids.
-    let rows = [
-        ALL_ROOTS,
-        "one",
-        "two",
-        "RootsSection::add-root-link",
-        "RootsSection::add-open-link",
-    ];
+    let rows = [ALL_ROOTS, "one", "two"];
     let left = |what: &str| match what {
         "one" | "two" => left_of(&app, format!("/x/{what}")),
         id => {
@@ -518,13 +504,7 @@ fn the_press_that_closes_a_roots_menu_is_nothing_more() {
     }
     assert_eq!(
         *seen.borrow(),
-        [
-            "picked ",
-            "picked /x/one",
-            "picked /x/two",
-            "add",
-            "add open"
-        ]
+        ["picked ", "picked /x/one", "picked /x/two",]
     );
 }
 
@@ -537,7 +517,7 @@ fn the_strip_under_the_grid_answers_as_in_the_loupe() {
     use slint::platform::{Key, WindowEvent};
     let app = window(40);
     app.window()
-        .set_size(slint::LogicalSize::new(1200.0, 700.0));
+        .set_size(slint::LogicalSize::new(1200.0, 620.0));
     let (_state, _worker) = state_for(&app, crate::testing::folder(40));
     let clicked = Rc::new(RefCell::new(0));
     let c = clicked.clone();
@@ -550,9 +530,17 @@ fn the_strip_under_the_grid_answers_as_in_the_loupe() {
             .map(|e| e.absolute_position().x)
             .fold(f32::INFINITY, f32::min)
     };
-    // In the strip's first cell (12 to 190 across, 564 to 688
-    // down), the same under the grid.
-    let (x, y) = (14.0, 620.0);
+    // In the strip's first cell, the same under the grid: found, as
+    // the window no longer grows past 620 for the panes' least.
+    let (x, y) = {
+        // Built by the first look, as `strip_at` looks.
+        strip_at();
+        let cell = ElementHandle::find_by_element_id(&app, "Filmstrip::cell")
+            .min_by(|a, b| a.absolute_position().x.total_cmp(&b.absolute_position().x))
+            .expect("a cell");
+        let (p, s) = (cell.absolute_position(), cell.size());
+        (p.x + 4.0, p.y + s.height / 2.0)
+    };
     let press_and_wheel = || {
         crate::testing::click(&app, x, y);
         app.window().dispatch_event(WindowEvent::PointerScrolled {
@@ -586,7 +574,7 @@ fn the_keys_reach_the_sheets_and_the_header_says_the_import() {
     use slint::platform::{Key, WindowEvent};
     let app = window(3);
     app.window()
-        .set_size(slint::LogicalSize::new(1200.0, 700.0));
+        .set_size(slint::LogicalSize::new(1200.0, 620.0));
     app.set_grid_open(true);
     let seen = Rc::new(RefCell::new(Vec::<&str>::new()));
     let s = seen.clone();
@@ -823,9 +811,10 @@ fn a_roots_count_changing_moves_nothing_in_the_left_pane() {
     writer.index_tree(&archive, &mut |_| {}).unwrap();
     let app = window(0);
     // Tall enough that the pane, over the strip Library keeps (§756),
-    // still has every place watched in view.
+    // still has every place watched in view, and short enough that it
+    // scrolls: ROOTS' links are in its + menu now (§766), a row less.
     app.window()
-        .set_size(slint::LogicalSize::new(1200.0, 712.0));
+        .set_size(slint::LogicalSize::new(1200.0, 650.0));
     app.set_grid_open(true);
     let (state, worker) = state_for(&app, Vec::new());
     {
@@ -850,7 +839,6 @@ fn a_roots_count_changing_moves_nothing_in_the_left_pane() {
     // The places watched, each by its id, found once.
     let ids = [
         "RootsSection::all-roots",
-        "RootsSection::add-root-link",
         "App::folders-section",
         "FoldersSection::folder-pane",
         "App::collections-section",
@@ -890,14 +878,17 @@ fn a_roots_count_changing_moves_nothing_in_the_left_pane() {
     // Scrolled partway, the pane and the tree's list in it: each holds
     // more than it shows.
     let top = places();
-    wheel(100.0, 300.0, 40.0);
+    // Over All roots, not a list that scrolls itself: with ROOTS' links
+    // in its + menu (§766), the tree's list sits where this was.
+    let all = held[0].absolute_position();
+    wheel(all.x + 40.0, all.y + 10.0, 40.0);
     let before = places();
     assert!(
         before[0] < top[0] - 10.0,
         "the pane did not scroll: {top:?} then {before:?}"
     );
     let tree_top = tree_rows();
-    let pane = held[3].absolute_position();
+    let pane = held[2].absolute_position();
     wheel(pane.x + 40.0, pane.y + 10.0, 69.0);
     let tree_before = tree_rows();
     assert_eq!(places(), before, "the tree's wheel scrolled the pane");
@@ -972,7 +963,7 @@ fn a_roots_count_changing_moves_nothing_in_the_left_pane() {
     let heading = |p: &[f32]| p[..8].to_vec();
     let top_row = || -> (String, f32) {
         crate::testing::settle(&app);
-        let pane_top = held[3].absolute_position().y;
+        let pane_top = held[2].absolute_position().y;
         ElementHandle::find_by_element_id(&app, "FoldersSection::folder-line")
             .map(|r| {
                 let (at, size) = crate::testing::bounds_of(&r);

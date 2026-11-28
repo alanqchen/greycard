@@ -528,99 +528,110 @@ msgstr "沒有符合的封存。"
 msgid "Edit in"
 msgstr "外部編輯"
 
-#: crates/greycard-slint/ui/controls.slint:789
+#. Spoken: a section header's menu of what it adds, imports or saves
+#: crates/greycard-slint/ui/controls.slint:769
+#, fuzzy
+msgid "Add to {}"
+msgstr "到 {}"
+
+#. A section header's + button, at the pointer
+#: crates/greycard-slint/ui/controls.slint:793
+msgid "Add, import or save"
+msgstr ""
+
+#: crates/greycard-slint/ui/controls.slint:843
 msgid "Reset"
 msgstr "重設"
 
 #. Spoken by a screen reader: the typed value of the slider named {}
-#: crates/greycard-slint/ui/controls.slint:1958
+#: crates/greycard-slint/ui/controls.slint:2012
 msgid "{} value"
 msgstr "{}的數值"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3023
+#: crates/greycard-slint/ui/controls.slint:3077
 msgid "pick"
 msgstr "留用"
 
 #. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/controls.slint:3023
+#: crates/greycard-slint/ui/controls.slint:3077
 msgid "reject"
 msgstr "排除"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3027
+#: crates/greycard-slint/ui/controls.slint:3081
 msgid "green"
 msgstr "綠色"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3027
+#: crates/greycard-slint/ui/controls.slint:3081
 msgid "red"
 msgstr "紅色"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3027
+#: crates/greycard-slint/ui/controls.slint:3081
 msgid "yellow"
 msgstr "黃色"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3029
+#: crates/greycard-slint/ui/controls.slint:3083
 msgid "blue"
 msgstr "藍色"
 
 #. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/controls.slint:3029
+#: crates/greycard-slint/ui/controls.slint:3083
 msgid "purple"
 msgstr "紫色"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3129
+#: crates/greycard-slint/ui/controls.slint:3183
 msgid "Edited"
 msgstr "已編輯"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3135
+#: crates/greycard-slint/ui/controls.slint:3189
 #, fuzzy
 msgid "Cropped"
 msgstr "裁切"
 
 #. Spoken by a screen reader: a thumbnail's badge, the learned denoiser on
-#: crates/greycard-slint/ui/controls.slint:3141
+#: crates/greycard-slint/ui/controls.slint:3195
 #, fuzzy
 msgid "Denoised"
 msgstr "降噪"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3147
+#: crates/greycard-slint/ui/controls.slint:3201
 msgid "Exported"
 msgstr "已匯出"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3153
+#: crates/greycard-slint/ui/controls.slint:3207
 msgid "In a collection"
 msgstr "在收藏集中"
 
 #. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/controls.slint:3170
+#: crates/greycard-slint/ui/controls.slint:3224
 msgid "With the camera's JPEG"
 msgstr "附相機 JPEG"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3198
+#: crates/greycard-slint/ui/controls.slint:3252
 msgid "Photo {} of a stack of {}, open"
 msgstr "堆疊中的第 {} 張，共 {} 張，已展開"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/controls.slint:3200
+#: crates/greycard-slint/ui/controls.slint:3254
 msgid "Stack of {}"
 msgstr "堆疊，共 {} 張"
 
 #. Spoken by a screen reader: a thumbnail's version badge
-#: crates/greycard-slint/ui/controls.slint:3247
+#: crates/greycard-slint/ui/controls.slint:3301
 msgid "Version {}"
 msgstr "版本 {}"
 
 #. Spoken by a screen reader: a scroll bar
-#: crates/greycard-slint/ui/controls.slint:3742
+#: crates/greycard-slint/ui/controls.slint:3796
 msgid "Scroll"
 msgstr "捲軸"
 
@@ -739,6 +750,7 @@ msgstr "搜尋收藏集"
 msgid "No matching collections."
 msgstr "沒有符合的收藏集。"
 
+#. Its + menu (§766).
 #: crates/greycard-slint/ui/panel/collection-picker-sheet.slint:15
 msgid "New collection..."
 msgstr "新增收藏集..."
@@ -753,27 +765,23 @@ msgstr "收藏集"
 msgid "smart collection"
 msgstr "智慧型收藏集"
 
-#: crates/greycard-slint/ui/panel/collections.slint:127
+#: crates/greycard-slint/ui/panel/collections.slint:130
 msgid "COLLECTIONS"
 msgstr "收藏集"
 
 #. A collection's menu: show it in capture order rather than hand order
-#: crates/greycard-slint/ui/panel/collections.slint:155
+#: crates/greycard-slint/ui/panel/collections.slint:158
 msgid "Capture order"
 msgstr "拍攝順序"
 
-#: crates/greycard-slint/ui/panel/collections.slint:161
+#: crates/greycard-slint/ui/panel/collections.slint:164
 msgid "Forget {n} missing photo"
 msgid_plural "Forget {n} missing photos"
 msgstr[0] "忘記 {n} 張遺失的相片"
 
-#: crates/greycard-slint/ui/panel/collections.slint:197
+#: crates/greycard-slint/ui/panel/collections.slint:200
 msgid "No collections yet"
 msgstr "尚無收藏集"
-
-#: crates/greycard-slint/ui/panel/collections.slint:208
-msgid "+ New collection..."
-msgstr "+ 新增收藏集..."
 
 #: crates/greycard-slint/ui/panel/color.slint:12
 msgid "Aqua"
@@ -2059,46 +2067,46 @@ msgstr "格點捲軸"
 msgid "Close lightbox"
 msgstr "關閉燈箱"
 
-#: crates/greycard-slint/ui/panel/history.slint:85
+#. Its + menu (§766): the edit as it is, kept.
+#: crates/greycard-slint/ui/panel/history.slint:42
+msgid "Take snapshot"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/history.slint:88
 msgid "SNAPSHOTS"
 msgstr "快照"
 
-#: crates/greycard-slint/ui/panel/history.slint:208
+#: crates/greycard-slint/ui/panel/history.slint:211
 msgid "Restore {}"
 msgstr "還原 {}"
 
-#: crates/greycard-slint/ui/panel/history.slint:209
+#: crates/greycard-slint/ui/panel/history.slint:212
 msgid "Restore"
 msgstr "還原"
 
-#: crates/greycard-slint/ui/panel/history.slint:218
+#: crates/greycard-slint/ui/panel/history.slint:221
 msgid "Rename {}"
 msgstr "重新命名 {}"
 
-#: crates/greycard-slint/ui/panel/history.slint:219
+#: crates/greycard-slint/ui/panel/history.slint:222
 msgid "Rename"
 msgstr "重新命名"
 
 #. Snapshots: remove the snapshot
-#: crates/greycard-slint/ui/panel/history.slint:232
+#: crates/greycard-slint/ui/panel/history.slint:235
 msgid "Remove"
 msgstr "移除"
 
 #. Snapshots: the list when there are none
-#: crates/greycard-slint/ui/panel/history.slint:246
+#: crates/greycard-slint/ui/panel/history.slint:249
 msgid "None yet."
 msgstr "尚無。"
 
-#. Snapshots: take a snapshot of the edit as it is
-#: crates/greycard-slint/ui/panel/history.slint:255
-msgid "Take"
-msgstr "建立快照"
-
-#: crates/greycard-slint/ui/panel/history.slint:273
+#: crates/greycard-slint/ui/panel/history.slint:269
 msgid "HISTORY"
 msgstr "步驟記錄"
 
-#: crates/greycard-slint/ui/panel/history.slint:360
+#: crates/greycard-slint/ui/panel/history.slint:356
 msgid "No changes yet."
 msgstr "尚無變更。"
 
@@ -2803,24 +2811,29 @@ msgstr "從群組中移出"
 msgid "Group name"
 msgstr "群組名稱"
 
-#: crates/greycard-slint/ui/panel/presets.slint:89
+#: crates/greycard-slint/ui/panel/presets.slint:48
+#, fuzzy
+msgid "Import preset..."
+msgstr "匯入預設集"
+
+#: crates/greycard-slint/ui/panel/presets.slint:49
+msgid "Save current settings as preset..."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/presets.slint:98
 msgid "PRESETS"
 msgstr "預設集"
 
-#: crates/greycard-slint/ui/panel/presets.slint:309
+#: crates/greycard-slint/ui/panel/presets.slint:318
 msgid "Save the edit or import a Lightroom preset."
 msgstr "儲存目前編輯，或匯入 Lightroom 預設集。"
 
-#: crates/greycard-slint/ui/panel/presets.slint:322
+#: crates/greycard-slint/ui/panel/presets.slint:331
 msgid "Remove {} from the list?"
 msgstr "從清單中移除 {}？"
 
-#: crates/greycard-slint/ui/panel/presets.slint:355
-msgid "Save..."
-msgstr "儲存..."
-
 #. Presets section: the button that opens the sync sheet
-#: crates/greycard-slint/ui/panel/presets.slint:367
+#: crates/greycard-slint/ui/panel/presets.slint:361
 msgid "Sync..."
 msgstr "同步..."
 
@@ -2935,29 +2948,31 @@ msgstr "離線"
 msgid "Export queue"
 msgstr "匯出佇列"
 
-#: crates/greycard-slint/ui/panel/roots.slint:373
+#: crates/greycard-slint/ui/panel/roots.slint:303
+#, fuzzy
+msgid "Add this folder"
+msgstr "+ 加入此資料夾"
+
+#: crates/greycard-slint/ui/panel/roots.slint:304
+#, fuzzy
+msgid "Add a root..."
+msgstr "+ 加入根資料夾..."
+
+#: crates/greycard-slint/ui/panel/roots.slint:343
 msgid "ROOTS"
 msgstr "根資料夾"
 
-#: crates/greycard-slint/ui/panel/roots.slint:406
+#: crates/greycard-slint/ui/panel/roots.slint:376
 msgid "Use as an archive"
 msgstr "作為封存"
 
-#: crates/greycard-slint/ui/panel/roots.slint:412
+#: crates/greycard-slint/ui/panel/roots.slint:382
 msgid "Remove from library"
 msgstr "從圖庫中移出"
 
-#: crates/greycard-slint/ui/panel/roots.slint:418
+#: crates/greycard-slint/ui/panel/roots.slint:388
 msgid "All roots"
 msgstr "所有根資料夾"
-
-#: crates/greycard-slint/ui/panel/roots.slint:453
-msgid "+ Add this folder"
-msgstr "+ 加入此資料夾"
-
-#: crates/greycard-slint/ui/panel/roots.slint:458
-msgid "+ Add a root..."
-msgstr "+ 加入根資料夾..."
 
 #: crates/greycard-slint/ui/panel/scopes.slint:141
 msgid "Sync {n} photo to this one..."
@@ -9262,6 +9277,15 @@ msgstr "正在檢查..."
 #: crates/greycard-ui/src/update.rs:415
 msgid "the release page is open in the browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
+
+#~ msgid "+ New collection..."
+#~ msgstr "+ 新增收藏集..."
+
+#~ msgid "Take"
+#~ msgstr "建立快照"
+
+#~ msgid "Save..."
+#~ msgstr "儲存..."
 
 #~ msgid "Stop export"
 #~ msgstr "停止匯出"

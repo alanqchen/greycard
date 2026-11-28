@@ -1834,8 +1834,9 @@ fn a_folder_found_above_moves_no_mark_across_the_rows() {
         frames(&root.join(format!("s{i:02}")), &["x.tif"]);
     }
     // Short enough that the list scrolls, with the Import button gone
-    // from the pane over it (§756).
-    let (app, state, worker) = open_root(&dir, &root, Some((1200.0, 800.0)));
+    // from the pane over it (§756) and ROOTS' links in its + menu
+    // (§766).
+    let (app, state, worker) = open_root(&dir, &root, Some((1200.0, 770.0)));
     pick(&app, "s05");
     land_sent(&state, &app, &worker);
     let (open, above) = (root.join("s05"), root.join("s04"));

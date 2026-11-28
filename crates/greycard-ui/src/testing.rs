@@ -644,6 +644,28 @@ pub(crate) fn open_submenu(app: &App, title: &str) {
     press(app, Key::RightArrow);
 }
 
+/// Section `section`'s + menu (§766) opened by a click on its button,
+/// and its entry `msgid` (the catalog's) chosen by the keys, as a hand
+/// can: the testing backend places a menu's entries where a pointer
+/// would miss them.
+pub(crate) fn choose_add(app: &App, section: &str, msgid: &str) {
+    use slint::platform::Key;
+    let (at, size) = section_bounds(app, section, "Section::add-button");
+    click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    settle(app);
+    let title = crate::i18n::text(msgid);
+    let downs = menu_entries(app)
+        .iter()
+        .position(|e| e.accessible_label().as_deref() == Some(title.as_str()))
+        .unwrap_or_else(|| panic!("no {title:?} in {section}'s + menu"))
+        + 1;
+    for _ in 0..downs {
+        press(app, Key::DownArrow);
+    }
+    press(app, Key::Return);
+    settle(app);
+}
+
 /// How many entries of the menus up have a title starting `prefix`:
 /// a list's, whose names the test made.
 pub(crate) fn menu_entries_starting(app: &App, prefix: &str) -> usize {

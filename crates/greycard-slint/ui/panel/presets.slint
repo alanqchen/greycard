@@ -42,6 +42,15 @@ component Star inherits Path {
 }
 
 export component PresetsSection inherits Section {
+    // Its + menu (§766): a preset from a file, or the photo's edit
+    // kept as one.
+    adds: [
+        { text: @tr("Import preset..."), key: "import", enabled: true },
+        { text: @tr("Save current settings as preset..."), key: "save", enabled: root.selected >= 0 },
+    ];
+    add-chosen(k) => {
+        if (k == "import") { root.preset-import(); } else { root.preset-save-open(); }
+    }
     in property <int> selected;
     in-out property <bool> collapsed-presets;
     /// Every preset's name, in the store's order: what a row's `index`
@@ -341,21 +350,6 @@ export component PresetsSection inherits Section {
                 root.confirm-remove = -1;
                 root.preset-deleted(i);
             }
-        }
-    }
-    if root.confirm-remove < 0 || root.confirm-remove >= root.preset-names.length: HorizontalLayout {
-        spacing: Theme.space-2;
-        padding-top: Theme.space-1;
-        PanelButton {
-            text: @tr("Import...");
-            icon: @image-url("../icons/folder-open.svg");
-            clicked => { root.preset-import(); }
-        }
-        PanelButton {
-            text: @tr("Save...");
-            icon: @image-url("../icons/save.svg");
-            enabled: root.selected >= 0;
-            clicked => { root.preset-save-open(); }
         }
     }
     Rectangle { height: Theme.space-1; }

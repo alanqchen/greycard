@@ -296,47 +296,17 @@ export component QueueHeader inherits Rectangle {
     }
 }
 
-// A way to add a root, at the section's foot: a word, lit under the
-// pointer.
-component AddLink inherits Rectangle {
-    in property <string> text;
-    callback clicked();
-    pure callback menu-shown() -> bool;
-    height: Theme.control-height - 6px;
-    border-radius: Theme.radius-sm;
-    background: ta.has-hover ? Theme.hover : transparent;
-    accessible-role: button;
-    accessible-label: root.text;
-    accessible-action-default => { root.clicked(); }
-    ta := TouchArea {
-        property <bool> skip;
-        mouse-cursor: MouseCursor.pointer;
-        pointer-event(e) => {
-            if (e.kind == PointerEventKind.down) {
-                self.skip = root.menu-shown() || e.button != PointerEventButton.left;
-            }
-        }
-        clicked => {
-            if (self.skip) { return; }
-            root.clicked();
-        }
-    }
-    HorizontalLayout {
-        padding-left: 0;
-        padding-right: Theme.space-2;
-        Text {
-            // Said by the link, which it names.
-            accessible-role: none;
-            text: root.text;
-            color: ta.has-hover ? Theme.text : Theme.text-secondary;
-            font-size: Theme.font-xs;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-    }
-}
-
 export component RootsSection inherits Section {
+    // Its + menu (§766): the folder open added as it is, when it is
+    // under no root, and any folder, by the chooser.
+    adds: root.can-add-open
+        ? [{ text: @tr("Add this folder"), key: "open", enabled: true },
+           { text: @tr("Add a root..."), key: "root", enabled: true }]
+        : [{ text: @tr("Add a root..."), key: "root", enabled: true }];
+    add-chosen(k) => {
+        root.focus-keys();
+        if (k == "open") { root.add-open(); } else { root.add(); }
+    }
     in property <[RootChip]> roots;
     in property <bool> all-on;
     in property <int> all-count;
@@ -443,22 +413,6 @@ export component RootsSection inherits Section {
             color: Theme.text-muted;
             font-size: Theme.font-xs;
             wrap: word-wrap;
-        }
-        // Where the chip was: the folder open added as it is, when it
-        // is under no root, and beside it any folder, by the chooser.
-        HorizontalLayout {
-            spacing: Theme.space-1;
-            alignment: start;
-            if root.can-add-open: add-open-link := AddLink {
-                text: @tr("+ Add this folder");
-                menu-shown => { return root.menu-shown(); }
-                clicked => { root.focus-keys(); root.add-open(); }
-            }
-            add-root-link := AddLink {
-                text: @tr("+ Add a root...");
-                menu-shown => { return root.menu-shown(); }
-                clicked => { root.focus-keys(); root.add(); }
-            }
         }
     }
 }
