@@ -4,6 +4,52 @@
 import { Theme } from "../theme.slint";
 import { Section, PanelButton } from "../controls.slint";
 
+// One of the Navigator's zooms: its word, lit while it is the view's,
+// and a chevron for its menu where it has one.
+component NavChoice inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    in property <bool> menu: true;
+    callback clicked();
+    callback chevron();
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.clicked(); }
+    horizontal-stretch: 1;
+    height: Theme.control-height - 6px;
+    border-radius: Theme.radius-sm;
+    background: root.on ? Theme.raised : (ta.has-hover ? Theme.hover : transparent);
+    HorizontalLayout {
+        padding-left: Theme.space-1;
+        padding-right: Theme.space-1;
+        alignment: center;
+        spacing: 2px;
+        Text {
+            accessible-role: none;
+            text: root.text;
+            color: root.on ? Theme.text : Theme.text-secondary;
+            font-size: Theme.font-xs;
+            font-weight: root.on ? Theme.weight-medium : Theme.weight-regular;
+            vertical-alignment: center;
+        }
+        if root.menu: Image {
+            source: @image-url("../icons/chevron-down.svg");
+            colorize: Theme.text-muted;
+            width: 10px;
+            height: 10px;
+            y: (parent.height - self.height) / 2;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            if (root.menu && self.mouse-x > root.width - 16px) { root.chevron(); } else { root.clicked(); }
+        }
+    }
+}
+
 export component NavigatorSection inherits Section {
     in property <string> zoom-text;
     in-out property <bool> collapsed-navigator;
@@ -25,38 +71,67 @@ export component NavigatorSection inherits Section {
     callback level-asked(float);
     /// Set to open the menu of levels, for a capture of it.
     in-out property <bool> levels-shown: false;
+    /// The view's zoom as the Navigator's header reads it: "fit",
+    /// "fill", "100" or "custom", and the zoom it is at.
+    in property <string> zoom-mode: "fit";
+    in property <float> zoom-level: 1;
+    /// Which of FIT and FILL is offered, and the user's own zoom, which
+    /// a zoom made by hand becomes.
+    in-out property <string> fit-pref: "fit";
+    in-out property <float> user-level: 1.0 / 3;
+    changed zoom-level => {
+        if (root.zoom-mode == "custom") { root.user-level = root.zoom-level; }
+    }
+    /// A click on the frame at fit or fill: the user's zoom there.
+    callback zoom-at(float, float, float);
+    function apply-fit() {
+        if (root.fit-pref == "fill") { root.fill-asked(); } else { root.fit-asked(); }
+    }
 
     title: @tr("NAVIGATOR");
     icon: @image-url("../icons/maximize.svg");
     note: root.zoom-text;
     collapsed <=> root.collapsed-navigator;
     empty: false;
-    // The zooms, over the frame: in culling too, where the frame is not
-    // drawn here.
+    // The zooms over the frame, as Lightroom's (the feedback of
+    // 2026-11-27): FIT or FILL, 100%, and the user's own zoom, each lit
+    // while it is the view's; a chevron offers the other of the first
+    // and the levels of the last. The user's zoom follows a zoom made by
+    // hand. In culling too, where the frame is not drawn here.
     zoom-row := HorizontalLayout {
         spacing: Theme.space-1;
-        fit-button := PanelButton {
-            text: @tr("zoom" => "Fit");
-            horizontal-stretch: 1;
-            clicked => { root.focus-keys(); root.fit-asked(); }
+        fit-button := NavChoice {
+            text: root.fit-pref == "fill" ? @tr("zoom" => "FILL") : @tr("zoom" => "FIT");
+            on: root.zoom-mode == root.fit-pref;
+            clicked => { root.focus-keys(); root.apply-fit(); }
+            chevron => { root.focus-keys(); fits.show({ x: 0, y: self.height }); }
+            fits := ContextMenuArea {
+                width: 0px;
+                height: 0px;
+                enabled: false;
+                Menu {
+                    MenuItem {
+                        title: @tr("zoom" => "Fit");
+                        activated => { root.fit-pref = "fit"; root.apply-fit(); }
+                    }
+                    MenuItem {
+                        title: @tr("zoom" => "Fill");
+                        activated => { root.fit-pref = "fill"; root.apply-fit(); }
+                    }
+                }
+            }
         }
-        fill-button := PanelButton {
-            // Navigator: the zoom at which the frame fills the view
-            text: @tr("zoom" => "Fill");
-            horizontal-stretch: 1;
-            clicked => { root.focus-keys(); root.fill-asked(); }
-        }
-        one-button := PanelButton {
-            text: "1:1";
-            horizontal-stretch: 1;
+        one-button := NavChoice {
+            text: "100%";
+            on: root.zoom-mode == "100";
+            menu: false;
             clicked => { root.focus-keys(); root.level-asked(1); }
         }
-        levels-button := PanelButton {
-            // Navigator: the other zooms, in a menu
-            words: @tr("More zooms");
-            text: "";
-            icon: @image-url("../icons/chevron-down.svg");
-            clicked => { root.focus-keys(); levels.show({ x: 0, y: self.height }); }
+        levels-button := NavChoice {
+            text: round(root.user-level * 1000) / 10 + "%";
+            on: root.zoom-mode == "custom";
+            clicked => { root.focus-keys(); root.level-asked(root.user-level); }
+            chevron => { root.focus-keys(); levels.show({ x: 0, y: self.height }); }
             property <bool> asked: root.levels-shown;
             changed asked => {
                 if (self.asked) {
@@ -70,11 +145,12 @@ export component NavigatorSection inherits Section {
                 height: 0px;
                 enabled: false;
                 Menu {
-                    for z in [{ level: 0.25, title: "25%" }, { level: 1.0 / 3, title: "33%" },
-                              { level: 0.5, title: "50%" }, { level: 1, title: "100%" },
-                              { level: 2, title: "200%" }, { level: 4, title: "400%" }]: MenuItem {
+                    for z in [{ level: 0.25, title: "25%" }, { level: 1.0 / 3, title: "33.3%" },
+                              { level: 0.5, title: "50%" }, { level: 2.0 / 3, title: "66.7%" },
+                              { level: 2, title: "200%" }, { level: 3, title: "300%" },
+                              { level: 4, title: "400%" }]: MenuItem {
                         title: z.title;
-                        activated => { root.level-asked(z.level); }
+                        activated => { root.user-level = z.level; root.level-asked(z.level); }
                     }
                 }
             }
@@ -124,8 +200,18 @@ export component NavigatorSection inherits Section {
                 pointer-event(e) => {
                     if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
                         root.focus-keys();
-                        root.navigate(self.mouse-x / self.width, self.mouse-y / self.height);
+                        // At fit or fill, the user's zoom where it was
+                        // pressed; zoomed, the view moved there.
+                        if (root.zoom-mode == "fit" || root.zoom-mode == "fill") {
+                            root.zoom-at(self.mouse-x / self.width, self.mouse-y / self.height, root.user-level);
+                        } else {
+                            root.navigate(self.mouse-x / self.width, self.mouse-y / self.height);
+                        }
                     }
+                }
+                // Zoomed, a double-click goes back to fit or fill.
+                double-clicked => {
+                    if (root.zoom-mode != root.fit-pref) { root.apply-fit(); }
                 }
                 moved => {
                     if (self.pressed) {

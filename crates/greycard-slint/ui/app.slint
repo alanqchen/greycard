@@ -129,6 +129,11 @@ export component App inherits Window {
     in-out property <bool> zoom-menu-shown: false;
     /// The zoom at which the frame fills the view (the Navigator's Fill).
     callback zoom-fill();
+    /// The view's zoom as the Navigator reads it (`viewport::zoom_mode`),
+    /// and a click on its frame zooming to a level there.
+    in property <string> zoom-mode: "fit";
+    in property <float> zoom-level: 1;
+    callback zoom-at(float, float, float);
     /// Full screen, or back to the window as it was (`window_fit`).
     callback full-screen-toggled();
 
@@ -6527,6 +6532,9 @@ export component App inherits Window {
                 fill-asked => { root.zoom-fill(); }
                 level-asked(z) => { root.zoom-to(z, root.view-width * 1phx / 2, root.view-height * 1phx / 2); }
                 levels-shown <=> root.zoom-menu-shown;
+                zoom-mode: root.zoom-mode;
+                zoom-level: root.zoom-level;
+                zoom-at(x, y, z) => { root.zoom-at(x, y, z); }
             }
         }
         // The lists share the pane's remaining height (see

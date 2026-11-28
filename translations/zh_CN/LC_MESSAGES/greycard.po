@@ -23,515 +23,515 @@ msgid "Fit"
 msgstr "适合窗口"
 
 #. The button that answers it: Save, Create, Delete.
-#: crates/greycard-slint/ui/app.slint:1080
+#: crates/greycard-slint/ui/app.slint:1085
 msgid "Save"
 msgstr "保存"
 
 #. The field's hint: a collection's name, or a version's.
-#: crates/greycard-slint/ui/app.slint:1083
+#: crates/greycard-slint/ui/app.slint:1088
 msgid "Name, or Set/Name"
 msgstr "名称，或“集/名称”"
 
 #. The preset group sheet's button when a new group is made
-#: crates/greycard-slint/ui/app.slint:1636
+#: crates/greycard-slint/ui/app.slint:1641
 msgid "Create"
 msgstr "创建"
 
 #. The camera match sheet's Fit button; it also reads 'Fit N groups'
-#: crates/greycard-slint/ui/app.slint:2541
+#: crates/greycard-slint/ui/app.slint:2546
 msgid "Fit"
 msgstr "拟合"
 
 #. The status line as shown.
-#: crates/greycard-slint/ui/app.slint:2579
+#: crates/greycard-slint/ui/app.slint:2584
 msgid "preparing..."
 msgstr "正在准备..."
 
-#: crates/greycard-slint/ui/app.slint:2664
+#: crates/greycard-slint/ui/app.slint:2669
 msgid "Proof: {}"
 msgstr "打样：{}"
 
-#: crates/greycard-slint/ui/app.slint:2664
+#: crates/greycard-slint/ui/app.slint:2669
 msgid "Proof: {} · gamut"
 msgstr "打样：{} · 色域"
 
 #. Menu bar: a menu's title
-#: crates/greycard-slint/ui/app.slint:2667
+#: crates/greycard-slint/ui/app.slint:2672
 msgid "File"
 msgstr "文件"
 
 #. The five canvas shades, in Settings and the View menu
-#: crates/greycard-slint/ui/app.slint:2692
+#: crates/greycard-slint/ui/app.slint:2697
 msgid "Black"
 msgstr "黑色"
 
 #. The five canvas shades, in Settings and the View menu
-#: crates/greycard-slint/ui/app.slint:2692
+#: crates/greycard-slint/ui/app.slint:2697
 msgid "Dark grey"
 msgstr "深灰色"
 
 #. The five canvas shades, in Settings and the View menu
-#: crates/greycard-slint/ui/app.slint:2692
+#: crates/greycard-slint/ui/app.slint:2697
 msgid "Light grey"
 msgstr "浅灰色"
 
 #. The five canvas shades, in Settings and the View menu
-#: crates/greycard-slint/ui/app.slint:2692
+#: crates/greycard-slint/ui/app.slint:2697
 msgid "Mid grey"
 msgstr "中灰色"
 
 #. The five canvas shades, in Settings and the View menu
-#: crates/greycard-slint/ui/app.slint:2692
+#: crates/greycard-slint/ui/app.slint:2697
 msgid "White"
 msgstr "白色"
 
 #. The download ask's yes button, for a model or the lens database
-#: crates/greycard-slint/ui/app.slint:2838
+#: crates/greycard-slint/ui/app.slint:2843
 msgid "Download"
 msgstr "下载"
 
 #. The download ask's button that declines for now
-#: crates/greycard-slint/ui/app.slint:2840
+#: crates/greycard-slint/ui/app.slint:2845
 msgid "Not now"
 msgstr "暂不"
 
 #. The models ask's button that downloads every model
-#: crates/greycard-slint/ui/app.slint:2847
+#: crates/greycard-slint/ui/app.slint:2852
 msgid "Download all"
 msgstr "全部下载"
 
 #. File menu
-#: crates/greycard-slint/ui/app.slint:3680
+#: crates/greycard-slint/ui/app.slint:3685
 msgid "Open folder..."
 msgstr "打开文件夹..."
 
 #. Menu bar: File
-#: crates/greycard-slint/ui/app.slint:3686
+#: crates/greycard-slint/ui/app.slint:3691
 #, fuzzy
 msgid "Import from a card or folder..."
 msgstr "从存储卡或文件夹..."
 
 #. Menu bar: File
-#: crates/greycard-slint/ui/app.slint:3692
+#: crates/greycard-slint/ui/app.slint:3697
 #, fuzzy
 msgid "Import a Lightroom catalog..."
 msgstr "导入 Lightroom 目录"
 
 #. File menu
-#: crates/greycard-slint/ui/app.slint:3697
+#: crates/greycard-slint/ui/app.slint:3702
 msgid "Export..."
 msgstr "导出..."
 
 #. Menu bar: File
-#: crates/greycard-slint/ui/app.slint:3703
+#: crates/greycard-slint/ui/app.slint:3708
 msgid "Export with the last settings"
 msgstr "用上次的设置导出"
 
 #. Menu bar: File; on a Mac, the application menu's
-#: crates/greycard-slint/ui/app.slint:3710
+#: crates/greycard-slint/ui/app.slint:3715
 #, fuzzy
 msgid "Quit greycard"
 msgstr "浅灰色"
 
 #. Menu bar: a menu's title
-#: crates/greycard-slint/ui/app.slint:3717
+#: crates/greycard-slint/ui/app.slint:3722
 #, fuzzy
 msgid "Edit"
 msgstr "已编辑"
 
-#: crates/greycard-slint/ui/app.slint:3719
+#: crates/greycard-slint/ui/app.slint:3724
 msgid "Undo"
 msgstr "撤销"
 
-#: crates/greycard-slint/ui/app.slint:3724
+#: crates/greycard-slint/ui/app.slint:3729
 msgid "Redo"
 msgstr "重做"
 
 #. Menu bar: Edit
-#: crates/greycard-slint/ui/app.slint:3731
+#: crates/greycard-slint/ui/app.slint:3736
 msgid "Copy settings"
 msgstr "拷贝设置"
 
 #. Menu bar: Edit
-#: crates/greycard-slint/ui/app.slint:3737
+#: crates/greycard-slint/ui/app.slint:3742
 msgid "Paste settings"
 msgstr "粘贴设置"
 
 #. Menu bar: Edit
-#: crates/greycard-slint/ui/app.slint:3743
+#: crates/greycard-slint/ui/app.slint:3748
 #, fuzzy
 msgid "Sync settings..."
 msgstr "同步设置"
 
 #. Menu bar: Edit
-#: crates/greycard-slint/ui/app.slint:3750
+#: crates/greycard-slint/ui/app.slint:3755
 #, fuzzy
 msgid "Select all"
 msgstr "全部复位"
 
 #. Menu bar: Edit; on a Mac, the application menu's
-#: crates/greycard-slint/ui/app.slint:3757
+#: crates/greycard-slint/ui/app.slint:3762
 msgid "Settings..."
 msgstr "设置..."
 
 #. Menu bar: a menu's title, for the selected frames
-#: crates/greycard-slint/ui/app.slint:3765
+#: crates/greycard-slint/ui/app.slint:3770
 msgid "Photo"
 msgstr ""
 
 #. Menu bar: Photo, a flag
-#: crates/greycard-slint/ui/app.slint:3768
+#: crates/greycard-slint/ui/app.slint:3773
 msgid "Pick"
 msgstr "留用"
 
 #. Menu bar: Photo, a flag
-#: crates/greycard-slint/ui/app.slint:3773
+#: crates/greycard-slint/ui/app.slint:3778
 msgid "Reject"
 msgstr "排除"
 
 #. Menu bar: Photo, a flag
-#: crates/greycard-slint/ui/app.slint:3778
+#: crates/greycard-slint/ui/app.slint:3783
 msgid "Unflag"
 msgstr "取消旗标"
 
 #. Menu bar: Photo, the stars
-#: crates/greycard-slint/ui/app.slint:3783
+#: crates/greycard-slint/ui/app.slint:3788
 msgid "Rating"
 msgstr "星级"
 
-#: crates/greycard-slint/ui/app.slint:3785
+#: crates/greycard-slint/ui/app.slint:3790
 msgid "No stars"
 msgstr "无星级"
 
 #. Menu bar: Photo › Rating, a number of stars
-#: crates/greycard-slint/ui/app.slint:3790
+#: crates/greycard-slint/ui/app.slint:3795
 msgid "{n} star"
 msgid_plural "{n} stars"
 msgstr[0] "{n} 星"
 
 #. Menu bar: Photo
-#: crates/greycard-slint/ui/app.slint:3797
+#: crates/greycard-slint/ui/app.slint:3802
 msgid "New version"
 msgstr "新建版本"
 
 #. Menu bar: Photo
-#: crates/greycard-slint/ui/app.slint:3803
+#: crates/greycard-slint/ui/app.slint:3808
 #, fuzzy
 msgid "Stack"
 msgstr "取消堆叠"
 
 #. Menu bar: Photo
-#: crates/greycard-slint/ui/app.slint:3809
+#: crates/greycard-slint/ui/app.slint:3814
 msgid "Unstack"
 msgstr "取消堆叠"
 
 #. Menu bar: Photo, the merges
-#: crates/greycard-slint/ui/app.slint:3815
+#: crates/greycard-slint/ui/app.slint:3820
 msgid "Merge"
 msgstr ""
 
-#: crates/greycard-slint/ui/app.slint:3817
+#: crates/greycard-slint/ui/app.slint:3822
 msgid "Merge to HDR"
 msgstr "合并到 HDR"
 
-#: crates/greycard-slint/ui/app.slint:3821
+#: crates/greycard-slint/ui/app.slint:3826
 msgid "Merge to Panorama"
 msgstr "合并到全景图"
 
-#: crates/greycard-slint/ui/app.slint:3825
+#: crates/greycard-slint/ui/app.slint:3830
 msgid "Merge to Focus stack"
 msgstr "合并到焦点堆叠"
 
-#: crates/greycard-slint/ui/app.slint:3831
+#: crates/greycard-slint/ui/app.slint:3836
 msgid "Shift capture time..."
 msgstr "调整拍摄时间..."
 
 #. Menu bar: Photo, the options most frames never need
-#: crates/greycard-slint/ui/app.slint:3838
+#: crates/greycard-slint/ui/app.slint:3843
 msgid "Advanced"
 msgstr ""
 
-#: crates/greycard-slint/ui/app.slint:3840
+#: crates/greycard-slint/ui/app.slint:3845
 msgid "Demosaic"
 msgstr "去马赛克"
 
 #. Menu bar: Photo
-#: crates/greycard-slint/ui/app.slint:3855
+#: crates/greycard-slint/ui/app.slint:3860
 #, fuzzy
 msgid "Add to collection or take out"
 msgstr "添加到收藏夹"
 
 #. Menu bar: Photo, a metadata preset laid on the selection
-#: crates/greycard-slint/ui/app.slint:3860
+#: crates/greycard-slint/ui/app.slint:3865
 msgid "Apply metadata preset"
 msgstr ""
 
 #. Menu bar: Photo, the metadata presets' editor
-#: crates/greycard-slint/ui/app.slint:3868
+#: crates/greycard-slint/ui/app.slint:3873
 msgid "Edit metadata presets..."
 msgstr ""
 
 #. Menu bar: Photo
-#: crates/greycard-slint/ui/app.slint:3875
+#: crates/greycard-slint/ui/app.slint:3880
 msgid "Delete..."
 msgstr "删除..."
 
 #. Menu bar: a menu's title
-#: crates/greycard-slint/ui/app.slint:3881
+#: crates/greycard-slint/ui/app.slint:3886
 #, fuzzy
 msgid "View"
 msgstr "视图"
 
 #. Settings: the category names on the sheet's left
-#: crates/greycard-slint/ui/app.slint:3883
+#: crates/greycard-slint/ui/app.slint:3888
 msgid "Library"
 msgstr "图库"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:3888
+#: crates/greycard-slint/ui/app.slint:3893
 msgid "Develop"
 msgstr "修改照片"
 
-#: crates/greycard-slint/ui/app.slint:3893
+#: crates/greycard-slint/ui/app.slint:3898
 msgid "Lightbox"
 msgstr "灯箱"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3899
+#: crates/greycard-slint/ui/app.slint:3904
 #, fuzzy
 msgid "Hide the left panel"
 msgstr "隐藏面板"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3899
+#: crates/greycard-slint/ui/app.slint:3904
 #, fuzzy
 msgid "Show the left panel"
 msgstr "显示面板"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3904
+#: crates/greycard-slint/ui/app.slint:3909
 #, fuzzy
 msgid "Hide the right panel"
 msgstr "隐藏面板"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3904
+#: crates/greycard-slint/ui/app.slint:3909
 #, fuzzy
 msgid "Show the right panel"
 msgstr "显示过滤栏"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3909
+#: crates/greycard-slint/ui/app.slint:3914
 #, fuzzy
 msgid "Hide the filmstrip"
 msgstr "隐藏胶片栏"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3909
+#: crates/greycard-slint/ui/app.slint:3914
 #, fuzzy
 msgid "Show the filmstrip"
 msgstr "显示胶片栏"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3914
+#: crates/greycard-slint/ui/app.slint:3919
 msgid "Full screen"
 msgstr "全屏"
 
 #. Menu bar: View, the frame as it was
-#: crates/greycard-slint/ui/app.slint:3920
+#: crates/greycard-slint/ui/app.slint:3925
 msgid "Original"
 msgstr "原始"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3925
+#: crates/greycard-slint/ui/app.slint:3930
 msgid "Soft proof"
 msgstr "软打样"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3925
+#: crates/greycard-slint/ui/app.slint:3930
 #, fuzzy
 msgid "Soft proof off"
 msgstr "软打样"
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3930
+#: crates/greycard-slint/ui/app.slint:3935
 msgid "Clipping warnings"
 msgstr ""
 
 #. Menu bar: View
-#: crates/greycard-slint/ui/app.slint:3930
+#: crates/greycard-slint/ui/app.slint:3935
 msgid "Clipping warnings off"
 msgstr ""
 
 #. Menu bar: a menu's title
-#: crates/greycard-slint/ui/app.slint:3936
+#: crates/greycard-slint/ui/app.slint:3941
 msgid "Window"
 msgstr ""
 
 #. Menu bar: Window, the list of the work running
-#: crates/greycard-slint/ui/app.slint:3939
+#: crates/greycard-slint/ui/app.slint:3944
 msgid "Jobs"
 msgstr ""
 
 #. Menu bar: a menu's title
-#: crates/greycard-slint/ui/app.slint:3945
+#: crates/greycard-slint/ui/app.slint:3950
 msgid "Help"
 msgstr "帮助"
 
 #. Menu bar: Help
-#: crates/greycard-slint/ui/app.slint:3948
+#: crates/greycard-slint/ui/app.slint:3953
 msgid "Keys"
 msgstr "快捷键"
 
-#: crates/greycard-slint/ui/app.slint:3952
+#: crates/greycard-slint/ui/app.slint:3957
 msgid "User guide"
 msgstr "用户指南"
 
-#: crates/greycard-slint/ui/app.slint:3957
+#: crates/greycard-slint/ui/app.slint:3962
 msgid "Report a problem..."
 msgstr "报告问题..."
 
-#: crates/greycard-slint/ui/app.slint:4885
+#: crates/greycard-slint/ui/app.slint:4890
 msgid "Queued for export, shown as it will export. Edit it from its folder."
 msgstr "已排入导出队列，按导出的样子显示。请到它所在的文件夹中编辑。"
 
 #. Develop, Crop, Masks, and Retouch
-#: crates/greycard-slint/ui/app.slint:4895
+#: crates/greycard-slint/ui/app.slint:4900
 msgid "Panel tabs"
 msgstr "面板标签页"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4898
+#: crates/greycard-slint/ui/app.slint:4903
 msgid "Crop"
 msgstr "裁剪"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4898
+#: crates/greycard-slint/ui/app.slint:4903
 msgid "Masks"
 msgstr "蒙版"
 
 #. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint:4898
+#: crates/greycard-slint/ui/app.slint:4903
 msgid "Retouch"
 msgstr "修饰"
 
 #. File menu
-#: crates/greycard-slint/ui/app.slint:5987
+#: crates/greycard-slint/ui/app.slint:5992
 msgid "Stop export"
 msgstr "停止导出"
 
 #. The strip's bar: what the strip and the grid show
-#: crates/greycard-slint/ui/app.slint:6015
+#: crates/greycard-slint/ui/app.slint:6020
 #, fuzzy
 msgid "Source: {}"
 msgstr "排序：{}"
 
-#: crates/greycard-slint/ui/app.slint:6026
+#: crates/greycard-slint/ui/app.slint:6031
 #, fuzzy
 msgid "No folder open"
 msgstr "未选择文件夹"
 
 #. The strip's source menu: every root's frames
-#: crates/greycard-slint/ui/app.slint:6050
+#: crates/greycard-slint/ui/app.slint:6055
 msgid "All photographs"
 msgstr ""
 
 #. The strip's source menu
-#: crates/greycard-slint/ui/app.slint:6066
+#: crates/greycard-slint/ui/app.slint:6071
 #, fuzzy
 msgid "Clear recent folders"
 msgstr "删除排除文件夹..."
 
-#: crates/greycard-slint/ui/app.slint:6073
+#: crates/greycard-slint/ui/app.slint:6078
 #, fuzzy
 msgid "{} of {} photos"
 msgstr "{} / {}"
 
-#: crates/greycard-slint/ui/app.slint:6074
+#: crates/greycard-slint/ui/app.slint:6079
 #, fuzzy
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} 次导出"
 
-#: crates/greycard-slint/ui/app.slint:6075
+#: crates/greycard-slint/ui/app.slint:6080
 #, fuzzy
 msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] "{n} 组"
 
 #. Frame menu: {} is Back up or Bring back, over a list of archives
-#: crates/greycard-slint/ui/app.slint:6416
+#: crates/greycard-slint/ui/app.slint:6421
 msgid "{} to"
 msgstr "{}到"
 
 #. File menu
-#: crates/greycard-slint/ui/app.slint:6604
+#: crates/greycard-slint/ui/app.slint:6612
 msgid "Import..."
 msgstr "导入..."
 
 #. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/app.slint:7001
+#: crates/greycard-slint/ui/app.slint:7009
 msgid "{} is available"
 msgstr "{} 已发布"
 
 #. Help menu: under the version note
-#: crates/greycard-slint/ui/app.slint:7010
+#: crates/greycard-slint/ui/app.slint:7018
 msgid "Not now: do not offer {} again"
 msgstr "暂不：不再提示 {}"
 
 #. Help menu: the keys sheet, with the key that opens it
-#: crates/greycard-slint/ui/app.slint:7094
+#: crates/greycard-slint/ui/app.slint:7102
 msgid "Keys (?)"
 msgstr "快捷键 (?)"
 
 #. View menu
-#: crates/greycard-slint/ui/app.slint:7115
+#: crates/greycard-slint/ui/app.slint:7123
 msgid "Left panel"
 msgstr "左侧面板"
 
-#: crates/greycard-slint/ui/app.slint:7116
+#: crates/greycard-slint/ui/app.slint:7124
 msgid "Hide panel"
 msgstr "隐藏面板"
 
-#: crates/greycard-slint/ui/app.slint:7116
+#: crates/greycard-slint/ui/app.slint:7124
 msgid "Show panel"
 msgstr "显示面板"
 
 #. View menu
-#: crates/greycard-slint/ui/app.slint:7126
+#: crates/greycard-slint/ui/app.slint:7134
 msgid "Right panel"
 msgstr "右侧面板"
 
 #. View menu: the filmstrip
-#: crates/greycard-slint/ui/app.slint:7138
+#: crates/greycard-slint/ui/app.slint:7146
 msgid "Filmstrip"
 msgstr "胶片栏"
 
-#: crates/greycard-slint/ui/app.slint:7139
+#: crates/greycard-slint/ui/app.slint:7147
 msgid "Hide filmstrip"
 msgstr "隐藏胶片栏"
 
-#: crates/greycard-slint/ui/app.slint:7139
+#: crates/greycard-slint/ui/app.slint:7147
 msgid "Show filmstrip"
 msgstr "显示胶片栏"
 
-#: crates/greycard-slint/ui/app.slint:7487
+#: crates/greycard-slint/ui/app.slint:7495
 msgid "Search apps"
 msgstr "搜索应用"
 
-#: crates/greycard-slint/ui/app.slint:7487
+#: crates/greycard-slint/ui/app.slint:7495
 msgid "Search archives"
 msgstr "搜索归档"
 
-#: crates/greycard-slint/ui/app.slint:7488
+#: crates/greycard-slint/ui/app.slint:7496
 msgid "No matching apps."
 msgstr "没有匹配的应用。"
 
-#: crates/greycard-slint/ui/app.slint:7488
+#: crates/greycard-slint/ui/app.slint:7496
 msgid "No matching archives."
 msgstr "没有匹配的归档。"
 
-#: crates/greycard-slint/ui/app.slint:7840
+#: crates/greycard-slint/ui/app.slint:7848
 msgid "Edit in"
 msgstr "用以下应用编辑"
 
@@ -2711,21 +2711,25 @@ msgstr ""
 msgid "No photo chosen"
 msgstr "未选择配置文件"
 
-#: crates/greycard-slint/ui/panel/navigator.slint:29
+#: crates/greycard-slint/ui/panel/navigator.slint:91
 msgid "NAVIGATOR"
 msgstr "导航器"
 
-#. Navigator: the zoom at which the frame fills the view
-#: crates/greycard-slint/ui/panel/navigator.slint:45
+#: crates/greycard-slint/ui/panel/navigator.slint:104
+msgctxt "zoom"
+msgid "FILL"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/navigator.slint:104
+msgctxt "zoom"
+msgid "FIT"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/navigator.slint:118
 #, fuzzy
 msgctxt "zoom"
 msgid "Fill"
 msgstr "填充"
-
-#. Navigator: the other zooms, in a menu
-#: crates/greycard-slint/ui/panel/navigator.slint:56
-msgid "More zooms"
-msgstr ""
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint:59
 msgid "Overwrite writes over this file:"
@@ -3482,42 +3486,42 @@ msgid "Nothing running"
 msgstr "{}，正在运行"
 
 #. The word over the stand-in picture while the frame develops
-#: crates/greycard-slint/ui/panel/viewport.slint:822
+#: crates/greycard-slint/ui/panel/viewport.slint:837
 msgid "camera preview"
 msgstr "相机预览"
 
-#: crates/greycard-slint/ui/panel/viewport.slint:890
+#: crates/greycard-slint/ui/panel/viewport.slint:905
 msgid "Soft proof on (S turns it off)"
 msgstr "软打样已开启（按 S 关闭）"
 
 #. The picture's chip: which of the two is shown
-#: crates/greycard-slint/ui/panel/viewport.slint:913
+#: crates/greycard-slint/ui/panel/viewport.slint:928
 msgid "After"
 msgstr ""
 
 #. The picture's chip: which of the two is shown
-#: crates/greycard-slint/ui/panel/viewport.slint:913
+#: crates/greycard-slint/ui/panel/viewport.slint:928
 msgid "Before"
 msgstr ""
 
-#: crates/greycard-slint/ui/panel/viewport.slint:920
+#: crates/greycard-slint/ui/panel/viewport.slint:935
 msgid "Before and after (\\)"
 msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
-#: crates/greycard-slint/ui/panel/viewport.slint:1407
+#: crates/greycard-slint/ui/panel/viewport.slint:1422
 msgid "All people"
 msgstr "所有人物"
 
-#: crates/greycard-slint/ui/panel/viewport.slint:1616
+#: crates/greycard-slint/ui/panel/viewport.slint:1631
 msgid "Now the second line"
 msgstr "现在画第二条线"
 
-#: crates/greycard-slint/ui/panel/viewport.slint:1618
+#: crates/greycard-slint/ui/panel/viewport.slint:1633
 msgid "Drag along two lines that should stand upright"
 msgstr "沿两条应当竖直的线拖动"
 
-#: crates/greycard-slint/ui/panel/viewport.slint:1619
+#: crates/greycard-slint/ui/panel/viewport.slint:1634
 msgid "Drag along two lines that should lie flat"
 msgstr "沿两条应当水平的线拖动"
 
@@ -4358,7 +4362,7 @@ msgid "Filter the folder by rating, flag, label or words"
 msgstr "按星级、旗标、色标或文字过滤文件夹"
 
 #: crates/greycard-ui/src/keys.rs:496
-#: crates/greycard-ui/src/panel/startup.rs:1880
+#: crates/greycard-ui/src/panel/startup.rs:1881
 msgid "Open a folder"
 msgstr "打开文件夹"
 
@@ -6012,119 +6016,119 @@ msgstr "智能收藏夹只能从根文件夹的视图保存，不能从收藏夹
 msgid "the guide needs two different lines"
 msgstr "参考线需要两条不同的线"
 
-#: crates/greycard-ui/src/panel/cull.rs:2273
+#: crates/greycard-ui/src/panel/cull.rs:2275
 msgid "{said}; {status}"
 msgstr "{said}；{status}"
 
-#: crates/greycard-ui/src/panel/cull.rs:2488
+#: crates/greycard-ui/src/panel/cull.rs:2490
 msgid "{version}, {what}"
 msgstr "{version}，{what}"
 
-#: crates/greycard-ui/src/panel/cull.rs:2504
+#: crates/greycard-ui/src/panel/cull.rs:2506
 msgid "culling, {n} up"
 msgstr "选片，{n} 张对比"
 
-#: crates/greycard-ui/src/panel/cull.rs:2506
+#: crates/greycard-ui/src/panel/cull.rs:2508
 msgid "culling"
 msgstr "选片"
 
-#: crates/greycard-ui/src/panel/cull.rs:2511
+#: crates/greycard-ui/src/panel/cull.rs:2513
 msgid "{mode}: nothing to show; {why}"
 msgstr "{mode}：没有可显示的内容；{why}"
 
-#: crates/greycard-ui/src/panel/cull.rs:2517
+#: crates/greycard-ui/src/panel/cull.rs:2519
 msgid "{mode}: no camera preview ({why}); Enter develops"
 msgstr "{mode}：没有相机预览（{why}）；Enter 修改照片"
 
-#: crates/greycard-ui/src/panel/cull.rs:2523
-#: crates/greycard-ui/src/panel/cull.rs:2526
+#: crates/greycard-ui/src/panel/cull.rs:2525
+#: crates/greycard-ui/src/panel/cull.rs:2528
 msgid "{mode}: decoding the camera JPEG..."
 msgstr "{mode}：正在解码相机 JPEG..."
 
-#: crates/greycard-ui/src/panel/cull.rs:2532
+#: crates/greycard-ui/src/panel/cull.rs:2534
 msgid "{mode}: {what}, {at}; Enter develops; {note}"
 msgstr "{mode}：{what}，{at}；Enter 修改照片；{note}"
 
-#: crates/greycard-ui/src/panel/cull.rs:2539
+#: crates/greycard-ui/src/panel/cull.rs:2541
 msgid "{mode}: {what}, {at}; Enter develops"
 msgstr "{mode}：{what}，{at}；Enter 修改照片"
 
-#: crates/greycard-ui/src/panel/cull.rs:2637
+#: crates/greycard-ui/src/panel/cull.rs:2639
 msgid "a rejects folder in each of the {n} folder they are in"
 msgid_plural "a rejects folder in each of the {n} folders they are in"
 msgstr[0] "它们所在的 {n} 个文件夹中各自的排除文件夹"
 
-#: crates/greycard-ui/src/panel/cull.rs:2664
-#: crates/greycard-ui/src/panel/cull.rs:2691
-#: crates/greycard-ui/src/panel/cull.rs:2891
+#: crates/greycard-ui/src/panel/cull.rs:2666
+#: crates/greycard-ui/src/panel/cull.rs:2693
+#: crates/greycard-ui/src/panel/cull.rs:2893
 #: crates/greycard-ui/src/panel/delete.rs:207
 #: crates/greycard-ui/src/panel/delete.rs:565
 #: crates/greycard-ui/src/panel/versions.rs:624
 msgid "a delete is still under way"
 msgstr "删除仍在进行中"
 
-#: crates/greycard-ui/src/panel/cull.rs:2669
+#: crates/greycard-ui/src/panel/cull.rs:2671
 #, fuzzy
 msgid "no photos are flagged reject"
 msgstr "没有标记为排除的照片"
 
-#: crates/greycard-ui/src/panel/cull.rs:2677
+#: crates/greycard-ui/src/panel/cull.rs:2679
 #, fuzzy
 msgid "{n} photo flagged reject, with its sidecar, will be moved to {folder}."
 msgid_plural ""
 "{n} photos flagged reject, with their sidecars, will be moved to {folder}."
 msgstr[0] "{n} 张标记为排除的照片将连同其附属文件移到 {folder}。"
 
-#: crates/greycard-ui/src/panel/cull.rs:2713
+#: crates/greycard-ui/src/panel/cull.rs:2715
 msgid "the rejects could not be moved: {why}"
 msgstr "无法移动排除的照片：{why}"
 
-#: crates/greycard-ui/src/panel/cull.rs:2728
+#: crates/greycard-ui/src/panel/cull.rs:2730
 #, fuzzy
 msgid "moved {n} photo{companions} and {sidecars} to {folder}"
 msgid_plural "moved {n} photos{companions} and {sidecars} to {folder}"
 msgstr[0] "已将 {n} 张照片{companions}和 {sidecars}移到 {folder}"
 
-#: crates/greycard-ui/src/panel/cull.rs:2793
+#: crates/greycard-ui/src/panel/cull.rs:2795
 msgid "; {n} left where it was ({why})"
 msgid_plural "; {n} left where they were ({why}; the log has each)"
 msgstr[0] "；{n} 张留在原处（{why}；日志中有每一项）"
 
-#: crates/greycard-ui/src/panel/cull.rs:2811
+#: crates/greycard-ui/src/panel/cull.rs:2813
 msgid "; {n} camera JPEG stayed behind its raw ({name}: {why})"
 msgid_plural "; {n} camera JPEGs stayed behind their raws ({name}: {why})"
 msgstr[0] "；{n} 张相机 JPEG 未随其 RAW 文件移动（{name}：{why}）"
 
-#: crates/greycard-ui/src/panel/cull.rs:2877
+#: crates/greycard-ui/src/panel/cull.rs:2879
 msgid "their folders"
 msgstr "它们的文件夹"
 
-#: crates/greycard-ui/src/panel/cull.rs:2896
+#: crates/greycard-ui/src/panel/cull.rs:2898
 #, fuzzy
 msgid "no photo chosen is in a rejects folder"
 msgstr "所选照片都不在排除文件夹中"
 
-#: crates/greycard-ui/src/panel/cull.rs:2907
+#: crates/greycard-ui/src/panel/cull.rs:2909
 msgid "nothing moved back"
 msgstr "未移回任何照片"
 
-#: crates/greycard-ui/src/panel/cull.rs:2909
+#: crates/greycard-ui/src/panel/cull.rs:2911
 #, fuzzy
 msgid "moved {n} photo{companions} and {sidecars} back to {folder}"
 msgid_plural "moved {n} photos{companions} and {sidecars} back to {folder}"
 msgstr[0] "已将 {n} 张照片{companions}和 {sidecars}移回 {folder}"
 
-#: crates/greycard-ui/src/panel/cull.rs:2919
+#: crates/greycard-ui/src/panel/cull.rs:2921
 msgid "the folder above each of the {n} rejects folder"
 msgid_plural "the folder above each of the {n} rejects folders"
 msgstr[0] "{n} 个排除文件夹各自的上一级文件夹"
 
-#: crates/greycard-ui/src/panel/cull.rs:3366
+#: crates/greycard-ui/src/panel/cull.rs:3368
 msgid "filter: {why}"
 msgstr "过滤：{why}"
 
-#: crates/greycard-ui/src/panel/cull.rs:3396
-#: crates/greycard-ui/src/panel/cull.rs:3439
+#: crates/greycard-ui/src/panel/cull.rs:3398
+#: crates/greycard-ui/src/panel/cull.rs:3441
 msgid "nothing to cull: open a folder"
 msgstr "没有可选片的内容：请打开文件夹"
 
@@ -7921,27 +7925,27 @@ msgstr "正在比较 {name} 的堆叠"
 msgid "{left} more of the stack left out"
 msgstr "堆叠中另有 {left} 张未列入"
 
-#: crates/greycard-ui/src/panel/startup.rs:2296
+#: crates/greycard-ui/src/panel/startup.rs:2297
 msgid "{}'s profile from {}"
 msgstr "{} 的配置文件，来自 {}"
 
-#: crates/greycard-ui/src/panel/startup.rs:2300
+#: crates/greycard-ui/src/panel/startup.rs:2301
 msgid "{} knows no display profile"
 msgstr "{} 未提供显示器配置文件"
 
-#: crates/greycard-ui/src/panel/startup.rs:2332
+#: crates/greycard-ui/src/panel/startup.rs:2333
 msgid "{from}: nothing changed on the way to the screen"
 msgstr "{from}：到屏幕的过程中未做任何更改"
 
-#: crates/greycard-ui/src/panel/startup.rs:2344
+#: crates/greycard-ui/src/panel/startup.rs:2345
 msgid "{from}: up to {d} of 255 from sRGB"
 msgstr "{from}：与 sRGB 最多相差 {d}/255"
 
-#: crates/greycard-ui/src/panel/startup.rs:2355
+#: crates/greycard-ui/src/panel/startup.rs:2356
 msgid "{from}: cannot be read; nothing changed on the way to the screen"
 msgstr "{from}：无法读取；到屏幕的过程中未做任何更改"
 
-#: crates/greycard-ui/src/panel/startup.rs:2995
+#: crates/greycard-ui/src/panel/startup.rs:2996
 #, fuzzy
 msgid ""
 "Library and Loupe, top left (or G), switch between the grid and one photo; "
@@ -8473,23 +8477,23 @@ msgstr ""
 "单击某种颜色选择其色带，上下拖动调整饱和度，左右拖动调整色相；按 Esc 结束"
 
 #. The file chooser's filter name for profiles
-#: crates/greycard-ui/src/panel/viewport.rs:1503
+#: crates/greycard-ui/src/panel/viewport.rs:1534
 msgid "ICC profiles"
 msgstr "ICC 配置文件"
 
-#: crates/greycard-ui/src/panel/viewport.rs:1695
+#: crates/greycard-ui/src/panel/viewport.rs:1726
 msgid "Proof profile"
 msgstr "打样配置文件"
 
-#: crates/greycard-ui/src/panel/viewport.rs:1714
+#: crates/greycard-ui/src/panel/viewport.rs:1745
 msgid "Monitor profile"
 msgstr "显示器配置文件"
 
-#: crates/greycard-ui/src/panel/viewport.rs:1868
+#: crates/greycard-ui/src/panel/viewport.rs:1899
 msgid "no fringe there: that color does not depart from its neighbors'"
 msgstr "那里没有色边：该颜色与周围的颜色没有偏离"
 
-#: crates/greycard-ui/src/panel/viewport.rs:1905
+#: crates/greycard-ui/src/panel/viewport.rs:1936
 msgid ""
 "that color is nearly grey (chroma {chroma}, under the floor's {floor}): "
 "lower Chroma to take it in"

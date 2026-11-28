@@ -1357,6 +1357,37 @@ fn pick_through(
     )
 }
 
+/// The zoom's mode for the Navigator's header (the feedback of
+/// 2026-11-27): "fit", "fill" (the zoom at which the frame fills the
+/// cell), "100", or "custom"; and the zoom it is at.
+pub(crate) fn zoom_mode(st: &State, vw: u32, vh: u32) -> (&'static str, f32) {
+    let zoom = effective_zoom(st, vw, vh);
+    if st.develop.zoom <= 0.0 {
+        return ("fit", zoom);
+    }
+    let fill = zoom::fill(shown_cell(st, vw, vh), st.develop.image_size);
+    let mode = if (st.develop.zoom - fill).abs() < 1e-4 {
+        "fill"
+    } else if (st.develop.zoom - 1.0).abs() < 1e-4 {
+        "100"
+    } else {
+        "custom"
+    };
+    (mode, zoom)
+}
+
+/// The Navigator's mode and level put on the window, each only when it
+/// moved.
+pub(crate) fn show_zoom_mode(st: &State, app: &App, vw: u32, vh: u32) {
+    let (mode, level) = zoom_mode(st, vw, vh);
+    if app.get_zoom_mode() != mode {
+        app.set_zoom_mode(mode.into());
+    }
+    if (app.get_zoom_level() - level).abs() > 1e-5 {
+        app.set_zoom_level(level);
+    }
+}
+
 /// The zoom in words for the panel: fitted, or a percentage of 1:1.
 pub(crate) fn zoom_label(zoom: f32) -> slint::SharedString {
     if zoom > 0.0 {
@@ -2454,6 +2485,23 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let (iw, ih) = st.develop.image_size;
             st.develop.center = (iw as f32 / 2.0, ih as f32 / 2.0);
             app.window().request_redraw();
+        });
+    }
+    // A click on the Navigator at fit or fill: the user's zoom, the
+    // view centered where it was clicked (the feedback of 2026-11-27).
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_zoom_at(move |fx, fy, level| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            {
+                let mut st = state.borrow_mut();
+                st.develop.zoom = level.clamp(0.02, 16.0);
+                st.develop.zoom_free = false;
+                st.develop.zoom_back = None;
+            }
+            app.invoke_navigate(fx, fy);
         });
     }
     // The Navigator's Fill (§757): the frame across the whole cell,

@@ -413,6 +413,21 @@ export component Viewport inherits Rectangle {
         root.middle-area-gone();
     }
 
+    // A touchpad's pinch (macOS) or two fingers on a touchscreen:
+    // zoomed about the gesture's center by as much as the fingers
+    // spread since the last update (the feedback of 2026-11-27). Two
+    // fingers sliding are the wheel's pan, below.
+    pinch := ScaleRotateGestureHandler {
+        property <float> last: 1;
+        enabled: !root.bare;
+        started => { self.last = 1; }
+        updated => {
+            if (self.scale > 0 && self.last > 0) {
+                root.zoom(self.scale / self.last, self.center.x, self.center.y);
+            }
+            self.last = self.scale;
+        }
+    }
     ta := TouchArea {
         property <length> last-x;
         property <length> last-y;

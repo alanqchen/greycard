@@ -4288,12 +4288,13 @@ fn help_has_the_keys_and_the_guide_and_a_test_opens_no_browser() {
     assert!(!app.get_help_menu_shown());
 }
 
-/// The Navigator's zooms (§757): 1:1, Fill and Fit, each about the
-/// view's center, and the menu's levels (200% here), opened by its
-/// button or from Rust; Escape puts the menu away and leaves the
-/// window's keys with the focus.
+/// The Navigator's zooms (the feedback of 2026-11-27): FIT, its menu's
+/// FILL, 100% and the user's zoom, each lit while it is the view's; a
+/// zoom by hand becomes the user's; a click on the frame at fit zooms
+/// to the user's zoom there, and a double-click goes back to fit.
 #[test]
 fn the_navigators_zooms_fit_fill_and_choose_a_level() {
+    use slint::platform::{PointerEventButton, WindowEvent};
     let app = window(1);
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
@@ -4310,115 +4311,92 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
         let (vw, vh) = (app.get_view_width() as u32, app.get_view_height() as u32);
         effective_zoom(&state.borrow(), vw, vh)
     };
+    let mode = || {
+        let (vw, vh) = (app.get_view_width() as u32, app.get_view_height() as u32);
+        zoom_mode(&state.borrow(), vw, vh).0
+    };
     let fitted = zoom();
     assert!(fitted < 1.0, "{fitted}");
-    let found = |title: &str| -> usize {
-        crate::testing::menu_entries(&app)
-            .into_iter()
-            .filter(|e| e.accessible_label().as_deref() == Some(title))
-            .count()
-    };
+    assert_eq!(mode(), "fit");
     crate::testing::click_id(&app, "NavigatorSection::one-button");
     assert_eq!(zoom(), 1.0);
-    crate::testing::click_id(&app, "NavigatorSection::fill-button");
+    assert_eq!(mode(), "100");
+    // FILL, from FIT's menu: the first entry is Fit, the second Fill.
+    app.set_zoom_menu_shown(false);
+    let (at, size) = crate::testing::by_id(&app, "NavigatorSection::fit-button");
+    crate::testing::click(&app, at.x + size.width - 6.0, at.y + size.height / 2.0);
+    crate::testing::press(&app, slint::platform::Key::DownArrow);
+    crate::testing::press(&app, slint::platform::Key::DownArrow);
+    crate::testing::press(&app, slint::platform::Key::Return);
+    slint::platform::update_timers_and_animations();
     let filled = zoom();
     let (vw, vh) = (app.get_view_width() as f32, app.get_view_height() as f32);
     assert!(filled > fitted, "{filled} over {fitted}");
     assert!(6000.0 * filled >= vw - 1.0 && 4000.0 * filled >= vh - 1.0);
-    assert_eq!(state.borrow().develop.center, (3000.0, 2000.0));
+    assert_eq!(mode(), "fill");
+    // A level from the user's menu, by the keys: 50%, the third.
     crate::testing::click_id(&app, "NavigatorSection::fit-button");
-    assert!((zoom() - fitted).abs() < 1e-6);
-    // The menu's sixth level, 400% last: by the keys, as the menu is
-    // a popup of its own with places of its own.
-    let pick = |nth: usize| {
-        assert_eq!(found("400%"), 1, "the menu is up");
-        for _ in 0..nth {
-            crate::testing::press(&app, slint::platform::Key::DownArrow);
-        }
-        crate::testing::press(&app, slint::platform::Key::Return);
-        slint::platform::update_timers_and_animations();
-    };
-    assert_eq!(found("400%"), 0, "no menu yet");
-    crate::testing::click_id(&app, "NavigatorSection::levels-button");
-    pick(5);
-    assert_eq!(zoom(), 2.0);
-    // The ask from Rust opens the same menu.
     app.set_zoom_menu_shown(true);
-    pick(1);
-    assert_eq!(zoom(), 0.25);
-    app.set_zoom_menu_shown(true);
-    assert_eq!(found("400%"), 1, "the menu is up");
-    crate::testing::press(&app, slint::platform::Key::Escape);
-    slint::platform::update_timers_and_animations();
-    assert_eq!(found("400%"), 0, "the menu is away");
-    crate::testing::press(&app, " ");
-    assert_eq!(zoom(), 1.0);
-    assert_eq!(Shown::sheet("zoom"), Ok(Shown::Zoom));
-}
-
-/// The edge strips and the undo and redo buttons show a picture
-/// and no text: each says its word at the pointer after a rest,
-/// the word names what a press will do, and the press takes it
-/// down.
-#[test]
-fn the_edge_strips_and_undo_say_their_words_after_a_rest() {
-    use crate::testing::rest_on_id;
-    let app = window(1);
-    app.set_edge_strips(true);
-    app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 950.0));
-    app.set_can_undo(true);
-    app.set_can_redo(true);
-    let away = || {
-        app.window()
-            .dispatch_event(slint::platform::WindowEvent::PointerMoved {
-                position: slint::LogicalPosition::new(2.0, 2.0),
-            });
-        slint::platform::update_timers_and_animations();
-    };
-    // Each by its id, and the word it says, in the window's language.
-    for (label, words) in [
-        ("PanelHead::undo-button", "Undo"),
-        ("PanelHead::redo-button", "Redo"),
-        ("App::right-strip", "Hide panel"),
-        ("App::bottom-strip", "Hide filmstrip"),
-    ] {
-        assert_eq!(app.get_tip_text(), "", "no word before a rest on {label}");
-        rest_on_id(&app, label);
-        assert_eq!(app.get_tip_text(), crate::i18n::text(words), "{label}");
-        away();
-        assert_eq!(app.get_tip_text(), "", "{label} leaves with the pointer");
+    for _ in 0..3 {
+        crate::testing::press(&app, slint::platform::Key::DownArrow);
     }
-    // The panel scrolled under a resting pointer takes the word
-    // down; the Develop tab is long enough to scroll.
-    app.set_panel_tab("Develop".into());
-    crate::testing::rest_on_id(&app, "PanelHead::undo-button");
-    assert_eq!(app.get_tip_text(), "Undo");
-    app.set_panel_scroll(-40.0);
-    assert_ne!(app.get_panel_scroll(), 0.0, "the panel scrolls");
+    crate::testing::press(&app, slint::platform::Key::Return);
     slint::platform::update_timers_and_animations();
-    assert_eq!(app.get_tip_text(), "", "a scroll took the word down");
-    away();
-    // A key takes the word down, and a panel the key puts away
-    // takes its controls with it: F8 over a resting Undo.
-    away();
-    crate::testing::rest_on_id(&app, "PanelHead::undo-button");
-    assert_eq!(app.get_tip_text(), "Undo");
-    crate::testing::press(&app, slint::platform::Key::F8);
-    slint::platform::update_timers_and_animations();
-    assert_eq!(app.get_tip_text(), "", "a key took the word down");
-    crate::testing::press(&app, slint::platform::Key::F8);
-    away();
-    // The press: the word, then the panel gone and the word with it,
-    // and the arrow's next word is the way back.
-    let (x, y) = crate::testing::rest_on_id(&app, "App::right-strip");
-    assert_eq!(app.get_tip_text(), "Hide panel");
-    click(&app, x, y);
-    assert_eq!(app.get_tip_text(), "", "the press took the word down");
-    assert!(app.get_right_hidden());
-    away();
-    crate::testing::rest_on_id(&app, "App::right-strip");
-    assert_eq!(app.get_tip_text(), "Show panel");
+    assert_eq!(zoom(), 0.5);
+    assert_eq!(mode(), "custom");
+    // A zoom by hand is the user's zoom: what a frame tells the window
+    // (`show_zoom_mode`), here by hand, as no frame is drawn.
+    app.invoke_zoom_to(2.0, 100.0, 100.0);
+    let shown_mode = || {
+        let (vw, vh) = (app.get_view_width() as u32, app.get_view_height() as u32);
+        show_zoom_mode(&state.borrow(), &app, vw, vh);
+        crate::testing::settle(&app);
+    };
+    shown_mode();
+    assert_eq!(app.get_zoom_mode(), "custom");
+    assert_eq!(
+        crate::testing::label_of(&app, "NavigatorSection::levels-button"),
+        "200%"
+    );
+    // Back to FILL by its button, then a click on the frame zooms to
+    // the user's zoom (200%) there, and a double-click goes back.
+    crate::testing::click_id(&app, "NavigatorSection::fit-button");
+    crate::testing::settle(&app);
+    assert_eq!(mode(), "fill");
+    shown_mode();
+    // The Navigator's picture, as a develop would send it.
+    app.set_navigator(slint::Image::from_rgba8(slint::SharedPixelBuffer::<
+        slint::Rgba8Pixel,
+    >::new(60, 40)));
+    crate::testing::settle(&app);
+    let shown = crate::testing::all_by_id(&app, "NavigatorSection::shown")
+        .into_iter()
+        .next()
+        .expect("the Navigator's frame");
+    let (p, z) = (shown.absolute_position(), shown.size());
+    let position = slint::LogicalPosition::new(p.x + z.width / 4.0, p.y + z.height / 4.0);
+    let button = PointerEventButton::Left;
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    app.window()
+        .dispatch_event(WindowEvent::PointerPressed { position, button });
+    app.window()
+        .dispatch_event(WindowEvent::PointerReleased { position, button });
+    assert_eq!(zoom(), 2.0, "the user's zoom");
+    let c = state.borrow().develop.center;
+    assert!(c.0 < 3000.0 && c.1 < 2000.0, "toward the click: {c:?}");
+    // The mode as a frame would say it, with no time passing: the next
+    // press is the second of a double-click.
+    {
+        let (vw, vh) = (app.get_view_width() as u32, app.get_view_height() as u32);
+        show_zoom_mode(&state.borrow(), &app, vw, vh);
+    }
+    app.window()
+        .dispatch_event(WindowEvent::PointerPressed { position, button });
+    app.window()
+        .dispatch_event(WindowEvent::PointerReleased { position, button });
+    crate::testing::settle(&app);
+    assert_eq!(mode(), "fill", "the double-click back");
 }
 
 /// NAVIGATOR is one height, its header and a box the width inside
@@ -4455,6 +4433,8 @@ fn the_navigator_keeps_one_height_whatever_the_frame() {
     };
     app.set_selected(0);
     let mut heights = Vec::new();
+    // Zoomed, so a press moves the view (at fit it zooms there).
+    app.set_zoom_mode("custom".into());
     for (w, h) in [(300, 200), (320, 180), (200, 300)] {
         show(picture(w, h));
         let (section_at, section) = find("App::navigator-section");

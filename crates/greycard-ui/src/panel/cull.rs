@@ -2150,6 +2150,8 @@ fn draw_cull(st: &mut State, app: &App, state: &Rc<Shared>) {
         app.get_view_width().max(1) as u32,
         app.get_view_height().max(1) as u32,
     );
+    // The Navigator's header, as the develop's frame says it.
+    crate::panel::viewport::show_zoom_mode(st, app, vw, vh);
     let scale_factor = app.window().scale_factor();
     let canvas = render::canvas_rgb(app.get_canvas_choice());
     let Some(selected) = st.current else {

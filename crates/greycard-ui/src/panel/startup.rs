@@ -1381,6 +1381,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     if app.get_zoom_text() != label {
                         app.set_zoom_text(label);
                     }
+                    crate::panel::viewport::show_zoom_mode(st, &app, vw, vh);
                     // The brush's size on the view, per unit of the width.
                     app.set_brush_scale(sw * zoom / app.window().scale_factor());
                     // A picture pixel's side on the view, for the color
