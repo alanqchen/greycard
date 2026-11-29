@@ -105,6 +105,9 @@ pub(crate) struct Cull {
     /// file's frame. By cell, not by row, so a filter that moves the
     /// rows does not move the set. Gone with the note.
     pub(crate) set: Option<Vec<usize>>,
+    /// The navigator picture last sent to the window: (file, preview
+    /// id, turns, flip), so redraws of the same preview do not rebuild it.
+    pub(crate) nav_shown: Option<(usize, u64, u8, bool)>,
 }
 
 impl Cull {
@@ -237,6 +240,7 @@ impl Cull {
             versions_of: None,
             stack_of: None,
             set: None,
+            nav_shown: None,
         }
     }
 }
@@ -472,6 +476,8 @@ fn put_tools_down(st: &mut State, app: &App) {
     app.set_crop_mode(false);
     st.develop.crop_drag = None;
     st.develop.crop_draw = None;
+    st.develop.crop_rotate = None;
+    app.set_crop_rotating(false);
     st.develop.mask_drag = None;
     st.develop.patch_drag = None;
 }
@@ -2145,6 +2151,46 @@ pub(crate) fn loupe_focus_owed(st: &State) -> Option<PathBuf> {
     crate::focus_points::wanted(path).then(|| path.clone())
 }
 
+/// Build the Navigator preview for a culling loupe frame from its
+/// cached `preview`, scaled to at most 512 px on the long edge and
+/// oriented by `turns` (quarter turns CCW) and horizontal `flip` to
+/// match `Geometry::matrix`.
+fn cull_navigator_image(preview: &cull::Preview, turns: u8, flip: bool) -> slint::Image {
+    let Some(mut img) =
+        image::RgbaImage::from_raw(preview.width, preview.height, preview.rgba.clone())
+    else {
+        return slint::Image::default();
+    };
+    const MOST: u32 = 512;
+    if img.width() > MOST || img.height() > MOST {
+        let (w, h) = (img.width(), img.height());
+        let (nw, nh) = if w >= h {
+            (
+                MOST,
+                (h as f32 * MOST as f32 / w as f32).round().max(1.0) as u32,
+            )
+        } else {
+            (
+                (w as f32 * MOST as f32 / h as f32).round().max(1.0) as u32,
+                MOST,
+            )
+        };
+        img = image::imageops::resize(&img, nw, nh, image::imageops::FilterType::Triangle);
+    }
+    if flip {
+        img = image::imageops::flip_horizontal(&img);
+    }
+    img = match turns % 4 {
+        1 => image::imageops::rotate270(&img),
+        2 => image::imageops::rotate180(&img),
+        3 => image::imageops::rotate90(&img),
+        _ => img,
+    };
+    let (w, h) = img.dimensions();
+    let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(img.as_raw(), w, h);
+    slint::Image::from_rgba8(buf)
+}
+
 fn draw_cull(st: &mut State, app: &App, state: &Rc<Shared>) {
     let (vw, vh) = (
         app.get_view_width().max(1) as u32,
@@ -2196,6 +2242,26 @@ fn draw_cull(st: &mut State, app: &App, state: &Rc<Shared>) {
         return;
     }
     let planned = plan_tiles(st, app, c, current, &rows, &rects, canvas);
+    let nav_rect = (!holding && st.develop.image_size.0 > 0).then(|| {
+        let (cw, ch) = crate::panel::viewport::view_cell(st, vw, vh);
+        let zoom = crate::panel::viewport::effective_zoom(st, vw, vh);
+        let (fw, fh) = (
+            (st.develop.image_size.0 as f32).max(1.0),
+            (st.develop.image_size.1 as f32).max(1.0),
+        );
+        let (shown_w, shown_h) = (cw as f32 / zoom, ch as f32 / zoom);
+        let partial = st.develop.center.0 - shown_w / 2.0 > 0.5
+            || st.develop.center.0 + shown_w / 2.0 < fw - 0.5
+            || st.develop.center.1 - shown_h / 2.0 > 0.5
+            || st.develop.center.1 + shown_h / 2.0 < fh - 0.5;
+        let left = ((st.develop.center.0 - shown_w / 2.0) / fw).clamp(0.0, 1.0);
+        let top = ((st.develop.center.1 - shown_h / 2.0) / fh).clamp(0.0, 1.0);
+        let right = ((st.develop.center.0 + shown_w / 2.0) / fw).clamp(0.0, 1.0);
+        let bottom = ((st.develop.center.1 + shown_h / 2.0) / fh).clamp(0.0, 1.0);
+        (partial, left, top, right - left, bottom - top)
+    });
+    let nav_orient =
+        (!holding).then(|| thumb_turns_of(&st.sidecars, &st.from_row, &st.cells, c, app, false));
     let Some(cull) = st.culling.cull.as_mut().or(st.culling.hold.as_mut()) else {
         return;
     };
@@ -2302,7 +2368,30 @@ fn draw_cull(st: &mut State, app: &App, state: &Rc<Shared>) {
     if app.get_zoom_text() != label {
         app.set_zoom_text(label);
     }
-    app.set_nav_partial(false);
+    if let Some((turns, flip)) = nav_orient {
+        if let Some(preview) = cull.cache.best(c) {
+            let key = (c, preview.id, turns, flip);
+            if cull.nav_shown != Some(key) {
+                app.set_navigator(cull_navigator_image(preview, turns, flip));
+                cull.nav_shown = Some(key);
+            }
+        } else if cull.nav_shown.take().is_some() {
+            app.set_navigator(slint::Image::default());
+        }
+        if let Some((partial, left, top, width, height)) = nav_rect {
+            app.set_nav_partial(partial);
+            if partial {
+                app.set_nav_left(left);
+                app.set_nav_top(top);
+                app.set_nav_width(width);
+                app.set_nav_height(height);
+            }
+        } else {
+            app.set_nav_partial(false);
+        }
+    } else {
+        app.set_nav_partial(false);
+    }
     let shown_now = tiles.iter().any(|(f, _, _, _)| *f == c);
     // The camera's picture standing in for a develop says what it is
     // here as well as when it came in hand: the frame may have been

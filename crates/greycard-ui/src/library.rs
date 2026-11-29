@@ -46,7 +46,7 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
 use greycard_library::{Change, FacetCount, GIVE_UP_AFTER, Library, Report};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::filter::{self, Facet};
 use crate::{App, FacetChip, FacetRow, Shared, State, tr};

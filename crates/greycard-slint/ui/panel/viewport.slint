@@ -75,21 +75,32 @@ component Rule inherits Rectangle {
     }
 }
 
-// A grid of screen-aligned lines a fixed way apart, laid over the
-// picture while its angle is being set, so a horizon or an edge can be
-// brought level by eye against the nearest line. Every fourth line is
-// brighter, to count by.
+// A grid of screen-aligned horizontal and vertical lines anchored on
+// the exact center of its box, so a horizon or vertical edge can be
+// leveled by eye against straight axes (with lines always running
+// through the middle of each axis). Every fourth line from center is
+// slightly brighter.
 component AlignGrid inherits Rectangle {
     property <length> pitch: 32px;
-    property <int> cols: floor(root.width / root.pitch);
-    property <int> rows: floor(root.height / root.pitch);
-    for i in root.cols: Rectangle {
-        x: (i + 1) * root.pitch; y: 0; width: 1px; height: 100%;
-        background: mod(i + 1, 4) == 0 ? #ffffff80 : #ffffff40;
+    property <int> half-cols: floor((root.width / 2) / root.pitch);
+    property <int> half-rows: floor((root.height / 2) / root.pitch);
+    Rectangle { x: root.width / 2; y: 0; width: 1px; height: 100%; background: #ffffff90; }
+    Rectangle { x: 0; y: root.height / 2; width: 100%; height: 1px; background: #ffffff90; }
+    for i in root.half-cols: Rectangle {
+        x: root.width / 2 - (i + 1) * root.pitch; y: 0; width: 1px; height: 100%;
+        background: mod(i + 1, 4) == 0 ? #ffffff80 : #ffffff44;
     }
-    for i in root.rows: Rectangle {
-        x: 0; y: (i + 1) * root.pitch; width: 100%; height: 1px;
-        background: mod(i + 1, 4) == 0 ? #ffffff80 : #ffffff40;
+    for i in root.half-cols: Rectangle {
+        x: root.width / 2 + (i + 1) * root.pitch; y: 0; width: 1px; height: 100%;
+        background: mod(i + 1, 4) == 0 ? #ffffff80 : #ffffff44;
+    }
+    for i in root.half-rows: Rectangle {
+        x: 0; y: root.height / 2 - (i + 1) * root.pitch; width: 100%; height: 1px;
+        background: mod(i + 1, 4) == 0 ? #ffffff80 : #ffffff44;
+    }
+    for i in root.half-rows: Rectangle {
+        x: 0; y: root.height / 2 + (i + 1) * root.pitch; width: 100%; height: 1px;
+        background: mod(i + 1, 4) == 0 ? #ffffff80 : #ffffff44;
     }
 }
 
@@ -115,6 +126,9 @@ export component Viewport inherits Rectangle {
     /// The dropper drawn at the pointer while picking. Empty if the
     /// icon is missing, and then the cursor stays a crosshair.
     property <image> dropper: @image-url("../icons/pipette.svg");
+    /// The curved double-headed arrow drawn at the pointer outside the
+    /// crop box in crop mode to indicate drag-to-rotate.
+    property <image> rotate-cursor-img: @image-url("../icons/crop-rotate-cursor.svg");
     in property <bool> placeholder;
     // The frame's Original shows in place of the edit: the tools'
     // overlays are hidden, as over the placeholder, and a press with
@@ -258,11 +272,17 @@ export component Viewport inherits Rectangle {
     callback crop-pressed(int);
     callback crop-dragged(int, length, length);
     callback crop-released();
-    // A press outside the crop, on the picture: drawing a new one
-    // from there rather than resizing or moving the one there is.
+    // A press outside the crop (with Draw armed or Alt held): drawing a
+    // new crop from there rather than rotating or resizing the current one.
     callback crop-draw-pressed(length, length);
     callback crop-draw-dragged(length, length);
     callback crop-draw-released();
+    // A drag outside the inner crop area in crop mode: rotates the image
+    // around the crop's center, hiding the interior crop grid while turning.
+    in-out property <bool> crop-rotating: false;
+    callback crop-rotate-pressed(length, length);
+    callback crop-rotate-dragged(length, length);
+    callback crop-rotate-released();
     // A double-click inside the crop, as in Lightroom: the crop is
     // done, as the CROP section's button would make it (issue 74).
     callback crop-done();
@@ -463,10 +483,15 @@ export component Viewport inherits Rectangle {
         // click.
         property <bool> held;
         // Whether a left drag outside the crop, in crop mode, is
-        // drawing a new one: set on the move that first clears the
-        // drag threshold, so the release knows to end the gesture
-        // there rather than reading as a click.
+        // drawing a new one (Draw armed or Alt held) or rotating the
+        // image: set on the move that first clears the drag threshold,
+        // so the release knows to end the gesture rather than zooming.
         property <bool> crop-drawing;
+        property <bool> crop-rotating;
+        // Left-pressed in the outside rotate crop zone (before or during drag):
+        // lays the straight alignment grid over the crop box immediately.
+        property <bool> crop-rotate-held;
+        property <bool> crop-alt-down;
         // Whether a left press landed on the chosen shape's body, and
         // whether its drag has since cleared the threshold and is
         // moving the shape. A press there that never drags is still a
@@ -482,10 +507,13 @@ export component Viewport inherits Rectangle {
         property <bool> hand-down;
         mouse-cursor: root.mid-down ? (root.mid-canvas ? MouseCursor.default : MouseCursor.grabbing)
             : self.hand-down ? MouseCursor.grabbing
+            : self.crop-rotating ? (root.rotate-cursor-img.width > 0 ? MouseCursor.none : MouseCursor.grabbing)
             : root.hand && root.hand-tool && !self.pressed ? MouseCursor.grab
             : root.picking != "" ? (root.dropper.width > 0 ? MouseCursor.none : MouseCursor.crosshair)
             : root.placing != "" || root.retouch-mode != "" ? MouseCursor.crosshair
-            : root.crop-mode ? MouseCursor.crosshair
+            : root.crop-mode && !root.bare && !root.level-mode && root.guide-mode == ""
+                ? (root.crop-draw-armed ? MouseCursor.crosshair
+                    : root.rotate-cursor-img.width > 0 ? MouseCursor.none : MouseCursor.grab)
             : self.body-moving ? MouseCursor.move
             : !self.pressed && root.mask-body-live && self.has-hover
                 && root.mask-body-at(self.mouse-x, self.mouse-y, root.mask-shape-key) ? MouseCursor.move
@@ -528,6 +556,10 @@ export component Viewport inherits Rectangle {
             } else if (ta.crop-drawing) {
                 root.crop-draw-released();
                 root.crop-draw-armed = false;
+            } else if (ta.crop-rotating) {
+                ta.crop-rotating = false;
+                root.crop-rotating = false;
+                root.crop-rotate-released();
             } else if (root.crop-draw-armed) {
                 // Draw in hand and nothing drawn: put down, the
                 // crop left as it was and no zoom either.
@@ -549,6 +581,10 @@ export component Viewport inherits Rectangle {
             ta.picked-down = false;
             ta.back-down = false;
             ta.crop-drawing = false;
+            ta.crop-rotating = false;
+            ta.crop-rotate-held = false;
+            ta.crop-alt-down = false;
+            root.crop-rotating = false;
             root.place-line = false;
         }
         pointer-event(e) => {
@@ -652,10 +688,17 @@ export component Viewport inherits Rectangle {
                 self.down-y = self.mouse-y;
                 self.dragged = false;
                 self.crop-drawing = false;
+                self.crop-rotating = false;
+                self.crop-alt-down = e.modifiers.alt;
+                root.crop-rotating = false;
                 self.body-moving = false;
                 self.body-down = e.button == PointerEventButton.left && !self.picked-down
                     && !self.placed-down && root.mask-body-live
                     && root.mask-body-at(self.mouse-x, self.mouse-y, root.mask-shape-key);
+                self.crop-rotate-held = e.button == PointerEventButton.left && !self.menu-down
+                    && !self.back-down && !self.hand-down && !self.picked-down && !self.placed-down
+                    && !self.body-down && root.crop-mode && !root.bare && !root.crop-draw-armed
+                    && !e.modifiers.alt;
             } else if (e.kind == PointerEventKind.up) {
                 self.end-press(e.button == PointerEventButton.left);
             } else if (e.kind == PointerEventKind.cancel) {
@@ -667,6 +710,11 @@ export component Viewport inherits Rectangle {
                 if (self.crop-drawing) {
                     root.crop-draw-released();
                     root.crop-draw-armed = false;
+                }
+                if (self.crop-rotating) {
+                    self.crop-rotating = false;
+                    root.crop-rotating = false;
+                    root.crop-rotate-released();
                 }
                 if (self.body-moving) {
                     root.mask-dropped();
@@ -680,6 +728,10 @@ export component Viewport inherits Rectangle {
                 self.placed-down = false;
                 self.dragged = false;
                 self.crop-drawing = false;
+                self.crop-rotating = false;
+                self.crop-rotate-held = false;
+                self.crop-alt-down = false;
+                root.crop-rotating = false;
                 self.canvas-down = false;
                 self.hand-down = false;
                 root.place-line = false;
@@ -712,17 +764,23 @@ export component Viewport inherits Rectangle {
                     }
                     root.mask-dragged(0, self.mouse-x - self.down-x, self.mouse-y - self.down-y, false, false);
                 } else if (self.dragged && !self.picked-down && !self.placed-down && root.crop-mode && !root.bare) {
-                    // Crop mode is a mode: a drag out here draws,
-                    // whether or not the picture is zoomed in enough
-                    // that a drag would otherwise have panned it. Not
-                    // over the camera's JPEG though, the same as the
-                    // overlay itself: there is nothing there to draw
-                    // against yet, so a drag still just pans.
-                    if (!self.crop-drawing) {
-                        self.crop-drawing = true;
-                        root.crop-draw-pressed(self.down-x, self.down-y);
+                    // Crop mode outside the inner crop area: with Draw
+                    // armed or Alt held, drag to draw a fresh crop;
+                    // otherwise drag around the crop center to rotate.
+                    if (root.crop-draw-armed || self.crop-alt-down) {
+                        if (!self.crop-drawing) {
+                            self.crop-drawing = true;
+                            root.crop-draw-pressed(self.down-x, self.down-y);
+                        }
+                        root.crop-draw-dragged(self.mouse-x, self.mouse-y);
+                    } else {
+                        if (!self.crop-rotating) {
+                            self.crop-rotating = true;
+                            root.crop-rotating = true;
+                            root.crop-rotate-pressed(self.down-x, self.down-y);
+                        }
+                        root.crop-rotate-dragged(self.mouse-x, self.mouse-y);
                     }
-                    root.crop-draw-dragged(self.mouse-x, self.mouse-y);
                 } else if (self.dragged && !self.picked-down && !self.placed-down && !self.canvas-down) {
                     root.pan(self.mouse-x - self.last-x, self.mouse-y - self.last-y);
                 }
@@ -940,29 +998,6 @@ export component Viewport inherits Rectangle {
             stars: root.meta-stars;
         }
     }
-    // The word for the key just pressed, low in the middle of the
-    // picture, where the eye is and where it covers the least. It
-    // fades on its own timer and is not cleared by anything else,
-    // so a culler who rates and arrows on still reads what the key
-    // did; the text stays through the fade so the plate does not
-    // shrink as it goes.
-    if root.culling: Rectangle {
-        x: (parent.width - self.width) / 2;
-        y: parent.height - self.height - 56px;
-        width: notice-word.width + 2 * Theme.space-4;
-        height: 40px;
-        border-radius: Theme.radius-md;
-        background: root.canvas-light ? Theme.over-plate-dense : #000000b0;
-        opacity: root.notice-on ? 1 : 0;
-        animate opacity { duration: 250ms; easing: ease-out; }
-        notice-word := Text {
-            text: root.notice;
-            color: Theme.over-text;
-            font-size: 20px;
-            font-weight: 600;
-            vertical-alignment: center;
-        }
-    }
     // The color pick's square about the point, what its mean is
     // taken over: a dark edge outside a light one, to read on any
     // picture.
@@ -1122,6 +1157,13 @@ export component Viewport inherits Rectangle {
     property <bool> crop-shown: root.crop-mode && !root.bare;
     changed crop-shown => {
         if (!root.crop-shown && root.crop-handle-down) { root.crop-dropped(); }
+        if (!root.crop-shown && (ta.crop-rotating || ta.crop-rotate-held)) {
+            let was-rot = ta.crop-rotating;
+            ta.crop-rotating = false;
+            ta.crop-rotate-held = false;
+            root.crop-rotating = false;
+            if (was-rot) { root.crop-rotate-released(); }
+        }
     }
     function crop-grabbed(i: int, alt: bool, x: length, y: length) {
         root.crop-handle-down = true;
@@ -1184,16 +1226,19 @@ export component Viewport inherits Rectangle {
             double-clicked => { root.crop-done(); }
         }
         Rectangle { x: cl; y: ct; width: cw; height: ch; border-width: 1px; border-color: #ffffffcc; }
+        // Hide the interior crop guide while rotating or holding in the
+        // outside rotate zone so the straight alignment grid stands alone.
+        property <bool> show-grid: !root.crop-rotating && !ta.crop-rotate-held && !root.geo-moving;
         // The guide chosen (`panel::crop::overlay`), each in the thirds'
         // ink, laid on the crop's rectangle as it moves.
-        if root.crop-overlay == "Thirds": thirds := Rectangle {
+        if self.show-grid && root.crop-overlay == "Thirds": thirds := Rectangle {
             Rectangle { x: cl + cw / 3; y: ct; width: 1px; height: ch; background: Guides.ink; }
             Rectangle { x: cl + 2 * cw / 3; y: ct; width: 1px; height: ch; background: Guides.ink; }
             Rectangle { x: cl; y: ct + ch / 3; width: cw; height: 1px; background: Guides.ink; }
             Rectangle { x: cl; y: ct + 2 * ch / 3; width: cw; height: 1px; background: Guides.ink; }
         }
         // The golden ratio's: lines at 1/φ² and 1/φ each way.
-        if root.crop-overlay == "Golden ratio": golden-ratio := Rectangle {
+        if self.show-grid && root.crop-overlay == "Golden ratio": golden-ratio := Rectangle {
             Rectangle { x: cl + cw * Guides.minor; y: ct; width: 1px; height: ch; background: Guides.ink; }
             Rectangle { x: cl + cw * Guides.major; y: ct; width: 1px; height: ch; background: Guides.ink; }
             Rectangle { x: cl; y: ct + ch * Guides.minor; width: cw; height: 1px; background: Guides.ink; }
@@ -1201,7 +1246,7 @@ export component Viewport inherits Rectangle {
         }
         // The spiral, made in Rust in fractions of the crop and
         // stretched to it; along the long side of a tall one.
-        if root.crop-overlay == "Golden spiral": golden-spiral := Path {
+        if self.show-grid && root.crop-overlay == "Golden spiral": golden-spiral := Path {
             x: cl;
             y: ct;
             width: cw;
@@ -1215,7 +1260,7 @@ export component Viewport inherits Rectangle {
             stroke-width: 1px;
             commands: root.crop-spiral(mod(root.crop-overlay-turn, 4), ch > cw);
         }
-        if root.crop-overlay == "Diagonals": diagonals := Rectangle {
+        if self.show-grid && root.crop-overlay == "Diagonals": diagonals := Rectangle {
             x: cl;
             y: ct;
             width: cw;
@@ -1226,7 +1271,7 @@ export component Viewport inherits Rectangle {
         // One diagonal, and from each of the other two corners the
         // line square to it on screen; the second way, the other
         // diagonal, is the first mirrored left to right.
-        if root.crop-overlay == "Triangles": triangles := Rectangle {
+        if self.show-grid && root.crop-overlay == "Triangles": triangles := Rectangle {
             x: cl;
             y: ct;
             width: cw;
@@ -1273,20 +1318,57 @@ export component Viewport inherits Rectangle {
             { id: 5, fx: 0.5, fy: 1.0, cursor: MouseCursor.ns-resize },
             { id: 6, fx: 0.0, fy: 1.0, cursor: MouseCursor.nesw-resize },
             { id: 7, fx: 0.0, fy: 0.5, cursor: MouseCursor.ew-resize },
-        ]: CropHandle {
+        ]: ch-handle := CropHandle {
             id: h.id;
-            x: cl + h.fx * cw - 10px;
-            y: ct + h.fy * ch - 10px;
-            width: 20px;
-            height: 20px;
+            x: cl + h.fx * cw - 16px;
+            y: ct + h.fy * ch - 16px;
+            width: 32px;
+            height: 32px;
             cursor: h.cursor;
             enabled: !root.crop-draw-armed;
-            Rectangle {
-                x: 5px; y: 5px; width: 10px; height: 10px;
-                background: #ffffff;
+            property <color> ink: self.has-hover || self.pressed ? #ffffff : #e6e6e6;
+            // Corner L-brackets wrapping outside the four corners.
+            if h.id == 0 || h.id == 2 || h.id == 4 || h.id == 6: Path {
+                width: 32px;
+                height: 32px;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: 32;
+                viewbox-height: 32;
+                fill: ch-handle.ink;
+                stroke: #00000099;
+                stroke-width: 1px;
+                commands: h.id == 0
+                    ? "M 12 14 Q 12 12 14 12 L 29 12 Q 30 12 30 13 L 30 15 Q 30 16 29 16 L 16 16 L 16 29 Q 16 30 15 30 L 13 30 Q 12 30 12 29 Z"
+                    : h.id == 2
+                    ? "M 20 14 Q 20 12 18 12 L 3 12 Q 2 12 2 13 L 2 15 Q 2 16 3 16 L 16 16 L 16 29 Q 16 30 17 30 L 19 30 Q 20 30 20 29 Z"
+                    : h.id == 4
+                    ? "M 20 18 Q 20 20 18 20 L 3 20 Q 2 20 2 19 L 2 17 Q 2 16 3 16 L 16 16 L 16 3 Q 16 2 17 2 L 19 2 Q 20 2 20 3 Z"
+                    : "M 12 18 Q 12 20 14 20 L 29 20 Q 30 20 30 19 L 30 17 Q 30 16 29 16 L 16 16 L 16 3 Q 16 2 15 2 L 13 2 Q 12 2 12 3 Z";
+            }
+            // Horizontal pill tabs outside the top and bottom edges.
+            if h.id == 1 || h.id == 5: Rectangle {
+                property <length> bar: min(26px, max(10px, cw - 36px));
+                x: (32px - self.bar) / 2;
+                y: h.id == 1 ? 12px : 16px;
+                width: self.bar;
+                height: 4px;
                 border-radius: 2px;
+                background: ch-handle.ink;
                 border-width: 1px;
-                border-color: #00000080;
+                border-color: #00000099;
+            }
+            // Vertical pill tabs outside the left and right edges.
+            if h.id == 3 || h.id == 7: Rectangle {
+                property <length> bar: min(26px, max(10px, ch - 36px));
+                x: h.id == 7 ? 12px : 16px;
+                y: (32px - self.bar) / 2;
+                width: 4px;
+                height: self.bar;
+                border-radius: 2px;
+                background: ch-handle.ink;
+                border-width: 1px;
+                border-color: #00000099;
             }
             grabbed(i) => {
                 root.crop-grabbed(i, self.alt, self.absolute-position.x + self.mouse-x,
@@ -1297,18 +1379,56 @@ export component Viewport inherits Rectangle {
             middle(e, x, y) => { root.middle-at(e, x, y); }
         }
     }
-    // The grid while the angle or the keystone is set: over the crop
-    // in crop mode, where the thirds already are, over the whole view
-    // otherwise.
-    if root.geo-moving && !root.bare: align-grid := AlignGrid {
+    // The straight screen-aligned grid while the angle/keystone is set
+    // or while pressing/holding in the outside rotate crop zone: over
+    // the crop in crop mode, over the whole view otherwise.
+    if (root.geo-moving || root.crop-rotating || ta.crop-rotate-held) && !root.bare: align-grid := AlignGrid {
         x: root.crop-mode ? root.crop-left : 0;
         y: root.crop-mode ? root.crop-top : 0;
         width: root.crop-mode ? root.crop-width : parent.width;
         height: root.crop-mode ? root.crop-height : parent.height;
     }
+    // The curved rotate cursor outside the inner crop area in crop mode,
+    // oriented tangent to the crop box's center and drawn above the dark
+    // crop scrim with a dark halo so it reads on light and dark alike.
+    if root.crop-shown && !root.crop-draw-armed && !root.level-mode && root.guide-mode == ""
+            && root.picking == "" && root.placing == "" && root.retouch-mode == ""
+            && !root.mid-down && !ta.hand-down
+            && root.rotate-cursor-img.width > 0
+            && (ta.has-hover || ta.crop-rotating): crop-rotate-cursor := Rectangle {
+        property <length> size: 22px;
+        property <length> cx: root.crop-width > 0 ? root.crop-left + root.crop-width / 2 : root.width / 2;
+        property <length> cy: root.crop-height > 0 ? root.crop-top + root.crop-height / 2 : root.height / 2;
+        property <angle> dir: atan2((ta.mouse-y - self.cy) / 1px, (ta.mouse-x - self.cx) / 1px);
+        x: ta.mouse-x - self.size / 2;
+        y: ta.mouse-y - self.size / 2;
+        width: self.size;
+        height: self.size;
+        for o in [
+            { dx: -1.0, dy: 0.0 }, { dx: 1.0, dy: 0.0 },
+            { dx: 0.0, dy: -1.0 }, { dx: 0.0, dy: 1.0 },
+        ]: Image {
+            source: root.rotate-cursor-img;
+            colorize: #000000cc;
+            x: o.dx * 1px;
+            y: o.dy * 1px;
+            width: parent.width;
+            height: parent.height;
+            transform-rotation: crop-rotate-cursor.dir;
+        }
+        Image {
+            source: root.rotate-cursor-img;
+            colorize: #ffffff;
+            width: 100%;
+            height: 100%;
+            transform-rotation: crop-rotate-cursor.dir;
+        }
+    }
     // The chosen mask shape: its outline and its handles.
-    if root.mask-kind == "Linear" && root.mask-handles.length == 3 && !root.bare && !root.handles-down: Rectangle {
-        for h[i] in root.mask-handles: Rule {
+    // A linear's three lines through its middle and its two ends; its
+    // fourth handle, the turn's, has none.
+    if root.mask-kind == "Linear" && root.mask-handles.length == 4 && !root.bare && !root.handles-down: Rectangle {
+        for h[i] in [root.mask-handles[0], root.mask-handles[1], root.mask-handles[2]]: Rule {
             stroke: i == 0 ? #ffffff60 : #ffffffcc;
             halo: i != 0;
             property <float> dx: cos(root.mask-angle * 1deg) * 4000;
@@ -1432,18 +1552,21 @@ export component Viewport inherits Rectangle {
             height: 20px;
             // The center moves the shape; an end resizes it along its
             // axis: a radial's 1 and 2 along its angle, 3 and 4 across;
-            // a linear's two ends across its lines.
-            cursor: i == 0 ? MouseCursor.move
+            // a linear's two ends across its lines, and its 3 turns it,
+            // a ring as a radial's turn handles are.
+            property <bool> turn: root.mask-kind == "Linear" && i == 3;
+            cursor: self.turn ? (self.pressed ? MouseCursor.grabbing : MouseCursor.grab)
+                : i == 0 ? MouseCursor.move
                 : root.mask-kind == "Linear" ? root.resize-cursor(root.mask-angle - 90)
                 : root.resize-cursor(root.mask-angle + (i >= 3 ? 90 : 0));
             property <length> grow: self.has-hover || self.pressed ? 2px : 0px;
             Rectangle {
-                x: (i == 0 ? 4px : 5px) - parent.grow; y: (i == 0 ? 4px : 5px) - parent.grow;
-                width: (i == 0 ? 12px : 10px) + 2 * parent.grow; height: (i == 0 ? 12px : 10px) + 2 * parent.grow;
-                background: i == 0 ? Theme.overlay : #ffffff;
-                border-radius: i == 0 ? 6px : 2px;
-                border-width: 1px;
-                border-color: #00000080;
+                x: (i == 0 || end-handle.turn ? 4px : 5px) - parent.grow; y: (i == 0 || end-handle.turn ? 4px : 5px) - parent.grow;
+                width: (i == 0 || end-handle.turn ? 12px : 10px) + 2 * parent.grow; height: (i == 0 || end-handle.turn ? 12px : 10px) + 2 * parent.grow;
+                background: end-handle.turn ? transparent : i == 0 ? Theme.overlay : #ffffff;
+                border-radius: i == 0 || end-handle.turn ? self.width / 2 : 2px;
+                border-width: end-handle.turn ? 2px : 1px;
+                border-color: end-handle.turn ? #ffffffcc : #00000080;
             }
             grabbed(k) => { root.mask-grabbed(k, self.press-modifiers.shift); }
             dragged(k, dx, dy) => { root.mask-dragged(k, dx, dy, self.alt, self.shift); }

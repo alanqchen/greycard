@@ -1625,7 +1625,10 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     {
                         let (fw, fh) = (frame.size.0.max(1.0), frame.size.1.max(1.0));
                         let (shown_w, shown_h) = (vw as f32 / zoom, vh as f32 / zoom);
-                        let partial = shown_w < fw - 0.5 || shown_h < fh - 0.5;
+                        let partial = st.develop.center.0 - shown_w / 2.0 > 0.5
+                            || st.develop.center.0 + shown_w / 2.0 < fw - 0.5
+                            || st.develop.center.1 - shown_h / 2.0 > 0.5
+                            || st.develop.center.1 + shown_h / 2.0 < fh - 0.5;
                         app.set_nav_partial(partial);
                         if partial {
                             let left = ((st.develop.center.0 - shown_w / 2.0) / fw).clamp(0.0, 1.0);

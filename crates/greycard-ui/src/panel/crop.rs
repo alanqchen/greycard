@@ -664,7 +664,10 @@ pub(crate) fn fill_outline(
 /// second), or the Custom aspect being typed. Its develop waits for
 /// `geometry-settled`, so a pause along it makes no Fill.
 pub(crate) fn geometry_held(app: &App) -> bool {
-    app.get_angle_moving() || app.get_perspective_moving() || app.get_aspect_typing()
+    app.get_angle_moving()
+        || app.get_perspective_moving()
+        || app.get_aspect_typing()
+        || app.get_crop_rotating()
 }
 
 /// Whether the panel's geometry, `now`, shows the Fills of the
@@ -711,13 +714,17 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
+            crate::panel::history::peek_ends(&mut st);
+            crate::panel::original::off(&mut st, &app, false);
             st.develop.zoom = 0.0;
             st.develop.image_size = (0, 0); // re-centered on the next frame
             // Left in the middle of a drag (by R, whose press is not a
             // pointer's): the crop as dragged so far is the edit, as
             // the release would have made it, which now finds nothing.
-            let mid_drag =
-                st.develop.crop_drag.take().is_some() | st.develop.crop_draw.take().is_some();
+            let mid_drag = st.develop.crop_drag.take().is_some()
+                | st.develop.crop_draw.take().is_some()
+                | st.develop.crop_rotate.take().is_some();
+            app.set_crop_rotating(false);
             // The crop opens under the starting aspect, on a frame
             // with none of its own; a ratio taken crops it, an aspect
             // held changes nothing stored.
@@ -750,6 +757,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
+            crate::panel::history::peek_ends(&mut st);
+            crate::panel::original::off(&mut st, &app, false);
             let (sw, sh) = (
                 st.develop.source_size.0 as f32,
                 st.develop.source_size.1 as f32,
@@ -866,6 +875,99 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
                 return;
             };
             if state.borrow_mut().develop.crop_draw.take().is_some() {
+                app.invoke_view_changed();
+            }
+        });
+    }
+    // A press outside the inner crop area in crop mode (when Draw is
+    // not armed): drag around the crop box's center to rotate the image.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_crop_rotate_pressed(move |x, y| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let (cx, cy) = if app.get_crop_width() > 0.0 && app.get_crop_height() > 0.0 {
+                (
+                    app.get_crop_left() + app.get_crop_width() / 2.0,
+                    app.get_crop_top() + app.get_crop_height() / 2.0,
+                )
+            } else {
+                let scale = app.window().scale_factor().max(1.0);
+                (
+                    app.get_view_width() as f32 / 2.0 / scale,
+                    app.get_view_height() as f32 / 2.0 / scale,
+                )
+            };
+            // Counter-clockwise on screen is positive; y runs down.
+            let start_pointer = (-(y - cy)).atan2(x - cx).to_degrees();
+            let geometry = read_geometry(&app);
+            let mut st = state.borrow_mut();
+            crate::panel::history::peek_ends(&mut st);
+            crate::panel::original::off(&mut st, &app, false);
+            st.develop.crop_rotate = Some(crate::owners::CropRotate {
+                center: (cx, cy),
+                start_pointer,
+                start_angle: geometry.angle,
+                start_crop: geometry.crop,
+                start_kept_area: app.get_crop_kept_area(),
+            });
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_crop_rotate_dragged(move |x, y| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let (rotate, sw, sh, settled, camera) = {
+                let st = state.borrow();
+                let Some(rotate) = st.develop.crop_rotate else {
+                    return;
+                };
+                (
+                    rotate,
+                    st.develop.source_size.0 as f32,
+                    st.develop.source_size.1 as f32,
+                    !st.develop.edit.needs_frame(),
+                    crate::panel::viewport::camera_crop(&st),
+                )
+            };
+            let (dx, dy) = (x - rotate.center.0, y - rotate.center.1);
+            if dx * dx + dy * dy < 16.0 {
+                return;
+            }
+            let cur = (-dy).atan2(dx).to_degrees();
+            let mut delta = cur - rotate.start_pointer;
+            while delta > 180.0 {
+                delta -= 360.0;
+            }
+            while delta <= -180.0 {
+                delta += 360.0;
+            }
+            let next = (rotate.start_angle + delta).clamp(-MAX_ANGLE, MAX_ANGLE);
+            app.set_geo_angle(next);
+            // Restore the starting crop before refitting so dragging past
+            // an angle and back in the same gesture recovers the crop size.
+            set_crop(&app, rotate.start_crop);
+            app.set_crop_kept_area(rotate.start_kept_area);
+            if rotate.start_crop.is_some()
+                || next != 0.0
+                || app.get_geo_vertical() != 0.0
+                || app.get_geo_horizontal() != 0.0
+            {
+                refit_crop(&app, sw, sh, settled, camera);
+            }
+            app.window().request_redraw();
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_crop_rotate_released(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            if state.borrow_mut().develop.crop_rotate.take().is_some() {
                 app.invoke_view_changed();
             }
         });

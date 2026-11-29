@@ -6,7 +6,58 @@
 
 import { Theme } from "../theme.slint";
 import { JobRow, QueueRow } from "../structs.slint";
-import { PanelButton, TipArea } from "../controls.slint";
+import { PanelButton } from "../controls.slint";
+
+// An animated hover card under a top navbar icon, matching the side
+// strips' hover cards (§769): comes up after a short rest and slides
+// down from the button, right-aligned so it stays inside the window.
+component NavCard inherits Rectangle {
+    in property <string> label;
+    in property <bool> hovered;
+    in property <bool> dismissed;
+    in property <length> anchor-w;
+    in property <length> anchor-h;
+    property <bool> rested: false;
+    changed hovered => { if (!self.hovered) { root.rested = false; } }
+    changed dismissed => { if (self.dismissed) { root.rested = false; } }
+    Timer {
+        interval: 350ms;
+        running: root.hovered && !root.rested && !root.dismissed;
+        triggered => { root.rested = true; }
+    }
+    property <float> shown: root.rested ? 1 : 0;
+    animate shown { duration: 140ms; easing: ease-out; }
+    x: 0;
+    y: 0;
+    width: 0px;
+    height: 0px;
+    if root.shown > 0: card := Rectangle {
+        property <length> slide: (1 - root.shown) * 6px;
+        x: root.anchor-w - self.width;
+        y: root.anchor-h + Theme.space-2 - self.slide;
+        width: card-row.preferred-width;
+        height: 32px;
+        opacity: root.shown;
+        border-radius: Theme.radius-md;
+        background: Theme.raised;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        drop-shadow-blur: 14px;
+        drop-shadow-color: #00000070;
+        card-row := HorizontalLayout {
+            padding-left: Theme.space-3;
+            padding-right: Theme.space-3;
+            alignment: center;
+            Text {
+                text: root.label;
+                color: Theme.text;
+                font-size: Theme.font-sm;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+    }
+}
 
 // The ring of how far the work running has got: a full turn is all
 // of it. `share` below 0 is a ring that cannot say, drawn as a
@@ -55,9 +106,11 @@ component JobsButton inherits Rectangle {
     height: Theme.control-height;
     border-radius: Theme.radius-md;
     background: touch.has-hover ? Theme.hover : transparent;
+    property <bool> tip-dismissed: false;
     touch := TouchArea {
         mouse-cursor: pointer;
-        clicked => { root.clicked(); }
+        changed has-hover => { if (!self.has-hover) { root.tip-dismissed = false; } }
+        clicked => { root.tip-dismissed = true; root.clicked(); }
     }
     row := HorizontalLayout {
         alignment: center;
@@ -75,6 +128,14 @@ component JobsButton inherits Rectangle {
             color: root.failed ? Theme.warn-red : Theme.text-secondary;
             vertical-alignment: center;
         }
+    }
+    if root.quiet: jobs-card := NavCard {
+        // Title row: the jobs button's hover card
+        label: @tr("Jobs");
+        hovered: touch.has-hover;
+        dismissed: root.tip-dismissed;
+        anchor-w: root.width;
+        anchor-h: root.height;
     }
 }
 
@@ -163,11 +224,19 @@ component QueueButton inherits Rectangle {
             vertical-alignment: center;
         }
     }
-    touch := TipArea {
-        // Title row: the export queue button's hover words
-        words: @tr("Export queue");
+    property <bool> tip-dismissed: false;
+    touch := TouchArea {
         mouse-cursor: pointer;
-        clicked => { root.clicked(); }
+        changed has-hover => { if (!self.has-hover) { root.tip-dismissed = false; } }
+        clicked => { root.tip-dismissed = true; root.clicked(); }
+    }
+    queue-card := NavCard {
+        // Title row: the export queue button's hover words
+        label: @tr("Export queue");
+        hovered: touch.has-hover;
+        dismissed: root.tip-dismissed;
+        anchor-w: root.width;
+        anchor-h: root.height;
     }
 }
 
@@ -226,54 +295,10 @@ component QueueLine inherits Rectangle {
     }
 }
 
-// One workspace's tab: its word, brighter and heavier when it is the
-// one on screen, brighter under the pointer otherwise.
-component WorkspaceTab inherits Rectangle {
-    in property <string> name;
-    in property <string> label;
-    in property <bool> on;
-    callback clicked();
-    accessible-role: radio-button;
-    accessible-label: root.label;
-    accessible-id: root.name;
-    accessible-checkable: true;
-    accessible-checked: root.on;
-    accessible-action-default => { root.clicked(); }
-    min-width: word.preferred-width + 2 * Theme.space-1;
-    touch := TouchArea {
-        mouse-cursor: root.on ? default : pointer;
-        clicked => { root.clicked(); }
-    }
-    word := Text {
-        // Said once, by its radio button.
-        accessible-role: none;
-        text: root.label;
-        font-size: Theme.font-lg;
-        font-weight: root.on ? 600 : 400;
-        color: root.on || touch.has-hover ? Theme.text : Theme.text-secondary;
-        vertical-alignment: center;
-        horizontal-alignment: center;
-    }
-}
-
-// The bar between two tabs.
-component Rule inherits Text {
-    text: "|";
-    font-size: Theme.font-lg;
-    color: Theme.border-strong;
-    vertical-alignment: center;
-    accessible-role: none;
-}
-
 export component TitleRow inherits Rectangle {
     /// The workspace on screen, by `App.workspace`'s names.
     in property <string> workspace;
-    /// A tab clicked: the workspace it names, by the same names.
-    callback asked(string);
-    /// The workspaces as words at the row's right: off with the module
-    /// strip down the window's left edge (§769), which names them.
-    in property <bool> tabs: true;
-    /// The help icon at the row's right, there with the module strip:
+    /// The help icon at the row's right: the user guide.
     /// the user guide.
     callback help-asked();
     /// The jobs list (§756), its count running, a failure among it,
@@ -284,7 +309,6 @@ export component TitleRow inherits Rectangle {
     in property <float> jobs-share;
     callback job-stopped(int);
     callback job-retried(int);
-    callback jobs-cleared();
     /// The export queue's button and list (§770), at the row's right
     /// between the jobs and help, there with the module strip: the sets
     /// waiting, their count and line, whether one is running, whether
@@ -297,7 +321,7 @@ export component TitleRow inherits Rectangle {
     callback queue-run();
     callback queue-remove(int);
     callback queue-clear();
-    /// Show in grid: the queue's view, in Library.
+    /// Show in library: the queue's view, in Library.
     callback queue-view();
     property <bool> queue-confirm: false;
     /// Set to show the list, as Window › Jobs does.
@@ -332,18 +356,11 @@ export component TitleRow inherits Rectangle {
             vertical-alignment: center;
             accessible-role: none;
         }
-        if root.tabs && root.jobs.length > 0: jobs-button := JobsButton {
-            y: (parent.height - self.height) / 2;
-            running: root.jobs-running;
-            failed: root.jobs-failed;
-            share: root.jobs-share;
-            clicked => { jobs-list.show(); }
-        }
         Rectangle { horizontal-stretch: 1; }
         // Jobs, the export queue, then help (§770).
-        if !root.tabs: HorizontalLayout {
+        HorizontalLayout {
             spacing: Theme.space-1;
-            JobsButton {
+            jobs-button := JobsButton {
                 y: (parent.height - self.height) / 2;
                 quiet: true;
                 running: root.jobs-running;
@@ -357,7 +374,7 @@ export component TitleRow inherits Rectangle {
                 clicked => { root.queue-confirm = false; queue-list.show(); }
             }
         }
-        if !root.tabs: help := Rectangle {
+        help := Rectangle {
             y: (parent.height - self.height) / 2;
             width: 32px;
             height: 32px;
@@ -375,30 +392,23 @@ export component TitleRow inherits Rectangle {
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
             }
-            help-ta := TipArea {
-                words: @tr("Help");
+            property <bool> tip-dismissed: false;
+            help-ta := TouchArea {
                 mouse-cursor: MouseCursor.pointer;
-                clicked => { root.help-asked(); }
+                changed has-hover => { if (!self.has-hover) { help.tip-dismissed = false; } }
+                clicked => { help.tip-dismissed = true; root.help-asked(); }
             }
-        }
-        if root.tabs: WorkspaceTab {
-            name: "library";
-            // Workspace tab: the grid and the loupe, the sources, culling and metadata
-            label: @tr("Library");
-            on: root.workspace == self.name;
-            clicked => { root.asked(self.name); }
-        }
-        if root.tabs: Rule { }
-        if root.tabs: WorkspaceTab {
-            name: "develop";
-            // Workspace tab: the edit
-            label: @tr("Develop");
-            on: root.workspace == self.name;
-            clicked => { root.asked(self.name); }
+            help-card := NavCard {
+                label: @tr("Help");
+                hovered: help-ta.has-hover;
+                dismissed: help.tip-dismissed;
+                anchor-w: help.width;
+                anchor-h: help.height;
+            }
         }
     }
     jobs-list := PopupWindow {
-        x: root.tabs ? Theme.space-4 : root.width - self.width - Theme.space-4 - 32px - Theme.space-3;
+        x: root.width - self.width - Theme.space-4 - 32px - Theme.space-3;
         y: root.height;
         width: 360px;
         close-policy: close-on-click-outside;
@@ -422,13 +432,6 @@ export component TitleRow inherits Rectangle {
                         color: Theme.text;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
-                    }
-                    PanelButton {
-                        quiet: !root.tabs;
-                        // Jobs list: take the finished jobs off it
-                        text: @tr("Clear finished");
-                        enabled: root.jobs.length > root.jobs-running;
-                        clicked => { root.jobs-cleared(); }
                     }
                 }
                 if root.jobs.length == 0: Text {
@@ -522,8 +525,8 @@ export component TitleRow inherits Rectangle {
                     }
                     Rectangle { horizontal-stretch: 1; }
                     queue-view := PanelButton {
-                        // Export queue's list: show its photos in Library's grid
-                        text: @tr("Show in grid");
+                        // Export queue's list: show its photos in Library
+                        text: @tr("Show in library");
                         clicked => { root.queue-view(); queue-list.close(); }
                     }
                     PanelButton {

@@ -2,10 +2,10 @@
 // the window and written to every frame chosen, as a rating key
 // writes its stars (`panel/words.rs`).
 
-import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { KeywordChip, MetaField } from "../structs.slint";
-import { Section, Typing, PanelButton, Look } from "../controls.slint";
+import { Section, Typing, PanelButton } from "../controls.slint";
+import { TextField, DisclosureHeader } from "../kit/mod.slint";
 
 // A keyword on the selection: the word, and a cross that takes it off
 // every frame. One that only some of the frames carry is dimmed, and
@@ -15,18 +15,18 @@ component WordChip inherits Rectangle {
     in property <bool> all;
     callback removed();
     callback spread();
-    height: Theme.control-height - 6px;
+    height: Theme.control-height - 8px;
     border-radius: self.height / 2;
-    border-width: 1px;
+    border-width: 0px;
     border-color: Theme.border;
-    background: Theme.raised;
+    background: root.all ? Theme.raised : Theme.base;
     accessible-role: button;
     // Spoken by a screen reader: a keyword chip
     accessible-label: @tr("Keyword {}", root.word);
     accessible-action-default => { root.removed(); }
     HorizontalLayout {
         padding-left: Theme.space-2;
-        padding-right: 3px;
+        padding-right: 4px;
         spacing: 2px;
         // A long word is cut short rather than run past the left
         // pane's edge, which is narrower than the panel.
@@ -55,8 +55,8 @@ component WordChip inherits Rectangle {
             Image {
                 source: @image-url("../icons/x.svg");
                 colorize: cross.has-hover ? Theme.text : Theme.text-muted;
-                width: 10px;
-                height: 10px;
+                width: 9px;
+                height: 9px;
             }
             cross := TouchArea {
                 mouse-cursor: MouseCursor.pointer;
@@ -66,87 +66,43 @@ component WordChip inherits Rectangle {
     }
 }
 
-// A row of METADATA as Lightroom lays it (§768): the label, small and
-// muted, over the value. One that can be typed into reads as text
-// until it is clicked, a field only while it has the keys; Enter or the
-// focus going elsewhere sends what was typed, Esc puts it back. Empty,
-// it says so in a muted dash, or "Mixed" where the photos differ.
+// A row of METADATA as a clean single-column form field: muted label
+// above a soft-filled input well (borderless at rest, border on hover,
+// recessed focus ring while typing). Read-only fields (Captured) use a
+// quiet recessed ground to distinguish them from editable inputs.
 component MetaRow inherits VerticalLayout {
     in property <MetaField> field;
     in property <bool> enabled: true;
     callback edited(string, string);
     callback focus-keys();
-    spacing: 1px;
-    property <bool> dirty: false;
-    function send() {
-        if (root.dirty) {
-            root.dirty = false;
-            root.edited(root.field.key, input.text);
+    spacing: 3px;
+    changed field => {
+        if (!input.focused) {
+            input.text = root.field.value;
+            input.reset-dirty();
         }
     }
-    changed field => { if (!input.has-focus) { input.text = root.field.value; root.dirty = false; } }
     init => { input.text = root.field.value; }
-    // Over the value's text, which sits a `space-1` in its box.
     HorizontalLayout {
-        padding-left: Theme.space-1;
+        padding-left: 1px;
         Text {
             text: root.field.label;
             color: Theme.text-muted;
             font-size: Theme.font-xs;
+            font-weight: Theme.weight-medium;
             accessible-role: none;
         }
     }
-    Rectangle {
-        height: Theme.control-height - 6px;
-        border-radius: Theme.radius-sm;
-        background: input.has-focus ? Theme.base : (hover.has-hover && root.field.editable && root.enabled ? Theme.hover : transparent);
-        border-width: input.has-focus ? 1px : 0px;
-        border-color: Theme.focus-ring;
-        hover := TouchArea {
-            enabled: root.field.editable && root.enabled;
-            mouse-cursor: self.enabled ? MouseCursor.text : MouseCursor.default;
-            clicked => { input.focus(); }
-        }
-        // Empty, or the photos differing: said in a muted word, the
-        // field's own text empty under it.
-        if input.text == "" && !input.has-focus: Text {
-            x: Theme.space-1;
-            width: parent.width - 2 * Theme.space-1;
-            height: parent.height;
-            // METADATA: an empty field's mark, or the chosen photos differing
-            text: root.field.mixed ? @tr("Mixed") : "\u{2014}";
-            color: Theme.text-muted;
-            font-size: Theme.font-sm;
-            vertical-alignment: center;
-            accessible-role: none;
-        }
-        input := TextInput {
-            x: Theme.space-1;
-            width: parent.width - 2 * Theme.space-1;
-            height: parent.height;
-            read-only: !root.field.editable || !root.enabled;
-            enabled: root.field.editable && root.enabled;
-            color: Theme.text;
-            font-size: Theme.font-sm;
-            vertical-alignment: center;
-            single-line: true;
-            accessible-label: root.field.label;
-            edited => { root.dirty = true; }
-            accepted => { root.send(); root.focus-keys(); }
-            changed has-focus => {
-                Typing.box-focus(self.has-focus);
-                if (!self.has-focus) { root.send(); }
-            }
-            key-pressed(e) => {
-                if (e.text == Key.Escape) {
-                    self.text = root.field.value;
-                    root.dirty = false;
-                    root.focus-keys();
-                    return accept;
-                }
-                return reject;
-            }
-        }
+    input := TextField {
+        read-only: !root.field.editable;
+        enabled: root.enabled;
+        mixed: root.field.mixed;
+        // METADATA: an empty field's mark, or the chosen photos differing
+        placeholder: root.field.mixed ? @tr("Mixed") : "\u{2014}";
+        accessible-name: root.field.label;
+        committed(v) => { root.edited(root.field.key, v); }
+        accepted => { root.focus-keys(); }
+        escaped => { root.focus-keys(); }
     }
 }
 
@@ -187,6 +143,30 @@ export component MetaSection inherits Section {
     title: @tr("METADATA");
     icon: @image-url("../icons/pencil.svg");
     collapsed <=> root.collapsed-metadata;
+    body-spacing: Theme.space-2;
+    action: root.frame-meta-on ? @tr("Presets") : "";
+    action-menu: true;
+    action-clicked => { header-presets-menu.show({ x: max(0px, root.width - 180px), y: 28px }); }
+    /// Whether the Location sub-group (Location, City, State / Province,
+    /// Country) is expanded.
+    property <bool> location-open: false;
+
+    header-presets-menu := ContextMenuArea {
+        width: 0px;
+        height: 0px;
+        enabled: false;
+        Menu {
+            for name in root.presets: MenuItem {
+                title: name;
+                activated => { root.preset-applied(name); }
+            }
+            if root.presets.length > 0: MenuSeparator { }
+            MenuItem {
+                title: @tr("Edit metadata presets...");
+                activated => { root.presets-edit(); }
+            }
+        }
+    }
 
     function send-title() {
         if (root.title-dirty) {
@@ -207,192 +187,291 @@ export component MetaSection inherits Section {
         root.keyword-pick = -1;
     }
 
-    // The presets, first: a preset fills what it ticks on every frame
-    // chosen at once.
-    HorizontalLayout {
-        alignment: end;
-        presets-button := PanelButton {
-            // Metadata: the menu of metadata presets
-            text: @tr("Presets");
-            enabled: root.frame-meta-on;
-            clicked => { presets-menu.show({ x: 0, y: self.height }); }
-            presets-menu := ContextMenuArea {
-                width: 0px;
-                height: 0px;
-                enabled: false;
-                Menu {
-                    for name in root.presets: MenuItem {
-                        title: name;
-                        activated => { root.preset-applied(name); }
+    // Title styled as a soft-filled single-column form input matching MetaRow.
+    VerticalLayout {
+        spacing: 3px;
+        HorizontalLayout {
+            padding-left: 1px;
+            Text {
+                text: @tr("Title");
+                color: Theme.text-muted;
+                font-size: Theme.font-xs;
+                font-weight: Theme.weight-medium;
+                accessible-role: none;
+            }
+        }
+        Rectangle {
+            height: Theme.control-height - 4px;
+            border-radius: Theme.radius-sm;
+            background: title-field.has-focus ? Theme.base
+                : (title-hover.has-hover && root.frame-meta-on ? Theme.hover : Theme.raised);
+            border-width: 1px;
+            border-color: title-field.has-focus ? Theme.focus-ring
+                : (title-hover.has-hover && root.frame-meta-on ? Theme.border-strong : transparent);
+            animate background, border-color { duration: Theme.quick; }
+            title-hover := TouchArea {
+                enabled: root.frame-meta-on;
+                mouse-cursor: self.enabled ? MouseCursor.text : MouseCursor.default;
+                clicked => { title-field.focus(); }
+            }
+            if root.title-text == "" && !title-field.has-focus: Text {
+                x: Theme.space-2;
+                width: parent.width - 2 * Theme.space-2;
+                height: parent.height;
+                // Metadata: the Title hint when empty or when the chosen frames' titles differ
+                text: root.frame-title-mixed ? @tr("Mixed") : "\u{2014}";
+                color: Theme.text-muted;
+                font-size: Theme.font-sm;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            title-field := TextInput {
+                x: Theme.space-2;
+                width: parent.width - 2 * Theme.space-2;
+                height: parent.height;
+                text <=> root.title-text;
+                accessible-label: @tr("Photo title");
+                read-only: !root.frame-meta-on;
+                enabled: root.frame-meta-on;
+                color: Theme.text;
+                font-size: Theme.font-sm;
+                vertical-alignment: center;
+                single-line: true;
+                edited => { root.title-dirty = true; }
+                // Enter sends it and gives the keys back; the focus going
+                // elsewhere sends it too.
+                accepted => { root.send-title(); root.focus-keys(); }
+                changed has-focus => {
+                    Typing.box-focus(self.has-focus);
+                    if (!self.has-focus) { root.send-title(); }
+                }
+                key-pressed(e) => {
+                    // Esc puts the title back as it was and gives the keys
+                    // back, so the next 1 to 5 is a rating again.
+                    if (e.text == Key.Escape) {
+                        root.title-text = root.frame-title;
+                        root.title-dirty = false;
+                        root.focus-keys();
+                        return accept;
                     }
-                    if root.presets.length > 0: MenuSeparator { }
-                    MenuItem {
-                        title: @tr("Edit metadata presets...");
-                        activated => { root.presets-edit(); }
-                    }
+                    return reject;
                 }
             }
         }
     }
-    // Each name over its field rather than beside it: the left pane,
-    // where the section is over the grid, is narrower than the panel,
-    // and a field there beside its name would run past its edge.
-    Text {
-        text: @tr("Title");
-        color: Theme.text-muted;
-        font-size: Theme.font-xs;
-        vertical-alignment: center;
-    }
-    Rectangle { height: Theme.space-1; }
-    title-field := LineEdit {
-        text <=> root.title-text;
-        accessible-label: @tr("Photo title");
-        enabled: root.frame-meta-on;
-        // Metadata: the Title hint when the chosen frames' titles differ
-        placeholder-text: root.frame-title-mixed ? @tr("Mixed") : "";
-        edited(t) => { root.title-dirty = true; }
-        // Enter sends it and gives the keys back; the focus going
-        // elsewhere sends it too.
-        accepted(t) => { root.send-title(); root.focus-keys(); }
-        changed has-focus => {
-            Typing.box-focus(self.has-focus);
-            if (!self.has-focus) { root.send-title(); }
-        }
-        key-pressed(e) => {
-            // Esc puts the title back as it was and gives the keys
-            // back, so the next 1 to 5 is a rating again.
-            if (e.text == Key.Escape) {
-                root.title-text = root.frame-title;
-                root.title-dirty = false;
-                root.focus-keys();
-                return accept;
-            }
-            return reject;
-        }
-    }
-    for f in root.meta-fields: MetaRow {
-        field: f;
+    // Caption directly under Title (index 0 of `meta-fields`).
+    if root.meta-fields.length > 0: MetaRow {
+        field: root.meta-fields[0];
         enabled: root.frame-meta-on;
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
-    Rectangle { height: Theme.space-1; }
-    Text {
-        text: @tr("Keywords");
-        color: Theme.text-muted;
-        font-size: Theme.font-xs;
-        vertical-alignment: center;
-    }
-    Rectangle { height: Theme.space-1; }
-    // The chips' flow, as tall as its rows at the width it is given,
-    // so the section grows with them and the field below keeps its own
-    // line. Measured in a box of its own: in the section's column the
-    // flow's rows are counted at another width than it is laid out at,
-    // too few with many words, and the field is clipped under the
-    // section's foot.
-    if root.frame-keywords.length > 0: Rectangle {
-        height: chips.preferred-height;
-        chips := FlexboxLayout {
-            width: parent.width;
-            height: self.preferred-height;
-            spacing: Theme.space-1;
-            for chip in root.frame-keywords: WordChip {
-                word: chip.word;
-                all: chip.all;
-                removed => { root.keyword-removed(chip.word); root.focus-keys(); }
-                spread => { root.keyword-added(chip.word); root.focus-keys(); }
+    // Keywords promoted right under Caption, using the same soft-filled
+    // single-column input style and borderless chips.
+    VerticalLayout {
+        spacing: 4px;
+        HorizontalLayout {
+            padding-left: 1px;
+            Text {
+                text: @tr("Keywords");
+                color: Theme.text-muted;
+                font-size: Theme.font-xs;
+                font-weight: Theme.weight-medium;
+                vertical-alignment: center;
             }
         }
+        // The chips' flow, as tall as its rows at the width it is given,
+        // so the section grows with them and the field below keeps its own
+        // line.
+        if root.frame-keywords.length > 0: Rectangle {
+            height: chips.preferred-height;
+            chips := FlexboxLayout {
+                width: parent.width;
+                height: self.preferred-height;
+                spacing: Theme.space-1;
+                for chip in root.frame-keywords: WordChip {
+                    word: chip.word;
+                    all: chip.all;
+                    removed => { root.keyword-removed(chip.word); root.focus-keys(); }
+                    spread => { root.keyword-added(chip.word); root.focus-keys(); }
+                }
+            }
+        }
+        Rectangle {
+            height: Theme.control-height - 4px;
+            border-radius: Theme.radius-sm;
+            background: keyword-field.has-focus ? Theme.base
+                : (kw-hover.has-hover && root.frame-meta-on ? Theme.hover : Theme.raised);
+            border-width: 1px;
+            border-color: keyword-field.has-focus ? Theme.focus-ring
+                : (kw-hover.has-hover && root.frame-meta-on ? Theme.border-strong : transparent);
+            animate background, border-color { duration: Theme.quick; }
+            kw-hover := TouchArea {
+                enabled: root.frame-meta-on;
+                mouse-cursor: self.enabled ? MouseCursor.text : MouseCursor.default;
+                clicked => { keyword-field.focus(); }
+            }
+            if root.keyword-text == "" && !keyword-field.has-focus: Text {
+                x: Theme.space-2;
+                width: parent.width - 2 * Theme.space-2;
+                height: parent.height;
+                // Metadata: the keyword field's hint
+                text: @tr("Add keywords");
+                color: Theme.text-muted;
+                font-size: Theme.font-sm;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            keyword-field := TextInput {
+                x: Theme.space-2;
+                width: parent.width - 2 * Theme.space-2;
+                height: parent.height;
+                text <=> root.keyword-text;
+                // Metadata: the keyword field's hint
+                accessible-label: @tr("Add keywords");
+                read-only: !root.frame-meta-on;
+                enabled: root.frame-meta-on;
+                color: Theme.text;
+                font-size: Theme.font-sm;
+                vertical-alignment: center;
+                single-line: true;
+                edited => { root.keyword-typed(self.text); }
+                // Enter takes the completion picked, or what is typed; on an
+                // empty field it gives the keys back.
+                accepted => {
+                    if (root.keyword-text == "" && root.keyword-pick < 0) {
+                        root.focus-keys();
+                    } else {
+                        root.take(root.keyword-pick);
+                    }
+                }
+                changed has-focus => {
+                    Typing.box-focus(self.has-focus);
+                    if (self.has-focus) {
+                        root.keyword-focused();
+                    } else {
+                        root.keyword-completions = [];
+                        root.keyword-pick = -1;
+                    }
+                }
+                key-pressed(e) => {
+                    if (e.text == Key.Escape) {
+                        root.keyword-text = "";
+                        root.keyword-completions = [];
+                        root.keyword-pick = -1;
+                        root.focus-keys();
+                        return accept;
+                    }
+                    // Tab takes the completion picked, or the first; with
+                    // nothing offered it is Tab as ever.
+                    if (e.text == Key.Tab && root.keyword-completions.length > 0) {
+                        root.take(max(0, root.keyword-pick));
+                        return accept;
+                    }
+                    if (e.text == Key.DownArrow && root.keyword-completions.length > 0) {
+                        root.keyword-pick = min(root.keyword-completions.length - 1, root.keyword-pick + 1);
+                        return accept;
+                    }
+                    if (e.text == Key.UpArrow && root.keyword-completions.length > 0) {
+                        root.keyword-pick = max(-1, root.keyword-pick - 1);
+                        return accept;
+                    }
+                    return reject;
+                }
+            }
+        }
+        // The library's words that begin with what is typed, under the
+        // field while it has the keys: a click, Tab or Enter on the one
+        // Up and Down are on takes it.
+        if root.keyword-completions.length > 0 && keyword-field.has-focus: Rectangle {
+            border-radius: Theme.radius-sm;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            background: Theme.raised;
+            VerticalLayout {
+                padding: 2px;
+                for word[i] in root.keyword-completions: Rectangle {
+                    height: Theme.control-height - 6px;
+                    border-radius: Theme.radius-sm;
+                    background: i == root.keyword-pick ? Theme.selection : (row.has-hover ? Theme.hover : transparent);
+                    Text {
+                        x: Theme.space-2;
+                        width: parent.width - 2 * Theme.space-2;
+                        text: word;
+                        color: Theme.text;
+                        font-size: Theme.font-xs;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    row := TouchArea {
+                        // To a screen reader a button, named by its word.
+                        accessible-role: button;
+                        accessible-label: word;
+                        accessible-action-default => { root.take(i); keyword-field.focus(); }
+                        mouse-cursor: MouseCursor.pointer;
+                        clicked => { root.take(i); keyword-field.focus(); }
+                    }
+                }
+            }
+        }
+        if root.set-count > 1: Text {
+            text: @tr("What is typed goes on all {n} photo chosen; a dimmed word is on some of them." | "What is typed goes on all {n} photos chosen; a dimmed word is on some of them." % root.set-count);
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            wrap: word-wrap;
+        }
     }
-    keyword-field := LineEdit {
-        text <=> root.keyword-text;
-        // Metadata: the keyword field's hint
-        accessible-label: @tr("Add keywords");
+    // Hairline separator before Credits + Captured (File Name at index 3
+    // is omitted in Look.plain since INFO already displays it right above).
+    Rectangle { height: 1px; background: Theme.border; }
+    if root.meta-fields.length > 1: MetaRow {
+        field: root.meta-fields[1];
         enabled: root.frame-meta-on;
-        placeholder-text: @tr("Add keywords");
-        edited(t) => { root.keyword-typed(t); }
-        // Enter takes the completion picked, or what is typed; on an
-        // empty field it gives the keys back.
-        accepted(t) => {
-            if (root.keyword-text == "" && root.keyword-pick < 0) {
-                root.focus-keys();
-            } else {
-                root.take(root.keyword-pick);
-            }
-        }
-        changed has-focus => {
-            Typing.box-focus(self.has-focus);
-            if (self.has-focus) {
-                root.keyword-focused();
-            } else {
-                root.keyword-completions = [];
-                root.keyword-pick = -1;
-            }
-        }
-        key-pressed(e) => {
-            if (e.text == Key.Escape) {
-                root.keyword-text = "";
-                root.keyword-completions = [];
-                root.keyword-pick = -1;
-                root.focus-keys();
-                return accept;
-            }
-            // Tab takes the completion picked, or the first; with
-            // nothing offered it is Tab as ever.
-            if (e.text == Key.Tab && root.keyword-completions.length > 0) {
-                root.take(max(0, root.keyword-pick));
-                return accept;
-            }
-            if (e.text == Key.DownArrow && root.keyword-completions.length > 0) {
-                root.keyword-pick = min(root.keyword-completions.length - 1, root.keyword-pick + 1);
-                return accept;
-            }
-            if (e.text == Key.UpArrow && root.keyword-completions.length > 0) {
-                root.keyword-pick = max(-1, root.keyword-pick - 1);
-                return accept;
-            }
-            return reject;
-        }
+        edited(k, v) => { root.meta-field-edited(k, v); }
+        focus-keys => { root.focus-keys(); }
     }
-    // The library's words that begin with what is typed, under the
-    // field while it has the keys: a click, Tab or Enter on the one
-    // Up and Down are on takes it.
-    if root.keyword-completions.length > 0 && keyword-field.has-focus: Rectangle {
-        border-radius: Theme.radius-sm;
-        border-width: 1px;
-        border-color: Theme.border-strong;
-        background: Theme.raised;
-        VerticalLayout {
-            padding: 2px;
-            for word[i] in root.keyword-completions: Rectangle {
-                height: Theme.control-height - 6px;
-                border-radius: Theme.radius-sm;
-                background: i == root.keyword-pick ? Theme.selection : (row.has-hover ? Theme.hover : transparent);
-                Text {
-                    x: Theme.space-2;
-                    width: parent.width - 2 * Theme.space-2;
-                    text: word;
-                    color: Theme.text;
-                    font-size: Theme.font-xs;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
-                row := TouchArea {
-                    // To a screen reader a button, named by its word.
-                    accessible-role: button;
-                    accessible-label: word;
-                    accessible-action-default => { root.take(i); keyword-field.focus(); }
-                    mouse-cursor: MouseCursor.pointer;
-                    clicked => { root.take(i); keyword-field.focus(); }
-                }
-            }
-        }
+    if root.meta-fields.length > 2: MetaRow {
+        field: root.meta-fields[2];
+        enabled: root.frame-meta-on;
+        edited(k, v) => { root.meta-field-edited(k, v); }
+        focus-keys => { root.focus-keys(); }
     }
-    if root.set-count > 1: Text {
-        text: @tr("What is typed goes on all {n} photo chosen; a dimmed word is on some of them." | "What is typed goes on all {n} photos chosen; a dimmed word is on some of them." % root.set-count);
-        color: Theme.text-muted;
-        font-size: Theme.font-xs;
-        wrap: word-wrap;
+    if root.meta-fields.length > 4: MetaRow {
+        field: root.meta-fields[4];
+        enabled: root.frame-meta-on;
+        edited(k, v) => { root.meta-field-edited(k, v); }
+        focus-keys => { root.focus-keys(); }
+    }
+    // Collapsible Location sub-group (Location, City, State / Province, Country).
+    Rectangle { height: 1px; background: Theme.border; }
+    DisclosureHeader {
+        label: @tr("Location");
+        collapsed: !root.location-open;
+        toggled => { root.location-open = !root.location-open; }
+    }
+    if root.location-open && root.meta-fields.length > 5: MetaRow {
+        field: root.meta-fields[5];
+        enabled: root.frame-meta-on;
+        edited(k, v) => { root.meta-field-edited(k, v); }
+        focus-keys => { root.focus-keys(); }
+    }
+    if root.location-open && root.meta-fields.length > 6: MetaRow {
+        field: root.meta-fields[6];
+        enabled: root.frame-meta-on;
+        edited(k, v) => { root.meta-field-edited(k, v); }
+        focus-keys => { root.focus-keys(); }
+    }
+    if root.location-open && root.meta-fields.length > 7: MetaRow {
+        field: root.meta-fields[7];
+        enabled: root.frame-meta-on;
+        edited(k, v) => { root.meta-field-edited(k, v); }
+        focus-keys => { root.focus-keys(); }
+    }
+    if root.location-open && root.meta-fields.length > 8: MetaRow {
+        field: root.meta-fields[8];
+        enabled: root.frame-meta-on;
+        edited(k, v) => { root.meta-field-edited(k, v); }
+        focus-keys => { root.focus-keys(); }
     }
 }
 
@@ -408,10 +487,10 @@ export component InfoSection inherits Section {
     in property <string> shot-time;
     in-out property <bool> collapsed-info;
 
-    // Under the panel's own INFO head (§770), the file's section.
-    title: Look.plain ? @tr("FILE") : @tr("INFO");
+    title: @tr("INFO");
     icon: @image-url("../icons/aperture.svg");
     collapsed <=> root.collapsed-info;
+    body-spacing: Theme.space-1;
 
     if root.file-name == "": Text {
         // INFO with no frame chosen
@@ -423,30 +502,43 @@ export component InfoSection inherits Section {
         text: root.file-name;
         color: Theme.text;
         font-size: Theme.font-sm;
+        font-weight: Theme.weight-medium;
         wrap: word-wrap;
+    }
+    // Shared exposure strip matching Develop's info-card: only shown
+    // when EXIF exposure is present so PNG/JPEG files leave no empty box.
+    if root.shot-exposure != "": Rectangle {
+        height: exp-text.preferred-height + 2 * Theme.space-1 + 2px;
+        border-radius: Theme.radius-md;
+        background: Theme.base;
+        exp-text := Text {
+            x: Theme.space-2;
+            width: parent.width - 2 * Theme.space-2;
+            height: parent.height;
+            text: root.shot-exposure;
+            color: Theme.text;
+            font-size: Theme.font-xs;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
     }
     if root.shot-camera != "": Text {
         text: root.shot-camera;
         color: Theme.text-secondary;
-        font-size: Theme.font-sm;
-        wrap: word-wrap;
-    }
-    if root.shot-exposure != "": Text {
-        text: root.shot-exposure;
-        color: Theme.text-secondary;
-        font-size: Theme.font-sm;
+        font-size: Theme.font-xs;
         wrap: word-wrap;
     }
     if root.shot-size != "": Text {
         text: root.shot-size;
         color: Theme.text-secondary;
-        font-size: Theme.font-sm;
+        font-size: Theme.font-xs;
         wrap: word-wrap;
     }
     if root.shot-time != "": Text {
         text: root.shot-time;
-        color: Theme.text-secondary;
-        font-size: Theme.font-sm;
+        color: Theme.text-muted;
+        font-size: Theme.font-xs;
         wrap: word-wrap;
     }
 }

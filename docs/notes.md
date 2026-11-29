@@ -795,3 +795,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§768. METADATA laid out as Lightroom's](notes/768-metadata-laid-out-as-lightrooms.md) (2026-11-28)
 - [§769. Modules on the left, a module's tools on the right](notes/769-modules-on-the-left-tools-on-the-right.md) (2026-11-28)
 - [§770. The styling pass: the rest of the window as the mockups](notes/770-the-styling-pass.md) (2026-11-28)
+- [§771. The library on a share: previews, a raw cache, and an outbox](notes/771-the-library-on-a-share.md) (2026-11-28)

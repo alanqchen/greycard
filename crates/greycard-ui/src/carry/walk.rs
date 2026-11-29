@@ -82,7 +82,7 @@ impl Sheet {
         match self {
             Sheet::Sync => app.get_sync_open(),
             Sheet::Preset => app.get_preset_open(),
-            Sheet::Match => app.get_match_open(),
+            Sheet::Match => app.global::<crate::MatchState>().get_open(),
         }
     }
 
@@ -173,20 +173,24 @@ fn open(sheet: Sheet, height: f32) -> Opened {
                     })
                     .collect::<Vec<_>>(),
             ));
-            app.set_match_groups(ModelRc::from(groups.clone()));
-            app.set_match_scopes(ModelRc::new(VecModel::from(vec![
-                slint::SharedString::from("This folder"),
-                "Library".into(),
-            ])));
-            app.set_match_scope("This folder".into());
-            app.on_match_scope_picked(|_| {});
-            app.on_match_group_toggled(move |i| {
-                counted.set(counted.get() + 1);
-                let mut g = groups.row_data(i as usize).unwrap();
-                g.checked = !g.checked;
-                groups.set_row_data(i as usize, g);
-            });
-            app.set_match_open(true);
+            app.global::<crate::MatchState>()
+                .set_groups(ModelRc::from(groups.clone()));
+            app.global::<crate::MatchState>()
+                .set_scopes(ModelRc::new(VecModel::from(vec![
+                    slint::SharedString::from("This folder"),
+                    "Library".into(),
+                ])));
+            app.global::<crate::MatchState>()
+                .set_scope("This folder".into());
+            app.global::<crate::MatchState>().on_scope_picked(|_| {});
+            app.global::<crate::MatchState>()
+                .on_group_toggled(move |i| {
+                    counted.set(counted.get() + 1);
+                    let mut g = groups.row_data(i as usize).unwrap();
+                    g.checked = !g.checked;
+                    groups.set_row_data(i as usize, g);
+                });
+            app.global::<crate::MatchState>().set_open(true);
         }
     }
     settle(&app);
@@ -599,9 +603,10 @@ fn tab_walks_the_match_sheet_s_scope_and_group_checks() {
     }
     let picked = Rc::new(RefCell::new(Vec::new()));
     let seen = picked.clone();
-    app.on_match_scope_picked(move |s| seen.borrow_mut().push(s.to_string()));
+    app.global::<crate::MatchState>()
+        .on_scope_picked(move |s| seen.borrow_mut().push(s.to_string()));
     press(app, Key::RightArrow);
-    assert_eq!(app.get_match_scope(), "Library");
+    assert_eq!(app.global::<crate::MatchState>().get_scope(), "Library");
     assert_eq!(*picked.borrow(), ["Library"]);
     // The second group: Space turns it off and on.
     press(app, Key::Tab);
@@ -609,9 +614,21 @@ fn tab_walks_the_match_sheet_s_scope_and_group_checks() {
     assert_eq!(ringed(app, sheet), [names[2].as_str()]);
     press(app, " ");
     assert_eq!(opened.entered.get(), 1);
-    assert!(!app.get_match_groups().row_data(1).unwrap().checked);
+    assert!(
+        !app.global::<crate::MatchState>()
+            .get_groups()
+            .row_data(1)
+            .unwrap()
+            .checked
+    );
     press(app, " ");
-    assert!(app.get_match_groups().row_data(1).unwrap().checked);
+    assert!(
+        app.global::<crate::MatchState>()
+            .get_groups()
+            .row_data(1)
+            .unwrap()
+            .checked
+    );
     assert!(sheet.is_open(app));
     // The sheet has no card: its keys are the window's, reached from a
     // focused check and from the focused scope alike. Enter fits
@@ -619,14 +636,15 @@ fn tab_walks_the_match_sheet_s_scope_and_group_checks() {
     let (closes, fits) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
     let (c, f) = (closes.clone(), fits.clone());
     let weak = app.as_weak();
-    app.on_match_close(move || {
+    app.global::<crate::MatchState>().on_close(move || {
         c.set(c.get() + 1);
-        weak.unwrap().set_match_open(false);
+        weak.unwrap().global::<crate::MatchState>().set_open(false);
     });
-    app.on_match_fit(move || f.set(f.get() + 1));
+    app.global::<crate::MatchState>()
+        .on_fit(move || f.set(f.get() + 1));
     for (stop, tabs) in [(names[2].as_str(), 2), ("MatchSheet::scope", 0)] {
         if !sheet.is_open(app) {
-            app.set_match_open(true);
+            app.global::<crate::MatchState>().set_open(true);
             settle(app);
             tab_to(app, sheet, &names[0], false, 3);
             for _ in 0..tabs {
@@ -653,24 +671,35 @@ fn a_choice_or_check_turned_off_under_the_keys_does_nothing() {
     let app = &opened.app;
     let picked = Rc::new(Cell::new(0));
     let seen = picked.clone();
-    app.on_match_scope_picked(move |_| seen.set(seen.get() + 1));
+    app.global::<crate::MatchState>()
+        .on_scope_picked(move |_| seen.set(seen.get() + 1));
     tab_to(app, sheet, "MatchSheet::scope", false, 3);
-    app.set_match_running(true);
+    app.global::<crate::MatchState>().set_running(true);
     settle(app);
     press(app, Key::RightArrow);
-    assert_eq!(app.get_match_scope(), "This folder", "Right mid-run");
+    assert_eq!(
+        app.global::<crate::MatchState>().get_scope(),
+        "This folder",
+        "Right mid-run"
+    );
     assert_eq!(picked.get(), 0);
-    app.set_match_running(false);
+    app.global::<crate::MatchState>().set_running(false);
     settle(app);
     press(app, Key::Tab);
     assert_eq!(ringed(app, sheet), [format!("Fit {}", GROUPS[0])]);
-    app.set_match_running(true);
+    app.global::<crate::MatchState>().set_running(true);
     settle(app);
     press(app, " ");
     assert_eq!(opened.entered.get(), 0, "Space mid-run");
-    assert!(app.get_match_groups().row_data(0).unwrap().checked);
+    assert!(
+        app.global::<crate::MatchState>()
+            .get_groups()
+            .row_data(0)
+            .unwrap()
+            .checked
+    );
     // Over, the keys work again.
-    app.set_match_running(false);
+    app.global::<crate::MatchState>().set_running(false);
     settle(app);
     press(app, " ");
     assert_eq!(opened.entered.get(), 1);
@@ -710,11 +739,13 @@ fn a_choice_with_no_option_found_rings_the_row_and_takes_no_arrow() {
     let app = &opened.app;
     let picked = Rc::new(Cell::new(0));
     let seen = picked.clone();
-    app.on_match_scope_picked(move |_| seen.set(seen.get() + 1));
+    app.global::<crate::MatchState>()
+        .on_scope_picked(move |_| seen.set(seen.get() + 1));
     let nine: Vec<slint::SharedString> = (1..=9).map(|i| format!("S{i}").into()).collect();
-    app.set_match_scopes(ModelRc::new(VecModel::from(nine)));
+    app.global::<crate::MatchState>()
+        .set_scopes(ModelRc::new(VecModel::from(nine)));
     for current in ["S9", ""] {
-        app.set_match_scope(current.into());
+        app.global::<crate::MatchState>().set_scope(current.into());
         settle(app);
         tab_to(app, sheet, "MatchSheet::scope", false, 6);
         assert_eq!(
@@ -725,7 +756,7 @@ fn a_choice_with_no_option_found_rings_the_row_and_takes_no_arrow() {
         press(app, Key::RightArrow);
         press(app, Key::LeftArrow);
         assert_eq!(
-            app.get_match_scope(),
+            app.global::<crate::MatchState>().get_scope(),
             current,
             "{current:?}: an arrow moved"
         );
@@ -734,12 +765,12 @@ fn a_choice_with_no_option_found_rings_the_row_and_takes_no_arrow() {
         shift_tab(app);
     }
     // Found, the first option is ringed and the arrows work.
-    app.set_match_scope("S1".into());
+    app.global::<crate::MatchState>().set_scope("S1".into());
     settle(app);
     tab_to(app, sheet, "MatchSheet::scope", false, 6);
     assert!(ring_on_first_option(app, "MatchSheet::scope") >= 8);
     press(app, Key::RightArrow);
-    assert_eq!(app.get_match_scope(), "S2");
+    assert_eq!(app.global::<crate::MatchState>().get_scope(), "S2");
 }
 
 /// The files whose choices are the panel's, off the walk, and those
@@ -771,8 +802,10 @@ const SHEET_FILES: [&str; 8] = [
 fn choice_uses() -> Vec<(String, String)> {
     let ui = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../greycard-slint/ui");
     let mut files = vec![ui.join("app.slint")];
-    for e in std::fs::read_dir(ui.join("panel")).unwrap() {
-        files.push(e.unwrap().path());
+    for sub in ["panel", "kit", "widgets"] {
+        for e in std::fs::read_dir(ui.join(sub)).unwrap() {
+            files.push(e.unwrap().path());
+        }
     }
     files.push(ui.join("controls.slint"));
     let mut uses = Vec::new();
@@ -831,7 +864,7 @@ fn every_panel_choice_is_off_the_walk_in_the_source() {
             panic!("a choice in {file}, on neither list: {body}");
         }
     }
-    assert_eq!(panel, 15, "the panel's choices");
+    assert_eq!(panel, 12, "the panel's choices");
     assert!(uses.len() > panel + 20, "{} choices in all", uses.len());
 }
 

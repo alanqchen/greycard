@@ -145,7 +145,18 @@ fn the_vectorscope_sits_square_and_the_card_opens_on_a_click() {
         (e.absolute_position(), e.size())
     };
     let choose = |name: &str| {
-        crate::testing::click_segment(&app, "PanelHead::scope-row", name);
+        crate::testing::click_id(&app, "PanelHead::scope-drop");
+        crate::testing::settle(&app);
+        let downs = crate::testing::menu_entries(&app)
+            .iter()
+            .position(|e| e.accessible_label().as_deref() == Some(name))
+            .unwrap_or_else(|| panic!("scope menu has {name:?}"))
+            + 1;
+        for _ in 0..downs {
+            crate::testing::press(&app, slint::platform::Key::DownArrow);
+        }
+        crate::testing::press(&app, slint::platform::Key::Return);
+        crate::testing::settle(&app);
         assert_eq!(app.get_scope(), name, "the click chose {name}");
     };
     // The shot's exposure line, which says the test's "1/250 s".
@@ -619,7 +630,7 @@ fn view_middle(app: &App) -> (f32, f32) {
 /// hand after. Space held does the same, its zoom kept for a tap.
 #[test]
 fn shift_or_space_held_over_a_tool_pans_rather_than_paints() {
-    use crate::testing::{drag, press};
+    use crate::testing::drag;
     use slint::platform::{Key, WindowEvent};
     let (app, state, _worker) = hover_frame(1.0);
     state.borrow_mut().develop.zoom = 1.0;
@@ -672,7 +683,7 @@ fn shift_or_space_held_over_a_tool_pans_rather_than_paints() {
     // A Linear in hand from M, waiting for the drag that places it:
     // Space pans; Shift holds the shape instead, placed on a step.
     state.borrow_mut().develop.zoom = 1.0;
-    press(&app, "m");
+    crate::testing::linear_in_hand(&app);
     assert_eq!(app.get_placing(), "Linear");
     let before = center();
     space(true);
@@ -869,7 +880,6 @@ fn a_middle_click_toggles_200_percent_and_a_middle_drag_does_not() {
 /// stroke is free again.
 #[test]
 fn the_middle_held_in_a_drag_holds_a_gradient_and_a_stroke_straight() {
-    use crate::testing::press;
     use greycard_edit::mask::Shape;
     use slint::platform::{PointerEventButton, WindowEvent};
     let (app, state, _worker) = hover_frame(1.0);
@@ -894,7 +904,7 @@ fn the_middle_held_in_a_drag_holds_a_gradient_and_a_stroke_straight() {
 
     // A linear from M: the middle pressed partway, the release
     // off any step.
-    press(&app, "m");
+    crate::testing::linear_in_hand(&app);
     assert_eq!(app.get_placing(), "Linear");
     send(&[
         ('m', a, left),
@@ -921,7 +931,7 @@ fn the_middle_held_in_a_drag_holds_a_gradient_and_a_stroke_straight() {
     // Another linear, the middle let go first: placed where the
     // middle's release was, on the step, and the left release
     // after it places nothing more.
-    press(&app, "m");
+    crate::testing::linear_in_hand(&app);
     send(&[
         ('m', a, left),
         ('p', a, left),
@@ -1258,11 +1268,11 @@ fn the_200_percent_click_is_the_pictures_and_its_memory_the_frames() {
 /// the view, which in the picture's own units is tilted.
 #[test]
 fn a_shift_placed_linear_is_level_on_a_straightened_view() {
-    use crate::testing::{drag, press};
+    use crate::testing::drag;
     use slint::platform::{Key, WindowEvent};
     let (app, state, _worker) = hover_frame(1.0);
     app.set_geo_angle(5.0);
-    press(&app, "m");
+    crate::testing::linear_in_hand(&app);
     assert_eq!(app.get_placing(), "Linear");
     let shift = |down: bool| {
         let text = Key::Shift.into();
@@ -1614,11 +1624,14 @@ fn a_sheet_or_a_tool_asked_for_is_on_screen() {
     );
     // With no --lightroom catalog it opens nothing.
     Shown::Lightroom(LightroomStep::Roots).open(&app);
-    assert!(!app.get_lr_open());
+    assert!(!app.global::<crate::LightroomState>().get_open());
     Shown::PresetReport.open(&app);
-    assert!(app.get_preset_report_open());
-    assert_eq!(app.get_preset_report_title(), "Imported 2 of 3 presets");
-    app.set_preset_report_open(false);
+    assert!(app.global::<crate::PresetReportState>().get_open());
+    assert_eq!(
+        app.global::<crate::PresetReportState>().get_title(),
+        "Imported 2 of 3 presets"
+    );
+    app.global::<crate::PresetReportState>().set_open(false);
 
     // A tool brings the Crop tab with it.
     assert_eq!(app.get_panel_tab(), "Develop");
@@ -1727,22 +1740,16 @@ fn tab_puts_the_panels_away_and_brings_them_back() {
     crate::testing::press(&app, tab);
     assert_eq!(hidden(&app), (false, false, false), "Develop's Tab");
 
-    // The bottom strip (§756), a hand like F6: shown and put away
-    // again while Tab has all three away, it stays away.
-    app.set_edge_strips(true);
+    // The bottom handle & strip collapse button (§756, §769): shown and
+    // put away again while Tab has all three away, it stays away.
     crate::testing::press(&app, tab);
-    let arrow_click = |app: &App| {
-        let (at, arrow) = crate::testing::by_id(app, "App::bottom-strip");
-        crate::testing::click(app, at.x + arrow.width / 2.0, at.y + arrow.height / 2.0);
-    };
-    arrow_click(&app);
+    crate::testing::click_id(&app, "App::bottom-strip");
     assert_eq!(hidden(&app), (true, true, false), "the strip shows it");
-    arrow_click(&app);
+    crate::testing::click_id(&app, "StripBar::strip-collapse");
     assert_eq!(hidden(&app), (true, true, true));
     crate::testing::press(&app, tab);
     assert_eq!(hidden(&app), (false, false, true), "the strip's hand kept");
     crate::testing::press(&app, Key::F6);
-    app.set_edge_strips(false);
 
     // The loupe's memory holds across a visit to Library, whatever
     // Library's own Tab does there (§756).
@@ -2848,16 +2855,19 @@ fn the_masks_menus_hand_the_keys_back() {
         st.develop.target = Some(0);
     }
     app.set_panel_tab("Masks".into());
+    app.set_adjustment_names(slint::ModelRc::new(slint::VecModel::from(vec![
+        slint::SharedString::from("Global"),
+        slint::SharedString::from("Mask 1"),
+    ])));
+    app.set_adjustment_on(slint::ModelRc::new(slint::VecModel::from(vec![true])));
     app.set_target(1);
+    crate::testing::settle(&app);
     let steps = Rc::new(Cell::new(0));
     let counted = steps.clone();
     app.on_step(move |by, _| counted.set(counted.get() + by));
-    let parts = Rc::new(RefCell::new(Vec::<String>::new()));
-    let picked = parts.clone();
-    app.on_add_part(move |label, _| picked.borrow_mut().push(label.into()));
-    let finds = Rc::new(Cell::new(0));
-    let counted = finds.clone();
-    app.on_find_landscape(move |_| counted.set(counted.get() + 1));
+    let shapes = Rc::new(RefCell::new(Vec::<String>::new()));
+    let picked = shapes.clone();
+    app.on_add_shape(move |kind, _| picked.borrow_mut().push(kind.into()));
     let kinds = Rc::new(RefCell::new(Vec::<String>::new()));
     let picked = kinds.clone();
     app.on_add_landscape(move |kind| picked.borrow_mut().push(kind.into()));
@@ -2870,45 +2880,41 @@ fn the_masks_menus_hand_the_keys_back() {
         let (p, size) = crate::testing::by_id(&app, id);
         (p.x + size.width / 2.0, p.y + size.height / 2.0)
     };
-    let people = at("AdjustmentsSection::parts-button");
-    let landscape = at("AdjustmentsSection::landscape-button");
-    let people_up = || crate::testing::count_menu_entries(&app, "Whole person");
+    let add_op = at("AdjustmentsList::add-op-btn");
+    let shape_menu_up = || crate::testing::count_menu_entries(&app, "Subject");
 
-    // People, from a click on its button: Whole person picked from
-    // the keys; then Space presses no People and Right steps.
-    click(&app, people.0, people.1);
-    assert_eq!(people_up(), 1, "the menu is up");
+    // Shape menu, from a click on Add: Subject picked from the keys;
+    // then Space presses no Add and Right steps.
+    click(&app, add_op.0, add_op.1);
+    assert_eq!(shape_menu_up(), 1, "the menu is up");
     assert!(app.get_menu_up(), "the menu took the keys' focus");
     crate::testing::press(&app, Key::DownArrow);
     crate::testing::press(&app, Key::Return);
     after_the_menu();
-    assert_eq!(*parts.borrow(), ["Whole person"]);
+    assert_eq!(*shapes.borrow(), ["Subject"]);
     crate::testing::press(&app, " ");
-    assert_eq!(people_up(), 0, "Space is not People's");
+    assert_eq!(shape_menu_up(), 0, "Space is not Add's");
     crate::testing::press(&app, Key::RightArrow);
     assert_eq!(steps.get(), 1, "Right is the window's");
 
-    // People put away with Escape: the same.
-    click(&app, people.0, people.1);
+    // Shape menu put away with Escape: the same.
+    click(&app, add_op.0, add_op.1);
     assert!(app.get_menu_up(), "the menu took the keys' focus");
     crate::testing::press(&app, Key::Escape);
     after_the_menu();
     crate::testing::press(&app, " ");
-    assert_eq!(people_up(), 0, "Space is not People's");
+    assert_eq!(shape_menu_up(), 0, "Space is not Add's");
     crate::testing::press(&app, Key::RightArrow);
     assert_eq!(steps.get(), 2, "Right is the window's");
-    assert_eq!(parts.borrow().len(), 1);
+    assert_eq!(shapes.borrow().len(), 1);
 
-    // Landscape: its button pressed, then the menu raised from
-    // Rust once the answer is in, as `landscape::found` does.
-    click(&app, landscape.0, landscape.1);
-    assert_eq!(finds.get(), 1);
+    // Landscape: menu raised from Rust once the answer is in, as
+    // `landscape::found` does.
     let offers = |words: &[&str]| {
         let words: Vec<slint::SharedString> = words.iter().map(|&w| w.into()).collect();
         slint::ModelRc::new(slint::VecModel::from(words))
     };
     app.set_landscape_offers(offers(&["Foliage 33%", "Water 17%"]));
-    // The menu's offer of water, as Rust words it: data here.
     let water_offered = || {
         crate::testing::menu_entries(&app)
             .iter()
@@ -2916,8 +2922,6 @@ fn the_masks_menus_hand_the_keys_back() {
             .count()
     };
     app.set_landscape_kinds(offers(&["Foliage", "Water"]));
-    // The offer `found` leaves, which the menu's timer asks after
-    // as it opens, a turn later.
     state.borrow_mut().develop.landscape_offer = Some(crate::panel::landscape::Pending {
         id: 1,
         mode: greycard_edit::mask::Mode::Add,
@@ -2939,7 +2943,6 @@ fn the_masks_menus_hand_the_keys_back() {
     assert_eq!(*kinds.borrow(), ["Water"]);
     crate::testing::press(&app, " ");
     crate::testing::press(&app, Key::Return);
-    assert_eq!(finds.get(), 1, "Space and Return are not Landscape's");
     crate::testing::press(&app, Key::RightArrow);
     assert_eq!(steps.get(), 3, "Right is the window's");
 
@@ -3121,9 +3124,10 @@ fn auto_light_is_a_button_under_the_light_sliders() {
     use i_slint_backend_testing::ElementHandle;
     let app = window(1);
     // Tall enough that Auto, under the Light section's last slider
-    // and its highlight fill's switch, is in the panel's view.
+    // and its highlight fill's switch, is in the panel's view without
+    // scrolling between Blacks and Auto.
     app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        .set_size(slint::LogicalSize::new(1500.0, 1100.0));
     let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
     app.invoke_select(0);
     let wait = || {
@@ -4179,17 +4183,18 @@ fn a_zoom_by_nothing_keeps_the_fit() {
     assert_eq!(st.develop.center, (3000.0, 2000.0));
 }
 
-/// Where the whole picture is in view a pan has nowhere to go: the
-/// picture stays put, and nothing zooms instead.
+/// Touchpad scrolling on a fitted picture pans within the frame's
+/// bounds (`0..=frame`) without changing the zoom.
 #[test]
-fn a_touchpad_scroll_on_a_fitted_picture_does_nothing() {
+fn a_touchpad_scroll_on_a_fitted_picture_pans_without_zooming() {
     let (app, state, _worker) = scrolled_view(0.0);
     for _ in 0..10 {
         scroll(&app, 7.0, -12.0);
     }
     let st = state.borrow();
     assert_eq!(st.develop.zoom, 0.0);
-    assert_eq!(st.develop.center, (3000.0, 2000.0));
+    assert!(st.develop.center.0 < 3000.0 && st.develop.center.0 >= 0.0);
+    assert!(st.develop.center.1 > 2000.0 && st.develop.center.1 <= 4000.0);
 }
 
 /// With Ctrl held a touchpad's delta zooms, by as much of a step as
@@ -4321,15 +4326,24 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     crate::testing::click_id(&app, "NavigatorSection::one-button");
     assert_eq!(zoom(), 1.0);
     assert_eq!(mode(), "100");
-    // FILL, from FIT's menu: the first entry is Fit, the second Fill.
+    // Clicking the chevron beside FIT opens its menu; the first entry
+    // is Fit, the second Fill.
     app.set_zoom_menu_shown(false);
-    // Its chevron, beside the word (the feedback of 2026-11-28).
-    let chevron =
-        i_slint_backend_testing::ElementHandle::find_by_element_id(&app, "NavChoice::chevron-box")
-            .min_by(|a, b| a.absolute_position().x.total_cmp(&b.absolute_position().x))
-            .expect("FIT's chevron");
-    let (at, size) = (chevron.absolute_position(), chevron.size());
-    crate::testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    let chevrons = || {
+        let mut all: Vec<_> = i_slint_backend_testing::ElementHandle::find_by_element_id(
+            &app,
+            "NavChoice::chevron-box",
+        )
+        .collect();
+        all.sort_by(|a, b| a.absolute_position().x.total_cmp(&b.absolute_position().x));
+        all
+    };
+    let click_chevron = |i: usize| {
+        let c = &chevrons()[i];
+        let (at, size) = (c.absolute_position(), c.size());
+        crate::testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    };
+    click_chevron(0);
     crate::testing::press(&app, slint::platform::Key::DownArrow);
     crate::testing::press(&app, slint::platform::Key::DownArrow);
     crate::testing::press(&app, slint::platform::Key::Return);
@@ -4339,10 +4353,9 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     assert!(filled > fitted, "{filled} over {fitted}");
     assert!(6000.0 * filled >= vw - 1.0 && 4000.0 * filled >= vh - 1.0);
     assert_eq!(mode(), "fill");
-    // A level from the user's menu, by the keys: 50%, the fifth
-    // (Lightroom's list, 6% first).
-    crate::testing::click_id(&app, "NavigatorSection::fit-button");
-    app.set_zoom_menu_shown(true);
+    // Clicking the chevron beside the user zoom opens its menu: 50% is
+    // the fifth entry (Lightroom's list, 6% first).
+    click_chevron(1);
     for _ in 0..5 {
         crate::testing::press(&app, slint::platform::Key::DownArrow);
     }
@@ -4364,9 +4377,25 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
         crate::testing::label_of(&app, "NavigatorSection::levels-button"),
         "200%"
     );
-    // Back to FILL by its button, then a click on the frame zooms to
+    // Clicking the text of FILL goes directly to FILL; clicking the text
+    // of the user zoom (200%) goes directly back to 200%.
+    let click_word = |id: &str| {
+        let e = i_slint_backend_testing::ElementHandle::find_by_element_id(&app, id)
+            .next()
+            .unwrap_or_else(|| panic!("{id}"));
+        let (at, size) = (e.absolute_position(), e.size());
+        crate::testing::click(&app, at.x + 8.0, at.y + size.height / 2.0);
+    };
+    click_word("NavigatorSection::fit-button");
+    crate::testing::settle(&app);
+    assert_eq!(mode(), "fill");
+    click_word("NavigatorSection::levels-button");
+    crate::testing::settle(&app);
+    assert_eq!(zoom(), 2.0);
+    assert_eq!(mode(), "custom");
+    // Back to FILL by its text, then a click on the frame zooms to
     // the user's zoom (200%) there, and a double-click goes back.
-    crate::testing::click_id(&app, "NavigatorSection::fit-button");
+    click_word("NavigatorSection::fit-button");
     crate::testing::settle(&app);
     assert_eq!(mode(), "fill");
     shown_mode();
@@ -4419,6 +4448,30 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     press(further);
     crate::testing::settle(&app);
     assert_eq!(mode(), "fill", "the double-click back");
+
+    // Zooming out past fit never snaps to fit or recenters the picture;
+    // wheel panning can travel past the photo's edge.
+    {
+        let mut st = state.borrow_mut();
+        st.develop.zoom = 1.0;
+        st.develop.center = (1000.0, 800.0);
+    }
+    app.invoke_wheel_pan(900.0, 700.0);
+    {
+        let c = state.borrow().develop.center;
+        assert!(c.0 < 300.0 && c.1 < 200.0, "panned past boundary: {c:?}");
+    }
+    let before_zoom_out = state.borrow().develop.center;
+    app.invoke_zoom(0.1, 100.0, 100.0);
+    {
+        let st = state.borrow();
+        assert!(st.develop.zoom > 0.0, "did not snap to fit mode");
+        assert_ne!(
+            st.develop.center,
+            (3000.0, 2000.0),
+            "did not snap to center (was {before_zoom_out:?})"
+        );
+    }
 }
 
 /// NAVIGATOR is one height, its header and a box the width inside
@@ -4917,9 +4970,6 @@ fn each_workspace_captured_when_asked() {
     let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(12));
     app.invoke_select(0);
     app.set_library_right_away(false);
-    // The window as a run has it: its edge strips and the strip's bar.
-    app.set_edge_strips(true);
-    app.set_strip_head_shown(true);
     let shot = |name: &str| {
         crate::testing::settle(&app);
         crate::testing::settle(&app);
@@ -5001,11 +5051,12 @@ fn the_proof_is_in_the_scope_row_and_the_chip_asks_for_the_before() {
         move || proofs.set(proofs.get() + 1)
     });
     assert!(!app.get_proofing());
-    let gamut = crate::testing::all_by_id(&app, "PanelHead::gamut-toggle");
-    assert_eq!(gamut.len(), 1);
-    crate::testing::click_id(&app, "PanelHead::gamut-toggle");
-    assert!(!app.get_gamut_warning(), "dead while the proof is off");
-    crate::testing::click_id(&app, "PanelHead::proof-toggle");
+    assert_eq!(
+        crate::testing::count_id(&app, "PanelHead::gamut-pill"),
+        0,
+        "hidden while the proof is off"
+    );
+    crate::testing::click_id(&app, "PanelHead::proof-pill");
     assert!(app.get_proofing());
     assert_eq!(proofs.get(), 1);
     assert!(
@@ -5013,7 +5064,8 @@ fn the_proof_is_in_the_scope_row_and_the_chip_asks_for_the_before() {
         "{}",
         app.get_proof_badge()
     );
-    crate::testing::click_id(&app, "PanelHead::gamut-toggle");
+    assert_eq!(crate::testing::count_id(&app, "PanelHead::gamut-pill"), 1);
+    crate::testing::click_id(&app, "PanelHead::gamut-pill");
     assert!(app.get_gamut_warning());
     assert_eq!(proofs.get(), 2);
 

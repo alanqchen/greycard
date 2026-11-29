@@ -1,0 +1,157 @@
+// Reusable overlay primitives: centered modal dialog sheets and elevated
+// floating popover cards.
+
+import { Theme } from "../theme.slint";
+
+/// Full-window modal backdrop with click-outside dismiss, centered elevated
+/// surface card, and Escape/Return keyboard handling.
+///
+/// The `FocusScope` wraps `@children` inside the card so Escape bubbles up
+/// cleanly from any focused `LineEdit` or `TextField` inside the sheet.
+export component ModalSheet inherits Rectangle {
+    /// Width of the centered modal card.
+    in property <length> card-width: 460px;
+    /// Maximum height of the card (0px = unconstrained up to window height).
+    in property <length> max-card-height: 0px;
+    /// Padding inside the card.
+    in property <length> card-padding: Theme.space-5;
+    /// Vertical spacing between direct children inside the card.
+    in property <length> body-spacing: Theme.space-3;
+    /// Whether clicking the backdrop or pressing Escape calls `dismissed()`.
+    in property <bool> dismissible: true;
+    /// Whether pressing Return (non-repeat) on the sheet calls `submitted()`.
+    in property <bool> handle-return: false;
+    /// Focus the sheet's FocusScope on mount (use when no TextInput auto-focuses).
+    in property <bool> auto-focus: false;
+    /// Consume all other keys while open so window shortcuts cannot fire behind
+    /// confirmation dialogs.
+    in property <bool> swallow-keys: false;
+    callback dismissed();
+    callback submitted();
+
+    public function focus-sheet() {
+        fs.focus();
+    }
+
+    background: Theme.scrim;
+
+    // Backdrop intercepts all pointer events; clicks outside dismiss if allowed.
+    TouchArea {
+        clicked => {
+            if (root.dismissible) { root.dismissed(); }
+        }
+    }
+
+    card := Rectangle {
+        width: min(root.card-width, root.width - 2 * Theme.space-4);
+        height: root.max-card-height > 0px
+            ? min(body.preferred-height, root.max-card-height, root.height - 2 * Theme.space-4)
+            : min(body.preferred-height, root.height - 2 * Theme.space-4);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        background: Theme.surface;
+        border-radius: Theme.radius-lg;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-blur: 32px;
+        drop-shadow-color: Theme.shadow-lg;
+
+        // Absorb clicks inside the card so they don't dismiss the sheet.
+        TouchArea { }
+
+        fs := FocusScope {
+            focus-on-tab-navigation: false;
+            init => { if (root.auto-focus) { self.focus(); } }
+            key-pressed(e) => {
+                if (e.text == Key.Escape) {
+                    if (root.dismissible) { root.dismissed(); }
+                    return accept;
+                }
+                if (root.handle-return && e.text == Key.Return && !e.repeat) {
+                    root.submitted();
+                    return accept;
+                }
+                return root.swallow-keys ? accept : reject;
+            }
+            body := VerticalLayout {
+                padding: root.card-padding;
+                spacing: root.body-spacing;
+                @children
+            }
+        }
+    }
+}
+
+/// Elevated floating popover card with optional small-caps header row,
+/// optional trailing text action (e.g. "Clear"), hairline divider, and
+/// `@children` body.
+export component PopoverCard inherits Rectangle {
+    in property <string> title: "";
+    in property <string> action-text: "";
+    in property <bool> action-visible: root.action-text != "";
+    in property <length> body-padding: Theme.space-3;
+    in property <length> body-spacing: Theme.space-2;
+    callback action-clicked();
+
+    background: Theme.surface;
+    border-radius: Theme.radius-md;
+    border-width: 1px;
+    border-color: Theme.border-strong;
+    drop-shadow-blur: 16px;
+    drop-shadow-offset-y: 4px;
+    drop-shadow-color: Theme.shadow-md;
+    height: outer.preferred-height;
+
+    // Absorb clicks inside the card.
+    TouchArea { }
+
+    outer := VerticalLayout {
+        if root.title != "": HorizontalLayout {
+            padding-left: Theme.space-3;
+            padding-right: Theme.space-3;
+            padding-top: Theme.space-2;
+            padding-bottom: Theme.space-2;
+            spacing: Theme.space-2;
+            Text {
+                text: root.title;
+                color: Theme.text-muted;
+                font-size: Theme.font-xs;
+                font-weight: Theme.weight-semibold;
+                letter-spacing: 0.7px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            if root.action-visible: Rectangle {
+                width: act-lbl.preferred-width + 8px;
+                height: 20px;
+                border-radius: Theme.radius-sm;
+                background: act-ta.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: root.action-text;
+                accessible-action-default => { root.action-clicked(); }
+                act-lbl := Text {
+                    accessible-role: none;
+                    text: root.action-text;
+                    color: act-ta.has-hover ? Theme.text : Theme.accent-text;
+                    font-size: Theme.font-xs;
+                    font-weight: Theme.weight-medium;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                act-ta := TouchArea {
+                    mouse-cursor: MouseCursor.pointer;
+                    clicked => { root.action-clicked(); }
+                }
+            }
+        }
+        if root.title != "": Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        VerticalLayout {
+            padding: root.body-padding;
+            spacing: root.body-spacing;
+            @children
+        }
+    }
+}

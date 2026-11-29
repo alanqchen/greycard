@@ -1,0 +1,147 @@
+// Filmstrip header bar: source menu, photo/selection summary, adaptive StripFilter, and collapse button.
+
+import { Theme, MenuFit } from "../theme.slint";
+import { CollectionChip, FilterChip, RecentFolder } from "../structs.slint";
+import { IconButton } from "../kit/mod.slint";
+import { StripFilter } from "filter.slint";
+
+export component StripBar inherits Rectangle {
+    in property <string> open-folder-name;
+    in property <[CollectionChip]> collections;
+    in property <[RecentFolder]> recent-folders;
+    in property <bool> filter-on;
+    in property <int> filter-shown;
+    in property <int> filter-total;
+    in property <int> thumb-count;
+    in property <int> set-count;
+    in property <string> file-name;
+    in property <[FilterChip]> filter-stars;
+    in property <[FilterChip]> filter-flags;
+    in property <[FilterChip]> filter-labels;
+    in property <bool> filter-exact;
+
+    callback library-root-picked(string);
+    callback collection-picked(string);
+    callback recent-chosen(string);
+    callback recent-cleared();
+    callback menu-done();
+    callback filter-star-picked(int);
+    callback filter-flag-toggled(int, bool);
+    callback filter-label-toggled(int, bool);
+    callback filter-exact-toggled();
+    callback filter-cleared();
+    callback collapse-strip();
+
+    background: Theme.base;
+    HorizontalLayout {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        spacing: Theme.space-3;
+        strip-source := Rectangle {
+            accessible-role: button;
+            // The strip's bar: what the strip and the grid show
+            accessible-label: @tr("Source: {}", root.open-folder-name);
+            accessible-action-default => { strip-source-menu.show({ x: 0, y: self.height }); }
+            min-width: source-words.preferred-width + 16px;
+            horizontal-stretch: 0;
+            source-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { strip-source-menu.show({ x: 0, y: parent.height }); }
+            }
+            HorizontalLayout {
+                spacing: Theme.space-1;
+                source-words := Text {
+                    text: root.open-folder-name != "" ? root.open-folder-name : @tr("No folder open");
+                    color: source-touch.has-hover ? Theme.text : Theme.text-secondary;
+                    font-size: Theme.font-sm;
+                    font-weight: Theme.weight-medium;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                Image {
+                    source: @image-url("../icons/chevron-down.svg");
+                    width: 10px;
+                    height: 10px;
+                    y: (parent.height - self.height) / 2;
+                    colorize: source-touch.has-hover ? Theme.text : Theme.text-muted;
+                }
+            }
+            strip-source-menu := ContextMenuArea {
+                x: 0;
+                y: parent.height;
+                width: 0px;
+                height: 0px;
+                enabled: false;
+                Menu {
+                    MenuItem {
+                        // The strip's source menu: every root's frames
+                        title: @tr("All photographs");
+                        activated => { root.library-root-picked(""); root.menu-done(); }
+                    }
+                    if root.collections.length > 0: MenuSeparator { }
+                    for c in root.collections: MenuItem {
+                        title: c.name;
+                        activated => { root.collection-picked(c.id); root.menu-done(); }
+                    }
+                    if root.recent-folders.length > 0: MenuSeparator { }
+                    // As many as the window holds beside the menu's own rows:
+                    // a menu past the device's texture limit is never drawn.
+                    for i in min(root.recent-folders.length,
+                            MenuFit.rows(3 + min(root.collections.length, 1)
+                                + root.collections.length)): MenuItem {
+                        title: root.recent-folders[i].title;
+                        checked: root.recent-folders[i].open;
+                        activated => { root.recent-chosen(root.recent-folders[i].path); root.menu-done(); }
+                    }
+                    if root.recent-folders.length > 0: MenuItem {
+                        // The strip's source menu
+                        title: @tr("Clear recent folders");
+                        activated => { root.recent-cleared(); root.menu-done(); }
+                    }
+                }
+            }
+        }
+        Text {
+            text: (root.filter-on ? @tr("{} of {} photos", root.filter-shown, root.filter-total)
+                    : @tr("{n} photo" | "{n} photos" % root.thumb-count))
+                + (root.set-count > 1 ? " / " + @tr("{n} selected" | "{n} selected" % root.set-count) : "")
+                + (root.file-name != "" ? " / " + root.file-name : "");
+            color: Theme.text-secondary;
+            font-size: Theme.font-sm;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        // The strip's filter (§765): adaptive inline controls + popover.
+        StripFilter {
+            y: (parent.height - self.height) / 2;
+            bar-width: root.width;
+            stars: root.filter-stars;
+            flags: root.filter-flags;
+            labels: root.filter-labels;
+            exact: root.filter-exact;
+            on: root.filter-on;
+            star-picked(i) => { root.filter-star-picked(i); }
+            flag-toggled(i, x) => { root.filter-flag-toggled(i, x); }
+            label-toggled(i, x) => { root.filter-label-toggled(i, x); }
+            exact-toggled => { root.filter-exact-toggled(); }
+            cleared => { root.filter-cleared(); }
+        }
+        // Last on the bar (§769): the filmstrip shut; shut,
+        // its handle along the foot brings it back.
+        strip-collapse := IconButton {
+            width: Theme.icon + 2 * Theme.space-1 + 6px;
+            height: parent.height;
+            icon: @image-url("../icons/panel-bottom-close.svg");
+            icon-size: Theme.icon;
+            // The filmstrip's bar: the button that shuts it
+            label: @tr("Hide filmstrip");
+            tip: @tr("Hide filmstrip");
+            clicked => { root.collapse-strip(); }
+        }
+    }
+}

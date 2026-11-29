@@ -1,0 +1,315 @@
+// Thumbnail flags, badges, edit marks, stack counter, JPEG pill, and bottom tag.
+
+import { Theme } from "../theme.slint";
+
+// What a frame carries, on its thumbnail: the flag, the stars and
+// the color label, in one small pill at the corner of the picture.
+// The rating is as many stars as it is rather than five with some
+// filled, so a two-star frame is a quieter mark than a four-star
+// one, and a frame nobody has said anything about shows nothing at
+// all.
+//
+// The numbers are the codes `flag_code` and `label_code` make on the
+// Rust side, not the meta's own spelling: a flag of 1 is a pick and
+// 2 a reject, a label of 1 to 5 is red, yellow, green, blue, purple.
+// `stars` is `meta::STARS`, handed down from Rust so the cap here
+// and the cap there cannot drift apart; `glyph` sizes everything, so
+// a badge on a large cell is not the same speck as on a small one.
+// What a frame's culling flag is, on its thumbnail's top-left rail: a
+// solid white flag for a pick, a crisp red X for a reject, nothing when
+// unflagged.
+export component ThumbFlag inherits Rectangle {
+    in property <int> flag;
+    in property <length> glyph: 10.5px;
+    visible: root.flag > 0;
+    width: root.flag > 0 ? root.glyph : 0px;
+    height: root.glyph;
+    Image {
+        source: root.flag == 2 ? @image-url("../icons/x.svg") : @image-url("../icons/flag-filled.svg");
+        colorize: root.flag == 2 ? Theme.label-red : Theme.text;
+        width: root.glyph;
+        height: root.glyph;
+        x: 0;
+        y: 0;
+        accessible-role: none;
+    }
+}
+
+
+export component ThumbBadges inherits Rectangle {
+    in property <int> rating;
+    in property <int> flag;
+    in property <int> label;
+    in property <int> stars: 5;
+    in property <length> glyph: 9px;
+    /// Over a light surround rather than a picture: a denser scrim.
+    in property <bool> light-ground: false;
+    /// Drawn directly on a dark rail beside the thumbnail rather than
+    /// over the picture: no scrim pill, stars alone (flag and color
+    /// label sit in their own places on the cell), while keeping the
+    /// full accessible label for screen readers and tests.
+    in property <bool> flat: false;
+    property <bool> said: root.rating > 0 || root.flag > 0 || root.label > 0;
+    visible: root.said;
+    // What it shows, in words: "3 stars, pick, red".
+    accessible-role: image;
+    accessible-label: (root.rating > 0
+            // Spoken by a screen reader for a thumbnail: its stars
+            ? @tr("{n} star" | "{n} stars" % min(root.rating, root.stars)) : "")
+        // Spoken by a screen reader for a thumbnail: its flag
+        + (root.flag > 0 ? (root.rating > 0 ? ", " : "") + (root.flag == 2 ? @tr("reject") : @tr("pick")) : "")
+        + (root.label > 0
+            ? (root.rating > 0 || root.flag > 0 ? ", " : "")
+                // Spoken by a screen reader for a thumbnail: its label
+                + (root.label == 1 ? @tr("red") : root.label == 2 ? @tr("yellow") : root.label == 3 ? @tr("green")
+                    // Spoken by a screen reader for a thumbnail: its label
+                    : root.label == 4 ? @tr("blue") : @tr("purple"))
+            : "");
+    width: root.flat ? (root.rating > 0 ? badges.preferred-width : 0px) : badges.preferred-width;
+    height: root.flat ? root.glyph : root.glyph + 6px;
+    border-radius: root.flat ? 0px : Theme.radius-sm;
+    // Its own scrim: a badge must read over a white sky and a black
+    // shadow alike, and what is behind it is the picture, or the
+    // canvas, denser where that is white.
+    background: root.flat ? transparent : (root.light-ground ? Theme.over-plate-dense : #00000099);
+    badges := HorizontalLayout {
+        padding-left: root.flat ? 0px : root.glyph / 3;
+        padding-right: root.flat ? 0px : root.glyph / 3;
+        spacing: root.flat ? 1.5px : root.glyph / 4.5;
+        alignment: center;
+        if !root.flat && root.flag > 0: Rectangle {
+            width: root.glyph;
+            height: root.height;
+            Image {
+                source: root.flag == 2 ? @image-url("../icons/x.svg") : @image-url("../icons/flag-filled.svg");
+                colorize: root.flag == 2 ? Theme.label-red : Theme.over-text;
+                width: root.glyph;
+                height: root.glyph;
+                y: (parent.height - self.height) / 2;
+            }
+        }
+        for s in min(root.rating, root.stars): Rectangle {
+            width: root.glyph;
+            height: root.height;
+            Image {
+                source: @image-url("../icons/star.svg");
+                colorize: root.flat ? Theme.text : Theme.over-text;
+                width: root.glyph;
+                height: root.glyph;
+                y: (parent.height - self.height) / 2;
+            }
+        }
+        if !root.flat && root.label > 0: Rectangle {
+            width: root.glyph - 2px;
+            height: root.height;
+            Rectangle {
+                width: root.glyph - 2px;
+                height: root.glyph - 2px;
+                y: (parent.height - self.height) / 2;
+                border-radius: (root.glyph - 2px) / 3.5;
+                background: root.label == 1 ? Theme.label-red
+                    : root.label == 2 ? Theme.label-yellow
+                    : root.label == 3 ? Theme.label-green
+                    : root.label == 4 ? Theme.label-blue
+                    : Theme.label-purple;
+            }
+        }
+    }
+}
+
+
+// One of a thumbnail's marks: a glyph on a scrim of its own over a
+// picture, or flat on a dark rail above it.
+component ThumbMark inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <length> glyph;
+    in property <bool> flat: false;
+    in property <bool> lit: false;
+    width: root.flat ? root.glyph : root.glyph + 6px;
+    height: root.flat ? root.glyph : root.glyph + 6px;
+    border-radius: root.flat ? 0px : Theme.radius-sm;
+    background: root.flat ? transparent : #00000080;
+    Image {
+        source: root.icon;
+        colorize: root.flat ? (root.lit ? Theme.text : Theme.text-secondary) : Theme.over-text-secondary;
+        width: root.glyph;
+        height: root.glyph;
+        x: root.flat ? 0px : 3px;
+        y: root.flat ? 0px : 3px;
+        accessible-role: image;
+        accessible-label: root.label;
+    }
+}
+
+
+// What a frame has been through, on its picture's top right corner (or
+// flat on the top-right rail above the thumbnail): sliders for a frame
+// whose edit is not the default, a crop for one cropped or straightened,
+// sparkles for the learned denoiser, a picture going down for one
+// exported, a bookmark for one in a collection.
+export component ThumbMarks inherits HorizontalLayout {
+    in property <bool> edited;
+    in property <bool> cropped;
+    in property <bool> denoised;
+    in property <bool> exported;
+    in property <bool> collected;
+    in property <length> glyph: 9px;
+    in property <bool> flat: false;
+    in property <bool> lit: false;
+    out property <bool> any: root.edited || root.cropped || root.denoised
+        || root.collected;
+    visible: root.any;
+    width: self.preferred-width;
+    height: self.preferred-height;
+    spacing: root.flat ? 5px : 2px;
+    if root.edited: edited-mark := ThumbMark {
+        icon: @image-url("../icons/sliders-horizontal.svg");
+        glyph: root.glyph;
+        flat: root.flat;
+        lit: root.lit;
+        // Spoken by a screen reader: a thumbnail's badge
+        label: @tr("Edited");
+    }
+    if root.cropped: cropped-mark := ThumbMark {
+        icon: @image-url("../icons/crop.svg");
+        glyph: root.glyph;
+        flat: root.flat;
+        lit: root.lit;
+        // Spoken by a screen reader: a thumbnail's badge
+        label: @tr("Cropped");
+    }
+    if root.denoised: denoised-mark := ThumbMark {
+        icon: @image-url("../icons/sparkles.svg");
+        glyph: root.glyph;
+        flat: root.flat;
+        lit: root.lit;
+        // Spoken by a screen reader: a thumbnail's badge, the learned denoiser on
+        label: @tr("Denoised");
+    }
+    if root.collected: collected-mark := ThumbMark {
+        icon: @image-url("../icons/bookmark.svg");
+        glyph: root.glyph;
+        flat: root.flat;
+        lit: root.lit;
+        // Spoken by a screen reader: a thumbnail's badge
+        label: @tr("In a collection");
+    }
+}
+
+
+// The camera's JPEG beside a raw: "+JPEG" on a scrim of its own over a
+// picture, or flat text on a thumbnail's rail.
+export component JpegPill inherits Rectangle {
+    in property <length> glyph: 9px;
+    in property <bool> flat: false;
+    in property <bool> lit: false;
+    width: root.flat ? jpeg.preferred-width : jpeg.preferred-width + root.glyph * 2 / 3;
+    height: root.flat ? root.glyph + 4px : root.glyph + 6px;
+    border-radius: root.flat ? 0px : Theme.radius-sm;
+    background: root.flat ? transparent : #00000080;
+    jpeg := Text {
+        x: (parent.width - self.width) / 2;
+        height: parent.height;
+        text: "+JPEG";
+        color: root.flat ? (root.lit ? Theme.text : Theme.text-secondary) : Theme.over-text-secondary;
+        font-size: root.glyph;
+        font-weight: Theme.weight-medium;
+        vertical-alignment: center;
+        accessible-role: text;
+        // Spoken by a screen reader: a thumbnail's badge
+        accessible-label: @tr("With the camera's JPEG");
+    }
+}
+
+
+// A stack badge: the layers glyph and how many frames it shows on a
+// closed stack's top, "2/5" on an open one's members. A click opens or
+// closes the stack, as S does; it is drawn over the cell's own press so
+// the cell does not take it.
+export component ThumbStack inherits Rectangle {
+    in property <int> count;
+    in property <int> place;
+    in property <bool> open;
+    in property <length> glyph: 9px;
+    /// Over a light surround rather than a picture: the denser scrim
+    /// at rest too.
+    in property <bool> light-ground: false;
+    in property <bool> flat: false;
+    callback clicked();
+    visible: root.count > 1;
+    width: root.count > 1 ? row.preferred-width : 0px;
+    height: root.flat ? root.glyph + 5px : root.glyph + 6px;
+    border-radius: Theme.radius-sm;
+    background: root.flat
+        ? (touch.has-hover ? Theme.hover : Theme.raised)
+        : (touch.has-hover || root.light-ground ? Theme.over-plate-dense : #00000080);
+    accessible-role: button;
+    accessible-label: root.open
+        // Spoken by a screen reader: a thumbnail's stack badge
+        ? @tr("Photo {} of a stack of {}, open", root.place, root.count)
+        // Spoken by a screen reader: a thumbnail's stack badge
+        : @tr("Stack of {}", root.count);
+    accessible-action-default => { root.clicked(); }
+    row := HorizontalLayout {
+        padding-left: root.flat ? 4px : root.glyph / 3;
+        padding-right: root.flat ? 4px : root.glyph / 3;
+        spacing: root.flat ? 2.5px : root.glyph / 4.5;
+        alignment: center;
+        Rectangle {
+            width: root.glyph;
+            height: root.height;
+            Image {
+                source: @image-url("../icons/layers.svg");
+                colorize: root.flat
+                    ? (touch.has-hover ? Theme.text : Theme.text-secondary)
+                    : (touch.has-hover ? Theme.over-text : Theme.over-text-secondary);
+                width: root.glyph;
+                height: root.glyph;
+                y: (parent.height - self.height) / 2;
+            }
+        }
+        Text {
+            text: root.open ? root.place + "/" + root.count : root.count;
+            color: root.flat
+                ? (touch.has-hover ? Theme.text : Theme.text-secondary)
+                : (touch.has-hover ? Theme.over-text : Theme.over-text-secondary);
+            font-size: root.glyph;
+            font-weight: Theme.weight-medium;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+
+// A version's name ("Warm"), so two cells of one file can be told apart;
+// the file's own wears none.
+export component ThumbTag inherits Rectangle {
+    in property <string> name;
+    in property <length> glyph: 9px;
+    /// The most it takes of the cell's width, the name elided past it.
+    in property <length> most: 100px;
+    in property <bool> flat: false;
+    visible: root.name != "";
+    width: root.name != "" ? max(0px, min(root.most, words.preferred-width + (root.flat ? 8px : root.glyph * 2 / 3))) : 0px;
+    height: root.flat ? root.glyph + 5px : root.glyph + 6px;
+    border-radius: Theme.radius-sm;
+    background: root.flat ? Theme.raised : #00000080;
+    accessible-role: text;
+    // Spoken by a screen reader: a thumbnail's version badge
+    accessible-label: @tr("Version {}", root.name);
+    words := Text {
+        x: root.flat ? 4px : root.glyph / 3;
+        width: max(0px, parent.width - (root.flat ? 8px : root.glyph * 2 / 3));
+        text: root.name;
+        color: root.flat ? Theme.text-secondary : Theme.over-text-secondary;
+        font-size: root.flat ? root.glyph : root.glyph + 1px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+

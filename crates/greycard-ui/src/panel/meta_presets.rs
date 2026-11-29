@@ -108,29 +108,44 @@ pub(crate) fn show_names(app: &App) {
         .into_iter()
         .map(|n| n.name.into())
         .collect();
-    app.set_meta_preset_names(ModelRc::new(VecModel::from(names)));
+    app.global::<crate::MetaPresetState>()
+        .set_names(ModelRc::new(VecModel::from(names)));
 }
 
 /// The sheet's fields set to `preset`, chosen as `name`.
 fn show_fields(app: &App, name: &str, preset: &Preset) {
     let (ticks, texts) = fields_of(preset);
-    app.set_meta_preset_chosen(name.into());
-    app.set_meta_preset_save_name(name.into());
-    app.set_meta_preset_ticks(ModelRc::new(VecModel::from(ticks)));
+    app.global::<crate::MetaPresetState>()
+        .set_chosen(name.into());
+    app.global::<crate::MetaPresetState>()
+        .set_save_name(name.into());
+    app.global::<crate::MetaPresetState>()
+        .set_ticks(ModelRc::new(VecModel::from(ticks)));
     let texts: Vec<slint::SharedString> = texts.into_iter().map(Into::into).collect();
-    app.set_meta_preset_texts(ModelRc::new(VecModel::from(texts)));
-    app.set_meta_preset_replace(preset.keywords_replace);
+    app.global::<crate::MetaPresetState>()
+        .set_texts(ModelRc::new(VecModel::from(texts)));
+    app.global::<crate::MetaPresetState>()
+        .set_replace(preset.keywords_replace);
 }
 
 /// The preset the sheet's fields make now.
 fn read_fields(app: &App) -> Preset {
-    let ticks: Vec<bool> = app.get_meta_preset_ticks().iter().collect();
+    let ticks: Vec<bool> = app
+        .global::<crate::MetaPresetState>()
+        .get_ticks()
+        .iter()
+        .collect();
     let texts: Vec<String> = app
-        .get_meta_preset_texts()
+        .global::<crate::MetaPresetState>()
+        .get_texts()
         .iter()
         .map(|t| t.to_string())
         .collect();
-    preset_of(&ticks, &texts, app.get_meta_preset_replace())
+    preset_of(
+        &ticks,
+        &texts,
+        app.global::<crate::MetaPresetState>().get_replace(),
+    )
 }
 
 /// Preset `name` laid on the selection; false when there is none of
@@ -161,46 +176,31 @@ pub(crate) fn apply(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, name: &s
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     show_names(app);
-    {
-        let (state, worker, weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_meta_preset_applied(move |name| {
-            if let Some(app) = weak.upgrade() {
-                apply(&state, &app, &worker, &name);
-            }
-        });
-    }
-    {
-        let weak = app.as_weak();
-        app.on_meta_presets_asked(move || {
-            let Some(app) = weak.upgrade() else {
-                return;
-            };
+    let ctx = crate::ui_ctx::UiCtx::new(app, state, worker);
+    app.global::<crate::MetaPresetState>().on_applied(ctx.on1_w(
+        |app, state, worker, name: slint::SharedString| {
+            apply(state, &app, worker, &name);
+        },
+    ));
+    app.global::<crate::MetaPresetState>()
+        .on_asked(ctx.on(|app, _| {
             show_names(&app);
             let first = store().and_then(|s| s.list().into_iter().next());
             match first {
                 Some(n) => show_fields(&app, &n.name, &n.fields),
                 None => show_fields(&app, "", &Preset::default()),
             }
-            app.set_meta_preset_open(true);
-        });
-    }
-    {
-        let weak = app.as_weak();
-        app.on_meta_preset_chose(move |name| {
-            let Some(app) = weak.upgrade() else {
-                return;
-            };
+            app.global::<crate::MetaPresetState>().set_open(true);
+        }));
+    app.global::<crate::MetaPresetState>().on_chose(ctx.on1(
+        |app, _, name: slint::SharedString| {
             if let Some(n) = store().and_then(|s| s.get(&name)) {
                 show_fields(&app, &n.name, &n.fields);
             }
-        });
-    }
-    {
-        let weak = app.as_weak();
-        app.on_meta_preset_saved(move |name| {
-            let Some(app) = weak.upgrade() else {
-                return;
-            };
+        },
+    ));
+    app.global::<crate::MetaPresetState>().on_saved(ctx.on1(
+        |app, _, name: slint::SharedString| {
             let name = name.trim().to_string();
             let Some(store) = store().filter(|_| !name.is_empty()) else {
                 return;
@@ -219,14 +219,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     );
                 }
             }
-        });
-    }
-    {
-        let weak = app.as_weak();
-        app.on_meta_preset_deleted(move |name| {
-            let Some(app) = weak.upgrade() else {
-                return;
-            };
+        },
+    ));
+    app.global::<crate::MetaPresetState>().on_deleted(ctx.on1(
+        |app, _, name: slint::SharedString| {
             let Some(store) = store() else {
                 return;
             };
@@ -238,8 +234,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 Some(n) => show_fields(&app, &n.name, &n.fields),
                 None => show_fields(&app, "", &Preset::default()),
             }
-        });
-    }
+        },
+    ));
 }
 
 #[cfg(test)]

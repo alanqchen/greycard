@@ -463,12 +463,14 @@ pub(crate) fn ask(st: &mut State, app: &App) {
         place,
         generation,
     };
-    app.set_look_rename_title(tr!("Rename the look {shown}", shown = shown).into());
-    app.set_look_rename_name(name.as_str().into());
-    app.set_look_rename_working(false);
+    app.global::<crate::LookRenameState>()
+        .set_title(tr!("Rename the look {shown}", shown = shown).into());
+    app.global::<crate::LookRenameState>()
+        .set_name(name.as_str().into());
+    app.global::<crate::LookRenameState>().set_working(false);
     st.sheets.look_rename = Some(asked);
     show_sheet(st, app);
-    app.set_look_rename_open(true);
+    app.global::<crate::LookRenameState>().set_open(true);
     if !unread.is_empty() {
         count_unread(app, generation, unread);
     }
@@ -479,7 +481,11 @@ fn show_sheet(st: &State, app: &App) {
     let Some(asked) = &st.sheets.look_rename else {
         return;
     };
-    let new = app.get_look_rename_name().trim().to_string();
+    let new = app
+        .global::<crate::LookRenameState>()
+        .get_name()
+        .trim()
+        .to_string();
     let why = refusal(&asked.folder, &asked.name, &asked.files, &new);
     let fine = why.is_none() && new != asked.name;
     let lines: Vec<slint::SharedString> = if fine {
@@ -510,19 +516,25 @@ fn show_sheet(st: &State, app: &App) {
     let counted = asked.on_disk.is_some();
     let (named, presets) = asked.naming(&asked.name);
     let pending = if counted { 0 } else { asked.pending };
-    app.set_look_rename_files(ModelRc::new(VecModel::from(lines)));
-    app.set_look_rename_refusal(why.clone().unwrap_or_default().into());
-    app.set_look_rename_uses(uses_line(named, pending, presets, &asked.place).into());
+    app.global::<crate::LookRenameState>()
+        .set_files(ModelRc::new(VecModel::from(lines)));
+    app.global::<crate::LookRenameState>()
+        .set_refusal(why.clone().unwrap_or_default().into());
+    app.global::<crate::LookRenameState>()
+        .set_uses(uses_line(named, pending, presets, &asked.place).into());
     let taken = if fine {
         let (pictures, presets) = asked.naming(&new);
         taken_line(&new, pictures, presets, &asked.place)
     } else {
         String::new()
     };
-    app.set_look_rename_warning(taken.into());
+    app.global::<crate::LookRenameState>()
+        .set_warning(taken.into());
     let shown_new = if fine { &new } else { &asked.name };
-    app.set_look_rename_note(note(&asked.name, shown_new, asked.own.as_ref()).into());
-    app.set_look_rename_ready(fine && counted);
+    app.global::<crate::LookRenameState>()
+        .set_note(note(&asked.name, shown_new, asked.own.as_ref()).into());
+    app.global::<crate::LookRenameState>()
+        .set_ready(fine && counted);
 }
 
 /// Read the edits that stood in from the index on a thread of their
@@ -1386,8 +1398,8 @@ fn settle(st: &mut State, app: &App) {
         show_looks(st, &st.develop.edit.look_lut, app);
         crate::edited::looks_moved(st);
         show_history(st, app);
-        app.set_look_rename_working(false);
-        app.set_look_rename_open(false);
+        app.global::<crate::LookRenameState>().set_working(false);
+        app.global::<crate::LookRenameState>().set_open(false);
         app.set_status(status.into());
         app.window().request_redraw();
     }
@@ -1445,7 +1457,7 @@ pub(crate) fn answered(st: &mut State, app: &App, yes: bool) {
         }
         return;
     }
-    let close = |app: &App| app.set_look_rename_open(false);
+    let close = |app: &App| app.global::<crate::LookRenameState>().set_open(false);
     let Some(asked) = st.sheets.look_rename.take() else {
         close(app);
         return;
@@ -1454,7 +1466,11 @@ pub(crate) fn answered(st: &mut State, app: &App, yes: bool) {
         close(app);
         return;
     }
-    let new = app.get_look_rename_name().trim().to_string();
+    let new = app
+        .global::<crate::LookRenameState>()
+        .get_name()
+        .trim()
+        .to_string();
     let refused = if !st.window.deletes_allowed {
         Some(tr!(
             "not renamed: a capture, an export or a timing run never renames"
@@ -1477,11 +1493,10 @@ pub(crate) fn answered(st: &mut State, app: &App, yes: bool) {
                 "rename look: begun, {} sidecars to their thread",
                 st.sheets.look_renaming.as_ref().map_or(0, |r| r.frames)
             );
-            app.set_look_rename_working(true);
-            app.set_look_rename_ready(false);
-            app.set_look_rename_uses(
-                tr!("Renaming: the edits are being read and written...").into(),
-            );
+            app.global::<crate::LookRenameState>().set_working(true);
+            app.global::<crate::LookRenameState>().set_ready(false);
+            app.global::<crate::LookRenameState>()
+                .set_uses(tr!("Renaming: the edits are being read and written...").into());
         }
     }
 }
@@ -1489,7 +1504,7 @@ pub(crate) fn answered(st: &mut State, app: &App, yes: bool) {
 pub(crate) fn install(app: &App, state: &Rc<Shared>) {
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_look_rename_asked(move || {
+        app.global::<crate::LookRenameState>().on_asked(move || {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
@@ -1498,7 +1513,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_look_rename_edited(move || {
+        app.global::<crate::LookRenameState>().on_edited(move || {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
@@ -1507,12 +1522,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_look_rename_answered(move |yes| {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            answered(&mut state.borrow_mut(), &app, yes);
-        });
+        app.global::<crate::LookRenameState>()
+            .on_answered(move |yes| {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                answered(&mut state.borrow_mut(), &app, yes);
+            });
     }
 }
 

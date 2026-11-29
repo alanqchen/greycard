@@ -4,8 +4,8 @@
 
 import { Theme, MenuFit } from "../theme.slint";
 import { Thumb, ThumbCell, FilterChip, FacetRow, FolderTile, SortMenu, GridHead, GridPlace, CollectionChoice } from "../structs.slint";
-import { ButtonKeys, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, JpegPill, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
-import { FilterBar, FilterRoom, SortButton } from "filter.slint";
+import { ButtonKeys, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, ThumbFlag, JpegPill, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
+import { FilterBar, FilterRoom, FilterTab, SortButton } from "filter.slint";
 import { LoadingCard } from "loading.slint";
 
 // A button on the lightbox's bar: an icon alone on the bar's dark
@@ -67,6 +67,9 @@ export component GridSheet inherits Rectangle {
     /// Whether the frame menu is up: a press that closes it reaches
     /// the cell under it too, and is not a click there.
     pure callback menu-shown() -> bool;
+    /// Middle-elides a long filename (preserving prefix + extension) to
+    /// fit `avail` given its full unelided width.
+    pure callback elide-name(string, length, length) -> string;
     /// A mouse's back or forward button (true for back): the folder
     /// visited before, or the one gone back from, as a browser has
     /// them. The arrows step the frames.
@@ -249,6 +252,10 @@ export component GridSheet inherits Rectangle {
     }
     /// The export queue's view: no rejects folder to delete.
     in property <bool> queue-view;
+    /// How many photos wait in the export queue, for the bar's Export
+    /// queue filter toggle, and toggling that view on or off.
+    in property <int> queue-count;
+    callback queue-toggled();
     /// The queue's view runs the queue from its own header, as the
     /// export sheet's foot does: the count line, and the button, off
     /// while any export or the queue itself is running.
@@ -416,9 +423,8 @@ export component GridSheet inherits Rectangle {
             // re-flows the sheet twice on the way in, and the second
             // re-flow is a folder's worth of thumbnails asked for again.
             height: root.lightbox ? 0px
-                : root.filter-bar ? 2 * Theme.control-height + 3 * Theme.space-2 + 1px
-                    + FilterRoom.sections(root.filter-text-open, root.filter-attribute-open, root.filter-metadata-open)
-                : Theme.control-height + 2 * Theme.space-2 + 1px;
+                : Theme.control-height + 2 * Theme.space-2 + 1px
+                    + (root.filter-bar ? FilterRoom.sections(root.filter-text-open, root.filter-attribute-open, root.filter-metadata-open) : 0px);
             clip: true;
             background: Theme.surface;
             Rectangle { y: parent.height - 1px; height: 1px; width: 100%; background: Theme.border; }
@@ -426,100 +432,156 @@ export component GridSheet inherits Rectangle {
                 padding: Theme.space-2;
                 padding-left: Theme.space-4;
                 padding-right: Theme.space-4;
-                spacing: Theme.space-2;
+                spacing: 0px;
                 HorizontalLayout {
-                    spacing: Theme.space-3;
+                    spacing: Theme.space-2;
                     height: Theme.control-height;
-                    if root.import-line != "": import-line-text := Text {
-                        text: root.import-line;
-                        color: Theme.text-secondary;
-                        font-size: Theme.font-xs;
-                        vertical-alignment: center;
-                        horizontal-stretch: 1;
-                        overflow: elide;
-                    }
-                    if root.import-line == "": chosen-name := Text {
-                        text: root.selected >= 0 && root.selected < root.thumbs.length
-                            ? (root.set-count > 1
-                                ? @tr("{} and {n} other" | "{} and {n} others" % (root.set-count - 1), root.thumbs[root.selected].name)
-                                : root.thumbs[root.selected].name)
-                            : "";
-                        color: Theme.text;
-                        font-size: Theme.font-sm;
-                        vertical-alignment: center;
-                        horizontal-stretch: 1;
-                        overflow: elide;
-                        // Cut short, the whole line at the pointer.
-                        chosen-ta := TouchArea {
-                            property <int> downs;
-                            pointer-event(e) => {
-                                if (e.kind == PointerEventKind.down) { self.downs += 1; }
+                    // One quiet header row: a segmented filter pill tray and the
+                    // export queue toggle on the left; filter actions, sort,
+                    // tile size and view buttons on the right.
+                    if root.filter-bar: Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        height: Theme.control-height - 2px;
+                        border-radius: Theme.radius-md;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        background: Theme.base;
+                        HorizontalLayout {
+                            padding: 2px;
+                            spacing: 2px;
+                            plain-text-tab := FilterTab {
+                                text: @tr("Text");
+                                open: root.filter-text-open;
+                                in-force: root.filter-text-in-force;
+                                clicked => { root.filter-text-open = !root.filter-text-open; root.focus-keys(); }
+                            }
+                            plain-attribute-tab := FilterTab {
+                                text: @tr("Attribute");
+                                open: root.filter-attribute-open;
+                                in-force: root.filter-attribute-in-force;
+                                clicked => { root.filter-attribute-open = !root.filter-attribute-open; root.focus-keys(); }
+                            }
+                            plain-metadata-tab := FilterTab {
+                                text: @tr("Metadata");
+                                open: root.filter-metadata-open;
+                                in-force: root.filter-metadata-in-force;
+                                clicked => { root.filter-metadata-open = !root.filter-metadata-open; root.focus-keys(); }
                             }
                         }
-                        NameTip {
-                            width: 100%;
-                            height: 100%;
-                            name: chosen-name.text;
-                            cut: chosen-name.preferred-width > chosen-name.width;
-                            row-hover: chosen-ta.has-hover;
-                            hover: chosen-ta.has-hover;
-                            pointer-x: chosen-ta.mouse-x;
-                            pointer-y: chosen-ta.mouse-y;
-                            downs: chosen-ta.downs;
-                            quiet: root.menu-shown();
-                        }
                     }
-                    if root.import-line == "" && root.status-line != "": Text {
-                        text: root.status-line;
-                        color: Theme.text-secondary;
-                        font-size: Theme.font-xs;
-                        vertical-alignment: center;
-                        horizontal-stretch: 2;
-                        overflow: elide;
-                    }
-                    if root.import-line == "" && root.sync-note != "": Text {
-                        // A click tries the sync again: a button to a
-                        // screen reader, named by its words.
+                    // The export queue toggle: one unified way to filter
+                    // Library to the queued photos and unfilter back out.
+                    queue-filter := Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        height: Theme.control-height - 4px;
+                        min-width: queue-filter-row.preferred-width;
+                        horizontal-stretch: 0;
+                        border-radius: Theme.radius-sm;
+                        background: root.queue-view ? Theme.selection : queue-filter-ta.has-hover ? Theme.hover : transparent;
+                        opacity: !root.queue-view && root.queue-count == 0 ? 0.55 : 1;
+                        animate background { duration: Theme.quick; }
                         accessible-role: button;
-                        accessible-action-default => { root.sync-retry(); }
-                        text: root.sync-note;
-                        color: Theme.text-secondary;
-                        font-size: Theme.font-xs;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        TouchArea {
-                            clicked => { root.sync-retry(); }
+                        accessible-label: @tr("Export queue");
+                        accessible-checkable: true;
+                        accessible-checked: root.queue-view;
+                        accessible-value: root.queue-count;
+                        accessible-action-default => { root.focus-keys(); root.queue-toggled(); }
+                        queue-filter-ta := TouchArea {
+                            mouse-cursor: MouseCursor.pointer;
+                            clicked => { root.focus-keys(); root.queue-toggled(); }
+                        }
+                        queue-filter-row := HorizontalLayout {
+                            padding-left: Theme.space-2;
+                            padding-right: Theme.space-2;
+                            spacing: 4px;
+                            alignment: center;
+                            Image {
+                                source: @image-url("../icons/image-down.svg");
+                                colorize: root.queue-view ? Theme.accent : (queue-filter-ta.has-hover ? Theme.text : Theme.text-muted);
+                                width: 12px;
+                                height: 12px;
+                                y: (parent.height - self.height) / 2;
+                            }
+                            Text {
+                                accessible-role: none;
+                                text: @tr("Export queue");
+                                color: root.queue-view || queue-filter-ta.has-hover ? Theme.text : Theme.text-secondary;
+                                font-size: Theme.font-xs;
+                                font-weight: root.queue-view ? Theme.weight-medium : Theme.weight-regular;
+                                vertical-alignment: center;
+                            }
+                            if root.queue-count > 0: Rectangle {
+                                y: (parent.height - self.height) / 2;
+                                height: 15px;
+                                min-width: max(15px, queue-count-text.preferred-width + 8px);
+                                border-radius: 7.5px;
+                                background: root.queue-view ? Theme.accent-muted : Theme.raised;
+                                queue-count-text := Text {
+                                    accessible-role: none;
+                                    text: root.queue-count;
+                                    color: root.queue-view ? Theme.accent : Theme.text-secondary;
+                                    font-size: Theme.font-xs;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            if root.queue-view: Image {
+                                source: @image-url("../icons/x.svg");
+                                colorize: queue-filter-ta.has-hover ? Theme.text : Theme.text-secondary;
+                                width: 10px;
+                                height: 10px;
+                                y: (parent.height - self.height) / 2;
+                            }
                         }
                     }
-                    if root.queue-view && root.queue-line != "": Text {
-                        text: root.queue-running ? @tr("{}, running", root.queue-line) : root.queue-line;
-                        color: Theme.text-secondary;
-                        font-size: Theme.font-xs;
-                        vertical-alignment: center;
-                        overflow: elide;
+                    Rectangle { horizontal-stretch: 1; }
+                    if root.filter-bar: plain-presets-button := PanelButton {
+                        words: @tr("Presets");
+                        icon: @image-url("../icons/bookmark.svg");
+                        quiet: true;
+                        clicked => { plain-presets-menu.show({ x: 0, y: self.height }); }
+                        plain-presets-menu := ContextMenuArea {
+                            width: 0px;
+                            height: 0px;
+                            enabled: false;
+                            Menu {
+                                for p in root.filter-presets: MenuItem {
+                                    title: p.name;
+                                    activated => { root.focus-keys(); root.filter-preset-picked(p.id); }
+                                }
+                                if root.filter-presets.length > 0: MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Save current filter...");
+                                    enabled: root.filter-on && root.filter-can-save;
+                                    activated => { root.focus-keys(); root.filter-save-smart(); }
+                                }
+                            }
+                        }
                     }
-                    if root.queue-view: queue-run-button := PanelButton {
-                        text: @tr("Export the queue");
-                        icon: @image-url("../icons/image-down.svg");
-                        words: @tr("Export every queued set, in order");
-                        enabled: root.queue-can-run;
-                        clicked => { root.focus-keys(); root.queue-run(); }
+                    if root.filter-bar && (root.filter-on || root.queue-view): plain-clear-button := PanelButton {
+                        words: @tr("Clear the filter");
+                        icon: @image-url("../icons/x.svg");
+                        quiet: true;
+                        clicked => {
+                            if (root.filter-on) { root.filter-cleared(); }
+                            if (root.queue-view) { root.queue-toggled(); }
+                            root.focus-keys();
+                        }
                     }
-                    // The order in words rides here, on the header's top
-                    // row, which has room to spare: beside the filter's
-                    // count it took the last label chips off the row
-                    // below at the editor's default width.
-                    count-line := Text {
-                        text: @tr("{n} photo" | "{n} photos" % root.thumbs.length) + " · "
-                            // Grid header: 'by capture time', after the frame count
-                            + (root.sort-menu.label == "" ? "" : @tr("by {}", root.sort-menu.label) + " · ")
-                            + round(root.grid-cell / 1px) + " px";
-                        color: Theme.text-muted;
-                        font-size: Theme.font-xs;
-                        vertical-alignment: center;
+                    SortButton {
+                        sort: root.sort-menu;
+                        sort-shown <=> root.sort-shown;
+                        picked(i) => { root.sort-picked(i); }
+                        turned(d) => { root.sort-turned(d); }
+                        released => { root.focus-keys(); }
                     }
-                    // The cells' size, beside the size in words: the
-                    // lightbox's bar has the same slider for its tiles.
+                    Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        width: 1px;
+                        height: 16px;
+                        background: Theme.border;
+                    }
+                    // The cells' size: the lightbox's bar has the same slider for its tiles.
                     SizeSlider {
                         width: 96px;
                         label: @tr("Tile size");
@@ -631,23 +693,15 @@ export component GridSheet inherits Rectangle {
                     lightbox-button := PanelButton {
                         quiet: true;
                         words: @tr("Lightbox");
-                        icon: @image-url("../icons/grid-2x2.svg");
+                        icon: @image-url("../icons/maximize.svg");
                         clicked => { root.focus-keys(); root.lightbox-asked(); }
-                    }
-                    // The bar put away: its Sort button here instead,
-                    // the one way to change the order.
-                    if !root.filter-bar: SortButton {
-                        sort: root.sort-menu;
-                        sort-shown <=> root.sort-shown;
-                        picked(i) => { root.sort-picked(i); }
-                        turned(d) => { root.sort-turned(d); }
-                        released => { root.focus-keys(); }
                     }
                 }
                 // Made and unmade by an `if`, unlike the header: the
                 // bar comes and goes only from the Settings sheet, and
                 // the one re-flow then is the change asked for.
                 if root.filter-bar: FilterBar {
+                    show-tabs: false;
                     takes-focus: true;
                     wanted <=> root.filter-focus;
                     stars: root.filter-stars;
@@ -901,18 +955,18 @@ export component GridSheet inherits Rectangle {
                     y: root.grid-pad + root.grid-top + self.p.y;
                     width: root.grid-cell;
                     height: self.p.pic + root.grid-label;
+                    // Top and bottom off-image chrome rails in Library Grid
+                    // (18 px top rail + 20 px bottom rail = 38 px `grid-label`),
+                    // zero in Lightbox where photos fill the cell.
+                    property <length> top-rail: root.lightbox ? 0px : 18px;
+                    property <length> bot-rail: root.lightbox ? 0px : max(0px, root.grid-label - 18px);
+                    property <length> rail-glyph: clamp(root.grid-cell / 16, 10px, 12px);
+                    property <length> flag-glyph: min(self.rail-glyph, 11.5px);
                     border-radius: Theme.radius-md;
-                    // The plate: the sheet tinted a quarter of the
-                    // way toward a color label, or the sheet as it
-                    // was (through `transparent`) with none. The
-                    // selection's and the hover's ground go over it,
-                    // in the sibling below, exactly as they go over
-                    // the plain plate: a chosen or hovered labeled
-                    // tile keeps the same cue an unlabeled one does,
-                    // the tint showing through both, `hover-veil`
-                    // (unlike `hover` itself) being translucent too.
-                    background: t.label == 0 || root.lightbox ? transparent : Theme.plate-tint(Theme.sheet, t.label);
-                    border-width: on ? 2px : (in-set ? 1px : 0);
+                    // Color labels show as a flush 3 px bottom bar on the
+                    // photo (matching the filmstrip), keeping the tile ground clean.
+                    background: transparent;
+                    border-width: root.lightbox ? (on ? 2px : (in-set ? 1px : 0)) : 0px;
                     // On a white surround the blue is lost: the dark one.
                     // The current frame on the sheet as the strip has it,
                     // in `accent-text`: the accent on the dark themes,
@@ -930,37 +984,50 @@ export component GridSheet inherits Rectangle {
                         height: parent.height;
                         border-radius: parent.border-radius;
                         background: root.lightbox ? transparent
-                            : in-set ? Theme.selection : (ct.has-hover ? Theme.hover-veil : transparent);
+                            : (ct.has-hover ? Theme.hover-veil : transparent);
                         animate background { duration: Theme.quick; }
                     }
-                    // In the lightbox, the whole cell: there is no name
-                    // under it, and its room goes to the picture.
+                    // In the lightbox, the whole cell: there is no rail
+                    // around it, and its room goes to the picture.
                     Image {
                         x: Theme.space-1;
-                        y: Theme.space-1;
+                        y: parent.top-rail + Theme.space-1;
                         width: parent.width - 2 * Theme.space-1;
                         height: (root.lightbox ? parent.height : parent.p.pic) - 2 * Theme.space-1;
                         source: root.lightbox ? t.big : t.image;
                         image-fit: contain;
-                        // A frame whose root is offline: there, but
-                        // not to be had until the drive is back. In the
-                        // lightbox, an edit's picture since replaced,
-                        // up until the new one is kept.
-                        opacity: t.offline ? 0.4 : root.lightbox && t.pending ? 0.5 : 1;
+                        // Offline or rejected frames recede visually; in the
+                        // lightbox, pending renders dim until ready.
+                        opacity: t.offline ? 0.4
+                            : (!root.lightbox && t.flag == 2 ? 0.45
+                            : (root.lightbox && t.pending ? 0.5 : 1));
+                    }
+                    // Color label bar flush along the photo's bottom edge,
+                    // matching the filmstrip.
+                    if !root.lightbox && t.label > 0: Rectangle {
+                        x: Theme.space-1 + (parent.box-w - parent.shown-w) / 2;
+                        y: parent.top-rail + Theme.space-1 + (parent.box-h + parent.shown-h) / 2 - 3px;
+                        width: parent.shown-w;
+                        height: 3px;
+                        background: Theme.label-color(t.label);
+                    }
+                    // Frame the selection ring tightly around the photo
+                    // itself rather than boxing the top/bottom rails.
+                    if !root.lightbox && in-set: Rectangle {
+                        x: Theme.space-1 + (parent.box-w - parent.shown-w) / 2 - 2px;
+                        y: parent.top-rail + Theme.space-1 + (parent.box-h - parent.shown-h) / 2 - 2px;
+                        width: parent.shown-w + 4px;
+                        height: parent.shown-h + 4px;
+                        border-radius: Theme.radius-sm;
+                        border-width: on ? 2px : 1px;
+                        border-color: on ? Theme.accent-text : Theme.accent-muted;
                     }
                     if t.failed: Rectangle {
                         x: Theme.space-1;
-                        y: Theme.space-1;
+                        y: parent.top-rail + Theme.space-1;
                         width: parent.width - 2 * Theme.space-1;
                         height: parent.p.pic - 2 * Theme.space-1;
                         border-radius: Theme.radius-sm;
-                        // Its own ground, the sheet as it is with no
-                        // label, selection or hover: a labeled,
-                        // chosen or hovered plate is lighter or more
-                        // colorful than `text-muted` and
-                        // `border-strong` were chosen against, and a
-                        // box drawn straight over one would lose the
-                        // border and wash the text out.
                         background: Theme.sheet;
                         border-width: 1px;
                         border-color: Theme.border-strong;
@@ -988,45 +1055,9 @@ export component GridSheet inherits Rectangle {
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
-                    // A version is named by its own name, the file's
-                    // own by the file's.
-                    if !root.lightbox: cell-name := Text {
-                        // Said by the cell, which it names.
-                        accessible-role: none;
-                        y: parent.p.pic;
-                        width: 100%;
-                        height: root.grid-label;
-                        text: t.version != "" ? t.version : t.name;
-                        color: in-set ? Theme.text : Theme.text-secondary;
-                        font-size: Theme.font-xs;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        // Cut short, the whole name at the pointer.
-                        NameTip {
-                            width: 100%;
-                            height: 100%;
-                            name: cell-name.text;
-                            cut: cell-name.preferred-width > cell-name.width;
-                            row-hover: ct.has-hover;
-                            shape: root.grid-shape;
-                            // Over the name, not the picture.
-                            hover: ct.has-hover && ct.mouse-y >= cell-name.y
-                                && ct.mouse-y < cell-name.y + cell-name.height;
-                            pointer-x: ct.mouse-x;
-                            pointer-y: ct.mouse-y;
-                            downs: ct.downs;
-                            scroll: root.grid-scroll;
-                            quiet: root.menu-shown();
-                        }
-                    }
                     // The picture's own box inside the cell, as wide
                     // as the cell and as tall as the layout made its
-                    // room. `contain` leaves a margin on one axis (a
-                    // portrait's sides), and a badge in that margin
-                    // sits beside the frame rather than on it; before
-                    // the thumbnail arrives there is no aspect to go
-                    // on and the box is the room's.
+                    // room.
                     property <length> box-w: root.grid-cell - 2 * Theme.space-1;
                     property <length> box-h: self.p.pic - 2 * Theme.space-1;
                     property <length> shown-w: t.image.width > 0 && t.image.height > 0
@@ -1035,33 +1066,137 @@ export component GridSheet inherits Rectangle {
                     property <length> shown-h: t.image.width > 0 && t.image.height > 0
                         ? min(self.box-h, self.box-w * t.image.height / t.image.width)
                         : self.box-h;
-                    if !root.lightbox: cell-badges := ThumbBadges {
-                        // On the picture's bottom left corner,
-                        // held inside the cell: a tall frame in a
-                        // small cell is narrower than the badge,
-                        // and a pill that hangs over the edge
-                        // belongs to the frame beside it.
-                        x: clamp(
-                            Theme.space-1 + (parent.box-w - parent.shown-w) / 2 + Theme.space-1,
-                            Theme.space-1,
-                            max(Theme.space-1, Theme.space-1 + parent.box-w - self.width));
-                        y: clamp(
-                            Theme.space-1 + (parent.box-h + parent.shown-h) / 2
-                                - self.height - Theme.space-1,
-                            Theme.space-1,
-                            max(Theme.space-1, Theme.space-1 + parent.box-h - self.height));
-                        rating: t.rating;
-                        flag: t.flag;
-                        label: t.label;
-                        stars: root.meta-stars;
-                        // With the cell, within reason: the
-                        // smallest cell keeps the size the strip
-                        // uses, and the largest does not turn a
-                        // quiet mark into a label across the
-                        // picture.
-                        glyph: clamp(root.grid-cell / 16, 9px, 18px);
+                    // Top rail aligns to the thumbnail's left/right edges,
+                    // expanding symmetrically up to `box-w` only when the
+                    // thumbnail is too narrow for the visible icons.
+                    property <int> mark-count: (t.edited ? 1 : 0) + (t.cropped ? 1 : 0)
+                        + (t.denoised ? 1 : 0) + (t.exported || t.queue-done ? 1 : 0)
+                        + (t.collected ? 1 : 0);
+                    property <length> top-marks-w: self.mark-count > 0
+                        ? self.mark-count * min(self.rail-glyph, 11.5px) + (self.mark-count - 1) * 2px
+                        : 0px;
+                    property <length> top-left-w: (t.flag > 0 ? self.flag-glyph + 4px : 0px)
+                        + (t.stack > 1 ? grid-stack.width + 4px : 0px)
+                        + (t.paired ? 36px + 4px : 0px)
+                        + (t.version != "" ? 40px : 0px);
+                    property <length> top-rail-w: clamp(
+                        self.top-left-w + self.top-marks-w
+                            + (self.top-left-w > 0 && self.top-marks-w > 0 ? 4px : 0px),
+                        self.shown-w,
+                        self.box-w
+                    );
+                    property <length> top-rail-x: Theme.space-1 + (self.box-w - self.top-rail-w) / 2;
+                    // Top rail above the photo in Library Grid: flag,
+                    // clickable stack slot (drawn after TouchArea), +JPEG,
+                    // and version tag on the left; status marks on the right.
+                    if !root.lightbox: Rectangle {
+                        x: cell.top-rail-x;
+                        y: 0;
+                        width: cell.top-rail-w;
+                        height: 16px;
+                        g-flag := ThumbFlag {
+                            x: 0;
+                            y: (parent.height - self.height) / 2;
+                            flag: t.flag;
+                            glyph: cell.flag-glyph;
+                        }
+                        g-jpeg := JpegPill {
+                            visible: t.paired;
+                            flat: true;
+                            lit: on;
+                            glyph: 9.5px;
+                            x: (g-flag.visible ? g-flag.width + 4px : 0px)
+                                + (t.stack > 1 ? grid-stack.width + 4px : 0px);
+                            y: (parent.height - self.height) / 2;
+                        }
+                        ThumbTag {
+                            flat: true;
+                            x: (g-flag.visible ? g-flag.width + 4px : 0px)
+                                + (t.stack > 1 ? grid-stack.width + 4px : 0px)
+                                + (t.paired ? g-jpeg.width + 4px : 0px);
+                            y: (parent.height - self.height) / 2;
+                            name: t.version;
+                            glyph: 9.5px;
+                            most: max(0px, parent.width - self.x
+                                - (g-marks.visible ? g-marks.width + 6px : 0px));
+                        }
+                        g-marks := ThumbMarks {
+                            flat: true;
+                            lit: on;
+                            x: parent.width - self.width;
+                            y: (parent.height - self.height) / 2;
+                            edited: t.edited;
+                            cropped: t.cropped;
+                            denoised: t.denoised;
+                            exported: t.exported || t.queue-done;
+                            collected: t.collected;
+                            glyph: min(cell.rail-glyph, 11.5px);
+                        }
                     }
-                    // In the lightbox when asked, the same badges on its
+                    // Bottom rail under the photo in Library Grid: crisp
+                    // white stars aligned to the thumbnail's left edge,
+                    // filename aligned to the thumbnail's right edge even
+                    // when unrated. Expands up to `box-w` only when the
+                    // thumbnail is too narrow for stars + filename.
+                    if !root.lightbox: Rectangle {
+                        property <string> raw-name: t.version != "" ? t.version : t.name;
+                        property <length> stars-w: t.rating > 0 ? cell-badges.width + 6px : 0px;
+                        property <length> needed-w: self.stars-w + name-measure.preferred-width;
+                        width: clamp(self.needed-w, cell.shown-w, cell.box-w);
+                        x: Theme.space-1 + (cell.box-w - self.width) / 2;
+                        y: parent.top-rail + parent.p.pic;
+                        height: parent.bot-rail;
+                        // Hidden measurement of the full filename so width
+                        // and middle-elision stay free of binding cycles.
+                        name-measure := Text {
+                            visible: false;
+                            width: 0px;
+                            height: 0px;
+                            text: parent.raw-name;
+                            font-size: Theme.font-xs;
+                        }
+                        cell-badges := ThumbBadges {
+                            flat: true;
+                            x: 0;
+                            y: (parent.height - self.height) / 2;
+                            rating: t.rating;
+                            flag: t.flag;
+                            label: t.label;
+                            stars: root.meta-stars;
+                            glyph: clamp(root.grid-cell / 16, 9.5px, 11px);
+                        }
+                        cell-name := Text {
+                            // Said by the cell, which it names.
+                            accessible-role: none;
+                            x: parent.stars-w;
+                            width: max(0px, parent.width - self.x);
+                            height: parent.height;
+                            text: root.elide-name(parent.raw-name, self.width, name-measure.preferred-width);
+                            color: in-set ? Theme.text : Theme.text-secondary;
+                            font-size: Theme.font-xs;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            // Cut short, the whole name at the pointer.
+                            NameTip {
+                                width: 100%;
+                                height: 100%;
+                                name: name-measure.text;
+                                cut: name-measure.preferred-width > cell-name.width;
+                                row-hover: ct.has-hover;
+                                shape: root.grid-shape;
+                                // Over the name, not the picture.
+                                hover: ct.has-hover && ct.mouse-y >= cell.top-rail + cell.p.pic
+                                    && ct.mouse-y < cell.top-rail + cell.p.pic + cell.bot-rail;
+                                pointer-x: ct.mouse-x;
+                                pointer-y: ct.mouse-y;
+                                downs: ct.downs;
+                                scroll: root.grid-scroll;
+                                quiet: root.menu-shown();
+                            }
+                        }
+                    }
+                    // In the lightbox when asked, on-photo badges on its
                     // tile's picture, which fills the cell.
                     if root.lightbox && root.lightbox-badges: tile-badges := ThumbBadges {
                         property <length> bw: parent.width - 2 * Theme.space-1;
@@ -1087,47 +1222,12 @@ export component GridSheet inherits Rectangle {
                         glyph: clamp(root.grid-cell / 16, 9px, 18px);
                         light-ground: root.ground-light;
                     }
-                    if !root.lightbox: ThumbMarks {
-                        // On the picture's top right corner, held
-                        // inside the cell as the badges are; the
-                        // badges are at the bottom left.
-                        x: clamp(
-                            Theme.space-1 + (parent.box-w + parent.shown-w) / 2
-                                - self.width - Theme.space-1,
-                            Theme.space-1,
-                            max(Theme.space-1, Theme.space-1 + parent.box-w - self.width));
-                        y: clamp(
-                            Theme.space-1 + (parent.box-h - parent.shown-h) / 2 + Theme.space-1,
-                            Theme.space-1,
-                            max(Theme.space-1, Theme.space-1 + parent.box-h - self.height));
-                        edited: t.edited;
-                        cropped: t.cropped;
-                        denoised: t.denoised;
-                        exported: t.exported || t.queue-done;
-                        collected: t.collected;
-                        glyph: clamp(root.grid-cell / 16, 9px, 18px);
-                    }
-                    // The camera's JPEG: the picture's bottom right,
-                    // the badges being at its bottom left.
-                    if !root.lightbox && t.paired: JpegPill {
-                        glyph: clamp(root.grid-cell / 16, 9px, 18px);
-                        x: clamp(
-                            Theme.space-1 + (parent.box-w + parent.shown-w) / 2
-                                - self.width - Theme.space-1,
-                            Theme.space-1,
-                            max(Theme.space-1, Theme.space-1 + parent.box-w - self.width));
-                        y: clamp(
-                            Theme.space-1 + (parent.box-h + parent.shown-h) / 2
-                                - self.height - Theme.space-1,
-                            Theme.space-1,
-                            max(Theme.space-1, Theme.space-1 + parent.box-h - self.height));
-                    }
                     // The frame the export queue is writing now: the
                     // status plate's running bar, along the foot of
                     // its picture, on the sheet's one phase.
                     if !root.lightbox && t.queue-busy: Rectangle {
                         x: (parent.width - self.width) / 2;
-                        y: parent.p.pic - Theme.space-1 - 3px - Theme.space-2;
+                        y: parent.top-rail + parent.p.pic - Theme.space-1 - 3px - Theme.space-2;
                         width: min(60px, parent.width - 4 * Theme.space-1);
                         height: 3px;
                         border-radius: 1.5px;
@@ -1140,21 +1240,6 @@ export component GridSheet inherits Rectangle {
                             border-radius: 1.5px;
                             background: Theme.accent;
                         }
-                    }
-                    // A version's name on the picture's top left, held
-                    // inside the cell as the marks are.
-                    if !root.lightbox: ThumbTag {
-                        x: clamp(
-                            Theme.space-1 + (parent.box-w - parent.shown-w) / 2 + Theme.space-1,
-                            Theme.space-1,
-                            max(Theme.space-1, Theme.space-1 + parent.box-w - self.width));
-                        y: clamp(
-                            Theme.space-1 + (parent.box-h - parent.shown-h) / 2 + Theme.space-1,
-                            Theme.space-1,
-                            max(Theme.space-1, Theme.space-1 + parent.box-h - self.height));
-                        name: t.version;
-                        glyph: clamp(root.grid-cell / 16, 9px, 18px);
-                        most: parent.shown-w / 2;
                     }
                     // `clicked` carries no modifiers, so the press
                     // says which were held and the click reads them.
@@ -1246,24 +1331,18 @@ export component GridSheet inherits Rectangle {
                         // The frame under the pointer, in the loupe.
                         double-clicked => { if (!self.menu) { root.loupe-asked(); } }
                     }
-                    // The stack's badge on the picture's bottom right,
-                    // held inside the cell as the marks are; after the
-                    // cell's press, so a click on it is the badge's.
-                    if !root.lightbox: ThumbStack {
-                        x: clamp(
-                            Theme.space-1 + (parent.box-w + parent.shown-w) / 2
-                                - self.width - Theme.space-1,
-                            Theme.space-1,
-                            max(Theme.space-1, Theme.space-1 + parent.box-w - self.width));
-                        y: clamp(
-                            Theme.space-1 + (parent.box-h + parent.shown-h) / 2
-                                - self.height - Theme.space-1,
-                            Theme.space-1,
-                            max(Theme.space-1, Theme.space-1 + parent.box-h - self.height));
+                    // The stack's badge in the top-left rail (after the
+                    // cell's press so a click on it is the badge's), or
+                    // on the picture's bottom-right in the lightbox.
+                    grid-stack := ThumbStack {
+                        visible: !root.lightbox && t.stack > 1;
+                        flat: true;
+                        x: cell.top-rail-x + (t.flag > 0 ? cell.flag-glyph + 4px : 0px);
+                        y: (16px - self.height) / 2;
                         count: t.stack;
                         place: t.stack-place;
                         open: t.stack-open;
-                        glyph: clamp(root.grid-cell / 16, 9px, 18px);
+                        glyph: 9.5px;
                         clicked => {
                             root.focus-keys();
                             root.stack-clicked(i);

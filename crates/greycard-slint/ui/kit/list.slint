@@ -1,0 +1,140 @@
+// Reusable list primitives: collapsible disclosure header, bordered
+// scrollable list container, and selectable list row.
+
+import { Theme } from "../theme.slint";
+import { ScrollPane } from "scroll.slint";
+
+/// Collapsible disclosure header with animated chevron, label, optional
+/// accent tag, and optional trailing note (e.g. Location group, profile camera).
+export component DisclosureHeader inherits Rectangle {
+    in property <string> label;
+    in-out property <bool> collapsed: true;
+    in property <string> tag: "";
+    in property <string> note: "";
+    in property <bool> enabled: true;
+    callback toggled();
+
+    height: Theme.control-height - 4px;
+    border-radius: Theme.radius-sm;
+    background: ta.has-hover && root.enabled ? Theme.hover : transparent;
+    animate background { duration: Theme.quick; }
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-expanded: !root.collapsed;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.collapsed = !root.collapsed;
+            root.toggled();
+        }
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
+        clicked => {
+            if (root.enabled) {
+                root.collapsed = !root.collapsed;
+                root.toggled();
+            }
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 2px;
+        padding-right: Theme.space-2;
+        spacing: Theme.space-1;
+        Rectangle {
+            width: 14px;
+            Image {
+                accessible-role: none;
+                source: @image-url("../icons/chevron-right.svg");
+                colorize: ta.has-hover ? Theme.text : Theme.text-muted;
+                width: 10px;
+                height: 10px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                transform-rotation: root.collapsed ? 0deg : 90deg;
+            }
+        }
+        Text {
+            accessible-role: none;
+            text: root.label;
+            color: ta.has-hover ? Theme.text : Theme.text-secondary;
+            font-size: Theme.font-xs;
+            font-weight: Theme.weight-medium;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if root.tag != "": Text {
+            accessible-role: none;
+            text: root.tag;
+            color: Theme.accent-text;
+            font-size: Theme.font-xs;
+            vertical-alignment: center;
+        }
+        if root.note != "": Text {
+            accessible-role: none;
+            text: root.note;
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            vertical-alignment: center;
+        }
+    }
+}
+
+/// Bordered scrollable list box (`Theme.base` + `1px Theme.border`) with
+/// automatic max-height cap.
+export component ListBox inherits Rectangle {
+    in property <length> max-list-height: 240px;
+    out property <bool> overflowing: inner.preferred-height > root.max-list-height;
+
+    height: min(inner.preferred-height, root.max-list-height);
+    border-radius: Theme.radius-md;
+    background: Theme.base;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    ScrollPane {
+        inner := VerticalLayout {
+            padding: 2px;
+            spacing: 2px;
+            @children
+        }
+    }
+}
+
+/// Selectable, hoverable list row with optional indentation and `@children`.
+export component ListRow inherits Rectangle {
+    in property <bool> selected: false;
+    in property <bool> enabled: true;
+    in property <string> label: "";
+    callback clicked();
+
+    height: Theme.control-height;
+    border-radius: Theme.radius-sm;
+    background: root.selected ? Theme.raised
+        : (ta.has-hover && root.enabled ? Theme.hover : transparent);
+    animate background { duration: Theme.quick; }
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.selected;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) { root.clicked(); }
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
+        clicked => {
+            if (root.enabled) { root.clicked(); }
+        }
+    }
+
+    @children
+}

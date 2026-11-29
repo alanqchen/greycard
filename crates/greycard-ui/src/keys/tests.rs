@@ -483,15 +483,21 @@ fn w_arms_the_white_balance_pipette() {
 fn m_and_shift_m_start_a_mask_placed_by_the_next_drag() {
     let (app, state, _worker) = develop_window();
     let masks = |state: &std::rc::Rc<crate::Shared>| state.borrow().develop.edit.adjustments.len();
+    // M opens the Masks panel without creating a new mask automatically.
     press(&app, "m");
     assert_eq!(app.get_panel_tab(), "Masks");
-    assert_eq!(app.get_placing(), "Linear");
+    assert_eq!(app.get_placing(), "");
+    assert_eq!(masks(&state), 0);
+
+    // Shift+M creates a new Radial mask placed by the next drag.
+    shifted(&app, "M");
+    assert_eq!(app.get_placing(), "Radial");
     assert!(app.get_placing_into());
     assert_eq!(masks(&state), 1);
     app.invoke_place_pressed(300.0, 200.0, false);
     app.invoke_place_dragged(600.0, 500.0);
     app.invoke_place_released();
-    assert_eq!(app.get_component_kind(), "Linear");
+    assert_eq!(app.get_component_kind(), "Radial");
     assert_eq!(
         state.borrow().develop.edit.adjustments[0]
             .mask
@@ -500,25 +506,11 @@ fn m_and_shift_m_start_a_mask_placed_by_the_next_drag() {
         1
     );
 
+    // Shift+M again before a drag: puts the shape down.
     shifted(&app, "M");
     assert_eq!(app.get_placing(), "Radial");
     assert_eq!(masks(&state), 2);
-    press(&app, "m");
-    assert_eq!(app.get_placing(), "Linear", "the shape in hand changed");
-    assert_eq!(masks(&state), 2, "in the same mask");
     shifted(&app, "M");
-    assert_eq!(app.get_placing(), "Radial");
-    app.invoke_place_pressed(300.0, 200.0, false);
-    app.invoke_place_dragged(600.0, 500.0);
-    app.invoke_place_released();
-    assert_eq!(app.get_component_kind(), "Radial");
-    assert_eq!(masks(&state), 2);
-
-    // Again before a drag: down, as the button again.
-    press(&app, "m");
-    assert_eq!(app.get_placing(), "Linear");
-    assert_eq!(masks(&state), 3);
-    press(&app, "m");
     assert_eq!(app.get_placing(), "");
 }
 
@@ -543,7 +535,7 @@ fn the_brush_keys_feather_and_flow_and_o_shows_the_mask() {
     ctrl("[");
     assert_eq!(app.get_brush_feather(), 0.5);
     assert_eq!(app.get_brush_flow(), 1.0);
-    press(&app, "m");
+    shifted(&app, "M");
     app.invoke_add_shape("Brush".into(), "Add".into());
     assert_eq!(app.get_placing(), "Brush");
     shifted(&app, "}");
@@ -578,7 +570,7 @@ fn the_brackets_size_the_brush_in_hand_and_else_turn_the_frame() {
     }
     press(&app, "]");
     assert_eq!(turns.get(), 1, "nothing in hand: a turn");
-    press(&app, "m");
+    shifted(&app, "M");
     app.invoke_add_shape("Brush".into(), "Add".into());
     assert_eq!(app.get_placing(), "Brush");
     let size = app.get_brush_size();
@@ -728,7 +720,7 @@ fn the_grid_keeps_shift_left_from_an_action_there() {
     let mut map = Keymap::default();
     assert!(map.set("previous-frame", "A"));
     assert!(map.set("crop", "Shift+Left"));
-    assert_eq!(map.resolve("Shift+Left", false, LOUPE), "R");
+    assert_eq!(map.resolve("Shift+Left", false, LOUPE), "C");
     assert_eq!(map.resolve("Shift+Left", false, GRID), "Shift+Left");
     assert_eq!(map.resolve("Shift+A", false, LOUPE), "Shift+Left");
     assert_eq!(map.resolve("Left", false, GRID), "Left");
@@ -892,8 +884,8 @@ fn r_in_the_middle_of_a_crop_drag_keeps_the_drag() {
     assert_eq!(changes.get(), entered);
 }
 
-/// The pipette in hand, then M or R: the pipette is put down, so
-/// the next drag is the shape's or the crop's alone.
+/// The pipette in hand, then M, Shift+M, or R: the pipette is put down,
+/// so the next drag is the shape's or the crop's alone.
 #[test]
 fn a_tool_key_puts_the_pipette_down() {
     let (app, state, _worker) = develop_window();
@@ -901,12 +893,19 @@ fn a_tool_key_puts_the_pipette_down() {
     assert_eq!(app.get_picking(), "White");
     press(&app, "m");
     assert_eq!(app.get_picking(), "");
-    assert_eq!(app.get_placing(), "Linear");
+    assert_eq!(app.get_panel_tab(), "Masks");
+    assert_eq!(app.get_placing(), "");
+
+    press(&app, "w");
+    assert_eq!(app.get_picking(), "White");
+    shifted(&app, "M");
+    assert_eq!(app.get_picking(), "");
+    assert_eq!(app.get_placing(), "Radial");
     // Placed by the drag, and only placed.
     app.invoke_place_pressed(300.0, 200.0, false);
     app.invoke_place_dragged(600.0, 500.0);
     app.invoke_place_released();
-    assert_eq!(app.get_component_kind(), "Linear");
+    assert_eq!(app.get_component_kind(), "Radial");
     assert_eq!(app.get_picking(), "");
 
     press(&app, "w");
@@ -915,9 +914,9 @@ fn a_tool_key_puts_the_pipette_down() {
     assert_eq!(app.get_picking(), "", "put down for the crop");
     assert!(app.get_crop_mode());
     press(&app, "r");
-    press(&app, "m");
+    shifted(&app, "M");
     assert_eq!(app.get_picking(), "");
-    assert_eq!(app.get_placing(), "Linear");
+    assert_eq!(app.get_placing(), "Radial");
     assert_eq!(state.borrow().develop.edit.adjustments.len(), 2);
 }
 
@@ -1054,7 +1053,7 @@ fn the_actions_are_the_tables_lines() {
         .collect();
     let held: usize = actions().iter().map(|a| 1 + a.alternates.len()).sum();
     assert_eq!(defaults.len(), held, "two actions, one default");
-    // Redo alone has a second default.
+    // Redo, Crop (C or R), and Retouch (H or Q) have a second default.
     let alternated: Vec<_> = actions()
         .iter()
         .filter(|a| !a.alternates.is_empty())
@@ -1062,8 +1061,12 @@ fn the_actions_are_the_tables_lines() {
         .collect();
     assert_eq!(
         alternated,
-        [("redo", "Ctrl+Shift+Z", &["Ctrl+Y"][..])],
-        "the only action with two defaults"
+        [
+            ("redo", "Ctrl+Shift+Z", &["Ctrl+Y"][..]),
+            ("crop", "C", &["R"][..]),
+            ("remove", "H", &["Q"][..]),
+        ],
+        "actions with two defaults"
     );
     // J's two lines are one action.
     let j = actions().iter().find(|a| a.default == "J").unwrap();
@@ -1154,7 +1157,7 @@ fn a_shared_chord_is_reported() {
     assert_eq!(found.len(), 2);
     assert_eq!(
         map.resolve("Ctrl+Z", false, LOUPE),
-        "R",
+        "C",
         "the crop was put there, undo holds it by default"
     );
     // Both moved there: the first in the table.
@@ -1174,14 +1177,14 @@ fn a_shared_chord_is_reported() {
     assert_eq!(also("library"), "");
     // On a fixed key the action has it, and says so.
     assert!(map.set("crop", "1"));
-    assert_eq!(map.resolve("1", false, LOUPE), "R");
+    assert_eq!(map.resolve("1", false, LOUPE), "C");
     let found = map.conflicts(false);
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].1, vec!["Set a rating, or clear it"]);
     // Reset to defaults: no conflict, every press as shipped.
     map.reset();
     assert!(map.conflicts(false).is_empty());
-    assert_eq!(map.resolve("R", false, LOUPE), "R");
+    assert_eq!(map.resolve("R", false, LOUPE), "C");
     assert_eq!(map.resolve("1", false, LOUPE), "1");
 }
 
@@ -1223,7 +1226,7 @@ fn redo_moved_lets_go_of_both_defaults_and_reset_brings_them_back() {
             .map(|r| r.id.to_string())
             .collect::<Vec<_>>()
     };
-    assert_eq!(wide(&map), ["redo"]);
+    assert_eq!(wide(&map), ["redo", "crop", "remove"]);
 
     assert!(map.set("redo", "Ctrl+U"));
     assert_eq!(map.resolve("Ctrl+U", false, LOUPE), "Ctrl+Shift+Z");
@@ -1232,12 +1235,12 @@ fn redo_moved_lets_go_of_both_defaults_and_reset_brings_them_back() {
     }
     assert_eq!(redo_keys(&map, false), ("Ctrl+U".into(), "Ctrl+U".into()));
     assert_eq!(redo_keys(&map, true), ("Cmd+U".into(), "Cmd+U".into()));
-    assert!(wide(&map).is_empty());
+    assert_eq!(wide(&map), ["crop", "remove"]);
     assert!(map.conflicts(false).is_empty());
     // Either default, now free, is another action's without a word.
     assert!(map.set("crop", "Ctrl+Y"));
     assert!(map.set("mat", "Ctrl+Shift+Z"));
-    assert_eq!(map.resolve("Ctrl+Y", false, LOUPE), "R");
+    assert_eq!(map.resolve("Ctrl+Y", false, LOUPE), "C");
     assert_eq!(map.resolve("Ctrl+Shift+Z", false, LOUPE), "F");
     assert!(map.conflicts(false).is_empty());
     assert!(map.conflicts(true).is_empty());
@@ -1288,7 +1291,7 @@ fn an_action_on_either_of_redos_defaults_conflicts() {
         assert_eq!(of("crop"), Some(vec!["Redo"]), "{c}");
         assert_eq!(of("redo"), Some(vec!["Crop, and Done"]), "{c}");
         assert_eq!(found.len(), 2, "{c}");
-        assert_eq!(map.resolve(c, false, LOUPE), "R", "{c}: the crop's");
+        assert_eq!(map.resolve(c, false, LOUPE), "C", "{c}: the crop's");
         let other = if c == "Ctrl+Y" {
             "Ctrl+Shift+Z"
         } else {
@@ -1337,7 +1340,7 @@ fn settings_without_redo_leave_it_at_its_defaults() {
     for c in ["Ctrl+Shift+Z", "Ctrl+Y"] {
         assert_eq!(map.resolve(c, false, LOUPE), "Ctrl+Shift+Z", "{c}");
     }
-    assert_eq!(map.resolve("K", false, LOUPE), "R");
+    assert_eq!(map.resolve("K", false, LOUPE), "C");
     assert_eq!(map.saved(), saved);
 }
 
@@ -1563,7 +1566,7 @@ fn repeated(app: &App, key: &str) {
 #[test]
 fn a_key_bound_in_the_settings_sheet_is_what_the_window_goes_by() {
     let (app, _state, _worker) = settings_window();
-    assert_eq!(shown(&app), "R");
+    assert_eq!(shown(&app), "C or R");
     row(&app).invoke_accessible_default_action();
     assert_eq!(shown(&app), listening());
     // A modifier alone waits; the chord with it is taken.
@@ -1701,7 +1704,7 @@ fn reset_while_a_row_listens_gives_the_keys_back() {
     row(&app).invoke_accessible_default_action();
     // The sheet's last button above Done, below the last row.
     crate::testing::click_id(&app, "SettingsSheet::reset-keys-button");
-    assert_eq!(shown(&app), "R");
+    assert_eq!(shown(&app), "C or R");
     press(&app, Key::DownArrow);
     assert_eq!(app.get_settings_category(), "About", "the column's again");
     press(&app, Key::Escape);
@@ -1999,7 +2002,7 @@ fn a_text_box_keeps_the_keys_over_the_picture() {
     press(&app, "r");
 
     // A mask's name.
-    press(&app, "m");
+    shifted(&app, "M");
     press(&app, Key::Escape);
     assert_eq!(app.get_placing(), "");
     click_on(&app, "AdjustmentsSection::name-field");
@@ -2175,7 +2178,7 @@ fn the_export_keys_are_nobodys_under_the_match_sheet() {
         app.set_export_open(false);
         settle(&app);
     }
-    app.set_match_open(true);
+    app.global::<crate::MatchState>().set_open(true);
     settle(&app);
     // On its label: a Toggle's name is the whole row's, whose
     // empty run past the label takes no click.
@@ -2190,7 +2193,7 @@ fn the_export_keys_are_nobodys_under_the_match_sheet() {
         app.global::<crate::ButtonKeys>().get_passed() > passed,
         "passed on"
     );
-    assert!(app.get_match_open());
+    assert!(app.global::<crate::MatchState>().get_open());
 }
 
 /// Under a sheet with keys of its own, a clicked button's keys go
@@ -2636,35 +2639,79 @@ fn walk_holds(
 /// over a panel slider holding the focus, as a click leaves it.
 #[test]
 fn every_sheet_holds_the_focus() {
-    macro_rules! sheets {
-        ($($name:literal: $set:ident, $get:ident;)*) => {
-            [$(($name, App::$set as fn(&App, bool), App::$get as fn(&App) -> bool)),*]
-        };
-    }
-    let sheets = sheets! {
-        "model": set_fetch_open, get_fetch_open;
-        "rejects": set_rejects_open, get_rejects_open;
-        "delete": set_delete_open, get_delete_open;
-        "look remove": set_look_remove_open, get_look_remove_open;
-        "look rename": set_look_rename_open, get_look_rename_open;
-        "time shift": set_time_shift_open, get_time_shift_open;
-        "overwrite": set_overwrite_open, get_overwrite_open;
-        "backup": set_archive_open, get_archive_open;
-        "archive rejects": set_archive_rejects_open, get_archive_rejects_open;
-        "match": set_match_open, get_match_open;
-        "preset": set_preset_open, get_preset_open;
-        "preset report": set_preset_report_open, get_preset_report_open;
-        "Lightroom": set_lr_open, get_lr_open;
-        "RawTherapee": set_rt_open, get_rt_open;
-        "collection": set_collection_sheet_open, get_collection_sheet_open;
-        "preset group": set_preset_group_sheet_open, get_preset_group_sheet_open;
-        "root": set_root_sheet_open, get_root_sheet_open;
-        "sync": set_sync_open, get_sync_open;
-        "export": set_export_open, get_export_open;
-        "import": set_import_open, get_import_open;
-        "settings": set_settings_open, get_settings_open;
-        "keys": set_keys_open, get_keys_open;
-    };
+    type Sheet = (&'static str, fn(&App, bool), fn(&App) -> bool);
+    let sheets: [Sheet; 22] = [
+        ("model", App::set_fetch_open, App::get_fetch_open),
+        ("rejects", App::set_rejects_open, App::get_rejects_open),
+        ("delete", App::set_delete_open, App::get_delete_open),
+        (
+            "look remove",
+            |a, v| a.global::<crate::LookRemoveState>().set_open(v),
+            |a| a.global::<crate::LookRemoveState>().get_open(),
+        ),
+        (
+            "look rename",
+            |a, v| a.global::<crate::LookRenameState>().set_open(v),
+            |a| a.global::<crate::LookRenameState>().get_open(),
+        ),
+        (
+            "time shift",
+            |a, v| a.global::<crate::TimeShiftState>().set_open(v),
+            |a| a.global::<crate::TimeShiftState>().get_open(),
+        ),
+        (
+            "overwrite",
+            |a, v| a.global::<crate::OverwriteState>().set_open(v),
+            |a| a.global::<crate::OverwriteState>().get_open(),
+        ),
+        ("backup", App::set_archive_open, App::get_archive_open),
+        (
+            "archive rejects",
+            App::set_archive_rejects_open,
+            App::get_archive_rejects_open,
+        ),
+        (
+            "match",
+            |a, v| a.global::<crate::MatchState>().set_open(v),
+            |a| a.global::<crate::MatchState>().get_open(),
+        ),
+        ("preset", App::set_preset_open, App::get_preset_open),
+        (
+            "preset report",
+            |a, v| a.global::<crate::PresetReportState>().set_open(v),
+            |a| a.global::<crate::PresetReportState>().get_open(),
+        ),
+        (
+            "Lightroom",
+            |a, v| a.global::<crate::LightroomState>().set_open(v),
+            |a| a.global::<crate::LightroomState>().get_open(),
+        ),
+        (
+            "RawTherapee",
+            |a, v| a.global::<crate::RawTherapeeState>().set_open(v),
+            |a| a.global::<crate::RawTherapeeState>().get_open(),
+        ),
+        (
+            "collection",
+            App::set_collection_sheet_open,
+            App::get_collection_sheet_open,
+        ),
+        (
+            "preset group",
+            App::set_preset_group_sheet_open,
+            App::get_preset_group_sheet_open,
+        ),
+        (
+            "root",
+            |a, v| a.global::<crate::RootSheetState>().set_open(v),
+            |a| a.global::<crate::RootSheetState>().get_open(),
+        ),
+        ("sync", App::set_sync_open, App::get_sync_open),
+        ("export", App::set_export_open, App::get_export_open),
+        ("import", App::set_import_open, App::get_import_open),
+        ("settings", App::set_settings_open, App::get_settings_open),
+        ("keys", App::set_keys_open, App::get_keys_open),
+    ];
     for (name, set, get) in sheets {
         for back in [false, true] {
             let (app, state, _worker) = develop_window();
@@ -2736,7 +2783,7 @@ fn a_sheet_closed_over_another_leaves_the_keys_to_the_window() {
             "export, overwrite",
             App::set_export_open,
             App::get_export_open,
-            App::set_overwrite_open,
+            |a: &App, v: bool| a.global::<crate::OverwriteState>().set_open(v),
         ),
         (
             "import, model",
@@ -2776,11 +2823,12 @@ fn a_sheet_with_no_control_leaves_the_keys_to_the_window() {
             let (app, _state, _worker) = develop_window();
             let cancels = Rc::new(std::cell::Cell::new(0));
             let counted = cancels.clone();
-            app.on_lr_cancel(move || counted.set(counted.get() + 1));
-            app.set_lr_step(1);
-            app.set_lr_busy(true);
-            app.set_lr_running(true);
-            app.set_lr_open(true);
+            app.global::<crate::LightroomState>()
+                .on_cancel(move || counted.set(counted.get() + 1));
+            app.global::<crate::LightroomState>().set_step(1);
+            app.global::<crate::LightroomState>().set_busy(true);
+            app.global::<crate::LightroomState>().set_running(true);
+            app.global::<crate::LightroomState>().set_open(true);
             crate::testing::settle(&app);
             for _ in 0..tabs {
                 if back {
@@ -2791,8 +2839,8 @@ fn a_sheet_with_no_control_leaves_the_keys_to_the_window() {
                 }
             }
             // The import over, its buttons on again, untouched.
-            app.set_lr_running(false);
-            app.set_lr_busy(false);
+            app.global::<crate::LightroomState>().set_running(false);
+            app.global::<crate::LightroomState>().set_busy(false);
             crate::testing::settle(&app);
             press(&app, Key::Escape);
             crate::testing::settle(&app);

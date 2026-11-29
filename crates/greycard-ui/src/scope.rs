@@ -26,10 +26,10 @@ fn color_of(cb: f32, cr: f32) -> [f32; 3] {
 /// marks, 0 to 2 a channel and 3 the luma. On the histogram a mark is
 /// a line the height of the picture and its `y` says nothing.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Mark {
-    pub x: f32,
-    pub y: f32,
-    pub channel: usize,
+pub(crate) struct Mark {
+    pub(crate) x: f32,
+    pub(crate) y: f32,
+    pub(crate) channel: usize,
 }
 
 /// Where an encoded color lands on `scope`, `across` being how far
@@ -40,7 +40,7 @@ pub struct Mark {
 /// each channel and the luma's level, the waveform's three channels
 /// at the pixel's column, the parade's the same in their panels, and
 /// the vectorscope's one cell.
-pub fn marks(scope: Scope, c: [f32; 3], across: f32) -> Vec<Mark> {
+pub(crate) fn marks(scope: Scope, c: [f32; 3], across: f32) -> Vec<Mark> {
     let (w, h) = scope.size();
     let (w, h) = (w as usize, h as usize);
     let column = ((across.clamp(0.0, 1.0) * COLUMNS as f32) as usize).min(COLUMNS - 1);
@@ -99,7 +99,7 @@ const RADIUS: f32 = WHEEL as f32 / 2.0;
 
 /// The scope as a picture for the panel. `bins` is what [`bins`] or
 /// the compute pass made, the histogram first.
-pub fn draw(scope: Scope, bins: &[u32]) -> slint::Image {
+pub(crate) fn draw(scope: Scope, bins: &[u32]) -> slint::Image {
     let (w, h) = scope.size();
     let mut buf = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(w, h);
     let px = buf.make_mut_slice();
@@ -186,8 +186,10 @@ fn histogram(px: &mut [slint::Rgb8Pixel], w: usize, h: usize, bins: &[u32]) {
         .max(1) as f32;
     let height = |n: u32| ((n as f32 / peak).min(1.0).sqrt() * h as f32).ceil() as usize;
     // The channels' colors: the fill a share of them, the line whole.
+    // Kept subtle so where all three channels overlap the grey fill
+    // stays airy and translucent beneath the crisp RGB lines.
     const COLORS: [[u8; 3]; 3] = [[240, 82, 72], [84, 214, 112], [92, 136, 255]];
-    const FILL: f32 = 0.24;
+    const FILL: f32 = 0.13;
     let heights: Vec<[usize; 3]> = (0..w)
         .map(|x| {
             let bin = x * LEVELS / w;

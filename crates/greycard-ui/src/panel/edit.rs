@@ -547,6 +547,7 @@ pub(crate) fn develop_soon(
         return;
     }
     crate::panel::original::off(st, &app, true);
+    crate::panel::history::peek_ends(st);
     app.window().request_redraw();
     schedule_save(st, app_weak.clone());
     st.develop.debounce.start(
@@ -783,6 +784,10 @@ pub(crate) fn read_edit(app: &App, base: &Edit, target: Option<usize>) -> Edit {
     edit.camera.tone_curve = app.get_camera_tone_curve()
         && app.get_camera_profile_has_curve()
         && !edit.camera.profile.is_embedded();
+    edit.camera.amount = greycard_edit::Camera::clamp_amount(
+        edit.camera.profile.is_embedded(),
+        app.get_camera_profile_amount(),
+    );
     edit.look_lut.lut = greycard_edit::look::LutChoice::from_name(app.get_look_name().as_str());
     edit.look_lut.strength = app.get_look_strength().clamp(0.0, 1.0);
     edit.retouch.enabled = app.get_retouch_enabled();
@@ -1090,6 +1095,7 @@ pub(crate) fn show_edit(st: &State, edit: &Edit, app: &App, target: Option<usize
     // preset that brings another camera's profile says so at once.
     show_profiles(st, &edit.camera, app);
     app.set_camera_tone_curve(edit.camera.tone_curve);
+    app.set_camera_profile_amount(edit.camera.amount);
     // The list, its note and the strength follow the choice, so an
     // undo or a preset that brings a look says so at once.
     show_looks(st, &edit.look_lut, app);
@@ -1304,91 +1310,76 @@ pub(crate) fn read_folds(app: &App) -> Vec<String> {
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
+    let ctx = crate::ui_ctx::UiCtx::new(app, state, worker);
     // Try again on a card the learned denoiser lost: this card's record
     // taken off, the tiers back in this process, and the frame
     // developed again, as a change on the panel is. A loss after it is
     // put on record again as any is.
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_retry_learned(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let root = state
-                .borrow()
-                .develop
-                .store
-                .as_ref()
-                .map(|s| s.root().to_path_buf());
-            crate::ai::forget_learned_off_card(root.as_deref());
-            crate::panel::deliver::show_learned_unavailable(&app);
-            app.invoke_develop_changed();
-        });
-    }
+    app.on_retry_learned(ctx.on(|app, state| {
+        let root = state
+            .borrow()
+            .develop
+            .store
+            .as_ref()
+            .map(|s| s.root().to_path_buf());
+        crate::ai::forget_learned_off_card(root.as_deref());
+        crate::panel::deliver::show_learned_unavailable(&app);
+        app.invoke_develop_changed();
+    }));
     // A change the engine must see: the viewport previews what it can
     // at once, and the develop waits until the sliders rest.
-    {
+    app.on_develop_changed(ctx.on_w(|app, state, worker| {
+        let mut st = state.borrow_mut();
+        // A custom white on the panel: As shot's switch, if it went
+        // off, has given back what it had; a slider, Auto, or the
+        // dropper chose a new one. Either way nothing is left to
+        // give back.
+        if !app.get_as_shot() {
+            crate::panel::color::forget_before_as_shot(&mut st);
+        }
+        // A develop control reached in culling is the way out of
+        // it: the frame develops, with that control as set.
+        if st.culling.cull.is_some() {
+            let with = control_over_frame(&mut st, &app);
+            leave_cull(&mut st, &app, worker, with);
+            return;
+        }
+        crate::panel::cull::leave_developed(&mut st, &app);
+        crate::panel::original::off(&mut st, &app, true);
+        crate::panel::sync::clear_active_preset(&mut st, &app);
+        let picked = st.develop.edit.lens.chosen.clone();
+        st.develop.edit = read_edit(&app, &st.develop.edit, st.develop.target);
+        // Another lens picked: the line under the picker names it.
+        if st.develop.edit.lens.chosen != picked {
+            let d = &st.develop;
+            crate::panel::assets::show_lens(&d.lens, &d.lens_options, &d.edit.lens.chosen, &app);
+        }
+        app.window().request_redraw();
+        schedule_save(&mut st, app.as_weak());
         let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_develop_changed(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let mut st = state.borrow_mut();
-            // A custom white on the panel: As shot's switch, if it went
-            // off, has given back what it had; a slider, Auto, or the
-            // dropper chose a new one. Either way nothing is left to
-            // give back.
-            if !app.get_as_shot() {
-                crate::panel::color::forget_before_as_shot(&mut st);
-            }
-            // A develop control reached in culling is the way out of
-            // it: the frame develops, with that control as set.
-            if st.culling.cull.is_some() {
-                let with = control_over_frame(&mut st, &app);
-                leave_cull(&mut st, &app, &worker, with);
-                return;
-            }
-            crate::panel::cull::leave_developed(&mut st, &app);
-            crate::panel::original::off(&mut st, &app, true);
-            let picked = st.develop.edit.lens.chosen.clone();
-            st.develop.edit = read_edit(&app, &st.develop.edit, st.develop.target);
-            // Another lens picked: the line under the picker names it.
-            if st.develop.edit.lens.chosen != picked {
-                let d = &st.develop;
-                crate::panel::assets::show_lens(
-                    &d.lens,
-                    &d.lens_options,
-                    &d.edit.lens.chosen,
-                    &app,
-                );
-            }
-            app.window().request_redraw();
-            schedule_save(&mut st, app.as_weak());
-            let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-            st.develop.debounce.start(
-                slint::TimerMode::SingleShot,
-                std::time::Duration::from_millis(DEBOUNCE_MS),
-                move || {
-                    let Some(app) = app_weak.upgrade() else {
-                        return;
-                    };
-                    let mut st = state.borrow_mut();
-                    if !develops_here(&st) {
-                        return;
-                    }
-                    st.develop.generation += 1;
-                    app.set_status(tr!("developing...").into());
-                    app.set_busy(true);
-                    worker.send(Job::Develop {
-                        edit: edit_to_develop(&app, &st.develop.edit),
-                        generation: st.develop.generation,
-                        turn: current_turn(&st),
-                        of: develop_of(&st),
-                    });
-                },
-            );
-        });
-    }
+        st.develop.debounce.start(
+            slint::TimerMode::SingleShot,
+            std::time::Duration::from_millis(DEBOUNCE_MS),
+            move || {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                let mut st = state.borrow_mut();
+                if !develops_here(&st) {
+                    return;
+                }
+                st.develop.generation += 1;
+                app.set_status(tr!("developing...").into());
+                app.set_busy(true);
+                worker.send(Job::Develop {
+                    edit: edit_to_develop(&app, &st.develop.edit),
+                    generation: st.develop.generation,
+                    turn: current_turn(&st),
+                    of: develop_of(&st),
+                });
+            },
+        );
+    }));
 }
 
 #[cfg(test)]
@@ -1397,43 +1388,13 @@ mod tests;
 #[cfg(test)]
 mod fill_tests;
 
-/// Flip section `name`'s switch on the panel, by the property its eye
-/// is bound to: false for a section with none here.
-fn flip_switch(app: &App, name: &str) -> bool {
-    macro_rules! flip {
-        ($get:ident, $set:ident) => {{
-            app.$set(!app.$get());
-            true
-        }};
-    }
-    match name {
-        "light" => flip!(get_light_enabled, set_light_enabled),
-        "noise" => flip!(get_noise_enabled, set_noise_enabled),
-        "detail" => flip!(get_detail_enabled, set_detail_enabled),
-        "sharpen" => flip!(get_sharpen, set_sharpen),
-        "output-sharpen" => flip!(get_output_sharpen_enabled, set_output_sharpen_enabled),
-        "vignette" => flip!(get_vignette_enabled, set_vignette_enabled),
-        "grain" => flip!(get_grain_enabled, set_grain_enabled),
-        "lens" => flip!(get_lens_enabled, set_lens_enabled),
-        "curves" => flip!(get_curves_enabled, set_curves_enabled),
-        "color" => flip!(get_color_enabled, set_color_enabled),
-        "mixer" => flip!(get_mixer_enabled, set_mixer_enabled),
-        "black-and-white" => flip!(get_bw_enabled, set_bw_enabled),
-        "grading" => flip!(get_grading_enabled, set_grading_enabled),
-        "tint" => flip!(get_tint_enabled, set_tint_enabled),
-        _ => false,
-    }
-}
-
-/// The edit a peek shows (§757): the panel's, section `name` flipped,
-/// the panel left as it was. None for a section with no switch.
+/// The edit a peek shows (§757): the panel's, section `name` flipped
+/// directly in Rust without mutating Slint widget state. None for a
+/// section with no switch.
 pub(crate) fn peeked_edit(st: &State, app: &App, name: &str) -> Option<Edit> {
-    if !flip_switch(app, name) {
-        return None;
-    }
-    let edit = read_edit(app, &st.develop.edit, st.develop.target);
-    flip_switch(app, name);
-    Some(edit)
+    let mut edit = read_edit(app, &st.develop.edit, st.develop.target);
+    edit.toggle_section_enabled(st.develop.target, name)
+        .then_some(edit)
 }
 
 /// `edit` developed for the view alone: a new generation, nothing
@@ -1489,16 +1450,13 @@ pub(crate) fn peek_view(st: &mut State, app: &App, edit: Option<Edit>) {
 /// view while held, and the panel's own edit again on release. Not on
 /// the Masks tab, whose sections are a mask's.
 pub(crate) fn install_peek(app: &App, state: &Rc<Shared>) {
-    let (state, weak) = (state.clone(), app.as_weak());
-    app.on_section_peeked(move |name, on| {
-        let Some(app) = weak.upgrade() else {
-            return;
-        };
-        if app.get_panel_tab() != "Develop" {
+    let ctx = crate::ui_ctx::UiCtx::state_only(app, state);
+    app.on_section_peeked(ctx.on2(|app, state, name: slint::SharedString, on: bool| {
+        if on && app.get_panel_tab() != "Develop" {
             return;
         }
         let mut st = state.borrow_mut();
-        if !develops_here(&st) {
+        if on && !develops_here(&st) {
             return;
         }
         let edit = if on {
@@ -1510,5 +1468,5 @@ pub(crate) fn install_peek(app: &App, state: &Rc<Shared>) {
             None
         };
         peek_view(&mut st, &app, edit);
-    });
+    }));
 }

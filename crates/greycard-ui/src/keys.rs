@@ -235,7 +235,9 @@ pub(crate) const TABLE: &[Group] = &[
             act(
                 "loupe",
                 &["E"],
-                marked::tr!("Library's loupe: one photo, to cull"),
+                marked::tr!(
+                    "In Library, the loupe (one photo, to cull); in Develop, the Edit tool"
+                ),
             ),
             act(
                 "develop",
@@ -252,13 +254,17 @@ pub(crate) const TABLE: &[Group] = &[
                 &["Ctrl+2"],
                 marked::tr!("The Develop workspace"),
             ),
+            act(
+                "info",
+                &["I"],
+                marked::tr!("Info: the photo's file and metadata, and back"),
+            ),
             act("lightbox", &["L"], marked::tr!("The lightbox, and back")),
             act(
                 "overlays",
                 &["J"],
                 marked::tr!("In the lightbox, the rating, flag, and label on the tiles, or not"),
             ),
-            act("cull", &["C"], marked::tr!("Library's loupe, as E")),
             act(
                 "compare",
                 &["V"],
@@ -405,11 +411,12 @@ pub(crate) const TABLE: &[Group] = &[
                 &["Ctrl+Shift+S"],
                 marked::tr!("Sync the selected photos to the open one"),
             ),
-            act("crop", &["R"], marked::tr!("Crop, and Done")),
-            act(
+            acts("crop", &["C", "R"], "C or R", marked::tr!("Crop, and Done")),
+            acts(
                 "remove",
-                &["Q"],
-                marked::tr!("Remove: the healing, clone and fill tools, and back"),
+                &["H", "Q"],
+                "H or Q",
+                marked::tr!("Retouch: the healing, clone and fill tools, and back"),
             ),
             act(
                 "white-balance",
@@ -419,7 +426,7 @@ pub(crate) const TABLE: &[Group] = &[
             act(
                 "linear-mask",
                 &["M"],
-                marked::tr!("New mask with a Linear, placed by the next drag"),
+                marked::tr!("Masks: open the Masks panel, and back"),
             ),
             act(
                 "radial-mask",

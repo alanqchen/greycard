@@ -1,0 +1,93 @@
+// Legacy edge-strip sidebar collapse handles.
+
+import { Theme } from "../theme.slint";
+import { TipArea } from "../kit/tip.slint";
+
+// The handle on a panel's edge that puts the panel away and brings it
+// back (§756): a tab hanging from the panel's border into the picture,
+// in the panel's own colour, its chevron pointing the way the edge will
+// move; the border beside it is the drag that sizes the panel. Quiet,
+// it shows only under the pointer, so a picture with everything put
+// away is the picture alone and the handles are still there to be
+// found.
+export component EdgeArrow inherits Rectangle {
+    in property <image> icon;
+    in property <bool> quiet: false;
+    in property <string> words;
+    in property <string> label;
+    /// The border the handle hangs from (§756): "left" for the left
+    /// pane's right edge, "right" for the right panel's left edge,
+    /// "bottom" for the strip's top. Its open side is that border's,
+    /// its rounded side the picture's.
+    in property <string> side: "left";
+    /// Kept for the callers: the handle is the panel's own colour on
+    /// any ground, so a light surround changes nothing.
+    in property <bool> light-ground: false;
+    callback clicked();
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    touch := TipArea {
+        words: root.words;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Rectangle {
+        opacity: root.quiet && !touch.has-hover ? 0 : 1;
+        background: touch.has-hover ? Theme.hover : Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-top-left-radius: root.side == "right" || root.side == "bottom" ? Theme.radius-sm : 0;
+        border-bottom-left-radius: root.side == "right" ? Theme.radius-sm : 0;
+        border-top-right-radius: root.side == "left" || root.side == "bottom" ? Theme.radius-sm : 0;
+        border-bottom-right-radius: root.side == "left" ? Theme.radius-sm : 0;
+        Image {
+            width: 12px;
+            height: 12px;
+            source: root.icon;
+            colorize: touch.has-hover ? Theme.text : Theme.text-secondary;
+        }
+    }
+}
+
+
+// One of the thin strips along the window's left, right and bottom
+// edges (§756): outside the picture, as Lightroom's, the whole strip a
+// press that folds the panel beside it or brings it back, a small
+// chevron at its middle pointing the way the panel will move. Lighter
+// under the pointer.
+export component EdgeStrip inherits Rectangle {
+    in property <image> icon;
+    in property <string> words;
+    in property <string> label;
+    /// Along the foot rather than down a side.
+    in property <bool> across: false;
+    /// A 1 px border on the content-facing inner edge (top when
+    /// across, right when vertical).
+    in property <bool> inner-border: false;
+    callback clicked();
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    background: touch.has-hover ? Theme.hover : Theme.base;
+    animate background { duration: Theme.quick; }
+    if root.inner-border: Rectangle {
+        x: root.across ? 0px : parent.width - 1px;
+        y: 0px;
+        width: root.across ? parent.width : 1px;
+        height: root.across ? 1px : parent.height;
+        background: Theme.border;
+    }
+    touch := TipArea {
+        words: root.words;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Image {
+        width: root.across ? 10px : 8px;
+        height: root.across ? 8px : 10px;
+        source: root.icon;
+        colorize: touch.has-hover ? Theme.text : Theme.text-muted;
+    }
+}
+

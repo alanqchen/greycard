@@ -69,6 +69,7 @@ fn at(app: &App, base: slint::LogicalPosition, f: (f32, f32)) -> (f32, f32) {
 fn a_drag_outside_the_crop_draws_a_new_one_with_the_right_fractions() {
     let app = window(1);
     let (_state, base) = draw_setup(&app);
+    app.set_crop_draw_armed(true);
     // Well clear of the crop at the middle (0.4 to 0.6 each way),
     // to its near corner and past its far one.
     let press = at(&app, base, (0.05, 0.05));
@@ -95,6 +96,7 @@ fn a_drag_outside_the_crop_draws_a_new_one_with_the_right_fractions() {
 fn an_aspect_set_holds_while_a_crop_is_drawn() {
     let app = window(1);
     let (_state, base) = draw_setup(&app);
+    app.set_crop_draw_armed(true);
     app.set_aspect_name("1:1".into());
     let press = at(&app, base, (0.05, 0.05));
     let to = at(&app, base, (0.09, 0.45));
@@ -139,6 +141,7 @@ fn a_drag_inside_the_crop_still_moves_it() {
 fn drawing_past_the_anchor_flips_the_rectangle() {
     let app = window(1);
     let (_state, base) = draw_setup(&app);
+    app.set_crop_draw_armed(true);
     let press = at(&app, base, (0.2, 0.2));
     let mid = at(&app, base, (0.35, 0.35));
     let past = at(&app, base, (0.05, 0.35));
@@ -165,6 +168,7 @@ fn drawing_past_the_anchor_flips_the_rectangle() {
 fn a_press_off_the_picture_is_pulled_onto_it_not_wiped() {
     let app = window(1);
     let (_state, base) = draw_setup(&app);
+    app.set_crop_draw_armed(true);
     // Just past the top left corner of the plane: off the
     // picture, where a zero-size crop there used to fail to fit
     // and fall back to the whole frame, wiping the one set.
@@ -180,6 +184,7 @@ fn a_press_off_the_picture_is_pulled_onto_it_not_wiped() {
 fn a_press_in_a_corner_a_turn_cut_away_is_pulled_onto_the_picture() {
     let app = window(1);
     let (_state, base) = draw_setup(&app);
+    app.set_crop_draw_armed(true);
     // A small straighten: a point just inside the plane's own
     // corner sits in a wedge the turn cut away, off the source
     // though it is within the unit square.
@@ -336,6 +341,7 @@ fn a_right_click_outside_the_crop_still_opens_the_frame_menu() {
 fn a_pointer_cancel_mid_draw_clears_the_anchor() {
     let app = window(1);
     let (state, base) = draw_setup(&app);
+    app.set_crop_draw_armed(true);
     let press = at(&app, base, (0.05, 0.05));
     let to = at(&app, base, (0.5, 0.4));
     let button = slint::platform::PointerEventButton::Left;
@@ -364,6 +370,157 @@ fn a_pointer_cancel_mid_draw_clears_the_anchor() {
     assert!(
         state.borrow().develop.crop_draw.is_none(),
         "the cancel let go of the anchor"
+    );
+}
+
+/// Clicking and dragging outside the inner crop area rotates the image
+/// around the crop's center, hiding the interior crop grid (and showing
+/// no alignment grid) while rotating so only the crop outline shows.
+#[test]
+fn a_drag_outside_the_crop_rotates_and_hides_the_grid() {
+    let app = window(1);
+    let (state, base) = draw_setup(&app);
+    let committed = Rc::new(RefCell::new(0usize));
+    {
+        let committed = committed.clone();
+        app.on_view_changed(move || *committed.borrow_mut() += 1);
+    }
+    app.set_crop_overlay("Thirds".into());
+    crate::testing::settle(&app);
+    assert_eq!(
+        ElementHandle::find_by_element_id(&app, "Viewport::thirds").count(),
+        1,
+        "crop grid shows at rest"
+    );
+    // Right of the crop center, dragged upward (counter-clockwise => positive angle).
+    let center = at(&app, base, (0.5, 0.5));
+    let start = (center.0 + 140.0, center.1);
+    let ccw = (center.0 + 140.0, center.1 - 40.0);
+    let button = slint::platform::PointerEventButton::Left;
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(start.0, start.1),
+        });
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerPressed {
+            position: slint::LogicalPosition::new(start.0, start.1),
+            button,
+        });
+    // Holding outside the crop box shows the straight alignment grid
+    // immediately — even before moving the pointer.
+    assert_eq!(
+        ElementHandle::find_by_element_id(&app, "Viewport::align-grid").count(),
+        1,
+        "straight alignment grid shown on rotate press-and-hold before drag"
+    );
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(ccw.0, ccw.1),
+        });
+    assert!(app.get_crop_rotating(), "rotating flag on mid-drag");
+    assert!(
+        state.borrow().develop.crop_rotate.is_some(),
+        "rotate state active"
+    );
+    let expected = (40.0f32).atan2(140.0).to_degrees();
+    assert!(
+        (app.get_geo_angle() - expected).abs() < 0.2,
+        "CCW drag gave {}°, expected ~{expected}°",
+        app.get_geo_angle()
+    );
+    // While rotating, the composition guide is hidden and the straight
+    // center-anchored alignment grid is shown over the crop area.
+    assert_eq!(
+        ElementHandle::find_by_element_id(&app, "Viewport::thirds").count(),
+        0,
+        "crop grid hidden while rotating"
+    );
+    assert_eq!(
+        ElementHandle::find_by_element_id(&app, "Viewport::align-grid").count(),
+        1,
+        "straight alignment grid shown while drag-rotating"
+    );
+    // Dragging downward (clockwise past start) gives a negative angle.
+    let cw = (center.0 + 140.0, center.1 + 40.0);
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(cw.0, cw.1),
+        });
+    assert!(
+        (app.get_geo_angle() + expected).abs() < 0.2,
+        "CW drag gave {}°, expected ~-{}",
+        app.get_geo_angle(),
+        expected
+    );
+    assert_eq!(
+        *committed.borrow(),
+        0,
+        "no view_changed commit mid-drag before release"
+    );
+    // Release ends rotation and restores the crop grid.
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerReleased {
+            position: slint::LogicalPosition::new(cw.0, cw.1),
+            button,
+        });
+    assert!(!app.get_crop_rotating(), "rotating flag cleared on release");
+    assert!(state.borrow().develop.crop_rotate.is_none());
+    assert_eq!(
+        ElementHandle::find_by_element_id(&app, "Viewport::thirds").count(),
+        1,
+        "crop grid returns after release"
+    );
+    assert_eq!(
+        *committed.borrow(),
+        1,
+        "angle committed once via view_changed on release"
+    );
+}
+
+/// Pointer cancel mid-rotate cleans up rotation state and restores the grid.
+#[test]
+fn a_pointer_cancel_mid_rotate_clears_state_and_restores_grid() {
+    let app = window(1);
+    let (state, base) = draw_setup(&app);
+    let committed = Rc::new(RefCell::new(0usize));
+    {
+        let committed = committed.clone();
+        app.on_view_changed(move || *committed.borrow_mut() += 1);
+    }
+    app.set_crop_overlay("Thirds".into());
+    crate::testing::settle(&app);
+    let center = at(&app, base, (0.5, 0.5));
+    let start = (center.0 + 140.0, center.1);
+    let ccw = (center.0 + 140.0, center.1 - 30.0);
+    let button = slint::platform::PointerEventButton::Left;
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(start.0, start.1),
+        });
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerPressed {
+            position: slint::LogicalPosition::new(start.0, start.1),
+            button,
+        });
+    // Holding outside the crop box shows the straight alignment grid
+    // immediately — even before moving the pointer.
+    assert_eq!(
+        ElementHandle::find_by_element_id(&app, "Viewport::align-grid").count(),
+        1,
+        "straight alignment grid shown on rotate press-and-hold before drag"
+    );
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(ccw.0, ccw.1),
+        });
+    assert!(app.get_crop_rotating());
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerExited);
+    assert!(!app.get_crop_rotating());
+    assert!(state.borrow().develop.crop_rotate.is_none());
+    assert_eq!(
+        ElementHandle::find_by_element_id(&app, "Viewport::thirds").count(),
+        1
     );
 }
 
@@ -709,9 +866,9 @@ fn pick(app: &App, name: &str) {
     app.invoke_geometry_changed();
 }
 
-/// The Portrait switch, clicked where it is drawn.
+/// The Portrait toggle button, clicked where it is drawn.
 fn click_portrait(app: &App) {
-    crate::testing::click_switch_by_id(app, "CropSection::portrait-toggle");
+    crate::testing::click_id(app, "CropSection::portrait-toggle");
 }
 
 /// A frame shot on end, 4000 by 6000 as it is developed: a named
@@ -1228,14 +1385,14 @@ fn the_crop_opens_under_the_starting_aspect() {
     assert_eq!(app.get_aspect_name(), "3:2");
     assert!(app.get_portrait(), "a tall photo's 3:2 is tall");
     // A custom ratio typed is a pick too.
-    app.set_aspect_custom("7:5".into());
+    app.set_aspect_custom("7:4".into());
     pick(&app, "Custom");
     press_done(&app);
     open_frame(&app, &state, 5, wide);
     press_crop(&app);
     assert_eq!(
         (app.get_aspect_name(), app.get_aspect_custom()),
-        ("Custom".into(), "7:5".into())
+        ("Custom".into(), "7:4".into())
     );
     press_done(&app);
     // And the cropped frame still keeps its own.

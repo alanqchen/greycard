@@ -298,12 +298,16 @@ pub(crate) fn ask(st: &mut State, app: &App) {
             uses_line(counted.named, counted.unread.len(), &place),
         )
     };
-    app.set_look_remove_title(title.into());
-    app.set_look_remove_files(ModelRc::new(VecModel::from(names)));
-    app.set_look_remove_uses(uses.into());
-    app.set_look_remove_note(note.into());
-    app.set_look_remove_trash(offer.trash);
-    app.set_look_remove_permanent(offer.permanent);
+    app.global::<crate::LookRemoveState>()
+        .set_title(title.into());
+    app.global::<crate::LookRemoveState>()
+        .set_files(ModelRc::new(VecModel::from(names)));
+    app.global::<crate::LookRemoveState>().set_uses(uses.into());
+    app.global::<crate::LookRemoveState>().set_note(note.into());
+    app.global::<crate::LookRemoveState>()
+        .set_trash(offer.trash);
+    app.global::<crate::LookRemoveState>()
+        .set_permanent(offer.permanent);
     st.sheets.look_remove_generation += 1;
     let generation = st.sheets.look_remove_generation;
     st.sheets.look_remove = Some(Asked {
@@ -313,7 +317,7 @@ pub(crate) fn ask(st: &mut State, app: &App) {
         offer,
         generation,
     });
-    app.set_look_remove_open(true);
+    app.global::<crate::LookRemoveState>().set_open(true);
     if !counted.unread.is_empty() && !stays {
         count_unread(app, generation, counted, name, place);
     }
@@ -337,7 +341,8 @@ fn count_unread(app: &App, generation: u64, counted: Uses, name: String, place: 
                 };
                 let st = state.borrow();
                 if st.sheets.look_remove.as_ref().map(|a| a.generation) == Some(generation) {
-                    app.set_look_remove_uses(uses_line(counted.named + on_disk, 0, &place).into());
+                    app.global::<crate::LookRemoveState>()
+                        .set_uses(uses_line(counted.named + on_disk, 0, &place).into());
                 }
             });
         });
@@ -412,7 +417,7 @@ impl Job {
 /// sheet did not offer is a no. A yes goes to a thread of its own, and
 /// [`land`] finishes it.
 pub(crate) fn answered(st: &mut State, app: &App, answer: i32) {
-    app.set_look_remove_open(false);
+    app.global::<crate::LookRemoveState>().set_open(false);
     let Some(asked) = st.sheets.look_remove.take() else {
         return;
     };
@@ -581,7 +586,7 @@ pub(crate) fn list_in(dir: Option<PathBuf>) -> Vec<Entry> {
 pub(crate) fn install(app: &App, state: &Rc<Shared>) {
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_look_remove_asked(move || {
+        app.global::<crate::LookRemoveState>().on_asked(move || {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
@@ -590,12 +595,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_look_remove_answered(move |answer| {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            answered(&mut state.borrow_mut(), &app, answer);
-        });
+        app.global::<crate::LookRemoveState>()
+            .on_answered(move |answer| {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                answered(&mut state.borrow_mut(), &app, answer);
+            });
     }
 }
 
@@ -908,18 +914,26 @@ mod tests {
             let (at, size) = crate::testing::by_id(app, "LookSection::remove-look-button");
             click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
             slint::platform::update_timers_and_animations();
-            assert!(app.get_look_remove_open());
+            assert!(app.global::<crate::LookRemoveState>().get_open());
         };
         remove(&app);
-        assert_eq!(app.get_look_remove_title(), "Remove the look Neon?");
-        assert!(app.get_look_remove_uses().contains("in this folder"));
+        assert_eq!(
+            app.global::<crate::LookRemoveState>().get_title(),
+            "Remove the look Neon?"
+        );
+        assert!(
+            app.global::<crate::LookRemoveState>()
+                .get_uses()
+                .contains("in this folder")
+        );
         let listed: Vec<String> = app
-            .get_look_remove_files()
+            .global::<crate::LookRemoveState>()
+            .get_files()
             .iter()
             .map(|s| s.to_string())
             .collect();
         assert_eq!(listed, ["Neon.cube", "Neon.agx.cube"]);
-        let uses = app.get_look_remove_uses();
+        let uses = app.global::<crate::LookRemoveState>().get_uses();
         assert!(
             uses.starts_with("2 pictures in this folder use it; they will show"),
             "{uses}"
@@ -927,18 +941,21 @@ mod tests {
 
         // Escape: no, nothing sent, and the window has its keys back.
         press(&app, Key::Escape);
-        assert!(!app.get_look_remove_open());
+        assert!(!app.global::<crate::LookRemoveState>().get_open());
         assert!(SENT.with(|s| s.borrow().is_empty()));
+        // J, the clipping warnings' key, reaches the window; twice,
+        // they are as they were.
         let toggles = Rc::new(RefCell::new(0));
         let seen = toggles.clone();
-        app.on_cull_toggled(move || *seen.borrow_mut() += 1);
-        press(&app, "c");
-        assert_eq!(*toggles.borrow(), 1);
+        app.on_warn_changed(move || *seen.borrow_mut() += 1);
+        press(&app, "j");
+        press(&app, "j");
+        assert_eq!(*toggles.borrow(), 2);
 
         // Return: yes, once; a second Return reaches nothing.
         remove(&app);
         press(&app, Key::Return);
-        assert!(!app.get_look_remove_open());
+        assert!(!app.global::<crate::LookRemoveState>().get_open());
         press(&app, Key::Return);
         let jobs: Vec<Job> = SENT.with(|s| s.borrow_mut().drain(..).collect());
         assert_eq!(jobs.len(), 1);
@@ -992,7 +1009,8 @@ mod tests {
         app.set_look_name("Neon".into());
         ask(&mut state.borrow_mut(), &app);
         let listed: Vec<String> = app
-            .get_look_remove_files()
+            .global::<crate::LookRemoveState>()
+            .get_files()
             .iter()
             .map(|s| s.to_string())
             .collect();
@@ -1019,7 +1037,7 @@ mod tests {
         let (state, _worker) = state_for(&app, crate::testing::folder(2));
         app.set_look_name("Linky".into());
         ask(&mut state.borrow_mut(), &app);
-        assert!(!app.get_look_remove_open());
+        assert!(!app.global::<crate::LookRemoveState>().get_open());
         assert!(
             app.get_status().contains("Linky.cube is a link and stays"),
             "{}",
@@ -1029,22 +1047,28 @@ mod tests {
         // one and says the other stays.
         app.set_look_name("Neon".into());
         ask(&mut state.borrow_mut(), &app);
-        assert!(app.get_look_remove_open());
+        assert!(app.global::<crate::LookRemoveState>().get_open());
         let listed: Vec<String> = app
-            .get_look_remove_files()
+            .global::<crate::LookRemoveState>()
+            .get_files()
             .iter()
             .map(|s| s.to_string())
             .collect();
         assert_eq!(listed, ["Neon.agx.cube"]);
-        assert_eq!(app.get_look_remove_title(), "Remove 1 of Neon's 2 tables?");
-        assert!(
-            app.get_look_remove_uses()
-                .starts_with("The look stays for pictures through Neon.cube"),
-            "{}",
-            app.get_look_remove_uses()
+        assert_eq!(
+            app.global::<crate::LookRemoveState>().get_title(),
+            "Remove 1 of Neon's 2 tables?"
         );
         assert!(
-            app.get_look_remove_note()
+            app.global::<crate::LookRemoveState>()
+                .get_uses()
+                .starts_with("The look stays for pictures through Neon.cube"),
+            "{}",
+            app.global::<crate::LookRemoveState>().get_uses()
+        );
+        assert!(
+            app.global::<crate::LookRemoveState>()
+                .get_note()
                 .contains("The file goes to the system")
         );
         // A look of nothing but links has no button.
@@ -1052,10 +1076,11 @@ mod tests {
         assert!(!removable(&looks, "Linky"));
         assert!(removable(&looks, "Neon"));
         assert!(
-            app.get_look_remove_note()
+            app.global::<crate::LookRemoveState>()
+                .get_note()
                 .starts_with("Neon.cube is a link and stays."),
             "{}",
-            app.get_look_remove_note()
+            app.global::<crate::LookRemoveState>().get_note()
         );
         LOOK_STORE.with(|s| *s.borrow_mut() = None);
         crate::testing::remove_dir_retry(&dir);
@@ -1103,7 +1128,7 @@ mod tests {
         show_looks(&state.borrow(), &Default::default(), &app);
         assert!(!app.get_look_removable());
         ask(&mut state.borrow_mut(), &app);
-        assert!(!app.get_look_remove_open());
+        assert!(!app.global::<crate::LookRemoveState>().get_open());
         assert!(app.get_status().contains("no look is chosen"));
         LOOK_STORE.with(|s| *s.borrow_mut() = None);
         crate::testing::remove_dir_retry(&dir);

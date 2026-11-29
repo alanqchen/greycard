@@ -351,190 +351,136 @@ pub(crate) fn another(st: &mut State, app: &App) -> bool {
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
+    let ctx = crate::ui_ctx::UiCtx::new(app, state, worker);
     // The repair tools: heal or clone in hand, a patch chosen, its
     // sliders, its handles, its deletion.
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_retouch_toggled(move |kind| {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let mut st = state.borrow_mut();
-            let method = RetouchMethod::from_name(kind.as_str());
-            if method.is_none() || st.develop.retouching == method {
-                st.develop.retouching = None;
-                app.set_retouch_mode("".into());
-                crate::panel::deliver::drop_hint(&app, &mut st);
-                show_patches(&st, &st.develop.edit, &app);
-                return;
-            }
-            // A fill needs its model; offer it first.
-            let have =
-                |m: &greycard_ai::Model| st.develop.store.as_ref().is_some_and(|s| s.have(m));
-            let (have_fill, have_remove) = (have(&greycard_ai::FILL), have(&greycard_ai::REMOVE));
-            if method == Some(RetouchMethod::Fill) && !have_fill {
-                if !st.sheets.fetching {
-                    offer_model(&mut st, &app, &greycard_ai::FILL, false);
-                }
-                return;
-            }
-            // With LaMa in hand, the generative remove is offered once
-            // on a machine that can run it; the tool is in hand
-            // meanwhile, and declining it keeps LaMa.
-            let asked = st.sheets.remove_offered
-                || st.sheets.fetching
-                || st.sheets.fetch.is_some()
-                || st.sheets.declined.contains(&greycard_ai::REMOVE.id);
-            let offer = method == Some(RetouchMethod::Fill)
-                && offers_remove(have_fill, have_remove, crate::ai::on_webgpu(), asked);
-            st.develop.retouching = method;
-            st.develop.placing = None;
-            app.set_placing("".into());
-            app.set_retouch_mode(kind);
-            crate::panel::deliver::show_hint(&app, &mut st, &retouch_hint());
+    app.on_retouch_toggled(ctx.on1(|app, state, kind: slint::SharedString| {
+        let mut st = state.borrow_mut();
+        let method = RetouchMethod::from_name(kind.as_str());
+        if method.is_none() || st.develop.retouching == method {
+            st.develop.retouching = None;
+            app.set_retouch_mode("".into());
+            crate::panel::deliver::drop_hint(&app, &mut st);
             show_patches(&st, &st.develop.edit, &app);
-            if offer {
-                st.sheets.remove_offered = true;
-                offer_model(&mut st, &app, &greycard_ai::REMOVE, false);
-            } else {
-                prepare_remove(&st);
+            return;
+        }
+        // A fill needs its model; offer it first.
+        let have = |m: &greycard_ai::Model| st.develop.store.as_ref().is_some_and(|s| s.have(m));
+        let (have_fill, have_remove) = (have(&greycard_ai::FILL), have(&greycard_ai::REMOVE));
+        if method == Some(RetouchMethod::Fill) && !have_fill {
+            if !st.sheets.fetching {
+                offer_model(&mut st, &app, &greycard_ai::FILL, false);
             }
-        });
-    }
+            return;
+        }
+        // With LaMa in hand, the generative remove is offered once
+        // on a machine that can run it; the tool is in hand
+        // meanwhile, and declining it keeps LaMa.
+        let asked = st.sheets.remove_offered
+            || st.sheets.fetching
+            || st.sheets.fetch.is_some()
+            || st.sheets.declined.contains(&greycard_ai::REMOVE.id);
+        let offer = method == Some(RetouchMethod::Fill)
+            && offers_remove(have_fill, have_remove, crate::ai::on_webgpu(), asked);
+        st.develop.retouching = method;
+        st.develop.placing = None;
+        app.set_placing("".into());
+        app.set_retouch_mode(kind);
+        crate::panel::deliver::show_hint(&app, &mut st, &retouch_hint());
+        show_patches(&st, &st.develop.edit, &app);
+        if offer {
+            st.sheets.remove_offered = true;
+            offer_model(&mut st, &app, &greycard_ai::REMOVE, false);
+        } else {
+            prepare_remove(&st);
+        }
+    }));
     // What the Fill painted: made by Enter or Generate, let go by Esc.
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_fill_generate(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            crate::panel::painted::generate(&mut state.borrow_mut(), &app);
-        });
-    }
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_fill_discard(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            crate::panel::painted::discard(&mut state.borrow_mut(), &app);
-        });
-    }
-    {
-        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_fill_chosen(move |name| {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let mut st = state.borrow_mut();
-            let before = drawn_fill(&st);
-            let changed = fill_chosen(&mut st, &app, &name);
+    app.on_fill_generate(ctx.on(|app, state| {
+        crate::panel::painted::generate(&mut state.borrow_mut(), &app);
+    }));
+    app.on_fill_discard(ctx.on(|app, state| {
+        crate::panel::painted::discard(&mut state.borrow_mut(), &app);
+    }));
+    app.on_fill_chosen(ctx.on1_w(|app, state, worker, name: slint::SharedString| {
+        let mut st = state.borrow_mut();
+        let before = drawn_fill(&st);
+        let changed = fill_chosen(&mut st, &app, &name);
+        show_patches(&st, &st.develop.edit, &app);
+        if drawn_fill(&st) != before {
+            prepare_remove(&st);
+        }
+        if changed {
+            develop_soon(&mut st, state.clone(), worker.clone(), app.as_weak());
+        }
+    }));
+    app.on_patch_another(ctx.on_w(|app, state, worker| {
+        let mut st = state.borrow_mut();
+        if another(&mut st, &app) {
+            develop_soon(&mut st, state.clone(), worker.clone(), app.as_weak());
+        }
+    }));
+    app.on_patch_changed(ctx.on1(|app, state, i| {
+        let mut st = state.borrow_mut();
+        // Let go of mid-stroke (Esc): the patch the press began
+        // goes, never developed.
+        if i == -1
+            && let Some(j) = st.develop.patch_stroke.take()
+            && j < st.develop.edit.retouch.patches.len()
+        {
+            st.develop.edit.retouch.patches.remove(j);
+        }
+        app.set_patch(i);
+        show_patches(&st, &st.develop.edit, &app);
+        app.window().request_redraw();
+    }));
+    app.on_delete_patch(ctx.on_w(|app, state, worker| {
+        let mut st = state.borrow_mut();
+        let Ok(i) = usize::try_from(app.get_patch()) else {
+            return;
+        };
+        if i < st.develop.edit.retouch.patches.len() {
+            st.develop.edit.retouch.patches.remove(i);
+            app.set_patch(i as i32 - 1);
             show_patches(&st, &st.develop.edit, &app);
-            if drawn_fill(&st) != before {
-                prepare_remove(&st);
-            }
-            if changed {
-                develop_soon(&mut st, state.clone(), worker.clone(), app.as_weak());
-            }
-        });
-    }
-    {
-        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_patch_another(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let mut st = state.borrow_mut();
-            if another(&mut st, &app) {
-                develop_soon(&mut st, state.clone(), worker.clone(), app.as_weak());
-            }
-        });
-    }
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_patch_changed(move |i| {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let mut st = state.borrow_mut();
-            // Let go of mid-stroke (Esc): the patch the press began
-            // goes, never developed.
-            if i == -1
-                && let Some(j) = st.develop.patch_stroke.take()
-                && j < st.develop.edit.retouch.patches.len()
-            {
-                st.develop.edit.retouch.patches.remove(j);
-            }
-            app.set_patch(i);
-            show_patches(&st, &st.develop.edit, &app);
-            app.window().request_redraw();
-        });
-    }
-    {
-        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_delete_patch(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let mut st = state.borrow_mut();
-            let Ok(i) = usize::try_from(app.get_patch()) else {
-                return;
-            };
-            if i < st.develop.edit.retouch.patches.len() {
-                st.develop.edit.retouch.patches.remove(i);
-                app.set_patch(i as i32 - 1);
-                show_patches(&st, &st.develop.edit, &app);
-                develop_soon(&mut st, state.clone(), worker.clone(), app.as_weak());
-            }
-        });
-    }
-    {
-        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_patch_edited(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let mut st = state.borrow_mut();
-            let Ok(i) = usize::try_from(app.get_patch()) else {
-                return;
-            };
-            let brush = st
-                .develop
-                .edit
-                .retouch
-                .patches
-                .get(i)
-                .is_some_and(|p| brush_only(&st, p));
-            if brush {
+            develop_soon(&mut st, state.clone(), worker.clone(), app.as_weak());
+        }
+    }));
+    app.on_patch_edited(ctx.on_w(|app, state, worker| {
+        let mut st = state.borrow_mut();
+        let Ok(i) = usize::try_from(app.get_patch()) else {
+            return;
+        };
+        let brush = st
+            .develop
+            .edit
+            .retouch
+            .patches
+            .get(i)
+            .is_some_and(|p| brush_only(&st, p));
+        if brush {
+            return;
+        }
+        if let Some(p) = st.develop.edit.retouch.patches.get_mut(i) {
+            // A repair of several strokes keeps them in proportion.
+            p.resize(app.get_patch_size().clamp(0.002, 0.3));
+            p.feather = app.get_patch_feather().clamp(0.0, 1.0);
+            p.opacity = app.get_patch_opacity().clamp(0.0, 1.0);
+            // A Fill is made again once its slider is let go, not
+            // at each step of it.
+            if p.method == RetouchMethod::Fill && app.get_patch_sliding() {
+                st.develop.fill_resized = true;
                 return;
             }
-            if let Some(p) = st.develop.edit.retouch.patches.get_mut(i) {
-                // A repair of several strokes keeps them in proportion.
-                p.resize(app.get_patch_size().clamp(0.002, 0.3));
-                p.feather = app.get_patch_feather().clamp(0.0, 1.0);
-                p.opacity = app.get_patch_opacity().clamp(0.0, 1.0);
-                // A Fill is made again once its slider is let go, not
-                // at each step of it.
-                if p.method == RetouchMethod::Fill && app.get_patch_sliding() {
-                    st.develop.fill_resized = true;
-                    return;
-                }
-                develop_soon(&mut st, state.clone(), worker.clone(), app.as_weak());
-            }
-        });
-    }
-    {
-        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_patch_settled(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let mut st = state.borrow_mut();
-            if std::mem::take(&mut st.develop.fill_resized) {
-                develop_soon(&mut st, state.clone(), worker.clone(), app.as_weak());
-            }
-        });
-    }
+            develop_soon(&mut st, state.clone(), worker.clone(), app.as_weak());
+        }
+    }));
+    app.on_patch_settled(ctx.on_w(|app, state, worker| {
+        let mut st = state.borrow_mut();
+        if std::mem::take(&mut st.develop.fill_resized) {
+            develop_soon(&mut st, state.clone(), worker.clone(), app.as_weak());
+        }
+    }));
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         app.on_patch_grabbed(move |handle| {

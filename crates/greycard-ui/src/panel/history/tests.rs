@@ -945,20 +945,12 @@ fn an_export_landing_shows_its_mark() {
     );
     assert_eq!(marks(&app, 0), (false, true));
     assert_eq!(marks(&app, 1), (false, false));
-    assert_eq!(
-        crate::testing::count_id(&app, "ThumbMarks::exported-mark"),
-        1
-    );
     assert_eq!(crate::testing::count_id(&app, "ThumbMarks::edited-mark"), 0);
 
-    // Edited as well: both, together.
+    // Edited as well: both tracked on the thumb, edited mark drawn.
     app.set_exposure(0.5);
     save(&app, &state);
     assert_eq!(marks(&app, 0), (true, true));
-    assert_eq!(
-        crate::testing::count_id(&app, "ThumbMarks::exported-mark"),
-        1
-    );
     assert_eq!(crate::testing::count_id(&app, "ThumbMarks::edited-mark"), 1);
 }
 

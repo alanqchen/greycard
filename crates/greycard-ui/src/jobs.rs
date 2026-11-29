@@ -301,6 +301,7 @@ impl Jobs {
     }
 
     /// The finished jobs taken off the list.
+    #[cfg(test)]
     pub(crate) fn clear_finished(&mut self) {
         self.list.retain(|j| !j.phase.finished());
     }

@@ -61,40 +61,40 @@ const COUNTED: [AccessibleRole; 3] = [
 /// a pin when a place gains controls; lower one only for a control
 /// taken out on purpose.
 const LEAST: [(&str, [usize; 3]); 34] = [
-    ("Cull", [48, 25, 10]),
-    ("the Crop tab", [46, 1, 3]),
-    ("the Develop tab", [64, 25, 11]),
-    ("the Lightroom sheet", [66, 25, 11]),
-    ("the Masks tab", [74, 16, 7]),
-    ("the RawTherapee sheet", [66, 25, 11]),
-    ("the Retouch tab", [36, 1, 3]),
-    ("the archive rejects sheet", [65, 25, 11]),
-    ("the archive sheet", [66, 25, 11]),
-    ("the collection sheet", [66, 25, 11]),
-    ("the delete sheet", [66, 25, 11]),
-    ("the export sheet", [70, 26, 22]),
-    ("the grid", [60, 25, 11]),
-    ("the import sheet", [69, 26, 12]),
-    ("the keys sheet", [65, 25, 11]),
-    ("the lightbox", [50, 25, 11]),
-    ("the look remove sheet", [66, 25, 11]),
-    ("the look rename sheet", [66, 25, 11]),
-    ("the match sheet", [66, 26, 12]),
-    ("the model sheet", [66, 25, 11]),
-    ("the overwrite sheet", [67, 25, 11]),
-    ("the preset group sheet", [66, 25, 11]),
-    ("the preset report", [65, 25, 11]),
-    ("the preset sheet", [68, 25, 11]),
-    ("the rejects sheet", [66, 25, 11]),
-    ("the root sheet", [66, 25, 11]),
-    ("the settings sheet, About", [69, 26, 11]),
-    ("the settings sheet, Editing", [66, 26, 20]),
-    ("the settings sheet, Interface", [66, 26, 14]),
-    ("the settings sheet, Keys", [110, 25, 11]),
-    ("the settings sheet, Library", [65, 30, 14]),
-    ("the settings sheet, Models", [66, 25, 11]),
-    ("the sync sheet", [68, 25, 11]),
-    ("the time shift sheet", [67, 25, 12]),
+    ("Cull", [48, 25, 9]),
+    ("the Crop tab", [46, 1, 1]),
+    ("the Develop tab", [64, 25, 9]),
+    ("the Lightroom sheet", [66, 25, 9]),
+    ("the Masks tab", [74, 15, 4]),
+    ("the RawTherapee sheet", [66, 25, 9]),
+    ("the Retouch tab", [36, 1, 1]),
+    ("the archive rejects sheet", [65, 25, 9]),
+    ("the archive sheet", [66, 25, 9]),
+    ("the collection sheet", [66, 25, 9]),
+    ("the delete sheet", [66, 25, 9]),
+    ("the export sheet", [70, 26, 20]),
+    ("the grid", [60, 25, 9]),
+    ("the import sheet", [69, 26, 10]),
+    ("the keys sheet", [65, 25, 9]),
+    ("the lightbox", [50, 25, 9]),
+    ("the look remove sheet", [66, 25, 9]),
+    ("the look rename sheet", [66, 25, 9]),
+    ("the match sheet", [66, 26, 10]),
+    ("the model sheet", [66, 25, 9]),
+    ("the overwrite sheet", [67, 25, 9]),
+    ("the preset group sheet", [66, 25, 9]),
+    ("the preset report", [65, 25, 9]),
+    ("the preset sheet", [68, 25, 9]),
+    ("the rejects sheet", [66, 25, 9]),
+    ("the root sheet", [66, 25, 9]),
+    ("the settings sheet, About", [69, 26, 9]),
+    ("the settings sheet, Editing", [66, 26, 18]),
+    ("the settings sheet, Interface", [66, 26, 12]),
+    ("the settings sheet, Keys", [110, 25, 9]),
+    ("the settings sheet, Library", [65, 30, 12]),
+    ("the settings sheet, Models", [66, 25, 9]),
+    ("the sync sheet", [68, 25, 9]),
+    ("the time shift sheet", [67, 25, 10]),
 ];
 
 /// Controls left unnamed on purpose, by element id, each with why.
@@ -354,8 +354,8 @@ const FIXTURE_ROWS: [(&str, &str, usize); 6] = [
     ("Develop", "PresetsSection::preset-row", 2),
     ("Develop", "HistorySection::history-row", 2),
     ("Develop", "SnapshotsSection::snapshot-row", 1),
-    ("Masks", "AdjustmentsList::row", 3),
-    ("Masks", "AdjustmentsSection::shape-row", 2),
+    ("Masks", "AdjustmentsList::row", 2),
+    ("Masks", "AdjustmentsList::shape-row", 2),
     ("Retouch", "RetouchSection::prow", 1),
 ];
 
@@ -427,8 +427,10 @@ fn walk() -> Vec<(String, Survey)> {
     app.set_grid_open(false);
     // What the sheets' callers set before they open them, which names
     // their fields; and the export's watermark and border shown.
-    app.set_time_shift_title("Shift the time".into());
-    app.set_look_rename_title("Rename the look".into());
+    app.global::<crate::TimeShiftState>()
+        .set_title("Shift the time".into());
+    app.global::<crate::LookRenameState>()
+        .set_title("Rename the look".into());
     app.set_collection_sheet_title("New collection".into());
     app.set_archive_confirm("Archive".into());
     app.set_export_mark("Text".into());
@@ -440,22 +442,40 @@ fn walk() -> Vec<(String, Survey)> {
         ("the collection sheet", App::set_collection_sheet_open),
         ("the archive sheet", App::set_archive_open),
         ("the archive rejects sheet", App::set_archive_rejects_open),
-        ("the root sheet", App::set_root_sheet_open),
+        ("the root sheet", |a, v| {
+            a.global::<crate::RootSheetState>().set_open(v)
+        }),
         ("the rejects sheet", App::set_rejects_open),
         ("the delete sheet", App::set_delete_open),
         ("the preset group sheet", App::set_preset_group_sheet_open),
-        ("the preset report", App::set_preset_report_open),
+        ("the preset report", |a, v| {
+            a.global::<crate::PresetReportState>().set_open(v)
+        }),
         ("the preset sheet", App::set_preset_open),
-        ("the look remove sheet", App::set_look_remove_open),
-        ("the look rename sheet", App::set_look_rename_open),
-        ("the time shift sheet", App::set_time_shift_open),
-        ("the overwrite sheet", App::set_overwrite_open),
-        ("the match sheet", App::set_match_open),
+        ("the look remove sheet", |a, v| {
+            a.global::<crate::LookRemoveState>().set_open(v)
+        }),
+        ("the look rename sheet", |a, v| {
+            a.global::<crate::LookRenameState>().set_open(v)
+        }),
+        ("the time shift sheet", |a, v| {
+            a.global::<crate::TimeShiftState>().set_open(v)
+        }),
+        ("the overwrite sheet", |a, v| {
+            a.global::<crate::OverwriteState>().set_open(v)
+        }),
+        ("the match sheet", |a, v| {
+            a.global::<crate::MatchState>().set_open(v)
+        }),
         ("the model sheet", App::set_fetch_open),
         ("the export sheet", App::set_export_open),
         ("the import sheet", App::set_import_open),
-        ("the Lightroom sheet", App::set_lr_open),
-        ("the RawTherapee sheet", App::set_rt_open),
+        ("the Lightroom sheet", |a, v| {
+            a.global::<crate::LightroomState>().set_open(v)
+        }),
+        ("the RawTherapee sheet", |a, v| {
+            a.global::<crate::RawTherapeeState>().set_open(v)
+        }),
         ("the keys sheet", App::set_keys_open),
         ("the settings sheet", App::set_settings_open),
     ];
@@ -550,6 +570,7 @@ fn a_chip_held_out_says_excluded() {
     };
     let (out, on) = ("Picked", "Rejected");
     app.set_filter_flags(ModelRc::new(VecModel::from(vec![
+        chip("Unflagged", false, false),
         chip(out, false, true),
         chip(on, true, false),
     ])));
@@ -646,19 +667,19 @@ fn a_screen_reader_presses_a_mask_an_invert_and_the_proof_badge() {
     // While a menu is up a row's press is nothing, as a click then
     // only closes the menu.
     app.set_menu_up(true);
-    button("AdjustmentsList::mask-item", 1).invoke_accessible_default_action();
+    button("AdjustmentsList::mask-item", 0).invoke_accessible_default_action();
     app.set_menu_up(false);
-    // Global's row is the first; Mask 2's the third.
-    button("AdjustmentsList::mask-item", 2).invoke_accessible_default_action();
+    // Global is hidden; Mask 1 is first (0), Mask 2 is second (1).
+    button("AdjustmentsList::mask-item", 1).invoke_accessible_default_action();
     // The second shape is inverted, the first not; each invert says so.
     let inverts = || -> Vec<Option<bool>> {
         settle(&app);
-        ElementHandle::find_by_element_id(&app, "AdjustmentsSection::invert-button")
+        ElementHandle::find_by_element_id(&app, "AdjustmentsList::invert-button")
             .map(|e| e.accessible_checked())
             .collect()
     };
     assert_eq!(inverts(), [Some(false), Some(true)]);
-    button("AdjustmentsSection::invert-button", 1).invoke_accessible_default_action();
+    button("AdjustmentsList::invert-button", 1).invoke_accessible_default_action();
     // The press took the keys, as a click does: Space asks again.
     crate::testing::press(&app, " ");
     assert_eq!(

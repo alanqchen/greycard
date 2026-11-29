@@ -5,6 +5,8 @@ import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { FilterChip, FacetChip, FacetRow, SortMenu, CollectionChoice } from "../structs.slint";
 import { PanelButton, TipArea, Typing } from "../controls.slint";
+import { IconButton, RecessedTray, TrayItem, PopoverCard } from "../kit/mod.slint";
+import { FlagTray, StarRatingRow, ColorLabelSwatches } from "../widgets/rating-controls.slint";
 
 // A chip of the filter: a pill that says what it asks and how many
 // frames it would leave. A chip that leads nowhere is dimmed rather
@@ -31,9 +33,9 @@ component Chip inherits Rectangle {
     property <bool> nowhere: root.shows-count && root.count == 0 && !root.on && !root.out;
     height: Theme.control-height - 4px;
     border-radius: (Theme.control-height - 4px) / 2;
-    border-width: 1px;
+    border-width: !root.on && !root.out ? 0px : 1px;
     border-color: root.out ? Theme.warn-red : root.on ? Theme.accent : Theme.border;
-    background: root.on ? Theme.selection : (ta.has-hover ? Theme.hover : Theme.base);
+    background: root.on ? Theme.selection : (ta.has-hover ? Theme.hover : Theme.raised);
     opacity: root.nowhere ? 0.45 : 1;
     animate background { duration: Theme.quick; }
     HorizontalLayout {
@@ -93,26 +95,6 @@ component Chip inherits Rectangle {
         ? @tr("excluded") : "";
     accessible-value: root.shows-count ? root.count : "";
     accessible-action-default => { root.clicked(false); }
-}
-
-// A label chip, which says its color rather than its name.
-component LabelChip inherits Chip {
-    in property <int> label-code;
-    name: root.text != "" ? root.text
-        : root.label-code == 1 ? @tr("Red")
-        : root.label-code == 2 ? @tr("Yellow")
-        : root.label-code == 3 ? @tr("Green")
-        : root.label-code == 4 ? @tr("Blue")
-        : root.label-code == 5 ? @tr("Purple")
-        : "";
-    has-dot: true;
-    outlined: root.label-code == 0;
-    dot: root.label-code == 1 ? Theme.label-red
-        : root.label-code == 2 ? Theme.label-yellow
-        : root.label-code == 3 ? Theme.label-green
-        : root.label-code == 4 ? Theme.label-blue
-        : root.label-code == 5 ? Theme.label-purple
-        : transparent;
 }
 
 
@@ -282,16 +264,17 @@ component MenuWord inherits Rectangle {
 // A toggle of the Library filter (§765): Text, Attribute or Metadata,
 // each on or off by itself. On, it is filled; with criteria in force
 // while it is off, it shows a dot.
-component FilterTab inherits Rectangle {
+export component FilterTab inherits Rectangle {
     in property <string> text;
     in property <bool> open;
     in property <bool> in-force;
     callback clicked();
-    height: Theme.control-height - 4px;
+    height: Theme.control-height - 6px;
     min-width: tab-words.preferred-width + 2 * Theme.space-2 + (root.in-force ? 9px : 0px);
     horizontal-stretch: 0;
     border-radius: Theme.radius-sm;
-    background: root.open ? Theme.selection : tab-ta.has-hover ? Theme.hover : transparent;
+    background: root.open ? Theme.raised : tab-ta.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.quick; }
     accessible-role: button;
     accessible-label: root.text;
     accessible-checkable: true;
@@ -333,23 +316,26 @@ export component FilterColumn inherits Rectangle {
     in property <FacetRow> column;
     in property <[FacetRow]> kinds;
     in property <bool> removable: true;
+    in property <bool> seamless: false;
+    in property <bool> has-add: false;
     in property <length> list-height: 6 * (Theme.control-height - 6px);
     callback chosen(int);
     callback removed();
+    callback added();
     /// A value, by its key (empty for All), with Ctrl and Shift.
     callback value-clicked(string, bool, bool);
     min-width: 120px;
-    border-radius: Theme.radius-sm;
-    border-width: 1px;
+    border-radius: root.seamless ? 0px : Theme.radius-sm;
+    border-width: root.seamless ? 0px : 1px;
     border-color: Theme.border;
-    background: Theme.base;
+    background: root.seamless ? transparent : Theme.base;
     VerticalLayout {
-        padding: 1px;
+        padding: root.seamless ? 0px : 1px;
         Rectangle {
             height: Theme.control-height - 6px;
             HorizontalLayout {
                 padding-left: Theme.space-2;
-                padding-right: Theme.space-2;
+                padding-right: Theme.space-1;
                 column-head := MenuWord {
                     text: root.column.name;
                     // A Metadata column's header: the menu of facets it can show
@@ -377,6 +363,15 @@ export component FilterColumn inherits Rectangle {
                     }
                 }
                 Rectangle { horizontal-stretch: 1; }
+                if root.has-add: IconButton {
+                    width: 20px;
+                    height: 20px;
+                    y: (parent.height - self.height) / 2;
+                    icon: @image-url("../icons/plus.svg");
+                    icon-size: 12px;
+                    label: @tr("Add column");
+                    clicked => { root.added(); }
+                }
             }
         }
         Rectangle { height: 1px; background: Theme.border; }
@@ -384,6 +379,7 @@ export component FilterColumn inherits Rectangle {
             height: root.list-height;
             content-height: values.preferred-height;
             values := VerticalLayout {
+                padding: root.seamless ? 2px : 0px;
                 for chip in root.column.chips: ValueRow {
                     text: chip.text;
                     count: chip.count;
@@ -496,62 +492,85 @@ component Attributes inherits Rectangle {
     callback label-toggled(int, bool);
     callback exact-toggled();
     callback facet-toggled(int, string, bool);
-    property <length> line: Theme.control-height - 4px;
+    property <int> active-star: root.stars.length > 5 && root.stars[5].on ? 5
+        : root.stars.length > 4 && root.stars[4].on ? 4
+        : root.stars.length > 3 && root.stars[3].on ? 3
+        : root.stars.length > 2 && root.stars[2].on ? 2
+        : root.stars.length > 1 && root.stars[1].on ? 1
+        : 0;
+    property <length> line: Theme.control-height - 2px;
     preferred-height: root.stacked
         ? 4 * root.line + 3 * Theme.space-1
         : root.line;
     min-height: self.preferred-height;
     // One layout for both shapes is not to be had: the row's groups are
-    // a line each when stacked.
+    // a line each when stacked. Both reuse the timeline filter's widgets
+    // (`FlagTray`, `StarRatingRow`, `ColorLabelSwatches`) for UI consistency.
     if !root.stacked: HorizontalLayout {
-        spacing: Theme.space-1;
+        spacing: Theme.space-2;
         alignment: start;
         GroupWord {
             // The Attribute section: the flags' group
             text: @tr("Flag");
         }
-        for chip[i] in root.flags: flag-chip := Chip {
-            text: chip.text;
-            count: chip.count;
-            on: chip.on;
-            out: chip.out;
-            tight: true;
-            clicked(ctrl) => { root.flag-toggled(i, ctrl); }
+        flag-chip := FlagTray {
+            y: (parent.height - self.height) / 2;
+            flags: root.flags;
+            compact: true;
+            toggled(idx, ctrl) => { root.flag-toggled(idx, ctrl); }
         }
-        Rectangle { width: Theme.space-3; }
+        Rectangle { width: Theme.space-2; }
         GroupWord {
             // The Attribute section: the stars' group
             text: @tr("Rating");
         }
-        for chip[i] in root.stars: Chip {
-            text: chip.text;
-            count: chip.count;
-            on: chip.on;
-            tight: true;
-            clicked(ctrl) => { root.star-picked(i); }
+        Rectangle {
+            width: 22px;
+            height: Theme.control-height-sm;
+            y: (parent.height - self.height) / 2;
+            border-radius: Theme.radius-sm;
+            background: root.exact ? Theme.selection : (attr-op-ta.has-hover ? Theme.hover : Theme.raised);
+            border-width: 1px;
+            border-color: root.exact ? Theme.accent-muted : Theme.border;
+            accessible-role: button;
+            accessible-label: root.exact ? @tr("exactly") : @tr("or more");
+            accessible-checkable: true;
+            accessible-checked: root.exact;
+            accessible-action-default => { root.exact-toggled(); }
+            Text {
+                accessible-role: none;
+                text: root.exact ? "=" : "\u{2265}";
+                color: root.exact ? Theme.accent-text : Theme.text;
+                font-size: Theme.font-xs;
+                font-weight: Theme.weight-semibold;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            attr-op-ta := TipArea {
+                words: root.exact ? @tr("exactly") : @tr("or more");
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { root.exact-toggled(); }
+            }
         }
-        Chip {
-            text: root.exact ? @tr("exactly") : @tr("or more");
-            shows-count: false;
-            on: root.exact;
-            tight: true;
-            clicked(ctrl) => { root.exact-toggled(); }
+        StarRatingRow {
+            y: (parent.height - self.height) / 2;
+            stars: root.stars;
+            active: root.active-star;
+            picked(s) => { root.star-picked(s); }
         }
-        Rectangle { width: Theme.space-3; }
+        Rectangle { width: Theme.space-2; }
         GroupWord {
             // The Attribute section: the color labels' group
             text: @tr("Label");
         }
-        for chip[i] in root.labels: LabelChip {
-            text: chip.text;
-            count: chip.count;
-            on: chip.on;
-            out: chip.out;
-            tight: true;
-            label-code: chip.code;
-            clicked(ctrl) => { root.label-toggled(i, ctrl); }
+        ColorLabelSwatches {
+            labels: root.labels;
+            show-none: true;
+            swatch-size: 15px;
+            swatch-radius: 3.5px;
+            toggled(li, ctrl) => { root.label-toggled(li, ctrl); }
         }
-        if root.kind-row.chips.length > 0: Rectangle { width: Theme.space-3; }
+        if root.kind-row.chips.length > 0: Rectangle { width: Theme.space-2; }
         if root.kind-row.chips.length > 0: GroupWord { text: root.kind-row.name; }
         for chip in root.kind-row.chips: Chip {
             text: chip.text;
@@ -565,46 +584,62 @@ component Attributes inherits Rectangle {
     if root.stacked: VerticalLayout {
         spacing: Theme.space-1;
         HorizontalLayout {
-            spacing: 3px;
+            spacing: Theme.space-2;
             alignment: start;
-            for chip[i] in root.flags: stacked-flag-chip := Chip {
-                text: chip.text;
-                count: chip.count;
-                on: chip.on;
-                out: chip.out;
-                tight: true;
-                clicked(ctrl) => { root.flag-toggled(i, ctrl); }
+            stacked-flag-chip := FlagTray {
+                y: (parent.height - self.height) / 2;
+                flags: root.flags;
+                compact: true;
+                toggled(idx, ctrl) => { root.flag-toggled(idx, ctrl); }
             }
         }
         HorizontalLayout {
-            spacing: 3px;
+            spacing: Theme.space-1;
             alignment: start;
-            for chip[i] in root.stars: Chip {
-                text: chip.text;
-                count: chip.count;
-                on: chip.on;
-                tight: true;
-                clicked(ctrl) => { root.star-picked(i); }
+            Rectangle {
+                width: 22px;
+                height: Theme.control-height-sm;
+                y: (parent.height - self.height) / 2;
+                border-radius: Theme.radius-sm;
+                background: root.exact ? Theme.selection : (st-op-ta.has-hover ? Theme.hover : Theme.raised);
+                border-width: 1px;
+                border-color: root.exact ? Theme.accent-muted : Theme.border;
+                accessible-role: button;
+                accessible-label: root.exact ? @tr("exactly") : @tr("or more");
+                accessible-checkable: true;
+                accessible-checked: root.exact;
+                accessible-action-default => { root.exact-toggled(); }
+                Text {
+                    accessible-role: none;
+                    text: root.exact ? "=" : "\u{2265}";
+                    color: root.exact ? Theme.accent-text : Theme.text;
+                    font-size: Theme.font-xs;
+                    font-weight: Theme.weight-semibold;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                st-op-ta := TipArea {
+                    words: root.exact ? @tr("exactly") : @tr("or more");
+                    mouse-cursor: MouseCursor.pointer;
+                    clicked => { root.exact-toggled(); }
+                }
             }
-            Chip {
-                text: root.exact ? @tr("exactly") : @tr("or more");
-                shows-count: false;
-                on: root.exact;
-                tight: true;
-                clicked(ctrl) => { root.exact-toggled(); }
+            StarRatingRow {
+                y: (parent.height - self.height) / 2;
+                stars: root.stars;
+                active: root.active-star;
+                picked(s) => { root.star-picked(s); }
             }
         }
         HorizontalLayout {
-            spacing: 3px;
+            spacing: 4px;
             alignment: start;
-            for chip[i] in root.labels: LabelChip {
-                text: chip.text;
-                count: chip.count;
-                on: chip.on;
-                out: chip.out;
-                tight: true;
-                label-code: chip.code;
-                clicked(ctrl) => { root.label-toggled(i, ctrl); }
+            ColorLabelSwatches {
+                labels: root.labels;
+                show-none: true;
+                swatch-size: 15px;
+                swatch-radius: 3.5px;
+                toggled(li, ctrl) => { root.label-toggled(li, ctrl); }
             }
         }
         HorizontalLayout {
@@ -656,6 +691,10 @@ export component FilterBar inherits Rectangle {
     in property <int> total;
     in property <bool> on;
     in property <bool> stacked: false;
+    /// Draw the tab and buttons row at the top of the bar: false when
+    /// the grid's single header row holds them (`Look.plain`), leaving
+    /// only the open filter drawers here.
+    in property <bool> show-tabs: true;
     /// A key has asked for the text field. The bar on screen opens
     /// Text, takes the focus and puts this back to false, so that one
     /// press is answered once.
@@ -709,8 +748,9 @@ export component FilterBar inherits Rectangle {
         root.released();
     }
     VerticalLayout {
+        padding-top: !root.show-tabs && root.text-open ? Theme.space-1 : 0px;
         spacing: Theme.space-1;
-        HorizontalLayout {
+        if root.show-tabs && !root.stacked: HorizontalLayout {
             spacing: 2px;
             Text {
                 // The Library filter's label, before its sections' toggles
@@ -770,7 +810,41 @@ export component FilterBar inherits Rectangle {
                 sort-turned(d) => { root.sort-turned(d); }
             }
         }
-        if root.stacked: BarButtons {
+        // In Library's loupe left sidebar (stacked), match the grid top
+        // bar's sleek segmented pill tray without the "Filters" word.
+        if root.show-tabs && root.stacked: Rectangle {
+            height: Theme.control-height - 2px;
+            border-radius: Theme.radius-md;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.base;
+            HorizontalLayout {
+                padding: 2px;
+                spacing: 2px;
+                stacked-text-tab := FilterTab {
+                    horizontal-stretch: 1;
+                    text: @tr("Text");
+                    open: root.text-open;
+                    in-force: root.text-in-force;
+                    clicked => { root.tab("text"); }
+                }
+                stacked-attribute-tab := FilterTab {
+                    horizontal-stretch: 1;
+                    text: @tr("Attribute");
+                    open: root.attribute-open;
+                    in-force: root.attribute-in-force;
+                    clicked => { root.tab("attribute"); }
+                }
+                stacked-metadata-tab := FilterTab {
+                    horizontal-stretch: 1;
+                    text: @tr("Metadata");
+                    open: root.metadata-open;
+                    in-force: root.metadata-in-force;
+                    clicked => { root.tab("metadata"); }
+                }
+            }
+        }
+        if root.show-tabs && root.stacked: BarButtons {
             shown: root.shown;
             total: root.total;
             on: root.on;
@@ -836,23 +910,35 @@ export component FilterBar inherits Rectangle {
             exact-toggled => { root.exact-toggled(); }
             facet-toggled(c, k, x) => { root.facet-toggled(c, k, x); }
         }
-        if root.metadata-open && !root.stacked: HorizontalLayout {
-            spacing: Theme.space-1;
-            for col[i] in root.columns: FilterColumn {
-                column: col;
-                kinds: root.facet-kinds;
-                removable: root.columns.length > 1;
-                horizontal-stretch: 1;
-                chosen(c) => { root.column-chosen(i, c); }
-                removed => { root.column-removed(i); }
-                value-clicked(k, c, s) => { root.value-clicked(col.code, k, c, s); }
-            }
-            if root.columns.length < root.most-columns: PanelButton {
-                icon: @image-url("../icons/plus.svg");
-                // The Metadata section's button: one more column
-                words: @tr("Add column");
-                min-width: self.preferred-width;
-                clicked => { root.column-added(); root.released(); }
+        if root.metadata-open && !root.stacked: Rectangle {
+            border-radius: Theme.radius-md;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.base;
+            clip: true;
+            HorizontalLayout {
+                padding: 1px;
+                spacing: 0px;
+                for col[i] in root.columns: HorizontalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 0px;
+                    if i > 0: Rectangle {
+                        width: 1px;
+                        background: Theme.border;
+                    }
+                    FilterColumn {
+                        column: col;
+                        kinds: root.facet-kinds;
+                        removable: root.columns.length > 1;
+                        seamless: true;
+                        has-add: i == root.columns.length - 1 && root.columns.length < root.most-columns;
+                        horizontal-stretch: 1;
+                        chosen(c) => { root.column-chosen(i, c); }
+                        removed => { root.column-removed(i); }
+                        added => { root.column-added(); root.released(); }
+                        value-clicked(k, c, s) => { root.value-clicked(col.code, k, c, s); }
+                    }
+                }
             }
         }
         if root.metadata-open && root.stacked: VerticalLayout {
@@ -881,140 +967,290 @@ export component FilterBar inherits Rectangle {
     }
 }
 
-// The filter on the strip's bar (§765, the feedback of 2026-11-28): a
-// filter button, lit while a filter is on, opening a popover of
-// Lightroom's rows, Rating, Flag and Color Label, all settable at once.
-// The same filter as Library's: what is set here shows there.
+// The filter on the strip's bar (§765, Hybrid A+C in Round 6):
+// when the bar is wide enough (`bar-width >= 640px`), common filter
+// controls (Flags, Stars, Color swatches, Clear) live inline right on
+// the bar for 1-click access; when narrower, active filters collapse
+// to a compact summary pill. Clicking the filter button (or summary
+// pill) always opens the full Option A floating card popover with
+// `≥ / =` rating operator, flag counts, and `No label`.
 export component StripFilter inherits Rectangle {
     in property <[FilterChip]> stars;
     in property <[FilterChip]> flags;
     in property <[FilterChip]> labels;
     in property <bool> exact;
     in property <bool> on;
+    in property <length> bar-width: 800px;
     callback star-picked(int);
     callback flag-toggled(int, bool);
     callback label-toggled(int, bool);
     callback exact-toggled();
     callback cleared();
-    width: Theme.icon + 2 * Theme.space-1 + 6px;
-    border-radius: Theme.radius-sm;
-    background: button-ta.has-hover ? Theme.hover : transparent;
-    accessible-role: button;
-    // The strip's bar: the button that opens its filter
-    accessible-label: @tr("Filter");
-    accessible-description: root.on ? @tr("in use") : "";
-    accessible-action-default => { pop.show(); }
-    Image {
-        source: @image-url("../icons/list-filter.svg");
-        colorize: root.on ? Theme.accent : (button-ta.has-hover ? Theme.text : Theme.text-secondary);
-        width: Theme.icon;
-        height: Theme.icon;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+
+    property <bool> wide: root.bar-width >= 640px;
+    property <int> active-star: root.stars.length > 5 && root.stars[5].on ? 5
+        : root.stars.length > 4 && root.stars[4].on ? 4
+        : root.stars.length > 3 && root.stars[3].on ? 3
+        : root.stars.length > 2 && root.stars[2].on ? 2
+        : root.stars.length > 1 && root.stars[1].on ? 1
+        : 0;
+    property <bool> pick-on: root.flags.length > 1 && root.flags[1].on;
+    property <bool> pick-out: root.flags.length > 1 && root.flags[1].out;
+    property <bool> unflag-on: root.flags.length > 0 && root.flags[0].on;
+    property <bool> unflag-out: root.flags.length > 0 && root.flags[0].out;
+    property <bool> reject-on: root.flags.length > 2 && root.flags[2].on;
+    property <bool> reject-out: root.flags.length > 2 && root.flags[2].out;
+
+    width: row.preferred-width;
+    height: Theme.control-height - 4px;
+
+    row := HorizontalLayout {
+        spacing: 6px;
+        alignment: end;
+
+        // Wide bar (Look.plain): inline quick-access Flag tray, 5 clickable
+        // stars, 5 color swatches, optional Clear `×`, and divider.
+        if root.wide: FlagTray {
+            y: (parent.height - self.height) / 2;
+            flags: root.flags;
+            compact: true;
+            toggled(idx, ctrl) => { root.flag-toggled(idx, ctrl); }
+        }
+        if root.wide: StarRatingRow {
+            y: (parent.height - self.height) / 2;
+            stars: root.stars;
+            active: root.active-star;
+            picked(s) => { root.star-picked(s); }
+        }
+        if root.wide: ColorLabelSwatches {
+            labels: root.labels;
+            show-none: false;
+            toggled(li, ctrl) => { root.label-toggled(li, ctrl); }
+        }
+        if root.wide && root.on: IconButton {
+            width: 18px;
+            height: 18px;
+            y: (parent.height - self.height) / 2;
+            quiet: false;
+            icon: @image-url("../icons/x.svg");
+            icon-size: 10px;
+            label: @tr("Clear");
+            clicked => { root.cleared(); }
+        }
+        if root.wide: Rectangle {
+            width: 1px;
+            height: 14px;
+            y: (parent.height - self.height) / 2;
+            background: Theme.border;
+        }
+
+        // Narrow bar fallback: compact active-filter summary pill.
+        if !root.wide && root.on: Rectangle {
+            height: 20px;
+            y: (parent.height - self.height) / 2;
+            width: sum-row.preferred-width;
+            border-radius: 10px;
+            background: Theme.selection;
+            border-width: 1px;
+            border-color: Theme.accent-muted;
+            sum-ta := TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { pop.show(); }
+            }
+            sum-row := HorizontalLayout {
+                padding-left: 7px;
+                padding-right: 4px;
+                spacing: 4px;
+                if root.pick-on: Image {
+                    source: @image-url("../icons/flag-filled.svg");
+                    colorize: Theme.accent-text;
+                    width: 9px;
+                    height: 9px;
+                    y: (parent.height - self.height) / 2;
+                }
+                if root.reject-on: Image {
+                    source: @image-url("../icons/x.svg");
+                    colorize: Theme.warn-red;
+                    width: 9px;
+                    height: 9px;
+                    y: (parent.height - self.height) / 2;
+                }
+                if root.active-star > 0: Text {
+                    text: root.active-star + "★" + (root.exact || root.active-star == 5 ? "" : "+");
+                    color: Theme.accent-text;
+                    font-size: 10px;
+                    font-weight: Theme.weight-medium;
+                    vertical-alignment: center;
+                }
+                for li in [1, 2, 3, 4, 5]: Rectangle {
+                    visible: li < root.labels.length && root.labels[li].on;
+                    width: self.visible ? 7px : 0px;
+                    height: 7px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 2px;
+                    background: Theme.label-color(li);
+                }
+                Rectangle {
+                    width: 14px;
+                    height: 14px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 7px;
+                    background: sum-x.has-hover ? Theme.hover : transparent;
+                    Image {
+                        source: @image-url("../icons/x.svg");
+                        colorize: Theme.accent-text;
+                        width: 9px;
+                        height: 9px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+                    sum-x := TipArea {
+                        words: @tr("Clear");
+                        mouse-cursor: MouseCursor.pointer;
+                        clicked => { root.cleared(); }
+                    }
+                }
+            }
+        }
+
+        // Filter icon button: opens full Option A floating card popover.
+        filter-btn := Rectangle {
+            width: Theme.icon + 2 * Theme.space-1 + 6px;
+            height: parent.height;
+            border-radius: Theme.radius-sm;
+            background: root.on ? Theme.selection
+                : (button-ta.has-hover ? Theme.hover : transparent);
+            accessible-role: button;
+            // The strip's bar: the button that opens its filter
+            accessible-label: @tr("Filter");
+            accessible-description: root.on ? @tr("in use") : "";
+            accessible-action-default => { pop.show(); }
+            Image {
+                source: @image-url("../icons/list-filter.svg");
+                colorize: root.on ? Theme.accent-text : (button-ta.has-hover ? Theme.text : Theme.text-secondary);
+                width: Theme.icon;
+                height: Theme.icon;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+            }
+            button-ta := TipArea {
+                // The strip's bar: the filter button, at the pointer
+                words: @tr("Filter");
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { pop.show(); }
+            }
+        }
     }
-    button-ta := TipArea {
-        // The strip's bar: the filter button, at the pointer
-        words: @tr("Filter");
-        mouse-cursor: MouseCursor.pointer;
-        clicked => { pop.show(); }
-    }
-    property <length> line-h: Theme.control-height - 2px;
-    property <length> pop-h: 4 * root.line-h + 3 * Theme.space-1 + 2 * Theme.space-2;
+
+    property <length> pop-w: 356px;
+    property <length> pop-h: 144px;
     // Above the bar, which is at the window's foot, its right edge on
     // the button's.
     pop := PopupWindow {
-        x: root.width - 340px;
+        x: root.width - root.pop-w;
         y: -root.pop-h - 4px;
-        width: 340px;
+        width: root.pop-w;
         height: root.pop-h;
         close-policy: close-on-click-outside;
-        Rectangle {
-            background: Theme.raised;
-            border-radius: Theme.radius-md;
-            border-width: 1px;
-            border-color: Theme.border-strong;
-            drop-shadow-blur: 12px;
-            drop-shadow-color: #00000080;
-            GridLayout {
-                padding: Theme.space-2;
-                spacing: Theme.space-1;
-                Row {
-                    GroupWord {
-                        // The strip's filter: the stars' row
-                        text: @tr("Rating");
-                        height: root.line-h;
+        // Option A floating card popover.
+        PopoverCard {
+            width: parent.width;
+            title: @tr("Filter");
+            action-text: @tr("Clear");
+            action-visible: root.on;
+            action-clicked => { root.cleared(); }
+            // Rating row: operator toggle + clickable 5-star tray
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                height: 24px;
+                Text {
+                    width: 48px;
+                    text: @tr("Rating");
+                    color: Theme.text-muted;
+                    font-size: Theme.font-xs;
+                    vertical-alignment: center;
+                }
+                Rectangle {
+                    width: 24px;
+                    height: Theme.control-height-sm;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: Theme.radius-sm;
+                    background: root.exact ? Theme.selection : (op-ta.has-hover ? Theme.hover : Theme.raised);
+                    border-width: 1px;
+                    border-color: root.exact ? Theme.accent-muted : Theme.border;
+                    accessible-role: button;
+                    accessible-label: root.exact ? @tr("exactly") : @tr("or more");
+                    accessible-checkable: true;
+                    accessible-checked: root.exact;
+                    accessible-action-default => { root.exact-toggled(); }
+                    Text {
+                        accessible-role: none;
+                        text: root.exact ? "=" : "\u{2265}";
+                        color: root.exact ? Theme.accent-text : Theme.text;
+                        font-size: Theme.font-xs;
+                        font-weight: Theme.weight-semibold;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
                     }
-                    HorizontalLayout {
-                        spacing: 3px;
-                        alignment: start;
-                        Chip {
-                            text: root.exact ? "=" : "\u{2265}";
-                            name: root.exact ? @tr("exactly") : @tr("or more");
-                            shows-count: false;
-                            on: root.exact;
-                            tight: true;
-                            clicked(ctrl) => { root.exact-toggled(); }
-                        }
-                        for chip[i] in root.stars: Chip {
-                            text: chip.text;
-                            count: chip.count;
-                            on: chip.on;
-                            tight: true;
-                            shows-count: false;
-                            clicked(ctrl) => { root.star-picked(i); }
-                        }
+                    op-ta := TipArea {
+                        words: root.exact ? @tr("exactly") : @tr("or more");
+                        mouse-cursor: MouseCursor.pointer;
+                        clicked => { root.exact-toggled(); }
                     }
                 }
-                Row {
-                    GroupWord {
-                        // The strip's filter: the flags' row
-                        text: @tr("Flag");
-                        height: root.line-h;
-                    }
-                    HorizontalLayout {
-                        spacing: 3px;
-                        alignment: start;
-                        for chip[i] in root.flags: Chip {
-                            text: chip.text;
-                            count: chip.count;
-                            on: chip.on;
-                            out: chip.out;
-                            tight: true;
-                            clicked(ctrl) => { root.flag-toggled(i, ctrl); }
-                        }
-                    }
+                StarRatingRow {
+                    y: (parent.height - self.height) / 2;
+                    stars: root.stars;
+                    active: root.active-star;
+                    star-size: 11px;
+                    cell-width: 14px;
+                    item-spacing: 3px;
+                    pad-x: 6px;
+                    picked(s) => { root.star-picked(s); }
                 }
-                Row {
-                    GroupWord {
-                        // The strip's filter: the color labels' row
-                        text: @tr("Color Label");
-                        height: root.line-h;
-                    }
-                    HorizontalLayout {
-                        spacing: 3px;
-                        alignment: start;
-                        for chip[i] in root.labels: LabelChip {
-                            text: chip.text;
-                            count: chip.count;
-                            on: chip.on;
-                            out: chip.out;
-                            tight: true;
-                            shows-count: false;
-                            label-code: chip.code;
-                            clicked(ctrl) => { root.label-toggled(i, ctrl); }
-                        }
-                    }
+                Text {
+                    text: root.active-star == 0 ? "" : (root.exact ? "= " + root.active-star : root.active-star + "+");
+                    color: Theme.text-muted;
+                    font-size: Theme.font-xs;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
                 }
-                Row {
-                    Rectangle { }
-                    HorizontalLayout {
-                        alignment: end;
-                        PanelButton {
-                            text: @tr("Clear");
-                            enabled: root.on;
-                            clicked => { root.cleared(); }
-                        }
-                    }
+            }
+            // Flag row: recessed 3-way tray with icons + counts
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                height: 24px;
+                Text {
+                    width: 48px;
+                    text: @tr("Flag");
+                    color: Theme.text-muted;
+                    font-size: Theme.font-xs;
+                    vertical-alignment: center;
+                }
+                FlagTray {
+                    horizontal-stretch: 1;
+                    flags: root.flags;
+                    compact: false;
+                    toggled(idx, ctrl) => { root.flag-toggled(idx, ctrl); }
+                }
+            }
+            // Color row: No label + 5 color swatches
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                height: 24px;
+                Text {
+                    width: 48px;
+                    text: @tr("Label");
+                    color: Theme.text-muted;
+                    font-size: Theme.font-xs;
+                    vertical-alignment: center;
+                }
+                ColorLabelSwatches {
+                    labels: root.labels;
+                    show-none: true;
+                    swatch-size: 16px;
+                    swatch-radius: 4px;
+                    toggled(li, ctrl) => { root.label-toggled(li, ctrl); }
                 }
             }
         }

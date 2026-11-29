@@ -444,6 +444,8 @@ pub fn processor_name() -> Option<String> {
     #[cfg(target_arch = "x86_64")]
     {
         use std::arch::x86_64::__cpuid;
+        // SAFETY: `x86_64` guarantees the CPUID instruction is supported,
+        // and leaf 0x8000_0000 is the standard extended-leaf maximum query.
         #[allow(unused_unsafe)]
         let max = unsafe { __cpuid(0x8000_0000) }.eax;
         if max < 0x8000_0004 {
@@ -451,6 +453,8 @@ pub fn processor_name() -> Option<String> {
         }
         let mut bytes = Vec::with_capacity(48);
         for leaf in 0x8000_0002u32..=0x8000_0004 {
+            // SAFETY: `max >= 0x8000_0004` checked above ensures brand
+            // string leaves 0x8000_0002..=0x8000_0004 are valid on this CPU.
             #[allow(unused_unsafe)]
             let r = unsafe { __cpuid(leaf) };
             for word in [r.eax, r.ebx, r.ecx, r.edx] {

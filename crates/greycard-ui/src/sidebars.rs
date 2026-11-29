@@ -43,7 +43,7 @@ pub(crate) const MODULES: &[Entry] = &[
         // The module strip: the edit
         name: || tr!("Develop"),
         key: "D",
-        icon: icon!("sliders-horizontal.svg"),
+        icon: icon!("color-rings.svg"),
     },
 ];
 
@@ -57,20 +57,20 @@ pub(crate) const MODULE_FOOT: &[Entry] = &[Entry {
 }];
 
 /// Develop's tools: the right sidebar's panels, Develop's tabs as they
-/// were (Retouch is Lightroom's Remove).
+/// were.
 pub(crate) const DEVELOP_TOOLS: &[Entry] = &[
     Entry {
         id: "edit",
         // The tool strip: the Develop panel's sections
         name: || tr!("Edit"),
-        key: "",
+        key: "E",
         icon: icon!("sliders-horizontal.svg"),
     },
     Entry {
         id: "crop",
         // The tool strip
         name: || tr!("Crop"),
-        key: "R",
+        key: "C",
         icon: icon!("crop.svg"),
     },
     Entry {
@@ -82,9 +82,9 @@ pub(crate) const DEVELOP_TOOLS: &[Entry] = &[
     },
     Entry {
         id: "remove",
-        // The tool strip: the healing, clone and fill tools, Lightroom's Remove
-        name: || tr!("Remove"),
-        key: "Q",
+        // The tool strip: the healing, clone and fill tools
+        name: || tr!("Retouch"),
+        key: "H",
         icon: icon!("eraser.svg"),
     },
 ];
@@ -94,9 +94,13 @@ pub(crate) const LIBRARY_TOOLS: &[Entry] = &[Entry {
     id: "info",
     // The tool strip: Library's INFO and METADATA
     name: || tr!("Info"),
-    key: "",
+    key: "I",
     icon: icon!("info.svg"),
 }];
+
+/// Develop's tool strip foot: INFO and METADATA at the bottom of the
+/// right toolbar, mirroring Settings at the bottom of the left.
+pub(crate) const DEVELOP_TOOL_FOOT: &[Entry] = LIBRARY_TOOLS;
 
 fn model(entries: &[Entry]) -> ModelRc<SidebarEntry> {
     let mac = cfg!(target_os = "macos");
@@ -121,6 +125,7 @@ pub(crate) fn show(app: &App) {
     app.set_module_entries(model(MODULES));
     app.set_module_foot(model(MODULE_FOOT));
     app.set_develop_tools(model(DEVELOP_TOOLS));
+    app.set_develop_tool_foot(model(DEVELOP_TOOL_FOOT));
     app.set_library_tools(model(LIBRARY_TOOLS));
 }
 
@@ -134,7 +139,6 @@ mod tests {
     #[test]
     fn the_strips_open_their_panels_and_the_lit_one_shuts() {
         let app = crate::testing::window(3);
-        app.set_sidebars(true);
         let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
         app.invoke_select(0);
         crate::testing::settle(&app);
@@ -156,9 +160,49 @@ mod tests {
         assert_eq!(app.get_panel_tab(), "Retouch");
         crate::testing::press(&app, "q");
         assert!(app.get_right_hidden(), "Q again shuts it");
+        // Tool hotkeys (R, M, W) expand a collapsed right sidebar.
+        crate::testing::press(&app, "r");
+        assert!(!app.get_right_hidden(), "R expands the right sidebar");
+        assert_eq!(app.get_panel_tab(), "Crop");
+        icon("crop").invoke_accessible_default_action();
+        assert!(app.get_right_hidden());
+        crate::testing::press(&app, "m");
+        assert!(!app.get_right_hidden(), "M expands the right sidebar");
+        assert_eq!(app.get_panel_tab(), "Masks");
+        // Info tool is at the bottom of Develop's right toolbar and shows INFO + METADATA.
+        icon("info").invoke_accessible_default_action();
+        crate::testing::settle(&app);
+        assert_eq!(app.get_panel_tab(), "Info");
+        assert_eq!(app.get_tool_lit(), "info");
+        assert_eq!(crate::testing::count_id(&app, "App::develop-info"), 1);
+        assert_eq!(crate::testing::count_id(&app, "App::develop-meta"), 1);
+        assert_eq!(crate::testing::count_id(&app, "App::head"), 0);
+        // Bottom placement: info icon sits well below Retouch.
+        let remove_y = icon("remove").absolute_position().y;
+        let info_y = icon("info").absolute_position().y;
+        assert!(
+            info_y > remove_y + 100.0,
+            "info at bottom of right strip: {info_y} vs {remove_y}"
+        );
+        icon("edit").invoke_accessible_default_action();
+        crate::testing::settle(&app);
+        assert_eq!(app.get_panel_tab(), "Develop");
+        assert_eq!(crate::testing::count_id(&app, "App::head"), 1);
+        // No title head on the right sidebar, and Retouch is named Retouch.
+        assert_eq!(crate::testing::count_id(&app, "App::right-head"), 0);
+        assert_eq!(
+            icon("remove").accessible_label().unwrap().as_str(),
+            crate::tr!("Retouch")
+        );
+        // Library's loupe view (culling) also reserves the Navigator window.
+        app.set_culling(true);
+        crate::testing::settle(&app);
+        assert_eq!(crate::testing::count_id(&app, "NavigatorSection::held"), 1);
+        app.set_culling(false);
         icon("library").invoke_accessible_default_action();
         crate::testing::settle(&app);
         assert_eq!(app.get_workspace(), "library");
+        assert_eq!(crate::testing::count_id(&app, "App::library-head"), 0);
     }
 
     /// The collapse (§769): the left panel shuts from its head and the
@@ -167,8 +211,6 @@ mod tests {
     #[test]
     fn the_left_panel_and_the_strip_shut_from_their_heads() {
         let app = crate::testing::window(3);
-        app.set_sidebars(true);
-        app.set_strip_head_shown(true);
         let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
         app.invoke_select(0);
         crate::testing::settle(&app);
@@ -180,9 +222,19 @@ mod tests {
         assert_eq!(count("App::left-handle"), 1);
         crate::testing::click_id(&app, "App::left-handle");
         assert!(!app.get_left_hidden());
-        crate::testing::click_id(&app, "App::strip-collapse");
+        crate::testing::click_id(&app, "StripBar::strip-collapse");
         assert!(app.get_strip_hidden());
         assert!(app.get_edge_b() > 0.0, "its handle along the foot");
+        crate::testing::click_id(&app, "App::left-collapse");
+        assert!(app.get_left_hidden());
+        let (_, left_size) = crate::testing::by_id(&app, "App::left-handle");
+        let (_, bottom_size) = crate::testing::by_id(&app, "App::bottom-strip");
+        assert_eq!(
+            bottom_size.height, left_size.width,
+            "bottom handle height matches left handle width"
+        );
+        crate::testing::click_id(&app, "App::left-handle");
+        assert!(!app.get_left_hidden());
         crate::testing::click_id(&app, "App::bottom-strip");
         assert!(!app.get_strip_hidden());
     }
@@ -193,7 +245,6 @@ mod tests {
     #[test]
     fn librarys_panel_opens_from_its_head_and_empty_lists_offer_a_step() {
         let app = crate::testing::window(3);
-        app.set_sidebars(true);
         let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
         app.invoke_workspace_asked("library".into());
         // No roots, as the roots' pane says when there are none.
@@ -207,16 +258,18 @@ mod tests {
         );
         assert_eq!(count("RootsSection::add-link"), 1);
         assert_eq!(count("CollectionsSection::new-link"), 1);
-        app.set_sidebars(false);
-        crate::testing::settle(&app);
-        assert_eq!(count("App::left-open"), 0);
-        assert_eq!(count("RootsSection::add-link"), 0, "the old look has none");
     }
 
     /// Every entry's icon reads as an SVG, and its id is its own.
     #[test]
     fn every_entry_has_an_icon_and_a_unique_id() {
-        for set in [MODULES, MODULE_FOOT, DEVELOP_TOOLS, LIBRARY_TOOLS] {
+        for set in [
+            MODULES,
+            MODULE_FOOT,
+            DEVELOP_TOOLS,
+            DEVELOP_TOOL_FOOT,
+            LIBRARY_TOOLS,
+        ] {
             for e in set {
                 assert!(
                     slint::Image::load_from_svg_data(e.icon).is_ok(),

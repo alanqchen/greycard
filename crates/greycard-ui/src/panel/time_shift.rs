@@ -367,7 +367,7 @@ pub(crate) fn ask(st: &mut State, app: &App) {
         shift: st.sidecars[file].meta.time_shift,
     };
     let any_shifted = files.iter().any(|&f| st.sidecars[f].meta.time_shift != 0);
-    app.set_time_shift_title(
+    app.global::<crate::TimeShiftState>().set_title(
         match asked.count {
             1 => tr!("Shift the capture time of {}", asked.name),
             n => {
@@ -377,19 +377,22 @@ pub(crate) fn ask(st: &mut State, app: &App) {
         }
         .into(),
     );
-    app.set_time_shift_frame(frame_line(&asked).into());
-    app.set_time_shift_mode(BY.into());
-    app.set_time_shift_delta(field(0).into());
+    app.global::<crate::TimeShiftState>()
+        .set_frame(frame_line(&asked).into());
+    app.global::<crate::TimeShiftState>().set_mode(BY.into());
+    app.global::<crate::TimeShiftState>()
+        .set_delta(field(0).into());
     let now = asked
         .camera
         .as_deref()
         .and_then(|c| moved_time(c, asked.shift))
         .unwrap_or_default();
-    app.set_time_shift_to(now.into());
-    app.set_time_shift_can_clear(any_shifted);
+    app.global::<crate::TimeShiftState>().set_to(now.into());
+    app.global::<crate::TimeShiftState>()
+        .set_can_clear(any_shifted);
     st.sheets.time_shift.asked = Some(asked);
     show(st, app);
-    app.set_time_shift_open(true);
+    app.global::<crate::TimeShiftState>().set_open(true);
 }
 
 /// The sheet's line about the frame it names.
@@ -454,9 +457,9 @@ pub(crate) fn show(st: &State, app: &App) {
         return;
     };
     let (mode, delta, to) = (
-        app.get_time_shift_mode(),
-        app.get_time_shift_delta(),
-        app.get_time_shift_to(),
+        app.global::<crate::TimeShiftState>().get_mode(),
+        app.global::<crate::TimeShiftState>().get_delta(),
+        app.global::<crate::TimeShiftState>().get_to(),
     );
     let (said, refusal, ready) = match delta_of(asked, &mode, &delta, &to) {
         Ok(0) => (tr!("No change"), String::new(), false),
@@ -487,9 +490,10 @@ pub(crate) fn show(st: &State, app: &App) {
         }
         Err(why) => (String::new(), why, false),
     };
-    app.set_time_shift_said(said.into());
-    app.set_time_shift_refusal(refusal.into());
-    app.set_time_shift_ready(ready);
+    app.global::<crate::TimeShiftState>().set_said(said.into());
+    app.global::<crate::TimeShiftState>()
+        .set_refusal(refusal.into());
+    app.global::<crate::TimeShiftState>().set_ready(ready);
 }
 
 /// The sheet answered: 1 Apply, 2 Clear shift, anything else Cancel.
@@ -498,15 +502,15 @@ pub(crate) fn answered(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, answe
     let change = {
         let mut st = state.borrow_mut();
         let Some(asked) = st.sheets.time_shift.asked.clone() else {
-            app.set_time_shift_open(false);
+            app.global::<crate::TimeShiftState>().set_open(false);
             return;
         };
         let change = match answer {
             1 => match delta_of(
                 &asked,
-                &app.get_time_shift_mode(),
-                &app.get_time_shift_delta(),
-                &app.get_time_shift_to(),
+                &app.global::<crate::TimeShiftState>().get_mode(),
+                &app.global::<crate::TimeShiftState>().get_delta(),
+                &app.global::<crate::TimeShiftState>().get_to(),
             ) {
                 Ok(0) | Err(_) => return,
                 Ok(by) => Some(Change::TimeShift(by)),
@@ -517,37 +521,26 @@ pub(crate) fn answered(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, answe
         st.sheets.time_shift.asked = None;
         change
     };
-    app.set_time_shift_open(false);
+    app.global::<crate::TimeShiftState>().set_open(false);
     if let Some(change) = change {
         meta_on_selection(state, app, worker, change);
     }
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_time_shift_asked(move || {
-            if let Some(app) = app_weak.upgrade() {
-                ask(&mut state.borrow_mut(), &app);
-            }
-        });
-    }
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_time_shift_edited(move || {
-            if let Some(app) = app_weak.upgrade() {
-                show(&state.borrow(), &app);
-            }
-        });
-    }
-    {
-        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_time_shift_answered(move |answer| {
-            if let Some(app) = app_weak.upgrade() {
-                answered(&state, &app, &worker, answer);
-            }
-        });
-    }
+    let ctx = crate::ui_ctx::UiCtx::new(app, state, worker);
+    app.global::<crate::TimeShiftState>()
+        .on_asked(ctx.on(|app, state| {
+            ask(&mut state.borrow_mut(), &app);
+        }));
+    app.global::<crate::TimeShiftState>()
+        .on_edited(ctx.on(|app, state| {
+            show(&state.borrow(), &app);
+        }));
+    app.global::<crate::TimeShiftState>()
+        .on_answered(ctx.on1_w(|app, state, worker, answer| {
+            answered(state, &app, worker, answer);
+        }));
 }
 
 #[cfg(test)]
@@ -581,43 +574,67 @@ mod tests {
         app.set_cull_move_on(true);
         app.invoke_cull_move_on_changed();
 
-        app.invoke_time_shift_asked();
-        assert!(app.get_time_shift_open());
+        app.global::<crate::TimeShiftState>().invoke_asked();
+        assert!(app.global::<crate::TimeShiftState>().get_open());
         assert_eq!(
-            app.get_time_shift_title(),
+            app.global::<crate::TimeShiftState>().get_title(),
             "Shift the capture time of 2 photos"
         );
         // Nothing on disk under these: no camera time to name or set.
         assert!(
-            app.get_time_shift_frame().contains("no capture time"),
+            app.global::<crate::TimeShiftState>()
+                .get_frame()
+                .contains("no capture time"),
             "{}",
-            app.get_time_shift_frame()
+            app.global::<crate::TimeShiftState>().get_frame()
         );
-        assert!(app.get_time_shift_can_clear(), "one is shifted already");
-        assert_eq!(app.get_time_shift_delta(), "+0:00:00");
-        assert!(!app.get_time_shift_ready());
-        assert_eq!(app.get_time_shift_said(), "No change");
-        app.set_time_shift_delta("+0:05:00".into());
-        app.invoke_time_shift_edited();
-        assert!(app.get_time_shift_ready());
-        assert_eq!(app.get_time_shift_said(), "Moves 2 photos 5:00 later");
-        app.set_time_shift_delta("five".into());
-        app.invoke_time_shift_edited();
-        assert!(!app.get_time_shift_ready());
-        assert!(app.get_time_shift_refusal().contains("+1:00:00"));
+        assert!(
+            app.global::<crate::TimeShiftState>().get_can_clear(),
+            "one is shifted already"
+        );
+        assert_eq!(
+            app.global::<crate::TimeShiftState>().get_delta(),
+            "+0:00:00"
+        );
+        assert!(!app.global::<crate::TimeShiftState>().get_ready());
+        assert_eq!(
+            app.global::<crate::TimeShiftState>().get_said(),
+            "No change"
+        );
+        app.global::<crate::TimeShiftState>()
+            .set_delta("+0:05:00".into());
+        app.global::<crate::TimeShiftState>().invoke_edited();
+        assert!(app.global::<crate::TimeShiftState>().get_ready());
+        assert_eq!(
+            app.global::<crate::TimeShiftState>().get_said(),
+            "Moves 2 photos 5:00 later"
+        );
+        app.global::<crate::TimeShiftState>()
+            .set_delta("five".into());
+        app.global::<crate::TimeShiftState>().invoke_edited();
+        assert!(!app.global::<crate::TimeShiftState>().get_ready());
+        assert!(
+            app.global::<crate::TimeShiftState>()
+                .get_refusal()
+                .contains("+1:00:00")
+        );
         // Set this frame to: nothing to set from here.
-        app.set_time_shift_mode(SET.into());
-        app.invoke_time_shift_edited();
-        assert!(!app.get_time_shift_ready());
-        assert!(app.get_time_shift_refusal().contains("no capture time"));
+        app.global::<crate::TimeShiftState>().set_mode(SET.into());
+        app.global::<crate::TimeShiftState>().invoke_edited();
+        assert!(!app.global::<crate::TimeShiftState>().get_ready());
+        assert!(
+            app.global::<crate::TimeShiftState>()
+                .get_refusal()
+                .contains("no capture time")
+        );
         // Apply that does not read keeps the sheet up.
-        app.invoke_time_shift_answered(1);
-        assert!(app.get_time_shift_open());
-        app.set_time_shift_mode(BY.into());
-        app.set_time_shift_delta("5m".into());
-        app.invoke_time_shift_edited();
-        app.invoke_time_shift_answered(1);
-        assert!(!app.get_time_shift_open());
+        app.global::<crate::TimeShiftState>().invoke_answered(1);
+        assert!(app.global::<crate::TimeShiftState>().get_open());
+        app.global::<crate::TimeShiftState>().set_mode(BY.into());
+        app.global::<crate::TimeShiftState>().set_delta("5m".into());
+        app.global::<crate::TimeShiftState>().invoke_edited();
+        app.global::<crate::TimeShiftState>().invoke_answered(1);
+        assert!(!app.global::<crate::TimeShiftState>().get_open());
         assert_eq!(shifts(&state.borrow()), [0, 300, 360, 0]);
         assert_eq!(state.borrow().current, Some(1), "no move on for a shift");
         assert_eq!(app.get_notice(), "Capture time +5:00");
@@ -630,18 +647,22 @@ mod tests {
         assert_eq!(shifts(&state.borrow()), [0, 300, 360, 0]);
 
         // Clear shift: both to the camera's time.
-        app.invoke_time_shift_asked();
-        app.invoke_time_shift_answered(2);
-        assert!(!app.get_time_shift_open());
+        app.global::<crate::TimeShiftState>().invoke_asked();
+        app.global::<crate::TimeShiftState>().invoke_answered(2);
+        assert!(!app.global::<crate::TimeShiftState>().get_open());
         assert_eq!(shifts(&state.borrow()), [0, 0, 0, 0]);
         assert_eq!(app.get_notice(), "Capture time as the camera set it");
         // Cancel: nothing.
-        app.invoke_time_shift_asked();
-        assert!(!app.get_time_shift_can_clear(), "nothing shifted now");
-        app.set_time_shift_delta("+1:00:00".into());
-        app.invoke_time_shift_edited();
-        app.invoke_time_shift_answered(0);
-        assert!(!app.get_time_shift_open());
+        app.global::<crate::TimeShiftState>().invoke_asked();
+        assert!(
+            !app.global::<crate::TimeShiftState>().get_can_clear(),
+            "nothing shifted now"
+        );
+        app.global::<crate::TimeShiftState>()
+            .set_delta("+1:00:00".into());
+        app.global::<crate::TimeShiftState>().invoke_edited();
+        app.global::<crate::TimeShiftState>().invoke_answered(0);
+        assert!(!app.global::<crate::TimeShiftState>().get_open());
         assert_eq!(shifts(&state.borrow()), [0, 0, 0, 0]);
 
         // A rating key on one frame still moves on.

@@ -11,7 +11,7 @@
 // moves it into a group or out; one on a group's header renames it.
 
 import { Theme, MenuFit } from "../theme.slint";
-import { Tips, TipArea, Section, PanelButton, ScrollPane } from "../controls.slint";
+import { Tips, TipArea, Section, PanelButton, ScrollPane, EditSlider, Steps } from "../controls.slint";
 import { PresetRow } from "../structs.slint";
 
 // The list's new words, in one place for their review. The group
@@ -42,14 +42,22 @@ component Star inherits Path {
 }
 
 export component PresetsSection inherits Section {
-    // Its + menu (§766): a preset from a file, or the photo's edit
-    // kept as one.
+    // Its + menu (§766): a preset from a file, the photo's edit kept
+    // as one, or sync edits onto the rest of the selection.
     adds: [
         { text: @tr("Import preset..."), key: "import", enabled: true },
         { text: @tr("Save current settings as preset..."), key: "save", enabled: root.selected >= 0 },
+        // Presets + menu: open the sync sheet for the current selection
+        { text: @tr("Sync..."), key: "sync", enabled: root.set-count > 1 },
     ];
     add-chosen(k) => {
-        if (k == "import") { root.preset-import(); } else { root.preset-save-open(); }
+        if (k == "import") {
+            root.preset-import();
+        } else if (k == "sync") {
+            root.sync-open-asked();
+        } else {
+            root.preset-save-open();
+        }
     }
     in property <int> selected;
     in-out property <bool> collapsed-presets;
@@ -60,6 +68,12 @@ export component PresetsSection inherits Section {
     in property <[PresetRow]> rows;
     /// The groups there are, for the Move to group menu.
     in property <[string]> groups;
+    /// The last preset applied to the open photo, for the Amount
+    /// slider above the list; empty when none is active.
+    in property <string> active-preset-name;
+    /// Strength of the active preset (0.0 to 2.0, 1.0 = 100%).
+    in-out property <float> preset-amount: 1.0;
+    callback preset-amount-changed();
     callback preset-applied(int);
     callback preset-deleted(int);
     callback preset-import();
@@ -100,6 +114,45 @@ export component PresetsSection inherits Section {
     collapsed <=> root.collapsed-presets;
     shares: true;
     body-spacing: Theme.space-1;
+
+    // Amount slider for the active preset (0% to 200%, 100% as authored).
+    // Disabled until a preset is applied to the open photo.
+    if root.preset-names.length > 0: VerticalLayout {
+        vertical-stretch: 0;
+        max-height: self.preferred-height;
+        spacing: 2px;
+        HorizontalLayout {
+            spacing: Theme.space-1;
+            Text {
+                text: @tr("Preset") + ":";
+                color: Theme.text-muted;
+                font-size: Theme.font-xs;
+                vertical-alignment: center;
+            }
+            Text {
+                text: root.active-preset-name != "" ? root.active-preset-name : @tr("None");
+                color: root.active-preset-name != "" ? Theme.text-secondary : Theme.text-muted;
+                font-size: Theme.font-xs;
+                font-weight: root.active-preset-name != "" ? Theme.weight-medium : Theme.weight-regular;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+        }
+        EditSlider {
+            label: @tr("Amount");
+            enabled: root.active-preset-name != "";
+            minimum: 0;
+            maximum: 2;
+            default: 1;
+            step: 0.01;
+            steps: Steps.percent;
+            scale: 100;
+            value <=> root.preset-amount;
+            text: round(root.preset-amount * 100) + "%";
+            changed(v) => { root.preset-amount-changed(); }
+        }
+    }
 
     // The list: a click lays the preset over the edit, as one step;
     // the bin at the row's end asks to remove it from the store. A
@@ -351,16 +404,5 @@ export component PresetsSection inherits Section {
                 root.preset-deleted(i);
             }
         }
-    }
-    Rectangle { height: Theme.space-1; }
-    // The edit's sections onto the rest of the selection: a preset
-    // from this frame that is never saved. Ctrl+Shift+S. A row of its
-    // own, as the pane is too narrow for a third button beside two.
-    PanelButton {
-        // Presets section: the button that opens the sync sheet
-        text: @tr("Sync...");
-        icon: @image-url("../icons/layers.svg");
-        enabled: root.set-count > 1;
-        clicked => { root.sync-open-asked(); }
     }
 }

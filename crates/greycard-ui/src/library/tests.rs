@@ -656,9 +656,7 @@ fn a_library_that_would_not_open_is_said_through_a_folder_opened() {
 /// The roots are still listed.
 #[test]
 fn a_newer_library_is_said_reason_first_and_left_as_it_was() {
-    use i_slint_backend_testing::ElementHandle;
-
-    use crate::testing::{settle, state_for, window};
+    use crate::testing::{state_for, window};
     let dir = scratch("newer");
     let (data, root) = (dir.join("data"), dir.join("archive"));
     std::fs::create_dir_all(&root).unwrap();
@@ -730,25 +728,6 @@ fn a_newer_library_is_said_reason_first_and_left_as_it_was() {
         1,
         "the roots still listed"
     );
-    // The header's note, at a bar narrower than it: cut to the bar's
-    // width, so what goes is the path at its end.
-    app.set_filter_bar(true);
-    app.set_grid_open(true);
-    app.window().set_size(slint::LogicalSize::new(700.0, 600.0));
-    settle(&app);
-    let notes: Vec<ElementHandle> =
-        ElementHandle::find_by_element_id(&app, "FilterBar::facet-note").collect();
-    assert!(!notes.is_empty(), "the header's note");
-    let widest_row = ElementHandle::find_by_element_type_name(&app, "FilterBar")
-        .map(|f| f.size().width)
-        .fold(0.0f32, f32::max);
-    for note in notes {
-        let width = note.size().width;
-        assert!(
-            width > 0.0 && width <= widest_row + 0.5,
-            "the note {width} wide, the row {widest_row}"
-        );
-    }
     drop(state);
     crate::testing::remove_dir_retry(&dir);
 }
@@ -889,6 +868,38 @@ fn an_iso_column_picks_a_range_and_shows_a_typed_one() {
     crate::testing::remove_dir_retry(&dir);
 }
 
+/// Ctrl (Cmd on a Mac) picks a ranged column's values one by one, as
+/// many as there are, and takes one back off; a plain click after
+/// picks that value alone.
+#[test]
+fn ctrl_picks_any_number_of_a_ranged_columns_values() {
+    let dir = scratch("focal-ctrl");
+    let app = crate::testing::window(0);
+    let (state, _worker) = columns_state(&app, &dir, &[Facet::Iso, Facet::Focal]);
+    let focal = slot(Facet::Focal);
+    let keys: Vec<String> = column_at(&app, 1)
+        .1
+        .iter()
+        .skip(1)
+        .map(|(_, k, _)| k.clone())
+        .collect();
+    assert_eq!(keys.len(), 3);
+    for (n, k) in keys.iter().enumerate() {
+        app.invoke_filter_value_clicked(focal, k.as_str().into(), true, false);
+        assert_eq!(on_keys(&column_at(&app, 1).1), keys[..=n], "after {k}");
+    }
+    app.invoke_filter_value_clicked(focal, keys[1].as_str().into(), true, false);
+    assert_eq!(
+        on_keys(&column_at(&app, 1).1),
+        [keys[0].clone(), keys[2].clone()]
+    );
+    app.invoke_filter_value_clicked(focal, keys[1].as_str().into(), false, false);
+    assert_eq!(on_keys(&column_at(&app, 1).1), [keys[1].clone()]);
+    state.borrow_mut().views.index_reader = None;
+    drop(state);
+    crate::testing::remove_dir_retry(&dir);
+}
+
 /// A filter kept by a build that had ISO and focal chips comes in as
 /// the range's terms, and the columns show them on (§765).
 #[test]
@@ -918,8 +929,8 @@ fn kept_iso_chips_show_on_in_the_column() {
 
 /// The columns (§765): a column's facet chosen from its menu, one
 /// added (the first facet not shown), one removed, never the last;
-/// a camera's value ticked as its chip was, held out with Ctrl, and
-/// All taking the facet off.
+/// a camera's value ticked as its chip was, Ctrl picking values one
+/// by one, and All taking the facet off.
 #[test]
 fn columns_are_chosen_added_removed_and_tick_their_values() {
     let dir = scratch("columns");
@@ -966,8 +977,23 @@ fn columns_are_chosen_added_removed_and_tick_their_values() {
     );
     app.invoke_filter_value_clicked(camera, "".into(), false, false);
     assert!(state.borrow().views.filter.chosen(Facet::Camera).is_empty());
+    // Ctrl (Cmd on a Mac) picks values one by one, as a list's
+    // non-adjacent choice does, and takes one back off.
     app.invoke_filter_value_clicked(camera, one.clone().into(), true, false);
-    assert_eq!(state.borrow().views.filter.held_out(Facet::Camera), [one]);
+    assert_eq!(
+        state.borrow().views.filter.chosen(Facet::Camera),
+        std::slice::from_ref(&one)
+    );
+    app.invoke_filter_value_clicked(camera, one.clone().into(), true, false);
+    assert!(state.borrow().views.filter.chosen(Facet::Camera).is_empty());
+    assert!(
+        state
+            .borrow()
+            .views
+            .filter
+            .held_out(Facet::Camera)
+            .is_empty()
+    );
     state.borrow_mut().views.index_reader = None;
     drop(state);
     crate::testing::remove_dir_retry(&dir);

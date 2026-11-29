@@ -1343,19 +1343,19 @@ fn the_tiles_shift_the_cells_and_the_keys_skip_them() {
     let top = crate::grid::tiles_top(1, 176.0, app.get_grid_w());
     assert_eq!(top, 44.0);
     assert_eq!(seen.borrow().last().map(|r| (r.2, r.3)), Some((6, top)));
-    // The sheet's first place: under the title row, the header (its
-    // two rows: the selection's line and the filter's, 81) and the
-    // padding, at the pane's edge (240), the padding and the slack
-    // beside six cells in 1,260.
-    let slack = crate::grid::slack(1260.0, 176.0, 6);
+    // The sheet's first place: under the title row, the single-row header
+    // (45 px) and the padding, at the left strip + pane's edge, the padding
+    // and the slack beside six cells.
+    let left_x = app.get_edge_l() + 240.0;
+    let slack = crate::grid::slack(app.get_grid_w(), 176.0, 6);
     let (x0, y0) = (
-        240.0 + crate::grid::PAD + slack,
-        crate::testing::TITLE_ROW + 81.0 + crate::grid::PAD,
+        left_x + crate::grid::PAD + slack,
+        crate::testing::TITLE_ROW + 45.0 + crate::grid::PAD,
     );
     // The tile at the padding, a line tall (`grid::TILE_HEIGHT`); the
     // cells beside their slack.
     let (at, size) = crate::testing::by_key(&app, FOLDER_TILE, "export");
-    assert_eq!((at.x, at.y), (240.0 + crate::grid::PAD, y0));
+    assert_eq!((at.x, at.y), (left_x + crate::grid::PAD, y0));
     assert_eq!((size.width, size.height), (176.0, crate::grid::TILE_HEIGHT));
     // A frame's cell, a tile row lower: a click on the third opens
     // it.

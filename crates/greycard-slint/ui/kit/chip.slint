@@ -1,0 +1,79 @@
+// Reusable pill toggle and numeric count badge primitives.
+
+import { Theme } from "../theme.slint";
+import { TipArea } from "tip.slint";
+
+/// Compact labeled pill toggle (e.g. `Proof sRGB`).
+export component PillToggle inherits Rectangle {
+    in property <string> text;
+    in property <bool> checked: false;
+    in property <bool> enabled: true;
+    in property <string> tip: "";
+    callback clicked();
+
+    horizontal-stretch: 0;
+    width: lbl.preferred-width + 2 * Theme.space-2;
+    height: Theme.control-height - 4px;
+    border-radius: Theme.radius-sm;
+    border-width: root.checked ? 1px : 0px;
+    border-color: Theme.accent-muted;
+    background: !root.enabled ? Theme.base
+        : root.checked ? Theme.selection
+        : (ta.has-hover ? Theme.hover : Theme.raised);
+    opacity: root.enabled ? 1.0 : 0.45;
+    animate background { duration: Theme.quick; }
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) { root.clicked(); }
+    }
+
+    lbl := Text {
+        accessible-role: none;
+        text: root.text;
+        color: !root.enabled ? Theme.text-muted
+            : root.checked ? Theme.accent-text
+            : (ta.has-hover ? Theme.text : Theme.text-secondary);
+        font-size: Theme.font-xs;
+        font-weight: root.checked ? Theme.weight-medium : Theme.weight-regular;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TipArea {
+        words: root.tip;
+        enabled: root.enabled || root.tip != "";
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
+        clicked => {
+            if (root.enabled) { root.clicked(); }
+        }
+    }
+}
+
+/// Compact rounded numeric count pill (for filter counts, queue counts, etc.).
+export component CountBadge inherits Rectangle {
+    in property <int> count: 0;
+    in property <bool> accent: false;
+
+    height: 16px;
+    min-width: 18px;
+    width: max(self.min-width, lbl.preferred-width + 10px);
+    border-radius: 8px;
+    background: root.accent ? Theme.selection : Theme.raised;
+    border-width: root.accent ? 1px : 0px;
+    border-color: Theme.accent-muted;
+
+    lbl := Text {
+        accessible-role: none;
+        text: root.count;
+        color: root.accent ? Theme.accent-text : Theme.text-secondary;
+        font-size: 10px;
+        font-weight: Theme.weight-medium;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

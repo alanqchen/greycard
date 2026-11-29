@@ -4,7 +4,7 @@
 
 import { Theme } from "../theme.slint";
 import { StripPlace, Thumb, ThumbCell } from "../structs.slint";
-import { JpegPill, NameTip, ScrollBand, ThumbBadges, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
+import { JpegPill, NameTip, ScrollBand, ThumbBadges, ThumbFlag, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
 
 export component Filmstrip inherits Rectangle {
     /// Every row; the cells are drawn from `cells`, the rows on screen
@@ -169,32 +169,56 @@ export component Filmstrip inherits Rectangle {
                 }
                 property <length> photo-h: root.strip-photo;
                 property <length> photo-w: self.p.photo;
-                // The ring and the hover's ground hug the picture and
-                // the color band under it, not the cell, and end above
-                // the name, which is never inside the ring.
+                property <length> rail-h: 16px;
+                property <length> rail-gap: 2px;
+                property <length> frame-y: self.rail-h + self.rail-gap;
+                property <length> bot-y: self.frame-y + self.photo-h + 2 * self.ring + self.rail-gap;
+                property <length> rail-glyph: clamp(root.strip-photo / 8.5, 10px, 12px);
+                property <length> max-rail-w: max(0px, self.width - 4px);
+                property <length> base-rail-w: min(self.photo-w, self.max-rail-w);
+                // Top and bottom rails align to the photo's left/right edges,
+                // expanding symmetrically toward the cell edges only when
+                // the photo is too narrow for the visible badges/icons.
+                property <length> top-need: (strip-flag.visible ? strip-flag.width + 4px : 0px)
+                    + (t.version != "" ? 32px : 0px)
+                    + (marks.visible ? marks.width + (strip-flag.visible || t.version != "" ? 4px : 0px) : 0px);
+                property <length> top-rail-w: clamp(self.top-need, self.base-rail-w, self.max-rail-w);
+                property <length> top-rail-x: clamp(
+                    cell.p.inset + cell.ring - max(0px, self.top-rail-w - self.photo-w) / 2,
+                    2px,
+                    max(2px, self.width - 2px - self.top-rail-w)
+                );
+                property <length> bot-left-w: t.rating > 0 ? cell-badges.width : 0px;
+                property <length> bot-right-w: (t.paired ? 36px : 0px)
+                    + (t.stack > 1 ? strip-stack.width + (t.paired ? 4px : 0px) : 0px);
+                property <length> bot-need: self.bot-left-w + self.bot-right-w
+                    + (self.bot-left-w > 0 && self.bot-right-w > 0 ? 4px : 0px);
+                property <length> bot-rail-w: clamp(self.bot-need, self.base-rail-w, self.max-rail-w);
+                property <length> bot-rail-x: clamp(
+                    cell.p.inset + cell.ring - max(0px, self.bot-rail-w - self.photo-w) / 2,
+                    2px,
+                    max(2px, self.width - 2px - self.bot-rail-w)
+                );
+                // The ring and the hover's ground hug the picture.
                 frame := Rectangle {
                     x: cell.p.inset;
-                    y: 0;
+                    y: cell.frame-y;
                     width: photo-w + 2 * ring;
-                    height: ring + photo-h + Theme.space-1 + ring;
+                    height: photo-h + 2 * ring;
                     border-radius: Theme.radius-sm;
-                    background: in-set ? Theme.selection : (tt.has-hover ? Theme.hover : transparent);
+                    background: tt.has-hover && !in-set ? Theme.hover : transparent;
                     border-width: in-set ? 2px : 0;
                     border-color: on ? Theme.accent-text : Theme.selection-ring;
                     animate background { duration: Theme.quick; }
-                    // The picture, inset by the ring alone; below it
-                    // the gap where a color label's band goes, whether
-                    // or not this frame carries one, so a label never
-                    // moves the name.
+                    // The picture, inset by the ring alone.
                     Image {
                         x: ring;
                         y: ring;
                         width: photo-w;
                         height: photo-h;
                         source: t.image;
-                        // A frame whose root is offline: there, but not
-                        // to be had until the drive is back.
-                        opacity: t.offline ? 0.4 : 1;
+                        // Offline or rejected frames recede visually.
+                        opacity: t.offline ? 0.4 : (t.flag == 2 ? 0.45 : 1);
                         image-fit: contain;
                     }
                     // Where the picture would be, as the grid marks it.
@@ -214,65 +238,64 @@ export component Filmstrip inherits Rectangle {
                             vertical-alignment: center;
                         }
                     }
-                    // The current frame's ring, a pixel wider than the
-                    // set's: drawn over the picture's edge, so nothing
-                    // moves.
-                    if on: Rectangle {
-                        border-radius: Theme.radius-sm;
-                        border-width: ring + 1px;
-                        border-color: Theme.accent-text;
-                    }
-                    // Over the picture's bottom corner, not in
-                    // the row with the name: the badges must
-                    // not push the name out of the middle, and
-                    // the cell's height is the strip's.
-                    cell-badges := ThumbBadges {
-                        x: ring + Theme.space-1;
-                        y: ring + photo-h - self.height - Theme.space-1;
-                        rating: t.rating;
-                        flag: t.flag;
-                        label: t.label;
-                        stars: root.meta-stars;
-                    }
-                    // The picture's top right corner: the badges are
-                    // at the bottom left, so the two never meet.
-                    marks := ThumbMarks {
-                        x: parent.width - ring - Theme.space-1 - self.width;
-                        y: ring + Theme.space-1;
-                        edited: t.edited;
-                        cropped: t.cropped;
-                        denoised: t.denoised;
-                        exported: t.exported;
-                        collected: t.collected;
-                    }
-                    // The camera's JPEG: the picture's bottom right,
-                    // the badges being at its bottom left.
-                    if t.paired: JpegPill {
-                        x: parent.width - ring - Theme.space-1 - self.width;
-                        y: ring + photo-h - self.height - Theme.space-1;
-                    }
-                    // A version's name on the top left, short of the
-                    // marks.
-                    ThumbTag {
-                        x: ring + Theme.space-1;
-                        y: ring + Theme.space-1;
-                        name: t.version;
-                        most: parent.width - 2 * (ring + Theme.space-1)
-                            - (marks.visible ? marks.width + Theme.space-1 : 0);
-                    }
-                    // The strip sits beside the developed picture,
-                    // where a tinted plate would pull the eye's color
-                    // judgment, so a color label shows as a band
-                    // instead: below the picture and inside the
-                    // border, clear of both it and the name below,
-                    // and clear of the badges over the picture above.
+                    // Color label bar flush along the bottom edge of the photo.
                     if t.label > 0: Rectangle {
                         x: ring;
-                        y: ring + photo-h + 1px;
+                        y: ring + photo-h - 3px;
                         width: photo-w;
                         height: 3px;
                         background: Theme.label-color(t.label);
                     }
+                }
+                // Pick / Reject flag on the top-left rail (aligned to photo).
+                strip-flag := ThumbFlag {
+                    visible: t.flag > 0;
+                    x: cell.top-rail-x;
+                    y: (cell.rail-h - self.height) / 2;
+                    flag: t.flag;
+                    glyph: min(cell.rail-glyph, 11px);
+                }
+                // Status marks on the top-right rail (aligned to photo).
+                marks := ThumbMarks {
+                    flat: true;
+                    lit: on;
+                    x: cell.top-rail-x + cell.top-rail-w - self.width;
+                    y: (cell.rail-h - self.height) / 2;
+                    edited: t.edited;
+                    cropped: t.cropped;
+                    denoised: t.denoised;
+                    exported: t.exported;
+                    collected: t.collected;
+                    glyph: min(cell.rail-glyph, 11.5px);
+                }
+                // Version name beside the flag on the top-left rail.
+                ThumbTag {
+                    flat: true;
+                    x: cell.top-rail-x + (strip-flag.visible ? strip-flag.width + 4px : 0px);
+                    y: (cell.rail-h - self.height) / 2;
+                    name: t.version;
+                    glyph: 9.5px;
+                    most: max(0px, cell.top-rail-x + cell.top-rail-w - self.x
+                        - (marks.visible ? marks.width + 6px : 0px));
+                }
+                // White stars on the bottom-left rail (aligned to photo).
+                cell-badges := ThumbBadges {
+                    flat: true;
+                    x: cell.bot-rail-x;
+                    y: cell.bot-y + (cell.rail-h - self.height) / 2;
+                    rating: t.rating;
+                    flag: t.flag;
+                    label: t.label;
+                    stars: root.meta-stars;
+                    glyph: 10px;
+                }
+                // "+JPEG" on the bottom-right rail left of the stack badge.
+                if t.paired: JpegPill {
+                    flat: true;
+                    lit: on;
+                    glyph: 9.5px;
+                    x: cell.bot-rail-x + cell.bot-rail-w - self.width - (t.stack > 1 ? strip-stack.width + 4px : 0px);
+                    y: cell.bot-y + (cell.rail-h - self.height) / 2;
                 }
                 // The pointer rested on the cell: its file's name, when
                 // it was taken and its size, over the cell (the
@@ -357,11 +380,13 @@ export component Filmstrip inherits Rectangle {
                         if (!self.menu) { root.frame-double-clicked(i); }
                     }
                 }
-                // The stack's badge on the picture's bottom right, over
-                // the cell's press so a click on it is the badge's.
-                ThumbStack {
-                    x: frame.x + frame.width - ring - Theme.space-1 - self.width;
-                    y: ring + photo-h - self.height - Theme.space-1;
+                // The stack's badge in the bottom-right rail, over the
+                // cell's press so a click on it is the badge's.
+                strip-stack := ThumbStack {
+                    flat: true;
+                    glyph: 9.5px;
+                    x: cell.bot-rail-x + cell.bot-rail-w - self.width;
+                    y: cell.bot-y + (cell.rail-h - self.height) / 2;
                     count: t.stack;
                     place: t.stack-place;
                     open: t.stack-open;

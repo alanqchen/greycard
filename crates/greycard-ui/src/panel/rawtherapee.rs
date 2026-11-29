@@ -130,7 +130,7 @@ pub(crate) fn folder_opened(st: &mut State, app: &App) {
     let dir = st.views.recent.open.clone();
     if st.rawtherapee.offered.is_some() && st.rawtherapee.offered != dir {
         st.rawtherapee.offered = None;
-        app.set_rt_offer("".into());
+        app.global::<crate::RawTherapeeState>().set_offer("".into());
     }
     let Some(dir) = dir else {
         return;
@@ -211,7 +211,8 @@ fn offer(st: &mut State, app: &App, dir: &Path, n: usize) {
         return;
     }
     st.rawtherapee.offered = Some(dir.to_path_buf());
-    app.set_rt_offer(offer_words(n).into());
+    app.global::<crate::RawTherapeeState>()
+        .set_offer(offer_words(n).into());
 }
 
 /// The offer answered with Not now: the bar goes, and the folder is
@@ -229,7 +230,7 @@ pub(crate) fn answer(st: &mut State, app: &App) -> Option<PathBuf> {
 pub(crate) fn remember(st: &mut State, app: &App, dir: &Path) {
     if st.rawtherapee.offered.as_deref() == Some(dir) {
         st.rawtherapee.offered = None;
-        app.set_rt_offer("".into());
+        app.global::<crate::RawTherapeeState>().set_offer("".into());
     }
     let dir = dir.to_path_buf();
     st.rawtherapee.answered.insert(dir.clone());
@@ -251,7 +252,7 @@ pub(crate) fn offer_taken(st: &mut State, app: &App) {
     let Some(dir) = st.rawtherapee.offered.take() else {
         return;
     };
-    app.set_rt_offer("".into());
+    app.global::<crate::RawTherapeeState>().set_offer("".into());
     open(st, app, dir);
 }
 
@@ -259,7 +260,7 @@ pub(crate) fn offer_taken(st: &mut State, app: &App) {
 fn options(st: &State, app: &App, write: bool) -> rt::Options {
     rt::Options {
         write,
-        force: app.get_rt_force(),
+        force: app.global::<crate::RawTherapeeState>().get_force(),
         sidecars_in_folder: Some(st.window.placement == greycard_edit::Placement::Folder),
     }
 }
@@ -271,12 +272,14 @@ pub(crate) fn open(st: &mut State, app: &App, dir: PathBuf) {
     }
     st.rawtherapee.folder = Some(dir.clone());
     st.rawtherapee.report = None;
-    app.set_rt_title(tr!("Import RawTherapee profiles").into());
-    app.set_rt_subtitle(tilde(&dir).into());
-    app.set_rt_note("".into());
-    app.set_rt_force(false);
-    app.set_rt_step(0);
-    app.set_rt_open(true);
+    app.global::<crate::RawTherapeeState>()
+        .set_title(tr!("Import RawTherapee profiles").into());
+    app.global::<crate::RawTherapeeState>()
+        .set_subtitle(tilde(&dir).into());
+    app.global::<crate::RawTherapeeState>().set_note("".into());
+    app.global::<crate::RawTherapeeState>().set_force(false);
+    app.global::<crate::RawTherapeeState>().set_step(0);
+    app.global::<crate::RawTherapeeState>().set_open(true);
     show(st, app);
     dry_run(st, app);
 }
@@ -290,8 +293,9 @@ pub(crate) fn dry_run(st: &mut State, app: &App) {
     st.rawtherapee.generation += 1;
     st.rawtherapee.reading = true;
     let generation = st.rawtherapee.generation;
-    app.set_rt_busy(true);
-    app.set_rt_busy_text(tr!("reading the profiles...").into());
+    app.global::<crate::RawTherapeeState>().set_busy(true);
+    app.global::<crate::RawTherapeeState>()
+        .set_busy_text(tr!("reading the profiles...").into());
     let weak = app.as_weak();
     std::thread::spawn(move || {
         let read = rt::import(&[dir], &opts).map_err(|e| e.to_string());
@@ -318,15 +322,15 @@ pub(crate) fn landed(
             return;
         }
         st.rawtherapee.reading = false;
-        app.set_rt_busy(false);
+        app.global::<crate::RawTherapeeState>().set_busy(false);
         match read {
             Ok(report) => {
-                app.set_rt_note("".into());
+                app.global::<crate::RawTherapeeState>().set_note("".into());
                 st.rawtherapee.report = Some(report);
             }
             Err(e) => {
                 tracing::warn!("rawtherapee import: {e}");
-                app.set_rt_note(e.into());
+                app.global::<crate::RawTherapeeState>().set_note(e.into());
                 st.rawtherapee.report = None;
             }
         }
@@ -359,22 +363,31 @@ pub(crate) fn show(st: &State, app: &App) {
     let lines = report
         .map(|r| r.frame_lines_upto(Voice::Sheet, SHOWN_FRAMES))
         .unwrap_or_default();
-    app.set_rt_totals(ModelRc::new(VecModel::from(report_lines(totals))));
-    app.set_rt_lines(ModelRc::new(VecModel::from(report_lines(lines))));
+    app.global::<crate::RawTherapeeState>()
+        .set_totals(ModelRc::new(VecModel::from(report_lines(totals))));
+    app.global::<crate::RawTherapeeState>()
+        .set_lines(ModelRc::new(VecModel::from(report_lines(lines))));
     // The switch shows while any frame waits for it, and stays once
     // on, so it can be turned off again.
     let held = report.map_or(0, |r| {
         r.held() + r.profiled.iter().filter(|f| f.forced).count()
     });
-    app.set_rt_held(held as i32);
-    app.set_rt_ready(
+    app.global::<crate::RawTherapeeState>()
+        .set_held(held as i32);
+    app.global::<crate::RawTherapeeState>().set_ready(
         st.window.write_sidecars && report.is_some_and(|r| !r.write && r.to_write() > 0),
     );
-    if !st.window.write_sidecars && app.get_rt_note().is_empty() {
-        app.set_rt_note(no_sidecars().into());
+    if !st.window.write_sidecars
+        && app
+            .global::<crate::RawTherapeeState>()
+            .get_note()
+            .is_empty()
+    {
+        app.global::<crate::RawTherapeeState>()
+            .set_note(no_sidecars().into());
     }
     if let (Some(r), Some(dir)) = (report, st.rawtherapee.folder.as_deref()) {
-        app.set_rt_subtitle(
+        app.global::<crate::RawTherapeeState>().set_subtitle(
             tr!(
                 "{dir}; {n} photo, {profiled} with a profile"
                     | "{dir}; {n} photos, {profiled} with a profile" % r.frames,
@@ -398,13 +411,15 @@ pub(crate) fn write(state: &Rc<Shared>, app: &App) {
         return;
     };
     if !st.window.write_sidecars {
-        app.set_rt_note(no_sidecars().into());
+        app.global::<crate::RawTherapeeState>()
+            .set_note(no_sidecars().into());
         return;
     }
     let opts = write_options(&mut st, app);
-    app.set_rt_busy(true);
-    app.set_rt_writing(true);
-    app.set_rt_busy_text(tr!("writing...").into());
+    app.global::<crate::RawTherapeeState>().set_busy(true);
+    app.global::<crate::RawTherapeeState>().set_writing(true);
+    app.global::<crate::RawTherapeeState>()
+        .set_busy_text(tr!("writing...").into());
     app.set_status(tr!("importing the RawTherapee profiles...").into());
     let weak = app.as_weak();
     st.rawtherapee.thread = Some(std::thread::spawn(move || {
@@ -420,8 +435,9 @@ pub(crate) fn write(state: &Rc<Shared>, app: &App) {
             last = now;
             let line = progress_line(p);
             let _ = told.upgrade_in_event_loop(move |app| {
-                if app.get_rt_busy() {
-                    app.set_rt_busy_text(line.as_str().into());
+                if app.global::<crate::RawTherapeeState>().get_busy() {
+                    app.global::<crate::RawTherapeeState>()
+                        .set_busy_text(line.as_str().into());
                     app.set_status(line.into());
                 }
             });
@@ -485,8 +501,8 @@ pub(crate) fn wrote(
     report: std::result::Result<Report, String>,
     keys: Vec<PathBuf>,
 ) {
-    app.set_rt_busy(false);
-    app.set_rt_writing(false);
+    app.global::<crate::RawTherapeeState>().set_busy(false);
+    app.global::<crate::RawTherapeeState>().set_writing(false);
     let line = {
         let mut st = state.borrow_mut();
         st.rawtherapee.thread = None;
@@ -503,7 +519,7 @@ pub(crate) fn wrote(
                 if failed > 0 {
                     line.push_str(&tr!(", {failed} would not write", failed = failed));
                 }
-                app.set_rt_note("".into());
+                app.global::<crate::RawTherapeeState>().set_note("".into());
                 // A frame brought in answers the folder: it has come in,
                 // and is not offered again.
                 if written > 0
@@ -517,7 +533,8 @@ pub(crate) fn wrote(
             }
             Err(e) => {
                 tracing::warn!("rawtherapee import: {e}");
-                app.set_rt_note(tr!("Not imported: {e}", e = e).into());
+                app.global::<crate::RawTherapeeState>()
+                    .set_note(tr!("Not imported: {e}", e = e).into());
                 tr!("the RawTherapee profiles were not imported: {e}", e = e)
             }
         }
@@ -528,49 +545,34 @@ pub(crate) fn wrote(
         let st = state.borrow();
         show(&st, app);
     }
-    app.set_rt_step(1);
-    app.set_rt_open(true);
+    app.global::<crate::RawTherapeeState>().set_step(1);
+    app.global::<crate::RawTherapeeState>().set_open(true);
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>) {
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_rt_offer_import(move || {
-            let app = weak.unwrap();
+    let ctx = crate::ui_ctx::UiCtx::state_only(app, state);
+    app.global::<crate::RawTherapeeState>()
+        .on_offer_import(ctx.on(|app, state| {
             offer_taken(&mut state.borrow_mut(), &app);
-        });
-    }
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_rt_offer_dismissed(move || {
-            let app = weak.unwrap();
+        }));
+    app.global::<crate::RawTherapeeState>()
+        .on_offer_dismissed(ctx.on(|app, state| {
             if answer(&mut state.borrow_mut(), &app).is_some() {
                 app.set_status(
                     tr!("the profiles are not offered again for this folder; \
-                         greycard rawtherapee imports them from the command line")
+                     greycard rawtherapee imports them from the command line")
                     .into(),
                 );
             }
-        });
-    }
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_rt_force_toggled(move || {
-            let app = weak.unwrap();
+        }));
+    app.global::<crate::RawTherapeeState>()
+        .on_force_toggled(ctx.on(|app, state| {
             dry_run(&mut state.borrow_mut(), &app);
-        });
-    }
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_rt_write(move || {
-            let app = weak.unwrap();
-            write(&state, &app);
-        });
-    }
+        }));
+    app.global::<crate::RawTherapeeState>()
+        .on_write(ctx.on(|app, state| {
+            write(state, &app);
+        }));
 }
 
 #[cfg(test)]
@@ -674,7 +676,7 @@ Enabled=true
         looked(&mut state.borrow_mut(), &app, shots.clone(), Some(waiting));
         assert!(!state.borrow().rawtherapee.busy());
         assert_eq!(
-            app.get_rt_offer(),
+            app.global::<crate::RawTherapeeState>().get_offer(),
             "RawTherapee profiles found beside 2 photos"
         );
         // Opened again this run: offered from what the look found, not
@@ -682,21 +684,22 @@ Enabled=true
         folder_opened(&mut state.borrow_mut(), &app);
         assert!(state.borrow().rawtherapee.looking.is_none());
         assert_eq!(
-            app.get_rt_offer(),
+            app.global::<crate::RawTherapeeState>().get_offer(),
             "RawTherapee profiles found beside 2 photos"
         );
         // Another folder open: the bar goes with its folder.
         state.borrow_mut().views.recent.open = Some(dir.clone());
         state.borrow_mut().rawtherapee.looked.insert(dir.clone(), 0);
         folder_opened(&mut state.borrow_mut(), &app);
-        assert_eq!(app.get_rt_offer(), "");
+        assert_eq!(app.global::<crate::RawTherapeeState>().get_offer(), "");
         state.borrow_mut().views.recent.open = Some(shots.clone());
         folder_opened(&mut state.borrow_mut(), &app);
-        assert_ne!(app.get_rt_offer(), "");
+        assert_ne!(app.global::<crate::RawTherapeeState>().get_offer(), "");
 
         // Not now: the bar goes, and the settings file has the folder.
-        app.invoke_rt_offer_dismissed();
-        assert_eq!(app.get_rt_offer(), "");
+        app.global::<crate::RawTherapeeState>()
+            .invoke_offer_dismissed();
+        assert_eq!(app.global::<crate::RawTherapeeState>().get_offer(), "");
         assert!(state.borrow().rawtherapee.answered.contains(&shots));
         assert!(answered_in(&settings_file, &shots));
         let kept = settings::Settings::load_from(&settings_file);
@@ -708,7 +711,7 @@ Enabled=true
         // run by the window's memory, the next by the settings', which
         // its look reads and lands as answered.
         folder_opened(&mut state.borrow_mut(), &app);
-        assert_eq!(app.get_rt_offer(), "");
+        assert_eq!(app.global::<crate::RawTherapeeState>().get_offer(), "");
         let app2 = crate::testing::window(0);
         let (next, _w) = crate::testing::state_for(&app2, Vec::new());
         next.borrow_mut().window.settings_file = Some(settings_file.clone());
@@ -716,7 +719,7 @@ Enabled=true
         let waiting = (!answered_in(&settings_file, &shots)).then(|| rt::waiting_in(&shots));
         assert_eq!(waiting, None);
         looked(&mut next.borrow_mut(), &app2, shots.clone(), waiting);
-        assert_eq!(app2.get_rt_offer(), "");
+        assert_eq!(app2.global::<crate::RawTherapeeState>().get_offer(), "");
         assert!(next.borrow().rawtherapee.answered.contains(&shots));
         // A run with no settings file to write keeps the answer in the
         // window alone.
@@ -729,11 +732,12 @@ Enabled=true
         }
         assert!(third.borrow().window.settings_file.is_none());
         looked(&mut third.borrow_mut(), &app3, shots.clone(), Some(2));
-        assert_ne!(app3.get_rt_offer(), "");
-        app3.invoke_rt_offer_dismissed();
+        assert_ne!(app3.global::<crate::RawTherapeeState>().get_offer(), "");
+        app3.global::<crate::RawTherapeeState>()
+            .invoke_offer_dismissed();
         assert!(third.borrow().rawtherapee.answered.contains(&shots));
         folder_opened(&mut third.borrow_mut(), &app3);
-        assert_eq!(app3.get_rt_offer(), "");
+        assert_eq!(app3.global::<crate::RawTherapeeState>().get_offer(), "");
         assert!(third.borrow().rawtherapee.looking.is_none());
         // And a batch run never offers: no look, no line.
         let app4 = crate::testing::window(0);
@@ -746,7 +750,7 @@ Enabled=true
         }
         folder_opened(&mut fourth.borrow_mut(), &app4);
         assert!(fourth.borrow().rawtherapee.looking.is_none());
-        assert_eq!(app4.get_rt_offer(), "");
+        assert_eq!(app4.global::<crate::RawTherapeeState>().get_offer(), "");
         crate::testing::remove_scratch(state, &dir);
     }
 
@@ -765,18 +769,22 @@ Enabled=true
         }
         folder_opened(&mut state.borrow_mut(), &app);
         assert!(state.borrow().rawtherapee.looking.is_none(), "no look");
-        assert_eq!(app.get_rt_offer(), "");
+        assert_eq!(app.global::<crate::RawTherapeeState>().get_offer(), "");
         open(&mut state.borrow_mut(), &app, shots.clone());
         land_now(&state, &app);
-        assert!(!app.get_rt_ready());
+        assert!(!app.global::<crate::RawTherapeeState>().get_ready());
         assert_eq!(
-            app.get_rt_note(),
+            app.global::<crate::RawTherapeeState>().get_note(),
             "This run writes no sidecars (--no-sidecars), so nothing can be imported."
         );
-        assert!(texts(app.get_rt_lines()).iter().any(|(l, _)| l == "frame"));
+        assert!(
+            texts(app.global::<crate::RawTherapeeState>().get_lines())
+                .iter()
+                .any(|(l, _)| l == "frame")
+        );
         write(&state, &app);
         assert!(state.borrow().rawtherapee.thread.is_none());
-        assert!(!app.get_rt_writing());
+        assert!(!app.global::<crate::RawTherapeeState>().get_writing());
         assert!(greycard_edit::Sidecar::find(&shots.join("a.tif")).is_none());
         crate::testing::remove_scratch(state, &dir);
     }
@@ -817,19 +825,24 @@ Enabled=true
         looked(&mut state.borrow_mut(), &app, shots.clone(), Some(2));
         // Import... opens the sheet on its dry run; it answers nothing
         // yet.
-        app.invoke_rt_offer_import();
-        assert_eq!(app.get_rt_offer(), "");
+        app.global::<crate::RawTherapeeState>()
+            .invoke_offer_import();
+        assert_eq!(app.global::<crate::RawTherapeeState>().get_offer(), "");
         assert!(!state.borrow().rawtherapee.answered.contains(&shots));
-        assert!(app.get_rt_open());
-        assert_eq!(app.get_rt_step(), 0);
-        assert!(app.get_rt_busy());
+        assert!(app.global::<crate::RawTherapeeState>().get_open());
+        assert_eq!(app.global::<crate::RawTherapeeState>().get_step(), 0);
+        assert!(app.global::<crate::RawTherapeeState>().get_busy());
         // A dry run reading leaves Cancel and Escape free: only a write
         // holds the sheet.
-        assert!(!app.get_rt_writing());
+        assert!(!app.global::<crate::RawTherapeeState>().get_writing());
         land_now(&state, &app);
-        assert!(!app.get_rt_busy());
-        assert!(app.get_rt_ready());
-        assert_eq!(app.get_rt_held(), 0, "nothing waits for the switch");
+        assert!(!app.global::<crate::RawTherapeeState>().get_busy());
+        assert!(app.global::<crate::RawTherapeeState>().get_ready());
+        assert_eq!(
+            app.global::<crate::RawTherapeeState>().get_held(),
+            0,
+            "nothing waits for the switch"
+        );
 
         // The sheet's lines are the command's for the same options, in
         // the sheet's voice: the totals over the frames.
@@ -842,8 +855,8 @@ Enabled=true
             },
         )
         .unwrap();
-        let totals = texts(app.get_rt_totals());
-        let lines = texts(app.get_rt_lines());
+        let totals = texts(app.global::<crate::RawTherapeeState>().get_totals());
+        let lines = texts(app.global::<crate::RawTherapeeState>().get_lines());
         assert_eq!(totals, command.totals(Voice::Sheet));
         assert_eq!(lines, command.frame_lines(Voice::Sheet));
         let mut all = lines.clone();
@@ -875,7 +888,7 @@ Enabled=true
         let stale = state.borrow().rawtherapee.generation;
         state.borrow_mut().rawtherapee.generation += 1;
         landed(&state, &app, stale, Err("late".into()));
-        assert_eq!(app.get_rt_note(), "");
+        assert_eq!(app.global::<crate::RawTherapeeState>().get_note(), "");
 
         // Written: the step, the line, both frames.
         let seen = write_now(&state, &app);
@@ -884,18 +897,18 @@ Enabled=true
                 .any(|l| l == "importing the RawTherapee profiles: 2 of 2 photos"),
             "{seen:?}"
         );
-        assert_eq!(app.get_rt_step(), 1);
-        assert!(!app.get_rt_busy());
-        assert!(!app.get_rt_ready());
+        assert_eq!(app.global::<crate::RawTherapeeState>().get_step(), 1);
+        assert!(!app.global::<crate::RawTherapeeState>().get_busy());
+        assert!(!app.global::<crate::RawTherapeeState>().get_ready());
         // Frames brought in answer the folder.
         assert!(state.borrow().rawtherapee.answered.contains(&shots));
         folder_opened(&mut state.borrow_mut(), &app);
-        assert_eq!(app.get_rt_offer(), "");
+        assert_eq!(app.global::<crate::RawTherapeeState>().get_offer(), "");
         assert_eq!(
             app.get_status(),
             "imported the RawTherapee profiles: 2 photos written"
         );
-        let totals = texts(app.get_rt_totals());
+        let totals = texts(app.global::<crate::RawTherapeeState>().get_totals());
         assert!(
             totals.contains(&("edits".into(), "2 carried, as a state of their own".into())),
             "{totals:?}"
@@ -912,13 +925,21 @@ Enabled=true
         // turned on, the dry run says what a forced write does.
         open(&mut state.borrow_mut(), &app, shots.clone());
         land_now(&state, &app);
-        assert_eq!(app.get_rt_held(), 2);
-        assert!(!app.get_rt_ready(), "nothing to write unforced");
-        app.set_rt_force(true);
-        app.invoke_rt_force_toggled();
+        assert_eq!(app.global::<crate::RawTherapeeState>().get_held(), 2);
+        assert!(
+            !app.global::<crate::RawTherapeeState>().get_ready(),
+            "nothing to write unforced"
+        );
+        app.global::<crate::RawTherapeeState>().set_force(true);
+        app.global::<crate::RawTherapeeState>()
+            .invoke_force_toggled();
         land_now(&state, &app);
-        assert_eq!(app.get_rt_held(), 2, "the switch stays to be turned off");
-        let lines = texts(app.get_rt_lines());
+        assert_eq!(
+            app.global::<crate::RawTherapeeState>().get_held(),
+            2,
+            "the switch stays to be turned off"
+        );
+        let lines = texts(app.global::<crate::RawTherapeeState>().get_lines());
         assert!(lines.iter().any(|(l, _)| l == "  forced"), "{lines:?}");
         crate::testing::remove_scratch(state, &dir);
     }
@@ -939,23 +960,24 @@ Enabled=true
             st.views.recent.open = Some(shots.clone());
         }
         looked(&mut state.borrow_mut(), &app, shots.clone(), Some(2));
-        assert_ne!(app.get_rt_offer(), "");
-        app.invoke_rt_offer_import();
-        assert!(app.get_rt_open());
+        assert_ne!(app.global::<crate::RawTherapeeState>().get_offer(), "");
+        app.global::<crate::RawTherapeeState>()
+            .invoke_offer_import();
+        assert!(app.global::<crate::RawTherapeeState>().get_open());
         land_now(&state, &app);
         // Canceled, as the sheet's Cancel or Escape closes it.
-        app.set_rt_open(false);
+        app.global::<crate::RawTherapeeState>().set_open(false);
         assert!(!state.borrow().rawtherapee.answered.contains(&shots));
         assert!(!answered_in(&settings_file, &shots));
         // Another folder, then this one again: the offer is back.
         state.borrow_mut().views.recent.open = Some(dir.clone());
         state.borrow_mut().rawtherapee.looked.insert(dir.clone(), 0);
         folder_opened(&mut state.borrow_mut(), &app);
-        assert_eq!(app.get_rt_offer(), "");
+        assert_eq!(app.global::<crate::RawTherapeeState>().get_offer(), "");
         state.borrow_mut().views.recent.open = Some(shots.clone());
         folder_opened(&mut state.borrow_mut(), &app);
         assert_eq!(
-            app.get_rt_offer(),
+            app.global::<crate::RawTherapeeState>().get_offer(),
             "RawTherapee profiles found beside 2 photos"
         );
         // And a write that brings nothing in answers nothing either: both
@@ -969,7 +991,8 @@ Enabled=true
             },
         )
         .unwrap();
-        app.invoke_rt_offer_import();
+        app.global::<crate::RawTherapeeState>()
+            .invoke_offer_import();
         land_now(&state, &app);
         let report = rt::import(
             std::slice::from_ref(&shots),
@@ -1020,7 +1043,7 @@ Enabled=true
             st.rawtherapee.report = Some(report.clone());
             show(&st, &app);
         }
-        let lines = texts(app.get_rt_lines());
+        let lines = texts(app.global::<crate::RawTherapeeState>().get_lines());
         let per_frame = frame(0).lines(Voice::Sheet).len();
         assert_eq!(lines.len(), SHOWN_FRAMES * per_frame + 1);
         assert_eq!(
@@ -1038,7 +1061,7 @@ Enabled=true
         assert_eq!(named.len(), SHOWN_FRAMES);
         assert_eq!(named[0], "IMG_0000.CR3");
         // The totals count every frame.
-        let totals = texts(app.get_rt_totals());
+        let totals = texts(app.global::<crate::RawTherapeeState>().get_totals());
         assert!(
             totals.contains(&(
                 "meta".into(),

@@ -1756,6 +1756,9 @@ pub(crate) fn strip_layout(app: &App) {
         };
         cell_info(&mut st, row.max(0) as usize).into()
     });
+    app.on_elide_name(|name, avail_px, full_px| {
+        middle_elide_name(name.as_str(), avail_px, full_px).into()
+    });
     let weak = app.as_weak();
     app.on_strip_shown(move |offset, view, _| {
         let shown = weak
@@ -2533,6 +2536,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 deletes_allowed: _,
                 batch: _,
                 app: _,
+                toasts: _,
             },
         sheets:
             Sheets {
@@ -2764,6 +2768,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 hover: _,
                 hover_shown: _,
                 curve_drag: _,
+                para_drag: _,
+                active_preset: _,
                 source_size: _,
                 shown_size: _,
                 shown_turn: _,
@@ -2772,6 +2778,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 turn_pressed: _,
                 crop_drag: _,
                 crop_draw: _,
+                crop_rotate: _,
                 crop_start: _,
                 crop_last: _,
                 crop_start_due: _,
@@ -3614,30 +3621,42 @@ fn meta_on(
         .filter(|&(&i, was)| was && !filter_shows(&st, i))
         .map(|(&i, _)| i)
         .collect();
+    let toast_slot = match settled {
+        greycard_edit::meta::Change::Rating(_) => Some("rating"),
+        greycard_edit::meta::Change::Flag(_) => Some("flag"),
+        greycard_edit::meta::Change::Label(_) => Some("label"),
+        _ => Some("notice"),
+    };
+    let word = tags::notice(&settled);
+    let (word, toast_kind) = if hidden.is_empty() {
+        (word, crate::toast::Kind::Info)
+    } else {
+        (
+            tr!("{word}; hidden by the filter", word = word),
+            crate::toast::Kind::Warning,
+        )
+    };
     if crate::panel::cull::cull_mode(&st) {
-        let word = tags::notice(&settled);
-        let word = if hidden.is_empty() {
-            word
-        } else {
-            tr!("{word}; hidden by the filter", word = word)
-        };
         say_notice(&mut st, app, word);
-    } else if settled.is_key()
-        && !app.get_grid_open()
-        && !app.get_lightbox()
-        && st.current.is_some_and(|c| {
-            row_of(&st, c).is_some()
-                && st
-                    .file_at(c)
-                    .is_some_and(|f| st.files_of(frames).contains(&f))
-        })
-    {
-        // The develop view: the frame on screen's badge over the
-        // picture for a moment, the strip tile's being small or put
-        // away. Not for a key that took the frame out of the filtered
-        // list: the selection moves on, and the badge would be the
-        // next frame's.
-        flash_badge(&mut st, app);
+    } else {
+        crate::toast::push(&mut st, app, toast_slot, toast_kind, word);
+        if settled.is_key()
+            && !app.get_grid_open()
+            && !app.get_lightbox()
+            && st.current.is_some_and(|c| {
+                row_of(&st, c).is_some()
+                    && st
+                        .file_at(c)
+                        .is_some_and(|f| st.files_of(frames).contains(&f))
+            })
+        {
+            // The develop view: the frame on screen's badge over the
+            // picture for a moment, the strip tile's being small or put
+            // away. Not for a key that took the frame out of the filtered
+            // list: the selection moves on, and the badge would be the
+            // next frame's.
+            flash_badge(&mut st, app);
+        }
     }
     let said = match hidden.as_slice() {
         [] => None,
@@ -3682,6 +3701,7 @@ const NOTICE_UP: std::time::Duration = std::time::Duration::from_millis(1200);
 /// next key leave it (the next key restarts the timer with its own
 /// word), so what a key did can be read after moving on.
 pub(crate) fn say_notice(st: &mut State, app: &App, text: String) {
+    crate::toast::push(st, app, Some("notice"), crate::toast::Kind::Info, &text);
     app.set_notice(text.into());
     app.set_notice_on(true);
     let app_weak = app.as_weak();
@@ -4148,6 +4168,59 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             });
         });
     }
+}
+
+/// Middle-elides a thumbnail filename (or version name) to fit within
+/// `avail_px`, keeping leading characters and the file extension (plus
+/// trailing stem characters when room allows) separated by `'…'`.
+pub(crate) fn middle_elide_name(name: &str, avail_px: f32, full_px: f32) -> String {
+    if avail_px <= 0.0 || full_px <= 0.0 || full_px <= avail_px {
+        return name.to_string();
+    }
+    let chars: Vec<char> = name.chars().collect();
+    let total = chars.len();
+    if total <= 5 {
+        return name.to_string();
+    }
+    let budget = ((avail_px / full_px) * (total as f32) * 0.94).floor() as usize;
+    if budget >= total {
+        return name.to_string();
+    }
+
+    let ext_split = chars
+        .iter()
+        .rposition(|&c| c == '.')
+        .filter(|&dot| dot > 0 && total - dot <= 8);
+    let (stem, ext) = match ext_split {
+        Some(dot) => (&chars[..dot], &chars[dot..]),
+        None => (&chars[..], &[][..]),
+    };
+
+    let min_keep = 1 + ext.len();
+    if budget <= min_keep + 1 {
+        let head = stem.len().min(2);
+        let mut out = String::with_capacity(head + 1 + ext.len());
+        out.extend(&stem[..head]);
+        out.push('…');
+        out.extend(ext);
+        return out;
+    }
+
+    let stem_budget = budget - min_keep;
+    if stem_budget >= stem.len() {
+        return name.to_string();
+    }
+
+    let head = stem_budget.div_ceil(2).max(2).min(stem_budget);
+    let tail = stem_budget - head;
+    let mut out = String::with_capacity(budget + 1);
+    out.extend(&stem[..head]);
+    out.push('…');
+    if tail > 0 {
+        out.extend(&stem[stem.len() - tail..]);
+    }
+    out.extend(ext);
+    out
 }
 
 /// The window's keys, on the headless backend: what the grid does

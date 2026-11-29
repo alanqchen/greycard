@@ -1,0 +1,14 @@
+// Transient toast notification store: bottom-center of the active module's
+// content window, auto-dismissed after 4 seconds by Rust's `toast::ToastQueue`.
+
+export struct ToastItem {
+    id: int,
+    text: string,
+    /// Visual tone: "info", "warning", or "error".
+    kind: string,
+}
+
+export global ToastState {
+    in-out property <[ToastItem]> items: [];
+    callback dismissed(int);
+}

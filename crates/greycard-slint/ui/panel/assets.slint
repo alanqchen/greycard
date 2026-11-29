@@ -26,7 +26,10 @@ export component CameraSection inherits Section {
     in property <bool> camera-profile-has-curve;
     /// The profile's tone curve in the display curve's place.
     in-out property <bool> camera-tone-curve;
+    /// Strength of the chosen DCP look table (0.0 to 2.0, 1.0 = 100%).
+    in-out property <float> camera-profile-amount: 1.0;
     callback view-changed();
+    callback develop-changed();
     callback camera-profile-picked();
     callback camera-profile-group-toggled(string);
     callback camera-profiles-all-changed();
@@ -142,6 +145,20 @@ export component CameraSection inherits Section {
                 }
             }
         }
+    }
+    // Under the list: strength of a named DCP profile's look table
+    // (0% to 200%, 100% as authored). Hidden on Embedded.
+    if root.raw-input && root.camera-profile != "Embedded": EditSlider {
+        label: @tr("Amount");
+        minimum: 0;
+        maximum: 2;
+        default: 1;
+        step: 0.01;
+        steps: Steps.percent;
+        scale: 100;
+        value <=> root.camera-profile-amount;
+        text: round(root.camera-profile-amount * 100) + "%";
+        changed(v) => { root.develop-changed(); }
     }
     // Under the list: the chosen profile's own tone curve in the display
     // curve's place, an edit's choice, shown only for a profile that

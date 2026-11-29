@@ -102,6 +102,19 @@ pub(crate) fn set_curve_points(app: &App, channel: Channel, points: &[Point]) {
         Channel::RedGreen => app.set_curve_red_green(model),
         Channel::BlueYellow => app.set_curve_blue_yellow(model),
     }
+    let edited = [
+        Channel::Rgb,
+        Channel::Red,
+        Channel::Green,
+        Channel::Blue,
+        Channel::RedGreen,
+        Channel::BlueYellow,
+    ]
+    .into_iter()
+    // `curve_points` gives a channel with no points its line that does
+    // nothing, so edited is a curve other than that line.
+    .any(|ch| curve_points(app, ch) != ch.identity());
+    app.set_point_curves_edited(edited);
 }
 
 /// Where point `i` of `points` goes when moved to (x, y): every
@@ -434,32 +447,33 @@ pub(crate) fn draw_curve(app: &App, bins: Option<&[u32]>) -> slint::Image {
             b: 0x14,
         };
     }
-    // The tinted ground of a color curve: up is red or yellow, down
-    // is green or blue, strongest at the edges.
-    if channel.is_color() {
-        let (up, down): ([f32; 3], [f32; 3]) = match channel {
-            Channel::RedGreen => (
-                [0x2e as f32, 0x08 as f32, 0x0c as f32],
-                [0.0, 0x24 as f32, 0x08 as f32],
-            ),
-            _ => (
-                [0x2a as f32, 0x22 as f32, 0.0],
-                [0x04 as f32, 0x0e as f32, 0x34 as f32],
-            ),
-        };
+    // The tinted ground of a color curve (horizontal, up vs down) or an
+    // RGB channel curve (Lightroom-style diagonal gradient: Red/Cyan,
+    // Green/Magenta, Blue/Yellow across the identity diagonal).
+    let tint_pair: Option<([f32; 3], [f32; 3], bool)> = match channel {
+        Channel::RedGreen => Some(([46.0, 8.0, 12.0], [0.0, 36.0, 8.0], false)),
+        Channel::BlueYellow => Some(([42.0, 34.0, 0.0], [4.0, 14.0, 52.0], false)),
+        Channel::Red => Some(([60.0, 16.0, 16.0], [12.0, 48.0, 52.0], true)),
+        Channel::Green => Some(([16.0, 54.0, 20.0], [52.0, 16.0, 52.0], true)),
+        Channel::Blue => Some(([18.0, 30.0, 66.0], [54.0, 50.0, 12.0], true)),
+        Channel::Rgb => None,
+    };
+    if let Some((up, down, diagonal)) = tint_pair {
         let mid = top / 2.0;
         for y in 0..n {
-            let t = (y as f32 - mid) / mid;
-            let tint = if t > 0.0 {
-                up.map(|v| v * t)
-            } else {
-                down.map(|v| v * -t)
-            };
             for x in 0..n {
+                let (t, w) = if diagonal {
+                    let t = (y as f32 - x as f32) / top;
+                    (t, t.abs().powf(0.85))
+                } else {
+                    let t = (y as f32 - mid) / mid;
+                    (t, t.abs())
+                };
+                let src = if t > 0.0 { up } else { down };
                 let p = &mut px[(n - 1 - y) * n + x];
-                p.r = 0x14 + tint[0] as u8;
-                p.g = 0x14 + tint[1] as u8;
-                p.b = 0x14 + tint[2] as u8;
+                p.r = 0x14u8.saturating_add((src[0] * w) as u8);
+                p.g = 0x14u8.saturating_add((src[1] * w) as u8);
+                p.b = 0x14u8.saturating_add((src[2] * w) as u8);
             }
         }
     }
@@ -585,10 +599,35 @@ pub(crate) fn draw_curve(app: &App, bins: Option<&[u32]>) -> slint::Image {
         }
     }
     // The splits of the parametric curve: a line each, under the
-    // curve.
+    // curve; plus the hovered region's translucent range envelope
+    // (Lightroom Classic style) showing the exact band that region moves.
     if let Some(p) = &parametric {
         for s in p.ordered_splits() {
             rule(px, s, 1.0, [0x44, 0x44, 0x44], false);
+        }
+        if let Ok(region) = usize::try_from(app.get_para_hover())
+            && region < 4
+        {
+            let mut p_lo = *p;
+            let mut p_hi = *p;
+            set_para_amount(&mut p_lo, region, -1.0);
+            set_para_amount(&mut p_hi, region, 1.0);
+            for x in 0..n {
+                let at = x as f32 / top;
+                let y0 = (p_lo.at(at) * top).min(p_hi.at(at) * top);
+                let y1 = (p_lo.at(at) * top).max(p_hi.at(at) * top);
+                if y1 - y0 < 0.5 {
+                    continue;
+                }
+                let lo = y0.floor().max(0.0) as usize;
+                let hi = (y1.ceil() as usize).min(n - 1);
+                for y in lo..=hi {
+                    let yf = y as f32;
+                    let cov =
+                        ((yf - y0 + 0.5).clamp(0.0, 1.0)).min((y1 - yf + 0.5).clamp(0.0, 1.0));
+                    blend(px, x, y, [0xff, 0xff, 0xff], 0.14 * cov);
+                }
+            }
         }
     }
     // The curve, two logical pixels wide: each pixel near it covered
@@ -720,11 +759,50 @@ pub(crate) fn draw_curve(app: &App, bins: Option<&[u32]>) -> slint::Image {
     slint::Image::from_rgb8(buf)
 }
 
+/// Which parametric tone region `x` (0..=1) falls in:
+/// 0 Shadows, 1 Darks, 2 Lights, 3 Highlights.
+pub(crate) fn para_region_at(p: &Parametric, x: f32) -> usize {
+    let s = p.ordered_splits();
+    if x < s[0] {
+        0
+    } else if x < s[1] {
+        1
+    } else if x < s[2] {
+        2
+    } else {
+        3
+    }
+}
+
+pub(crate) fn para_amount(p: &Parametric, region: usize) -> f32 {
+    match region {
+        0 => p.shadows,
+        1 => p.darks,
+        2 => p.lights,
+        _ => p.highlights,
+    }
+}
+
+pub(crate) fn set_para_amount(p: &mut Parametric, region: usize, value: f32) {
+    let v = value.clamp(-1.0, 1.0);
+    match region {
+        0 => p.shadows = v,
+        1 => p.darks = v,
+        2 => p.lights = v,
+        _ => p.highlights = v,
+    }
+}
+
+/// Height along the bottom of the parametric curve editor where the
+/// split handles live (in curve units 0..=1, y up).
+const SPLIT_HANDLE_Y: f32 = 0.14;
+
 pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
     // The curve editor: press selects or adds a point, drag moves it,
     // release records the edit, a double-click removes a point. On
-    // the parametric curve the same presses take a split point
-    // instead, and a double-click puts it back.
+    // the parametric curve pressing a split handle near the foot drags
+    // the split, while pressing anywhere else drags that tone region's
+    // amount directly (matching Lightroom Classic).
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         app.on_curve_press(move |x, y| {
@@ -733,7 +811,25 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
             };
             if parametric_mode(&app) {
                 let p = panel_parametric(&app);
-                state.borrow_mut().develop.curve_drag = p.nearest_split(x);
+                if y <= SPLIT_HANDLE_Y
+                    && let Some(split) = p.nearest_split(x)
+                {
+                    let mut st = state.borrow_mut();
+                    st.develop.curve_drag = Some(split);
+                    st.develop.para_drag = None;
+                    return;
+                }
+                let region = para_region_at(&p, x);
+                let start = para_amount(&p, region);
+                {
+                    let mut st = state.borrow_mut();
+                    st.develop.curve_drag = None;
+                    st.develop.para_drag = Some((region, y, start));
+                }
+                if app.get_para_hover() != region as i32 {
+                    app.set_para_hover(region as i32);
+                    app.set_curve_image(draw_curve(&app, backdrop(&app, &state.borrow().develop)));
+                }
                 return;
             }
             let channel = current_channel(&app);
@@ -778,10 +874,22 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            let Some(i) = state.borrow().develop.curve_drag else {
-                return;
-            };
             if parametric_mode(&app) {
+                if let Some((region, start_y, start_amount)) = state.borrow().develop.para_drag {
+                    let mut p = panel_parametric(&app);
+                    let s = p.ordered_splits();
+                    let edges = [0.0, s[0], s[1], s[2], 1.0];
+                    let width = (edges[region + 1] - edges[region]).max(0.05);
+                    let span = (curve::REACH * width).max(0.05);
+                    set_para_amount(&mut p, region, start_amount + (y - start_y) / span);
+                    set_panel_parametric(&app, &p);
+                    app.set_curve_image(draw_curve(&app, backdrop(&app, &state.borrow().develop)));
+                    app.window().request_redraw();
+                    return;
+                }
+                let Some(i) = state.borrow().develop.curve_drag else {
+                    return;
+                };
                 let mut p = panel_parametric(&app);
                 if i < p.splits.len() {
                     p.set_split(i, x);
@@ -791,6 +899,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
                 }
                 return;
             }
+            let Some(i) = state.borrow().develop.curve_drag else {
+                return;
+            };
             let channel = current_channel(&app);
             let mut points = curve_points(&app, channel);
             if i >= points.len() {
@@ -809,8 +920,68 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            if state.borrow_mut().develop.curve_drag.take().is_some() {
+            let dragged = {
+                let mut st = state.borrow_mut();
+                let a = st.develop.curve_drag.take().is_some();
+                let b = st.develop.para_drag.take().is_some();
+                a || b
+            };
+            if dragged {
                 app.invoke_view_changed();
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_curve_hover(move |on, x, y| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            if !parametric_mode(&app) {
+                if app.get_para_hover() != -1 {
+                    app.set_para_hover(-1);
+                }
+                return;
+            }
+            let st = state.borrow();
+            if st.develop.para_drag.is_some() || st.develop.curve_drag.is_some() {
+                return;
+            }
+            let p = panel_parametric(&app);
+            let next = if on && !(y <= SPLIT_HANDLE_Y && p.nearest_split(x).is_some()) {
+                para_region_at(&p, x) as i32
+            } else {
+                -1
+            };
+            if app.get_para_hover() != next {
+                app.set_para_hover(next);
+                app.set_curve_image(draw_curve(&app, backdrop(&app, &st.develop)));
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_para_slider_hover(move |region, on| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            if !parametric_mode(&app) {
+                return;
+            }
+            let st = state.borrow();
+            if st.develop.para_drag.is_some() {
+                return;
+            }
+            let next = if on {
+                region
+            } else if app.get_para_hover() == region {
+                -1
+            } else {
+                return;
+            };
+            if app.get_para_hover() != next {
+                app.set_para_hover(next);
+                app.set_curve_image(draw_curve(&app, backdrop(&app, &st.develop)));
             }
         });
     }
@@ -822,11 +993,19 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
             };
             if parametric_mode(&app) {
                 let mut p = panel_parametric(&app);
-                let Some(i) = p.nearest_split(x) else {
-                    return;
-                };
-                p.set_split(i, Parametric::DEFAULT_SPLITS[i]);
-                state.borrow_mut().develop.curve_drag = None;
+                if y <= SPLIT_HANDLE_Y
+                    && let Some(i) = p.nearest_split(x)
+                {
+                    p.set_split(i, Parametric::DEFAULT_SPLITS[i]);
+                } else {
+                    let region = para_region_at(&p, x);
+                    set_para_amount(&mut p, region, 0.0);
+                }
+                {
+                    let mut st = state.borrow_mut();
+                    st.develop.curve_drag = None;
+                    st.develop.para_drag = None;
+                }
                 set_panel_parametric(&app, &p);
                 app.set_curve_image(draw_curve(&app, backdrop(&app, &state.borrow().develop)));
                 app.invoke_view_changed();
@@ -1968,5 +2147,51 @@ mod tests {
             app.get_clip_shadows_lit() && app.get_clip_highlights_lit(),
             "the editor's histogram put the lamps out"
         );
+    }
+
+    #[test]
+    fn parametric_hover_and_direct_region_drag_adjust_matching_band() {
+        use crate::testing;
+        let app = testing::window(1);
+        let (_state, _worker) = testing::state_for(&app, testing::folder(1));
+        app.invoke_select(0);
+        app.set_curve_mode("Parametric".into());
+        app.invoke_curve_mode_changed();
+
+        // Hovering over the Shadows region (x=0.1) sets para-hover = 0.
+        app.invoke_curve_hover(true, 0.1, 0.5);
+        assert_eq!(app.get_para_hover(), 0);
+        // Hovering over Highlights slider (region 3) sets para-hover = 3.
+        app.invoke_para_slider_hover(3, true);
+        assert_eq!(app.get_para_hover(), 3);
+        app.invoke_para_slider_hover(3, false);
+        assert_eq!(app.get_para_hover(), -1);
+
+        // Direct click-and-drag upward in the Lights region (x=0.62) lifts Lights.
+        app.invoke_curve_press(0.62, 0.5);
+        app.invoke_curve_move(0.62, 0.7);
+        app.invoke_curve_release();
+        assert!(
+            app.get_para_lights() > 0.2,
+            "Lights should lift on upward drag, got {}",
+            app.get_para_lights()
+        );
+        assert_eq!(app.get_para_shadows(), 0.0);
+    }
+
+    /// The Point option's dot: off while every channel is its line
+    /// that does nothing, on once one is bent, off again when it is
+    /// put back.
+    #[test]
+    fn the_point_dot_is_on_only_for_a_bent_curve() {
+        let app = crate::testing::window(0);
+        for ch in [Channel::Rgb, Channel::Red, Channel::RedGreen] {
+            set_curve_points(&app, ch, &ch.identity());
+        }
+        assert!(!app.get_point_curves_edited());
+        set_curve_points(&app, Channel::Red, &[[0.0, 0.0], [0.5, 0.6], [1.0, 1.0]]);
+        assert!(app.get_point_curves_edited());
+        set_curve_points(&app, Channel::Red, &Channel::Red.identity());
+        assert!(!app.get_point_curves_edited());
     }
 }

@@ -1353,6 +1353,7 @@ pub(crate) fn apply_preset_to(
             // left-off tail leave_cull cannot know about, is the one
             // that stands once it has had its say.
             leave_cull(st, app, worker, None);
+            set_active_preset(st, app, current_preset.clone(), edit);
             app.set_status(
                 tr!(
                     "{} applied{left_off_tail}",
@@ -1378,6 +1379,7 @@ pub(crate) fn apply_preset_to(
             );
             return;
         }
+        let preset_base = edit.clone();
         if let Some(edit) = panel_state(st, edit)
             && let Some(mut line) = st.line_mut(c)
         {
@@ -1396,6 +1398,7 @@ pub(crate) fn apply_preset_to(
         // so the tail is not lost the moment it lands.
         let before = st.develop.generation;
         take_current(st, app, worker);
+        set_active_preset(st, app, current_preset.clone(), preset_base);
         if st.develop.generation == before {
             app.set_status(said.into());
         } else {
@@ -1408,12 +1411,14 @@ pub(crate) fn apply_preset_to(
     // sections over its targets, every frame's step under the same
     // words.
     let label = preset_over_set_label(targets.len() + 1, &preset.name);
+    let mut active_base: Option<Edit> = None;
     let current_changed = if st.culling.cull.is_some() {
         let edit = st.line(c).map(|l| l.current().clone()).unwrap_or_default();
         let applied = current_preset.applied(&edit);
         let changed = applied != edit;
         if changed && let Some(mut line) = st.line_mut(c) {
             line.record_as(applied, Some(label.clone()));
+            active_base = Some(edit);
         }
         changed
     } else {
@@ -1421,6 +1426,7 @@ pub(crate) fn apply_preset_to(
         let applied = current_preset.applied(&edit);
         let changed = applied != edit;
         if changed {
+            active_base = Some(edit.clone());
             if let Some(edit) = panel_state(st, edit)
                 && let Some(mut line) = st.line_mut(c)
             {
@@ -1475,6 +1481,9 @@ pub(crate) fn apply_preset_to(
         // guaranteed to be the one left standing the way the
         // non-culling one below is.
         leave_cull(st, app, worker, None);
+        if let Some(base) = active_base {
+            set_active_preset(st, app, current_preset.clone(), base);
+        }
         app.set_status(said.into());
     } else {
         // The develop sets its own "developing..." now. Left here for
@@ -1483,6 +1492,9 @@ pub(crate) fn apply_preset_to(
         // not lost the moment the develop finishes.
         let before = st.develop.generation;
         take_current_with(st, app, worker, !current_written);
+        if let Some(base) = active_base {
+            set_active_preset(st, app, current_preset.clone(), base);
+        }
         if st.develop.generation == before {
             // No develop was asked for after all: the panel's change
             // did not reach the engine.
@@ -1490,6 +1502,25 @@ pub(crate) fn apply_preset_to(
         } else {
             st.develop.status_after_develop = Some((st.develop.generation, said));
         }
+    }
+}
+
+/// Record the last preset applied to the open photo so the Amount
+/// slider can scale its adjustments from `base`.
+pub(crate) fn set_active_preset(st: &mut State, app: &App, preset: Preset, base: Edit) {
+    let name = preset.name.clone();
+    st.develop.active_preset = Some((preset, base));
+    app.set_active_preset_name(name.into());
+    app.set_preset_amount(1.0);
+}
+
+/// Clear the active preset (on frame switch, manual slider edit,
+/// undo/redo, or reset) so the Amount slider cannot overwrite edits
+/// from a stale base.
+pub(crate) fn clear_active_preset(st: &mut State, app: &App) {
+    if st.develop.active_preset.take().is_some() {
+        app.set_active_preset_name("".into());
+        app.set_preset_amount(1.0);
     }
 }
 

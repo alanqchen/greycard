@@ -684,6 +684,24 @@ Directories stay the truth; the catalog is a rebuildable index (§72).
 A moved shoot is found, not flagged missing, and a Lightroom catalog
 comes across with its ratings and collections.
 
+- [ ] Width and height in the index: the grid laid out by aspect
+      without a decode, and size and orientation terms in the filter
+      (§771 step 1)
+- [ ] The 2048 px local preview made through the reduced develop, so
+      Cull's loupe shows the edit with the NAS offline (§771 step 2)
+- [ ] Develop opens a network frame on its local preview while the
+      raw is read, and an offline frame on it with a note (§771 step
+      3); waits on the edited preview
+- [ ] A local raw cache by content hash: the neighbors read ahead, a
+      folder's "Keep offline", and a size limit (§771 step 4)
+- [ ] Every save lands in a local outbox first and is delivered to
+      the source, counted in the status line (§771 step 5); waits on
+      §724's join by heads
+- [ ] Collections and stacks kept at their root, with tombstones, so
+      two machines on one share see the same ones (§771 step 8);
+      waits on §724's join by heads
+- [ ] The open folder looked at more often than the root's 10-minute
+      pass (§771 step 7)
 - [ ] An edit made on another computer arrives when its frame or
       folder is opened: today the archive's copy is compared only
       before our own write to it, or at Back up and Bring back (§244)
@@ -1010,6 +1028,17 @@ touches.
 
 Not yet in a track or in Next. An item joins one when its "waits on"
 clears or a tester asks for it.
+
+#### The library on a share
+
+- [ ] An editable offline proxy, a 2560 px linear DNG a frame, with a
+      rule for each op that depends on scale (§771 step 6); waits on
+      the raw cache's disk use measured
+- [ ] The shelf's bases kept on disk for a few recent frames (§771
+      step 9)
+- [ ] 1:1 local previews, for checking focus offline (§771 step 9)
+- [ ] An optional agent on the NAS that tells clients what changed,
+      in place of the poll (§771 step 9)
 
 
 #### Editor

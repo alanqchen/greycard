@@ -64,27 +64,39 @@ fn a_preset_is_saved_offered_and_laid_on_the_selection() {
     app.invoke_select(0);
     // In Library's loupe, where a preset is laid and its undo is in reach.
     crate::panel::cull::enter_cull(&mut state.borrow_mut(), &app, 1);
-    assert_eq!(app.get_meta_preset_names().row_count(), 0);
-    app.invoke_meta_presets_asked();
-    assert!(app.get_meta_preset_open());
+    assert_eq!(
+        app.global::<crate::MetaPresetState>()
+            .get_names()
+            .row_count(),
+        0
+    );
+    app.global::<crate::MetaPresetState>().invoke_asked();
+    assert!(app.global::<crate::MetaPresetState>().get_open());
     let mut ticks = vec![false; FIELDS];
     let mut texts = vec![String::new(); FIELDS];
     ticks[1] = true;
     texts[1] = "© 2026 A".into();
     ticks[7] = true;
     texts[7] = "Lisbon".into();
-    app.set_meta_preset_ticks(ModelRc::new(VecModel::from(ticks)));
+    app.global::<crate::MetaPresetState>()
+        .set_ticks(ModelRc::new(VecModel::from(ticks)));
     let texts: Vec<slint::SharedString> = texts.into_iter().map(Into::into).collect();
-    app.set_meta_preset_texts(ModelRc::new(VecModel::from(texts)));
-    app.invoke_meta_preset_saved("Studio".into());
+    app.global::<crate::MetaPresetState>()
+        .set_texts(ModelRc::new(VecModel::from(texts)));
+    app.global::<crate::MetaPresetState>()
+        .invoke_saved("Studio".into());
     assert_eq!(scratch.store().list().len(), 1);
     let names: Vec<String> = app
-        .get_meta_preset_names()
+        .global::<crate::MetaPresetState>()
+        .get_names()
         .iter()
         .map(|n| n.to_string())
         .collect();
     assert_eq!(names, ["Studio"]);
-    assert_eq!(app.get_meta_preset_chosen(), "Studio");
+    assert_eq!(
+        app.global::<crate::MetaPresetState>().get_chosen(),
+        "Studio"
+    );
 
     assert!(apply(&state, &app, &worker, "Studio"));
     let meta = |st: &crate::State| st.sidecars[0].meta.clone();
@@ -113,7 +125,13 @@ fn a_preset_is_saved_offered_and_laid_on_the_selection() {
     assert!(back.credit.is_empty() && back.place.is_empty(), "{back:?}");
 
     // Deleted: the menus no longer offer it.
-    app.invoke_meta_preset_deleted("Studio".into());
-    assert_eq!(app.get_meta_preset_names().row_count(), 0);
+    app.global::<crate::MetaPresetState>()
+        .invoke_deleted("Studio".into());
+    assert_eq!(
+        app.global::<crate::MetaPresetState>()
+            .get_names()
+            .row_count(),
+        0
+    );
     assert!(!apply(&state, &app, &worker, "Studio"));
 }

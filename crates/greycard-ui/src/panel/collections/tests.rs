@@ -2093,9 +2093,8 @@ fn no_list_fed_menu_passes_the_texture_limit() {
         app.set_grid_open(false);
         app.set_open_folder_name("Here".into());
         app.set_recent_folders(ModelRc::new(VecModel::from(folders)));
-        app.set_strip_head_shown(true);
         settle(app);
-        ElementHandle::find_by_element_id(app, "App::strip-source")
+        ElementHandle::find_by_element_id(app, "StripBar::strip-source")
             .next()
             .expect("the strip's source")
             .invoke_accessible_default_action();
@@ -2157,7 +2156,7 @@ fn the_presets_menu_lists_the_saved_filters_and_opens_one() {
     app.on_collection_picked(move |id| seen.borrow_mut().push(id.to_string()));
     app.set_grid_open(true);
     settle(&app);
-    crate::testing::click_id(&app, "BarButtons::presets-button");
+    crate::testing::click_id(&app, "GridSheet::plain-presets-button");
     settle(&app);
     assert_eq!(
         crate::testing::count_menu_entries(&app, "Save current filter..."),

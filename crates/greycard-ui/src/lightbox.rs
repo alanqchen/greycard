@@ -47,11 +47,11 @@ use std::sync::Arc;
 
 /// The fewest tiles across: two, side by side, is the closest look the
 /// lightbox gives; the loupe is one key away for one alone.
-pub const FEWEST: i32 = 2;
+pub(crate) const FEWEST: i32 = 2;
 /// The most: a handful. More is the grid's job.
-pub const MOST: i32 = 6;
+pub(crate) const MOST: i32 = 6;
 /// Across when the lightbox opens.
-pub const ACROSS: i32 = 4;
+pub(crate) const ACROSS: i32 = 4;
 /// The smallest a tile gets on a window too narrow for the tiles asked.
 const LEAST: f32 = 48.0;
 
@@ -59,12 +59,12 @@ const LEAST: f32 = 48.0;
 /// pixels: the least that covers the tile. A few sizes rather than the
 /// tile's own, so a window dragged a little wider does not remake every
 /// picture.
-pub const SIZES: [u32; 7] = [256, 384, 512, 768, 1024, 1536, BIG];
+pub(crate) const SIZES: [u32; 7] = [256, 384, 512, 768, 1024, 1536, BIG];
 
 /// A tile's side for `across` tiles over a sheet `width` wide: the
 /// grid's padding and gaps kept, the rest shared out, so the grid's own
 /// `columns` gives `across` back. Held to [`FEWEST`] and [`MOST`].
-pub fn cell(width: f32, across: i32) -> f32 {
+pub(crate) fn cell(width: f32, across: i32) -> f32 {
     let across = across.clamp(FEWEST, MOST) as f32;
     let room = width - 2.0 * grid::PAD + grid::GAP;
     if !room.is_finite() || room <= 0.0 {
@@ -74,24 +74,24 @@ pub fn cell(width: f32, across: i32) -> f32 {
 }
 
 /// A count read from the settings file, held to [`FEWEST`] and [`MOST`].
-pub fn held(across: i32) -> i32 {
+pub(crate) fn held(across: i32) -> i32 {
     across.clamp(FEWEST, MOST)
 }
 
 /// Across after a step toward larger tiles (`by` positive, fewer
 /// across) or smaller ones.
-pub fn step(across: i32, by: i32) -> i32 {
+pub(crate) fn step(across: i32, by: i32) -> i32 {
     (across - by).clamp(FEWEST, MOST)
 }
 
 /// Where `across` sits on the tile size slider: the most tiles across
 /// (the smallest) at 0, the fewest (the largest) at 1.
-pub fn slider_at(across: i32) -> f32 {
+pub(crate) fn slider_at(across: i32) -> f32 {
     (MOST - held(across)) as f32 / (MOST - FEWEST) as f32
 }
 
 /// The tiles across at a place on the slider: the nearest count.
-pub fn slider_across(at: f32) -> i32 {
+pub(crate) fn slider_across(at: f32) -> i32 {
     let at = if at.is_finite() {
         at.clamp(0.0, 1.0)
     } else {
@@ -103,7 +103,7 @@ pub fn slider_across(at: f32) -> i32 {
 /// The size to ask for a tile's picture at: the tile's box is the cell
 /// and the room a name would take under it, which a tall frame fills,
 /// in physical pixels; the least of [`SIZES`] that covers it.
-pub fn picture_size(cell: f32, scale: f32) -> u32 {
+pub(crate) fn picture_size(cell: f32, scale: f32) -> u32 {
     let need = ((cell + grid::LABEL) * scale.max(0.1)).ceil();
     if !need.is_finite() {
         return BIG;
@@ -615,10 +615,13 @@ mod tests {
 
     #[test]
     fn a_tile_asks_for_the_least_size_that_covers_it() {
-        // Four across a 1500 window: 351 and the name's room, 373.
-        assert_eq!(picture_size(351.0, 1.0), 384);
-        // On a screen at twice the scale: 746, so 768.
-        assert_eq!(picture_size(351.0, 2.0), 768);
+        // Four across a 1500 window: 351 and the rails' room (38), 389 -> 512.
+        assert_eq!(picture_size(351.0, 1.0), 512);
+        // On a screen at twice the scale: 778 -> 1024.
+        assert_eq!(picture_size(351.0, 2.0), 1024);
+        // A slightly smaller tile fits inside 384 / 768.
+        assert_eq!(picture_size(340.0, 1.0), 384);
+        assert_eq!(picture_size(340.0, 2.0), 768);
         // Two across a 2560 window at 2: 2048 and no more.
         assert_eq!(picture_size(1250.0, 2.0), BIG);
         assert_eq!(picture_size(f32::INFINITY, 1.0), BIG);
@@ -788,7 +791,6 @@ mod tests {
             (
                 drawn_badges(app),
                 crate::testing::count_id(app, "ThumbMarks::edited-mark"),
-                crate::testing::count_id(app, "ThumbMarks::exported-mark"),
                 // Named on the sheet: the words under a cell, or any
                 // element of the name that is not a cell's own, read to
                 // a screen reader.
@@ -798,15 +800,12 @@ mod tests {
                 crate::testing::count_id(app, "GridSheet::lightbox-button"),
             )
         };
-        let (badges, edited, exported, name, button) = counts(&app);
-        assert!(
-            badges >= 6 && edited >= 6 && exported >= 6,
-            "the grid draws them"
-        );
+        let (badges, edited, name, button) = counts(&app);
+        assert!(badges >= 6 && edited >= 6, "the grid draws them");
         assert!(name >= 1, "the grid names the photo");
         assert_eq!(button, 1, "the header offers the lightbox");
         press(&app, "l");
-        assert_eq!(counts(&app), (0, 0, 0, 0, 0));
+        assert_eq!(counts(&app), (0, 0, 0, 0));
         assert_eq!(f03_cells(&app), 1);
         // The rating key still rates, and still draws nothing.
         press(&app, "4");

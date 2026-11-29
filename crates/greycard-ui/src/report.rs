@@ -24,19 +24,19 @@ use crate::files::abbreviate;
 pub(crate) use crate::files::path_shown;
 
 /// The fields of the form this fills, by id, in the form's order.
-pub struct Report {
-    pub version: String,
-    pub os: String,
-    pub gpu: String,
-    pub cpu: String,
-    pub log: String,
+pub(crate) struct Report {
+    pub(crate) version: String,
+    pub(crate) os: String,
+    pub(crate) gpu: String,
+    pub(crate) cpu: String,
+    pub(crate) log: String,
 }
 
 /// The form to open: `new` for the repository, the bug form chosen,
 /// each field that has something in it filled. A field is held to
 /// `FIELD` bytes once encoded, so the URL stays well inside what a
 /// browser and GitHub take, whatever a driver string says.
-pub fn issue_url(repository: &str, report: &Report) -> String {
+pub(crate) fn issue_url(repository: &str, report: &Report) -> String {
     let mut url = format!(
         "{}/issues/new?template=bug.yml",
         repository.trim_end_matches('/')
@@ -84,7 +84,7 @@ fn encode(s: &str, limit: usize) -> String {
 /// The log field's text: where the log is, said without the user's
 /// name in it, since the form is public, and which of the two files
 /// to send.
-pub fn log_note(log: &str) -> String {
+pub(crate) fn log_note(log: &str) -> String {
     format!(
         "The log is {log}, in the folder greycard opened beside this form. \
          Drag greycard-ui.log here. If greycard closed on its own before this, \
@@ -93,7 +93,7 @@ pub fn log_note(log: &str) -> String {
 }
 
 /// The adapter as the log's start and the form both say it.
-pub fn gpu_line(info: &gpu::AdapterInfo) -> String {
+pub(crate) fn gpu_line(info: &gpu::AdapterInfo) -> String {
     format!(
         "{} ({:?}, {:?}), driver {} {}",
         info.name, info.backend, info.device_type, info.driver, info.driver_info
@@ -105,7 +105,7 @@ pub fn gpu_line(info: &gpu::AdapterInfo) -> String {
 /// The OS, its version and the architecture, as a tester would be
 /// asked for them: the build number on Windows, the version and
 /// build on macOS, the distribution, kernel and session on Linux.
-pub fn os() -> String {
+pub(crate) fn os() -> String {
     format!("{}, {}", os_version(), std::env::consts::ARCH)
 }
 
@@ -242,7 +242,7 @@ fn linux_name(os_release: &str, kernel: &str, desktop: &str, session: &str) -> S
 /// CPUID answers on any other x86-64 machine, `sysctl` on a Mac.
 /// Empty, for the tester to fill in, where none of those answers, as
 /// on Windows on ARM.
-pub fn cpu() -> String {
+pub(crate) fn cpu() -> String {
     cpu_name().unwrap_or_default()
 }
 

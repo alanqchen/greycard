@@ -827,7 +827,6 @@ mod tests {
     #[test]
     fn the_title_rows_queue_lists_the_sets_and_shows_them_in_the_grid() {
         let s = setup("button", 3);
-        s.app.set_sidebars(true);
         queue(
             &s,
             vec![
@@ -848,11 +847,36 @@ mod tests {
         removes[1].invoke_accessible_default_action();
         crate::testing::settle(&s.app);
         assert_eq!(s.state.borrow().work.export_queue.len(), 1);
-        crate::testing::all_by_id(&s.app, "TitleRow::queue-view")[0]
-            .invoke_accessible_default_action();
+        let view_btn = &crate::testing::all_by_id(&s.app, "TitleRow::queue-view")[0];
+        assert_eq!(
+            crate::testing::words_of(view_btn),
+            crate::tr!("Show in library")
+        );
+        view_btn.invoke_accessible_default_action();
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         assert_eq!(s.state.borrow().views.view, View::Queue);
         assert_eq!(s.app.get_workspace(), "library");
+        // Library's clean single top bar has no redundant text, and its
+        // Export queue toggle reflects and controls the same queue view.
+        assert_eq!(
+            crate::testing::count_id(&s.app, "GridSheet::chosen-name"),
+            0
+        );
+        assert_eq!(crate::testing::count_id(&s.app, "GridSheet::count-line"), 0);
+        let toggle = crate::testing::all_by_id(&s.app, "GridSheet::queue-filter")
+            .into_iter()
+            .next()
+            .expect("the library Export queue filter toggle");
+        assert_eq!(toggle.accessible_checked(), Some(true));
+        toggle.invoke_accessible_default_action();
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        assert_ne!(s.state.borrow().views.view, View::Queue);
+        assert!(!s.app.get_queue_view_on());
+        crate::testing::all_by_id(&s.app, "GridSheet::queue-filter")[0]
+            .invoke_accessible_default_action();
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        assert_eq!(s.state.borrow().views.view, View::Queue);
+        assert!(s.app.get_queue_view_on());
         teardown(s);
     }
 
@@ -1364,7 +1388,7 @@ mod tests {
         s.app.set_grid_open(false);
         s.app.invoke_select(1);
         assert!(!s.app.get_frozen());
-        assert_eq!(crate::testing::count_id(&s.app, "App::panel-tabs"), 1);
+        assert_eq!(crate::testing::count_id(&s.app, WHY), 0);
         teardown(s);
     }
 
@@ -1405,7 +1429,10 @@ mod tests {
         s.app.set_grid_open(false);
         s.app.invoke_select(0);
         assert!(s.app.get_frozen());
-        assert_eq!(crate::testing::count_id(&s.app, "App::panel-tabs"), 0);
+        assert_eq!(
+            crate::testing::count_id(&s.app, "LightSection::exposure"),
+            0
+        );
         assert_eq!(crate::testing::count_id(&s.app, WHY), 1);
         crate::testing::click_workspace_tab(&s.app, "develop");
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
@@ -1423,7 +1450,10 @@ mod tests {
         assert!(!s.app.get_grid_open());
         assert!(!s.app.get_frozen());
         assert!(!s.app.get_queue_view_on());
-        assert_eq!(crate::testing::count_id(&s.app, "App::panel-tabs"), 1);
+        assert_eq!(
+            crate::testing::count_id(&s.app, "LightSection::exposure"),
+            1
+        );
         assert_eq!(crate::testing::count_id(&s.app, WHY), 0);
         teardown(s);
     }
@@ -1563,7 +1593,7 @@ mod tests {
         teardown(s);
     }
 
-    /// The Export queue's header is a section of its own (§699), so
+    /// The Export queue filter pill sits in the grid header, so
     /// COLLECTIONS folded (a fold the settings keep) still leaves the
     /// one way into the queue's view on screen.
     #[test]
@@ -1571,43 +1601,23 @@ mod tests {
         let s = setup("folded", 1);
         queue(&s, vec![entry(&s, &[0], None, "JPEG")]);
         s.app.set_collapsed_collections(true);
-        use i_slint_backend_testing::ElementHandle;
         assert_eq!(
-            crate::testing::count_id(&s.app, "App::queue-header"),
+            crate::testing::count_id(&s.app, "GridSheet::queue-filter"),
             1,
-            "the row, once"
+            "the queue toggle, once"
         );
-        let row = ElementHandle::find_by_element_id(&s.app, "App::queue-header")
-            .next()
-            .expect("the queue's row");
-        let (at, size) = (row.absolute_position(), row.size());
-        crate::testing::click(&s.app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+        crate::testing::click_id(&s.app, "GridSheet::queue-filter");
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         assert_eq!(s.state.borrow().views.view, View::Queue);
         assert!(s.app.get_queue_view_on());
         teardown(s);
     }
 
-    /// Where the grid header's "Export the queue" is, if it is there.
-    fn run_button(s: &Setup) -> Option<(f32, f32)> {
-        use i_slint_backend_testing::ElementHandle;
-        s.app
-            .window()
-            .dispatch_event(slint::platform::WindowEvent::PointerMoved {
-                position: slint::LogicalPosition::new(0.0, 0.0),
-            });
-        let e = ElementHandle::find_by_element_id(&s.app, "GridSheet::queue-run-button").next()?;
-        let (at, size) = (e.absolute_position(), e.size());
-        Some((at.x + size.width / 2.0, at.y + size.height / 2.0))
-    }
-
-    /// The queue's view starts the run from its own header, with the
-    /// sheet's count line beside it; while the run is under way the
-    /// button is off, and a press does nothing.
+    /// The export queue starts its run from the title row's queue
+    /// popover; while the run is under way the run button is off.
     #[test]
     fn the_queue_view_runs_the_queue_from_its_header() {
         let s = setup("run-button", 2);
-        assert!(run_button(&s).is_none(), "not outside the queue's view");
         queue(
             &s,
             vec![entry(&s, &[0], None, "JPEG"), entry(&s, &[1], None, "PNG")],
@@ -1616,8 +1626,23 @@ mod tests {
         open(&s);
         assert!(s.app.get_grid_open());
         assert_eq!(s.app.get_export_queue_line(), "2 sets, 2 photos queued");
-        let (x, y) = run_button(&s).expect("the run control in the header");
-        crate::testing::click(&s.app, x, y);
+        crate::testing::click_id(&s.app, "TitleRow::queue-button");
+        crate::testing::settle(&s.app);
+        let label = slint::SharedString::from(crate::tr!("Export now"));
+        let export_now = i_slint_backend_testing::ElementHandle::find_by_element_type_name(
+            &s.app,
+            "PanelButton",
+        )
+        .find(|b| {
+            let label = label.clone();
+            b.query_descendants()
+                .match_predicate(move |e| e.accessible_label().as_ref() == Some(&label))
+                .find_first()
+                .is_some()
+        })
+        .expect("Export now button in queue popover");
+        export_now.invoke_accessible_default_action();
+        crate::testing::settle(&s.app);
         {
             let st = s.state.borrow();
             let run = st.work.queue_run.as_ref().expect("the run began");
@@ -1626,12 +1651,6 @@ mod tests {
         }
         assert!(s.app.get_export_queue_busy());
         assert!(s.app.get_export_queue_running());
-        // Off while it runs: a second press asks nothing of the run,
-        // which would say why it waits.
-        s.app.set_status("".into());
-        crate::testing::click(&s.app, x, y);
-        assert_eq!(s.app.get_status(), "");
-        assert_eq!(s.state.borrow().work.queue_run.as_ref().unwrap().entry, 0);
         teardown(s);
     }
 

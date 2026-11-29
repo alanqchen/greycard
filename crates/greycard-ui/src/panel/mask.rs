@@ -1036,11 +1036,24 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 crate::panel::retouch::show_patches(&st, &st.develop.edit, &app);
                 crate::panel::deliver::drop_hint(&app, &mut st);
             }
-            // Back on Masks with a Part on this picture asking which
-            // person: its mask chosen, and the picking armed.
+            // Back on Masks: if a Part is asking which person, select its
+            // mask and re-arm the pick; otherwise, if masks already exist on
+            // this photo, select the first mask so the floating card and edit
+            // sliders open immediately without re-arming a dismissed pick.
             let asking = (tab == "Masks")
                 .then(|| crate::panel::parts::asking_mask(&st))
                 .flatten();
+            if asking.is_none()
+                && tab == "Masks"
+                && st.develop.target.is_none()
+                && !st.develop.edit.adjustments.is_empty()
+            {
+                let edit = read_edit(&app, &st.develop.edit, st.develop.target);
+                st.develop.edit = edit;
+                st.develop.target = Some(0);
+                app.set_component(0);
+                show_edit(&st, &st.develop.edit, &app, st.develop.target);
+            }
             drop(st);
             if let Some(i) = asking {
                 app.set_panel_tab(tab.clone());
@@ -1087,6 +1100,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             app.set_component(0);
             show_edit(&st, &st.develop.edit, &app, st.develop.target);
+            // Show the mask overlay by default on new mask creation; the
+            // first look slider edit automatically hides it (`look_edited`).
+            app.set_show_mask(true);
+            st.develop.show_mask_kept = None;
             drop(st);
             app.invoke_view_changed();
         });
@@ -1279,10 +1296,19 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
             let c = c.max(0) as usize;
+            let mut emptied = false;
             if let Some(a) = st.develop.edit.adjustments.get_mut(i)
                 && c < a.mask.components.len()
             {
                 a.mask.components.remove(c);
+                emptied = a.mask.components.is_empty();
+            }
+            // Its last component gone, the mask goes with it: a mask of
+            // nothing selects nothing.
+            if emptied {
+                drop(st);
+                app.invoke_delete_adjustment();
+                return;
             }
             app.set_component(c.saturating_sub(1) as i32);
             show_edit(&st, &st.develop.edit, &app, st.develop.target);
@@ -1300,6 +1326,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(i) = st.develop.target else {
                 return;
             };
+            crate::panel::edit::peek_view(&mut st, &app, None);
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
             if let Some(shape) = st
@@ -1314,6 +1341,34 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             show_edit(&st, &st.develop.edit, &app, st.develop.target);
             drop(st);
             app.invoke_view_changed();
+        });
+    }
+    // A shape's eye held: that component flipped for the view alone.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_shape_peeked(move |c, on| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let mut st = state.borrow_mut();
+            if !crate::panel::edit::develops_here(&st) {
+                return;
+            }
+            let Some(i) = st.develop.target else {
+                return;
+            };
+            let edit = on.then(|| {
+                let mut e = read_edit(&app, &st.develop.edit, st.develop.target);
+                if let Some(shape) = e
+                    .adjustments
+                    .get_mut(i)
+                    .and_then(|a| a.mask.components.get_mut(c.max(0) as usize))
+                {
+                    shape.enabled = !shape.enabled;
+                }
+                e
+            });
+            crate::panel::edit::peek_view(&mut st, &app, edit);
         });
     }
     // A shape's own invert, beside it in its row rather than only in
@@ -1358,6 +1413,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
+            crate::panel::edit::peek_view(&mut st, &app, None);
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
             if let Some(a) = st.develop.edit.adjustments.get_mut(i.max(0) as usize) {

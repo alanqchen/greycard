@@ -66,7 +66,7 @@ use crate::{
 /// variant's is `variant`). One line each; its level is the one
 /// `levels.rs` hands it, never another. A section added whole takes one
 /// line, and its own fields none.
-pub(crate) const LATER: &[(&str, u32, &str)] = &[];
+pub(crate) const LATER: &[(&str, u32, &str)] = &[("camera.amount", crate::WRITES, "1.0")];
 
 /// What a reader fills at 10, and the variants at 10: with their paths
 /// the census of a state at 10.
@@ -681,6 +681,7 @@ fn camera_tree(c: &Camera) -> Value {
         profile => en_of(profile_choice_enum),
         look_table,
         tone_curve,
+        amount,
     })
 }
 
@@ -911,6 +912,7 @@ pub(crate) fn edits() -> Vec<(&'static str, Edit)> {
         profile: ProfileChoice::Named("A profile".into()),
         look_table: true,
         tone_curve: true,
+        amount: 0.75,
     };
     e.placed_under = 1;
     let a = &mut e.adjustments[0];

@@ -2,45 +2,9 @@
 // was shot at, and the scopes.
 
 import { Theme } from "../theme.slint";
-import { NameTip, PanelButton, Segmented, ClipMark } from "../controls.slint";
+import { NameTip, PanelButton, ClipMark, TipArea } from "../controls.slint";
+import { IconToggle, DropdownButton, PillToggle } from "../kit/mod.slint";
 import { ScopeMark } from "../structs.slint";
-
-// A switch of the scope row in words, lit while on: the soft proof
-// and its gamut warning (§757), beside Selection.
-component HeadToggle inherits Rectangle {
-    in property <string> text;
-    in property <bool> on;
-    in property <bool> enabled: true;
-    callback clicked();
-    horizontal-stretch: 0;
-    width: words.preferred-width + 2 * Theme.space-2;
-    height: Theme.control-height;
-    border-width: 1px;
-    border-color: Theme.border;
-    background: root.on ? Theme.raised : (touch.has-hover && root.enabled ? Theme.hover : Theme.base);
-    opacity: root.enabled ? 1 : 0.45;
-    animate background { duration: Theme.quick; }
-    words := Text {
-        accessible-role: none;
-        text: root.text;
-        color: root.on ? Theme.text : Theme.text-secondary;
-        font-size: Theme.font-xs;
-        font-weight: root.on ? Theme.weight-medium : Theme.weight-regular;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-    touch := TouchArea {
-        accessible-role: button;
-        accessible-label: words.text;
-        accessible-checkable: true;
-        accessible-checked: root.on;
-        accessible-enabled: root.enabled;
-        accessible-action-default => { if (root.enabled) { root.clicked(); } }
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
-        clicked => { root.clicked(); }
-    }
-}
 
 export component PanelHead inherits VerticalLayout {
     /// Light's five tones, set by a drag in the histogram, and the
@@ -317,86 +281,58 @@ export component PanelHead inherits VerticalLayout {
                 }
             }
         }
+        // Option A scope controls: one airy bar with a compact scope
+        // dropdown on the left and contextual Mask / Proof / Gamut pills
+        // on the right.
         HorizontalLayout {
-            spacing: Theme.space-1;
-            // Inset from the panel's edges, under a scope that is not.
+            spacing: Theme.space-1 + 2px;
             padding-left: Theme.space-1;
             padding-right: Theme.space-1;
-            scope-row := Segmented {
-                // The panel's Tab is the window's: no stop here.
-                tab-stop: false;
-                // Spoken by a screen reader: the row that picks the
-                // histogram or a scope
-                name: @tr("Scope");
-                horizontal-stretch: 1;
-                options: root.scopes;
-                rounded: false;
-                padded: false;
-                bordered: false;
-                current <=> root.scope;
-                selected(name) => { root.scope-changed(name); }
-            }
-            // Selection: every bin weighed by the mask, so a skin mask
-            // shows the skin cloud on the vectorscope and a face its
-            // level on the waveform.
-            Rectangle {
-                property <bool> on: root.scope-selection && root.scope-mask-active;
-                horizontal-stretch: 0;
-                width: selection-label.preferred-width + 2 * Theme.space-2;
-                height: Theme.control-height;
-                border-width: 1px;
-                border-color: Theme.border;
-                background: self.on ? Theme.raised
-                    : (selection-touch.has-hover && root.scope-mask-active ? Theme.hover : Theme.base);
-                opacity: root.scope-mask-active ? 1 : 0.45;
-                animate background { duration: Theme.quick; }
-                selection-label := Text {
-                    // Said once, by its button.
-                    accessible-role: none;
-                    // Scopes: the button that reads the selected area only
-                    text: @tr("Selection");
-                    color: parent.on ? Theme.text : Theme.text-secondary;
-                    font-size: Theme.font-xs;
-                    font-weight: parent.on ? Theme.weight-medium : Theme.weight-regular;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-                selection-touch := TouchArea {
-                    // To a screen reader a button, named by its words.
-                    accessible-role: button;
-                    accessible-label: selection-label.text;
-                    accessible-checkable: true;
-                    accessible-checked: parent.on;
-                    accessible-enabled: root.scope-mask-active;
-                    accessible-action-default => {
-                        if (root.scope-mask-active) {
-                            root.scope-selection = !root.scope-selection;
-                            root.scope-selection-changed();
-                        }
-                    }
-                    enabled: root.scope-mask-active;
-                    mouse-cursor: root.scope-mask-active ? MouseCursor.pointer : MouseCursor.default;
-                    clicked => {
-                        root.scope-selection = !root.scope-selection;
-                        root.scope-selection-changed();
-                    }
+            padding-top: 2px;
+            padding-bottom: 2px;
+            scope-drop := DropdownButton {
+                text: root.scope;
+                current: root.scope;
+                items: root.scopes;
+                accessible-name: @tr("Scope");
+                selected(name) => {
+                    root.scope = name;
+                    root.scope-changed(name);
                 }
             }
-            // The camera's JPEG is never proofed: not in culling.
-            if !root.culling: proof-toggle := HeadToggle {
-                // Scopes: the soft proof's switch, with the profile it proofs to
+            Rectangle { horizontal-stretch: 1; }
+            // Mask-only scope toggle: appears only when a mask is active.
+            if root.scope-mask-active: scope-mask-btn := IconToggle {
+                width: Theme.control-height - 4px;
+                height: Theme.control-height - 4px;
+                icon: @image-url("../icons/circle-dashed.svg");
+                icon-size: 13px;
+                quiet: true;
+                checked: root.scope-selection;
+                // The scopes' toggle: read only the active mask's pixels
+                label: @tr("scope toggle" => "Mask");
+                clicked => {
+                    root.scope-selection = !root.scope-selection;
+                    root.scope-selection-changed();
+                }
+            }
+            // Soft proof pill (hidden in culling).
+            if !root.culling: proof-pill := PillToggle {
                 text: @tr("Proof {}", root.proof-name);
-                on: root.proofing;
+                checked: root.proofing;
                 clicked => {
                     root.proofing = !root.proofing;
                     root.proof-changed();
                 }
             }
-            if !root.culling: gamut-toggle := HeadToggle {
-                // Scopes: the soft proof's gamut warning
-                text: @tr("Gamut");
-                on: root.gamut-warning && root.proofing;
-                enabled: root.proofing;
+            // Gamut warning icon: appears contextually only while Proof is active.
+            if !root.culling && root.proofing: gamut-pill := IconToggle {
+                width: Theme.control-height - 4px;
+                height: Theme.control-height - 4px;
+                icon: @image-url("../icons/triangle-alert.svg");
+                icon-size: 13px;
+                checked: root.gamut-warning;
+                label: @tr("Gamut");
                 clicked => {
                     root.gamut-warning = !root.gamut-warning;
                     root.proof-changed();
@@ -404,16 +340,20 @@ export component PanelHead inherits VerticalLayout {
             }
         }
     }
-    // The photo's card (§757's feedback): the exposure on one line, as
-    // Lightroom's; a click opens the body and lens, the size, the file
-    // and the time under it, and it stays open from photo to photo
-    // (`info_expanded`).
-    HorizontalLayout {
+    // The photo's card (§757's feedback): the exposure on one line,
+    // aligned with Library's INFO exposure strip; a click opens the file,
+    // body and lens, size and time under it, and it stays open from photo
+    // to photo (`info_expanded`). Hidden in culling (where INFO sits right
+    // below) and when there is no photo info to display.
+    if !root.culling && (root.shot-exposure != "" || root.file-name != ""): HorizontalLayout {
         padding-left: Theme.space-1;
         padding-right: Theme.space-1;
-            info-card := Rectangle {
+        padding-bottom: Theme.space-2;
+        info-card := Rectangle {
+            property <bool> file-hover: false;
             height: card-col.preferred-height;
-            background: Theme.base;
+            background: card-ta.has-hover || self.file-hover ? Theme.raised : Theme.base;
+            animate background { duration: Theme.quick; }
             border-radius: Theme.radius-md;
             card-ta := TouchArea {
                 mouse-cursor: MouseCursor.pointer;
@@ -423,49 +363,59 @@ export component PanelHead inherits VerticalLayout {
                 }
             }
             card-col := VerticalLayout {
-                padding: Theme.space-2;
+                padding-left: Theme.space-2;
+                padding-right: Theme.space-2;
+                padding-top: Theme.space-1 + 2px;
+                padding-bottom: Theme.space-1 + 2px;
                 spacing: Theme.space-1;
-                shot-exposure-text := Text {
-                    accessible-role: button;
-                    // The photo's card: its button's name with no exposure to say
-                    accessible-label: root.shot-exposure != "" ? root.shot-exposure : @tr("Photo info");
-                    accessible-checkable: true;
-                    accessible-checked: root.info-expanded;
-                    accessible-action-default => {
-                        root.info-expanded = !root.info-expanded;
-                        root.info-toggled();
+                HorizontalLayout {
+                    spacing: Theme.space-1;
+                    shot-exposure-text := Text {
+                        accessible-role: button;
+                        // The photo's card: its button's name with no exposure to say
+                        accessible-label: root.shot-exposure != "" ? root.shot-exposure : @tr("Photo info");
+                        accessible-checkable: true;
+                        accessible-checked: root.info-expanded;
+                        accessible-action-default => {
+                            root.info-expanded = !root.info-expanded;
+                            root.info-toggled();
+                        }
+                        text: root.shot-exposure != "" ? root.shot-exposure : root.file-name;
+                        color: root.shot-exposure != "" ? Theme.text : Theme.text-secondary;
+                        font-size: Theme.font-xs;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
                     }
-                    text: root.shot-exposure;
-                    color: Theme.text-secondary;
-                    font-size: Theme.font-sm;
-                    horizontal-alignment: center;
-                    overflow: elide;
-                }
-                if root.info-expanded: Rectangle { height: 1px; background: Theme.border; }
-                if root.info-expanded: Text {
-                    text: root.shot-camera;
-                    color: Theme.text-secondary;
-                    font-size: Theme.font-sm;
-                    overflow: elide;
-                }
-                if root.info-expanded: Text {
-                    text: root.shot-size;
-                    color: Theme.text-secondary;
-                    font-size: Theme.font-sm;
-                    overflow: elide;
+                    Image {
+                        source: @image-url("../icons/chevron-down.svg");
+                        colorize: card-ta.has-hover || info-card.file-hover ? Theme.text : Theme.text-muted;
+                        width: 10px;
+                        height: 10px;
+                        y: (parent.height - self.height) / 2;
+                        transform-rotation: root.info-expanded ? 180deg : 0deg;
+                        animate transform-rotation { duration: Theme.quick; easing: ease-out; }
+                    }
                 }
                 if root.info-expanded: Rectangle { height: 1px; background: Theme.border; }
                 if root.info-expanded: HorizontalLayout {
                     file-text := Text {
                         text: root.file-name;
                         color: Theme.text;
-                        font-size: Theme.font-lg;
+                        font-size: Theme.font-sm;
                         font-weight: Theme.weight-semibold;
                         overflow: elide;
                         vertical-alignment: center;
                         // Cut short, the whole name at the pointer.
                         file-ta := TouchArea {
                             property <int> downs;
+                            mouse-cursor: MouseCursor.pointer;
+                            changed has-hover => { info-card.file-hover = self.has-hover; }
+                            clicked => {
+                                root.info-expanded = !root.info-expanded;
+                                root.info-toggled();
+                            }
                             pointer-event(e) => {
                                 if (e.kind == PointerEventKind.down) { self.downs += 1; }
                             }
@@ -483,16 +433,28 @@ export component PanelHead inherits VerticalLayout {
                         }
                     }
                 }
-                if root.info-expanded: Text {
-                    text: root.shot-time;
+                if root.info-expanded && root.shot-camera != "": Text {
+                    text: root.shot-camera;
                     color: Theme.text-secondary;
-                    font-size: Theme.font-sm;
+                    font-size: Theme.font-xs;
+                    overflow: elide;
+                }
+                if root.info-expanded && root.shot-size != "": Text {
+                    text: root.shot-size;
+                    color: Theme.text-secondary;
+                    font-size: Theme.font-xs;
+                    overflow: elide;
+                }
+                if root.info-expanded && root.shot-time != "": Text {
+                    text: root.shot-time;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-xs;
                     overflow: elide;
                 }
                 if root.info-expanded && root.file-companion != "": Text {
                     text: root.file-companion;
-                    color: Theme.text-secondary;
-                    font-size: Theme.font-sm;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-xs;
                     overflow: elide;
                 }
             }

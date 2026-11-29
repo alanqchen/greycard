@@ -477,13 +477,17 @@ fn strings(lines: &[String]) -> ModelRc<slint::SharedString> {
 fn show(st: &State, app: &App) {
     let sheet = &st.camera_match;
     let running = sheet.cancel.is_some();
-    app.set_match_running(running);
-    app.set_match_done(sheet.done);
-    app.set_match_results(strings(&sheet.results));
-    app.set_match_curve_note(sheet.curve_note().into());
+    app.global::<crate::MatchState>().set_running(running);
+    app.global::<crate::MatchState>().set_done(sheet.done);
+    app.global::<crate::MatchState>()
+        .set_results(strings(&sheet.results));
+    app.global::<crate::MatchState>()
+        .set_curve_note(sheet.curve_note().into());
     let (list_note, summary_line) = survey_words(sheet);
-    app.set_match_list_note(list_note.into());
-    app.set_match_summary(summary_line.into());
+    app.global::<crate::MatchState>()
+        .set_list_note(list_note.into());
+    app.global::<crate::MatchState>()
+        .set_summary(summary_line.into());
     match (&sheet.survey, sheet.groups()) {
         (Some(_), Some(groups)) => {
             let existing = greycard_edit_io::looks::store_dir()
@@ -494,7 +498,7 @@ fn show(st: &State, app: &App) {
                 &groups,
                 &existing,
                 sheet.curve,
-                app.get_match_replace(),
+                app.global::<crate::MatchState>().get_replace(),
                 &chosen,
                 sheet.scope,
             );
@@ -508,26 +512,32 @@ fn show(st: &State, app: &App) {
                     checked,
                 })
                 .collect();
-            app.set_match_groups(ModelRc::new(VecModel::from(rows)));
+            app.global::<crate::MatchState>()
+                .set_groups(ModelRc::new(VecModel::from(rows)));
             // Any checked group: one that will be skipped is still
             // reported, and a run is how the user finds out which
             // frames register.
             let n = chosen.iter().filter(|c| **c).count();
             let donors = plans.iter().filter(|p| matches!(p, Plan::Donor)).count();
             let (label, note) = fit_label(n, !groups.is_empty(), donors);
-            app.set_match_fit_label(label.into());
-            app.set_match_fit_note(if sheet.done {
-                done_note().into()
-            } else {
-                note.into()
-            });
-            app.set_match_can_fit(n > 0 && !sheet.done);
+            app.global::<crate::MatchState>()
+                .set_fit_label(label.into());
+            app.global::<crate::MatchState>()
+                .set_fit_note(if sheet.done {
+                    done_note().into()
+                } else {
+                    note.into()
+                });
+            app.global::<crate::MatchState>()
+                .set_can_fit(n > 0 && !sheet.done);
         }
         _ => {
-            app.set_match_groups(ModelRc::new(VecModel::from(Vec::<MatchGroup>::new())));
-            app.set_match_fit_label(tr!("Fit").into());
-            app.set_match_fit_note("".into());
-            app.set_match_can_fit(false);
+            app.global::<crate::MatchState>()
+                .set_groups(ModelRc::new(VecModel::from(Vec::<MatchGroup>::new())));
+            app.global::<crate::MatchState>()
+                .set_fit_label(tr!("Fit").into());
+            app.global::<crate::MatchState>().set_fit_note("".into());
+            app.global::<crate::MatchState>().set_can_fit(false);
         }
     }
 }
@@ -546,7 +556,7 @@ fn start_survey(st: &mut State, app: &App) {
     st.camera_match.surveying = Some(stop.clone());
     let generation = st.camera_match.generation;
     let at = Where {
-        scope: app.get_match_scope().to_string(),
+        scope: app.global::<crate::MatchState>().get_scope().to_string(),
         library: library_of(st),
         folder: folder_of(st),
     };
@@ -624,8 +634,9 @@ pub(crate) fn open(st: &mut State, app: &App, refit: Option<String>) {
     } else {
         vec![FOLDER.into()]
     };
-    app.set_match_scopes(strings(&scopes));
-    app.set_match_scope_note(
+    app.global::<crate::MatchState>()
+        .set_scopes(strings(&scopes));
+    app.global::<crate::MatchState>().set_scope_note(
         if library {
             String::new()
         } else {
@@ -646,15 +657,16 @@ pub(crate) fn open(st: &mut State, app: &App, refit: Option<String>) {
                 .collect();
             (name, tables)
         });
-        app.set_match_scope(if library { LIBRARY } else { FOLDER }.into());
+        app.global::<crate::MatchState>()
+            .set_scope(if library { LIBRARY } else { FOLDER }.into());
         st.camera_match.results.clear();
-        app.set_match_progress("".into());
-        app.set_match_fraction(-1.0);
+        app.global::<crate::MatchState>().set_progress("".into());
+        app.global::<crate::MatchState>().set_fraction(-1.0);
         start_survey(st, app);
     } else {
         show(st, app);
     }
-    app.set_match_open(true);
+    app.global::<crate::MatchState>().set_open(true);
 }
 
 /// Run the fit over the surveyed groups on a thread of its own.
@@ -666,8 +678,9 @@ fn start_run(st: &mut State, app: &App) {
         return;
     }
     let Some(store) = greycard_edit_io::looks::store_dir() else {
-        app.set_match_progress(tr!("There is no look directory on this machine.").into());
-        app.set_match_fraction(-1.0);
+        app.global::<crate::MatchState>()
+            .set_progress(tr!("There is no look directory on this machine.").into());
+        app.global::<crate::MatchState>().set_fraction(-1.0);
         return;
     };
     let chosen = st.camera_match.chosen(&groups);
@@ -676,7 +689,7 @@ fn start_run(st: &mut State, app: &App) {
     }
     let curve = st.camera_match.curve;
     let scope = st.camera_match.scope;
-    let replace = app.get_match_replace();
+    let replace = app.global::<crate::MatchState>().get_replace();
     let cancel = Arc::new(AtomicBool::new(false));
     st.camera_match.cancel = Some(cancel.clone());
     st.camera_match.results.clear();
@@ -685,8 +698,9 @@ fn start_run(st: &mut State, app: &App) {
     st.camera_match.generation += 1;
     let generation = st.camera_match.generation;
     show(st, app);
-    app.set_match_progress(tr!("starting...").into());
-    app.set_match_fraction(-1.0);
+    app.global::<crate::MatchState>()
+        .set_progress(tr!("starting...").into());
+    app.global::<crate::MatchState>().set_fraction(-1.0);
     // On the jobs list (§756), by thousandths of the run.
     st.work.jobs.start_work(
         tr!("Match the camera's looks"),
@@ -793,7 +807,8 @@ fn heard(st: &mut State, app: &App, generation: u64, message: Message) {
     match message {
         Message::Progress(Progress::Done(result)) => {
             st.camera_match.results.push(result.line());
-            app.set_match_results(strings(&st.camera_match.results));
+            app.global::<crate::MatchState>()
+                .set_results(strings(&st.camera_match.results));
         }
         Message::Progress(p) => {
             match p {
@@ -820,10 +835,10 @@ fn heard(st: &mut State, app: &App, generation: u64, message: Message) {
                     st.work.jobs.show(app);
                 }
                 if let Some(fraction) = fraction {
-                    app.set_match_fraction(fraction);
+                    app.global::<crate::MatchState>().set_fraction(fraction);
                 }
                 if let Some(words) = words {
-                    app.set_match_progress(words.into());
+                    app.global::<crate::MatchState>().set_progress(words.into());
                 }
             }
         }
@@ -843,8 +858,8 @@ fn heard(st: &mut State, app: &App, generation: u64, message: Message) {
                 st.work.jobs.finish(id, stopped, end.clone());
                 st.work.jobs.show(app);
             }
-            app.set_match_fraction(-1.0);
-            app.set_match_progress(end.into());
+            app.global::<crate::MatchState>().set_fraction(-1.0);
+            app.global::<crate::MatchState>().set_progress(end.into());
             show(st, app);
             // The new tables in the picker, and the look resolved
             // again: a refit replaces the table in place, and the
@@ -868,8 +883,8 @@ pub(crate) fn fit_when_read(app: &App, tries: u32) {
         let Some(app) = weak.upgrade() else {
             return;
         };
-        if app.get_match_can_fit() {
-            app.invoke_match_fit();
+        if app.global::<crate::MatchState>().get_can_fit() {
+            app.global::<crate::MatchState>().invoke_fit();
         } else if tries > 0 {
             fit_when_read(&app, tries - 1);
         } else {
@@ -879,44 +894,27 @@ pub(crate) fn fit_when_read(app: &App, tries: u32) {
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>) {
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_match_asked(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
+    let ctx = crate::ui_ctx::UiCtx::state_only(app, state);
+    app.global::<crate::MatchState>()
+        .on_asked(ctx.on(|app, state| {
             if crate::panel::queue_view::refused(&state.borrow(), "the camera match") {
                 return;
             }
             open(&mut state.borrow_mut(), &app, None);
-        });
-    }
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_match_scope_picked(move |_| {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
+        }));
+    app.global::<crate::MatchState>().on_scope_picked(ctx.on1(
+        |app, state, _: slint::SharedString| {
             start_survey(&mut state.borrow_mut(), &app);
-        });
-    }
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_match_replace_toggled(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
+        },
+    ));
+    app.global::<crate::MatchState>()
+        .on_replace_toggled(ctx.on(|app, state| {
             let mut st = state.borrow_mut();
             st.camera_match.done = false;
             show(&st, &app);
-        });
-    }
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_match_group_toggled(move |i| {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
+        }));
+    app.global::<crate::MatchState>()
+        .on_group_toggled(ctx.on1(|app, state, i: i32| {
             let mut st = state.borrow_mut();
             let Some(unchecked) = st.camera_match.toggle(i.max(0) as usize) else {
                 return;
@@ -932,46 +930,31 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                 }
             }
             show(&st, &app);
-        });
-    }
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_match_fit(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
+        }));
+    app.global::<crate::MatchState>()
+        .on_fit(ctx.on(|app, state| {
             start_run(&mut state.borrow_mut(), &app);
-        });
-    }
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_match_cancel(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
+        }));
+    app.global::<crate::MatchState>()
+        .on_cancel(ctx.on(|app, state| {
             let mut st = state.borrow_mut();
             if let Some(cancel) = &st.camera_match.cancel {
                 cancel.store(true, Ordering::Relaxed);
-                app.set_match_progress(stopping_words(st.camera_match.fitting).into());
+                app.global::<crate::MatchState>()
+                    .set_progress(stopping_words(st.camera_match.fitting).into());
                 if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Match) {
                     st.work.jobs.stopping(id);
                     st.work.jobs.show(&app);
                 }
             }
-        });
-    }
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_match_close(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
+        }));
+    app.global::<crate::MatchState>()
+        .on_close(ctx.on(|app, state| {
             let st = state.borrow();
             if st.camera_match.cancel.is_none() {
-                app.set_match_open(false);
+                app.global::<crate::MatchState>().set_open(false);
             }
-        });
-    }
+        }));
 }
 
 #[cfg(test)]
@@ -1078,16 +1061,27 @@ mod tests {
             total: 25,
         });
         heard(&mut st, &app, 7, frame);
-        assert_eq!(app.get_match_fraction(), 1.0);
+        assert_eq!(app.global::<crate::MatchState>().get_fraction(), 1.0);
         heard(&mut st, &app, 7, fit(5));
         assert!(st.camera_match.fitting);
-        assert_eq!(app.get_match_progress(), "5 of 25 held out \u{b7} g");
+        assert_eq!(
+            app.global::<crate::MatchState>().get_progress(),
+            "5 of 25 held out \u{b7} g"
+        );
         // Stop, as its button does.
         cancel.store(true, Ordering::Relaxed);
-        app.set_match_progress(stopping_words(st.camera_match.fitting).into());
+        app.global::<crate::MatchState>()
+            .set_progress(stopping_words(st.camera_match.fitting).into());
         heard(&mut st, &app, 7, fit(6));
-        assert_eq!(app.get_match_progress(), "stopping after this group...");
-        assert_eq!(app.get_match_fraction(), 1.0, "the bar holds");
+        assert_eq!(
+            app.global::<crate::MatchState>().get_progress(),
+            "stopping after this group..."
+        );
+        assert_eq!(
+            app.global::<crate::MatchState>().get_fraction(),
+            1.0,
+            "the bar holds"
+        );
         heard(
             &mut st,
             &app,
@@ -1097,10 +1091,16 @@ mod tests {
                 complete: false,
             },
         );
-        assert_eq!(app.get_match_progress(), "Stopped. 1 written.");
+        assert_eq!(
+            app.global::<crate::MatchState>().get_progress(),
+            "Stopped. 1 written."
+        );
         // A message of the run that is over changes nothing.
         heard(&mut st, &app, 7, fit(7));
-        assert_eq!(app.get_match_progress(), "Stopped. 1 written.");
+        assert_eq!(
+            app.global::<crate::MatchState>().get_progress(),
+            "Stopped. 1 written."
+        );
         assert!(st.camera_match.cancel.is_none());
     }
 
@@ -1126,21 +1126,27 @@ mod tests {
         };
         st.camera_match = two_bodies_two_styles();
         show(&st, &app);
-        assert!(app.get_match_can_fit());
+        assert!(app.global::<crate::MatchState>().get_can_fit());
         finish(&mut st, true);
-        assert!(!app.get_match_can_fit());
-        assert!(app.get_match_done());
-        assert_eq!(app.get_match_fit_note(), done_note());
+        assert!(!app.global::<crate::MatchState>().get_can_fit());
+        assert!(app.global::<crate::MatchState>().get_done());
+        assert_eq!(
+            app.global::<crate::MatchState>().get_fit_note(),
+            done_note()
+        );
         // A box pressed is a new choice: Fit again.
         st.camera_match.toggle(1).unwrap();
         show(&st, &app);
-        assert!(app.get_match_can_fit());
-        assert!(!app.get_match_done());
-        assert_ne!(app.get_match_fit_note(), done_note());
+        assert!(app.global::<crate::MatchState>().get_can_fit());
+        assert!(!app.global::<crate::MatchState>().get_done());
+        assert_ne!(
+            app.global::<crate::MatchState>().get_fit_note(),
+            done_note()
+        );
         // Stopped, or failed, the run is not over its choices: Fit stays.
         finish(&mut st, false);
-        assert!(app.get_match_can_fit());
-        assert!(!app.get_match_done());
+        assert!(app.global::<crate::MatchState>().get_can_fit());
+        assert!(!app.global::<crate::MatchState>().get_done());
     }
 
     #[test]
@@ -1404,7 +1410,7 @@ mod tests {
         let mut sheet = two_bodies_two_styles();
         sheet.scope_key = "/shoot/a".into();
         state.borrow_mut().camera_match = sheet;
-        app.set_match_open(true);
+        app.global::<crate::MatchState>().set_open(true);
         show(&state.borrow(), &app);
         let (at, size) = by_key(&app, GROUP_CHECK, "Canon EOS R5m2 Standard");
         click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
@@ -1471,12 +1477,23 @@ mod tests {
             group("Canon EOS R5m2", &["a"], 5, 5),
         ];
         state.borrow_mut().camera_match = sheet;
-        app.set_match_open(true);
+        app.global::<crate::MatchState>().set_open(true);
         show(&state.borrow(), &app);
-        assert_eq!(app.get_match_groups().row_count(), 2);
-        assert!(app.get_match_groups().iter().all(|g| g.checked));
-        assert_eq!(app.get_match_fit_label(), "Fit 2 groups");
-        assert!(app.get_match_can_fit());
+        assert_eq!(
+            app.global::<crate::MatchState>().get_groups().row_count(),
+            2
+        );
+        assert!(
+            app.global::<crate::MatchState>()
+                .get_groups()
+                .iter()
+                .all(|g| g.checked)
+        );
+        assert_eq!(
+            app.global::<crate::MatchState>().get_fit_label(),
+            "Fit 2 groups"
+        );
+        assert!(app.global::<crate::MatchState>().get_can_fit());
         // A group's box, by the group's name.
         let press = |name: &str| {
             let (at, size) = by_key(&app, GROUP_CHECK, name);
@@ -1486,14 +1503,22 @@ mod tests {
         // the donor is not being fitted, and the donor's line says its
         // frames are read for the borrow and nothing of it is written.
         press("Canon EOS R6m2 Faithful");
-        assert_eq!(app.get_match_fit_label(), "Fit 1 group");
+        assert_eq!(
+            app.global::<crate::MatchState>().get_fit_label(),
+            "Fit 1 group"
+        );
         assert!(
-            app.get_match_fit_note()
+            app.global::<crate::MatchState>()
+                .get_fit_note()
                 .starts_with("Also reads 1 unchecked group"),
             "{}",
-            app.get_match_fit_note()
+            app.global::<crate::MatchState>().get_fit_note()
         );
-        let rows: Vec<_> = app.get_match_groups().iter().collect();
+        let rows: Vec<_> = app
+            .global::<crate::MatchState>()
+            .get_groups()
+            .iter()
+            .collect();
         assert!(!rows[0].checked && rows[1].checked);
         assert!(
             rows[1].text.contains("source is unchecked"),
@@ -1508,18 +1533,29 @@ mod tests {
         // Unchecking the borrower too: nothing to fit, the button off with
         // its reason, and the donor is simply skipped.
         press("Canon EOS R5m2 Faithful");
-        assert_eq!(app.get_match_fit_label(), "Fit");
-        assert!(!app.get_match_can_fit());
-        assert!(app.get_match_fit_note().contains("No group is checked"));
-        let rows: Vec<_> = app.get_match_groups().iter().collect();
+        assert_eq!(app.global::<crate::MatchState>().get_fit_label(), "Fit");
+        assert!(!app.global::<crate::MatchState>().get_can_fit());
+        assert!(
+            app.global::<crate::MatchState>()
+                .get_fit_note()
+                .contains("No group is checked")
+        );
+        let rows: Vec<_> = app
+            .global::<crate::MatchState>()
+            .get_groups()
+            .iter()
+            .collect();
         assert!(rows[0].text.ends_with("not chosen"), "{}", rows[0].text);
         // Fit does nothing at zero.
-        app.invoke_match_fit();
+        app.global::<crate::MatchState>().invoke_fit();
         assert!(state.borrow().camera_match.cancel.is_none());
         // Checked again, one press back.
         press("Canon EOS R6m2 Faithful");
-        assert_eq!(app.get_match_fit_label(), "Fit 1 group");
-        assert!(app.get_match_can_fit());
+        assert_eq!(
+            app.global::<crate::MatchState>().get_fit_label(),
+            "Fit 1 group"
+        );
+        assert!(app.global::<crate::MatchState>().get_can_fit());
     }
 
     /// The sheet while its survey reads, when it fails and once it is
@@ -1531,27 +1567,33 @@ mod tests {
         let app = crate::testing::window(0);
         let (state, _worker) = crate::testing::state_for(&app, Vec::new());
         let mut st = state.borrow_mut();
-        app.set_match_open(true);
+        app.global::<crate::MatchState>().set_open(true);
 
         st.camera_match = Sheet::default();
         show(&st, &app);
-        assert_eq!(app.get_match_list_note(), reading());
-        assert_eq!(app.get_match_summary(), "");
+        assert_eq!(app.global::<crate::MatchState>().get_list_note(), reading());
+        assert_eq!(app.global::<crate::MatchState>().get_summary(), "");
         st.camera_match.reading = Some((120, 800));
         show(&st, &app);
-        assert_eq!(app.get_match_list_note(), reading());
+        assert_eq!(app.global::<crate::MatchState>().get_list_note(), reading());
         assert_eq!(
-            app.get_match_summary(),
+            app.global::<crate::MatchState>().get_summary(),
             "Reading picture styles: 120 of 800"
         );
-        assert_eq!(app.get_match_groups().row_count(), 0);
-        assert!(!app.get_match_can_fit());
+        assert_eq!(
+            app.global::<crate::MatchState>().get_groups().row_count(),
+            0
+        );
+        assert!(!app.global::<crate::MatchState>().get_can_fit());
 
         st.camera_match.reading = None;
         st.camera_match.failed = Some("/nas/shoot: Permission denied".into());
         show(&st, &app);
-        assert_eq!(app.get_match_list_note(), "/nas/shoot: Permission denied");
-        assert_eq!(app.get_match_summary(), "");
+        assert_eq!(
+            app.global::<crate::MatchState>().get_list_note(),
+            "/nas/shoot: Permission denied"
+        );
+        assert_eq!(app.global::<crate::MatchState>().get_summary(), "");
 
         st.camera_match.failed = None;
         st.camera_match.survey = Some(Survey {
@@ -1560,14 +1602,18 @@ mod tests {
             no_style: 3,
         });
         show(&st, &app);
-        assert_eq!(app.get_match_list_note(), no_group());
+        assert_eq!(
+            app.global::<crate::MatchState>().get_list_note(),
+            no_group()
+        );
         assert!(
-            app.get_match_summary()
+            app.global::<crate::MatchState>()
+                .get_summary()
                 .starts_with("3 raws have no fixed picture style"),
             "{}",
-            app.get_match_summary()
+            app.global::<crate::MatchState>().get_summary()
         );
-        assert!(!app.get_match_can_fit());
+        assert!(!app.global::<crate::MatchState>().get_can_fit());
     }
 
     #[test]
@@ -1606,8 +1652,9 @@ mod tests {
                 checked: true,
             })
             .collect();
-        app.set_match_groups(ModelRc::new(VecModel::from(groups)));
-        app.set_match_open(true);
+        app.global::<crate::MatchState>()
+            .set_groups(ModelRc::new(VecModel::from(groups)));
+        app.global::<crate::MatchState>().set_open(true);
         crate::testing::wheel_brings_in(&app, "Body 9 Standard: 14", "MatchSheet::groups-scroll");
     }
 

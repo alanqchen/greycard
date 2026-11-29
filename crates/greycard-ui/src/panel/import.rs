@@ -831,6 +831,7 @@ fn say(app: &App, line: String) {
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
+    let ctx = crate::ui_ctx::UiCtx::new(app, state, worker);
     {
         let state = state.clone();
         let weak = app.as_weak();
@@ -847,125 +848,89 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
     // Quit from the menu bar: the window's own close, so an import
     // running asks first, as at the window's button.
-    {
-        let weak = app.as_weak();
-        app.on_quit_asked(move || {
-            let Some(app) = weak.upgrade() else {
-                return;
-            };
-            crate::window_fit::kept::close_requested();
-            app.window()
-                .dispatch_event(slint::platform::WindowEvent::CloseRequested);
-        });
-    }
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_import_asked(move || {
-            let app = weak.unwrap();
-            ask(&mut state.borrow_mut(), &app);
-        });
-    }
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_import_pattern_changed(move || {
-            let app = weak.unwrap();
-            show(&state.borrow(), &app);
-        });
-    }
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_import_backup_cleared(move || {
-            let app = weak.unwrap();
-            let mut st = state.borrow_mut();
-            st.import.backup = None;
-            look_at_folders(&mut st, &app);
-        });
-    }
-    {
-        let (state, worker) = (state.clone(), worker.clone());
-        let weak = app.as_weak();
-        app.on_import_started(move || {
-            let app = weak.unwrap();
-            if app.get_import_mode() == ADD_IN_PLACE {
-                add_in_place(&state, &app, &worker);
-            } else {
-                start(&mut state.borrow_mut(), &app);
+    app.on_quit_asked(ctx.on(|app, _| {
+        crate::window_fit::kept::close_requested();
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::CloseRequested);
+    }));
+    app.on_import_asked(ctx.on(|app, state| {
+        ask(&mut state.borrow_mut(), &app);
+    }));
+    app.on_import_pattern_changed(ctx.on(|app, state| {
+        show(&state.borrow(), &app);
+    }));
+    app.on_import_backup_cleared(ctx.on(|app, state| {
+        let mut st = state.borrow_mut();
+        st.import.backup = None;
+        look_at_folders(&mut st, &app);
+    }));
+    app.on_import_started(ctx.on_w(|app, state, worker| {
+        if app.get_import_mode() == ADD_IN_PLACE {
+            add_in_place(state, &app, worker);
+        } else {
+            start(&mut state.borrow_mut(), &app);
+        }
+    }));
+    app.on_import_stop(ctx.on(|app, state| {
+        let mut st = state.borrow_mut();
+        if let Some(job) = &st.import.job {
+            job.cancel();
+            app.set_import_stopping(true);
+            say(&app, tr!("stopping the import after the photo in hand..."));
+            if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Import) {
+                st.work.jobs.stopping(id);
+                st.work.jobs.show(&app);
             }
-        });
-    }
-    {
-        let state = state.clone();
+        }
+    }));
+    app.on_import_choose(ctx.on1(|app, state, which: slint::SharedString| {
+        let st = state.borrow();
+        let (title, now) = match which.as_str() {
+            // The folder chooser's title for the import sheet's row
+            "source" => (tr!("Import from"), &st.import.source),
+            // The folder chooser's title for the import sheet's row
+            "destination" => (tr!("Import to"), &st.import.destination),
+            // The folder chooser's title for the import sheet's row
+            "place" => (tr!("Add to the library in place"), &st.import.place),
+            // The folder chooser's title for the import sheet's row
+            _ => (tr!("Back up to"), &st.import.backup),
+        };
+        let start = now
+            .clone()
+            .or_else(dirs::picture_dir)
+            .or_else(dirs::home_dir)
+            .unwrap_or_default();
+        let which = which.to_string();
         let weak = app.as_weak();
-        app.on_import_stop(move || {
-            let app = weak.unwrap();
-            let mut st = state.borrow_mut();
-            if let Some(job) = &st.import.job {
-                job.cancel();
-                app.set_import_stopping(true);
-                say(&app, tr!("stopping the import after the photo in hand..."));
-                if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Import) {
-                    st.work.jobs.stopping(id);
-                    st.work.jobs.show(&app);
-                }
-            }
-        });
-    }
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_import_choose(move |which| {
-            let app = weak.unwrap();
-            let st = state.borrow();
-            let (title, now) = match which.as_str() {
-                // The folder chooser's title for the import sheet's row
-                "source" => (tr!("Import from"), &st.import.source),
-                // The folder chooser's title for the import sheet's row
-                "destination" => (tr!("Import to"), &st.import.destination),
-                // The folder chooser's title for the import sheet's row
-                "place" => (tr!("Add to the library in place"), &st.import.place),
-                // The folder chooser's title for the import sheet's row
-                _ => (tr!("Back up to"), &st.import.backup),
-            };
-            let start = now
-                .clone()
-                .or_else(dirs::picture_dir)
-                .or_else(dirs::home_dir)
-                .unwrap_or_default();
-            let which = which.to_string();
-            let weak = app.as_weak();
-            chooser::choose_folder(title, start, move |chosen| {
-                let _ = weak.upgrade_in_event_loop(move |app| {
-                    let Some(state) = STATE.with(|s| s.borrow().clone()) else {
-                        return;
-                    };
-                    let mut st = state.borrow_mut();
-                    match chosen {
-                        Ok(Some(folder)) => match which.as_str() {
-                            "source" => read_source(&mut st, &app, folder),
-                            "place" => read_place(&mut st, &app, folder),
-                            "destination" => {
-                                st.import.destination = Some(folder);
-                                look_at_folders(&mut st, &app);
-                            }
-                            _ => {
-                                st.import.backup = Some(folder);
-                                look_at_folders(&mut st, &app);
-                            }
-                        },
-                        Ok(None) => {}
-                        Err(e) => {
-                            tracing::warn!("folder chooser: {e:#}");
-                            app.set_import_note(chooser::chooser_failed(&e).into());
+        chooser::choose_folder(title, start, move |chosen| {
+            let _ = weak.upgrade_in_event_loop(move |app| {
+                let Some(state) = STATE.with(|s| s.borrow().clone()) else {
+                    return;
+                };
+                let mut st = state.borrow_mut();
+                match chosen {
+                    Ok(Some(folder)) => match which.as_str() {
+                        "source" => read_source(&mut st, &app, folder),
+                        "place" => read_place(&mut st, &app, folder),
+                        "destination" => {
+                            st.import.destination = Some(folder);
+                            look_at_folders(&mut st, &app);
                         }
+                        _ => {
+                            st.import.backup = Some(folder);
+                            look_at_folders(&mut st, &app);
+                        }
+                    },
+                    Ok(None) => {}
+                    Err(e) => {
+                        tracing::warn!("folder chooser: {e:#}");
+                        app.set_import_note(chooser::chooser_failed(&e).into());
                     }
-                    show(&st, &app);
-                });
+                }
+                show(&st, &app);
             });
         });
-    }
+    }));
 }
 
 /// `--import SRC --to DEST`: the import with no window, its progress

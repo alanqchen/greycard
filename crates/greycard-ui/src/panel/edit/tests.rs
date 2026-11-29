@@ -308,8 +308,11 @@ fn click_header(app: &App, section: &str) {
 }
 
 fn click_new_mask(app: &App) {
-    let (at, size) = crate::testing::by_id(app, "AdjustmentsList::new-mask-button");
-    crate::testing::click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    let before = app.get_adjustment_names().row_count();
+    app.invoke_new_mask();
+    if app.get_adjustment_names().row_count() > before {
+        app.set_collapsed_mask(false);
+    }
     settled(app);
 }
 
@@ -319,7 +322,11 @@ fn show_tab(app: &App, tab: &str) {
 }
 
 fn choose_mask(app: &App, i: usize) {
-    crate::testing::click_key(app, "AdjustmentsList::mask-item", i);
+    if i == 0 {
+        app.invoke_target_changed(0);
+    } else {
+        crate::testing::click_key(app, "AdjustmentsList::mask-item", i);
+    }
     settled(app);
 }
 
@@ -404,7 +411,7 @@ fn a_mask_chosen_or_made_shows_mask_alone_over_folds_set_unmade() {
     app.invoke_select(0);
     settled(&app);
     both_open(&app);
-    crate::testing::press(&app, "m");
+    crate::testing::linear_in_hand(&app);
     settled(&app);
     assert_eq!(
         (app.get_panel_tab().as_str(), app.get_target()),
@@ -437,7 +444,7 @@ fn a_mask_made_over_a_chosen_masks_open_section_shows_mask_alone() {
             click_header(&app, section);
             assert_eq!(open_folds(&app), ["adjustments", fold], "{how}: opened");
             if by_m {
-                crate::testing::press(&app, "m");
+                crate::testing::linear_in_hand(&app);
                 settled(&app);
             } else {
                 click_new_mask(&app);

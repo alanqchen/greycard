@@ -131,14 +131,6 @@ pub(crate) fn window(count: usize) -> App {
     // the sheet at the width they were written at; the sidebar's own
     // tests unfold it.
     app.set_library_right_away(true);
-    // No edge strips (§756), so places are where the tests were written
-    // for them; the strips' own tests put them back.
-    app.set_edge_strips(false);
-    // Nor the module and tool strips (§769), whose edges the edge
-    // strips' were; their own tests put them back.
-    app.set_sidebars(false);
-    // Nor the strip's bar, for the same reason.
-    app.set_strip_head_shown(false);
     // The Library filter's Metadata columns shut (§765), so the grid's
     // header is the height the sheet's tests were written for; the
     // filter's own tests open them.
@@ -173,6 +165,7 @@ pub(crate) fn window(count: usize) -> App {
     crate::panel::browser::tile_size(&app);
     // The sections in their first order, as a fresh install has them.
     crate::panel::order::show(&app, &Default::default());
+    crate::sidebars::show(&app);
     app.on_tab_panes(crate::panes::tab);
     app.on_bar_length(grid::bar_length);
     app.on_bar_offset(grid::bar_offset);
@@ -264,6 +257,12 @@ pub(crate) fn press(app: &App, key: impl Into<slint::SharedString>) {
         .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
     app.window()
         .dispatch_event(WindowEvent::KeyReleased { text });
+}
+
+/// A new mask with a Linear in hand on the Masks tab, as M once did
+/// (M now opens the Masks panel alone; Shift+M is the Radial's).
+pub(crate) fn linear_in_hand(app: &App) {
+    app.invoke_mask_with("Linear".into());
 }
 
 /// A state over `files` and a no-op worker, wired to `app` exactly
@@ -879,13 +878,13 @@ pub(crate) fn click_switch_by_id(app: &App, id: &str) {
     click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
 }
 
-/// The title row's tab for workspace `name` ("library", "develop"),
-/// if it is drawn (§756).
+/// The module strip's button for workspace `name` ("library", "develop"),
+/// if it is drawn (§769).
 pub(crate) fn workspace_tab(
     app: &App,
     name: &str,
 ) -> Option<i_slint_backend_testing::ElementHandle> {
-    all_by_id(app, "WorkspaceTab::root")
+    all_by_id(app, "StripIcon::root")
         .into_iter()
         .find(|t| key_of(t).as_deref() == Some(name))
 }
@@ -897,10 +896,15 @@ pub(crate) fn click_workspace_tab(app: &App, name: &str) {
     click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
 }
 
-/// Library's loupe, culling, opened by its key, E (§762), with
-/// Library's right sidebar out: the test window keeps it away for the
-/// grid's width, and VIEW is in it.
+/// Library's loupe, culling, opened by its key, E (§762), from
+/// Library (E in Develop is the Edit tool), with Library's right
+/// sidebar out: the test window keeps it away for the grid's width,
+/// and VIEW is in it.
 pub(crate) fn open_loupe(app: &App) {
+    if !app.get_grid_open() && !app.get_cull_mode() {
+        app.invoke_workspace_asked("library".into());
+        settle(app);
+    }
     press(app, "e");
     settle(app);
     app.set_right_hidden(false);
@@ -929,9 +933,10 @@ pub(crate) fn strip_cell(app: &App, i: usize) -> (f32, f32) {
         .to_logical(app.window().scale_factor())
         .height;
     (
-        app.get_edge() + left + width / 2.0 - app.get_strip_scroll(),
-        height - app.get_edge() - app.get_strip_h()
-            + crate::strip::PAD
+        app.get_foot_l() + left + width / 2.0 - app.get_strip_scroll(),
+        height - app.get_edge_b() - app.get_strip_h()
+            + 6.0
+            + 18.0
             + crate::strip::RING
             + app.get_strip_photo() / 2.0,
     )
@@ -1144,6 +1149,19 @@ pub(crate) fn segment(
     app.window().dispatch_event(WindowEvent::PointerMoved {
         position: slint::LogicalPosition::new(0.0, 0.0),
     });
+    if id == "App::panel-tabs" {
+        let key = match option {
+            "Develop" => "edit",
+            "Crop" => "crop",
+            "Masks" => "masks",
+            "Retouch" => "remove",
+            "Info" => "info",
+            other => other,
+        };
+        let e = keyed(app, "StripIcon::root", key)
+            .unwrap_or_else(|| panic!("StripIcon::root has its tool {key:?} (for {option:?})"));
+        return bounds_of(&e);
+    }
     let mut found: Vec<_> = i_slint_backend_testing::ElementHandle::find_by_element_id(app, id)
         .flat_map(|row| {
             row.query_descendants()

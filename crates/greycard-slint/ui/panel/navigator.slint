@@ -5,7 +5,8 @@ import { Theme } from "../theme.slint";
 import { Section, PanelButton } from "../controls.slint";
 
 // One of the Navigator's zooms: its word, lit while it is the view's,
-// and a chevron for its menu where it has one.
+// and a chevron beside it for its menu where it has one. Clicking the
+// word applies that zoom level; clicking the chevron opens the menu.
 component NavChoice inherits Rectangle {
     in property <string> text;
     in property <bool> on;
@@ -21,9 +22,7 @@ component NavChoice inherits Rectangle {
     height: Theme.control-height - 6px;
     border-radius: Theme.radius-sm;
     background: root.on ? Theme.raised : (ta.has-hover ? Theme.hover : transparent);
-    // The word's press, under the chevron's own: the chevron is beside
-    // the word in the middle, not at the button's edge, so it answers
-    // for itself (the feedback of 2026-11-28: FIT's menu never opened).
+    animate background { duration: Theme.quick; }
     ta := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
@@ -36,15 +35,17 @@ component NavChoice inherits Rectangle {
         Text {
             accessible-role: none;
             text: root.text;
-            color: root.on ? Theme.text : Theme.text-secondary;
+            color: root.on || ta.has-hover ? Theme.text : Theme.text-secondary;
             font-size: Theme.font-xs;
             font-weight: root.on ? Theme.weight-medium : Theme.weight-regular;
             vertical-alignment: center;
         }
         if root.menu: chevron-box := Rectangle {
-            width: 16px;
+            width: 18px;
+            height: parent.height;
             border-radius: Theme.radius-sm;
             background: chevron-ta.has-hover ? Theme.hover : transparent;
+            animate background { duration: Theme.quick; }
             Image {
                 source: @image-url("../icons/chevron-down.svg");
                 colorize: chevron-ta.has-hover ? Theme.text : Theme.text-muted;
@@ -105,11 +106,12 @@ export component NavigatorSection inherits Section {
     // under it says it.
     collapsed <=> root.collapsed-navigator;
     empty: false;
+    body-padding-top: 0px;
     // The zooms over the frame, as Lightroom's (the feedback of
     // 2026-11-27): FIT or FILL, 100%, and the user's own zoom, each lit
     // while it is the view's; a chevron offers the other of the first
     // and the levels of the last. The user's zoom follows a zoom made by
-    // hand. In culling too, where the frame is not drawn here.
+    // hand. Used in Develop and in Library's loupe view.
     zoom-row := HorizontalLayout {
         spacing: Theme.space-1;
         fit-button := NavChoice {
@@ -124,10 +126,14 @@ export component NavigatorSection inherits Section {
                 Menu {
                     MenuItem {
                         title: @tr("zoom" => "Fit");
+                        checkable: true;
+                        checked: root.zoom-mode == "fit";
                         activated => { root.fit-pref = "fit"; root.apply-fit(); }
                     }
                     MenuItem {
                         title: @tr("zoom" => "Fill");
+                        checkable: true;
+                        checked: root.zoom-mode == "fill";
                         activated => { root.fit-pref = "fill"; root.apply-fit(); }
                     }
                 }
@@ -192,8 +198,7 @@ export component NavigatorSection inherits Section {
     // way: a frame loading, or a portrait after a landscape, moves
     // nothing below, and a wide pane keeps its height for the lists.
     // The frame is fitted inside and centered, so a panorama still
-    // takes the whole width. With nothing chosen, and in Cull, the
-    // header alone.
+    // takes the whole width. With nothing chosen, the header alone.
     if root.navigator.width > 0 || root.reserve: held := Rectangle {
         property <bool> has: root.navigator.width > 0;
         property <float> aspect: self.has ? root.navigator.width / max(1, root.navigator.height) : 1.5;

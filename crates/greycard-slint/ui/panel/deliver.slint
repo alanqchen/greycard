@@ -76,7 +76,7 @@ export component ExportSheet inherits Rectangle {
     callback queue-remove(int);
     /// The queue has its own list in the title row (§770): the sheet
     /// says only how much waits.
-    in property <bool> queue-elsewhere: false;
+    /// Run and Clear live in the title row's export queue popover.
     /// A row's height, and how many show before the list scrolls.
     property <length> queue-row-height: Theme.control-height - 6px;
     property <int> queue-rows-shown: 5;
@@ -731,82 +731,7 @@ export component ExportSheet inherits Rectangle {
                         enabled: root.sub-problem == "";
                         clicked => { root.export-open = false; root.export(); }
                     }
-                    // The queue's sets, one row each, the bin at its end
-                    // taking that set out at once; past five rows the list
-                    // scrolls in its own box, so the sheet does not grow.
-                    if root.queue-rows.length > 0 && !root.queue-elsewhere: Rectangle {
-                        border-radius: Theme.radius-md;
-                        background: Theme.base;
-                        border-width: 1px;
-                        border-color: Theme.border;
-                        height: min(queue-list.preferred-height,
-                                    root.queue-rows-shown * root.queue-row-height + (root.queue-rows-shown - 1) * 2px + 4px);
-                        ScrollPane {
-                            queue-list := VerticalLayout {
-                                padding: 2px;
-                                spacing: 2px;
-                                for row[i] in root.queue-rows: Rectangle {
-                                    height: root.queue-row-height;
-                                    border-radius: Theme.radius-sm;
-                                    background: row.running ? Theme.hover : transparent;
-                                    HorizontalLayout {
-                                        padding-left: Theme.space-2;
-                                        // Clears the scroll bar, as the
-                                        // presets list does.
-                                        padding-right: Theme.space-1 + Theme.scrollbar-band;
-                                        spacing: Theme.space-2;
-                                        Text {
-                                            text: row.name;
-                                            width: 96px;
-                                            color: row.running ? Theme.text : Theme.text-secondary;
-                                            font-size: Theme.font-xs;
-                                            vertical-alignment: center;
-                                            overflow: elide;
-                                        }
-                                        Text {
-                                            // Export queue: the set now exporting; {} is its name
-                                            text: row.running ? @tr("{}, running", row.frames) : row.frames;
-                                            color: row.running ? Theme.text : Theme.text-secondary;
-                                            font-size: Theme.font-xs;
-                                            vertical-alignment: center;
-                                        }
-                                        Text {
-                                            text: row.folder;
-                                            color: Theme.text-secondary;
-                                            font-size: Theme.font-xs;
-                                            vertical-alignment: center;
-                                            horizontal-stretch: 1;
-                                            overflow: elide;
-                                        }
-                                        Rectangle {
-                                            width: root.queue-row-height;
-                                            accessible-role: button;
-                                            // Export queue: remove the set named {}
-                                            accessible-label: @tr("Remove {}", row.name);
-                                            accessible-enabled: !row.running;
-                                            accessible-action-default => { if (!row.running) { root.queue-remove(i); } }
-                                            Image {
-                                                source: @image-url("../icons/trash-2.svg");
-                                                colorize: row.running ? Theme.text-muted
-                                                    : bin.has-hover ? Theme.text : Theme.text-muted;
-                                                opacity: row.running ? 0.4 : 1;
-                                                width: Theme.icon;
-                                                height: Theme.icon;
-                                                x: (parent.width - self.width) / 2;
-                                                y: (parent.height - self.height) / 2;
-                                            }
-                                            bin := TouchArea {
-                                                enabled: !row.running;
-                                                mouse-cursor: self.enabled ? MouseCursor.pointer : MouseCursor.default;
-                                                clicked => { root.queue-remove(i); }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    // The queue: its count, run it, or clear it after asking.
+                    // The queue's count (run/clear live in the title row's queue popover).
                     if root.queue-sets > 0 && !root.confirm-clear: HorizontalLayout {
                         spacing: Theme.space-2;
                         Text {
@@ -816,17 +741,6 @@ export component ExportSheet inherits Rectangle {
                             vertical-alignment: center;
                             horizontal-stretch: 1;
                             overflow: elide;
-                        }
-                        if !root.queue-elsewhere: queue-run-button := PanelButton {
-                            text: @tr("Export the queue");
-                            enabled: !root.exporting;
-                            clicked => { root.export-open = false; root.queue-run(); }
-                        }
-                        if !root.queue-elsewhere: queue-clear-button := PanelButton {
-                            // Export queue: the button that empties it
-                            text: @tr("Clear");
-                            enabled: !root.queue-running;
-                            clicked => { root.confirm-clear = true; }
                         }
                     }
                     if root.queue-sets > 0 && root.confirm-clear: HorizontalLayout {

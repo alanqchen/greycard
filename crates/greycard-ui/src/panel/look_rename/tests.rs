@@ -454,11 +454,14 @@ fn the_sheet_renames_a_look_and_everything_of_the_folder_that_names_it() {
     let (at, size) = crate::testing::by_id(&app, "LookSection::rename-look-button");
     click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     slint::platform::update_timers_and_animations();
-    assert!(app.get_look_rename_open());
-    assert_eq!(app.get_look_rename_title(), "Rename the look Neon");
-    assert_eq!(app.get_look_rename_name(), "Neon");
-    assert!(!app.get_look_rename_ready());
-    let uses = app.get_look_rename_uses();
+    assert!(app.global::<crate::LookRenameState>().get_open());
+    assert_eq!(
+        app.global::<crate::LookRenameState>().get_title(),
+        "Rename the look Neon"
+    );
+    assert_eq!(app.global::<crate::LookRenameState>().get_name(), "Neon");
+    assert!(!app.global::<crate::LookRenameState>().get_ready());
+    let uses = app.global::<crate::LookRenameState>().get_uses();
     assert!(
         uses.starts_with("2 pictures in this folder name it;")
             && uses.contains("Reading the edits of 2 more pictures")
@@ -466,19 +469,20 @@ fn the_sheet_renames_a_look_and_everything_of_the_folder_that_names_it() {
         "{uses}"
     );
     assert!(
-        app.get_look_rename_note()
+        app.global::<crate::LookRenameState>()
+            .get_note()
             .starts_with("Edits in other folders that name Neon will show it as missing")
     );
 
     // A name taken is refused and Return does nothing.
     type_text(&app, "Mono");
-    assert_eq!(app.get_look_rename_name(), "Mono");
+    assert_eq!(app.global::<crate::LookRenameState>().get_name(), "Mono");
     assert_eq!(
-        app.get_look_rename_refusal(),
+        app.global::<crate::LookRenameState>().get_refusal(),
         "There is a look called \"Mono\" already."
     );
     press(&app, Key::Return);
-    assert!(app.get_look_rename_open());
+    assert!(app.global::<crate::LookRenameState>().get_open());
 
     // The edits read from disk land; frame 4's sidecar was never
     // written, so only frame 3 names it, and Ghost besides.
@@ -489,7 +493,8 @@ fn the_sheet_renames_a_look_and_everything_of_the_folder_that_names_it() {
     assert_eq!(found[0].0, files[3]);
     counted(&mut state.borrow_mut(), &app, generation, found);
     assert!(
-        app.get_look_rename_uses()
+        app.global::<crate::LookRenameState>()
+            .get_uses()
             .starts_with("3 pictures in this folder name it;")
     );
     for _ in 0.."Mono".len() {
@@ -498,22 +503,23 @@ fn the_sheet_renames_a_look_and_everything_of_the_folder_that_names_it() {
     // A name edits and presets already have for a look that is not
     // there: said, and not refused.
     type_text(&app, "Ghost");
-    assert_eq!(app.get_look_rename_refusal(), "");
+    assert_eq!(app.global::<crate::LookRenameState>().get_refusal(), "");
     assert_eq!(
-        app.get_look_rename_warning(),
+        app.global::<crate::LookRenameState>().get_warning(),
         "1 picture in this folder and 1 preset already name \"Ghost\", a look that is \
          not in the folder, and will use this look."
     );
-    assert!(app.get_look_rename_ready());
+    assert!(app.global::<crate::LookRenameState>().get_ready());
     for _ in 0.."Ghost".len() {
         press(&app, Key::Backspace);
     }
     type_text(&app, "Glow");
-    assert_eq!(app.get_look_rename_warning(), "");
-    assert_eq!(app.get_look_rename_refusal(), "");
-    assert!(app.get_look_rename_ready());
+    assert_eq!(app.global::<crate::LookRenameState>().get_warning(), "");
+    assert_eq!(app.global::<crate::LookRenameState>().get_refusal(), "");
+    assert!(app.global::<crate::LookRenameState>().get_ready());
     let lines: Vec<String> = app
-        .get_look_rename_files()
+        .global::<crate::LookRenameState>()
+        .get_files()
         .iter()
         .map(|s| s.to_string())
         .collect();
@@ -530,10 +536,10 @@ fn the_sheet_renames_a_look_and_everything_of_the_folder_that_names_it() {
     press(&app, Key::Return);
     // The sidecars go to their thread; the sheet stays, working, and
     // takes no answer meanwhile.
-    assert!(app.get_look_rename_open());
-    assert!(app.get_look_rename_working());
+    assert!(app.global::<crate::LookRenameState>().get_open());
+    assert!(app.global::<crate::LookRenameState>().get_working());
     press(&app, Key::Escape);
-    assert!(app.get_look_rename_open());
+    assert!(app.global::<crate::LookRenameState>().get_open());
     // The open picture's is written already.
     assert_eq!(
         Sidecar::load_as_file(&files[0])
@@ -544,7 +550,7 @@ fn the_sheet_renames_a_look_and_everything_of_the_folder_that_names_it() {
         named("Glow")
     );
     run_sent(&state, &app);
-    assert!(!app.get_look_rename_open());
+    assert!(!app.global::<crate::LookRenameState>().get_open());
     assert!(
         app.get_status()
             .starts_with("renamed Neon to Glow: 2 files, 3 pictures, 1 preset"),
@@ -631,11 +637,12 @@ fn a_sidecar_that_cannot_be_written_keeps_the_old_files() {
         show_looks(&st, &st.develop.edit.look_lut, &app);
     }
     ask(&mut state.borrow_mut(), &app);
-    assert!(app.get_look_rename_open());
-    app.set_look_rename_name("Glow".into());
-    app.invoke_look_rename_edited();
-    assert!(app.get_look_rename_ready());
-    app.invoke_look_rename_answered(true);
+    assert!(app.global::<crate::LookRenameState>().get_open());
+    app.global::<crate::LookRenameState>()
+        .set_name("Glow".into());
+    app.global::<crate::LookRenameState>().invoke_edited();
+    assert!(app.global::<crate::LookRenameState>().get_ready());
+    app.global::<crate::LookRenameState>().invoke_answered(true);
     run_sent(&state, &app);
     let status = app.get_status().to_string();
     assert!(
@@ -692,9 +699,10 @@ fn a_picture_followed_to_an_archive_keeps_the_old_files() {
     }
     app.set_look_name("Neon".into());
     ask(&mut state.borrow_mut(), &app);
-    app.set_look_rename_name("Glow".into());
-    app.invoke_look_rename_edited();
-    app.invoke_look_rename_answered(true);
+    app.global::<crate::LookRenameState>()
+        .set_name("Glow".into());
+    app.global::<crate::LookRenameState>().invoke_edited();
+    app.global::<crate::LookRenameState>().invoke_answered(true);
     run_sent(&state, &app);
     let status = app.get_status().to_string();
     assert!(
@@ -720,35 +728,39 @@ fn a_rename_is_refused_where_it_cannot_be_made() {
     show_looks(&state.borrow(), &Default::default(), &app);
     assert!(!app.get_look_renamable());
     ask(&mut state.borrow_mut(), &app);
-    assert!(!app.get_look_rename_open());
+    assert!(!app.global::<crate::LookRenameState>().get_open());
     assert!(app.get_status().contains("no look is chosen"));
 
     app.set_look_name("Neon".into());
     state.borrow_mut().sheets.look_removing = true;
     ask(&mut state.borrow_mut(), &app);
-    assert!(!app.get_look_rename_open());
+    assert!(!app.global::<crate::LookRenameState>().get_open());
     assert!(app.get_status().contains("still being removed"));
     state.borrow_mut().sheets.look_removing = false;
 
     // Escape: no, and the window has its keys.
     ask(&mut state.borrow_mut(), &app);
-    assert!(app.get_look_rename_open());
+    assert!(app.global::<crate::LookRenameState>().get_open());
     type_text(&app, "Glow");
     press(&app, Key::Escape);
-    assert!(!app.get_look_rename_open());
+    assert!(!app.global::<crate::LookRenameState>().get_open());
     assert_eq!(there(&store), before);
+    // J, the clipping warnings' key, reaches the window; twice,
+    // they are as they were.
     let toggles = Rc::new(RefCell::new(0));
     let seen = toggles.clone();
-    app.on_cull_toggled(move || *seen.borrow_mut() += 1);
-    press(&app, "c");
-    assert_eq!(*toggles.borrow(), 1);
+    app.on_warn_changed(move || *seen.borrow_mut() += 1);
+    press(&app, "j");
+    press(&app, "j");
+    assert_eq!(*toggles.borrow(), 2);
 
     // A capture never renames, whatever its keys answer.
     state.borrow_mut().window.deletes_allowed = false;
     ask(&mut state.borrow_mut(), &app);
-    app.set_look_rename_name("Glow".into());
-    app.invoke_look_rename_edited();
-    app.invoke_look_rename_answered(true);
+    app.global::<crate::LookRenameState>()
+        .set_name("Glow".into());
+    app.global::<crate::LookRenameState>().invoke_edited();
+    app.global::<crate::LookRenameState>().invoke_answered(true);
     assert!(app.get_status().contains("never renames"));
     assert_eq!(there(&store), before);
 
@@ -760,7 +772,7 @@ fn a_rename_is_refused_where_it_cannot_be_made() {
         assert!(renamable(&looks, "Neon"));
         app.set_look_name("Linky".into());
         ask(&mut state.borrow_mut(), &app);
-        assert!(!app.get_look_rename_open());
+        assert!(!app.global::<crate::LookRenameState>().get_open());
         assert!(
             app.get_status().contains("Linky.cube is a link"),
             "{}",
@@ -771,7 +783,7 @@ fn a_rename_is_refused_where_it_cannot_be_made() {
     app.set_look_name("Neon".into());
     state.borrow_mut().sheets.deleting = Some(Default::default());
     ask(&mut state.borrow_mut(), &app);
-    assert!(!app.get_look_rename_open());
+    assert!(!app.global::<crate::LookRenameState>().get_open());
     assert!(app.get_status().contains("being deleted"));
     STORE.with(|s| *s.borrow_mut() = None);
     crate::testing::remove_scratch(state, &dir);
@@ -781,7 +793,11 @@ fn a_rename_is_refused_where_it_cannot_be_made() {
 /// has chosen; the job sent, not run.
 fn answer(state: &Rc<Shared>, app: &App, new: &str) {
     ask(&mut state.borrow_mut(), app);
-    assert!(app.get_look_rename_open(), "{}", app.get_status());
+    assert!(
+        app.global::<crate::LookRenameState>().get_open(),
+        "{}",
+        app.get_status()
+    );
     let generation = state.borrow().sheets.look_rename_generation;
     let unread: Vec<PathBuf> = {
         let st = state.borrow();
@@ -796,15 +812,19 @@ fn answer(state: &Rc<Shared>, app: &App, new: &str) {
         generation,
         looks_on_disk(&unread),
     );
-    app.set_look_rename_name(new.into());
-    app.invoke_look_rename_edited();
+    app.global::<crate::LookRenameState>().set_name(new.into());
+    app.global::<crate::LookRenameState>().invoke_edited();
     assert!(
-        app.get_look_rename_ready(),
+        app.global::<crate::LookRenameState>().get_ready(),
         "{}",
-        app.get_look_rename_refusal()
+        app.global::<crate::LookRenameState>().get_refusal()
     );
-    app.invoke_look_rename_answered(true);
-    assert!(app.get_look_rename_working(), "{}", app.get_status());
+    app.global::<crate::LookRenameState>().invoke_answered(true);
+    assert!(
+        app.global::<crate::LookRenameState>().get_working(),
+        "{}",
+        app.get_status()
+    );
 }
 
 /// Frames 0 and 1 with sidecars on disk naming Neon, frame 0 open
@@ -863,7 +883,7 @@ fn a_read_out_when_the_rename_began_is_caught_up() {
     heard(&mut state.borrow_mut(), &app, generation, true);
     // Frame 1's read is still out: the rename waits, the old files
     // with it.
-    assert!(app.get_look_rename_open());
+    assert!(app.global::<crate::LookRenameState>().get_open());
     assert!(state.borrow().sheets.look_renaming.is_some());
     assert!(store.join("Neon.cube").exists());
     {
@@ -871,7 +891,7 @@ fn a_read_out_when_the_rename_began_is_caught_up() {
         assert!(crate::rows::land_read(&mut st, &app, 1, before[1].clone()));
         read_landed(&mut st, &app, 71);
     }
-    assert!(!app.get_look_rename_open());
+    assert!(!app.global::<crate::LookRenameState>().get_open());
     assert!(state.borrow().sheets.look_renaming.is_none());
     assert!(app.get_status().starts_with("renamed Neon to Glow"));
     assert!(!store.join("Neon.cube").exists());
@@ -942,8 +962,9 @@ fn a_late_write_after_a_stop_is_taken_and_holds_the_next_rename() {
     let (app, state, files) = two_on_neon(&dir, &store);
     answer(&state, &app, "Glow");
     let (generation, _job) = sent();
-    app.invoke_look_rename_answered(false);
-    assert!(!app.get_look_rename_open());
+    app.global::<crate::LookRenameState>()
+        .invoke_answered(false);
+    assert!(!app.global::<crate::LookRenameState>().get_open());
     assert!(app.get_status().contains("could not be read or written"));
     // A sidecar not yet written when the stop came is not written.
     let frame = |st: &State| JobFrame {
@@ -1108,8 +1129,9 @@ fn a_stall_or_a_stop_lands_what_was_done_and_keeps_the_old_files() {
         let (generation, job) = sent();
         if stop_pressed {
             // Stop, before the thread has done anything.
-            app.invoke_look_rename_answered(false);
-            assert!(!app.get_look_rename_open());
+            app.global::<crate::LookRenameState>()
+                .invoke_answered(false);
+            assert!(!app.global::<crate::LookRenameState>().get_open());
             job.run(&|| {});
         } else {
             // The thread does one sidecar and goes quiet on the next:

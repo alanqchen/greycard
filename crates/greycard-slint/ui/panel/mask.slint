@@ -5,7 +5,125 @@
 
 import { LineEdit } from "std-widgets.slint";
 import { Theme, LabelColumn } from "../theme.slint";
-import { Tips, TipArea, Section, EditSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane, ButtonKeys } from "../controls.slint";
+import { Tips, TipArea, Eye, Section, EditSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane } from "../controls.slint";
+import { IconButton, IconToggle, TextField } from "../kit/mod.slint";
+import { PeopleMenuPopup, ShapePickerMenu } from "../widgets/mask-menus.slint";
+
+// Empty state for the Masks tool in Look.plain when no masks exist yet:
+// clicking the Masks tool icon never creates an empty mask; instead,
+// picking any shape below creates the first mask with that shape in one click.
+export component MaskEmptyPicker inherits VerticalLayout {
+    in property <bool> mask-held;
+    callback create-with-shape(string);
+    callback create-with-part(string);
+    callback create-with-landscape();
+    callback paste-mask();
+    callback menu-opening();
+    padding-left: Theme.space-2;
+    padding-right: Theme.space-2;
+    padding-top: Theme.space-2;
+    padding-bottom: Theme.space-2;
+    spacing: Theme.space-2;
+    HorizontalLayout {
+        height: 24px;
+        Text {
+            text: @tr("New mask");
+            color: Theme.text;
+            font-size: Theme.font-xs;
+            font-weight: Theme.weight-semibold;
+            letter-spacing: 0.7px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+    }
+    // AI Select tools (2-column grid)
+    VerticalLayout {
+        spacing: Theme.space-1 + 2px;
+        HorizontalLayout {
+            spacing: Theme.space-1 + 2px;
+            PanelButton {
+                text: @tr("Subject");
+                icon: @image-url("../icons/user-round.svg");
+                clicked => { root.create-with-shape("Subject"); }
+            }
+            PanelButton {
+                text: @tr("Sky");
+                icon: @image-url("../icons/cloud.svg");
+                clicked => { root.create-with-shape("Sky"); }
+            }
+        }
+        HorizontalLayout {
+            spacing: Theme.space-1 + 2px;
+            PanelButton {
+                text: @tr("Background");
+                icon: @image-url("../icons/image.svg");
+                clicked => { root.create-with-shape("Background"); }
+            }
+            PanelButton {
+                text: @tr("Landscape");
+                icon: @image-url("../icons/mountain.svg");
+                clicked => { root.create-with-landscape(); }
+            }
+        }
+        HorizontalLayout {
+            spacing: Theme.space-1 + 2px;
+            PanelButton {
+                text: @tr("Object");
+                icon: @image-url("../icons/mouse-pointer-click.svg");
+                clicked => { root.create-with-shape("Object"); }
+            }
+            empty-parts := PanelButton {
+                text: @tr("People");
+                icon: @image-url("../icons/users-round.svg");
+                clicked => {
+                    root.menu-opening();
+                    empty-parts-menu.open(0px, self.height);
+                }
+                empty-parts-menu := PeopleMenuPopup {
+                    part-picked(p) => { root.create-with-part(p); }
+                }
+            }
+        }
+    }
+    Rectangle { height: 1px; background: Theme.border; }
+    // Manual tools (3-column row)
+    HorizontalLayout {
+        spacing: Theme.space-1 + 2px;
+        PanelButton {
+            text: @tr("Brush");
+            icon: @image-url("../icons/brush.svg");
+            clicked => { root.create-with-shape("Brush"); }
+        }
+        PanelButton {
+            text: @tr("Linear");
+            clicked => { root.create-with-shape("Linear"); }
+        }
+        PanelButton {
+            text: @tr("Radial");
+            clicked => { root.create-with-shape("Radial"); }
+        }
+    }
+    Rectangle { height: 1px; background: Theme.border; }
+    // Range tools (2-column row)
+    HorizontalLayout {
+        spacing: Theme.space-1 + 2px;
+        PanelButton {
+            text: @tr("Luminance");
+            icon: @image-url("../icons/sun.svg");
+            clicked => { root.create-with-shape("Luminance"); }
+        }
+        PanelButton {
+            text: @tr("Color");
+            icon: @image-url("../icons/palette.svg");
+            clicked => { root.create-with-shape("Color"); }
+        }
+    }
+    if root.mask-held: Rectangle { height: 1px; background: Theme.border; }
+    if root.mask-held: PanelButton {
+        text: @tr("Paste mask");
+        clicked => { root.paste-mask(); }
+    }
+}
 
 // The list: Global, then each mask with its switch, the chosen one
 // with its bin; then New mask. It never scrolls with the sections
@@ -46,6 +164,34 @@ export component AdjustmentsList inherits Section {
     callback focus-keys();
     callback menu-done();
     pure callback menu-shown() -> bool;
+    // Integrated shape & overlay properties for the floating MASKS card in Look.plain.
+    in-out property <[string]> component-names;
+    in-out property <[bool]> component-on;
+    in-out property <[bool]> shape-invert;
+    in-out property <int> component;
+    in-out property <bool> show-mask;
+    callback show-mask-toggled();
+    callback view-changed();
+    callback component-changed(int);
+    callback shape-toggled(int);
+    callback shape-peeked(int, bool);
+    callback invert-shape-toggled(int);
+    callback delete-shape-at(int);
+    callback add-shape(string, string);
+    callback add-part(string, string);
+    callback find-landscape(string);
+    callback add-landscape(string);
+    callback create-with-shape(string);
+    callback create-with-part(string);
+    callback create-with-landscape();
+    callback menu-opening();
+    in-out property <[string]> landscape-offers;
+    in-out property <[string]> landscape-kinds;
+    in-out property <bool> landscape-menu-shown;
+    pure callback landscape-menu-wanted() -> bool;
+    // Pending boolean op ("Add", "Subtract", "Intersect") for the float's shape menu.
+    property <string> pending-op: "Add";
+    function pick-part(part: string) { root.add-part(part, root.pending-op); }
     // The row the menu was asked on.
     property <int> menu-row;
     function open-menu(i: int, x: length, y: length) {
@@ -82,10 +228,52 @@ export component AdjustmentsList inherits Section {
     // A row's pitch in the list.
     property <length> pitch: Theme.control-height + 2px;
 
-    title: @tr("ADJUSTMENTS");
+    title: @tr("Masks");
     icon: @image-url("../icons/layers.svg");
     note: root.collapsed ? root.adjustment-names[root.target] : "";
     collapsed <=> root.collapsed-adjustments;
+    action: @tr("New mask");
+    action-menu: true;
+    action-clicked => {
+        root.menu-opening();
+        new-shape-menu.open(max(0px, root.width - 170px), 28px);
+    }
+    // Landscape menu timer (handled here since the float owns shape creation).
+    Timer {
+        interval: 1ms;
+        running: root.landscape-menu-shown;
+        triggered => {
+            root.landscape-menu-shown = false;
+            if (root.landscape-menu-wanted()) {
+                root.menu-opening();
+                float-landscape-menu.show({ x: Theme.space-2, y: 36px });
+            }
+        }
+    }
+    float-landscape-menu := ContextMenuArea {
+        width: 0px;
+        height: 0px;
+        enabled: false;
+        Menu {
+            for offer[i] in root.landscape-offers: MenuItem {
+                title: offer;
+                activated => { root.add-landscape(root.landscape-kinds[i]); }
+            }
+        }
+    }
+    new-shape-menu := ShapePickerMenu {
+        show-paste: root.mask-held;
+        shape-picked(s) => { root.create-with-shape(s); }
+        part-picked(p) => { root.create-with-part(p); }
+        landscape-picked => { root.create-with-landscape(); }
+        paste-picked => { root.paste-mask(); root.menu-done(); }
+    }
+    shape-op-menu := ShapePickerMenu {
+        show-paste: false;
+        shape-picked(s) => { root.add-shape(s, root.pending-op); }
+        part-picked(p) => { root.pick-part(p); }
+        landscape-picked => { root.find-landscape(root.pending-op); }
+    }
     // The chosen row kept in sight, whether chosen here, from a shape
     // drawn on the picture or by New mask at the list's foot, and no
     // empty space left under the last row: on a change of target, of
@@ -93,10 +281,11 @@ export component AdjustmentsList inherits Section {
     // height, and when the list is built again on coming back to the
     // tab.
     function reveal-target() {
-        if (root.target * root.pitch < -list.content-y) {
-            list.content-y = -root.target * root.pitch;
-        } else if ((root.target + 1) * root.pitch > -list.content-y + list.height) {
-            list.content-y = list.height - (root.target + 1) * root.pitch;
+        let pos = max(0, root.target - 1);
+        if (pos * root.pitch < -list.content-y) {
+            list.content-y = -pos * root.pitch;
+        } else if ((pos + 1) * root.pitch > -list.content-y + list.height) {
+            list.content-y = list.height - (pos + 1) * root.pitch;
         }
         list.content-y = min(0px, max(list.content-y, list.height - rows.preferred-height));
     }
@@ -117,7 +306,7 @@ export component AdjustmentsList inherits Section {
         background: Theme.base;
         border-width: 1px;
         border-color: Theme.border;
-        height: min(rows.preferred-height, root.max-rows * root.pitch) + 2px;
+        height: min(rows.preferred-height, max(root.pitch, min(root.max-rows * root.pitch + 180px, root.room - root.chrome - 20px))) + 2px;
         menu := ContextMenuArea {
             x: 0;
             y: 0;
@@ -154,210 +343,246 @@ export component AdjustmentsList inherits Section {
             content-width: self.visible-width;
             rows := VerticalLayout {
                 width: list.visible-width;
-                padding: 1px;
-                spacing: 2px;
-                for name[i] in root.adjustment-names: mask-item := Rectangle {
-                    accessible-role: button;
-                    accessible-label: name;
-                    // Its key, for automation: its place, 0 Global.
-                    accessible-id: i;
-                    // A press while a menu is up is nothing, as a
-                    // click then only closes it: Slint's menu leaves
-                    // the window's other controls in reach.
-                    accessible-action-default => {
-                        if (!root.menu-shown()) { root.target-changed(i); }
-                    }
+                height: self.preferred-height;
+                padding: 2px;
+                spacing: 0px;
+                for name[i] in root.adjustment-names: VerticalLayout {
+                    visible: i > 0;
+                    height: i == 0 ? 0px : self.preferred-height;
+                    vertical-stretch: 0;
+                    padding-bottom: i > 0 ? 2px : 0px;
+                    spacing: 2px;
                     property <bool> on: i == root.target;
                     property <bool> lit: i == 0 || root.adjustment-on[i - 1];
-                    // The pointer is on the row's switch: the row's
-                    // hover lights no mask there, whichever of the
-                    // two hovers moves first.
                     property <bool> on-switch;
-                    height: Theme.control-height;
-                    border-radius: Theme.radius-sm;
-                    background: on ? Theme.raised : (row.has-hover ? Theme.hover : transparent);
-                    animate background { duration: Theme.quick; }
-                    // The row's switch and bin inside it, so the row
-                    // keeps its hover over them; the switch takes the
-                    // mask's overlay down while the pointer is on it,
-                    // so a toggle shows the adjustment's effect alone.
-                    row := TouchArea {
-                        property <bool> skip;
-                        mouse-cursor: MouseCursor.pointer;
-                        changed has-hover => {
-                            if (self.has-hover && !on-switch) {
-                                root.mask-lit = i - 1;
-                            } else if (root.mask-lit == i - 1) {
-                                root.mask-lit = -1;
-                            }
-                            root.lit-changed();
+                    mask-item := Rectangle {
+                        visible: i > 0;
+                        accessible-role: button;
+                        accessible-label: name;
+                        // Its key, for automation: its place, 0 Global.
+                        accessible-id: i;
+                        accessible-action-default => {
+                            if (!root.menu-shown()) { root.target-changed(i); }
                         }
-                        pointer-event(e) => {
-                            if (e.kind != PointerEventKind.down) { return; }
-                            // As a collection's row: the press that
-                            // closes a menu is nothing more, and a
-                            // right-click asks for the row's own.
-                            let closing = root.menu-shown();
-                            let ctrl-menu = root.ctrl-click-menu && e.button == PointerEventButton.left
-                                && e.modifiers.meta;
-                            let asks = e.button == PointerEventButton.right || ctrl-menu;
-                            self.skip = closing || asks || e.button != PointerEventButton.left;
-                            if (asks) {
-                                root.open-menu(i, self.absolute-position.x + self.mouse-x,
-                                    self.absolute-position.y + self.mouse-y);
+                        height: i == 0 ? 0px : Theme.control-height;
+                        border-radius: Theme.radius-sm;
+                        background: on ? Theme.raised : (row.has-hover ? Theme.hover : transparent);
+                        animate background { duration: Theme.quick; }
+                        row := TouchArea {
+                            property <bool> skip;
+                            mouse-cursor: MouseCursor.pointer;
+                            changed has-hover => {
+                                if (self.has-hover && !on-switch) {
+                                    root.mask-lit = i - 1;
+                                } else if (root.mask-lit == i - 1) {
+                                    root.mask-lit = -1;
+                                }
+                                root.lit-changed();
                             }
-                        }
-                        clicked => {
-                            if (self.skip) { return; }
-                            root.target-changed(i);
-                        }
-                        HorizontalLayout {
-                            padding-left: Theme.space-2;
-                            // Room for the inner scroll bar, which draws
-                            // over the rows, so the bin stays clickable.
-                            padding-right: Theme.space-1 + Theme.scrollbar-band;
-                            spacing: Theme.space-2;
-                            Text {
-                                // Said by the control it names.
-                                accessible-role: none;
-                                text: name;
-                                color: !lit ? Theme.text-secondary : on ? Theme.text : Theme.text-secondary;
-                                font-size: Theme.font-xs;
-                                font-weight: on ? Theme.weight-medium : Theme.weight-regular;
-                                vertical-alignment: center;
-                                horizontal-stretch: 1;
-                                overflow: elide;
+                            pointer-event(e) => {
+                                if (e.kind != PointerEventKind.down) { return; }
+                                let closing = root.menu-shown();
+                                let ctrl-menu = root.ctrl-click-menu && e.button == PointerEventButton.left
+                                    && e.modifiers.meta;
+                                let asks = e.button == PointerEventButton.right || ctrl-menu;
+                                self.skip = closing || asks || e.button != PointerEventButton.left;
+                                if (asks) {
+                                    root.open-menu(i, self.absolute-position.x + self.mouse-x,
+                                        self.absolute-position.y + self.mouse-y);
+                                }
                             }
-                            if on && i > 0: mask-bin := Rectangle {
-                                width: Theme.control-height - 4px;
-                                accessible-role: button;
-                                accessible-label: @tr("Remove {}", name);
-                                accessible-action-default => { root.delete-adjustment(); }
-                                Image {
-                                    source: @image-url("../icons/trash-2.svg");
-                                    colorize: bin.has-hover ? Theme.text : Theme.text-secondary;
-                                    width: Theme.icon;
-                                    height: Theme.icon;
-                                    x: (parent.width - self.width) / 2;
+                            clicked => {
+                                if (self.skip) { return; }
+                                root.target-changed(i);
+                            }
+                            HorizontalLayout {
+                                padding-left: Theme.space-2;
+                                // Room for the inner scroll bar, which draws
+                                // over the rows, so the bin stays clickable.
+                                padding-right: Theme.space-1 + Theme.scrollbar-band;
+                                spacing: Theme.space-1 + 2px;
+                                if i > 0: Image {
+                                    source: @image-url("../icons/chevron-down.svg");
+                                    colorize: on ? Theme.text-secondary : Theme.text-muted;
+                                    width: 9px;
+                                    height: 9px;
                                     y: (parent.height - self.height) / 2;
-                                }
-                                bin := TipArea {
-                                    words: @tr("Remove");
-                                    mouse-cursor: MouseCursor.pointer;
-                                    clicked => { root.delete-adjustment(); }
-                                }
-                            }
-                            // The chosen mask's menu by a button too, the
-                            // one a right-click opens.
-                            if on && i > 0: mask-more := Rectangle {
-                                width: Theme.control-height - 4px;
-                                accessible-role: button;
-                                // Masks list: the chosen mask's menu
-                                accessible-label: @tr("More for {}", name);
-                                accessible-action-default => {
-                                    root.open-menu(i, self.absolute-position.x, self.absolute-position.y + self.height);
+                                    transform-rotation: on ? 0deg : -90deg;
                                 }
                                 Text {
+                                    // Said by the control it names.
                                     accessible-role: none;
-                                    text: "⋯";
-                                    color: more-ta.has-hover ? Theme.text : Theme.text-secondary;
-                                    font-size: Theme.font-sm;
-                                    horizontal-alignment: center;
+                                    text: name;
+                                    color: !lit ? Theme.text-secondary : on ? Theme.text : Theme.text-secondary;
+                                    font-size: Theme.font-xs;
+                                    font-weight: on ? Theme.weight-medium : Theme.weight-regular;
                                     vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                    overflow: elide;
                                 }
-                                more-ta := TipArea {
-                                    // Masks list: the ⋯ button's word
-                                    words: @tr("More");
-                                    mouse-cursor: MouseCursor.pointer;
-                                    clicked => {
-                                        root.open-menu(i, parent.absolute-position.x, parent.absolute-position.y + parent.height);
+                                if on && i > 0: mask-bin := IconButton {
+                                    width: Theme.control-height - 4px;
+                                    height: parent.height;
+                                    icon: @image-url("../icons/trash-2.svg");
+                                    icon-size: Theme.icon;
+                                    label: @tr("Remove {}", name);
+                                    tip: @tr("Remove");
+                                    clicked => { root.delete-adjustment(); }
+                                }
+                                if on && i > 0: mask-more := Rectangle {
+                                    width: Theme.control-height - 4px;
+                                    accessible-role: button;
+                                    // Masks list: the chosen mask's menu
+                                    accessible-label: @tr("More for {}", name);
+                                    accessible-action-default => {
+                                        root.open-menu(i, self.absolute-position.x, self.absolute-position.y + self.height);
+                                    }
+                                    Text {
+                                        accessible-role: none;
+                                        text: "⋯";
+                                        color: more-ta.has-hover ? Theme.text : Theme.text-secondary;
+                                        font-size: Theme.font-sm;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    more-ta := TipArea {
+                                        // Masks list: the ⋯ button's word
+                                        words: @tr("More");
+                                        mouse-cursor: MouseCursor.pointer;
+                                        clicked => {
+                                            root.open-menu(i, parent.absolute-position.x, parent.absolute-position.y + parent.height);
+                                        }
                                     }
                                 }
-                            }
-                            // The mask's eye, last on the row (§757), the
-                            // eyes in one column: Global keeps the room.
-                            if i == 0: Rectangle { width: Theme.control-height - 4px; }
-                            if i > 0: mask-eye := Rectangle {
-                                // To a screen reader the mask's switch,
-                                // named by the mask, as a section's is
-                                // by its title.
-                                accessible-role: switch;
-                                accessible-label: name;
-                                accessible-checkable: true;
-                                accessible-checked: lit;
-                                accessible-action-default => { root.adjustment-toggled(i - 1); }
-                                width: Theme.control-height - 4px;
-                                // Held, as a section's eye (§764): the
-                                // flip asked on the press, the icon
-                                // flipped once the hold is known, and
-                                // the click that ends it no click.
-                                property <bool> holding: false;
-                                property <bool> peeking: false;
-                                property <bool> primed: false;
-                                property <bool> swallow: false;
-                                Timer {
-                                    interval: 200ms;
-                                    running: mask-eye.holding && !mask-eye.peeking;
-                                    triggered => {
-                                        mask-eye.peeking = true;
-                                        mask-eye.swallow = true;
-                                    }
-                                }
-                                Image {
-                                    source: (lit != mask-eye.peeking) ? @image-url("../icons/eye.svg") : @image-url("../icons/eye-off.svg");
-                                    colorize: eye-ta.has-hover ? Theme.text : lit ? Theme.text-secondary : Theme.text-muted;
-                                    width: Theme.icon;
-                                    height: Theme.icon;
-                                    x: (parent.width - self.width) / 2;
-                                    y: (parent.height - self.height) / 2;
-                                }
-                                eye-ta := TouchArea {
-                                    mouse-cursor: MouseCursor.pointer;
-                                    changed has-hover => {
-                                        on-switch = self.has-hover;
-                                        root.mask-lit = self.has-hover ? -1 : i - 1;
+                                // The mask's eye, last on the row (§757).
+                                if i > 0: mask-eye := Eye {
+                                    width: Theme.control-height - 4px;
+                                    checked: lit;
+                                    label: name;
+                                    toggle-on-click: false;
+                                    focusable: false;
+                                    hovered(h) => {
+                                        on-switch = h;
+                                        root.mask-lit = h ? -1 : i - 1;
                                         root.lit-changed();
                                     }
-                                    pointer-event(e) => {
-                                        if (e.button != PointerEventButton.left) { return; }
-                                        if (e.kind == PointerEventKind.down) {
-                                            mask-eye.holding = true;
-                                            if (!mask-eye.peeking) { mask-eye.swallow = false; }
-                                            if (!mask-eye.primed) {
-                                                mask-eye.primed = true;
-                                                root.adjustment-peeked(i - 1, true);
-                                            }
-                                        } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
-                                            mask-eye.holding = false;
-                                            if (mask-eye.peeking) {
-                                                mask-eye.peeking = false;
-                                                mask-eye.primed = false;
-                                                mask-eye.swallow = mask-eye.swallow && e.kind == PointerEventKind.up;
-                                                root.adjustment-peeked(i - 1, false);
-                                            } else if (mask-eye.primed && (e.kind == PointerEventKind.cancel
-                                                    || self.mouse-x < 0 || self.mouse-y < 0
-                                                    || self.mouse-x > self.width || self.mouse-y > self.height)) {
-                                                mask-eye.primed = false;
-                                                root.adjustment-peeked(i - 1, false);
-                                            }
-                                        }
-                                    }
-                                    clicked => {
-                                        if (mask-eye.swallow) {
-                                            mask-eye.swallow = false;
-                                            if (mask-eye.peeking) {
-                                                mask-eye.holding = false;
-                                                mask-eye.peeking = false;
-                                                mask-eye.primed = false;
-                                                root.adjustment-peeked(i - 1, false);
-                                            }
-                                            return;
-                                        }
-                                        // A click: the flip the press began
-                                        // is the edit's now.
-                                        mask-eye.primed = false;
-                                        root.adjustment-toggled(i - 1);
-                                    }
+                                    peeked(p) => { root.adjustment-peeked(i - 1, p); }
+                                    toggled => { root.adjustment-toggled(i - 1); }
+                                }
+                            }
+                        }
+                    }
+                    // Active mask's shapes & Add/Subtract/Intersect controls integrated
+                    // right inside the floating MASKS card.
+                    if on && i > 0: VerticalLayout {
+                        padding-left: Theme.space-2;
+                        padding-right: Theme.space-1 + Theme.scrollbar-band;
+                        padding-top: 2px;
+                        padding-bottom: 3px;
+                        spacing: 2px;
+                        for sname[si] in root.component-names: Rectangle {
+                            property <bool> s-on: si == root.component;
+                            property <bool> s-lit: root.component-on[si];
+                            property <bool> s-inv: root.shape-invert[si];
+                            height: Theme.control-height - 4px;
+                            border-radius: Theme.radius-sm;
+                            background: s-on ? Theme.selection : (shape-row.has-hover ? Theme.hover : transparent);
+                            animate background { duration: Theme.quick; }
+                            shape-row := TouchArea {
+                                accessible-role: button;
+                                accessible-label: sname;
+                                accessible-item-selectable: true;
+                                accessible-item-selected: s-on;
+                                accessible-action-default => { root.component-changed(si); }
+                                mouse-cursor: MouseCursor.pointer;
+                                clicked => { root.component-changed(si); }
+                            }
+                            HorizontalLayout {
+                                padding-left: Theme.space-2;
+                                padding-right: 2px;
+                                spacing: Theme.space-1;
+                                Text {
+                                    accessible-role: none;
+                                    text: sname;
+                                    color: !s-lit ? Theme.text-muted : s-on ? Theme.text : Theme.text-secondary;
+                                    opacity: s-lit ? 1.0 : 0.55;
+                                    font-size: Theme.font-xs;
+                                    font-weight: s-on ? Theme.weight-medium : Theme.weight-regular;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                    overflow: elide;
+                                }
+                                invert-button := IconToggle {
+                                    width: 20px;
+                                    height: 20px;
+                                    y: (parent.height - self.height) / 2;
+                                    icon: @image-url("../icons/contrast.svg");
+                                    icon-size: 11px;
+                                    quiet: true;
+                                    focusable: true;
+                                    checked: s-inv;
+                                    label: @tr("Invert this shape");
+                                    clicked => { root.invert-shape-toggled(si); }
+                                }
+                                shape-eye := Eye {
+                                    width: 20px;
+                                    checked: s-lit;
+                                    label: sname;
+                                    icon-size: 11px;
+                                    toggle-on-click: false;
+                                    focusable: false;
+                                    peeked(p) => { root.shape-peeked(si, p); }
+                                    toggled => { root.shape-toggled(si); }
+                                }
+                                remove-shape-button := IconButton {
+                                    width: 18px;
+                                    height: 18px;
+                                    y: (parent.height - self.height) / 2;
+                                    icon: @image-url("../icons/x.svg");
+                                    icon-size: 11px;
+                                    label: @tr("Remove this shape");
+                                    tip: @tr("Remove");
+                                    clicked => { root.delete-shape-at(si); }
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-top: 2px;
+                            spacing: 4px;
+                            add-op-btn := PanelButton {
+                                height: Theme.control-height - 6px;
+                                text: @tr("Add");
+                                clicked => {
+                                    root.pending-op = "Add";
+                                    root.menu-opening();
+                                    shape-op-menu.open(
+                                        self.absolute-position.x - root.absolute-position.x,
+                                        self.absolute-position.y - root.absolute-position.y + self.height
+                                    );
+                                }
+                            }
+                            if root.component-names.length > 0: sub-op-btn := PanelButton {
+                                height: Theme.control-height - 6px;
+                                text: @tr("Subtract");
+                                clicked => {
+                                    root.pending-op = "Subtract";
+                                    root.menu-opening();
+                                    shape-op-menu.open(
+                                        self.absolute-position.x - root.absolute-position.x,
+                                        self.absolute-position.y - root.absolute-position.y + self.height
+                                    );
+                                }
+                            }
+                            if root.component-names.length > 0: int-op-btn := PanelButton {
+                                height: Theme.control-height - 6px;
+                                text: @tr("Intersect");
+                                clicked => {
+                                    root.pending-op = "Intersect";
+                                    root.menu-opening();
+                                    shape-op-menu.open(
+                                        self.absolute-position.x - root.absolute-position.x,
+                                        self.absolute-position.y - root.absolute-position.y + self.height
+                                    );
                                 }
                             }
                         }
@@ -366,10 +591,21 @@ export component AdjustmentsList inherits Section {
             }
         }
     }
-    new-mask-button := PanelButton {
-        text: @tr("New mask");
-        icon: @image-url("../icons/plus.svg");
-        clicked => { root.new-mask(); }
+    HorizontalLayout {
+        padding-top: 2px;
+        spacing: Theme.space-2;
+        show-mask-toggle := Toggle {
+            horizontal-stretch: 1;
+            label: @tr("Show mask");
+            checked <=> root.show-mask;
+            toggled => { root.show-mask-toggled(); root.view-changed(); }
+        }
+        Text {
+            text: "O";
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            vertical-alignment: center;
+        }
     }
 }
 
@@ -474,239 +710,67 @@ export component AdjustmentsSection inherits Section {
                 name-field.select-all();
             }
         }
-        Rectangle {
-            border-radius: Theme.radius-md;
-            background: Theme.base;
-            border-width: 1px;
-            border-color: Theme.border;
-            VerticalLayout {
-                padding: Theme.space-2;
-                spacing: Theme.space-2;
-                name-field := LineEdit {
+        VerticalLayout {
+            spacing: Theme.space-2;
+            HorizontalLayout {
+                spacing: Theme.space-1 + 2px;
+                name-field := TextField {
+                    horizontal-stretch: 1;
+                    height: Theme.control-height - 4px;
                     text <=> root.adjustment-name;
-                    placeholder-text: @tr("Name");
+                    placeholder: @tr("Name");
                     // Spoken by a screen reader: the mask's name field
-                    accessible-label: @tr("Mask name");
-                    edited(t) => { root.renamed(); }
-                    // Enter or Escape gives the keys back to the
-                    // window.
-                    accepted(t) => { Typing.done += 1; }
-                    key-pressed(e) => {
-                        if (e.text == Key.Escape) { Typing.done += 1; return accept; }
-                        return reject;
-                    }
-                    changed has-focus => { Typing.box-focus(self.has-focus); }
+                    accessible-name: @tr("Mask name");
+                    font-weight: Theme.weight-medium;
+                    revert-on-escape: false;
+                    edited => { root.renamed(); }
+                    // Enter or Escape gives the keys back to the window.
+                    accepted => { Typing.done += 1; }
+                    escaped => { Typing.done += 1; }
                 }
-                HorizontalLayout {
-                    spacing: Theme.space-2;
-                    show-mask-toggle := Toggle {
-                        label: @tr("Show mask");
-                        checked <=> root.show-mask;
-                        toggled => { root.show-mask-toggled(); root.view-changed(); }
-                    }
-                    invert-toggle := Toggle {
-                        label: @tr("Invert");
-                        checked <=> root.mask-invert;
-                        toggled => { root.view-changed(); }
-                    }
-                }
-                // The whole mask's edge drawn onto the picture's.
-                refine-slider := EditSlider {
-                    label: @tr("Refine edge");
-                    label-width: max(84px, LabelColumn.width);
-                    minimum: 0;
-                    maximum: 1;
-                    default: 0;
-                    step: 0.01;
-                    steps: Steps.percent;
-                    value <=> root.mask-refine;
-                    scale: 100;
-                    text: round(root.mask-refine * 100) + "%";
-                    changed(v) => { root.view-changed(); }
-                }
-                // How much of the mask's look goes on, the overlay
-                // as it is.
-                opacity-slider := EditSlider {
-                    // Mask: the strength of its whole look
-                    label: @tr("Opacity");
-                    label-width: max(84px, LabelColumn.width);
-                    minimum: 0;
-                    maximum: 1;
-                    default: 1;
-                    step: 0.01;
-                    steps: Steps.percent;
-                    value <=> root.mask-opacity;
-                    scale: 100;
-                    text: round(root.mask-opacity * 100) + "%";
-                    changed(v) => { root.view-changed(); }
+                invert-toggle := IconToggle {
+                    width: Theme.control-height - 4px;
+                    height: Theme.control-height - 4px;
+                    icon: @image-url("../icons/contrast.svg");
+                    icon-size: Theme.icon;
+                    checked: root.mask-invert;
+                    label: @tr("Invert");
+                    clicked => { root.mask-invert = !root.mask-invert; root.view-changed(); }
                 }
             }
-        }
-        Text {
-            text: @tr("Shapes");
-            color: Theme.text-secondary;
-            font-size: Theme.font-xs;
-            font-weight: Theme.weight-medium;
-            vertical-alignment: center;
-            height: Theme.control-height - Theme.space-2;
+            // How much of the mask's look goes on, the overlay
+            // as it is.
+            opacity-slider := EditSlider {
+                // Mask: the strength of its whole look
+                label: @tr("Opacity");
+                label-width: max(84px, LabelColumn.width);
+                minimum: 0;
+                maximum: 1;
+                default: 1;
+                step: 0.01;
+                steps: Steps.percent;
+                value <=> root.mask-opacity;
+                scale: 100;
+                text: round(root.mask-opacity * 100) + "%";
+                changed(v) => { root.view-changed(); }
+            }
+            // The whole mask's edge drawn onto the picture's.
+            refine-slider := EditSlider {
+                label: @tr("Refine edge");
+                label-width: max(84px, LabelColumn.width);
+                minimum: 0;
+                maximum: 1;
+                default: 0;
+                step: 0.01;
+                steps: Steps.percent;
+                value <=> root.mask-refine;
+                scale: 100;
+                text: round(root.mask-refine * 100) + "%";
+                changed(v) => { root.view-changed(); }
+            }
         }
         VerticalLayout {
-            padding-left: Theme.space-2;
             spacing: Theme.space-2;
-            Rectangle {
-                border-radius: Theme.radius-md;
-                background: Theme.base;
-                border-width: 1px;
-                border-color: Theme.border;
-                VerticalLayout {
-                    padding: 2px;
-                    spacing: 2px;
-                    for name[i] in root.component-names: Rectangle {
-                        property <bool> on: i == root.component;
-                        property <bool> lit: root.component-on[i];
-                        property <bool> inverted: root.shape-invert[i];
-                        height: Theme.control-height;
-                        border-radius: Theme.radius-sm;
-                        // Chosen as a history step is, so it stands out
-                        // among shapes of one kind; its settings are
-                        // the card just under this list.
-                        background: on ? Theme.selection : (shape-row.has-hover ? Theme.hover : transparent);
-                        animate background { duration: Theme.quick; }
-                        shape-row := TouchArea {
-                            // To a screen reader a button, named by the
-                            // shape, chosen or not.
-                            accessible-role: button;
-                            accessible-label: name;
-                            accessible-item-selectable: true;
-                            accessible-item-selected: on;
-                            accessible-action-default => { root.component-changed(i); }
-                            mouse-cursor: MouseCursor.pointer;
-                            clicked => { root.component-changed(i); }
-                        }
-                        HorizontalLayout {
-                            padding-left: Theme.space-2;
-                            padding-right: Theme.space-1;
-                            spacing: Theme.space-2;
-                            // The shape's switch, as an adjustment's.
-                            Rectangle {
-                                accessible-role: switch;
-                                accessible-label: name;
-                                accessible-checkable: true;
-                                accessible-checked: lit;
-                                accessible-action-default => { root.shape-toggled(i); }
-                                width: 14px;
-                                Rectangle {
-                                    width: 8px;
-                                    height: 8px;
-                                    border-radius: 4px;
-                                    background: lit ? Theme.accent : transparent;
-                                    border-width: 1px;
-                                    border-color: lit ? Theme.accent : Theme.text-secondary;
-                                }
-                                TouchArea {
-                                    mouse-cursor: MouseCursor.pointer;
-                                    clicked => { root.shape-toggled(i); }
-                                }
-                            }
-                            Text {
-                                // Said by the control it names.
-                                accessible-role: none;
-                                text: name;
-                                color: !lit ? Theme.text-secondary : on ? Theme.text : Theme.text-secondary;
-                                opacity: lit ? 1.0 : 0.5;
-                                font-size: Theme.font-xs;
-                                font-weight: on ? Theme.weight-medium : Theme.weight-regular;
-                                vertical-alignment: center;
-                                horizontal-stretch: 1;
-                            }
-                            // The shape's own invert, beside it here
-                            // rather than only in the card below for
-                            // whichever row happens to be chosen: a
-                            // half-filled circle, which reads as
-                            // invert rather than mirror.
-                            invert-button := Rectangle {
-                                width: Theme.control-height - 4px;
-                                border-radius: Theme.radius-sm;
-                                border-width: invert-focus.has-focus ? 2px : 0;
-                                border-color: Theme.focus-ring;
-                                accessible-role: button;
-                                accessible-label: @tr("Invert this shape");
-                                accessible-checkable: true;
-                                accessible-checked: inverted;
-                                accessible-action-default => {
-                                    invert-focus.focus();
-                                    root.invert-shape-toggled(i);
-                                }
-                                Image {
-                                    source: @image-url("../icons/contrast.svg");
-                                    colorize: inverted ? Theme.accent-text : (invert-hit.has-hover || invert-focus.has-focus ? Theme.text : Theme.text-secondary);
-                                    width: Theme.icon;
-                                    height: Theme.icon;
-                                    x: (parent.width - self.width) / 2;
-                                    y: (parent.height - self.height) / 2;
-                                }
-                                invert-focus := FocusScope {
-                                    key-pressed(e) => {
-                                        if (e.text == " " || e.text == Key.Return) {
-                                            root.invert-shape-toggled(i);
-                                            return accept;
-                                        }
-                                        return ButtonKeys.pass(e) ? accept : reject;
-                                    }
-                                }
-                                invert-hit := TouchArea {
-                                    mouse-cursor: MouseCursor.pointer;
-                                    clicked => {
-                                        invert-focus.focus();
-                                        root.invert-shape-toggled(i);
-                                    }
-                                }
-                                if invert-hit.has-hover || invert-focus.has-focus: Rectangle {
-                                    y: -self.height - 4px;
-                                    x: parent.width - self.width;
-                                    width: tip-text.width + Theme.space-2 * 2;
-                                    height: Theme.control-height - 6px;
-                                    border-radius: Theme.radius-sm;
-                                    background: Theme.raised;
-                                    border-width: 1px;
-                                    border-color: Theme.border;
-                                    tip-text := Text {
-                                        text: @tr("Invert this shape");
-                                        color: Theme.text;
-                                        font-size: Theme.font-xs;
-                                        x: Theme.space-2;
-                                        vertical-alignment: center;
-                                        height: 100%;
-                                        wrap: no-wrap;
-                                    }
-                                }
-                            }
-                            // The last one too: the mask stays, empty,
-                            // as New mask leaves one.
-                            remove-shape-button := Rectangle {
-                                width: Theme.control-height - 4px;
-                                accessible-role: button;
-                                accessible-label: @tr("Remove this shape");
-                                accessible-action-default => { root.delete-shape-at(i); }
-                                Text {
-                                    text: "\u{00d7}";
-                                    color: cross.has-hover ? Theme.text : Theme.text-secondary;
-                                    font-size: Theme.font-sm;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                    width: 100%;
-                                    height: 100%;
-                                }
-                                cross := TipArea {
-                                    words: @tr("Remove");
-                                    mouse-cursor: MouseCursor.pointer;
-                                    clicked => { root.delete-shape-at(i); }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
             // Under the shapes of the mask a person was picked in, and
             // only that mask: the same person on the other frames the
             // paste or sync reached, one press, or put away with the
@@ -1000,201 +1064,6 @@ export component AdjustmentsSection inherits Section {
                     // Brush: what a stroke does
                     labels: [@tr("Add"), @tr("Subtract"), @tr("Erase")];
                     current <=> root.brush-op;
-                }
-            }
-            // Add a shape: the row it joins as, then its kind. Under
-            // the shapes list and the chosen one's own settings (so
-            // the order reads mask, shapes, the chosen shape's
-            // settings, then how to add another).
-            Text {
-                text: @tr("Add a shape");
-                color: Theme.text-secondary;
-                font-size: Theme.font-xs;
-                font-weight: Theme.weight-medium;
-                vertical-alignment: center;
-                height: Theme.control-height - Theme.space-2;
-            }
-            Rectangle {
-                // Dims while a chosen brush, sky or object is the one
-                // in hand, so the row it would otherwise duplicate
-                // reads as spoken for.
-                opacity: root.placing-into && root.placing == root.component-kind
-                    && (root.placing == "Brush" || root.placing == "Sky" || root.placing == "Object")
-                    ? 0.4 : 1.0;
-                VerticalLayout {
-                    spacing: Theme.space-2;
-                    // A mask with no shape yet has nothing to join,
-                    // take from or intersect with: its first shape is
-                    // always Add, so the row that picks among them for
-                    // a second one is not shown to ask a question a
-                    // first shape has no answer to.
-                    if root.component-names.length > 0: shape-mode-row := Segmented {
-                        // The panel's Tab is the window's: no stop here.
-                        tab-stop: false;
-                        // Spoken by a screen reader: the shape mode row
-                        name: @tr("Next shape mode");
-                        options: ["Add", "Subtract", "Intersect"];
-                        // Shape mode: the shape cuts the mask down to where both are
-                        labels: [@tr("Add"), @tr("Subtract"), @tr("Intersect")];
-                        current <=> root.shape-mode;
-                    }
-                    HorizontalLayout {
-                        spacing: Theme.space-2;
-                        PanelButton {
-                            // Add a shape: the kinds
-                            text: @tr("Linear");
-                            icon: @image-url("../icons/plus.svg");
-                            primary: root.placing == "Linear" && root.placing-into;
-                            clicked => { root.add-shape("Linear", root.shape-mode); }
-                        }
-                        PanelButton {
-                            // Add a shape: the kinds
-                            text: @tr("Radial");
-                            icon: @image-url("../icons/plus.svg");
-                            primary: root.placing == "Radial" && root.placing-into;
-                            clicked => { root.add-shape("Radial", root.shape-mode); }
-                        }
-                        PanelButton {
-                            // Add a shape: a brush; once one exists its button says Paint
-                            text: root.component-kind == "Brush" ? @tr("Paint") : @tr("Brush");
-                            icon: root.component-kind == "Brush" ? @image-url("../icons/brush.svg") : @image-url("../icons/plus.svg");
-                            primary: root.placing == "Brush" && root.placing-into;
-                            clicked => { root.add-shape("Brush", root.shape-mode); }
-                        }
-                    }
-                    HorizontalLayout {
-                        spacing: Theme.space-2;
-                        shape-subject := PanelButton {
-                            text: @tr("Subject");
-                            icon: @image-url("../icons/user-round.svg");
-                            clicked => { root.add-shape("Subject", root.shape-mode); }
-                        }
-                        // The Subject model's complement: everything a look
-                        // should reach but the subject, with no shape drawn.
-                        shape-background := PanelButton {
-                            text: @tr("Background");
-                            icon: @image-url("../icons/image.svg");
-                            clicked => { root.add-shape("Background", root.shape-mode); }
-                        }
-                    }
-                    HorizontalLayout {
-                        spacing: Theme.space-2;
-                        // On a chosen sky, clicks that correct it.
-                        PanelButton {
-                            text: root.component-kind == "Sky" ? @tr("picker" => "Pick") : @tr("Sky");
-                            icon: @image-url("../icons/cloud.svg");
-                            primary: root.placing == "Sky" && root.placing-into;
-                            clicked => { root.add-shape("Sky", root.shape-mode); }
-                        }
-                        // The picture's water, foliage, mountains and
-                        // buildings, and its sky: only what the model
-                        // found, the largest first.
-                        landscape-button := PanelButton {
-                            // Raised from Rust when the answer is in, and
-                            // opened a turn later from a timer, not from a
-                            // change handler: those run mid-update, even
-                            // inside a frame's draw, and a native menu
-                            // (macOS) runs its own loop while it is up.
-                            // Opened only if Rust still wants it then.
-                            Timer {
-                                interval: 1ms;
-                                running: root.landscape-menu-shown;
-                                triggered => {
-                                    root.landscape-menu-shown = false;
-                                    if (root.landscape-menu-wanted()) {
-                                        root.menu-opening();
-                                        landscape-menu.show({ x: 0, y: landscape-button.height });
-                                    }
-                                }
-                            }
-                            text: @tr("Landscape");
-                            icon: @image-url("../icons/mountain.svg");
-                            clicked => { root.find-landscape(root.shape-mode); }
-                            landscape-menu := ContextMenuArea {
-                                width: 0px;
-                                height: 0px;
-                                enabled: false;
-                                Menu {
-                                    for offer[i] in root.landscape-offers: MenuItem {
-                                        title: offer;
-                                        activated => { root.add-landscape(root.landscape-kinds[i]); }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    HorizontalLayout {
-                        spacing: Theme.space-2;
-                        PanelButton {
-                            text: root.component-kind == "Object" ? @tr("picker" => "Pick") : @tr("Object");
-                            icon: @image-url("../icons/mouse-pointer-click.svg");
-                            primary: root.placing == "Object" && root.placing-into;
-                            clicked => { root.add-shape("Object", root.shape-mode); }
-                        }
-                        // A person whole, or a part of one by name, from
-                        // a menu in three groups under the whole person;
-                        // the labels are the Rust table's
-                        // (`greycard_edit::mask::PARTS`).
-                        parts-button := PanelButton {
-                            // Raised from Rust, for a snapshot of it.
-                            property <bool> want: root.parts-menu-shown;
-                            changed want => {
-                                if (self.want) {
-                                    root.parts-menu-shown = false;
-                                    root.menu-opening();
-                                    parts-menu.show({ x: 0, y: self.height });
-                                }
-                            }
-                            text: @tr("People");
-                            icon: @image-url("../icons/users-round.svg");
-                            primary: root.placing == "Part";
-                            clicked => {
-                                root.menu-opening();
-                                parts-menu.show({ x: 0, y: self.height });
-                            }
-                            parts-menu := ContextMenuArea {
-                                width: 0px;
-                                height: 0px;
-                                enabled: false;
-                                Menu {
-                                    MenuItem { title: @tr("Whole person"); activated => { root.add-part("Whole person", root.shape-mode); } }
-                                    MenuSeparator { }
-                                    MenuItem { title: @tr("Face"); enabled: false; }
-                                    MenuItem { title: @tr("Face"); activated => { root.add-part("Face", root.shape-mode); } }
-                                    MenuItem { title: @tr("Facial skin"); activated => { root.add-part("Facial skin", root.shape-mode); } }
-                                    MenuItem { title: @tr("Eyebrows"); activated => { root.add-part("Eyebrows", root.shape-mode); } }
-                                    MenuItem { title: @tr("Eyes"); activated => { root.add-part("Eyes", root.shape-mode); } }
-                                    MenuItem { title: @tr("Iris"); activated => { root.add-part("Iris", root.shape-mode); } }
-                                    MenuItem { title: @tr("Lips"); activated => { root.add-part("Lips", root.shape-mode); } }
-                                    MenuItem { title: @tr("Teeth"); activated => { root.add-part("Teeth", root.shape-mode); } }
-                                    MenuSeparator { }
-                                    MenuItem { title: @tr("Body"); enabled: false; }
-                                    MenuItem { title: @tr("Skin"); activated => { root.add-part("Skin", root.shape-mode); } }
-                                    MenuItem { title: @tr("Hair"); activated => { root.add-part("Hair", root.shape-mode); } }
-                                    MenuItem { title: @tr("Hands"); activated => { root.add-part("Hands", root.shape-mode); } }
-                                    MenuSeparator { }
-                                    MenuItem { title: @tr("Clothing"); enabled: false; }
-                                    MenuItem { title: @tr("clothing" => "Top"); activated => { root.add-part("Top", root.shape-mode); } }
-                                    MenuItem { title: @tr("Bottoms"); activated => { root.add-part("Bottoms", root.shape-mode); } }
-                                    MenuItem { title: @tr("Shoes"); activated => { root.add-part("Shoes", root.shape-mode); } }
-                                    MenuItem { title: @tr("All clothing"); activated => { root.add-part("All clothing", root.shape-mode); } }
-                                }
-                            }
-                        }
-                    }
-                    HorizontalLayout {
-                        spacing: Theme.space-2;
-                        PanelButton {
-                            text: @tr("Luminance");
-                            icon: @image-url("../icons/sun.svg");
-                            clicked => { root.add-shape("Luminance", root.shape-mode); }
-                        }
-                        PanelButton {
-                            text: @tr("Color");
-                            icon: @image-url("../icons/palette.svg");
-                            clicked => { root.add-shape("Color", root.shape-mode); }
-                        }
-                    }
                 }
             }
         }

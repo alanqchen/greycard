@@ -31,6 +31,9 @@
 "\u{2014}"
 "\u{2265}"
 "="
+"= "
+":"
+"★"
 "\u{2030}"
 # Numbers, sizes, and examples of values.
 "6%"
@@ -75,6 +78,7 @@
 " mired"
 # Keys, as a hint names them.
 "C"
+"O"
 "S"
 " (L)"
 # Color spaces, channels, file formats, and forms of a value.

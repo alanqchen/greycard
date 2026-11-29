@@ -15,9 +15,9 @@
 pub const GAP: f32 = 4.0;
 /// The padding round the whole grid, logical pixels.
 pub const PAD: f32 = 12.0;
-/// The room under a cell's picture for the file's name, logical
-/// pixels: the line, the space above it and the space below.
-pub const LABEL: f32 = 22.0;
+/// The room around a cell's picture for its top badge rail (18 px)
+/// and bottom stars/filename rail (20 px), logical pixels.
+pub const LABEL: f32 = 38.0;
 /// The cell sizes the zoom steps through, logical pixels. The first
 /// is the smallest a name still reads under, the last as large as a
 /// thumbnail made from a camera's own preview is worth showing.
@@ -837,20 +837,20 @@ mod tests {
 
     #[test]
     fn the_visible_rows_follow_the_scroll() {
-        // 4 columns, 11 frames, 176 cells: rows are 202 apart and the
+        // 4 columns, 11 frames, 176 cells: rows are 218 apart and the
         // first begins 12 down.
         let (cols, count, cell) = (4, 11, 176.0);
-        assert_eq!(row_pitch(cell), 202.0);
+        assert_eq!(row_pitch(cell), 218.0);
         // At the top, a 500 tall sheet shows rows 0 to 2.
         assert_eq!(visible(0.0, 500.0, cell, cols, count, 0.0), Some((0, 10)));
         // Half a row down still shows the first row's top edge.
-        assert_eq!(visible(100.0, 202.0, cell, cols, count, 0.0), Some((0, 7)));
+        assert_eq!(visible(100.0, 218.0, cell, cols, count, 0.0), Some((0, 7)));
         // Scrolled past the first row exactly: the second row alone,
         // with the third's top edge.
-        assert_eq!(visible(214.0, 202.0, cell, cols, count, 0.0), Some((4, 10)));
+        assert_eq!(visible(230.0, 218.0, cell, cols, count, 0.0), Some((4, 10)));
         // Over-scrolled: the last row, not an index past the end.
         assert_eq!(
-            visible(9000.0, 202.0, cell, cols, count, 0.0),
+            visible(9000.0, 218.0, cell, cols, count, 0.0),
             Some((8, 10))
         );
         assert_eq!(visible(0.0, 0.0, cell, cols, count, 0.0), None);
@@ -859,11 +859,11 @@ mod tests {
 
     #[test]
     fn the_cells_cover_what_is_on_screen_and_a_row_either_side() {
-        let (cols, count, cell, height) = (8, 20_000, 176.0, 773.0);
-        // 773 over a pitch of 202 is four rows and a part, and a sixth
+        let (cols, count, cell, height) = (8, 20_000, 176.0, 830.0);
+        // 830 over a pitch of 218 is four rows and a part, and a sixth
         // part-row as it scrolls: seven with a row either side, at any
         // offset.
-        for offset in [0.0, 5.0, 100.0, 202.0, 1000.0, 123_456.0] {
+        for offset in [0.0, 5.0, 100.0, 218.0, 1000.0, 123_456.0] {
             let (first, n) = window(offset, height, cell, cols, count, 0.0);
             assert_eq!(n, 7 * 8, "{offset}");
             let (a, b) = visible(offset, height, cell, cols, count, 0.0).unwrap();
@@ -874,7 +874,7 @@ mod tests {
         assert_eq!(window(0.0, height, cell, cols, count, 0.0).0, 0);
         // Scrolled three rows down, the window starts a row above.
         assert_eq!(
-            window(PAD + 3.0 * 202.0, height, cell, cols, count, 0.0).0,
+            window(PAD + 3.0 * 218.0, height, cell, cols, count, 0.0).0,
             2 * 8
         );
         assert_eq!(window(0.0, 0.0, cell, cols, count, 0.0), (0, 0));
@@ -887,10 +887,10 @@ mod tests {
         // The first row needs no scroll.
         assert_eq!(reveal(0.0, height, cell, cols, count, 1, 0.0), 0.0);
         // A frame below the fold comes up against the bottom edge
-        // with its padding: row 2 ends at 12 + 2*202 + 198 = 614.
+        // with its padding: row 2 ends at 12 + 2*218 + 214 = 662.
         assert_eq!(
             reveal(0.0, height, cell, cols, count, 9, 0.0),
-            614.0 + PAD - height
+            662.0 + PAD - height
         );
         // One already on screen is left where it is.
         let shown = reveal(0.0, height, cell, cols, count, 9, 0.0);
@@ -943,25 +943,25 @@ mod tests {
             visible(0.0, height, cell, cols, count, 0.0)
         );
         assert_eq!(
-            window(top + PAD + 3.0 * 202.0, height, cell, cols, count, top).0,
+            window(top + PAD + 3.0 * 218.0, height, cell, cols, count, top).0,
             2 * 4
         );
-        // At the top, the tiles take room the cells had: 230 tall
+        // At the top, the tiles take room the cells had: 246 tall
         // shows the second row's top edge without them and not with.
-        assert_eq!(visible(0.0, 230.0, cell, cols, count, 0.0), Some((0, 7)));
-        assert_eq!(visible(0.0, 230.0, cell, cols, count, top), Some((0, 3)));
+        assert_eq!(visible(0.0, 246.0, cell, cols, count, 0.0), Some((0, 7)));
+        assert_eq!(visible(0.0, 246.0, cell, cols, count, top), Some((0, 3)));
         // A frame of the first row brings the tiles back into view; one
         // further down comes up against the foot by the tiles' height
         // more.
         assert_eq!(reveal(300.0, height, cell, cols, count, 2, top), 0.0);
         assert_eq!(
             reveal(0.0, height, cell, cols, count, 9, top),
-            614.0 + top + PAD - height
+            662.0 + top + PAD - height
         );
         // And back up to the second row: its top at the sheet's top
         // with the padding, the tiles above it scrolled away.
         let down = reveal(0.0, height, cell, cols, count, 39, top);
-        assert_eq!(reveal(down, height, cell, cols, count, 4, top), top + 202.0);
+        assert_eq!(reveal(down, height, cell, cols, count, 4, top), top + 218.0);
 
         // Tiles taller than the sheet: six columns, 300 px, and 54
         // folders make nine tile rows, 396 px. Scrolled past them, a
@@ -1281,7 +1281,7 @@ mod tests {
         assert_eq!(picture_room(cell, 2.0 / 3.0), 120.0);
         assert_eq!(picture_room(cell, 0.0), 120.0);
         // The wheel's notch is a third of that row.
-        assert_eq!(common_pitch(cell), 146.0);
+        assert_eq!(common_pitch(cell), 162.0);
         // A camera's thumbnail, 176 by 117, rounds to the same room.
         assert_eq!(picture_room(cell, 117.0 / 176.0), 120.0);
         // A portrait is held to the square it had.
@@ -1289,14 +1289,14 @@ mod tests {
         for aspect in [2.0 / 3.0, 0.0] {
             let l = Layout::new(cell, 4, 8, &[], |_| aspect);
             assert_eq!(l.line(0), Some((0.0, 120.0)));
-            assert_eq!(l.line(1), Some((146.0, 120.0)));
+            assert_eq!(l.line(1), Some((162.0, 120.0)));
             assert_eq!(row_pitch(120.0), row_pitch(cell) - 56.0);
         }
         // The sheet is two of those rows long.
         let l = Layout::new(cell, 4, 8, &[], |_| 0.0);
         assert_eq!(
             l.max_scroll(100.0, 0.0),
-            2.0 * PAD + 2.0 * 146.0 - GAP - 100.0
+            2.0 * PAD + 2.0 * 162.0 - GAP - 100.0
         );
     }
 
@@ -1309,26 +1309,26 @@ mod tests {
         let aspect = |i: i32| if i == 5 { 1.5 } else { 2.0 / 3.0 };
         let l = Layout::new(cell, 4, 12, &[], aspect);
         assert_eq!(l.line(0), Some((0.0, 120.0)));
-        assert_eq!(l.line(1), Some((146.0, cell)));
-        assert_eq!(l.line(2), Some((146.0 + 202.0, 120.0)));
+        assert_eq!(l.line(1), Some((162.0, cell)));
+        assert_eq!(l.line(2), Some((162.0 + 218.0, 120.0)));
         // Every frame of the row is at its top.
         for i in 4..8 {
-            assert_eq!(l.place(i).unwrap().y, 146.0, "{i}");
+            assert_eq!(l.place(i).unwrap().y, 162.0, "{i}");
         }
-        assert_eq!(l.place(8).unwrap().y, 348.0);
+        assert_eq!(l.place(8).unwrap().y, 380.0);
         assert_eq!(
             l.place(9),
             Some(Place {
                 col: 1,
                 line: 2,
                 heads: 0,
-                y: 348.0
+                y: 380.0
             })
         );
         // The frame two rows under it, revealed from the top, comes up
         // against the foot by the tall row's height.
         let r = l.reveal(0.0, 300.0, 9, 0.0);
-        assert_eq!(r, PAD + 348.0 + 120.0 + LABEL + PAD - 300.0);
+        assert_eq!(r, PAD + 380.0 + 120.0 + LABEL + PAD - 300.0);
     }
 
     /// A list of shapes that repeats on no short period: landscapes,

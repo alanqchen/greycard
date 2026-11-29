@@ -258,12 +258,6 @@ fn find_text(app: &App, label: &str) -> Option<ElementHandle> {
         .find(|e| e.size().height > 0.0 && e.accessible_label().is_some_and(|l| l == label))
 }
 
-/// The middle of the element `id`, in the window.
-fn id_middle(app: &App, id: &str) -> (f32, f32) {
-    let (at, size) = crate::testing::by_id(app, id);
-    (at.x + size.width / 2.0, at.y + size.height / 2.0)
-}
-
 /// The middle of the words `label`, in the window.
 fn words_middle(app: &App, label: &str) -> (f32, f32) {
     let e = find_text(app, label).unwrap_or_else(|| panic!("no {label:?}"));
@@ -717,14 +711,19 @@ fn every_name_in_every_order_is_a_section() {
     check(&app, "left-stack", "loupe", first_of("loupe"));
     app.set_culling(true);
     app.set_panel_tab(crate::panel::cull::CULL_TAB.into());
-    check(&app, "left-stack", "library", first_of("library"));
+    let cull_left: Vec<&str> = first_of("library")
+        .iter()
+        .copied()
+        .filter(|n| *n != "queue")
+        .collect();
+    check(&app, "left-stack", "library", &cull_left);
     app.set_culling(false);
     app.set_panel_tab("Develop".into());
     app.set_grid_open(true);
     let grid: Vec<&str> = first_of("library")
         .iter()
         .copied()
-        .filter(|n| !["filter", "rejects"].contains(n))
+        .filter(|n| !["queue", "filter", "rejects"].contains(n))
         .collect();
     check(&app, "left-stack", "library", &grid);
 }
@@ -751,45 +750,6 @@ fn permutations(list: &[&'static str]) -> Vec<Vec<&'static str>> {
         }
     }
     out
-}
-
-/// The Export queue's header stands where its order puts it, in
-/// every Library order with the folder tree shown or not: once, in its
-/// own slot, and with the sections above and below it in that order.
-#[test]
-fn the_export_queue_header_stands_where_its_order_puts_it() {
-    let app = window(3);
-    app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 1000.0));
-    install(&app);
-    let titles = [
-        ("roots", "RootsSection"),
-        ("folders", "FoldersSection"),
-        ("collections", "CollectionsSection"),
-    ];
-    let queue_y = |app: &App, said: &str| {
-        let queue: Vec<_> = ElementHandle::find_by_element_type_name(app, "QueueHeader")
-            .filter(|e| e.size().height > 0.0)
-            .collect();
-        assert_eq!(queue.len(), 1, "{said}");
-        queue[0].absolute_position().y
-    };
-    for order in permutations(first_of("library")) {
-        for tree in [false, true] {
-            library(&app, &order, tree);
-            let said = format!("{order:?} tree {tree}");
-            let queue = queue_y(&app, &said);
-            let at = order.iter().position(|n| *n == "queue").unwrap();
-            for (name, title) in titles {
-                if name == "folders" && !tree {
-                    continue;
-                }
-                let y = header(&app, title).1;
-                let above = order.iter().position(|n| *n == name).unwrap() < at;
-                assert_eq!(y < queue, above, "{title} against the queue: {said}");
-            }
-        }
-    }
 }
 
 /// A fresh Library has the queue under COLLECTIONS, and an order kept
@@ -830,64 +790,6 @@ fn an_order_without_the_queue_gets_it_after_the_collections() {
             "rejects",
             "roots",
             "folders"
-        ])
-    );
-}
-
-/// The queue's header moves by its own drag, as a section's does: up
-/// above FOLDERS, and COLLECTIONS moved after leaves it there.
-#[test]
-fn the_export_queue_header_is_dragged_as_a_section() {
-    let _scratch = Scratch::new("queuedrag");
-    let app = window(3);
-    app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 1000.0));
-    install(&app);
-    app.set_folder_tree_shown(true);
-    app.set_grid_open(true);
-    settle(&app);
-    let queue = || {
-        let e = ElementHandle::find_by_element_type_name(&app, "QueueHeader")
-            .find(|e| e.size().height > 0.0)
-            .expect("the queue's header");
-        let (p, s) = (e.absolute_position(), e.size());
-        (p.x + s.width / 2.0, p.y + s.height / 2.0)
-    };
-    let from = queue();
-    let folders = header(&app, "FoldersSection");
-    drag_through(
-        &app,
-        from,
-        &[(from.0, from.1 - 12.0), (from.0, folders.1 - 10.0)],
-    );
-    let want = names_of(&[
-        "roots",
-        "queue",
-        "folders",
-        "collections",
-        "filter",
-        "rejects",
-    ]);
-    assert_eq!(order_of(&app, "library"), want, "the queue above FOLDERS");
-    assert_eq!(saved().get("library"), Some(&want));
-    assert!(
-        queue().1 < header(&app, "FoldersSection").1,
-        "on screen too"
-    );
-    assert!(!app.get_queue_view_on(), "a drag opens nothing");
-    // COLLECTIONS to the top: the queue stays where it was put.
-    let len = want.len() as i32;
-    app.invoke_section_moved("library".into(), 3, 0, len);
-    settle(&app);
-    assert_eq!(
-        order_of(&app, "library"),
-        names_of(&[
-            "collections",
-            "roots",
-            "queue",
-            "folders",
-            "filter",
-            "rejects"
         ])
     );
 }
@@ -949,13 +851,13 @@ fn new_mask_brings_its_section_into_view() {
     // MASK last, under everything.
     let len = first_of("develop").len();
     app.invoke_section_moved("develop".into(), 0, len as i32, 1);
+    app.set_selected(0);
     app.set_panel_tab("Masks".into());
     for (_, _, set) in crate::panel::edit::FOLDS {
         set(&app, false);
     }
     settle(&app);
-    let new_mask = id_middle(&app, "AdjustmentsList::new-mask-button");
-    click(&app, new_mask.0, new_mask.1);
+    crate::testing::linear_in_hand(&app);
     settle(&app);
     assert_eq!(app.get_target(), 1);
     // The view as it is now, under the list grown by the new row.
@@ -976,10 +878,10 @@ fn new_mask_brings_its_section_into_view() {
 
     // First in the order: the panel at its top, as ever.
     reset(&app);
+    crate::testing::press(&app, slint::platform::Key::Escape);
     app.set_panel_scroll(-200.0);
     settle(&app);
-    let new_mask = id_middle(&app, "AdjustmentsList::new-mask-button");
-    click(&app, new_mask.0, new_mask.1);
+    crate::testing::linear_in_hand(&app);
     settle(&app);
     assert_eq!(app.get_panel_scroll(), 0.0);
 }

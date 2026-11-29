@@ -3,7 +3,7 @@
 
 import { ComboBox, LineEdit } from "std-widgets.slint";
 import { Theme, LabelColumn } from "../theme.slint";
-import { Section, EditSlider, Steps, Toggle, PanelButton, Typing } from "../controls.slint";
+import { Section, EditSlider, Steps, PanelButton, Typing, TipArea } from "../controls.slint";
 
 export component CropSection inherits Section {
     in-out property <bool> crop-mode;
@@ -64,15 +64,16 @@ export component CropSection inherits Section {
     changed crop-overlay => { overlay-box.current-index = root.overlay-index(root.crop-overlay); }
     // The aspects by their names, which the edit keeps and the Rust
     // side compares; the box shows each in words, at the same index.
-    property <[string]> aspects: ["Free", "Original", "1:1", "3:2", "4:3", "5:4", "16:9", "65:24", "Custom"];
+    property <[string]> aspects: ["Free", "Original", "1:1", "5:4", "11:8.5", "7:5", "3:2", "4:3", "16:9", "16:10", "65:24", "Custom"];
     pure function aspect-index(name: string) -> int {
-        return name == "Free" ? 0 : name == "Original" ? 1 : name == "1:1" ? 2 : name == "3:2" ? 3
-            : name == "4:3" ? 4 : name == "5:4" ? 5 : name == "16:9" ? 6 : name == "65:24" ? 7
-            : name == "Custom" ? 8 : -1;
+        return name == "Free" ? 0 : name == "Original" ? 1 : name == "1:1" ? 2 : name == "5:4" ? 3
+            : name == "11:8.5" ? 4 : name == "7:5" ? 5 : name == "3:2" ? 6 : name == "4:3" ? 7
+            : name == "16:9" ? 8 : name == "16:10" ? 9 : name == "65:24" ? 10 : name == "Custom" ? 11 : -1;
     }
 
     title: @tr("CROP");
     icon: @image-url("../icons/crop.svg");
+    keep-switch-room: false;
     collapsed <=> root.collapsed-crop;
     VerticalLayout {
         spacing: Theme.space-2;
@@ -94,7 +95,7 @@ export component CropSection inherits Section {
             draw-button := PanelButton {
                 // Crop section: the button that starts a new crop drawn by hand
                 text: @tr("Draw");
-                icon: @image-url("../icons/pencil.svg");
+                icon: @image-url("../icons/crop.svg");
                 primary: root.crop-draw-armed;
                 clicked => {
                     if (!root.crop-mode) { root.crop-mode = true; root.crop-toggled(); }
@@ -110,13 +111,63 @@ export component CropSection inherits Section {
             spacing: Theme.space-2;
             aspect-words := Text { accessible-role: none; text: @tr("Aspect"); width: LabelColumn.width; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
             aspect-box := ComboBox {
+                horizontal-stretch: 1;
+                // Narrower than its longest choice before the portrait
+                // toggle beside it is pushed out of a narrow panel.
+                min-width: 72px;
                 accessible-label: aspect-words.text;
                 // Crop aspect choices
-                model: [@tr("Free"), @tr("aspect" => "Original"), "1:1", "3:2", "4:3", "5:4", "16:9", "65:24", @tr("Custom")];
+                model: [@tr("Free"), @tr("aspect" => "Original"), "1:1", "4:5 / 8:10", "8.5:11", "5:7", "2:3 / 4:6", "4:3", "16:9", "16:10", "65:24", @tr("Custom")];
                 current-index: root.aspect-index(root.aspect-name);
                 selected(v) => {
                     root.aspect-name = root.aspects[self.current-index];
                     root.geometry-changed();
+                }
+            }
+            // Compact inline Landscape/Portrait orientation button.
+            portrait-toggle := Rectangle {
+                width: Theme.control-height;
+                height: Theme.control-height;
+                border-radius: Theme.radius-sm;
+                background: !root.portrait-live ? Theme.base
+                    : root.portrait-shown ? Theme.selection
+                    : (port-ta.has-hover ? Theme.hover : Theme.raised);
+                border-width: root.portrait-shown && root.portrait-live ? 1px : 0px;
+                border-color: Theme.accent-muted;
+                opacity: root.portrait-live ? 1.0 : 0.4;
+                animate background { duration: Theme.quick; }
+                accessible-role: switch;
+                accessible-label: @tr("Portrait");
+                accessible-checkable: true;
+                accessible-checked: root.portrait-shown;
+                accessible-enabled: root.portrait-live;
+                accessible-action-default => {
+                    if (root.portrait-live) {
+                        root.portrait = !root.portrait;
+                        root.geometry-changed();
+                    }
+                }
+                Rectangle {
+                    width: root.portrait-shown ? 9px : 13px;
+                    height: root.portrait-shown ? 13px : 9px;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 2px;
+                    border-width: 1.5px;
+                    border-color: root.portrait-shown && root.portrait-live ? Theme.accent-text
+                        : (port-ta.has-hover ? Theme.text : Theme.text-secondary);
+                    animate width, height { duration: Theme.quick; easing: ease-out; }
+                }
+                port-ta := TipArea {
+                    words: @tr("Portrait");
+                    enabled: root.portrait-live;
+                    mouse-cursor: root.portrait-live ? MouseCursor.pointer : MouseCursor.default;
+                    clicked => {
+                        if (root.portrait-live) {
+                            root.portrait = !root.portrait;
+                            root.geometry-changed();
+                        }
+                    }
                 }
             }
         }
@@ -151,24 +202,6 @@ export component CropSection inherits Section {
                 }
             }
         }
-        // Shows whether the crop is tall, which is the stored flag but
-        // under "Original" on a tall plane (see `portrait-shown`). A
-        // click flips the flag, and so what is shown, either way. Under
-        // Free nothing reads the flag, so the switch is greyed and a
-        // click is nothing.
-        portrait-toggle := Toggle {
-            // Crop section: the toggle that stands the aspect upright
-            label: @tr("Portrait");
-            checked: root.portrait-shown;
-            enabled: root.portrait-live;
-            follows: true;
-            toggled => {
-                if (root.portrait-live) {
-                    root.portrait = !root.portrait;
-                    root.geometry-changed();
-                }
-            }
-        }
         // The guide over the crop in crop mode: a view's, so the
         // edit and its history never hear of it.
         HorizontalLayout {
@@ -183,6 +216,7 @@ export component CropSection inherits Section {
                 vertical-alignment: center;
             }
             overlay-box := ComboBox {
+                horizontal-stretch: 1;
                 accessible-label: overlay-words.text;
                 // Crop section: composition guides drawn over the crop
                 model: [@tr("Thirds"), @tr("Golden ratio"), @tr("Golden spiral"), @tr("Diagonals"),
@@ -218,6 +252,7 @@ export component RotateSection inherits Section {
 
     title: @tr("ROTATE");
     icon: @image-url("../icons/rotate-cw.svg");
+    keep-switch-room: false;
     collapsed <=> root.collapsed-rotate;
     VerticalLayout {
         spacing: Theme.space-2;
@@ -243,44 +278,6 @@ export component RotateSection inherits Section {
                 clicked => { root.straightened(); }
             }
         }
-        // Quarter turns and mirrors.
-        HorizontalLayout {
-            spacing: Theme.space-2;
-            PanelButton {
-                text: "";
-                icon: @image-url("../icons/rotate-ccw.svg");
-                words: @tr("Rotate left: part of the edit");
-                accessible-role: button;
-                accessible-label: @tr("Rotate left");
-                clicked => { root.geometry-turned(1); }
-            }
-            PanelButton {
-                text: "";
-                icon: @image-url("../icons/rotate-cw.svg");
-                words: @tr("Rotate right: part of the edit");
-                accessible-role: button;
-                accessible-label: @tr("Rotate right");
-                clicked => { root.geometry-turned(-1); }
-            }
-            flip-button := PanelButton {
-                text: "";
-                icon: @image-url("../icons/flip-horizontal.svg");
-                // Rotate section: flip the frame left to right
-                words: @tr("Flip");
-                accessible-role: button;
-                accessible-label: @tr("Flip");
-                clicked => { root.geometry-flipped(false); }
-            }
-            PanelButton {
-                text: "";
-                icon: @image-url("../icons/flip-vertical.svg");
-                // Rotate section: flip the frame top to bottom
-                words: @tr("Flip vertical");
-                accessible-role: button;
-                accessible-label: @tr("Flip vertical");
-                clicked => { root.geometry-flipped(true); }
-            }
-        }
         angle := EditSlider {
             label: @tr("Angle");
             minimum: -45;
@@ -301,31 +298,93 @@ export component RotateSection inherits Section {
                 if (!self.moving) { root.geometry-settled(); }
             }
         }
-        // The frame's own turn, under the edit's.
-        // The four above are a step in developing
-        // the picture; these two say the camera
-        // recorded the wrong way up, so they are
-        // no part of the edit.
+        // Quarter turns and mirrors: grouped in a recessed 4-way tray.
+        Rectangle {
+            height: Theme.control-height;
+            border-radius: Theme.radius-md;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.base;
+            HorizontalLayout {
+                padding: 2px;
+                spacing: 2px;
+                PanelButton {
+                    quiet: true;
+                    height: parent.height - 4px;
+                    text: "";
+                    icon: @image-url("../icons/rotate-ccw.svg");
+                    words: @tr("Rotate left: part of the edit");
+                    accessible-role: button;
+                    accessible-label: @tr("Rotate left");
+                    clicked => { root.geometry-turned(1); }
+                }
+                PanelButton {
+                    quiet: true;
+                    height: parent.height - 4px;
+                    text: "";
+                    icon: @image-url("../icons/rotate-cw.svg");
+                    words: @tr("Rotate right: part of the edit");
+                    accessible-role: button;
+                    accessible-label: @tr("Rotate right");
+                    clicked => { root.geometry-turned(-1); }
+                }
+                flip-button := PanelButton {
+                    quiet: true;
+                    height: parent.height - 4px;
+                    text: "";
+                    icon: @image-url("../icons/flip-horizontal.svg");
+                    // Rotate section: flip the frame left to right
+                    words: @tr("Flip");
+                    accessible-role: button;
+                    accessible-label: @tr("Flip");
+                    clicked => { root.geometry-flipped(false); }
+                }
+                PanelButton {
+                    quiet: true;
+                    height: parent.height - 4px;
+                    text: "";
+                    icon: @image-url("../icons/flip-vertical.svg");
+                    // Rotate section: flip the frame top to bottom
+                    words: @tr("Flip vertical");
+                    accessible-role: button;
+                    accessible-label: @tr("Flip vertical");
+                    clicked => { root.geometry-flipped(true); }
+                }
+            }
+        }
+        // The frame's own turn, under a quiet hairline so it reads
+        // clearly apart from the edit's quarter-turns above.
+        Rectangle { height: 1px; background: Theme.border; }
         HorizontalLayout {
-            spacing: Theme.space-2;
+            spacing: Theme.space-1;
+            Text {
+                text: @tr("Not part of the edit.");
+                font-size: Theme.font-xs;
+                color: Theme.text-muted;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
             PanelButton {
-                text: @tr("Turn left");
+                horizontal-stretch: 0;
+                width: Theme.control-height;
+                height: Theme.control-height - 4px;
+                text: "";
                 icon: @image-url("../icons/rotate-ccw.svg");
                 words: @tr("Turn the photo left");
+                accessible-label: @tr("Turn left");
                 clicked => { root.frame-turned(-1); }
             }
             PanelButton {
-                text: @tr("Turn right");
+                horizontal-stretch: 0;
+                width: Theme.control-height;
+                height: Theme.control-height - 4px;
+                text: "";
                 icon: @image-url("../icons/rotate-cw.svg");
                 words: @tr("Turn the photo right");
+                accessible-label: @tr("Turn right");
                 clicked => { root.frame-turned(1); }
             }
-        }
-        Text {
-            text: @tr("Not part of the edit.");
-            font-size: Theme.font-xs;
-            color: Theme.text-secondary;
-            wrap: word-wrap;
         }
     }
 }
@@ -348,6 +407,7 @@ export component PerspectiveSection inherits Section {
     callback focus-keys();
     title: @tr("PERSPECTIVE");
     icon: @image-url("../icons/keystone.svg");
+    keep-switch-room: false;
     collapsed <=> root.collapsed-perspective;
     VerticalLayout {
         spacing: Theme.space-2;
@@ -423,6 +483,7 @@ export component PerspectiveSection inherits Section {
                 }
             }
         }
+        Rectangle { height: 1px; background: Theme.border; }
         // The whole of the Crop tab goes back at
         // once, from the end of it: the three
         // sections are one edit, and a Reset inside

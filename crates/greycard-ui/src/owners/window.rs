@@ -44,6 +44,8 @@ pub(crate) struct Window {
     /// The window, for a job's end landing on its thread from a place
     /// that has only the state in hand.
     pub(crate) app: slint::Weak<App>,
+    /// Transient bottom-center toast notifications (4 s auto-dismiss).
+    pub(crate) toasts: crate::toast::ToastQueue,
 }
 
 impl Window {

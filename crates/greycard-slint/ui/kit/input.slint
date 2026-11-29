@@ -1,0 +1,154 @@
+// Reusable soft-filled single-line text input primitive.
+//
+// Handles soft-filled resting/hover/focused well styling, read-only
+// recessed styling, optional placeholder, `Typing.box-focus` global
+// coordination, Escape-to-revert, and Return-to-commit.
+
+import { Theme } from "../theme.slint";
+import { Typing } from "globals.slint";
+
+export component TextField inherits Rectangle {
+    /// Current text value (two-way bindable or controlled).
+    in-out property <string> text;
+    /// Optional placeholder shown when `text` is empty and unfocused.
+    in property <string> placeholder: "";
+    /// Screen-reader name for the input field.
+    in property <string> accessible-name: "";
+    /// True when showing a multi-selection mixed placeholder.
+    in property <bool> mixed: false;
+    /// True when the field cannot be edited (quiet recessed ground).
+    in property <bool> read-only: false;
+    /// True when the control is enabled for interaction.
+    in property <bool> enabled: true;
+    /// Font weight of the input text.
+    in property <int> font-weight: Theme.weight-regular;
+    /// Whether Escape restores the pre-focus text before emitting `escaped()`.
+    in property <bool> revert-on-escape: true;
+    /// True when the field has keyboard focus.
+    out property <bool> focused: ti.has-focus;
+    /// Fired on every text change while editing.
+    callback edited(string);
+    /// Fired when the user presses Return or leaves focus after editing.
+    callback committed(string);
+    /// Fired when Return is pressed (even if unchanged).
+    callback accepted();
+    /// Fired when Escape is pressed.
+    callback escaped();
+    /// Fired when focus leaves.
+    callback focus-left();
+
+    property <bool> editable: !root.read-only && root.enabled;
+    property <string> before: root.text;
+    property <bool> dirty: false;
+    property <int> cancel-ticket: Typing.cancel;
+    changed cancel-ticket => {
+        if (ti.has-focus) {
+            ti.clear-focus();
+        }
+    }
+
+    forward-focus: ti;
+
+    public function focus-input() {
+        ti.focus();
+    }
+
+    public function select-all() {
+        ti.select-all();
+    }
+
+    public function clear-input-focus() {
+        ti.clear-focus();
+    }
+
+    public function reset-dirty() {
+        root.dirty = false;
+    }
+
+    height: Theme.control-height - 4px;
+    border-radius: Theme.radius-sm;
+    background: root.read-only ? Theme.base
+        : ti.has-focus ? Theme.base
+        : (ta.has-hover && root.editable ? Theme.hover : Theme.raised);
+    border-width: 1px;
+    border-color: root.read-only ? transparent
+        : ti.has-focus ? Theme.focus-ring
+        : (ta.has-hover && root.editable ? Theme.border-strong : transparent);
+    animate background, border-color { duration: Theme.quick; }
+
+    ta := TouchArea {
+        enabled: root.editable;
+        mouse-cursor: root.editable ? MouseCursor.text : MouseCursor.default;
+        clicked => {
+            if (root.editable) { ti.focus(); }
+        }
+    }
+
+    if root.text == "" && !ti.has-focus && root.placeholder != "": Text {
+        accessible-role: none;
+        x: Theme.space-2;
+        y: 0px;
+        width: parent.width - 2 * Theme.space-2;
+        height: parent.height;
+        text: root.placeholder;
+        color: Theme.text-muted;
+        font-size: Theme.font-sm;
+        font-italic: root.mixed;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    ti := TextInput {
+        x: Theme.space-2;
+        y: 0px;
+        width: parent.width - 2 * Theme.space-2;
+        height: parent.height;
+        text <=> root.text;
+        read-only: !root.editable;
+        enabled: root.editable;
+        color: root.read-only ? Theme.text-secondary : Theme.text;
+        font-size: Theme.font-sm;
+        font-weight: root.font-weight;
+        vertical-alignment: center;
+        single-line: true;
+        accessible-label: root.accessible-name;
+        changed has-focus => {
+            if (self.has-focus) {
+                root.before = root.text;
+                root.dirty = false;
+                Typing.box-focus(true);
+            } else {
+                Typing.box-focus(false);
+                if (root.dirty) {
+                    root.dirty = false;
+                    root.committed(root.text);
+                }
+                root.focus-left();
+            }
+        }
+        edited => {
+            root.dirty = true;
+            root.edited(self.text);
+        }
+        accepted => {
+            if (root.dirty) {
+                root.dirty = false;
+                root.committed(root.text);
+            }
+            root.accepted();
+            self.clear-focus();
+        }
+        key-pressed(e) => {
+            if (e.text == Key.Escape) {
+                if (root.revert-on-escape) {
+                    root.text = root.before;
+                }
+                root.dirty = false;
+                root.escaped();
+                self.clear-focus();
+                return accept;
+            }
+            return reject;
+        }
+    }
+}

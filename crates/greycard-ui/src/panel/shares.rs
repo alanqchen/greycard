@@ -117,7 +117,7 @@ mod tests {
     fn wheel(app: &App, dy: f32) {
         app.window()
             .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
-                position: slint::LogicalPosition::new(8.0, 200.0),
+                position: slint::LogicalPosition::new(app.get_edge_l() + 8.0, 200.0),
                 delta_x: 0.0,
                 delta_y: dy,
             });
@@ -588,7 +588,6 @@ mod tests {
     /// section. Library's lists are `a_press_at_a_library_lists_foot`.
     #[test]
     fn a_press_at_a_sections_foot_is_the_sections() {
-        use i_slint_backend_testing::ElementHandle;
         use std::cell::Cell;
         use std::rc::Rc;
         let app = pane(3, 3);
@@ -600,18 +599,8 @@ mod tests {
         // TAKE is the + menu's on the header now (§766).
         crate::testing::choose_add(&app, "SnapshotsSection", "Take snapshot");
         assert_eq!(taken.get(), 1, "Take snapshot taken from the + menu");
-        // Its title's words, inside the fold that says them.
-        let fold = crate::testing::section_part(&app, "SnapshotsSection", "Section::row")
-            .expect("SNAPSHOTS in the left pane");
-        let (top, foot) = (
-            fold.absolute_position().y,
-            fold.absolute_position().y + fold.size().height,
-        );
-        let e = ElementHandle::find_by_element_id(&app, "Section::title-words")
-            .find(|t| {
-                let y = t.absolute_position().y + t.size().height / 2.0;
-                y >= top && y <= foot
-            })
+        // Its title's words, inside SNAPSHOTS itself.
+        let e = crate::testing::section_part(&app, "SnapshotsSection", "Section::title-words")
             .expect("SNAPSHOTS's words");
         let (at, size) = (e.absolute_position(), e.size());
         click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
@@ -702,41 +691,6 @@ mod tests {
             app.get_share_folders(),
             "evened"
         );
-    }
-
-    /// The Export queue's header takes every press down its row, in the
-    /// first order and between COLLECTIONS and FOLDERS: no share edge
-    /// lies over it, nor over any row or header, only over the foot
-    /// padding of an open list's box.
-    #[test]
-    fn every_y_of_the_queue_header_opens_its_view() {
-        use i_slint_backend_testing::ElementHandle;
-        use std::cell::Cell;
-        use std::rc::Rc;
-        for order in LIBRARY_ORDERS {
-            let app = library_pane(60, order);
-            let opened = Rc::new(Cell::new(0));
-            let o = opened.clone();
-            app.on_queue_view_picked(move || o.set(o.get() + 1));
-            let e = ElementHandle::find_by_element_type_name(&app, "QueueHeader")
-                .find(|e| e.size().height > 0.0)
-                .expect("the queue's header in Library");
-            let (at, size) = (e.absolute_position(), e.size());
-            assert!(size.height >= 30.0, "a header's height: {size:?}");
-            let mut dy = 0.5;
-            while dy < size.height {
-                let before = opened.get();
-                click(&app, at.x + size.width / 2.0, at.y + dy);
-                settle(&app);
-                assert_eq!(
-                    opened.get(),
-                    before + 1,
-                    "a press {dy} px down the queue's {size:?} in {order:?}"
-                );
-                dy += 1.0;
-            }
-            assert!(read(&app).is_empty(), "no share moved: {:?}", read(&app));
-        }
     }
 
     /// Library's lists too: a press low on the last folder row and on

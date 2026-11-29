@@ -1,0 +1,107 @@
+// Single source of truth for mask shape-picker and People part menus.
+//
+// Replaces the 3× copy-pasted 16-item People menus and duplicated shape
+// menus across MaskEmptyPicker and AdjustmentsList in `panel/mask.slint`.
+
+/// Programmatic popup menu listing all 16 People parts.
+export component PeopleMenuPopup inherits Rectangle {
+    callback part-picked(string);
+
+    public function open(at-x: length, at-y: length) {
+        cma.show({ x: at-x, y: at-y });
+    }
+
+    width: 0px;
+    height: 0px;
+    cma := ContextMenuArea {
+        width: 0px;
+        height: 0px;
+        enabled: false;
+        Menu {
+            MenuItem { title: @tr("Whole person"); activated => { root.part-picked("Whole person"); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("Face"); enabled: false; }
+            MenuItem { title: @tr("Face"); activated => { root.part-picked("Face"); } }
+            MenuItem { title: @tr("Facial skin"); activated => { root.part-picked("Facial skin"); } }
+            MenuItem { title: @tr("Eyebrows"); activated => { root.part-picked("Eyebrows"); } }
+            MenuItem { title: @tr("Eyes"); activated => { root.part-picked("Eyes"); } }
+            MenuItem { title: @tr("Iris"); activated => { root.part-picked("Iris"); } }
+            MenuItem { title: @tr("Lips"); activated => { root.part-picked("Lips"); } }
+            MenuItem { title: @tr("Teeth"); activated => { root.part-picked("Teeth"); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("Body"); enabled: false; }
+            MenuItem { title: @tr("Skin"); activated => { root.part-picked("Skin"); } }
+            MenuItem { title: @tr("Hair"); activated => { root.part-picked("Hair"); } }
+            MenuItem { title: @tr("Hands"); activated => { root.part-picked("Hands"); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("Clothing"); enabled: false; }
+            MenuItem { title: @tr("clothing" => "Top"); activated => { root.part-picked("Top"); } }
+            MenuItem { title: @tr("Bottoms"); activated => { root.part-picked("Bottoms"); } }
+            MenuItem { title: @tr("Shoes"); activated => { root.part-picked("Shoes"); } }
+            MenuItem { title: @tr("All clothing"); activated => { root.part-picked("All clothing"); } }
+        }
+    }
+}
+
+/// Programmatic popup menu listing all mask shapes (AI subjects, People
+/// submenu, manual brushes/gradients, tonal/color ranges) plus optional
+/// "Paste mask".
+export component ShapePickerMenu inherits Rectangle {
+    in property <bool> show-paste: false;
+    callback shape-picked(string);
+    callback part-picked(string);
+    callback landscape-picked();
+    callback paste-picked();
+
+    public function open(at-x: length, at-y: length) {
+        cma.show({ x: at-x, y: at-y });
+    }
+
+    width: 0px;
+    height: 0px;
+    cma := ContextMenuArea {
+        width: 0px;
+        height: 0px;
+        enabled: false;
+        Menu {
+            MenuItem { title: @tr("Subject"); activated => { root.shape-picked("Subject"); } }
+            MenuItem { title: @tr("Sky"); activated => { root.shape-picked("Sky"); } }
+            MenuItem { title: @tr("Background"); activated => { root.shape-picked("Background"); } }
+            MenuItem { title: @tr("Landscape"); activated => { root.landscape-picked(); } }
+            MenuItem { title: @tr("Object"); activated => { root.shape-picked("Object"); } }
+            Menu {
+                title: @tr("People");
+                MenuItem { title: @tr("Whole person"); activated => { root.part-picked("Whole person"); } }
+                MenuSeparator { }
+                MenuItem { title: @tr("Face"); enabled: false; }
+                MenuItem { title: @tr("Face"); activated => { root.part-picked("Face"); } }
+                MenuItem { title: @tr("Facial skin"); activated => { root.part-picked("Facial skin"); } }
+                MenuItem { title: @tr("Eyebrows"); activated => { root.part-picked("Eyebrows"); } }
+                MenuItem { title: @tr("Eyes"); activated => { root.part-picked("Eyes"); } }
+                MenuItem { title: @tr("Iris"); activated => { root.part-picked("Iris"); } }
+                MenuItem { title: @tr("Lips"); activated => { root.part-picked("Lips"); } }
+                MenuItem { title: @tr("Teeth"); activated => { root.part-picked("Teeth"); } }
+                MenuSeparator { }
+                MenuItem { title: @tr("Body"); enabled: false; }
+                MenuItem { title: @tr("Skin"); activated => { root.part-picked("Skin"); } }
+                MenuItem { title: @tr("Hair"); activated => { root.part-picked("Hair"); } }
+                MenuItem { title: @tr("Hands"); activated => { root.part-picked("Hands"); } }
+                MenuSeparator { }
+                MenuItem { title: @tr("Clothing"); enabled: false; }
+                MenuItem { title: @tr("clothing" => "Top"); activated => { root.part-picked("Top"); } }
+                MenuItem { title: @tr("Bottoms"); activated => { root.part-picked("Bottoms"); } }
+                MenuItem { title: @tr("Shoes"); activated => { root.part-picked("Shoes"); } }
+                MenuItem { title: @tr("All clothing"); activated => { root.part-picked("All clothing"); } }
+            }
+            MenuSeparator { }
+            MenuItem { title: @tr("Brush"); activated => { root.shape-picked("Brush"); } }
+            MenuItem { title: @tr("Linear"); activated => { root.shape-picked("Linear"); } }
+            MenuItem { title: @tr("Radial"); activated => { root.shape-picked("Radial"); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("Luminance"); activated => { root.shape-picked("Luminance"); } }
+            MenuItem { title: @tr("Color"); activated => { root.shape-picked("Color"); } }
+            if root.show-paste: MenuSeparator { }
+            if root.show-paste: MenuItem { title: @tr("Paste mask"); activated => { root.paste-picked(); } }
+        }
+    }
+}

@@ -581,10 +581,10 @@ fn a_row_carries_its_picture_while_a_view_has_a_cell_for_it() {
     let pictured = |row: usize| app.get_thumbs().row_data(row).unwrap().image.size().width;
     app.set_grid_open(true);
     // Eight columns of frames with no picture yet, laid out as
-    // 3:2, 146 apart: five rows and a part on screen, cells for rows
-    // 0 to 8, frames 0 to 71.
+    // 3:2, 162 apart: four rows and a part on screen, cells for rows
+    // 0 to 7, frames 0 to 63.
     app.invoke_grid_range(0.0, 773.0, 8, 0.0);
-    assert_eq!(cells::window(&app, cells::View::Grid), (0, 72));
+    assert_eq!(cells::window(&app, cells::View::Grid), (0, 64));
     deliver(
         &app,
         Outcome::Thumbnails(crate::thumbpool::Batch::of(
@@ -799,13 +799,13 @@ fn the_rows_take_the_pictures_shapes_and_the_screen_stays_put() {
     // A row of landscapes: 120 of picture where the square was 176.
     assert_eq!((place(0).y, place(0).pic), (0.0, 120.0));
     // The portrait's row: its picture the square, its neighbor's
-    // the landscape's, both at the row's top, 146 down.
-    assert_eq!((place(8).y, place(8).pic), (146.0, 176.0));
-    assert_eq!((place(7).y, place(7).pic), (146.0, 120.0));
+    // the landscape's, both at the row's top, 162 down.
+    assert_eq!((place(8).y, place(8).pic), (162.0, 176.0));
+    assert_eq!((place(7).y, place(7).pic), (162.0, 120.0));
     // The row under it, a square row's pitch further.
-    assert_eq!(place(12).y, 146.0 + 202.0);
-    // The last row: eighteen rows of 146 and one of 202 above it.
-    assert_eq!(row_top(&app, 6, 114), grid::PAD + 18.0 * 146.0 + 202.0);
+    assert_eq!(place(12).y, 162.0 + 218.0);
+    // The last row: eighteen rows of 162 and one of 218 above it.
+    assert_eq!(row_top(&app, 6, 114), grid::PAD + 18.0 * 162.0 + 218.0);
     // Scrolled to the eleventh row, a portrait comes for the first
     // frame: the first row grows by the plate, and the scroll with
     // it.
@@ -1028,12 +1028,13 @@ fn the_strips_cells_take_their_shapes_and_a_late_one_moves_nothing_in_view() {
     // The cells drawn are the layout's: a portrait's the floor's 96
     // wide around its picture's 61, a landscape's its picture's 137
     // in its ring.
+    let el = app.get_edge_l();
     let drawn: Vec<(f32, f32)> = ElementHandle::find_by_element_id(&app, "Filmstrip::cell")
         .map(|e| (e.absolute_position().x, e.size().width))
         .collect();
     for row in 0..4 {
         let (left, width) = cells::strip_layout(&app).place(row).unwrap();
-        assert!(drawn.contains(&(left, width)), "row {row}: {drawn:?}");
+        assert!(drawn.contains(&(el + left, width)), "row {row}: {drawn:?}");
     }
     assert_eq!(
         cells::strip_layout(&app).place(0).unwrap().1,
@@ -1143,15 +1144,14 @@ fn a_portraits_cell_is_the_floors_and_a_landscapes_is_its_picture() {
             .map(|f| f.2.clone())
             .unwrap_or_else(|| panic!("no ring at {x} {w} wide"))
     };
+    let el = app.get_edge_l();
     let rings = [
-        frame(p_left + p_inset, p_photo + 2.0 * strip::RING),
-        frame(l_left, l_width),
+        frame(el + p_left + p_inset, p_photo + 2.0 * strip::RING),
+        frame(el + l_left, l_width),
     ];
-    // Each ring holds the picture and the band's room under it,
-    // the theme's `space-1`, and ends above the name.
-    let band = app.global::<crate::Theme>().get_space_1();
+    // Each ring hugs the picture tightly (top and bottom rails sit outside it).
     for ring in &rings {
-        assert_eq!(ring.size().height, strip::PHOTO + band + 2.0 * strip::RING);
+        assert_eq!(ring.size().height, strip::PHOTO + 2.0 * strip::RING);
     }
     // No name under them (the feedback of 2026-11-27): the row under
     // the ring is the +JPEG's.
@@ -1170,10 +1170,9 @@ fn a_portraits_cell_is_the_floors_and_a_landscapes_is_its_picture() {
 #[test]
 fn five_thousand_frames_make_cells_for_the_screen_alone() {
     let (app, state, _files) = five_thousand();
-    // The strip, 1500 wide over square pictures, the floor's 96 a
-    // cell and 8 between: fourteen and a part on screen, and cells for a part
-    // more and the margin either side.
-    assert_eq!(cells_on_screen(&app, "Filmstrip::cell"), 15);
+    // The strip, between the two sidebars over square pictures, the floor's
+    // 96 a cell and 8 between: fourteen cells on screen, plus margin either side.
+    assert_eq!(cells_on_screen(&app, "Filmstrip::cell"), 14);
     let strip = app.get_strip_cells().row_count();
     assert!(strip <= 17 + 2 * cells::STRIP_MARGIN, "{strip}");
     assert_eq!(app.get_cells_made() as usize, strip, "the grid is closed");
@@ -1509,8 +1508,8 @@ fn the_mouse_side_buttons_go_back_and_forward_over_the_grid() {
     let middle = slint::LogicalPosition::new(at.x + size.width / 2.0, at.y + size.height / 2.0);
     press(middle, PointerEventButton::Forward);
     press(middle, PointerEventButton::Back);
-    // Below the one row of three: the sheet, no cell, above the strip.
-    let below = slint::LogicalPosition::new(middle.x, 950.0 - app.get_strip_h() - 20.0);
+    // Below the one row of three: the sheet, no cell, above the strip and its bar.
+    let below = slint::LogicalPosition::new(middle.x, 950.0 - app.get_strip_room() - 20.0);
     press(below, PointerEventButton::Forward);
     press(below, PointerEventButton::Left);
     assert_eq!(*visits.borrow(), [false, true, false]);
@@ -1565,16 +1564,15 @@ fn the_grid_lays_out_and_reports_what_it_shows() {
     app.set_selected(0);
     press(&app, "g");
     press(&app, Key::DownArrow);
-    // Six 176 cells across the 1,260 the left pane leaves of
-    // 1500, rows of frames with no picture yet laid out as 3:2,
-    // 146 apart: under the title row and a header of the
-    // selection's line, the filter's chips with its words, and its
-    // facets on two rows, and over the strip (§756), the sheet is 706
-    // tall and shows four rows and part of a fifth, so the first
-    // thirty frames are what the worker is told to make first.
+    // Six 176 cells across the sheet beside the left pane and side
+    // rails, rows of frames with no picture yet laid out as 3:2,
+    // 146 apart: under the title row and single-row header and over
+    // the strip, the sheet shows four rows and part of a fifth, so
+    // the first thirty frames are what the worker is told to make first.
+    let grid_h = app.get_grid_h();
     assert_eq!(*steps.borrow(), 6);
-    assert_eq!(*seen.borrow(), vec![(0.0, 706.0, 6)]);
-    assert_eq!(shaped(120).visible(0.0, 706.0, 0.0), Some((0, 29)));
+    assert_eq!(*seen.borrow(), vec![(0.0, grid_h, 6)]);
+    assert_eq!(shaped(120).visible(0.0, grid_h, 0.0), Some((0, 29)));
     // A frame at the foot of the sheet scrolls it there, and what
     // it says it shows follows the scroll.
     seen.borrow_mut().clear();
@@ -1582,17 +1580,22 @@ fn the_grid_lays_out_and_reports_what_it_shows() {
     // Slint runs the changed handlers with the next event, which
     // in a window is the next frame.
     press(&app, Key::Shift);
-    let scrolled = shaped(120).reveal(0.0, 706.0, 119, 0.0);
-    assert_eq!(scrolled, shaped(120).max_scroll(706.0, 0.0));
-    assert_eq!(*seen.borrow(), vec![(scrolled, 706.0, 6)]);
-    assert_eq!(shaped(120).visible(scrolled, 706.0, 0.0), Some((90, 119)));
-    // The pane put away, by F7 as in the loupe: the sheet takes
-    // the whole width and eight cells a row, as before the pane.
+    let scrolled = shaped(120).reveal(0.0, grid_h, 119, 0.0);
+    assert_eq!(scrolled, shaped(120).max_scroll(grid_h, 0.0));
+    assert_eq!(*seen.borrow(), vec![(scrolled, grid_h, 6)]);
+    assert_eq!(shaped(120).visible(scrolled, grid_h, 0.0), Some((90, 119)));
+    // The pane put away, by F7 as in the loupe: the sheet widens
+    // and fits more cells a row.
     seen.borrow_mut().clear();
     press(&app, Key::F7);
     assert!(app.get_left_hidden());
     press(&app, Key::Shift);
-    assert_eq!(seen.borrow().last().map(|r| (r.1, r.2)), Some((706.0, 8)));
+    let wide_cols = grid::columns(app.get_grid_w(), 176.0);
+    assert!(wide_cols > 6, "more columns when left pane is hidden");
+    assert_eq!(
+        seen.borrow().last().map(|r| (r.1, r.2)),
+        Some((grid_h, wide_cols))
+    );
     // And back by F7 again; Library's right sidebar folded, as the test
     // window has it (§756).
     press(&app, Key::F7);
@@ -2070,25 +2073,29 @@ fn wheel(app: &App, x: f32, y: f32, by: f32) {
 #[test]
 fn the_scroll_bar_sits_at_the_sheets_edge_and_its_thumb_drags() {
     let (app, seen) = grid_with_reports(120);
-    let max = shaped(120).max_scroll(706.0, 0.0);
+    let grid_h = app.get_grid_h();
+    let max = shaped(120).max_scroll(grid_h, 0.0);
     let (at, size) = crate::testing::by_id(&app, "GridSheet::band");
-    // The band down the sheet's right edge, under the header.
-    assert_eq!((at.x, size.width), (1500.0 - 14.0, 14.0));
-    // Under the title row and the header, over the strip (§756).
-    assert_eq!((at.y, size.height), (121.0, 706.0));
+    // The band down the sheet's right edge, under the single-row header.
+    assert_eq!((at.x, size.width), (1500.0 - app.get_edge_r() - 14.0, 14.0));
+    // Under the title row and the single-row header, over the strip and its bar.
+    assert_eq!(
+        (at.y, size.height),
+        (crate::testing::TITLE_ROW + 45.0, grid_h)
+    );
     // A drag of the thumb, taken 10 px into it, 150 px down in
     // steps with no time between them, as a fast mouse sends them
     // within a frame: the moves are gathered into one step, which
     // the release applies, where the arithmetic puts it, and
     // reports the range it shows, the cells following.
-    let top = at.y + grid::bar_offset(706.0, max, 0.0);
+    let top = at.y + grid::bar_offset(grid_h, max, 0.0);
     let x = at.x + 7.0;
     let path: Vec<(f32, f32)> = (0..=15)
         .map(|k| (x, top + 10.0 + 10.0 * k as f32))
         .collect();
     seen.borrow_mut().clear();
     crate::testing::drag(&app, &path);
-    let to = grid::bar_drag(706.0, max, 0.0, 150.0);
+    let to = grid::bar_drag(grid_h, max, 0.0, 150.0);
     assert!(to > 0.0 && to < max);
     assert_eq!(seen.borrow().len(), 1, "{:?}", seen.borrow());
     assert!((last_scroll(&seen) - to).abs() < 0.01);
@@ -2096,7 +2103,7 @@ fn the_scroll_bar_sits_at_the_sheets_edge_and_its_thumb_drags() {
     seen.borrow_mut().clear();
     let button = slint::platform::PointerEventButton::Left;
     let at_y = |y: f32| slint::LogicalPosition::new(x, y);
-    let grab = at.y + grid::bar_offset(706.0, max, to) + 10.0;
+    let grab = at.y + grid::bar_offset(grid_h, max, to) + 10.0;
     app.window().dispatch_event(WindowEvent::PointerPressed {
         position: at_y(grab),
         button,
@@ -2113,9 +2120,9 @@ fn the_scroll_bar_sits_at_the_sheets_edge_and_its_thumb_drags() {
         button,
     });
     assert_eq!(seen.borrow().len(), 3, "{:?}", seen.borrow());
-    let to = grid::bar_drag(706.0, max, to, 60.0);
+    let to = grid::bar_drag(grid_h, max, to, 60.0);
     assert!((last_scroll(&seen) - to).abs() < 0.01);
-    let (first, last) = shaped(120).visible(to, 706.0, 0.0).unwrap();
+    let (first, last) = shaped(120).visible(to, grid_h, 0.0).unwrap();
     let held: Vec<i32> = app.get_grid_cells().iter().map(|c| c.row).collect();
     assert!(
         held.contains(&first) && held.contains(&last),
@@ -2130,24 +2137,25 @@ fn the_scroll_bar_sits_at_the_sheets_edge_and_its_thumb_drags() {
 #[test]
 fn a_press_in_the_track_pages_and_the_wheel_over_the_bar_scrolls() {
     let (app, seen) = grid_with_reports(120);
-    let max = shaped(120).max_scroll(706.0, 0.0);
+    let grid_h = app.get_grid_h();
+    let max = shaped(120).max_scroll(grid_h, 0.0);
     let (at, _) = crate::testing::by_id(&app, "GridSheet::band");
     let x = at.x + 7.0;
     // Below the thumb: a sheet's height down.
-    crate::testing::click(&app, x, 121.0 + 706.0 - 20.0);
-    assert_eq!(last_scroll(&seen), 706.0);
-    crate::testing::click(&app, x, 121.0 + 706.0 - 20.0);
-    assert_eq!(last_scroll(&seen), 2.0 * 706.0);
+    crate::testing::click(&app, x, at.y + grid_h - 20.0);
+    assert_eq!(last_scroll(&seen), grid_h);
+    crate::testing::click(&app, x, at.y + grid_h - 20.0);
+    assert_eq!(last_scroll(&seen), 2.0 * grid_h);
     // Above it: a sheet's height back up, and no further than the
     // top.
     crate::testing::click(&app, x, at.y + 6.0);
-    assert_eq!(last_scroll(&seen), 706.0);
+    assert_eq!(last_scroll(&seen), grid_h);
     crate::testing::click(&app, x, at.y + 6.0);
     crate::testing::click(&app, x, at.y + 6.0);
     assert_eq!(last_scroll(&seen), 0.0);
     // Down to the end and held there.
     for _ in 0..6 {
-        crate::testing::click(&app, x, 121.0 + 706.0 - 6.0);
+        crate::testing::click(&app, x, at.y + grid_h - 6.0);
     }
     assert_eq!(last_scroll(&seen), max);
     // The wheel over the bar is the sheet's wheel.
@@ -2164,8 +2172,10 @@ fn a_press_on_the_bar_never_reaches_the_cell_under_it() {
     let menus = Rc::new(RefCell::new(Vec::new()));
     let run = |count: usize| {
         let app = window(count);
+        let extra =
+            app.get_edge_l() + app.get_edge_r() + app.global::<crate::Theme>().get_edge_handle();
         app.window()
-            .set_size(slint::LogicalSize::new(1460.0, 950.0));
+            .set_size(slint::LogicalSize::new(1460.0 + extra, 950.0));
         cells_from_reports(&app);
         app.set_selected(0);
         press(&app, "g");
@@ -2176,8 +2186,17 @@ fn a_press_on_the_bar_never_reaches_the_cell_under_it() {
         app.on_frame_clicked(move |row, _, _| c.borrow_mut().push(row));
         let m = menus.clone();
         app.on_frame_menu_asked(move |row| m.borrow_mut().push(row));
-        // In frame 7's cell, in the band.
-        let (x, y) = (1460.0 - 13.0, 121.0 + 100.0);
+        // In frame 7's cell, where the scroll bar's band sits when the
+        // sheet scrolls (a sheet that fits has no band drawn).
+        let band = app.global::<crate::Theme>().get_scrollbar_band();
+        let sheet =
+            i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "GridSheet")
+                .next()
+                .expect("the grid sheet");
+        let (x, y) = (
+            sheet.absolute_position().x + sheet.size().width - band + 1.0,
+            sheet.absolute_position().y + 145.0,
+        );
         crate::testing::click(&app, x, y);
         let position = slint::LogicalPosition::new(x, y);
         let button = slint::platform::PointerEventButton::Right;
@@ -2262,10 +2281,11 @@ fn no_bar_when_the_folder_fits() {
 #[test]
 fn a_thumb_dragged_past_the_end_and_back_follows_without_a_jump() {
     let (app, seen) = grid_with_reports(120);
-    let max = shaped(120).max_scroll(706.0, 0.0);
+    let grid_h = app.get_grid_h();
+    let max = shaped(120).max_scroll(grid_h, 0.0);
     let (at, _) = crate::testing::by_id(&app, "GridSheet::band");
     let x = at.x + 7.0;
-    let grab = at.y + grid::bar_offset(706.0, max, 0.0) + 10.0;
+    let grab = at.y + grid::bar_offset(grid_h, max, 0.0) + 10.0;
     let to = |y: f32| slint::LogicalPosition::new(x, y);
     let button = slint::platform::PointerEventButton::Left;
     let next_frame = || {
@@ -2293,12 +2313,13 @@ fn a_thumb_dragged_past_the_end_and_back_follows_without_a_jump() {
         position: to(grab + 50.0),
         button,
     });
-    assert_eq!(last_scroll(&seen), grid::bar_drag(706.0, max, 0.0, 50.0));
+    assert_eq!(last_scroll(&seen), grid::bar_drag(grid_h, max, 0.0, 50.0));
 }
 
 #[test]
 fn a_press_on_the_bar_with_a_menu_up_only_closes_the_menu() {
     let (app, seen) = grid_with_reports(120);
+    let grid_h = app.get_grid_h();
     let (at, _) = crate::testing::by_id(&app, "GridSheet::band");
     // The frame menu up over the first frame.
     let position = slint::LogicalPosition::new(400.0, 250.0);
@@ -2313,7 +2334,7 @@ fn a_press_on_the_bar_with_a_menu_up_only_closes_the_menu() {
     let reports = seen.borrow().len();
     // A press in the track below the thumb: the menu closes and
     // the sheet does not page.
-    crate::testing::click(&app, at.x + 7.0, 121.0 + 706.0 - 20.0);
+    crate::testing::click(&app, at.x + 7.0, at.y + grid_h - 20.0);
     press(&app, Key::Shift);
     assert!(!app.get_menu_up(), "the press closed the menu");
     assert!(
@@ -2323,8 +2344,8 @@ fn a_press_on_the_bar_with_a_menu_up_only_closes_the_menu() {
     );
     assert_eq!(app.get_selected(), 0);
     // The next press pages.
-    crate::testing::click(&app, at.x + 7.0, 121.0 + 706.0 - 20.0);
-    assert_eq!(last_scroll(&seen), 706.0);
+    crate::testing::click(&app, at.x + 7.0, at.y + grid_h - 20.0);
+    assert_eq!(last_scroll(&seen), grid_h);
 }
 
 #[test]
@@ -2691,7 +2712,7 @@ fn ctrl_a_chooses_every_frame_shown_and_leaves_the_current_one() {
     assert_eq!(app.get_set_count(), 1);
     press(&app, "l");
     assert!(!app.get_lightbox());
-    press(&app, "c");
+    crate::testing::open_loupe(&app);
     assert!(app.get_culling());
     press_ctrl(&app, "a");
     assert_eq!(chosen_frames(&state.borrow()), all);
@@ -2728,7 +2749,7 @@ fn home_and_end_go_to_the_ends_of_the_grid_and_choose_the_frame_there() {
     let seen = cells_from_reports(&app);
     app.invoke_select(0);
     press(&app, "g");
-    let max = shaped(120).max_scroll(706.0, 0.0);
+    let max = shaped(120).max_scroll(app.get_grid_h(), 0.0);
     press(&app, Key::End);
     assert_eq!(app.get_selected(), 119);
     assert_eq!(last_scroll(&seen), max);
@@ -3339,4 +3360,29 @@ fn a_strip_cells_hover_says_its_name_and_size() {
         format!("{name}\n{}", crate::panel::startup::size_text(6000, 4000))
     );
     assert_eq!(super::cell_info(&mut state.borrow_mut(), 99), "");
+}
+
+#[test]
+fn middle_elide_name_preserves_prefix_and_extension() {
+    // Fits: untouched.
+    assert_eq!(
+        super::middle_elide_name("IMG_1234.ARW", 100.0, 80.0),
+        "IMG_1234.ARW"
+    );
+    // Long filename: keeps leading chars, '…', trailing stem chars, and extension.
+    let elided = super::middle_elide_name("2026-11-29_Very_Long_Event_DSC01234.ARW", 100.0, 234.0);
+    assert!(elided.starts_with("2026-"), "got {elided}");
+    assert!(elided.contains('…'), "got {elided}");
+    assert!(elided.ends_with(".ARW"), "got {elided}");
+    assert!(elided.chars().count() < 20, "got {elided}");
+    // Very narrow: still preserves at least 2 leading chars + '…' + extension.
+    assert_eq!(
+        super::middle_elide_name("VeryLongName.CR3", 25.0, 120.0),
+        "Ve….CR3"
+    );
+    // No extension: splits stem around '…'.
+    let no_ext = super::middle_elide_name("SuperLongFileNameWithoutExtension", 80.0, 200.0);
+    assert!(no_ext.starts_with("Super"), "got {no_ext}");
+    assert!(no_ext.contains('…'), "got {no_ext}");
+    assert!(no_ext.ends_with("sion"), "got {no_ext}");
 }

@@ -399,7 +399,7 @@ fn an_imported_preset_of_parts_says_its_parts() {
     import_presets(&mut state.borrow_mut(), &app, std::slice::from_ref(&file));
     assert_eq!(app.get_status(), "imported Haze (1 part)");
     assert!(
-        !app.get_preset_report_open(),
+        !app.global::<crate::PresetReportState>().get_open(),
         "a line that fits needs no sheet"
     );
     crate::testing::remove_dir_retry(&d);
@@ -469,12 +469,21 @@ fn presets_imported_in_the_window_come_into_the_list_and_report_once() {
     assert_eq!(names, ["Fine Grain", "Soft Matte"]);
     assert!(store.join("soft-matte.gcp").is_file());
     assert!(store.join("fine-grain.gcp").is_file());
-    assert!(app.get_preset_report_open());
-    assert_eq!(app.get_preset_report_title(), "Imported 2 presets");
+    assert!(app.global::<crate::PresetReportState>().get_open());
+    assert_eq!(
+        app.global::<crate::PresetReportState>().get_title(),
+        "Imported 2 presets"
+    );
     assert_eq!(app.get_status(), "imported 2 presets");
-    assert_eq!(app.get_preset_report_refusals().row_count(), 0);
+    assert_eq!(
+        app.global::<crate::PresetReportState>()
+            .get_refusals()
+            .row_count(),
+        0
+    );
     let lines: Vec<String> = app
-        .get_preset_report_lines()
+        .global::<crate::PresetReportState>()
+        .get_lines()
         .iter()
         .map(|l| l.to_string())
         .collect();
@@ -485,11 +494,15 @@ fn presets_imported_in_the_window_come_into_the_list_and_report_once() {
             "Fine Grain (1 section)",
         ]
     );
-    assert!(app.get_preset_report_note().contains("Lightroom"));
+    assert!(
+        app.global::<crate::PresetReportState>()
+            .get_note()
+            .contains("Lightroom")
+    );
     // Shown once: closed, it is not put up again by anything.
-    app.set_preset_report_open(false);
+    app.global::<crate::PresetReportState>().set_open(false);
     refresh_presets(&mut state.borrow_mut(), &app);
-    assert!(!app.get_preset_report_open());
+    assert!(!app.global::<crate::PresetReportState>().get_open());
 
     // Again, with a file that is no preset and one that is gone.
     let before = std::fs::read_to_string(store.join("soft-matte.gcp")).unwrap();
@@ -497,10 +510,14 @@ fn presets_imported_in_the_window_come_into_the_list_and_report_once() {
     std::fs::write(&junk, "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"/>").unwrap();
     let gone = d.join("gone.gcp");
     import_presets(&mut state.borrow_mut(), &app, &[xmp, junk, gone]);
-    assert!(app.get_preset_report_open());
-    assert_eq!(app.get_preset_report_title(), "No presets imported");
+    assert!(app.global::<crate::PresetReportState>().get_open());
+    assert_eq!(
+        app.global::<crate::PresetReportState>().get_title(),
+        "No presets imported"
+    );
     let refusals: Vec<String> = app
-        .get_preset_report_refusals()
+        .global::<crate::PresetReportState>()
+        .get_refusals()
         .iter()
         .map(|l| l.to_string())
         .collect();
@@ -518,8 +535,13 @@ fn presets_imported_in_the_window_come_into_the_list_and_report_once() {
         "{}",
         refusals[2]
     );
-    assert_eq!(app.get_preset_report_lines().row_count(), 0);
-    assert_eq!(app.get_preset_report_note(), "");
+    assert_eq!(
+        app.global::<crate::PresetReportState>()
+            .get_lines()
+            .row_count(),
+        0
+    );
+    assert_eq!(app.global::<crate::PresetReportState>().get_note(), "");
     assert_eq!(app.get_preset_names().row_count(), 2);
     assert_eq!(
         std::fs::read_to_string(store.join("soft-matte.gcp")).unwrap(),
@@ -542,7 +564,7 @@ fn the_import_report_closes_on_ok_outside_or_escape() {
                 "x.gcp is not a preset: it carries nothing.".into(),
             )]),
         );
-        assert!(app.get_preset_report_open());
+        assert!(app.global::<crate::PresetReportState>().get_open());
         // Built on the next event: a pointer move at the corner.
         app.window()
             .dispatch_event(slint::platform::WindowEvent::PointerMoved {
@@ -559,22 +581,31 @@ fn the_import_report_closes_on_ok_outside_or_escape() {
     open();
     let (at, size) = bounds("PresetReportSheet::ok");
     crate::testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
-    assert!(!app.get_preset_report_open(), "OK closes it");
+    assert!(
+        !app.global::<crate::PresetReportState>().get_open(),
+        "OK closes it"
+    );
 
     open();
     let (card, card_size) = bounds("PresetReportSheet::card");
     assert!(card.y > 20.0, "room above the card for a click");
     crate::testing::click(&app, card.x + 12.0, card.y + 12.0);
     assert!(
-        app.get_preset_report_open(),
+        app.global::<crate::PresetReportState>().get_open(),
         "a click on the card is not a close"
     );
     crate::testing::click(&app, card.x + card_size.width / 2.0, card.y - 10.0);
-    assert!(!app.get_preset_report_open(), "a click outside closes it");
+    assert!(
+        !app.global::<crate::PresetReportState>().get_open(),
+        "a click outside closes it"
+    );
 
     open();
     crate::testing::press(&app, slint::platform::Key::Escape);
-    assert!(!app.get_preset_report_open(), "Escape closes it");
+    assert!(
+        !app.global::<crate::PresetReportState>().get_open(),
+        "Escape closes it"
+    );
 }
 
 /// One preset in goes on the status line while the line has room;

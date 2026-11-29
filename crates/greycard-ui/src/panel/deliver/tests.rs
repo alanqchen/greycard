@@ -1045,15 +1045,16 @@ fn export_writes_into_the_shown_folder_with_no_dialog() {
     // That name is there now: under Overwrite, the sheet asks.
     app.set_export_on_exists("Overwrite".into());
     app.invoke_export();
-    assert!(app.get_overwrite_open());
+    assert!(app.global::<crate::OverwriteState>().get_open());
     assert_eq!(
-        app.get_overwrite_files()
+        app.global::<crate::OverwriteState>()
+            .get_files()
             .iter()
             .map(|f| f.to_string())
             .collect::<Vec<_>>(),
         [written.display().to_string()]
     );
-    app.invoke_overwrite_answered(0);
+    app.global::<crate::OverwriteState>().invoke_answered(0);
     assert!(state.borrow().work.exporting.is_none());
     app.set_export_on_exists("Increment".into());
 
@@ -1378,7 +1379,7 @@ fn overwrite_names_every_file_there_and_waits_for_an_answer() {
     app.set_export_on_exists("Overwrite".into());
     let ask = || {
         app.invoke_export();
-        assert!(app.get_overwrite_open());
+        assert!(app.global::<crate::OverwriteState>().get_open());
         assert!(
             state.borrow().work.exporting.is_none(),
             "nothing written yet"
@@ -1386,9 +1387,13 @@ fn overwrite_names_every_file_there_and_waits_for_an_answer() {
     };
 
     ask();
-    assert_eq!(app.get_overwrite_title(), "2 files are there already");
+    assert_eq!(
+        app.global::<crate::OverwriteState>().get_title(),
+        "2 files are there already"
+    );
     let listed: Vec<String> = app
-        .get_overwrite_files()
+        .global::<crate::OverwriteState>()
+        .get_files()
         .iter()
         .map(|f| f.to_string())
         .collect();
@@ -1410,14 +1415,14 @@ fn overwrite_names_every_file_there_and_waits_for_an_answer() {
     app.invoke_export();
     assert!(state.borrow().work.export_pending.is_some());
     // No: nothing goes, and Export is free again.
-    app.invoke_overwrite_answered(0);
-    assert!(!app.get_overwrite_open());
+    app.global::<crate::OverwriteState>().invoke_answered(0);
+    assert!(!app.global::<crate::OverwriteState>().get_open());
     assert_eq!(app.get_status(), "export canceled");
     assert!(state.borrow().work.exporting.is_none() && !state.borrow().work.export_choosing);
 
     // Keep both: the set, under Increment.
     ask();
-    app.invoke_overwrite_answered(1);
+    app.global::<crate::OverwriteState>().invoke_answered(1);
     let set = state.borrow().work.exporting.clone().expect("the set");
     assert_eq!(set.on_exists, export::OnExists::Increment);
     assert_eq!(set.total, 3);
@@ -1425,7 +1430,7 @@ fn overwrite_names_every_file_there_and_waits_for_an_answer() {
 
     // Overwrite: the set, under Overwrite.
     ask();
-    app.invoke_overwrite_answered(2);
+    app.global::<crate::OverwriteState>().invoke_answered(2);
     let set = state.borrow().work.exporting.clone().expect("the set");
     assert_eq!(set.on_exists, export::OnExists::Overwrite);
     state.borrow_mut().work.exporting = None;
@@ -1435,7 +1440,7 @@ fn overwrite_names_every_file_there_and_waits_for_an_answer() {
         std::fs::remove_file(dir.join("export").join(format!("IMG_{i:04}.jpg"))).unwrap();
     }
     app.invoke_export();
-    assert!(!app.get_overwrite_open());
+    assert!(!app.global::<crate::OverwriteState>().get_open());
     assert!(state.borrow().work.exporting.is_some());
     state.borrow_mut().work.exporting = None;
     crate::testing::remove_dir_retry(&dir);
@@ -1465,12 +1470,12 @@ fn overwrite_asks_about_a_version_s_file() {
     app.set_export_subfolder("export".into());
     app.set_export_on_exists("Overwrite".into());
     app.invoke_export();
-    assert!(app.get_overwrite_open());
+    assert!(app.global::<crate::OverwriteState>().get_open());
     assert_eq!(
-        app.get_overwrite_title(),
+        app.global::<crate::OverwriteState>().get_title(),
         "IMG_0000-Warm.jpg is there already"
     );
-    app.invoke_overwrite_answered(0);
+    app.global::<crate::OverwriteState>().invoke_answered(0);
     crate::testing::remove_scratch(state, &dir);
 }
 
@@ -1577,7 +1582,9 @@ fn a_wheel_over_an_open_sheet_leaves_the_picture_alone() {
         ("settings", |a, on| a.set_settings_open(on)),
         ("archive", |a, on| a.set_archive_open(on)),
         ("sync", |a, on| a.set_sync_open(on)),
-        ("match", |a, on| a.set_match_open(on)),
+        ("match", |a, on| {
+            a.global::<crate::MatchState>().set_open(on)
+        }),
     ];
     for (name, open) in sheets {
         open(&app, true);
@@ -1756,8 +1763,6 @@ fn the_export_sheet_fits_a_short_window_and_its_choices_scroll() {
         "ExportSheet::folder-choose-button",
         "ExportSheet::cancel-button",
         "ExportSheet::queue-add-button",
-        "ExportSheet::queue-run-button",
-        "ExportSheet::queue-clear-button",
     ] {
         assert!(bottom(id) <= height, "{id} at {} in {height}", bottom(id));
     }
@@ -2238,24 +2243,6 @@ fn the_sheets_fields_and_sliders_hand_enter_back_to_the_sheet() {
     press(&app, Key::Escape);
     assert!(app.get_export_open());
     assert_eq!(names(), closed);
-    press(&app, Key::Escape);
-    assert!(!app.get_export_open());
-
-    // And with the queue's Clear asked, its no.
-    app.set_export_queue_sets(1);
-    app.set_export_open(true);
-    let asked = || crate::testing::count_id(&app, "ExportSheet::clear-question");
-    let (p, s) = shown_id(&app, "ExportSheet::queue-clear-button").expect("the queue's Clear");
-    click(&app, p.x + s.width / 2.0, p.y + s.height / 2.0);
-    assert_eq!(asked(), 1);
-    // It counts the one set.
-    assert_eq!(
-        crate::testing::label_of(&app, "ExportSheet::clear-question"),
-        crate::tr!("Clear the queue of {n} set?" | "Clear the queue of {n} sets?" % 1)
-    );
-    press(&app, Key::Escape);
-    assert!(app.get_export_open());
-    assert_eq!(asked(), 0);
     press(&app, Key::Escape);
     assert!(!app.get_export_open());
     assert_eq!(*exports.borrow(), 2);
@@ -3277,7 +3264,7 @@ fn an_export_is_a_job_and_a_failed_one_retries_its_frame() {
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
     let (state, _worker) = state_for(&app, folder(2));
     assert_eq!(app.get_jobs().row_count(), 0);
-    assert_eq!(crate::testing::count_id(&app, "TitleRow::jobs-button"), 0);
+    assert_eq!(app.get_jobs_running(), 0);
     let files = state.borrow().files.clone();
     let frames: SetFrames = files
         .iter()

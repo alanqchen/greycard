@@ -20,61 +20,61 @@ pub(crate) use greycard_engine::settings::Shared;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Settings {
+pub(crate) struct Settings {
     /// What a headless export and the command line read of the file
     /// too: the export sheet, its presets, where sidecars go, the
     /// JPEGs beside raws, and the last file.
     #[serde(flatten)]
-    pub shared: Shared,
+    pub(crate) shared: Shared,
     /// The folder last chosen in an export's chooser, where the next
     /// chooser opens. Not part of the sheet or a preset: a
     /// preset that names a subfolder never asks, and one that asks
     /// opens where the last export went. Empty for none.
-    pub export_last_folder: String,
+    pub(crate) export_last_folder: String,
     /// Whether an export has gone out from the sheet, in this run or
     /// an earlier one: Ctrl+E then sends the selection as the sheet
     /// stands, with no sheet, and before it opens the sheet. Written
     /// as the first export starts.
-    pub exported: bool,
+    pub(crate) exported: bool,
     /// The apps Edit in hands a frame to, as added on the Settings
     /// sheet and in that order: application bundles, programs, or
     /// desktop entries. Empty for none, and the frame menu then offers
     /// no Edit in. An earlier build's one app, a string, reads as a
     /// list of it and is written as a list from then on.
     #[serde(deserialize_with = "apps_leniently")]
-    pub edit_in: Vec<String>,
-    pub scope: String,
+    pub(crate) edit_in: Vec<String>,
+    pub(crate) scope: String,
     /// Which curve the CURVES section shows: "Parametric" or "Point".
-    pub curve_mode: String,
-    pub warn_shadows: bool,
-    pub warn_highlights: bool,
+    pub(crate) curve_mode: String,
+    pub(crate) warn_shadows: bool,
+    pub(crate) warn_highlights: bool,
     /// Focus peaking over the picture in the Loupe.
-    pub peaking: bool,
+    pub(crate) peaking: bool,
     /// The proof's profile, a space's name or a file's path, and its
     /// intent; whether the proof is on is not kept, as a proof is a
     /// look at one export.
-    pub proof_profile: String,
-    pub proof_intent: String,
-    pub gamut_warning: bool,
+    pub(crate) proof_profile: String,
+    pub(crate) proof_intent: String,
+    pub(crate) gamut_warning: bool,
     /// The monitor's profile: "System" for the color manager's
     /// (colord, ColorSync), a standard's name, or a file's path; and
     /// under "System", which of its monitors, by model, the primary
     /// when empty.
-    pub display_profile: String,
-    pub display_monitor: String,
+    pub(crate) display_profile: String,
+    pub(crate) display_monitor: String,
     /// The viewport's surround, by the name `render::canvas_name`
     /// gives it: "Black", one of three greys, or "White".
-    pub canvas_color: String,
+    pub(crate) canvas_color: String,
     /// Whether the fitted picture has a mat, a band of the canvas
     /// around it. Off by default.
-    pub mat: bool,
+    pub(crate) mat: bool,
     /// Whether the viewport past 100% draws each picture pixel as a
     /// block, at whole zooms only (`magnify::blocked`); off by
     /// default, when it is smooth. Written as the switch is flipped.
-    pub actual_pixels: bool,
+    pub(crate) actual_pixels: bool,
     /// The panel's sections folded away, by the names the panel
     /// keeps them under.
-    pub collapsed: Vec<String>,
+    pub(crate) collapsed: Vec<String>,
     /// Each view's sections in the order the user dragged them into, by
     /// the names `panel::order` gives them: only a view whose order is
     /// not its first. Read leniently: a view's order that is no list of
@@ -85,55 +85,55 @@ pub struct Settings {
         deserialize_with = "orders_leniently",
         skip_serializing_if = "std::collections::BTreeMap::is_empty"
     )]
-    pub section_orders: std::collections::BTreeMap<String, Vec<String>>,
+    pub(crate) section_orders: std::collections::BTreeMap<String, Vec<String>>,
     /// The left pane's lists' weights in sharing its height, by
     /// section name, as the gaps between them were last dragged; a
     /// list not named weighs one. Read leniently: a weight that is no
     /// number reads as one, and a map that is no map as none.
     #[serde(deserialize_with = "shares_leniently")]
-    pub shares: std::collections::BTreeMap<String, f32>,
+    pub(crate) shares: std::collections::BTreeMap<String, f32>,
     /// Whether opening one of the develop panel's sections folds the
     /// others of its tab. Off by default. Written as the switch is
     /// flipped.
-    pub one_section: bool,
+    pub(crate) one_section: bool,
     /// The grid's cell, logical pixels: the zoom it was left at.
-    pub grid_cell: f32,
+    pub(crate) grid_cell: f32,
     /// Whether Ctrl and the wheel size the grid's cells. On by
     /// default; off, the wheel only scrolls, Ctrl or not, and the plus
     /// and minus keys still size them. Written as the switch is
     /// flipped.
     #[serde(default = "on", deserialize_with = "bool_on_leniently")]
-    pub grid_wheel: bool,
+    pub(crate) grid_wheel: bool,
     /// Where the masks list floats over the picture (§757): its offset
     /// from the picture's top right corner, logical pixels; none for
     /// that corner. Written as a drag of it ends.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub masks_place: Option<[f32; 2]>,
+    pub(crate) masks_place: Option<[f32; 2]>,
     /// The panel's info card expanded: the body, the size, the file and
     /// the time under the exposure, kept from photo to photo. Written
     /// as it is clicked.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub info_expanded: bool,
+    pub(crate) info_expanded: bool,
     /// How many tiles go across the lightbox, as it was left. Held to
     /// the lightbox's own range when read.
-    pub lightbox_across: i32,
+    pub(crate) lightbox_across: i32,
     /// The side of the square the color pick takes its mean over, in
     /// the picture's pixels: one of `panel::viewport::SAMPLE_SIZES`,
     /// 5 by default. The pick's, not the edit's.
-    pub range_sample: i32,
+    pub(crate) range_sample: i32,
     /// The left pane, the develop panel and the strip, each as put
     /// away (F7, F8, F6, Tab for all three) or not when the window
     /// closed.
-    pub hide_left: bool,
-    pub hide_right: bool,
-    pub hide_strip: bool,
+    pub(crate) hide_left: bool,
+    pub(crate) hide_right: bool,
+    pub(crate) hide_strip: bool,
     /// Each workspace's left pane and right panel, `[left, right]`, as
     /// put away when the window closed (§756), by the workspace's name:
     /// "library", "develop" ("cull", a tab of its own until §762, is
     /// let be). One not named takes `hide_left` and `hide_right`, as
     /// every one does from a file before them.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-    pub sidebars: std::collections::BTreeMap<String, [bool; 2]>,
+    pub(crate) sidebars: std::collections::BTreeMap<String, [bool; 2]>,
     /// The left pane's and the develop panel's widths and the strip's
     /// pictures' height, logical pixels, as their edges were last
     /// dragged; none for the default, and only a size dragged from its
@@ -143,66 +143,66 @@ pub struct Settings {
         deserialize_with = "size_leniently",
         skip_serializing_if = "Option::is_none"
     )]
-    pub left_width: Option<f32>,
+    pub(crate) left_width: Option<f32>,
     #[serde(
         deserialize_with = "size_leniently",
         skip_serializing_if = "Option::is_none"
     )]
-    pub right_width: Option<f32>,
+    pub(crate) right_width: Option<f32>,
     #[serde(
         deserialize_with = "size_leniently",
         skip_serializing_if = "Option::is_none"
     )]
-    pub strip_photo: Option<f32>,
+    pub(crate) strip_photo: Option<f32>,
     /// Whether a rating, flag or label key in culling moves the
     /// selection on to the next frame. Off by default: the key and
     /// the arrow are two presses until a culler asks for one.
-    pub cull_move_on: bool,
+    pub(crate) cull_move_on: bool,
     /// The Loupe's mode the last run left it in: Cull (true) or
     /// Develop. Library has no mode of its own. Written as it changes.
-    pub loupe_cull: bool,
+    pub(crate) loupe_cull: bool,
     /// Whether Cull shows the developed picture rather than the
     /// camera's JPEG. Written as the switch is flipped.
-    pub cull_developed: bool,
+    pub(crate) cull_developed: bool,
     /// Whether the lens profiles' download, offered unprompted the
     /// first time a picture opens with no database on the machine,
     /// was answered Not now. It is asked once: from then on the LENS
     /// section's own button is the way to them.
-    pub lenses_declined: bool,
+    pub(crate) lenses_declined: bool,
     /// Whether the offer to fetch every model at once, made unprompted
     /// once a picture opens, was answered, Now or As needed. It is
     /// asked once: from then on the Settings sheet's Models category
     /// is the way to them.
-    pub models_asked: bool,
+    pub(crate) models_asked: bool,
     /// The folders whose RawTherapee profiles were offered as they
     /// opened and answered, by Not now, or by a write that brought a
     /// frame in, each by its canonical path: never offered again. Kept
     /// here rather than in the folder, where a `.greycard` made to hold
     /// it would take the folder's new sidecars from then on. Written as
     /// the offer is answered.
-    pub rawtherapee_answered: Vec<String>,
+    pub(crate) rawtherapee_answered: Vec<String>,
     /// The favorite presets, each by its file's path under the preset
     /// store, a slash between group and file (`preset::Store::key_of`):
     /// a preset keeps its star as long as it keeps its folder. Written
     /// as a star is set or cleared.
-    pub preset_favorites: Vec<String>,
+    pub(crate) preset_favorites: Vec<String>,
     /// The PRESETS list's sections folded away, by their keys
     /// (`panel::preset_list`). Written as a section folds.
-    pub preset_folds: Vec<String>,
+    pub(crate) preset_folds: Vec<String>,
     /// The folders opened, the most recent first and at most
     /// [`RECENT_FOLDERS`] of them, each by its canonical path and
     /// once: a folder opened again moves to the front. Written as a
     /// folder opens, as `last_file` is. A folder gone from the disk
     /// stays until newer ones push it off the end; choosing it says
     /// it is gone rather than taking it out behind the user's back.
-    pub recent_folders: Vec<String>,
+    pub(crate) recent_folders: Vec<String>,
     /// The collections added to last, by id, the latest first, as a
     /// build before they moved beside the library's collections
     /// (`collections::Store::carry_recent`) kept them here. Read, to
     /// carry them over once, and kept as read until they are: empty,
     /// as every build writes it from then on, it is left out.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub recent_collections: Vec<String>,
+    pub(crate) recent_collections: Vec<String>,
     /// The folder a launch with no path opens, as chosen in the
     /// Settings sheet; empty for the last folder, the last file's, which
     /// is what every earlier build opened. Taken as written, with no `~`
@@ -211,19 +211,19 @@ pub struct Settings {
     /// opens it, when it is a root or under one ([`start_listing`]).
     /// Written as it is chosen.
     #[serde(deserialize_with = "string_leniently")]
-    pub start_folder: String,
+    pub(crate) start_folder: String,
     /// The view a launch opens on, one of [`START_VIEWS`]: the Loupe,
     /// as every earlier build did, or the Library's grid. A file named
     /// on the command line opens in the Loupe whatever this says
     /// ([`opens_on_library`]). Written as it is chosen.
     #[serde(deserialize_with = "start_view_leniently")]
-    pub start_view: String,
+    pub(crate) start_view: String,
     /// Whether the filter bar is shown, over the grid and in culling's
     /// section. On by default; off, the bar's room goes to the frames,
     /// and a filter set before still applies. Written as the switch
     /// is flipped.
     #[serde(default = "on", deserialize_with = "bool_on_leniently")]
-    pub filter_bar: bool,
+    pub(crate) filter_bar: bool,
     /// The Library filter's Metadata columns (§765), left to right,
     /// each by its facet's field ("camera"); empty for the first four.
     /// A field this build does not know is passed over when read.
@@ -233,85 +233,85 @@ pub struct Settings {
         skip_serializing_if = "Vec::is_empty",
         deserialize_with = "strings_leniently"
     )]
-    pub filter_columns: Vec<String>,
+    pub(crate) filter_columns: Vec<String>,
     /// Whether a folder chosen in a root's tree in the left pane opens
     /// with the frames of the folders under it too, or only its own.
     /// Off by default: a folder's own frames are the cheap way into a
     /// large archive. Written as the switch is flipped.
-    pub folder_tree_subfolders: bool,
+    pub(crate) folder_tree_subfolders: bool,
     /// Whether the CAMERA PROFILE list shows every camera's profiles,
     /// grouped by camera, or only the open frame's camera's. Off by
     /// default. A view of the list, not part of any edit. Written as
     /// the switch is flipped.
-    pub profiles_all_cameras: bool,
+    pub(crate) profiles_all_cameras: bool,
     /// The most the thumbnail cache under the user's cache directory
     /// may hold, in megabytes; past it the least recently used
     /// pictures go. Zero turns the cache off.
-    pub thumb_cache_mb: u64,
+    pub(crate) thumb_cache_mb: u64,
     /// The most the local previews (the culling loupe's pictures of the
     /// frames under the roots, kept beside the thumbnails) may hold, in
     /// megabytes, apart from the thumbnails' cap; past it the least
     /// recently used go. Zero keeps none.
-    pub preview_cache_mb: u64,
+    pub(crate) preview_cache_mb: u64,
     /// How often, in minutes, a library root on a network mount (NFS,
     /// SMB, sshfs), which is not watched, is passed over for what
     /// changed on it. Zero for never: the pass at launch and the list's
     /// reads as the index reports are then all it gets. A local root is
     /// watched and never passed over on a timer.
-    pub network_poll_minutes: u64,
+    pub(crate) network_poll_minutes: u64,
     /// The import sheet as it was last started: written when an
     /// import begins, not gathered when the window closes.
-    pub import: ImportChoices,
+    pub(crate) import: ImportChoices,
     /// The browser's filter as it was left: its chips, the rows'
     /// reading and the text, put back on the next launch unless the
     /// command line names one. Clear empties it, and an empty one is
     /// what is kept then.
-    pub filter: crate::filter::Saved,
+    pub(crate) filter: crate::filter::Saved,
     /// The grid's order, a choice for each kind of view and each
     /// collection (`sort::Kept`): written as it is chosen, not gathered
     /// at the close. A file without it is every view in its default.
-    pub sort: crate::sort::Kept,
+    pub(crate) sort: crate::sort::Kept,
     /// The check for a newer release: its switch, when it last reached
     /// GitHub and what it found, and a release the pane was told not
     /// to offer. Written as each changes, not gathered at the close.
-    pub update: crate::update::Kept,
+    pub(crate) update: crate::update::Kept,
     /// The groups the camera match's sheet was left with unchecked,
     /// by the scope it was opened on, the most recent scope first.
     /// Written as a box is ticked. A group not named here, seen for
     /// the first time, is checked.
-    pub match_unchecked: Vec<MatchChoice>,
+    pub(crate) match_unchecked: Vec<MatchChoice>,
     /// Which of the sync sheet's Temperature, Tint and Exposure shift
     /// each frame by the frame synced from's own move rather than set
     /// it to that frame's value, as the sheet was left.
-    pub sync_shift: SyncShift,
+    pub(crate) sync_shift: SyncShift,
     /// The aspect the crop opens under on a frame not cropped yet, by
     /// the Settings sheet's word for it (`panel::crop::Start`):
     /// "Original", "Last used" or "Free". Written as it is chosen.
-    pub crop_start: String,
+    pub(crate) crop_start: String,
     /// The aspect last picked from the crop's list, as
     /// `panel::crop::aspect_key` spells it ("3:2", "Custom 7:5"):
     /// what "Last used" opens under. Written as it is picked.
-    pub crop_last: String,
+    pub(crate) crop_last: String,
     /// The guide drawn inside the crop in crop mode, by
     /// `panel::crop::overlay::Overlay::name` ("Thirds", "Golden
     /// spiral"), and how far the spiral or the triangles are turned: a
     /// view's, never the edit's. Written as it is chosen; a name this
     /// build does not know reads as the thirds.
     #[serde(deserialize_with = "string_leniently")]
-    pub crop_overlay: String,
-    pub crop_overlay_turn: u32,
+    pub(crate) crop_overlay: String,
+    pub(crate) crop_overlay_turn: u32,
     /// What a Fill drawn next is made by, "Patch", "Fast" or "Best"
     /// (`FillChoice`), as last chosen in the panel or the Settings
     /// sheet; empty until one is, for the machine's default.
-    pub fill_choice: String,
+    pub(crate) fill_choice: String,
     /// The interface's scale, percent of the system's own: 50 to 300
     /// (`window_fit::scale`), clamped when read. Applied at the next
     /// start; written as it is typed.
-    pub ui_scale: u32,
+    pub(crate) ui_scale: u32,
     /// The system's own scale the window last opened under, as winit
     /// reported it, written at the close: the next start's guess of
     /// it, which the scale multiplies. Zero for none seen.
-    pub ui_scale_system: f64,
+    pub(crate) ui_scale_system: f64,
     /// The keys rebound from the Settings sheet, each action's name
     /// (`keys::TABLE`) to its chord ("crop": "Ctrl+R"), or to "" for
     /// none; an action at its default is not here. Written as a key is
@@ -320,32 +320,32 @@ pub struct Settings {
         skip_serializing_if = "std::collections::BTreeMap::is_empty",
         deserialize_with = "keys_leniently"
     )]
-    pub keys: std::collections::BTreeMap<String, String>,
+    pub(crate) keys: std::collections::BTreeMap<String, String>,
     /// The Settings sheet's category last shown, one of
     /// [`CATEGORIES`], where the sheet next opens. Written as it is
     /// chosen; anything else in the file reads as the first.
     #[serde(deserialize_with = "category_leniently")]
-    pub settings_category: String,
+    pub(crate) settings_category: String,
     /// The interface's palette, one of [`THEMES`]. Written as it is
     /// chosen; anything else in the file reads as the first.
     #[serde(deserialize_with = "theme_leniently")]
-    pub theme: String,
+    pub(crate) theme: String,
     /// Whether the scroll bars fade at rest or stay drawn, one of
     /// [`SCROLL_BARS`]. Written as it is chosen; anything else in the
     /// file reads as the first.
     #[serde(deserialize_with = "scroll_bars_leniently")]
-    pub scroll_bars: String,
+    pub(crate) scroll_bars: String,
     /// How thick the scroll bars are, one of [`SCROLL_BAR_SIZES`], as
     /// leniently.
     #[serde(deserialize_with = "scroll_bar_size_leniently")]
-    pub scroll_bar_size: String,
+    pub(crate) scroll_bar_size: String,
     /// The window's language: a catalog's tag ("fr"), "en" for source
     /// English, or empty for the system's. Written as it is chosen, and
     /// in force from the next start. Read leniently: anything but a
     /// string is the system's; an unknown tag is kept as written and
     /// falls back to the system's language.
     #[serde(deserialize_with = "string_leniently")]
-    pub language: String,
+    pub(crate) language: String,
     /// Each window as it was closed, by its name ("main"): its normal
     /// size, whether it was maximized, and its place on which monitor
     /// (`window_fit::kept`). This machine's alone, so here and never in
@@ -355,15 +355,16 @@ pub struct Settings {
         deserialize_with = "windows_leniently",
         skip_serializing_if = "std::collections::BTreeMap::is_empty"
     )]
-    pub windows: crate::window_fit::kept::Windows,
+    pub(crate) windows: crate::window_fit::kept::Windows,
 }
 
 /// The Settings sheet's categories, top to bottom, by the names the
 /// sheet shows.
-pub const CATEGORIES: [&str; 6] = ["Interface", "Library", "Editing", "Models", "Keys", "About"];
+pub(crate) const CATEGORIES: [&str; 6] =
+    ["Interface", "Library", "Editing", "Models", "Keys", "About"];
 
 /// The category `name` names, or the first for a name that is none.
-pub fn category_named(name: &str) -> &'static str {
+pub(crate) fn category_named(name: &str) -> &'static str {
     CATEGORIES
         .iter()
         .find(|c| **c == name)
@@ -373,10 +374,10 @@ pub fn category_named(name: &str) -> &'static str {
 
 /// The interface's palettes, by the names the Settings sheet shows;
 /// the first is the default.
-pub const THEMES: [&str; 4] = ["Charcoal", "Grey", "Light", "Lambda"];
+pub(crate) const THEMES: [&str; 4] = ["Charcoal", "Grey", "Light", "Lambda"];
 
 /// The theme `name` names, or the first for a name that is none.
-pub fn theme_named(name: &str) -> &'static str {
+pub(crate) fn theme_named(name: &str) -> &'static str {
     THEMES
         .iter()
         .find(|t| **t == name)
@@ -386,10 +387,10 @@ pub fn theme_named(name: &str) -> &'static str {
 
 /// The scroll bars' two ways, by the names the Settings sheet shows;
 /// the first is the default.
-pub const SCROLL_BARS: [&str; 2] = ["Fade", "Stay"];
+pub(crate) const SCROLL_BARS: [&str; 2] = ["Fade", "Stay"];
 
 /// The way `name` names, or the first for a name that is none.
-pub fn scroll_bars_named(name: &str) -> &'static str {
+pub(crate) fn scroll_bars_named(name: &str) -> &'static str {
     SCROLL_BARS
         .iter()
         .find(|t| **t == name)
@@ -399,10 +400,10 @@ pub fn scroll_bars_named(name: &str) -> &'static str {
 
 /// The scroll bars' sizes, as the sheet shows them; the first is the
 /// default.
-pub const SCROLL_BAR_SIZES: [&str; 3] = ["Thin", "Medium", "Wide"];
+pub(crate) const SCROLL_BAR_SIZES: [&str; 3] = ["Thin", "Medium", "Wide"];
 
 /// The size `name` names, or the first for a name that is none.
-pub fn scroll_bar_size_named(name: &str) -> &'static str {
+pub(crate) fn scroll_bar_size_named(name: &str) -> &'static str {
     SCROLL_BAR_SIZES
         .iter()
         .find(|t| **t == name)
@@ -665,19 +666,24 @@ where
 
 /// The views a launch may open on, as the Settings sheet's row spells
 /// them; the first is the default.
-pub const START_VIEWS: [&str; 2] = ["Loupe", "Library"];
+pub(crate) const START_VIEWS: [&str; 2] = ["Loupe", "Library"];
 
 /// Whether a launch opens on the Library's grid: asked for by `grid`
 /// (the command line's flag), or chosen in `start_view` for a launch
 /// that names no file and that its flags do not own (a capture, a
 /// timing run, or culling asked for). A file named opens on itself.
-pub fn opens_on_library(grid: bool, start_view: &str, file_named: bool, flags_own: bool) -> bool {
+pub(crate) fn opens_on_library(
+    grid: bool,
+    start_view: &str,
+    file_named: bool,
+    flags_own: bool,
+) -> bool {
     grid || (start_view == START_VIEWS[1] && !file_named && !flags_own)
 }
 
 /// What a launch with no path opens first ([`start_listing`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Start<T> {
+pub(crate) enum Start<T> {
     /// These frames, as a folder: the chosen one's, or the last one's.
     Frames(Vec<T>),
     /// The chosen folder, there with no frames of its own and folders
@@ -697,7 +703,7 @@ pub enum Start<T> {
 /// card's folder emptied after each import). A chosen folder with no
 /// frames of its own but folders in it is handed back bare for the
 /// caller to settle.
-pub fn start_listing<T>(
+pub(crate) fn start_listing<T>(
     chosen: &str,
     last: Option<&std::path::Path>,
     list: impl Fn(&std::path::Path) -> Option<Vec<T>>,
@@ -768,28 +774,28 @@ where
 /// which is the sync every earlier build ran.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct SyncShift {
-    pub temperature: bool,
-    pub tint: bool,
-    pub exposure: bool,
+pub(crate) struct SyncShift {
+    pub(crate) temperature: bool,
+    pub(crate) tint: bool,
+    pub(crate) exposure: bool,
 }
 
 /// How many scopes' unchecked groups the match sheet remembers.
-pub const MATCH_SCOPES: usize = 40;
+pub(crate) const MATCH_SCOPES: usize = 40;
 
 /// The groups left unchecked on the camera match's sheet for one
 /// scope: `"library"`, or a folder's canonical path.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct MatchChoice {
-    pub scope: String,
+pub(crate) struct MatchChoice {
+    pub(crate) scope: String,
     /// The groups' look names.
-    pub unchecked: Vec<String>,
+    pub(crate) unchecked: Vec<String>,
 }
 
 /// The groups left unchecked for `scope`; none when it was never
 /// seen, which checks every group.
-pub fn unchecked_for(list: &[MatchChoice], scope: &str) -> Vec<String> {
+pub(crate) fn unchecked_for(list: &[MatchChoice], scope: &str) -> Vec<String> {
     list.iter()
         .find(|c| c.scope == scope)
         .map(|c| c.unchecked.clone())
@@ -799,7 +805,7 @@ pub fn unchecked_for(list: &[MatchChoice], scope: &str) -> Vec<String> {
 /// Keep `unchecked` as the choice for `scope`: moved to the front, the
 /// list cut to [`MATCH_SCOPES`]; a scope with everything checked keeps
 /// nothing, since that is what an unseen one is.
-pub fn remember_unchecked(list: &mut Vec<MatchChoice>, scope: &str, unchecked: Vec<String>) {
+pub(crate) fn remember_unchecked(list: &mut Vec<MatchChoice>, scope: &str, unchecked: Vec<String>) {
     list.retain(|c| c.scope != scope);
     if !unchecked.is_empty() {
         list.insert(
@@ -817,14 +823,14 @@ pub fn remember_unchecked(list: &mut Vec<MatchChoice>, scope: &str, unchecked: V
 /// among them: a card is looked for afresh each time.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct ImportChoices {
-    pub destination: String,
-    pub subfolder: String,
-    pub name: String,
+pub(crate) struct ImportChoices {
+    pub(crate) destination: String,
+    pub(crate) subfolder: String,
+    pub(crate) name: String,
     /// Empty for none.
-    pub backup: String,
+    pub(crate) backup: String,
     /// The develop preset by name, empty for none.
-    pub preset: String,
+    pub(crate) preset: String,
 }
 
 impl Default for ImportChoices {
@@ -920,11 +926,11 @@ impl Default for Settings {
 }
 
 /// How many folders Recently opened keeps.
-pub const RECENT_FOLDERS: usize = 10;
+pub(crate) const RECENT_FOLDERS: usize = 10;
 
 /// `folder` opened: put at the front of `list`, taken from wherever
 /// it was further down, and the list cut to [`RECENT_FOLDERS`].
-pub fn push_recent(list: &mut Vec<String>, folder: &str) {
+pub(crate) fn push_recent(list: &mut Vec<String>, folder: &str) {
     list.retain(|f| f != folder);
     list.insert(0, folder.to_string());
     list.truncate(RECENT_FOLDERS);
@@ -945,7 +951,7 @@ pub(crate) fn use_file(path: Option<PathBuf>) {
 
 /// The user's file, by the rule a headless export and the command
 /// line read it by (`greycard_engine::settings::path`).
-pub fn path() -> Option<PathBuf> {
+pub(crate) fn path() -> Option<PathBuf> {
     // A test never reads or writes the user's settings: no file, so
     // the defaults, unless the test sets a scratch path of its own.
     #[cfg(test)]
@@ -959,7 +965,7 @@ pub fn path() -> Option<PathBuf> {
 /// `install-id` beside the settings file, made at random the first time
 /// and never again. None with no configuration directory (and in a
 /// test, which has none), or when the file cannot be written.
-pub fn install_id() -> Option<String> {
+pub(crate) fn install_id() -> Option<String> {
     install_id_at(&path()?.with_file_name("install-id"))
 }
 
@@ -1055,27 +1061,27 @@ fn link(from: &Path, to: &Path) -> std::io::Result<()> {
 
 impl Settings {
     /// What was left last time, or the defaults.
-    pub fn load() -> Self {
+    pub(crate) fn load() -> Self {
         path().map(|p| Self::load_from(&p)).unwrap_or_default()
     }
 
     /// The start's read: the settings, and whether the file would not
     /// parse and was set aside, so the close knows the defaults it
     /// holds are no one's choice.
-    pub fn load_at_start() -> (Self, bool) {
+    pub(crate) fn load_at_start() -> (Self, bool) {
         path().map(|p| Self::read(&p, true)).unwrap_or_default()
     }
 
     /// The file as a run that writes none reads it (a headless import
     /// or export): one that will not parse is the defaults, with a
     /// warning, and left where it is for the window's next start.
-    pub fn load_untouched() -> Self {
+    pub(crate) fn load_untouched() -> Self {
         path().map(|p| Self::read(&p, false).0).unwrap_or_default()
     }
 
     /// A test's write of the whole file; the run's go by `change`.
     #[cfg(test)]
-    pub fn save(&self) {
+    pub(crate) fn save(&self) {
         if let Some(path) = path() {
             self.save_to(&path);
         }
@@ -1084,14 +1090,14 @@ impl Settings {
     /// The file, or the defaults: a file that is not there is the
     /// first run, and says nothing; one that will not parse is set
     /// aside (`read`).
-    pub fn load_from(path: &std::path::Path) -> Self {
+    pub(crate) fn load_from(path: &std::path::Path) -> Self {
         Self::read(path, true).0
     }
 
     /// Change the user's file: the one way a field is written as it
     /// changes (`change_at`). The settings as changed come back, the
     /// defaults changed when there is no file.
-    pub fn change(change: impl FnOnce(&mut Self)) -> Self {
+    pub(crate) fn change(change: impl FnOnce(&mut Self)) -> Self {
         match path() {
             Some(path) => Self::change_at(&path, change),
             None => {
@@ -1106,7 +1112,7 @@ impl Settings {
     /// change changed something. A file that will not parse was set
     /// aside by the read, so what is written is the defaults and the
     /// change, never over what the user had.
-    pub fn change_at(path: &std::path::Path, change: impl FnOnce(&mut Self)) -> Self {
+    pub(crate) fn change_at(path: &std::path::Path, change: impl FnOnce(&mut Self)) -> Self {
         let read = Self::load_from(path);
         let mut changed = read.clone();
         change(&mut changed);
@@ -1163,13 +1169,13 @@ impl Settings {
 
     /// Whether this process has written the file at `path`: the close
     /// holds off on a file set aside at the start only until one has.
-    pub fn written(path: &std::path::Path) -> bool {
+    pub(crate) fn written(path: &std::path::Path) -> bool {
         WRITTEN
             .lock()
             .is_ok_and(|w| w.contains(&path.to_path_buf()))
     }
 
-    pub fn save_to(&self, path: &std::path::Path) {
+    pub(crate) fn save_to(&self, path: &std::path::Path) {
         let asked = path;
         let text = match serde_json::to_string_pretty(self) {
             Ok(t) => t,

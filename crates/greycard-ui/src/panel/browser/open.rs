@@ -472,6 +472,7 @@ fn pick_pending(st: &mut State, app: &App, i: usize, row: i32) {
                 // Gone before its sidecar came: the pick is over.
                 if st.views.pick_pending.as_deref() == Some(path.as_path()) {
                     crate::rows::pick_over(&mut st, app);
+                    st.develop.held = None;
                     app.set_busy(false);
                 }
                 return;
@@ -643,6 +644,7 @@ pub(crate) fn open_frame(st: &mut State, app: &App, worker: &Worker, i: usize) {
     // cells were made has nothing to open, and the list follows.
     let Some(line) = st.line(i) else {
         tracing::warn!("{}: no such version to open", file_name(&file));
+        st.develop.held = None;
         return;
     };
     let mut edit = queued.unwrap_or_else(|| line.current().clone());
@@ -696,6 +698,7 @@ pub(crate) fn open_frame(st: &mut State, app: &App, worker: &Worker, i: usize) {
     // that must not map this frame's masks by the last
     // frame's shape.
     st.develop.guiding.clear();
+    crate::panel::sync::clear_active_preset(st, app);
     st.develop.source_size = (0, 0);
     st.develop.turn_pressed = None;
     app.set_guide_mode("".into());

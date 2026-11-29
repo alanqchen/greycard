@@ -1,0 +1,155 @@
+// Floating Masks card over the viewport: draggable grip bar + AdjustmentsList.
+
+import { Theme } from "../theme.slint";
+import { AdjustmentsList } from "mask.slint";
+
+export component MasksFloat inherits Rectangle {
+    in property <length> view-x;
+    in property <length> view-y;
+    in property <length> view-w;
+    in property <length> view-h;
+    in-out property <length> masks-dx;
+    in-out property <length> masks-dy;
+    callback masks-placed();
+
+    in-out property <[string]> adjustment-names;
+    in-out property <int> target;
+    in-out property <[bool]> adjustment-on;
+    in-out property <bool> collapsed-adjustments;
+    callback target-changed(int);
+    callback adjustment-toggled(int);
+    callback adjustment-peeked(int, bool);
+    in-out property <int> mask-lit: -1;
+    callback lit-changed();
+    callback new-mask();
+    callback delete-adjustment();
+    in property <bool> ctrl-click-menu;
+    in property <bool> mask-held;
+    callback duplicate-mask(int);
+    callback copy-mask(int);
+    callback copy-masks();
+    callback paste-mask();
+    callback focus-keys();
+    callback menu-done();
+    pure callback menu-shown() -> bool;
+    in-out property <[string]> component-names;
+    in-out property <[bool]> component-on;
+    in-out property <[bool]> shape-invert;
+    in-out property <int> component;
+    in-out property <bool> show-mask;
+    callback show-mask-toggled();
+    callback view-changed();
+    callback component-changed(int);
+    callback shape-toggled(int);
+    callback shape-peeked(int, bool);
+    callback invert-shape-toggled(int);
+    callback delete-shape-at(int);
+    callback add-shape(string, string);
+    callback add-part(string, string);
+    callback find-landscape(string);
+    callback add-landscape(string);
+    callback create-with-shape(string);
+    callback create-with-part(string);
+    callback create-with-landscape();
+    callback menu-opening();
+    in-out property <[string]> landscape-offers;
+    in-out property <[string]> landscape-kinds;
+    in-out property <bool> landscape-menu-shown;
+    pure callback landscape-menu-wanted() -> bool;
+
+    property <length> left-most: root.view-x + Theme.space-3;
+    property <length> top-most: root.view-y + Theme.space-3;
+    property <length> right-most: root.view-x + root.view-w - self.width - Theme.space-3;
+    property <length> bottom-most: root.view-y + root.view-h - self.height - Theme.space-3;
+    width: 260px;
+    height: masks-col.preferred-height;
+    x: max(self.left-most, min(self.right-most, self.right-most + root.masks-dx));
+    y: max(self.top-most, min(self.bottom-most, self.top-most + root.masks-dy));
+    background: Theme.surface;
+    border-radius: Theme.radius-md;
+    border-width: 1px;
+    border-color: Theme.border-strong;
+    drop-shadow-blur: 12px;
+    drop-shadow-color: Theme.shadow-md;
+
+    // Its presses and its wheel are its own, not the picture's.
+    TouchArea {
+        scroll-event(e) => { return accept; }
+    }
+    masks-col := VerticalLayout {
+        padding: Theme.space-1;
+        spacing: 2px;
+        // The grip: a drag here moves the list over the picture.
+        masks-grip := Rectangle {
+            height: 10px;
+            Rectangle {
+                width: 28px;
+                height: 3px;
+                border-radius: 1.5px;
+                background: grip-ta.has-hover || grip-ta.pressed ? Theme.text-secondary : Theme.border-strong;
+            }
+            grip-ta := TouchArea {
+                mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.up) { root.masks-placed(); }
+                }
+                moved => {
+                    if (self.pressed) {
+                        let nx = root.x + self.mouse-x - self.pressed-x;
+                        let ny = root.y + self.mouse-y - self.pressed-y;
+                        root.masks-dx = max(root.left-most, min(root.right-most, nx)) - root.right-most;
+                        root.masks-dy = max(root.top-most, min(root.bottom-most, ny)) - root.top-most;
+                    }
+                }
+            }
+        }
+        AdjustmentsList {
+            room: root.view-h - 2 * Theme.space-3 - 10px;
+            sections-view: 0px;
+            adjustment-names <=> root.adjustment-names;
+            target <=> root.target;
+            adjustment-on <=> root.adjustment-on;
+            collapsed-adjustments <=> root.collapsed-adjustments;
+            target-changed(a) => { root.target-changed(a); }
+            adjustment-toggled(a) => { root.adjustment-toggled(a); }
+            adjustment-peeked(a, on) => { root.adjustment-peeked(a, on); }
+            mask-lit <=> root.mask-lit;
+            lit-changed => { root.lit-changed(); }
+            new-mask => { root.new-mask(); }
+            delete-adjustment => { root.delete-adjustment(); }
+            ctrl-click-menu: root.ctrl-click-menu;
+            mask-held: root.mask-held;
+            duplicate-mask(i) => { root.duplicate-mask(i); }
+            copy-mask(i) => { root.copy-mask(i); }
+            copy-masks => { root.copy-masks(); }
+            paste-mask => { root.paste-mask(); }
+            focus-keys => { root.focus-keys(); }
+            menu-done => { root.menu-done(); }
+            menu-shown => { return root.menu-shown(); }
+            component-names <=> root.component-names;
+            component-on <=> root.component-on;
+            shape-invert <=> root.shape-invert;
+            component <=> root.component;
+            show-mask <=> root.show-mask;
+            show-mask-toggled => { root.show-mask-toggled(); }
+            view-changed => { root.view-changed(); }
+            component-changed(c) => { root.component-changed(c); }
+            shape-toggled(c) => { root.shape-toggled(c); }
+            shape-peeked(c, on) => { root.shape-peeked(c, on); }
+            invert-shape-toggled(c) => { root.invert-shape-toggled(c); }
+            delete-shape-at(c) => { root.delete-shape-at(c); }
+            add-shape(a, b) => { root.add-shape(a, b); }
+            add-part(a, b) => { root.add-part(a, b); }
+            find-landscape(m) => { root.find-landscape(m); }
+            add-landscape(k) => { root.add-landscape(k); }
+            create-with-shape(kind) => { root.create-with-shape(kind); }
+            create-with-part(part) => { root.create-with-part(part); }
+            create-with-landscape => { root.create-with-landscape(); }
+            menu-opening => { root.menu-opening(); }
+            landscape-offers <=> root.landscape-offers;
+            landscape-kinds <=> root.landscape-kinds;
+            landscape-menu-shown <=> root.landscape-menu-shown;
+            landscape-menu-wanted => { return root.landscape-menu-wanted(); }
+        }
+    }
+}

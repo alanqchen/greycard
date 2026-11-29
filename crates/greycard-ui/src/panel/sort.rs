@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ModelRc, SharedString, VecModel};
 
 use crate::roots::View;
 use crate::sort::{Choice, button_words, entries, picked, turned, way_words};
@@ -148,40 +148,29 @@ pub(crate) fn landed(state: &Rc<Shared>, app: &App) {
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     show(&state.borrow(), app);
-    {
-        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_sort_picked(move |entry| {
-            let Some(app) = app_weak.upgrade() else {
+    let ctx = crate::ui_ctx::UiCtx::new(app, state, worker);
+    app.on_sort_picked(ctx.on1_w(|app, state, worker, entry| {
+        let (view, choice) = {
+            let st = state.borrow();
+            let now = st.views.sort.choice(&st.views.view);
+            let Some(choice) = usize::try_from(entry)
+                .ok()
+                .and_then(|e| picked(&st.views.view, now, e))
+            else {
                 return;
             };
-            let (view, choice) = {
-                let st = state.borrow();
-                let now = st.views.sort.choice(&st.views.view);
-                let Some(choice) = usize::try_from(entry)
-                    .ok()
-                    .and_then(|e| picked(&st.views.view, now, e))
-                else {
-                    return;
-                };
-                (st.views.view.clone(), choice)
-            };
-            choose(&state, &app, &worker, &view, choice);
-        });
-    }
-    {
-        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_sort_turned(move |descending| {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let (view, choice) = {
-                let st = state.borrow();
-                (
-                    st.views.view.clone(),
-                    turned(st.views.sort.choice(&st.views.view), descending),
-                )
-            };
-            choose(&state, &app, &worker, &view, choice);
-        });
-    }
+            (st.views.view.clone(), choice)
+        };
+        choose(state, &app, worker, &view, choice);
+    }));
+    app.on_sort_turned(ctx.on1_w(|app, state, worker, descending| {
+        let (view, choice) = {
+            let st = state.borrow();
+            (
+                st.views.view.clone(),
+                turned(st.views.sort.choice(&st.views.view), descending),
+            )
+        };
+        choose(state, &app, worker, &view, choice);
+    }));
 }

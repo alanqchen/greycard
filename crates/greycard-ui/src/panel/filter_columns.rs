@@ -79,6 +79,7 @@ fn ranged_chips(st: &State, facet: Facet) -> Vec<FacetChip> {
     sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
     let numbers: Vec<f64> = sorted.iter().map(|(v, _)| *v).collect();
     let (low, high, on) = filter::range_ends(&st.views.filter.text, field, &numbers);
+    let chosen = st.views.filter.chosen(facet);
     sorted
         .iter()
         .enumerate()
@@ -86,7 +87,7 @@ fn ranged_chips(st: &State, facet: Facet) -> Vec<FacetChip> {
             text: filter::facet_chip_text(facet, &c.label).into(),
             key: c.value.as_str().into(),
             count: c.count as i32,
-            on: on && (low..=high).contains(&i),
+            on: (on && (low..=high).contains(&i)) || chosen.contains(&c.value),
             out: false,
         })
         .collect()
@@ -274,25 +275,90 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                 return;
             };
             if filter::ranged(facet).is_some() {
-                let text = {
-                    let st = state.borrow();
-                    if key.is_empty() {
+                if key.is_empty() {
+                    let text = {
+                        let mut st = state.borrow_mut();
+                        filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
                         filter::without_range(&st.views.filter.text, facet)
+                    };
+                    crate::panel::cull::set_filter_text(&state, &app, text, true);
+                    return;
+                }
+                if ctrl {
+                    // Ctrl/Cmd+click toggles individual non-adjacent values:
+                    // materialize any active range into discrete facet picks first.
+                    let text = {
+                        let mut st = state.borrow_mut();
+                        let chips = ranged_chips(&st, facet);
+                        let active_keys: Vec<String> = chips
+                            .iter()
+                            .filter(|c| c.on)
+                            .map(|c| c.key.to_string())
+                            .collect();
+                        let cleared = filter::without_range(&st.views.filter.text, facet);
+                        if cleared != st.views.filter.text {
+                            for k in active_keys {
+                                if !st.views.filter.chosen(facet).contains(&k) {
+                                    st.views.filter.toggle_facet(facet, &k);
+                                }
+                            }
+                        }
+                        st.views.filter.toggle_facet(facet, &key);
+                        cleared
+                    };
+                    // The picks changed even where the text did not (no
+                    // range to clear), and `set_filter_text` does nothing
+                    // for the same text: the filter applied either way.
+                    if state.borrow().views.filter.text == text {
+                        crate::panel::cull::apply_filter(&state, &app);
                     } else {
-                        ranged_click(&st, facet, &key, shift)
+                        crate::panel::cull::set_filter_text(&state, &app, text, true);
                     }
+                    return;
+                }
+                let text = {
+                    let mut st = state.borrow_mut();
+                    let next = ranged_click(&st, facet, &key, shift);
+                    filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
+                    next
                 };
                 crate::panel::cull::set_filter_text(&state, &app, text, true);
                 return;
             }
             {
-                let filter = &mut state.borrow_mut().views.filter;
+                let mut st = state.borrow_mut();
                 if key.is_empty() {
-                    filter::clear_part(filter, "facet", code.max(0) as usize);
-                } else if ctrl {
-                    filter.exclude_facet(facet, &key);
+                    filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
+                } else if shift {
+                    // Shift+click selects a continuous range of rows in this column.
+                    let col_keys: Vec<(String, bool)> = app
+                        .get_filter_columns()
+                        .iter()
+                        .find(|c| c.code == code)
+                        .map(|c| {
+                            c.chips
+                                .iter()
+                                .filter(|ch| !ch.key.is_empty())
+                                .map(|ch| (ch.key.to_string(), ch.on))
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    if let Some(at) = col_keys.iter().position(|(k, _)| k == key.as_str()) {
+                        let first = col_keys.iter().position(|(_, on)| *on).unwrap_or(at);
+                        let last = col_keys.iter().rposition(|(_, on)| *on).unwrap_or(at);
+                        let (low, high) = (first.min(at), last.max(at));
+                        for (k, _) in &col_keys[low..=high] {
+                            if !st.views.filter.chosen(facet).contains(k) {
+                                st.views.filter.toggle_facet(facet, k);
+                            }
+                        }
+                    } else {
+                        st.views.filter.toggle_facet(facet, &key);
+                    }
                 } else {
-                    filter.toggle_facet(facet, &key);
+                    // Plain click or Ctrl/Cmd+click toggles the individual value
+                    // (allowing non-adjacent multi-select).
+                    st.views.filter.toggle_facet(facet, &key);
                 }
             }
             crate::panel::cull::apply_filter(&state, &app);

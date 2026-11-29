@@ -1145,7 +1145,9 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             // Recorded whether or not the develop is still the wanted one.
             tracing::error!("failed: {message}");
             if generation == st.develop.generation {
-                app.set_status(tr!("failed: {message}", message = message).into());
+                let text = tr!("failed: {message}", message = message);
+                app.set_status(text.as_str().into());
+                crate::toast::push(&mut st, app, Some("error"), crate::toast::Kind::Error, text);
                 app.set_busy(false);
                 // No fill of it is coming, nor a settle.
                 st.develop.fills_pending.clear();
@@ -1349,12 +1351,20 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             if let Some(shape) = st.develop.asked.get(&key).cloned() {
                 // Said once: a try again that fails too is the log's.
                 let (tries, why) = st.develop.mask_tries.entry(key).or_default();
-                if *tries == 0 {
-                    app.set_status(tr!("mask: {message}", message = message).into());
-                }
+                let show_toast = *tries == 0;
+                let toast_text = if show_toast {
+                    let text = tr!("mask: {message}", message = message);
+                    app.set_status(text.as_str().into());
+                    Some(text)
+                } else {
+                    None
+                };
                 *why = message;
                 let file = st.develop.learned_of.clone();
                 st.develop.masks_failed.insert(key, (shape, file));
+                if let Some(text) = toast_text {
+                    crate::toast::push(&mut st, app, Some("ai"), crate::toast::Kind::Error, text);
+                }
                 // A capture waiting on this shape is waiting no more.
                 app.window().request_redraw();
             }
@@ -1385,7 +1395,9 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             crate::panel::mask::tries_afresh(&mut st);
             st.sheets.fetch_failed.retain(|id| *id != model.id);
             let short = model.name.split(',').next().unwrap_or(model.name);
-            app.set_status(tr!("{name} is ready", name = short).into());
+            let ready = tr!("{name} is ready", name = short);
+            app.set_status(ready.as_str().into());
+            crate::toast::push(&mut st, app, Some("ai"), crate::toast::Kind::Info, ready);
             if model.id == greycard_ai::SAM3.id {
                 crate::panel::parts::model_answered(&mut st, app, true);
             }
@@ -2211,10 +2223,12 @@ fn start_or_ask(st: &mut State, app: &App, set: Pending, on_exists: export::OnEx
                 .iter()
                 .map(|p| p.display().to_string().into())
                 .collect();
-            app.set_overwrite_title(title.as_str().into());
-            app.set_overwrite_files(ModelRc::new(VecModel::from(files)));
+            app.global::<crate::OverwriteState>()
+                .set_title(title.as_str().into());
+            app.global::<crate::OverwriteState>()
+                .set_files(ModelRc::new(VecModel::from(files)));
             app.set_export_open(false);
-            app.set_overwrite_open(true);
+            app.global::<crate::OverwriteState>().set_open(true);
             app.set_status(tr!("{title}: overwrite?", title = title).into());
             // One question at a time: another Export waits for this.
             st.work.export_choosing = true;
@@ -2228,7 +2242,7 @@ fn start_or_ask(st: &mut State, app: &App, set: Pending, on_exists: export::OnEx
 /// The overwrite sheet's answer: 0 no, 1 keep both (the set under
 /// Increment), 2 overwrite.
 fn overwrite_answered(st: &mut State, app: &App, answer: i32) {
-    app.set_overwrite_open(false);
+    app.global::<crate::OverwriteState>().set_open(false);
     let Some(p) = st.work.export_pending.take() else {
         return;
     };
@@ -2501,12 +2515,13 @@ fn choose_export_folder(state: &Rc<Shared>, app: &App) {
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_overwrite_answered(move |answer| {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            overwrite_answered(&mut state.borrow_mut(), &app, answer);
-        });
+        app.global::<crate::OverwriteState>()
+            .on_answered(move |answer| {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                overwrite_answered(&mut state.borrow_mut(), &app, answer);
+            });
     }
     // Stop a set after the frame in hand.
     {
@@ -2532,7 +2547,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         });
     }
     // The jobs list's rows (§756): Stop is the export's own; Retry
-    // sends a failed export's frames again; Clear finished.
+    // sends a failed export's frames again.
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         app.on_job_stopped(move |id| {
@@ -2554,7 +2569,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let kind = state.borrow().work.jobs.kind(id);
             match kind {
                 Some(crate::jobs::Kind::Import) => app.invoke_import_stop(),
-                Some(crate::jobs::Kind::Match) => app.invoke_match_cancel(),
+                Some(crate::jobs::Kind::Match) => app.global::<crate::MatchState>().invoke_cancel(),
                 Some(crate::jobs::Kind::Archive) => app.invoke_archive_cancel(),
                 _ => {}
             }
@@ -2565,16 +2580,6 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         app.on_job_retried(move |id| {
             if let Some(app) = app_weak.upgrade() {
                 retry_job(&mut state.borrow_mut(), &app, id);
-            }
-        });
-    }
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_jobs_cleared(move || {
-            if let Some(app) = app_weak.upgrade() {
-                let mut st = state.borrow_mut();
-                st.work.jobs.clear_finished();
-                st.work.jobs.show(&app);
             }
         });
     }

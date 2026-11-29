@@ -517,6 +517,11 @@ mod tests {
     /// waiting, the answer delivered as the worker delivers it.
     fn answered() -> (App, Rc<Shared>, Rc<Worker>) {
         let (app, state, worker) = masks();
+        app.set_adjustment_names(ModelRc::new(VecModel::from(vec![
+            slint::SharedString::from("Global"),
+            slint::SharedString::from("Mask 1"),
+        ])));
+        app.set_adjustment_on(ModelRc::new(VecModel::from(vec![true])));
         app.set_target(1);
         a_turn();
         state.borrow_mut().develop.landscape_pending = Some(Pending {
@@ -566,6 +571,11 @@ mod tests {
             });
             st.develop.target = Some(0);
         }
+        app.set_adjustment_names(slint::ModelRc::new(slint::VecModel::from(vec![
+            slint::SharedString::from("Global"),
+            slint::SharedString::from("Mask 2"),
+        ])));
+        app.set_adjustment_on(slint::ModelRc::new(slint::VecModel::from(vec![true])));
         app.set_target(1);
         a_turn();
         assert_eq!(popups(&app), 0);
@@ -580,22 +590,21 @@ mod tests {
         assert!(!app.get_landscape_menu_shown());
     }
 
-    /// The button sits beside Sky and its menu is what was found, each
-    /// entry making its kind.
+    /// Landscape is offered beside Sky and its popup menu lists what was
+    /// found, each entry making its kind.
     #[test]
     fn the_button_is_beside_sky_and_its_menu_is_what_was_found() {
         let slint = greycard_slint::MASK_SLINT;
-        let (before, button) = slint
-            .split_once("landscape-button := PanelButton {")
-            .expect("the button");
-        let row = before.rsplit("HorizontalLayout {").next().unwrap();
-        assert!(row.contains("root.add-shape(\"Sky\""), "{row}");
-        assert!(button.contains("text: @tr(\"Landscape\");"));
-        assert!(button.contains("mountain.svg"));
-        assert!(button.contains("root.find-landscape(root.shape-mode)"));
-        let menu = button.split("Menu {").nth(1).unwrap();
+        let menu = slint
+            .split("float-landscape-menu := ContextMenuArea {")
+            .nth(1)
+            .expect("the landscape menu");
         assert!(menu.contains("for offer[i] in root.landscape-offers: MenuItem"));
         assert!(menu.contains("root.add-landscape(root.landscape-kinds[i])"));
+        assert!(slint.contains("text: @tr(\"Landscape\");"));
+        assert!(slint.contains("mountain.svg"));
+        assert!(slint.contains("root.create-with-landscape()"));
+        assert!(slint.contains("root.find-landscape(root.pending-op)"));
     }
 
     /// Pressed with no model in the store and none to offer this

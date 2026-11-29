@@ -463,6 +463,7 @@ fn take_current_settled_with(st: &mut State, app: &App, worker: &Worker, save: b
     // replaced: an undo of the switch shows the custom white again,
     // and a redo of it gives back nothing.
     crate::panel::color::forget_before_as_shot(st);
+    crate::panel::sync::clear_active_preset(st, app);
     if save && crate::sidecars::writable(st, c) {
         crate::sidecars::save_sidecar(st, c);
     }

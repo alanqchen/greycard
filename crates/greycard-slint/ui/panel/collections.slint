@@ -8,7 +8,7 @@
 // and touches no frame.
 
 import { Theme } from "../theme.slint";
-import { Section, ScrollPane, Look, EmptyLink } from "../controls.slint";
+import { Section, ScrollPane, EmptyLink } from "../controls.slint";
 import { CollectionChip } from "../structs.slint";
 
 component CollectionRow inherits Rectangle {
@@ -52,7 +52,7 @@ component CollectionRow inherits Rectangle {
         }
     }
     HorizontalLayout {
-        padding-left: 0;
+        padding-left: Theme.space-1;
         padding-right: Theme.space-2;
         spacing: Theme.space-1;
         if root.chip.smart: Image {
@@ -203,7 +203,7 @@ export component CollectionsSection inherits Section {
             font-size: Theme.font-xs;
             wrap: word-wrap;
         }
-        if root.collections.length == 0 && Look.plain: new-link := EmptyLink {
+        if root.collections.length == 0: new-link := EmptyLink {
             text: @tr("New collection...");
             clicked => { root.focus-keys(); root.add(); }
         }

@@ -57,9 +57,11 @@ mod stacks;
 mod sync;
 #[cfg(test)]
 pub(crate) mod testing;
+mod toast;
 #[cfg(test)]
 mod toggles;
 mod tree;
+mod ui_ctx;
 mod update;
 mod versions;
 mod web;
@@ -829,6 +831,7 @@ impl State {
                 settings_file: None,
                 batch: false,
                 app: app.as_weak(),
+                toasts: toast::ToastQueue::default(),
             },
             sheets: owners::Sheets {
                 delete_asked: None,
@@ -1019,6 +1022,8 @@ impl State {
                 bins: None,
                 scope: scope::Scope::default(),
                 curve_drag: None,
+                para_drag: None,
+                active_preset: None,
                 hover: None,
                 hover_shown: None,
                 // Nothing until a develop says so: a turn pressed
@@ -1033,6 +1038,7 @@ impl State {
                 turn_pressed: None,
                 crop_drag: None,
                 crop_draw: None,
+                crop_rotate: None,
                 crop_start: Default::default(),
                 crop_last: "Free".into(),
                 crop_start_due: false,
@@ -1175,6 +1181,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     panel::words::install(app, &state, &worker);
     panel::color::install(app, &state, &worker);
     panel::viewport::install(app, &state, &worker);
+    toast::install(app, &state);
     panel::deliver::install(app, &state, &worker);
     panel::export_queue::install(app, &state, &worker);
     panel::queue_view::install(app, &state, &worker);

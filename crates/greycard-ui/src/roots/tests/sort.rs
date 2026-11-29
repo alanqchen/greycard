@@ -461,24 +461,29 @@ fn a_time_shift_reorders_a_list_by_capture_time_once_the_index_has_it() {
     // The second body's two, _DSC0001 on screen.
     app.invoke_select(0);
     state.borrow_mut().views.picked = vec![0, 2];
-    app.invoke_time_shift_asked();
-    assert!(app.get_time_shift_open());
+    app.global::<crate::TimeShiftState>().invoke_asked();
+    assert!(app.global::<crate::TimeShiftState>().get_open());
     assert!(
-        app.get_time_shift_frame()
+        app.global::<crate::TimeShiftState>()
+            .get_frame()
             .starts_with("_DSC0001.tif: taken 2026-05-01 10:00:00 by its camera's clock"),
         "{}",
-        app.get_time_shift_frame()
+        app.global::<crate::TimeShiftState>().get_frame()
     );
-    assert_eq!(app.get_time_shift_to(), "2026-05-01 10:00:00");
-    app.set_time_shift_mode(SET.into());
-    app.set_time_shift_to("2026-05-01 10:00:02".into());
-    app.invoke_time_shift_edited();
     assert_eq!(
-        app.get_time_shift_said(),
+        app.global::<crate::TimeShiftState>().get_to(),
+        "2026-05-01 10:00:00"
+    );
+    app.global::<crate::TimeShiftState>().set_mode(SET.into());
+    app.global::<crate::TimeShiftState>()
+        .set_to("2026-05-01 10:00:02".into());
+    app.global::<crate::TimeShiftState>().invoke_edited();
+    assert_eq!(
+        app.global::<crate::TimeShiftState>().get_said(),
         "Moves 2 photos 0:02 later; _DSC0001.tif to 2026-05-01 10:00:02"
     );
-    app.invoke_time_shift_answered(1);
-    assert!(!app.get_time_shift_open());
+    app.global::<crate::TimeShiftState>().invoke_answered(1);
+    assert!(!app.global::<crate::TimeShiftState>().get_open());
     // The two frames' sidecars read in, and the shift made over them.
     crate::rows::land_pending(&state, &app, &worker);
     let b = root.join("b");
@@ -540,10 +545,10 @@ fn a_time_shift_reorders_a_list_by_capture_time_once_the_index_has_it() {
     };
     app.invoke_select(dsc[0] as i32);
     state.borrow_mut().views.picked = dsc;
-    app.invoke_time_shift_asked();
-    app.set_time_shift_delta("1d".into());
-    app.invoke_time_shift_edited();
-    app.invoke_time_shift_answered(1);
+    app.global::<crate::TimeShiftState>().invoke_asked();
+    app.global::<crate::TimeShiftState>().set_delta("1d".into());
+    app.global::<crate::TimeShiftState>().invoke_edited();
+    app.global::<crate::TimeShiftState>().invoke_answered(1);
     crate::rows::land_pending(&state, &app, &worker);
     writer.index_tree(&root, &mut |_| {}).unwrap();
     assert!(indexed(&state, &app, &worker));

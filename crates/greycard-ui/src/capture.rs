@@ -359,7 +359,7 @@ impl Shown {
                     }
                 }
             }
-            Self::Match => app.invoke_match_asked(),
+            Self::Match => app.global::<crate::MatchState>().invoke_asked(),
             Self::Refit => app.invoke_look_refit_asked(),
             Self::LookRemove | Self::LookRename => {
                 if app.get_look_name() == "none"
@@ -372,16 +372,16 @@ impl Shown {
                     }
                 }
                 if self == Self::LookRemove {
-                    app.invoke_look_remove_asked();
+                    app.global::<crate::LookRemoveState>().invoke_asked();
                 } else {
-                    app.invoke_look_rename_asked();
+                    app.global::<crate::LookRenameState>().invoke_asked();
                 }
             }
             Self::Matched => {
-                app.invoke_match_asked();
+                app.global::<crate::MatchState>().invoke_asked();
                 crate::panel::camera_match::fit_when_read(app, 100);
             }
-            Self::TimeShift => app.invoke_time_shift_asked(),
+            Self::TimeShift => app.global::<crate::TimeShiftState>().invoke_asked(),
             Self::Delete => app.invoke_delete_asked("selection".into()),
             Self::Archive => app.invoke_archive_header_pressed(0),
             Self::ArchiveRejects => app.invoke_archive_rejects_asked(0),

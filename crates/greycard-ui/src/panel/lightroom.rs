@@ -87,12 +87,12 @@ fn options(st: &State, app: &App, write: bool) -> Option<lrcat::Options> {
     Some(lrcat::Options {
         roots: st.lightroom.roots.clone(),
         write,
-        force: app.get_lr_force(),
+        force: app.global::<crate::LightroomState>().get_force(),
         // The field starts at the catalog's name; empty is none.
-        set: Some(app.get_lr_set().to_string()),
+        set: Some(app.global::<crate::LightroomState>().get_set().to_string()),
         library: st.views.index_path.clone()?,
         sidecars_in_folder: st.window.placement == greycard_edit::Placement::Folder,
-        no_creations: !app.get_lr_creations(),
+        no_creations: !app.global::<crate::LightroomState>().get_creations(),
     })
 }
 
@@ -108,16 +108,18 @@ pub(crate) fn open(st: &mut State, app: &App, catalog: PathBuf) {
     st.lightroom.catalog = Some(catalog.clone());
     st.lightroom.roots = std::mem::take(&mut st.lightroom.seed);
     st.lightroom.report = None;
-    app.set_lr_title(tr!("Import {name} from Lightroom", name = name).into());
-    app.set_lr_subtitle(tilde(&catalog).into());
-    app.set_lr_note("".into());
-    app.set_lr_set(name.into());
-    app.set_lr_creations(true);
-    app.set_lr_force(false);
-    app.set_lr_step(0);
-    app.set_lr_open(true);
+    app.global::<crate::LightroomState>()
+        .set_title(tr!("Import {name} from Lightroom", name = name).into());
+    app.global::<crate::LightroomState>()
+        .set_subtitle(tilde(&catalog).into());
+    app.global::<crate::LightroomState>().set_note("".into());
+    app.global::<crate::LightroomState>().set_set(name.into());
+    app.global::<crate::LightroomState>().set_creations(true);
+    app.global::<crate::LightroomState>().set_force(false);
+    app.global::<crate::LightroomState>().set_step(0);
+    app.global::<crate::LightroomState>().set_open(true);
     if st.views.index_path.is_none() {
-        app.set_lr_note(
+        app.global::<crate::LightroomState>().set_note(
             tr!("There is no library to import into: this installation has no data folder.").into(),
         );
         show(st, app);
@@ -140,9 +142,10 @@ pub(crate) fn dry_run(st: &mut State, app: &App) {
     st.lightroom.generation += 1;
     st.lightroom.reading = true;
     let generation = st.lightroom.generation;
-    app.set_lr_busy(true);
-    app.set_lr_busy_text(tr!("reading the catalog...").into());
-    app.set_lr_fraction(-1.0);
+    app.global::<crate::LightroomState>().set_busy(true);
+    app.global::<crate::LightroomState>()
+        .set_busy_text(tr!("reading the catalog...").into());
+    app.global::<crate::LightroomState>().set_fraction(-1.0);
     let weak = app.as_weak();
     std::thread::spawn(move || {
         let told = weak.clone();
@@ -208,8 +211,10 @@ pub(crate) fn heard(st: &State, app: &App, generation: u64, p: Progress) {
     if generation != st.lightroom.generation || !st.lightroom.reading {
         return;
     }
-    app.set_lr_busy_text(format!("{}...", progress_words(p)).into());
-    app.set_lr_fraction(fraction_of(p));
+    app.global::<crate::LightroomState>()
+        .set_busy_text(format!("{}...", progress_words(p)).into());
+    app.global::<crate::LightroomState>()
+        .set_fraction(fraction_of(p));
 }
 
 /// How far a step has come, 0 to 1, for the bar; below nothing for a
@@ -241,8 +246,8 @@ pub(crate) fn cancel(st: &mut State, app: &App) {
     st.lightroom.generation += 1;
     st.lightroom.reading = false;
     st.lightroom.then = Then::Nothing;
-    app.set_lr_busy(false);
-    app.set_lr_open(false);
+    app.global::<crate::LightroomState>().set_busy(false);
+    app.global::<crate::LightroomState>().set_open(false);
 }
 
 /// A dry run's answer, on the window's thread. One asked for before
@@ -260,15 +265,15 @@ pub(crate) fn landed(
         }
         st.lightroom.reading = false;
         st.lightroom.stop = None;
-        app.set_lr_busy(false);
+        app.global::<crate::LightroomState>().set_busy(false);
         match read {
             Ok(report) => {
-                app.set_lr_note("".into());
+                app.global::<crate::LightroomState>().set_note("".into());
                 st.lightroom.report = Some(report);
             }
             Err(e) => {
                 tracing::warn!("lightroom import: {e}");
-                app.set_lr_note(e.into());
+                app.global::<crate::LightroomState>().set_note(e.into());
                 st.lightroom.report = None;
             }
         }
@@ -277,9 +282,9 @@ pub(crate) fn landed(
     };
     match then {
         Then::Nothing => {}
-        Then::Report => app.set_lr_step(1),
+        Then::Report => app.global::<crate::LightroomState>().set_step(1),
         Then::Write => {
-            app.set_lr_step(1);
+            app.global::<crate::LightroomState>().set_step(1);
             write(state, app);
         }
     }
@@ -314,13 +319,18 @@ pub(crate) fn show(st: &State, app: &App) {
                 .collect()
         })
         .unwrap_or_default();
-    app.set_lr_roots(ModelRc::new(VecModel::from(roots)));
+    app.global::<crate::LightroomState>()
+        .set_roots(ModelRc::new(VecModel::from(roots)));
     let sheet = report.map(|r| r.sheet(&tilde)).unwrap_or_default();
     let (warning, remedy) = sheet.warning.unwrap_or_default();
-    app.set_lr_warning(warning.into());
-    app.set_lr_remedy(remedy.into());
-    app.set_lr_summary(sheet.summary.into());
-    app.set_lr_done(sheet.done.unwrap_or_default().into());
+    app.global::<crate::LightroomState>()
+        .set_warning(warning.into());
+    app.global::<crate::LightroomState>()
+        .set_remedy(remedy.into());
+    app.global::<crate::LightroomState>()
+        .set_summary(sheet.summary.into());
+    app.global::<crate::LightroomState>()
+        .set_done(sheet.done.unwrap_or_default().into());
     let details: Vec<ReportLine> = sheet
         .details
         .into_iter()
@@ -329,25 +339,29 @@ pub(crate) fn show(st: &State, app: &App) {
             text: text.into(),
         })
         .collect();
-    app.set_lr_details(ModelRc::new(VecModel::from(details)));
-    app.set_lr_has_creations(report.is_some_and(|r| {
-        r.collections.iter().any(|c| c.creation.is_some()) || !r.creations_left.is_empty()
-    }));
-    app.set_lr_already(report.map_or(0, |r| r.already) as i32);
-    app.set_lr_ready(
+    app.global::<crate::LightroomState>()
+        .set_details(ModelRc::new(VecModel::from(details)));
+    app.global::<crate::LightroomState>()
+        .set_has_creations(report.is_some_and(|r| {
+            r.collections.iter().any(|c| c.creation.is_some()) || !r.creations_left.is_empty()
+        }));
+    app.global::<crate::LightroomState>()
+        .set_already(report.map_or(0, |r| r.already) as i32);
+    app.global::<crate::LightroomState>().set_ready(
         report.is_some_and(|r| r.found > 0)
             && st.views.index_path.is_some()
             && st.window.write_sidecars,
     );
-    if !st.window.write_sidecars && app.get_lr_note().is_empty() {
-        app.set_lr_note(no_sidecars().into());
+    if !st.window.write_sidecars && app.global::<crate::LightroomState>().get_note().is_empty() {
+        app.global::<crate::LightroomState>()
+            .set_note(no_sidecars().into());
     }
 }
 
 /// A root's folder chosen: the mapping taken, the dry run again. A
 /// folder chosen after the sheet was closed is let go.
 pub(crate) fn root_chosen(st: &mut State, app: &App, row: usize, folder: PathBuf) {
-    if !app.get_lr_open() {
+    if !app.global::<crate::LightroomState>().get_open() {
         return;
     }
     let Some(catalog) = st
@@ -372,7 +386,8 @@ pub(crate) fn write(state: &Rc<Shared>, app: &App) {
         return;
     }
     if !st.window.write_sidecars {
-        app.set_lr_note(no_sidecars().into());
+        app.global::<crate::LightroomState>()
+            .set_note(no_sidecars().into());
         return;
     }
     let (Some(catalog), Some(opts)) = (st.lightroom.catalog.clone(), write_options(&mut st, app))
@@ -381,10 +396,11 @@ pub(crate) fn write(state: &Rc<Shared>, app: &App) {
     };
     // The sheet stays up while it writes, so nothing is edited under
     // it; its progress is on the status line and under the button.
-    app.set_lr_busy(true);
-    app.set_lr_busy_text(tr!("writing...").into());
-    app.set_lr_fraction(0.0);
-    app.set_lr_running(true);
+    app.global::<crate::LightroomState>().set_busy(true);
+    app.global::<crate::LightroomState>()
+        .set_busy_text(tr!("writing...").into());
+    app.global::<crate::LightroomState>().set_fraction(0.0);
+    app.global::<crate::LightroomState>().set_running(true);
     // On the jobs list (§756), by thousandths of the write; it runs to
     // its end.
     st.work.jobs.start_work(
@@ -406,7 +422,7 @@ pub(crate) fn write(state: &Rc<Shared>, app: &App) {
                 }
                 let line = progress_line(p);
                 let _ = told.upgrade_in_event_loop(move |app| {
-                    if app.get_lr_running() {
+                    if app.global::<crate::LightroomState>().get_running() {
                         if let Some(state) = STATE.with(|s| s.borrow().clone()) {
                             let mut st = state.borrow_mut();
                             if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Lightroom)
@@ -417,8 +433,10 @@ pub(crate) fn write(state: &Rc<Shared>, app: &App) {
                             }
                         }
                         say(&app, line);
-                        app.set_lr_busy_text(format!("{}...", progress_words(p)).into());
-                        app.set_lr_fraction(fraction_of(p));
+                        app.global::<crate::LightroomState>()
+                            .set_busy_text(format!("{}...", progress_words(p)).into());
+                        app.global::<crate::LightroomState>()
+                            .set_fraction(fraction_of(p));
                     }
                 });
             })
@@ -510,8 +528,8 @@ pub(crate) fn wrote(
     report: std::result::Result<Report, String>,
     keys: Vec<PathBuf>,
 ) {
-    app.set_lr_running(false);
-    app.set_lr_busy(false);
+    app.global::<crate::LightroomState>().set_running(false);
+    app.global::<crate::LightroomState>().set_busy(false);
     let line = {
         let mut st = state.borrow_mut();
         st.lightroom.thread = None;
@@ -538,13 +556,14 @@ pub(crate) fn wrote(
                     ),
                     None => tr!("imported the catalog"),
                 };
-                app.set_lr_note("".into());
+                app.global::<crate::LightroomState>().set_note("".into());
                 st.lightroom.report = Some(report);
                 line
             }
             Err(e) => {
                 tracing::warn!("lightroom import: {e}");
-                app.set_lr_note(tr!("Not imported: {e}", e = e).into());
+                app.global::<crate::LightroomState>()
+                    .set_note(tr!("Not imported: {e}", e = e).into());
                 tr!("the catalog was not imported: {e}", e = e)
             }
         }
@@ -552,7 +571,9 @@ pub(crate) fn wrote(
     {
         let mut st = state.borrow_mut();
         if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Lightroom) {
-            if st.lightroom.report.is_none() || app.get_lr_note() != "" {
+            if st.lightroom.report.is_none()
+                || app.global::<crate::LightroomState>().get_note() != ""
+            {
                 st.work.jobs.mark_failed(id);
             }
             st.work.jobs.finish(id, false, line.clone());
@@ -566,17 +587,17 @@ pub(crate) fn wrote(
         let st = state.borrow();
         show(&st, app);
     }
-    app.set_lr_step(2);
-    app.set_lr_open(true);
+    app.global::<crate::LightroomState>().set_step(2);
+    app.global::<crate::LightroomState>().set_open(true);
     // The pane's line goes after a while; the status plate keeps it
     // until the next words.
     let weak = app.as_weak();
     slint::Timer::single_shot(std::time::Duration::from_secs(20), move || {
         if let Some(app) = weak.upgrade()
-            && !app.get_lr_running()
-            && app.get_lr_status() == line.as_str()
+            && !app.global::<crate::LightroomState>().get_running()
+            && app.global::<crate::LightroomState>().get_status() == line.as_str()
         {
-            app.set_lr_status("".into());
+            app.global::<crate::LightroomState>().set_status("".into());
         }
     });
 }
@@ -659,14 +680,14 @@ pub(crate) fn reread_written(state: &Rc<Shared>, app: &App, keys: Vec<PathBuf>, 
 
 fn say(app: &App, line: String) {
     app.set_status(line.as_str().into());
-    app.set_lr_status(line.into());
+    app.global::<crate::LightroomState>()
+        .set_status(line.into());
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>) {
-    {
-        let weak = app.as_weak();
-        app.on_lr_asked(move || {
-            let app = weak.unwrap();
+    let ctx = crate::ui_ctx::UiCtx::state_only(app, state);
+    app.global::<crate::LightroomState>()
+        .on_asked(ctx.on(|app, _| {
             let start = dirs::picture_dir()
                 .or_else(dirs::home_dir)
                 .unwrap_or_default();
@@ -696,13 +717,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                     });
                 },
             );
-        });
-    }
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_lr_choose_root(move |row| {
-            let app = weak.unwrap();
+        }));
+    app.global::<crate::LightroomState>()
+        .on_choose_root(ctx.on1(|app, state, row| {
             let st = state.borrow();
             let Some(root) = st
                 .lightroom
@@ -740,48 +757,34 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                             Ok(None) => {}
                             Err(e) => {
                                 tracing::warn!("folder chooser: {e:#}");
-                                app.set_lr_note(chooser::chooser_failed(&e).into());
+                                app.global::<crate::LightroomState>()
+                                    .set_note(chooser::chooser_failed(&e).into());
                             }
                         }
                     });
                 },
             );
-        });
-    }
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_lr_check(move || {
-            let app = weak.unwrap();
+        }));
+    app.global::<crate::LightroomState>()
+        .on_check(ctx.on(|app, state| {
             let mut st = state.borrow_mut();
             // The set, the switches as they are now: the report is of
             // what a write would do with them.
             st.lightroom.then = Then::Report;
             dry_run(&mut st, &app);
-        });
-    }
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_lr_cancel(move || {
-            let app = weak.unwrap();
+        }));
+    app.global::<crate::LightroomState>()
+        .on_cancel(ctx.on(|app, state| {
             cancel(&mut state.borrow_mut(), &app);
-        });
-    }
-    {
-        let weak = app.as_weak();
-        app.on_lr_back(move || {
-            weak.unwrap().set_lr_step(0);
-        });
-    }
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_lr_write(move || {
-            let app = weak.unwrap();
-            write(&state, &app);
-        });
-    }
+        }));
+    app.global::<crate::LightroomState>()
+        .on_back(ctx.on(|app, _| {
+            app.global::<crate::LightroomState>().set_step(0);
+        }));
+    app.global::<crate::LightroomState>()
+        .on_write(ctx.on(|app, state| {
+            write(state, &app);
+        }));
 }
 
 #[cfg(test)]
@@ -886,13 +889,17 @@ mod tests {
         // The roots: the folder of the root's name beside the catalog,
         // guessed, and its files found.
         open(&mut state.borrow_mut(), &app, catalog.clone());
-        assert!(app.get_lr_open());
-        assert_eq!(app.get_lr_step(), 0);
-        assert_eq!(app.get_lr_set(), "Shoot", "the catalog's name");
-        assert!(app.get_lr_busy());
+        assert!(app.global::<crate::LightroomState>().get_open());
+        assert_eq!(app.global::<crate::LightroomState>().get_step(), 0);
+        assert_eq!(
+            app.global::<crate::LightroomState>().get_set(),
+            "Shoot",
+            "the catalog's name"
+        );
+        assert!(app.global::<crate::LightroomState>().get_busy());
         land_now(&state, &app);
-        assert!(!app.get_lr_busy());
-        let roots = app.get_lr_roots();
+        assert!(!app.global::<crate::LightroomState>().get_busy());
+        let roots = app.global::<crate::LightroomState>().get_roots();
         assert_eq!(roots.row_count(), 1);
         let r = roots.row_data(0).unwrap();
         assert_eq!(r.catalog, "D:/Away/Shoots/");
@@ -904,8 +911,11 @@ mod tests {
         );
         assert!(r.taken);
         assert_eq!(r.state, "found, 2 of 2 checked");
-        assert!(app.get_lr_has_creations(), "the book");
-        assert!(app.get_lr_ready());
+        assert!(
+            app.global::<crate::LightroomState>().get_has_creations(),
+            "the book"
+        );
+        assert!(app.global::<crate::LightroomState>().get_ready());
 
         // A folder chosen in its place: the mapping is the command's
         // --root, and the dry run says so.
@@ -913,30 +923,45 @@ mod tests {
         std::fs::create_dir_all(&elsewhere).unwrap();
         root_chosen(&mut state.borrow_mut(), &app, 0, elsewhere.clone());
         land_now(&state, &app);
-        let r = app.get_lr_roots().row_data(0).unwrap();
+        let r = app
+            .global::<crate::LightroomState>()
+            .get_roots()
+            .row_data(0)
+            .unwrap();
         assert!(!r.taken);
         assert!(r.state.starts_with("not found in "), "{}", r.state);
         assert!(r.state.ends_with("elsewhere"), "{}", r.state);
-        assert!(!app.get_lr_ready(), "nothing found, nothing to write");
+        assert!(
+            !app.global::<crate::LightroomState>().get_ready(),
+            "nothing found, nothing to write"
+        );
         root_chosen(&mut state.borrow_mut(), &app, 0, dir.join("Shoots"));
         land_now(&state, &app);
-        assert!(app.get_lr_ready());
+        assert!(app.global::<crate::LightroomState>().get_ready());
 
         // The set emptied and the book left out, then Check: the
         // summary, and under Details the rest of the report for those
         // options.
-        app.set_lr_set("".into());
-        app.set_lr_creations(false);
+        app.global::<crate::LightroomState>().set_set("".into());
+        app.global::<crate::LightroomState>().set_creations(false);
         state.borrow_mut().lightroom.then = Then::Report;
         state.borrow_mut().lightroom.generation += 1;
         land_now(&state, &app);
-        assert_eq!(app.get_lr_step(), 1);
+        assert_eq!(app.global::<crate::LightroomState>().get_step(), 1);
         assert_eq!(
-            app.get_lr_summary(),
+            app.global::<crate::LightroomState>().get_summary(),
             "2 photos, all found. 1 with edits. 1 collection."
         );
-        assert_eq!(app.get_lr_warning(), "", "the catalog has no log to miss");
-        assert_eq!(app.get_lr_done(), "", "nothing written yet");
+        assert_eq!(
+            app.global::<crate::LightroomState>().get_warning(),
+            "",
+            "the catalog has no log to miss"
+        );
+        assert_eq!(
+            app.global::<crate::LightroomState>().get_done(),
+            "",
+            "nothing written yet"
+        );
         let opts = Options {
             roots: vec![("D:/Away/Shoots/".into(), dir.join("Shoots"))],
             set: Some(String::new()),
@@ -946,7 +971,8 @@ mod tests {
         };
         let command = lrcat::import(&catalog, &opts).unwrap();
         let details: Vec<(String, String)> = app
-            .get_lr_details()
+            .global::<crate::LightroomState>()
+            .get_details()
             .iter()
             .map(|l| (l.label.to_string(), l.text.to_string()))
             .collect();
@@ -975,7 +1001,11 @@ mod tests {
             !details.iter().any(|(_, t)| t.contains("--")),
             "{details:?}"
         );
-        assert!(!app.get_lr_summary().contains("--"));
+        assert!(
+            !app.global::<crate::LightroomState>()
+                .get_summary()
+                .contains("--")
+        );
         // The command says what it always said.
         assert_eq!(
             command
@@ -990,7 +1020,7 @@ mod tests {
         // nothing.
         let stale = state.borrow().lightroom.generation - 1;
         landed(&state, &app, stale, Err("late".into()));
-        assert_eq!(app.get_lr_note(), "");
+        assert_eq!(app.global::<crate::LightroomState>().get_note(), "");
         crate::testing::remove_scratch(state, &dir);
     }
 
@@ -1006,8 +1036,15 @@ mod tests {
         state.borrow_mut().window.write_sidecars = true;
         state.borrow_mut().views.index_path = Some(dir.join("library").join("library.sqlite"));
         open(&mut state.borrow_mut(), &app, catalog);
-        assert_eq!(app.get_lr_busy_text(), "reading the catalog...");
-        assert_eq!(app.get_lr_fraction(), -1.0, "the read counts nothing");
+        assert_eq!(
+            app.global::<crate::LightroomState>().get_busy_text(),
+            "reading the catalog..."
+        );
+        assert_eq!(
+            app.global::<crate::LightroomState>().get_fraction(),
+            -1.0,
+            "the read counts nothing"
+        );
         let generation = state.borrow().lightroom.generation;
         heard(
             &state.borrow(),
@@ -1015,9 +1052,13 @@ mod tests {
             generation,
             Progress::Mapping { done: 3, of: 12 },
         );
-        assert_eq!(app.get_lr_fraction(), 0.25, "the bar follows the step");
         assert_eq!(
-            app.get_lr_busy_text(),
+            app.global::<crate::LightroomState>().get_fraction(),
+            0.25,
+            "the bar follows the step"
+        );
+        assert_eq!(
+            app.global::<crate::LightroomState>().get_busy_text(),
             "looking for the catalog's folders, 3 of 12..."
         );
         heard(
@@ -1030,7 +1071,7 @@ mod tests {
             },
         );
         assert_eq!(
-            app.get_lr_busy_text(),
+            app.global::<crate::LightroomState>().get_busy_text(),
             "looking for the catalog's files, 1,200 of 23,000..."
         );
         // The status line's words are the same, the import named.
@@ -1046,12 +1087,12 @@ mod tests {
             Progress::Mapping { done: 1, of: 12 },
         );
         assert_eq!(
-            app.get_lr_busy_text(),
+            app.global::<crate::LightroomState>().get_busy_text(),
             "looking for the catalog's files, 1,200 of 23,000..."
         );
         // Nor one that has landed, its last word posted behind it.
         land_now(&state, &app);
-        assert!(!app.get_lr_busy());
+        assert!(!app.global::<crate::LightroomState>().get_busy());
         heard(
             &state.borrow(),
             &app,
@@ -1059,7 +1100,7 @@ mod tests {
             Progress::Mapping { done: 1, of: 12 },
         );
         assert_eq!(
-            app.get_lr_busy_text(),
+            app.global::<crate::LightroomState>().get_busy_text(),
             "looking for the catalog's files, 1,200 of 23,000..."
         );
         crate::testing::remove_scratch(state, &dir);
@@ -1079,7 +1120,7 @@ mod tests {
         state.borrow_mut().window.write_sidecars = true;
         state.borrow_mut().views.index_path = Some(library.clone());
         open(&mut state.borrow_mut(), &app, catalog.clone());
-        assert!(app.get_lr_busy());
+        assert!(app.global::<crate::LightroomState>().get_busy());
         // As a --sheet capture's write step asks for it.
         state.borrow_mut().lightroom.then = Then::Write;
         let (generation, stop, opts) = {
@@ -1091,9 +1132,9 @@ mod tests {
             )
         };
         assert!(!stop.load(Ordering::Relaxed));
-        app.invoke_lr_cancel();
-        assert!(!app.get_lr_open());
-        assert!(!app.get_lr_busy());
+        app.global::<crate::LightroomState>().invoke_cancel();
+        assert!(!app.global::<crate::LightroomState>().get_open());
+        assert!(!app.global::<crate::LightroomState>().get_busy());
         assert!(stop.load(Ordering::Relaxed), "the thread told to stop");
         {
             let st = state.borrow();
@@ -1107,9 +1148,9 @@ mod tests {
         let read = caught(|| lrcat::import(&catalog, &opts));
         assert!(read.is_ok());
         landed(&state, &app, generation, read);
-        assert!(!app.get_lr_open());
-        assert_eq!(app.get_lr_step(), 0);
-        assert!(!app.get_lr_running());
+        assert!(!app.global::<crate::LightroomState>().get_open());
+        assert_eq!(app.global::<crate::LightroomState>().get_step(), 0);
+        assert!(!app.global::<crate::LightroomState>().get_running());
         {
             let st = state.borrow();
             assert!(st.lightroom.report.is_none(), "the answer dropped");
@@ -1127,15 +1168,15 @@ mod tests {
         root_chosen(&mut state.borrow_mut(), &app, 0, dir.join("Shoots"));
         assert_eq!(state.borrow().lightroom.generation, closed);
         assert!(!state.borrow().lightroom.reading);
-        assert!(!app.get_lr_busy());
+        assert!(!app.global::<crate::LightroomState>().get_busy());
 
         // A write running: Cancel leaves the sheet up.
         open(&mut state.borrow_mut(), &app, catalog);
         land_now(&state, &app);
         state.borrow_mut().lightroom.thread = Some(std::thread::spawn(|| {}));
         let generation = state.borrow().lightroom.generation;
-        app.invoke_lr_cancel();
-        assert!(app.get_lr_open());
+        app.global::<crate::LightroomState>().invoke_cancel();
+        assert!(app.global::<crate::LightroomState>().get_open());
         assert_eq!(state.borrow().lightroom.generation, generation);
         let thread = state.borrow_mut().lightroom.thread.take().unwrap();
         thread.join().unwrap();
@@ -1153,7 +1194,7 @@ mod tests {
         state.borrow_mut().window.write_sidecars = true;
         state.borrow_mut().views.index_path = Some(dir.join("library").join("library.sqlite"));
         open(&mut state.borrow_mut(), &app, catalog);
-        assert!(app.get_lr_busy());
+        assert!(app.global::<crate::LightroomState>().get_busy());
         let generation = state.borrow().lightroom.generation;
         let read = std::thread::spawn(|| caught(|| panic!("a catalog unlike any other")))
             .join()
@@ -1163,10 +1204,10 @@ mod tests {
             Some("the import failed: a catalog unlike any other")
         );
         landed(&state, &app, generation, read);
-        assert!(!app.get_lr_busy());
-        assert!(app.get_lr_open());
+        assert!(!app.global::<crate::LightroomState>().get_busy());
+        assert!(app.global::<crate::LightroomState>().get_open());
         assert_eq!(
-            app.get_lr_note(),
+            app.global::<crate::LightroomState>().get_note(),
             "the import failed: a catalog unlike any other"
         );
         assert!(!state.borrow().lightroom.busy());
@@ -1293,15 +1334,20 @@ mod tests {
         }
         open(&mut state.borrow_mut(), &app, catalog);
         land_now(&state, &app);
-        assert_eq!(app.get_lr_roots().row_count(), 1);
-        assert!(!app.get_lr_ready());
         assert_eq!(
-            app.get_lr_note(),
+            app.global::<crate::LightroomState>()
+                .get_roots()
+                .row_count(),
+            1
+        );
+        assert!(!app.global::<crate::LightroomState>().get_ready());
+        assert_eq!(
+            app.global::<crate::LightroomState>().get_note(),
             "This run writes no sidecars (--no-sidecars), so nothing can be imported."
         );
         write(&state, &app);
         assert!(state.borrow().lightroom.thread.is_none());
-        assert!(!app.get_lr_running());
+        assert!(!app.global::<crate::LightroomState>().get_running());
         for n in ["IMG_0001.CR3", "IMG_0002.CR3"] {
             assert!(greycard_edit::Sidecar::find(&dir.join("Shoots").join(n)).is_none());
         }
@@ -1360,21 +1406,25 @@ mod tests {
         }
         wrote(&state, &app, report, keys);
         assert_eq!(state.borrow().views.collections.recent, ["added-to-before"]);
-        assert!(app.get_lr_open());
-        assert_eq!(app.get_lr_step(), 2);
-        assert!(!app.get_lr_running());
+        assert!(app.global::<crate::LightroomState>().get_open());
+        assert_eq!(app.global::<crate::LightroomState>().get_step(), 2);
+        assert!(!app.global::<crate::LightroomState>().get_running());
         assert!(
             app.get_status()
                 .starts_with("imported the catalog: 2 photos written"),
             "{}",
             app.get_status()
         );
-        assert_eq!(app.get_lr_done(), "Wrote 2 sidecars.");
+        assert_eq!(
+            app.global::<crate::LightroomState>().get_done(),
+            "Wrote 2 sidecars."
+        );
         // Under Details, what the write did, and the root as the report
         // found it, not "as chosen" for the mapping the write was
         // handed.
         let details: Vec<(String, String)> = app
-            .get_lr_details()
+            .global::<crate::LightroomState>()
+            .get_details()
             .iter()
             .map(|l| (l.label.to_string(), l.text.to_string()))
             .collect();
@@ -1462,7 +1512,11 @@ mod tests {
             ..Report::default()
         });
         show(&state.borrow(), &app);
-        let roots: Vec<LightroomRoot> = app.get_lr_roots().iter().collect();
+        let roots: Vec<LightroomRoot> = app
+            .global::<crate::LightroomState>()
+            .get_roots()
+            .iter()
+            .collect();
         let shown: Vec<(&str, &str, &str)> = roots
             .iter()
             .map(|r| (r.name.as_str(), r.under.as_str(), r.state.as_str()))
@@ -1491,29 +1545,32 @@ mod tests {
         use i_slint_backend_testing::ElementHandle;
         let app = crate::testing::window(0);
         let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
-        app.set_lr_step(1);
-        app.set_lr_title("Import the catalog Shoots.lrcat".into());
-        app.set_lr_warning(
+        app.global::<crate::LightroomState>().set_step(1);
+        app.global::<crate::LightroomState>()
+            .set_title("Import the catalog Shoots.lrcat".into());
+        app.global::<crate::LightroomState>().set_warning(
             "The catalog was copied without its log: the edits Lightroom made \
              since it last closed the catalog may be missing from what the \
              import reads, and from what it writes."
                 .into(),
         );
-        app.set_lr_remedy(
+        app.global::<crate::LightroomState>().set_remedy(
             "Close Lightroom, so that it writes its log into the catalog, then \
              copy the catalog again with the file beside it that ends in -wal, \
              and choose the copy."
                 .into(),
         );
-        app.set_lr_summary("12 photos to write, 3 collections, and 40 keywords.".into());
+        app.global::<crate::LightroomState>()
+            .set_summary("12 photos to write, 3 collections, and 40 keywords.".into());
         let details: Vec<ReportLine> = (0..20)
             .map(|i| ReportLine {
                 label: "frame".into(),
                 text: format!("IMG_{i:04}.CR3: exposure, white balance, and crop").into(),
             })
             .collect();
-        app.set_lr_details(ModelRc::new(VecModel::from(details)));
-        app.set_lr_open(true);
+        app.global::<crate::LightroomState>()
+            .set_details(ModelRc::new(VecModel::from(details)));
+        app.global::<crate::LightroomState>().set_open(true);
         crate::testing::settle(&app);
         ElementHandle::find_by_element_id(&app, "LightroomSheet::details-fold")
             .next()

@@ -7,7 +7,6 @@
 use std::rc::Rc;
 
 use greycard_edit::Edit;
-use slint::ComponentHandle;
 
 use crate::panel::browser::{chosen_frames, migrate_frame, show_badges, show_thumb, thumb_turns};
 use crate::panel::cull::leave_cull;
@@ -151,69 +150,58 @@ pub(crate) fn reset_onto(
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
+    let ctx = crate::ui_ctx::UiCtx::new(app, state, worker);
     // The history's head: the frame on screen.
-    {
-        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_history_reset(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let mut st = state.borrow_mut();
-            if refused(&st, "a reset") {
-                return;
+    app.on_history_reset(ctx.on_w(|app, state, worker| {
+        let mut st = state.borrow_mut();
+        if refused(&st, "a reset") {
+            return;
+        }
+        let Some(c) = st.current else {
+            return;
+        };
+        if let Some(why) = crate::rows::not_kept(&st, c) {
+            app.set_status(why.into());
+            return;
+        }
+        // In culling the panel is not the frame's: the sidecar
+        // takes the step on its own, and the leaving develops it.
+        if st.culling.cull.is_some() {
+            if reset_line(&mut st, c) {
+                leave_cull(&mut st, &app, worker, None);
             }
-            let Some(c) = st.current else {
-                return;
-            };
-            if let Some(why) = crate::rows::not_kept(&st, c) {
-                app.set_status(why.into());
-                return;
-            }
-            // In culling the panel is not the frame's: the sidecar
-            // takes the step on its own, and the leaving develops it.
-            if st.culling.cull.is_some() {
-                if reset_line(&mut st, c) {
-                    leave_cull(&mut st, &app, &worker, None);
-                }
-                return;
-            }
-            let recorded = record_panel(&mut st, &app);
-            if reset_line(&mut st, c) || recorded {
-                st.develop.status_kept = None;
-                take_current(&mut st, &app, &worker);
-            }
-        });
-    }
+            return;
+        }
+        let recorded = record_panel(&mut st, &app);
+        if reset_line(&mut st, c) || recorded {
+            st.develop.status_kept = None;
+            take_current(&mut st, &app, worker);
+        }
+    }));
     // The frame menu: the selection, once its sidecars are in.
-    {
-        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_menu_reset(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let st = state.borrow();
-            if refused(&st, "a reset") {
-                return;
-            }
-            let keys: Vec<crate::versions::Key> = chosen_frames(&st)
-                .into_iter()
-                .filter_map(|c| st.key_of(c))
-                .collect();
-            drop(st);
-            crate::rows::request(
-                &state,
-                &app,
-                &worker,
-                keys,
-                crate::rows::Scope::Line,
-                crate::rows::Request::Reset,
-                Box::new(move |state, app, worker, at| {
-                    let chosen: Vec<usize> = at.into_iter().flatten().collect();
-                    reset_onto(&mut state.borrow_mut(), app, worker, &chosen);
-                }),
-            );
-        });
-    }
+    app.on_menu_reset(ctx.on_w(|app, state, worker| {
+        let st = state.borrow();
+        if refused(&st, "a reset") {
+            return;
+        }
+        let keys: Vec<crate::versions::Key> = chosen_frames(&st)
+            .into_iter()
+            .filter_map(|c| st.key_of(c))
+            .collect();
+        drop(st);
+        crate::rows::request(
+            state,
+            &app,
+            worker,
+            keys,
+            crate::rows::Scope::Line,
+            crate::rows::Request::Reset,
+            Box::new(move |state, app, worker, at| {
+                let chosen: Vec<usize> = at.into_iter().flatten().collect();
+                reset_onto(&mut state.borrow_mut(), app, worker, &chosen);
+            }),
+        );
+    }));
 }
 
 #[cfg(test)]

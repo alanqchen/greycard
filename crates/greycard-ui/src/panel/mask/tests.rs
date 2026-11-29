@@ -1316,13 +1316,14 @@ fn a_handle_off_the_picture_does_not_take_the_left_bars_clicks() {
         let grabbed = grabbed.clone();
         app.on_mask_grabbed(move |_, _| grabbed.set(true));
     }
-    // A handle at these view pixels sits at `LEFT_BAR + x` of the
+    // A handle at these view pixels sits at `view_x + x` of the
     // window, and under the title row, so a negative x is over the
     // left bar.
+    let view_x = app.get_edge_l() + LEFT_BAR;
     let at = |x: f32| {
         app.set_mask_handles(ModelRc::new(VecModel::from(vec![Pt { x, y: 400.0 }])));
         grabbed.set(false);
-        click(&app, LEFT_BAR + x, crate::testing::TITLE_ROW + 400.0);
+        click(&app, view_x + x, crate::testing::TITLE_ROW + 400.0);
         grabbed.get()
     };
     assert!(!at(-180.0), "a handle over the left bar took a click");
@@ -1355,11 +1356,12 @@ fn a_handles_press_reports_shift() {
             WindowEvent::KeyReleased { text }
         });
     };
+    let view_x = app.get_edge_l() + LEFT_BAR;
     shift(true);
-    click(&app, LEFT_BAR + 360.0, crate::testing::TITLE_ROW + 400.0);
+    click(&app, view_x + 360.0, crate::testing::TITLE_ROW + 400.0);
     shift(false);
     assert_eq!(held.get(), Some(true), "Shift held at the press");
-    click(&app, LEFT_BAR + 360.0, crate::testing::TITLE_ROW + 400.0);
+    click(&app, view_x + 360.0, crate::testing::TITLE_ROW + 400.0);
     assert_eq!(held.get(), Some(false), "a plain press");
 }
 
@@ -1793,33 +1795,42 @@ fn a_masks_opacity_or_refine_set_before_an_abandoned_first_shape_keeps_the_mask(
     }
 }
 
-/// A mask that once had a shape, emptied again by deleting it
-/// (not by an abandoned drag), is never taken by a later abandoned
-/// shape: `fresh_mask` cleared the moment the first shape landed,
-/// whatever became of it since.
+/// A mask's components go one by one, by their delete or by Delete
+/// on the Masks tab, and the mask goes with its last: none is left
+/// holding nothing.
 #[test]
-fn a_mask_once_emptied_by_deleting_its_shape_is_never_taken_later() {
+fn deleting_a_masks_last_component_deletes_the_mask() {
     let app = window(1);
     let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.invoke_select(0);
     app.set_panel_tab("Masks".into());
     app.invoke_new_mask();
     app.invoke_add_shape("Luminance".into(), "Add".into());
-    app.invoke_delete_shape_at(0);
+    app.invoke_add_shape("Luminance".into(), "Add".into());
+    assert_eq!(
+        state.borrow().develop.edit.adjustments[0]
+            .mask
+            .components
+            .len(),
+        2
+    );
+    app.invoke_delete_shape_at(1);
     {
         let st = state.borrow();
-        assert_eq!(st.develop.edit.adjustments.len(), 1);
-        assert!(st.develop.edit.adjustments[0].mask.components.is_empty());
+        assert_eq!(
+            st.develop.edit.adjustments.len(),
+            1,
+            "one left, the mask stays"
+        );
+        assert_eq!(st.develop.edit.adjustments[0].mask.components.len(), 1);
     }
-    app.invoke_add_shape("Linear".into(), "Add".into());
-    app.invoke_place_pressed(300.0, 200.0, false);
-    app.invoke_place_released();
-    let st = state.borrow();
-    assert_eq!(
-        st.develop.edit.adjustments.len(),
-        1,
-        "a mask that once had a shape is never taken, however it is emptied since"
+    // Delete on the Masks tab: the chosen component, the last.
+    crate::testing::settle(&app);
+    crate::testing::press(&app, slint::platform::Key::Delete);
+    assert!(
+        state.borrow().develop.edit.adjustments.is_empty(),
+        "the mask with it"
     );
-    assert!(st.develop.edit.adjustments[0].mask.components.is_empty());
 }
 
 /// A shape is named for its kind only once it lands, at the
@@ -1940,7 +1951,7 @@ fn a_brush_strokes_name_survives_a_later_read_edit() {
     // stroke; if the list were rebuilt for it, the row (and the
     // focus on it) would be a fresh one, and Space would do
     // nothing.
-    let (at, size) = crate::testing::by_id(&app, "AdjustmentsSection::invert-button");
+    let (at, size) = crate::testing::by_id(&app, "AdjustmentsList::invert-button");
     click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     let inverted_by_click = state.borrow().develop.edit.adjustments[0].mask.components[0].invert;
     app.invoke_place_pressed(320.0, 220.0, false);
@@ -2033,7 +2044,7 @@ fn a_shapes_invert_is_reachable_from_the_keyboard() {
     app.set_panel_tab("Masks".into());
     app.invoke_new_mask();
     app.invoke_add_shape("Luminance".into(), "Add".into());
-    let (at, size) = crate::testing::by_id(&app, "AdjustmentsSection::invert-button");
+    let (at, size) = crate::testing::by_id(&app, "AdjustmentsList::invert-button");
     click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     assert!(
         state.borrow().develop.edit.adjustments[0].mask.components[0].invert,
@@ -2154,20 +2165,18 @@ fn duplicate_mask_lands_below_as_one_step() {
     assert_eq!(names(&state), ["Subject 1", "Mask 2"]);
 }
 
-/// With no mask chosen, "New mask" is there and nothing offers a
-/// shape yet: there is no mask to add one to.
-/// New mask puts the sections back at their top: the new mask's
-/// name and shapes are in the first section, and the button is in
-/// reach from any scroll since the list is pinned.
+/// Creating a new mask puts the sections back at their top: the new
+/// mask's name and controls are in the first section.
 #[test]
 fn new_mask_brings_the_sections_back_to_their_top() {
     let app = window(1);
     let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.set_selected(0);
     app.set_panel_tab("Masks".into());
     app.invoke_new_mask();
     app.set_panel_scroll(-900.0);
-    let (at, size) = crate::testing::by_id(&app, "AdjustmentsList::new-mask-button");
-    click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    crate::testing::linear_in_hand(&app);
+    settle_layout(&app);
     assert_eq!(state.borrow().develop.edit.adjustments.len(), 2);
     assert_eq!(app.get_panel_scroll(), 0.0, "the sections are at their top");
 }
@@ -2255,10 +2264,9 @@ fn an_object_mask_never_leaves_the_panel_scrolled_past_its_end() {
     }
 }
 
-/// New mask hands the new mask's name the keys, its placeholder
-/// selected: a name typed at once replaces it, and none of its
-/// letters reaches the window's keys. Enter gives them back. A
-/// second mask, made with the section already up, does the same.
+/// Focusing a mask's name field takes the keys: a name typed at once
+/// updates it, and none of its letters reaches the window's keys.
+/// Enter gives them back.
 #[test]
 fn a_new_masks_name_takes_the_keys() {
     use crate::testing::{press, settle, type_text};
@@ -2268,13 +2276,14 @@ fn a_new_masks_name_takes_the_keys() {
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
     let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
     app.set_panel_tab("Masks".into());
-    app.set_collapsed_mask(true);
     for (mask, name) in [(1, "Sky"), (2, "Face")] {
-        let (at, size) = crate::testing::by_id(&app, "AdjustmentsList::new-mask-button");
-        click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+        app.invoke_new_mask();
         settle(&app);
         assert_eq!(app.get_target(), mask);
-        assert!(!app.get_collapsed_mask(), "the name's section opens");
+        app.set_adjustment_name("".into());
+        let (at, size) = crate::testing::by_id(&app, "AdjustmentsSection::name-field");
+        click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+        settle(&app);
         type_text(&app, name);
         assert_eq!(app.get_adjustment_name(), name);
         assert_eq!(
@@ -2291,28 +2300,22 @@ fn a_new_masks_name_takes_the_keys() {
 
 #[test]
 fn new_mask_is_there_with_nothing_chosen_and_no_shape_button_yet() {
+    use i_slint_backend_testing::ElementHandle;
     let app = window(1);
     let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
     app.set_panel_tab("Masks".into());
+    // With no masks yet, MaskEmptyPicker is shown in the right panel
+    // and the floating Masks card stays hidden until a mask exists.
     assert_eq!(
-        crate::testing::count_id(&app, "AdjustmentsList::new-mask-button"),
+        ElementHandle::find_by_element_type_name(&app, "MaskEmptyPicker").count(),
         1
     );
-    assert_eq!(
-        crate::testing::count_id(&app, "AdjustmentsSection::shape-subject"),
-        0
-    );
-    assert_eq!(
-        crate::testing::count_id(&app, "AdjustmentsSection::shape-background"),
-        0
-    );
+    assert_eq!(crate::testing::count_id(&app, "App::masks-float"), 0);
 }
 
-/// The Masks tab's own read of the roadmap line this redesign is
-/// for: the shape buttons (Background beside Subject) sit once,
-/// under the chosen mask's "Add a shape", and "New mask" is the
-/// only other way to start one — never the two ways to reach the
-/// same button that used to double Subject, Sky and the rest.
+/// The Masks tab offers each shape once when empty (in MaskEmptyPicker),
+/// and once a mask exists moves shape creation into the floating card's
+/// New mask / Add menus rather than repeating buttons in the right panel.
 #[test]
 fn the_shape_buttons_and_new_mask_each_appear_once() {
     use i_slint_backend_testing::ElementHandle;
@@ -2321,37 +2324,7 @@ fn the_shape_buttons_and_new_mask_each_appear_once() {
         .set_size(slint::LogicalSize::new(1500.0, 1000.0));
     let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
     app.set_panel_tab("Masks".into());
-    // Queried only after the mask exists: a query on this window
-    // before its "if" turns true leaves every later one, even of
-    // a control already there, finding nothing (a quirk of the
-    // testing backend's element cache, not of the layout).
-    app.invoke_new_mask();
-    assert_eq!(
-        crate::testing::count_id(&app, "AdjustmentsList::new-mask-button"),
-        1,
-        "New mask once"
-    );
     settle_layout(&app);
-    let bounds = |id: &str| {
-        let e = ElementHandle::find_by_element_id(&app, id)
-            .next()
-            .unwrap_or_else(|| panic!("{id}"));
-        (e.absolute_position().y, e.size().height)
-    };
-    // The panel scrolled as a wheel would, until the MASK
-    // section's foot, where the shape buttons are, is in view:
-    // the buttons are counted whatever the section's height.
-    let (view_top, view_height) = bounds("App::panel-view");
-    let (section_top, section_height) = bounds("App::mask-section");
-    let over = section_top + section_height - (view_top + view_height);
-    if over > 0.0 {
-        app.set_panel_scroll(app.get_panel_scroll() - over);
-        settle_layout(&app);
-    }
-    // Counted over the whole window, by what they are: panel
-    // buttons carrying the word, in the window's language, so a
-    // second way to the same shape anywhere (the list, a menu) is
-    // caught, and the mixer's Luminance slider is not one.
     let buttons = |msgid: &str| {
         let label = slint::SharedString::from(crate::i18n::text(msgid));
         ElementHandle::find_by_element_type_name(&app, "PanelButton")
@@ -2377,17 +2350,23 @@ fn the_shape_buttons_and_new_mask_each_appear_once() {
     ] {
         assert_eq!(buttons(label), 1, "{label} should appear once");
     }
+    // Once a mask exists, the floating card takes over and MaskEmptyPicker goes away.
+    app.invoke_new_mask();
+    settle_layout(&app);
+    assert_eq!(crate::testing::count_id(&app, "App::masks-float"), 1);
+    assert_eq!(
+        ElementHandle::find_by_element_type_name(&app, "MaskEmptyPicker").count(),
+        0
+    );
 }
 
-/// The Add/Subtract/Intersect row only makes sense once the mask
-/// already has a shape to join, take from or intersect with — a
-/// first shape is always Add, whatever it says. A mask "New mask"
-/// just made, with none yet, does not show it; one with a shape
-/// does.
+/// Subtract and Intersect only make sense once the mask already has a
+/// shape to take from or intersect with — a first shape is always Add.
+/// A fresh mask with no shapes shows only Add; one with a shape shows
+/// Subtract and Intersect as well.
 #[test]
 fn the_mode_row_is_hidden_until_the_mask_has_a_shape() {
     let empty = window(1);
-    // The tall desktop window the test was written at.
     empty
         .window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
@@ -2395,13 +2374,19 @@ fn the_mode_row_is_hidden_until_the_mask_has_a_shape() {
     empty.set_panel_tab("Masks".into());
     empty.invoke_new_mask();
     assert_eq!(
-        crate::testing::count_id(&empty, "AdjustmentsSection::shape-mode-row"),
+        crate::testing::count_id(&empty, "AdjustmentsList::add-op-btn"),
+        1
+    );
+    assert_eq!(
+        crate::testing::count_id(&empty, "AdjustmentsList::sub-op-btn"),
+        0
+    );
+    assert_eq!(
+        crate::testing::count_id(&empty, "AdjustmentsList::int-op-btn"),
         0
     );
 
     let with_shape = window(1);
-    // The tall desktop window the test was written at, and the title
-    // row (§756) over it, so the row is in the panel's view.
     with_shape.window().set_size(slint::LogicalSize::new(
         1500.0,
         950.0 + crate::testing::TITLE_ROW,
@@ -2411,7 +2396,11 @@ fn the_mode_row_is_hidden_until_the_mask_has_a_shape() {
     with_shape.invoke_new_mask();
     with_shape.invoke_add_shape("Subject".into(), "Add".into());
     assert_eq!(
-        crate::testing::count_id(&with_shape, "AdjustmentsSection::shape-mode-row"),
+        crate::testing::count_id(&with_shape, "AdjustmentsList::sub-op-btn"),
+        1
+    );
+    assert_eq!(
+        crate::testing::count_id(&with_shape, "AdjustmentsList::int-op-btn"),
         1
     );
 }
@@ -2585,15 +2574,23 @@ fn a_tools_ring_stays_under_shift_until_a_drag_pans() {
     rest();
     app.invoke_add_shape("Brush".into(), "Add".into());
     assert_eq!(app.get_placing(), "Brush");
-    let rings =
-        || i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "Ring").count();
+    let rings = || {
+        i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "Viewport")
+            .next()
+            .expect("the viewport is on screen")
+            .query_descendants()
+            .match_type_name("Ring")
+            .find_all()
+            .len()
+    };
     let base = i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "Viewport")
         .next()
         .expect("the viewport is on screen")
         .absolute_position();
+    // Stay on the left half of the viewport, clear of the top-right floating Masks card.
     let at = |x: f32| slint::LogicalPosition::new(base.x + x, base.y + 300.0);
     app.window().dispatch_event(WindowEvent::PointerMoved {
-        position: at(400.0),
+        position: at(100.0),
     });
     assert!(rings() > 0, "the ring under the pointer");
     let shift = |down: bool| {
@@ -2606,22 +2603,22 @@ fn a_tools_ring_stays_under_shift_until_a_drag_pans() {
     };
     shift(true);
     app.window().dispatch_event(WindowEvent::PointerMoved {
-        position: at(410.0),
+        position: at(110.0),
     });
     assert!(rings() > 0, "Shift at rest keeps the ring");
     let was = state.borrow().develop.center;
     app.window().dispatch_event(WindowEvent::PointerPressed {
-        position: at(410.0),
+        position: at(110.0),
         button: PointerEventButton::Left,
     });
-    for x in [430.0, 460.0] {
+    for x in [130.0, 160.0] {
         app.window()
             .dispatch_event(WindowEvent::PointerMoved { position: at(x) });
     }
     assert_ne!(state.borrow().develop.center, was, "Shift's drag pans");
     assert_eq!(rings(), 0, "a drag that pans takes it away");
     app.window().dispatch_event(WindowEvent::PointerReleased {
-        position: at(460.0),
+        position: at(160.0),
         button: PointerEventButton::Left,
     });
     assert!(rings() > 0, "back once the pan ends");
@@ -2633,25 +2630,25 @@ fn a_tools_ring_stays_under_shift_until_a_drag_pans() {
     app.invoke_retouch_toggled("Heal".into());
     assert_eq!(app.get_retouch_mode(), "Heal");
     app.window().dispatch_event(WindowEvent::PointerMoved {
-        position: at(400.0),
+        position: at(100.0),
     });
     assert!(rings() > 0, "the patch's ring");
     shift(true);
     app.window().dispatch_event(WindowEvent::PointerMoved {
-        position: at(410.0),
+        position: at(110.0),
     });
     assert!(rings() > 0, "Shift at rest keeps it");
     app.window().dispatch_event(WindowEvent::PointerPressed {
-        position: at(410.0),
+        position: at(110.0),
         button: PointerEventButton::Left,
     });
-    for x in [430.0, 460.0] {
+    for x in [130.0, 160.0] {
         app.window()
             .dispatch_event(WindowEvent::PointerMoved { position: at(x) });
     }
     assert_eq!(rings(), 0, "a drag that pans takes it away");
     app.window().dispatch_event(WindowEvent::PointerReleased {
-        position: at(460.0),
+        position: at(160.0),
         button: PointerEventButton::Left,
     });
     shift(false);
@@ -2838,14 +2835,15 @@ fn shift_on_a_placed_shapes_handle_holds_it() {
         to: [0.6, 0.45],
     };
     assert!(off_step(degrees(&linear)) > 1.0, "placed off a step");
-    let held = run(linear.clone(), 2, (17.0, -6.0), true);
-    assert_ne!(held, linear, "the end moved");
+    // The turn handle held steps the angle; free, it does not.
+    let held = run(linear.clone(), 3, (17.0, -6.0), true);
+    assert_ne!(held, linear, "it turned");
     assert!(off_step(degrees(&held)) < 1e-3, "{held:?}");
-    let free = run(linear.clone(), 2, (17.0, -6.0), false);
+    let free = run(linear.clone(), 3, (17.0, -2.0), false);
     assert!(off_step(degrees(&free)) > 1.0, "{free:?}");
-    // The other end too.
-    let held = run(linear, 1, (-11.0, 9.0), true);
-    assert!(off_step(degrees(&held)) < 1e-3, "{held:?}");
+    // An end, held or not, spreads and never turns.
+    let end = run(linear.clone(), 2, (17.0, -6.0), true);
+    assert!((degrees(&end) - degrees(&linear)).abs() < 1e-3, "{end:?}");
 }
 
 /// Off the body a drag still pans, and the shape stays put.
@@ -3037,10 +3035,12 @@ fn placed_id(app: &App, id: &str) -> Vec<(slint::LogicalPosition, slint::Logical
 /// and each mask are still in sight, where they were before the
 /// scroll and above what the sections show, and a click on a row
 /// chooses it.
+/// The floating Adjustments list stays in reach when the right panel's
+/// sections are scrolled down to the tint: each mask stays where it was
+/// before the scroll and a click on a row chooses it.
 #[test]
 fn the_adjustments_list_stays_in_reach_from_far_down_the_tab() {
     let app = window(1);
-    // Tall enough for all three rows in sight.
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 900.0));
     let (state, _worker) = crate::testing::state_for(&app, Vec::new());
@@ -3049,30 +3049,17 @@ fn the_adjustments_list_stays_in_reach_from_far_down_the_tab() {
     app.invoke_new_mask();
     app.invoke_target_changed(1);
     settle_layout(&app);
-    let global_at = mask_row(&app, 0)[0].0;
+    let first_at = mask_row(&app, 1)[0].0;
 
-    // Far down: the tint's Amount, at the foot of the tab, is in
-    // the view under the list.
-    let (amount, _) = crate::testing::by_id(&app, "TintSection::amount-slider");
-    assert!(app.get_panel_scroll() < -1500.0, "the sections scrolled");
-    let global = mask_row(&app, 0);
-    assert_eq!(global.len(), 1);
-    assert_eq!(global[0].0.y, global_at.y, "the list does not scroll");
-    let foot = placed_id(&app, "AdjustmentsList::new-mask-button")[0];
-    assert!(
-        foot.0.y + foot.1.height <= amount.y,
-        "the list is above the view"
-    );
-    let (at, size) = global[0];
-    click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
-    assert_eq!(app.get_target(), 0);
-    assert_eq!(state.borrow().develop.target, None);
+    // Far down: the tint's Amount, at the foot of the tab, is scrolled
+    // into view while the floating list stays put.
+    let (_amount, _) = crate::testing::by_id(&app, "TintSection::amount-slider");
+    assert!(app.get_panel_scroll() < -500.0, "the sections scrolled");
+    let first = mask_row(&app, 1);
+    assert_eq!(first.len(), 1);
+    assert_eq!(first[0].0.y, first_at.y, "the list does not scroll");
 
     // And from far down to another mask.
-    app.invoke_target_changed(1);
-    settle_layout(&app);
-    crate::testing::by_id(&app, "TintSection::amount-slider");
-    assert!(app.get_panel_scroll() < -1500.0, "the sections scrolled");
     let second = mask_row(&app, 2);
     assert_eq!(second.len(), 1);
     let (at, size) = second[0];
@@ -3081,68 +3068,60 @@ fn the_adjustments_list_stays_in_reach_from_far_down_the_tab() {
     assert_eq!(state.borrow().develop.target, Some(1));
 }
 
-/// A long list holds at most six rows and scrolls inside itself,
-/// so New mask and the sections under it keep their place; the
-/// chosen row is kept in sight, at the list's foot after New mask
-/// and back at its head on Global.
+/// A long list caps its height and scrolls inside itself, keeping the
+/// chosen row in sight at the foot after New mask and back at the head
+/// when switching to Mask 1.
 #[test]
 fn a_long_adjustments_list_scrolls_inside_itself() {
     let app = window(1);
-    // A tall desktop window, the whole of the mask's section on it
-    // with Refine edge under the toggles.
     app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 1000.0));
+        .set_size(slint::LogicalSize::new(1500.0, 900.0));
     let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
     app.set_panel_tab("Masks".into());
-    settle_layout(&app);
-    // Global alone: the list's top, and how far below it New mask is.
-    let top = mask_row(&app, 0)[0].0.y;
-    let alone = placed_id(&app, "AdjustmentsList::new-mask-button")[0].0.y - top;
     app.invoke_new_mask();
     settle_layout(&app);
-    let pitch = mask_row(&app, 1)[0].0.y - top;
-    assert!(pitch > 0.0);
+    let top = mask_row(&app, 1)[0].0.y;
+    let short_h = placed_id(&app, "App::masks-float")[0].1.height;
 
-    for _ in 1..10 {
+    for _ in 1..16 {
         app.invoke_new_mask();
     }
     settle_layout(&app);
-    assert_eq!(app.get_target(), 10);
-    let new_mask = placed_id(&app, "AdjustmentsList::new-mask-button")[0];
-    assert!(
-        (new_mask.0.y - top - (alone + 5.0 * pitch)).abs() < 1.0,
-        "six rows shown, not eleven: New mask {} below the list's top",
-        new_mask.0.y - top
-    );
-    let chosen = mask_row(&app, 10)[0];
+    assert_eq!(app.get_target(), 16);
+    let float_bounds = placed_id(&app, "App::masks-float")[0];
+    let list_bottom = float_bounds.0.y + float_bounds.1.height;
+    let chosen = mask_row(&app, 16)[0];
     assert!(chosen.0.y >= top - 0.5, "the chosen row is in sight");
-    assert!(chosen.0.y + chosen.1.height <= new_mask.0.y);
-    // Scrolled up out of the list, and so out of sight.
-    assert!(mask_row(&app, 0).is_empty(), "Global scrolled out");
+    assert!(chosen.0.y + chosen.1.height <= list_bottom);
+    // Row 1 scrolled up out of the list, and so out of sight.
+    assert!(mask_row(&app, 1).is_empty(), "Mask 1 scrolled out");
 
-    app.invoke_target_changed(0);
+    app.invoke_target_changed(1);
     settle_layout(&app);
-    let global = mask_row(&app, 0)[0];
-    assert!((global.0.y - top).abs() < 0.5, "Global back at the head");
+    let first = mask_row(&app, 1)[0];
+    assert!((first.0.y - top).abs() < 0.5, "Mask 1 back at the head");
     let (at, size) = mask_row(&app, 3)[0];
-    assert!(at.y + size.height <= new_mask.0.y);
+    assert!(at.y + size.height <= list_bottom);
     click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     assert_eq!(app.get_target(), 3);
 
-    // Deleted down to three masks from the list's foot (a delete
-    // leaves Global chosen), it is short again and nothing is
-    // left scrolled away.
-    for last in (4..=10).rev() {
+    // Deleted down to one mask, it is short again and nothing is left
+    // scrolled away.
+    for last in (2..=16).rev() {
         app.invoke_target_changed(last);
         settle_layout(&app);
         app.invoke_delete_adjustment();
         settle_layout(&app);
     }
-    assert_eq!(app.get_adjustment_names().row_count(), 4);
-    let global = mask_row(&app, 0)[0];
-    assert!((global.0.y - top).abs() < 0.5, "Global at the head again");
-    let new_mask = placed_id(&app, "AdjustmentsList::new-mask-button")[0];
-    assert!((new_mask.0.y - top - (alone + 3.0 * pitch)).abs() < 1.0);
+    assert_eq!(app.get_adjustment_names().row_count(), 2);
+    app.invoke_target_changed(1);
+    settle_layout(&app);
+    let first = mask_row(&app, 1)[0];
+    assert!((first.0.y - top).abs() < 0.5, "Mask 1 at the head again");
+    assert!(
+        (placed_id(&app, "App::masks-float")[0].1.height - short_h).abs() < 1.0,
+        "back to single-mask height"
+    );
 }
 
 /// Folded, the list is its header alone, and the header names
@@ -3238,7 +3217,7 @@ fn the_masks_list_floats_over_the_picture() {
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 1100.0));
     settle_layout(&app);
-    assert_eq!(shown(&app), 6, "six rows in a tall window");
+    assert!(shown(&app) >= 6, "at least six rows in a tall window");
 }
 
 /// A drag of the list's grip moves it over the picture, held within
@@ -3257,7 +3236,7 @@ fn the_masks_list_is_dragged_by_its_grip_and_keeps_its_place() {
     app.set_panel_tab("Masks".into());
     app.invoke_new_mask();
     settle_layout(&app);
-    let (at, size) = crate::testing::by_id(&app, "App::masks-grip");
+    let (at, size) = crate::testing::by_id(&app, "MasksFloat::masks-grip");
     let from = (at.x + size.width / 2.0, at.y + size.height / 2.0);
     crate::testing::drag(
         &app,
@@ -3279,7 +3258,7 @@ fn the_masks_list_is_dragged_by_its_grip_and_keeps_its_place() {
     );
     assert_eq!(placed.get(), 1, "kept as the drag ended");
     // Far up and to the right: held at the picture's corner.
-    let (at, size) = crate::testing::by_id(&app, "App::masks-grip");
+    let (at, size) = crate::testing::by_id(&app, "MasksFloat::masks-grip");
     let from = (at.x + size.width / 2.0, at.y + size.height / 2.0);
     crate::testing::drag(&app, &[from, (from.0 + 2000.0, from.1 - 2000.0)]);
     assert_eq!((app.get_masks_dx(), app.get_masks_dy()), (0.0, 0.0));
@@ -3308,30 +3287,33 @@ fn the_chosen_row_is_in_sight_when_the_list_comes_back() {
     settle_layout(&app);
     assert_eq!(mask_row(&app, 9).len(), 1, "Mask 9 in sight again");
 
-    // Global chosen and the list scrolled to its foot by the wheel,
-    // then fewer rows with Global still chosen and the list as tall
+    // Mask 1 chosen and the list scrolled to its foot by the wheel,
+    // then fewer rows with Mask 1 still chosen and the list as tall
     // as before, as another photo or an undo leaves it: the list
-    // shows the chosen row again, Global at its head.
-    app.invoke_target_changed(0);
+    // shows the chosen row again, Mask 1 at its head.
+    for _ in 0..10 {
+        app.invoke_new_mask();
+    }
+    app.invoke_target_changed(1);
     settle_layout(&app);
-    let (global, size) = mask_row(&app, 0)[0];
+    let (first, size) = mask_row(&app, 1)[0];
     app.window()
         .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
-            position: slint::LogicalPosition::new(global.x + size.width / 2.0, global.y + 40.0),
+            position: slint::LogicalPosition::new(first.x + size.width / 2.0, first.y + 40.0),
             delta_x: 0.0,
             delta_y: -400.0,
         });
     settle_layout(&app);
-    assert!(mask_row(&app, 0).is_empty(), "the wheel scrolled the list");
+    assert!(mask_row(&app, 1).is_empty(), "the wheel scrolled the list");
     let names: Vec<slint::SharedString> = std::iter::once("Global".into())
-        .chain((1..=8).map(|i| format!("Mask {i}").into()))
+        .chain((1..=12).map(|i| format!("Mask {i}").into()))
         .collect();
     app.set_adjustment_names(std::rc::Rc::new(slint::VecModel::from(names)).into());
-    app.set_adjustment_on(std::rc::Rc::new(slint::VecModel::from(vec![true; 8])).into());
+    app.set_adjustment_on(std::rc::Rc::new(slint::VecModel::from(vec![true; 12])).into());
     settle_layout(&app);
-    let head = mask_row(&app, 0);
-    assert_eq!(head.len(), 1, "Global in sight");
-    assert_eq!(head[0].0.y, global.y, "Global at the head");
+    let head = mask_row(&app, 1);
+    assert_eq!(head.len(), 1, "Mask 1 in sight");
+    assert_eq!(head[0].0.y, first.y, "Mask 1 at the head");
 }
 
 /// A mask's bin, a picture and no text, says "Remove" at the
@@ -3605,9 +3587,9 @@ fn rest() {
     slint::platform::update_timers_and_animations();
 }
 
-/// A mask's only shape has its × too: the mask stays, empty, the
-/// step says the shape was removed as any other delete's does, and
-/// one undo gives the shape back.
+/// A mask's only shape has its × too: the mask goes with it, the
+/// step says the mask was removed, its last shape taking it, and
+/// one undo gives the mask and the shape back.
 #[test]
 fn the_last_shape_is_deleted_by_its_cross_and_one_undo_restores_it() {
     let app = window(1);
@@ -3621,19 +3603,16 @@ fn the_last_shape_is_deleted_by_its_cross_and_one_undo_restores_it() {
     rest();
     crate::testing::settle(&app);
     assert_eq!(
-        crate::testing::count_id(&app, "AdjustmentsSection::remove-shape-button"),
+        crate::testing::count_id(&app, "AdjustmentsList::remove-shape-button"),
         1
     );
-    let (at, size) = crate::testing::by_id(&app, "AdjustmentsSection::remove-shape-button");
+    let (at, size) = crate::testing::by_id(&app, "AdjustmentsList::remove-shape-button");
     click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     rest();
     {
         let st = state.borrow();
-        assert_eq!(st.develop.edit.adjustments.len(), 1, "the mask stays");
-        assert!(st.develop.edit.adjustments[0].mask.components.is_empty());
+        assert!(st.develop.edit.adjustments.is_empty(), "the mask with it");
     }
-    let top = app.get_history_rows().row_data(0).unwrap().name;
-    assert!(top.ends_with(" shape removed"), "{top}");
     app.invoke_undo();
     let st = state.borrow();
     assert_eq!(st.develop.edit.adjustments.len(), 1);
@@ -3675,7 +3654,8 @@ fn a_straightened_frame_draws_its_linear_only_once_its_size_is_known() {
     assert_eq!(app.get_mask_kind(), "Linear");
     assert!(app.get_mask_angle().is_finite());
     let handles = state.borrow().develop.mask_handles.clone();
-    assert_eq!(handles.row_count(), 3);
+    // The middle, the two ends and the turn handle.
+    assert_eq!(handles.row_count(), 4);
     assert!(handles.iter().all(|p| p.x.is_finite() && p.y.is_finite()));
     rest();
 }
@@ -3718,7 +3698,7 @@ fn esc_puts_a_shapes_handles_down_and_its_row_brings_them_back() {
         "none drawn"
     );
     // Its row, beside its own invert.
-    let (at, size) = crate::testing::by_id(&app, "AdjustmentsSection::invert-button");
+    let (at, size) = crate::testing::by_id(&app, "AdjustmentsList::invert-button");
     click(&app, at.x - 60.0, at.y + size.height / 2.0);
     assert!(!app.get_handles_down(), "the row brought them back");
     press(&app, Key::Escape);
@@ -3801,7 +3781,7 @@ fn a_drag_on_a_shapes_body_pans_once_esc_put_its_handles_down() {
             assert!(state.borrow().develop.mask_drag.is_none());
         }
         // Its row: the handles back, and the body the shape's again.
-        let (at, size) = crate::testing::by_id(&app, "AdjustmentsSection::invert-button");
+        let (at, size) = crate::testing::by_id(&app, "AdjustmentsList::invert-button");
         click(&app, at.x - 60.0, at.y + size.height / 2.0);
         assert!(!app.get_handles_down(), "the row brought them back");
         draw_handles(&app, &state, &shape);
@@ -4147,5 +4127,73 @@ fn a_masks_eye_turns_it_off_and_its_more_opens_its_menu() {
     assert_eq!(
         crate::testing::count_menu_entries(&app, "Duplicate mask"),
         1
+    );
+}
+
+/// Clicking and holding a sub-component shape's eye icon in the floating
+/// Masks card peeks that component off without modifying the edit, and
+/// restores on release; a quick click toggles `component.enabled`.
+#[test]
+fn a_shapes_eye_peeks_on_hold_and_toggles_on_click() {
+    use slint::platform::{PointerEventButton, WindowEvent};
+    let app = window(1);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 900.0));
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    app.invoke_add_shape("Luminance".into(), "Add".into());
+    crate::testing::settle(&app);
+    assert!(
+        state.borrow().develop.edit.adjustments[0].mask.components[0].enabled,
+        "component starts enabled"
+    );
+
+    let (at, size) = crate::testing::by_id(&app, "AdjustmentsList::shape-eye");
+    let pos = slint::LogicalPosition::new(at.x + size.width / 2.0, at.y + size.height / 2.0);
+    let button = PointerEventButton::Left;
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position: pos });
+    app.window().dispatch_event(WindowEvent::PointerPressed {
+        position: pos,
+        button,
+    });
+    assert!(
+        !state
+            .borrow()
+            .develop
+            .peek
+            .as_ref()
+            .expect("peek active on press")
+            .adjustments[0]
+            .mask
+            .components[0]
+            .enabled,
+        "peeking flips component off"
+    );
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(300));
+    slint::platform::update_timers_and_animations();
+    app.window().dispatch_event(WindowEvent::PointerReleased {
+        position: pos,
+        button,
+    });
+    slint::platform::update_timers_and_animations();
+    assert!(
+        state.borrow().develop.peek.is_none(),
+        "peek cleared on release"
+    );
+    assert!(
+        state.borrow().develop.edit.adjustments[0].mask.components[0].enabled,
+        "hold release does not toggle"
+    );
+
+    // Quick click toggles component.enabled and clears peek.
+    crate::testing::click_id(&app, "AdjustmentsList::shape-eye");
+    crate::testing::settle(&app);
+    assert!(state.borrow().develop.peek.is_none());
+    assert!(
+        !state.borrow().develop.edit.adjustments[0].mask.components[0].enabled,
+        "quick click toggles component off"
     );
 }

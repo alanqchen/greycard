@@ -976,16 +976,16 @@ mod tests {
         assert_eq!(state.borrow().develop.target, Some(0));
         assert_eq!(app.get_placing(), PICKING);
         assert_eq!(boxes(&state.borrow(), &app).len(), 2);
-        // Put down with Escape, it is not brought back by the tab: the
-        // mask the user goes to is theirs to choose.
+        // Put down with Escape, returning to Masks selects the existing
+        // mask without re-arming the dismissed pick.
         app.invoke_stop_placing();
         app.set_panel_tab("Develop".into());
         app.invoke_tab_changed("Develop".into());
         app.set_panel_tab("Masks".into());
         app.invoke_tab_changed("Masks".into());
-        assert_eq!(state.borrow().develop.target, None);
+        assert_eq!(state.borrow().develop.target, Some(0));
         assert_eq!(app.get_placing(), "");
-        // Choosing its mask brings it back.
+        // Choosing its mask explicitly brings the pick back.
         app.invoke_target_changed(1);
         assert_eq!(app.get_placing(), PICKING);
     }
@@ -1204,39 +1204,50 @@ mod tests {
         assert!(state.borrow().develop.part_pending.is_none());
     }
 
-    /// The menu in `mask.slint` and the table are the same labels, so
-    /// no entry asks for a part the table does not have; the whole
-    /// person first, on its own above the groups.
+    /// The People menu in `mask-menus.slint` and the table are the same
+    /// labels, so no entry asks for a part the table does not have; the
+    /// whole person first, on its own above the groups.
     #[test]
     fn the_menu_is_the_tables_labels() {
-        let slint = greycard_slint::MASK_SLINT;
-        let mut menu: Vec<&str> = slint
-            .split("root.add-part(\"")
-            .skip(1)
-            .map(|s| s.split('"').next().unwrap())
-            .collect();
+        let slint = greycard_slint::MASK_MENUS_SLINT;
+        let people_popup = slint
+            .split("export component PeopleMenuPopup")
+            .nth(1)
+            .unwrap()
+            .split("export component ShapePickerMenu")
+            .next()
+            .unwrap();
+        let shape_picker = slint
+            .split("export component ShapePickerMenu")
+            .nth(1)
+            .unwrap();
         let table: Vec<&str> = PARTS.iter().map(|p| p.label).collect();
-        assert_eq!(menu, table, "in the menu's order");
-        menu.dedup();
-        assert_eq!(menu.len(), PARTS.len());
+        for (label, section) in [
+            ("PeopleMenuPopup", people_popup),
+            ("ShapePickerMenu", shape_picker),
+        ] {
+            let mut menu: Vec<&str> = section
+                .split("root.part-picked(\"")
+                .skip(1)
+                .map(|s| s.split('"').next().unwrap())
+                .collect();
+            assert_eq!(menu, table, "{label}: in the menu's order");
+            menu.dedup();
+            assert_eq!(menu.len(), PARTS.len());
+            assert_eq!(menu[0], "Whole person");
+            let first = section.split("Menu {").last().unwrap();
+            let (top, rest) = first.split_once("MenuSeparator").unwrap();
+            assert_eq!(top.matches("MenuItem").count(), 1, "{label}: {top}");
+            assert!(top.contains("part-picked(\"Whole person\""));
+            let group = rest.split("MenuItem").nth(1).unwrap();
+            assert!(
+                group.contains("title: @tr(\"Face\"); enabled: false"),
+                "{label}: {group}"
+            );
+        }
         for p in PARTS {
             assert_eq!(by_label(p.label), Some(p));
         }
-        assert_eq!(menu[0], "Whole person");
-        // The button says People, under a two-person icon Subject's
-        // one-person icon is told from.
-        let button = slint.split("parts-button := PanelButton {").nth(1).unwrap();
-        assert!(button.contains("text: @tr(\"People\");"));
-        assert!(button.contains("users-round.svg"));
-        let first = button.split("Menu {").nth(1).unwrap();
-        let (top, rest) = first.split_once("MenuSeparator").unwrap();
-        assert_eq!(top.matches("MenuItem").count(), 1, "{top}");
-        assert!(top.contains("add-part(\"Whole person\""));
-        let group = rest.split("MenuItem").nth(1).unwrap();
-        assert!(
-            group.contains("title: @tr(\"Face\"); enabled: false"),
-            "{group}"
-        );
     }
 
     /// The view as it stands: the zoom asked for, the center and the

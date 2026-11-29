@@ -5,7 +5,7 @@
 // path, a new name for it, and taking it out.
 
 import { Theme } from "../theme.slint";
-import { Section, SectionDrag, Look, EmptyLink } from "../controls.slint";
+import { Section, SectionDrag, EmptyLink } from "../controls.slint";
 import { RootChip } from "../structs.slint";
 
 // A row: what it names, how many files at its right, muted, or
@@ -103,7 +103,7 @@ export component RootRow inherits Rectangle {
     // The name at the row's left edge, in line with the pane's other
     // controls and the switch under FOLDERS.
     HorizontalLayout {
-        padding-left: 0;
+        padding-left: Theme.space-1;
         padding-right: Theme.space-2;
         spacing: Theme.space-2;
         // A name longer than the pane is cut short: the whole of it
@@ -414,7 +414,7 @@ export component RootsSection inherits Section {
             font-size: Theme.font-xs;
             wrap: word-wrap;
         }
-        if root.empty-note != "" && Look.plain: add-link := EmptyLink {
+        if root.empty-note != "": add-link := EmptyLink {
             // Roots, empty: the + menu's first step
             text: @tr("Add a root...");
             clicked => { root.focus-keys(); root.add(); }

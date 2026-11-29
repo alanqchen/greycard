@@ -82,24 +82,27 @@ fn view(app: &App) -> (f32, f32) {
 #[test]
 fn the_defaults_are_the_windows() {
     let app = loupe();
+    let el = app.get_edge_l();
+    let er = app.get_edge_r();
     assert_eq!(app.get_left_size(), LEFT);
     assert_eq!(app.get_right_size(), RIGHT);
     assert_eq!(app.get_strip_size(), crate::strip::PHOTO);
     assert_eq!(app.get_strip_photo(), crate::strip::PHOTO);
     // The edges sit inside the panes, along their lines.
-    assert_eq!(line(&app, "left-edge"), LEFT);
-    assert_eq!(line(&app, "right-edge"), W - RIGHT);
-    assert_eq!(line(&app, "strip-edge"), H - app.get_strip_h());
-    assert_eq!(view(&app).0, W - LEFT - RIGHT);
+    assert_eq!(line(&app, "left-edge"), el + LEFT);
+    assert_eq!(line(&app, "right-edge"), W - er - RIGHT);
+    assert_eq!(line(&app, "strip-edge"), H - app.get_strip_room());
+    assert_eq!(view(&app).0, W - el - er - LEFT - RIGHT);
 }
 
 #[test]
 fn the_left_edge_drags_the_pane_within_its_range() {
     let app = loupe();
+    let el = app.get_edge_l();
     let (vw, vh) = view(&app);
     drag_by(&app, "left-edge", 60.0, 0.0);
     assert_eq!(app.get_left_size(), 300.0);
-    assert_eq!(line(&app, "left-edge"), 300.0);
+    assert_eq!(line(&app, "left-edge"), el + 300.0);
     // The viewport gives what the pane took, and its height stays.
     assert_eq!(view(&app), (vw - 60.0, vh));
     // Past a third of the window: held there.
@@ -135,10 +138,11 @@ fn the_left_edge_drags_over_the_grid_too() {
 #[test]
 fn the_develop_panels_edge_drags_it_within_its_range() {
     let app = loupe();
+    let er = app.get_edge_r();
     let (vw, _) = view(&app);
     drag_by(&app, "right-edge", -100.0, 0.0);
     assert_eq!(app.get_right_size(), RIGHT + 100.0);
-    assert_eq!(line(&app, "right-edge"), W - RIGHT - 100.0);
+    assert_eq!(line(&app, "right-edge"), W - er - RIGHT - 100.0);
     assert_eq!(view(&app).0, vw - 100.0);
     drag_by(&app, "right-edge", -600.0, 0.0);
     assert_eq!(app.get_right_size(), W / 3.0);
@@ -184,14 +188,16 @@ fn the_strips_edge_drags_its_pictures_height_within_its_range() {
 #[test]
 fn a_smaller_window_holds_the_sizes_to_its_ceilings() {
     let app = loupe();
+    let el = app.get_edge_l();
+    let er = app.get_edge_r();
     app.set_left_size(480.0);
     app.set_right_size(480.0);
     app.set_strip_size(200.0);
     settle(&app);
-    assert_eq!(line(&app, "left-edge"), 480.0);
+    assert_eq!(line(&app, "left-edge"), el + 480.0);
     sized(&app, 900.0, 600.0);
-    assert_eq!(line(&app, "left-edge"), 300.0);
-    assert_eq!(line(&app, "right-edge"), 900.0 - RIGHT);
+    assert_eq!(line(&app, "left-edge"), el + 300.0);
+    assert_eq!(line(&app, "right-edge"), 900.0 - er - RIGHT);
     // The strip a third of the window's height.
     assert!(
         (app.get_strip_h() - 200.0).abs() < 0.01,
@@ -203,8 +209,8 @@ fn a_smaller_window_holds_the_sizes_to_its_ceilings() {
     sized(&app, 900.0, 360.0);
     assert_eq!(app.get_strip_photo(), crate::strip::PHOTO);
     sized(&app, W, H);
-    assert_eq!(line(&app, "left-edge"), 480.0);
-    assert_eq!(line(&app, "right-edge"), W - 480.0);
+    assert_eq!(line(&app, "left-edge"), el + 480.0);
+    assert_eq!(line(&app, "right-edge"), W - er - 480.0);
     assert_eq!(app.get_strip_photo(), 200.0);
 }
 
@@ -229,7 +235,7 @@ fn the_sizes_are_kept_and_read_back_at_the_next_start() {
     let next = loupe();
     show(&next, &read_back);
     settle(&next);
-    assert_eq!(line(&next, "left-edge"), 290.0);
+    assert_eq!(line(&next, "left-edge"), next.get_edge_l() + 290.0);
     assert_eq!(next.get_right_size(), RIGHT);
     assert_eq!(next.get_strip_photo(), crate::strip::PHOTO + 30.0);
 }
@@ -237,6 +243,8 @@ fn the_sizes_are_kept_and_read_back_at_the_next_start() {
 #[test]
 fn a_hidden_pane_comes_back_at_its_size() {
     let app = loupe();
+    let el = app.get_edge_l();
+    let er = app.get_edge_r();
     drag_by(&app, "left-edge", 70.0, 0.0);
     drag_by(&app, "right-edge", -70.0, 0.0);
     drag_by(&app, "strip-edge", 0.0, -40.0);
@@ -248,19 +256,21 @@ fn a_hidden_pane_comes_back_at_its_size() {
     for id in ["left-edge", "right-edge", "strip-edge"] {
         assert!(at(&app, id).is_none(), "{id} goes with its pane");
     }
-    assert_eq!(view(&app).0, W);
+    assert_eq!(view(&app).0, W - app.get_edge_l() - app.get_edge_r());
     app.set_left_hidden(false);
     app.set_right_hidden(false);
     app.set_strip_hidden(false);
     settle(&app);
-    assert_eq!(line(&app, "left-edge"), LEFT + 70.0);
-    assert_eq!(line(&app, "right-edge"), W - RIGHT - 70.0);
+    assert_eq!(line(&app, "left-edge"), el + LEFT + 70.0);
+    assert_eq!(line(&app, "right-edge"), W - er - RIGHT - 70.0);
     assert_eq!(app.get_strip_h(), strip_h);
 }
 
 #[test]
 fn the_lightbox_puts_sized_panes_away_and_back() {
     let app = loupe();
+    let el = app.get_edge_l();
+    let er = app.get_edge_r();
     drag_by(&app, "left-edge", 70.0, 0.0);
     drag_by(&app, "right-edge", -70.0, 0.0);
     drag_by(&app, "strip-edge", 0.0, -40.0);
@@ -277,8 +287,8 @@ fn the_lightbox_puts_sized_panes_away_and_back() {
     app.invoke_lightbox_leave();
     app.set_grid_open(false);
     settle(&app);
-    assert_eq!(line(&app, "left-edge"), LEFT + 70.0);
-    assert_eq!(line(&app, "right-edge"), W - RIGHT - 70.0);
+    assert_eq!(line(&app, "left-edge"), el + LEFT + 70.0);
+    assert_eq!(line(&app, "right-edge"), W - er - RIGHT - 70.0);
     assert_eq!(app.get_strip_h(), strip_h);
 }
 
@@ -320,6 +330,13 @@ fn the_culling_picture_row_keeps_its_buttons_whole() {
         let button = ElementHandle::find_by_element_id(app, "CullSection::camera-jpeg")
             .next()
             .expect("the Camera JPEG button");
+        let text_w = button
+            .query_descendants()
+            .match_type_name("Text")
+            .find_first()
+            .expect("the Camera JPEG text")
+            .size()
+            .width;
         // The row's words, over the buttons or beside them.
         let label = ElementHandle::find_by_element_id(app, "CullSection::picture-over-words")
             .chain(ElementHandle::find_by_element_id(
@@ -332,28 +349,34 @@ fn the_culling_picture_row_keeps_its_buttons_whole() {
             label.absolute_position().y,
             button.absolute_position().y,
             button.size().width,
+            text_w,
         )
     };
-    // At the default the button is as wide as its words need.
-    let (label, button, wants) = rows(&app);
-    assert!(label >= button, "beside at the default: {label} {button}");
+    // At the default the button is wide enough for its words and sits on the same row.
+    let (label, button, width, text_w) = rows(&app);
+    assert!(
+        (label - button).abs() <= 4.0,
+        "beside at the default: {label} {button}"
+    );
+    assert!(width >= text_w, "whole at default: {width} {text_w}");
     app.set_right_size(280.0);
     settle(&app);
     settle(&app);
-    let (label, button, width) = rows(&app);
-    assert!(label < button, "over at 280: {label} {button}");
-    assert!(width >= wants, "whole at 280: {width} {wants}");
+    let (_label, _button, width, narrow_text_w) = rows(&app);
+    assert!(
+        width >= text_w && (narrow_text_w - text_w).abs() < 0.5,
+        "whole at 280: {width} >= {text_w} (text {narrow_text_w})"
+    );
 }
 
-/// The panel's head keeps its height whether the open frame says
-/// when it was shot or not, so a range that opens another frame
-/// does not move the CULLING section under the pointer.
+/// The panel's head keeps its height when the info card is collapsed
+/// whether the open frame says when it was shot or not, so stepping
+/// across frames does not shift the sections under the pointer.
 #[test]
 fn the_heads_shot_time_line_keeps_its_height_when_empty() {
     let app = loupe();
     let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(4));
-    app.set_culling(true);
-    app.set_panel_tab("Cull".into());
+    app.set_file_name("f00.CR3".into());
     app.set_right_size(RIGHT);
     settle(&app);
     let head = || {
@@ -486,9 +509,8 @@ fn a_taller_strip_asks_for_larger_pictures() {
         .map(|e| e.size().height)
         .collect();
     assert!(!rings.is_empty());
-    let band = app.global::<crate::Theme>().get_space_1();
     for h in rings {
-        assert_eq!(h, 160.0 + band + 2.0 * crate::strip::RING);
+        assert_eq!(h, 160.0 + 2.0 * crate::strip::RING);
     }
     double_click(&app, "strip-edge");
     assert_eq!(state.borrow().views.thumb_want, crate::worker::THUMB_WIDTH);

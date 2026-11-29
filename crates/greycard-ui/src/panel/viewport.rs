@@ -1365,7 +1365,7 @@ pub(crate) fn zoom_mode(st: &State, vw: u32, vh: u32) -> (&'static str, f32) {
     if st.develop.zoom <= 0.0 {
         return ("fit", zoom);
     }
-    let fill = zoom::fill(shown_cell(st, vw, vh), st.develop.image_size);
+    let fill = zoom::fill(zoom_cell(st, vw, vh), st.develop.image_size);
     let mode = if (st.develop.zoom - fill).abs() < 1e-4 {
         "fill"
     } else if (st.develop.zoom - 1.0).abs() < 1e-4 {
@@ -1670,6 +1670,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             crate::panel::cull::leave_developed(&mut st, &app);
             crate::panel::original::off(&mut st, &app, false);
+            crate::panel::history::peek_ends(&mut st);
+            crate::panel::sync::clear_active_preset(&mut st, &app);
             crate::panel::mask::look_edited(&mut st, &app);
             crate::panel::look_preview::panel_moved(&st, &app);
             // A mask's Detail that needs a plane the develop has not
@@ -2143,19 +2145,6 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 level * factor
             }
             .clamp(0.02, 16.0);
-            // Never out past the fit (the feedback of 2026-11-28): a
-            // zoom out that would leave canvas round the picture on
-            // both axes lands on Fit, centered.
-            let fit = zoom::effective(0.0, zoom_cell(&st, vw, vh), st.develop.image_size);
-            if factor < 1.0 && new <= fit * 1.0001 {
-                st.develop.zoom = 0.0;
-                st.develop.zoom_free = false;
-                st.develop.zoom_back = None;
-                let (iw, ih) = st.develop.image_size;
-                st.develop.center = (iw as f32 / 2.0, ih as f32 / 2.0);
-                app.window().request_redraw();
-                return;
-            }
             // The image pixel under the cursor stays under the cursor,
             // in the compare view the one in the tile it is over: as
             // many tiles as the frame drew.
@@ -2407,11 +2396,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 app.get_view_height().max(1) as u32,
             );
             let zoom = effective_zoom(&st, vw, vh);
+            let (cw, ch) = view_cell(&st, vw, vh);
             let (fw, fh) = (
                 st.develop.image_size.0 as f32,
                 st.develop.image_size.1 as f32,
             );
-            let (shown_w, shown_h) = (vw as f32 / zoom, vh as f32 / zoom);
+            let (shown_w, shown_h) = (cw as f32 / zoom, ch as f32 / zoom);
             let place = |f: f32, frame: f32, shown: f32| {
                 if shown >= frame {
                     frame / 2.0
@@ -2456,9 +2446,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             app.window().request_redraw();
         });
     }
-    // A touchpad's scroll pans as a drag does, but held to the frame:
-    // a stream of small deltas would otherwise carry the picture off
-    // the view, and where it fits there is nothing to move.
+    // A touchpad's scroll pans as a drag does, but held to the frame's
+    // bounds (`0..=frame`) so a stream of small deltas can carry past
+    // the photo's edges without losing the picture off the view.
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         app.on_wheel_pan(move |dx, dy| {

@@ -7,8 +7,9 @@
 import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { PanelButton } from "../controls.slint";
+import { ModalSheet } from "../kit/mod.slint";
 
-export component RootSheet inherits Rectangle {
+export component RootSheet inherits ModalSheet {
     in-out property <bool> open;
     in property <string> path;
     /// The folder's own name: what the root goes by with no name.
@@ -16,75 +17,47 @@ export component RootSheet inherits Rectangle {
     in-out property <string> name;
     callback done();
 
-    background: #000000a0;
-    TouchArea { clicked => { root.open = false; } }
-    Rectangle {
-        width: 480px;
-        height: sheet.preferred-height;
-        background: Theme.surface;
-        border-radius: Theme.radius-lg;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-blur: 32px;
-        drop-shadow-color: #00000099;
-        TouchArea { }
-        // The field has the focus, and a key goes up from it and never
-        // reaches the window's keys: Escape is taken here, on the card,
-        // so a click beside it still reaches the scrim.
-        FocusScope {
-            // No stop of its own: Tab goes round the card's controls.
-            focus-on-tab-navigation: false;
-            key-pressed(e) => {
-                if (e.text == Key.Escape) {
-                    root.open = false;
-                    return accept;
-                }
-                return reject;
-            }
-            sheet := VerticalLayout {
-                padding: Theme.space-5;
-                spacing: Theme.space-3;
-                heading := Text {
-                    text: @tr("Name this library folder");
-                    font-size: Theme.font-lg;
-                    font-weight: Theme.weight-medium;
-                    color: Theme.text;
-                }
-                Text {
-                    text: root.path;
-                    font-size: Theme.font-xs;
-                    color: Theme.text-secondary;
-                    wrap: word-wrap;
-                }
-                LineEdit {
-                    // Named by the sheet's heading, which asks for it.
-                    accessible-label: heading.text;
-                    text <=> root.name;
-                    placeholder-text: root.folder;
-                    accepted(t) => { root.done(); }
-                    // The name there, chosen: typed over, or kept with Enter.
-                    init => { self.focus(); self.select-all(); }
-                }
-                Text {
-                    text: @tr("Empty uses the folder's name. The folder isn't renamed.");
-                    font-size: Theme.font-xs;
-                    color: Theme.text-muted;
-                    wrap: word-wrap;
-                }
-                Rectangle { height: Theme.space-2; }
-                HorizontalLayout {
-                    spacing: Theme.space-2;
-                    PanelButton {
-                        text: @tr("Cancel");
-                        clicked => { root.open = false; }
-                    }
-                    PanelButton {
-                        text: @tr("Save");
-                        primary: true;
-                        clicked => { root.done(); }
-                    }
-                }
-            }
+    card-width: 480px;
+    dismissed => { root.open = false; }
+
+    heading := Text {
+        text: @tr("Name this library folder");
+        font-size: Theme.font-lg;
+        font-weight: Theme.weight-medium;
+        color: Theme.text;
+    }
+    Text {
+        text: root.path;
+        font-size: Theme.font-xs;
+        color: Theme.text-secondary;
+        wrap: word-wrap;
+    }
+    LineEdit {
+        // Named by the sheet's heading, which asks for it.
+        accessible-label: heading.text;
+        text <=> root.name;
+        placeholder-text: root.folder;
+        accepted(t) => { root.done(); }
+        // The name there, chosen: typed over, or kept with Enter.
+        init => { self.focus(); self.select-all(); }
+    }
+    Text {
+        text: @tr("Empty uses the folder's name. The folder isn't renamed.");
+        font-size: Theme.font-xs;
+        color: Theme.text-muted;
+        wrap: word-wrap;
+    }
+    Rectangle { height: Theme.space-2; }
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        PanelButton {
+            text: @tr("Cancel");
+            clicked => { root.open = false; }
+        }
+        PanelButton {
+            text: @tr("Save");
+            primary: true;
+            clicked => { root.done(); }
         }
     }
 }

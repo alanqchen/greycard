@@ -648,16 +648,16 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_root_sheet_done(move || {
+        app.global::<crate::RootSheetState>().on_done(move || {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            if !app.get_root_sheet_open() {
+            if !app.global::<crate::RootSheetState>().get_open() {
                 return;
             }
-            app.set_root_sheet_open(false);
-            let dir = PathBuf::from(app.get_root_sheet_path().as_str());
-            let name = app.get_root_sheet_name();
+            app.global::<crate::RootSheetState>().set_open(false);
+            let dir = PathBuf::from(app.global::<crate::RootSheetState>().get_path().as_str());
+            let name = app.global::<crate::RootSheetState>().get_name();
             rename(&state, &app, &dir, &name);
         });
     }

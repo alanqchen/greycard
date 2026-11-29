@@ -10,6 +10,8 @@ export component CurvesSection inherits Section {
     in-out property <float> para-lights;
     in-out property <float> para-darks;
     in-out property <float> para-shadows;
+    in property <int> para-hover: -1;
+    in property <bool> point-curves-edited: false;
     in-out property <string> curve-channel;
     in property <image> curve-image;
     in-out property <bool> collapsed-curves;
@@ -20,6 +22,8 @@ export component CurvesSection inherits Section {
     callback curve-move(float, float);
     callback curve-release();
     callback curve-double(float, float);
+    callback curve-hover(bool, float, float);
+    callback para-slider-hover(int, bool);
     // The editor's width as laid out, in physical pixels, at every
     // change.
     callback curve-resized(float);
@@ -49,6 +53,10 @@ export component CurvesSection inherits Section {
         name: @tr("Curves");
         options: ["Parametric", "Point"];
         labels: [@tr("Parametric"), @tr("Point")];
+        dots: [
+            root.para-highlights != 0 || root.para-lights != 0 || root.para-darks != 0 || root.para-shadows != 0,
+            root.point-curves-edited,
+        ];
         equal-width: true;
         current <=> root.curve-mode;
         selected(v) => { root.curve-mode-changed(); }
@@ -56,21 +64,62 @@ export component CurvesSection inherits Section {
     if root.curve-mode == "Point": channel-row := Segmented {
         // The panel's Tab is the window's: no stop here.
         tab-stop: false;
-        // Spoken by a screen reader: the point curve's row of channels
+        // Spoken by a screen reader: the point curve's row of channels,
+        // Lightroom's four and the Oklab opponents, always shown.
         name: @tr("Channel");
         options: ["RGB", "Red", "Green", "Blue", "R/G", "B/Y"];
         labels: ["RGB", @tr("Red"), @tr("Green"), @tr("Blue"), "R/G", "B/Y"];
         current <=> root.curve-channel;
         selected(v) => { root.curve-channel-changed(); }
     }
-    CurveEditor {
-        picture: root.curve-image;
-        enabled: root.curves-enabled;
-        pressed(x, y) => { root.curve-press(x, y); }
-        moved(x, y) => { root.curve-move(x, y); }
-        released => { root.curve-release(); }
-        double-clicked(x, y) => { root.curve-double(x, y); }
-        resized(w) => { root.curve-resized(w); }
+    Rectangle {
+        height: self.width;
+        CurveEditor {
+            width: 100%;
+            height: 100%;
+            picture: root.curve-image;
+            enabled: root.curves-enabled;
+            pressed(x, y) => { root.curve-press(x, y); }
+            moved(x, y) => { root.curve-move(x, y); }
+            released => { root.curve-release(); }
+            double-clicked(x, y) => { root.curve-double(x, y); }
+            hovered(on, x, y) => { root.curve-hover(on, x, y); }
+            resized(w) => { root.curve-resized(w); }
+        }
+        // Lightroom-style parametric region label + value overlay inside
+        // the curve frame while hovering a region or its slider.
+        if root.curve-mode == "Parametric" && root.para-hover >= 0 && root.curves-enabled: Rectangle {
+            x: Theme.space-2;
+            y: parent.height - 26px;
+            width: parent.width - 2 * Theme.space-2;
+            height: 16px;
+            property <float> val: root.para-hover == 0 ? root.para-shadows
+                : root.para-hover == 1 ? root.para-darks
+                : root.para-hover == 2 ? root.para-lights
+                : root.para-highlights;
+            Text {
+                width: 100%;
+                height: 100%;
+                text: root.para-hover == 0 ? @tr("Shadows")
+                    : root.para-hover == 1 ? @tr("Darks")
+                    : root.para-hover == 2 ? @tr("Lights")
+                    : @tr("Highlights");
+                color: #ffffffb8;
+                font-size: Theme.font-xs;
+                font-weight: Theme.weight-medium;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            Text {
+                width: 100%;
+                height: 100%;
+                text: (parent.val > 0 ? "+" : "") + round(parent.val * 100);
+                color: #ffffffd8;
+                font-size: Theme.font-xs;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
     }
     Rectangle { height: Theme.space-2; }
     // The selected point's coordinates, to type: greyed with none.
@@ -123,6 +172,7 @@ export component CurvesSection inherits Section {
         scale: 100;
         text: (root.para-highlights >= 0 ? "+" : "") + round(root.para-highlights * 100);
         changed(v) => { root.parametric-changed(); }
+        hovered(on) => { root.para-slider-hover(3, on); }
     }
     if root.curve-mode == "Parametric": lights-slider := EditSlider {
         // Parametric curve: the slider for the light tones
@@ -137,6 +187,7 @@ export component CurvesSection inherits Section {
         scale: 100;
         text: (root.para-lights >= 0 ? "+" : "") + round(root.para-lights * 100);
         changed(v) => { root.parametric-changed(); }
+        hovered(on) => { root.para-slider-hover(2, on); }
     }
     if root.curve-mode == "Parametric": darks-slider := EditSlider {
         // Parametric curve: the slider for the dark tones
@@ -151,6 +202,7 @@ export component CurvesSection inherits Section {
         scale: 100;
         text: (root.para-darks >= 0 ? "+" : "") + round(root.para-darks * 100);
         changed(v) => { root.parametric-changed(); }
+        hovered(on) => { root.para-slider-hover(1, on); }
     }
     if root.curve-mode == "Parametric": shadows-slider := EditSlider {
         label: @tr("Shadows");
@@ -164,6 +216,7 @@ export component CurvesSection inherits Section {
         scale: 100;
         text: (root.para-shadows >= 0 ? "+" : "") + round(root.para-shadows * 100);
         changed(v) => { root.parametric-changed(); }
+        hovered(on) => { root.para-slider-hover(0, on); }
     }
     HorizontalLayout {
         spacing: Theme.space-2;

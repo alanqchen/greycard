@@ -292,10 +292,17 @@ export global Theme {
     // match): the labels' colors on the dark themes, darker on Light
     // to read on its surfaces.
     out property <color> warn-red: now.warn-red;
+    out property <color> danger-surface: #e0525228;
+    out property <color> danger-muted: #e05252bb;
     out property <color> warn-yellow: now.warn-yellow;
     out property <color> ok-green: now.ok-green;
     out property <color> label-blue: #5b9ce6;
     out property <color> label-purple: #a179dd;
+
+    // Modal scrims and floating elevation shadows.
+    out property <color> scrim: #000000a0;
+    out property <color> shadow-md: #00000060;
+    out property <color> shadow-lg: #00000099;
 
     // How far a labeled grid cell's plate tints toward its color
     // label: a quarter of the way, so five labels are tellable apart
@@ -359,6 +366,7 @@ export global Theme {
     out property <length> radius-md: 6px;
     out property <length> radius-lg: 10px;
     out property <length> control-height: 28px;
+    out property <length> control-height-sm: 22px;
     /// An edit slider's row: thinner than a button's.
     out property <length> slider-height: 22px;
     out property <length> icon: 16px;

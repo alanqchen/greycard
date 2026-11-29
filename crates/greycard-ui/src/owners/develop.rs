@@ -152,8 +152,15 @@ pub(crate) struct Develop {
     /// which scope: a move that reads the same leaves the marks be,
     /// rather than restart their glide to where they already are.
     pub(crate) hover_shown: Option<(scope::Scope, scope::Reading)>,
-    /// The curve point under the pointer while it is held.
+    /// The curve point or split under the pointer while it is held.
     pub(crate) curve_drag: Option<usize>,
+    /// Active direct drag on a parametric curve tone region:
+    /// `(region 0..4, press_y, start_amount)`.
+    pub(crate) para_drag: Option<(usize, f32, f32)>,
+    /// The last preset applied to the open photo and the edit before it
+    /// was applied, so the preset Amount slider (`0..=200%`) can
+    /// interpolate or boost smoothly without losing the pre-preset state.
+    pub(crate) active_preset: Option<(greycard_edit::Preset, Edit)>,
     /// The developed picture's size, the source of the geometry.
     /// Cleared on every select: until this frame's develop lands
     /// nothing may take the last frame's shape for this one's.
@@ -197,6 +204,9 @@ pub(crate) struct Develop {
     /// The anchor of a crop being drawn fresh from a press outside
     /// today's, fractions of the leveled plane, [`Crop`]'s own units.
     pub(crate) crop_draw: Option<(f32, f32)>,
+    /// The state held while dragging outside the crop box to rotate the
+    /// image.
+    pub(crate) crop_rotate: Option<CropRotate>,
     /// The aspect the crop opens under on a frame with no crop of its
     /// own (the Settings sheet's choice, `settings.crop_start`), and
     /// the aspect last picked from the list, which "Last used" opens
@@ -527,6 +537,20 @@ pub(crate) struct ZoomBack {
     /// That zoom came from the wheel or a pinch (`Develop::zoom_free`).
     pub(crate) free: bool,
     pub(crate) center: (f32, f32),
+}
+
+/// The state held while dragging outside the crop box to rotate the
+/// image: the crop box center in logical view pixels, the pointer's
+/// starting angle (degrees, CCW positive), the starting `geo_angle`,
+/// and the starting crop so rotating back toward the start angle in
+/// the same gesture restores it.
+#[derive(Clone, Copy)]
+pub(crate) struct CropRotate {
+    pub(crate) center: (f32, f32),
+    pub(crate) start_pointer: f32,
+    pub(crate) start_angle: f32,
+    pub(crate) start_crop: Option<Crop>,
+    pub(crate) start_kept_area: f32,
 }
 
 /// The view on a picture standing in for a develop

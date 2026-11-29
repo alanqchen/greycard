@@ -26,6 +26,7 @@ fn the_tone_curve_switch_is_laid_only_where_the_list_has_a_curve() {
                     profile: ProfileChoice::Named(name.into()),
                     look_table: true,
                     tone_curve: true,
+                    amount: 1.0,
                 },
                 ..Edit::default()
             },
@@ -63,6 +64,7 @@ fn a_paste_onto_the_open_frame_keeps_no_switch_its_profile_lacks() {
             profile: ProfileChoice::Named("Flat".into()),
             look_table: true,
             tone_curve,
+            amount: 1.0,
         },
         ..Edit::default()
     };
@@ -3697,8 +3699,11 @@ fn the_panels_sync_button_opens_the_sheet_on_the_selection() {
     assert_eq!(chosen_frames(&state.borrow()), vec![1, 3, 4]);
     assert_eq!(crate::testing::count_id(&app, "PanelHead::sync-button"), 1);
     let (at, size) = crate::testing::by_id(&app, "PanelHead::sync-button");
-    // In the panel's head, on the right, above the tabs.
-    assert!(at.x > 1500.0 - crate::panel::sizes::RIGHT, "{at:?}");
+    // In the panel's head, on the right.
+    assert!(
+        at.x > 1500.0 - app.get_edge_r() - crate::panel::sizes::RIGHT,
+        "{at:?}"
+    );
     click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     assert!(app.get_sync_open());
     assert!(!app.get_sync_paste());

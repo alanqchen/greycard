@@ -1,0 +1,16 @@
+// Shared UI kit enums and option structs.
+//
+// Slint has no union or optional prop types; variants and sizes are
+// modeled as enums so components avoid boolean flag creep.
+
+export enum ButtonVariant {
+    secondary,
+    primary,
+    quiet,
+    danger,
+}
+
+export enum ControlSize {
+    sm,
+    md,
+}

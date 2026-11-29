@@ -619,11 +619,15 @@ pub(crate) fn show_import_report(app: &App, report: Report) {
                 status.replace_range(..1, &first.to_lowercase());
             }
             app.set_status(status.into());
-            app.set_preset_report_title(title.into());
-            app.set_preset_report_refusals(model(refusals));
-            app.set_preset_report_lines(model(lines));
-            app.set_preset_report_note(note.into());
-            app.set_preset_report_open(true);
+            app.global::<crate::PresetReportState>()
+                .set_title(title.into());
+            app.global::<crate::PresetReportState>()
+                .set_refusals(model(refusals));
+            app.global::<crate::PresetReportState>()
+                .set_lines(model(lines));
+            app.global::<crate::PresetReportState>()
+                .set_note(note.into());
+            app.global::<crate::PresetReportState>().set_open(true);
         }
     }
 }
@@ -1930,6 +1934,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             show_profiles(&st, &st.develop.edit.camera, &app);
             app.set_camera_tone_curve(st.develop.edit.camera.tone_curve);
+            app.set_camera_profile_amount(st.develop.edit.camera.amount);
             develop_soon(&mut st, state.clone(), worker.clone(), app.as_weak());
             // The profile picked by its file, so a header rewritten in
             // place since is read again and its switch follows.
@@ -2125,6 +2130,39 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             sync::preset_pressed(&state, &app, &worker, preset);
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_preset_amount_changed(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let amount = app.get_preset_amount().clamp(0.0, 2.0);
+            let (active, needs_develop) = {
+                let mut st = state.borrow_mut();
+                let Some(active) = st.develop.active_preset.take() else {
+                    return;
+                };
+                let (preset, base) = &active;
+                let prev = st.develop.edit.clone();
+                let scaled = preset.apply_scaled(base, amount);
+                let develop = !greycard_render::finish::not_previewed(
+                    &scaled,
+                    &prev,
+                    st.open_mosaic().kind(),
+                )
+                .is_empty();
+                st.develop.edit = scaled;
+                crate::panel::edit::show_edit(&st, &st.develop.edit, &app, st.develop.target);
+                (active, develop)
+            };
+            if needs_develop {
+                app.invoke_develop_changed();
+            } else {
+                app.invoke_view_changed();
+            }
+            state.borrow_mut().develop.active_preset = Some(active);
         });
     }
     {

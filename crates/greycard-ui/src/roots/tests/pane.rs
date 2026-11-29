@@ -377,12 +377,13 @@ fn a_root_is_named_from_its_menu() {
 
     // Rename..., from the menu.
     app.invoke_library_root_rename(photos.to_string_lossy().into_owned().into());
-    assert!(app.get_root_sheet_open());
-    assert_eq!(app.get_root_sheet_folder(), "Photos");
-    assert_eq!(app.get_root_sheet_name(), "");
-    app.set_root_sheet_name("Archive".into());
-    app.invoke_root_sheet_done();
-    assert!(!app.get_root_sheet_open());
+    assert!(app.global::<crate::RootSheetState>().get_open());
+    assert_eq!(app.global::<crate::RootSheetState>().get_folder(), "Photos");
+    assert_eq!(app.global::<crate::RootSheetState>().get_name(), "");
+    app.global::<crate::RootSheetState>()
+        .set_name("Archive".into());
+    app.global::<crate::RootSheetState>().invoke_done();
+    assert!(!app.global::<crate::RootSheetState>().get_open());
     let chips = app.get_library_roots();
     let chip = chips.row_data(0).unwrap();
     assert_eq!(
@@ -395,16 +396,19 @@ fn a_root_is_named_from_its_menu() {
     // Opened again, the sheet has the name to change; Escape,
     // with the field holding the focus, leaves it as it was.
     app.invoke_library_root_rename(photos.to_string_lossy().into_owned().into());
-    assert_eq!(app.get_root_sheet_name(), "Archive");
+    assert_eq!(app.global::<crate::RootSheetState>().get_name(), "Archive");
     slint::platform::update_timers_and_animations();
     crate::testing::press(&app, "Q");
     assert_eq!(
-        app.get_root_sheet_name(),
+        app.global::<crate::RootSheetState>().get_name(),
         "Q",
         "the name chosen, typed over"
     );
     crate::testing::press(&app, slint::platform::Key::Escape);
-    assert!(!app.get_root_sheet_open(), "Escape closed it");
+    assert!(
+        !app.global::<crate::RootSheetState>().get_open(),
+        "Escape closed it"
+    );
     assert_eq!(
         state.borrow().views.library.roots.name(&photos),
         Some("Archive")
@@ -413,13 +417,13 @@ fn a_root_is_named_from_its_menu() {
     // the window, which no longer grows past 620 for the panes' least.
     app.invoke_library_root_rename(photos.to_string_lossy().into_owned().into());
     crate::testing::click(&app, 20.0, 300.0);
-    assert!(!app.get_root_sheet_open());
+    assert!(!app.global::<crate::RootSheetState>().get_open());
 
     // The folder open, added at a press with no sheet, by its
     // folder's name.
     assert!(app.get_library_can_add_open());
     app.invoke_library_root_add_open();
-    assert!(!app.get_root_sheet_open());
+    assert!(!app.global::<crate::RootSheetState>().get_open());
     {
         let st = state.borrow();
         assert_eq!(st.views.library.roots.list(), [photos.clone(), b.clone()]);
@@ -439,8 +443,8 @@ fn a_root_is_named_from_its_menu() {
 
     // Cleared, the name goes back to the folder's.
     app.invoke_library_root_rename(photos.to_string_lossy().into_owned().into());
-    app.set_root_sheet_name("  ".into());
-    app.invoke_root_sheet_done();
+    app.global::<crate::RootSheetState>().set_name("  ".into());
+    app.global::<crate::RootSheetState>().invoke_done();
     assert_eq!(
         app.get_library_roots().row_data(0).unwrap().name.as_str(),
         "Photos"
@@ -600,21 +604,10 @@ fn the_keys_reach_the_sheets_and_the_header_says_the_import() {
     let line = "Copying 3 of 10";
     app.set_import_running(true);
     app.set_import_status(line.into());
-    // The grid's header says the import's line, the pane shown or not:
-    // the pane's Import button is the File menu's and the jobs list's
-    // now (§756).
-    let header_line = "GridSheet::import-line-text";
+    // The pane's Import button is the File menu's and the jobs list's
+    // now (§756, §770).
     assert_eq!(crate::testing::count_id(&app, "App::import-button"), 0);
-    for away in [false, true] {
-        app.set_left_hidden(away);
-        slint::platform::update_timers_and_animations();
-        assert_eq!(
-            crate::testing::count_id(&app, header_line),
-            1,
-            "away: {away}"
-        );
-        assert_eq!(crate::testing::label_of(&app, header_line), line);
-    }
+    assert_eq!(app.get_import_status().as_str(), line);
 }
 
 /// The preset sheet's name field holds the focus as the root

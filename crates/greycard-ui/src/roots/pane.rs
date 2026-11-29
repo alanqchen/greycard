@@ -6,7 +6,6 @@ use std::rc::Rc;
 
 use greycard_library::Roots;
 use greycard_library::roots::Added;
-#[cfg(not(test))]
 use slint::ComponentHandle;
 
 #[cfg(test)]
@@ -572,8 +571,11 @@ pub(crate) fn rename(state: &Rc<Shared>, app: &App, dir: &Path, name: &str) {
 
 /// The root sheet opened over a root, with the name it has.
 pub(super) fn open_sheet(st: &State, app: &App, dir: &Path) {
-    app.set_root_sheet_path(dir.to_string_lossy().into_owned().into());
-    app.set_root_sheet_folder(folder_name(dir).into());
-    app.set_root_sheet_name(st.views.library.roots.name(dir).unwrap_or("").into());
-    app.set_root_sheet_open(true);
+    app.global::<crate::RootSheetState>()
+        .set_path(dir.to_string_lossy().into_owned().into());
+    app.global::<crate::RootSheetState>()
+        .set_folder(folder_name(dir).into());
+    app.global::<crate::RootSheetState>()
+        .set_name(st.views.library.roots.name(dir).unwrap_or("").into());
+    app.global::<crate::RootSheetState>().set_open(true);
 }

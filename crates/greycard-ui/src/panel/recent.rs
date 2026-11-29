@@ -359,12 +359,11 @@ mod tests {
         let dir = scratch("bar");
         let (a, b) = (shoot(&dir.join("a")), shoot(&dir.join("b")));
         let app = window(0);
-        app.set_strip_head_shown(true);
         let (state, worker) = state_for(&app, Vec::new());
         open_folder(&state, &app, &worker, &a);
         open_folder(&state, &app, &worker, &b);
         settle(&app);
-        assert_eq!(count_id(&app, "App::strip-source"), 1);
+        assert_eq!(count_id(&app, "StripBar::strip-source"), 1);
         assert!(
             crate::testing::spoken(&app, &format!("Source: {}", app.get_open_folder_name())).len()
                 == 1,

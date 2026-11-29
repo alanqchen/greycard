@@ -1,0 +1,167 @@
+// Typed Slint domain stores (`export global`) for self-contained modal sheets.
+//
+// Moving sheet state into domain globals removes flat prop-drilling through `App`
+// and lets `SheetHost` bind each sheet directly to its own store.
+
+import { LightroomRoot, MatchGroup, ReportLine } from "../structs.slint";
+
+export global MetaPresetState {
+    in-out property <[string]> names;
+    in-out property <bool> open: false;
+    in-out property <string> chosen;
+    in-out property <[bool]> ticks;
+    in-out property <[string]> texts;
+    in-out property <bool> replace;
+    in-out property <string> save-name;
+    callback applied(string);
+    callback asked();
+    callback chose(string);
+    callback saved(string);
+    callback deleted(string);
+}
+
+export global LookRemoveState {
+    in-out property <bool> open: false;
+    in-out property <string> title: "";
+    in-out property <[string]> files;
+    in-out property <string> uses: "";
+    in-out property <string> note: "";
+    in-out property <bool> trash: true;
+    in-out property <bool> permanent: false;
+    callback asked();
+    callback answered(int);
+}
+
+export global LookRenameState {
+    in-out property <bool> open: false;
+    in-out property <string> title: "";
+    in-out property <string> name: "";
+    in-out property <[string]> files;
+    in-out property <string> refusal: "";
+    in-out property <string> uses: "";
+    in-out property <string> note: "";
+    in-out property <bool> ready: false;
+    in-out property <string> warning: "";
+    in-out property <bool> working: false;
+    callback asked();
+    callback edited();
+    callback answered(bool);
+}
+
+export global TimeShiftState {
+    in-out property <bool> open: false;
+    in-out property <string> title;
+    in-out property <string> frame;
+    in-out property <string> mode: "Shift by";
+    in-out property <string> delta;
+    in-out property <string> to;
+    in-out property <string> said;
+    in-out property <string> refusal;
+    in-out property <bool> ready;
+    in-out property <bool> can-clear;
+    callback asked();
+    callback edited();
+    callback answered(int);
+}
+
+export global RawTherapeeState {
+    in-out property <string> offer: "";
+    in-out property <bool> open: false;
+    in-out property <int> step: 0;
+    in-out property <string> title: "";
+    in-out property <string> subtitle: "";
+    in-out property <string> note: "";
+    in-out property <[ReportLine]> totals: [];
+    in-out property <[ReportLine]> lines: [];
+    in-out property <int> held: 0;
+    in-out property <bool> force: false;
+    in-out property <bool> busy: false;
+    in-out property <bool> writing: false;
+    in-out property <string> busy-text: "";
+    in-out property <bool> ready: false;
+    callback offer-import();
+    callback offer-dismissed();
+    callback force-toggled();
+    callback write();
+}
+
+export global LightroomState {
+    in-out property <bool> open: false;
+    in-out property <int> step: 0;
+    in-out property <string> title: "";
+    in-out property <string> subtitle: "";
+    in-out property <string> note: "";
+    in-out property <[LightroomRoot]> roots: [];
+    in-out property <string> set: "";
+    in-out property <bool> has-creations: false;
+    in-out property <bool> creations: true;
+    in-out property <int> already: 0;
+    in-out property <bool> force: false;
+    in-out property <string> warning: "";
+    in-out property <string> remedy: "";
+    in-out property <string> summary: "";
+    in-out property <string> done: "";
+    in-out property <[ReportLine]> details: [];
+    in-out property <bool> busy: false;
+    in-out property <string> busy-text: "";
+    in-out property <float> fraction: -1;
+    in-out property <bool> ready: false;
+    in-out property <bool> running: false;
+    in-out property <string> status: "";
+    callback asked();
+    callback choose-root(int);
+    callback check();
+    callback back();
+    callback write();
+    callback cancel();
+}
+
+export global MatchState {
+    in-out property <bool> open: false;
+    in-out property <string> scope: "This folder";
+    in-out property <[string]> scopes: ["This folder"];
+    in-out property <string> scope-note;
+    in-out property <string> curve-note;
+    in-out property <[MatchGroup]> groups;
+    in-out property <string> summary;
+    in-out property <string> list-note;
+    in-out property <bool> can-fit;
+    in-out property <string> fit-label: @tr("Fit");
+    in-out property <string> fit-note;
+    in-out property <bool> replace: false;
+    in-out property <bool> running;
+    in-out property <bool> done;
+    in-out property <string> progress;
+    in-out property <float> fraction: -1;
+    in-out property <[string]> results;
+    callback group-toggled(int);
+    callback replace-toggled();
+    callback asked();
+    callback scope-picked(string);
+    callback fit();
+    callback cancel();
+    callback close();
+}
+
+export global OverwriteState {
+    in-out property <bool> open: false;
+    in-out property <string> title: "";
+    in-out property <[string]> files;
+    callback answered(int);
+}
+
+export global PresetReportState {
+    in-out property <bool> open: false;
+    in-out property <string> title: "";
+    in-out property <[string]> refusals: [];
+    in-out property <[string]> lines: [];
+    in-out property <string> note: "";
+}
+
+export global RootSheetState {
+    in-out property <bool> open: false;
+    in-out property <string> path;
+    in-out property <string> folder;
+    in-out property <string> name;
+    callback done();
+}

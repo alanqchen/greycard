@@ -1,0 +1,185 @@
+// Modal sheet host backed by typed domain globals in `stores/sheets.slint`.
+//
+// Each hosted sheet binds directly to its own global store so `App` does not
+// have to declare or drill hundreds of flat modal-sheet properties.
+
+import {
+    MetaPresetState, LookRemoveState, LookRenameState, TimeShiftState,
+    RawTherapeeState, LightroomState, MatchState, OverwriteState,
+    PresetReportState, RootSheetState
+} from "../stores/sheets.slint";
+import { LookRemoveSheet } from "look-remove-sheet.slint";
+import { LookRenameSheet } from "look-rename-sheet.slint";
+import { MetaPresetSheet } from "meta-preset-sheet.slint";
+import { TimeShiftSheet } from "time-shift-sheet.slint";
+import { OverwriteSheet } from "overwrite-sheet.slint";
+import { MatchSheet } from "match-sheet.slint";
+import { PresetReportSheet } from "preset-report-sheet.slint";
+import { LightroomSheet } from "lightroom-sheet.slint";
+import { RawTherapeeSheet } from "rawtherapee-sheet.slint";
+import { RootSheet } from "root-sheet.slint";
+
+export component SheetHost inherits Rectangle {
+    callback focus-keys();
+
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    if LookRemoveState.open: LookRemoveSheet {
+        remove-title: LookRemoveState.title;
+        remove-files: LookRemoveState.files;
+        remove-uses: LookRemoveState.uses;
+        remove-note: LookRemoveState.note;
+        remove-trash: LookRemoveState.trash;
+        remove-permanent: LookRemoveState.permanent;
+        remove-answered(a) => {
+            LookRemoveState.answered(a);
+            root.focus-keys();
+        }
+    }
+
+    if MetaPresetState.open: MetaPresetSheet {
+        names: MetaPresetState.names;
+        chosen <=> MetaPresetState.chosen;
+        ticks <=> MetaPresetState.ticks;
+        texts <=> MetaPresetState.texts;
+        keywords-replace <=> MetaPresetState.replace;
+        save-name <=> MetaPresetState.save-name;
+        chose(n) => { MetaPresetState.chose(n); }
+        saved(n) => { MetaPresetState.saved(n); }
+        deleted(n) => { MetaPresetState.deleted(n); }
+        closed => { MetaPresetState.open = false; root.focus-keys(); }
+    }
+
+    if LookRenameState.open: LookRenameSheet {
+        rename-title: LookRenameState.title;
+        rename-name <=> LookRenameState.name;
+        rename-files: LookRenameState.files;
+        rename-refusal: LookRenameState.refusal;
+        rename-uses: LookRenameState.uses;
+        rename-note: LookRenameState.note;
+        rename-ready: LookRenameState.ready;
+        rename-warning: LookRenameState.warning;
+        rename-working: LookRenameState.working;
+        rename-edited => { LookRenameState.edited(); }
+        rename-answered(yes) => {
+            LookRenameState.answered(yes);
+            if (!LookRenameState.open) { root.focus-keys(); }
+        }
+    }
+
+    if TimeShiftState.open: TimeShiftSheet {
+        shift-title: TimeShiftState.title;
+        shift-frame: TimeShiftState.frame;
+        shift-mode <=> TimeShiftState.mode;
+        shift-delta <=> TimeShiftState.delta;
+        shift-to <=> TimeShiftState.to;
+        shift-said: TimeShiftState.said;
+        shift-refusal: TimeShiftState.refusal;
+        shift-ready: TimeShiftState.ready;
+        shift-can-clear: TimeShiftState.can-clear;
+        shift-edited => { TimeShiftState.edited(); }
+        shift-answered(a) => {
+            TimeShiftState.answered(a);
+            if (!TimeShiftState.open) { root.focus-keys(); }
+        }
+    }
+
+    if OverwriteState.open: OverwriteSheet {
+        overwrite-title: OverwriteState.title;
+        overwrite-files: OverwriteState.files;
+        overwrite-answered(a) => {
+            OverwriteState.answered(a);
+            root.focus-keys();
+        }
+    }
+
+    if MatchState.open: MatchSheet {
+        match-scope <=> MatchState.scope;
+        match-scopes: MatchState.scopes;
+        match-scope-note: MatchState.scope-note;
+        match-curve-note: MatchState.curve-note;
+        match-groups: MatchState.groups;
+        match-summary: MatchState.summary;
+        match-list-note: MatchState.list-note;
+        match-can-fit: MatchState.can-fit;
+        match-fit-label: MatchState.fit-label;
+        match-fit-note: MatchState.fit-note;
+        match-group-toggled(i) => { MatchState.group-toggled(i); }
+        match-replace <=> MatchState.replace;
+        match-replace-toggled => { MatchState.replace-toggled(); }
+        match-running: MatchState.running;
+        match-done: MatchState.done;
+        match-progress: MatchState.progress;
+        match-fraction: MatchState.fraction;
+        match-results: MatchState.results;
+        match-scope-picked(s) => { MatchState.scope-picked(s); }
+        match-fit => { MatchState.fit(); }
+        match-cancel => { MatchState.cancel(); }
+        match-close => { MatchState.close(); }
+    }
+
+    if PresetReportState.open: PresetReportSheet {
+        report-open <=> PresetReportState.open;
+        report-title: PresetReportState.title;
+        report-refusals: PresetReportState.refusals;
+        report-lines: PresetReportState.lines;
+        report-note: PresetReportState.note;
+    }
+
+    if LightroomState.open: LightroomSheet {
+        lr-open <=> LightroomState.open;
+        lr-step: LightroomState.step;
+        lr-title: LightroomState.title;
+        lr-subtitle: LightroomState.subtitle;
+        lr-note: LightroomState.note;
+        lr-roots: LightroomState.roots;
+        lr-set <=> LightroomState.set;
+        lr-has-creations: LightroomState.has-creations;
+        lr-creations <=> LightroomState.creations;
+        lr-already: LightroomState.already;
+        lr-force <=> LightroomState.force;
+        lr-warning: LightroomState.warning;
+        lr-remedy: LightroomState.remedy;
+        lr-summary: LightroomState.summary;
+        lr-done: LightroomState.done;
+        lr-details: LightroomState.details;
+        lr-busy: LightroomState.busy;
+        lr-busy-text: LightroomState.busy-text;
+        lr-fraction: LightroomState.fraction;
+        lr-ready: LightroomState.ready;
+        lr-choose-root(i) => { LightroomState.choose-root(i); }
+        lr-check => { LightroomState.check(); }
+        lr-back => { LightroomState.back(); }
+        lr-write => { LightroomState.write(); }
+        lr-cancel => { LightroomState.cancel(); }
+        lr-running: LightroomState.running;
+    }
+
+    if RawTherapeeState.open: RawTherapeeSheet {
+        rt-open <=> RawTherapeeState.open;
+        rt-step: RawTherapeeState.step;
+        rt-title: RawTherapeeState.title;
+        rt-subtitle: RawTherapeeState.subtitle;
+        rt-note: RawTherapeeState.note;
+        rt-totals: RawTherapeeState.totals;
+        rt-lines: RawTherapeeState.lines;
+        rt-held: RawTherapeeState.held;
+        rt-force <=> RawTherapeeState.force;
+        rt-busy: RawTherapeeState.busy;
+        rt-writing: RawTherapeeState.writing;
+        rt-busy-text: RawTherapeeState.busy-text;
+        rt-ready: RawTherapeeState.ready;
+        rt-force-toggled => { RawTherapeeState.force-toggled(); }
+        rt-write => { RawTherapeeState.write(); }
+    }
+
+    if RootSheetState.open: RootSheet {
+        open <=> RootSheetState.open;
+        path: RootSheetState.path;
+        folder: RootSheetState.folder;
+        name <=> RootSheetState.name;
+        done => { RootSheetState.done(); }
+    }
+}

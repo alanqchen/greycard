@@ -325,7 +325,7 @@ pub fn facet_caption(facet: Facet) -> &'static str {
         Facet::Style => marked::tr!("Style"),
         Facet::Iso => "ISO",
         // Filter bar: a facet's chip, the focal length
-        Facet::Focal => marked::tr!("Focal"),
+        Facet::Focal => marked::tr!("Focal length"),
         // Filter bar: a facet's chip, the capture day
         Facet::Date => marked::tr!("Day"),
         // Filter bar: a facet's chip

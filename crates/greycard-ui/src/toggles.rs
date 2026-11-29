@@ -54,7 +54,7 @@ use bench_ui::Bench;
 
 /// The switch's width, the gap after a label (`Theme.space-2`), and
 /// the row's place and height on the bench.
-const SWITCH: f32 = 34.0;
+const SWITCH: f32 = 26.0;
 const GAP: f32 = 8.0;
 const ROW_X: f32 = 20.0;
 const ROW_Y: f32 = 10.0;

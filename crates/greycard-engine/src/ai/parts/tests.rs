@@ -581,7 +581,7 @@ fn an_export_says_which_frames_went_with_a_parts_mask_empty() {
     );
     assert_eq!(
         parts_words(true, (1, 2)),
-        ", 1 frame: a People mask needs a person picked, \
-         2 frames: a People mask's person isn't in this picture"
+        ", 1 photo: a People mask needs a person picked, \
+         2 photos: a People mask's person isn't in this picture"
     );
 }
