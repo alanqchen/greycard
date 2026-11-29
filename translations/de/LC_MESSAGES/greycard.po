@@ -500,7 +500,6 @@ msgstr "{} Wert"
 msgid "Dismiss"
 msgstr ""
 
-#. Spoken: a filter chip that hides its matches
 #: crates/greycard-slint/ui/kit/tray.slint
 msgid "excluded"
 msgstr "ausgeschlossen"
@@ -1676,16 +1675,6 @@ msgstr ""
 msgid "{} of {}"
 msgstr "{} von {}"
 
-#. Filter bar: the menu of saved filters
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Presets"
-msgstr "Presets"
-
-#. Filter bar's Presets: keep the filter as a smart collection
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Save current filter..."
-msgstr ""
-
 #. Filter bar: take every filter off
 #: crates/greycard-slint/ui/panel/filter.slint
 #, fuzzy
@@ -2493,6 +2482,10 @@ msgstr "Gemischt"
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid "METADATA"
 msgstr "METADATEN"
+
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Presets"
+msgstr "Presets"
 
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid "Photo title"
@@ -3403,6 +3396,17 @@ msgstr "An zwei Linien entlangziehen, die senkrecht stehen sollen"
 msgid "Drag along two lines that should lie flat"
 msgstr "An zwei Linien entlangziehen, die waagerecht liegen sollen"
 
+#. The saved filters' button: keep the filter on show under a name
+#: crates/greycard-slint/ui/widgets/filter-presets.slint
+msgid "Save current filter..."
+msgstr ""
+
+#. Named for a screen reader: the saved filters' dropdown
+#: crates/greycard-slint/ui/widgets/filter-presets.slint
+#, fuzzy
+msgid "Saved filter"
+msgstr "Am Ort hinzufügen"
+
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Whole person"
 msgstr "Ganze Person"
@@ -3863,8 +3867,9 @@ msgstr "Kamera"
 
 #. Filter bar: a facet's chip
 #: crates/greycard-ui/src/filter.rs
-msgid "Kind"
-msgstr "Art"
+#, fuzzy
+msgid "File type"
+msgstr "kein Dateiname"
 
 #. Filter bar: a facet's chip, the focal length
 #: crates/greycard-ui/src/filter.rs
@@ -3873,8 +3878,8 @@ msgstr ""
 
 #. Filter bar: a facet's chip, the capture day
 #: crates/greycard-ui/src/filter.rs
-msgid "Day"
-msgstr "Tag"
+msgid "Date"
+msgstr ""
 
 #. Filter bar: a facet's chip
 #: crates/greycard-ui/src/filter.rs
@@ -3927,8 +3932,9 @@ msgid "lens {}"
 msgstr "Objektiv {}"
 
 #: crates/greycard-ui/src/filter.rs
-msgid "kind {}"
-msgstr "Art {}"
+#, fuzzy
+msgid "file type {}"
+msgstr "kein Dateiname"
 
 #: crates/greycard-ui/src/filter.rs
 msgid "style {}"
@@ -6160,6 +6166,21 @@ msgstr[0] "{n} Bild aus der Warteschlange nehmen?"
 msgstr[1] "{n} Bilder aus der Warteschlange nehmen?"
 
 #: crates/greycard-ui/src/panel/collections.rs
+#, fuzzy
+msgid "Save the filter"
+msgstr "Aus der Datei"
+
+#: crates/greycard-ui/src/panel/collections.rs
+#, fuzzy
+msgid "Delete the saved filter {}?"
+msgstr "Die Version {name} von {file} löschen?"
+
+#: crates/greycard-ui/src/panel/collections.rs
+#, fuzzy
+msgid "The photos it shows are not touched."
+msgstr "Ihre Datei wird gelöscht. Die Bilder darin bleiben unberührt."
+
+#: crates/greycard-ui/src/panel/collections.rs
 msgid "made {name}"
 msgstr "{name} angelegt"
 
@@ -6845,6 +6866,123 @@ msgstr "Exportwarteschlange geleert ({sets})"
 #, fuzzy
 msgid "All"
 msgstr "Alle"
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+#, fuzzy
+msgid "January"
+msgstr "Manuell"
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "February"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "March"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "April"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+#, fuzzy
+msgid "May"
+msgstr "Tag"
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "June"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "July"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "August"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "September"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "October"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "November"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "December"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Monday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Tuesday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Wednesday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Thursday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Friday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+#, fuzzy
+msgid "Saturday"
+msgstr "Sättigung"
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Sunday"
+msgstr ""
+
+#. The Date column's day row: the day of the month, and its weekday
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "{day} - {weekday}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#: crates/greycard-ui/src/panel/filter_presets/tests.rs
+#, fuzzy
+msgid "No filter"
+msgstr "Am Ort hinzufügen"
+
+#. The saved filters' dropdown: a filter set that no saved one is
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#: crates/greycard-ui/src/panel/filter_presets/tests.rs
+#, fuzzy
+msgid "Custom filter"
+msgstr "Eigenes"
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#, fuzzy
+msgid "Save as smart collection..."
+msgstr "Den Filter als Smart-Sammlung speichern"
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#, fuzzy
+msgid "Delete “{}”..."
+msgstr "Löschen..."
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#, fuzzy
+msgid "filter saved as {name}"
+msgstr "Filter als {name} gespeichert"
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#, fuzzy
+msgid "deleted the saved filter {name}"
+msgstr "Version {name} gelöscht"
 
 #. History: the first step kept once earlier ones were dropped
 #: crates/greycard-ui/src/panel/history.rs
@@ -9701,6 +9839,12 @@ msgstr "Wird geprüft..."
 msgid "the release page is open in the browser: {url}"
 msgstr "die Release-Seite ist im Browser geöffnet: {url}"
 
+#~ msgid "kind {}"
+#~ msgstr "Art {}"
+
+#~ msgid "Kind"
+#~ msgstr "Art"
+
 #~ msgid "Start view"
 #~ msgstr "Startansicht"
 
@@ -9818,10 +9962,6 @@ msgstr "die Release-Seite ist im Browser geöffnet: {url}"
 
 #~ msgid "Stop export"
 #~ msgstr "Export anhalten"
-
-#, fuzzy
-#~ msgid "Add filter"
-#~ msgstr "Am Ort hinzufügen"
 
 #, fuzzy
 #~ msgid "+ Add filter"

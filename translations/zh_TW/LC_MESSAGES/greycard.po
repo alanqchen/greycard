@@ -495,7 +495,6 @@ msgstr "{}的數值"
 msgid "Dismiss"
 msgstr ""
 
-#. Spoken: a filter chip that hides its matches
 #: crates/greycard-slint/ui/kit/tray.slint
 msgid "excluded"
 msgstr "已排除"
@@ -1664,16 +1663,6 @@ msgstr ""
 msgid "{} of {}"
 msgstr "{} / {}"
 
-#. Filter bar: the menu of saved filters
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Presets"
-msgstr "預設集"
-
-#. Filter bar's Presets: keep the filter as a smart collection
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Save current filter..."
-msgstr ""
-
 #. Filter bar: take every filter off
 #: crates/greycard-slint/ui/panel/filter.slint
 #, fuzzy
@@ -2467,6 +2456,10 @@ msgstr "混合"
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid "METADATA"
 msgstr "中繼資料"
+
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Presets"
+msgstr "預設集"
 
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid "Photo title"
@@ -3352,6 +3345,17 @@ msgstr "沿兩條應當垂直的線拖曳"
 msgid "Drag along two lines that should lie flat"
 msgstr "沿兩條應當水平的線拖曳"
 
+#. The saved filters' button: keep the filter on show under a name
+#: crates/greycard-slint/ui/widgets/filter-presets.slint
+msgid "Save current filter..."
+msgstr ""
+
+#. Named for a screen reader: the saved filters' dropdown
+#: crates/greycard-slint/ui/widgets/filter-presets.slint
+#, fuzzy
+msgid "Saved filter"
+msgstr "就地加入"
+
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Whole person"
 msgstr "整個人"
@@ -3797,8 +3801,9 @@ msgstr "相機"
 
 #. Filter bar: a facet's chip
 #: crates/greycard-ui/src/filter.rs
-msgid "Kind"
-msgstr "類型"
+#, fuzzy
+msgid "File type"
+msgstr "沒有檔名"
 
 #. Filter bar: a facet's chip, the focal length
 #: crates/greycard-ui/src/filter.rs
@@ -3807,8 +3812,8 @@ msgstr ""
 
 #. Filter bar: a facet's chip, the capture day
 #: crates/greycard-ui/src/filter.rs
-msgid "Day"
-msgstr "日期"
+msgid "Date"
+msgstr ""
 
 #. Filter bar: a facet's chip
 #: crates/greycard-ui/src/filter.rs
@@ -3859,8 +3864,9 @@ msgid "lens {}"
 msgstr "鏡頭 {}"
 
 #: crates/greycard-ui/src/filter.rs
-msgid "kind {}"
-msgstr "類型 {}"
+#, fuzzy
+msgid "file type {}"
+msgstr "沒有檔名"
 
 #: crates/greycard-ui/src/filter.rs
 msgid "style {}"
@@ -5905,6 +5911,21 @@ msgid_plural "Take {n} photos out of the queue?"
 msgstr[0] "將 {n} 張相片移出佇列？"
 
 #: crates/greycard-ui/src/panel/collections.rs
+#, fuzzy
+msgid "Save the filter"
+msgstr "來自檔案"
+
+#: crates/greycard-ui/src/panel/collections.rs
+#, fuzzy
+msgid "Delete the saved filter {}?"
+msgstr "刪除 {file} 的版本 {name}？"
+
+#: crates/greycard-ui/src/panel/collections.rs
+#, fuzzy
+msgid "The photos it shows are not touched."
+msgstr "其檔案會被刪除。其中的相片不受影響。"
+
+#: crates/greycard-ui/src/panel/collections.rs
 msgid "made {name}"
 msgstr "已建立 {name}"
 
@@ -6534,6 +6555,123 @@ msgstr "已清空匯出佇列（{sets}）"
 #, fuzzy
 msgid "All"
 msgstr "全部"
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+#, fuzzy
+msgid "January"
+msgstr "手動"
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "February"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "March"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "April"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+#, fuzzy
+msgid "May"
+msgstr "日期"
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "June"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "July"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "August"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "September"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "October"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "November"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "December"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Monday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Tuesday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Wednesday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Thursday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Friday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+#, fuzzy
+msgid "Saturday"
+msgstr "飽和度"
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Sunday"
+msgstr ""
+
+#. The Date column's day row: the day of the month, and its weekday
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "{day} - {weekday}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#: crates/greycard-ui/src/panel/filter_presets/tests.rs
+#, fuzzy
+msgid "No filter"
+msgstr "就地加入"
+
+#. The saved filters' dropdown: a filter set that no saved one is
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#: crates/greycard-ui/src/panel/filter_presets/tests.rs
+#, fuzzy
+msgid "Custom filter"
+msgstr "自訂"
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#, fuzzy
+msgid "Save as smart collection..."
+msgstr "將篩選條件儲存為智慧型收藏集"
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#, fuzzy
+msgid "Delete “{}”..."
+msgstr "刪除..."
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#, fuzzy
+msgid "filter saved as {name}"
+msgstr "已將篩選條件儲存為 {name}"
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#, fuzzy
+msgid "deleted the saved filter {name}"
+msgstr "已刪除版本 {name}"
 
 #. History: the first step kept once earlier ones were dropped
 #: crates/greycard-ui/src/panel/history.rs
@@ -9157,6 +9295,12 @@ msgstr "正在檢查..."
 msgid "the release page is open in the browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
+#~ msgid "kind {}"
+#~ msgstr "類型 {}"
+
+#~ msgid "Kind"
+#~ msgstr "類型"
+
 #~ msgid "Start view"
 #~ msgstr "啟動檢視"
 
@@ -9271,10 +9415,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
 #~ msgid "Stop export"
 #~ msgstr "停止匯出"
-
-#, fuzzy
-#~ msgid "Add filter"
-#~ msgstr "就地加入"
 
 #, fuzzy
 #~ msgid "+ Add filter"
