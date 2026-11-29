@@ -116,6 +116,17 @@ pub(crate) fn ranged_click(st: &State, facet: Facet, key: &str, shift: bool) -> 
     filter::with_span(text, facet, key, key)
 }
 
+/// The filter applied with `text`, after a column's picks changed: by
+/// the text when it moved, else as it stands, since `set_filter_text`
+/// does nothing for the same text and the picks alone may have moved.
+fn apply_text(state: &Rc<Shared>, app: &App, text: String) {
+    if state.borrow().views.filter.text == text {
+        crate::panel::cull::apply_filter(state, app);
+    } else {
+        crate::panel::cull::set_filter_text(state, app, text, true);
+    }
+}
+
 /// Whether the filter asks anything of the Attribute section's parts:
 /// the stars, a flag, a label or the kind.
 fn attribute_in_force(f: &filter::Filter) -> bool {
@@ -197,6 +208,32 @@ fn keep<T: Clone + PartialEq + 'static>(
     }
 }
 
+/// Restores the open/closed flags for the Library filter sections
+/// (`text`, `attribute`, `metadata`) from persisted tab names; unknown
+/// names are ignored and an empty list leaves all sections collapsed.
+pub(crate) fn tabs_from(kept: &[String]) -> (bool, bool, bool) {
+    (
+        kept.iter().any(|t| t == "text"),
+        kept.iter().any(|t| t == "attribute"),
+        kept.iter().any(|t| t == "metadata"),
+    )
+}
+
+/// Persists the currently open Library filter sections in canonical order.
+fn keep_tabs(st: &State, app: &App) {
+    let mut tabs = Vec::new();
+    if app.get_filter_text_open() {
+        tabs.push("text".to_string());
+    }
+    if app.get_filter_attribute_open() {
+        tabs.push("attribute".to_string());
+    }
+    if app.get_filter_metadata_open() {
+        tabs.push("metadata".to_string());
+    }
+    crate::panel::prefs::keep(st, |s| s.filter_tabs = tabs);
+}
+
 /// The columns kept as they now are.
 fn keep_columns(st: &State) {
     let fields: Vec<String> = (st.views.filter_columns.iter())
@@ -211,6 +248,13 @@ fn keep_columns(st: &State) {
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>) {
+    {
+        let (state, weak) = (state.clone(), app.as_weak());
+        app.on_filter_tabs_changed(move || {
+            let Some(app) = weak.upgrade() else { return };
+            keep_tabs(&state.borrow(), &app);
+        });
+    }
     {
         let (state, weak) = (state.clone(), app.as_weak());
         app.on_filter_column_chosen(move |place, code| {
@@ -281,7 +325,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                         filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
                         filter::without_range(&st.views.filter.text, facet)
                     };
-                    crate::panel::cull::set_filter_text(&state, &app, text, true);
+                    apply_text(&state, &app, text);
                     return;
                 }
                 if ctrl {
@@ -306,14 +350,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                         st.views.filter.toggle_facet(facet, &key);
                         cleared
                     };
-                    // The picks changed even where the text did not (no
-                    // range to clear), and `set_filter_text` does nothing
-                    // for the same text: the filter applied either way.
-                    if state.borrow().views.filter.text == text {
-                        crate::panel::cull::apply_filter(&state, &app);
-                    } else {
-                        crate::panel::cull::set_filter_text(&state, &app, text, true);
-                    }
+                    apply_text(&state, &app, text);
                     return;
                 }
                 let text = {

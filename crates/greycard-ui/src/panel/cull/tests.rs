@@ -7109,10 +7109,10 @@ fn a_tab_in_the_title_row_is_its_workspace() {
 }
 
 /// The Library filter's toggles (§765):
-/// Metadata on at first; each of Text, Attribute and Metadata turns on
-/// and off by itself, the others as they were, and all three on lie
-/// top to bottom in that order; a section's criteria stay while it is
-/// off and its toggle says so; Clear takes them off.
+/// all three sections default to closed; each of Text, Attribute and
+/// Metadata turns on and off by itself, the others as they were, and
+/// all three on lie top to bottom in that order; a section's criteria
+/// stay while it is off and its toggle says so; Clear takes them off.
 #[test]
 fn the_filters_toggles_turn_their_sections_on_and_off_alone() {
     use i_slint_backend_testing::ElementHandle;

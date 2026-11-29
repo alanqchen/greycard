@@ -972,7 +972,8 @@ export component App inherits Window {
     /// whether each asks something while it is shut.
     in-out property <bool> filter-text-open: false;
     in-out property <bool> filter-attribute-open: false;
-    in-out property <bool> filter-metadata-open: true;
+    in-out property <bool> filter-metadata-open: false;
+    callback filter-tabs-changed();
     /// Cull's FILTER pane keeps its own (§765): too narrow for the
     /// columns side by side, it opens with every section shut, as
     /// short as the bar was, its tabs' dots saying what is in force.
@@ -6247,6 +6248,7 @@ export component App inherits Window {
         filter-text-open <=> root.filter-text-open;
         filter-attribute-open <=> root.filter-attribute-open;
         filter-metadata-open <=> root.filter-metadata-open;
+        filter-tabs-changed => { root.filter-tabs-changed(); }
         filter-text-in-force: root.filter-text-in-force;
         filter-attribute-in-force: root.filter-attribute-in-force;
         filter-metadata-in-force: root.filter-metadata-in-force;

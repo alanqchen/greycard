@@ -319,6 +319,7 @@ export component GridSheet inherits Rectangle {
     in-out property <bool> filter-text-open;
     in-out property <bool> filter-attribute-open;
     in-out property <bool> filter-metadata-open;
+    callback filter-tabs-changed();
     in property <bool> filter-text-in-force;
     in property <bool> filter-attribute-in-force;
     in property <bool> filter-metadata-in-force;
@@ -453,19 +454,19 @@ export component GridSheet inherits Rectangle {
                                 text: @tr("Text");
                                 open: root.filter-text-open;
                                 in-force: root.filter-text-in-force;
-                                clicked => { root.filter-text-open = !root.filter-text-open; root.focus-keys(); }
+                                clicked => { root.filter-text-open = !root.filter-text-open; root.filter-tabs-changed(); root.focus-keys(); }
                             }
                             plain-attribute-tab := FilterTab {
                                 text: @tr("Attribute");
                                 open: root.filter-attribute-open;
                                 in-force: root.filter-attribute-in-force;
-                                clicked => { root.filter-attribute-open = !root.filter-attribute-open; root.focus-keys(); }
+                                clicked => { root.filter-attribute-open = !root.filter-attribute-open; root.filter-tabs-changed(); root.focus-keys(); }
                             }
                             plain-metadata-tab := FilterTab {
                                 text: @tr("Metadata");
                                 open: root.filter-metadata-open;
                                 in-force: root.filter-metadata-in-force;
-                                clicked => { root.filter-metadata-open = !root.filter-metadata-open; root.focus-keys(); }
+                                clicked => { root.filter-metadata-open = !root.filter-metadata-open; root.filter-tabs-changed(); root.focus-keys(); }
                             }
                         }
                     }
@@ -712,6 +713,7 @@ export component GridSheet inherits Rectangle {
                     text-open <=> root.filter-text-open;
                     attribute-open <=> root.filter-attribute-open;
                     metadata-open <=> root.filter-metadata-open;
+                    tabs-changed => { root.filter-tabs-changed(); }
                     text-in-force: root.filter-text-in-force;
                     attribute-in-force: root.filter-attribute-in-force;
                     metadata-in-force: root.filter-metadata-in-force;

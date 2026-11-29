@@ -122,37 +122,15 @@ pub use greycard_library::filter::Saved;
 /// the filter it stands for is this module's.
 pub trait SavedBar {
     fn of(filter: &Filter) -> Saved;
-    /// The filter kept, a facet this build does not know left out. ISO
-    /// and focal length chips, kept by a build that had them, come back
-    /// as the range's terms in the text ([`ranged_terms`]). Quiet: it is
-    /// asked at every rebuild, of every smart collection.
+    /// Restores the saved filter, ignoring unknown facets while preserving
+    /// discrete picks (including multi-selected ISO and focal length values)
+    /// alongside any text range terms. Quiet: called on every smart
+    /// collection rebuild.
     fn filter(&self) -> Filter;
     /// [`SavedBar::filter`] for a filter put back on the bar (the last
-    /// session's, a smart collection opened), the log told once of any
-    /// held-out ISO or focal value it drops.
+    /// session's, a smart collection opened), logging once any held-out
+    /// ISO or focal value it drops.
     fn opened(&self) -> Filter;
-}
-
-/// The terms that stand for a ranged facet's chips as an older build
-/// kept them: the values chosen as one range, from the lowest to the
-/// highest (`iso:800` for one value, `iso>=400 iso<=1600` for more,
-/// which also takes the values between them). A value that is not a
-/// number is dropped. Values held out are dropped too ([`SavedBar::opened`]
-/// logs them): a held-out chip let a frame with no value through, and
-/// `iso!=v` would hide it, so the filter widens in plain view rather
-/// than hiding frames no one asked to hide.
-fn ranged_terms(facet: Facet, on: &[String]) -> Vec<String> {
-    let name = facet.field();
-    fn number(v: &str) -> Option<(f64, &str)> {
-        v.trim().parse::<f64>().ok().map(|n| (n, v.trim()))
-    }
-    let mut on: Vec<(f64, &str)> = on.iter().map(String::as_str).filter_map(number).collect();
-    on.sort_by(|a, b| a.0.total_cmp(&b.0));
-    match (on.first(), on.last()) {
-        (Some(lo), Some(hi)) if lo.0 == hi.0 => vec![format!("{name}:{}", lo.1)],
-        (Some(lo), Some(hi)) => vec![format!("{name}>={}", lo.1), format!("{name}<={}", hi.1)],
-        _ => Vec::new(),
-    }
 }
 
 impl SavedBar for Saved {
@@ -189,8 +167,13 @@ impl SavedBar for Saved {
             ..Filter::default()
         };
         for (field, values) in &self.facets {
-            if let Some(facet) = Facet::from_field(field).filter(|f| ranged(*f).is_none()) {
-                filter.facets[facet_slot(facet)] = values.clone();
+            if let Some(facet) = Facet::from_field(field) {
+                let slot = &mut filter.facets[facet_slot(facet)];
+                for v in values {
+                    if !slot.contains(v) {
+                        slot.push(v.clone());
+                    }
+                }
             }
         }
         for (field, values) in &self.not_facets {
@@ -198,13 +181,6 @@ impl SavedBar for Saved {
                 filter.not_facets[facet_slot(facet)] = values.clone();
             }
         }
-        // ISO and the focal length have no chips: an older build's come
-        // back as the range's terms.
-        let terms: Vec<String> = RANGED
-            .iter()
-            .flat_map(|(facet, _)| ranged_terms(*facet, &kept(&self.facets, *facet)))
-            .collect();
-        filter.text = append(std::mem::take(&mut filter.text), &terms);
         filter
     }
 

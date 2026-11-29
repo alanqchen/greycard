@@ -568,6 +568,11 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     crate::panel::crop::overlay::show(&app, &remembered);
     app.set_one_section(remembered.one_section);
     app.set_filter_bar(remembered.filter_bar);
+    let (text_open, attribute_open, metadata_open) =
+        crate::panel::filter_columns::tabs_from(&remembered.filter_tabs);
+    app.set_filter_text_open(text_open);
+    app.set_filter_attribute_open(attribute_open);
+    app.set_filter_metadata_open(metadata_open);
     app.set_actual_pixels(remembered.actual_pixels);
     app.set_camera_profiles_all(remembered.profiles_all_cameras);
     if remembered.curve_mode == PARAMETRIC {
@@ -2551,6 +2556,7 @@ fn merged(
         filter_bar,
         actual_pixels,
         filter_columns,
+        filter_tabs,
         grid_wheel,
         masks_place,
         info_expanded,
@@ -2626,6 +2632,7 @@ fn merged(
     settings.filter_bar = filter_bar;
     settings.actual_pixels = actual_pixels;
     settings.filter_columns = filter_columns;
+    settings.filter_tabs = filter_tabs;
     settings.grid_wheel = grid_wheel;
     settings.masks_place = masks_place;
     settings.info_expanded = info_expanded;
@@ -2973,6 +2980,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         filter_bar: true,
         // Written as they are chosen; the caller keeps the file's.
         filter_columns: Vec::new(),
+        filter_tabs: Vec::new(),
         // Written as the tree's switch is flipped.
         folder_tree_subfolders: false,
         // Written as the profile list's switch is flipped.
@@ -3384,11 +3392,11 @@ mod tests {
         }
     }
 
-    /// The last session's filter, as a build with ISO and focal chips
-    /// kept it in the settings file, opens a folder as the ranges'
-    /// terms, the held-out values dropped; over a named file, nothing.
+    /// The last session's filter with ISO and focal picks opens a
+    /// folder with the same picks, the held-out values dropped; over a
+    /// named file, nothing.
     #[test]
-    fn an_older_builds_kept_iso_chips_open_as_the_ranges_terms() {
+    fn kept_iso_picks_open_as_the_same_picks() {
         let dir = crate::testing::scratch_dir("startup-kept-chips");
         let file = dir.join("settings.json");
         std::fs::write(
@@ -3405,7 +3413,8 @@ mod tests {
             |path: &Path| Cli::try_parse_from(["greycard-ui".as_ref(), path.as_os_str()]).unwrap();
         let (filter, wanted) = opening_filter(&cli(&dir), &remembered);
         assert!(wanted.is_empty());
-        assert_eq!(filter.text, "harbor iso>=200 iso<=3200");
+        assert_eq!(filter.text, "harbor");
+        assert_eq!(filter.chosen(filter::Facet::Iso), ["3200", "200"]);
         assert_eq!(filter.chosen(filter::Facet::Lens), ["RF 50"]);
         assert!(filter.held_out(filter::Facet::Iso).is_empty());
         assert!(filter.held_out(filter::Facet::Focal).is_empty());

@@ -683,6 +683,7 @@ export component FilterBar inherits Rectangle {
     in-out property <bool> text-open;
     in-out property <bool> attribute-open;
     in-out property <bool> metadata-open;
+    callback tabs-changed();
     in property <bool> text-in-force;
     in property <bool> attribute-in-force;
     in property <bool> metadata-in-force;
@@ -730,7 +731,10 @@ export component FilterBar inherits Rectangle {
     in-out property <bool> sort-shown;
     function grab() {
         root.wanted = false;
-        root.text-open = true;
+        if (!root.text-open) {
+            root.text-open = true;
+            root.tabs-changed();
+        }
         field.focus();
         // A query already in the field is selected, so the next
         // character replaces it: the key is usually pressed to look
@@ -745,6 +749,7 @@ export component FilterBar inherits Rectangle {
         if (which == "text") { root.text-open = !root.text-open; }
         if (which == "attribute") { root.attribute-open = !root.attribute-open; }
         if (which == "metadata") { root.metadata-open = !root.metadata-open; }
+        root.tabs-changed();
         root.released();
     }
     VerticalLayout {

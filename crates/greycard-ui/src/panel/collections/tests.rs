@@ -811,9 +811,8 @@ fn a_smart_collection_keeps_the_filter_and_puts_it_back() {
     teardown(s);
 }
 
-/// An older smart collection holding an ISO chip loads as the
-/// range's term, and its row lights while the bar says it, though
-/// its file, not rewritten, still holds the chip.
+/// A smart collection holding an ISO pick loads as that pick, and its
+/// row lights while the bar says it; its file is not rewritten.
 #[test]
 fn an_older_smart_collection_with_iso_chips_lights_when_opened() {
     let s = setup("smart-iso");
@@ -842,7 +841,15 @@ fn an_older_smart_collection_with_iso_chips_lights_when_opened() {
     let (cx, cy) = middle_of(app, &id);
     click(app, cx, cy);
     land_sent(state, app, worker);
-    assert_eq!(app.get_filter_text(), "iso:100");
+    assert_eq!(app.get_filter_text(), "");
+    assert_eq!(
+        state
+            .borrow()
+            .views
+            .filter
+            .chosen(crate::filter::Facet::Iso),
+        ["100"]
+    );
     let lit = |state: &Rc<Shared>| {
         state
             .borrow()

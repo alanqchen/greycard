@@ -900,8 +900,9 @@ fn ctrl_picks_any_number_of_a_ranged_columns_values() {
     crate::testing::remove_dir_retry(&dir);
 }
 
-/// A filter kept by a build that had ISO and focal chips comes in as
-/// the range's terms, and the columns show them on (§765).
+/// ISO and focal picks kept in a filter come back as the same picks,
+/// not a range over the values between them, and the columns show
+/// just those on; All takes one column's off.
 #[test]
 fn kept_iso_chips_show_on_in_the_column() {
     use crate::filter::SavedBar;
@@ -917,11 +918,12 @@ fn kept_iso_chips_show_on_in_the_column() {
     app.set_filter_text(read.text.clone().into());
     state.borrow_mut().views.filter = read;
     crate::panel::browser::rebuild_browser(&mut state.borrow_mut(), &app);
-    assert_eq!(app.get_filter_text(), "iso>=100 iso<=6400 focal:50");
-    assert_eq!(on_keys(&column_at(&app, 0).1), ["100", "3200", "6400"]);
+    assert_eq!(app.get_filter_text(), "");
+    assert_eq!(on_keys(&column_at(&app, 0).1), ["100", "6400"]);
     assert_eq!(on_keys(&column_at(&app, 1).1), ["50"]);
     app.invoke_filter_value_clicked(slot(Facet::Iso), "".into(), false, false);
-    assert_eq!(app.get_filter_text(), "focal:50");
+    assert!(on_keys(&column_at(&app, 0).1).is_empty());
+    assert_eq!(on_keys(&column_at(&app, 1).1), ["50"]);
     state.borrow_mut().views.index_reader = None;
     drop(state);
     crate::testing::remove_dir_retry(&dir);

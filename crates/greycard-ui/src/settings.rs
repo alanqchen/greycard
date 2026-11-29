@@ -234,6 +234,15 @@ pub(crate) struct Settings {
         deserialize_with = "strings_leniently"
     )]
     pub(crate) filter_columns: Vec<String>,
+    /// Which Library filter sections are expanded ("text", "attribute",
+    /// "metadata"); empty by default so all three start collapsed.
+    /// Written whenever a filter section tab is toggled.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "strings_leniently"
+    )]
+    pub(crate) filter_tabs: Vec<String>,
     /// Whether a folder chosen in a root's tree in the left pane opens
     /// with the frames of the folders under it too, or only its own.
     /// Off by default: a folder's own frames are the cheap way into a
@@ -896,6 +905,7 @@ impl Default for Settings {
             start_view: START_VIEWS[0].into(),
             filter_bar: true,
             filter_columns: Vec::new(),
+            filter_tabs: Vec::new(),
             folder_tree_subfolders: false,
             profiles_all_cameras: false,
             thumb_cache_mb: greycard_library::thumbs::DEFAULT_CAP / (1024 * 1024),
@@ -1521,6 +1531,7 @@ mod tests {
             start_view: "Library".into(),
             filter_bar: false,
             filter_columns: vec!["iso".into(), "camera".into()],
+            filter_tabs: vec!["attribute".into(), "metadata".into()],
             folder_tree_subfolders: true,
             profiles_all_cameras: true,
             thumb_cache_mb: 1024,
