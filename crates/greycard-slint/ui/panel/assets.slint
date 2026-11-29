@@ -239,7 +239,12 @@ export component LookSection inherits Section {
         background: Theme.base;
         border-width: 1px;
         border-color: Theme.border;
-        VerticalLayout {
+        // Past eight rows the list scrolls in its own box, so the
+        // sections under it stay within reach.
+        property <length> most: 8 * Theme.control-height + 7 * 2px + 4px;
+        height: min(look-list.preferred-height, self.most);
+        ScrollPane {
+        look-list := VerticalLayout {
             padding: 2px;
             spacing: 2px;
             for row in root.look-rows: Rectangle {
@@ -349,6 +354,7 @@ export component LookSection inherits Section {
                     }
                 }
             }
+        }
         }
     }
     strength-slider := EditSlider {
