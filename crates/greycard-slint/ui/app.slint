@@ -6857,39 +6857,6 @@ export component App inherits Window {
                 Rectangle { vertical-stretch: 0.0001; }
             }
         }
-        // As in the right panel, the footer starts with a full-width rule.
-        Rectangle { height: 1px; background: Theme.border; }
-        VerticalLayout {
-            padding: Theme.space-3;
-            padding-top: Theme.space-3 - 1px;
-            padding-left: Theme.space-2;
-            padding-right: Theme.space-2;
-            spacing: Theme.space-2;
-            // A newer release, when the check found one: the
-            // page in the browser, or Not now for this one.
-            if root.update-version != "": HorizontalLayout {
-                spacing: Theme.space-2;
-                PanelButton {
-                    // Help menu: a newer version is out; {} is its number
-                    text: @tr("{} is available", root.update-version);
-                    icon: @image-url("icons/sparkles.svg");
-                    horizontal-stretch: 1;
-                    clicked => { root.update-open(); }
-                }
-                PanelButton {
-                    icon: @image-url("icons/x.svg");
-                    accessible-role: button;
-                    // Help menu: under the version note
-                    accessible-label: @tr("Not now: do not offer {} again", root.update-version);
-                    words: @tr("Not now");
-                    width: Theme.control-height;
-                    horizontal-stretch: 0;
-                    clicked => { root.update-dismissed(); }
-                }
-            }
-            // Settings, Help and Report a problem are the menu bar's
-            // (§756, §760).
-        }
         }
     }
 
@@ -7073,6 +7040,9 @@ export component App inherits Window {
             } else if (!root.queue-view-on) {
                 root.queue-view-picked();
             }
+        update-version: root.update-version;
+        update-open => { root.update-open(); }
+        update-dismissed => { root.update-dismissed(); }
             keys.focus();
         }
     }

@@ -350,6 +350,11 @@ export component TitleRow inherits Rectangle {
     /// Show in library: the queue's view, in Library.
     callback queue-view();
     property <bool> queue-confirm: false;
+    /// The notifications: a newer release found by the check (its
+    /// number, "" for none), opened in the browser or not offered again.
+    in property <string> update-version;
+    callback update-open();
+    callback update-dismissed();
     /// Set to show the list, as Window › Jobs does.
     in-out property <bool> jobs-shown;
     changed jobs-shown => {
@@ -400,6 +405,54 @@ export component TitleRow inherits Rectangle {
                 clicked => { root.queue-confirm = false; queue-list.show(); }
             }
         }
+        // The work's buttons apart from the window's own.
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 1px;
+            height: 18px;
+            background: Theme.border;
+        }
+        notes-button := Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 32px;
+            height: 32px;
+            border-radius: Theme.radius-md;
+            background: notes-ta.has-hover ? Theme.hover : transparent;
+            accessible-role: button;
+            // The title row's notifications button, and whether one waits
+            accessible-label: root.update-version != "" ? @tr("Notifications: 1 new") : @tr("Notifications");
+            accessible-action-default => { notes-list.show(); }
+            Image {
+                source: @image-url("../icons/bell.svg");
+                colorize: notes-ta.has-hover ? Theme.text : Theme.text-secondary;
+                width: 18px;
+                height: 18px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+            }
+            // A note waiting: a dot on the bell.
+            if root.update-version != "": Rectangle {
+                x: parent.width - self.width - 6px;
+                y: 6px;
+                width: 7px;
+                height: 7px;
+                border-radius: 3.5px;
+                background: Theme.accent;
+            }
+            property <bool> tip-dismissed: false;
+            notes-ta := TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                changed has-hover => { if (!self.has-hover) { notes-button.tip-dismissed = false; } }
+                clicked => { notes-button.tip-dismissed = true; notes-list.show(); }
+            }
+            NavCard {
+                label: @tr("Notifications");
+                hovered: notes-ta.has-hover;
+                dismissed: notes-button.tip-dismissed;
+                anchor-w: notes-button.width;
+                anchor-h: notes-button.height;
+            }
+        }
         help := Rectangle {
             y: (parent.height - self.height) / 2;
             width: 32px;
@@ -430,6 +483,103 @@ export component TitleRow inherits Rectangle {
                 dismissed: help.tip-dismissed;
                 anchor-w: help.width;
                 anchor-h: help.height;
+            }
+        }
+    }
+    // The notifications: a newer release, when the check found one,
+    // opened in the browser or put away for good.
+    notes-list := PopupWindow {
+        x: root.width - self.width - Theme.space-4 - 32px - Theme.space-3;
+        y: root.height;
+        width: 320px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.raised;
+            border-radius: Theme.radius-lg;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000080;
+            VerticalLayout {
+                padding-top: Theme.space-1;
+                padding-bottom: Theme.space-2;
+                spacing: Theme.space-1;
+                HorizontalLayout {
+                    height: 36px;
+                    padding-left: Theme.space-3 + 2px;
+                    padding-right: Theme.space-3;
+                    Text {
+                        // Notifications' popover: its title
+                        text: @tr("NOTIFICATIONS");
+                        font-size: Theme.font-xs;
+                        font-weight: Theme.weight-semibold;
+                        letter-spacing: 0.9px;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                    }
+                }
+                if root.update-version == "": HorizontalLayout {
+                    padding-left: Theme.space-3 + 2px;
+                    padding-right: Theme.space-3 + 2px;
+                    Text {
+                        // Notifications' popover, empty
+                        text: @tr("Nothing new.");
+                        font-size: Theme.font-sm;
+                        color: Theme.text-secondary;
+                    }
+                }
+                if root.update-version != "": HorizontalLayout {
+                    padding-left: Theme.space-1 + 2px;
+                    padding-right: Theme.space-1 + 2px;
+                    update-row := Rectangle {
+                        height: 40px;
+                        border-radius: Theme.radius-md;
+                        background: update-ta.has-hover ? Theme.hover : transparent;
+                        accessible-role: button;
+                        accessible-label: @tr("{} is available", root.update-version);
+                        accessible-action-default => { root.update-open(); }
+                        update-ta := TouchArea {
+                            mouse-cursor: MouseCursor.pointer;
+                            clicked => { root.update-open(); notes-list.close(); }
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-2;
+                            padding-right: Theme.space-1;
+                            spacing: Theme.space-2;
+                            Image {
+                                source: @image-url("../icons/sparkles.svg");
+                                colorize: Theme.accent-text;
+                                width: 16px;
+                                height: 16px;
+                                y: (parent.height - self.height) / 2;
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 1;
+                                Text {
+                                    // Help menu: a newer version is out; {} is its number
+                                    text: @tr("{} is available", root.update-version);
+                                    font-size: Theme.font-sm;
+                                    color: Theme.text;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    // Notifications: under a newer version's line
+                                    text: @tr("Open the download page");
+                                    font-size: Theme.font-xs;
+                                    color: Theme.text-secondary;
+                                }
+                            }
+                            update-dismiss := IconButton {
+                                y: (parent.height - self.height) / 2;
+                                icon: @image-url("../icons/x.svg");
+                                // Help menu: under the version note
+                                label: @tr("Not now: do not offer {} again", root.update-version);
+                                clicked => { root.update-dismissed(); }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
