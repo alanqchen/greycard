@@ -395,8 +395,8 @@ mod tests {
             listed(&app),
             [(b_s.to_string(), true), (a_s.to_string(), false)]
         );
-        // Not named under the button (the feedback of 2026-11-28): the
-        // strip's source menu offers the list.
+        // The folder name is omitted under the button because the
+        // filmstrip's source menu presents the recent folder list.
         assert_eq!(count_id(&app, "App::folder-name"), 0);
 
         // Chosen from the list: open, and at the front again.

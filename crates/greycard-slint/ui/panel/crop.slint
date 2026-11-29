@@ -79,9 +79,8 @@ export component CropSection inherits Section {
         spacing: Theme.space-2;
         HorizontalLayout {
             spacing: Theme.space-2;
-            // Crop mode comes with the tab, and Return or Esc leaves
-            // it: the button is the way back in, there only while it is
-            // off (the feedback of 2026-11-27: no Done button).
+            // Crop mode activates with the tab and Return or Esc leaves
+            // it; this button only appears while crop mode is off.
             if !root.crop-mode: crop-done-button := PanelButton {
                 // Crop section: the button that goes back into the crop
                 text: @tr("Crop");

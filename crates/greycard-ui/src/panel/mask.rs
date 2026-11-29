@@ -2069,10 +2069,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .and_then(|i| st.develop.edit.adjustments.get_mut(i))
                 .and_then(|a| a.mask.components.get_mut(which))
             {
-                // The panel's Feather slider is what each frame reads the
-                // radial's feather from (`read_edit`): moved with the
-                // dot, or the dot's drag is undone at the next frame
-                // (the feedback of 2026-11-28, a recording of it).
+                // Keep the panel's Feather slider synced with the dragged
+                // handle because `read_edit` reads radial feather from it.
                 if let Shape::Radial { feather, .. } = &moved {
                     app.set_mask_feather(*feather);
                 }

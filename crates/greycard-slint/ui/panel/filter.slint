@@ -739,8 +739,8 @@ export component FilterBar inherits Rectangle {
     }
     changed wanted => { if (root.wanted && root.takes-focus) { root.grab(); } }
     init => { if (root.wanted && root.takes-focus) { root.grab(); } }
-    /// A tab pressed: its section on or off, the others as they were
-    /// (the feedback of 2026-11-27); open ones lie in the tabs' order.
+    /// Toggles the named filter section independently; open sections
+    /// appear in tab order.
     function tab(which: string) {
         if (which == "text") { root.text-open = !root.text-open; }
         if (which == "attribute") { root.attribute-open = !root.attribute-open; }
@@ -967,13 +967,12 @@ export component FilterBar inherits Rectangle {
     }
 }
 
-// The filter on the strip's bar (§765, Hybrid A+C in Round 6):
-// when the bar is wide enough (`bar-width >= 640px`), common filter
-// controls (Flags, Stars, Color swatches, Clear) live inline right on
-// the bar for 1-click access; when narrower, active filters collapse
-// to a compact summary pill. Clicking the filter button (or summary
-// pill) always opens the full Option A floating card popover with
-// `≥ / =` rating operator, flag counts, and `No label`.
+// The filter on the strip's bar (§765): when the bar is wide enough
+// (`bar-width >= 640px`), common filter controls (Flags, Stars, Color
+// swatches, Clear) sit inline on the bar for 1-click access; when
+// narrower, active filters collapse to a compact summary pill. Clicking
+// the filter button (or summary pill) always opens the full floating
+// card popover with `≥ / =` rating operator, flag counts, and `No label`.
 export component StripFilter inherits Rectangle {
     in property <[FilterChip]> stars;
     in property <[FilterChip]> flags;
@@ -1113,7 +1112,7 @@ export component StripFilter inherits Rectangle {
             }
         }
 
-        // Filter icon button: opens full Option A floating card popover.
+        // Filter icon button: opens the full floating card popover.
         filter-btn := Rectangle {
             width: Theme.icon + 2 * Theme.space-1 + 6px;
             height: parent.height;
@@ -1152,7 +1151,7 @@ export component StripFilter inherits Rectangle {
         width: root.pop-w;
         height: root.pop-h;
         close-policy: close-on-click-outside;
-        // Option A floating card popover.
+        // Floating card popover with full attribute filter controls.
         PopoverCard {
             width: parent.width;
             title: @tr("Filter");

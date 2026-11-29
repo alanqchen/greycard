@@ -1153,8 +1153,8 @@ fn a_portraits_cell_is_the_floors_and_a_landscapes_is_its_picture() {
     for ring in &rings {
         assert_eq!(ring.size().height, strip::PHOTO + 2.0 * strip::RING);
     }
-    // No name under them (the feedback of 2026-11-27): the row under
-    // the ring is the +JPEG's.
+    // Filmstrip cells omit filenames below the thumbnail; the bottom
+    // rail holds ratings and the +JPEG/stack badges.
     for name in names {
         assert!(
             crate::testing::cell_names(&app, name).is_empty(),
@@ -3334,8 +3334,7 @@ fn frames_read_while_the_window_waits_are_measured_by_the_mapped_header() {
 }
 
 /// A rest on a strip cell says its file's name, and its size once a
-/// develop has measured it (the feedback of 2026-11-27); a row past
-/// the list says nothing.
+/// develop has measured it; a row past the list says nothing.
 #[test]
 fn a_strip_cells_hover_says_its_name_and_size() {
     let app = window(2);

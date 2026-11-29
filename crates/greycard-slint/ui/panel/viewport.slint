@@ -432,10 +432,9 @@ export component Viewport inherits Rectangle {
         root.middle-area-gone();
     }
 
-    // A touchpad's pinch (macOS) or two fingers on a touchscreen:
-    // zoomed about the gesture's center by as much as the fingers
-    // spread since the last update (the feedback of 2026-11-27). Two
-    // fingers sliding are the wheel's pan, below.
+    // Touchpad pinch (macOS) or two-finger touch zoom: scales about the
+    // gesture center by the incremental spread since the previous update.
+    // Two-finger pan is handled by the wheel handler below.
     pinch := ScaleRotateGestureHandler {
         property <float> last: 1;
         enabled: !root.bare;
@@ -1730,10 +1729,9 @@ export component Viewport inherits Rectangle {
             }
         }
     }
-    // A bar, bottom left, while a develop or a fill is on its way, and
-    // a sync's note to click; no words of the status line over the
-    // picture (the feedback of 2026-11-28), and nothing to show, no
-    // plate.
+    // Progress bar (bottom left) while developing or filling, plus an
+    // optional sync note; hidden when idle so status text never sits over
+    // the picture.
     plate := Rectangle {
         visible: !root.plate-hidden
             && (root.busy || root.filling || root.sync-note != "");

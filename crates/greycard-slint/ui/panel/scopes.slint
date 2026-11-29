@@ -93,8 +93,7 @@ export component PanelHead inherits VerticalLayout {
     callback sync-now-asked();
 
 
-    // The scopes reach the panel's edges and its top (the feedback of
-    // 2026-11-28): no margin of grey round them.
+    // Flush to the panel's edges and top with no surrounding margin.
     padding-left: 0px;
     padding-right: 0px;
     padding-top: 0px;
@@ -196,11 +195,11 @@ export component PanelHead inherits VerticalLayout {
                     }
                 }
             }
-            // Lightroom's drag in the histogram (the feedback of
-            // 2026-11-27): its fifths from the left are Blacks, Shadows,
-            // Exposure, Highlights and Whites; a press picks one, and a
-            // drag sideways moves its slider. Under the clipping marks,
-            // which keep their clicks. Develop's alone.
+            // Direct histogram drag: its five tonal zones from left to
+            // right are Blacks, Shadows, Exposure, Highlights, and Whites;
+            // a press picks a zone and dragging sideways moves its slider.
+            // Layered under the clipping marks so their clicks take priority.
+            // Develop only.
             if root.scope == "RGB" && !root.culling && root.light-draggable: tone-ta := TouchArea {
                 property <int> region: self.mouse-x < self.width * 0.1 ? 0
                     : self.mouse-x < self.width * 0.35 ? 1
@@ -281,7 +280,7 @@ export component PanelHead inherits VerticalLayout {
                 }
             }
         }
-        // Option A scope controls: one airy bar with a compact scope
+        // Scope controls: one airy bar with a compact scope
         // dropdown on the left and contextual Mask / Proof / Gamut pills
         // on the right.
         HorizontalLayout {
@@ -340,11 +339,10 @@ export component PanelHead inherits VerticalLayout {
             }
         }
     }
-    // The photo's card (§757's feedback): the exposure on one line,
-    // aligned with Library's INFO exposure strip; a click opens the file,
-    // body and lens, size and time under it, and it stays open from photo
-    // to photo (`info_expanded`). Hidden in culling (where INFO sits right
-    // below) and when there is no photo info to display.
+    // Compact photo card (§757): exposure on one line, aligned with
+    // Library's INFO exposure strip; a click expands the file, body and
+    // lens, size and timestamp underneath (`info_expanded`). Hidden in
+    // culling (where INFO sits right below) and when no info is available.
     if !root.culling && (root.shot-exposure != "" || root.file-name != ""): HorizontalLayout {
         padding-left: Theme.space-1;
         padding-right: Theme.space-1;

@@ -169,10 +169,9 @@ fn add_at(px: &mut [slint::Rgb8Pixel], w: usize, h: usize, x: isize, y: isize, r
     p.b = p.b.saturating_add(rgb[2]);
 }
 
-/// Each channel a line over a see-through fill of its color, as
-/// Resolve's and Lightroom's are (the feedback of 2026-11-28): the
-/// fills add, so where the three overlap the ground lightens toward
-/// grey, and each channel's line stays its own color on top.
+/// Draws each channel as a crisp line over an additive translucent fill,
+/// so overlapping channels lighten toward grey while each line keeps its
+/// channel color on top.
 fn histogram(px: &mut [slint::Rgb8Pixel], w: usize, h: usize, bins: &[u32]) {
     // The end bins hold everything clipped; they set no scale.
     let peak = (0..3)

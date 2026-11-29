@@ -297,9 +297,8 @@ export component Filmstrip inherits Rectangle {
                     x: cell.bot-rail-x + cell.bot-rail-w - self.width - (t.stack > 1 ? strip-stack.width + 4px : 0px);
                     y: cell.bot-y + (cell.rail-h - self.height) / 2;
                 }
-                // The pointer rested on the cell: its file's name, when
-                // it was taken and its size, over the cell (the
-                // feedback of 2026-11-27), the name no longer under it.
+                // Hovering a strip cell shows its file name, capture time,
+                // and dimensions in a tooltip above the cell.
                 NameTip {
                     y: -52px;
                     width: parent.width;

@@ -602,9 +602,8 @@ impl Geometry {
         // Under a held aspect a crop against one edge can grow only by
         // pushing past it: a corner or a side grows both ways at once.
         // So the grown crop slides back in off the edges it would pass
-        // wherever its size allows, and a crop made smaller can be
-        // dragged out to the whole frame again (the feedback of
-        // 2026-11-27; before, it could only shrink).
+        // wherever its size allows, so a smaller crop can always be
+        // dragged back out to the whole frame.
         let slides = ratio.is_some() && handle != Handle::Move;
         let slid = |c: Crop| -> Crop {
             if !slides || c.w > 1.0 || c.h > 1.0 {
@@ -2765,7 +2764,7 @@ mod tests {
     /// A crop against the left and the bottom edges, its aspect held,
     /// grows again when its top left corner is dragged out: it slides
     /// in off the edges it would pass, its aspect kept, until it is the
-    /// whole frame (the feedback of 2026-11-27).
+    /// whole frame.
     #[test]
     fn a_held_crop_on_two_edges_grows_back_out() {
         let g = Geometry::default();

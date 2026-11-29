@@ -358,8 +358,8 @@ impl Jobs {
     /// The list shown: its rows, the count running, a failure's red,
     /// and the ring's share.
     pub(crate) fn show(&mut self, app: &App) {
-        // Finished jobs clear themselves (the feedback of 2026-11-27):
-        // a done one is seen done for a moment, then goes.
+        // Finished jobs linger briefly so completion is visible, then
+        // clear automatically.
         if self.let_go(std::time::Instant::now()) {
             let weak = app.as_weak();
             slint::Timer::single_shot(LINGER, move || {

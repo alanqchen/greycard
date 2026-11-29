@@ -1357,9 +1357,8 @@ fn pick_through(
     )
 }
 
-/// The zoom's mode for the Navigator's header (the feedback of
-/// 2026-11-27): "fit", "fill" (the zoom at which the frame fills the
-/// cell), "100", or "custom"; and the zoom it is at.
+/// Returns the Navigator zoom mode (`"fit"`, `"fill"`, `"100"`, or
+/// `"custom"`) along with the effective zoom scale.
 pub(crate) fn zoom_mode(st: &State, vw: u32, vh: u32) -> (&'static str, f32) {
     let zoom = effective_zoom(st, vw, vh);
     if st.develop.zoom <= 0.0 {
@@ -2490,8 +2489,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             app.window().request_redraw();
         });
     }
-    // A click on the Navigator at fit or fill: the user's zoom, the
-    // view centered where it was clicked (the feedback of 2026-11-27).
+    // Clicking the Navigator at fit or fill zooms to the user's chosen
+    // level centered on the clicked point.
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         app.on_zoom_at(move |fx, fy, level| {

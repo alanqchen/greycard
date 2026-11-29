@@ -4293,10 +4293,10 @@ fn help_has_the_keys_and_the_guide_and_a_test_opens_no_browser() {
     assert!(!app.get_help_menu_shown());
 }
 
-/// The Navigator's zooms (the feedback of 2026-11-27): FIT, its menu's
-/// FILL, 100% and the user's zoom, each lit while it is the view's; a
-/// zoom by hand becomes the user's; a click on the frame at fit zooms
-/// to the user's zoom there, and a double-click goes back to fit.
+/// The Navigator's zoom modes: FIT, FILL, 100%, and the user's custom
+/// zoom are each highlighted when active; manual zoom updates the custom
+/// level; clicking at fit zooms in at that point, and double-clicking
+/// returns to fit.
 #[test]
 fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     use slint::platform::{PointerEventButton, WindowEvent};
@@ -4420,9 +4420,8 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     assert_eq!(zoom(), 2.0, "the user's zoom");
     let c = state.borrow().develop.center;
     assert!(c.0 < 3000.0 && c.1 < 2000.0, "toward the click: {c:?}");
-    // The mode as a frame would say it, with no time passing: the next
-    // press makes a double-click of the one that zoomed in, which moves
-    // the view and is no reset (the feedback of 2026-11-27).
+    // Check the reported mode without advancing time so the next press
+    // acts as a double-click that pans rather than resetting to fit.
     let shown = || {
         let (vw, vh) = (app.get_view_width() as u32, app.get_view_height() as u32);
         show_zoom_mode(&state.borrow(), &app, vw, vh);
@@ -5069,7 +5068,6 @@ fn the_proof_is_in_the_scope_row_and_the_chip_asks_for_the_before() {
     assert!(app.get_gamut_warning());
     assert_eq!(proofs.get(), 2);
 
-    // No Before/After chip over the picture (the feedback of
-    // 2026-11-28): \ is the way to it.
+    // Before/After is toggled via `\` rather than an overlay chip on the picture.
     assert_eq!(crate::testing::count_id(&app, "Viewport::before-pill"), 0);
 }

@@ -1442,8 +1442,8 @@ export component App inherits Window {
             root.crop-toggled();
         }
         root.tab-changed(t);
-        // To Crop, crop mode at once: its handles up without a second
-        // press of the Crop button (the feedback of 2026-11-27).
+        // Switching to Crop enters crop mode immediately so its handles
+        // appear without a second press of the Crop button.
         if (t == "Crop" && !root.crop-mode && root.selected >= 0 && !root.frozen) {
             root.crop-in-or-out();
         }

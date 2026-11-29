@@ -563,10 +563,9 @@ pub(crate) fn frame_edit_marks(st: &State, c: usize) -> (bool, bool) {
     (crops || g.angle.abs() > 1e-3, edit.noise.tier().is_some())
 }
 
-/// What a rest on the strip's row `row` says (the feedback of
-/// 2026-11-27): the file's name, when it was taken, and its size, a
-/// picture's from its header, a raw's once a develop of it this
-/// session has measured it. A line each, the ones not known left out.
+/// Builds the hover tooltip for strip row `row`: file name, capture
+/// timestamp, and dimensions (from the image header, or from develop
+/// once a raw has been measured this session), omitting unknown lines.
 pub(crate) fn cell_info(st: &mut State, row: usize) -> String {
     let Some(&c) = st.views.shown.get(row) else {
         return String::new();

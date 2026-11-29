@@ -1324,9 +1324,9 @@ fn an_eye_held_peeks_and_records_nothing() {
         .dispatch_event(WindowEvent::PointerMoved { position });
     app.window()
         .dispatch_event(WindowEvent::PointerPressed { position, button });
-    // On the press itself, before the hold is known (the feedback of
-    // 2026-11-27): the frame is drawn with Light off at once (§764).
-    // Light is the shader's to preview, so nothing waits on a develop.
+    // On pointer press, before the hold threshold elapses, the frame
+    // previews with Light disabled immediately (§764). Light is applied
+    // in the shader, so no re-develop is needed.
     let drawn = |state: &Rc<Shared>| {
         let st = state.borrow();
         let panel = crate::panel::edit::read_edit(&app, &st.develop.edit, st.develop.target);
@@ -1359,9 +1359,8 @@ fn an_eye_held_peeks_and_records_nothing() {
     assert!(!app.get_light_enabled());
 }
 
-/// A drag in the histogram (the feedback of 2026-11-27): in its
-/// middle it moves Exposure, at its left Blacks, by how far it goes,
-/// as Lightroom's does; the panel's sliders follow.
+/// Dragging in the histogram moves the tonal slider for that zone
+/// (Exposure in the middle, Blacks at the left), updating the panel sliders.
 #[test]
 fn a_drag_in_the_histogram_moves_the_tone_under_it() {
     let (app, _state) = open_with(Edit::default());

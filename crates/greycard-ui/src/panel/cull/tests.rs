@@ -7108,7 +7108,7 @@ fn a_tab_in_the_title_row_is_its_workspace() {
     assert_eq!(app.get_top_h(), 0.0, "away with the panes");
 }
 
-/// The Library filter's toggles (§765, the feedback of 2026-11-27):
+/// The Library filter's toggles (§765):
 /// Metadata on at first; each of Text, Attribute and Metadata turns on
 /// and off by itself, the others as they were, and all three on lie
 /// top to bottom in that order; a section's criteria stay while it is

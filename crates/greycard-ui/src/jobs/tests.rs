@@ -186,7 +186,7 @@ fn a_learned_denoise_is_a_row_while_it_runs() {
 
 /// A job done or stopped leaves the list by itself once it has been
 /// seen ended for [`LINGER`]; a failed one stays for its Retry; a
-/// running one is untouched (the feedback of 2026-11-27).
+/// running one is untouched.
 #[test]
 fn finished_jobs_clear_themselves() {
     let mut jobs = Jobs::default();

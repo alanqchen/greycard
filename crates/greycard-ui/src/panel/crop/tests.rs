@@ -647,8 +647,7 @@ fn escape_puts_draw_down() {
 fn leaving_crop_mode_puts_draw_down() {
     let app = window(1);
     let _base = full_frame_setup(&app);
-    // By Return, which commits it as Lightroom's Enter does (no Done
-    // button, the feedback of 2026-11-27).
+    // Return commits the crop directly (no separate Done button).
     click_draw(&app);
     crate::testing::press(&app, slint::platform::Key::Return);
     assert!(!app.get_crop_mode());
