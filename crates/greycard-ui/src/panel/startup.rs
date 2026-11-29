@@ -606,7 +606,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     }
     app.set_lightbox_across(crate::lightbox::held(remembered.lightbox_across));
     app.set_range_sample(crate::panel::viewport::sample_size(remembered.range_sample));
-    // The Library at the start when the Settings sheet chose it, as
+    // Library's grid at the start when the last run left it there, or
     // `--grid` asks; never over a file named, or a run its flags own.
     let flags_own = scripted_start(&cli)
         || cli.cull
@@ -618,7 +618,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     let file_named = cli.path.as_ref().is_some_and(|p| p.is_file());
     app.set_grid_open(settings::opens_on_library(
         cli.grid,
-        &remembered.start_view,
+        remembered.last_grid,
         file_named,
         flags_own,
     ));
@@ -2552,7 +2552,6 @@ fn merged(
         recent_folders,
         recent_collections,
         start_folder,
-        start_view,
         filter_bar,
         actual_pixels,
         filter_columns,
@@ -2622,13 +2621,13 @@ fn merged(
         right_width: _,
         strip_photo: _,
         filter: _,
+        last_grid: _,
         sync_shift: _,
     } = kept;
     settings.shared.last_file = last_file;
     settings.recent_folders = recent_folders;
     settings.recent_collections = recent_collections;
     settings.start_folder = start_folder;
-    settings.start_view = start_view;
     settings.filter_bar = filter_bar;
     settings.actual_pixels = actual_pixels;
     settings.filter_columns = filter_columns;
@@ -2976,7 +2975,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         recent_collections: Vec::new(),
         // Written as the Settings sheet's rows are chosen.
         start_folder: String::new(),
-        start_view: settings::START_VIEWS[0].into(),
+        last_grid: app.get_grid_open() && !app.get_lightbox(),
         filter_bar: true,
         // Written as they are chosen; the caller keeps the file's.
         filter_columns: Vec::new(),

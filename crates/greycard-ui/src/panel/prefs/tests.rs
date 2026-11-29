@@ -329,30 +329,6 @@ fn the_start_row_takes_a_chosen_folder_or_the_last() {
     crate::testing::remove_scratch(state, &dir);
 }
 
-/// Start in's view: the Loupe until the Library is clicked, which
-/// the row then shows; a word the settings do not know is the
-/// Loupe.
-#[test]
-fn the_start_view_row_takes_the_loupe_or_the_library() {
-    let app = crate::testing::window(0);
-    let (state, _worker) = crate::testing::state_for(&app, Vec::new());
-    app.set_settings_category("Interface".into());
-    app.invoke_settings_asked();
-    let row = "SettingsSheet::start-view-row";
-    assert_eq!(crate::testing::segments_shown(&app, row), 0);
-    app.set_settings_category("Library".into());
-    assert_eq!(app.get_start_view(), "Loupe");
-    // The row's two.
-    assert_eq!(crate::testing::segments_shown(&app, row), 2);
-    app.set_start_view("Library".into());
-    app.invoke_start_view_changed();
-    assert_eq!(app.get_start_view(), "Library");
-    app.set_start_view("Grid".into());
-    app.invoke_start_view_changed();
-    assert_eq!(app.get_start_view(), "Loupe");
-    drop(state);
-}
-
 /// The filter bar's switch: off, the bar is gone from the grid's
 /// header and from culling's section, and the filter set still
 /// holds; on, it is back in both.

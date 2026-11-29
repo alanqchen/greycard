@@ -3127,9 +3127,6 @@ export component App inherits Window {
     in-out property <string> start-choice: "Last folder";
     in property <string> start-folder: "";
     callback start-picked(string);
-    /// The Settings sheet's Start in view: "Loupe" or "Library".
-    in-out property <string> start-view: "Loupe";
-    callback start-view-changed();
     /// The Settings sheet's switch: the filter bar shown, over the
     /// grid and in culling's section.
     in-out property <bool> filter-bar: true;
@@ -7491,8 +7488,6 @@ export component App inherits Window {
         start-choice <=> root.start-choice;
         start-folder: root.start-folder;
         start-picked(c) => { root.start-picked(c); }
-        start-view <=> root.start-view;
-        start-view-changed => { root.start-view-changed(); }
         filter-bar <=> root.filter-bar;
         filter-bar-changed => { root.filter-bar-changed(); }
         grid-cell-typed <=> root.grid-cell-typed;

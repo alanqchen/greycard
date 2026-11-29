@@ -117,8 +117,6 @@ export component SettingsSheet inherits Rectangle {
     in property <string> start-folder;
     callback start-picked(string);
     /// The view a launch opens on: "Loupe" or "Library".
-    in-out property <string> start-view;
-    callback start-view-changed();
     /// Whether the filter bar is shown, over the grid and in culling.
     in-out property <bool> filter-bar;
     callback filter-bar-changed();
@@ -647,19 +645,6 @@ export component SettingsSheet inherits Rectangle {
                                 font-size: Theme.font-xs;
                                 color: Theme.text-secondary;
                                 wrap: word-wrap;
-                            }
-                            HorizontalLayout {
-                                spacing: Theme.space-2;
-                                Rectangle { width: 68px; }
-                                start-view-row := Segmented {
-                                    // Spoken by a screen reader: the row under Start in
-                                    // that picks the view greycard opens in, Loupe or Library
-                                    name: @tr("Start view");
-                                    options: ["Loupe", "Library"];
-                                    labels: [@tr("Loupe"), @tr("Library")];
-                                    current <=> root.start-view;
-                                    selected => { root.start-view-changed(); }
-                                }
                             }
                             Toggle {
                                 label: @tr("Show the filter bar");

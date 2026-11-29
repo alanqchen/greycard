@@ -2898,9 +2898,13 @@ msgstr ""
 msgid "Last folder"
 msgstr ""
 
-#. that picks the view greycard opens in, Loupe or Library
+#. that picks the view greycard opens in (Last, Loupe, or Library)
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Start view"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Last"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint

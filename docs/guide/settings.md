@@ -107,9 +107,8 @@ does from the folder tree when it is a root or under one: its folders
 as tiles, or everything under it with **With subfolders** on. Under no
 root, the last folder opens.
 
-The row under it picks the view: **Loupe** (default), one frame, or
-**Library**, the grid. A file you open greycard with opens in the
-Loupe whatever this says.
+greycard opens where you left off: Library's grid, Library's loupe,
+or Develop. A file you open greycard with opens in Develop.
 
 ### Show the filter bar
 
