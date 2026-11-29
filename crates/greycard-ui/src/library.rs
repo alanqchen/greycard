@@ -83,7 +83,10 @@ const LEAVING: u64 = u64::MAX;
 /// What the window asks of the indexer.
 enum Ask {
     /// Index these folders, the generation saying which open asked.
-    Folders { dirs: Vec<PathBuf>, generation: u64 },
+    Folders {
+        dirs: Vec<PathBuf>,
+        generation: u64,
+    },
     /// Bring this file's row up to date after its sidecar was saved.
     File(PathBuf),
     /// Forget these files' rows: the window deleted the files.
@@ -119,6 +122,10 @@ enum Ask {
     LeftOut(Vec<PathBuf>),
     /// The focus scorer wrote scores for rows in these folders: said
     /// to the window from the indexer's thread ([`Told::Scored`]).
+    /// Take a root's launch pass off the queue, if it has not begun:
+    /// the window's × on a job waiting its turn. Answered with
+    /// [`Told::Unqueued`] only when it was still waiting.
+    Unqueue(PathBuf),
     Scored(Vec<PathBuf>),
     /// The editor is leaving: wakes a thread waiting on the next
     /// ask, which the watcher's end of the channel would otherwise
@@ -154,7 +161,10 @@ pub(crate) enum Told {
     /// will be indexed this session: what went wrong, for the log,
     /// and the window's words for it, which stay in the facets' row
     /// through every folder opened after.
-    Failed { message: String, notice: String },
+    Failed {
+        message: String,
+        notice: String,
+    },
     /// A pass is `done` files of `total` into the folders asked for.
     Progress {
         generation: u64,
@@ -195,10 +205,15 @@ pub(crate) enum Told {
     },
     /// A pass in the background has got further under `path`, and
     /// has written what it found so far.
-    BackgroundProgress { path: PathBuf },
+    BackgroundProgress {
+        path: PathBuf,
+    },
     /// The focus scorer has written scores for rows in these folders
     /// (`greycard_library::score`): the rows are read again, so a list
     /// by focus or a `focus` term fills in.
+    /// A root's launch pass was taken off the queue before it began
+    /// ([`Ask::Unqueue`]): counted as the launch's, its rows as they were.
+    Unqueued(PathBuf),
     Scored(Vec<PathBuf>),
     /// A pass over `path` was not made, or was left partway: `root`
     /// did not answer the look before it, or stopped answering in the
@@ -532,6 +547,12 @@ impl Indexer {
         }
     }
 
+    /// Root `root`'s launch pass taken off the queue, if it has not
+    /// begun ([`Ask::Unqueue`]).
+    pub(crate) fn unqueue(&self, root: PathBuf) {
+        self.ask(Ask::Unqueue(root));
+    }
+
     /// A root taken out of the library: the archive writes owed by the
     /// frames under it, or to it, are dropped (§233). The files' rows
     /// stay, as they always have.
@@ -759,6 +780,14 @@ fn queue(background: &mut VecDeque<Background>, job: Background) {
         }
         Background::Root(_) | Background::Poll(_) => background.push_back(job),
     }
+}
+
+/// `root`'s launch pass taken out of `background` if it is still
+/// queued there: false once it has begun, or when there is none.
+fn unqueue(background: &mut VecDeque<Background>, root: &Path) -> bool {
+    let before = background.len();
+    background.retain(|b| !matches!(b, Background::Root(r) if r == root));
+    background.len() < before
 }
 
 /// The timer's tick over a root on a network mount: a tree pass over
@@ -1585,6 +1614,11 @@ fn serve(
                     left_out = points;
                 }
                 Ask::Scored(folders) => told(Told::Scored(folders)),
+                Ask::Unqueue(root) => {
+                    if unqueue(&mut background, &root) {
+                        told(Told::Unqueued(root));
+                    }
+                }
                 Ask::Leave => return,
             }
         }
@@ -2923,6 +2957,17 @@ pub(crate) fn told(app: &App, told: Told) {
                     crate::panel::archive::rejects::heard_from(&mut st, app, &archive, true);
                     crate::sync::heard_from(&mut st, app, &archive, true);
                 }
+            }
+        }
+        Told::Unqueued(root) => {
+            // Counted down as the launch's pass would be; its job off
+            // the list.
+            {
+                let mut st = state.borrow_mut();
+                crate::jobs::index_root_unqueued(&mut st, app, &root);
+            }
+            if !crate::roots::background_done(&state, app, &root, &Report::default(), true, false) {
+                reread(&state, app, false);
             }
         }
         Told::Scored(folders) => {

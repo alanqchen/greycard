@@ -1760,6 +1760,24 @@ fn a_tick_waits_behind_the_launch_and_is_never_doubled() {
     assert_eq!(Vec::from(q), vec![Background::Poll(below)]);
 }
 
+/// A root's launch pass comes off the queue while it waits, and only
+/// it: another root's, a change and a tick stay; once taken up (out of
+/// the queue) there is nothing to take.
+#[test]
+fn a_waiting_launch_pass_comes_off_the_queue() {
+    let (a, b) = (PathBuf::from("/home/a"), PathBuf::from("/home/b"));
+    let mut q: VecDeque<Background> = VecDeque::new();
+    queue(&mut q, Background::Root(a.clone()));
+    queue(&mut q, Background::Root(b.clone()));
+    queue(&mut q, Background::Change(Change::Folder(b.join("x"))));
+    assert!(unqueue(&mut q, &b));
+    assert!(!q.contains(&Background::Root(b.clone())));
+    assert_eq!(q.len(), 2, "a's pass and the change under b stay");
+    assert!(!unqueue(&mut q, &b), "nothing left to take");
+    q.retain(|j| *j != Background::Root(a.clone()));
+    assert!(!unqueue(&mut q, &a), "begun: not in the queue");
+}
+
 /// The folders a test takes for a share: the lane reads under them as a
 /// network mount's reads, each under [`NETWORK_LIMIT`].
 static NETWORK: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());

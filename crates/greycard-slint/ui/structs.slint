@@ -551,6 +551,10 @@ export struct JobRow {
     phase: string,
     can-stop: bool,
     can-retry: bool,
+    /// Queued behind another and not begun: its × takes it off.
+    waiting: bool,
+    /// Ended failed: it stays until its × takes it off.
+    can-dismiss: bool,
 }
 
 export struct QueueRow {

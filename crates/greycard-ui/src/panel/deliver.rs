@@ -2583,6 +2583,29 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
         });
     }
+    // A failed job's ×: off the list, which keeps failures until then.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_job_dismissed(move |id| {
+            if let Some(app) = app_weak.upgrade() {
+                let mut st = state.borrow_mut();
+                st.work.jobs.dismiss(id);
+                st.work.jobs.show(&app);
+            }
+        });
+    }
+    // A waiting root pass's ×: the indexer asked to take it off its
+    // queue; its row goes when the indexer says it did (`Told::Unqueued`),
+    // and stays if the pass had already begun.
+    {
+        let state = state.clone();
+        app.on_job_removed(move |id| {
+            let st = state.borrow();
+            if let (Some(root), Some(indexer)) = (st.work.jobs.queued_root(id), &st.views.index) {
+                indexer.unqueue(root);
+            }
+        });
+    }
     wire_subfolder(app);
     {
         let state = state.clone();

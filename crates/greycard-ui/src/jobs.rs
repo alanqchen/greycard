@@ -104,7 +104,13 @@ impl Job {
         }
     }
 
-    fn row(&self) -> JobRow {
+    /// A root's launch pass: the indexer takes these one at a time, in
+    /// the order they were queued.
+    fn queued_pass(&self) -> bool {
+        matches!(self.of, Of::Work(Kind::Index)) && self.key != FOLDER_KEY
+    }
+
+    fn row(&self, waiting: bool) -> JobRow {
         JobRow {
             id: self.id,
             name: self.name.clone().into(),
@@ -117,9 +123,14 @@ impl Job {
             phase: self.phase.name().into(),
             can_stop: self.phase == Phase::Running && self.stops,
             can_retry: self.phase == Phase::Failed && !self.failed().is_empty(),
+            waiting,
+            can_dismiss: self.phase == Phase::Failed,
         }
     }
 }
+
+/// The open folder's pass's key, beside the roots' paths.
+const FOLDER_KEY: &str = "the folder";
 
 #[derive(Default)]
 pub(crate) struct Jobs {
@@ -300,6 +311,21 @@ impl Jobs {
             .any(|j| matches!(j.phase, Phase::Done | Phase::Stopped))
     }
 
+    /// Job `id` taken off the list, if it failed: its × (failed jobs
+    /// stay until then).
+    pub(crate) fn dismiss(&mut self, id: i32) {
+        self.list
+            .retain(|j| !(j.id == id && j.phase == Phase::Failed));
+    }
+
+    /// The root whose launch pass job `id` is, while it has not
+    /// finished: what its × asks the indexer to take off the queue.
+    pub(crate) fn queued_root(&self, id: i32) -> Option<std::path::PathBuf> {
+        self.get(id)
+            .filter(|j| j.queued_pass() && !j.phase.finished())
+            .map(|j| std::path::PathBuf::from(&j.key))
+    }
+
     /// The finished jobs taken off the list.
     #[cfg(test)]
     pub(crate) fn clear_finished(&mut self) {
@@ -373,7 +399,18 @@ impl Jobs {
                 };
             });
         }
-        let rows: Vec<JobRow> = self.list.iter().map(Job::row).collect();
+        // A root's pass behind another unfinished one has not begun.
+        let mut ahead = false;
+        let rows: Vec<JobRow> = self
+            .list
+            .iter()
+            .map(|j| {
+                let queued = j.queued_pass() && !j.phase.finished();
+                let row = j.row(queued && ahead);
+                ahead |= queued;
+                row
+            })
+            .collect();
         app.set_jobs(ModelRc::new(VecModel::from(rows)));
         app.set_jobs_running(self.running() as i32);
         app.set_jobs_failed(self.any_failed());
@@ -415,6 +452,17 @@ pub(crate) fn index_root_queued(st: &mut crate::State, root: &std::path::Path) {
     );
 }
 
+/// A root's launch pass taken off the queue before it began: its row
+/// gone.
+pub(crate) fn index_root_unqueued(st: &mut crate::State, app: &App, root: &std::path::Path) {
+    let key = root.display().to_string();
+    st.work
+        .jobs
+        .list
+        .retain(|j| !(j.queued_pass() && j.key == key && !j.phase.finished()));
+    st.work.jobs.show(app);
+}
+
 /// A root's pass done: its row ended, failed with `error`.
 pub(crate) fn index_root_done(
     st: &mut crate::State,
@@ -445,7 +493,7 @@ pub(crate) fn index_folder_progress(st: &mut crate::State, app: &App, done: usiz
     let id = st
         .work
         .jobs
-        .start_keyed(Kind::Index, "the folder", tr!("Index the folder"), total);
+        .start_keyed(Kind::Index, FOLDER_KEY, tr!("Index the folder"), total);
     st.work.jobs.progress_of(
         id,
         done,
@@ -457,7 +505,7 @@ pub(crate) fn index_folder_progress(st: &mut crate::State, app: &App, done: usiz
 
 /// The open folder's pass done: its row ended, failed with `error`.
 pub(crate) fn index_folder_done(st: &mut crate::State, app: &App, error: Option<&str>) {
-    let Some(id) = st.work.jobs.running_key(Kind::Index, "the folder") else {
+    let Some(id) = st.work.jobs.running_key(Kind::Index, FOLDER_KEY) else {
         return;
     };
     let line = match error {

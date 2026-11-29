@@ -7,6 +7,7 @@
 import { Theme } from "../theme.slint";
 import { JobRow, QueueRow } from "../structs.slint";
 import { PanelButton } from "../controls.slint";
+import { IconButton } from "../kit/mod.slint";
 
 // An animated hover card under a top navbar icon, matching the side
 // strips' hover cards (§769): comes up after a short rest and slides
@@ -141,10 +142,15 @@ component JobsButton inherits Rectangle {
 
 // A job's row in the list: its name, the line under it, its bar, and
 // Stop or Retry.
+// Its controls at the right: a square to stop it while it runs, an ×
+// to take it off while it waits or once it has failed, and Retry for
+// a failed export's frames.
 component JobLine inherits Rectangle {
     in property <JobRow> job;
     callback stopped(int);
     callback retried(int);
+    callback removed(int);
+    callback dismissed(int);
     HorizontalLayout {
         spacing: Theme.space-2;
         VerticalLayout {
@@ -174,14 +180,32 @@ component JobLine inherits Rectangle {
                 }
             }
         }
-        if root.job.can-stop: stop-button := PanelButton {
-            text: @tr("Stop");
-            clicked => { root.stopped(root.job.id); }
-        }
         if root.job.can-retry: retry-button := PanelButton {
+            y: (parent.height - self.height) / 2;
             // Jobs list: send a failed export's frames again
             text: @tr("Retry");
             clicked => { root.retried(root.job.id); }
+        }
+        if root.job.can-stop && !root.job.waiting: stop-button := IconButton {
+            y: (parent.height - self.height) / 2;
+            icon: @image-url("../icons/square-stop.svg");
+            // Jobs list: stop the running job early
+            label: @tr("Stop");
+            clicked => { root.stopped(root.job.id); }
+        }
+        if root.job.waiting: remove-button := IconButton {
+            y: (parent.height - self.height) / 2;
+            icon: @image-url("../icons/x.svg");
+            // Jobs list: take a job that has not begun off the list
+            label: @tr("Remove");
+            clicked => { root.removed(root.job.id); }
+        }
+        if root.job.can-dismiss: dismiss-button := IconButton {
+            y: (parent.height - self.height) / 2;
+            icon: @image-url("../icons/x.svg");
+            // Jobs list: take a failed job off the list
+            label: @tr("Dismiss");
+            clicked => { root.dismissed(root.job.id); }
         }
     }
 }
@@ -309,6 +333,8 @@ export component TitleRow inherits Rectangle {
     in property <float> jobs-share;
     callback job-stopped(int);
     callback job-retried(int);
+    callback job-removed(int);
+    callback job-dismissed(int);
     /// The export queue's button and list (§770), at the row's right
     /// between the jobs and help, there with the module strip: the sets
     /// waiting, their count and line, whether one is running, whether
@@ -443,6 +469,8 @@ export component TitleRow inherits Rectangle {
                     job: job;
                     stopped(id) => { root.job-stopped(id); }
                     retried(id) => { root.job-retried(id); }
+                    removed(id) => { root.job-removed(id); }
+                    dismissed(id) => { root.job-dismissed(id); }
                 }
             }
         }

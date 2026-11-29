@@ -47,13 +47,13 @@ fn a_job_runs_and_ends_done() {
     assert_eq!(jobs.share_done(), Some(0.0));
     jobs.progress(id, 1, "1 of 4".into());
     assert_eq!(jobs.share_done(), Some(0.25));
-    assert_eq!(jobs.get(id).unwrap().row().progress, 0.25);
-    assert!(jobs.get(id).unwrap().row().can_stop);
+    assert_eq!(jobs.get(id).unwrap().row(false).progress, 0.25);
+    assert!(jobs.get(id).unwrap().row(false).can_stop);
     jobs.finish(id, false, "4 written".into());
     let job = jobs.get(id).unwrap();
     assert_eq!(job.phase, Phase::Done);
-    assert_eq!(job.row().progress, 1.0);
-    assert!(!job.row().can_stop && !job.row().can_retry);
+    assert_eq!(job.row(false).progress, 1.0);
+    assert!(!job.row(false).can_stop && !job.row(false).can_retry);
     assert_eq!(jobs.running(), 0);
     assert_eq!(jobs.share_done(), None);
     // No more progress once it has ended.
@@ -75,7 +75,7 @@ fn a_failed_export_retries_its_failed_frames() {
     jobs.finish(id, false, "2 written, 1 failed".into());
     assert_eq!(jobs.get(id).unwrap().phase, Phase::Failed);
     assert!(jobs.any_failed());
-    assert!(jobs.get(id).unwrap().row().can_retry);
+    assert!(jobs.get(id).unwrap().row(false).can_retry);
     let (again_set, again) = jobs.take_retry(id).expect("a retry");
     assert!(Arc::ptr_eq(&again_set, &set));
     let outs: Vec<PathBuf> = again.iter().map(|f| f.out.clone()).collect();
@@ -95,7 +95,7 @@ fn a_stopped_job_is_not_a_failure() {
     let second = jobs.start("b".into(), 2, b);
     jobs.stopping(first);
     assert_eq!(jobs.get(first).unwrap().phase, Phase::Stopping);
-    assert!(!jobs.get(first).unwrap().row().can_stop);
+    assert!(!jobs.get(first).unwrap().row(false).can_stop);
     jobs.finish(first, true, "stopped".into());
     assert_eq!(jobs.get(first).unwrap().phase, Phase::Stopped);
     assert!(jobs.take_retry(first).is_none());
@@ -117,10 +117,10 @@ fn keyed_work_is_one_row_a_key() {
     assert_eq!(jobs.start_keyed(Kind::Index, "/a", "Index a".into(), 0), a);
     assert_eq!(jobs.running_key(Kind::Index, "/b"), Some(b));
     assert_eq!(jobs.running_key(Kind::Denoise, "/b"), None);
-    assert!(!jobs.get(a).unwrap().row().can_stop);
+    assert!(!jobs.get(a).unwrap().row(false).can_stop);
     jobs.progress_of(a, 5, 10, "5 of 10".into());
     jobs.progress_of(a, 6, 20, "6 of 20".into());
-    assert_eq!(jobs.get(a).unwrap().row().progress, 0.3);
+    assert_eq!(jobs.get(a).unwrap().row(false).progress, 0.3);
     jobs.finish(a, false, "indexed".into());
     assert_eq!(jobs.running_key(Kind::Index, "/a"), None);
     // A new pass over the same root is a new row.
@@ -158,6 +158,56 @@ fn the_index_passes_are_rows_on_the_list() {
     // An end with nothing running is no row.
     index_folder_done(&mut st, &app, None);
     assert_eq!(app.get_jobs().row_count(), 2);
+}
+
+/// Root passes queued at launch run one at a time: the first is under
+/// way, the rest wait, each with an × that asks the indexer to take
+/// it off, and its row goes when the indexer says it did. A failed
+/// job stays on the list until its × dismisses it.
+#[test]
+fn waiting_passes_come_off_by_their_cross_and_a_failure_is_dismissed() {
+    let app = crate::testing::window(0);
+    let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    let roots: Vec<PathBuf> = ["/p/a", "/p/b", "/p/c"].iter().map(PathBuf::from).collect();
+    {
+        let mut st = state.borrow_mut();
+        for r in &roots {
+            index_root_queued(&mut st, r);
+        }
+        st.work.jobs.show(&app);
+    }
+    let row = |i: usize| app.get_jobs().row_data(i).expect("a row");
+    let waiting: Vec<bool> = (0..3).map(|i| row(i).waiting).collect();
+    assert_eq!(
+        waiting,
+        [false, true, true],
+        "the first runs, the rest wait"
+    );
+    let b = row(1).id;
+    assert_eq!(
+        state.borrow().work.jobs.queued_root(b),
+        Some(roots[1].clone())
+    );
+    // The indexer took b off: its row goes, c still waits behind a.
+    index_root_unqueued(&mut state.borrow_mut(), &app, &roots[1]);
+    assert_eq!(app.get_jobs().row_count(), 2);
+    assert_eq!(row(1).name, "Index c");
+    assert!(row(1).waiting);
+    // a fails: it stays, with its ×, and c is no longer behind it.
+    index_root_done(&mut state.borrow_mut(), &app, &roots[0], Some("disk gone"));
+    let a = row(0).id;
+    assert!(row(0).can_dismiss);
+    assert!(!row(1).waiting, "c runs now");
+    i_slint_backend_testing::mock_elapsed_time(LINGER * 2);
+    state.borrow_mut().work.jobs.show(&app);
+    assert_eq!(
+        app.get_jobs().row_count(),
+        2,
+        "a failure does not go by itself"
+    );
+    app.invoke_job_dismissed(a);
+    assert_eq!(app.get_jobs().row_count(), 1);
+    assert_eq!(row(0).name, "Index c");
 }
 
 /// A develop with the learned denoiser on is a row while it is out,

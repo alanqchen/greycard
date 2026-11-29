@@ -2711,6 +2711,10 @@ export component App inherits Window {
     in-out property <bool> jobs-shown;
     callback job-stopped(int);
     callback job-retried(int);
+    /// A job that has not begun taken off the list, and a failed one
+    /// dismissed: by their ×.
+    callback job-removed(int);
+    callback job-dismissed(int);
     /// The export queue: sets waiting to be exported later, counted at
     /// the export sheet's foot, run in order by Export the queue.
     in property <int> export-queue-sets: 0;
@@ -7055,6 +7059,8 @@ export component App inherits Window {
         jobs-shown <=> root.jobs-shown;
         job-stopped(id) => { root.job-stopped(id); }
         job-retried(id) => { root.job-retried(id); }
+        job-removed(id) => { root.job-removed(id); }
+        job-dismissed(id) => { root.job-dismissed(id); }
         queue-sets: root.export-queue-sets;
         queue-line: root.export-queue-line;
         queue-rows: root.export-queue-rows;
