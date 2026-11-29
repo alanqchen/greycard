@@ -7283,3 +7283,50 @@ fn cull_navigator_image_scales_and_orients_to_match_geometry() {
     let px = buf.as_slice()[0];
     assert_eq!((px.r, px.g, px.b), (255, 0, 0));
 }
+
+/// Culling entered mid-stroke with a repair tool: the patch the press
+/// began goes, never developed, as Stop takes it, and is not written
+/// into the frame's edit.
+#[test]
+fn entering_culling_drops_a_half_drawn_patch() {
+    let (app, state, _worker) = modes_window();
+    {
+        let mut st = state.borrow_mut();
+        st.develop.edit.retouch.patches.push(Default::default());
+        let i = st.develop.edit.retouch.patches.len() - 1;
+        st.develop.patch_stroke = Some(i);
+        enter_cull(&mut st, &app, 1);
+    }
+    let st = state.borrow();
+    assert!(st.develop.patch_stroke.is_none());
+    assert!(
+        st.develop.edit.retouch.patches.is_empty(),
+        "the panel's edit"
+    );
+    let saved = st.line(2).map(|l| l.current().retouch.patches.len());
+    assert_eq!(saved.unwrap_or(0), 0, "nothing written for it");
+}
+
+/// Developed culling entered with the Defringe dropper out: the frame
+/// was developed with the defringe off for the dropper to aim, so it
+/// is developed again with it on.
+#[test]
+fn entering_developed_culling_with_the_defringe_dropper_redevelops() {
+    let (app, state, _worker) = modes_window();
+    // Without the dropper, entering asks no develop.
+    let generation = state.borrow().develop.generation;
+    enter_developed(&mut state.borrow_mut(), &app);
+    assert_eq!(state.borrow().develop.generation, generation, "none asked");
+    leave_developed(&mut state.borrow_mut(), &app);
+    // With it out, one, the dropper put down first so the develop has
+    // the defringe on (`edit::edit_to_develop`).
+    app.set_picking("Defringe".into());
+    let generation = state.borrow().develop.generation;
+    enter_developed(&mut state.borrow_mut(), &app);
+    assert_eq!(app.get_picking(), "", "the dropper put down");
+    assert_eq!(
+        state.borrow().develop.generation,
+        generation + 1,
+        "developed again with the defringe on"
+    );
+}

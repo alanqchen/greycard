@@ -1400,7 +1400,7 @@ pub(crate) fn peeked_edit(st: &State, app: &App, name: &str) -> Option<Edit> {
 
 /// `edit` developed for the view alone: a new generation, nothing
 /// recorded or saved.
-fn develop_for_view(st: &mut State, app: &App, edit: Edit) {
+pub(crate) fn develop_for_view(st: &mut State, app: &App, edit: Edit) {
     st.develop.generation += 1;
     app.set_busy(true);
     let job = Job::Develop {

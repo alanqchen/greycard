@@ -264,6 +264,8 @@ pub(crate) fn enter_cull(st: &mut State, app: &App, compare: usize) {
     }
     // Out of Cull drawn developed first: its tab is the one to keep.
     leave_developed(st, app);
+    // The camera's picture is shown, not a develop: a dropper's develop
+    // has nothing to put back.
     put_tools_down(st, app);
     // Cull draws no develop: the Original's kept pictures go.
     crate::panel::original::forget(st);
@@ -454,19 +456,34 @@ pub(crate) fn leave_cull(st: &mut State, app: &App, worker: &Worker, with: Optio
 }
 
 /// Whatever is in hand put down, as a mode with no tools of its own
-/// is entered: a placing, a retouch, a pick, a guide, the level, the
-/// crop and any drag.
-fn put_tools_down(st: &mut State, app: &App) {
+/// is entered: a placing and the people picker, a retouch and the
+/// patch a stroke began, a pick, a guide, the level, the crop and any
+/// drag — what Stop puts down, and the crop's tools besides. True when
+/// the Defringe dropper was out: the frame was developed with the
+/// defringe off for it to aim (`edit::edit_to_develop`), so a caller
+/// that shows the develop has it developed again.
+fn put_tools_down(st: &mut State, app: &App) -> bool {
     st.develop.turn_pressed = None;
     crate::panel::look_preview::end(st, app);
     st.develop.placing = None;
     app.set_placing("".into());
+    crate::panel::parts::dismissed(st);
+    crate::panel::parts::stopped(st);
+    // A repair stroke under way: the patch its press began goes, never
+    // developed, rather than be written into the frame's edit.
+    if let Some(i) = st.develop.patch_stroke.take()
+        && i < st.develop.edit.retouch.patches.len()
+    {
+        st.develop.edit.retouch.patches.remove(i);
+        app.set_patch(-1);
+    }
     st.develop.retouching = None;
     app.set_retouch_mode("".into());
     // What the Fill painted waits, unseen, for its return; the sliders
     // go back to what they now edit.
     crate::panel::retouch::show_patches(st, &st.develop.edit, app);
     st.develop.picking = None;
+    let was_defringe = app.get_picking() == "Defringe";
     app.set_picking("".into());
     // A hint the tool in hand left on the status line goes with it.
     crate::panel::deliver::drop_hint(app, st);
@@ -480,6 +497,7 @@ fn put_tools_down(st: &mut State, app: &App) {
     app.set_crop_rotating(false);
     st.develop.mask_drag = None;
     st.develop.patch_drag = None;
+    was_defringe
 }
 
 /// Whether the Loupe is in Cull now, from the camera's JPEG or
@@ -541,7 +559,7 @@ pub(crate) fn enter_developed(st: &mut State, app: &App) {
         return;
     }
     let cropping = app.get_crop_mode();
-    put_tools_down(st, app);
+    let defringe_off = put_tools_down(st, app);
     if cropping {
         // The frame is shown cropped again, fitted.
         st.develop.zoom = 0.0;
@@ -559,6 +577,12 @@ pub(crate) fn enter_developed(st: &mut State, app: &App) {
     app.set_panel_tab(CULL_TAB.into());
     app.set_cull_developed(true);
     set_loupe_cull(st, true);
+    // The Defringe dropper had the frame developed with the defringe
+    // off; the developed picture culled is the edit's, so with it on.
+    if defringe_off {
+        let edit = read_edit(app, &st.develop.edit, st.develop.target);
+        crate::panel::edit::develop_for_view(st, app, edit);
+    }
     tracing::info!("culling: on, developed");
     app.window().request_redraw();
 }

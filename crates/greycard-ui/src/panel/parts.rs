@@ -669,6 +669,21 @@ mod tests {
         assert_eq!(shapes(&st)[2], Shape::of_kind("Part:hair"));
     }
 
+    /// Culling entered while a person is to be picked: the picker
+    /// closes, as Stop closes it, rather than wait over a picture that
+    /// is no longer the develop.
+    #[test]
+    fn entering_culling_closes_the_people_picker() {
+        let (app, state, _worker) = masks();
+        let mut st = state.borrow_mut();
+        pending(&mut st, "Lips");
+        assert!(!people_found(&mut st, &app, None, Ok((two(), "CPU", 0.1))));
+        assert!(st.develop.choosing.is_some());
+        crate::panel::cull::enter_cull(&mut st, &app, 1);
+        assert!(st.develop.choosing.is_none(), "the picker closed");
+        assert!(st.develop.part_pending.is_none());
+    }
+
     #[test]
     fn a_part_on_a_picture_of_two_waits_for_the_person_picked() {
         let (app, state, _worker) = masks();
