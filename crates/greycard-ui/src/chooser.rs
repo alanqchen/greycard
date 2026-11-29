@@ -40,7 +40,7 @@ struct Ask {
 /// Ask the desktop for a file to open: `start` is the folder to open
 /// on, `filter` a name and its globs. `done` gets the path, none when
 /// the user canceled, or the error when there was no chooser to ask.
-pub fn choose_open(
+pub(crate) fn choose_open(
     title: impl Into<String>,
     start: PathBuf,
     filter: (String, Vec<String>),
@@ -61,7 +61,7 @@ pub fn choose_open(
 
 /// Ask for files to open, the same way, as many as the user picks:
 /// `done` gets them, none when the user canceled.
-pub fn choose_open_many(
+pub(crate) fn choose_open_many(
     title: impl Into<String>,
     start: PathBuf,
     filter: (String, Vec<String>),
@@ -82,7 +82,7 @@ pub fn choose_open_many(
 
 /// Ask the desktop for a folder to open, the same way. A folder
 /// chooser has no filter and replies with one directory.
-pub fn choose_folder(
+pub(crate) fn choose_folder(
     title: impl Into<String>,
     start: PathBuf,
     done: impl FnOnce(Result<Option<PathBuf>>) + Send + 'static,
@@ -217,7 +217,7 @@ impl std::fmt::Display for Unreached {
 /// The status line for a chooser that answered with an error: what
 /// was missing and what to install when it was the desktop's
 /// plumbing, the error itself otherwise.
-pub fn chooser_failed(e: &anyhow::Error) -> String {
+pub(crate) fn chooser_failed(e: &anyhow::Error) -> String {
     #[cfg(target_os = "linux")]
     match e.downcast_ref::<Unreached>() {
         Some(Unreached::Bus) => {

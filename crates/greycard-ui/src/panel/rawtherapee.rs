@@ -537,7 +537,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
         let state = state.clone();
         let weak = app.as_weak();
         app.on_rt_offer_import(move || {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             offer_taken(&mut state.borrow_mut(), &app);
         });
     }
@@ -545,7 +547,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
         let state = state.clone();
         let weak = app.as_weak();
         app.on_rt_offer_dismissed(move || {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             if answer(&mut state.borrow_mut(), &app).is_some() {
                 app.set_status(
                     tr!("the profiles are not offered again for this folder; \
@@ -559,7 +563,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
         let state = state.clone();
         let weak = app.as_weak();
         app.on_rt_force_toggled(move || {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             dry_run(&mut state.borrow_mut(), &app);
         });
     }
@@ -567,7 +573,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
         let state = state.clone();
         let weak = app.as_weak();
         app.on_rt_write(move || {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             write(&state, &app);
         });
     }

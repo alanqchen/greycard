@@ -736,6 +736,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
+            crate::panel::history::peek_ends(&mut st);
+            crate::panel::original::off(&mut st, &app, false);
             // Left in the middle of a drag (by R, whose press is not a
             // pointer's): the crop as dragged so far is the edit, as
             // the release would have made it, which now finds nothing.
@@ -771,6 +773,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
+            crate::panel::history::peek_ends(&mut st);
+            crate::panel::original::off(&mut st, &app, false);
             let (sw, sh) = (
                 st.develop.source_size.0 as f32,
                 st.develop.source_size.1 as f32,

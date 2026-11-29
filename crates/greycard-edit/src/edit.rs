@@ -513,6 +513,42 @@ impl Edit {
         }
     }
 
+    /// Flip section `name`'s enabled switch directly on the edit (global or
+    /// targeted adjustment) without mutating any UI widget state. Returns
+    /// `false` for a section name with no switch.
+    pub fn toggle_section_enabled(&mut self, target: Option<usize>, name: &str) -> bool {
+        let flip = |b: &mut bool| {
+            *b = !*b;
+            true
+        };
+        let adj = target.and_then(|i| self.adjustments.get_mut(i));
+        match (name, adj) {
+            ("light", Some(a)) => flip(&mut a.look.light.enabled),
+            ("light", None) => flip(&mut self.light.enabled),
+            ("curves", Some(a)) => flip(&mut a.look.curves.enabled),
+            ("curves", None) => flip(&mut self.curves.enabled),
+            ("color", Some(a)) => flip(&mut a.look.color.enabled),
+            ("color", None) => flip(&mut self.color.enabled),
+            ("mixer", Some(a)) => flip(&mut a.look.mixer.enabled),
+            ("mixer", None) => flip(&mut self.mixer.enabled),
+            ("grading", Some(a)) => flip(&mut a.look.grading.enabled),
+            ("grading", None) => flip(&mut self.grading.enabled),
+            ("tint", Some(a)) => flip(&mut a.look.tint.enabled),
+            ("tint", None) => flip(&mut self.tint.enabled),
+            ("detail", Some(a)) => flip(&mut a.look.detail.enabled),
+            ("detail", None) => flip(&mut self.detail.enabled),
+            ("grain", Some(a)) => flip(&mut a.look.grain.enabled),
+            ("grain", None) => flip(&mut self.grain.enabled),
+            ("noise", _) => flip(&mut self.noise.enabled),
+            ("sharpen", _) => flip(&mut self.sharpen.enabled),
+            ("output-sharpen", _) => flip(&mut self.output_sharpen.enabled),
+            ("vignette", _) => flip(&mut self.vignette.enabled),
+            ("lens", _) => flip(&mut self.lens.enabled),
+            ("black-and-white", _) => flip(&mut self.bw.enabled),
+            _ => false,
+        }
+    }
+
     /// An id no adjustment has.
     pub fn next_id(&self) -> u64 {
         self.adjustments.iter().map(|a| a.id).max().unwrap_or(0) + 1
@@ -1434,6 +1470,31 @@ mod tests {
         other.detail.enabled = false;
         assert!(other.detail.dehaze_options().is_none());
         assert!(other.detail.options().is_none());
+    }
+
+    #[test]
+    fn toggle_section_enabled_flips_global_and_masked_sections() {
+        let mut edit = Edit::default();
+        assert!(edit.light.enabled);
+        assert!(edit.toggle_section_enabled(None, "light"));
+        assert!(!edit.light.enabled);
+        assert!(edit.toggle_section_enabled(None, "light"));
+        assert!(edit.light.enabled);
+
+        assert!(!edit.bw.enabled);
+        assert!(edit.toggle_section_enabled(None, "black-and-white"));
+        assert!(edit.bw.enabled);
+
+        assert!(!edit.toggle_section_enabled(None, "unknown-section"));
+
+        edit.adjustments.push(crate::Adjustment {
+            id: 1,
+            ..Default::default()
+        });
+        assert!(edit.adjustments[0].look.curves.enabled);
+        assert!(edit.toggle_section_enabled(Some(0), "curves"));
+        assert!(!edit.adjustments[0].look.curves.enabled);
+        assert!(edit.curves.enabled, "global curves left untouched");
     }
 
     /// Found by fuzzing: without serde_json's `float_roundtrip`, these

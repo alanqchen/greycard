@@ -24,10 +24,11 @@ use slint::ComponentHandle;
 use crate::{App, Shared, settings, tr};
 
 /// The one address asked.
-pub const LATEST: &str = "https://api.github.com/repos/jessolmstead/greycard/releases/latest";
+pub(crate) const LATEST: &str =
+    "https://api.github.com/repos/jessolmstead/greycard/releases/latest";
 
 /// How long a check's answer stands before the launch asks again.
-pub const DAY: u64 = 24 * 60 * 60;
+pub(crate) const DAY: u64 = 24 * 60 * 60;
 
 /// The longest the request may take, all of it.
 const TIMEOUT: Duration = Duration::from_secs(5);
@@ -35,23 +36,23 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 /// This build's version, plain: what is compared with the latest
 /// release and sent in the User-Agent. A build from a commit compares
 /// as the release it is numbered for; its label is for people.
-pub const VERSION: &str = greycard_version::VERSION;
+pub(crate) const VERSION: &str = greycard_version::VERSION;
 
 /// What the settings keep of the check.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Kept {
+pub(crate) struct Kept {
     /// Whether a launch checks. On by default; the Settings sheet's
     /// switch turns it off, and Check now works either way.
-    pub check: bool,
+    pub(crate) check: bool,
     /// When the last check that reached GitHub ran, seconds since the
     /// epoch; zero for never.
-    pub checked_at: u64,
+    pub(crate) checked_at: u64,
     /// The latest release as that check found it: its tag and its page.
-    pub tag: String,
-    pub url: String,
+    pub(crate) tag: String,
+    pub(crate) url: String,
     /// A release the left pane was told not to offer again, by tag.
-    pub dismissed: String,
+    pub(crate) dismissed: String,
 }
 
 impl Default for Kept {
@@ -68,14 +69,14 @@ impl Default for Kept {
 
 /// A release as the API names it.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Release {
-    pub tag: String,
-    pub url: String,
+pub(crate) struct Release {
+    pub(crate) tag: String,
+    pub(crate) url: String,
 }
 
 /// What a check came to.
 #[derive(Debug, Clone, PartialEq)]
-pub enum Outcome {
+pub(crate) enum Outcome {
     /// GitHub answered with a release.
     Found(Release),
     /// GitHub answered, but not with a release: a rate limit, a 404,
@@ -87,7 +88,7 @@ pub enum Outcome {
 
 /// Why a fetch brought no body.
 #[derive(Debug, Clone, PartialEq)]
-pub enum FetchError {
+pub(crate) enum FetchError {
     /// The server answered, with a status or a body that will not do.
     Answered(String),
     /// Nothing answered.
@@ -97,17 +98,17 @@ pub enum FetchError {
 /// A version as compared: the three numbers, then whether it is a
 /// release, so `0.1.4-rc.1` comes before `0.1.4`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Version {
-    pub major: u64,
-    pub minor: u64,
-    pub patch: u64,
-    pub release: bool,
+pub(crate) struct Version {
+    pub(crate) major: u64,
+    pub(crate) minor: u64,
+    pub(crate) patch: u64,
+    pub(crate) release: bool,
 }
 
 /// `v1.2.3`, `1.2.3`, `1.2` or `v1.2.3-rc.1`: a `-` suffix makes it a
 /// pre-release, a `+` suffix (build metadata) is ignored. None for
 /// anything else.
-pub fn parse_version(s: &str) -> Option<Version> {
+pub(crate) fn parse_version(s: &str) -> Option<Version> {
     let s = s.trim();
     let s = s.strip_prefix(['v', 'V']).unwrap_or(s);
     let s = s.split('+').next()?;
@@ -137,7 +138,7 @@ pub fn parse_version(s: &str) -> Option<Version> {
 /// that does not read as a version is never newer, and a pre-release
 /// is offered only to a pre-release build: a release build is never
 /// pointed at an -rc.
-pub fn is_newer(tag: &str, current: &str) -> bool {
+pub(crate) fn is_newer(tag: &str, current: &str) -> bool {
     match (parse_version(tag), parse_version(current)) {
         (Some(t), Some(c)) => (t.release || !c.release) && t > c,
         _ => false,
@@ -145,7 +146,7 @@ pub fn is_newer(tag: &str, current: &str) -> bool {
 }
 
 /// The tag as the pane says it: "0.1.4", not "v0.1.4".
-pub fn shown(tag: &str) -> &str {
+pub(crate) fn shown(tag: &str) -> &str {
     let t = tag.trim();
     t.strip_prefix(['v', 'V']).unwrap_or(t)
 }
@@ -153,7 +154,7 @@ pub fn shown(tag: &str) -> &str {
 /// The release in the API's answer: `tag_name` and `html_url`. A page
 /// that is not under the repository is not opened: the repository's
 /// own releases page stands in for it.
-pub fn parse_release(body: &str) -> Option<Release> {
+pub(crate) fn parse_release(body: &str) -> Option<Release> {
     let value: serde_json::Value = serde_json::from_str(body).ok()?;
     let tag = value.get("tag_name")?.as_str()?.trim().to_string();
     if tag.is_empty() {
@@ -169,7 +170,7 @@ pub fn parse_release(body: &str) -> Option<Release> {
 }
 
 /// Seconds since the epoch.
-pub fn now() -> u64 {
+pub(crate) fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
@@ -178,26 +179,26 @@ pub fn now() -> u64 {
 
 /// Whether the last check is old enough to ask again: a day gone, or
 /// a clock that has gone back past it.
-pub fn due(kept: &Kept, now: u64) -> bool {
+pub(crate) fn due(kept: &Kept, now: u64) -> bool {
     kept.checked_at == 0 || now < kept.checked_at || now - kept.checked_at >= DAY
 }
 
 /// Whether this launch checks: the switch on, the day gone, and not a
 /// batch run (a snapshot, a screenshot, an export), which leaves the
 /// network alone as it leaves the settings.
-pub fn at_launch(batch: bool, kept: &Kept, now: u64) -> bool {
+pub(crate) fn at_launch(batch: bool, kept: &Kept, now: u64) -> bool {
     !batch && kept.check && due(kept, now)
 }
 
 /// The release to offer, from what the settings keep: newer than this
 /// build and not dismissed. Its version as shown, and its page.
-pub fn offer(kept: &Kept, current: &str) -> Option<(String, String)> {
+pub(crate) fn offer(kept: &Kept, current: &str) -> Option<(String, String)> {
     (is_newer(&kept.tag, current) && kept.tag != kept.dismissed && !kept.url.is_empty())
         .then(|| (shown(&kept.tag).to_string(), kept.url.clone()))
 }
 
 /// The request: a body, or why there is none.
-pub type Fetch = fn(&str) -> Result<String, FetchError>;
+pub(crate) type Fetch = fn(&str) -> Result<String, FetchError>;
 
 /// Whether a ureq error came after the server answered.
 fn fetch_error(e: ureq::Error) -> FetchError {
@@ -212,7 +213,7 @@ fn fetch_error(e: ureq::Error) -> FetchError {
 /// compression asked for, two redirects at most, and whatever proxy
 /// the environment names (`HTTPS_PROXY`, `ALL_PROXY` and the like), as
 /// ureq does by default.
-pub fn github(url: &str) -> Result<String, FetchError> {
+pub(crate) fn github(url: &str) -> Result<String, FetchError> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
         .https_only(true)
@@ -237,7 +238,7 @@ fn offline(_: &str) -> Result<String, FetchError> {
 }
 
 /// Ask, and read the answer.
-pub fn check(fetch: Fetch) -> Outcome {
+pub(crate) fn check(fetch: Fetch) -> Outcome {
     match fetch(LATEST) {
         Ok(body) => match parse_release(&body) {
             Some(r) => Outcome::Found(r),
@@ -265,7 +266,7 @@ pub fn check(fetch: Fetch) -> Outcome {
 /// tries again, and the release known before still shows. A check
 /// `asked` for in the sheet forgets a dismissal of the release it
 /// found, since that is what it was asked about.
-pub fn after(kept: &Kept, outcome: &Outcome, now: u64, asked: bool) -> Kept {
+pub(crate) fn after(kept: &Kept, outcome: &Outcome, now: u64, asked: bool) -> Kept {
     match outcome {
         Outcome::Found(r) => Kept {
             checked_at: now,
@@ -287,7 +288,7 @@ pub fn after(kept: &Kept, outcome: &Outcome, now: u64, asked: bool) -> Kept {
 }
 
 /// The Settings sheet's line for a check asked for there.
-pub fn words(outcome: &Outcome, current: &str) -> String {
+pub(crate) fn words(outcome: &Outcome, current: &str) -> String {
     match outcome {
         Outcome::Found(r) if is_newer(&r.tag, current) => {
             tr!("{} is available", shown(&r.tag))

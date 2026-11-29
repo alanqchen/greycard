@@ -43,29 +43,29 @@ const TITLE_SEEN: f64 = 120.0;
 
 /// Each window's record by its name. A name this build does not know
 /// is kept as read.
-pub type Windows = BTreeMap<String, Kept>;
+pub(crate) type Windows = BTreeMap<String, Kept>;
 
 /// One window as it was closed.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct Kept {
+pub(crate) struct Kept {
     /// The normal size, the window's inside, in points.
-    pub width: f32,
-    pub height: f32,
+    pub(crate) width: f32,
+    pub(crate) height: f32,
     /// The corner from the monitor's corner in its points: the outer
     /// frame's on Windows and X11, the inside's on macOS, which is
     /// what each creates a window at. None where the platform does
     /// not say (Wayland).
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub at: Option<[f32; 2]>,
-    pub maximized: bool,
+    pub(crate) at: Option<[f32; 2]>,
+    pub(crate) maximized: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub monitor: Option<KeptMonitor>,
+    pub(crate) monitor: Option<KeptMonitor>,
     /// Full screen, over the normal size and the maximize above. Left
     /// out of the file when not, so a record from before reads as not,
     /// and a build from before reads one with it as a record without.
     #[serde(skip_serializing_if = "is_false")]
-    pub full_screen: bool,
+    pub(crate) full_screen: bool,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -76,15 +76,15 @@ fn is_false(b: &bool) -> bool {
 /// again.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct KeptMonitor {
+pub(crate) struct KeptMonitor {
     /// winit's name for it, empty for none.
     #[serde(skip_serializing_if = "String::is_empty")]
-    pub name: String,
+    pub(crate) name: String,
     /// Its corner and size in the desktop's physical pixels.
-    pub x: i32,
-    pub y: i32,
-    pub width: u32,
-    pub height: u32,
+    pub(crate) x: i32,
+    pub(crate) y: i32,
+    pub(crate) width: u32,
+    pub(crate) height: u32,
 }
 
 /// A monitor present now, as winit reports it.

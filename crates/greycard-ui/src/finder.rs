@@ -47,7 +47,7 @@ impl Queue {
 
 /// Paths the desktop, or another launch, asked the editor to open. On
 /// the main thread.
-pub fn arrive(paths: Vec<PathBuf>) {
+pub(crate) fn arrive(paths: Vec<PathBuf>) {
     tracing::info!("the desktop asks to open {paths:?}");
     let Some(paths) = QUEUE.with(|q| q.borrow_mut().arrive(paths)) else {
         return;
@@ -63,13 +63,13 @@ pub fn arrive(paths: Vec<PathBuf>) {
 
 /// Whether any path has arrived this run, taken or not: the folder
 /// chooser at the start stands down for one.
-pub fn arrived() -> bool {
+pub(crate) fn arrived() -> bool {
     QUEUE.with(|q| q.borrow().arrived)
 }
 
 /// The paths waiting, emptied, and from now on every arrival goes
 /// straight to `open`. The editor calls this once it can develop.
-pub fn ready(open: impl Fn(Vec<PathBuf>) + 'static) -> Vec<PathBuf> {
+pub(crate) fn ready(open: impl Fn(Vec<PathBuf>) + 'static) -> Vec<PathBuf> {
     QUEUE.with(|q| {
         let mut q = q.borrow_mut();
         q.open = Some(Box::new(open));
@@ -82,7 +82,7 @@ pub fn ready(open: impl Fn(Vec<PathBuf>) + 'static) -> Vec<PathBuf> {
 /// class and makes the delegate, and before the loop runs, which is
 /// when AppKit delivers the launch's event.
 #[cfg(target_os = "macos")]
-pub fn install() {
+pub(crate) fn install() {
     use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
     use objc2::{ffi, msg_send, sel};
     use objc2_foundation::{NSArray, NSURL};

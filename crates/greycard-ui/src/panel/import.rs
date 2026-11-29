@@ -827,7 +827,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         let state = state.clone();
         let weak = app.as_weak();
         app.on_import_asked(move || {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             ask(&mut state.borrow_mut(), &app);
         });
     }
@@ -835,7 +837,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         let state = state.clone();
         let weak = app.as_weak();
         app.on_import_pattern_changed(move || {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             show(&state.borrow(), &app);
         });
     }
@@ -843,7 +847,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         let state = state.clone();
         let weak = app.as_weak();
         app.on_import_backup_cleared(move || {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             let mut st = state.borrow_mut();
             st.import.backup = None;
             look_at_folders(&mut st, &app);
@@ -853,7 +859,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         let (state, worker) = (state.clone(), worker.clone());
         let weak = app.as_weak();
         app.on_import_started(move || {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             if app.get_import_mode() == ADD_IN_PLACE {
                 add_in_place(&state, &app, &worker);
             } else {
@@ -865,7 +873,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         let state = state.clone();
         let weak = app.as_weak();
         app.on_import_stop(move || {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             if let Some(job) = &state.borrow().import.job {
                 job.cancel();
                 app.set_import_stopping(true);
@@ -877,7 +887,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         let state = state.clone();
         let weak = app.as_weak();
         app.on_import_choose(move |which| {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             let st = state.borrow();
             let (title, now) = match which.as_str() {
                 // The folder chooser's title for the import sheet's row

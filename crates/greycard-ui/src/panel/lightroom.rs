@@ -638,7 +638,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
     {
         let weak = app.as_weak();
         app.on_lr_asked(move || {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             let start = dirs::picture_dir()
                 .or_else(dirs::home_dir)
                 .unwrap_or_default();
@@ -674,7 +676,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
         let state = state.clone();
         let weak = app.as_weak();
         app.on_lr_choose_root(move |row| {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             let st = state.borrow();
             let Some(root) = st
                 .lightroom
@@ -724,7 +728,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
         let state = state.clone();
         let weak = app.as_weak();
         app.on_lr_check(move || {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             let mut st = state.borrow_mut();
             // The set, the switches as they are now: the report is of
             // what a write would do with them.
@@ -736,21 +742,27 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
         let state = state.clone();
         let weak = app.as_weak();
         app.on_lr_cancel(move || {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             cancel(&mut state.borrow_mut(), &app);
         });
     }
     {
         let weak = app.as_weak();
         app.on_lr_back(move || {
-            weak.unwrap().set_lr_step(0);
+            if let Some(app) = weak.upgrade() {
+                app.set_lr_step(0);
+            }
         });
     }
     {
         let state = state.clone();
         let weak = app.as_weak();
         app.on_lr_write(move || {
-            let app = weak.unwrap();
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
             write(&state, &app);
         });
     }

@@ -541,6 +541,7 @@ pub(crate) fn develop_soon(
         return;
     }
     crate::panel::original::off(st, &app, true);
+    crate::panel::history::peek_ends(st);
     app.window().request_redraw();
     schedule_save(st, app_weak.clone());
     st.develop.debounce.start(
@@ -1339,6 +1340,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             crate::panel::cull::leave_developed(&mut st, &app);
             crate::panel::original::off(&mut st, &app, true);
+            crate::panel::history::peek_ends(&mut st);
             let picked = st.develop.edit.lens.chosen.clone();
             st.develop.edit = read_edit(&app, &st.develop.edit, st.develop.target);
             // Another lens picked: the line under the picker names it.
