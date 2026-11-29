@@ -2181,6 +2181,7 @@ msgstr ""
 msgid "This file goes:"
 msgstr ""
 
+#. Jobs list: stop the running job early
 #: crates/greycard-slint/ui/panel/look-rename-sheet.slint
 msgid "Stop"
 msgstr ""
@@ -2899,19 +2900,6 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last folder"
-msgstr ""
-
-#. that picks the view greycard opens in (Last, Loupe, or Library)
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Start view"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Last"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Loupe"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint

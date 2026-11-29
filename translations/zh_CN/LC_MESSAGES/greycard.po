@@ -240,15 +240,6 @@ msgstr "合并到焦点堆叠"
 msgid "Shift capture time..."
 msgstr "调整拍摄时间..."
 
-#. Menu bar: Photo, the options most frames never need
-#: crates/greycard-slint/ui/app.slint
-msgid "Advanced"
-msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Demosaic"
-msgstr "去马赛克"
-
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
@@ -1634,6 +1625,18 @@ msgstr "立方"
 msgid "Tabular"
 msgstr "片状"
 
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "DEMOSAIC"
+msgstr "去马赛克"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Method"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Demosaic"
+msgstr "去马赛克"
+
 #. Spoken: a Library filter tab whose criteria apply while it is shut
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "in use"
@@ -2184,6 +2187,7 @@ msgstr "以下文件将被移除："
 msgid "This file goes:"
 msgstr "此文件将被移除："
 
+#. Jobs list: stop the running job early
 #: crates/greycard-slint/ui/panel/look-rename-sheet.slint
 msgid "Stop"
 msgstr "停止"
@@ -2917,15 +2921,6 @@ msgstr "指定的文件夹"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last folder"
 msgstr "上次的文件夹"
-
-#. that picks the view greycard opens in, Loupe or Library
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Start view"
-msgstr "启动视图"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Loupe"
-msgstr "放大视图"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Show the filter bar"
@@ -9156,6 +9151,12 @@ msgstr "正在检查..."
 msgid "the release page is open in the browser: {url}"
 msgstr "已在浏览器中打开发布页面：{url}"
 
+#~ msgid "Start view"
+#~ msgstr "启动视图"
+
+#~ msgid "Loupe"
+#~ msgstr "放大视图"
+
 #~ msgid "Panel tabs"
 #~ msgstr "面板标签页"
 
@@ -9315,9 +9316,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "MONITOR"
 #~ msgstr "显示器"
-
-#~ msgid "DEMOSAIC"
-#~ msgstr "去马赛克"
 
 #~ msgid "{n} frame"
 #~ msgid_plural "{n} frames"

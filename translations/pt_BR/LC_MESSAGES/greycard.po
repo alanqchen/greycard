@@ -243,15 +243,6 @@ msgstr "Mesclar em pilha de foco"
 msgid "Shift capture time..."
 msgstr "Ajustar hora da captura..."
 
-#. Menu bar: Photo, the options most frames never need
-#: crates/greycard-slint/ui/app.slint
-msgid "Advanced"
-msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Demosaic"
-msgstr "Demosaico"
-
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
@@ -1646,6 +1637,18 @@ msgstr "Cúbico"
 msgid "Tabular"
 msgstr "Tabular"
 
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "DEMOSAIC"
+msgstr "DEMOSAICO"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Method"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Demosaic"
+msgstr "Demosaico"
+
 #. Spoken: a Library filter tab whose criteria apply while it is shut
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "in use"
@@ -2209,6 +2212,7 @@ msgstr "Estes arquivos saem:"
 msgid "This file goes:"
 msgstr "Este arquivo sai:"
 
+#. Jobs list: stop the running job early
 #: crates/greycard-slint/ui/panel/look-rename-sheet.slint
 msgid "Stop"
 msgstr "Parar"
@@ -2953,15 +2957,6 @@ msgstr "Pasta escolhida"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last folder"
 msgstr "Última pasta"
-
-#. that picks the view greycard opens in, Loupe or Library
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Start view"
-msgstr "Visão inicial"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Loupe"
-msgstr "Lupa"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Show the filter bar"
@@ -9596,6 +9591,12 @@ msgstr "Verificando..."
 msgid "the release page is open in the browser: {url}"
 msgstr "a página da versão está aberta no navegador: {url}"
 
+#~ msgid "Start view"
+#~ msgstr "Visão inicial"
+
+#~ msgid "Loupe"
+#~ msgstr "Lupa"
+
 #~ msgid "Panel tabs"
 #~ msgstr "Abas do painel"
 
@@ -9755,9 +9756,6 @@ msgstr "a página da versão está aberta no navegador: {url}"
 
 #~ msgid "MONITOR"
 #~ msgstr "MONITOR"
-
-#~ msgid "DEMOSAIC"
-#~ msgstr "DEMOSAICO"
 
 #~ msgid "{n} frame"
 #~ msgid_plural "{n} frames"

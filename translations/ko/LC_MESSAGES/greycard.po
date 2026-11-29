@@ -242,15 +242,6 @@ msgstr "초점 합성"
 msgid "Shift capture time..."
 msgstr "촬영 시간 이동..."
 
-#. Menu bar: Photo, the options most frames never need
-#: crates/greycard-slint/ui/app.slint
-msgid "Advanced"
-msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Demosaic"
-msgstr "디모자이크"
-
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
@@ -1638,6 +1629,18 @@ msgstr "입방형"
 msgid "Tabular"
 msgstr "평판형"
 
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "DEMOSAIC"
+msgstr "디모자이크"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Method"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Demosaic"
+msgstr "디모자이크"
+
 #. Spoken: a Library filter tab whose criteria apply while it is shut
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "in use"
@@ -2190,6 +2193,7 @@ msgstr "다음 파일이 제거됩니다:"
 msgid "This file goes:"
 msgstr "다음 파일이 제거됩니다:"
 
+#. Jobs list: stop the running job early
 #: crates/greycard-slint/ui/panel/look-rename-sheet.slint
 msgid "Stop"
 msgstr "중지"
@@ -2925,15 +2929,6 @@ msgstr "지정한 폴더"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last folder"
 msgstr "마지막 폴더"
-
-#. that picks the view greycard opens in, Loupe or Library
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Start view"
-msgstr "시작 보기"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Loupe"
-msgstr "확대경"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Show the filter bar"
@@ -9316,6 +9311,12 @@ msgstr "확인 중..."
 msgid "the release page is open in the browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
+#~ msgid "Start view"
+#~ msgstr "시작 보기"
+
+#~ msgid "Loupe"
+#~ msgstr "확대경"
+
 #~ msgid "Panel tabs"
 #~ msgstr "패널 탭"
 
@@ -9476,9 +9477,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "MONITOR"
 #~ msgstr "모니터"
-
-#~ msgid "DEMOSAIC"
-#~ msgstr "디모자이크"
 
 #~ msgid "{n} frame"
 #~ msgid_plural "{n} frames"

@@ -244,15 +244,6 @@ msgstr "Fusionner en empilement de mises au point"
 msgid "Shift capture time..."
 msgstr "Décaler l'heure de prise de vue..."
 
-#. Menu bar: Photo, the options most frames never need
-#: crates/greycard-slint/ui/app.slint
-msgid "Advanced"
-msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Demosaic"
-msgstr "Dématriçage"
-
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
@@ -1647,6 +1638,18 @@ msgstr "Cubique"
 msgid "Tabular"
 msgstr "Tabulaire"
 
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "DEMOSAIC"
+msgstr "DÉMATRIÇAGE"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Method"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Demosaic"
+msgstr "Dématriçage"
+
 #. Spoken: a Library filter tab whose criteria apply while it is shut
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "in use"
@@ -2211,6 +2214,7 @@ msgstr "Ces fichiers seront supprimés :"
 msgid "This file goes:"
 msgstr "Ce fichier sera supprimé :"
 
+#. Jobs list: stop the running job early
 #: crates/greycard-slint/ui/panel/look-rename-sheet.slint
 msgid "Stop"
 msgstr "Arrêter"
@@ -2960,15 +2964,6 @@ msgstr "Dossier choisi"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last folder"
 msgstr "Dernier dossier"
-
-#. that picks the view greycard opens in, Loupe or Library
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Start view"
-msgstr "Vue au démarrage"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Loupe"
-msgstr "Loupe"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Show the filter bar"
@@ -9760,6 +9755,12 @@ msgstr "Vérification..."
 msgid "the release page is open in the browser: {url}"
 msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
+#~ msgid "Start view"
+#~ msgstr "Vue au démarrage"
+
+#~ msgid "Loupe"
+#~ msgstr "Loupe"
+
 #~ msgid "Panel tabs"
 #~ msgstr "Onglets du panneau"
 
@@ -9921,9 +9922,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "MONITOR"
 #~ msgstr "ÉCRAN"
-
-#~ msgid "DEMOSAIC"
-#~ msgstr "DÉMATRIÇAGE"
 
 #~ msgid "{n} frame"
 #~ msgid_plural "{n} frames"

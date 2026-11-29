@@ -243,15 +243,6 @@ msgstr "Zu Fokusstapel zusammenfügen"
 msgid "Shift capture time..."
 msgstr "Aufnahmezeit verschieben..."
 
-#. Menu bar: Photo, the options most frames never need
-#: crates/greycard-slint/ui/app.slint
-msgid "Advanced"
-msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Demosaic"
-msgstr "Demosaicing"
-
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
@@ -1646,6 +1637,18 @@ msgstr "Kubisch"
 msgid "Tabular"
 msgstr "Flachkristall"
 
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "DEMOSAIC"
+msgstr "DEMOSAICING"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Method"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Demosaic"
+msgstr "Demosaicing"
+
 #. Spoken: a Library filter tab whose criteria apply while it is shut
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "in use"
@@ -2210,6 +2213,7 @@ msgstr "Diese Dateien werden entfernt:"
 msgid "This file goes:"
 msgstr "Diese Datei wird entfernt:"
 
+#. Jobs list: stop the running job early
 #: crates/greycard-slint/ui/panel/look-rename-sheet.slint
 msgid "Stop"
 msgstr "Anhalten"
@@ -2955,15 +2959,6 @@ msgstr "Gewählter Ordner"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last folder"
 msgstr "Letzter Ordner"
-
-#. that picks the view greycard opens in, Loupe or Library
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Start view"
-msgstr "Startansicht"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Loupe"
-msgstr "Lupe"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Show the filter bar"
@@ -9706,6 +9701,12 @@ msgstr "Wird geprüft..."
 msgid "the release page is open in the browser: {url}"
 msgstr "die Release-Seite ist im Browser geöffnet: {url}"
 
+#~ msgid "Start view"
+#~ msgstr "Startansicht"
+
+#~ msgid "Loupe"
+#~ msgstr "Lupe"
+
 #~ msgid "Panel tabs"
 #~ msgstr "Bedienfeld-Register"
 
@@ -9867,9 +9868,6 @@ msgstr "die Release-Seite ist im Browser geöffnet: {url}"
 
 #~ msgid "MONITOR"
 #~ msgstr "MONITOR"
-
-#~ msgid "DEMOSAIC"
-#~ msgstr "DEMOSAICING"
 
 #~ msgid "{n} frame"
 #~ msgid_plural "{n} frames"

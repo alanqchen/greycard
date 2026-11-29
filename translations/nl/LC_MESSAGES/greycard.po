@@ -243,15 +243,6 @@ msgstr "Samenvoegen tot focusstapel"
 msgid "Shift capture time..."
 msgstr "Opnametijd verschuiven..."
 
-#. Menu bar: Photo, the options most frames never need
-#: crates/greycard-slint/ui/app.slint
-msgid "Advanced"
-msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Demosaic"
-msgstr "Demozaïek"
-
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
@@ -1646,6 +1637,18 @@ msgstr "Kubisch"
 msgid "Tabular"
 msgstr "Tabulair"
 
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "DEMOSAIC"
+msgstr "DEMOZAÏEK"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Method"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Demosaic"
+msgstr "Demozaïek"
+
 #. Spoken: a Library filter tab whose criteria apply while it is shut
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "in use"
@@ -2210,6 +2213,7 @@ msgstr "Deze bestanden verdwijnen:"
 msgid "This file goes:"
 msgstr "Dit bestand verdwijnt:"
 
+#. Jobs list: stop the running job early
 #: crates/greycard-slint/ui/panel/look-rename-sheet.slint
 msgid "Stop"
 msgstr "Stoppen"
@@ -2954,15 +2958,6 @@ msgstr "Gekozen map"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last folder"
 msgstr "Laatste map"
-
-#. that picks the view greycard opens in, Loupe or Library
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Start view"
-msgstr "Startweergave"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Loupe"
-msgstr "Loep"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Show the filter bar"
@@ -9674,6 +9669,12 @@ msgstr "Controleren..."
 msgid "the release page is open in the browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
 
+#~ msgid "Start view"
+#~ msgstr "Startweergave"
+
+#~ msgid "Loupe"
+#~ msgstr "Loep"
+
 #~ msgid "Panel tabs"
 #~ msgstr "Paneeltabbladen"
 
@@ -9833,9 +9834,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "MONITOR"
 #~ msgstr "MONITOR"
-
-#~ msgid "DEMOSAIC"
-#~ msgstr "DEMOZAÏEK"
 
 #~ msgid "{n} frame"
 #~ msgid_plural "{n} frames"

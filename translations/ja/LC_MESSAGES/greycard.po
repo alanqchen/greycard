@@ -242,15 +242,6 @@ msgstr "深度合成"
 msgid "Shift capture time..."
 msgstr "撮影日時をずらす..."
 
-#. Menu bar: Photo, the options most frames never need
-#: crates/greycard-slint/ui/app.slint
-msgid "Advanced"
-msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Demosaic"
-msgstr "デモザイク"
-
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
@@ -1638,6 +1629,18 @@ msgstr "立方体"
 msgid "Tabular"
 msgstr "平板"
 
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "DEMOSAIC"
+msgstr "デモザイク"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Method"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Demosaic"
+msgstr "デモザイク"
+
 #. Spoken: a Library filter tab whose criteria apply while it is shut
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "in use"
@@ -2192,6 +2195,7 @@ msgstr "次のファイルが削除されます："
 msgid "This file goes:"
 msgstr "次のファイルが削除されます："
 
+#. Jobs list: stop the running job early
 #: crates/greycard-slint/ui/panel/look-rename-sheet.slint
 msgid "Stop"
 msgstr "停止"
@@ -2929,15 +2933,6 @@ msgstr "指定したフォルダー"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last folder"
 msgstr "前回のフォルダー"
-
-#. that picks the view greycard opens in, Loupe or Library
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Start view"
-msgstr "起動時の表示"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Loupe"
-msgstr "ルーペ"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Show the filter bar"
@@ -9325,6 +9320,12 @@ msgstr "確認中..."
 msgid "the release page is open in the browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
 
+#~ msgid "Start view"
+#~ msgstr "起動時の表示"
+
+#~ msgid "Loupe"
+#~ msgstr "ルーペ"
+
 #~ msgid "Panel tabs"
 #~ msgstr "パネルのタブ"
 
@@ -9484,9 +9485,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "MONITOR"
 #~ msgstr "モニター"
-
-#~ msgid "DEMOSAIC"
-#~ msgstr "デモザイク"
 
 #~ msgid "{n} frame"
 #~ msgid_plural "{n} frames"
