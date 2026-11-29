@@ -1424,9 +1424,18 @@ export component Viewport inherits Rectangle {
         }
     }
     // The chosen mask shape: its outline and its handles.
-    // A linear's three lines through its middle and its two ends; its
-    // fourth handle, the turn's, has none.
+    // A linear's three lines through its middle and its two ends, and
+    // its axis across them from the one end to the turn handle past the
+    // other, which says what the turn handle turns.
     if root.mask-kind == "Linear" && root.mask-handles.length == 4 && !root.bare && !root.handles-down: Rectangle {
+        Rule {
+            stroke: #ffffffcc;
+            halo: true;
+            x0: root.mask-handles[1].x;
+            y0: root.mask-handles[1].y;
+            x1: root.mask-handles[3].x;
+            y1: root.mask-handles[3].y;
+        }
         for h[i] in [root.mask-handles[0], root.mask-handles[1], root.mask-handles[2]]: Rule {
             stroke: i == 0 ? #ffffff60 : #ffffffcc;
             halo: i != 0;

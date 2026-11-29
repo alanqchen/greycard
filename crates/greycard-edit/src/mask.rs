@@ -984,26 +984,23 @@ impl Shape {
                     }
                 }
                 1 | 2 => {
-                    // An end line: spread or narrowed about the center,
-                    // along the axis only; the other end mirrors it.
-                    let (mid, dir, _) = line_axis(from, to);
-                    let p = onto_axis(mid, dir, p);
-                    let was = if handle == 1 {
-                        (from[0], from[1])
-                    } else {
-                        (to[0], to[1])
-                    };
-                    let near = toward_at_least(mid, p, was);
-                    let far = (2.0 * mid.0 - near.0, 2.0 * mid.1 - near.1);
+                    // An end line: moved along the axis only, the other
+                    // end where it was, so the fade widens or narrows on
+                    // the side dragged.
+                    let (_, dir, _) = line_axis(from, to);
+                    let (near, far) = if handle == 1 { (from, to) } else { (to, from) };
+                    let anchor = (far[0], far[1]);
+                    let p = onto_axis(anchor, dir, p);
+                    let moved = toward_at_least(anchor, p, (near[0], near[1]));
                     if handle == 1 {
                         Shape::Linear {
-                            from: [near.0, near.1],
-                            to: [far.0, far.1],
+                            from: [moved.0, moved.1],
+                            to,
                         }
                     } else {
                         Shape::Linear {
-                            from: [far.0, far.1],
-                            to: [near.0, near.1],
+                            from,
+                            to: [moved.0, moved.1],
                         }
                     }
                 }
@@ -1085,29 +1082,32 @@ impl Shape {
         }
     }
 
-    /// `dragged`, but an end line of a linear gradient holds its far
-    /// end fixed instead of pivoting about the center — Alt's reading
-    /// of the same drag, for pinning one edge on the horizon and
-    /// lengthening only the fade. Everything else reads the same as
-    /// `dragged`.
+    /// `dragged`, but an end line of a linear gradient spreads or
+    /// narrows about its center, the other end mirroring it — Alt's
+    /// reading of the same drag, to widen the fade both ways at once.
+    /// Everything else reads the same as `dragged`.
     pub fn dragged_free(&self, handle: usize, p: (f32, f32)) -> Self {
         match (self, handle) {
-            (Shape::Linear { from, to }, 1) => {
-                let (_, dir, _) = line_axis(*from, *to);
-                let p = onto_axis((to[0], to[1]), dir, p);
-                let near = toward_at_least((to[0], to[1]), p, (from[0], from[1]));
-                Shape::Linear {
-                    from: [near.0, near.1],
-                    to: *to,
-                }
-            }
-            (Shape::Linear { from, to }, 2) => {
-                let (_, dir, _) = line_axis(*from, *to);
-                let p = onto_axis((from[0], from[1]), dir, p);
-                let near = toward_at_least((from[0], from[1]), p, (to[0], to[1]));
-                Shape::Linear {
-                    from: *from,
-                    to: [near.0, near.1],
+            (Shape::Linear { from, to }, 1 | 2) => {
+                let (mid, dir, _) = line_axis(*from, *to);
+                let p = onto_axis(mid, dir, p);
+                let was = if handle == 1 {
+                    (from[0], from[1])
+                } else {
+                    (to[0], to[1])
+                };
+                let near = toward_at_least(mid, p, was);
+                let far = (2.0 * mid.0 - near.0, 2.0 * mid.1 - near.1);
+                if handle == 1 {
+                    Shape::Linear {
+                        from: [near.0, near.1],
+                        to: [far.0, far.1],
+                    }
+                } else {
+                    Shape::Linear {
+                        from: [far.0, far.1],
+                        to: [near.0, near.1],
+                    }
                 }
             }
             _ => self.dragged(handle, p),
@@ -1505,17 +1505,17 @@ mod tests {
             (h[3].0 - 0.44).abs() < 1e-6 && (h[3].1 - 0.5).abs() < 1e-6,
             "{h:?}"
         );
-        // An end dragged off its axis: wider, not turned.
+        // An end dragged off its axis: wider on its side, not turned.
         let Shape::Linear { from, to } = line.dragged(2, (0.5, 0.9)) else {
             panic!()
         };
         for (got, want) in [from[0], from[1], to[0], to[1]]
             .iter()
-            .zip([0.1, 0.5, 0.5, 0.5])
+            .zip([0.2, 0.5, 0.5, 0.5])
         {
             assert!((got - want).abs() < 1e-5, "{from:?} {to:?}");
         }
-        // Alt's free end, the same.
+        // With Alt, about the center: the other end mirrors it.
         let Shape::Linear { from, to } = line.dragged_free(1, (0.0, 0.1)) else {
             panic!()
         };
@@ -1523,7 +1523,10 @@ mod tests {
             (from[1] - 0.5).abs() < 1e-6 && (from[0] - 0.0).abs() < 1e-6,
             "{from:?}"
         );
-        assert_eq!(to, [0.4, 0.5]);
+        assert!(
+            (to[0] - 0.6).abs() < 1e-6 && (to[1] - 0.5).abs() < 1e-6,
+            "{to:?}"
+        );
         // The turn handle taken a quarter round, below the middle: the
         // axis upright, `to` toward the pointer, the middle and the
         // width kept.
@@ -1557,15 +1560,13 @@ mod tests {
         {
             assert!((got - want).abs() < 1e-6, "{from:?} {to:?}");
         }
-        // An end line rotates and widens about the fixed center: the
-        // opposite end mirrors the drag through the midpoint (0.3, 0.2)
-        // rather than staying put.
+        // An end line widens the fade on its side: the other end stays.
         let Shape::Linear { from, to } = line.dragged(2, (0.9, 0.2)) else {
             panic!()
         };
         for (got, want) in [from[0], from[1], to[0], to[1]]
             .iter()
-            .zip([-0.3, 0.2, 0.9, 0.2])
+            .zip([0.2, 0.2, 0.9, 0.2])
         {
             assert!((got - want).abs() < 1e-5, "{from:?} {to:?}");
         }
@@ -1676,20 +1677,19 @@ mod tests {
     }
 
     #[test]
-    fn dragging_a_linear_gradients_end_spreads_it_about_its_center() {
+    fn alt_on_a_linear_gradients_end_spreads_it_about_its_center() {
         let line = Shape::Linear {
             from: [0.2, 0.2],
             to: [0.4, 0.2],
         };
         let mid = (0.3_f32, 0.2_f32);
 
-        // Dragging either end anywhere lands that end on the pointer
-        // brought onto the axis, and keeps the center fixed: the
-        // gradient spreads about the center and does not turn (its
-        // turn handle does that).
+        // With Alt, either end lands on the pointer brought onto the
+        // axis, and the center stays: the gradient spreads about it,
+        // and does not turn (its turn handle does that).
         for handle in [1, 2] {
             for p in [(0.9, 0.6), (0.0, -0.5), (0.31, 0.19), (-1.0, 2.0)] {
-                let Shape::Linear { from, to } = line.dragged(handle, p) else {
+                let Shape::Linear { from, to } = line.dragged_free(handle, p) else {
                     panic!()
                 };
                 let end = if handle == 1 { from } else { to };
@@ -1706,7 +1706,7 @@ mod tests {
         // pointer onto what was the "from" side, and "from" mirrors
         // it onto what was the "to" side — the labels follow the
         // handle, not a side of the line.
-        let Shape::Linear { from, to } = line.dragged(2, (-0.4, 0.2)) else {
+        let Shape::Linear { from, to } = line.dragged_free(2, (-0.4, 0.2)) else {
             panic!()
         };
         assert!((to[0] - -0.4).abs() < 1e-5 && (to[1] - 0.2).abs() < 1e-5);
@@ -1718,7 +1718,7 @@ mod tests {
         // length instead of collapsing toward the center — no dead
         // zone that snaps to the old side until the pointer clears it.
         let tiny = MIN_RADIUS * 0.3;
-        let Shape::Linear { from, to } = line.dragged(1, (mid.0 + tiny, mid.1)) else {
+        let Shape::Linear { from, to } = line.dragged_free(1, (mid.0 + tiny, mid.1)) else {
             panic!()
         };
         assert!((from[0] - (mid.0 + MIN_RADIUS)).abs() < 1e-5 && (from[1] - mid.1).abs() < 1e-6);
@@ -1729,7 +1729,7 @@ mod tests {
         // produce NaN, and it keeps the shape's press-time direction
         // rather than an arbitrary one.
         for handle in [1, 2] {
-            let Shape::Linear { from, to } = line.dragged(handle, mid) else {
+            let Shape::Linear { from, to } = line.dragged_free(handle, mid) else {
                 panic!()
             };
             assert!(from[0].is_finite() && from[1].is_finite());
@@ -1742,16 +1742,16 @@ mod tests {
     }
 
     #[test]
-    fn dragging_a_linear_gradients_end_free_holds_the_other_end() {
+    fn dragging_a_linear_gradients_end_holds_the_other_end() {
         let line = Shape::Linear {
             from: [0.2, 0.2],
             to: [0.4, 0.2],
         };
-        // Alt's reading of an end drag: only the dragged end moves,
-        // the other stays exactly where it was — for pinning one edge
-        // on the horizon and lengthening only the fade.
+        // An end drag moves only the dragged end; the other stays
+        // exactly where it was, pinning one edge on the horizon while
+        // the fade lengthens.
         // Along the axis only, as every end drag is.
-        let Shape::Linear { from, to } = line.dragged_free(1, (0.9, 0.7)) else {
+        let Shape::Linear { from, to } = line.dragged(1, (0.9, 0.7)) else {
             panic!()
         };
         assert!(
@@ -1759,7 +1759,7 @@ mod tests {
             "{from:?}"
         );
         assert_eq!(to, [0.4, 0.2]);
-        let Shape::Linear { from, to } = line.dragged_free(2, (-0.3, -0.1)) else {
+        let Shape::Linear { from, to } = line.dragged(2, (-0.3, -0.1)) else {
             panic!()
         };
         assert_eq!(from, [0.2, 0.2]);
@@ -1768,10 +1768,10 @@ mod tests {
             "{to:?}"
         );
 
-        // The middle, and every other shape, read the same as `dragged`.
+        // The middle, and every other shape, read the same with Alt.
         assert_eq!(
-            line.dragged_free(0, (0.5, 0.5)),
-            line.dragged(0, (0.5, 0.5))
+            line.dragged(0, (0.5, 0.5)),
+            line.dragged_free(0, (0.5, 0.5))
         );
         let disc = Shape::Radial {
             center: [0.5, 0.5],
@@ -1780,8 +1780,8 @@ mod tests {
             feather: 0.5,
         };
         assert_eq!(
-            disc.dragged_free(1, (0.5, 0.8)),
-            disc.dragged(1, (0.5, 0.8))
+            disc.dragged(1, (0.5, 0.8)),
+            disc.dragged_free(1, (0.5, 0.8))
         );
     }
 
@@ -1826,7 +1826,7 @@ mod tests {
     }
 
     #[test]
-    fn dragging_a_linear_gradients_end_free_cannot_collapse_it() {
+    fn dragging_a_linear_gradients_end_cannot_collapse_it() {
         let line = Shape::Linear {
             from: [0.2, 0.2],
             to: [0.4, 0.2],
@@ -1834,7 +1834,7 @@ mod tests {
         // Dragging "from" onto "to" exactly: no direction from the
         // pointer, so it keeps "from"'s press-time side rather than
         // landing on "to" and making a zero-length line.
-        let Shape::Linear { from, to } = line.dragged_free(1, (0.4, 0.2)) else {
+        let Shape::Linear { from, to } = line.dragged(1, (0.4, 0.2)) else {
             panic!()
         };
         assert_eq!(to, [0.4, 0.2]);
@@ -1845,14 +1845,14 @@ mod tests {
         // A pointer just past "to", on "from"'s original side, still
         // follows that side, only held out to MIN_RADIUS.
         let tiny = MIN_RADIUS * 0.3;
-        let Shape::Linear { from, to } = line.dragged_free(1, (0.4 - tiny, 0.2)) else {
+        let Shape::Linear { from, to } = line.dragged(1, (0.4 - tiny, 0.2)) else {
             panic!()
         };
         assert!((from[0] - (0.4 - MIN_RADIUS)).abs() < 1e-5 && (from[1] - 0.2).abs() < 1e-6);
         assert_eq!(to, [0.4, 0.2]);
 
         // Symmetric for the "to" handle dragged onto "from".
-        let Shape::Linear { from, to } = line.dragged_free(2, (0.2, 0.2)) else {
+        let Shape::Linear { from, to } = line.dragged(2, (0.2, 0.2)) else {
             panic!()
         };
         assert_eq!(from, [0.2, 0.2]);
