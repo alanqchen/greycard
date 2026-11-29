@@ -949,6 +949,18 @@ pub(crate) fn shown_mask(app: &App, target: Option<usize>) -> Option<usize> {
     lit.or(target.filter(|_| app.get_show_mask()))
 }
 
+/// A brush, an object, a sky or a person in hand put down, with its hint,
+/// and any pick waiting on a model let go. A tool keeps the index of the
+/// mask it was armed for, so this comes before anything that changes or
+/// moves the masks.
+fn put_tool_down(st: &mut State, app: &App) {
+    if st.develop.placing.take().is_some() || st.develop.choosing.is_some() {
+        app.set_placing("".into());
+        crate::panel::deliver::drop_hint(app, st);
+    }
+    crate::panel::parts::stopped(st);
+}
+
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     // A mask's or a patch's row under the pointer or left: the view
     // drawn again with it lit or not.
@@ -1016,11 +1028,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 app.set_panel_tab(tab.clone());
             }
             if tab != "Masks" {
-                if st.develop.placing.take().is_some() || st.develop.choosing.is_some() {
-                    app.set_placing("".into());
-                    crate::panel::deliver::drop_hint(&app, &mut st);
-                }
-                crate::panel::parts::stopped(&mut st);
+                put_tool_down(&mut st, &app);
                 if st.develop.target.is_some() {
                     let edit = read_edit(&app, &st.develop.edit, st.develop.target);
                     st.develop.edit = edit;
@@ -1249,12 +1257,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             let mut st = state.borrow_mut();
             settle_brush_row(&mut st, &app);
-            if st.develop.placing.take().is_some() || st.develop.choosing.is_some() {
-                app.set_placing("".into());
-                crate::panel::deliver::drop_hint(&app, &mut st);
-            }
             crate::panel::parts::dismissed(&mut st);
-            crate::panel::parts::stopped(&mut st);
+            put_tool_down(&mut st, &app);
             // A repair tool put down mid-stroke: the patch the press
             // began goes with it, never developed, and none is left
             // chosen.
@@ -1490,11 +1494,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // remove below — put it down first rather than let a
             // later stroke or pick land in whatever mask slid into
             // its place.
-            if st.develop.placing.take().is_some() || st.develop.choosing.is_some() {
-                app.set_placing("".into());
-                crate::panel::deliver::drop_hint(&app, &mut st);
-            }
-            crate::panel::parts::stopped(&mut st);
+            put_tool_down(&mut st, &app);
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
             if i < st.develop.edit.adjustments.len() {
@@ -1525,11 +1525,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             // As a delete: a tool in hand keeps the index it was armed
             // for, which the insert below shifts.
-            if st.develop.placing.take().is_some() || st.develop.choosing.is_some() {
-                app.set_placing("".into());
-                crate::panel::deliver::drop_hint(&app, &mut st);
-            }
-            crate::panel::parts::stopped(&mut st);
+            put_tool_down(&mut st, &app);
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit.clone();
             crate::panel::edit::save_edit(&mut st, edit);
