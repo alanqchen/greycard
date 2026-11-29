@@ -95,6 +95,7 @@ pub(crate) const LATER: &[(&str, u32, &str)] = &[
     ),
     ("enum Shape::Depth {..}", 12, "variant"),
     ("lift", 13, "null"),
+    ("camera.amount", 14, "1.0"),
 ];
 
 /// What a reader fills at 10, and the variants at 10: with their paths
@@ -713,6 +714,7 @@ fn camera_tree(c: &Camera) -> Value {
         profile => en_of(profile_choice_enum),
         look_table,
         tone_curve,
+        amount,
     })
 }
 
@@ -959,6 +961,7 @@ pub(crate) fn edits() -> Vec<(&'static str, Edit)> {
         profile: ProfileChoice::Named("A profile".into()),
         look_table: true,
         tone_curve: true,
+        amount: 0.75,
     };
     e.placed_under = 1;
     let a = &mut e.adjustments[0];
