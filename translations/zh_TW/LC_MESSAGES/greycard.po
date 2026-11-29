@@ -475,6 +475,11 @@ msgstr ""
 msgid "Reset"
 msgstr "重設"
 
+#. A section's greyed eye: why it does nothing
+#: crates/greycard-slint/ui/kit/section.slint
+msgid "No changes to show or hide"
+msgstr ""
+
 #. Spoken by a screen reader: the typed value of the slider named {}
 #: crates/greycard-slint/ui/kit/slider.slint
 msgid "{} value"
