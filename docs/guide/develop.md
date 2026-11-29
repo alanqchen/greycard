@@ -513,7 +513,7 @@ starts at 100%, since color noise is rarely worth keeping. Presets
 leave both alone.
 
 The learned denoiser also does the demosaic (see
-[DEMOSAIC](#demosaic)), so while it is on, the **Demosaic** choice and
+[DEMOSAIC](#demosaic)), so while it is on, the **DEMOSAIC** choice and
 **Denoise** below have no effect.
 
 ### The profiled denoiser
@@ -729,9 +729,8 @@ These two sections change what you see on screen, not the edit. See
 
 ## Demosaic
 
-Raw only, in **Photo** › **Advanced** › **Demosaic**, for the frame
-open in Develop; the one it uses is ticked. This chooses how the
-sensor's data becomes a full color picture. The default, **amaze-vng4**, suits almost every frame. Try
+Raw only. This chooses how the sensor's data becomes a full color
+picture. The default, **amaze-vng4**, suits almost every frame. Try
 another only if you see a problem in fine detail:
 
 - **rcd-vng4** and **rcd** are quicker, and smoother on noisy or

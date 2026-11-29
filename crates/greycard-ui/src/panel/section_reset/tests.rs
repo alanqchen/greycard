@@ -104,9 +104,6 @@ fn every_header_reset_puts_back_what_a_new_edit_has() {
     for name in SECTIONS {
         reset_section(&mut all, &original, None, name);
     }
-    // The demosaic, no header of its own since it left the panel for
-    // the Photo menu (§757), resets as it did.
-    assert!(reset_section(&mut all, &original, None, "demosaic"));
     assert_eq!(all, original, "every section reset is a new edit");
     // Not a section here: no reset, nothing moved.
     for name in ["mask", "retouch", "proof", "monitor", "metadata"] {

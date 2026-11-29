@@ -231,15 +231,6 @@ msgstr ""
 msgid "Shift capture time..."
 msgstr ""
 
-#. Menu bar: Photo, the options most frames never need
-#: crates/greycard-slint/ui/app.slint
-msgid "Advanced"
-msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Demosaic"
-msgstr ""
-
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
 msgid "Add to collection or take out"
@@ -1619,6 +1610,18 @@ msgstr ""
 #. Grain: the two kinds of grain
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Tabular"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "DEMOSAIC"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Method"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Demosaic"
 msgstr ""
 
 #. Spoken: a Library filter tab whose criteria apply while it is shut

@@ -96,6 +96,7 @@ pub(crate) const VIEWS: &[View] = &[
             "output-sharpen",
             "vignette",
             "grain",
+            "demosaic",
         ],
         pane: "develop",
         get: App::get_develop_order,

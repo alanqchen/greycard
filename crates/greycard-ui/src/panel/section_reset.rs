@@ -46,6 +46,7 @@ pub(crate) const SECTIONS: &[&str] = &[
     "output-sharpen",
     "vignette",
     "grain",
+    "demosaic",
     "crop",
     "rotate",
     "perspective",
