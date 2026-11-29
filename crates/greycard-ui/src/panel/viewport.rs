@@ -802,6 +802,14 @@ pub(crate) fn show_crop_on_view(st: &State, app: &App, geometry: &Geometry) {
     app.set_crop_top(t);
     app.set_crop_width(r - l);
     app.set_crop_height(b - t);
+    // The same crop as fractions of the frame drawn, the whole
+    // straightened picture, which is the Navigator's while the crop is
+    // open: its preview of the crop.
+    let (fw, fh) = (frame.size.0.max(1.0), frame.size.1.max(1.0));
+    app.set_nav_crop_x((c.x * pw - frame.origin.0) / fw);
+    app.set_nav_crop_y((c.y * ph - frame.origin.1) / fh);
+    app.set_nav_crop_w(c.w * pw / fw);
+    app.set_nav_crop_h(c.h * ph / fh);
 }
 
 /// What a dropper's press chose, to move with the drag after it.

@@ -71,6 +71,14 @@ export component NavigatorSection inherits Section {
     in property <float> nav-top;
     in property <float> nav-width;
     in property <float> nav-height;
+    /// In crop mode the picture is shown cut to the crop as it is
+    /// dragged: the crop's left, top, width and height, as fractions of
+    /// the picture the view draws (the whole frame, straightened).
+    in property <bool> crop-preview: false;
+    in property <float> crop-x: 0;
+    in property <float> crop-y: 0;
+    in property <float> crop-w: 1;
+    in property <float> crop-h: 1;
     // A frame is chosen, so its picture is here or on its way: the
     // box holds its place while there is none yet.
     in property <bool> reserve;
@@ -198,7 +206,16 @@ export component NavigatorSection inherits Section {
     // takes the whole width. With nothing chosen, the header alone.
     if root.navigator.width > 0 || root.reserve: held := Rectangle {
         property <bool> has: root.navigator.width > 0;
-        property <float> aspect: self.has ? root.navigator.width / max(1, root.navigator.height) : 1.5;
+        // The part of the picture shown: the crop's in crop mode.
+        property <int> clip-x: root.crop-preview ? floor(root.crop-x * root.navigator.width) : 0;
+        property <int> clip-y: root.crop-preview ? floor(root.crop-y * root.navigator.height) : 0;
+        property <int> clip-w: root.crop-preview
+            ? max(1, min(root.navigator.width - self.clip-x, ceil(root.crop-w * root.navigator.width)))
+            : root.navigator.width;
+        property <int> clip-h: root.crop-preview
+            ? max(1, min(root.navigator.height - self.clip-y, ceil(root.crop-h * root.navigator.height)))
+            : root.navigator.height;
+        property <float> aspect: self.has ? self.clip-w / max(1, self.clip-h) : 1.5;
         height: min(self.width, 260px) / 1.5;
         property <length> shown-w: min(self.width, self.height * self.aspect);
         property <length> shown-h: self.shown-w / self.aspect;
@@ -211,6 +228,10 @@ export component NavigatorSection inherits Section {
             height: parent.shown-h;
             Image {
                 source: root.navigator;
+                source-clip-x: held.clip-x;
+                source-clip-y: held.clip-y;
+                source-clip-width: held.clip-w;
+                source-clip-height: held.clip-h;
                 width: 100%;
                 height: 100%;
                 image-fit: fill;
@@ -224,9 +245,11 @@ export component NavigatorSection inherits Section {
                 y: root.nav-top * parent.height;
                 width: root.nav-width * parent.width;
                 height: root.nav-height * parent.height;
-                border-width: root.nav-partial ? 1px : 0px;
+                // Not over a crop's preview, whose picture is not the
+                // whole the view's box is measured on.
+                border-width: root.nav-partial && !root.crop-preview ? 1px : 0px;
                 border-color: Theme.over-text;
-                background: root.nav-partial ? #ffffff1a : transparent;
+                background: root.nav-partial && !root.crop-preview ? #ffffff1a : transparent;
             }
             TouchArea {
                 // Whether the press before this one, and this one, came

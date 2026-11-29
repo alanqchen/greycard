@@ -2136,6 +2136,12 @@ export component App inherits Window {
     in property <length> crop-top;
     in property <length> crop-width;
     in property <length> crop-height;
+    /// The crop as fractions of the picture the view draws, for the
+    /// Navigator's preview of it in crop mode.
+    in property <float> nav-crop-x: 0;
+    in property <float> nav-crop-y: 0;
+    in property <float> nav-crop-w: 1;
+    in property <float> nav-crop-h: 1;
     callback crop-toggled();
     callback crop-pressed(int);
     callback crop-dragged(int, length, length);
@@ -6421,6 +6427,11 @@ export component App inherits Window {
                 nav-top: root.nav-top;
                 nav-width: root.nav-width;
                 nav-height: root.nav-height;
+                crop-preview: root.crop-mode;
+                crop-x: root.nav-crop-x;
+                crop-y: root.nav-crop-y;
+                crop-w: root.nav-crop-w;
+                crop-h: root.nav-crop-h;
                 navigate(a, b) => { root.navigate(a, b); }
                 focus-keys => { keys.focus(); }
                 fit-asked => { root.reset-view(); }
@@ -7029,6 +7040,9 @@ export component App inherits Window {
         queue-run => { root.export-queue-run(); keys.focus(); }
         queue-remove(i) => { root.export-queue-remove(i); }
         queue-clear => { root.export-queue-clear(); keys.focus(); }
+        update-version: root.update-version;
+        update-open => { root.update-open(); }
+        update-dismissed => { root.update-dismissed(); }
         queue-view => {
             if (root.workspace != "library") {
                 if (root.queue-view-on) {
@@ -7040,9 +7054,6 @@ export component App inherits Window {
             } else if (!root.queue-view-on) {
                 root.queue-view-picked();
             }
-        update-version: root.update-version;
-        update-open => { root.update-open(); }
-        update-dismissed => { root.update-dismissed(); }
             keys.focus();
         }
     }
