@@ -940,6 +940,8 @@ impl State {
                 pictured: [(0, 0); 2],
                 filter: filter::Filter::default(),
                 filter_columns: panel::filter_columns::FIRST.to_vec(),
+                date_open: Default::default(),
+                filter_saved: Default::default(),
                 sizes: Default::default(),
                 index: None,
                 index_reader: None,
@@ -1166,6 +1168,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     window_fit::full_screen::install(app);
     panel::cull::install(app, &state, &worker);
     panel::filter_columns::install(app, &state);
+    panel::filter_presets::install(app, &state);
     panel::delete::install(app, &state, &worker);
     panel::look_remove::install(app, &state);
     panel::look_rename::install(app, &state);

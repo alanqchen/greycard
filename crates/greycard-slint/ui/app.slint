@@ -25,6 +25,8 @@ export {
     PresetReportState, RootSheetState
 } from "stores/sheets.slint";
 export { ToastItem, ToastState } from "stores/toast.slint";
+export { FilterPresetState } from "stores/filters.slint";
+export { MenuOption } from "kit/dropdown.slint";
 import { ToastHost } from "kit/mod.slint";
 import { CullSection, FilterSection, RejectsSection } from "panel/cull.slint";
 import { AdjustmentsSection, MaskEmptyPicker } from "panel/mask.slint";
@@ -987,7 +989,6 @@ export component App inherits Window {
     /// facet, for a column's menu; the kind's chips, for Attribute.
     in property <[FacetRow]> filter-columns: [];
     in property <[FacetRow]> filter-facet-kinds: [];
-    in property <FacetRow> filter-kind-row;
     /// A column's facet chosen (its place, the facet's code), a column
     /// removed or added, and a value clicked (the facet's code, its
     /// key or empty for All, Ctrl, Shift), in a column or the strip.
@@ -995,6 +996,9 @@ export component App inherits Window {
     callback filter-column-removed(int);
     callback filter-column-added();
     callback filter-value-clicked(int, string, bool, bool);
+    /// A nested value's rows opened or shut (the Date's year or
+    /// month): the facet's code, the value's key.
+    callback filter-value-expanded(int, string);
     /// How many frames the filter shows, and how many there are.
     in-out property <int> filter-shown: 0;
     in-out property <int> filter-total: 0;
@@ -1088,12 +1092,9 @@ export component App inherits Window {
     /// frame, from its row to before another's.
     in property <bool> collection-reorder: false;
     callback collection-moved(int, int);
-    /// The filter bar's Save current filter...: the filter kept as a
-    /// smart collection.
+    /// The filter kept as a smart collection, its name asked for: the
+    /// saved filters' menu offers it (`FilterPresetState`).
     callback filter-save-smart();
-    /// The filter presets (§761): the smart collections, from
-    /// `collections`, as the bars' Presets menus list them.
-    in property <[CollectionChoice]> filter-presets;
     /// The collection sheet: a name asked for, or a delete.
     in-out property <bool> collection-sheet-open: false;
     in property <string> collection-sheet-title;
@@ -6253,22 +6254,18 @@ export component App inherits Window {
         filter-metadata-in-force: root.filter-metadata-in-force;
         filter-columns: root.filter-columns;
         filter-facet-kinds: root.filter-facet-kinds;
-        filter-kind-row: root.filter-kind-row;
         filter-column-chosen(p, c) => { root.filter-column-chosen(p, c); }
         filter-column-removed(p) => { root.filter-column-removed(p); }
         filter-column-added => { root.filter-column-added(); }
         filter-value-clicked(c, k, x, s) => { root.filter-value-clicked(c, k, x, s); }
+        filter-value-expanded(c, k) => { root.filter-value-expanded(c, k); }
         filter-star-picked(a) => { root.filter-star-picked(a); }
         filter-flag-toggled(a, x) => { root.filter-flag-toggled(a, x); }
         filter-label-toggled(a, x) => { root.filter-label-toggled(a, x); }
         filter-exact-toggled => { root.filter-exact-toggled(); }
         filter-text-edited(a) => { root.filter-text-edited(a); }
-        filter-save-smart => { root.filter-save-smart(); }
-        filter-presets: root.filter-presets;
-        filter-preset-picked(id) => { root.commit-title(); root.collection-picked(id); }
         // No Save... over a collection: its list is no place a filter
         // can be kept over.
-        filter-can-save: root.collection-open == "";
         reorder: root.collection-reorder;
         frame-moved(a, b) => { root.collection-moved(a, b); }
         filter-cleared => { root.filter-cleared(); }
@@ -6683,11 +6680,11 @@ export component App inherits Window {
                             filter-metadata-in-force: root.filter-metadata-in-force;
                             filter-columns: root.filter-columns;
                             filter-facet-kinds: root.filter-facet-kinds;
-                            filter-kind-row: root.filter-kind-row;
                             filter-column-chosen(p, c) => { root.filter-column-chosen(p, c); }
                             filter-column-removed(p) => { root.filter-column-removed(p); }
                             filter-column-added => { root.filter-column-added(); }
                             filter-value-clicked(c, k, x, s) => { root.filter-value-clicked(c, k, x, s); }
+                            filter-value-expanded(c, k) => { root.filter-value-expanded(c, k); }
                             collapsed-filter <=> root.collapsed-filter;
                             filter-star-picked(a) => { root.filter-star-picked(a); }
                             filter-flag-toggled(a, x) => { root.filter-flag-toggled(a, x); }
@@ -6699,10 +6696,6 @@ export component App inherits Window {
                             sort-picked(a) => { root.sort-picked(a); }
                             sort-turned(a) => { root.sort-turned(a); }
                             focus-keys => { keys.focus(); }
-                            filter-presets: root.filter-presets;
-                            filter-preset-picked(id) => { root.commit-title(); root.collection-picked(id); }
-                            filter-can-save: root.collection-open == "";
-                            filter-save-smart => { root.filter-save-smart(); }
                         }
                         if section == "rejects" && root.shown-tab == "Cull" && !root.grid-open: RejectsSection {
                             reorderable: left-stack.movable;

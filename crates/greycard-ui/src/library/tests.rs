@@ -472,7 +472,7 @@ fn the_kind_row_is_counted_from_the_paths_and_holds_a_frame_with_no_row() {
         .iter()
         .find(|r| r.code == filter::facet_slot(Facet::Kind) as i32)
         .expect("a kind row");
-    assert_eq!(kind.name, "Kind");
+    assert_eq!(kind.name, "File type");
     assert_eq!(
         chips(kind),
         [
@@ -868,6 +868,60 @@ fn an_iso_column_picks_a_range_and_shows_a_typed_one() {
     crate::testing::remove_dir_retry(&dir);
 }
 
+/// The Date column (§765) nests: years, newest first, each opening to
+/// its months and a month to its days. A plain click picks a row
+/// alone, a year or a month holding every day under it; another
+/// plain click picks that one instead, and the same one again goes
+/// back to All. Ctrl adds a row to the picks.
+#[test]
+fn the_date_column_nests_and_a_click_picks_one_row() {
+    let dir = scratch("date-column");
+    let app = crate::testing::window(0);
+    let (state, _worker) = columns_state(&app, &dir, &[Facet::Date, Facet::Camera]);
+    let date = slot(Facet::Date);
+    let keys = |app: &App| -> Vec<String> {
+        column_at(app, 0)
+            .1
+            .into_iter()
+            .skip(1)
+            .map(|(_, k, _)| k)
+            .collect()
+    };
+    let (name, _) = column_at(&app, 0);
+    assert_eq!(name, "Date");
+    assert_eq!(keys(&app), ["2026", "2024"], "years, shut");
+    app.invoke_filter_value_expanded(date, "2026".into());
+    assert_eq!(keys(&app), ["2026", "2026-09", "2024"]);
+    app.invoke_filter_value_expanded(date, "2026-09".into());
+    assert_eq!(
+        keys(&app),
+        ["2026", "2026-09", "2026-09-21", "2026-09-02", "2024"]
+    );
+    let words: Vec<String> = column_at(&app, 0)
+        .1
+        .into_iter()
+        .map(|(w, _, _)| w)
+        .collect();
+    assert_eq!(words[2], "September");
+    assert_eq!(words[3], "21 - Monday");
+    // A year alone, then the other alone, then back to All.
+    app.invoke_filter_value_clicked(date, "2026".into(), false, false);
+    assert_eq!(on_keys(&column_at(&app, 0).1), ["2026"]);
+    let in_2026 = app.get_filter_shown();
+    app.invoke_filter_value_clicked(date, "2024".into(), false, false);
+    assert_eq!(on_keys(&column_at(&app, 0).1), ["2024"]);
+    assert!(app.get_filter_shown() < in_2026 + 2, "one year's photos");
+    app.invoke_filter_value_clicked(date, "2024".into(), false, false);
+    assert!(on_keys(&column_at(&app, 0).1).is_empty());
+    // Ctrl adds: a day and the other year.
+    app.invoke_filter_value_clicked(date, "2026-09-21".into(), true, false);
+    app.invoke_filter_value_clicked(date, "2024".into(), true, false);
+    assert_eq!(on_keys(&column_at(&app, 0).1), ["2026-09-21", "2024"]);
+    state.borrow_mut().views.index_reader = None;
+    drop(state);
+    crate::testing::remove_dir_retry(&dir);
+}
+
 /// Ctrl (Cmd on a Mac) picks a ranged column's values one by one, as
 /// many as there are, and takes one back off; a plain click after
 /// picks that value alone.
@@ -945,15 +999,15 @@ fn columns_are_chosen_added_removed_and_tick_their_values() {
             .map(|c| c.name.to_string())
             .collect()
     };
-    assert_eq!(names(), ["Day", "Camera", "Lens", "Keyword"]);
+    assert_eq!(names(), ["Date", "Camera", "Lens", "Keyword"]);
     app.invoke_filter_column_chosen(0, slot(Facet::Iso));
     assert_eq!(names(), ["ISO", "Camera", "Lens", "Keyword"]);
     app.invoke_filter_column_added();
-    assert_eq!(names(), ["ISO", "Camera", "Lens", "Keyword", "Kind"]);
+    assert_eq!(names(), ["ISO", "Camera", "Lens", "Keyword", "File type"]);
     for _ in 0..6 {
         app.invoke_filter_column_removed(0);
     }
-    assert_eq!(names(), ["Kind"], "the last stays");
+    assert_eq!(names(), ["File type"], "the last stays");
     app.invoke_filter_column_chosen(0, slot(Facet::Camera));
 
     let camera = slot(Facet::Camera);

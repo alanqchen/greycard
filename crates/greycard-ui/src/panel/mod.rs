@@ -17,6 +17,7 @@ pub(crate) mod edit;
 pub(crate) mod edit_in;
 pub(crate) mod export_queue;
 pub(crate) mod filter_columns;
+pub(crate) mod filter_presets;
 pub(crate) mod handed;
 pub(crate) mod history;
 pub(crate) mod import;

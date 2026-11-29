@@ -296,14 +296,14 @@ pub fn facet_caption(facet: Facet) -> &'static str {
         // Filter bar: a facet's chip
         Facet::Lens => marked::tr!("Lens"),
         // Filter bar: a facet's chip
-        Facet::Kind => marked::tr!("Kind"),
+        Facet::Kind => marked::tr!("File type"),
         // Filter bar: a facet's chip
         Facet::Style => marked::tr!("Style"),
         Facet::Iso => "ISO",
         // Filter bar: a facet's chip, the focal length
         Facet::Focal => marked::tr!("Focal length"),
         // Filter bar: a facet's chip, the capture day
-        Facet::Date => marked::tr!("Day"),
+        Facet::Date => marked::tr!("Date"),
         // Filter bar: a facet's chip
         Facet::Keyword => marked::tr!("Keyword"),
     }
@@ -1004,7 +1004,7 @@ impl Filter {
                 Facet::Camera => tr!("camera {}", said),
                 Facet::Lens => tr!("lens {}", said),
                 Facet::Kind => tr!(
-                    "kind {}",
+                    "file type {}",
                     join(values.iter().map(|v| facet_chip_text(Facet::Kind, v)))
                 ),
                 Facet::Style => tr!("style {}", said),

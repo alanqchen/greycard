@@ -63,10 +63,10 @@ An export's EXIF carries the shifted time, and so does the `.xmp`
 with **Write XMP sidecars** on. Ctrl+Z takes a shift back, as it does
 a rating.
 
-Sorting and the Day chips need the library index, so they follow a
+Sorting and the Date column need the library index, so they follow a
 shift for frames under one of your
 [roots](library.md#roots-your-library): there a list sorted by capture
-time puts the frames in their new places, and the Day chips count
+time puts the frames in their new places, and the Date column counts
 them on their new day. Frames the index does not hold keep their
 place.
 

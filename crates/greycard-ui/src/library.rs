@@ -2659,6 +2659,7 @@ pub(crate) fn chips_of(
             count: c.count as i32,
             on: on.contains(&c.value),
             out: out.contains(&c.value),
+            ..Default::default()
         })
         .collect();
     for value in on.iter().chain(out) {
@@ -2669,6 +2670,7 @@ pub(crate) fn chips_of(
                 count: 0,
                 on: on.contains(value),
                 out: out.contains(value),
+                ..Default::default()
             });
         }
     }
@@ -2716,13 +2718,15 @@ pub(crate) fn facet_rows(st: &State) -> Vec<FacetRow> {
                 name: crate::i18n::text(filter::facet_caption(facet)).into(),
                 code: filter::facet_slot(facet) as i32,
                 chips: ModelRc::new(VecModel::from(chips)),
+                tree: false,
             })
         })
         .collect()
 }
 
-/// A ranged facet's values over the whole folder, as the index counts
-/// them: not narrowed by the rest of the filter, as a chip row is, so
+/// The ranged facets' values, and the capture days, over the whole
+/// folder, as the index counts them: not narrowed by the rest of the
+/// filter, as a chip row is, so
 /// the stops stay put while the filter changes and the range's own
 /// ends never take values off it. The frames behind a closed stack are
 /// left out, as the chips' counts leave them. None until the index has
@@ -2754,7 +2758,11 @@ pub(crate) fn folder_values(st: &State) -> Vec<(Facet, Vec<FacetCount>)> {
         return values.clone();
     }
     let mut values = Vec::new();
-    for (facet, _) in filter::RANGED {
+    // The ranged facets' values, and every capture day for the Date
+    // column's years, months and days: all of them, not a chip row's
+    // most counted.
+    let facets = filter::RANGED.iter().map(|(f, _)| *f).chain([Facet::Date]);
+    for facet in facets {
         match lib.facet_counts(facet, Some(&within), &greycard_library::Filter::default()) {
             Ok(counts) => values.push((facet, counts)),
             Err(e) => {

@@ -88,6 +88,22 @@ pub(crate) enum Asked {
     /// Whether to take these queued frames (by id) out of the export
     /// queue: the sheet lent to the queue's view.
     QueueOut { out: Vec<u64> },
+    /// A name for the filter on show, kept as a saved filter
+    /// (`panel::filter_presets`): the sheet lent to the filter bar.
+    FilterName { filter: Saved },
+    /// Whether to delete saved filter `id`.
+    FilterDelete(String),
+}
+
+/// Ask a name for `filter`, to keep it as a saved filter, on the sheet
+/// a collection's name is asked on.
+pub(crate) fn ask_filter_name(st: &mut State, app: &App, filter: Saved) {
+    ask(st, app, Asked::FilterName { filter });
+}
+
+/// Ask whether to delete saved filter `id`.
+pub(crate) fn ask_filter_delete(st: &mut State, app: &App, id: String) {
+    ask(st, app, Asked::FilterDelete(id));
 }
 
 /// Ask whether to take the queued frames `out` (by id) out of the
@@ -764,6 +780,27 @@ fn ask(st: &mut State, app: &App, asked: Asked) {
             tr!("Remove"),
             String::new(),
         ),
+        Asked::FilterName { filter } => (
+            tr!("Save the filter"),
+            filter.filter().describe(),
+            true,
+            tr!("Save"),
+            String::new(),
+        ),
+        Asked::FilterDelete(id) => (
+            tr!(
+                "Delete the saved filter {}?",
+                st.views
+                    .filter_saved
+                    .get(id)
+                    .map(|p| p.name.clone())
+                    .unwrap_or_default()
+            ),
+            tr!("The photos it shows are not touched."),
+            false,
+            tr!("Delete"),
+            String::new(),
+        ),
         // Asked by `panel::versions`, which fills the sheet itself.
         Asked::Version { .. } => return,
     };
@@ -797,6 +834,21 @@ fn sheet_done(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
         app.set_collection_sheet_open(false);
         app.set_collection_sheet_placeholder(tr!("Name, or Set/Name").into());
         crate::panel::versions::renamed(&mut st, app, &path, &id, &typed);
+        return;
+    }
+    // A saved filter's name: any words, no sets.
+    if let Asked::FilterName { filter } = asked {
+        if typed.is_empty() {
+            st.views.collections_held.asked = Some(Asked::FilterName { filter });
+            return;
+        }
+        app.set_collection_sheet_open(false);
+        crate::panel::filter_presets::saved(&mut st, app, &typed, filter);
+        return;
+    }
+    if let Asked::FilterDelete(id) = asked {
+        app.set_collection_sheet_open(false);
+        crate::panel::filter_presets::deleted(&mut st, app, &id);
         return;
     }
     if !named && !matches!(asked, Asked::Delete(_) | Asked::QueueOut { .. }) {
@@ -862,6 +914,8 @@ fn sheet_done(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
         }
         // Taken before the match.
         Asked::Version { .. } => {}
+        // Answered above, before the name's sets are read.
+        Asked::FilterName { .. } | Asked::FilterDelete(_) => {}
         Asked::QueueOut { out } => {
             crate::panel::queue_view::take_out(&mut st, app, &out);
             relist_queue = true;
@@ -1000,23 +1054,10 @@ fn picked(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, id: &str) {
     }
 }
 
-/// The filter presets (§761): the smart collections of `rows`, kept
-/// as they change, by name and id for the filter bars' Presets menus.
-pub(crate) fn presets(rows: ModelRc<CollectionChip>) -> ModelRc<CollectionChoice> {
-    use slint::ModelExt;
-    ModelRc::new(rows.filter(|c| c.smart).map(|c| CollectionChoice {
-        name: full_name(&c.set, &c.name).into(),
-        id: c.id,
-    }))
-}
-
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     app.set_collections(ModelRc::from(
         state.borrow().views.collections_held.rows.clone(),
     ));
-    app.set_filter_presets(presets(ModelRc::from(
-        state.borrow().views.collections_held.rows.clone(),
-    )));
     app.set_collection_quick(ModelRc::from(
         state.borrow().views.collections_held.quick.clone(),
     ));

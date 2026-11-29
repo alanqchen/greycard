@@ -80,6 +80,11 @@ pub(crate) struct Views {
     pub(crate) filter: filter::Filter,
     /// The Library filter's Metadata columns, left to right (§765).
     pub(crate) filter_columns: Vec<filter::Facet>,
+    /// The Date column's years and months shown open, by key ("2026",
+    /// "2026-04").
+    pub(crate) date_open: std::collections::HashSet<String>,
+    /// The filters saved under a name (`panel::filter_presets`).
+    pub(crate) filter_saved: crate::panel::filter_presets::Store,
     /// Each photo's size as its develop gave it, shown upright: what
     /// the strip's hover says of a raw opened this session (§765).
     pub(crate) sizes: std::collections::HashMap<std::path::PathBuf, (u32, u32)>,

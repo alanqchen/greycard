@@ -2693,6 +2693,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 stacks: _,
                 filter: _,
                 filter_columns: _,
+                date_open: _,
+                filter_saved: _,
                 sizes: _,
                 index: _,
                 index_reader: _,

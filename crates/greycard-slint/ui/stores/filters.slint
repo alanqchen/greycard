@@ -1,0 +1,23 @@
+// The saved filters, a store of their own: Rust fills it, and the
+// filter bar over the grid and the filmstrip's filter popover both
+// read it through `FilterPresets`.
+
+import { MenuOption } from "../kit/dropdown.slint";
+
+export global FilterPresetState {
+    /// "No filter", then each saved filter by its id and name.
+    in-out property <[MenuOption]> options;
+    /// The option checked: "none" with no filter, a saved filter's id
+    /// when the filter is exactly it, "" (none checked) for any other.
+    in-out property <string> current;
+    /// The button's words: "No filter", the saved filter's name, or
+    /// "Custom filter".
+    in-out property <string> label;
+    /// The menu's actions under its options: save, delete, and a smart
+    /// collection from the filter, as they apply now.
+    in-out property <[MenuOption]> actions;
+    /// Whether the filter on show can be saved: one is set.
+    in-out property <bool> can-save;
+    callback picked(string);
+    callback action(string);
+}

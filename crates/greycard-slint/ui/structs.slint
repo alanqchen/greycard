@@ -341,6 +341,11 @@ export struct FacetChip {
     on: bool,
     /// Held out: the frames it names are hidden.
     out: bool,
+    /// Its level in a column of nested rows (the Date's year, month,
+    /// day: 0, 1, 2), and whether it has rows under it and shows them.
+    depth: int,
+    expandable: bool,
+    expanded: bool,
 }
 
 /// The filter bar's Sort menu, as the view's choice has it: Rust owns
@@ -445,6 +450,9 @@ export struct FacetRow {
     name: string,
     code: int,
     chips: [FacetChip],
+    /// Its values nest (the Date's): each row leaves room for the
+    /// triangle that opens it.
+    tree: bool,
 }
 
 /// One row of the history, newest first: a state, named for what it

@@ -426,8 +426,8 @@ fn a_kind_is_answered_from_the_path_typed_or_chipped() {
     let frames = view(&folder);
     assert!(chips.shows_in_hand(frames[3], Some(Facet::Kind)));
     assert!(!chips.shows_in_hand(frames[3], Some(Facet::Keyword)));
-    assert_eq!(chips.describe(), "kind Raw or JPEG");
-    assert_eq!(facet_caption(Facet::Kind), "Kind");
+    assert_eq!(chips.describe(), "file type Raw or JPEG");
+    assert_eq!(facet_caption(Facet::Kind), "File type");
     let said: Vec<String> = greycard_library::filter::kinds()
         .into_iter()
         .map(|v| facet_chip_text(Facet::Kind, v))

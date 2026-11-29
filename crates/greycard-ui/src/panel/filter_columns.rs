@@ -3,6 +3,7 @@
 //! the one filter the rest of the window has; nothing here keeps a
 //! filter of its own.
 
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
@@ -38,7 +39,10 @@ pub(crate) fn columns_from(fields: &[String]) -> Vec<Facet> {
 pub(crate) fn column(st: &State, facet: Facet, rows: &[FacetRow], total: usize) -> FacetRow {
     let code = filter::facet_slot(facet) as i32;
     let mut chips: Vec<FacetChip> = Vec::new();
-    if filter::ranged(facet).is_some() {
+    let tree = facet == Facet::Date;
+    if tree {
+        chips.extend(date_chips(st));
+    } else if filter::ranged(facet).is_some() {
         chips.extend(ranged_chips(st, facet));
     } else if let Some(row) = rows.iter().find(|r| r.code == code) {
         chips.extend(row.chips.iter());
@@ -52,14 +56,121 @@ pub(crate) fn column(st: &State, facet: Facet, rows: &[FacetRow], total: usize) 
             key: SharedString::new(),
             count: total as i32,
             on: !any,
-            out: false,
+            ..Default::default()
         },
     );
     FacetRow {
         name: crate::i18n::text(filter::facet_caption(facet)).into(),
         code,
         chips: ModelRc::new(VecModel::from(chips)),
+        tree,
     }
+}
+
+/// A year's months, each with its count and its days' counts.
+type Months<'a> = BTreeMap<&'a str, (usize, Vec<(&'a str, usize)>)>;
+
+/// The Date column's rows: each year, and under a year shown open its
+/// months, and under a month shown open its days, each with its count
+/// and on while it is picked. Newest first, as Lightroom lists them. A
+/// year or a month with a pick under it is shown open, so the pick is
+/// in sight.
+fn date_chips(st: &State) -> Vec<FacetChip> {
+    let values = crate::library::folder_values(st);
+    let Some((_, counts)) = values.iter().find(|(f, _)| *f == Facet::Date) else {
+        return Vec::new();
+    };
+    let chosen = st.views.filter.chosen(Facet::Date);
+    let open = |key: &str| {
+        st.views.date_open.contains(key)
+            || chosen
+                .iter()
+                .any(|c| c.len() > key.len() && c.starts_with(key))
+    };
+    // Year, then month, then day, each with its count.
+    let mut tree: BTreeMap<&str, (usize, Months)> = BTreeMap::new();
+    for c in counts {
+        let day = c.value.as_str();
+        let (Some(year), Some(month)) = (day.get(..4), day.get(..7)) else {
+            continue;
+        };
+        if day.len() < 10 {
+            continue;
+        }
+        let y = tree.entry(year).or_default();
+        y.0 += c.count;
+        let m = y.1.entry(month).or_default();
+        m.0 += c.count;
+        m.1.push((day, c.count));
+    }
+    let row = |key: &str, text: String, count: usize, depth: i32, expandable: bool| FacetChip {
+        text: text.into(),
+        key: key.into(),
+        count: count as i32,
+        on: chosen.iter().any(|c| c == key),
+        out: false,
+        depth,
+        expandable,
+        expanded: expandable && open(key),
+    };
+    let mut chips = Vec::new();
+    for (year, (n, months)) in tree.iter().rev() {
+        chips.push(row(year, (*year).to_string(), *n, 0, true));
+        if !open(year) {
+            continue;
+        }
+        for (month, (n, days)) in months.iter().rev() {
+            chips.push(row(month, month_name(month), *n, 1, true));
+            if !open(month) {
+                continue;
+            }
+            let mut days = days.clone();
+            days.sort_unstable_by(|a, b| b.0.cmp(a.0));
+            for (day, n) in days {
+                chips.push(row(day, day_words(day), n, 2, false));
+            }
+        }
+    }
+    chips
+}
+
+/// "April" for "2026-04".
+fn month_name(month: &str) -> String {
+    let n: usize = month.get(5..7).and_then(|m| m.parse().ok()).unwrap_or(0);
+    match n {
+        1 => tr!("January"),
+        2 => tr!("February"),
+        3 => tr!("March"),
+        4 => tr!("April"),
+        5 => tr!("May"),
+        6 => tr!("June"),
+        7 => tr!("July"),
+        8 => tr!("August"),
+        9 => tr!("September"),
+        10 => tr!("October"),
+        11 => tr!("November"),
+        12 => tr!("December"),
+        _ => month.to_string(),
+    }
+}
+
+/// "25 - Saturday" for "2026-04-25".
+fn day_words(day: &str) -> String {
+    use chrono::Datelike;
+    let Ok(date) = chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d") else {
+        return day.to_string();
+    };
+    let weekday = match date.weekday() {
+        chrono::Weekday::Mon => tr!("Monday"),
+        chrono::Weekday::Tue => tr!("Tuesday"),
+        chrono::Weekday::Wed => tr!("Wednesday"),
+        chrono::Weekday::Thu => tr!("Thursday"),
+        chrono::Weekday::Fri => tr!("Friday"),
+        chrono::Weekday::Sat => tr!("Saturday"),
+        chrono::Weekday::Sun => tr!("Sunday"),
+    };
+    // The Date column's day row: the day of the month, and its weekday
+    tr!("{day} - {weekday}", day = date.day(), weekday = weekday)
 }
 
 /// A ranged facet's values as a column lists them, in order, each on
@@ -88,7 +199,7 @@ fn ranged_chips(st: &State, facet: Facet) -> Vec<FacetChip> {
             key: c.value.as_str().into(),
             count: c.count as i32,
             on: (on && (low..=high).contains(&i)) || chosen.contains(&c.value),
-            out: false,
+            ..Default::default()
         })
         .collect()
 }
@@ -128,24 +239,21 @@ fn apply_text(state: &Rc<Shared>, app: &App, text: String) {
 }
 
 /// Whether the filter asks anything of the Attribute section's parts:
-/// the stars, a flag, a label or the kind.
+/// the stars, a flag or a label.
 fn attribute_in_force(f: &filter::Filter) -> bool {
     f.stars.count() > 0
         || !f.flags.is_empty()
         || !f.not_flags.is_empty()
         || !f.labels.is_empty()
         || !f.not_labels.is_empty()
-        || !f.chosen(Facet::Kind).is_empty()
-        || !f.held_out(Facet::Kind).is_empty()
 }
 
 /// Whether it asks anything of a facet the Metadata columns hold: any
-/// facet but the kind, or a range typed or set.
+/// facet, or a range typed or set.
 fn metadata_in_force(st: &State) -> bool {
     let f = &st.views.filter;
     let facets = Facet::ALL
         .iter()
-        .filter(|x| **x != Facet::Kind)
         .any(|x| !f.chosen(*x).is_empty() || !f.held_out(*x).is_empty());
     facets
         || filter::RANGED
@@ -154,8 +262,8 @@ fn metadata_in_force(st: &State) -> bool {
 }
 
 /// Everything here on the window: the columns' rows, the facets a
-/// column's menu offers, the kind's chips for Attribute, which
-/// sections ask something, and the strip's type and its values.
+/// column's menu offers, which sections ask something, and the saved
+/// filters' dropdown.
 pub(crate) fn show(st: &State, app: &App, rows: &[FacetRow], total: usize) {
     let columns: Vec<FacetRow> = (st.views.filter_columns.iter())
         .map(|f| column(st, *f, rows, total))
@@ -172,20 +280,22 @@ pub(crate) fn show(st: &State, app: &App, rows: &[FacetRow], total: usize) {
                 name: crate::i18n::text(filter::facet_caption(*f)).into(),
                 code: filter::facet_slot(*f) as i32,
                 chips: ModelRc::default(),
+                tree: false,
             })
             .collect();
         app.set_filter_facet_kinds(ModelRc::new(VecModel::from(kinds)));
     }
-    let kind_code = filter::facet_slot(Facet::Kind) as i32;
-    let kind = (rows.iter().find(|r| r.code == kind_code).cloned()).unwrap_or(FacetRow {
-        name: crate::i18n::text(filter::facet_caption(Facet::Kind)).into(),
-        code: kind_code,
-        chips: ModelRc::default(),
-    });
-    app.set_filter_kind_row(kind);
     app.set_filter_text_in_force(!st.views.filter.text.trim().is_empty());
     app.set_filter_attribute_in_force(attribute_in_force(&st.views.filter));
     app.set_filter_metadata_in_force(metadata_in_force(st));
+    crate::panel::filter_presets::show(st, app);
+}
+
+/// The columns shown again as the filter stands: after a nested row is
+/// opened or shut, which changes no count.
+fn reshow(st: &State, app: &App) {
+    let rows = crate::library::facet_rows(st);
+    show(st, app, &rows, app.get_filter_total().max(0) as usize);
 }
 
 /// `rows` into the window's list `now` in place where it is one this
@@ -248,6 +358,19 @@ fn keep_columns(st: &State) {
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>) {
+    // A nested row (the Date's year or month) opened or shut.
+    {
+        let (state, weak) = (state.clone(), app.as_weak());
+        app.on_filter_value_expanded(move |_code, key| {
+            let Some(app) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let key = key.to_string();
+            if !st.views.date_open.remove(&key) {
+                st.views.date_open.insert(key);
+            }
+            reshow(&st, &app);
+        });
+    }
     {
         let (state, weak) = (state.clone(), app.as_weak());
         app.on_filter_tabs_changed(move || {
@@ -359,7 +482,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                     filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
                     next
                 };
-                crate::panel::cull::set_filter_text(&state, &app, text, true);
+                apply_text(&state, &app, text);
                 return;
             }
             {
@@ -367,19 +490,21 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                 if key.is_empty() {
                     filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
                 } else if shift {
-                    // Shift+click selects a continuous range of rows in this column.
-                    let col_keys: Vec<(String, bool)> = app
+                    // Shift+click picks the run of rows to it, among the
+                    // rows at its level (a Date's days, or its months).
+                    let depth_of = |c: &FacetChip| c.depth;
+                    let col: Vec<FacetChip> = app
                         .get_filter_columns()
                         .iter()
                         .find(|c| c.code == code)
-                        .map(|c| {
-                            c.chips
-                                .iter()
-                                .filter(|ch| !ch.key.is_empty())
-                                .map(|ch| (ch.key.to_string(), ch.on))
-                                .collect()
-                        })
+                        .map(|c| c.chips.iter().filter(|ch| !ch.key.is_empty()).collect())
                         .unwrap_or_default();
+                    let depth = col.iter().find(|c| c.key == key).map(depth_of).unwrap_or(0);
+                    let col_keys: Vec<(String, bool)> = col
+                        .iter()
+                        .filter(|c| c.depth == depth)
+                        .map(|ch| (ch.key.to_string(), ch.on))
+                        .collect();
                     if let Some(at) = col_keys.iter().position(|(k, _)| k == key.as_str()) {
                         let first = col_keys.iter().position(|(_, on)| *on).unwrap_or(at);
                         let last = col_keys.iter().rposition(|(_, on)| *on).unwrap_or(at);
@@ -392,10 +517,18 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                     } else {
                         st.views.filter.toggle_facet(facet, &key);
                     }
-                } else {
-                    // Plain click or Ctrl/Cmd+click toggles the individual value
-                    // (allowing non-adjacent multi-select).
+                } else if ctrl {
+                    // Ctrl/Cmd+click adds the value to the picks, or
+                    // takes it off.
                     st.views.filter.toggle_facet(facet, &key);
+                } else {
+                    // A plain click picks the value alone; on it alone
+                    // already, the column goes back to All.
+                    let alone = st.views.filter.chosen(facet) == [key.to_string()];
+                    filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
+                    if !alone {
+                        st.views.filter.toggle_facet(facet, &key);
+                    }
                 }
             }
             crate::panel::cull::apply_filter(&state, &app);

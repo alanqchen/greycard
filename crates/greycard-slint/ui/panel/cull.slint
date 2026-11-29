@@ -129,11 +129,11 @@ export component FilterSection inherits Section {
     in property <bool> filter-metadata-in-force;
     in property <[FacetRow]> filter-columns;
     in property <[FacetRow]> filter-facet-kinds;
-    in property <FacetRow> filter-kind-row;
     callback filter-column-chosen(int, int);
     callback filter-column-removed(int);
     callback filter-column-added();
     callback filter-value-clicked(int, string, bool, bool);
+    callback filter-value-expanded(int, string);
     in-out property <bool> collapsed-filter;
     callback filter-star-picked(int);
     callback filter-flag-toggled(int, bool);
@@ -145,12 +145,6 @@ export component FilterSection inherits Section {
     callback sort-picked(int);
     callback sort-turned(bool);
     callback focus-keys();
-    /// The filter presets, the smart collections (§761): one picked,
-    /// or the filter on show saved as one.
-    in property <[CollectionChoice]> filter-presets;
-    callback filter-preset-picked(string);
-    in property <bool> filter-can-save;
-    callback filter-save-smart();
 
     title: @tr("FILTER");
     icon: @image-url("../icons/star.svg");
@@ -176,11 +170,11 @@ export component FilterSection inherits Section {
         metadata-in-force: root.filter-metadata-in-force;
         columns: root.filter-columns;
         facet-kinds: root.filter-facet-kinds;
-        kind-row: root.filter-kind-row;
         column-chosen(p, c) => { root.filter-column-chosen(p, c); }
         column-removed(p) => { root.filter-column-removed(p); }
         column-added => { root.filter-column-added(); }
         value-clicked(c, k, x, s) => { root.filter-value-clicked(c, k, x, s); }
+        value-expanded(c, k) => { root.filter-value-expanded(c, k); }
         exact: root.filter-exact;
         shown: root.filter-shown;
         total: root.filter-total;
@@ -196,10 +190,6 @@ export component FilterSection inherits Section {
         sort: root.sort-menu;
         sort-picked(i) => { root.sort-picked(i); }
         sort-turned(d) => { root.sort-turned(d); }
-        presets: root.filter-presets;
-        preset-picked(id) => { root.filter-preset-picked(id); }
-        can-save: root.filter-can-save;
-        save-smart => { root.filter-save-smart(); }
     }
 }
 

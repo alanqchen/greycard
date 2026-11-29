@@ -6,6 +6,7 @@ import { Theme, MenuFit } from "../theme.slint";
 import { Thumb, ThumbCell, FilterChip, FacetRow, FolderTile, SortMenu, GridHead, GridPlace, CollectionChoice } from "../structs.slint";
 import { ButtonKeys, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, ThumbFlag, JpegPill, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
 import { FilterBar, FilterRoom, FilterTab, SortButton } from "filter.slint";
+import { FilterPresets } from "../widgets/filter-presets.slint";
 import { LoadingCard } from "loading.slint";
 
 // A button on the lightbox's bar: an icon alone on the bar's dark
@@ -325,19 +326,11 @@ export component GridSheet inherits Rectangle {
     in property <bool> filter-metadata-in-force;
     in property <[FacetRow]> filter-columns;
     in property <[FacetRow]> filter-facet-kinds;
-    in property <FacetRow> filter-kind-row;
     callback filter-column-chosen(int, int);
     callback filter-column-removed(int);
     callback filter-column-added();
     callback filter-value-clicked(int, string, bool, bool);
-    /// The filter kept as a smart collection: its name asked for.
-    callback filter-save-smart();
-    /// Whether the bar's Presets offers Save current filter...: not
-    /// over a collection.
-    in property <bool> filter-can-save: true;
-    /// The filter presets, the smart collections (§761), and one picked.
-    in property <[CollectionChoice]> filter-presets;
-    callback filter-preset-picked(string);
+    callback filter-value-expanded(int, string);
     /// The bar's Sort menu, and its two picks.
     in property <SortMenu> sort-menu;
     callback sort-picked(int);
@@ -536,28 +529,9 @@ export component GridSheet inherits Rectangle {
                         }
                     }
                     Rectangle { horizontal-stretch: 1; }
-                    if root.filter-bar: plain-presets-button := PanelButton {
-                        words: @tr("Presets");
-                        icon: @image-url("../icons/bookmark.svg");
-                        quiet: true;
-                        clicked => { plain-presets-menu.show({ x: 0, y: self.height }); }
-                        plain-presets-menu := ContextMenuArea {
-                            width: 0px;
-                            height: 0px;
-                            enabled: false;
-                            Menu {
-                                for p in root.filter-presets: MenuItem {
-                                    title: p.name;
-                                    activated => { root.focus-keys(); root.filter-preset-picked(p.id); }
-                                }
-                                if root.filter-presets.length > 0: MenuSeparator { }
-                                MenuItem {
-                                    title: @tr("Save current filter...");
-                                    enabled: root.filter-on && root.filter-can-save;
-                                    activated => { root.focus-keys(); root.filter-save-smart(); }
-                                }
-                            }
-                        }
+                    // The saved filters: Save, and the dropdown naming the filter.
+                    if root.filter-bar: FilterPresets {
+                        released => { root.focus-keys(); }
                     }
                     if root.filter-bar && (root.filter-on || root.queue-view): plain-clear-button := PanelButton {
                         words: @tr("Clear the filter");
@@ -719,11 +693,11 @@ export component GridSheet inherits Rectangle {
                     metadata-in-force: root.filter-metadata-in-force;
                     columns: root.filter-columns;
                     facet-kinds: root.filter-facet-kinds;
-                    kind-row: root.filter-kind-row;
                     column-chosen(p, c) => { root.filter-column-chosen(p, c); }
                     column-removed(p) => { root.filter-column-removed(p); }
                     column-added => { root.filter-column-added(); }
                     value-clicked(c, k, x, s) => { root.filter-value-clicked(c, k, x, s); }
+                    value-expanded(c, k) => { root.filter-value-expanded(c, k); }
                     exact: root.filter-exact;
                     shown: root.filter-shown;
                     total: root.filter-total;
@@ -735,10 +709,6 @@ export component GridSheet inherits Rectangle {
                     exact-toggled => { root.filter-exact-toggled(); }
                     text-edited(t) => { root.filter-text-edited(t); }
                     cleared => { root.filter-cleared(); }
-                    can-save: root.filter-can-save;
-                    save-smart => { root.filter-save-smart(); }
-                    presets: root.filter-presets;
-                    preset-picked(id) => { root.filter-preset-picked(id); }
                     sort: root.sort-menu;
                     sort-shown <=> root.sort-shown;
                     sort-picked(i) => { root.sort-picked(i); }

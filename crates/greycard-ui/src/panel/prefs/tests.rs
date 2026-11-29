@@ -343,10 +343,10 @@ fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
         tip: TIP.into(),
         ..Default::default()
     });
-    // Presets is the filter bar's, gone with it; the Sort button stays
+    // The saved filters are the filter bar's, gone with it; the Sort button stays
     // in the header row while the filter bar is away.
     app.set_grid_open(true);
-    let grid_on = crate::testing::count_id(&app, "GridSheet::plain-presets-button");
+    let grid_on = crate::testing::count_id(&app, "FilterPresets::preset-drop");
     assert_eq!(grid_on, 1);
     assert_eq!(crate::testing::count_id(&app, SORT), 1);
     assert_eq!(crate::testing::label_of(&app, SORT), TIP);
@@ -354,7 +354,7 @@ fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
     app.set_filter_bar(false);
     app.invoke_filter_bar_changed();
     assert_eq!(
-        crate::testing::count_id(&app, "GridSheet::plain-presets-button"),
+        crate::testing::count_id(&app, "FilterPresets::preset-drop"),
         0
     );
     assert_eq!(crate::testing::count_id(&app, SORT), 1, "Sort stays");
@@ -368,7 +368,7 @@ fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
     app.set_filter_bar(true);
     app.invoke_filter_bar_changed();
     assert_eq!(
-        crate::testing::count_id(&app, "GridSheet::plain-presets-button"),
+        crate::testing::count_id(&app, "FilterPresets::preset-drop"),
         1
     );
     assert_eq!(crate::testing::count_id(&app, SORT), 1);

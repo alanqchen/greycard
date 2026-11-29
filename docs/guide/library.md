@@ -283,8 +283,18 @@ the grid's header: **Filters**, then **Text**, **Attribute** and
 
 The count at the end of the row says how many photos are shown, for
 example "120 of 640". **Clear** shows the whole folder again.
-**Presets** lists your smart collections and keeps the filter as a
-new one (see [Collections](#collections)).
+
+### Saved filters
+
+The bookmark beside the filter saves it under a name you give. The
+dropdown next to it names the filter on show: **No filter**, a saved
+filter's name, or **Custom filter** once you change anything. Pick a
+saved filter from it to put it back on, or **No filter** to clear. The
+same dropdown is in the filmstrip's filter popover.
+
+The dropdown's menu also deletes the saved filter on show, and offers
+**Save as smart collection...**, which keeps the filter as a
+[smart collection](#smart-collections) instead.
 
 ### Attribute
 
@@ -292,8 +302,6 @@ new one (see [Collections](#collections)).
 - **Rating**: **Any**, **1+** up to **5**. Click **or more** to switch
   to **exactly**, which shows only that rating.
 - **Label**: the five colors and **No label**.
-- **Kind**, from the file's name (**Raw**, **JPEG**, **PNG** or
-  **TIFF**), when the folder holds more than one.
 
 Each chip shows how many photos it would leave. Chips in one group
 add up (Red or Green); different groups narrow each other (Red and
@@ -304,20 +312,28 @@ photos it names are hidden, and it is drawn red.
 ### Metadata
 
 Metadata shows columns read from the cameras' data. At first they are
-**Day**, **Camera**, **Lens** and **Keyword**. Each column lists
+**Date**, **Camera**, **Lens** and **Keyword**. Each column lists
 **All** and then every value, with how many photos have it.
 
-- Click a value to tick it, and again to untick it. Values in one
-  column add up; columns narrow each other.
-- **Ctrl**+click a value (**Cmd** on a Mac) to hold it out.
-- **All** unticks the whole column.
+- Click a value to show only it. Click it again to go back to **All**.
+- **Ctrl**+click a value (**Cmd** on a Mac) to add it to the values
+  picked, or take it off. Values in one column add up; columns narrow
+  each other.
+- **Shift**+click a value to pick every value between it and the
+  last one picked.
+- **All** takes the column's picks off.
+
+**Date** lists years, newest first. Click the triangle beside a year
+to show its months, and beside a month to show its days. A year or a
+month picked shows every photo taken in it.
 
 A column's counts are the photos the rest of the filter leaves, so
 they change as you tick values elsewhere.
 
 Click a column's name to show another facet in it: **Camera**,
-**Lens**, **Kind**, **Style** (the camera's picture style), **ISO**,
-**Focal**, **Day** or **Keyword**. The same menu has
+**Lens**, **File type** (**Raw**, **JPEG**, **PNG** or **TIFF**, from
+the file's name), **Style** (the camera's picture style), **ISO**,
+**Focal length**, **Date** or **Keyword**. The same menu has
 **Remove column**. **+** after the last column adds one, up to six.
 greycard remembers the columns you chose.
 
@@ -533,8 +549,9 @@ earlier, which leaves it alone rather than change it.
 
 ### Smart collections
 
-A **smart collection** is a saved filter. Set up the grid's filter,
-choose **Presets** › **Save current filter...** and give it a name. It covers what
+A **smart collection** is a filter kept as a collection. Set up the
+grid's filter, choose **Save as smart collection...** from the saved
+filters' dropdown and give it a name. It covers what
 you were looking at: a root, a folder with the folders inside it, or
 every root, and the sheet says which before you save.
 

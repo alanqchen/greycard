@@ -3,99 +3,12 @@
 
 import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
-import { FilterChip, FacetChip, FacetRow, SortMenu, CollectionChoice } from "../structs.slint";
+import { FilterChip, FacetChip, FacetRow, SortMenu } from "../structs.slint";
 import { PanelButton, TipArea, Typing } from "../controls.slint";
 import { IconButton, RecessedTray, TrayItem, PopoverCard } from "../kit/mod.slint";
 import { FlagTray, StarRatingRow, ColorLabelSwatches } from "../widgets/rating-controls.slint";
+import { FilterPresets } from "../widgets/filter-presets.slint";
 
-// A chip of the filter: a pill that says what it asks and how many
-// frames it would leave. A chip that leads nowhere is dimmed rather
-// than dropped, so the row does not move about under the pointer as
-// a cull goes on. A chip held out (Ctrl+click, Cmd on a Mac) is drawn
-// in red.
-component Chip inherits Rectangle {
-    in property <string> text;
-    in property <int> count;
-    in property <bool> on;
-    in property <bool> out: false;
-    in property <bool> has-dot: false;
-    in property <bool> outlined: false;
-    /// A chip that is a toggle rather than a question about the
-    /// folder has nothing to count.
-    in property <bool> shows-count: true;
-    /// The panel is 280 to a third of the window wide and the header
-    /// is wider, so a chip on the panel is spelled closer.
-    in property <bool> tight: false;
-    in property <color> dot: Theme.text-muted;
-    /// Whether Ctrl (Cmd on a Mac) was held: the press holds the
-    /// chip out rather than ticking it.
-    callback clicked(bool);
-    property <bool> nowhere: root.shows-count && root.count == 0 && !root.on && !root.out;
-    height: Theme.control-height - 4px;
-    border-radius: (Theme.control-height - 4px) / 2;
-    border-width: !root.on && !root.out ? 0px : 1px;
-    border-color: root.out ? Theme.warn-red : root.on ? Theme.accent : Theme.border;
-    background: root.on ? Theme.selection : (ta.has-hover ? Theme.hover : Theme.raised);
-    opacity: root.nowhere ? 0.45 : 1;
-    animate background { duration: Theme.quick; }
-    HorizontalLayout {
-        padding-left: root.tight ? Theme.space-1 : Theme.space-2;
-        padding-right: root.tight ? Theme.space-1 : Theme.space-2;
-        spacing: root.tight ? 3px : Theme.space-1;
-        alignment: center;
-        if root.has-dot: Rectangle {
-            width: 10px;
-            height: 10px;
-            border-radius: 3px;
-            background: root.dot;
-            border-width: root.outlined ? 1px : 0;
-            border-color: Theme.text-muted;
-            y: (parent.height - self.height) / 2;
-        }
-        if root.text != "": Text {
-            // Said once, by the chip.
-            accessible-role: none;
-            text: root.text;
-            color: root.out ? Theme.warn-red : root.on ? Theme.text : Theme.text-secondary;
-            font-size: Theme.font-xs;
-            font-weight: root.on || root.out ? Theme.weight-medium : Theme.weight-regular;
-            vertical-alignment: center;
-        }
-        if root.shows-count: Text {
-            // Said by the control it names.
-            accessible-role: none;
-            text: root.count;
-            color: Theme.text-muted;
-            font-size: Theme.font-xs;
-            vertical-alignment: center;
-        }
-    }
-    ta := TouchArea {
-        property <bool> ctrl;
-        mouse-cursor: MouseCursor.pointer;
-        pointer-event(e) => {
-            if (e.kind == PointerEventKind.down) {
-                self.ctrl = e.modifiers.control;
-            }
-        }
-        clicked => { root.clicked(self.ctrl); }
-    }
-    /// Its name to a screen reader: its words, or for a chip with none
-    /// (a color label's) what its color is called.
-    in property <string> name: root.text;
-    // To a screen reader a button, on or off, with the frames it would
-    // leave as its value; its press ticks it as a plain click does. One
-    // held out is neither: it says so instead of "not checked".
-    accessible-role: button;
-    accessible-label: root.name;
-    accessible-checkable: !root.out;
-    accessible-checked: root.on;
-    accessible-description: root.out
-        // Spoken: a filter chip that hides its matches
-        ? @tr("excluded") : "";
-    accessible-value: root.shows-count ? root.count : "";
-    accessible-action-default => { root.clicked(false); }
-}
 
 
 export component SortButton inherits PanelButton {
@@ -152,15 +65,22 @@ export component SortButton inherits PanelButton {
 }
 
 
-// One of a column's values: a row to tick, its count beside it. Ctrl
-// (Cmd on a Mac) holds it out, as a chip's press does; Shift is passed
-// on for a range's column, whose click then stretches the range.
+// One of a column's values: a row to pick, its count beside it. A
+// click picks it alone, Ctrl (Cmd on a Mac) adds it to the picks or
+// takes it off, Shift picks the run to it. In a column of nested rows
+// it is set in by its depth, and a triangle before it opens the rows
+// under it.
 component ValueRow inherits Rectangle {
     in property <string> text;
     in property <int> count;
     in property <bool> on;
     in property <bool> out;
+    in property <bool> tree;
+    in property <int> depth;
+    in property <bool> expandable;
+    in property <bool> expanded;
     callback clicked(bool, bool);
+    callback expand-toggled();
     height: Theme.control-height - 6px;
     border-radius: Theme.radius-sm;
     background: root.on ? Theme.selection : row-ta.has-hover ? Theme.hover : transparent;
@@ -184,9 +104,28 @@ component ValueRow inherits Rectangle {
         clicked => { root.clicked(self.ctrl, self.shift); }
     }
     HorizontalLayout {
-        padding-left: Theme.space-2;
+        padding-left: Theme.space-2 + root.depth * 12px;
         padding-right: Theme.space-2;
-        spacing: Theme.space-2;
+        spacing: Theme.space-1;
+        if root.tree: Rectangle {
+            width: 12px;
+            if root.expandable: Rectangle {
+                Image {
+                    source: @image-url("../icons/chevron-right.svg");
+                    colorize: tri-ta.has-hover ? Theme.text : Theme.text-muted;
+                    width: 10px;
+                    height: 10px;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    transform-rotation: root.expanded ? 90deg : 0deg;
+                    animate transform-rotation { duration: Theme.quick; }
+                }
+                tri-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.expand-toggled(); }
+                }
+            }
+        }
         Text {
             accessible-role: none;
             text: root.text;
@@ -324,6 +263,8 @@ export component FilterColumn inherits Rectangle {
     callback added();
     /// A value, by its key (empty for All), with Ctrl and Shift.
     callback value-clicked(string, bool, bool);
+    /// A nested value's rows opened or shut, by its key.
+    callback value-expanded(string);
     min-width: 120px;
     border-radius: root.seamless ? 0px : Theme.radius-sm;
     border-width: root.seamless ? 0px : 1px;
@@ -385,7 +326,12 @@ export component FilterColumn inherits Rectangle {
                     count: chip.count;
                     on: chip.on;
                     out: chip.out;
+                    tree: root.column.tree;
+                    depth: chip.depth;
+                    expandable: chip.expandable;
+                    expanded: chip.expanded;
                     clicked(c, s) => { root.value-clicked(chip.key, c, s); }
+                    expand-toggled => { root.value-expanded(chip.key); }
                 }
             }
         }
@@ -401,13 +347,9 @@ component BarButtons inherits HorizontalLayout {
     in property <int> total;
     in property <bool> on;
     in property <bool> stacked;
-    in property <bool> can-save;
-    in property <[CollectionChoice]> presets;
     in property <SortMenu> sort;
     in property <bool> takes-focus;
     in-out property <bool> sort-shown;
-    callback preset-picked(string);
-    callback save-smart();
     callback cleared();
     callback released();
     callback sort-picked(int);
@@ -424,32 +366,9 @@ component BarButtons inherits HorizontalLayout {
         vertical-alignment: center;
         horizontal-stretch: root.stacked ? 1 : 0;
     }
-    // Presets: the saved filters, and the filter on show saved as one
-    // (§761).
-    presets-button := PanelButton {
-        // Filter bar: the menu of saved filters
-        words: @tr("Presets");
-        icon: @image-url("../icons/bookmark.svg");
-        quiet: true;
-        clicked => { presets-menu.show({ x: 0, y: self.height }); }
-        presets-menu := ContextMenuArea {
-            width: 0px;
-            height: 0px;
-            enabled: false;
-            Menu {
-                for p in root.presets: MenuItem {
-                    title: p.name;
-                    activated => { root.released(); root.preset-picked(p.id); }
-                }
-                if root.presets.length > 0: MenuSeparator { }
-                MenuItem {
-                    // Filter bar's Presets: keep the filter as a smart collection
-                    title: @tr("Save current filter...");
-                    enabled: root.on && root.can-save;
-                    activated => { root.released(); root.save-smart(); }
-                }
-            }
-        }
+    // The saved filters: Save, and the dropdown naming the filter.
+    FilterPresets {
+        released => { root.released(); }
     }
     PanelButton {
         // Filter bar: take every filter off
@@ -485,7 +404,6 @@ component Attributes inherits Rectangle {
     in property <[FilterChip]> stars;
     in property <[FilterChip]> flags;
     in property <[FilterChip]> labels;
-    in property <FacetRow> kind-row;
     in property <bool> exact;
     callback star-picked(int);
     callback flag-toggled(int, bool);
@@ -500,7 +418,7 @@ component Attributes inherits Rectangle {
         : 0;
     property <length> line: Theme.control-height - 2px;
     preferred-height: root.stacked
-        ? 4 * root.line + 3 * Theme.space-1
+        ? 3 * root.line + 2 * Theme.space-1
         : root.line;
     min-height: self.preferred-height;
     // One layout for both shapes is not to be had: the row's groups are
@@ -570,16 +488,6 @@ component Attributes inherits Rectangle {
             swatch-radius: 3.5px;
             toggled(li, ctrl) => { root.label-toggled(li, ctrl); }
         }
-        if root.kind-row.chips.length > 0: Rectangle { width: Theme.space-2; }
-        if root.kind-row.chips.length > 0: GroupWord { text: root.kind-row.name; }
-        for chip in root.kind-row.chips: Chip {
-            text: chip.text;
-            count: chip.count;
-            on: chip.on;
-            out: chip.out;
-            tight: true;
-            clicked(ctrl) => { root.facet-toggled(root.kind-row.code, chip.key, ctrl); }
-        }
     }
     if root.stacked: VerticalLayout {
         spacing: Theme.space-1;
@@ -642,18 +550,6 @@ component Attributes inherits Rectangle {
                 toggled(li, ctrl) => { root.label-toggled(li, ctrl); }
             }
         }
-        HorizontalLayout {
-            spacing: 3px;
-            alignment: start;
-            for chip in root.kind-row.chips: Chip {
-                text: chip.text;
-                count: chip.count;
-                on: chip.on;
-                out: chip.out;
-                tight: true;
-                clicked(ctrl) => { root.facet-toggled(root.kind-row.code, chip.key, ctrl); }
-            }
-        }
     }
 }
 
@@ -666,8 +562,6 @@ export component FilterBar inherits Rectangle {
     in property <[FilterChip]> stars;
     in property <[FilterChip]> flags;
     in property <[FilterChip]> labels;
-    /// The kind's chips, for Attribute: none for a folder of one kind.
-    in property <FacetRow> kind-row;
     in property <string> facet-note;
     /// The Metadata columns, each with All and its values.
     in property <[FacetRow]> columns;
@@ -680,6 +574,8 @@ export component FilterBar inherits Rectangle {
     /// A column's value by the facet's code and the value's key, with
     /// Ctrl and Shift; an empty key is All.
     callback value-clicked(int, string, bool, bool);
+    /// A nested value's rows opened or shut: the facet's code, the key.
+    callback value-expanded(int, string);
     in-out property <bool> text-open;
     in-out property <bool> attribute-open;
     in-out property <bool> metadata-open;
@@ -715,14 +611,6 @@ export component FilterBar inherits Rectangle {
     callback facet-toggled(int, string, bool);
     callback text-edited(string);
     callback cleared();
-    /// Whether the bar offers to keep its filter as a smart
-    /// collection: the grid's does, the CULLING section's does not.
-    in property <bool> can-save: false;
-    callback save-smart();
-    /// The filter presets (§761): the smart collections, each opened
-    /// by its id as the collections pane opens it.
-    in property <[CollectionChoice]> presets;
-    callback preset-picked(string);
     /// The field is done with: the window's keys want it back.
     callback released();
     in property <SortMenu> sort;
@@ -802,13 +690,9 @@ export component FilterBar inherits Rectangle {
                 total: root.total;
                 on: root.on;
                 stacked: root.stacked;
-                can-save: root.can-save;
-                presets: root.presets;
                 sort: root.sort;
                 takes-focus: root.takes-focus;
                 sort-shown <=> root.sort-shown;
-                preset-picked(id) => { root.preset-picked(id); }
-                save-smart => { root.save-smart(); }
                 cleared => { root.cleared(); }
                 released => { root.released(); }
                 sort-picked(i) => { root.sort-picked(i); }
@@ -854,13 +738,9 @@ export component FilterBar inherits Rectangle {
             total: root.total;
             on: root.on;
             stacked: root.stacked;
-            can-save: root.can-save;
-            presets: root.presets;
             sort: root.sort;
             takes-focus: root.takes-focus;
             sort-shown <=> root.sort-shown;
-            preset-picked(id) => { root.preset-picked(id); }
-            save-smart => { root.save-smart(); }
             cleared => { root.cleared(); }
             released => { root.released(); }
             sort-picked(i) => { root.sort-picked(i); }
@@ -907,7 +787,6 @@ export component FilterBar inherits Rectangle {
             stars: root.stars;
             flags: root.flags;
             labels: root.labels;
-            kind-row: root.kind-row;
             exact: root.exact;
             star-picked(i) => { root.star-picked(i); }
             flag-toggled(i, x) => { root.flag-toggled(i, x); }
@@ -942,6 +821,7 @@ export component FilterBar inherits Rectangle {
                         removed => { root.column-removed(i); }
                         added => { root.column-added(); root.released(); }
                         value-clicked(k, c, s) => { root.value-clicked(col.code, k, c, s); }
+                        value-expanded(k) => { root.value-expanded(col.code, k); }
                     }
                 }
             }
@@ -956,6 +836,7 @@ export component FilterBar inherits Rectangle {
                 chosen(c) => { root.column-chosen(i, c); }
                 removed => { root.column-removed(i); }
                 value-clicked(k, c, s) => { root.value-clicked(col.code, k, c, s); }
+                value-expanded(k) => { root.value-expanded(col.code, k); }
             }
             if root.columns.length < root.most-columns: HorizontalLayout {
                 alignment: start;
@@ -1146,8 +1027,8 @@ export component StripFilter inherits Rectangle {
         }
     }
 
-    property <length> pop-w: 356px;
-    property <length> pop-h: 144px;
+    property <length> pop-w: 380px;
+    property <length> pop-h: 164px;
     // Above the bar, which is at the window's foot, its right edge on
     // the button's.
     pop := PopupWindow {
@@ -1159,10 +1040,27 @@ export component StripFilter inherits Rectangle {
         // Floating card popover with full attribute filter controls.
         PopoverCard {
             width: parent.width;
-            title: @tr("Filter");
-            action-text: @tr("Clear");
-            action-visible: root.on;
-            action-clicked => { root.cleared(); }
+            // Its head: the title, the saved filters, and Clear.
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                height: Theme.control-height - 4px;
+                Text {
+                    // The strip's filter popover: its title
+                    text: @tr("Filter");
+                    color: Theme.text-muted;
+                    font-size: Theme.font-xs;
+                    font-weight: Theme.weight-semibold;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                FilterPresets { show-save: false; }
+                if root.on: strip-clear := PanelButton {
+                    y: (parent.height - self.height) / 2;
+                    text: @tr("Clear");
+                    quiet: true;
+                    clicked => { root.cleared(); }
+                }
+            }
             // Rating row: operator toggle + clickable 5-star tray
             HorizontalLayout {
                 spacing: Theme.space-2;

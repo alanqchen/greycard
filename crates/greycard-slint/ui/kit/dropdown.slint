@@ -15,9 +15,13 @@ export component DropdownButton inherits Rectangle {
     in property <string> current: "";
     in property <[MenuOption]> options: [];
     in property <[string]> items: [];
+    /// Plain entries under the choices, after a separator: what the
+    /// menu does rather than what it picks.
+    in property <[MenuOption]> actions: [];
     in property <string> accessible-name: "";
     in property <bool> enabled: true;
     callback selected(string);
+    callback action(string);
 
     horizontal-stretch: 0;
     width: row.preferred-width;
@@ -83,6 +87,11 @@ export component DropdownButton inherits Rectangle {
                 checkable: true;
                 checked: name == root.current;
                 activated => { root.selected(name); }
+            }
+            if root.actions.length > 0 && (root.options.length > 0 || root.items.length > 0): MenuSeparator { }
+            for act in root.actions: MenuItem {
+                title: act.label;
+                activated => { root.action(act.key); }
             }
         }
     }

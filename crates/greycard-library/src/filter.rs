@@ -989,6 +989,27 @@ impl Term {
                 if values.is_empty() {
                     return "1".to_string();
                 }
+                // A date picked as a year ("2026") or a month
+                // ("2026-04") holds every day under it: the day's
+                // text begins with it.
+                if *facet == Facet::Date {
+                    let starts: Vec<&str> = values
+                        .iter()
+                        .map(|v| v.trim())
+                        .filter(|v| !v.is_empty())
+                        .collect();
+                    if starts.is_empty() {
+                        return "0".to_string();
+                    }
+                    let like = format!("{} LIKE ?", facet.key());
+                    let clause = vec![like.as_str(); starts.len()].join(" OR ");
+                    params.extend(
+                        starts
+                            .iter()
+                            .map(|v| Param::Text(format!("{}%", v.replace(['%', '_'], "")))),
+                    );
+                    return format!("({clause})");
+                }
                 let bound: Vec<Param> = values.iter().filter_map(|v| facet.param(v)).collect();
                 if bound.is_empty() {
                     return "0".to_string();
@@ -1328,6 +1349,35 @@ mod tests {
         assert!(refused("date:2026-9").contains("a date is"));
         assert!(refused("date:2026-09-21-01").contains("a date is"));
         assert!(refused("date:2026T15").contains("a date is"));
+    }
+
+    #[test]
+    fn a_picked_date_holds_the_days_under_a_year_or_a_month() {
+        let filter = Filter {
+            terms: vec![Term::Facet {
+                facet: Facet::Date,
+                values: vec!["2026".into(), "2025-04".into(), "2024-01-02".into()],
+            }],
+        };
+        let (sql, params) = filter.to_sql();
+        let like = "substr(files.taken_at, 1, 10) LIKE ?";
+        assert_eq!(sql, format!("({like} OR {like} OR {like})"));
+        assert_eq!(
+            params,
+            [
+                Param::Text("2026%".into()),
+                Param::Text("2025-04%".into()),
+                Param::Text("2024-01-02%".into())
+            ]
+        );
+        // A wildcard typed into a value is no wildcard.
+        let odd = Filter {
+            terms: vec![Term::Facet {
+                facet: Facet::Date,
+                values: vec!["20_6%".into()],
+            }],
+        };
+        assert_eq!(odd.to_sql().1, [Param::Text("206%".into())]);
     }
 
     #[test]
