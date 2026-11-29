@@ -227,17 +227,6 @@ pub(crate) fn ranged_click(st: &State, facet: Facet, key: &str, shift: bool) -> 
     filter::with_span(text, facet, key, key)
 }
 
-/// The filter applied with `text`, after a column's picks changed: by
-/// the text when it moved, else as it stands, since `set_filter_text`
-/// does nothing for the same text and the picks alone may have moved.
-fn apply_text(state: &Rc<Shared>, app: &App, text: String) {
-    if state.borrow().views.filter.text == text {
-        crate::panel::cull::apply_filter(state, app);
-    } else {
-        crate::panel::cull::set_filter_text(state, app, text, true);
-    }
-}
-
 /// Whether the filter asks anything of the Attribute section's parts:
 /// the stars, a flag or a label.
 fn attribute_in_force(f: &filter::Filter) -> bool {
@@ -448,7 +437,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                         filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
                         filter::without_range(&st.views.filter.text, facet)
                     };
-                    apply_text(&state, &app, text);
+                    crate::panel::cull::set_filter_text(&state, &app, text, true);
                     return;
                 }
                 if ctrl {
@@ -473,7 +462,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                         st.views.filter.toggle_facet(facet, &key);
                         cleared
                     };
-                    apply_text(&state, &app, text);
+                    crate::panel::cull::set_filter_text(&state, &app, text, true);
                     return;
                 }
                 let text = {
@@ -482,7 +471,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                     filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
                     next
                 };
-                apply_text(&state, &app, text);
+                crate::panel::cull::set_filter_text(&state, &app, text, true);
                 return;
             }
             {

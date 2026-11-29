@@ -3465,15 +3465,12 @@ fn apply_filter_typed(state: &Rc<Shared>, app: &App) {
 
 /// The filter's text put by a control rather than typed: a range's
 /// terms. The field holds its own text, so it is given the new one;
-/// `settled` as for [`apply_filter_said`].
+/// `settled` as for [`apply_filter_said`]. Applied whether or not the
+/// text moved: a control that changed the picks alone (a column's All,
+/// a Ctrl+click) leaves the text as it was and still changes what
+/// shows.
 pub(crate) fn set_filter_text(state: &Rc<Shared>, app: &App, text: String, settled: bool) {
-    {
-        let mut st = state.borrow_mut();
-        if st.views.filter.text == text {
-            return;
-        }
-        st.views.filter.text = text.clone();
-    }
+    state.borrow_mut().views.filter.text = text.clone();
     app.set_filter_text(text.into());
     apply_filter_said(state, app, settled, true);
 }
