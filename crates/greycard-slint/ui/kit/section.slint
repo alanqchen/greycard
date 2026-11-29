@@ -523,10 +523,17 @@ export component Section inherits VerticalLayout {
                     clicked => { if (reset-slot.live) { root.reset-clicked(); } }
                 }
             }
+            // Greyed, not hidden, while the section is as a new edit has
+            // it: shutting it would change nothing. A section switched
+            // off can always be switched on again, and one with no reset
+            // to say whether it has changes keeps its eye live.
             if root.switchable: header-switch := Eye {
+                property <bool> changes: !root.has-reset || root.reset-live || !root.on;
                 label: root.title;
                 checked <=> root.on;
-                enabled: !root.superseded;
+                enabled: !root.superseded && self.changes;
+                // A section's greyed eye: why it does nothing
+                tip: self.changes ? "" : @tr("No changes to show or hide");
                 force-off: root.superseded;
                 width: root.switch-width;
                 toggled => { root.switched(); }

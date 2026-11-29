@@ -242,6 +242,15 @@ fn live(app: &App, name: &str) -> bool {
 /// A window over two frames, the first holding `edit` and open, its
 /// develop landed at 6000 by 4000, so a crop is fitted as it is on a
 /// real frame.
+/// An edit with Light and Detail changed: their eyes are live, an eye
+/// being greyed on a section as a new edit has it.
+fn changed() -> Edit {
+    let mut edit = Edit::default();
+    edit.light.exposure = 1.0;
+    edit.detail.clarity = 0.2;
+    edit
+}
+
 fn open_with(edit: Edit) -> (App, Rc<Shared>) {
     open_files(edit, folder(2))
 }
@@ -1263,7 +1272,7 @@ fn capture_the_header_resets() {
 /// which an undo opens again.
 #[test]
 fn the_eyes_line_up_and_a_press_is_a_step_undone() {
-    let (app, state) = open_with(Edit::default());
+    let (app, state) = open_with(changed());
     for (_, _, set) in crate::panel::edit::FOLDS {
         set(&app, true);
     }
@@ -1307,7 +1316,7 @@ fn the_eyes_line_up_and_a_press_is_a_step_undone() {
 #[test]
 fn an_eye_held_peeks_and_records_nothing() {
     use slint::platform::{PointerEventButton, WindowEvent};
-    let (app, state) = open_with(Edit::default());
+    let (app, state) = open_with(changed());
     app.set_collapsed_light(false);
     slint::platform::update_timers_and_animations();
     let peek = crate::panel::edit::peeked_edit(&state.borrow(), &app, "light").expect("light");
@@ -1403,7 +1412,7 @@ fn a_drag_in_the_histogram_moves_the_tone_under_it() {
 #[test]
 fn an_eye_held_peeks_in_a_panel_that_scrolls() {
     use slint::platform::{PointerEventButton, WindowEvent};
-    let (app, state) = open_with(Edit::default());
+    let (app, state) = open_with(changed());
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 600.0));
     app.set_collapsed_light(false);
@@ -1494,4 +1503,34 @@ fn alt_shows_the_clipping_while_a_slider_drags_and_soloes_a_header() {
         .dispatch_event(WindowEvent::KeyReleased { text: alt.clone() });
     assert!(app.get_one_section(), "solo on");
     assert!(!app.get_collapsed_color(), "and COLOR open");
+}
+
+/// A section's eye is greyed while the section is as a new edit has it,
+/// a click on it doing nothing; changed, it is live; shut, it stays
+/// live so the section can be switched on again.
+#[test]
+fn an_eye_is_greyed_on_a_section_with_no_changes() {
+    let (app, _state) = open_with(Edit::default());
+    app.set_collapsed_light(false);
+    slint::platform::update_timers_and_animations();
+    let live = |app: &App| {
+        crate::testing::settle(app);
+        crate::testing::section_part(app, "LightSection", "Section::header-switch")
+            .expect("Light's eye")
+            .accessible_enabled()
+    };
+    assert_eq!(live(&app), Some(false), "nothing to show or hide");
+    let (at, size) = crate::testing::section_bounds(&app, "LightSection", "Section::header-switch");
+    click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    assert!(
+        app.get_light_enabled(),
+        "a click on a greyed eye does nothing"
+    );
+    app.set_exposure(0.5);
+    app.invoke_view_changed();
+    assert_eq!(live(&app), Some(true), "changed: live");
+    app.set_light_enabled(false);
+    app.set_exposure(0.0);
+    app.invoke_view_changed();
+    assert_eq!(live(&app), Some(true), "shut: live, to open again");
 }

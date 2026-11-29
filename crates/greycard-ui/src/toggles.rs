@@ -354,6 +354,12 @@ fn a_screen_reader_presses_a_section_switch_as_a_click_does() {
     };
 
     app.set_lens_enabled(true);
+    // A lens section with changes, so its eye is live (an untouched
+    // section's is greyed).
+    app.set_section_resets(crate::SectionResets {
+        lens: true,
+        ..Default::default()
+    });
     let lens = switch("LensSection");
     assert_eq!(lens.accessible_checked(), Some(true));
     lens.invoke_accessible_default_action();

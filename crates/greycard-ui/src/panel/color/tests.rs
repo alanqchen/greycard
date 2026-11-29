@@ -1133,6 +1133,12 @@ fn a_dead_switch_takes_the_click() {
     assert_eq!(app.get_mixer_enabled(), on, "not switched");
     assert!(!app.get_collapsed_mixer(), "not folded");
     app.set_bw_enabled(false);
+    // A mixer with changes, so its eye is live (an untouched section's
+    // is greyed).
+    app.set_section_resets(crate::SectionResets {
+        mixer: true,
+        ..Default::default()
+    });
     click_header_switch(&app, "MixerSection");
     assert_eq!(app.get_mixer_enabled(), !on, "live, switched");
     assert!(!app.get_collapsed_mixer(), "not folded");
