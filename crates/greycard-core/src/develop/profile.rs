@@ -60,9 +60,6 @@ pub struct MapStage {
     /// Whether a raised saturation stops at ProPhoto's edge: a look
     /// table's, not a map's.
     hold_gamut: bool,
-    /// Strength multiplier for the table's hue/sat/value deltas (0..=2,
-    /// default 1.0).
-    amount: f32,
 }
 
 impl MapStage {
@@ -80,7 +77,6 @@ impl MapStage {
             from_prophoto: from.rows.map(|row| row.map(|v| v as f32)),
             exposure: 1.0,
             hold_gamut: false,
-            amount: 1.0,
         })
     }
 
@@ -99,7 +95,10 @@ impl MapStage {
 
     /// Like [`MapStage::look`], scaling the table's hue/saturation/value
     /// deltas by `amount` (`0.0..=2.0`, `1.0` = as authored).
-    pub fn look_with_amount(table: HueSatMap, stops: f32, amount: f32) -> Result<Self> {
+    ///
+    /// Pre-scales the LUT entries once up front (trilinear lookup is
+    /// linear in the deltas) so the per-pixel loop pays zero extra work.
+    pub fn look_with_amount(mut table: HueSatMap, stops: f32, amount: f32) -> Result<Self> {
         let stops = if stops.is_finite() {
             stops.clamp(-MAX_LOOK_STOPS, MAX_LOOK_STOPS)
         } else {
@@ -110,10 +109,16 @@ impl MapStage {
         } else {
             1.0
         };
+        if (amount - 1.0).abs() > 1e-4 {
+            for entry in &mut table.data {
+                entry[0] *= amount;
+                entry[1] = (1.0 + (entry[1] - 1.0) * amount).max(0.0);
+                entry[2] = (1.0 + (entry[2] - 1.0) * amount).max(0.0);
+            }
+        }
         let mut stage = Self::new(table)?;
         stage.exposure = stops.exp2();
         stage.hold_gamut = true;
-        stage.amount = amount;
         Ok(stage)
     }
 
@@ -146,11 +151,7 @@ impl MapStage {
         // since there is no axis for the encoding to space out. The
         // scale multiplies the encoded value, which is then decoded.
         let value = if self.encoded { encode(v) } else { v };
-        let [raw_hue, raw_sat, raw_val] = self.map.lookup(h, s, value);
-        let a = self.amount;
-        let hue_shift = raw_hue * a;
-        let sat_scale = (1.0 + (raw_sat - 1.0) * a).max(0.0);
-        let val_scale = (1.0 + (raw_val - 1.0) * a).max(0.0);
+        let [hue_shift, sat_scale, val_scale] = self.map.lookup(h, s, value);
         let value = value * val_scale;
         let value = if self.encoded { decode(value) } else { value };
         let mut sat = s * sat_scale;
