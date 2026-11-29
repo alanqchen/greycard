@@ -1391,6 +1391,7 @@ mod fill_tests;
 /// The edit a peek shows (§757): the panel's, section `name` flipped
 /// directly in Rust without mutating Slint widget state. None for a
 /// section with no switch.
+#[cfg(test)]
 pub(crate) fn peeked_edit(st: &State, app: &App, name: &str) -> Option<Edit> {
     let mut edit = read_edit(app, &st.develop.edit, st.develop.target);
     edit.toggle_section_enabled(st.develop.target, name)
@@ -1446,27 +1447,36 @@ pub(crate) fn peek_view(st: &mut State, app: &App, edit: Option<Edit>) {
     }
 }
 
-/// The eye held (§757): on Develop's tab, the section flipped for the
-/// view while held, and the panel's own edit again on release. Not on
-/// the Masks tab, whose sections are a mask's.
+/// An eye held (§757, §764), whichever eye: pressed (`on`), the
+/// panel's edit with `flip` done to it shown for the view alone, where
+/// this frame develops here and `flip` found something to flip; let
+/// go, the panel's own edit again, always, so no release is lost. A
+/// section's eye, a mask's and a mask component's each only say what
+/// their hold flips.
+pub(crate) fn eye_held(st: &mut State, app: &App, on: bool, flip: impl FnOnce(&mut Edit) -> bool) {
+    if !on {
+        peek_view(st, app, None);
+        return;
+    }
+    if !develops_here(st) {
+        return;
+    }
+    let mut edit = read_edit(app, &st.develop.edit, st.develop.target);
+    if flip(&mut edit) {
+        peek_view(st, app, Some(edit));
+    }
+}
+
+/// A section's eye held: the section flipped for the view while held,
+/// the photo's own on the Develop tab, the chosen mask's on the Masks
+/// tab (`Edit::toggle_section_enabled` by the panel's target).
 pub(crate) fn install_peek(app: &App, state: &Rc<Shared>) {
     let ctx = crate::ui_ctx::UiCtx::state_only(app, state);
     app.on_section_peeked(ctx.on2(|app, state, name: slint::SharedString, on: bool| {
-        if on && app.get_panel_tab() != "Develop" {
-            return;
-        }
         let mut st = state.borrow_mut();
-        if on && !develops_here(&st) {
-            return;
-        }
-        let edit = if on {
-            match peeked_edit(&st, &app, &name) {
-                Some(e) => Some(e),
-                None => return,
-            }
-        } else {
-            None
-        };
-        peek_view(&mut st, &app, edit);
+        let target = st.develop.target;
+        eye_held(&mut st, &app, on, |e| {
+            e.toggle_section_enabled(target, &name)
+        });
     }));
 }

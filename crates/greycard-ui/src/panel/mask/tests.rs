@@ -4197,3 +4197,51 @@ fn a_shapes_eye_peeks_on_hold_and_toggles_on_click() {
         "quick click toggles component off"
     );
 }
+
+/// A section's eye held on the Masks tab flips that section of the
+/// chosen mask for the view, not the photo's own, and the release puts
+/// the panel's edit back; on the Develop tab the same hold flips the
+/// photo's own section.
+#[test]
+fn a_masks_section_eye_held_flips_the_masks_section() {
+    let app = window(1);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    app.invoke_add_shape("Luminance".into(), "Add".into());
+    crate::testing::settle(&app);
+    app.invoke_section_peeked("light".into(), true);
+    {
+        let st = state.borrow();
+        let peek = st.develop.peek.as_ref().expect("a peek while held");
+        assert!(
+            !peek.adjustments[0].look.light.enabled,
+            "the mask's Light off"
+        );
+        assert!(peek.light.enabled, "the photo's own Light as it was");
+    }
+    app.invoke_section_peeked("light".into(), false);
+    assert!(
+        state.borrow().develop.peek.is_none(),
+        "let go, the edit again"
+    );
+    assert!(
+        state.borrow().develop.edit.adjustments[0]
+            .look
+            .light
+            .enabled
+    );
+
+    app.set_panel_tab("Develop".into());
+    app.invoke_target_changed(0);
+    crate::testing::settle(&app);
+    app.invoke_section_peeked("light".into(), true);
+    {
+        let st = state.borrow();
+        let peek = st.develop.peek.as_ref().expect("a peek while held");
+        assert!(!peek.light.enabled, "the photo's own Light off");
+    }
+    app.invoke_section_peeked("light".into(), false);
+    assert!(state.borrow().develop.peek.is_none());
+}

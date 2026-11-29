@@ -1351,24 +1351,17 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
-            if !crate::panel::edit::develops_here(&st) {
-                return;
-            }
-            let Some(i) = st.develop.target else {
-                return;
-            };
-            let edit = on.then(|| {
-                let mut e = read_edit(&app, &st.develop.edit, st.develop.target);
-                if let Some(shape) = e
-                    .adjustments
-                    .get_mut(i)
+            let target = st.develop.target;
+            crate::panel::edit::eye_held(&mut st, &app, on, |e| {
+                let Some(shape) = target
+                    .and_then(|i| e.adjustments.get_mut(i))
                     .and_then(|a| a.mask.components.get_mut(c.max(0) as usize))
-                {
-                    shape.enabled = !shape.enabled;
-                }
-                e
+                else {
+                    return false;
+                };
+                shape.enabled = !shape.enabled;
+                true
             });
-            crate::panel::edit::peek_view(&mut st, &app, edit);
         });
     }
     // A shape's own invert, beside it in its row rather than only in
@@ -1432,17 +1425,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
-            if !crate::panel::edit::develops_here(&st) {
-                return;
-            }
-            let edit = on.then(|| {
-                let mut e = read_edit(&app, &st.develop.edit, st.develop.target);
-                if let Some(a) = e.adjustments.get_mut(i.max(0) as usize) {
-                    a.enabled = !a.enabled;
-                }
-                e
+            crate::panel::edit::eye_held(&mut st, &app, on, |e| {
+                let Some(a) = e.adjustments.get_mut(i.max(0) as usize) else {
+                    return false;
+                };
+                a.enabled = !a.enabled;
+                true
             });
-            crate::panel::edit::peek_view(&mut st, &app, edit);
         });
     }
     {
