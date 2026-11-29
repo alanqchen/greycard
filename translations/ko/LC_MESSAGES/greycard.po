@@ -406,16 +406,6 @@ msgstr "패널 숨기기"
 msgid "Import..."
 msgstr "가져오기..."
 
-#. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/app.slint
-msgid "{} is available"
-msgstr "{} 버전 사용 가능"
-
-#. Help menu: under the version note
-#: crates/greycard-slint/ui/app.slint
-msgid "Not now: do not offer {} again"
-msgstr "나중에: {} 버전 다시 알리지 않기"
-
 #. Help menu: the keys sheet, with the key that opens it
 #: crates/greycard-slint/ui/app.slint
 msgid "Keys (?)"
@@ -3290,6 +3280,44 @@ msgstr[0] "내보내기 대기열"
 #: crates/greycard-slint/ui/panel/title-row.slint
 msgid "Workspaces"
 msgstr ""
+
+#. The title row's notifications button, and whether one waits
+#: crates/greycard-slint/ui/panel/title-row.slint
+#, fuzzy
+msgid "Notifications"
+msgstr "선택 영역"
+
+#. The title row's notifications button, and whether one waits
+#: crates/greycard-slint/ui/panel/title-row.slint
+msgid "Notifications: 1 new"
+msgstr ""
+
+#. Notifications' popover: its title
+#: crates/greycard-slint/ui/panel/title-row.slint
+msgid "NOTIFICATIONS"
+msgstr ""
+
+#. Notifications' popover, empty
+#: crates/greycard-slint/ui/panel/title-row.slint
+#, fuzzy
+msgid "Nothing new."
+msgstr "대기열이 비어 있습니다"
+
+#. Help menu: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/title-row.slint
+msgid "{} is available"
+msgstr "{} 버전 사용 가능"
+
+#. Notifications: under a newer version's line
+#: crates/greycard-slint/ui/panel/title-row.slint
+#, fuzzy
+msgid "Open the download page"
+msgstr "다운로드 안 됨"
+
+#. Help menu: under the version note
+#: crates/greycard-slint/ui/panel/title-row.slint
+msgid "Not now: do not offer {} again"
+msgstr "나중에: {} 버전 다시 알리지 않기"
 
 #. Jobs list: its title
 #: crates/greycard-slint/ui/panel/title-row.slint

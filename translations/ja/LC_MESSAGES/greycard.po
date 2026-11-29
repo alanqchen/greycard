@@ -406,16 +406,6 @@ msgstr "パネルを隠す"
 msgid "Import..."
 msgstr "読み込み..."
 
-#. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/app.slint
-msgid "{} is available"
-msgstr "{}が利用可能です"
-
-#. Help menu: under the version note
-#: crates/greycard-slint/ui/app.slint
-msgid "Not now: do not offer {} again"
-msgstr "後で：{}を今後表示しない"
-
 #. Help menu: the keys sheet, with the key that opens it
 #: crates/greycard-slint/ui/app.slint
 msgid "Keys (?)"
@@ -3295,6 +3285,44 @@ msgstr[0] "書き出しキュー"
 #: crates/greycard-slint/ui/panel/title-row.slint
 msgid "Workspaces"
 msgstr ""
+
+#. The title row's notifications button, and whether one waits
+#: crates/greycard-slint/ui/panel/title-row.slint
+#, fuzzy
+msgid "Notifications"
+msgstr "選択"
+
+#. The title row's notifications button, and whether one waits
+#: crates/greycard-slint/ui/panel/title-row.slint
+msgid "Notifications: 1 new"
+msgstr ""
+
+#. Notifications' popover: its title
+#: crates/greycard-slint/ui/panel/title-row.slint
+msgid "NOTIFICATIONS"
+msgstr ""
+
+#. Notifications' popover, empty
+#: crates/greycard-slint/ui/panel/title-row.slint
+#, fuzzy
+msgid "Nothing new."
+msgstr "キューは空です"
+
+#. Help menu: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/title-row.slint
+msgid "{} is available"
+msgstr "{}が利用可能です"
+
+#. Notifications: under a newer version's line
+#: crates/greycard-slint/ui/panel/title-row.slint
+#, fuzzy
+msgid "Open the download page"
+msgstr "未ダウンロード"
+
+#. Help menu: under the version note
+#: crates/greycard-slint/ui/panel/title-row.slint
+msgid "Not now: do not offer {} again"
+msgstr "後で：{}を今後表示しない"
 
 #. Jobs list: its title
 #: crates/greycard-slint/ui/panel/title-row.slint

@@ -408,16 +408,6 @@ msgstr "Masquer le panneau"
 msgid "Import..."
 msgstr "Importer..."
 
-#. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/app.slint
-msgid "{} is available"
-msgstr "{} est disponible"
-
-#. Help menu: under the version note
-#: crates/greycard-slint/ui/app.slint
-msgid "Not now: do not offer {} again"
-msgstr "Pas maintenant : ne plus proposer {}"
-
 #. Help menu: the keys sheet, with the key that opens it
 #: crates/greycard-slint/ui/app.slint
 msgid "Keys (?)"
@@ -3334,6 +3324,44 @@ msgstr[1] "File d'exportation"
 #: crates/greycard-slint/ui/panel/title-row.slint
 msgid "Workspaces"
 msgstr ""
+
+#. The title row's notifications button, and whether one waits
+#: crates/greycard-slint/ui/panel/title-row.slint
+#, fuzzy
+msgid "Notifications"
+msgstr "Sélection"
+
+#. The title row's notifications button, and whether one waits
+#: crates/greycard-slint/ui/panel/title-row.slint
+msgid "Notifications: 1 new"
+msgstr ""
+
+#. Notifications' popover: its title
+#: crates/greycard-slint/ui/panel/title-row.slint
+msgid "NOTIFICATIONS"
+msgstr ""
+
+#. Notifications' popover, empty
+#: crates/greycard-slint/ui/panel/title-row.slint
+#, fuzzy
+msgid "Nothing new."
+msgstr "file vide"
+
+#. Help menu: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/title-row.slint
+msgid "{} is available"
+msgstr "{} est disponible"
+
+#. Notifications: under a newer version's line
+#: crates/greycard-slint/ui/panel/title-row.slint
+#, fuzzy
+msgid "Open the download page"
+msgstr "non téléchargé"
+
+#. Help menu: under the version note
+#: crates/greycard-slint/ui/panel/title-row.slint
+msgid "Not now: do not offer {} again"
+msgstr "Pas maintenant : ne plus proposer {}"
 
 #. Jobs list: its title
 #: crates/greycard-slint/ui/panel/title-row.slint
