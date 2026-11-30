@@ -50,6 +50,16 @@ msgstr "校樣：{}"
 msgid "Proof: {} · gamut"
 msgstr "校樣：{} · 色域"
 
+#. Cull's corner pill: the camera's own JPEG is on screen
+#: crates/greycard-slint/ui/app.slint
+msgid "Camera JPEG"
+msgstr "相機 JPEG"
+
+#. Cull's corner pill: the frame developed is on screen
+#: crates/greycard-slint/ui/app.slint
+msgid "Developed"
+msgstr "已處理"
+
 #. Menu bar: a menu's title
 #: crates/greycard-slint/ui/app.slint
 msgid "File"
@@ -1019,16 +1029,8 @@ msgid "Picture"
 msgstr "影像"
 
 #: crates/greycard-slint/ui/panel/cull.slint
-msgid "Camera JPEG"
-msgstr "相機 JPEG"
-
-#: crates/greycard-slint/ui/panel/cull.slint
 msgid "Camera JPEG pictures"
 msgstr "相機 JPEG 影像"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Developed"
-msgstr "已處理"
 
 #: crates/greycard-slint/ui/panel/cull.slint
 msgid "Developed pictures"
@@ -3356,6 +3358,16 @@ msgstr "相機預覽"
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Soft proof on (S turns it off)"
 msgstr "螢幕校樣已開啟（按 S 關閉）"
+
+#. Cull's corner pill's tip, over the camera's JPEG
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid "The camera's JPEG, as shot; click to show it developed"
+msgstr ""
+
+#. Cull's corner pill's tip, over the developed frame
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid "Developed with its edit; click to show the camera's JPEG"
+msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
 #: crates/greycard-slint/ui/panel/viewport.slint

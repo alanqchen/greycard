@@ -7354,3 +7354,22 @@ fn entering_developed_culling_with_the_defringe_dropper_redevelops() {
         "developed again with the defringe on"
     );
 }
+
+/// The picture Cull shows is named in its corner, as the soft proof's
+/// is in Develop, and a click on the name shows the other one.
+#[test]
+fn culls_corner_names_its_picture_and_a_click_swaps_it() {
+    let (app, state, _worker) = modes_window();
+    assert_eq!(app.get_cull_badge(), "", "none outside Cull");
+    crate::testing::open_loupe(&app);
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert_eq!(app.get_cull_badge(), crate::tr!("Camera JPEG"));
+    assert_eq!(crate::testing::count_id(&app, "Viewport::cull-pill"), 1);
+    crate::testing::all_by_id(&app, "Viewport::cull-pill")[0].invoke_accessible_default_action();
+    crate::testing::settle(&app);
+    assert_eq!(seen(&app, &state), Seen::CullDeveloped);
+    assert_eq!(app.get_cull_badge(), crate::tr!("Developed"));
+    crate::testing::all_by_id(&app, "Viewport::cull-pill")[0].invoke_accessible_default_action();
+    crate::testing::settle(&app);
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+}

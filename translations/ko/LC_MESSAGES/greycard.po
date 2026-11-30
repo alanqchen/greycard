@@ -52,6 +52,16 @@ msgstr "교정: {}"
 msgid "Proof: {} · gamut"
 msgstr "교정: {} · 색역"
 
+#. Cull's corner pill: the camera's own JPEG is on screen
+#: crates/greycard-slint/ui/app.slint
+msgid "Camera JPEG"
+msgstr "카메라 JPEG"
+
+#. Cull's corner pill: the frame developed is on screen
+#: crates/greycard-slint/ui/app.slint
+msgid "Developed"
+msgstr "현상됨"
+
 #. Menu bar: a menu's title
 #: crates/greycard-slint/ui/app.slint
 msgid "File"
@@ -1023,16 +1033,8 @@ msgid "Picture"
 msgstr "이미지"
 
 #: crates/greycard-slint/ui/panel/cull.slint
-msgid "Camera JPEG"
-msgstr "카메라 JPEG"
-
-#: crates/greycard-slint/ui/panel/cull.slint
 msgid "Camera JPEG pictures"
 msgstr "카메라 JPEG 이미지"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Developed"
-msgstr "현상됨"
 
 #: crates/greycard-slint/ui/panel/cull.slint
 msgid "Developed pictures"
@@ -3367,6 +3369,16 @@ msgstr "카메라 미리 보기"
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Soft proof on (S turns it off)"
 msgstr "소프트 교정 켬 (S로 끄기)"
+
+#. Cull's corner pill's tip, over the camera's JPEG
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid "The camera's JPEG, as shot; click to show it developed"
+msgstr ""
+
+#. Cull's corner pill's tip, over the developed frame
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid "Developed with its edit; click to show the camera's JPEG"
+msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
 #: crates/greycard-slint/ui/panel/viewport.slint

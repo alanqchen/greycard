@@ -2596,6 +2596,14 @@ export component App inherits Window {
     out property <string> proof-badge: (root.proofing && !root.culling)
         ? (root.gamut-warning ? @tr("Proof: {} · gamut", root.proof-shown) : @tr("Proof: {}", root.proof-shown))
         : "";
+    /// Which picture Cull shows, for the pill in the picture's corner
+    /// (as the proof's is in Develop): the camera's JPEG or the frame
+    /// developed. Empty outside Cull.
+    out property <string> cull-badge: root.culling
+        // Cull's corner pill: the camera's own JPEG is on screen
+        ? @tr("Camera JPEG")
+        // Cull's corner pill: the frame developed is on screen
+        : root.cull-developed ? @tr("Developed") : "";
     property <string> proof-shown: root.proof-profile == "File"
         ? (root.proof-file-stem == "" ? @tr("File") : root.proof-file-stem) : root.proof-profile;
     in-out property <string> proof-profile: "sRGB";
@@ -4603,6 +4611,9 @@ export component App inherits Window {
                 develop-badge: root.develop-badge;
                 proof-badge: root.proof-badge;
                 proof-off => { root.proofing = false; root.proof-changed(); }
+                cull-badge: root.cull-badge;
+                cull-camera: root.culling;
+                cull-badge-clicked => { root.cull-source-asked(!root.cull-developed); }
                 frame-rating: root.frame-rating;
                 frame-flag: root.frame-flag;
                 frame-label: root.frame-label;

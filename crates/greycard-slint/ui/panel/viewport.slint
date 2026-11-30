@@ -152,6 +152,13 @@ export component Viewport inherits Rectangle {
     /// and a click on the pill turns it off. Empty for none.
     in property <string> proof-badge;
     callback proof-off();
+    /// In Cull, which picture is on screen, for the same corner (with
+    /// the proof's after it when that is on too); a click on it shows
+    /// the other. Empty outside Cull.
+    in property <string> cull-badge;
+    /// Whether that picture is the camera's JPEG.
+    in property <bool> cull-camera;
+    callback cull-badge-clicked();
     in property <int> frame-rating;
     in property <int> frame-flag;
     in property <int> frame-label;
@@ -938,7 +945,7 @@ export component Viewport inherits Rectangle {
     // The soft proof, named, in the top left corner: a stray S looks
     // like a broken render without it. The pill is the only part of
     // it that takes the pointer, and a click on it is the way out.
-    if root.proof-badge != "": proof-pill := Rectangle {
+    if root.proof-badge != "" && root.cull-badge == "": proof-pill := Rectangle {
         x: Theme.space-3;
         y: Theme.space-3;
         width: proof-word.preferred-width + 2 * Theme.space-2;
@@ -960,6 +967,40 @@ export component Viewport inherits Rectangle {
         TipArea {
             words: @tr("Soft proof on (S turns it off)");
             clicked => { root.proof-off(); }
+        }
+    }
+    // Cull's picture, named in the same corner, so a thumbnail drawn
+    // from the edit and a camera JPEG drawn without it are told apart.
+    // Over the compared frames, whose names hold their own corners, it
+    // sits at the top's middle. Not over the placeholder, which says
+    // what it is itself.
+    if root.cull-badge != "" && !root.placeholder: cull-pill := Rectangle {
+        property <bool> compared: root.compare-tiles.length > 0;
+        x: self.compared ? (parent.width - self.width) / 2 : Theme.space-3;
+        y: Theme.space-3;
+        width: cull-word.preferred-width + 2 * Theme.space-2;
+        height: 20px;
+        border-radius: Theme.radius-sm;
+        background: root.plate-ground;
+        accessible-role: button;
+        accessible-label: cull-word.text;
+        accessible-action-default => { root.cull-badge-clicked(); }
+        cull-word := Text {
+            // Said by the pill, which it names.
+            accessible-role: none;
+            text: root.proof-badge == "" ? root.cull-badge : root.cull-badge + " · " + root.proof-badge;
+            color: Theme.over-text;
+            font-size: Theme.font-xs;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+        TipArea {
+            words: root.cull-camera
+                // Cull's corner pill's tip, over the camera's JPEG
+                ? @tr("The camera's JPEG, as shot; click to show it developed")
+                // Cull's corner pill's tip, over the developed frame
+                : @tr("Developed with its edit; click to show the camera's JPEG");
+            clicked => { root.cull-badge-clicked(); }
         }
     }
     // The compare view's frames: a rule round the one the

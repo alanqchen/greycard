@@ -52,6 +52,16 @@ msgstr "Proef: {}"
 msgid "Proof: {} · gamut"
 msgstr "Proef: {} · gamut"
 
+#. Cull's corner pill: the camera's own JPEG is on screen
+#: crates/greycard-slint/ui/app.slint
+msgid "Camera JPEG"
+msgstr "Camera-JPEG"
+
+#. Cull's corner pill: the frame developed is on screen
+#: crates/greycard-slint/ui/app.slint
+msgid "Developed"
+msgstr "Ontwikkeld"
+
 #. Menu bar: a menu's title
 #: crates/greycard-slint/ui/app.slint
 msgid "File"
@@ -1026,16 +1036,8 @@ msgid "Picture"
 msgstr "Beeld"
 
 #: crates/greycard-slint/ui/panel/cull.slint
-msgid "Camera JPEG"
-msgstr "Camera-JPEG"
-
-#: crates/greycard-slint/ui/panel/cull.slint
 msgid "Camera JPEG pictures"
 msgstr "Camera-JPEG's"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Developed"
-msgstr "Ontwikkeld"
 
 #: crates/greycard-slint/ui/panel/cull.slint
 msgid "Developed pictures"
@@ -3405,6 +3407,16 @@ msgstr "cameravoorvertoning"
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Soft proof on (S turns it off)"
 msgstr "Softproef aan (S zet hem uit)"
+
+#. Cull's corner pill's tip, over the camera's JPEG
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid "The camera's JPEG, as shot; click to show it developed"
+msgstr ""
+
+#. Cull's corner pill's tip, over the developed frame
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid "Developed with its edit; click to show the camera's JPEG"
+msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
 #: crates/greycard-slint/ui/panel/viewport.slint
