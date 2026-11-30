@@ -297,6 +297,23 @@ export component Filmstrip inherits Rectangle {
                     x: cell.bot-rail-x + cell.bot-rail-w - self.width - (t.stack > 1 ? strip-stack.width + 4px : 0px);
                     y: cell.bot-y + (cell.rail-h - self.height) / 2;
                 }
+                // The file's name under the bottom rail, cut short to the
+                // cell; the hover's tip below has it whole.
+                name-text := Text {
+                    // Said by the cell, which it names.
+                    accessible-role: none;
+                    x: 0;
+                    y: cell.bot-y + cell.rail-h + 2px;
+                    width: parent.width;
+                    // To the cell's foot, the descenders' room.
+                    height: parent.height - self.y;
+                    text: t.name;
+                    color: in-set ? Theme.text : Theme.text-secondary;
+                    font-size: Theme.font-xs;
+                    horizontal-alignment: center;
+                    vertical-alignment: top;
+                    overflow: elide;
+                }
                 // Hovering a strip cell shows its file name, capture time,
                 // and dimensions in a tooltip above the cell.
                 NameTip {

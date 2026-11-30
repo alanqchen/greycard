@@ -735,8 +735,10 @@ fn cell_rows(model: slint::ModelRc<crate::ThumbCell>) -> Vec<i32> {
 fn five_thousand() -> (App, Rc<Shared>, Vec<PathBuf>) {
     use crate::panel::deliver::deliver;
     let app = window(5000);
+    // Tall enough for four of the grid's rows over the strip, with its
+    // names: the counts below are of that layout.
     app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        .set_size(slint::LogicalSize::new(1500.0, 969.0));
     let files = crate::testing::folder(5000);
     let (state, _worker) = crate::testing::state_for(&app, files.clone());
     state.borrow_mut().current = Some(0);
@@ -827,8 +829,10 @@ fn the_rows_take_the_pictures_shapes_and_the_screen_stays_put() {
 fn shapes_that_come_later_keep_the_selection_and_the_end_in_view() {
     use crate::panel::deliver::deliver;
     let app = window(120);
+    // Tall enough for the grid's last four rows to be at its end with
+    // the strip's names under it: the walk below is of that layout.
     app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        .set_size(slint::LogicalSize::new(1500.0, 969.0));
     let files = crate::testing::folder(120);
     let (state, _worker) = crate::testing::state_for(&app, files.clone());
     state.borrow_mut().current = Some(0);
@@ -1154,12 +1158,22 @@ fn a_portraits_cell_is_the_floors_and_a_landscapes_is_its_picture() {
     for ring in &rings {
         assert_eq!(ring.size().height, strip::PHOTO + 2.0 * strip::RING);
     }
-    // Filmstrip cells omit filenames below the thumbnail; the bottom
-    // rail holds ratings and the +JPEG/stack badges.
-    for name in names {
+    let ring_foot = rings[0].absolute_position().y + rings[0].size().height;
+    // Each name's box is its cell's width, a portrait's the floor, and
+    // it is under the ring and the bottom rail (ratings and the +JPEG
+    // and stack badges) below it.
+    for (name, left, width) in [
+        (names[0], el + p_left, p_width),
+        (names[1], el + l_left, l_width),
+    ] {
+        let text = crate::testing::cell_names(&app, name)
+            .into_iter()
+            .find(|e| e.absolute_position().x == left)
+            .unwrap_or_else(|| panic!("{name} under its cell"));
+        assert_eq!(text.size().width, width);
         assert!(
-            crate::testing::cell_names(&app, name).is_empty(),
-            "{name} under its cell"
+            text.absolute_position().y >= ring_foot + 16.0,
+            "{name} over the bottom rail"
         );
     }
 }

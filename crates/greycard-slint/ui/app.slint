@@ -344,10 +344,12 @@ export component App inherits Window {
     in property <length> strip-pad: 12px;
     property <length> strip-top-pad: 6px;
     property <length> strip-foot: max(root.strip-pad, ScrollBars.band - 2px);
-    /// A cell's height: the picture in its ring, plus top and bottom
-    /// badge rails. No name under it: the hover says the file's.
+    /// A cell's height: the picture in its ring, the top and bottom
+    /// badge rails (16 px each, 2 px clear of it), and under them, 2 px
+    /// clear, the name's line: 13 px for its 11 px text and a `space-1`
+    /// under it for the descenders.
     property <length> strip-cell-h: root.strip-photo + root.strip-cell-rest;
-    property <length> strip-cell-rest: 2 * root.strip-ring + 36px;
+    property <length> strip-cell-rest: 2 * root.strip-ring + 36px + 2px + 13px + Theme.space-1;
     /// The strip's cells, each its picture's shape: where a row's cell
     /// is along the row, how long the row is, the rows a scroll shows,
     /// and the scroll that shows a row, asked of the arithmetic in
