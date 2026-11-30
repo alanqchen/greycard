@@ -177,7 +177,7 @@ impl Serialize for Camera {
         let named = !self.profile.is_embedded();
         let table = self.look_table && named;
         let curve = self.tone_curve && named;
-        let amount = named && (self.amount - 1.0).abs() >= 1e-4;
+        let amount = self.writes_amount();
         let mut st = s.serialize_struct(
             "Camera",
             1 + usize::from(table) + usize::from(curve) + usize::from(amount),
@@ -206,6 +206,12 @@ impl Camera {
     /// Choose a profile on the panel. Choosing the one already chosen
     /// changes nothing, so an old edit keeps its picture; any other
     /// choice is [`Camera::take`].
+    /// Whether the amount is written: on a named profile, away from
+    /// 100%. The file's write floor counts it ([`crate::levels`]).
+    pub(crate) fn writes_amount(&self) -> bool {
+        !self.profile.is_embedded() && (self.amount - 1.0).abs() >= 1e-4
+    }
+
     pub fn choose(&mut self, profile: ProfileChoice) {
         if profile != self.profile {
             // The tone curve's switch stays as it was from one DCP to
