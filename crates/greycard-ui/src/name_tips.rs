@@ -181,8 +181,8 @@ fn the_grids_names_and_folders_cut_short_come_up_whole() {
         .iter()
         .find(|p| p.1 > 100.0)
         .expect("the long name in the grid");
-    // The picture above the name says nothing.
-    rest(&app, (long.0, long.1 - 40.0));
+    // The picture under the name says nothing.
+    rest(&app, (long.0, long.1 + 40.0));
     assert_eq!(app.get_tip_text(), "", "nothing over the picture");
     // A re-flow, a picture's shape come in, moves the cells under a
     // still pointer: the name goes with it.

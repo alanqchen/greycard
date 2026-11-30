@@ -676,13 +676,15 @@ mod tests {
     /// The viewport's badge under the sheet is not a cell's.
     fn drawn_badges(app: &App) -> usize {
         [
-            "GridSheet::cell-badges",
+            "GridSheet::g-stars",
             "GridSheet::tile-badges",
-            "Filmstrip::cell-badges",
+            "Filmstrip::strip-stars",
         ]
         .into_iter()
         .flat_map(|id| crate::testing::all_by_id(app, id))
         .filter(|e| e.accessible_label().is_some_and(|l| !l.is_empty()))
+        // Drawn: a cell's stars take no room while they show none.
+        .filter(|e| e.size().width > 0.0)
         .count()
     }
 

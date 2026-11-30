@@ -334,12 +334,13 @@ top, until you open it.
   **Ctrl+G**, or choose **Stack 3 frames** on the frame menu. The frame
   you are on goes on top. The frames must be in one folder, and a
   collection's view makes none.
-- **The badge:** a closed stack's top carries a layers mark and how
-  many frames it holds, at its picture's bottom right. Click it, or
-  press **S** in the grid, to open the stack: its frames follow the top,
-  marked "2/5" and so on, on a band of their own in the grid. Click or
-  **S** again to close it. In culling and the loupe **S** is the soft
-  proof, so open a stack there by its badge on the filmstrip.
+- **The button:** a closed stack's top carries a button with a layers
+  mark and how many frames it holds, at the right of its bottom line.
+  Click it, or press **S** in the grid, to open the stack: its frames
+  follow the top on a band of their own, in the grid and the filmstrip,
+  each saying its place, "2/5" and so on. The top's button, "1/5",
+  closes it again, as **S** does. In culling and the loupe **S** is the
+  soft proof, so open a stack there by its button on the filmstrip.
 - **Stack bursts** on the frame menu finds the bursts in the folders
   you are looking at, frames taken up to two seconds apart that look
   alike, and stacks each one, closed, with its sharpest frame on top,

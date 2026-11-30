@@ -5368,7 +5368,7 @@ fn librarys_loupe_comes_back_from_its_grid() {
                     .map(|e| (e.absolute_position(), e.size()))
                     .find(|(_, size)| size.width > 120.0)
                     .expect("the grid's cell");
-                let (x, y) = (at.x + size.width / 2.0, at.y - 40.0);
+                let (x, y) = (at.x + size.width / 2.0, at.y + size.height + 40.0);
                 let position = slint::LogicalPosition::new(x, y);
                 let button = slint::platform::PointerEventButton::Left;
                 app.window()

@@ -205,6 +205,7 @@ msgstr "Vlag verwijderen"
 msgid "Rating"
 msgstr "Waardering"
 
+#. Spoken by a screen reader for a thumbnail: unrated
 #: crates/greycard-slint/ui/app.slint
 msgid "No stars"
 msgstr "Geen sterren"

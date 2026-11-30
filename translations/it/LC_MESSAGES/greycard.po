@@ -207,6 +207,7 @@ msgstr "Togli contrassegno"
 msgid "Rating"
 msgstr "Valutazione"
 
+#. Spoken by a screen reader for a thumbnail: unrated
 #: crates/greycard-slint/ui/app.slint
 msgid "No stars"
 msgstr "Nessuna stella"

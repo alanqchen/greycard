@@ -278,6 +278,10 @@ export component App inherits Window {
     callback stack-unmake();
     callback stack-toggle();
     callback stack-badge(int);
+    /// A rating or a flag set by a click on a strip or grid cell's own
+    /// line, by its row: "rating" with 0 to 5, "flag" with 0 to 2. It
+    /// acts as the frame menu's does, on the set the cell is in.
+    callback cell-meta(int, string, int);
     callback stack-top(bool);
     callback stack-step(int);
     callback stack-remove();
@@ -344,12 +348,11 @@ export component App inherits Window {
     in property <length> strip-pad: 12px;
     property <length> strip-top-pad: 6px;
     property <length> strip-foot: max(root.strip-pad, ScrollBars.band - 2px);
-    /// A cell's height: the picture in its ring, the top and bottom
-    /// badge rails (16 px each, 2 px clear of it), and under them, 2 px
-    /// clear, the name's line: 13 px for its 11 px text and a `space-1`
-    /// under it for the descenders.
+    /// A cell's height: the picture in its ring and the lines above and
+    /// below it (16 px each, 2 px clear of it): the name above, the
+    /// stars, flag and stack below.
     property <length> strip-cell-h: root.strip-photo + root.strip-cell-rest;
-    property <length> strip-cell-rest: 2 * root.strip-ring + 36px + 2px + 13px + Theme.space-1;
+    property <length> strip-cell-rest: 2 * root.strip-ring + 36px;
     /// The strip's cells, each its picture's shape: where a row's cell
     /// is along the row, how long the row is, the rows a scroll shows,
     /// and the scroll that shows a row, asked of the arithmetic in
@@ -6062,6 +6065,7 @@ export component App inherits Window {
             }
             frame-menu(r, x, y) => { root.frame-menu-at(r, x, y); }
             stack-clicked(r) => { root.stack-badge(r); }
+            cell-meta(r, k, v) => { root.cell-meta(r, k, v); }
             menu-shown => { return root.menu-shown(); }
             ctrl-click-menu: root.ctrl-click-menu;
             menu-at: root.grid-open ? -1 : root.menu-at;
@@ -6237,6 +6241,7 @@ export component App inherits Window {
         }
         frame-menu(r, x, y) => { root.frame-menu-at(r, x, y); }
         stack-clicked(r) => { root.stack-badge(r); }
+        cell-meta(r, k, v) => { root.cell-meta(r, k, v); }
         menu-shown => { return root.menu-shown(); }
         elide-name(n, a, f) => { return root.elide-name(n, a, f); }
         side-visit(back) => { root.visit-folder(back); }

@@ -1158,22 +1158,21 @@ fn a_portraits_cell_is_the_floors_and_a_landscapes_is_its_picture() {
     for ring in &rings {
         assert_eq!(ring.size().height, strip::PHOTO + 2.0 * strip::RING);
     }
-    let ring_foot = rings[0].absolute_position().y + rings[0].size().height;
-    // Each name's box is its cell's width, a portrait's the floor, and
-    // it is under the ring and the bottom rail (ratings and the +JPEG
-    // and stack badges) below it.
+    let ring_top = rings[0].absolute_position().y;
+    // Each name runs its cell's width, in 3 px from either edge, a
+    // portrait's the floor, on the line above the ring.
     for (name, left, width) in [
         (names[0], el + p_left, p_width),
         (names[1], el + l_left, l_width),
     ] {
         let text = crate::testing::cell_names(&app, name)
             .into_iter()
-            .find(|e| e.absolute_position().x == left)
-            .unwrap_or_else(|| panic!("{name} under its cell"));
-        assert_eq!(text.size().width, width);
+            .find(|e| e.absolute_position().x == left + 3.0)
+            .unwrap_or_else(|| panic!("{name} over its cell"));
+        assert_eq!(text.size().width, width - 6.0);
         assert!(
-            text.absolute_position().y >= ring_foot + 16.0,
-            "{name} over the bottom rail"
+            text.absolute_position().y + text.size().height <= ring_top,
+            "{name} above the picture"
         );
     }
 }

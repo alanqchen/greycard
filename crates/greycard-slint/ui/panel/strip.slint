@@ -4,7 +4,7 @@
 
 import { Theme } from "../theme.slint";
 import { StripPlace, Thumb, ThumbCell } from "../structs.slint";
-import { JpegPill, NameTip, ScrollBand, ThumbBadges, ThumbFlag, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
+import { CellFlag, CellStars, JpegPill, NameTip, ScrollBand, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
 
 export component Filmstrip inherits Rectangle {
     /// The name of the file under the pointer, for the strip's bar to
@@ -28,6 +28,9 @@ export component Filmstrip inherits Rectangle {
     /// A click on a stack's badge: the stack of that row opened or
     /// closed.
     callback stack-clicked(int);
+    /// A rating or a flag set on a cell's own line, by its row: "rating"
+    /// with 0 to 5 stars, "flag" with 0, 1 (pick) or 2 (reject).
+    callback cell-meta(int, string, int);
     /// Whether the frame menu is up: a press that closes it reaches
     /// the cell under it too, and is not a click there.
     pure callback menu-shown() -> bool;
@@ -137,6 +140,26 @@ export component Filmstrip inherits Rectangle {
             // the row's height or the floor its name needs: the picture
             // in the ring, centered when the cell is wider, the name
             // under the ring across the cell, a gap between cells.
+            // An open stack's band, as the grid draws one: a ground
+            // under each member's cell, reaching half the gap to its
+            // neighbors so the run reads as one, its ends rounded.
+            // Under the cells, a walk of its own.
+            for c in root.cells: Rectangle {
+                property <StripPlace> p: root.strip-place(c.row, root.shape);
+                property <bool> first: c.thumb.stack-place == 1;
+                property <bool> last: c.thumb.stack-place == c.thumb.stack;
+                property <length> reach: 4px;
+                visible: c.thumb.stack > 1 && c.thumb.stack-open;
+                x: self.p.x - self.reach;
+                y: root.strip-pad - self.reach;
+                width: self.p.width + 2 * self.reach;
+                height: root.cell-h + 2 * self.reach;
+                background: Theme.border;
+                border-top-left-radius: self.first ? Theme.radius-md : 0;
+                border-bottom-left-radius: self.first ? Theme.radius-md : 0;
+                border-top-right-radius: self.last ? Theme.radius-md : 0;
+                border-bottom-right-radius: self.last ? Theme.radius-md : 0;
+            }
             for c in root.cells: cell := Rectangle {
                 property <int> i: c.row;
                 property <Thumb> t: c.thumb;
@@ -177,31 +200,17 @@ export component Filmstrip inherits Rectangle {
                 property <length> frame-y: self.rail-h + self.rail-gap;
                 property <length> bot-y: self.frame-y + self.photo-h + 2 * self.ring + self.rail-gap;
                 property <length> rail-glyph: clamp(root.strip-photo / 8.5, 10px, 12px);
-                property <length> max-rail-w: max(0px, self.width - 4px);
-                property <length> base-rail-w: min(self.photo-w, self.max-rail-w);
-                // Top and bottom rails align to the photo's left/right edges,
-                // expanding symmetrically toward the cell edges only when
-                // the photo is too narrow for the visible badges/icons.
-                property <length> top-need: (strip-flag.visible ? strip-flag.width + 4px : 0px)
-                    + (t.version != "" ? 32px : 0px)
-                    + (marks.visible ? marks.width + (strip-flag.visible || t.version != "" ? 4px : 0px) : 0px);
-                property <length> top-rail-w: clamp(self.top-need, self.base-rail-w, self.max-rail-w);
-                property <length> top-rail-x: clamp(
-                    cell.p.inset + cell.ring - max(0px, self.top-rail-w - self.photo-w) / 2,
-                    2px,
-                    max(2px, self.width - 2px - self.top-rail-w)
-                );
-                property <length> bot-left-w: t.rating > 0 ? cell-badges.width : 0px;
-                property <length> bot-right-w: (t.paired ? 36px : 0px)
-                    + (t.stack > 1 ? strip-stack.width + (t.paired ? 4px : 0px) : 0px);
-                property <length> bot-need: self.bot-left-w + self.bot-right-w
-                    + (self.bot-left-w > 0 && self.bot-right-w > 0 ? 4px : 0px);
-                property <length> bot-rail-w: clamp(self.bot-need, self.base-rail-w, self.max-rail-w);
-                property <length> bot-rail-x: clamp(
-                    cell.p.inset + cell.ring - max(0px, self.bot-rail-w - self.photo-w) / 2,
-                    2px,
-                    max(2px, self.width - 2px - self.bot-rail-w)
-                );
+                // The lines above and below run the cell's width, in from
+                // its edges, whatever the picture's.
+                property <length> line-x: 3px;
+                property <length> line-w: max(0px, self.width - 2 * self.line-x);
+                // Where the picture is, for the marks on its corners.
+                property <length> pic-x: self.p.inset + self.ring;
+                property <length> pic-y: self.frame-y + self.ring;
+                // A labeled frame's whole cell tinted toward its label,
+                // as the grid's plate is.
+                background: t.label == 0 ? transparent : Theme.plate-tint(Theme.surface, t.label);
+                border-radius: Theme.radius-sm;
                 // The ring and the hover's ground hug the picture.
                 frame := Rectangle {
                     x: cell.p.inset;
@@ -241,81 +250,50 @@ export component Filmstrip inherits Rectangle {
                             vertical-alignment: center;
                         }
                     }
-                    // Color label bar flush along the bottom edge of the photo.
-                    if t.label > 0: Rectangle {
-                        x: ring;
-                        y: ring + photo-h - 3px;
-                        width: photo-w;
-                        height: 3px;
-                        background: Theme.label-color(t.label);
-                    }
                 }
-                // Pick / Reject flag on the top-left rail (aligned to photo).
-                strip-flag := ThumbFlag {
-                    visible: t.flag > 0;
-                    x: cell.top-rail-x;
-                    y: (cell.rail-h - self.height) / 2;
-                    flag: t.flag;
-                    glyph: min(cell.rail-glyph, 11px);
-                }
-                // Status marks on the top-right rail (aligned to photo).
-                marks := ThumbMarks {
+                // The top line: the file's name, cut short to the cell,
+                // and "+JPEG" at its right for a raw with the camera's
+                // JPEG beside it.
+                strip-jpeg := JpegPill {
+                    visible: t.paired;
                     flat: true;
                     lit: on;
-                    x: cell.top-rail-x + cell.top-rail-w - self.width;
+                    glyph: 9px;
+                    x: cell.line-x + cell.line-w - self.width;
                     y: (cell.rail-h - self.height) / 2;
+                }
+                name-text := Text {
+                    // Said by the cell, which it names.
+                    accessible-role: none;
+                    x: cell.line-x;
+                    y: 0;
+                    width: max(0px, cell.line-w - (t.paired ? strip-jpeg.width + 3px : 0px));
+                    height: cell.rail-h;
+                    text: t.name;
+                    color: in-set || t.label > 0 ? Theme.text : Theme.text-secondary;
+                    font-size: 10px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                // On the picture's corners, to read and not to click: a
+                // version's name at its top left, the status marks at its
+                // top right.
+                marks := ThumbMarks {
+                    x: cell.pic-x + photo-w - self.width - 2px;
+                    y: cell.pic-y + 2px;
                     edited: t.edited;
                     cropped: t.cropped;
                     denoised: t.denoised;
                     exported: t.exported;
                     collected: t.collected;
-                    glyph: min(cell.rail-glyph, 11.5px);
+                    glyph: 8px;
                 }
-                // Version name beside the flag on the top-left rail.
-                ThumbTag {
-                    flat: true;
-                    x: cell.top-rail-x + (strip-flag.visible ? strip-flag.width + 4px : 0px);
-                    y: (cell.rail-h - self.height) / 2;
+                if t.version != "": ThumbTag {
+                    x: cell.pic-x + 2px;
+                    y: cell.pic-y + 2px;
                     name: t.version;
-                    glyph: 9.5px;
-                    most: max(0px, cell.top-rail-x + cell.top-rail-w - self.x
-                        - (marks.visible ? marks.width + 6px : 0px));
-                }
-                // White stars on the bottom-left rail (aligned to photo).
-                cell-badges := ThumbBadges {
-                    flat: true;
-                    x: cell.bot-rail-x;
-                    y: cell.bot-y + (cell.rail-h - self.height) / 2;
-                    rating: t.rating;
-                    flag: t.flag;
-                    label: t.label;
-                    stars: root.meta-stars;
-                    glyph: 10px;
-                }
-                // "+JPEG" on the bottom-right rail left of the stack badge.
-                if t.paired: JpegPill {
-                    flat: true;
-                    lit: on;
-                    glyph: 9.5px;
-                    x: cell.bot-rail-x + cell.bot-rail-w - self.width - (t.stack > 1 ? strip-stack.width + 4px : 0px);
-                    y: cell.bot-y + (cell.rail-h - self.height) / 2;
-                }
-                // The file's name under the bottom rail, cut short to the
-                // cell; the hover's tip below has it whole.
-                name-text := Text {
-                    // Said by the cell, which it names.
-                    accessible-role: none;
-                    x: 0;
-                    y: cell.bot-y + cell.rail-h + 2px;
-                    width: parent.width;
-                    // To the cell's foot, the descenders' room.
-                    height: parent.height - self.y;
-                    text: t.name;
-                    color: in-set ? Theme.text : Theme.text-secondary;
-                    font-size: Theme.font-xs;
-                    horizontal-alignment: center;
-                    vertical-alignment: top;
-                    overflow: elide;
+                    glyph: 8px;
+                    most: max(0px, photo-w - 4px - (marks.visible ? marks.width + 3px : 0px));
                 }
                 // Hovering a strip cell shows its file name, capture time,
                 // and dimensions in a tooltip above the cell.
@@ -406,12 +384,30 @@ export component Filmstrip inherits Rectangle {
                         if (!self.menu) { root.frame-double-clicked(i); }
                     }
                 }
-                // The stack's badge in the bottom-right rail, over the
-                // cell's press so a click on it is the badge's.
+                // The bottom line, after the cell's press so a click on
+                // it is its own: the stars at the left, and the flag and
+                // the stack's control at the right, set by a click under
+                // the pointer as the frame menu sets them.
+                property <bool> live: tt.has-hover || strip-stars.hovered || strip-flag.hovered;
+                strip-stars := CellStars {
+                    x: cell.line-x;
+                    y: cell.bot-y + (cell.rail-h - self.height) / 2;
+                    rating: t.rating;
+                    stars: root.meta-stars;
+                    live: cell.live;
+                    glyph: 9px;
+                    rated(n) => {
+                        root.focus-keys();
+                        root.cell-meta(i, "rating", n);
+                    }
+                }
+                // An open stack's control on its top member alone; the
+                // others say their place.
                 strip-stack := ThumbStack {
                     flat: true;
-                    glyph: 9.5px;
-                    x: cell.bot-rail-x + cell.bot-rail-w - self.width;
+                    top-only: true;
+                    glyph: 8.5px;
+                    x: cell.line-x + cell.line-w - self.width;
                     y: cell.bot-y + (cell.rail-h - self.height) / 2;
                     count: t.stack;
                     place: t.stack-place;
@@ -419,6 +415,17 @@ export component Filmstrip inherits Rectangle {
                     clicked => {
                         root.focus-keys();
                         root.stack-clicked(i);
+                    }
+                }
+                strip-flag := CellFlag {
+                    x: strip-stack.x - self.width - (t.stack > 1 ? 4px : 0px);
+                    y: cell.bot-y + (cell.rail-h - self.height) / 2;
+                    flag: t.flag;
+                    live: cell.live;
+                    glyph: 9px;
+                    flagged(f) => {
+                        root.focus-keys();
+                        root.cell-meta(i, "flag", f);
                     }
                 }
             }

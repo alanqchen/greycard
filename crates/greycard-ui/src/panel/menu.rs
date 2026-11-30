@@ -175,6 +175,39 @@ fn spawn_reveal(path: &Path, mut cmd: std::process::Command) -> std::io::Result<
 /// Settle what a right-click on browser row `row` (-1: the frame on
 /// screen, from the viewport) is about, and fill the menu's checks
 /// and counts for it.
+/// A rating or a flag set on cell `row`'s own line: the change on the
+/// set that cell is in, as the frame menu sets it, the cell chosen
+/// first when it is not in the set, as a right-click chooses it.
+pub(crate) fn cell_meta(
+    state: &Rc<Shared>,
+    app: &App,
+    worker: &Rc<Worker>,
+    row: i32,
+    kind: &str,
+    value: i32,
+) {
+    let Some(change) = menu_change(kind, value) else {
+        return;
+    };
+    let file = {
+        let st = state.borrow();
+        usize::try_from(row)
+            .ok()
+            .and_then(|r| st.views.shown.get(r).copied())
+    };
+    let Some(file) = file else {
+        return;
+    };
+    let click = {
+        let st = state.borrow();
+        selection::right_click(&st.views.picked, st.current, file)
+    };
+    if let selection::Click::Open(_) = click {
+        app.invoke_select(row);
+    }
+    meta_on_selection(state, app, worker, change);
+}
+
 pub(crate) fn menu_asked(state: &Rc<Shared>, app: &App, row: i32) {
     let file = {
         let st = state.borrow();
@@ -252,6 +285,18 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if let Some(change) = menu_change(&kind, value) {
                 meta_on_selection(&state, &app, &worker, change);
             }
+        });
+    }
+    // A rating or a flag set by a click on a cell's own line: on the set
+    // the cell is in, as the frame menu's are, the cell chosen first
+    // when it is not in it (`selection::right_click`).
+    {
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
+        app.on_cell_meta(move |row, kind, value| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            cell_meta(&state, &app, &worker, row, &kind, value);
         });
     }
     // The menu's Copy: the frame right-clicked, which is not always
@@ -431,6 +476,79 @@ mod tests {
         app.window().dispatch_event(WindowEvent::KeyReleased {
             text: slint::platform::Key::Escape.into(),
         });
+    }
+
+    /// A rating or a flag set on a cell's own line acts as the frame
+    /// menu's does: on the set when the cell is in it, the set kept;
+    /// outside it, on that frame alone, opened.
+    #[test]
+    fn a_cells_stars_and_flag_set_it_as_the_menu_does() {
+        let app = window(6);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        let (state, _worker) = state_for(&app, folder(6));
+        app.invoke_select(1);
+        state.borrow_mut().views.picked = vec![1, 3];
+        let metas = |state: &Rc<Shared>| -> Vec<(u8, Flag)> {
+            state
+                .borrow()
+                .sidecars
+                .iter()
+                .map(|s| (s.meta.rating, s.meta.flag))
+                .collect()
+        };
+        // In the set: the set takes it, and stays.
+        app.invoke_cell_meta(3, "flag".into(), 1);
+        assert_eq!(chosen_frames(&state.borrow()), vec![1, 3]);
+        let got = metas(&state);
+        assert_eq!((got[1].1, got[3].1), (Flag::Pick, Flag::Pick));
+        // Outside it: that frame alone, opened.
+        app.invoke_cell_meta(4, "rating".into(), 3);
+        assert_eq!(state.borrow().current, Some(4));
+        assert_eq!(chosen_frames(&state.borrow()), vec![4]);
+        let ratings: Vec<u8> = metas(&state).iter().map(|m| m.0).collect();
+        assert_eq!(ratings, [0, 0, 0, 0, 3, 0]);
+        // Its own rating again takes it off, as the stars send.
+        app.invoke_cell_meta(4, "rating".into(), 0);
+        assert_eq!(metas(&state)[4].0, 0);
+    }
+
+    /// Under the pointer a strip cell's stars show all five, and a click
+    /// on the third rates that frame three, as the cell asks.
+    #[test]
+    fn a_click_on_a_strip_cells_third_star_rates_it_three() {
+        use i_slint_backend_testing::ElementHandle;
+        let app = window(6);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        let (state, _worker) = state_for(&app, folder(6));
+        app.invoke_select(0);
+        let (cx, cy) = strip_cell(&app, 2);
+        let to = |x: f32, y: f32| {
+            app.window().dispatch_event(WindowEvent::PointerMoved {
+                position: slint::LogicalPosition::new(x, y),
+            });
+            slint::platform::update_timers_and_animations();
+        };
+        to(cx, cy);
+        // The cell's stars: the one in its column, under the pointer.
+        let stars = ElementHandle::find_by_element_id(&app, "Filmstrip::strip-stars")
+            .find(|e| {
+                let (at, size) = (e.absolute_position(), e.size());
+                size.width > 0.0 && at.x <= cx && cx < at.x + 120.0
+            })
+            .expect("the cell's stars, all five under the pointer");
+        let (at, size) = (stars.absolute_position(), stars.size());
+        let pitch = size.width / 5.0;
+        let (x, y) = (at.x + 2.5 * pitch, at.y + size.height / 2.0);
+        to(x, y);
+        let button = PointerEventButton::Left;
+        let position = slint::LogicalPosition::new(x, y);
+        app.window()
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        app.window()
+            .dispatch_event(WindowEvent::PointerReleased { position, button });
+        assert_eq!(state.borrow().sidecars[2].meta.rating, 3);
     }
 
     #[test]

@@ -205,6 +205,7 @@ msgstr "플래그 해제"
 msgid "Rating"
 msgstr "등급"
 
+#. Spoken by a screen reader for a thumbnail: unrated
 #: crates/greycard-slint/ui/app.slint
 msgid "No stars"
 msgstr "별 없음"

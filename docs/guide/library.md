@@ -112,27 +112,32 @@ while you edit the frame on screen, so your own develop comes first.
 While pictures are being made, the status line says how many are
 left.
 
-### Edited and exported marks
+### What a thumbnail shows
 
-Small marks sit in the top right corner of a thumbnail, in the grid
-and the filmstrip, each on its own:
+A thumbnail is the same in the grid and the filmstrip, three lines
+deep:
 
-- a **pencil** on a frame whose edit is not the default;
-- a **crop** mark on a frame whose edit crops or straightens it;
-- **sparkles** on a frame whose edit uses the learned denoiser;
-- a **picture with a down arrow** on a frame that has been exported;
-- a **bookmark** on a frame that is in a collection (see
-  [Collections](#collections));
-- **+JPEG** on a raw with the camera's JPEG beside it (below). In the
-  filmstrip it sits under the picture, on the right.
+- **Above the picture,** the file's name, cut short to the cell (rest
+  the pointer on it to see it whole, when it was taken and, once known,
+  its size), and **+JPEG** at its right on a raw with the camera's JPEG
+  beside it (below).
+- **On the picture,** small marks at its top right corner, each on its
+  own: **sliders** on a frame whose edit is not the default, a **crop**
+  mark on one whose edit crops or straightens it, **sparkles** on one
+  whose edit uses the learned denoiser, and a **bookmark** on one in a
+  collection (see [Collections](#collections)). A version's name sits
+  at its top left.
+- **Below the picture,** the stars at the left, and at the right the
+  flag and, on a stack, its button (see
+  [Stacks](culling.md#stacks)).
 
-The filmstrip names each file under its picture, cut short to the
-picture's width. Rest the pointer on one to see its whole name, when
-it was taken and, once known, its size.
+A frame with a color label has its whole cell tinted that color.
 
-A frame shows every mark it has. The exported mark stays after you
-undo past the export, or the export's row leaves the history. A
-version wears its own pencil and exported mark, and its own bookmark.
+Rest the pointer on a thumbnail and all five stars and both flags show.
+Click a star to rate the frame that many, or its own rating again to
+take it off, and click the flag or the reject to set it, or again to
+clear it. As on the frame menu, a click on a frame in the selection
+sets the whole selection; on another frame, that frame alone.
 
 ### A raw and its camera JPEG
 

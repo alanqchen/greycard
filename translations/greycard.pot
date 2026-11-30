@@ -194,6 +194,7 @@ msgstr ""
 msgid "Rating"
 msgstr ""
 
+#. Spoken by a screen reader for a thumbnail: unrated
 #: crates/greycard-slint/ui/app.slint
 msgid "No stars"
 msgstr ""

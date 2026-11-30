@@ -205,6 +205,7 @@ msgstr "Markierung aufheben"
 msgid "Rating"
 msgstr "Bewertung"
 
+#. Spoken by a screen reader for a thumbnail: unrated
 #: crates/greycard-slint/ui/app.slint
 msgid "No stars"
 msgstr "Keine Sterne"

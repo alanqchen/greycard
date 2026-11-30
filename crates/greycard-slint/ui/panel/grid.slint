@@ -4,7 +4,7 @@
 
 import { Theme, MenuFit } from "../theme.slint";
 import { Thumb, ThumbCell, FilterChip, FacetRow, FolderTile, SortMenu, GridHead, GridPlace, CollectionChoice } from "../structs.slint";
-import { ButtonKeys, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, ThumbFlag, JpegPill, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
+import { ButtonKeys, CellFlag, CellStars, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, JpegPill, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
 import { FilterBar, FilterRoom, FilterTab, SortButton } from "filter.slint";
 import { FilterPresets } from "../widgets/filter-presets.slint";
 import { FilterState } from "../stores/filters.slint";
@@ -66,6 +66,9 @@ export component GridSheet inherits Rectangle {
     /// A click on a stack's badge: the stack of that row opened or
     /// closed.
     callback stack-clicked(int);
+    /// A rating or a flag set on a cell's own line, by its row: "rating"
+    /// with 0 to 5 stars, "flag" with 0, 1 (pick) or 2 (reject).
+    callback cell-meta(int, string, int);
     /// Whether the frame menu is up: a press that closes it reaches
     /// the cell under it too, and is not a click there.
     pure callback menu-shown() -> bool;
@@ -879,11 +882,11 @@ export component GridSheet inherits Rectangle {
                     property <length> top-rail: root.lightbox ? 0px : 18px;
                     property <length> bot-rail: root.lightbox ? 0px : max(0px, root.grid-label - 18px);
                     property <length> rail-glyph: clamp(root.grid-cell / 16, 10px, 12px);
-                    property <length> flag-glyph: min(self.rail-glyph, 11.5px);
                     border-radius: Theme.radius-md;
-                    // Color labels show as a flush 3 px bottom bar on the
-                    // photo (matching the filmstrip), keeping the tile ground clean.
-                    background: transparent;
+                    // A labeled frame's whole plate is tinted toward its
+                    // label (`plate-tint`), so a run of one color reads
+                    // at a glance across the sheet; none in the lightbox.
+                    background: t.label == 0 || root.lightbox ? transparent : Theme.plate-tint(Theme.sheet, t.label);
                     border-width: root.lightbox ? (on ? 2px : (in-set ? 1px : 0)) : 0px;
                     // On a white surround the blue is lost: the dark one.
                     // The current frame on the sheet as the strip has it,
@@ -919,15 +922,6 @@ export component GridSheet inherits Rectangle {
                         opacity: t.offline ? 0.4
                             : (!root.lightbox && t.flag == 2 ? 0.45
                             : (root.lightbox && t.pending ? 0.5 : 1));
-                    }
-                    // Color label bar flush along the photo's bottom edge,
-                    // matching the filmstrip.
-                    if !root.lightbox && t.label > 0: Rectangle {
-                        x: Theme.space-1 + (parent.box-w - parent.shown-w) / 2;
-                        y: parent.top-rail + Theme.space-1 + (parent.box-h + parent.shown-h) / 2 - 3px;
-                        width: parent.shown-w;
-                        height: 3px;
-                        background: Theme.label-color(t.label);
                     }
                     // Frame the selection ring tightly around the photo
                     // itself rather than boxing the top/bottom rails.
@@ -984,115 +978,43 @@ export component GridSheet inherits Rectangle {
                     property <length> shown-h: t.image.width > 0 && t.image.height > 0
                         ? min(self.box-h, self.box-w * t.image.height / t.image.width)
                         : self.box-h;
-                    // Top rail aligns to the thumbnail's left/right edges,
-                    // expanding symmetrically up to `box-w` only when the
-                    // thumbnail is too narrow for the visible icons.
-                    property <int> mark-count: (t.edited ? 1 : 0) + (t.cropped ? 1 : 0)
-                        + (t.denoised ? 1 : 0) + (t.exported || t.queue-done ? 1 : 0)
-                        + (t.collected ? 1 : 0);
-                    property <length> top-marks-w: self.mark-count > 0
-                        ? self.mark-count * min(self.rail-glyph, 11.5px) + (self.mark-count - 1) * 2px
-                        : 0px;
-                    property <length> top-left-w: (t.flag > 0 ? self.flag-glyph + 4px : 0px)
-                        + (t.stack > 1 ? grid-stack.width + 4px : 0px)
-                        + (t.paired ? 36px + 4px : 0px)
-                        + (t.version != "" ? 40px : 0px);
-                    property <length> top-rail-w: clamp(
-                        self.top-left-w + self.top-marks-w
-                            + (self.top-left-w > 0 && self.top-marks-w > 0 ? 4px : 0px),
-                        self.shown-w,
-                        self.box-w
-                    );
-                    property <length> top-rail-x: Theme.space-1 + (self.box-w - self.top-rail-w) / 2;
-                    // Top rail above the photo in Library Grid: flag,
-                    // clickable stack slot (drawn after TouchArea), +JPEG,
-                    // and version tag on the left; status marks on the right.
+                    // Where the picture is drawn in its box.
+                    property <length> pic-x: Theme.space-1 + (self.box-w - self.shown-w) / 2;
+                    property <length> pic-y: self.top-rail + Theme.space-1 + (self.box-h - self.shown-h) / 2;
+                    // The top line: the file's name, cut short in its
+                    // middle to the cell, and "+JPEG" at its right for a
+                    // raw with the camera's JPEG beside it.
                     if !root.lightbox: Rectangle {
-                        x: cell.top-rail-x;
+                        x: Theme.space-1;
                         y: 0;
-                        width: cell.top-rail-w;
-                        height: 16px;
-                        g-flag := ThumbFlag {
-                            x: 0;
-                            y: (parent.height - self.height) / 2;
-                            flag: t.flag;
-                            glyph: cell.flag-glyph;
+                        width: cell.box-w;
+                        height: cell.top-rail;
+                        // The whole name's width, so the elision stays
+                        // free of a binding cycle.
+                        name-measure := Text {
+                            visible: false;
+                            width: 0px;
+                            height: 0px;
+                            text: t.name;
+                            font-size: Theme.font-xs;
                         }
                         g-jpeg := JpegPill {
                             visible: t.paired;
                             flat: true;
                             lit: on;
                             glyph: 9.5px;
-                            x: (g-flag.visible ? g-flag.width + 4px : 0px)
-                                + (t.stack > 1 ? grid-stack.width + 4px : 0px);
-                            y: (parent.height - self.height) / 2;
-                        }
-                        ThumbTag {
-                            flat: true;
-                            x: (g-flag.visible ? g-flag.width + 4px : 0px)
-                                + (t.stack > 1 ? grid-stack.width + 4px : 0px)
-                                + (t.paired ? g-jpeg.width + 4px : 0px);
-                            y: (parent.height - self.height) / 2;
-                            name: t.version;
-                            glyph: 9.5px;
-                            most: max(0px, parent.width - self.x
-                                - (g-marks.visible ? g-marks.width + 6px : 0px));
-                        }
-                        g-marks := ThumbMarks {
-                            flat: true;
-                            lit: on;
                             x: parent.width - self.width;
                             y: (parent.height - self.height) / 2;
-                            edited: t.edited;
-                            cropped: t.cropped;
-                            denoised: t.denoised;
-                            exported: t.exported || t.queue-done;
-                            collected: t.collected;
-                            glyph: min(cell.rail-glyph, 11.5px);
-                        }
-                    }
-                    // Bottom rail under the photo in Library Grid: crisp
-                    // white stars aligned to the thumbnail's left edge,
-                    // filename aligned to the thumbnail's right edge even
-                    // when unrated. Expands up to `box-w` only when the
-                    // thumbnail is too narrow for stars + filename.
-                    if !root.lightbox: Rectangle {
-                        property <string> raw-name: t.version != "" ? t.version : t.name;
-                        property <length> stars-w: t.rating > 0 ? cell-badges.width + 6px : 0px;
-                        property <length> needed-w: self.stars-w + name-measure.preferred-width;
-                        width: clamp(self.needed-w, cell.shown-w, cell.box-w);
-                        x: Theme.space-1 + (cell.box-w - self.width) / 2;
-                        y: parent.top-rail + parent.p.pic;
-                        height: parent.bot-rail;
-                        // Hidden measurement of the full filename so width
-                        // and middle-elision stay free of binding cycles.
-                        name-measure := Text {
-                            visible: false;
-                            width: 0px;
-                            height: 0px;
-                            text: parent.raw-name;
-                            font-size: Theme.font-xs;
-                        }
-                        cell-badges := ThumbBadges {
-                            flat: true;
-                            x: 0;
-                            y: (parent.height - self.height) / 2;
-                            rating: t.rating;
-                            flag: t.flag;
-                            label: t.label;
-                            stars: root.meta-stars;
-                            glyph: clamp(root.grid-cell / 16, 9.5px, 11px);
                         }
                         cell-name := Text {
                             // Said by the cell, which it names.
                             accessible-role: none;
-                            x: parent.stars-w;
-                            width: max(0px, parent.width - self.x);
+                            x: 0;
+                            width: max(0px, parent.width - (t.paired ? g-jpeg.width + 4px : 0px));
                             height: parent.height;
-                            text: root.elide-name(parent.raw-name, self.width, name-measure.preferred-width);
-                            color: in-set ? Theme.text : Theme.text-secondary;
+                            text: root.elide-name(t.name, self.width, name-measure.preferred-width);
+                            color: in-set || t.label > 0 ? Theme.text : Theme.text-secondary;
                             font-size: Theme.font-xs;
-                            horizontal-alignment: right;
                             vertical-alignment: center;
                             overflow: elide;
                             // Cut short, the whole name at the pointer.
@@ -1104,8 +1026,7 @@ export component GridSheet inherits Rectangle {
                                 row-hover: ct.has-hover;
                                 shape: root.grid-shape;
                                 // Over the name, not the picture.
-                                hover: ct.has-hover && ct.mouse-y >= cell.top-rail + cell.p.pic
-                                    && ct.mouse-y < cell.top-rail + cell.p.pic + cell.bot-rail;
+                                hover: ct.has-hover && ct.mouse-y < cell.top-rail;
                                 pointer-x: ct.mouse-x;
                                 pointer-y: ct.mouse-y;
                                 downs: ct.downs;
@@ -1113,6 +1034,28 @@ export component GridSheet inherits Rectangle {
                                 quiet: root.menu-shown();
                             }
                         }
+                    }
+                    // On the picture's corners, what the frame is and has
+                    // been through, to read and not to click: a version's
+                    // name at its top left, the status marks at its top
+                    // right.
+                    g-marks := ThumbMarks {
+                        visible: !root.lightbox && self.any;
+                        x: cell.pic-x + cell.shown-w - self.width - 3px;
+                        y: cell.pic-y + 3px;
+                        edited: t.edited;
+                        cropped: t.cropped;
+                        denoised: t.denoised;
+                        exported: t.exported || t.queue-done;
+                        collected: t.collected;
+                        glyph: min(cell.rail-glyph, 11px);
+                    }
+                    if !root.lightbox && t.version != "": ThumbTag {
+                        x: cell.pic-x + 3px;
+                        y: cell.pic-y + 3px;
+                        name: t.version;
+                        glyph: 9px;
+                        most: max(0px, cell.shown-w - 6px - (g-marks.visible ? g-marks.width + 4px : 0px));
                     }
                     // In the lightbox when asked, on-photo badges on its
                     // tile's picture, which fills the cell.
@@ -1249,14 +1192,36 @@ export component GridSheet inherits Rectangle {
                         // The frame under the pointer, in the loupe.
                         double-clicked => { if (!self.menu) { root.loupe-asked(); } }
                     }
-                    // The stack's badge in the top-left rail (after the
-                    // cell's press so a click on it is the badge's), or
-                    // on the picture's bottom-right in the lightbox.
+                    // The bottom line, after the cell's press so a click
+                    // on it is its own: the stars at the left, and at the
+                    // right the flag and the stack's control. Under the
+                    // pointer the stars and both flags show, to be set by
+                    // a click, as the frame menu's Rating, Pick and
+                    // Reject set them.
+                    property <bool> live: !root.lightbox && (ct.has-hover || g-stars.hovered || g-flag.hovered);
+                    property <length> bot-y: self.top-rail + self.p.pic;
+                    g-stars := CellStars {
+                        visible: !root.lightbox;
+                        x: Theme.space-1;
+                        y: cell.bot-y + (cell.bot-rail - self.height) / 2;
+                        // None drawn in the lightbox.
+                        rating: root.lightbox ? 0 : t.rating;
+                        stars: root.meta-stars;
+                        live: cell.live;
+                        glyph: clamp(root.grid-cell / 16, 9.5px, 11px);
+                        rated(n) => {
+                            root.focus-keys();
+                            root.cell-meta(i, "rating", n);
+                        }
+                    }
+                    // An open stack's control on its top member alone; the
+                    // others say their place.
                     grid-stack := ThumbStack {
                         visible: !root.lightbox && t.stack > 1;
                         flat: true;
-                        x: cell.top-rail-x + (t.flag > 0 ? cell.flag-glyph + 4px : 0px);
-                        y: (16px - self.height) / 2;
+                        top-only: true;
+                        x: Theme.space-1 + cell.box-w - self.width;
+                        y: cell.bot-y + (cell.bot-rail - self.height) / 2;
                         count: t.stack;
                         place: t.stack-place;
                         open: t.stack-open;
@@ -1264,6 +1229,18 @@ export component GridSheet inherits Rectangle {
                         clicked => {
                             root.focus-keys();
                             root.stack-clicked(i);
+                        }
+                    }
+                    g-flag := CellFlag {
+                        visible: !root.lightbox;
+                        x: grid-stack.x - self.width - (t.stack > 1 ? 6px : 0px);
+                        y: cell.bot-y + (cell.bot-rail - self.height) / 2;
+                        flag: t.flag;
+                        live: cell.live;
+                        glyph: min(cell.rail-glyph, 11px);
+                        flagged(f) => {
+                            root.focus-keys();
+                            root.cell-meta(i, "flag", f);
                         }
                     }
                     // In the lightbox too, on its tile's picture, which

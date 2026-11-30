@@ -206,6 +206,7 @@ msgstr "Usuń flagę"
 msgid "Rating"
 msgstr "Ocena"
 
+#. Spoken by a screen reader for a thumbnail: unrated
 #: crates/greycard-slint/ui/app.slint
 msgid "No stars"
 msgstr "Bez gwiazdek"

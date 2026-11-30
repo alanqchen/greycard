@@ -236,15 +236,23 @@ export component ThumbStack inherits Rectangle {
     /// at rest too.
     in property <bool> light-ground: false;
     in property <bool> flat: false;
+    /// An open stack's control on its top member alone: the others
+    /// show their place as plain words, not a button, so one press
+    /// stands for the stack (S and the frame menu still reach it from
+    /// any member).
+    in property <bool> top-only: false;
+    property <bool> quiet: root.top-only && root.open && root.place != 1;
     callback clicked();
     visible: root.count > 1;
     width: root.count > 1 ? row.preferred-width : 0px;
     height: root.flat ? root.glyph + 5px : root.glyph + 6px;
     border-radius: Theme.radius-sm;
-    background: root.flat
-        ? (touch.has-hover ? Theme.hover : Theme.raised)
+    background: root.quiet ? transparent : root.flat
+        ? (root.open && root.top-only ? (touch.has-hover ? Theme.hover : Theme.selection)
+            : touch.has-hover ? Theme.hover : Theme.raised)
         : (touch.has-hover || root.light-ground ? Theme.over-plate-dense : #00000080);
     accessible-role: button;
+    accessible-enabled: !root.quiet;
     accessible-label: root.open
         // Spoken by a screen reader: a thumbnail's stack badge
         ? @tr("Photo {} of a stack of {}, open", root.place, root.count)
@@ -256,7 +264,7 @@ export component ThumbStack inherits Rectangle {
         padding-right: root.flat ? 4px : root.glyph / 3;
         spacing: root.flat ? 2.5px : root.glyph / 4.5;
         alignment: center;
-        Rectangle {
+        if !root.quiet: Rectangle {
             width: root.glyph;
             height: root.height;
             Image {
@@ -280,8 +288,125 @@ export component ThumbStack inherits Rectangle {
         }
     }
     touch := TouchArea {
+        enabled: !root.quiet;
         mouse-cursor: MouseCursor.pointer;
         clicked => { root.clicked(); }
+    }
+}
+
+
+// A cell's stars on its bottom line, set by a click: as many as it has
+// at rest, so an unrated frame shows none; under the pointer all of
+// them, the unset ones faint, the run up to the star under the pointer
+// lit as a click there would leave it. A click on the frame's own
+// rating takes it off, as Lightroom's thumbnail stars do.
+export component CellStars inherits Rectangle {
+    in property <int> rating;
+    in property <int> stars: 5;
+    in property <length> glyph: 10px;
+    /// The cell is under the pointer: every star shows, to be set.
+    in property <bool> live;
+    /// A star under the pointer, for the cell's own hover to hold.
+    out property <bool> hovered: area.has-hover;
+    callback rated(int);
+    property <int> shown: root.live ? root.stars : min(root.rating, root.stars);
+    property <length> pitch: root.glyph + 1.5px;
+    property <int> under: area.has-hover ? min(root.stars, floor(area.mouse-x / root.pitch) + 1) : 0;
+    width: root.shown > 0 ? root.shown * root.pitch - 1.5px : 0px;
+    height: root.glyph + 4px;
+    accessible-role: slider;
+    accessible-label: root.rating == 0
+        // Spoken by a screen reader for a thumbnail: unrated
+        ? @tr("No stars")
+        // Spoken by a screen reader for a thumbnail: its stars
+        : @tr("{n} star" | "{n} stars" % min(root.rating, root.stars));
+    accessible-value: root.rating;
+    accessible-action-increment => { root.rated(min(root.stars, root.rating + 1)); }
+    accessible-action-decrement => { root.rated(max(0, root.rating - 1)); }
+    for s in root.shown: Image {
+        x: s * root.pitch;
+        y: (root.height - self.height) / 2;
+        width: root.glyph;
+        height: root.glyph;
+        source: @image-url("../icons/star.svg");
+        accessible-role: none;
+        colorize: root.under > 0
+            ? (s < root.under ? Theme.text : Theme.text-muted)
+            : (s < root.rating ? Theme.text : Theme.text-muted);
+        opacity: root.under == 0 && s >= root.rating ? 0.55 : 1;
+    }
+    area := TouchArea {
+        enabled: root.live;
+        mouse-cursor: MouseCursor.pointer;
+        clicked => {
+            let n = min(root.stars, floor(self.mouse-x / root.pitch) + 1);
+            root.rated(n == root.rating ? 0 : n);
+        }
+    }
+}
+
+
+// A cell's flag on its bottom line, set by a click: at rest the pick or
+// the reject it has, or nothing; under the pointer both, the one it has
+// lit, a click on either setting it and a click on the one it has
+// taking it off.
+export component CellFlag inherits Rectangle {
+    in property <int> flag;
+    in property <length> glyph: 10px;
+    in property <bool> live;
+    out property <bool> hovered: pick-area.has-hover || reject-area.has-hover;
+    callback flagged(int);
+    property <bool> show-pick: root.live || root.flag == 1;
+    property <bool> show-reject: root.live || root.flag == 2;
+    property <length> gap: 4px;
+    width: (root.show-pick ? root.glyph : 0px) + (root.show-reject ? root.glyph : 0px)
+        + (root.show-pick && root.show-reject ? root.gap : 0px);
+    height: root.glyph + 4px;
+    pick := Rectangle {
+        x: 0;
+        width: root.show-pick ? root.glyph : 0px;
+        visible: root.show-pick;
+        accessible-role: button;
+        // A thumbnail's flag: the pick, or its button under the pointer
+        accessible-label: @tr("Pick");
+        accessible-checked: root.flag == 1;
+        accessible-action-default => { root.flagged(root.flag == 1 ? 0 : 1); }
+        Image {
+            y: (parent.height - self.height) / 2;
+            width: root.glyph;
+            height: root.glyph;
+            source: @image-url("../icons/flag-filled.svg");
+            colorize: root.flag == 1 || pick-area.has-hover ? Theme.text : Theme.text-muted;
+            accessible-role: none;
+        }
+        pick-area := TouchArea {
+            enabled: root.live;
+            mouse-cursor: MouseCursor.pointer;
+            clicked => { root.flagged(root.flag == 1 ? 0 : 1); }
+        }
+    }
+    reject := Rectangle {
+        x: pick.width + (root.show-pick && root.show-reject ? root.gap : 0px);
+        width: root.show-reject ? root.glyph : 0px;
+        visible: root.show-reject;
+        accessible-role: button;
+        // A thumbnail's flag: the reject, or its button under the pointer
+        accessible-label: @tr("Reject");
+        accessible-checked: root.flag == 2;
+        accessible-action-default => { root.flagged(root.flag == 2 ? 0 : 2); }
+        Image {
+            y: (parent.height - self.height) / 2;
+            width: root.glyph;
+            height: root.glyph;
+            source: @image-url("../icons/x.svg");
+            colorize: root.flag == 2 ? Theme.label-red : reject-area.has-hover ? Theme.text : Theme.text-muted;
+            accessible-role: none;
+        }
+        reject-area := TouchArea {
+            enabled: root.live;
+            mouse-cursor: MouseCursor.pointer;
+            clicked => { root.flagged(root.flag == 2 ? 0 : 2); }
+        }
     }
 }
 
