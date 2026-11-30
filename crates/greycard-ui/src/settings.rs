@@ -104,11 +104,6 @@ pub(crate) struct Settings {
     /// flipped.
     #[serde(default = "on", deserialize_with = "bool_on_leniently")]
     pub(crate) grid_wheel: bool,
-    /// Where the masks list floats over the picture (§757): its offset
-    /// from the picture's top right corner, logical pixels; none for
-    /// that corner. Written as a drag of it ends.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) masks_place: Option<[f32; 2]>,
     /// The panel's info card expanded: the body, the size, the file and
     /// the time under the exposure, kept from photo to photo. Written
     /// as it is clicked.
@@ -868,7 +863,6 @@ impl Default for Settings {
             one_section: false,
             grid_cell: crate::grid::CELL,
             grid_wheel: true,
-            masks_place: None,
             info_expanded: false,
             lightbox_across: crate::lightbox::ACROSS,
             range_sample: crate::panel::viewport::SAMPLE_SIZES[0],
@@ -1488,7 +1482,6 @@ mod tests {
             one_section: true,
             grid_cell: 256.0,
             grid_wheel: false,
-            masks_place: Some([-40.0, 12.0]),
             info_expanded: true,
             lightbox_across: 5,
             range_sample: 21,

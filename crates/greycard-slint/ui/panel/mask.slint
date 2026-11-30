@@ -211,12 +211,14 @@ export component AdjustmentsList inherits Section {
     in property <length> room: 1000px;
     property <int> max-rows: 6;
     // What the list takes besides its rows: its block's padding (8 +
-    // 8) and the line under it (1), the header (16) with its padding
-    // (8 + 8), the box's padding round the body (8 + 8), the list's
-    // border (2), and New mask (28), right under it: 95 px.
-    property <length> chrome: Theme.space-2 * 2 + 1px + Theme.space-2 + Theme.icon + Theme.space-2 + Theme.space-2 * 2 + 2px + Theme.control-height;
-    // The least view of the sections a row is given up for: none when
-    // the list floats over the picture (§757), with no sections under.
+    // 8) and the line under it (1), the header (New mask's 22) with its
+    // padding (8 + 8), the box's padding round the body (8 + 8), the
+    // list's border (2), and the chosen mask's controls under it (28):
+    // 101 px.
+    property <length> chrome: Theme.space-2 * 2 + 1px + Theme.space-2 + Theme.control-height-sm + Theme.space-2
+        + Theme.space-2 * 2 + 2px + Theme.control-height;
+    // The least view of the sections under the list a row is given up
+    // for.
     in property <length> sections-view: 214px;
     // Set when the room changes, not bound: the window's height itself
     // answers to what is laid out in it, this list among it, and a
@@ -238,7 +240,7 @@ export component AdjustmentsList inherits Section {
         root.menu-opening();
         new-shape-menu.open(max(0px, root.width - 170px), 28px);
     }
-    // Landscape menu timer (handled here since the float owns shape creation).
+    // Landscape menu timer (handled here since the list owns shape creation).
     Timer {
         interval: 1ms;
         running: root.landscape-menu-shown;
@@ -306,7 +308,9 @@ export component AdjustmentsList inherits Section {
         background: Theme.base;
         border-width: 1px;
         border-color: Theme.border;
-        height: min(rows.preferred-height, max(root.pitch, min(root.max-rows * root.pitch + 180px, root.room - root.chrome - 20px))) + 2px;
+        // The rows, and the chosen mask's parts under its row (up to
+        // 180 px more), within what leaves the sections their view.
+        height: min(rows.preferred-height, max(root.pitch, min(root.max-rows * root.pitch + 180px, root.room - root.chrome - root.sections-view))) + 2px;
         menu := ContextMenuArea {
             x: 0;
             y: 0;
