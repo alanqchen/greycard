@@ -1910,6 +1910,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
+            crate::panel::sync::clear_active_preset(&mut st, &app);
             st.develop.edit = read_edit(&app, &st.develop.edit, st.develop.target);
             // The tone curve's switch is off for a profile with no curve
             // (or one not in the list): kept, it would be written and

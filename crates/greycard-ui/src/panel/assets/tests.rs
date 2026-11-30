@@ -2219,6 +2219,34 @@ fn the_tone_curve_switch_shows_for_a_profile_with_a_curve() {
     assert!(!state.borrow().develop.edit.camera.tone_curve, "not back");
 }
 
+/// A profile's Amount is that profile's: another one picked starts at
+/// 100%, in the edit and on the slider, and the same one picked again
+/// keeps it.
+#[test]
+fn another_profile_starts_at_full_amount() {
+    let (app, state, _worker) = profile_window();
+    let (a, b) = (
+        "Camera/Canon EOS 850D/Camera Standard",
+        "Camera/Canon EOS Rebel T8i/Adobe Standard",
+    );
+    app.set_camera_profile(a.into());
+    app.invoke_camera_profile_picked();
+    app.set_camera_profile_amount(1.5);
+    let edit = read_edit(&app, &state.borrow().develop.edit, None);
+    assert_eq!(edit.camera.amount, 1.5);
+    state.borrow_mut().develop.edit = edit;
+    app.invoke_camera_profile_picked();
+    assert_eq!(
+        state.borrow().develop.edit.camera.amount,
+        1.5,
+        "the same one"
+    );
+    app.set_camera_profile(b.into());
+    app.invoke_camera_profile_picked();
+    assert_eq!(state.borrow().develop.edit.camera.amount, 1.0);
+    assert_eq!(app.get_camera_profile_amount(), 1.0);
+}
+
 /// Under the profile's own curve the look list dims a look whose
 /// table for the picture's curve is fitted, leaves a general one
 /// lit, and asks for no refit; with the switch off the fitted

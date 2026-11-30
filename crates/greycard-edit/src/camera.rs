@@ -177,7 +177,7 @@ impl Serialize for Camera {
         let named = !self.profile.is_embedded();
         let table = self.look_table && named;
         let curve = self.tone_curve && named;
-        let amount = named && (self.amount - 1.0).abs() >= 1e-4;
+        let amount = self.writes_amount();
         let mut st = s.serialize_struct(
             "Camera",
             1 + usize::from(table) + usize::from(curve) + usize::from(amount),
@@ -218,6 +218,14 @@ impl Camera {
                 amount: 1.0,
             });
         }
+    }
+
+    /// Whether the amount is written: on a named profile, away from
+    /// 100%. A field past schema 10 (`sparse::census::LATER`), so a
+    /// state that writes it raises its file's write floor
+    /// ([`crate::sidecar::Floors::of`]).
+    pub(crate) fn writes_amount(&self) -> bool {
+        !self.profile.is_embedded() && (self.amount - 1.0).abs() >= 1e-4
     }
 
     /// Clamp a camera profile look-table amount to `0.0..=2.0`,

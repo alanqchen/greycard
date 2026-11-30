@@ -386,11 +386,14 @@ impl Floors {
         write: VERSION,
     };
 
-    /// The floors a file holding `meta` is written with (§763): this
-    /// build's, the write floor raised to [`crate::WRITES`] while the
-    /// meta holds a credit or a place, which an older build would drop.
-    pub fn for_meta(meta: &crate::meta::Meta) -> Floors {
-        if meta.credit.is_empty() && meta.place.is_empty() {
+    /// The floors a file holding `meta` and the states `edits` is
+    /// written with (§763): this build's, the write floor raised to
+    /// [`crate::WRITES`] while the meta holds a credit or a place, or a
+    /// state writes a field past schema 10 (a profile's amount), either
+    /// of which an older build would drop on its next write.
+    pub fn of<'a>(meta: &crate::meta::Meta, mut edits: impl Iterator<Item = &'a Edit>) -> Floors {
+        let later = edits.any(|e| e.camera.writes_amount());
+        if meta.credit.is_empty() && meta.place.is_empty() && !later {
             Floors::OURS
         } else {
             Floors {
@@ -544,7 +547,7 @@ impl Serialize for Sidecar {
             original_at: u64,
         }
         let mut out = Out {
-            floors: Floors::for_meta(&self.meta),
+            floors: Floors::of(&self.meta, self.edits()),
             line: &self.line,
             stop: None,
             meta: &self.meta,

@@ -1113,7 +1113,14 @@ impl Preset {
     }
 }
 
+/// `a` taken `t` of the way to `b`, held to `lo..=hi`. A value the
+/// preset leaves as it is stays as it is, in range or not: a sidecar
+/// may hold one past a slider's ends (an import, a wider range then),
+/// and a preset that does not move it must not clip it.
 fn lerp(a: f32, b: f32, t: f32, lo: f32, hi: f32) -> f32 {
+    if a == b {
+        return a;
+    }
     (a + (b - a) * t).clamp(lo, hi)
 }
 
@@ -1161,7 +1168,9 @@ fn scale_light(b: &crate::Light, t: &crate::Light, a: f32) -> crate::Light {
     out.exposure = lerp(b.exposure, t.exposure, a, -5.0, 5.0);
     let bc = b.tone.contrast.max(1e-3);
     let tc = t.tone.contrast.max(1e-3);
-    out.tone.contrast = (bc * (tc / bc).powf(a)).clamp(0.5, 2.0);
+    if b.tone.contrast != t.tone.contrast {
+        out.tone.contrast = (bc * (tc / bc).powf(a)).clamp(0.5, 2.0);
+    }
     out.tone.highlights = lerp(b.tone.highlights, t.tone.highlights, a, -2.0, 2.0);
     out.tone.midtones = lerp(b.tone.midtones, t.tone.midtones, a, -2.0, 2.0);
     out.tone.shadows = lerp(b.tone.shadows, t.tone.shadows, a, -2.0, 2.0);
@@ -3479,5 +3488,24 @@ mod tests {
         assert!((boosted.curves.parametric.highlights + 0.8).abs() < 1e-5);
         assert!((boosted.curves.rgb[1][1] - 0.7).abs() < 1e-5);
         assert!((boosted.vignette.amount + 2.0).abs() < 1e-5);
+    }
+
+    /// A value past its slider's ends that the preset does not move is
+    /// left as it is at any amount, not clipped to the range.
+    #[test]
+    fn apply_scaled_leaves_what_the_preset_does_not_move() {
+        let mut base = Edit::default();
+        base.light.exposure = 7.0;
+        base.light.tone.contrast = 3.0;
+        base.grain.amount = 1.5;
+        let mut look = base.clone();
+        look.color.saturation = 0.5;
+        let preset = Preset::from_edit("Sat", &look, &[Section::Light, Section::Color]);
+        for amount in [0.5, 1.5] {
+            let out = preset.apply_scaled(&base, amount);
+            assert_eq!(out.light.exposure, 7.0, "{amount}");
+            assert_eq!(out.light.tone.contrast, 3.0, "{amount}");
+            assert_eq!(out.grain.amount, 1.5, "{amount}");
+        }
     }
 }

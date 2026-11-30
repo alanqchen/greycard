@@ -1256,6 +1256,46 @@ fn a_preset_click_with_one_frame_selected_is_unchanged() {
     crate::testing::remove_dir_retry(&dir);
 }
 
+/// A change made after a preset through the develop's own path (a
+/// repair patch, a fill, a heal stroke) lets the preset go, so its
+/// Amount cannot rebuild the edit from before the preset and lose the
+/// change.
+#[test]
+fn a_repair_after_a_preset_keeps_through_its_amount() {
+    let dir = std::env::temp_dir().join(format!("greycard-preset-repair-{}", std::process::id()));
+    crate::testing::remove_dir_retry(&dir);
+    std::fs::create_dir_all(&dir).expect("a temp dir");
+    let files: Vec<PathBuf> = (0..1)
+        .map(|i| dir.join(format!("IMG_{i:04}.CR3")))
+        .collect();
+    let app = window(1);
+    let (state, worker) = state_for(&app, files.clone());
+    let mut edit = Edit::default();
+    edit.light.exposure = 0.5;
+    let preset = Preset::from_edit("Portra 400", &edit, &[Section::Light]);
+    state.borrow_mut().develop.presets = vec![Entry {
+        path: PathBuf::new(),
+        preset,
+    }];
+    app.invoke_select(0);
+    app.invoke_preset_applied(0);
+    assert!(state.borrow().develop.active_preset.is_some());
+    {
+        let mut st = state.borrow_mut();
+        st.develop.edit.retouch.patches.push(Default::default());
+        crate::panel::edit::develop_soon(&mut st, state.clone(), worker.clone(), app.as_weak());
+    }
+    assert!(state.borrow().develop.active_preset.is_none());
+    assert_eq!(app.get_active_preset_name(), "");
+    app.set_preset_amount(0.5);
+    app.invoke_preset_amount_changed();
+    let st = state.borrow();
+    assert_eq!(st.develop.edit.retouch.patches.len(), 1);
+    assert_eq!(st.develop.edit.light.exposure, 0.5);
+    drop(st);
+    crate::testing::remove_dir_retry(&dir);
+}
+
 /// A store preset carrying Noise never brings the learned tier
 /// the way a sync's does: `lay_over_targets` runs with
 /// `learned_from: None` for a preset click, so a frame still

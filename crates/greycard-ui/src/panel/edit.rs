@@ -548,6 +548,9 @@ pub(crate) fn develop_soon(
     }
     crate::panel::original::off(st, &app, true);
     crate::panel::history::peek_ends(st);
+    // The edit moved past the preset laid last: its Amount would
+    // rebuild the edit from before it, losing this change.
+    crate::panel::sync::clear_active_preset(st, &app);
     app.window().request_redraw();
     schedule_save(st, app_weak.clone());
     st.develop.debounce.start(
@@ -775,6 +778,7 @@ pub(crate) fn read_edit(app: &App, base: &Edit, target: Option<usize>) -> Edit {
     // Global, as the black and white is: the curve under every look.
     edit.display_curve = greycard_edit::DisplayCurve::from_name(app.get_display_curve().as_str())
         .unwrap_or_default();
+    let profile_before = edit.camera.profile.clone();
     edit.camera
         .choose(greycard_edit::camera::ProfileChoice::from_name(
             app.get_camera_profile().as_str(),
@@ -784,10 +788,15 @@ pub(crate) fn read_edit(app: &App, base: &Edit, target: Option<usize>) -> Edit {
     edit.camera.tone_curve = app.get_camera_tone_curve()
         && app.get_camera_profile_has_curve()
         && !edit.camera.profile.is_embedded();
-    edit.camera.amount = greycard_edit::Camera::clamp_amount(
-        edit.camera.profile.is_embedded(),
-        app.get_camera_profile_amount(),
-    );
+    // Another profile starts at 100% (`Camera::choose`): the slider
+    // still holds the last profile's amount until the panel shows the
+    // edit again.
+    if edit.camera.profile == profile_before {
+        edit.camera.amount = greycard_edit::Camera::clamp_amount(
+            edit.camera.profile.is_embedded(),
+            app.get_camera_profile_amount(),
+        );
+    }
     edit.look_lut.lut = greycard_edit::look::LutChoice::from_name(app.get_look_name().as_str());
     edit.look_lut.strength = app.get_look_strength().clamp(0.0, 1.0);
     edit.retouch.enabled = app.get_retouch_enabled();

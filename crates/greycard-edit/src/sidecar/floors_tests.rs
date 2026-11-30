@@ -362,3 +362,29 @@ fn a_credit_raises_the_write_floor_to_ours() {
     let v: serde_json::Value = serde_json::from_str(&s.to_json()).unwrap();
     assert_eq!(v["floors"]["write"], crate::WRITES);
 }
+
+/// A state with a profile's amount away from 100%, a field past schema
+/// 10, raises the write floor as a credit does, so a build at 10 opens
+/// the file read-only rather than writing it back without the amount;
+/// the amount undone into history still counts, as undo brings it back.
+#[test]
+fn a_profile_amount_raises_the_write_floor_to_ours() {
+    let floor = |s: &Sidecar| {
+        let v: serde_json::Value = serde_json::from_str(&s.to_json()).unwrap();
+        v["floors"]["write"].clone()
+    };
+    let mut s = Sidecar::default();
+    let mut e = Edit::default();
+    e.camera
+        .choose(crate::camera::ProfileChoice::Named("A".into()));
+    s.line_mut(None).unwrap().record(e.clone());
+    assert_eq!(floor(&s), serde_json::json!(VERSION));
+    e.camera.amount = 1.5;
+    s.line_mut(None).unwrap().record(e.clone());
+    assert_eq!(floor(&s), serde_json::json!(crate::WRITES));
+    let back = read(&s.to_json()).unwrap();
+    assert!(!back.read_only());
+    e.camera.amount = 1.0;
+    s.line_mut(None).unwrap().record(e);
+    assert_eq!(floor(&s), serde_json::json!(crate::WRITES));
+}
