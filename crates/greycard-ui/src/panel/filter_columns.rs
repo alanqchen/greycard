@@ -47,6 +47,32 @@ pub(crate) fn column(st: &State, facet: Facet, rows: &[FacetRow], total: usize) 
     } else if let Some(row) = rows.iter().find(|r| r.code == code) {
         chips.extend(row.chips.iter());
     }
+    // A pick the folder has no frame for (a saved filter's year, an ISO
+    // kept from another folder, a folder whose index is not in yet) is
+    // still a row, on, with none: else All would show on while the pick
+    // filters, as the chip columns' own absent picks show (`chips_of`).
+    if tree || filter::ranged(facet).is_some() {
+        for value in st.views.filter.chosen(facet) {
+            if !chips.iter().any(|c| c.key.as_str() == value.as_str()) {
+                let text = if tree {
+                    match value.len() {
+                        7 => month_name(value),
+                        10 => day_words(value),
+                        _ => value.clone(),
+                    }
+                } else {
+                    filter::facet_chip_text(facet, value)
+                };
+                chips.push(FacetChip {
+                    text: text.into(),
+                    key: value.as_str().into(),
+                    count: 0,
+                    on: true,
+                    ..Default::default()
+                });
+            }
+        }
+    }
     let any = chips.iter().any(|c| c.on || c.out);
     chips.insert(
         0,
@@ -258,7 +284,7 @@ pub(crate) fn show(st: &State, app: &App, rows: &[FacetRow], total: usize) {
         .map(|f| column(st, *f, rows, total))
         .collect();
     let store = app.global::<FilterState>();
-    keep(store.get_columns(), |m| store.set_columns(m), columns);
+    keep_columns_in_place(store.get_columns(), |m| store.set_columns(m), columns);
     if store.get_facet_kinds().row_count() == 0 {
         let kinds: Vec<FacetRow> = Facet::ALL
             .iter()
@@ -301,6 +327,46 @@ fn keep<T: Clone + PartialEq + 'static>(
         Some(model) if model.row_count() == rows.len() => {
             for (i, row) in rows.into_iter().enumerate() {
                 if model.row_data(i).as_ref() != Some(&row) {
+                    model.set_row_data(i, row);
+                }
+            }
+        }
+        _ => set(ModelRc::new(VecModel::from(rows))),
+    }
+}
+
+/// [`keep`] for the columns, one level down: a column that is the same
+/// column has its values updated in its own model rather than a new
+/// one, since a row's model is compared by identity and a new one at
+/// every word of an index pass would make the column's list again,
+/// its scroll and the value under the pointer lost.
+fn keep_columns_in_place(
+    now: ModelRc<FacetRow>,
+    set: impl FnOnce(ModelRc<FacetRow>),
+    rows: Vec<FacetRow>,
+) {
+    match now.as_any().downcast_ref::<VecModel<FacetRow>>() {
+        Some(model) if model.row_count() == rows.len() => {
+            for (i, row) in rows.into_iter().enumerate() {
+                let Some(old) = model.row_data(i) else {
+                    continue;
+                };
+                if (&old.name, old.code, old.tree) == (&row.name, row.code, row.tree) {
+                    let chips: Vec<FacetChip> = row.chips.iter().collect();
+                    keep(
+                        old.chips.clone(),
+                        |m| {
+                            model.set_row_data(
+                                i,
+                                FacetRow {
+                                    chips: m,
+                                    ..old.clone()
+                                },
+                            )
+                        },
+                        chips,
+                    );
+                } else {
                     model.set_row_data(i, row);
                 }
             }

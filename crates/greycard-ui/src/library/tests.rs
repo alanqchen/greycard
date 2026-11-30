@@ -968,6 +968,13 @@ fn the_date_column_nests_and_a_click_picks_one_row() {
     app.global::<FilterState>()
         .invoke_value_clicked(date, "2024".into(), true, false);
     assert_eq!(on_keys(&column_at(&app, 0).1), ["2026-09-21", "2024"]);
+    // A pick the folder has no photo for (a saved filter's, another
+    // folder's) is a row on with none, and All is off while it filters.
+    app.global::<FilterState>()
+        .invoke_value_clicked(date, "2019".into(), false, false);
+    let rows = column_at(&app, 0).1;
+    assert_eq!(on_keys(&rows), ["2019"]);
+    assert!(!rows[0].2, "All off while 2019 filters");
     state.borrow_mut().views.index_reader = None;
     drop(state);
     crate::testing::remove_dir_retry(&dir);
