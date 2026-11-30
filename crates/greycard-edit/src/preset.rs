@@ -691,8 +691,13 @@ pub enum Masks {
     /// In place of the picture's, as they always have.
     #[default]
     Replace,
-    /// After the picture's own, which stay.
+    /// After the picture's own, which stay; one the picture has
+    /// already is not laid twice.
     Join,
+    /// After the picture's own every time, as Paste mask lays one: a
+    /// second copy where the picture has it already. Only ever made by
+    /// [`Preset::of_mask`], never saved.
+    Copy,
 }
 
 impl Masks {
@@ -771,6 +776,24 @@ fn parts_in_order(parts: &[Part], whole: &[Section]) -> Vec<Part> {
 }
 
 /// Whether `edit` has a mask that is `mask` in all but its id.
+/// `name` for a mask joining `edit`: as it is while no mask of
+/// `edit`'s has it, else "<name> copy", then "<name> copy 2" and on,
+/// the first none has.
+fn copy_name(edit: &Edit, name: &str) -> String {
+    let taken = |n: &str| edit.adjustments.iter().any(|a| a.name == n);
+    if !taken(name) {
+        return name.to_string();
+    }
+    let copy = format!("{name} copy");
+    if !taken(&copy) {
+        return copy;
+    }
+    (2..)
+        .map(|n| format!("{name} copy {n}"))
+        .find(|c| !taken(c))
+        .expect("a free name")
+}
+
 fn has_mask(edit: &Edit, mask: &crate::Adjustment) -> bool {
     edit.adjustments.iter().any(|a| {
         crate::Adjustment {
@@ -900,8 +923,8 @@ impl Preset {
 
     /// The mask of `edit` with id `id`, alone, to join the masks of
     /// the frames it is pasted onto: what Copy mask holds and Paste
-    /// mask lays, as a sync or paste of that one mask with Add to
-    /// masks lays it.
+    /// mask lays, after their own, as a copy even onto a frame that
+    /// has it ([`Masks::Copy`]).
     pub fn of_mask(edit: &Edit, id: u64) -> Self {
         Self::between_frames(
             edit,
@@ -909,7 +932,7 @@ impl Preset {
                 sections: vec![Section::Adjustments],
                 parts: Vec::new(),
                 masks: Some(vec![id]),
-                masks_land: Masks::Join,
+                masks_land: Masks::Copy,
             },
         )
     }
@@ -922,21 +945,29 @@ impl Preset {
     /// Whether the masks it carries join a picture's rather than
     /// replace them.
     fn joins_masks(&self) -> bool {
-        self.masks == Masks::Join && self.sections.contains(&Section::Adjustments)
+        self.masks != Masks::Replace && self.sections.contains(&Section::Adjustments)
     }
 
     /// Lay the carried sections and parts over `onto`. Masks that
     /// join go after the picture's own, each with an id after theirs,
-    /// and one the picture has already (the same in all but its id)
-    /// is not laid twice, so a second paste adds nothing; none past
+    /// and with [`Masks::Join`] one the picture has already (the same
+    /// in all but its id) is not laid twice, so a second sync adds
+    /// nothing; [`Masks::Copy`] lays it again. One under a name the
+    /// picture has is "<name> copy" ([`copy_name`]); none past
     /// [`crate::MAX_MASKS`], which would be listed and never drawn.
     pub fn apply(&self, onto: &mut Edit) {
         for s in &self.sections {
             if *s == Section::Adjustments && self.joins_masks() {
                 for a in &self.edit.adjustments {
-                    if onto.adjustments.len() < crate::MAX_MASKS && !has_mask(onto, a) {
+                    let again = self.masks == Masks::Copy || !has_mask(onto, a);
+                    if onto.adjustments.len() < crate::MAX_MASKS && again {
                         let id = onto.next_id();
-                        onto.adjustments.push(crate::Adjustment { id, ..a.clone() });
+                        let name = copy_name(onto, &a.name);
+                        onto.adjustments.push(crate::Adjustment {
+                            id,
+                            name,
+                            ..a.clone()
+                        });
                     }
                 }
             } else {
@@ -999,7 +1030,11 @@ impl Preset {
     /// among its own.
     pub fn is_applied(&self, edit: &Edit) -> bool {
         self.sections.iter().all(|s| {
-            if *s == Section::Adjustments && self.joins_masks() {
+            if *s == Section::Adjustments && self.masks == Masks::Copy {
+                // Laid again each time: on already only where no room
+                // is left for it.
+                edit.adjustments.len() >= crate::MAX_MASKS
+            } else if *s == Section::Adjustments && self.joins_masks() {
                 self.edit.adjustments.iter().all(|a| has_mask(edit, a))
             } else {
                 s.same(&self.edit, edit)
@@ -2541,13 +2576,33 @@ mod tests {
             (&pasted.name, &pasted.mask, &pasted.look),
             (&source.name, &source.mask, &source.look)
         );
-        // A second paste adds nothing, nor one onto the edit it came from.
+        // A second paste adds a copy, named apart, and so does one onto
+        // the edit it came from.
         let once = onto.clone();
         copied.apply(&mut onto);
-        assert_eq!(onto, once);
-        assert_eq!(copied.applied(&edit), edit);
+        assert_eq!(onto.adjustments.len(), once.adjustments.len() + 1);
+        assert_eq!(onto.adjustments[2].name, "Color 5 copy");
+        assert_eq!(onto.adjustments[2].mask, source.mask);
+        let back = copied.applied(&edit);
+        assert_eq!(back.adjustments.len(), edit.adjustments.len() + 1);
+        assert_eq!(back.adjustments.last().unwrap().name, "Color 5 copy");
         // An id the edit does not have carries no mask.
         assert_eq!(Preset::of_mask(&edit, 9).applied(&once), once);
+        // Onto a frame with another mask of its name, it is "<name>
+        // copy", and the next "<name> copy 2".
+        let mut named = Edit::default();
+        named.adjustments.push(crate::Adjustment {
+            id: 1,
+            name: "Color 5".into(),
+            ..Default::default()
+        });
+        copied.apply(&mut named);
+        assert_eq!(named.adjustments[1].name, "Color 5 copy");
+        let mut twice = named.clone();
+        twice.adjustments[1].name = "Color 5 copy".into();
+        twice.adjustments[1].opacity = 0.5;
+        copied.apply(&mut twice);
+        assert_eq!(twice.adjustments[2].name, "Color 5 copy 2");
         // A frame at the most masks a picture carries takes none more;
         // one short of it takes one of two.
         let mut full = Edit {

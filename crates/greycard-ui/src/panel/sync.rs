@@ -1836,9 +1836,10 @@ pub(crate) fn paste_onto(
 
 /// Paste mask: the mask clipboard's mask added to `chosen`, the frame
 /// it was copied from among them, each frame that moved one step,
-/// "Paste from" that frame, as a paste of that one mask with Add to
-/// masks; a frame that has it already, or holds as many masks as a
-/// picture may, is left as it is, the second said in the log.
+/// "Paste from" that frame, after its own masks: a copy even onto a
+/// frame that has it, named "<name> copy" where the name is taken. A
+/// frame holding as many masks as a picture may is left as it is, said
+/// in the log.
 pub(crate) fn paste_mask_onto(
     st: &mut State,
     app: &App,

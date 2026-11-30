@@ -511,11 +511,11 @@ masks** keeps them and puts the copied ones after. See
 To take one mask across without the sheet, right-click it in the
 **ADJUSTMENTS** list and choose **Copy mask**, then on another frame
 right-click any row and choose **Paste mask**. It goes onto the open
-frame and every other selected frame, after their own masks,
-as **Add to masks** does; a frame that has it already is left as it
-is. Each frame takes it as one step of its history, "Paste from" the
-frame it came from. **Copy mask** leaves the copied settings of
-**Ctrl+C** as they were.
+frame and every other selected frame, after their own masks. Paste it
+onto the frame it came from for a second copy; a pasted mask whose
+name the frame has already is named "*name* copy". Each frame takes
+it as one step of its history, "Paste from" the frame it came from.
+**Copy mask** leaves the copied settings of **Ctrl+C** as they were.
 
 A Subject, Background, Sky, Landscape or People mask copied onto another frame is
 made again for that frame, from that frame's own picture. A paste of

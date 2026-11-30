@@ -2974,8 +2974,9 @@ fn copy_masks_keeps_the_join_and_leaves_the_sections_chosen() {
 }
 
 /// Copy mask and Paste mask: the one mask, apart from the settings
-/// clipboard, joined to every selected frame that lacks it, one
-/// step each; onto the open frame through the panel, and undone in
+/// clipboard, added to every selected frame, one step each, as a copy
+/// named apart where the frame has its name, the frame it came from
+/// among them; onto the open frame through the panel, and undone in
 /// one.
 #[test]
 fn a_mask_copied_alone_joins_the_selection_and_the_open_frame() {
@@ -2984,14 +2985,10 @@ fn a_mask_copied_alone_joins_the_selection_and_the_open_frame() {
     app.invoke_mask_copied(1);
     assert!(app.get_mask_held());
     assert!(state.borrow().sheets.clipboard.is_none());
-    // Onto the selection, the frame it came from among them,
-    // which has it already and is left as it is.
+    // Onto the selection, the frame it came from among them, which
+    // takes a second copy as the others do, named apart.
     state.borrow_mut().views.picked = vec![0, 1, 2];
     app.invoke_mask_pasted();
-    assert_eq!(
-        app.get_status(),
-        "pasted 1 section from IMG_0000.CR3 onto 2 photos"
-    );
     {
         let st = state.borrow();
         assert_eq!(mask_names(st.sidecars[1].current()), ["Face 2"]);
@@ -3009,7 +3006,10 @@ fn a_mask_copied_alone_joins_the_selection_and_the_open_frame() {
             st.sidecars[2].current_label(),
             Some("Paste from IMG_0000.CR3")
         );
-        assert_eq!(mask_names(&st.develop.edit), ["Sky 1", "Face 2"]);
+        assert_eq!(
+            mask_names(&st.develop.edit),
+            ["Sky 1", "Face 2", "Face 2 copy"]
+        );
     }
     // Frame 2's own mask copied, and pasted onto frame 0 alone,
     // open on the panel.
@@ -3019,14 +3019,14 @@ fn a_mask_copied_alone_joins_the_selection_and_the_open_frame() {
     state.borrow_mut().views.picked = vec![0];
     app.invoke_mask_pasted();
     let names = |state: &Rc<Shared>| mask_names(&state.borrow().develop.edit);
-    assert_eq!(names(&state), ["Sky 1", "Face 2", "Mine 1"]);
-    assert_eq!(app.get_adjustment_names().row_count(), 4);
+    assert_eq!(names(&state), ["Sky 1", "Face 2", "Face 2 copy", "Mine 1"]);
+    assert_eq!(app.get_adjustment_names().row_count(), 5);
     assert_eq!(
         state.borrow().sidecars[0].current_label(),
         Some("Paste from IMG_0002.CR3")
     );
     app.invoke_undo();
-    assert_eq!(names(&state), ["Sky 1", "Face 2"]);
+    assert_eq!(names(&state), ["Sky 1", "Face 2", "Face 2 copy"]);
     assert_eq!(app.get_exposure(), 0.7, "the look before it kept");
 }
 
@@ -3149,8 +3149,12 @@ fn paste_mask_leaves_a_frame_at_the_most_masks_as_it_is() {
     app.invoke_mask_copied(0);
     state.borrow_mut().views.picked = vec![0, 2];
     app.invoke_mask_pasted();
-    assert_eq!(app.get_status(), "the 2 photos had these already");
     assert_eq!(state.borrow().sidecars[2].current().adjustments, full);
+    // The open frame, with room, takes its copy.
+    assert_eq!(
+        mask_names(&state.borrow().develop.edit),
+        ["Sky 1", "Face 2", "Sky 1 copy"]
+    );
 }
 
 /// Enter on a check of the preset sheet is its Save, once there
