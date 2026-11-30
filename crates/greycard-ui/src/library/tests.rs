@@ -2579,3 +2579,46 @@ fn a_walk_finished_by_a_change_leaves_no_second_walk_behind() {
     drop(nas);
     crate::testing::remove_dir_retry(&dir);
 }
+
+/// A pass over the window's own folder says how far it has got at
+/// every batch, and each word puts the filter on the window again: the
+/// filter's columns hold still through them, their rows and each row's
+/// values the same models, so a column scrolled or a value under the
+/// pointer is not made again at each word.
+#[test]
+fn a_pass_ticking_keeps_the_filter_columns_in_place() {
+    let dir = scratch("columns-still");
+    let app = crate::testing::window(0);
+    let (state, _worker) = columns_state(&app, &dir, &[Facet::Iso, Facet::Focal]);
+    crate::STATE.with(|s| *s.borrow_mut() = Some(state.clone()));
+    let store = app.global::<FilterState>();
+    let columns = store.get_columns();
+    assert_eq!(columns.row_count(), 2);
+    let chips: Vec<_> = (0..2)
+        .map(|i| columns.row_data(i).expect("a column").chips)
+        .collect();
+    let generation = state.borrow().views.index_generation;
+    for done in 1..=4 {
+        crate::library::told(
+            &app,
+            Told::Progress {
+                generation,
+                done,
+                total: 8,
+            },
+        );
+        crate::testing::settle(&app);
+        let now = store.get_columns();
+        assert!(now == columns, "word {done}: the columns' model kept");
+        for (i, was) in chips.iter().enumerate() {
+            assert!(
+                now.row_data(i).expect("a column").chips == *was,
+                "word {done}: column {i}'s values kept"
+            );
+        }
+    }
+    crate::STATE.with(|s| *s.borrow_mut() = None);
+    state.borrow_mut().views.index_reader = None;
+    drop(state);
+    crate::testing::remove_dir_retry(&dir);
+}

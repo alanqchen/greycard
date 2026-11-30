@@ -571,8 +571,8 @@ fn the_strip_under_the_grid_answers_as_in_the_loupe() {
 
 /// With the grid up, Ctrl+O and Ctrl+Shift+I reach the chooser and
 /// the import sheet, the pane's Import button gone for the File
-/// menu; an import's running line is the grid header's, in place of
-/// the selection, the pane shown or not.
+/// menu; an import's running line is the grid header's, and after it
+/// the window's status line.
 #[test]
 fn the_keys_reach_the_sheets_and_the_header_says_the_import() {
     use slint::platform::{Key, WindowEvent};
@@ -607,7 +607,25 @@ fn the_keys_reach_the_sheets_and_the_header_says_the_import() {
     // The pane's Import button is the File menu's and the jobs list's
     // now (§756, §770).
     assert_eq!(crate::testing::count_id(&app, "App::import-button"), 0);
-    assert_eq!(app.get_import_status().as_str(), line);
+    crate::testing::settle(&app);
+    let header_line = "GridSheet::import-line-text";
+    assert_eq!(
+        crate::testing::count_id(&app, header_line),
+        1,
+        "the header's"
+    );
+    assert_eq!(crate::testing::label_of(&app, header_line), line);
+    // Done, the window's status line is the header's to say, as the
+    // viewport's plate the grid covers would.
+    app.set_import_running(false);
+    app.set_import_status("".into());
+    app.set_status("there is no rejects folder".into());
+    crate::testing::settle(&app);
+    assert_eq!(crate::testing::count_id(&app, header_line), 0);
+    assert_eq!(
+        crate::testing::label_of(&app, "GridSheet::status-line-text"),
+        "there is no rejects folder"
+    );
 }
 
 /// The preset sheet's name field holds the focus as the root
