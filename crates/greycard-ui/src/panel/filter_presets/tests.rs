@@ -1,4 +1,5 @@
 use super::*;
+use crate::FilterState;
 use crate::filter::Facet;
 
 fn kept(text: &str, stars: u8) -> Saved {
@@ -66,7 +67,7 @@ fn the_dropdown_names_the_filter_and_picks_a_saved_one() {
     assert!(!presets.get_can_save());
     assert!(actions(&app).is_empty());
     // Two stars or more: no saved filter is it.
-    app.invoke_filter_star_picked(2);
+    app.global::<FilterState>().invoke_star_picked(2);
     let stars = state.borrow().views.filter.stars.count();
     assert_eq!(presets.get_label(), tr!("Custom filter"));
     assert_eq!(presets.get_current(), "");
@@ -103,7 +104,7 @@ fn save_asks_a_name_and_delete_asks_first() {
     let app = crate::testing::window(3);
     let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
     let presets = app.global::<FilterPresetState>();
-    app.invoke_filter_star_picked(3);
+    app.global::<FilterState>().invoke_star_picked(3);
     presets.invoke_action("save".into());
     assert!(app.get_collection_sheet_open());
     assert!(app.get_collection_sheet_asks_name());

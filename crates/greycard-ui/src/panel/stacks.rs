@@ -1076,7 +1076,7 @@ mod tests {
         choose(&s, 1, &[3]);
         app.invoke_stack_make();
         // The bar counts the frames shown: x3, behind the top, is not.
-        assert_eq!(app.get_filter_total(), 4);
+        assert_eq!(app.global::<crate::FilterState>().get_total(), 4);
         // Add to collection takes the top's frame, not the stack's.
         app.invoke_collection_menu_new();
         assert!(matches!(

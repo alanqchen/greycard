@@ -1,9 +1,68 @@
-// The saved filters, a store of their own: Rust fills it, and the
-// filter bar over the grid and the filmstrip's filter popover both
-// read it through `FilterPresets`.
+// The browser's filter, a store of its own: Rust fills it, and every
+// view of the filter (the grid's bar, culling's FILTER pane, the
+// strip's bar and its popover) reads it and calls back through it, so
+// none of them passes it down. What differs between the views, such
+// as which tabs are open, stays on each.
 
+import { FacetRow, FilterChip } from "../structs.slint";
 import { MenuOption } from "../kit/dropdown.slint";
 
+export global FilterState {
+    /// The rating chips and the reading they are in, the flag chips,
+    /// the label chips and a word looked for in the file name and the
+    /// keywords. It applies to the strip, the grid and the arrows, in
+    /// and out of culling. Rust owns every decision here; the chips
+    /// are what it says.
+    in-out property <[FilterChip]> stars: [];
+    in-out property <[FilterChip]> flags: [];
+    in-out property <[FilterChip]> labels: [];
+    in-out property <bool> exact: false;
+    in-out property <string> text: "";
+    /// Whether each of the Library filter's sections (§765) asks
+    /// something, for its tab's dot while it is shut.
+    in property <bool> text-in-force: false;
+    in property <bool> attribute-in-force: false;
+    in property <bool> metadata-in-force: false;
+    /// The Metadata columns, each All and its facet's values; every
+    /// facet, for a column's menu.
+    in property <[FacetRow]> columns: [];
+    in property <[FacetRow]> facet-kinds: [];
+    /// The facets counted for the folder, a row a facet: the EXIF's
+    /// from the library index, the keyword's and the kind's from the
+    /// frames in hand; and what to say while there are none.
+    in property <[FacetRow]> facets: [];
+    in property <string> facet-note: "";
+    /// How many frames the filter shows, and how many there are.
+    in-out property <int> shown: 0;
+    in-out property <int> total: 0;
+    /// Whether the filter asks anything of a frame at all.
+    in-out property <bool> on: false;
+    /// A key has asked for the filter's text field; the bar on
+    /// screen answers it and puts it back to false.
+    in-out property <bool> focus: false;
+    /// A column's facet chosen (its place, the facet's code), a column
+    /// removed or added, and a value clicked (the facet's code, its
+    /// key or empty for All, Ctrl, Shift), in a column or the strip.
+    callback column-chosen(int, int);
+    callback column-removed(int);
+    callback column-added();
+    callback value-clicked(int, string, bool, bool);
+    /// A nested value's rows opened or shut (the Date's year or
+    /// month): the facet's code, the value's key.
+    callback value-expanded(int, string);
+    callback star-picked(int);
+    /// A flag or label chip, and whether Ctrl held it out.
+    callback flag-toggled(int, bool);
+    callback label-toggled(int, bool);
+    callback exact-toggled();
+    /// A facet's chip, by the facet's code and the chip's value.
+    callback facet-toggled(int, string, bool);
+    callback text-edited(string);
+    callback cleared();
+}
+
+// The saved filters: the filter bar over the grid and the filmstrip's
+// filter popover both read them through `FilterPresets`.
 export global FilterPresetState {
     /// "No filter", then each saved filter by its id and name.
     in-out property <[MenuOption]> options;

@@ -9,7 +9,7 @@ use std::rc::Rc;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::filter::{self, Facet};
-use crate::{App, FacetChip, FacetRow, Shared, State, tr};
+use crate::{App, FacetChip, FacetRow, FilterState, Shared, State, tr};
 
 /// The columns a new window shows, left to right.
 pub(crate) const FIRST: [Facet; 4] = [Facet::Date, Facet::Camera, Facet::Lens, Facet::Keyword];
@@ -257,12 +257,9 @@ pub(crate) fn show(st: &State, app: &App, rows: &[FacetRow], total: usize) {
     let columns: Vec<FacetRow> = (st.views.filter_columns.iter())
         .map(|f| column(st, *f, rows, total))
         .collect();
-    keep(
-        app.get_filter_columns(),
-        |m| app.set_filter_columns(m),
-        columns,
-    );
-    if app.get_filter_facet_kinds().row_count() == 0 {
+    let store = app.global::<FilterState>();
+    keep(store.get_columns(), |m| store.set_columns(m), columns);
+    if store.get_facet_kinds().row_count() == 0 {
         let kinds: Vec<FacetRow> = Facet::ALL
             .iter()
             .map(|f| FacetRow {
@@ -272,11 +269,11 @@ pub(crate) fn show(st: &State, app: &App, rows: &[FacetRow], total: usize) {
                 tree: false,
             })
             .collect();
-        app.set_filter_facet_kinds(ModelRc::new(VecModel::from(kinds)));
+        store.set_facet_kinds(ModelRc::new(VecModel::from(kinds)));
     }
-    app.set_filter_text_in_force(!st.views.filter.text.trim().is_empty());
-    app.set_filter_attribute_in_force(attribute_in_force(&st.views.filter));
-    app.set_filter_metadata_in_force(metadata_in_force(st));
+    store.set_text_in_force(!st.views.filter.text.trim().is_empty());
+    store.set_attribute_in_force(attribute_in_force(&st.views.filter));
+    store.set_metadata_in_force(metadata_in_force(st));
     crate::panel::filter_presets::show(st, app);
 }
 
@@ -284,7 +281,12 @@ pub(crate) fn show(st: &State, app: &App, rows: &[FacetRow], total: usize) {
 /// opened or shut, which changes no count.
 fn reshow(st: &State, app: &App) {
     let rows = crate::library::facet_rows(st);
-    show(st, app, &rows, app.get_filter_total().max(0) as usize);
+    show(
+        st,
+        app,
+        &rows,
+        app.global::<FilterState>().get_total().max(0) as usize,
+    );
 }
 
 /// `rows` into the window's list `now` in place where it is one this
@@ -350,15 +352,16 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
     // A nested row (the Date's year or month) opened or shut.
     {
         let (state, weak) = (state.clone(), app.as_weak());
-        app.on_filter_value_expanded(move |_code, key| {
-            let Some(app) = weak.upgrade() else { return };
-            let mut st = state.borrow_mut();
-            let key = key.to_string();
-            if !st.views.date_open.remove(&key) {
-                st.views.date_open.insert(key);
-            }
-            reshow(&st, &app);
-        });
+        app.global::<FilterState>()
+            .on_value_expanded(move |_code, key| {
+                let Some(app) = weak.upgrade() else { return };
+                let mut st = state.borrow_mut();
+                let key = key.to_string();
+                if !st.views.date_open.remove(&key) {
+                    st.views.date_open.insert(key);
+                }
+                reshow(&st, &app);
+            });
     }
     {
         let (state, weak) = (state.clone(), app.as_weak());
@@ -369,25 +372,26 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
     }
     {
         let (state, weak) = (state.clone(), app.as_weak());
-        app.on_filter_column_chosen(move |place, code| {
-            let Some(app) = weak.upgrade() else { return };
-            let Some(&facet) = Facet::ALL.get(code.max(0) as usize) else {
-                return;
-            };
-            {
-                let mut st = state.borrow_mut();
-                let Some(slot) = st.views.filter_columns.get_mut(place.max(0) as usize) else {
+        app.global::<FilterState>()
+            .on_column_chosen(move |place, code| {
+                let Some(app) = weak.upgrade() else { return };
+                let Some(&facet) = Facet::ALL.get(code.max(0) as usize) else {
                     return;
                 };
-                *slot = facet;
-                keep_columns(&st);
-            }
-            crate::panel::cull::show_filter(&state.borrow(), &app);
-        });
+                {
+                    let mut st = state.borrow_mut();
+                    let Some(slot) = st.views.filter_columns.get_mut(place.max(0) as usize) else {
+                        return;
+                    };
+                    *slot = facet;
+                    keep_columns(&st);
+                }
+                crate::panel::cull::show_filter(&state.borrow(), &app);
+            });
     }
     {
         let (state, weak) = (state.clone(), app.as_weak());
-        app.on_filter_column_removed(move |place| {
+        app.global::<FilterState>().on_column_removed(move |place| {
             let Some(app) = weak.upgrade() else { return };
             {
                 let mut st = state.borrow_mut();
@@ -403,7 +407,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
     }
     {
         let (state, weak) = (state.clone(), app.as_weak());
-        app.on_filter_column_added(move || {
+        app.global::<FilterState>().on_column_added(move || {
             let Some(app) = weak.upgrade() else { return };
             {
                 let mut st = state.borrow_mut();
@@ -425,103 +429,105 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
     // cleared.
     {
         let (state, weak) = (state.clone(), app.as_weak());
-        app.on_filter_value_clicked(move |code, key, ctrl, shift| {
-            let Some(app) = weak.upgrade() else { return };
-            let Some(&facet) = Facet::ALL.get(code.max(0) as usize) else {
-                return;
-            };
-            if filter::ranged(facet).is_some() {
-                if key.is_empty() {
-                    let text = {
-                        let mut st = state.borrow_mut();
-                        filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
-                        filter::without_range(&st.views.filter.text, facet)
-                    };
-                    crate::panel::cull::set_filter_text(&state, &app, text, true);
+        app.global::<FilterState>()
+            .on_value_clicked(move |code, key, ctrl, shift| {
+                let Some(app) = weak.upgrade() else { return };
+                let Some(&facet) = Facet::ALL.get(code.max(0) as usize) else {
                     return;
-                }
-                if ctrl {
-                    // Ctrl/Cmd+click toggles individual non-adjacent values:
-                    // materialize any active range into discrete facet picks first.
-                    let text = {
-                        let mut st = state.borrow_mut();
-                        let chips = ranged_chips(&st, facet);
-                        let active_keys: Vec<String> = chips
-                            .iter()
-                            .filter(|c| c.on)
-                            .map(|c| c.key.to_string())
-                            .collect();
-                        let cleared = filter::without_range(&st.views.filter.text, facet);
-                        if cleared != st.views.filter.text {
-                            for k in active_keys {
-                                if !st.views.filter.chosen(facet).contains(&k) {
-                                    st.views.filter.toggle_facet(facet, &k);
+                };
+                if filter::ranged(facet).is_some() {
+                    if key.is_empty() {
+                        let text = {
+                            let mut st = state.borrow_mut();
+                            filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
+                            filter::without_range(&st.views.filter.text, facet)
+                        };
+                        crate::panel::cull::set_filter_text(&state, &app, text, true);
+                        return;
+                    }
+                    if ctrl {
+                        // Ctrl/Cmd+click toggles individual non-adjacent values:
+                        // materialize any active range into discrete facet picks first.
+                        let text = {
+                            let mut st = state.borrow_mut();
+                            let chips = ranged_chips(&st, facet);
+                            let active_keys: Vec<String> = chips
+                                .iter()
+                                .filter(|c| c.on)
+                                .map(|c| c.key.to_string())
+                                .collect();
+                            let cleared = filter::without_range(&st.views.filter.text, facet);
+                            if cleared != st.views.filter.text {
+                                for k in active_keys {
+                                    if !st.views.filter.chosen(facet).contains(&k) {
+                                        st.views.filter.toggle_facet(facet, &k);
+                                    }
                                 }
                             }
-                        }
-                        st.views.filter.toggle_facet(facet, &key);
-                        cleared
+                            st.views.filter.toggle_facet(facet, &key);
+                            cleared
+                        };
+                        crate::panel::cull::set_filter_text(&state, &app, text, true);
+                        return;
+                    }
+                    let text = {
+                        let mut st = state.borrow_mut();
+                        let next = ranged_click(&st, facet, &key, shift);
+                        filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
+                        next
                     };
                     crate::panel::cull::set_filter_text(&state, &app, text, true);
                     return;
                 }
-                let text = {
+                {
                     let mut st = state.borrow_mut();
-                    let next = ranged_click(&st, facet, &key, shift);
-                    filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
-                    next
-                };
-                crate::panel::cull::set_filter_text(&state, &app, text, true);
-                return;
-            }
-            {
-                let mut st = state.borrow_mut();
-                if key.is_empty() {
-                    filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
-                } else if shift {
-                    // Shift+click picks the run of rows to it, among the
-                    // rows at its level (a Date's days, or its months).
-                    let depth_of = |c: &FacetChip| c.depth;
-                    let col: Vec<FacetChip> = app
-                        .get_filter_columns()
-                        .iter()
-                        .find(|c| c.code == code)
-                        .map(|c| c.chips.iter().filter(|ch| !ch.key.is_empty()).collect())
-                        .unwrap_or_default();
-                    let depth = col.iter().find(|c| c.key == key).map(depth_of).unwrap_or(0);
-                    let col_keys: Vec<(String, bool)> = col
-                        .iter()
-                        .filter(|c| c.depth == depth)
-                        .map(|ch| (ch.key.to_string(), ch.on))
-                        .collect();
-                    if let Some(at) = col_keys.iter().position(|(k, _)| k == key.as_str()) {
-                        let first = col_keys.iter().position(|(_, on)| *on).unwrap_or(at);
-                        let last = col_keys.iter().rposition(|(_, on)| *on).unwrap_or(at);
-                        let (low, high) = (first.min(at), last.max(at));
-                        for (k, _) in &col_keys[low..=high] {
-                            if !st.views.filter.chosen(facet).contains(k) {
-                                st.views.filter.toggle_facet(facet, k);
+                    if key.is_empty() {
+                        filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
+                    } else if shift {
+                        // Shift+click picks the run of rows to it, among the
+                        // rows at its level (a Date's days, or its months).
+                        let depth_of = |c: &FacetChip| c.depth;
+                        let col: Vec<FacetChip> = app
+                            .global::<FilterState>()
+                            .get_columns()
+                            .iter()
+                            .find(|c| c.code == code)
+                            .map(|c| c.chips.iter().filter(|ch| !ch.key.is_empty()).collect())
+                            .unwrap_or_default();
+                        let depth = col.iter().find(|c| c.key == key).map(depth_of).unwrap_or(0);
+                        let col_keys: Vec<(String, bool)> = col
+                            .iter()
+                            .filter(|c| c.depth == depth)
+                            .map(|ch| (ch.key.to_string(), ch.on))
+                            .collect();
+                        if let Some(at) = col_keys.iter().position(|(k, _)| k == key.as_str()) {
+                            let first = col_keys.iter().position(|(_, on)| *on).unwrap_or(at);
+                            let last = col_keys.iter().rposition(|(_, on)| *on).unwrap_or(at);
+                            let (low, high) = (first.min(at), last.max(at));
+                            for (k, _) in &col_keys[low..=high] {
+                                if !st.views.filter.chosen(facet).contains(k) {
+                                    st.views.filter.toggle_facet(facet, k);
+                                }
                             }
+                        } else {
+                            st.views.filter.toggle_facet(facet, &key);
                         }
+                    } else if ctrl {
+                        // Ctrl/Cmd+click adds the value to the picks, or
+                        // takes it off.
+                        st.views.filter.toggle_facet(facet, &key);
                     } else {
-                        st.views.filter.toggle_facet(facet, &key);
-                    }
-                } else if ctrl {
-                    // Ctrl/Cmd+click adds the value to the picks, or
-                    // takes it off.
-                    st.views.filter.toggle_facet(facet, &key);
-                } else {
-                    // A plain click picks the value alone; on it alone
-                    // already, the column goes back to All.
-                    let alone = st.views.filter.chosen(facet) == [key.to_string()];
-                    filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
-                    if !alone {
-                        st.views.filter.toggle_facet(facet, &key);
+                        // A plain click picks the value alone; on it alone
+                        // already, the column goes back to All.
+                        let alone = st.views.filter.chosen(facet) == [key.to_string()];
+                        filter::clear_part(&mut st.views.filter, "facet", code.max(0) as usize);
+                        if !alone {
+                            st.views.filter.toggle_facet(facet, &key);
+                        }
                     }
                 }
-            }
-            crate::panel::cull::apply_filter(&state, &app);
-        });
+                crate::panel::cull::apply_filter(&state, &app);
+            });
     }
 }
 

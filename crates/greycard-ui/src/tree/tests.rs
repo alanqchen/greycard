@@ -26,6 +26,7 @@ fn middle_key(app: &App, id: &str, key: &str) -> (f32, f32) {
     let (at, size) = crate::testing::by_key(app, id, key);
     (at.x + size.width / 2.0, at.y + size.height / 2.0)
 }
+use crate::FilterState;
 use greycard_library::fixture::{A7, R5, R6, write_frame};
 
 fn node(path: &str, name: &str, depth: usize, direct: usize, total: usize, children: bool) -> Node {
@@ -1220,7 +1221,7 @@ fn the_switch_over_a_disk_folder_clears_what_its_pass_said() {
     let day = dir.join("archive").join("day");
     let said = |state: &Rc<Shared>, app: &App| {
         crate::panel::cull::show_filter(&state.borrow(), app);
-        app.get_filter_facet_note().to_string()
+        app.global::<FilterState>().get_facet_note().to_string()
     };
     crate::panel::browser::open_folder(&state, &app, &worker, &day.join("more"));
     land_sent(&state, &app, &worker);
@@ -1233,7 +1234,11 @@ fn the_switch_over_a_disk_folder_clears_what_its_pass_said() {
         state.borrow().views.view,
         View::Branch { deep: true, .. }
     ));
-    assert!(!app.get_filter_facet_note().starts_with("Indexing"));
+    assert!(
+        !app.global::<FilterState>()
+            .get_facet_note()
+            .starts_with("Indexing")
+    );
 
     flip(&state, &app, &worker, false);
     crate::panel::browser::open_folder(&state, &app, &worker, &day);
@@ -1247,7 +1252,11 @@ fn the_switch_over_a_disk_folder_clears_what_its_pass_said() {
     assert!(said(&state, &app).starts_with("Library index busy"));
     flip(&state, &app, &worker, true);
     assert_eq!(listed(&state), ["d1.tif", "d2.tif", "m.tif"]);
-    assert!(!app.get_filter_facet_note().starts_with("Library index"));
+    assert!(
+        !app.global::<FilterState>()
+            .get_facet_note()
+            .starts_with("Library index")
+    );
     assert_eq!(state.borrow().views.index_tries, 0);
     crate::testing::remove_scratch(state, &dir);
 }

@@ -4,32 +4,21 @@ import { Theme, MenuFit } from "../theme.slint";
 import { CollectionChip, FilterChip, RecentFolder } from "../structs.slint";
 import { IconButton } from "../kit/mod.slint";
 import { StripFilter } from "filter.slint";
+import { FilterState } from "../stores/filters.slint";
 
 export component StripBar inherits Rectangle {
     in property <string> open-folder-name;
     in property <[CollectionChip]> collections;
     in property <[RecentFolder]> recent-folders;
-    in property <bool> filter-on;
-    in property <int> filter-shown;
-    in property <int> filter-total;
     in property <int> thumb-count;
     in property <int> set-count;
     in property <string> file-name;
-    in property <[FilterChip]> filter-stars;
-    in property <[FilterChip]> filter-flags;
-    in property <[FilterChip]> filter-labels;
-    in property <bool> filter-exact;
 
     callback library-root-picked(string);
     callback collection-picked(string);
     callback recent-chosen(string);
     callback recent-cleared();
     callback menu-done();
-    callback filter-star-picked(int);
-    callback filter-flag-toggled(int, bool);
-    callback filter-label-toggled(int, bool);
-    callback filter-exact-toggled();
-    callback filter-cleared();
     callback collapse-strip();
 
     background: Theme.base;
@@ -106,7 +95,7 @@ export component StripBar inherits Rectangle {
             }
         }
         Text {
-            text: (root.filter-on ? @tr("{} of {} photos", root.filter-shown, root.filter-total)
+            text: (FilterState.on ? @tr("{} of {} photos", FilterState.shown, FilterState.total)
                     : @tr("{n} photo" | "{n} photos" % root.thumb-count))
                 + (root.set-count > 1 ? " / " + @tr("{n} selected" | "{n} selected" % root.set-count) : "")
                 + (root.file-name != "" ? " / " + root.file-name : "");
@@ -120,16 +109,6 @@ export component StripBar inherits Rectangle {
         StripFilter {
             y: (parent.height - self.height) / 2;
             bar-width: root.width;
-            stars: root.filter-stars;
-            flags: root.filter-flags;
-            labels: root.filter-labels;
-            exact: root.filter-exact;
-            on: root.filter-on;
-            star-picked(i) => { root.filter-star-picked(i); }
-            flag-toggled(i, x) => { root.filter-flag-toggled(i, x); }
-            label-toggled(i, x) => { root.filter-label-toggled(i, x); }
-            exact-toggled => { root.filter-exact-toggled(); }
-            cleared => { root.filter-cleared(); }
         }
         // Last on the bar (§769): the filmstrip shut; shut,
         // its handle along the foot brings it back.

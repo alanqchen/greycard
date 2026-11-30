@@ -7,6 +7,7 @@ import { Thumb, ThumbCell, FilterChip, FacetRow, FolderTile, SortMenu, GridHead,
 import { ButtonKeys, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, ThumbFlag, JpegPill, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
 import { FilterBar, FilterRoom, FilterTab, SortButton } from "filter.slint";
 import { FilterPresets } from "../widgets/filter-presets.slint";
+import { FilterState } from "../stores/filters.slint";
 import { LoadingCard } from "loading.slint";
 
 // A button on the lightbox's bar: an icon alone on the bar's dark
@@ -301,47 +302,19 @@ export component GridSheet inherits Rectangle {
     /// The Loupe asked for, by the header's button or a double-click on
     /// a cell: the window's one way back to it.
     callback loupe-asked();
-    /// The filter's parts in use (§761), and a chip's ✕.
-    in-out property <[FilterChip]> filter-stars;
-    in-out property <[FilterChip]> filter-flags;
-    in-out property <[FilterChip]> filter-labels;
-    in-out property <bool> filter-exact;
-    in-out property <string> filter-text;
-    in-out property <int> filter-shown;
-    in-out property <int> filter-total;
-    in-out property <bool> filter-on;
     /// Whether the filter bar is shown under the header's top row;
     /// off, the header is that row alone and the filter still applies.
     in property <bool> filter-bar: true;
-    in-out property <bool> filter-focus;
-    in property <string> filter-facet-note;
-    callback filter-facet-toggled(int, string, bool);
     /// ISO and the focal length, a range each over the folder's values.
     in-out property <bool> filter-text-open;
     in-out property <bool> filter-attribute-open;
     in-out property <bool> filter-metadata-open;
     callback filter-tabs-changed();
-    in property <bool> filter-text-in-force;
-    in property <bool> filter-attribute-in-force;
-    in property <bool> filter-metadata-in-force;
-    in property <[FacetRow]> filter-columns;
-    in property <[FacetRow]> filter-facet-kinds;
-    callback filter-column-chosen(int, int);
-    callback filter-column-removed(int);
-    callback filter-column-added();
-    callback filter-value-clicked(int, string, bool, bool);
-    callback filter-value-expanded(int, string);
     /// The bar's Sort menu, and its two picks.
     in property <SortMenu> sort-menu;
     callback sort-picked(int);
     callback sort-turned(bool);
     in-out property <bool> sort-shown;
-    callback filter-star-picked(int);
-    callback filter-flag-toggled(int, bool);
-    callback filter-label-toggled(int, bool);
-    callback filter-exact-toggled();
-    callback filter-text-edited(string);
-    callback filter-cleared();
     /// An import's progress and then its end, said in place of the
     /// selection while the left pane, which says it under Import, is
     /// put away: the grid covers the status plate. Empty for none.
@@ -446,19 +419,19 @@ export component GridSheet inherits Rectangle {
                             plain-text-tab := FilterTab {
                                 text: @tr("Text");
                                 open: root.filter-text-open;
-                                in-force: root.filter-text-in-force;
+                                in-force: FilterState.text-in-force;
                                 clicked => { root.filter-text-open = !root.filter-text-open; root.filter-tabs-changed(); root.focus-keys(); }
                             }
                             plain-attribute-tab := FilterTab {
                                 text: @tr("Attribute");
                                 open: root.filter-attribute-open;
-                                in-force: root.filter-attribute-in-force;
+                                in-force: FilterState.attribute-in-force;
                                 clicked => { root.filter-attribute-open = !root.filter-attribute-open; root.filter-tabs-changed(); root.focus-keys(); }
                             }
                             plain-metadata-tab := FilterTab {
                                 text: @tr("Metadata");
                                 open: root.filter-metadata-open;
-                                in-force: root.filter-metadata-in-force;
+                                in-force: FilterState.metadata-in-force;
                                 clicked => { root.filter-metadata-open = !root.filter-metadata-open; root.filter-tabs-changed(); root.focus-keys(); }
                             }
                         }
@@ -533,12 +506,12 @@ export component GridSheet inherits Rectangle {
                     if root.filter-bar: FilterPresets {
                         released => { root.focus-keys(); }
                     }
-                    if root.filter-bar && (root.filter-on || root.queue-view): plain-clear-button := PanelButton {
+                    if root.filter-bar && (FilterState.on || root.queue-view): plain-clear-button := PanelButton {
                         words: @tr("Clear the filter");
                         icon: @image-url("../icons/x.svg");
                         quiet: true;
                         clicked => {
-                            if (root.filter-on) { root.filter-cleared(); }
+                            if (FilterState.on) { FilterState.cleared(); }
                             if (root.queue-view) { root.queue-toggled(); }
                             root.focus-keys();
                         }
@@ -678,37 +651,10 @@ export component GridSheet inherits Rectangle {
                 if root.filter-bar: FilterBar {
                     show-tabs: false;
                     takes-focus: true;
-                    wanted <=> root.filter-focus;
-                    stars: root.filter-stars;
-                    flags: root.filter-flags;
-                    labels: root.filter-labels;
-                    facet-note: root.filter-facet-note;
-                    facet-toggled(c, k, x) => { root.filter-facet-toggled(c, k, x); }
                     text-open <=> root.filter-text-open;
                     attribute-open <=> root.filter-attribute-open;
                     metadata-open <=> root.filter-metadata-open;
                     tabs-changed => { root.filter-tabs-changed(); }
-                    text-in-force: root.filter-text-in-force;
-                    attribute-in-force: root.filter-attribute-in-force;
-                    metadata-in-force: root.filter-metadata-in-force;
-                    columns: root.filter-columns;
-                    facet-kinds: root.filter-facet-kinds;
-                    column-chosen(p, c) => { root.filter-column-chosen(p, c); }
-                    column-removed(p) => { root.filter-column-removed(p); }
-                    column-added => { root.filter-column-added(); }
-                    value-clicked(c, k, x, s) => { root.filter-value-clicked(c, k, x, s); }
-                    value-expanded(c, k) => { root.filter-value-expanded(c, k); }
-                    exact: root.filter-exact;
-                    shown: root.filter-shown;
-                    total: root.filter-total;
-                    on: root.filter-on;
-                    text <=> root.filter-text;
-                    star-picked(i) => { root.filter-star-picked(i); }
-                    flag-toggled(i, x) => { root.filter-flag-toggled(i, x); }
-                    label-toggled(i, x) => { root.filter-label-toggled(i, x); }
-                    exact-toggled => { root.filter-exact-toggled(); }
-                    text-edited(t) => { root.filter-text-edited(t); }
-                    cleared => { root.filter-cleared(); }
                     sort: root.sort-menu;
                     sort-shown <=> root.sort-shown;
                     sort-picked(i) => { root.sort-picked(i); }

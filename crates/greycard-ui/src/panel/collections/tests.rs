@@ -1,4 +1,5 @@
 use super::*;
+use crate::FilterState;
 use crate::roots::{land_sent, open_view};
 use crate::testing::{click, folder, state_for, window};
 use greycard_library::fixture::{A7, R5, R6, write_frame};
@@ -738,7 +739,7 @@ fn a_smart_collection_keeps_the_filter_and_puts_it_back() {
     app.invoke_filter_save_smart();
     assert!(!app.get_collection_sheet_open(), "nothing to save yet");
     state.borrow_mut().views.filter.text = "y".into();
-    app.set_filter_text("y".into());
+    app.global::<FilterState>().set_text("y".into());
     crate::panel::cull::apply_filter(state, app);
     assert_eq!(state.borrow().views.shown.len(), 1);
     app.invoke_filter_save_smart();
@@ -763,7 +764,7 @@ fn a_smart_collection_keeps_the_filter_and_puts_it_back() {
             .on
     );
     // Cleared, the row goes dark; pressed, the filter is back.
-    app.invoke_filter_cleared();
+    app.global::<FilterState>().invoke_cleared();
     assert_eq!(state.borrow().views.shown.len(), 4);
     assert!(
         !state
@@ -779,7 +780,7 @@ fn a_smart_collection_keeps_the_filter_and_puts_it_back() {
     click(app, cx, cy);
     land_sent(state, app, worker);
     assert_eq!(state.borrow().views.filter.text, "y");
-    assert_eq!(app.get_filter_text(), "y");
+    assert_eq!(app.global::<FilterState>().get_text(), "y");
     assert_eq!(state.borrow().views.shown.len(), 1);
     assert!(
         state
@@ -818,7 +819,7 @@ fn an_older_smart_collection_with_iso_chips_lights_when_opened() {
     let s = setup("smart-iso");
     let (app, state, worker) = (&s.app, &s.state, &s.worker);
     state.borrow_mut().views.filter.text = "y".into();
-    app.set_filter_text("y".into());
+    app.global::<FilterState>().set_text("y".into());
     crate::panel::cull::apply_filter(state, app);
     app.invoke_filter_save_smart();
     app.set_collection_sheet_name("Low ISO".into());
@@ -836,12 +837,12 @@ fn an_older_smart_collection_with_iso_chips_lights_when_opened() {
         .join(crate::collections::DIR)
         .join(format!("{id}.smart.json"));
     let kept = std::fs::read(&file).unwrap();
-    app.invoke_filter_cleared();
+    app.global::<FilterState>().invoke_cleared();
     show(&state.borrow(), app);
     let (cx, cy) = middle_of(app, &id);
     click(app, cx, cy);
     land_sent(state, app, worker);
-    assert_eq!(app.get_filter_text(), "");
+    assert_eq!(app.global::<FilterState>().get_text(), "");
     assert_eq!(
         state
             .borrow()
@@ -867,7 +868,7 @@ fn an_older_smart_collection_with_iso_chips_lights_when_opened() {
         kept,
         "opening rewrites nothing"
     );
-    app.invoke_filter_cleared();
+    app.global::<FilterState>().invoke_cleared();
     assert!(!lit(state));
     teardown(s);
 }
@@ -979,7 +980,7 @@ fn save_keeps_a_branch_and_is_not_offered_over_a_collection() {
     );
     land_sent(state, app, worker);
     state.borrow_mut().views.filter.text = "z".into();
-    app.set_filter_text("z".into());
+    app.global::<FilterState>().set_text("z".into());
     crate::panel::cull::apply_filter(state, app);
     app.invoke_filter_save_smart();
     assert_eq!(
@@ -1266,13 +1267,13 @@ fn a_smart_collection_lists_a_passing_row_s_versions() {
     let warm = version_of_x(&mut s, "Warm");
     let (app, state, worker) = (&s.app, &s.state, &s.worker);
     state.borrow_mut().views.filter.text = "x".into();
-    app.set_filter_text("x".into());
+    app.global::<FilterState>().set_text("x".into());
     crate::panel::cull::apply_filter(state, app);
     app.invoke_filter_save_smart();
     app.set_collection_sheet_name("Just x".into());
     app.invoke_collection_sheet_done();
     let id = state.borrow().views.collections.smart[0].id.clone();
-    app.invoke_filter_cleared();
+    app.global::<FilterState>().invoke_cleared();
     assert_eq!(state.borrow().views.shown.len(), 5);
     app.invoke_collection_picked(id.as_str().into());
     land_sent(state, app, worker);

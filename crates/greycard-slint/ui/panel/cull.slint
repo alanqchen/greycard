@@ -106,41 +106,13 @@ export component CullSection inherits Section {
 
 export component FilterSection inherits Section {
     in-out property <bool> grid-open;
-    in-out property <[FilterChip]> filter-stars;
-    in-out property <[FilterChip]> filter-flags;
-    in-out property <[FilterChip]> filter-labels;
-    in-out property <bool> filter-exact;
-    in-out property <string> filter-text;
-    in-out property <int> filter-shown;
-    in-out property <int> filter-total;
-    in-out property <bool> filter-on;
-    in-out property <bool> filter-focus;
     /// Whether the filter bar is shown here; off, the filter set
     /// still applies.
     in property <bool> filter-bar: true;
-    in property <[FacetRow]> filter-facets;
-    in property <string> filter-facet-note;
-    callback filter-facet-toggled(int, string, bool);
     in-out property <bool> filter-text-open;
     in-out property <bool> filter-attribute-open;
     in-out property <bool> filter-metadata-open;
-    in property <bool> filter-text-in-force;
-    in property <bool> filter-attribute-in-force;
-    in property <bool> filter-metadata-in-force;
-    in property <[FacetRow]> filter-columns;
-    in property <[FacetRow]> filter-facet-kinds;
-    callback filter-column-chosen(int, int);
-    callback filter-column-removed(int);
-    callback filter-column-added();
-    callback filter-value-clicked(int, string, bool, bool);
-    callback filter-value-expanded(int, string);
     in-out property <bool> collapsed-filter;
-    callback filter-star-picked(int);
-    callback filter-flag-toggled(int, bool);
-    callback filter-label-toggled(int, bool);
-    callback filter-exact-toggled();
-    callback filter-text-edited(string);
-    callback filter-cleared();
     in property <SortMenu> sort-menu;
     callback sort-picked(int);
     callback sort-turned(bool);
@@ -156,36 +128,9 @@ export component FilterSection inherits Section {
     if root.filter-bar: FilterBar {
         stacked: true;
         takes-focus: !root.grid-open;
-        wanted <=> root.filter-focus;
-        stars: root.filter-stars;
-        flags: root.filter-flags;
-        labels: root.filter-labels;
-        facet-note: root.filter-facet-note;
-        facet-toggled(c, k, x) => { root.filter-facet-toggled(c, k, x); }
         text-open <=> root.filter-text-open;
         attribute-open <=> root.filter-attribute-open;
         metadata-open <=> root.filter-metadata-open;
-        text-in-force: root.filter-text-in-force;
-        attribute-in-force: root.filter-attribute-in-force;
-        metadata-in-force: root.filter-metadata-in-force;
-        columns: root.filter-columns;
-        facet-kinds: root.filter-facet-kinds;
-        column-chosen(p, c) => { root.filter-column-chosen(p, c); }
-        column-removed(p) => { root.filter-column-removed(p); }
-        column-added => { root.filter-column-added(); }
-        value-clicked(c, k, x, s) => { root.filter-value-clicked(c, k, x, s); }
-        value-expanded(c, k) => { root.filter-value-expanded(c, k); }
-        exact: root.filter-exact;
-        shown: root.filter-shown;
-        total: root.filter-total;
-        on: root.filter-on;
-        text <=> root.filter-text;
-        star-picked(i) => { root.filter-star-picked(i); }
-        flag-toggled(i, x) => { root.filter-flag-toggled(i, x); }
-        label-toggled(i, x) => { root.filter-label-toggled(i, x); }
-        exact-toggled => { root.filter-exact-toggled(); }
-        text-edited(t) => { root.filter-text-edited(t); }
-        cleared => { root.filter-cleared(); }
         released => { root.focus-keys(); }
         sort: root.sort-menu;
         sort-picked(i) => { root.sort-picked(i); }

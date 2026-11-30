@@ -100,6 +100,7 @@ fn a_paste_onto_the_open_frame_keeps_no_switch_its_profile_lacks() {
     assert!(!line.current().camera.tone_curve);
     assert!(!app.get_camera_tone_curve());
 }
+use crate::FilterState;
 use crate::filter;
 use crate::finish::MAX_LOCALS;
 use crate::panel::browser::open_row;
@@ -2611,7 +2612,7 @@ fn the_filter_field_keeps_its_own_copy_and_paste() {
     press(&app, "/");
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
     press(&app, "a");
-    assert_eq!(app.get_filter_text(), "a");
+    assert_eq!(app.global::<FilterState>().get_text(), "a");
     with_control(&app, || press(&app, "c"));
     with_control(&app, || press(&app, "v"));
     assert!(state.borrow().sheets.clipboard.is_none());

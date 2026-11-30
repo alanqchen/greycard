@@ -10,7 +10,7 @@ use std::rc::Rc;
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::filter::{Saved, SavedBar};
-use crate::{App, FilterPresetState, MenuOption, Shared, State, tr};
+use crate::{App, FilterPresetState, FilterState, MenuOption, Shared, State, tr};
 
 /// The file the saved filters are kept in, beside the settings.
 pub(crate) const FILE: &str = "filter-presets.json";
@@ -195,7 +195,7 @@ pub(crate) fn show(st: &State, app: &App) {
 /// "No filter".
 fn picked(state: &Rc<Shared>, app: &App, id: &str) {
     if id == NONE {
-        app.invoke_filter_cleared();
+        app.global::<FilterState>().invoke_cleared();
         return;
     }
     {
@@ -207,7 +207,8 @@ fn picked(state: &Rc<Shared>, app: &App, id: &str) {
             return;
         };
         st.views.filter = filter;
-        app.set_filter_text(st.views.filter.text.as_str().into());
+        app.global::<FilterState>()
+            .set_text(st.views.filter.text.as_str().into());
     }
     crate::panel::cull::apply_filter(state, app);
 }
