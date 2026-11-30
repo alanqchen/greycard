@@ -10,8 +10,8 @@ use slint::{ModelRc, VecModel};
 use crate::{App, SidebarEntry, tr};
 
 /// One module or tool: the id the window knows it by, its name's
-/// words, its key (as the keys table spells it, "" for none) and its
-/// icon.
+/// words, its action's default key (as the keys table spells it, ""
+/// for none; the tip says the key it is bound to now) and its icon.
 pub(crate) struct Entry {
     pub(crate) id: &'static str,
     pub(crate) name: fn() -> String,
@@ -109,10 +109,10 @@ fn model(entries: &[Entry]) -> ModelRc<SidebarEntry> {
         .map(|e| SidebarEntry {
             id: e.id.into(),
             name: (e.name)().into(),
-            key: if e.key.is_empty() {
-                Default::default()
-            } else {
-                crate::keys::platform(e.key, mac).into()
+            // As bound now: a key moved in Settings is the tip's.
+            key: match crate::keys::bound_now(e.key) {
+                k if e.key.is_empty() || k.is_empty() => Default::default(),
+                k => crate::keys::platform(&k, mac).into(),
             },
             icon: slint::Image::load_from_svg_data(e.icon).unwrap_or_default(),
         })
@@ -132,6 +132,27 @@ pub(crate) fn show(app: &App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A tool's tip says its key as bound now: Crop moved to K says K,
+    /// and back on its default says C again.
+    #[test]
+    fn a_tools_tip_follows_its_key() {
+        use slint::Model;
+        let app = crate::testing::window(1);
+        let crop = |app: &App| {
+            app.get_develop_tools()
+                .iter()
+                .find(|e| e.id == "crop")
+                .map(|e| e.key.to_string())
+                .unwrap_or_default()
+        };
+        assert_eq!(crop(&app), "C");
+        let moved = std::collections::BTreeMap::from([("crop".to_string(), "K".to_string())]);
+        crate::keys::load(&app, &moved);
+        assert_eq!(crop(&app), "K");
+        crate::keys::load(&app, &Default::default());
+        assert_eq!(crop(&app), "C");
+    }
 
     /// The strips on (§769): a tool's icon opens its panel, the lit
     /// one's shuts the right sidebar and another opens it again; Q is

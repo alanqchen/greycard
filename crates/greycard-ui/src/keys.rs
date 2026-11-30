@@ -1389,6 +1389,8 @@ fn show(app: &App, query: &str) {
 
 /// Put the Settings sheet's Keys rows up, as bound now.
 fn show_bindings(app: &App) {
+    // The strips' tips say the keys as bound now.
+    crate::sidebars::show(app);
     let rows = with_map(|m| binding_rows(m, cfg!(target_os = "macos")));
     app.set_key_bindings(ModelRc::from(Rc::new(VecModel::from(rows))));
 }
@@ -1422,19 +1424,39 @@ pub(crate) fn load(app: &App, saved: &BTreeMap<String, String>) {
 /// `default` (§756): the chord that key is bound to now, as Slint's
 /// keys, when it holds Ctrl (Cmd on a Mac), Alt or Meta. None for a
 /// single key, which stays the window's alone, for an action bound to
-/// no key, and while `live` is false, so the menu never takes a chord
-/// from a field or from the Settings sheet recording one.
+/// no key, while `live` is false, so the menu never takes a chord
+/// from a field or from the Settings sheet recording one, and for a
+/// chord another action was moved onto, which the keys give that action
+/// first (`Keymap::resolve`): the menu catches its chord before the
+/// keys do, and would run this item in its place.
 pub(crate) fn menu_keys(default: &str, live: bool) -> slint::Keys {
     if !live {
         return slint::Keys::default();
     }
     let now = with_map(|m| {
+        let Some(a) = actions().iter().find(|a| a.default == default) else {
+            return Some(default.to_string());
+        };
+        let chord = m.chord_of(a).to_string();
+        let taken = !m.moved.contains_key(a.id)
+            && actions()
+                .iter()
+                .any(|b| b.id != a.id && m.moved.contains_key(b.id) && m.holds(b, &chord));
+        (!taken).then_some(chord)
+    });
+    now.and_then(|c| menu_chord_keys(&c)).unwrap_or_default()
+}
+
+/// The chord the action whose default is `default` is bound to now:
+/// `default` itself for a chord that is no action's default, and empty
+/// for an action bound to no key.
+pub(crate) fn bound_now(default: &str) -> String {
+    with_map(|m| {
         actions()
             .iter()
             .find(|a| a.default == default)
             .map_or_else(|| default.to_string(), |a| m.chord_of(a).to_string())
-    });
-    menu_chord_keys(&now).unwrap_or_default()
+    })
 }
 
 /// A chord's name ("Ctrl+Shift+E") as Slint's keys, if it holds a

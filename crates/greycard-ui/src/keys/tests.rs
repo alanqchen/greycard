@@ -2890,6 +2890,13 @@ fn the_menu_shows_a_chord_with_a_modifier_as_bound_now() {
     KEYMAP.with(|m| m.borrow_mut().clear("undo"));
     assert_eq!(menu_keys("Ctrl+Z", true), slint::Keys::default());
     KEYMAP.with(|m| m.borrow_mut().reset());
+    // Another action moved onto a menu item's chord: the keys give it
+    // that action, so the menu, which hears the chord first, gives it
+    // up rather than run its own item.
+    KEYMAP.with(|m| m.borrow_mut().set("crop", "Ctrl+E"));
+    assert_eq!(menu_keys("Ctrl+E", true), slint::Keys::default());
+    KEYMAP.with(|m| m.borrow_mut().reset());
+    assert_eq!(menu_keys("Ctrl+E", true), keys(&["Control", "E"]));
 
     assert_eq!(menu_chord_keys("Ctrl++"), Some(keys(&["Control", "+"])));
     assert_eq!(menu_chord_keys("Shift+A"), None);
