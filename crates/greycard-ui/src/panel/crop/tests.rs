@@ -2538,3 +2538,72 @@ fn an_undo_across_a_crop_over_a_fill_develops() {
     settle_to(greycard_edit::Geometry::default());
     assert_eq!(generation(&state), before + 2);
 }
+
+/// The handles taken away mid-drag, by the camera's JPEG standing in
+/// or by the Original key, end the drag as a release would: the held
+/// handle is gone and hears no release, so the drop is said once, with
+/// the handles, and nothing is left waiting on it.
+#[test]
+fn a_crop_drag_the_camera_jpeg_ends_is_dropped_once() {
+    handles_leave_mid_drag("placeholder");
+}
+
+/// [`a_crop_drag_the_camera_jpeg_ends_is_dropped_once`] under the
+/// Original key.
+#[test]
+fn a_crop_drag_the_original_ends_is_dropped_once() {
+    handles_leave_mid_drag("original");
+}
+
+fn handles_leave_mid_drag(trigger: &str) {
+    use slint::platform::{PointerEventButton, WindowEvent};
+    let app = window(1);
+    let (_state, _worker) = retouch_state(&app);
+    let view = ElementHandle::find_by_element_type_name(&app, "Viewport")
+        .next()
+        .expect("the viewport is on screen");
+    let (base, size) = (view.absolute_position(), view.size());
+    app.set_crop_mode(true);
+    app.set_crop_left(size.width / 2.0 - 100.0);
+    app.set_crop_top(0.0);
+    app.set_crop_width(200.0);
+    let start = size.height - 100.0;
+    app.set_crop_height(start);
+    let pressed = Rc::new(RefCell::new(0));
+    let released = Rc::new(RefCell::new(0));
+    {
+        let pressed = pressed.clone();
+        app.on_crop_pressed(move |_| *pressed.borrow_mut() += 1);
+    }
+    {
+        let released = released.clone();
+        app.on_crop_released(move || *released.borrow_mut() += 1);
+    }
+    app.on_crop_dragged(|_, _, _| {});
+    let gone = |on: bool| match trigger {
+        "placeholder" => app.set_placeholder(on),
+        _ => app.set_original_on(on),
+    };
+    let at = slint::LogicalPosition::new(base.x + size.width / 2.0, base.y + start);
+    let button = PointerEventButton::Left;
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position: at });
+    app.window().dispatch_event(WindowEvent::PointerPressed {
+        position: at,
+        button,
+    });
+    assert_eq!(*pressed.borrow(), 1, "{trigger}: the bottom handle held");
+    gone(true);
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position: at });
+    app.window().dispatch_event(WindowEvent::PointerReleased {
+        position: at,
+        button,
+    });
+    gone(false);
+    assert_eq!(
+        *released.borrow(),
+        1,
+        "{trigger}: the drag ended once, with the handles"
+    );
+}

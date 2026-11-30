@@ -216,6 +216,15 @@ export component NavigatorSection inherits Section {
             ? max(1, min(root.navigator.height - self.clip-y, ceil(root.crop-h * root.navigator.height)))
             : root.navigator.height;
         property <float> aspect: self.has ? self.clip-w / max(1, self.clip-h) : 1.5;
+        // A point pressed on the picture shown, as a fraction of the
+        // whole frame's width or height: through the crop's part of it
+        // when that is what is shown.
+        pure function frame-x(at: float) -> float {
+            (self.clip-x + at * self.clip-w) / max(1, root.navigator.width)
+        }
+        pure function frame-y(at: float) -> float {
+            (self.clip-y + at * self.clip-h) / max(1, root.navigator.height)
+        }
         height: min(self.width, 300px) / 1.5;
         property <length> shown-w: min(self.width, self.height * self.aspect);
         property <length> shown-h: self.shown-w / self.aspect;
@@ -267,9 +276,9 @@ export component NavigatorSection inherits Section {
                         // At fit or fill, the user's zoom where it was
                         // pressed; zoomed, the view moved there.
                         if (root.zoom-mode == "fit" || root.zoom-mode == "fill") {
-                            root.zoom-at(self.mouse-x / self.width, self.mouse-y / self.height, root.user-level);
+                            root.zoom-at(held.frame-x(self.mouse-x / self.width), held.frame-y(self.mouse-y / self.height), root.user-level);
                         } else {
-                            root.navigate(self.mouse-x / self.width, self.mouse-y / self.height);
+                            root.navigate(held.frame-x(self.mouse-x / self.width), held.frame-y(self.mouse-y / self.height));
                         }
                     }
                 }
@@ -279,7 +288,7 @@ export component NavigatorSection inherits Section {
                 }
                 moved => {
                     if (self.pressed) {
-                        root.navigate(self.mouse-x / self.width, self.mouse-y / self.height);
+                        root.navigate(held.frame-x(self.mouse-x / self.width), held.frame-y(self.mouse-y / self.height));
                     }
                 }
             }

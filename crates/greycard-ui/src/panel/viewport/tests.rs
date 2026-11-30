@@ -4544,6 +4544,25 @@ fn the_navigator_keeps_one_height_whatever_the_frame() {
             "{x} {y} at {w}x{h}"
         );
     }
+    // Cropping, the crop's part shown (the right half): a press at
+    // its middle is three quarters across the frame, not halfway.
+    show(picture(300, 200));
+    app.set_nav_crop_x(0.5);
+    app.set_nav_crop_y(0.0);
+    app.set_nav_crop_w(0.5);
+    app.set_nav_crop_h(1.0);
+    app.set_crop_mode(true);
+    settle(&app);
+    let (at, shown) = find("NavigatorSection::shown");
+    asked.set((-1.0, -1.0));
+    click(&app, at.x + shown.width / 2.0, at.y + shown.height / 2.0);
+    let (x, y) = asked.get();
+    assert!(
+        (x - 0.75).abs() < 0.02 && (y - 0.5).abs() < 0.02,
+        "{x} {y} through the crop"
+    );
+    app.set_crop_mode(false);
+    settle(&app);
     // Chosen, its picture on its way: the box holds its place and
     // a press on it navigates nowhere.
     show(slint::Image::default());
