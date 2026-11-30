@@ -3400,3 +3400,42 @@ fn middle_elide_name_preserves_prefix_and_extension() {
     assert!(no_ext.contains('…'), "got {no_ext}");
     assert!(no_ext.ends_with("sion"), "got {no_ext}");
 }
+
+/// The strip's bar names the file under the pointer while it rests on
+/// a cell, and the open one again once it leaves.
+#[test]
+fn the_strip_bar_names_the_cell_under_the_pointer() {
+    use i_slint_backend_testing::ElementHandle;
+    use slint::platform::WindowEvent;
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let files = crate::testing::folder(3);
+    let (_state, _worker) = crate::testing::state_for(&app, files.clone());
+    app.invoke_select(0);
+    crate::testing::settle(&app);
+    let summary = || {
+        ElementHandle::find_by_element_id(&app, "StripBar::summary")
+            .next()
+            .expect("the strip's bar")
+            .accessible_label()
+            .unwrap_or_default()
+            .to_string()
+    };
+    let before = summary();
+    let cell = ElementHandle::find_by_element_id(&app, "Filmstrip::cell")
+        .find(|e| e.accessible_label().as_deref() == Some("f02.CR3"))
+        .expect("the third cell");
+    let (at, size) = (cell.absolute_position(), cell.size());
+    // Not `settle`, which puts the pointer in the corner.
+    let move_to = |x: f32, y: f32| {
+        app.window().dispatch_event(WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(x, y),
+        });
+        slint::platform::update_timers_and_animations();
+    };
+    move_to(at.x + size.width / 2.0, at.y + size.height / 3.0);
+    assert!(summary().ends_with("/ f02.CR3"), "{}", summary());
+    move_to(at.x + size.width / 2.0, 5.0);
+    assert_eq!(summary(), before, "the open one's again");
+}

@@ -2537,6 +2537,9 @@ export component App inherits Window {
     /// the picture on screen is not that develop yet.
     in property <string> placeholder-status;
     in property <string> file-name;
+    /// The file under the pointer in the strip, which its bar names in
+    /// place of the open one's; "" with the pointer on no cell.
+    in-out property <string> strip-hovered;
     // The camera's JPEG beside the frame's raw, in a line under its
     // name: "With the camera's JPEG, IMG_0001.JPG"; empty for none.
     in property <string> file-companion;
@@ -6027,7 +6030,8 @@ export component App inherits Window {
                 recent-folders: root.recent-folders;
                 thumb-count: root.thumbs.length;
                 set-count: root.set-count;
-                file-name: root.file-name;
+                // The file under the pointer in the strip, else the open one.
+                file-name: root.strip-hovered != "" ? root.strip-hovered : root.file-name;
                 library-root-picked(r) => { root.library-root-picked(r); }
                 collection-picked(id) => { root.collection-picked(id); }
                 recent-chosen(p) => { root.recent-chosen(p); }
@@ -6041,6 +6045,7 @@ export component App inherits Window {
             padding-left: root.foot-l;
             padding-right: root.edge-r;
         strip := Filmstrip {
+            hovered-name <=> root.strip-hovered;
             cell-info(r, h) => { return root.strip-cell-info(r); }
             height: root.strip-h;
             visible: !root.strip-hidden;

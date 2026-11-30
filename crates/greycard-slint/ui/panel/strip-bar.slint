@@ -94,7 +94,7 @@ export component StripBar inherits Rectangle {
                 }
             }
         }
-        Text {
+        summary := Text {
             text: (FilterState.on ? @tr("{} of {} photos", FilterState.shown, FilterState.total)
                     : @tr("{n} photo" | "{n} photos" % root.thumb-count))
                 + (root.set-count > 1 ? " / " + @tr("{n} selected" | "{n} selected" % root.set-count) : "")

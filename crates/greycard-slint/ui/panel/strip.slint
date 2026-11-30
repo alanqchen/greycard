@@ -7,6 +7,9 @@ import { StripPlace, Thumb, ThumbCell } from "../structs.slint";
 import { JpegPill, NameTip, ScrollBand, ThumbBadges, ThumbFlag, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
 
 export component Filmstrip inherits Rectangle {
+    /// The name of the file under the pointer, for the strip's bar to
+    /// say in place of the open one's; "" with the pointer on no cell.
+    in-out property <string> hovered-name;
     /// Every row; the cells are drawn from `cells`, the rows on screen
     /// and a margin, each placed by its row.
     in property <[Thumb]> thumbs;
@@ -338,6 +341,13 @@ export component Filmstrip inherits Rectangle {
                 // Control+click is one, and its click is then
                 // not also a click.
                 tt := TouchArea {
+                    changed has-hover => {
+                        if (self.has-hover) {
+                            root.hovered-name = t.name;
+                        } else if (root.hovered-name == t.name) {
+                            root.hovered-name = "";
+                        }
+                    }
                     property <bool> ctrl;
                     property <bool> shift;
                     property <bool> menu;
