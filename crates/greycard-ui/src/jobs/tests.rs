@@ -254,3 +254,41 @@ fn finished_jobs_clear_themselves() {
     assert!(jobs.get(failed).is_some(), "the failure stays");
     assert!(jobs.get(running).is_some());
 }
+
+/// A finished job goes after its linger even when the state is borrowed
+/// as the turn comes: the turn tries again a moment later rather than
+/// leave the row up.
+#[test]
+fn a_done_job_goes_though_its_turn_finds_the_state_borrowed() {
+    let app = crate::testing::window(1);
+    let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    crate::STATE.with(|s| *s.borrow_mut() = Some(state.clone()));
+    let (_, of) = export_of(1);
+    {
+        let mut st = state.borrow_mut();
+        let id = st.work.jobs.start("Export 1 photo".into(), 1, of);
+        st.work.jobs.finish(id, false, "1 written".into());
+        st.work.jobs.show(&app);
+    }
+    assert_eq!(app.get_jobs().row_count(), 1);
+    // The window's own first turns taken (the strip asks its range),
+    // so only the linger's turn finds the state held.
+    crate::testing::settle(&app);
+    // The linger is the wall clock's, which the mock time does not
+    // move: the job ended long enough ago.
+    for job in &mut state.borrow_mut().work.jobs.list {
+        job.ended = job
+            .ended
+            .map(|t| t - LINGER - std::time::Duration::from_secs(1));
+    }
+    {
+        let _held = state.borrow();
+        i_slint_backend_testing::mock_elapsed_time(LINGER + std::time::Duration::from_millis(10));
+        slint::platform::update_timers_and_animations();
+    }
+    assert_eq!(app.get_jobs().row_count(), 1, "borrowed: not yet");
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(150));
+    slint::platform::update_timers_and_animations();
+    assert_eq!(app.get_jobs().row_count(), 0, "gone on the next try");
+    crate::STATE.with(|s| *s.borrow_mut() = None);
+}

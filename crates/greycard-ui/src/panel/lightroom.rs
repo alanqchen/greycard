@@ -233,6 +233,25 @@ fn fraction_of(p: Progress) -> f32 {
     }
 }
 
+/// How far the whole write has come, 0 to 1, for its row in the jobs
+/// list and the title row's ring: the three counted steps a third each,
+/// in the order they come, so the bar only fills and never empties
+/// between steps; a step that counts nothing yet sits at its start.
+fn whole_of(p: Progress) -> f32 {
+    let (step, done, of) = match p {
+        Progress::Mapping { done, of } => (0.0, done, of),
+        Progress::Looking { done, of } => (1.0, done, of),
+        Progress::Writing { done, of } => (2.0, done, of),
+        Progress::Finishing => return 1.0,
+    };
+    let within = if of > 0 {
+        (done as f32 / of as f32).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    (step + within) / 3.0
+}
+
 /// Cancel, Escape or a click beside the sheet: the sheet closed, and a
 /// dry run under way stopped, its answer and what was to follow it
 /// dropped. A write is not stopped, and its sheet stays until it lands.
@@ -427,7 +446,7 @@ pub(crate) fn write(state: &Rc<Shared>, app: &App) {
                             let mut st = state.borrow_mut();
                             if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Lightroom)
                             {
-                                let done = (fraction_of(p) * 1000.0).round() as usize;
+                                let done = (whole_of(p) * 1000.0).round() as usize;
                                 st.work.jobs.progress(id, done, line.clone());
                                 st.work.jobs.show(&app);
                             }
@@ -792,6 +811,28 @@ mod tests {
     use super::*;
     use greycard_library::lightroom_catalog::Options;
     use slint::Model;
+
+    /// The jobs row's bar over a whole write: it only fills, from the
+    /// first folder looked for to the finish, a step that counts
+    /// nothing yet holding the bar where the steps before left it.
+    #[test]
+    fn the_whole_write_only_fills() {
+        let steps = [
+            Progress::Mapping { done: 0, of: 0 },
+            Progress::Mapping { done: 1, of: 2 },
+            Progress::Mapping { done: 2, of: 2 },
+            Progress::Looking { done: 0, of: 0 },
+            Progress::Looking { done: 5, of: 10 },
+            Progress::Writing { done: 0, of: 4 },
+            Progress::Writing { done: 4, of: 4 },
+            Progress::Finishing,
+        ];
+        let seen: Vec<f32> = steps.into_iter().map(whole_of).collect();
+        assert!(seen.windows(2).all(|w| w[0] <= w[1]), "{seen:?}");
+        assert_eq!(seen[0], 0.0);
+        assert_eq!(*seen.last().unwrap(), 1.0);
+        assert!(seen.iter().all(|f| (0.0..=1.0).contains(f)), "{seen:?}");
+    }
 
     /// A catalog of two frames under one root, the files a folder of
     /// the root's name beside it, written as Lightroom keeps one; one

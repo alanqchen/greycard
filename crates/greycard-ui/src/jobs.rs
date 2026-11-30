@@ -136,6 +136,9 @@ const FOLDER_KEY: &str = "the folder";
 pub(crate) struct Jobs {
     list: Vec<Job>,
     next: i32,
+    /// Whether a turn is set to let finished jobs go: one at a time,
+    /// however often the list is shown meanwhile.
+    letting_go: bool,
 }
 
 impl Jobs {
@@ -386,18 +389,9 @@ impl Jobs {
     pub(crate) fn show(&mut self, app: &App) {
         // Finished jobs linger briefly so completion is visible, then
         // clear automatically.
-        if self.let_go(std::time::Instant::now()) {
-            let weak = app.as_weak();
-            slint::Timer::single_shot(LINGER, move || {
-                let (Some(app), Some(state)) =
-                    (weak.upgrade(), crate::STATE.with(|s| s.borrow().clone()))
-                else {
-                    return;
-                };
-                if let Ok(mut st) = state.try_borrow_mut() {
-                    st.work.jobs.show(&app);
-                };
-            });
+        if self.let_go(std::time::Instant::now()) && !self.letting_go {
+            self.letting_go = true;
+            let_go_after(app.as_weak(), LINGER);
         }
         // A root's pass behind another unfinished one has not begun.
         let mut ahead = false;
@@ -421,6 +415,26 @@ impl Jobs {
 /// How long a job done or stopped stays on the list before it goes by
 /// itself.
 pub(crate) const LINGER: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// The list shown again after `wait`, letting go what has lingered its
+/// time. The state borrowed when the turn comes (a handler running), it
+/// tries again a moment later rather than leave a finished job up until
+/// some other job's word shows the list.
+fn let_go_after(weak: slint::Weak<App>, wait: std::time::Duration) {
+    slint::Timer::single_shot(wait, move || {
+        let (Some(app), Some(state)) = (weak.upgrade(), crate::STATE.with(|s| s.borrow().clone()))
+        else {
+            return;
+        };
+        match state.try_borrow_mut() {
+            Ok(mut st) => {
+                st.work.jobs.letting_go = false;
+                st.work.jobs.show(&app);
+            }
+            Err(_) => let_go_after(weak, std::time::Duration::from_millis(100)),
+        }
+    });
+}
 
 /// An export set's job name: its frames, and where they go, as the
 /// set says it ("to Exports", "beside their files").
