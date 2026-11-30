@@ -362,7 +362,8 @@ fn the_culling_picture_row_keeps_its_buttons_whole() {
     app.set_right_size(280.0);
     settle(&app);
     settle(&app);
-    let (_label, _button, width, narrow_text_w) = rows(&app);
+    let (label, button, width, narrow_text_w) = rows(&app);
+    assert!(label < button, "over at 280: {label} {button}");
     assert!(
         width >= text_w && (narrow_text_w - text_w).abs() < 0.5,
         "whole at 280: {width} >= {text_w} (text {narrow_text_w})"
