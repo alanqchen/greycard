@@ -230,7 +230,7 @@ export component AdjustmentsList inherits Section {
     // A row's pitch in the list.
     property <length> pitch: Theme.control-height + 2px;
 
-    title: @tr("Masks");
+    title: @tr("MASKS");
     icon: @image-url("../icons/layers.svg");
     note: root.collapsed ? root.adjustment-names[root.target] : "";
     collapsed <=> root.collapsed-adjustments;

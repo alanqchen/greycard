@@ -7,7 +7,7 @@ on the **Develop** tab stays under all of them.
 
 ## The Masks tab
 
-The **ADJUSTMENTS** list at the top of the Masks tab holds **Global**
+The **MASKS** list at the top of the Masks tab holds **Global**
 and then your masks. Click a row to choose it; the sections below edit
 what you chose, and scroll under the list, so another mask is one
 click away from any slider. Click its header to fold it.
@@ -509,7 +509,7 @@ masks** keeps them and puts the copied ones after. See
 [Presets and history](presets-and-history.md).
 
 To take one mask across without the sheet, right-click it in the
-**ADJUSTMENTS** list and choose **Copy mask**, then on another frame
+**MASKS** list and choose **Copy mask**, then on another frame
 right-click any row and choose **Paste mask**. It goes onto the open
 frame and every other selected frame, after their own masks. Paste it
 onto the frame it came from for a second copy; a pasted mask whose
