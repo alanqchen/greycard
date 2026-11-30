@@ -230,6 +230,19 @@ export component NoiseSection inherits Section {
     switchable: true;
     on <=> root.noise-enabled;
     switched => { root.develop-changed(); }
+    // Two denoisers, one above the other: the learned one first, named
+    // as a group as Defringe's hues are, then a rule, then the profiled
+    // one, which rests while the learned one is on.
+    ai-heading := Text {
+        // Noise: the learned denoiser's group
+        text: @tr("AI denoise").to-uppercase();
+        accessible-label: @tr("AI denoise");
+        color: root.unavailable == "" ? Theme.text-secondary : Theme.text-muted;
+        font-size: Theme.font-xs;
+        font-weight: Theme.weight-semibold;
+        letter-spacing: 0.8px;
+    }
+    Rectangle { height: Theme.space-1; }
     // The learned denoiser stands in for the
     // demosaic and the profiled denoise both. Where it rests, a tier
     // already set (a sync from a Bayer frame) can still be turned off,
@@ -306,8 +319,14 @@ export component NoiseSection inherits Section {
             clicked => { root.merge-again(); }
         }
     }
-    Toggle {
-        label: @tr("Denoise");
+    Rectangle { height: Theme.space-2; }
+    Rectangle { height: 1px; background: Theme.border; }
+    Rectangle { height: Theme.space-2; }
+    classic-toggle := Toggle {
+        // Noise: the profiled denoiser's switch, apart from AI denoise
+        label: @tr("Classic denoise");
+        // Noise: why Classic denoise is greyed
+        tip: root.denoise-learned != "off" ? @tr("Off while AI denoise is on") : "";
         enabled: root.unavailable == "" && root.denoise-learned == "off";
         checked <=> root.denoise;
         toggled => { root.develop-changed(); }
