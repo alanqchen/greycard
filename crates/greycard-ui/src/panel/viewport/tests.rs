@@ -4602,8 +4602,8 @@ fn the_navigator_grows_no_taller_at_a_wide_pane() {
         settle(&app);
         settle(&app);
     };
-    // The cap: a 3:2 box 260 px wide.
-    let tallest = 260.0 / 1.5;
+    // The cap: a 3:2 box 300 px wide.
+    let tallest = 300.0 / 1.5;
     show(1000, 200);
     let section = find("App::navigator-section").1;
     let (_, held) = find("NavigatorSection::held");

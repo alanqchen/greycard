@@ -216,7 +216,7 @@ export component NavigatorSection inherits Section {
             ? max(1, min(root.navigator.height - self.clip-y, ceil(root.crop-h * root.navigator.height)))
             : root.navigator.height;
         property <float> aspect: self.has ? self.clip-w / max(1, self.clip-h) : 1.5;
-        height: min(self.width, 260px) / 1.5;
+        height: min(self.width, 300px) / 1.5;
         property <length> shown-w: min(self.width, self.height * self.aspect);
         property <length> shown-h: self.shown-w / self.aspect;
         clip: true;
