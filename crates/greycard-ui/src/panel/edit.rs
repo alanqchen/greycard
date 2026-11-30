@@ -1355,6 +1355,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         }
         crate::panel::cull::leave_developed(&mut st, &app);
         crate::panel::original::off(&mut st, &app, true);
+        // An eye's press shows its flip before the click makes it the
+        // edit's; the click lands here for a section that develops
+        // (Noise, Lens, Detail, Sharpen), and the peek is done.
+        crate::panel::history::peek_ends(&mut st);
         crate::panel::sync::clear_active_preset(&mut st, &app);
         let picked = st.develop.edit.lens.chosen.clone();
         st.develop.edit = read_edit(&app, &st.develop.edit, st.develop.target);

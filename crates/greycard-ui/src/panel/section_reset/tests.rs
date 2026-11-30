@@ -1448,6 +1448,31 @@ fn an_eye_held_peeks_in_a_panel_that_scrolls() {
     assert!(current(&state).detail.enabled);
 }
 
+/// A quick click on the eye of a section that develops (Detail): the
+/// press's peek ends with the click, so the view draws the edit and
+/// not the peek, and a later change shows.
+#[test]
+fn a_click_on_a_developing_sections_eye_leaves_no_peek() {
+    let (app, state) = open_with(changed());
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 600.0));
+    app.set_collapsed_detail(false);
+    for _ in 0..5 {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(400));
+        slint::platform::update_timers_and_animations();
+    }
+    let (at, size) =
+        crate::testing::section_bounds(&app, "DetailSection", "Section::header-switch");
+    click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    slint::platform::update_timers_and_animations();
+    assert!(!app.get_detail_enabled(), "the click switches it");
+    let st = state.borrow();
+    assert!(st.develop.peek.is_none(), "no peek left behind");
+    assert!(!st.develop.eye_developed);
+    let panel = crate::panel::edit::read_edit(&app, &st.develop.edit, st.develop.target);
+    assert_eq!(crate::panel::startup::view_edit(&st, &panel), panel);
+}
+
 /// Exposure dragged with Alt held shows both sides' clipping for as
 /// long as the drag and the key are down (§767), and a plain drag shows
 /// none; Alt+click on a header turns solo over and opens the section.
@@ -1503,6 +1528,30 @@ fn alt_shows_the_clipping_while_a_slider_drags_and_soloes_a_header() {
         .dispatch_event(WindowEvent::KeyReleased { text: alt.clone() });
     assert!(app.get_one_section(), "solo on");
     assert!(!app.get_collapsed_color(), "and COLOR open");
+
+    let alt_click = |section: &str| {
+        crate::testing::settle(&app);
+        let (at, size) = crate::testing::section_bounds(&app, section, "Section::row");
+        app.window()
+            .dispatch_event(WindowEvent::KeyPressed { text: alt.clone() });
+        click(&app, at.x + 30.0, at.y + size.height / 2.0);
+        app.window()
+            .dispatch_event(WindowEvent::KeyReleased { text: alt.clone() });
+        crate::testing::settle(&app);
+    };
+    // Turned on over a section already open, the others fold: LIGHT
+    // and COLOR open, an Alt+click on LIGHT leaves it alone open.
+    app.set_one_section(false);
+    app.set_collapsed_light(false);
+    app.set_collapsed_color(false);
+    alt_click("LightSection");
+    assert!(app.get_one_section(), "solo on again");
+    assert!(!app.get_collapsed_light(), "LIGHT open");
+    assert!(app.get_collapsed_color(), "COLOR folded under it");
+    // A pane's section is none of the panel's: an Alt+click there
+    // folds or opens it, and leaves solo as it was.
+    alt_click("NavigatorSection");
+    assert!(app.get_one_section(), "solo left as it was");
 }
 
 /// A section's eye is greyed while the section is as a new edit has it,

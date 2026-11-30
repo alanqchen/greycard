@@ -1027,6 +1027,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             } else if crate::panel::cull::leave_developed(&mut st, &app) {
                 app.set_panel_tab(tab.clone());
             }
+            // An eye held as the tab changes (a key under the held
+            // button) goes with its panel and never says it was let go:
+            // the view is the edit's again here.
+            if st.develop.peek.is_some() {
+                crate::panel::edit::peek_view(&mut st, &app, None);
+            }
             if tab != "Masks" {
                 put_tool_down(&mut st, &app);
                 if st.develop.target.is_some() {

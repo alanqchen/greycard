@@ -207,11 +207,18 @@ export component Section inherits VerticalLayout {
         }
         if (root.reorder-finish(true)) { return; }
         // Alt+click, as Lightroom Classic's: solo, one section open at
-        // a time, turned over, and this one opened (§767).
-        if (root.header-alt) {
+        // a time, turned over, and this one opened, the others folding
+        // when solo comes on (§767). Only on one of the panel's
+        // sections, the ones solo folds: a pane's or a list's header
+        // (FOLDERS, MASKS) folds as a plain click does.
+        if (root.header-alt && root.one-of-panel) {
             Folds.one-open = !Folds.one-open;
             Folds.solo-toggled();
-            if (root.collapsed) { root.fold-clicked(); }
+            if (root.collapsed) {
+                root.fold-clicked();
+            } else {
+                root.opened-under-the-rule();
+            }
             return;
         }
         root.fold-clicked();

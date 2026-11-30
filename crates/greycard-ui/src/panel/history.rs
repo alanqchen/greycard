@@ -312,6 +312,10 @@ pub(crate) fn peek_ends(st: &mut State) {
     }
     st.develop.status_kept = None;
     st.develop.view_kept = None;
+    // An eye's develop was of the peek, which goes: the change or the
+    // frame that ended it develops its own, and a release after it
+    // asks for none.
+    st.develop.eye_developed = false;
 }
 
 /// The status line's words over a snapshot's row: its name and when
