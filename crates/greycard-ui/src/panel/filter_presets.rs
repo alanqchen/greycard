@@ -113,6 +113,17 @@ impl Store {
         }
     }
 
+    /// Whether a saved filter has `name` already, its case and the
+    /// spaces about it aside: "Test " is "test".
+    pub(crate) fn taken(&self, name: &str) -> bool {
+        let name = name.trim().to_lowercase();
+        !name.is_empty()
+            && self
+                .list
+                .iter()
+                .any(|p| p.name.trim().to_lowercase() == name)
+    }
+
     pub(crate) fn get(&self, id: &str) -> Option<&Preset> {
         self.list.iter().find(|p| p.id == id)
     }

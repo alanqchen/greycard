@@ -6061,6 +6061,12 @@ msgid "The photos it shows are not touched."
 msgstr "ファイルが削除されます。中の写真は変更されません。"
 
 #: crates/greycard-ui/src/panel/collections.rs
+#: crates/greycard-ui/src/panel/filter_presets/tests.rs
+#, fuzzy
+msgid "Name is already in use."
+msgstr "{name}は既に適用されています"
+
+#: crates/greycard-ui/src/panel/collections.rs
 msgid "made {name}"
 msgstr "{name}を作成しました"
 

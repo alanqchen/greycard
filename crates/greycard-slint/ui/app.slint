@@ -1064,6 +1064,10 @@ export component App inherits Window {
     /// The field's hint: a collection's name, or a version's.
     in property <string> collection-sheet-placeholder: @tr("Name, or Set/Name");
     callback collection-sheet-done();
+    /// Why the name typed in the sheet will not do (a saved filter's
+    /// taken), Rust's from `collection-sheet-edited`; empty when it will.
+    in property <string> collection-sheet-error;
+    callback collection-sheet-edited(string);
     // The archive roots (`panel::archive`, notes §197, §216).
     /// The grid header's Back up or Bring back: its words, empty for
     /// none, and its choices by name.
@@ -7169,6 +7173,8 @@ export component App inherits Window {
         verb: root.collection-sheet-verb;
         name <=> root.collection-sheet-name;
         placeholder: root.collection-sheet-placeholder;
+        error: root.collection-sheet-error;
+        edited(t) => { root.collection-sheet-edited(t); }
         done => { root.collection-sheet-done(); }
     }
     // The group sheet: the collection sheet's card, asking a preset

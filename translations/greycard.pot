@@ -5962,6 +5962,11 @@ msgid "The photos it shows are not touched."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
+#: crates/greycard-ui/src/panel/filter_presets/tests.rs
+msgid "Name is already in use."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/collections.rs
 msgid "made {name}"
 msgstr ""
 

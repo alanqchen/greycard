@@ -124,3 +124,48 @@ fn save_asks_a_name_and_delete_asks_first() {
     assert!(state.borrow().views.filter_saved.list.is_empty());
     assert_eq!(presets.get_label(), tr!("Custom filter"));
 }
+
+/// A saved filter's name is another's, case and spaces aside: the sheet
+/// says so as it is typed, greys Save, and Return or Save keep it up
+/// with nothing saved; a free name clears it. Another sheet the same
+/// card asks is never told so.
+#[test]
+fn a_saved_filters_name_taken_is_refused() {
+    let app = crate::testing::window(3);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    let presets = app.global::<FilterPresetState>();
+    {
+        let mut st = state.borrow_mut();
+        let filter = kept("", 2);
+        saved(&mut st, &app, "test", filter);
+        assert!(st.views.filter_saved.taken(" Test "));
+        assert!(!st.views.filter_saved.taken("tests"));
+        assert!(!st.views.filter_saved.taken(""));
+    }
+    app.global::<FilterState>().invoke_star_picked(3);
+    presets.invoke_action("save".into());
+    assert_eq!(app.get_collection_sheet_error(), "");
+    app.set_collection_sheet_name("Test".into());
+    app.invoke_collection_sheet_edited("Test".into());
+    assert_eq!(
+        app.get_collection_sheet_error(),
+        tr!("Name is already in use.")
+    );
+    app.invoke_collection_sheet_done();
+    assert!(app.get_collection_sheet_open(), "kept up");
+    assert_eq!(
+        state.borrow().views.filter_saved.list.len(),
+        1,
+        "nothing saved"
+    );
+    app.set_collection_sheet_name("Three up".into());
+    app.invoke_collection_sheet_edited("Three up".into());
+    assert_eq!(app.get_collection_sheet_error(), "");
+    app.invoke_collection_sheet_done();
+    assert!(!app.get_collection_sheet_open());
+    assert_eq!(state.borrow().views.filter_saved.list.len(), 2);
+    // A collection's name is not a saved filter's to refuse.
+    app.invoke_collection_new();
+    app.invoke_collection_sheet_edited("test".into());
+    assert_eq!(app.get_collection_sheet_error(), "");
+}

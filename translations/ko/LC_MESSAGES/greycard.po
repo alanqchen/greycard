@@ -6053,6 +6053,12 @@ msgid "The photos it shows are not touched."
 msgstr "해당 파일이 삭제됩니다. 안의 사진은 변경되지 않습니다."
 
 #: crates/greycard-ui/src/panel/collections.rs
+#: crates/greycard-ui/src/panel/filter_presets/tests.rs
+#, fuzzy
+msgid "Name is already in use."
+msgstr "{name}은(는) 이미 적용되어 있습니다"
+
+#: crates/greycard-ui/src/panel/collections.rs
 msgid "made {name}"
 msgstr "{name}을(를) 만들었습니다"
 

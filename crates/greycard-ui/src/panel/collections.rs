@@ -736,6 +736,7 @@ fn forget_missing(state: &Rc<Shared>, app: &App, id: &str) {
 
 /// The sheet put up with its question.
 fn ask(st: &mut State, app: &App, asked: Asked) {
+    app.set_collection_sheet_error("".into());
     let (title, note, asks, verb, name) = match &asked {
         Asked::New { add } => (
             tr!("New collection"),
@@ -813,6 +814,18 @@ fn ask(st: &mut State, app: &App, asked: Asked) {
     app.set_collection_sheet_open(true);
 }
 
+/// Why `typed` will not do as a saved filter's name: one has it
+/// already. Empty when it will, and for a blank one, which greys the
+/// button by itself.
+fn name_error(st: &State, typed: &str) -> String {
+    if st.views.filter_saved.taken(typed) {
+        // The saved filter sheet: the name typed is another's
+        tr!("Name is already in use.")
+    } else {
+        String::new()
+    }
+}
+
 /// The sheet answered.
 fn sheet_done(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
     if !app.get_collection_sheet_open() {
@@ -836,9 +849,12 @@ fn sheet_done(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
         crate::panel::versions::renamed(&mut st, app, &path, &id, &typed);
         return;
     }
-    // A saved filter's name: any words, no sets.
+    // A saved filter's name: any words, no sets, and none another
+    // saved filter has.
     if let Asked::FilterName { filter } = asked {
-        if typed.is_empty() {
+        let error = name_error(&st, &typed);
+        if typed.is_empty() || !error.is_empty() {
+            app.set_collection_sheet_error(error.into());
             st.views.collections_held.asked = Some(Asked::FilterName { filter });
             return;
         }
@@ -1143,6 +1159,22 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     Asked::New { add: Vec::new() },
                 );
             }
+        });
+    }
+    {
+        // A saved filter's name checked as it is typed; any other
+        // answer the sheet asks is not.
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_collection_sheet_edited(move |typed| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let st = state.borrow();
+            let error = match st.views.collections_held.asked {
+                Some(Asked::FilterName { .. }) => name_error(&st, &typed),
+                _ => String::new(),
+            };
+            app.set_collection_sheet_error(error.into());
         });
     }
     {

@@ -6222,6 +6222,12 @@ msgstr ""
 "Het bestand ervan wordt verwijderd. De foto's erin blijven onaangeroerd."
 
 #: crates/greycard-ui/src/panel/collections.rs
+#: crates/greycard-ui/src/panel/filter_presets/tests.rs
+#, fuzzy
+msgid "Name is already in use."
+msgstr "{name} staat al aan"
+
+#: crates/greycard-ui/src/panel/collections.rs
 msgid "made {name}"
 msgstr "{name} gemaakt"
 
