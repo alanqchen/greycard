@@ -557,9 +557,11 @@ export component Section inherits VerticalLayout {
         clip: true;
         property <bool> shut-or-empty: root.collapsed || root.empty;
         property <bool> line-only: self.shut-or-empty && self.height <= 1px;
-        background: self.line-only ? Theme.border : transparent;
+        // A raised box round the body under the header (§670), for the
+        // depth the panes read by: folded, the 1 px line it shuts to.
+        background: self.line-only ? Theme.border : Theme.raised;
         border-color: Theme.border;
-        border-width: 0px;
+        border-width: self.line-only ? 0px : 1px;
         // Never under the line it folds to.
         property <length> least: 1px;
         property <length> full: self.shut-or-empty ? 0px : body.preferred-height;
@@ -620,12 +622,6 @@ export component Section inherits VerticalLayout {
             opacity: (root.switchable && !root.on) || root.superseded ? 0.45 : 1;
             animate opacity { duration: Theme.quick; }
             @children
-        }
-        if !self.line-only: Rectangle {
-            y: parent.height - 1px;
-            width: 100%;
-            height: 1px;
-            background: Theme.border;
         }
     }
 }
