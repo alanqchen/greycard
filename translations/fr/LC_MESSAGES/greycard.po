@@ -1502,6 +1502,12 @@ msgstr "Chrominance"
 msgid "NOISE"
 msgstr "BRUIT"
 
+#. Noise: the learned denoiser's group
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "AI denoise"
+msgstr "Réduction du bruit"
+
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Denoise"
 msgstr "Réduction du bruit"
@@ -1522,6 +1528,17 @@ msgstr "Luminance"
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Denoise the photos and merge again"
 msgstr "Débruiter les photos et les fusionner à nouveau"
+
+#. Noise: the profiled denoiser's switch, apart from AI denoise
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Classic denoise"
+msgstr "Réduction du bruit"
+
+#. Noise: why Classic denoise is greyed
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Off while AI denoise is on"
+msgstr ""
 
 #. Noise: the slider
 #: crates/greycard-slint/ui/panel/edit.slint
@@ -2260,8 +2277,9 @@ msgid "Paste mask"
 msgstr "Coller le masque"
 
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Masks"
-msgstr "Masques"
+#, fuzzy
+msgid "MASKS"
+msgstr "MASQUE"
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Duplicate mask"
@@ -3749,6 +3767,11 @@ msgstr "Grain"
 #: crates/greycard-ui/src/carry.rs
 msgid "Camera profile"
 msgstr "Profil de l'appareil"
+
+#. The tool strip
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/sidebars.rs
+msgid "Masks"
+msgstr "Masques"
 
 #. Sync sheet: the color mixer's parts
 #: crates/greycard-ui/src/carry.rs
@@ -10044,10 +10067,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "no learned denoise in an X-Trans merge"
 #~ msgstr "pas de réduction du bruit par apprentissage dans une fusion X-Trans"
-
-#, fuzzy
-#~ msgid "MASKS"
-#~ msgstr "MASQUE"
 
 #, fuzzy
 #~ msgid "Clear finished"

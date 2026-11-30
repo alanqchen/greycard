@@ -1493,6 +1493,12 @@ msgstr "크로마"
 msgid "NOISE"
 msgstr "노이즈"
 
+#. Noise: the learned denoiser's group
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "AI denoise"
+msgstr "노이즈 제거"
+
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Denoise"
 msgstr "노이즈 제거"
@@ -1513,6 +1519,17 @@ msgstr "광도"
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Denoise the photos and merge again"
 msgstr "사진의 노이즈를 제거한 뒤 다시 병합"
+
+#. Noise: the profiled denoiser's switch, apart from AI denoise
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Classic denoise"
+msgstr "노이즈 제거"
+
+#. Noise: why Classic denoise is greyed
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Off while AI denoise is on"
+msgstr ""
 
 #. Noise: the slider
 #: crates/greycard-slint/ui/panel/edit.slint
@@ -2239,7 +2256,8 @@ msgid "Paste mask"
 msgstr "마스크 붙여넣기"
 
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Masks"
+#, fuzzy
+msgid "MASKS"
 msgstr "마스크"
 
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -3700,6 +3718,11 @@ msgstr "그레인"
 #: crates/greycard-ui/src/carry.rs
 msgid "Camera profile"
 msgstr "카메라 프로필"
+
+#. The tool strip
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/sidebars.rs
+msgid "Masks"
+msgstr "마스크"
 
 #. Sync sheet: the color mixer's parts
 #: crates/greycard-ui/src/carry.rs
@@ -9598,10 +9621,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "no learned denoise in an X-Trans merge"
 #~ msgstr "X-Trans 병합에서는 AI 노이즈 제거를 사용할 수 없습니다"
-
-#, fuzzy
-#~ msgid "MASKS"
-#~ msgstr "마스크"
 
 #, fuzzy
 #~ msgid "Clear finished"

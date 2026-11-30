@@ -1489,6 +1489,12 @@ msgstr "色度"
 msgid "NOISE"
 msgstr "雜訊"
 
+#. Noise: the learned denoiser's group
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "AI denoise"
+msgstr "降噪"
+
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Denoise"
 msgstr "降噪"
@@ -1509,6 +1515,17 @@ msgstr "亮度"
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Denoise the photos and merge again"
 msgstr "對這些相片降噪後重新合併"
+
+#. Noise: the profiled denoiser's switch, apart from AI denoise
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Classic denoise"
+msgstr "降噪"
+
+#. Noise: why Classic denoise is greyed
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Off while AI denoise is on"
+msgstr ""
 
 #. Noise: the slider
 #: crates/greycard-slint/ui/panel/edit.slint
@@ -2233,7 +2250,8 @@ msgid "Paste mask"
 msgstr "貼上遮色片"
 
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Masks"
+#, fuzzy
+msgid "MASKS"
 msgstr "遮色片"
 
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -3688,6 +3706,11 @@ msgstr "顆粒"
 #: crates/greycard-ui/src/carry.rs
 msgid "Camera profile"
 msgstr "相機描述檔"
+
+#. The tool strip
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/sidebars.rs
+msgid "Masks"
+msgstr "遮色片"
 
 #. Sync sheet: the color mixer's parts
 #: crates/greycard-ui/src/carry.rs
@@ -9443,10 +9466,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
 #~ msgid "no learned denoise in an X-Trans merge"
 #~ msgstr "X-Trans 合併不支援 AI 降噪"
-
-#, fuzzy
-#~ msgid "MASKS"
-#~ msgstr "遮色片"
 
 #, fuzzy
 #~ msgid "Clear finished"

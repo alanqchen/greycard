@@ -1475,6 +1475,11 @@ msgstr ""
 msgid "NOISE"
 msgstr ""
 
+#. Noise: the learned denoiser's group
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "AI denoise"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Denoise"
 msgstr ""
@@ -1494,6 +1499,16 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Denoise the photos and merge again"
+msgstr ""
+
+#. Noise: the profiled denoiser's switch, apart from AI denoise
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Classic denoise"
+msgstr ""
+
+#. Noise: why Classic denoise is greyed
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Off while AI denoise is on"
 msgstr ""
 
 #. Noise: the slider
@@ -2226,7 +2241,7 @@ msgid "Paste mask"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Masks"
+msgid "MASKS"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -3646,6 +3661,11 @@ msgstr ""
 
 #: crates/greycard-ui/src/carry.rs
 msgid "Camera profile"
+msgstr ""
+
+#. The tool strip
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/sidebars.rs
+msgid "Masks"
 msgstr ""
 
 #. Sync sheet: the color mixer's parts

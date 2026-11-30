@@ -1501,6 +1501,12 @@ msgstr "Chroma"
 msgid "NOISE"
 msgstr "RAUSCHEN"
 
+#. Noise: the learned denoiser's group
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "AI denoise"
+msgstr "Entrauschen"
+
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Denoise"
 msgstr "Entrauschen"
@@ -1521,6 +1527,17 @@ msgstr "Luma"
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Denoise the photos and merge again"
 msgstr "Bilder entrauschen und erneut zusammenfügen"
+
+#. Noise: the profiled denoiser's switch, apart from AI denoise
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Classic denoise"
+msgstr "Entrauschen"
+
+#. Noise: why Classic denoise is greyed
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Off while AI denoise is on"
+msgstr ""
 
 #. Noise: the slider
 #: crates/greycard-slint/ui/panel/edit.slint
@@ -2259,8 +2276,9 @@ msgid "Paste mask"
 msgstr "Maske einfügen"
 
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Masks"
-msgstr "Masken"
+#, fuzzy
+msgid "MASKS"
+msgstr "MASKE"
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Duplicate mask"
@@ -3742,6 +3760,11 @@ msgstr "Körnung"
 #: crates/greycard-ui/src/carry.rs
 msgid "Camera profile"
 msgstr "Kameraprofil"
+
+#. The tool strip
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/sidebars.rs
+msgid "Masks"
+msgstr "Masken"
 
 #. Sync sheet: the color mixer's parts
 #: crates/greycard-ui/src/carry.rs
@@ -9989,10 +10012,6 @@ msgstr "die Release-Seite ist im Browser geöffnet: {url}"
 
 #~ msgid "no learned denoise in an X-Trans merge"
 #~ msgstr "kein gelerntes Entrauschen beim Zusammenfügen von X-Trans"
-
-#, fuzzy
-#~ msgid "MASKS"
-#~ msgstr "MASKE"
 
 #, fuzzy
 #~ msgid "Clear finished"
