@@ -7,9 +7,10 @@
 //! documents; no token, no query, no compression asked for. It goes
 //! over HTTPS only and follows at most two redirects, through a proxy
 //! the environment names if there is one. The answer's tag is
-//! compared with this build's version, and a newer one is offered in
-//! the left pane as a link to its release page, which the browser
-//! opens. Nothing is downloaded or installed from here.
+//! compared with this build's version, and a newer one is offered by
+//! an update button in the title row, whose popover links its release
+//! page, which the browser opens. Nothing is downloaded or installed
+//! from here.
 //!
 //! What the last check found is kept in the settings with when it
 //! ran, so a launch within the day asks nothing and a launch offline
@@ -51,7 +52,8 @@ pub(crate) struct Kept {
     /// The latest release as that check found it: its tag and its page.
     pub(crate) tag: String,
     pub(crate) url: String,
-    /// A release the left pane was told not to offer again, by tag.
+    /// A release the update button was told not to offer again, by
+    /// tag. Check now offers it again when it finds it.
     pub(crate) dismissed: String,
 }
 
@@ -145,7 +147,7 @@ pub(crate) fn is_newer(tag: &str, current: &str) -> bool {
     }
 }
 
-/// The tag as the pane says it: "0.1.4", not "v0.1.4".
+/// The tag as the title row says it: "0.1.4", not "v0.1.4".
 pub(crate) fn shown(tag: &str) -> &str {
     let t = tag.trim();
     t.strip_prefix(['v', 'V']).unwrap_or(t)
@@ -299,7 +301,7 @@ pub(crate) fn words(outcome: &Outcome, current: &str) -> String {
     }
 }
 
-/// The left pane's entry, from what the settings keep.
+/// The title row's update button, from what the settings keep.
 pub(crate) fn show(app: &App, kept: &Kept) {
     let (version, url) = offer(kept, VERSION).unwrap_or_default();
     app.set_update_version(version.into());
@@ -313,7 +315,7 @@ thread_local! {
 }
 
 /// A check's answer, on the event loop: kept (unless `persist` is
-/// off, a batch run's or a test's), the pane's entry shown from it,
+/// off, a batch run's or a test's), the update button shown from it,
 /// and for Check now (`asked`, its number) the sheet's line. An answer
 /// to a Check now that a later one has overtaken is dropped.
 pub(crate) fn apply(app: &App, outcome: &Outcome, now: u64, persist: bool, asked: Option<u64>) {
@@ -334,7 +336,7 @@ pub(crate) fn apply(app: &App, outcome: &Outcome, now: u64, persist: bool, asked
             ..Kept::default()
         }
     } else {
-        // Nothing kept and nothing new: the pane stays as it is.
+        // Nothing kept and nothing new: the button stays as it is.
         return;
     };
     show(app, &kept);
@@ -685,7 +687,7 @@ mod tests {
     }
 
     #[test]
-    fn the_pane_shows_the_kept_release_and_the_sheet_the_check() {
+    fn the_button_shows_the_kept_release_and_the_sheet_the_check() {
         let app = crate::testing::window(1);
         let _state = crate::testing::state_for(&app, Vec::new());
         let kept = Kept {
@@ -700,7 +702,7 @@ mod tests {
         // The link says where it went and opens nothing in a test.
         app.invoke_update_open();
         assert!(app.get_status().contains("releases/tag/v9.9.9"));
-        // Not now: gone from the pane.
+        // Not now: the button gone.
         app.invoke_update_dismissed();
         assert_eq!(app.get_update_version(), "");
         // Check now: the button waits, and a second press sends nothing.
