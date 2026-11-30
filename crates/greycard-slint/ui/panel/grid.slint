@@ -1241,6 +1241,16 @@ export component GridSheet inherits Rectangle {
                     // a click, as the frame menu's Rating, Pick and
                     // Reject set them.
                     property <bool> live: !root.lightbox && (ct.has-hover || g-stars.hovered || g-flag.hovered);
+                    // Where the two flags the pointer shows start, and
+                    // whether five stars fit before them at the smallest
+                    // they are drawn: on a narrow cell beside a stack's
+                    // control they may not, and then the flags give way
+                    // under the pointer (the frame menu and the keys
+                    // still set them).
+                    property <length> flags-at: grid-stack.x - (t.stack > 1 ? 6px : 0px)
+                        - 2 * min(self.rail-glyph, 11px) - 4px;
+                    property <length> stars-room: self.flags-at - 3px - Theme.space-1;
+                    property <bool> flags-fit: self.stars-room >= max(1, root.meta-stars) * 7.5px - 1.5px;
                     property <length> bot-y: self.top-rail + self.p.pic;
                     g-stars := CellStars {
                         visible: !root.lightbox;
@@ -1250,7 +1260,12 @@ export component GridSheet inherits Rectangle {
                         rating: root.lightbox ? 0 : t.rating;
                         stars: root.meta-stars;
                         live: cell.live;
-                        glyph: clamp(root.grid-cell / 16, 9.5px, 11px);
+                        menu-up: root.menu-shown();
+                        // As large as the cell's size asks, and never
+                        // under the flags the pointer shows both of:
+                        // smaller on a narrow cell with a stack's control.
+                        glyph: min(clamp(root.grid-cell / 16, 9.5px, 11px),
+                            max(6px, (cell.stars-room + 1.5px) / max(1, root.meta-stars) - 1.5px));
                         rated(n) => {
                             root.focus-keys();
                             root.cell-meta(i, "rating", n);
@@ -1274,11 +1289,12 @@ export component GridSheet inherits Rectangle {
                         }
                     }
                     g-flag := CellFlag {
-                        visible: !root.lightbox;
+                        visible: !root.lightbox && (cell.flags-fit || !cell.live);
                         x: grid-stack.x - self.width - (t.stack > 1 ? 6px : 0px);
                         y: cell.bot-y + (cell.bot-rail - self.height) / 2;
                         flag: t.flag;
-                        live: cell.live;
+                        live: cell.live && cell.flags-fit;
+                        menu-up: root.menu-shown();
                         glyph: min(cell.rail-glyph, 11px);
                         flagged(f) => {
                             root.focus-keys();

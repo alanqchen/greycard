@@ -1088,6 +1088,76 @@ fn the_strips_cells_take_their_shapes_and_a_late_one_moves_nothing_in_view() {
     );
 }
 
+/// A portrait at the floor's width in a stack, under the pointer: its
+/// five stars are clear of the flags beside the stack's control (which
+/// give way where both cannot fit), so a click on the fifth star rates
+/// and does not flag.
+#[test]
+fn a_narrow_stacked_cells_stars_stay_clear_of_its_flags() {
+    use crate::panel::deliver::deliver;
+    use i_slint_backend_testing::ElementHandle;
+    use slint::platform::WindowEvent;
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    cells::set_rows(
+        &app,
+        (0..3)
+            .map(|i| Thumb {
+                name: "IMG_0000.CR3".into(),
+                image: slint::Image::default(),
+                stack: if i == 0 { 12 } else { 0 },
+                stack_place: if i == 0 { 1 } else { 0 },
+                ..Default::default()
+            })
+            .collect(),
+    );
+    let files = crate::testing::folder(3);
+    let (_state, _worker) = crate::testing::state_for(&app, files.clone());
+    deliver(
+        &app,
+        crate::worker::Outcome::Thumbnails(crate::thumbpool::Batch::of(vec![portrait_for(
+            &files, 0,
+        )])),
+    );
+    for _ in 0..10 {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
+        slint::platform::update_timers_and_animations();
+    }
+    let layout = cells::strip_layout(&app);
+    let (left, width) = layout.place(0).unwrap();
+    assert_eq!(width, strip::FLOOR);
+    let left = app.get_edge_l() + left;
+    let (cx, cy) = crate::testing::strip_cell(&app, 0);
+    app.window().dispatch_event(WindowEvent::PointerMoved {
+        position: slint::LogicalPosition::new(cx, cy),
+    });
+    slint::platform::update_timers_and_animations();
+    let within = |id: &str| {
+        ElementHandle::find_by_element_id(&app, id)
+            .find(|e| {
+                let x = e.absolute_position().x;
+                e.size().width > 0.0 && x >= left && x < left + width
+            })
+            .unwrap_or_else(|| panic!("{id} in the first cell"))
+    };
+    let stars = within("Filmstrip::strip-stars");
+    let stars_end = stars.absolute_position().x + stars.size().width;
+    assert!(stars.size().width > 0.0);
+    // The fifth star rates five, and flags nothing.
+    let position = slint::LogicalPosition::new(stars_end - 2.0, stars.absolute_position().y + 4.0);
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    let button = slint::platform::PointerEventButton::Left;
+    app.window()
+        .dispatch_event(WindowEvent::PointerPressed { position, button });
+    app.window()
+        .dispatch_event(WindowEvent::PointerReleased { position, button });
+    let st = _state.borrow();
+    assert_eq!(st.sidecars[0].meta.rating, 5);
+    assert_eq!(st.sidecars[0].meta.flag, greycard_edit::meta::Flag::None);
+}
+
 /// A portrait's cell is the floor's width, with the picture and its
 /// ring centered in it; a landscape's cell is its picture's, the ring
 /// at its edges. Neither has its name under it.

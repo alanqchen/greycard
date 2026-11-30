@@ -308,6 +308,9 @@ export component CellStars inherits Rectangle {
     in property <bool> live;
     /// A star under the pointer, for the cell's own hover to hold.
     out property <bool> hovered: area.has-hover;
+    /// The frame menu is up: a press here only closes it, as a press
+    /// on the cell does.
+    in property <bool> menu-up;
     callback rated(int);
     property <int> shown: root.live ? root.stars : min(root.rating, root.stars);
     property <length> pitch: root.glyph + 1.5px;
@@ -336,9 +339,14 @@ export component CellStars inherits Rectangle {
         opacity: root.under == 0 && s >= root.rating ? 0.55 : 1;
     }
     area := TouchArea {
+        property <bool> closing;
         enabled: root.live;
         mouse-cursor: MouseCursor.pointer;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) { self.closing = root.menu-up; }
+        }
         clicked => {
+            if (self.closing) { return; }
             let n = min(root.stars, floor(self.mouse-x / root.pitch) + 1);
             root.rated(n == root.rating ? 0 : n);
         }
@@ -355,6 +363,8 @@ export component CellFlag inherits Rectangle {
     in property <length> glyph: 10px;
     in property <bool> live;
     out property <bool> hovered: pick-area.has-hover || reject-area.has-hover;
+    /// The frame menu is up: a press here only closes it.
+    in property <bool> menu-up;
     callback flagged(int);
     property <bool> show-pick: root.live || root.flag == 1;
     property <bool> show-reject: root.live || root.flag == 2;
@@ -380,9 +390,16 @@ export component CellFlag inherits Rectangle {
             accessible-role: none;
         }
         pick-area := TouchArea {
+            property <bool> closing;
             enabled: root.live;
             mouse-cursor: MouseCursor.pointer;
-            clicked => { root.flagged(root.flag == 1 ? 0 : 1); }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) { self.closing = root.menu-up; }
+            }
+            clicked => {
+                if (self.closing) { return; }
+                root.flagged(root.flag == 1 ? 0 : 1);
+            }
         }
     }
     reject := Rectangle {
@@ -403,9 +420,16 @@ export component CellFlag inherits Rectangle {
             accessible-role: none;
         }
         reject-area := TouchArea {
+            property <bool> closing;
             enabled: root.live;
             mouse-cursor: MouseCursor.pointer;
-            clicked => { root.flagged(root.flag == 2 ? 0 : 2); }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) { self.closing = root.menu-up; }
+            }
+            clicked => {
+                if (self.closing) { return; }
+                root.flagged(root.flag == 2 ? 0 : 2);
+            }
         }
     }
 }
