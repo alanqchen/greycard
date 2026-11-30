@@ -394,6 +394,12 @@ msgstr ""
 "In de wachtrij voor export, getoond zoals hij wordt geëxporteerd. Bewerk hem "
 "vanuit zijn map."
 
+#. The masks list's button: out of the panel, floating over the picture
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Pop out over the picture"
+msgstr "Buiten het beeld toegevoegd."
+
 #. Frame menu: {} is Back up or Bring back, over a list of archives
 #: crates/greycard-slint/ui/app.slint
 msgid "{} to"
@@ -2352,6 +2358,12 @@ msgstr "Overgang chroma"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Erase"
 msgstr "Gummen"
+
+#. The popped-out masks list's button: back into the panel
+#: crates/greycard-slint/ui/panel/masks-float.slint
+#, fuzzy
+msgid "Dock in the panel"
+msgstr "Paneel verbergen"
 
 #. reason under it when it is off.
 #: crates/greycard-slint/ui/panel/match-sheet.slint

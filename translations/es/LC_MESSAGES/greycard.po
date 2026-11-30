@@ -396,6 +396,12 @@ msgstr ""
 "En la cola de exportación; se muestra como se exportará. Edítela desde su "
 "carpeta."
 
+#. The masks list's button: out of the panel, floating over the picture
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Pop out over the picture"
+msgstr "Se añade fuera de la imagen."
+
 #. Frame menu: {} is Back up or Bring back, over a list of archives
 #: crates/greycard-slint/ui/app.slint
 msgid "{} to"
@@ -2354,6 +2360,12 @@ msgstr "Fundido de croma"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Erase"
 msgstr "Borrar"
+
+#. The popped-out masks list's button: back into the panel
+#: crates/greycard-slint/ui/panel/masks-float.slint
+#, fuzzy
+msgid "Dock in the panel"
+msgstr "Ocultar panel"
 
 #. reason under it when it is off.
 #: crates/greycard-slint/ui/panel/match-sheet.slint

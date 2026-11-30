@@ -393,6 +393,12 @@ msgstr ""
 "내보내기 대기 중이라 내보낼 모습으로 표시합니다. 편집은 해당 폴더에서 하십시"
 "오."
 
+#. The masks list's button: out of the panel, floating over the picture
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Pop out over the picture"
+msgstr "이미지 바깥에 추가됩니다."
+
 #. Frame menu: {} is Back up or Bring back, over a list of archives
 #: crates/greycard-slint/ui/app.slint
 msgid "{} to"
@@ -2332,6 +2338,12 @@ msgstr "크로마 페이드"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Erase"
 msgstr "지우기"
+
+#. The popped-out masks list's button: back into the panel
+#: crates/greycard-slint/ui/panel/masks-float.slint
+#, fuzzy
+msgid "Dock in the panel"
+msgstr "패널 숨기기"
 
 #. reason under it when it is off.
 #: crates/greycard-slint/ui/panel/match-sheet.slint

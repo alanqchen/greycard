@@ -371,6 +371,11 @@ msgstr ""
 msgid "Queued for export, shown as it will export. Edit it from its folder."
 msgstr ""
 
+#. The masks list's button: out of the panel, floating over the picture
+#: crates/greycard-slint/ui/app.slint
+msgid "Pop out over the picture"
+msgstr ""
+
 #. Frame menu: {} is Back up or Bring back, over a list of archives
 #: crates/greycard-slint/ui/app.slint
 msgid "{} to"
@@ -2318,6 +2323,11 @@ msgstr ""
 #. Brush: what a stroke does
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Erase"
+msgstr ""
+
+#. The popped-out masks list's button: back into the panel
+#: crates/greycard-slint/ui/panel/masks-float.slint
+msgid "Dock in the panel"
 msgstr ""
 
 #. reason under it when it is off.

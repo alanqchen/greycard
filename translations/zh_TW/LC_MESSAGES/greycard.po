@@ -389,6 +389,12 @@ msgstr "回報問題..."
 msgid "Queued for export, shown as it will export. Edit it from its folder."
 msgstr "已排入匯出佇列，顯示的是匯出後的樣子。請到它所在的資料夾中編輯。"
 
+#. The masks list's button: out of the panel, floating over the picture
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Pop out over the picture"
+msgstr "加在影像之外。"
+
 #. Frame menu: {} is Back up or Bring back, over a list of archives
 #: crates/greycard-slint/ui/app.slint
 msgid "{} to"
@@ -2326,6 +2332,12 @@ msgstr "色度過渡"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Erase"
 msgstr "擦除"
+
+#. The popped-out masks list's button: back into the panel
+#: crates/greycard-slint/ui/panel/masks-float.slint
+#, fuzzy
+msgid "Dock in the panel"
+msgstr "隱藏面板"
 
 #. reason under it when it is off.
 #: crates/greycard-slint/ui/panel/match-sheet.slint

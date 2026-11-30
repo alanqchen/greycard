@@ -82,6 +82,12 @@ export component Section inherits VerticalLayout {
     in property <string> action;
     in property <bool> action-menu: false;
     callback action-clicked();
+    // An icon button at the header's right, after the action: a command
+    // on the section's place, as the masks list's pop-out. Named for a
+    // screen reader and in its tip by `tool-label`; none without one.
+    in property <image> tool-icon;
+    in property <string> tool-label;
+    callback tool-clicked();
     // The header's + menu (§766): what the section adds, imports or
     // saves, as one button at the header's right, its menu the
     // entries; there with the section folded too. None, no button.
@@ -487,6 +493,29 @@ export component Section inherits VerticalLayout {
                 action-area := TouchArea {
                     mouse-cursor: MouseCursor.pointer;
                     clicked => { root.action-clicked(); }
+                }
+            }
+            if root.tool-label != "": tool-button := Rectangle {
+                width: Theme.control-height - 8px;
+                height: Theme.control-height - 8px;
+                y: (parent.height - self.height) / 2;
+                border-radius: Theme.radius-sm;
+                background: tool-tip.pressed ? Theme.pressed : tool-tip.has-hover ? Theme.hover : transparent;
+                animate background { duration: Theme.quick; }
+                accessible-role: button;
+                accessible-label: root.tool-label;
+                accessible-action-default => { root.tool-clicked(); }
+                Image {
+                    source: root.tool-icon;
+                    colorize: tool-tip.has-hover ? Theme.text : Theme.text-secondary;
+                    width: Theme.icon - 2px;
+                    height: Theme.icon - 2px;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                }
+                tool-tip := TipArea {
+                    words: root.tool-label;
+                    clicked => { root.tool-clicked(); }
                 }
             }
             // Its room is kept while there is nothing to reset, so

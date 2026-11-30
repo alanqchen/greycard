@@ -12,6 +12,12 @@ and then your masks. Click a row to choose it; the sections below edit
 what you chose, and scroll under the list, so another mask is one
 click away from any slider. Click its header to fold it.
 
+To give the sections the whole panel, click the pop-out button at the
+right of the list's header: the list floats over the picture's top
+right instead. Drag the grip along its top to move it (greycard keeps
+the place, and the choice, for next time), and click the same button
+on it to put it back in the panel.
+
 - The eye at the end of a mask's row switches it on and off.
 - **⋯** on the chosen row opens its menu, as a right-click does.
 - The bin on the chosen row deletes that mask.

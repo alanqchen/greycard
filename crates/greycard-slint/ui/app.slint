@@ -30,6 +30,7 @@ export { MenuOption } from "kit/dropdown.slint";
 import { ToastHost } from "kit/mod.slint";
 import { CullSection, FilterSection, RejectsSection } from "panel/cull.slint";
 import { AdjustmentsList, AdjustmentsSection, MaskEmptyPicker } from "panel/mask.slint";
+import { MasksFloat } from "panel/masks-float.slint";
 import { StripBar } from "panel/strip-bar.slint";
 import { SheetHost } from "panel/sheet-host.slint";
 import { CameraSection, LookSection } from "panel/assets.slint";
@@ -4817,7 +4818,7 @@ export component App inherits Window {
                 // another mask is one click away. The sections scroll
                 // under it, and the scroll counts from its foot, so
                 // the list's own height never moves what they show.
-                if root.shown-tab == "Masks" && root.adjustment-names.length > 1: list-block := VerticalLayout {
+                if !root.masks-popped && root.shown-tab == "Masks" && root.adjustment-names.length > 1: list-block := VerticalLayout {
                     vertical-stretch: 0;
                     padding-left: Theme.space-1;
                     padding-right: Theme.space-1;
@@ -4860,6 +4861,11 @@ export component App inherits Window {
                         focus-keys => { keys.focus(); }
                         menu-done => { root.menu-done(); }
                         menu-shown => { return root.menu-shown(); }
+                        // Out of the panel, over the picture.
+                        tool-icon: @image-url("icons/picture-in-picture-2.svg");
+                        // The masks list's button: out of the panel, floating over the picture
+                        tool-label: @tr("Pop out over the picture");
+                        tool-clicked => { root.masks-popped = true; root.masks-popped-changed(); }
                         component-names <=> root.component-names;
                         component-on <=> root.component-on;
                         shape-invert <=> root.shape-invert;
@@ -4898,7 +4904,7 @@ export component App inherits Window {
                 }
                 // The list's foot, so a section scrolled up under it
                 // reads as going under and not as round New mask.
-                if root.shown-tab == "Masks" && root.adjustment-names.length > 1: list-foot := Rectangle { height: 1px; background: Theme.border; }
+                if !root.masks-popped && root.shown-tab == "Masks" && root.adjustment-names.length > 1: list-foot := Rectangle { height: 1px; background: Theme.border; }
                 // Named so the tests find the view's own edges.
                 panel-view := ScrollPane {
                     content-y <=> root.panel-scroll;
@@ -6112,6 +6118,91 @@ export component App inherits Window {
         line: root.loading-line;
         light-ground: root.canvas-light;
     }
+
+    // The masks list popped out of the panel (§773), by the button in
+    // its header, floating over the picture's top right on the Masks
+    // tab: dragged by its grip, folded by its header, docked again by
+    // its own button, its place kept (`masks_place`) as an offset from
+    // that corner. Off by default; `masks_popped` keeps the choice.
+    in-out property <bool> masks-popped: false;
+    callback masks-popped-changed();
+    in-out property <length> masks-dx: 0px;
+    in-out property <length> masks-dy: 0px;
+    callback masks-placed();
+    if root.masks-popped && root.shown-tab == "Masks" && root.develop-view && !root.right-hidden && root.adjustment-names.length > 1: masks-float := MasksFloat {
+        docked => { root.masks-popped = false; root.masks-popped-changed(); }
+        view-x: view.absolute-position.x;
+        view-y: view.absolute-position.y;
+        view-w: view.width;
+        view-h: view.height;
+        masks-dx <=> root.masks-dx;
+        masks-dy <=> root.masks-dy;
+        masks-placed => { root.masks-placed(); }
+        adjustment-names <=> root.adjustment-names;
+        target <=> root.target;
+        adjustment-on <=> root.adjustment-on;
+        collapsed-adjustments <=> root.collapsed-adjustments;
+        target-changed(a) => { root.handles-down = false; root.target-changed(a); }
+        adjustment-toggled(a) => { root.adjustment-toggled(a); }
+        adjustment-peeked(a, on) => { root.adjustment-peeked(a, on); }
+        mask-lit <=> root.mask-lit;
+        lit-changed => { root.lit-changed(); }
+        // The button's new mask is named at once: its
+        // name takes the keys. M's is not, as its shape
+        // is in hand for a drag.
+        new-mask => {
+            let before = root.adjustment-names.length;
+            root.mask-new();
+            if (root.adjustment-names.length > before) {
+                root.mask-name-wanted = true;
+            }
+        }
+        delete-adjustment => { root.delete-adjustment(); }
+        ctrl-click-menu: root.ctrl-click-menu;
+        mask-held: root.mask-held;
+        duplicate-mask(i) => { root.mask-duplicated(i); }
+        copy-mask(i) => { root.mask-copied(i); }
+        copy-masks => { root.masks-copied(); }
+        paste-mask => { root.mask-pasted(); }
+        focus-keys => { keys.focus(); }
+        menu-done => { root.menu-done(); }
+        menu-shown => { return root.menu-shown(); }
+        component-names <=> root.component-names;
+        component-on <=> root.component-on;
+        shape-invert <=> root.shape-invert;
+        component <=> root.component;
+        show-mask <=> root.show-mask;
+        show-mask-toggled => { root.show-mask-toggled(); }
+        view-changed => { root.view-changed(); }
+        component-changed(c) => { root.handles-down = false; root.component-changed(c); }
+        shape-toggled(c) => { root.shape-toggled(c); }
+        shape-peeked(c, on) => { root.shape-peeked(c, on); }
+        invert-shape-toggled(c) => { root.invert-shape-toggled(c); }
+        delete-shape-at(c) => { root.delete-shape-at(c); }
+        add-shape(a, b) => { root.add-shape(a, b); }
+        add-part(a, b) => { root.add-part(a, b); root.menu-done(); }
+        find-landscape(m) => { root.find-landscape(m); }
+        add-landscape(k) => { root.add-landscape(k); root.menu-done(); }
+        create-with-shape(kind) => {
+            root.mask-new();
+            root.add-shape(kind, "Add");
+        }
+        create-with-part(part) => {
+            root.mask-new();
+            root.add-part(part, "Add");
+            root.menu-done();
+        }
+        create-with-landscape => {
+            root.mask-new();
+            root.find-landscape("Add");
+        }
+        menu-opening => { keys.focus(); }
+        landscape-offers <=> root.landscape-offers;
+        landscape-kinds <=> root.landscape-kinds;
+        landscape-menu-shown <=> root.landscape-menu-shown;
+        landscape-menu-wanted => { return root.landscape-menu-wanted(); }
+    }
+
 
 
     // The grid, over the window: the folder as a contact sheet, in

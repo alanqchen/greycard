@@ -3274,6 +3274,158 @@ fn the_masks_sections_keep_their_room_under_the_list() {
     }
 }
 
+/// Where the panel's view begins: what a list pinned in the panel
+/// pushes down, and one popped out does not.
+fn view_top(app: &App) -> f32 {
+    placed_id(app, "App::panel-view")
+        .last()
+        .expect("the panel's view")
+        .0
+        .y
+}
+
+/// Popped out, the masks list floats over the picture's top right
+/// (§773): the panel's view begins where Develop has it, whatever the
+/// height;
+/// the list stays within the picture, gives up rows in a short window
+/// with the chosen row in sight, and shows six in a tall one.
+#[test]
+fn the_masks_list_floats_over_the_picture() {
+    use i_slint_backend_testing::ElementHandle;
+    let app = window(1);
+    let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.set_masks_popped(true);
+    app.set_panel_tab("Masks".into());
+    for _ in 0..10 {
+        app.invoke_new_mask();
+    }
+    let shown = |app: &App| (0..=10).filter(|i| !mask_row(app, *i).is_empty()).count();
+    let bounds = |id: &str| {
+        let e = ElementHandle::find_by_element_id(&app, id)
+            .next()
+            .unwrap_or_else(|| panic!("no {id}"));
+        let (p, s) = (e.absolute_position(), e.size());
+        (p.x, p.y, p.x + s.width, p.y + s.height)
+    };
+    for height in [650.0, 800.0, 900.0] {
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, height));
+        app.set_panel_tab("Develop".into());
+        settle_layout(&app);
+        let develop = view_top(&app);
+        app.set_panel_tab("Masks".into());
+        settle_layout(&app);
+        assert!(
+            (view_top(&app) - develop).abs() < 0.5,
+            "{height}: the footer stays put"
+        );
+        let (fx, fy, fr, fb) = bounds("App::masks-float");
+        let (vx, vy, vr, vb) = bounds("App::view");
+        assert!(
+            fx >= vx && fy >= vy && fr <= vr && fb <= vb,
+            "{height}: within the picture"
+        );
+        assert!(shown(&app) >= 1, "{height}: a row in sight");
+        assert!(
+            !mask_row(&app, 10).is_empty(),
+            "{height}: the chosen row in sight"
+        );
+    }
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 1100.0));
+    settle_layout(&app);
+    assert!(shown(&app) >= 6, "at least six rows in a tall window");
+}
+
+/// Popped out, a drag of the list's grip moves it over the picture,
+/// held within it, and the place is kept for the next run.
+#[test]
+fn the_masks_list_is_dragged_by_its_grip_and_keeps_its_place() {
+    let app = window(1);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.set_masks_popped(true);
+    let placed = Rc::new(std::cell::Cell::new(0));
+    app.on_masks_placed({
+        let placed = placed.clone();
+        move || placed.set(placed.get() + 1)
+    });
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    settle_layout(&app);
+    let (at, size) = crate::testing::by_id(&app, "MasksFloat::masks-grip");
+    let from = (at.x + size.width / 2.0, at.y + size.height / 2.0);
+    crate::testing::drag(
+        &app,
+        &[
+            from,
+            (from.0 - 100.0, from.1 + 25.0),
+            (from.0 - 200.0, from.1 + 50.0),
+        ],
+    );
+    assert!(
+        (app.get_masks_dx() + 200.0).abs() < 1.0,
+        "{}",
+        app.get_masks_dx()
+    );
+    assert!(
+        (app.get_masks_dy() - 50.0).abs() < 1.0,
+        "{}",
+        app.get_masks_dy()
+    );
+    assert_eq!(placed.get(), 1, "kept as the drag ended");
+    // Far up and to the right: held at the picture's corner.
+    let (at, size) = crate::testing::by_id(&app, "MasksFloat::masks-grip");
+    let from = (at.x + size.width / 2.0, at.y + size.height / 2.0);
+    crate::testing::drag(&app, &[from, (from.0 + 2000.0, from.1 - 2000.0)]);
+    assert_eq!((app.get_masks_dx(), app.get_masks_dy()), (0.0, 0.0));
+}
+
+/// The button in the pinned list's header pops it out over the
+/// picture, and the one on the card docks it back, each kept for the
+/// next run; the list is in one place at a time.
+#[test]
+fn the_masks_list_pops_out_and_docks_by_its_buttons() {
+    let app = window(1);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
+    let popped = Rc::new(std::cell::Cell::new(0));
+    app.on_masks_popped_changed({
+        let popped = popped.clone();
+        move || popped.set(popped.get() + 1)
+    });
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    settle_layout(&app);
+    let shown = |app: &App| {
+        (
+            crate::testing::count_id(app, "App::list-block"),
+            crate::testing::count_id(app, "App::masks-float"),
+        )
+    };
+    assert!(!app.get_masks_popped(), "pinned by default");
+    assert_eq!(shown(&app), (1, 0));
+    let press = |app: &App, label: &str| {
+        let label = crate::i18n::text(label);
+        let button = crate::testing::all_by_id(app, "Section::tool-button")
+            .into_iter()
+            .find(|b| b.accessible_label().as_deref() == Some(label.as_str()))
+            .unwrap_or_else(|| panic!("no {label} button"));
+        button.invoke_accessible_default_action();
+        settle_layout(app);
+    };
+    press(&app, "Pop out over the picture");
+    assert!(app.get_masks_popped());
+    assert_eq!(shown(&app), (0, 1));
+    assert_eq!(popped.get(), 1, "kept as it was pressed");
+    press(&app, "Dock in the panel");
+    assert!(!app.get_masks_popped());
+    assert_eq!(shown(&app), (1, 0));
+    assert_eq!(popped.get(), 2);
+}
+
 /// The chosen row is in sight when the list is built again: on
 /// coming back to the Masks tab, and when the rows change under a
 /// target that does not.

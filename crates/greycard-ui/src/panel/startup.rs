@@ -600,6 +600,11 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     ));
     app.set_wheel_resizes(remembered.grid_wheel);
     app.set_info_expanded(remembered.info_expanded);
+    app.set_masks_popped(remembered.masks_popped);
+    if let Some([dx, dy]) = remembered.masks_place {
+        app.set_masks_dx(dx);
+        app.set_masks_dy(dy);
+    }
     app.set_lightbox_across(crate::lightbox::held(remembered.lightbox_across));
     app.set_range_sample(crate::panel::viewport::sample_size(remembered.range_sample));
     // Library's grid at the start when the last run left it there, or
@@ -2554,6 +2559,8 @@ fn merged(
         filter_columns,
         filter_tabs,
         grid_wheel,
+        masks_place,
+        masks_popped,
         info_expanded,
         folder_tree_subfolders,
         profiles_all_cameras,
@@ -2629,6 +2636,8 @@ fn merged(
     settings.filter_columns = filter_columns;
     settings.filter_tabs = filter_tabs;
     settings.grid_wheel = grid_wheel;
+    settings.masks_place = masks_place;
+    settings.masks_popped = masks_popped;
     settings.info_expanded = info_expanded;
     settings.folder_tree_subfolders = folder_tree_subfolders;
     settings.profiles_all_cameras = profiles_all_cameras;
@@ -2922,6 +2931,10 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         grid_cell: app.get_grid_cell(),
         // Written as the switch is flipped; the caller keeps the file's.
         grid_wheel: true,
+        // Written as its drag ends; the caller keeps the file's.
+        masks_place: None,
+        // Written as its button is pressed; the caller keeps the file's.
+        masks_popped: false,
         // Written as it is clicked; the caller keeps the file's.
         info_expanded: false,
         lightbox_across: app.get_lightbox_across(),

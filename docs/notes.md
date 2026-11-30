@@ -797,3 +797,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§770. The styling pass: the rest of the window as the mockups](notes/770-the-styling-pass.md) (2026-11-28)
 - [§771. The library on a share: previews, a raw cache, and an outbox](notes/771-the-library-on-a-share.md) (2026-11-28)
 - [§772. What the rework keeps of the window as it was](notes/772-what-the-rework-keeps.md) (2026-11-30)
+- [§773. The masks list popped out, by choice](notes/773-the-masks-list-popped-out.md) (2026-11-30)
