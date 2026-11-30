@@ -515,12 +515,16 @@ impl Edit {
 
     /// Flip section `name`'s enabled switch directly on the edit (global or
     /// targeted adjustment) without mutating any UI widget state. Returns
-    /// `false` for a section name with no switch.
+    /// `false` for a section name with no switch, and for a `target` that
+    /// names no adjustment, rather than flipping the photo's own.
     pub fn toggle_section_enabled(&mut self, target: Option<usize>, name: &str) -> bool {
         let flip = |b: &mut bool| {
             *b = !*b;
             true
         };
+        if target.is_some_and(|i| i >= self.adjustments.len()) {
+            return false;
+        }
         let adj = target.and_then(|i| self.adjustments.get_mut(i));
         match (name, adj) {
             ("light", Some(a)) => flip(&mut a.look.light.enabled),
@@ -1496,6 +1500,10 @@ mod tests {
         assert!(edit.toggle_section_enabled(Some(0), "curves"));
         assert!(!edit.adjustments[0].look.curves.enabled);
         assert!(edit.curves.enabled, "global curves left untouched");
+        // A mask index past the list flips nothing, the photo's own
+        // section included.
+        assert!(!edit.toggle_section_enabled(Some(1), "light"));
+        assert!(edit.light.enabled);
     }
 
     /// Found by fuzzing: without serde_json's `float_roundtrip`, these
