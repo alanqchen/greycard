@@ -144,7 +144,8 @@ enum Prop {
     /// The credit and the place (§763). Written only while the meta
     /// says something under them, and otherwise left as the file has
     /// them: a Lightroom copyright this build never took in is not
-    /// this build's to take out.
+    /// this build's to take out. One the meta held when it was last
+    /// read or saved and holds no more was cleared here, and goes.
     Creator,
     Rights,
     Marked,
@@ -735,6 +736,40 @@ fn contact(node: &roxmltree::Node<'_, '_>) -> (String, String) {
     (email, website)
 }
 
+/// The fields of a `CreatorContactInfo` struct other than the two this
+/// module writes (an address, a city, a phone), by name, as
+/// [`contact`] reads the struct: what a rewrite of the e-mail or the
+/// website carries over, so another tool's contact is not lost.
+fn contact_rest(node: &roxmltree::Node<'_, '_>) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut take = |name: &str, value: &str| {
+        let value = value.trim();
+        if !matches!(name, "CiEmailWork" | "CiUrlWork")
+            && !value.is_empty()
+            && !out.iter().any(|(n, _)| n == name)
+        {
+            out.push((name.to_string(), value.to_string()));
+        }
+    };
+    let holders = std::iter::once(*node).chain(node.children().filter(|n| {
+        n.is_element()
+            && n.tag_name().namespace() == Some(RDF)
+            && n.tag_name().name() == "Description"
+    }));
+    for h in holders {
+        for a in h.attributes().filter(|a| a.namespace() == Some(IPTC)) {
+            take(a.name(), a.value());
+        }
+        for c in h
+            .children()
+            .filter(|c| c.is_element() && c.tag_name().namespace() == Some(IPTC))
+        {
+            take(c.tag_name().name(), c.text().unwrap_or_default());
+        }
+    }
+    out
+}
+
 /// The packet's top-level descriptions: those inside no other. A
 /// description within one is the value of some property, a struct,
 /// and what it holds is not the frame's. Taken as a top-level one, a
@@ -812,7 +847,7 @@ fn default_text<'a, 'input: 'a>(node: &roxmltree::Node<'a, 'input>) -> &'a str {
 /// The capture time's dates are left as the file has them: see
 /// [`write_dated`] for a caller that knows the camera's time.
 pub fn write(xml: &str, meta: &Meta, turn: Option<Turn>) -> Result<String> {
-    write_dated(xml, meta, turn, || None)
+    write_dated(xml, meta, meta, turn, || None)
 }
 
 /// The capture time the three dates are to say, in EXIF's form, or
@@ -851,7 +886,11 @@ fn with_tail(prop: Prop, value: String, existing: &str) -> String {
     }
 }
 
-/// [`write`] knowing when the frame was taken: `taken` gives the
+/// [`write`] knowing what the meta said before and when the frame was
+/// taken. `was` is the meta as the sidecar was last read or saved: a
+/// credit's or a place's property it has a value for and `meta` has
+/// not was cleared here, and is taken out of the file, where one
+/// neither has is left as the file has it (§763). `taken` gives the
 /// camera's own time, in EXIF's form or the index's, asked only when
 /// the dates are to move (reading it can mean reading the raw), and
 /// with it the three dates (`exif:DateTimeOriginal`, `xmp:CreateDate`,
@@ -861,6 +900,7 @@ fn with_tail(prop: Prop, value: String, existing: &str) -> String {
 pub fn write_dated(
     xml: &str,
     meta: &Meta,
+    was: &Meta,
     turn: Option<Turn>,
     taken: impl FnOnce() -> Option<String>,
 ) -> Result<String> {
@@ -901,10 +941,11 @@ pub fn write_dated(
         }
     }
     // Nor, with nothing under a credit's or a place's property, about
-    // it (§763): the file's stays.
+    // it (§763): the file's stays, unless it was cleared here.
+    let cleared = |p: Prop| p.is_credit() && p.said(was) && !p.said(meta);
     for prop in Prop::ALL
         .into_iter()
-        .filter(|p| p.is_credit() && !p.said(meta))
+        .filter(|p| p.is_credit() && !p.said(meta) && !cleared(*p))
     {
         done[prop.index()] = true;
     }
@@ -961,7 +1002,7 @@ pub fn write_dated(
     let mine = |ns: Option<&str>, name: &str| match prop_of(ns, name) {
         Some(Prop::Orientation) => turn.is_some(),
         Some(p) if p.is_date() => when.is_some(),
-        Some(p) if p.is_credit() => p.said(meta),
+        Some(p) if p.is_credit() => p.said(meta) || cleared(p),
         Some(_) => true,
         None => false,
     };
@@ -993,12 +1034,22 @@ pub fn write_dated(
     let inner = format!("{indent} ");
     let mut decls: Vec<(String, String)> = Vec::new();
     let mut body = String::new();
+    // The contact's other fields, kept through a rewrite of ours.
+    let rest = descs
+        .iter()
+        .flat_map(|d| d.children())
+        .find(|n| {
+            n.is_element()
+                && prop_of(n.tag_name().namespace(), n.tag_name().name()) == Some(Prop::Contact)
+        })
+        .map(|n| contact_rest(&n))
+        .unwrap_or_default();
     for prop in Prop::ALL {
         if done[prop.index()] {
             continue;
         }
         let mut bind = |uri: &str, want: &str| bound(target, &mut decls, uri, want);
-        if let Some(text) = element(prop, meta, turn, when, &mut bind, &inner) {
+        if let Some(text) = element(prop, meta, turn, when, &rest, &mut bind, &inner) {
             body.push('\n');
             body.push_str(&inner);
             body.push_str(&text);
@@ -1073,7 +1124,7 @@ pub fn fresh_dated(
             }
             want.to_string()
         };
-        if let Some(text) = element(prop, meta, turn, when, &mut bind, INDENT) {
+        if let Some(text) = element(prop, meta, turn, when, &[], &mut bind, INDENT) {
             body.push('\n');
             body.push_str(INDENT);
             body.push_str(&text);
@@ -1109,12 +1160,14 @@ fn ours(desc: &roxmltree::Node<'_, '_>) -> bool {
 
 /// One property as an element. `bind` hands back the prefix to use
 /// for a namespace and records a declaration when the caller has to
-/// add one.
+/// add one. `contact_rest` is the contact's fields this module does not
+/// own, written after its own ([`contact_rest`]).
 fn element(
     prop: Prop,
     meta: &Meta,
     turn: Option<Turn>,
     when: Option<&str>,
+    contact_rest: &[(String, String)],
     bind: &mut impl FnMut(&str, &str) -> String,
     indent: &str,
 ) -> Option<String> {
@@ -1125,14 +1178,19 @@ fn element(
     }
     if prop == Prop::Contact {
         let c = &meta.credit;
-        if c.email.is_empty() && c.website.is_empty() {
+        if c.email.is_empty() && c.website.is_empty() && contact_rest.is_empty() {
             return None;
         }
         let name = format!("{}:{}", bind(prop.ns(), prop.prefix()), prop.name());
         let rdf = bind(RDF, "rdf");
         let iptc = bind(IPTC, "Iptc4xmpCore");
         let mut fields = String::new();
-        for (field, value) in [("CiEmailWork", &c.email), ("CiUrlWork", &c.website)] {
+        let ours = [
+            ("CiEmailWork", c.email.as_str()),
+            ("CiUrlWork", c.website.as_str()),
+        ];
+        let theirs = contact_rest.iter().map(|(n, v)| (n.as_str(), v.as_str()));
+        for (field, value) in ours.into_iter().chain(theirs) {
             if !value.is_empty() {
                 fields.push_str(&format!(
                     "\n{indent} <{iptc}:{field}>{}</{iptc}:{field}>",
@@ -1973,19 +2031,22 @@ fn adopt_own(
 /// The capture time's dates are left as the file has them: see
 /// [`save_dated`].
 pub fn save(frame: &Path, meta: &Meta, turn: Option<Turn>) -> Result<Option<Adopted>> {
-    save_dated(frame, meta, turn, || None)
+    save_dated(frame, meta, meta, turn, || None)
 }
 
-/// [`save`] knowing when the frame was taken (`taken` gives the
-/// camera's own time, asked only when the dates are to move), so the
-/// three dates carry a shift: see [`write_dated`].
+/// [`save`] knowing what the meta said before (`was`, as the sidecar
+/// was last read or saved, so a credit cleared here leaves the file
+/// too) and when the frame was taken (`taken` gives the camera's own
+/// time, asked only when the dates are to move), so the three dates
+/// carry a shift: see [`write_dated`].
 pub fn save_dated(
     frame: &Path,
     meta: &Meta,
+    was: &Meta,
     turn: Option<Turn>,
     taken: impl FnOnce() -> Option<String>,
 ) -> Result<Option<Adopted>> {
-    let Some(staged) = stage_dated(frame, meta, turn, taken)? else {
+    let Some(staged) = stage_dated(frame, meta, was, turn, taken)? else {
         return Ok(None);
     };
     Ok(Some(staged.commit()?))
@@ -1997,6 +2058,7 @@ pub fn save_dated(
 pub fn stage_dated(
     frame: &Path,
     meta: &Meta,
+    was: &Meta,
     turn: Option<Turn>,
     taken: impl FnOnce() -> Option<String>,
 ) -> Result<Option<Staged>> {
@@ -2010,7 +2072,7 @@ pub fn stage_dated(
         Err(e) => return Err(e.into()),
     };
     let text = match &existing {
-        Some(bytes) => write_dated(&String::from_utf8_lossy(bytes), meta, turn, taken)?,
+        Some(bytes) => write_dated(&String::from_utf8_lossy(bytes), meta, was, turn, taken)?,
         None => fresh_dated(meta, turn, taken),
     };
     let mark = Adopted::of(&path, text.as_bytes());
@@ -2172,14 +2234,14 @@ mod tests {
         assert_eq!(packet.over(&meta).time_shift, 300);
         assert_eq!(packet.over(&Meta::default()).time_shift, 300);
         // A second write over the first changes nothing.
-        assert_eq!(write_dated(&xml, &meta, None, taken).unwrap(), xml);
+        assert_eq!(write_dated(&xml, &meta, &meta, None, taken).unwrap(), xml);
         // A further minute moves all three, and the shift with them.
-        let more = write_dated(&xml, &shifted_by(360), None, taken).unwrap();
+        let more = write_dated(&xml, &shifted_by(360), &shifted_by(360), None, taken).unwrap();
         assert!(more.contains("<xmp:CreateDate>2026-09-01T10:26:30</xmp:CreateDate>"));
         assert_eq!(meta_of(&more).time_shift, 360);
 
         // Taken off: the camera's time back in the dates, the shift gone.
-        let cleared = write_dated(&more, &shifted_by(0), None, taken).unwrap();
+        let cleared = write_dated(&more, &shifted_by(0), &shifted_by(0), None, taken).unwrap();
         assert!(!cleared.contains("TimeShift"), "{cleared}");
         assert!(
             cleared.contains("<exif:DateTimeOriginal>2026-09-01T10:20:30</exif:DateTimeOriginal>"),
@@ -2188,7 +2250,7 @@ mod tests {
         assert_eq!(meta_of(&cleared).time_shift, 0);
         // And from then on they are dates like any other tool's.
         assert_eq!(
-            write_dated(&cleared, &shifted_by(0), None, taken).unwrap(),
+            write_dated(&cleared, &shifted_by(0), &shifted_by(0), None, taken).unwrap(),
             cleared
         );
 
@@ -2225,11 +2287,14 @@ mod tests {
         // A star pressed on an unshifted frame is one character, the
         // dates and their fraction and zone untouched, and the camera's
         // time is not even asked for.
-        let rated = write_dated(xml, &shifted_by(0), None, || panic!("not asked")).unwrap();
+        let rated = write_dated(xml, &shifted_by(0), &shifted_by(0), None, || {
+            panic!("not asked")
+        })
+        .unwrap();
         assert_eq!(rated, xml.replace(r#"xmp:Rating="2""#, r#"xmp:Rating="3""#));
         // Shifted, each date moves where it sits, in the form it has,
         // keeping what it said past the seconds.
-        let moved = write_dated(xml, &shifted_by(300), None, taken).unwrap();
+        let moved = write_dated(xml, &shifted_by(300), &shifted_by(300), None, taken).unwrap();
         assert!(
             moved.contains(r#"xmp:CreateDate="2026-09-01T10:25:30.45+01:00""#),
             "{moved}"
@@ -3709,5 +3774,103 @@ mod tests {
         assert_eq!(again.credit.copyright, "© 2026 C. Someone");
         assert_eq!(again.place.city, "Braga");
         assert_eq!(again.credit.email, "c@example.org");
+    }
+
+    /// The e-mail changed over another tool's contact struct: its
+    /// address, city and phone stay in the struct, beside ours.
+    #[test]
+    fn a_contact_rewritten_keeps_the_fields_it_does_not_own() {
+        let xml = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+    xmlns:Iptc4xmpCore="http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/">
+   <Iptc4xmpCore:CreatorContactInfo
+    Iptc4xmpCore:CiAdrCity="Porto"
+    Iptc4xmpCore:CiEmailWork="c@example.org">
+    <Iptc4xmpCore:CiTelWork>+351 1</Iptc4xmpCore:CiTelWork>
+   </Iptc4xmpCore:CreatorContactInfo>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+"#;
+        let mut ours = read(xml).unwrap().over(&Meta::default());
+        ours.credit.email = "d@example.org".into();
+        let out = write(xml, &ours, None).unwrap();
+        for want in [
+            "<Iptc4xmpCore:CiEmailWork>d@example.org</Iptc4xmpCore:CiEmailWork>",
+            "<Iptc4xmpCore:CiAdrCity>Porto</Iptc4xmpCore:CiAdrCity>",
+            "<Iptc4xmpCore:CiTelWork>+351 1</Iptc4xmpCore:CiTelWork>",
+        ] {
+            assert!(out.contains(want), "{want} in\n{out}");
+        }
+        assert_eq!(out.matches("CreatorContactInfo").count(), 2, "{out}");
+        assert_eq!(
+            read(&out).unwrap().over(&Meta::default()).credit.email,
+            "d@example.org"
+        );
+    }
+
+    /// A copyright and a city set here, then cleared: both leave the
+    /// file, and the next read does not bring them back. The creator,
+    /// never cleared, stays.
+    #[test]
+    fn a_credit_cleared_here_leaves_the_file() {
+        let mut set = Meta::default();
+        set.credit.creator = vec!["A. Someone".into()];
+        set.credit.copyright = "© A".into();
+        set.place.city = "Porto".into();
+        let xml = fresh(&set, None);
+        assert!(xml.contains("© A") && xml.contains("Porto"), "{xml}");
+        let mut cleared = set.clone();
+        cleared.credit.copyright.clear();
+        cleared.place.city.clear();
+        let out = write_dated(&xml, &cleared, &set, None, || None).unwrap();
+        assert!(!out.contains("© A"), "the copyright gone:\n{out}");
+        assert!(!out.contains("Porto"), "the city gone:\n{out}");
+        assert!(!out.contains("photoshop:City"), "{out}");
+        let back = read(&out).unwrap().over(&cleared);
+        assert_eq!(back, cleared, "nothing brought back:\n{out}");
+        assert!(out.contains("A. Someone"), "{out}");
+    }
+
+    /// A credit this copy never held is another tool's, cleared or
+    /// not: a write from a meta that never said it leaves it.
+    #[test]
+    fn a_credit_never_held_here_stays_in_the_file() {
+        let mut theirs = Meta::default();
+        theirs.credit.copyright = "© Lightroom".into();
+        let xml = fresh(&theirs, None);
+        let ours = Meta {
+            rating: 3,
+            ..Meta::default()
+        };
+        let out = write_dated(&xml, &ours, &Meta::default(), None, || None).unwrap();
+        assert!(out.contains("© Lightroom"), "{out}");
+    }
+
+    /// Our e-mail cleared from another tool's contact struct: the
+    /// e-mail goes, and the struct stays with what it does not own.
+    #[test]
+    fn a_contact_cleared_keeps_the_fields_it_does_not_own() {
+        let xml = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+    xmlns:Iptc4xmpCore="http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/">
+   <Iptc4xmpCore:CreatorContactInfo
+    Iptc4xmpCore:CiAdrCity="Porto"
+    Iptc4xmpCore:CiEmailWork="c@example.org"/>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+"#;
+        let was = read(xml).unwrap().over(&Meta::default());
+        let mut ours = was.clone();
+        ours.credit.email.clear();
+        let out = write_dated(xml, &ours, &was, None, || None).unwrap();
+        assert!(!out.contains("c@example.org"), "{out}");
+        assert!(
+            out.contains("<Iptc4xmpCore:CiAdrCity>Porto</Iptc4xmpCore:CiAdrCity>"),
+            "{out}"
+        );
     }
 }

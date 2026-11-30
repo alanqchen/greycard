@@ -68,6 +68,10 @@ struct Item {
 /// thread from what it already knows.
 struct XmpAsk {
     meta: Meta,
+    /// The meta as the file was last read or saved: what a credit
+    /// cleared since is told by (see `xmp::write_dated`). Taken before
+    /// the save moves it on.
+    was: Meta,
     quarters: u8,
     /// The camera's orientation tag when the window has it; read from
     /// the file on the batch's thread when not.
@@ -310,6 +314,7 @@ fn xmp_ask(st: &State, file: usize) -> XmpAsk {
         tag: st.develop.stances.get(path).map(|s| s.orientation),
         quarters: st.sidecars[file].xmp_turn(),
         meta: st.sidecars[file].meta.clone(),
+        was: st.sidecars[file].meta_as_saved(),
         taken: crate::panel::time_shift::camera_time_kept(st, file),
     }
 }
@@ -526,7 +531,7 @@ fn stage(item: &mut Item, placement: greycard_edit::Placement) -> Staged {
                 .clone()
                 .or_else(|| greycard_library::export_record::camera_time_of(&item.raw))
         };
-        match xmp::stage_dated(&item.raw, &ask.meta, turn, taken) {
+        match xmp::stage_dated(&item.raw, &ask.meta, &ask.was, turn, taken) {
             Ok(Some(staged)) => {
                 item.sidecar.xmp = Some(staged.mark().clone());
                 xmp_staged = Some(staged);
@@ -1051,7 +1056,8 @@ pub(crate) mod tests {
         };
         for (i, f) in files.iter().enumerate() {
             write_frame(f, &R5, i as u16 + 1);
-            xmp::save_dated(f, &shifted, None, || Some(R5.taken.into())).expect("written");
+            xmp::save_dated(f, &shifted, &shifted, None, || Some(R5.taken.into()))
+                .expect("written");
             let text = std::fs::read_to_string(f.with_extension("xmp")).unwrap();
             assert!(text.contains("16:32:39"), "{text}");
         }

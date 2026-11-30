@@ -48,19 +48,42 @@ impl Store {
         &self.dir
     }
 
-    /// Where the preset `name` is kept.
+    /// Where the preset `name` is kept: the file that holds it, else
+    /// `<slug>.gcm`, or `<slug>-2.gcm` and on when another preset's
+    /// name has the same slug ("My Copyright", "my-copyright!") and
+    /// holds that file.
     pub fn path_for(&self, name: &str) -> PathBuf {
-        self.dir.join(format!("{}.{EXTENSION}", slug(name)))
+        let name = name.trim();
+        let entries = self.entries();
+        if let Some((p, _)) = entries.iter().find(|(_, n)| n.name == name) {
+            return p.clone();
+        }
+        let base = slug(name);
+        let taken = |p: &Path| entries.iter().any(|(q, _)| q == p) || p.exists();
+        let first = self.dir.join(format!("{base}.{EXTENSION}"));
+        if !taken(&first) {
+            return first;
+        }
+        (2..)
+            .map(|k| self.dir.join(format!("{base}-{k}.{EXTENSION}")))
+            .find(|p| !taken(p))
+            .expect("a free file name")
     }
 
     /// Every preset, by name; a file that will not read is passed over
     /// with a word in the log.
     pub fn list(&self) -> Vec<Named> {
+        let mut out: Vec<Named> = self.entries().into_iter().map(|(_, n)| n).collect();
+        out.sort_by_key(|n| n.name.to_lowercase());
+        out
+    }
+
+    /// Every preset that reads, with the file it was read from.
+    fn entries(&self) -> Vec<(PathBuf, Named)> {
         let Ok(dir) = std::fs::read_dir(&self.dir) else {
             return Vec::new();
         };
-        let mut out: Vec<Named> = dir
-            .flatten()
+        dir.flatten()
             .map(|e| e.path())
             .filter(|p| p.extension().is_some_and(|e| e == EXTENSION))
             .filter_map(|p| {
@@ -76,7 +99,7 @@ impl Store {
                                 .unwrap_or_default();
                         }
                         n.fields = n.fields.settled();
-                        Some(n)
+                        Some((p, n))
                     }
                     Err(e) => {
                         log::warn!("metadata preset {}: {e}", p.display());
@@ -84,9 +107,7 @@ impl Store {
                     }
                 }
             })
-            .collect();
-        out.sort_by_key(|n| n.name.to_lowercase());
-        out
+            .collect()
     }
 
     /// The preset `name`, if there is one.
@@ -94,7 +115,8 @@ impl Store {
         self.list().into_iter().find(|n| n.name == name)
     }
 
-    /// `preset` kept as `name`, over one of that name.
+    /// `preset` kept as `name`, over one of that name; beside, never
+    /// over, one of another name whose file name would be the same.
     pub fn save(&self, name: &str, preset: &Preset) -> std::io::Result<PathBuf> {
         std::fs::create_dir_all(&self.dir)?;
         let named = Named {
@@ -109,9 +131,17 @@ impl Store {
         Ok(path)
     }
 
-    /// The preset `name` taken off the disk.
+    /// The preset `name` gone: the file that holds it, whatever that
+    /// file is called. Not found when no file holds it.
     pub fn remove(&self, name: &str) -> std::io::Result<()> {
-        std::fs::remove_file(self.path_for(name))
+        let held = self.entries().into_iter().find(|(_, n)| n.name == name);
+        match held {
+            Some((p, _)) => std::fs::remove_file(p),
+            None => Err(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("no metadata preset called {name}"),
+            )),
+        }
     }
 }
 
@@ -150,6 +180,38 @@ mod tests {
         assert_eq!(names, ["Another", "My Copyright"]);
         store.remove("Another").unwrap();
         assert_eq!(store.list().len(), 1);
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// Two names with one slug are two presets in two files, each
+    /// saved over itself and removed alone; so are names with no
+    /// letter or digit, which all slug to "preset".
+    #[test]
+    fn names_with_one_slug_are_kept_apart() {
+        let dir =
+            std::env::temp_dir().join(format!("greycard-meta-presets-slug-{}", std::process::id()));
+        greycard_core::testing::remove_dir_retry(&dir);
+        let store = Store::at(dir.clone());
+        let with = |c: &str| Preset {
+            copyright: Some(c.into()),
+            ..Preset::default()
+        };
+        let a = store.save("My Copyright", &with("A")).unwrap();
+        let b = store.save("my-copyright!", &with("B")).unwrap();
+        assert_ne!(a, b);
+        store.save("©", &with("C")).unwrap();
+        store.save("***", &with("D")).unwrap();
+        assert_eq!(store.list().len(), 4);
+        store.save("my-copyright!", &with("B2")).unwrap();
+        assert_eq!(store.list().len(), 4, "over itself");
+        assert_eq!(store.get("My Copyright").unwrap().fields, with("A"));
+        assert_eq!(store.get("my-copyright!").unwrap().fields, with("B2"));
+        store.remove("My Copyright").unwrap();
+        assert!(store.get("My Copyright").is_none());
+        assert!(store.get("my-copyright!").is_some());
+        store.remove("***").unwrap();
+        assert_eq!(store.get("©").unwrap().fields, with("C"));
+        assert!(store.remove("***").is_err());
         greycard_core::testing::remove_dir_retry(&dir);
     }
 }

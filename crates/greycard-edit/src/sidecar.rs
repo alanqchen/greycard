@@ -1123,6 +1123,17 @@ impl Sidecar {
             .filter(|_| self.needs_shape() || self.turn_owed.is_some())
     }
 
+    /// The meta as the file was last read or saved ([`Self::baseline`]),
+    /// before the next save moves it on: an XMP written from this
+    /// sidecar takes out a credit or a place cleared since. The default
+    /// for a sidecar never read from a file, which has cleared nothing.
+    pub fn meta_as_saved(&self) -> meta::Meta {
+        self.baseline
+            .as_ref()
+            .map(|f| f.meta.clone())
+            .unwrap_or_default()
+    }
+
     /// The turn an XMP written beside the frame says: an owed one
     /// ([`Self::turn_owed`]) while there is one, so the other program's
     /// rotation stays in the packet until it is made; the frame's own
