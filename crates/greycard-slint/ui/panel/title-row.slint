@@ -350,8 +350,9 @@ export component TitleRow inherits Rectangle {
     /// Show in library: the queue's view, in Library.
     callback queue-view();
     property <bool> queue-confirm: false;
-    /// The notifications: a newer release found by the check (its
-    /// number, "" for none), opened in the browser or not offered again.
+    /// A newer release found by the check (its number, "" for none,
+    /// and then no update button), opened in the browser or not
+    /// offered again.
     in property <string> update-version;
     callback update-open();
     callback update-dismissed();
@@ -412,26 +413,27 @@ export component TitleRow inherits Rectangle {
             height: 18px;
             background: Theme.border;
         }
-        notes-button := Rectangle {
+        // A newer release: shown only while there is one, its popover
+        // the way to it.
+        if root.update-version != "": update-button := Rectangle {
             y: (parent.height - self.height) / 2;
             width: 32px;
             height: 32px;
             border-radius: Theme.radius-md;
-            background: notes-ta.has-hover ? Theme.hover : transparent;
+            background: update-button-ta.has-hover ? Theme.hover : transparent;
             accessible-role: button;
-            // The title row's notifications button, and whether one waits
-            accessible-label: root.update-version != "" ? @tr("Notifications: 1 new") : @tr("Notifications");
-            accessible-action-default => { notes-list.show(); }
+            // The title row's update button: a newer version is out; {} is its number
+            accessible-label: @tr("Update available: {}", root.update-version);
+            accessible-action-default => { update-list.show(); }
             Image {
-                source: @image-url("../icons/bell.svg");
-                colorize: notes-ta.has-hover ? Theme.text : Theme.text-secondary;
+                source: @image-url("../icons/circle-arrow-up.svg");
+                colorize: update-button-ta.has-hover ? Theme.text : Theme.text-secondary;
                 width: 18px;
                 height: 18px;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
             }
-            // A note waiting: a dot on the bell.
-            if root.update-version != "": Rectangle {
+            Rectangle {
                 x: parent.width - self.width - 6px;
                 y: 6px;
                 width: 7px;
@@ -440,17 +442,18 @@ export component TitleRow inherits Rectangle {
                 background: Theme.accent;
             }
             property <bool> tip-dismissed: false;
-            notes-ta := TouchArea {
+            update-button-ta := TouchArea {
                 mouse-cursor: MouseCursor.pointer;
-                changed has-hover => { if (!self.has-hover) { notes-button.tip-dismissed = false; } }
-                clicked => { notes-button.tip-dismissed = true; notes-list.show(); }
+                changed has-hover => { if (!self.has-hover) { update-button.tip-dismissed = false; } }
+                clicked => { update-button.tip-dismissed = true; update-list.show(); }
             }
             NavCard {
-                label: @tr("Notifications");
-                hovered: notes-ta.has-hover;
-                dismissed: notes-button.tip-dismissed;
-                anchor-w: notes-button.width;
-                anchor-h: notes-button.height;
+                // The title row's update button's tip
+                label: @tr("Update available");
+                hovered: update-button-ta.has-hover;
+                dismissed: update-button.tip-dismissed;
+                anchor-w: update-button.width;
+                anchor-h: update-button.height;
             }
         }
         help := Rectangle {
@@ -486,9 +489,8 @@ export component TitleRow inherits Rectangle {
             }
         }
     }
-    // The notifications: a newer release, when the check found one,
-    // opened in the browser or put away for good.
-    notes-list := PopupWindow {
+    // A newer release, opened in the browser or put away for good.
+    update-list := PopupWindow {
         x: root.width - self.width - Theme.space-4 - 32px - Theme.space-3;
         y: root.height;
         width: 320px;
@@ -509,23 +511,13 @@ export component TitleRow inherits Rectangle {
                     padding-left: Theme.space-3 + 2px;
                     padding-right: Theme.space-3;
                     Text {
-                        // Notifications' popover: its title
-                        text: @tr("NOTIFICATIONS");
+                        // The update popover: its title
+                        text: @tr("UPDATE");
                         font-size: Theme.font-xs;
                         font-weight: Theme.weight-semibold;
                         letter-spacing: 0.9px;
                         color: Theme.text;
                         vertical-alignment: center;
-                    }
-                }
-                if root.update-version == "": HorizontalLayout {
-                    padding-left: Theme.space-3 + 2px;
-                    padding-right: Theme.space-3 + 2px;
-                    Text {
-                        // Notifications' popover, empty
-                        text: @tr("Nothing new.");
-                        font-size: Theme.font-sm;
-                        color: Theme.text-secondary;
                     }
                 }
                 if root.update-version != "": HorizontalLayout {
@@ -540,7 +532,7 @@ export component TitleRow inherits Rectangle {
                         accessible-action-default => { root.update-open(); }
                         update-ta := TouchArea {
                             mouse-cursor: MouseCursor.pointer;
-                            clicked => { root.update-open(); notes-list.close(); }
+                            clicked => { root.update-open(); update-list.close(); }
                         }
                         HorizontalLayout {
                             padding-left: Theme.space-2;
@@ -564,7 +556,7 @@ export component TitleRow inherits Rectangle {
                                     overflow: elide;
                                 }
                                 Text {
-                                    // Notifications: under a newer version's line
+                                    // The update popover: under a newer version's line
                                     text: @tr("Open the download page");
                                     font-size: Theme.font-xs;
                                     color: Theme.text-secondary;
@@ -575,7 +567,7 @@ export component TitleRow inherits Rectangle {
                                 icon: @image-url("../icons/x.svg");
                                 // Help menu: under the version note
                                 label: @tr("Not now: do not offer {} again", root.update-version);
-                                clicked => { root.update-dismissed(); }
+                                clicked => { root.update-dismissed(); update-list.close(); }
                             }
                         }
                     }

@@ -727,13 +727,15 @@ mod tests {
         assert_eq!(app.get_update_note(), "Could not reach GitHub");
     }
 
-    /// A newer release is a notification: the title row's bell shows a
-    /// dot, its popover lists the release, and the row's × puts it away,
-    /// the dot with it.
+    /// A newer release puts the update button in the title row, its
+    /// popover lists the release, and the row's × puts it away, the
+    /// button with it. With none there is no button.
     #[test]
-    fn a_newer_release_is_the_bells_notification() {
+    fn a_newer_release_shows_the_update_button() {
         let app = crate::testing::window(0);
         let _state = crate::testing::state_for(&app, Vec::new());
+        crate::testing::settle(&app);
+        assert_eq!(crate::testing::count_id(&app, "TitleRow::update-button"), 0);
         let kept = Kept {
             checked_at: 1,
             tag: "v9.9.9".into(),
@@ -743,20 +745,17 @@ mod tests {
         start(&app, false, &kept);
         crate::testing::settle(&app);
         assert_eq!(
-            crate::testing::label_of(&app, "TitleRow::notes-button"),
-            crate::tr!("Notifications: 1 new")
+            crate::testing::label_of(&app, "TitleRow::update-button"),
+            crate::tr!("Update available: {}", "9.9.9")
         );
-        crate::testing::click_id(&app, "TitleRow::notes-button");
+        crate::testing::click_id(&app, "TitleRow::update-button");
         crate::testing::settle(&app);
         assert_eq!(crate::testing::count_id(&app, "TitleRow::update-row"), 1);
         crate::testing::all_by_id(&app, "TitleRow::update-dismiss")[0]
             .invoke_accessible_default_action();
         crate::testing::settle(&app);
         assert_eq!(app.get_update_version(), "");
-        assert_eq!(
-            crate::testing::label_of(&app, "TitleRow::notes-button"),
-            crate::tr!("Notifications")
-        );
+        assert_eq!(crate::testing::count_id(&app, "TitleRow::update-button"), 0);
     }
 
     /// The real endpoint, by hand: `cargo test -p greycard-ui

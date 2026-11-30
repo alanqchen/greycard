@@ -3248,24 +3248,19 @@ msgstr[1] ""
 msgid "Workspaces"
 msgstr ""
 
-#. The title row's notifications button, and whether one waits
+#. The title row's update button: a newer version is out; {} is its number
 #: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Notifications"
+msgid "Update available: {}"
 msgstr ""
 
-#. The title row's notifications button, and whether one waits
+#. The title row's update button's tip
 #: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Notifications: 1 new"
+msgid "Update available"
 msgstr ""
 
-#. Notifications' popover: its title
+#. The update popover: its title
 #: crates/greycard-slint/ui/panel/title-row.slint
-msgid "NOTIFICATIONS"
-msgstr ""
-
-#. Notifications' popover, empty
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Nothing new."
+msgid "UPDATE"
 msgstr ""
 
 #. Help menu: a newer version is out; {} is its number
@@ -3273,7 +3268,7 @@ msgstr ""
 msgid "{} is available"
 msgstr ""
 
-#. Notifications: under a newer version's line
+#. The update popover: under a newer version's line
 #: crates/greycard-slint/ui/panel/title-row.slint
 msgid "Open the download page"
 msgstr ""

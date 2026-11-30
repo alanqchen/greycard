@@ -3316,34 +3316,30 @@ msgstr[1] "Fila de exportação"
 msgid "Workspaces"
 msgstr ""
 
-#. The title row's notifications button, and whether one waits
+#. The title row's update button: a newer version is out; {} is its number
 #: crates/greycard-slint/ui/panel/title-row.slint
 #, fuzzy
-msgid "Notifications"
-msgstr "Seleção"
+msgid "Update available: {}"
+msgstr "Índice da biblioteca indisponível: {e}"
 
-#. The title row's notifications button, and whether one waits
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Notifications: 1 new"
-msgstr ""
-
-#. Notifications' popover: its title
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "NOTIFICATIONS"
-msgstr ""
-
-#. Notifications' popover, empty
+#. The title row's update button's tip
 #: crates/greycard-slint/ui/panel/title-row.slint
 #, fuzzy
-msgid "Nothing new."
-msgstr "nada na fila"
+msgid "Update available"
+msgstr "{} está disponível"
+
+#. The update popover: its title
+#: crates/greycard-slint/ui/panel/title-row.slint
+#, fuzzy
+msgid "UPDATE"
+msgstr "ATUALIZAÇÕES"
 
 #. Help menu: a newer version is out; {} is its number
 #: crates/greycard-slint/ui/panel/title-row.slint
 msgid "{} is available"
 msgstr "{} está disponível"
 
-#. Notifications: under a newer version's line
+#. The update popover: under a newer version's line
 #: crates/greycard-slint/ui/panel/title-row.slint
 #, fuzzy
 msgid "Open the download page"
@@ -9761,6 +9757,14 @@ msgstr "Verificando..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "a página da versão está aberta no navegador: {url}"
+
+#, fuzzy
+#~ msgid "Notifications"
+#~ msgstr "Seleção"
+
+#, fuzzy
+#~ msgid "Nothing new."
+#~ msgstr "nada na fila"
 
 #~ msgid "kind {}"
 #~ msgstr "tipo {}"
