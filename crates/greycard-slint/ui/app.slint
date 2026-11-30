@@ -3285,7 +3285,12 @@ export component App inherits Window {
     // narrow window lays out as it did before the panes took a size.
     property <length> left-most: 240px;
     property <length> right-most: 334px;
+    /// The window's height, set as it changes rather than bound: the
+    /// window's height answers to its content's least, and what reads
+    /// this (the masks list's room) is in that content.
+    property <length> window-h: 0px;
     function ceilings() {
+        root.window-h = root.height;
         root.left-most = max(240px, root.width / 3);
         root.right-most = max(334px, root.width / 3);
         root.strip-photo-most = max(root.strip-photo-default,
@@ -4821,9 +4826,10 @@ export component App inherits Window {
                     AdjustmentsList {
                         // What the panel has under its head and the tab
                         // bar, neither of which reads the list: from the
-                        // window's height, as the panes are laid, not the
-                        // panel's, which the list's own height would set.
-                        room: root.height - root.top-h - root.strip-room - root.edge-b
+                        // window's height as last set (`window-h`), as the
+                        // panes are laid, not from a size the layout
+                        // makes, which the list's own height would set.
+                        room: root.window-h - root.top-h - root.strip-room - root.edge-b
                             - root.panel-head-h - tabs.preferred-height;
                         adjustment-names <=> root.adjustment-names;
                         target <=> root.target;

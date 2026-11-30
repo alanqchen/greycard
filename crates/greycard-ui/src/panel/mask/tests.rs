@@ -3870,6 +3870,7 @@ fn a_hovered_masks_row_lights_its_mask() {
     }
     app.set_panel_tab("Masks".into());
     app.set_target(1);
+    settle_layout(&app);
     // The rows of the masks named Left and Right, the first two.
     let at = |i: usize| {
         let (p, size) = crate::testing::by_key(&app, MASK_ROW, i);
