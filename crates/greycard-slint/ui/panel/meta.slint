@@ -73,6 +73,9 @@ component WordChip inherits Rectangle {
 component MetaRow inherits VerticalLayout {
     in property <MetaField> field;
     in property <bool> enabled: true;
+    /// Each keystroke, so the window holds what is typed for the frames
+    /// shown (`panel/words.rs`); `edited` once the field is done with.
+    callback typed(string, string);
     callback edited(string, string);
     callback focus-keys();
     spacing: 3px;
@@ -100,7 +103,15 @@ component MetaRow inherits VerticalLayout {
         // METADATA: an empty field's mark, or the chosen photos differing
         placeholder: root.field.mixed ? @tr("Mixed") : "\u{2014}";
         accessible-name: root.field.label;
+        edited(v) => { root.typed(root.field.key, v); }
         committed(v) => { root.edited(root.field.key, v); }
+        // Done with, the field shows what its frames hold: a commit
+        // that came after a click on another frame has gone to the
+        // frames it was typed for, and this row is the new ones'.
+        focus-left => {
+            input.text = root.field.value;
+            input.reset-dirty();
+        }
         accepted => { root.focus-keys(); }
         escaped => { root.focus-keys(); }
     }
@@ -130,6 +141,7 @@ export component MetaSection inherits Section {
     /// the copyright, the file and when it was taken, and the place.
     in property <[MetaField]> meta-fields;
     callback meta-field-edited(string, string);
+    callback meta-field-typed(string, string);
     in property <[string]> presets;
     callback preset-applied(string);
     callback presets-edit();
@@ -263,6 +275,7 @@ export component MetaSection inherits Section {
     if root.meta-fields.length > 0: MetaRow {
         field: root.meta-fields[0];
         enabled: root.frame-meta-on;
+        typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
@@ -427,18 +440,21 @@ export component MetaSection inherits Section {
     if root.meta-fields.length > 1: MetaRow {
         field: root.meta-fields[1];
         enabled: root.frame-meta-on;
+        typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
     if root.meta-fields.length > 2: MetaRow {
         field: root.meta-fields[2];
         enabled: root.frame-meta-on;
+        typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
     if root.meta-fields.length > 4: MetaRow {
         field: root.meta-fields[4];
         enabled: root.frame-meta-on;
+        typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
@@ -452,24 +468,28 @@ export component MetaSection inherits Section {
     if root.location-open && root.meta-fields.length > 5: MetaRow {
         field: root.meta-fields[5];
         enabled: root.frame-meta-on;
+        typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
     if root.location-open && root.meta-fields.length > 6: MetaRow {
         field: root.meta-fields[6];
         enabled: root.frame-meta-on;
+        typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
     if root.location-open && root.meta-fields.length > 7: MetaRow {
         field: root.meta-fields[7];
         enabled: root.frame-meta-on;
+        typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
     if root.location-open && root.meta-fields.length > 8: MetaRow {
         field: root.meta-fields[8];
         enabled: root.frame-meta-on;
+        typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }

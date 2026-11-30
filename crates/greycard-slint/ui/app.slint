@@ -2703,6 +2703,7 @@ export component App inherits Window {
     /// The frames chosen: their credit and place, a line each (§763).
     in property <[MetaField]> meta-fields;
     callback meta-field-edited(string, string);
+    callback meta-field-typed(string, string);
     /// The jobs list (§756): Rust's rows, the count running, a failure
     /// among them, the share of the running work done (-1 for none),
     /// and the list shown by Window › Jobs.
@@ -3966,6 +3967,7 @@ export component App inherits Window {
             if (chord == "Esc" && root.fetch-open) { root.fetch-answered(false); return EventResult.accept; }
             if (chord == "Esc" && root.preset-open) { root.preset-open = false; return EventResult.accept; }
             if (chord == "Esc" && PresetReportState.open) { PresetReportState.open = false; return EventResult.accept; }
+            if (chord == "Esc" && MetaPresetState.open) { MetaPresetState.open = false; return EventResult.accept; }
             if (chord == "Esc" && LightroomState.open) {
                 if (!LightroomState.running) { LightroomState.cancel(); }
                 return EventResult.accept;
@@ -5064,6 +5066,7 @@ export component App inherits Window {
                                 if section == "metadata": MetaSection {
                                     meta-fields: root.meta-fields;
                                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
+                                    meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                                     presets: MetaPresetState.names;
                                     preset-applied(n) => { MetaPresetState.applied(n); }
                                     presets-edit => { MetaPresetState.asked(); }
@@ -5982,6 +5985,7 @@ export component App inherits Window {
                             develop-meta := MetaSection {
                                 meta-fields: root.meta-fields;
                                 meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
+                                meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                                 presets: MetaPresetState.names;
                                 preset-applied(n) => { MetaPresetState.applied(n); }
                                 presets-edit => { MetaPresetState.asked(); }
@@ -6365,6 +6369,7 @@ export component App inherits Window {
                 library-meta := MetaSection {
                     meta-fields: root.meta-fields;
                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
+                    meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                     presets: MetaPresetState.names;
                     preset-applied(n) => { MetaPresetState.applied(n); }
                     presets-edit => { MetaPresetState.asked(); }

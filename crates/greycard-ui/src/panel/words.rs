@@ -48,9 +48,20 @@ pub(crate) struct Words {
     /// The keywords every one of them has, folded ([`meta::fold`]),
     /// which the completions leave out.
     on_all: HashSet<String>,
-    /// Titles typed for frames the selection has since left, each
-    /// with the frames it is for, to be sent once the state is free.
-    pending: Vec<(Vec<Key>, String)>,
+    /// Titles and rows typed for frames the selection has since left,
+    /// each with the frames it is for, to be sent once the state is
+    /// free.
+    pending: Vec<(Vec<Key>, Change)>,
+    /// The rows after the title typed in since they were put out, by
+    /// key, with their text: what a move of the selection sends to the
+    /// frames they show, as the title's is. A row's own commit (Enter,
+    /// the focus gone) sends it only while it is here, since the commit
+    /// of a row left by a click on another frame comes after the
+    /// selection has moved.
+    typed: Vec<(String, String)>,
+    /// The rows that showed Mixed: an empty one sent is a field typed
+    /// in and erased, not a value for every frame.
+    mixed_rows: HashSet<String>,
     /// The words the Keywords field completes from, the most held
     /// first; read when the field is first wanted, and again after a
     /// pass of the index's, which can bring words the window never
@@ -182,6 +193,11 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
             true,
         ),
     ];
+    let mixed_rows: HashSet<String> = fields
+        .iter()
+        .filter(|f| f.mixed)
+        .map(|f| f.key.to_string())
+        .collect();
     let now = app.get_meta_fields();
     let same = now.row_count() == fields.len()
         && fields
@@ -193,13 +209,24 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
     }
     let mut words = st.views.words.borrow_mut();
     if !same_frames(&words.shown_for, &keys) {
+        let was = std::mem::take(&mut words.shown_for);
+        let before = words.pending.len();
         if app.get_title_dirty() {
             let text = app.get_title_text().to_string();
-            let was = std::mem::take(&mut words.shown_for);
             if !was.is_empty() && !(words.shown_mixed && text.trim().is_empty()) {
-                words.pending.push((was, text));
-                send_pending_later(app);
+                words.pending.push((was.clone(), Change::Title(text)));
             }
+        }
+        for (key, text) in std::mem::take(&mut words.typed) {
+            if was.is_empty() || (words.mixed_rows.contains(&key) && text.trim().is_empty()) {
+                continue;
+            }
+            if let Some(change) = row_change(&key, text) {
+                words.pending.push((was.clone(), change));
+            }
+        }
+        if words.pending.len() > before {
+            send_pending_later(app);
         }
         words.shown_for = keys;
         app.set_title_dirty(false);
@@ -215,6 +242,7 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
         app.set_title_text(title.as_str().into());
     }
     words.shown_mixed = mixed;
+    words.mixed_rows = mixed_rows;
     words.on_all = keywords
         .iter()
         .filter(|(_, all)| *all)
@@ -264,12 +292,38 @@ fn send_pending_later(app: &App) {
     });
 }
 
-/// Each title left pending, onto the frames it was typed for.
+/// Each title or row left pending, onto the frames it was typed for.
 fn send_pending(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
     let pending = std::mem::take(&mut state.borrow().views.words.borrow_mut().pending);
-    for (keys, text) in pending {
-        meta_on_keys(state, app, worker, keys, Change::Title(text));
+    for (keys, change) in pending {
+        meta_on_keys(state, app, worker, keys, change);
     }
+}
+
+/// A row's text as the change it makes: that field alone, as a
+/// metadata preset with only it ticked lays it. None for a row that
+/// is not typed in (the file's name, when it was taken).
+fn row_change(key: &str, text: String) -> Option<Change> {
+    let text = text.trim().to_string();
+    let mut p = meta::Preset::default();
+    match key {
+        "caption" => p.caption = Some(text),
+        "creator" => {
+            p.creator = Some(
+                text.split(';')
+                    .map(|c| c.trim().to_string())
+                    .filter(|c| !c.is_empty())
+                    .collect(),
+            )
+        }
+        "copyright" => p.copyright = Some(text),
+        "sublocation" => p.sublocation = Some(text),
+        "city" => p.city = Some(text),
+        "state" => p.state = Some(text),
+        "country" => p.country = Some(text),
+        _ => return None,
+    }
+    Some(Change::Preset(Box::new(p)))
 }
 
 /// Whatever title is typed and not yet sent, written now: the pending
@@ -287,16 +341,22 @@ pub(crate) fn send_title(state: &Rc<Shared>, app: &App) {
         app.set_title_dirty(false);
         let text = app.get_title_text().to_string();
         if let Some(keys) = shown_keys(&state.borrow(), &text) {
-            sends.push((keys, text));
+            sends.push((keys, Change::Title(text)));
+        }
+    }
+    let typed = std::mem::take(&mut state.borrow().views.words.borrow_mut().typed);
+    for (key, text) in typed {
+        if let Some((keys, change)) = row_to_shown(&state.borrow(), &key, text) {
+            sends.push((keys, change));
         }
     }
     let mut st = state.borrow_mut();
-    for (keys, text) in sends {
+    for (keys, change) in sends {
         let cells: Vec<usize> = crate::rows::resolve(&st, &keys, crate::rows::Scope::File)
             .into_iter()
             .flatten()
             .collect();
-        crate::panel::browser::set_meta(&mut st, app, &cells, Change::Title(text));
+        crate::panel::browser::set_meta(&mut st, app, &cells, change);
     }
 }
 
@@ -314,6 +374,22 @@ fn shown_keys(st: &State, text: &str) -> Option<Vec<Key>> {
     } else {
         words.shown_for.clone()
     })
+}
+
+/// Row `key`'s `text` as a change to the frames the fields show, unless
+/// it is an empty row over a Mixed set.
+fn row_to_shown(st: &State, key: &str, text: String) -> Option<(Vec<Key>, Change)> {
+    let words = st.views.words.borrow();
+    if words.mixed_rows.contains(key) && text.trim().is_empty() {
+        return None;
+    }
+    let keys = if words.shown_for.is_empty() {
+        chosen_keys(st)
+    } else {
+        words.shown_for.clone()
+    };
+    drop(words);
+    Some((keys, row_change(key, text)?))
 }
 
 /// `text` as the title of the frames the field shows, unless it is an
@@ -556,34 +632,50 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
         });
     }
-    // A METADATA row typed into (§768): that field alone, on every
-    // photo chosen, as a metadata preset with only it ticked lays it.
+    // A METADATA row typed into (§768): kept as typed, for the frames
+    // the fields show, until the row is done with or the selection
+    // moves (`show_frame_words`), whichever comes first.
+    {
+        let state = state.clone();
+        app.on_meta_field_typed(move |key, text| {
+            let st = state.borrow();
+            let mut words = st.views.words.borrow_mut();
+            match words
+                .typed
+                .iter_mut()
+                .find(|(k, _)| k.as_str() == key.as_str())
+            {
+                Some(t) => t.1 = text.into(),
+                None => words.typed.push((key.into(), text.into())),
+            }
+        });
+    }
+    // A row done with (Enter, the focus gone): that field alone, on
+    // every frame the fields show, as a metadata preset with only it
+    // ticked lays it. Sent already when the selection moved first.
     {
         let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
         app.on_meta_field_edited(move |key, text| {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            let text = text.trim().to_string();
-            let mut p = meta::Preset::default();
-            match key.as_str() {
-                "caption" => p.caption = Some(text),
-                "creator" => {
-                    p.creator = Some(
-                        text.split(';')
-                            .map(|c| c.trim().to_string())
-                            .filter(|c| !c.is_empty())
-                            .collect(),
-                    )
-                }
-                "copyright" => p.copyright = Some(text),
-                "sublocation" => p.sublocation = Some(text),
-                "city" => p.city = Some(text),
-                "state" => p.state = Some(text),
-                "country" => p.country = Some(text),
-                _ => return,
+            let send = {
+                let st = state.borrow();
+                let mut words = st.views.words.borrow_mut();
+                let Some(at) = words
+                    .typed
+                    .iter()
+                    .position(|(k, _)| k.as_str() == key.as_str())
+                else {
+                    return;
+                };
+                words.typed.remove(at);
+                drop(words);
+                row_to_shown(&st, &key, text.into())
+            };
+            if let Some((keys, change)) = send {
+                meta_on_keys(&state, &app, &worker, keys, change);
             }
-            meta_on_selection(&state, &app, &worker, Change::Preset(Box::new(p)));
         });
     }
     // The title, once the field is done with: Enter, the focus gone
@@ -1087,6 +1179,55 @@ mod tests {
         settle();
         assert_eq!(state.borrow().sidecars[1].meta.title, "x");
         assert_eq!(state.borrow().sidecars[0].meta.title, "Dusk");
+    }
+
+    /// A caption typed and not yet sent is the frame's it was typed for
+    /// when another frame is clicked, as the title is: not put on the
+    /// frame clicked, and not left in the row over it.
+    #[test]
+    fn a_caption_typed_goes_on_its_frame_when_another_is_clicked() {
+        let app = window(3);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        let (state, _worker) = state_for(&app, folder(3));
+        app.invoke_select(0);
+        in_library(&app);
+        let caption = || {
+            app.get_meta_fields()
+                .iter()
+                .find(|f| f.key == "caption")
+                .map(|f| f.value.to_string())
+                .unwrap_or_default()
+        };
+        let (at, size) = testing::by_id(&app, "MetaRow::input");
+        testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+        type_text(&app, "Harbor");
+        let (x, y) = testing::strip_cell(&app, 1);
+        testing::click(&app, x, y);
+        settle();
+        testing::settle(&app);
+        assert_eq!(state.borrow().current, Some(1), "the click chose it");
+        assert_eq!(state.borrow().sidecars[0].meta.caption, "Harbor");
+        assert_eq!(state.borrow().sidecars[1].meta.caption, "");
+        assert_eq!(caption(), "");
+        let shown =
+            i_slint_backend_testing::ElementHandle::find_by_element_id(&app, "MetaRow::input")
+                .next()
+                .expect("the caption row")
+                .query_descendants()
+                .match_predicate(|e| e.accessible_value().is_some())
+                .find_first()
+                .and_then(|e| e.accessible_value())
+                .unwrap_or_default();
+        assert_eq!(shown, "", "the row shows the frame clicked");
+        // Typed on the frame now chosen, and sent with Enter: its own.
+        let (at, size) = testing::by_id(&app, "MetaRow::input");
+        testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+        type_text(&app, "Quay");
+        press(&app, Key::Return);
+        settle();
+        assert_eq!(state.borrow().sidecars[1].meta.caption, "Quay");
+        assert_eq!(state.borrow().sidecars[0].meta.caption, "Harbor");
     }
 
     /// Timers due now, run: what the window does on its next turn.

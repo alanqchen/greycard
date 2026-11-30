@@ -115,7 +115,9 @@ fn a_preset_is_saved_offered_and_laid_on_the_selection() {
     };
     assert_eq!(row("copyright"), "© 2026 A");
     assert_eq!(row("city"), "Lisbon");
-    // A row typed into: that field alone, on the photo.
+    // A row typed into: that field alone, on the photo. Its keys say
+    // what is typed, then the field is done with.
+    app.invoke_meta_field_typed("country".into(), " Portugal ".into());
     app.invoke_meta_field_edited("country".into(), " Portugal ".into());
     assert_eq!(meta(&state.borrow()).place.country, "Portugal");
     assert_eq!(meta(&state.borrow()).place.city, "Lisbon", "the rest kept");
@@ -134,4 +136,22 @@ fn a_preset_is_saved_offered_and_laid_on_the_selection() {
         0
     );
     assert!(!apply(&state, &app, &worker, "Studio"));
+}
+
+/// Escape closes the metadata presets sheet from the window's keys, as
+/// it does every other sheet, and goes no further: a tool in hand
+/// behind it stays in hand.
+#[test]
+fn escape_closes_the_sheet_and_only_the_sheet() {
+    let _scratch = Scratch::new("escape");
+    let app = window(1);
+    let (_state, _worker) = state_for(&app, folder(1));
+    app.invoke_select(0);
+    app.global::<crate::MetaPresetState>().invoke_asked();
+    assert!(app.global::<crate::MetaPresetState>().get_open());
+    app.set_placing("Brush".into());
+    crate::testing::settle(&app);
+    crate::testing::press(&app, slint::platform::Key::Escape);
+    assert!(!app.global::<crate::MetaPresetState>().get_open());
+    assert_eq!(app.get_placing(), "Brush", "the tool behind it kept");
 }
