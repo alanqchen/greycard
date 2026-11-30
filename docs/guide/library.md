@@ -126,9 +126,9 @@ and the filmstrip, each on its own:
 - **+JPEG** on a raw with the camera's JPEG beside it (below). In the
   filmstrip it sits under the picture, on the right.
 
-The filmstrip shows no file names under its pictures. Rest the
-pointer on one to see its file's name, when it was taken and, once
-known, its size.
+The filmstrip names each file under its picture, cut short to the
+picture's width. Rest the pointer on one to see its whole name, when
+it was taken and, once known, its size.
 
 A frame shows every mark it has. The exported mark stays after you
 undo past the export, or the export's row leaves the history. A
