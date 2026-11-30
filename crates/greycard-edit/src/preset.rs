@@ -794,12 +794,27 @@ fn copy_name(edit: &Edit, name: &str) -> String {
         .expect("a free name")
 }
 
+/// Whether `edit` has `mask` already: the same in all but its id, and
+/// named as it is or as [`copy_name`] names it on a clash ("<name>
+/// copy", "<name> copy 2"), since a mask that joined under a name the
+/// picture had is still that mask.
 fn has_mask(edit: &Edit, mask: &crate::Adjustment) -> bool {
+    let named = |n: &str| {
+        n == mask.name
+            || n.strip_prefix(mask.name.as_str()).is_some_and(|rest| {
+                rest == " copy"
+                    || rest
+                        .strip_prefix(" copy ")
+                        .is_some_and(|k| k.parse::<u32>().is_ok())
+            })
+    };
     edit.adjustments.iter().any(|a| {
-        crate::Adjustment {
-            id: mask.id,
-            ..a.clone()
-        } == *mask
+        named(&a.name)
+            && crate::Adjustment {
+                id: mask.id,
+                name: mask.name.clone(),
+                ..a.clone()
+            } == *mask
     })
 }
 
@@ -951,7 +966,7 @@ impl Preset {
     /// Lay the carried sections and parts over `onto`. Masks that
     /// join go after the picture's own, each with an id after theirs,
     /// and with [`Masks::Join`] one the picture has already (the same
-    /// in all but its id) is not laid twice, so a second sync adds
+    /// in all but its id, under its name or a copy's) is not laid twice, so a second sync adds
     /// nothing; [`Masks::Copy`] lays it again. One under a name the
     /// picture has is "<name> copy" ([`copy_name`]); none past
     /// [`crate::MAX_MASKS`], which would be listed and never drawn.
@@ -2637,6 +2652,41 @@ mod tests {
         let took = both.applied(&full);
         assert_eq!(took.adjustments.len(), crate::MAX_MASKS);
         assert_eq!(took.adjustments.last().unwrap().name, "Subject 2");
+    }
+
+    /// A sync's Add to masks onto a frame with another mask of the same
+    /// name lays it once, as "<name> copy", and a second sync adds
+    /// nothing: the copy is still the mask.
+    #[test]
+    fn a_mask_joined_under_a_taken_name_is_laid_once() {
+        let mut from = Edit::default();
+        from.adjustments.push(crate::Adjustment {
+            id: 1,
+            name: "Linear 1".into(),
+            opacity: 0.5,
+            ..Default::default()
+        });
+        let join = Preset::from_choice(
+            "",
+            &from,
+            &Choice {
+                sections: vec![Section::Adjustments],
+                masks_land: Masks::Join,
+                ..Default::default()
+            },
+        );
+        let mut onto = Edit::default();
+        onto.adjustments.push(crate::Adjustment {
+            id: 1,
+            name: "Linear 1".into(),
+            opacity: 0.9,
+            ..Default::default()
+        });
+        let once = join.applied(&onto);
+        let names: Vec<_> = once.adjustments.iter().map(|a| a.name.as_str()).collect();
+        assert_eq!(names, ["Linear 1", "Linear 1 copy"]);
+        assert!(join.is_applied(&once));
+        assert_eq!(join.applied(&once), once);
     }
 
     #[test]
