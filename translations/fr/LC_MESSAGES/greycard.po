@@ -2302,6 +2302,11 @@ msgstr "Soustraire"
 msgid "Intersect"
 msgstr "Intersection"
 
+#. Show mask's tip: its key, Lightroom's overlay key
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "The mask drawn over the picture (O)"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "MASK"
 msgstr "MASQUE"

@@ -593,18 +593,13 @@ export component AdjustmentsList inherits Section {
     }
     HorizontalLayout {
         padding-top: 2px;
-        spacing: Theme.space-2;
         show-mask-toggle := Toggle {
             horizontal-stretch: 1;
             label: @tr("Show mask");
+            // Show mask's tip: its key, Lightroom's overlay key
+            tip: @tr("The mask drawn over the picture (O)");
             checked <=> root.show-mask;
             toggled => { root.show-mask-toggled(); root.view-changed(); }
-        }
-        Text {
-            text: "O";
-            color: Theme.text-muted;
-            font-size: Theme.font-xs;
-            vertical-alignment: center;
         }
     }
 }
