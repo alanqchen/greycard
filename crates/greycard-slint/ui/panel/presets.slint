@@ -10,7 +10,7 @@
 // a preset's row makes it a favorite, and a right-click on the row
 // moves it into a group or out; one on a group's header renames it.
 
-import { Theme, MenuFit } from "../theme.slint";
+import { Theme, MenuFit, LabelColumn } from "../theme.slint";
 import { Tips, TipArea, Section, PanelButton, ScrollPane, EditSlider, Steps } from "../controls.slint";
 import { PresetRow } from "../structs.slint";
 
@@ -140,6 +140,10 @@ export component PresetsSection inherits Section {
             }
         }
         EditSlider {
+            // The left pane's own column, as `LabelColumn` sets the
+            // panel's from the panel's width: the shared one follows the
+            // panel on the other side and widens for the Masks tab.
+            label-width: clamp(LabelColumn.least + root.width - 320px, LabelColumn.least, LabelColumn.most);
             label: @tr("Amount");
             enabled: root.active-preset-name != "";
             minimum: 0;
