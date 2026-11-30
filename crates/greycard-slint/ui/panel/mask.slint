@@ -148,7 +148,6 @@ export component AdjustmentsList inherits Section {
     in-out property <int> mask-lit: -1;
     callback lit-changed();
     changed adjustment-names => { root.mask-lit = -1; root.lit-changed(); }
-    callback new-mask();
     callback delete-adjustment();
     in property <bool> ctrl-click-menu;
     // Whether the mask clipboard holds a mask, which the menu then
@@ -686,9 +685,6 @@ export component AdjustmentsSection inherits Section {
     callback component-changed(int);
     callback renamed();
     callback view-changed();
-    // Set by New mask: the new mask's name takes the keys, so a name
-    // can be typed at once. Let go once taken.
-    in-out property <bool> name-wanted: false;
 
     title: @tr("MASK");
     owner: root.adjustment-names[root.target];
@@ -696,19 +692,6 @@ export component AdjustmentsSection inherits Section {
     collapsed <=> root.collapsed-mask;
     if root.target > 0: VerticalLayout {
         spacing: Theme.space-2;
-        // A turn later, not in the press: the target's change closes
-        // whatever field was open and hands the keys back, which would
-        // take them from the name again. The placeholder's name is
-        // selected so typing replaces it.
-        Timer {
-            interval: 1ms;
-            running: root.name-wanted;
-            triggered => {
-                root.name-wanted = false;
-                name-field.focus();
-                name-field.select-all();
-            }
-        }
         VerticalLayout {
             spacing: Theme.space-2;
             HorizontalLayout {
@@ -734,6 +717,9 @@ export component AdjustmentsSection inherits Section {
                     icon-size: Theme.icon;
                     checked: root.mask-invert;
                     label: @tr("Invert");
+                    // Reached by Tab from the name, as the switch it
+                    // replaced was, and flipped by Space.
+                    focusable: true;
                     clicked => { root.mask-invert = !root.mask-invert; root.view-changed(); }
                 }
             }

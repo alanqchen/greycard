@@ -1303,6 +1303,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(i) = st.develop.target else {
                 return;
             };
+            // A brush in hand keeps the index of the component it paints:
+            // put down before the components move under it.
+            put_tool_down(&mut st, &app);
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
             let c = c.max(0) as usize;
@@ -1994,6 +1997,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
+            // The panel first: a radial's Feather slider moved since
+            // the last save is only on the panel, and the drag below
+            // shows the press-time shape's feather there again.
+            let edit = read_edit(&app, &st.develop.edit, st.develop.target);
+            st.develop.edit = edit;
             let Some(shape) = st
                 .develop
                 .target

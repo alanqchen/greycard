@@ -25,7 +25,6 @@ export component MasksFloat inherits Rectangle {
     callback adjustment-peeked(int, bool);
     in-out property <int> mask-lit: -1;
     callback lit-changed();
-    callback new-mask();
     callback delete-adjustment();
     in property <bool> ctrl-click-menu;
     in property <bool> mask-held;
@@ -119,7 +118,6 @@ export component MasksFloat inherits Rectangle {
             adjustment-peeked(a, on) => { root.adjustment-peeked(a, on); }
             mask-lit <=> root.mask-lit;
             lit-changed => { root.lit-changed(); }
-            new-mask => { root.new-mask(); }
             delete-adjustment => { root.delete-adjustment(); }
             ctrl-click-menu: root.ctrl-click-menu;
             mask-held: root.mask-held;

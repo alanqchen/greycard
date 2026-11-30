@@ -1441,6 +1441,26 @@ export component App inherits Window {
         }
     }
     property <bool> mask-reveal-wanted: false;
+    // A new mask with something in it at once, from a menu's "New
+    // mask" entries: a shape in hand, a part, or a landscape asked
+    // for. At the most masks no mask is made and nothing more is done,
+    // so the shape never lands in the mask already chosen; the status
+    // line says why.
+    function mask-made() -> bool {
+        let before = root.adjustment-names.length;
+        root.mask-new();
+        return root.adjustment-names.length > before;
+    }
+    public function mask-new-with-shape(kind: string) {
+        if (root.mask-made()) { root.add-shape(kind, "Add"); }
+    }
+    function mask-new-with-part(part: string) {
+        if (root.mask-made()) { root.add-part(part, "Add"); }
+        root.menu-done();
+    }
+    function mask-new-with-landscape() {
+        if (root.mask-made()) { root.find-landscape("Add"); }
+    }
     /// A new mask with a shape of `kind` (Linear, Radial) in hand, on
     /// the Masks tab: Shift+M's, with a Radial. A mask made by it and
     /// nothing placed in it yet takes the other shape in hand instead,
@@ -1483,7 +1503,6 @@ export component App inherits Window {
     public function section-release-seen() {
         SectionDrag.active = false;
     }
-    property <bool> mask-name-wanted: false;
     // One section open at a time is a tab's, over its folds, and a
     // fold on two tabs opened on one leaves the other's sections
     // unmade and open: so it folds them. Light through Detail, the
@@ -4847,16 +4866,6 @@ export component App inherits Window {
                         adjustment-peeked(a, on) => { root.adjustment-peeked(a, on); }
                         mask-lit <=> root.mask-lit;
                         lit-changed => { root.lit-changed(); }
-                        // The button's new mask is named at once: its
-                        // name takes the keys. M's is not, as its shape
-                        // is in hand for a drag.
-                        new-mask => {
-                            let before = root.adjustment-names.length;
-                            root.mask-new();
-                            if (root.adjustment-names.length > before) {
-                                root.mask-name-wanted = true;
-                            }
-                        }
                         delete-adjustment => { root.delete-adjustment(); }
                         ctrl-click-menu: root.ctrl-click-menu;
                         mask-held: root.mask-held;
@@ -4888,19 +4897,9 @@ export component App inherits Window {
                         add-part(a, b) => { root.add-part(a, b); root.menu-done(); }
                         find-landscape(m) => { root.find-landscape(m); }
                         add-landscape(k) => { root.add-landscape(k); root.menu-done(); }
-                        create-with-shape(kind) => {
-                            root.mask-new();
-                            root.add-shape(kind, "Add");
-                        }
-                        create-with-part(part) => {
-                            root.mask-new();
-                            root.add-part(part, "Add");
-                            root.menu-done();
-                        }
-                        create-with-landscape => {
-                            root.mask-new();
-                            root.find-landscape("Add");
-                        }
+                        create-with-shape(kind) => { root.mask-new-with-shape(kind); }
+                        create-with-part(part) => { root.mask-new-with-part(part); }
+                        create-with-landscape => { root.mask-new-with-landscape(); }
                         menu-opening => { keys.focus(); }
                         landscape-offers <=> root.landscape-offers;
                         landscape-kinds <=> root.landscape-kinds;
@@ -5099,19 +5098,9 @@ export component App inherits Window {
                         // shows a direct 1-click shape picker instead of a blank panel.
                         if root.shown-tab == "Masks" && root.target == 0: MaskEmptyPicker {
                             mask-held: root.mask-held;
-                            create-with-shape(kind) => {
-                                root.mask-new();
-                                root.add-shape(kind, "Add");
-                            }
-                            create-with-part(part) => {
-                                root.mask-new();
-                                root.add-part(part, "Add");
-                                root.menu-done();
-                            }
-                            create-with-landscape => {
-                                root.mask-new();
-                                root.find-landscape("Add");
-                            }
+                            create-with-shape(kind) => { root.mask-new-with-shape(kind); }
+                            create-with-part(part) => { root.mask-new-with-part(part); }
+                            create-with-landscape => { root.mask-new-with-landscape(); }
                             paste-mask => { root.mask-pasted(); }
                             menu-opening => { keys.focus(); }
                         }
@@ -5189,7 +5178,6 @@ export component App inherits Window {
                                     opened-alone => { root.alone-as-mask(); }
                                     placing <=> root.placing;
                                     adjustment-name <=> root.adjustment-name;
-                                    name-wanted <=> root.mask-name-wanted;
                                     component-names <=> root.component-names;
                                     component-on <=> root.component-on;
                                     shape-invert <=> root.shape-invert;
@@ -6156,16 +6144,6 @@ export component App inherits Window {
         adjustment-peeked(a, on) => { root.adjustment-peeked(a, on); }
         mask-lit <=> root.mask-lit;
         lit-changed => { root.lit-changed(); }
-        // The button's new mask is named at once: its
-        // name takes the keys. M's is not, as its shape
-        // is in hand for a drag.
-        new-mask => {
-            let before = root.adjustment-names.length;
-            root.mask-new();
-            if (root.adjustment-names.length > before) {
-                root.mask-name-wanted = true;
-            }
-        }
         delete-adjustment => { root.delete-adjustment(); }
         ctrl-click-menu: root.ctrl-click-menu;
         mask-held: root.mask-held;
@@ -6192,19 +6170,9 @@ export component App inherits Window {
         add-part(a, b) => { root.add-part(a, b); root.menu-done(); }
         find-landscape(m) => { root.find-landscape(m); }
         add-landscape(k) => { root.add-landscape(k); root.menu-done(); }
-        create-with-shape(kind) => {
-            root.mask-new();
-            root.add-shape(kind, "Add");
-        }
-        create-with-part(part) => {
-            root.mask-new();
-            root.add-part(part, "Add");
-            root.menu-done();
-        }
-        create-with-landscape => {
-            root.mask-new();
-            root.find-landscape("Add");
-        }
+        create-with-shape(kind) => { root.mask-new-with-shape(kind); }
+        create-with-part(part) => { root.mask-new-with-part(part); }
+        create-with-landscape => { root.mask-new-with-landscape(); }
         menu-opening => { keys.focus(); }
         landscape-offers <=> root.landscape-offers;
         landscape-kinds <=> root.landscape-kinds;

@@ -1795,6 +1795,25 @@ fn a_masks_opacity_or_refine_set_before_an_abandoned_first_shape_keeps_the_mask(
     }
 }
 
+/// A brush in hand, a component before it deleted: the brush is put
+/// down, so its next stroke does not land on whichever shape took its
+/// place in the list.
+#[test]
+fn deleting_a_component_puts_the_brush_down() {
+    let app = window(1);
+    let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.invoke_select(0);
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    app.invoke_add_shape("Luminance".into(), "Add".into());
+    app.invoke_add_shape("Brush".into(), "Add".into());
+    assert!(state.borrow().develop.placing.is_some());
+    assert_eq!(app.get_placing(), "Brush");
+    app.invoke_delete_shape_at(0);
+    assert!(state.borrow().develop.placing.is_none());
+    assert_eq!(app.get_placing(), "");
+}
+
 /// A mask's components go one by one, by their delete or by Delete
 /// on the Masks tab, and the mask goes with its last: none is left
 /// holding nothing.
@@ -2264,11 +2283,12 @@ fn an_object_mask_never_leaves_the_panel_scrolled_past_its_end() {
     }
 }
 
-/// Focusing a mask's name field takes the keys: a name typed at once
+/// A click on a mask's name field gives it the keys: a name typed
 /// updates it, and none of its letters reaches the window's keys.
-/// Enter gives them back.
+/// Enter gives them back. (A new mask's name is not focused unasked:
+/// every way to make one leaves a shape or a tool in hand.)
 #[test]
-fn a_new_masks_name_takes_the_keys() {
+fn a_masks_name_field_takes_the_keys() {
     use crate::testing::{press, settle, type_text};
     use slint::platform::Key;
     let app = window(1);
@@ -2296,6 +2316,31 @@ fn a_new_masks_name_takes_the_keys() {
     }
     press(&app, "g");
     assert!(app.get_grid_open(), "Enter gave the keys back");
+}
+
+/// "New mask" with a shape from a menu, at the most masks a picture
+/// carries: no mask is made, and the shape does not land in the mask
+/// already chosen.
+#[test]
+fn a_new_mask_with_a_shape_at_the_most_masks_adds_nothing() {
+    let app = window(1);
+    let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.invoke_select(0);
+    app.set_panel_tab("Masks".into());
+    for _ in 0..greycard_edit::MAX_MASKS {
+        app.invoke_new_mask();
+    }
+    rest();
+    let masks = || state.borrow().develop.edit.adjustments.clone();
+    let before = masks();
+    assert_eq!(before.len(), greycard_edit::MAX_MASKS);
+    let target = app.get_target();
+    assert!(target > 0);
+    app.invoke_mask_new_with_shape("Luminance".into());
+    rest();
+    assert_eq!(masks(), before, "nothing added, to no mask");
+    assert_eq!(app.get_target(), target);
+    assert!(state.borrow().develop.placing.is_none());
 }
 
 #[test]
@@ -2923,6 +2968,23 @@ fn a_drag_on_the_body_with_a_dropper_in_hand_is_the_droppers() {
     assert_eq!(the_shape(&state), radial);
 }
 
+/// A radial's Feather moved on the panel and then a handle dragged:
+/// the feather is the slider's, on the panel and in the shape, not the
+/// one the last save held.
+#[test]
+fn a_feather_set_on_the_panel_survives_a_handle_drag() {
+    let (app, state, _worker, _base) = body_setup(a_radial(0.1, 0.1));
+    app.set_mask_feather(0.9);
+    app.invoke_mask_grabbed(0, false);
+    app.invoke_mask_dragged(0, 20.0, 10.0, false, false);
+    assert!((app.get_mask_feather() - 0.9).abs() < 1e-6, "on the panel");
+    app.invoke_mask_dropped();
+    let Shape::Radial { feather, .. } = the_shape(&state) else {
+        panic!("a radial");
+    };
+    assert!((feather - 0.9).abs() < 1e-6, "{feather}");
+}
+
 /// The body is read where the picture is shown, the crop and the
 /// zoom applied: zoomed in on a cropped corner, a drag on the
 /// radial there moves it, and a press where the radial would sit
@@ -3217,12 +3279,15 @@ fn a_short_panel_keeps_its_foot_with_a_long_list() {
 /// The pinned list leaves the sections their room in a short window
 /// (issue 157): with one, four, or twelve masks, at 720 to 1000 px
 /// high, the sections' view starts under the list's foot and keeps at
-/// least 214 px unless the list is down to one row; and the sections
-/// scroll down to their foot and no further.
+/// least 214 px unless the list is down to one row; the first
+/// section's controls are wholly under the list's foot at the top, and
+/// again as Tab reaches each of them; and the sections scroll down to
+/// their foot and no further.
 #[test]
 fn the_masks_sections_keep_their_room_under_the_list() {
-    use crate::testing::{assert_panel_in_range, panel_to_end};
+    use crate::testing::{assert_panel_in_range, panel_to_end, press};
     use i_slint_backend_testing::ElementHandle;
+    use slint::platform::Key;
     for masks in [1usize, 4, 12] {
         let app = window(1);
         let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
@@ -3258,6 +3323,59 @@ fn the_masks_sections_keep_their_room_under_the_list() {
                 shown <= 1 || view >= 213.5,
                 "{what}: {shown} rows over a view of {view}"
             );
+            let one = |id: &str| {
+                ElementHandle::find_by_element_id(&app, id)
+                    .next()
+                    .unwrap_or_else(|| panic!("{what}: no {id}"))
+            };
+            let in_view = |id: &str| {
+                let (top, bottom) = edges(id);
+                assert!(
+                    top >= list_foot && top >= view_top && bottom <= view_bottom + 0.5,
+                    "{what}: {id} at {top}..{bottom}, the list's foot at {list_foot}, \
+                     the view {view_top}..{view_bottom}"
+                );
+                (top, bottom)
+            };
+            // At the top, and through the section by Tab from its name.
+            let (top, bottom) = in_view("AdjustmentsSection::name-field");
+            let name = one("AdjustmentsSection::name-field");
+            let x = name.absolute_position().x + name.size().width / 2.0;
+            click(&app, x, (top + bottom) / 2.0);
+            settle_layout(&app);
+            assert!(
+                app.global::<crate::Typing>().get_boxes() > 0,
+                "{what}: the name took the keys"
+            );
+            let keys = app.global::<crate::SliderKeys>();
+            // In the section's order: the switch beside the name, then
+            // its two sliders. (Show mask is the list's, above.)
+            for (id, slider) in [
+                ("AdjustmentsSection::invert-toggle", false),
+                ("AdjustmentsSection::opacity-slider", true),
+                ("AdjustmentsSection::refine-slider", true),
+            ] {
+                press(&app, Key::Tab);
+                settle_layout(&app);
+                let (top, _) = in_view(id);
+                // The control Tab reached: a slider says where the
+                // keys are, a switch flips at a space (and back).
+                if slider {
+                    assert_ne!(keys.get_holder(), 0, "{what}: {id} has the keys");
+                    assert!(
+                        (keys.get_reveal_y() - top).abs() < 0.5,
+                        "{what}: {id} has the keys"
+                    );
+                } else {
+                    let checked = || one(id).accessible_checked();
+                    let before = checked();
+                    press(&app, " ");
+                    assert_ne!(checked(), before, "{what}: {id} has the keys");
+                    press(&app, " ");
+                    assert_eq!(checked(), before);
+                }
+            }
+            press(&app, Key::Escape);
             // The sections' foot in view, and no further (§693).
             panel_to_end(&app);
             settle_layout(&app);
