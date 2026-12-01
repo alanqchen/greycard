@@ -775,7 +775,6 @@ fn parts_in_order(parts: &[Part], whole: &[Section]) -> Vec<Part> {
         .collect()
 }
 
-/// Whether `edit` has a mask that is `mask` in all but its id.
 /// `name` for a mask joining `edit`: as it is while no mask of
 /// `edit`'s has it, else "<name> copy", then "<name> copy 2" and on,
 /// the first none has.
