@@ -2192,16 +2192,16 @@ pub(crate) fn loupe_focus_owed(st: &State) -> Option<PathBuf> {
 /// Build the Navigator preview for a culling loupe frame from its
 /// cached `preview`, scaled to at most 512 px on the long edge and
 /// oriented by `turns` (quarter turns CCW) and horizontal `flip` to
-/// match `Geometry::matrix`.
+/// match `Geometry::matrix`. The preview's pixels are read where they
+/// are: only the small picture is made.
 fn cull_navigator_image(preview: &cull::Preview, turns: u8, flip: bool) -> slint::Image {
-    let Some(mut img) =
-        image::RgbaImage::from_raw(preview.width, preview.height, preview.rgba.clone())
-    else {
+    type View<'a> = image::ImageBuffer<image::Rgba<u8>, &'a [u8]>;
+    let Some(whole) = View::from_raw(preview.width, preview.height, preview.rgba.as_slice()) else {
         return slint::Image::default();
     };
     const MOST: u32 = 512;
-    if img.width() > MOST || img.height() > MOST {
-        let (w, h) = (img.width(), img.height());
+    let (w, h) = whole.dimensions();
+    let mut img = if w > MOST || h > MOST {
         let (nw, nh) = if w >= h {
             (
                 MOST,
@@ -2213,8 +2213,10 @@ fn cull_navigator_image(preview: &cull::Preview, turns: u8, flip: bool) -> slint
                 MOST,
             )
         };
-        img = image::imageops::resize(&img, nw, nh, image::imageops::FilterType::Triangle);
-    }
+        image::imageops::thumbnail(&whole, nw, nh)
+    } else {
+        image::RgbaImage::from_raw(w, h, preview.rgba.clone()).unwrap_or_default()
+    };
     if flip {
         img = image::imageops::flip_horizontal(&img);
     }
@@ -2407,7 +2409,10 @@ fn draw_cull(st: &mut State, app: &App, state: &Rc<Shared>) {
         app.set_zoom_text(label);
     }
     if let Some((turns, flip)) = nav_orient {
-        if let Some(preview) = cull.cache.best(c) {
+        // The screen-size copy before the full-size one: the Navigator
+        // is small, and a full copy landing is no reason to make its
+        // picture again.
+        if let Some(preview) = cull.cache.get(c).or_else(|| cull.cache.full(c)) {
             let key = (c, preview.id, turns, flip);
             if cull.nav_shown != Some(key) {
                 app.set_navigator(cull_navigator_image(preview, turns, flip));
