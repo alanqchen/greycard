@@ -322,11 +322,28 @@ export component GridSheet inherits Rectangle {
     /// selection while the left pane, which says it under Import, is
     /// put away: the grid covers the status plate. Empty for none.
     in property <string> import-line;
-    /// The window's status line, which the viewport's plate shows and
-    /// the grid covers: said after the selection's name, so what the
-    /// header's actions answer ("there is no rejects folder", a move's
-    /// clash) is seen from here as it is from the loupe.
+    /// The window's status line: said after the selection's name, so
+    /// what the header's actions answer ("there is no rejects folder",
+    /// a move's clash) is seen. Only while it is fresh: for a few
+    /// seconds after it is said, and not across a change of view, so a
+    /// word left from elsewhere (the loupe's readout, an old paste) is
+    /// never taken for one about the grid.
     in property <string> status-line;
+    property <bool> status-fresh;
+    changed status-line => {
+        root.status-fresh = root.status-line != "";
+        status-timer.running = false;
+        status-timer.running = root.status-fresh;
+    }
+    changed grid-open => { root.status-fresh = false; }
+    status-timer := Timer {
+        interval: 5s;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.status-fresh = false;
+        }
+    }
     /// What waits to go to an archive, beside the status; a click on
     /// it tries now.
     in property <string> sync-note;
@@ -520,7 +537,7 @@ export component GridSheet inherits Rectangle {
                             horizontal-stretch: 1;
                             overflow: elide;
                         }
-                        if root.import-line == "" && root.status-line != "": status-line-text := Text {
+                        if root.import-line == "" && root.status-fresh: status-line-text := Text {
                             text: root.status-line;
                             color: Theme.text-secondary;
                             font-size: Theme.font-xs;
@@ -528,7 +545,7 @@ export component GridSheet inherits Rectangle {
                             horizontal-stretch: 1;
                             overflow: elide;
                         }
-                        if root.import-line == "" && root.status-line == "": Rectangle {
+                        if root.import-line == "" && !root.status-fresh: Rectangle {
                             horizontal-stretch: 1;
                         }
                         if root.import-line == "" && root.sync-note != "": Text {

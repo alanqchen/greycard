@@ -626,6 +626,23 @@ fn the_keys_reach_the_sheets_and_the_header_says_the_import() {
         crate::testing::label_of(&app, "GridSheet::status-line-text"),
         "there is no rejects folder"
     );
+    // Only while fresh: gone a few seconds on, so a word said
+    // elsewhere and long ago is not left beside the filters.
+    let said = || crate::testing::count_id(&app, "GridSheet::status-line-text");
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(6));
+    slint::platform::update_timers_and_animations();
+    crate::testing::settle(&app);
+    assert_eq!(said(), 0, "gone after a few seconds");
+    // And a change of view takes it at once: the loupe's readout
+    // never waits in the grid's header.
+    app.set_status("culling: the camera JPEG, fitted".into());
+    crate::testing::settle(&app);
+    assert_eq!(said(), 1);
+    app.set_grid_open(false);
+    crate::testing::settle(&app);
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
+    assert_eq!(said(), 0, "gone with the change of view");
 }
 
 /// The preset sheet's name field holds the focus as the root
