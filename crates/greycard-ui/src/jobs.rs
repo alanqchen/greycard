@@ -514,18 +514,23 @@ fn let_go_after(weak: slint::Weak<App>, wait: std::time::Duration) {
 /// name its set.
 pub(crate) fn entry_name(entry: &crate::export_queue::Entry) -> String {
     let sub = entry.sheet.subfolder().ok().flatten();
-    tr!(
-        "Export {n} photo {place}" | "Export {n} photos {place}" % entry.frames.len(),
-        place = queue::place(entry.folder.as_deref(), sub.as_deref())
+    export_words(
+        entry.frames.len(),
+        &queue::place(entry.folder.as_deref(), sub.as_deref()),
     )
 }
 
 /// An export set's job name: its frames, and where they go, as the
 /// set says it ("to Exports", "beside their files").
 pub(crate) fn export_name(set: &queue::Set) -> String {
+    export_words(set.total, &set.place())
+}
+
+/// The name of an export of `n` photos going to `place`.
+fn export_words(n: usize, place: &str) -> String {
     tr!(
-        "Export {n} photo {place}" | "Export {n} photos {place}" % set.total,
-        place = set.place()
+        "Export {n} photo {place}" | "Export {n} photos {place}" % n,
+        place = place
     )
 }
 

@@ -1701,11 +1701,13 @@ fn take(app: &App, outcome: Outcome) {
                 ran,
                 failed,
             );
-            // The queue's popover counts the run as it goes.
+            // The queue's popover counts the run as it goes, and shows
+            // the tiles' marks with it; outside a run, the marks alone.
             if state.borrow().work.queue_run.is_some() {
                 crate::panel::export_queue::show_queue(&state.borrow(), app);
+            } else {
+                crate::panel::queue_view::marks(&state.borrow(), app);
             }
-            crate::panel::queue_view::marks(&state.borrow(), app);
         }
         Outcome::SetDone { set, tally } => {
             let mut st = state.borrow_mut();
