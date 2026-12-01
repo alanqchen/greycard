@@ -3985,6 +3985,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 }
             }
             crate::rows::ask_reframed(&mut st, &worker, first as usize, last as usize);
+            // Under Library's grid (§756) the strip has its cells and
+            // nothing more to say: the grid's report orders the
+            // thumbnails and says what is near, and no frame is being
+            // edited. Said here too, the two reports would take turns,
+            // the open frame's neighbors sent again at each.
+            if app.get_grid_open() {
+                return;
+            }
             worker.want_thumbnails(f, l);
             near_shown(&mut st, &worker, first as usize, last as usize);
             crate::edited::note_editing(&mut st, &app, &worker, false);

@@ -567,6 +567,29 @@ fn a_file_with_no_picture_marks_its_cell_and_fills_the_grid() {
     assert!(grid_filled(&state.borrow(), &app));
 }
 
+/// Under Library's grid the strip's report gives its rows their cells
+/// and says nothing to the worker: what is near and that no frame is
+/// being edited are the grid's to say. Out of the grid it says both.
+#[test]
+fn the_strip_under_the_grid_leaves_the_worker_to_the_grid() {
+    let app = window(1000);
+    let (state, worker) = crate::testing::state_for(&app, crate::testing::folder(1000));
+    state.borrow_mut().current = Some(0);
+    app.set_grid_open(true);
+    app.invoke_grid_range(0.0, 773.0, 8, 0.0);
+    let near = state.borrow().views.near_rows;
+    assert!(near.is_some());
+    assert!(!worker.edited().any_open());
+    app.invoke_strip_range(295, 305);
+    assert_eq!(state.borrow().views.near_rows, near);
+    assert!(!worker.edited().any_open(), "no frame open in the grid");
+    assert!(cells::window(&app, cells::View::Strip).1 > 0, "its cells");
+    app.set_grid_open(false);
+    app.invoke_strip_range(295, 305);
+    assert_eq!(state.borrow().views.near_rows, Some((295, 305)));
+    assert!(worker.edited().any_open(), "the editor's frame");
+}
+
 /// A row carries its picture while the grid or the strip has a cell
 /// for it, and only then: one delivered for a row without a cell is
 /// kept in hand, goes on when a view comes to the row, and comes
