@@ -120,6 +120,51 @@ fn model(entries: &[Entry]) -> ModelRc<SidebarEntry> {
     ModelRc::new(VecModel::from(rows))
 }
 
+/// Which of Develop's tools hold a change from the frame's default, in
+/// [`DEVELOP_TOOLS`]' order: Crop its geometry, Masks an adjustment,
+/// Retouch a patch, and Edit anything else ([`greycard_library::is_default_edit`]
+/// on the edit with those three put back).
+pub(crate) fn tool_dots(
+    edit: &greycard_edit::Edit,
+    path: &std::path::Path,
+    iso: Option<Option<u32>>,
+) -> Vec<bool> {
+    let rest = || {
+        let mut rest = edit.clone();
+        rest.geometry = Default::default();
+        rest.adjustments.clear();
+        rest.retouch.patches.clear();
+        !greycard_library::is_default_edit(&rest, path, iso)
+    };
+    DEVELOP_TOOLS
+        .iter()
+        .map(|t| match t.id {
+            "crop" => edit.geometry != Default::default(),
+            "masks" => !edit.adjustments.is_empty(),
+            "remove" => !edit.retouch.patches.is_empty(),
+            _ => rest(),
+        })
+        .collect()
+}
+
+/// [`tool_dots`] on the tool strip, for the frame on screen's `edit`.
+pub(crate) fn show_tool_dots(st: &crate::State, app: &App, edit: &greycard_edit::Edit) {
+    let dots = match st.current.and_then(|c| Some((c, st.path_at(c)?))) {
+        Some((c, path)) => {
+            let iso = st
+                .file_at(c)
+                .and_then(|f| st.from_row.get(f))
+                .and_then(|r| r.iso);
+            tool_dots(edit, path, iso)
+        }
+        None => Vec::new(),
+    };
+    use slint::Model;
+    if app.get_develop_tool_dots().iter().ne(dots.iter().copied()) {
+        app.set_develop_tool_dots(ModelRc::new(VecModel::from(dots)));
+    }
+}
+
 /// The strips' entries on the window, in the window's language.
 pub(crate) fn show(app: &App) {
     app.set_module_entries(model(MODULES));
@@ -303,5 +348,31 @@ mod tests {
             ids.dedup();
             assert_eq!(ids.len(), set.len());
         }
+    }
+
+    /// Each tool's dot follows its own part of the edit: none on a
+    /// default, Edit's for an exposure, Crop's for an angle, Masks'
+    /// for an adjustment, Retouch's for a patch, and none moves another.
+    #[test]
+    fn a_tools_dot_follows_its_part() {
+        use greycard_edit::{Adjustment, Edit, retouch::Patch};
+        let raw = std::path::Path::new("a.nef");
+        let dots = |e: &Edit| tool_dots(e, raw, None);
+        let ids: Vec<_> = DEVELOP_TOOLS.iter().map(|t| t.id).collect();
+        assert_eq!(ids, ["edit", "crop", "masks", "remove"]);
+        let base = Edit::default();
+        assert_eq!(dots(&base), [false; 4]);
+        let mut e = base.clone();
+        e.light.exposure = 0.5;
+        assert_eq!(dots(&e), [true, false, false, false]);
+        let mut e = base.clone();
+        e.geometry.angle = 2.0;
+        assert_eq!(dots(&e), [false, true, false, false]);
+        let mut e = base.clone();
+        e.adjustments.push(Adjustment::default());
+        assert_eq!(dots(&e), [false, false, true, false]);
+        let mut e = base.clone();
+        e.retouch.patches.push(Patch::default());
+        assert_eq!(dots(&e), [false, false, false, true]);
     }
 }

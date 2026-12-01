@@ -1583,3 +1583,21 @@ fn an_eye_is_greyed_on_a_section_with_no_changes() {
     app.invoke_view_changed();
     assert_eq!(live(&app), Some(true), "shut: live, to open again");
 }
+
+/// The tool strip's dots follow the frame: a crop opened shows Crop's,
+/// an exposure moved on the panel adds Edit's before the save, and a
+/// new edit's frame shows none.
+#[test]
+fn the_tool_strips_dots_follow_the_panel() {
+    use slint::Model;
+    let dots = |app: &App| app.get_develop_tool_dots().iter().collect::<Vec<_>>();
+    let mut edit = Edit::default();
+    edit.geometry.angle = 3.0;
+    let (app, _state) = open_with(edit);
+    assert_eq!(dots(&app), [false, true, false, false]);
+    app.set_exposure(0.5);
+    app.invoke_view_changed();
+    assert_eq!(dots(&app), [true, true, false, false]);
+    app.invoke_select(1);
+    assert_eq!(dots(&app), [false; 4]);
+}

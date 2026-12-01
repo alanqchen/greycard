@@ -13,6 +13,10 @@ component StripIcon inherits Rectangle {
     in property <bool> lit;
     /// The card opens to the left (the right strip's).
     in property <bool> card-left: false;
+    /// The tool holds a change: a dot on the strip's outer edge, cut
+    /// in half by it, `edge` past the icon's side.
+    in property <bool> dot;
+    in property <length> edge;
     callback chosen(string);
     width: 36px;
     height: 36px;
@@ -27,6 +31,15 @@ component StripIcon inherits Rectangle {
     accessible-checked: root.lit;
     accessible-description: root.entry.key;
     accessible-action-default => { root.chosen(root.entry.id); }
+    // The accent, as the curve's and the filter's dots.
+    if root.dot: Rectangle {
+        width: 6px;
+        height: 6px;
+        border-radius: 3px;
+        x: root.card-left ? root.width + root.edge - 3px : -root.edge - 3px;
+        y: (parent.height - self.height) / 2;
+        background: Theme.accent-text;
+    }
     Image {
         source: root.entry.icon;
         colorize: root.lit ? Theme.text-strong : (ta.has-hover ? Theme.text : Theme.text-secondary);
@@ -108,6 +121,8 @@ export component SidebarStrip inherits Rectangle {
     in property <[SidebarEntry]> foot;
     /// The id lit: the module, or the tool whose panel shows ("" none).
     in property <string> lit;
+    /// Which of `entries` hold a change, by index: a dot on each's edge.
+    in property <[bool]> dots;
     /// The right edge's: its cards open to the left.
     in property <bool> right: false;
     in property <string> label;
@@ -125,12 +140,14 @@ export component SidebarStrip inherits Rectangle {
         padding-top: Theme.space-2;
         padding-bottom: Theme.space-2;
         spacing: Theme.space-1;
-        for e in root.entries: HorizontalLayout {
+        for e[i] in root.entries: HorizontalLayout {
             alignment: center;
             StripIcon {
                 entry: e;
                 lit: e.id == root.lit;
                 card-left: root.right;
+                dot: i < root.dots.length && root.dots[i];
+                edge: (root.width - self.width) / 2;
                 chosen(id) => { root.chosen(id); }
             }
         }

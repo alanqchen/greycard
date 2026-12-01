@@ -3413,6 +3413,9 @@ export component App inherits Window {
     in property <[SidebarEntry]> library-tools;
     in property <[SidebarEntry]> develop-tools;
     in property <[SidebarEntry]> develop-tool-foot;
+    /// Which of Develop's tools hold a change from the frame's
+    /// default, by `develop-tools`' order: a dot on each's edge.
+    in property <[bool]> develop-tool-dots;
     /// The tool whose panel the right sidebar shows, "" with it shut:
     /// Develop's tabs by the tool strip's names (Retouch is Remove).
     out property <string> tool-lit: root.right-hidden ? ""
@@ -7066,6 +7069,7 @@ export component App inherits Window {
         label: @tr("Tools");
         entries: root.workspace == "develop" ? root.develop-tools : root.library-tools;
         foot: root.workspace == "develop" ? root.develop-tool-foot : [];
+        dots: root.workspace == "develop" ? root.develop-tool-dots : [];
         lit: root.tool-lit;
         chosen(id) => { root.tool-chosen(id); keys.focus(); }
     }

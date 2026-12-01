@@ -294,6 +294,8 @@ pub(crate) fn show_section_resets(st: &State, app: &App, edit: &Edit, target: Op
     if app.get_section_resets() != live {
         app.set_section_resets(live);
     }
+    // And the tool strip's dots, by the same panel.
+    crate::sidebars::show_tool_dots(st, app, edit);
 }
 
 /// The header's reset of section `name` on the frame on screen: what
