@@ -187,6 +187,22 @@ pub(crate) fn camera_time(st: &mut State, file: usize) -> Option<String> {
     camera_time_read(st, file, true)
 }
 
+/// The camera times kept for the files `report`'s pass found changed
+/// are let go, in the list or out of it: a file rewritten on disk (its
+/// EXIF's time set by another tool, a copy that finished) is asked
+/// again, of the index's new row, rather than said as it was for the
+/// rest of the session.
+pub(crate) fn forget_changed(st: &mut State, report: &greycard_library::Report) {
+    if report.changed_files.is_empty() || st.sheets.time_shift.times.is_empty() {
+        return;
+    }
+    let kept: Vec<PathBuf> = st.sheets.time_shift.times.keys().cloned().collect();
+    let hit = crate::roots::changed_among(st, report, kept.iter());
+    for (path, _) in kept.iter().zip(hit).filter(|(_, hit)| *hit) {
+        st.sheets.time_shift.times.remove(path);
+    }
+}
+
 /// [`camera_time`] as far as the window has read it already, with
 /// nothing read now.
 pub(crate) fn camera_time_kept(st: &State, file: usize) -> Option<String> {

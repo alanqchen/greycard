@@ -3095,6 +3095,7 @@ pub(crate) fn told(app: &App, told: Told) {
             // found rewritten is rewritten whether or not the window
             // is still there.
             crate::panel::collections::healed(&state, app, &report.rehashed);
+            crate::panel::time_shift::forget_changed(&mut state.borrow_mut(), &report);
             crate::panel::collections::report_landed(&mut state.borrow_mut(), app, &report);
             crate::panel::stacks::healed(&state, app, crate::stacks::Found::of(&report));
             crate::panel::carried::landed(&state, app, &report.sets);

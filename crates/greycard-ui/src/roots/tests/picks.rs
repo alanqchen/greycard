@@ -2256,6 +2256,34 @@ fn a_capture_of_an_empty_view_ends() {
     crate::testing::remove_dir_retry(&dir);
 }
 
+/// A pass that found a file changed lets its kept camera time go, and
+/// no other's: the next ask reads the index's new row rather than say
+/// the old time for the rest of the session.
+#[test]
+fn a_changed_file_has_its_camera_time_asked_again() {
+    use crate::panel::time_shift::{camera_time_kept, forget_changed, seed};
+    let dir = scratch("changed-times");
+    let files = frames(&dir, &["a.tif", "b.tif", "c.tif"]);
+    let app = window(3);
+    let (state, _worker) = state_for(&app, files.clone());
+    let mut st = state.borrow_mut();
+    seed(&mut st, 0, "2026:04:25 10:00:00".into());
+    seed(&mut st, 1, "2026:04:25 11:00:00".into());
+    forget_changed(&mut st, &greycard_library::Report::default());
+    assert!(camera_time_kept(&st, 1).is_some(), "nothing changed");
+    let report = greycard_library::Report {
+        changed: 1,
+        changed_files: vec![greycard_library::key_path(&files[1])],
+        ..greycard_library::Report::default()
+    };
+    forget_changed(&mut st, &report);
+    assert_eq!(camera_time_kept(&st, 1), None, "the changed file's, let go");
+    assert!(camera_time_kept(&st, 0).is_some(), "the other's, kept");
+    drop(st);
+    drop(state);
+    crate::testing::remove_dir_retry(&dir);
+}
+
 /// M2: a pass that found one file changed asks for that file's
 /// picture again, and no other under the root.
 #[test]

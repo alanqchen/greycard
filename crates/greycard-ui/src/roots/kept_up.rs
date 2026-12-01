@@ -345,7 +345,9 @@ pub(crate) fn background_done(
         crate::tree::want(&mut st, app);
         show(&st, app);
         // A file changed on disk (a copy that finished) has another
-        // picture: asked for again, those files and no others.
+        // picture: asked for again, those files and no others. Its
+        // camera's time is asked again too.
+        crate::panel::time_shift::forget_changed(&mut st, report);
         let again = changed_rows(&st, report);
         if !again.is_empty()
             && let Some(worker) = crate::WORKER.with(|w| w.borrow().clone())
@@ -430,28 +432,34 @@ pub(crate) fn background_done(
     merged
 }
 
-/// The rows of the files a pass found changed, by the paths it names:
-/// the list's own spelling first, else the index's canonical one for a
-/// file of the same name.
+/// The rows of the files a pass found changed, by the paths it names
+/// ([`changed_among`]).
 pub(crate) fn changed_rows(st: &State, report: &greycard_library::Report) -> Vec<usize> {
-    if report.changed_files.is_empty() {
-        return Vec::new();
-    }
+    let hit = changed_among(st, report, st.files.iter());
+    (0..st.files.len()).filter(|i| hit[*i]).collect()
+}
+
+/// For each of `paths`, whether it is a file `report`'s pass found
+/// changed: by the path as the window spells it first, else by the
+/// index's canonical one for a file of the same name.
+pub(crate) fn changed_among<'a>(
+    st: &State,
+    report: &greycard_library::Report,
+    paths: impl Iterator<Item = &'a PathBuf>,
+) -> Vec<bool> {
     let changed: HashSet<&PathBuf> = report.changed_files.iter().collect();
     let names: HashSet<&std::ffi::OsStr> = report
         .changed_files
         .iter()
         .filter_map(|p| p.file_name())
         .collect();
-    st.files
-        .iter()
-        .enumerate()
-        .filter(|(_, f)| {
-            changed.contains(f)
-                || (f.file_name().is_some_and(|n| names.contains(n))
-                    && changed.contains(&keyed(st, f)))
+    paths
+        .map(|f| {
+            !changed.is_empty()
+                && (changed.contains(f)
+                    || (f.file_name().is_some_and(|n| names.contains(n))
+                        && changed.contains(&keyed(st, f))))
         })
-        .map(|(i, _)| i)
         .collect()
 }
 
