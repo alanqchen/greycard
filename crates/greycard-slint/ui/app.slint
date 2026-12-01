@@ -4967,6 +4967,13 @@ export component App inherits Window {
                 if !root.masks-popped && root.shown-tab == "Masks" && root.adjustment-names.length > 1: list-foot := Rectangle { height: 1px; background: Theme.border; }
                 // Named so the tests find the view's own edges.
                 panel-view := ScrollPane {
+                    // Its bar in the sections' own side padding, as the
+                    // left pane's and Library's right pane's are: one
+                    // margin at the panels' edges, in every module.
+                    band-width: Theme.space-1 + Theme.space-2 - 1px;
+                    bar-track-inset: Theme.space-1 + 1px;
+                    bar-thumb-inset: Theme.space-1 + 1px;
+                    bar-most: Theme.space-2 - 2px;
                     content-y <=> root.panel-scroll;
                     keep-in-reach: !root.right-hidden;
                     // A scroll as the sections' reach leaves it: the
@@ -5059,8 +5066,6 @@ export component App inherits Window {
                     panel-sections := VerticalLayout {
                         alignment: start;
                         padding: Theme.space-1;
-                        // Clear of the scroll bar's band, however wide it is.
-                        padding-right: max(Theme.space-1, ScrollBars.band + 2px);
                         padding-top: Theme.space-1;
                         if root.shown-tab == "Cull": cull-stack := SectionStack {
                             view: "cull";
@@ -6406,6 +6411,13 @@ export component App inherits Window {
             y: 0;
             width: parent.width - 1px;
             height: parent.height;
+            // Its bar in the sections' own side padding, as the left
+            // pane's is (`left-sections-view`): no lane of its own, and
+            // nothing of a section under its presses.
+            band-width: Theme.space-1 + Theme.space-2 - 1px;
+            bar-track-inset: Theme.space-1 + 1px;
+            bar-thumb-inset: Theme.space-1 + 1px;
+            bar-most: Theme.space-2 - 2px;
             VerticalLayout {
                 padding: Theme.space-1;
                 spacing: Theme.space-2;
