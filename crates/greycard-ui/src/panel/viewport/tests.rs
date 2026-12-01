@@ -5150,3 +5150,46 @@ fn a_zoom_glides_to_its_level_and_a_wheel_takes_over() {
     assert_eq!(state.borrow().develop.zoom, wheeled);
     GLIDES.with(|g| g.set(false));
 }
+
+/// A double-click on the Navigator at fit: its first press zooms in
+/// about the point, and its second, which comes mid-glide and is the
+/// Navigator's move, aims the glide rather than ending it, so the view
+/// lands on the zoom and the point the first asked for.
+#[test]
+fn a_navigator_press_during_a_glide_aims_it_and_does_not_end_it() {
+    let app = window(1);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    {
+        let mut st = state.borrow_mut();
+        st.develop.image_size = (6000, 4000);
+        st.develop.center = (3000.0, 2000.0);
+    }
+    crate::testing::settle(&app);
+    // Where the click lands without a glide.
+    app.invoke_zoom_at(0.25, 0.25, 1.0);
+    let landed = state.borrow().develop.center;
+    app.invoke_reset_view();
+    state.borrow_mut().develop.center = (3000.0, 2000.0);
+    crate::testing::settle(&app);
+    GLIDES.with(|g| g.set(true));
+    app.invoke_zoom_at(0.25, 0.25, 1.0);
+    std::thread::sleep(std::time::Duration::from_millis(30));
+    glide_step(&mut state.borrow_mut(), &app);
+    assert!(state.borrow().develop.zoom < 1.0, "part way");
+    app.invoke_navigate(0.25, 0.25);
+    assert!(state.borrow().develop.zoom_glide.is_some(), "still gliding");
+    std::thread::sleep(zoom::GLIDE);
+    glide_step(&mut state.borrow_mut(), &app);
+    GLIDES.with(|g| g.set(false));
+    let st = state.borrow();
+    assert!(st.develop.zoom_glide.is_none());
+    assert_eq!(st.develop.zoom, 1.0);
+    let c = st.develop.center;
+    assert!(
+        (c.0 - landed.0).abs() < 0.5 && (c.1 - landed.1).abs() < 0.5,
+        "{c:?} against {landed:?}"
+    );
+}

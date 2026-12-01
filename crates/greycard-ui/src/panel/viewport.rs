@@ -2460,7 +2460,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
     // The navigator: a press or drag puts that point of the frame at
     // the view's center, kept within the frame while it is larger
-    // than the view.
+    // than the view. During a zoom's glide it aims the glide there
+    // instead, from the view as it stands, at the zoom it lands on: a
+    // double-click's second press, which comes mid-glide, would
+    // otherwise end the zoom its first press began a few percent in.
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         app.on_navigate(move |fx, fy| {
@@ -2472,7 +2475,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 app.get_view_width().max(1) as u32,
                 app.get_view_height().max(1) as u32,
             );
-            let zoom = effective_zoom(&st, vw, vh);
+            let glide = st.develop.zoom_glide;
+            let zoom = glide.map_or_else(|| effective_zoom(&st, vw, vh), |g| g.to.0);
             let (cw, ch) = view_cell(&st, vw, vh);
             let (fw, fh) = (
                 st.develop.image_size.0 as f32,
@@ -2486,7 +2490,18 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     (f * frame).clamp(shown / 2.0, frame - shown / 2.0)
                 }
             };
-            st.develop.center = (place(fx, fw, shown_w), place(fy, fh, shown_h));
+            let center = (place(fx, fw, shown_w), place(fy, fh, shown_h));
+            match glide {
+                Some(g) => {
+                    st.develop.zoom_glide = Some(crate::owners::ZoomGlide {
+                        from: g.last,
+                        to: (g.to.0, center),
+                        started: std::time::Instant::now(),
+                        ..g
+                    });
+                }
+                None => st.develop.center = center,
+            }
             app.window().request_redraw();
         });
     }
@@ -2580,6 +2595,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let from = {
                 let mut st = state.borrow_mut();
                 let from = view_now(&st, &app);
+                // A glide under way ends here: the press below places
+                // the view, and this zoom's own glide starts from it.
+                st.develop.zoom_glide = None;
                 st.develop.zoom = level.clamp(0.02, 16.0);
                 st.develop.zoom_free = false;
                 st.develop.zoom_back = None;
