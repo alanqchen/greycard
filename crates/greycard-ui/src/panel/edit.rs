@@ -414,7 +414,7 @@ pub(crate) fn save_edit(st: &mut State, edit: Edit) -> bool {
         return false;
     }
     if crate::sidecars::writable(st, c) {
-        crate::sidecars::save_sidecar(st, c);
+        crate::sidecars::save_off_thread(st, c);
     }
     false
 }

@@ -133,7 +133,14 @@ pub(crate) fn save(st: &mut State, files: &[usize]) {
 /// [`save`], the landing saying in the log under `what` how many files
 /// were written and naming those that were not.
 pub(crate) fn save_for(st: &mut State, files: &[usize], what: Option<&'static str>) {
-    send_batch(st, files, what);
+    send_batch(st, files, what, true);
+}
+
+/// [`save`] of one file whose edit moved and whose meta did not: the
+/// sidecar alone, with no XMP written beside it, as a single save of
+/// an edit on the window's thread writes none.
+pub(crate) fn save_edit_of(st: &mut State, file: usize) {
+    send_batch(st, &[file], None, false);
 }
 
 /// [`save`] waited for while it moves, and given up once it has moved
@@ -142,7 +149,7 @@ pub(crate) fn save_for(st: &mut State, files: &[usize], what: Option<&'static st
 /// (a folder change, the quit). What it had not renamed keeps its old
 /// sidecar.
 pub(crate) fn save_bounded(st: &mut State, files: &[usize], wait: Duration) {
-    let Some(id) = send_batch(st, files, None) else {
+    let Some(id) = send_batch(st, files, None, true) else {
         return;
     };
     finish_one(st, id, Some(wait));
@@ -158,9 +165,14 @@ pub(crate) fn save_bounded(st: &mut State, files: &[usize], wait: Duration) {
 
 /// [`save_for`]'s work: the batch's id, none when there was nothing to
 /// write.
-fn send_batch(st: &mut State, files: &[usize], what: Option<&'static str>) -> Option<u64> {
+fn send_batch(
+    st: &mut State,
+    files: &[usize],
+    what: Option<&'static str>,
+    with_xmp: bool,
+) -> Option<u64> {
     let started = Instant::now();
-    let (id, items) = prepare(st, files)?;
+    let (id, items) = prepare(st, files, with_xmp)?;
     let count = items.len();
     let saves = &mut st.work.saves;
     let done = Arc::new(Mutex::new(None));
@@ -271,8 +283,9 @@ fn run(
 
 /// Each file's save made in memory, as a single save makes it, and a
 /// copy of it to be written; the batch's id, holding them all. None
-/// when there is nothing to write.
-fn prepare(st: &mut State, files: &[usize]) -> Option<(u64, Vec<Item>)> {
+/// when there is nothing to write. The XMPs beside them are written
+/// `with_xmp`, where XMPs are written at all.
+fn prepare(st: &mut State, files: &[usize], with_xmp: bool) -> Option<(u64, Vec<Item>)> {
     let stamp = greycard_edit::sync::Stamp::now();
     let mut items = Vec::with_capacity(files.len());
     for &file in files {
@@ -283,7 +296,7 @@ fn prepare(st: &mut State, files: &[usize]) -> Option<(u64, Vec<Item>)> {
             crate::sidecars::save_file(st, file);
             continue;
         }
-        let xmp = st.window.xmp_sidecars.then(|| xmp_ask(st, file));
+        let xmp = (with_xmp && st.window.xmp_sidecars).then(|| xmp_ask(st, file));
         st.sidecars[file].advance(&stamp);
         items.push(Item {
             file,
@@ -876,7 +889,7 @@ pub(crate) mod tests {
     fn a_failed_rename_keeps_its_old_sidecar_and_the_others_land() {
         let (_app, state, files, dir) = three("batch-failed", 0.1, 0.9);
         let mut st = state.borrow_mut();
-        let (id, items) = prepare(&mut st, &[0, 1, 2]).expect("three to write");
+        let (id, items) = prepare(&mut st, &[0, 1, 2], true).expect("three to write");
         let staged = stage_all(items, Placement::Beside, &AtomicUsize::new(0));
         // All three written, none in place yet.
         assert_eq!(temps(&dir).len(), 3);
@@ -990,7 +1003,7 @@ pub(crate) mod tests {
     fn an_undo_while_a_batch_is_out_is_the_save_that_stays() {
         let (_app, state, files, dir) = three("batch-undo", 0.2, 0.8);
         let mut st = state.borrow_mut();
-        let (id, items) = prepare(&mut st, &[0, 1, 2]).expect("three to write");
+        let (id, items) = prepare(&mut st, &[0, 1, 2], true).expect("three to write");
         let staged = stage_all(items, Placement::Beside, &AtomicUsize::new(0));
         assert!(st.sidecars[1].undo());
         write_sidecar(&mut st, 1);

@@ -1,6 +1,10 @@
-//! Writing a frame's sidecar, and its meta to an XMP beside it, from
-//! the window's thread: one file at a time, or handed to the batch
-//! when there are two or more, which is `panel::saves`'s.
+//! Writing a frame's sidecar, and its meta to an XMP beside it: on
+//! the window's thread, one file at a time, or handed to a batch off
+//! it, which is `panel::saves`'s. A key's change to the meta and the
+//! panel's edit go to a batch even for one file ([`write_files`],
+//! [`save_off_thread`]): the save syncs its file, which the window
+//! would wait out at every key and every frame left, on a share for
+//! a round trip each.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -79,14 +83,31 @@ fn write_xmp(st: &mut State, file: usize) {
     }
 }
 
-/// [`write_file`] of each of `files`: one alone on the window's
-/// thread, two or more as a batch off it ([`crate::panel::saves`]),
-/// marked saved when the batch lands.
+/// [`write_file`] of each of `files`, as a batch off the window's
+/// thread ([`crate::panel::saves`]), marked saved when the batch lands:
+/// one file too, which a rating key writes at every press. A run with
+/// no window to land a batch in (`batch`) writes one here.
 pub(crate) fn write_files(st: &mut State, files: &[usize]) {
     match files {
         [] => {}
-        [file] => write_file(st, *file),
+        [file] if st.window.batch => write_file(st, *file),
         _ => crate::panel::saves::save(st, files),
+    }
+}
+
+/// Cell `c`'s file's sidecar saved off the window's thread, as
+/// [`write_files`] saves one: the panel's edit, recorded as a frame is
+/// left or the save's timer runs. The save is made in memory here, so
+/// what the window holds and shows is the saved state at once; a save
+/// of the file made before this one lands takes it back.
+pub(crate) fn save_off_thread(st: &mut State, c: usize) {
+    let Some(file) = st.file_at(c) else {
+        return;
+    };
+    if st.window.batch {
+        save_file(st, file);
+    } else {
+        crate::panel::saves::save_edit_of(st, file);
     }
 }
 
