@@ -148,18 +148,65 @@ fn read_fields(app: &App) -> Preset {
     )
 }
 
+/// The setting's value as the window spells it: "active", "all", or
+/// "ask" for anything else.
+pub(crate) fn onto_name(kept: &str) -> &'static str {
+    match kept {
+        "active" => "active",
+        "all" => "all",
+        _ => "ask",
+    }
+}
+
 /// Preset `name` laid on the selection; false when there is none of
-/// that name, or nothing to lay it on.
+/// that name, nothing to lay it on, or, with more than one photo
+/// chosen and the setting to ask, while the sheet asks which
+/// (`answered` lays it then).
 pub(crate) fn apply(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, name: &str) -> bool {
-    let Some(named) = store().and_then(|s| s.get(name)) else {
+    if store().and_then(|s| s.get(name)).is_none() {
         app.set_status(tr!("no metadata preset called {name}", name = name).into());
         return false;
-    };
+    }
     let n = crate::panel::browser::chosen_keys(&state.borrow()).len();
-    let ran = crate::panel::browser::meta_on_selection(
+    let ask = app.global::<crate::MetaApplyState>();
+    match ask.get_onto().as_str() {
+        _ if n <= 1 => apply_onto(state, app, worker, name, false),
+        "active" => apply_onto(state, app, worker, name, true),
+        "all" => apply_onto(state, app, worker, name, false),
+        _ => {
+            ask.set_preset(name.into());
+            ask.set_count(n as i32);
+            ask.set_open(true);
+            false
+        }
+    }
+}
+
+/// Preset `name` laid on the chosen photos, or on the active one alone.
+fn apply_onto(
+    state: &Rc<Shared>,
+    app: &App,
+    worker: &Rc<Worker>,
+    name: &str,
+    active_only: bool,
+) -> bool {
+    let Some(named) = store().and_then(|s| s.get(name)) else {
+        return false;
+    };
+    let keys = {
+        let st = state.borrow();
+        if active_only {
+            st.current.and_then(|c| st.key_of(c)).into_iter().collect()
+        } else {
+            crate::panel::browser::chosen_keys(&st)
+        }
+    };
+    let n = keys.len();
+    let ran = crate::panel::browser::meta_on_keys(
         state,
         app,
         worker,
+        keys,
         Change::Preset(Box::new(named.fields)),
     );
     if ran {
@@ -177,6 +224,44 @@ pub(crate) fn apply(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, name: &s
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     show_names(app);
     let ctx = crate::ui_ctx::UiCtx::new(app, state, worker);
+    // The sheet's answer: 0 cancel, 1 the active photo, 2 all selected;
+    // kept as the setting when asked to be.
+    {
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
+        app.global::<crate::MetaApplyState>()
+            .on_answered(move |answer, keep| {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                let ask = app.global::<crate::MetaApplyState>();
+                ask.set_open(false);
+                let onto = match answer {
+                    1 => "active",
+                    2 => "all",
+                    _ => return,
+                };
+                if keep {
+                    ask.set_onto(onto.into());
+                    ask.invoke_onto_changed();
+                }
+                let name = ask.get_preset();
+                apply_onto(&state, &app, &worker, &name, answer == 1);
+            });
+    }
+    // The setting changed, in Settings or by "Don't show again": kept.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.global::<crate::MetaApplyState>()
+            .on_onto_changed(move || {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                let onto = app.global::<crate::MetaApplyState>().get_onto().to_string();
+                crate::panel::prefs::keep(&state.borrow(), |s| {
+                    s.meta_preset_onto = if onto == "ask" { String::new() } else { onto };
+                });
+            });
+    }
     app.global::<crate::MetaPresetState>().on_applied(ctx.on1_w(
         |app, state, worker, name: slint::SharedString| {
             apply(state, &app, worker, &name);

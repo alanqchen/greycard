@@ -1381,6 +1381,7 @@ msgstr "Numeruj"
 msgid "Overwrite"
 msgstr "Nadpisz"
 
+#. Files already there: leave them, export the rest
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Skip"
 msgstr "Pomiń"
@@ -2470,6 +2471,36 @@ msgstr "Dopasuj {}"
 msgid "Replace existing looks"
 msgstr "Zastąp istniejące looki"
 
+#. The sheet's title; {} is the preset's name
+#: crates/greycard-slint/ui/panel/meta-apply-sheet.slint
+#, fuzzy
+msgid "Apply {}"
+msgstr "Zastosuj"
+
+#: crates/greycard-slint/ui/panel/meta-apply-sheet.slint
+msgid "Apply the preset to all {n} selected photo, or only the active photo?"
+msgid_plural ""
+"Apply the preset to all {n} selected photos, or only the active photo?"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. Keeps the answer as the setting, so the sheet is not shown again
+#: crates/greycard-slint/ui/panel/meta-apply-sheet.slint
+msgid "Don't show again"
+msgstr ""
+
+#. Metadata preset: onto the active photo alone
+#: crates/greycard-slint/ui/panel/meta-apply-sheet.slint
+msgid "Active"
+msgstr ""
+
+#. Metadata preset: onto every selected photo
+#: crates/greycard-slint/ui/panel/meta-apply-sheet.slint
+#, fuzzy
+msgid "All selected"
+msgstr "{n} zestaw"
+
 #. Editing: the copyright notice every export carries
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
 msgid "Copyright"
@@ -3080,6 +3111,26 @@ msgstr "SELEKCJA"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Move on after a rating, flag or label"
 msgstr "Przejdź dalej po ocenie, fladze lub etykiecie"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "METADATA PRESETS"
+msgstr "METADANE"
+
+#. Settings: what a metadata preset is laid on with several photos chosen
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Apply to"
+msgstr "Zastosuj"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Active photo"
+msgstr "otwartego zdjęcia"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Prompt me"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "SIDECARS"

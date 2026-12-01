@@ -163,6 +163,11 @@ pub(crate) struct Settings {
     /// selection on to the next frame. Off by default: the key and
     /// the arrow are two presses until a culler asks for one.
     pub(crate) cull_move_on: bool,
+    /// What a metadata preset is laid on when more than one photo is
+    /// chosen: "active", "all", or anything else (as written, "ask")
+    /// to be asked each time. Written as it changes.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub(crate) meta_preset_onto: String,
     /// The Loupe's mode the last run left it in: Cull (true) or
     /// Develop. Library has no mode of its own. Written as it changes.
     pub(crate) loupe_cull: bool,
@@ -886,6 +891,7 @@ impl Default for Settings {
             right_width: None,
             strip_photo: None,
             cull_move_on: false,
+            meta_preset_onto: String::new(),
             loupe_cull: false,
             cull_developed: false,
             lenses_declined: false,
@@ -1507,6 +1513,7 @@ mod tests {
             right_width: Some(420.0),
             strip_photo: Some(150.0),
             cull_move_on: true,
+            meta_preset_onto: "active".into(),
             loupe_cull: true,
             cull_developed: true,
             lenses_declined: true,

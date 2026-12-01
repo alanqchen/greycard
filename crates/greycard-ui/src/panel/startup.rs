@@ -685,10 +685,12 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     if let Some(keys) = cli.keys.clone() {
         let _ = crate::capture::SNAPSHOT_KEYS.set(keys);
     }
+    let meta_preset_onto;
     let state = Rc::new(Shared::new({
         let write_sidecars = !cli.no_sidecars;
         let xmp_sidecars = cli.xmp_sidecars || remembered.shared.xmp_sidecars;
         let cull_move_on = remembered.cull_move_on;
+        meta_preset_onto = remembered.meta_preset_onto.clone();
         let (loupe_cull, show_developed) = (remembered.loupe_cull, remembered.cull_developed);
         let jpegs_apart = remembered.shared.jpegs_apart;
         let sort = remembered.sort.clone();
@@ -872,6 +874,8 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     );
     app.set_xmp_sidecars(state.borrow().window.xmp_sidecars);
     app.set_cull_move_on(state.borrow().culling.cull_move_on);
+    app.global::<crate::MetaApplyState>()
+        .set_onto(crate::panel::meta_presets::onto_name(&meta_preset_onto).into());
     // The browser's list under the filter asked for, the files it
     // hides left out of the strip and the grid; and the chips, which
     // count the folder whether or not anything is filtered.
@@ -2574,6 +2578,7 @@ fn merged(
         exported,
         edit_in,
         cull_move_on,
+        meta_preset_onto,
         loupe_cull,
         cull_developed,
         sort,
@@ -2657,6 +2662,7 @@ fn merged(
     settings.exported = exported;
     settings.edit_in = edit_in;
     settings.cull_move_on = cull_move_on;
+    settings.meta_preset_onto = meta_preset_onto;
     settings.loupe_cull = loupe_cull;
     settings.cull_developed = cull_developed;
     settings.sort = sort;
@@ -2972,6 +2978,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         // lens and model offers' answers as they are given. The caller
         // fills them in from disk.
         cull_move_on: false,
+        meta_preset_onto: String::new(),
         // Written as the Loupe's mode and Cull's switch change.
         loupe_cull: false,
         cull_developed: false,

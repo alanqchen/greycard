@@ -5,6 +5,19 @@
 
 import { LightroomRoot, MatchGroup, ReportLine } from "../structs.slint";
 
+/// The question a metadata preset asks over more than one chosen
+/// photo (`MetaApplySheet`): the preset, how many are chosen, and the
+/// answer (0 cancel, 1 active, 2 all selected) with whether to keep it.
+/// `onto` is the kept setting: "ask", "active" or "all".
+export global MetaApplyState {
+    in-out property <bool> open: false;
+    in-out property <string> preset;
+    in-out property <int> count;
+    in-out property <string> onto: "ask";
+    callback answered(int, bool);
+    callback onto-changed();
+}
+
 export global MetaPresetState {
     in-out property <[string]> names;
     in-out property <bool> open: false;

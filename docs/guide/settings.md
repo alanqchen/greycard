@@ -139,6 +139,13 @@ Off by default. On, a rating, flag or label key steps to the next
 frame, in Library's loupe (not in the grid). See
 [Move on](culling.md#move-on).
 
+### Metadata presets: Apply to
+
+What a metadata preset goes onto when more than one frame is
+selected: **Prompt me** (the default) asks each time, **Active photo**
+lays it on the frame on screen alone, and **All selected** on every
+one. The question's **Don't show again** sets this.
+
 ### Sidecars
 
 #### Edits go

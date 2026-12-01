@@ -1362,6 +1362,7 @@ msgstr "递增编号"
 msgid "Overwrite"
 msgstr "覆盖"
 
+#. Files already there: leave them, export the rest
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Skip"
 msgstr "跳过"
@@ -2423,6 +2424,34 @@ msgstr "拟合 {}"
 msgid "Replace existing looks"
 msgstr "替换现有风格"
 
+#. The sheet's title; {} is the preset's name
+#: crates/greycard-slint/ui/panel/meta-apply-sheet.slint
+#, fuzzy
+msgid "Apply {}"
+msgstr "应用"
+
+#: crates/greycard-slint/ui/panel/meta-apply-sheet.slint
+msgid "Apply the preset to all {n} selected photo, or only the active photo?"
+msgid_plural ""
+"Apply the preset to all {n} selected photos, or only the active photo?"
+msgstr[0] ""
+
+#. Keeps the answer as the setting, so the sheet is not shown again
+#: crates/greycard-slint/ui/panel/meta-apply-sheet.slint
+msgid "Don't show again"
+msgstr ""
+
+#. Metadata preset: onto the active photo alone
+#: crates/greycard-slint/ui/panel/meta-apply-sheet.slint
+msgid "Active"
+msgstr ""
+
+#. Metadata preset: onto every selected photo
+#: crates/greycard-slint/ui/panel/meta-apply-sheet.slint
+#, fuzzy
+msgid "All selected"
+msgstr "{n} 组"
+
 #. Editing: the copyright notice every export carries
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
 msgid "Copyright"
@@ -3014,6 +3043,26 @@ msgstr "选片"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Move on after a rating, flag or label"
 msgstr "打星级、旗标或色标后前进到下一张"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "METADATA PRESETS"
+msgstr "元数据"
+
+#. Settings: what a metadata preset is laid on with several photos chosen
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Apply to"
+msgstr "应用"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Active photo"
+msgstr "打开的照片"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Prompt me"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "SIDECARS"

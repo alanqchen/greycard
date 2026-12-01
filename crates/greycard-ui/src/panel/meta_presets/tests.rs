@@ -155,3 +155,77 @@ fn escape_closes_the_sheet_and_only_the_sheet() {
     assert!(!app.global::<crate::MetaPresetState>().get_open());
     assert_eq!(app.get_placing(), "Brush", "the tool behind it kept");
 }
+
+/// With more than one photo chosen a preset asks first: Cancel lays
+/// nothing; Active lays it on the active photo alone; All selected on
+/// every one. "Don't show again" keeps the answer as the setting, after
+/// which the preset goes there with no question; one photo never asks.
+#[test]
+fn a_preset_over_several_photos_asks_active_or_all() {
+    let scratch = Scratch::new("ask");
+    let app = window(3);
+    let (state, worker) = state_for(&app, folder(3));
+    scratch
+        .store()
+        .save(
+            "Studio",
+            &Preset {
+                copyright: Some("© 2026 A".into()),
+                ..Preset::default()
+            },
+        )
+        .unwrap();
+    show_names(&app);
+    app.invoke_select(0);
+    let ask = || app.global::<crate::MetaApplyState>();
+    let rights = |state: &Rc<Shared>| -> Vec<String> {
+        let st = state.borrow();
+        (0..3)
+            .map(|i| st.sidecars[i].meta.credit.copyright.clone())
+            .collect()
+    };
+    let clear = |state: &Rc<Shared>| {
+        let mut st = state.borrow_mut();
+        for sidecar in st.sidecars.iter_mut().take(3) {
+            sidecar.meta.credit.copyright.clear();
+        }
+    };
+    // One photo: no question.
+    assert!(apply(&state, &app, &worker, "Studio"));
+    assert!(!ask().get_open());
+    assert_eq!(rights(&state), ["© 2026 A", "", ""]);
+    clear(&state);
+    // Three chosen, the first the active one.
+    state.borrow_mut().views.picked = vec![0, 1, 2];
+    assert!(!apply(&state, &app, &worker, "Studio"), "asked first");
+    assert!(ask().get_open());
+    assert_eq!(
+        (ask().get_preset().as_str(), ask().get_count()),
+        ("Studio", 3)
+    );
+    assert_eq!(rights(&state), ["", "", ""], "nothing laid yet");
+    ask().invoke_answered(0, false);
+    assert!(!ask().get_open());
+    assert_eq!(rights(&state), ["", "", ""], "canceled");
+    // Active.
+    apply(&state, &app, &worker, "Studio");
+    ask().invoke_answered(1, false);
+    assert_eq!(rights(&state), ["© 2026 A", "", ""]);
+    assert_eq!(ask().get_onto(), "ask", "not kept");
+    clear(&state);
+    // All selected, and kept: no question after.
+    apply(&state, &app, &worker, "Studio");
+    ask().invoke_answered(2, true);
+    assert_eq!(rights(&state), ["© 2026 A"; 3]);
+    assert_eq!(ask().get_onto(), "all");
+    clear(&state);
+    assert!(apply(&state, &app, &worker, "Studio"));
+    assert!(!ask().get_open());
+    assert_eq!(rights(&state), ["© 2026 A"; 3]);
+    clear(&state);
+    // The setting put to the active photo, as Settings does.
+    ask().set_onto("active".into());
+    assert!(apply(&state, &app, &worker, "Studio"));
+    assert_eq!(rights(&state), ["© 2026 A", "", ""]);
+    assert_eq!(onto_name("anything"), "ask");
+}

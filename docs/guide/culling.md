@@ -126,6 +126,10 @@ it and press **Save as**.
 To apply one, select the frames and choose it from **Presets** in
 the METADATA section, from **Photo** › **Apply metadata preset**, or
 from **Apply metadata preset** in a frame's right-click menu.
+With more than one frame selected it asks first: **All selected**
+(the default, and Enter's), **Active** for the frame on screen alone,
+or **Cancel**. **Don't show again** keeps the answer; change it back
+in **Settings** › **Library** under **METADATA PRESETS**.
 **Ctrl+Z** takes it back off them in Library. Under **Presets**, the
 section shows the frames' credit and place, or "Mixed" when they
 differ.

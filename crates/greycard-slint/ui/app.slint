@@ -15,12 +15,12 @@ import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, B
 export { Typing, TypedNumber, SliderKeys, ButtonKeys, Folds, AltView } from "controls.slint";
 import { GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
 import {
-    MetaPresetState, LookRemoveState, LookRenameState, TimeShiftState,
+    MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState,
     PresetReportState, RootSheetState
 } from "stores/sheets.slint";
 export {
-    MetaPresetState, LookRemoveState, LookRenameState, TimeShiftState,
+    MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState,
     PresetReportState, RootSheetState
 } from "stores/sheets.slint";
@@ -3461,7 +3461,7 @@ export component App inherits Window {
         return LookRemoveState.open || LookRenameState.open || OverwriteState.open
             || TimeShiftState.open || MatchState.open || RootSheetState.open
             || PresetReportState.open || LightroomState.open || RawTherapeeState.open
-            || MetaPresetState.open;
+            || MetaPresetState.open || MetaApplyState.open;
     }
 
     public pure function sheet-open() -> bool {
@@ -3557,7 +3557,8 @@ export component App inherits Window {
         + (root.collection-picker-open ? 1 : 0) + (root.choice-sheet-open ? 1 : 0)
         + (root.collection-sheet-open ? 1 : 0) + (root.preset-group-sheet-open ? 1 : 0)
         + (PresetReportState.open ? 1 : 0) + (LightroomState.open ? 1 : 0) + (RawTherapeeState.open ? 1 : 0)
-        + (MetaPresetState.open ? 1 : 0) + (root.keys-open ? 1 : 0);
+        + (MetaPresetState.open ? 1 : 0) + (MetaApplyState.open ? 1 : 0)
+        + (root.keys-open ? 1 : 0);
     property <int> sheets-were: 0;
     changed sheets-up => {
         if (root.sheets-up < root.sheets-were) { keys.focus(); }
@@ -4039,6 +4040,7 @@ export component App inherits Window {
             }
             if (chord == "Esc" && TimeShiftState.open) { TimeShiftState.answered(0); return EventResult.accept; }
             if (chord == "Esc" && OverwriteState.open) { OverwriteState.answered(0); return EventResult.accept; }
+            if (chord == "Esc" && MetaApplyState.open) { MetaApplyState.answered(0, false); return EventResult.accept; }
             if (chord == "Esc" && root.archive-open) { root.archive-answered(false); return EventResult.accept; }
             if (chord == "Esc" && root.archive-rejects-open) { root.archive-rejects-answered(0); return EventResult.accept; }
             if (chord == "Esc" && MatchState.open && !MatchState.running) { MatchState.close(); return EventResult.accept; }
@@ -7535,6 +7537,8 @@ export component App inherits Window {
         wheel-resizes-changed => { root.wheel-resizes-changed(); }
         move-on <=> root.cull-move-on;
         move-on-changed => { root.cull-move-on-changed(); }
+        meta-onto <=> MetaApplyState.onto;
+        meta-onto-changed => { MetaApplyState.onto-changed(); }
         open-frames: root.open-frames;
         sidecars-written: root.sidecars-written;
         sidecars-elsewhere: root.sidecars-elsewhere;
