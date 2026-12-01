@@ -3,61 +3,27 @@
 // the default and Enter's. "Don't show again" keeps the answer as the
 // setting (Settings › Library), where it can be put back to asking.
 
-import { Theme } from "../theme.slint";
-import { PanelButton, Toggle } from "../controls.slint";
-import { ModalSheet } from "../kit/mod.slint";
+import { ConfirmSheet } from "confirm-sheet.slint";
 
-export component MetaApplySheet inherits ModalSheet {
+export component MetaApplySheet inherits ConfirmSheet {
     /// The preset's name, and how many photos are chosen.
     in property <string> preset;
     in property <int> count;
-    /// 0 cancel, 1 the active photo, 2 all selected; and whether the
-    /// answer is to be kept.
-    callback answered(int, bool);
+    // `answered`: 0 cancel, 1 the active photo, 2 all selected; and
+    // whether the answer is to be kept.
 
     card-width: 460px;
-    auto-focus: true;
-    handle-return: true;
-    swallow-keys: true;
-    dismissed => { root.answered(0, false); }
-    submitted => { root.answered(2, keep.checked); }
-
-    Text {
-        // The sheet's title; {} is the preset's name
-        text: @tr("Apply {}", root.preset);
-        font-size: Theme.font-lg;
-        font-weight: Theme.weight-medium;
-        color: Theme.text;
-        wrap: word-wrap;
-    }
-    Text {
-        text: @tr("Apply the preset to all {n} selected photo, or only the active photo?" | "Apply the preset to all {n} selected photos, or only the active photo?" % root.count);
-        font-size: Theme.font-sm;
-        color: Theme.text-secondary;
-        wrap: word-wrap;
-    }
-    Rectangle { height: Theme.space-2; }
-    HorizontalLayout {
-        spacing: Theme.space-2;
-        keep := Toggle {
-            // Keeps the answer as the setting, so the sheet is not shown again
-            label: @tr("Don't show again");
-            horizontal-stretch: 1;
-        }
-        PanelButton {
-            text: @tr("Cancel");
-            clicked => { root.answered(0, false); }
-        }
-        active-button := PanelButton {
-            // Metadata preset: onto the active photo alone
-            text: @tr("Active");
-            clicked => { root.answered(1, keep.checked); }
-        }
-        all-button := PanelButton {
-            // Metadata preset: onto every selected photo
-            text: @tr("All selected");
-            primary: true;
-            clicked => { root.answered(2, keep.checked); }
-        }
-    }
+    // The sheet's title; {} is the preset's name
+    title: @tr("Apply {}", root.preset);
+    message: @tr("Apply the preset to all {n} selected photo, or only the active photo?" | "Apply the preset to all {n} selected photos, or only the active photo?" % root.count);
+    // Keeps the answer as the setting, so the sheet is not shown again
+    keep-label: @tr("Don't show again");
+    enter: 2;
+    buttons: [
+        { text: @tr("Cancel"), answer: 0 },
+        // Metadata preset: onto the active photo alone
+        { text: @tr("Active"), answer: 1 },
+        // Metadata preset: onto every selected photo
+        { text: @tr("All selected"), answer: 2, primary: true },
+    ];
 }

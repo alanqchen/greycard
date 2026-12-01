@@ -1,0 +1,103 @@
+// A question with a few answers: a title, what is asked, an optional
+// list (file paths) and note under it, an optional switch that keeps
+// the answer, and the buttons in a row. The sheets that only ask
+// (files already there, a preset over several photos) are this with
+// their words; one that edits something is its own.
+//
+// Escape and a click outside answer 0, as a Cancel button does. Enter
+// answers `enter`, which is never a red button's: only a click reaches
+// one (the delete sheet's rule).
+
+import { Theme } from "../theme.slint";
+import { PanelButton, ScrollPane, Toggle } from "../controls.slint";
+import { ModalSheet, DangerButton } from "../kit/mod.slint";
+
+/// One of a `ConfirmSheet`'s buttons: its words, the answer it gives,
+/// whether it is the default (drawn primary) and whether it is red.
+export struct ConfirmButton {
+    text: string,
+    answer: int,
+    primary: bool,
+    danger: bool,
+}
+
+export component ConfirmSheet inherits ModalSheet {
+    in property <string> title;
+    in property <string> message;
+    /// Lines listed under the message, scrolling when long; none for [].
+    in property <[string]> lines;
+    /// Words under the list; "" for none.
+    in property <string> note;
+    /// The switch that keeps the answer ("Don't show again"); "" for none.
+    in property <string> keep-label;
+    in property <[ConfirmButton]> buttons;
+    /// The answer Enter gives.
+    in property <int> enter;
+    /// A red button's icon.
+    in property <image> danger-icon: @image-url("../icons/trash-2.svg");
+    /// The answer, and whether the switch was on.
+    callback answered(int, bool);
+    property <bool> keep;
+
+    auto-focus: true;
+    handle-return: true;
+    swallow-keys: true;
+    dismissed => { root.answered(0, false); }
+    submitted => { root.answered(root.enter, root.keep); }
+
+    Text {
+        text: root.title;
+        font-size: Theme.font-lg;
+        font-weight: Theme.weight-medium;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+    if root.message != "": Text {
+        text: root.message;
+        font-size: Theme.font-sm;
+        color: Theme.text-secondary;
+        wrap: word-wrap;
+    }
+    // Every line, however many: a long list scrolls.
+    if root.lines.length > 0: ScrollPane {
+        height: min(list.preferred-height, 240px);
+        list := VerticalLayout {
+            // Clear of the scroll bar's band.
+            padding-right: Theme.scrollbar-band;
+            spacing: Theme.space-1;
+            for line in root.lines: Text {
+                text: line;
+                font-size: Theme.font-xs;
+                color: Theme.text;
+                overflow: elide;
+            }
+        }
+    }
+    if root.note != "": Text {
+        text: root.note;
+        font-size: Theme.font-sm;
+        color: Theme.text-secondary;
+        wrap: word-wrap;
+    }
+    Rectangle { height: Theme.space-2; }
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        if root.keep-label != "": keep-toggle := Toggle {
+            label: root.keep-label;
+            horizontal-stretch: 1;
+            checked <=> root.keep;
+        }
+        for button in root.buttons: HorizontalLayout {
+            if button.danger: DangerButton {
+                text: button.text;
+                icon: root.danger-icon;
+                clicked => { root.answered(button.answer, root.keep); }
+            }
+            if !button.danger: PanelButton {
+                text: button.text;
+                primary: button.primary;
+                clicked => { root.answered(button.answer, root.keep); }
+            }
+        }
+    }
+}

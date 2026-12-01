@@ -3,13 +3,11 @@
 // Overwrite, Skip (leave those, write the rest), Cancel, or Use unique
 // names (the next free name, as Increment writes), which is the default
 // and Enter's. Overwrite is red, never the default and never Enter's:
-// only a click reaches it (the delete sheet's rule).
+// only a click reaches it (`ConfirmSheet`'s rule).
 
-import { Theme } from "../theme.slint";
-import { PanelButton, ScrollPane } from "../controls.slint";
-import { ModalSheet, DangerButton } from "../kit/mod.slint";
+import { ConfirmSheet } from "confirm-sheet.slint";
 
-export component OverwriteSheet inherits ModalSheet {
+export component OverwriteSheet inherits ConfirmSheet {
     in property <string> overwrite-title;
     /// The files that are there, one a line, by their whole paths.
     in property <[string]> overwrite-files;
@@ -17,69 +15,21 @@ export component OverwriteSheet inherits ModalSheet {
     callback overwrite-answered(int);
 
     card-width: 560px;
-    auto-focus: true;
-    handle-return: true;
-    swallow-keys: true;
-    dismissed => { root.overwrite-answered(0); }
-    submitted => { root.overwrite-answered(1); }
-
-    Text {
-        text: root.overwrite-title;
-        font-size: Theme.font-lg;
-        font-weight: Theme.weight-medium;
-        color: Theme.text;
-        wrap: word-wrap;
-    }
-    Text {
-        text: root.overwrite-files.length == 1
-            ? @tr("This file already exists:")
-            : @tr("These files already exist:");
-        font-size: Theme.font-sm;
-        color: Theme.text-secondary;
-    }
-    // Every file, however many: a long list scrolls.
-    ScrollPane {
-        height: min(list.preferred-height, 240px);
-        list := VerticalLayout {
-            // Clear of the scroll bar's band.
-            padding-right: Theme.scrollbar-band;
-            spacing: Theme.space-1;
-            for file in root.overwrite-files: Text {
-                text: file;
-                font-size: Theme.font-xs;
-                color: Theme.text;
-                overflow: elide;
-            }
-        }
-    }
-    Text {
-        text: @tr("Overwrite writes over them, Skip leaves them and exports the rest, and Use unique names writes each beside the one there, under the next free name.");
-        font-size: Theme.font-sm;
-        color: Theme.text-secondary;
-        wrap: word-wrap;
-    }
-    Rectangle { height: Theme.space-2; }
-    HorizontalLayout {
-        spacing: Theme.space-2;
-        DangerButton {
-            text: @tr("Overwrite");
-            icon: @image-url("../icons/save.svg");
-            clicked => { root.overwrite-answered(2); }
-        }
-        skip-button := PanelButton {
-            // Files already there: leave them, export the rest
-            text: @tr("Skip");
-            clicked => { root.overwrite-answered(3); }
-        }
-        PanelButton {
-            text: @tr("Cancel");
-            clicked => { root.overwrite-answered(0); }
-        }
-        unique-button := PanelButton {
-            // Files already there: write beside them, under free names
-            text: @tr("Use unique names");
-            primary: true;
-            clicked => { root.overwrite-answered(1); }
-        }
-    }
+    title: root.overwrite-title;
+    message: root.overwrite-files.length == 1
+        ? @tr("This file already exists:")
+        : @tr("These files already exist:");
+    lines: root.overwrite-files;
+    note: @tr("Overwrite writes over them, Skip leaves them and exports the rest, and Use unique names writes each beside the one there, under the next free name.");
+    danger-icon: @image-url("../icons/save.svg");
+    enter: 1;
+    buttons: [
+        { text: @tr("Overwrite"), answer: 2, danger: true },
+        // Files already there: leave them, export the rest
+        { text: @tr("Skip"), answer: 3 },
+        { text: @tr("Cancel"), answer: 0 },
+        // Files already there: write beside them, under free names
+        { text: @tr("Use unique names"), answer: 1, primary: true },
+    ];
+    answered(answer, keep) => { root.overwrite-answered(answer); }
 }
