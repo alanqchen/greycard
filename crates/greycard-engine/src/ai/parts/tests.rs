@@ -436,7 +436,7 @@ fn a_person_not_found_asks_unless_no_one_is_there() {
                 assert_eq!(ask.why, Asking::SomeoneElse);
                 assert!(
                     ask.words()
-                        .starts_with("this mask was made for someone else")
+                        .starts_with("the person this mask was made for isn't here")
                 );
                 let words = ask.words();
                 assert_eq!(part_note(&Unresolved::Ask(ask), None), words);

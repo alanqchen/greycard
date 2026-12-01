@@ -56,10 +56,12 @@ pub(crate) struct Landed {
     pub(crate) full: Option<(u32, u32)>,
 }
 
-/// A tool's hint on the status line, remembered so that putting the
-/// tool down takes off this and nothing else.
+/// A tool's hint on the status line and on the plate over the
+/// picture's top, remembered so that putting the tool down takes off
+/// this and nothing else.
 pub(crate) fn show_hint(app: &App, st: &mut State, hint: &str) {
     app.set_status(hint.into());
+    app.set_tool_hint(hint.into());
     st.develop.hint = Some(hint.to_string());
 }
 
@@ -67,6 +69,7 @@ pub(crate) fn show_hint(app: &App, st: &mut State, hint: &str) {
 /// while the line still says it: whatever has been written over it
 /// since, a develop's or a worker's word, stays.
 pub(crate) fn drop_hint(app: &App, st: &mut State) {
+    app.set_tool_hint("".into());
     if st
         .develop
         .hint
@@ -1239,6 +1242,11 @@ fn take(app: &App, outcome: Outcome) {
             // A part made, though with a word on the status line (a
             // Whole person that kept SAM's edge): shown as any other.
             let settled = matches!(shape, Shape::Part { .. }) && part.is_none();
+            // An ask's words in the window's language, not the worker's.
+            let note = match &part {
+                Some(crate::ai::Unresolved::Ask(ask)) => Some(crate::panel::parts::ask_words(ask)),
+                _ => note,
+            };
             match part {
                 Some(crate::ai::Unresolved::Ask(ask))
                     if file
@@ -1289,8 +1297,12 @@ fn take(app: &App, outcome: Outcome) {
                 }
             } else if let Some(note) = note {
                 // Asked for just now: a toast too, as the answer to
-                // the press (none found, an edge kept coarse).
-                if asked {
+                // the press (none found, an edge kept coarse); not for
+                // a person to pick, whose question the tool's plate
+                // keeps up while the pick is armed.
+                if app.get_placing() == crate::panel::parts::PICKING {
+                    app.set_status(note.into());
+                } else if asked {
                     crate::toast::said(&mut st, app, crate::toast::Kind::Info, note);
                 } else {
                     app.set_status(note.into());

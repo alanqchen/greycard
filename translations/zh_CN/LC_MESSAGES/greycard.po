@@ -6931,7 +6931,8 @@ msgid "without the Sky model no landscape can be found"
 msgstr "没有天空模型就无法找到风景"
 
 #: crates/greycard-ui/src/panel/landscape.rs
-msgid "finding the landscape"
+#: crates/greycard-ui/src/panel/mask.rs
+msgid "finding landscape"
 msgstr "正在查找风景"
 
 #: crates/greycard-ui/src/panel/landscape.rs
@@ -6945,23 +6946,23 @@ msgstr[0] "在 {provider} 上找到 {n} 个形状，用时 {seconds} s"
 
 #: crates/greycard-ui/src/panel/landscape.rs
 #: crates/greycard-ui/src/panel/mask.rs
-msgid "finding the sky"
+msgid "finding sky"
 msgstr "正在查找天空"
 
 #: crates/greycard-ui/src/panel/landscape.rs
-msgid "finding the water"
+msgid "finding water"
 msgstr "正在查找水面"
 
 #: crates/greycard-ui/src/panel/landscape.rs
-msgid "finding the foliage"
+msgid "finding foliage"
 msgstr "正在查找植被"
 
 #: crates/greycard-ui/src/panel/landscape.rs
-msgid "finding the mountain"
+msgid "finding mountain"
 msgstr "正在查找山体"
 
 #: crates/greycard-ui/src/panel/landscape.rs
-msgid "finding the building"
+msgid "finding building"
 msgstr "正在查找建筑"
 
 #: crates/greycard-ui/src/panel/lightroom.rs
@@ -7403,16 +7404,12 @@ msgid "Adjustment {n}"
 msgstr "调整 {n}"
 
 #: crates/greycard-ui/src/panel/mask.rs
-msgid "finding the subject"
+msgid "finding subject"
 msgstr "正在查找主体"
 
 #: crates/greycard-ui/src/panel/mask.rs
-msgid "finding the background"
+msgid "finding background"
 msgstr "正在查找背景"
-
-#: crates/greycard-ui/src/panel/mask.rs
-msgid "finding the object"
-msgstr ""
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid ""
@@ -7421,9 +7418,17 @@ msgstr "单击图像中的颜色，使窗口以其为中心；按 Esc 保留皮�
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid ""
-"finding the whole person; loading Subject for its edge takes a few seconds "
-"the first time"
+"finding whole person; loading Subject for its edge takes a few seconds the "
+"first time"
 msgstr "正在查找整个人；首次加载主体模型以获取边缘需要几秒钟"
+
+#: crates/greycard-ui/src/panel/mask.rs crates/greycard-ui/src/panel/parts.rs
+msgid "finding people"
+msgstr "正在查找人物"
+
+#: crates/greycard-ui/src/panel/mask.rs
+msgid "finding object"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid ""
@@ -7695,10 +7700,6 @@ msgid "the People model is not downloaded"
 msgstr "未下载人物模型"
 
 #: crates/greycard-ui/src/panel/parts.rs
-msgid "finding the people"
-msgstr "正在查找人物"
-
-#: crates/greycard-ui/src/panel/parts.rs
 msgid "without the People model no person or part can be found"
 msgstr "没有人物模型就无法找到人物或身体部位"
 
@@ -7711,7 +7712,18 @@ msgid "click the person, or All people"
 msgstr "单击人物，或选择“所有人物”"
 
 #: crates/greycard-ui/src/panel/parts.rs
-msgid "finding the {part}"
+#, fuzzy
+msgid "which person? click one, or All people"
+msgstr "单击人物，或选择“所有人物”"
+
+#: crates/greycard-ui/src/panel/parts.rs
+msgid ""
+"the person this mask was made for isn't here: click someone to use it for "
+"them, or All people"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/parts.rs
+msgid "finding {part}"
 msgstr "正在查找{part}"
 
 #: crates/greycard-ui/src/panel/parts.rs

@@ -128,7 +128,7 @@ fn ask(app: &App) {
             w.send(Job::Landscape);
         }
     });
-    app.set_status(tr!("finding the landscape").into());
+    app.set_status(tr!("finding landscape").into());
 }
 
 /// The sky's model arrived (or its offer was answered): a press
@@ -202,16 +202,16 @@ pub(crate) fn found(
 }
 
 /// The status while a shape of `kind` is found: a whole sentence a
-/// kind, since "finding the {}" with a noun dropped in does not
+/// kind, since "finding {}" with a noun dropped in does not
 /// translate (the noun's article and gender are the sentence's).
 fn finding(kind: &str) -> String {
     match kind {
-        "Sky" => tr!("finding the sky"),
-        "Water" => tr!("finding the water"),
-        "Foliage" => tr!("finding the foliage"),
-        "Mountain" => tr!("finding the mountain"),
-        "Building" => tr!("finding the building"),
-        _ => tr!("finding the landscape"),
+        "Sky" => tr!("finding sky"),
+        "Water" => tr!("finding water"),
+        "Foliage" => tr!("finding foliage"),
+        "Mountain" => tr!("finding mountain"),
+        "Building" => tr!("finding building"),
+        _ => tr!("finding landscape"),
     }
 }
 
@@ -361,7 +361,7 @@ mod tests {
     }
 
     /// Every kind the landscape offers, the sky and each group, has a
-    /// "finding the ..." line of its own, none falling to the general one.
+    /// "finding ..." line of its own, none falling to the general one.
     #[test]
     fn every_kind_has_its_finding_line() {
         for kind in std::iter::once(Kind::Sky).chain(Group::ALL.into_iter().map(Kind::Group)) {
@@ -423,7 +423,7 @@ mod tests {
         assert_eq!(c.shape, Shape::of_kind("Water"));
         assert_eq!(c.mode, Mode::Add);
         assert_eq!(st.develop.edit.adjustments[0].name, "Water 1");
-        assert_eq!(app.get_status(), "finding the water");
+        assert_eq!(app.get_status(), "finding water");
         // The menu's offer is spent: a second pick from a stale menu
         // makes nothing.
         assert!(!chosen(&mut st, &app, "Foliage"));
@@ -476,7 +476,7 @@ mod tests {
             });
             crate::panel::mask::show_working(&st, &app);
         }
-        assert_eq!(app.get_mask_working(), "finding the landscape");
+        assert_eq!(app.get_mask_working(), "finding landscape");
         crate::panel::deliver::deliver(
             &app,
             Outcome::Landscape {

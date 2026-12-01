@@ -303,9 +303,9 @@ fn made_at_once(kind: &str) -> bool {
 /// What the status line says once a shape made at once is in.
 fn made_hint(kind: &str) -> String {
     match kind {
-        "Subject" => tr!("finding the subject"),
-        "Background" => tr!("finding the background"),
-        "Sky" => tr!("finding the sky"),
+        "Subject" => tr!("finding subject"),
+        "Background" => tr!("finding background"),
+        "Sky" => tr!("finding sky"),
         "Color" => {
             tr!("click a color in the picture to center the window on it; Esc to keep the skin")
         }
@@ -635,7 +635,7 @@ pub(crate) fn failed_ask_again(st: &mut State) {
 /// The status line while the first Whole person of a session loads the
 /// Subject model for its edge.
 pub(crate) fn edge_loading() -> String {
-    tr!("finding the whole person; loading Subject for its edge takes a few seconds the first time")
+    tr!("finding whole person; loading Subject for its edge takes a few seconds the first time")
 }
 
 /// The rasters kept drawn across a reopen that are to be asked for
@@ -816,10 +816,10 @@ pub(crate) fn ask_for(st: &mut State, app: &App, mut wants: Vec<(Key, Shape)>) {
 pub(crate) fn working(st: &State) -> String {
     let waiting = st.sheets.fetching || st.sheets.fetch.is_some();
     if st.develop.landscape_pending.is_some() && !waiting {
-        return tr!("finding the landscape");
+        return tr!("finding landscape");
     }
     if st.develop.part_pending.is_some() && !waiting {
-        return tr!("finding the people");
+        return tr!("finding people");
     }
     st.develop
         .asked
@@ -835,12 +835,12 @@ pub(crate) fn working(st: &State) -> String {
 /// sentence's in other languages.
 fn finding(shape: &Shape) -> String {
     match shape {
-        Shape::Subject {} => tr!("finding the subject"),
-        Shape::Background {} => tr!("finding the background"),
-        Shape::Sky { .. } => tr!("finding the sky"),
-        Shape::Landscape { .. } => tr!("finding the landscape"),
-        Shape::Part { .. } => tr!("finding the people"),
-        _ => tr!("finding the object"),
+        Shape::Subject {} => tr!("finding subject"),
+        Shape::Background {} => tr!("finding background"),
+        Shape::Sky { .. } => tr!("finding sky"),
+        Shape::Landscape { .. } => tr!("finding landscape"),
+        Shape::Part { .. } => tr!("finding people"),
+        _ => tr!("finding object"),
     }
 }
 

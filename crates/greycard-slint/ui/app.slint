@@ -2675,9 +2675,13 @@ export component App inherits Window {
     callback actual-pixels-changed();
     /// A develop is on its way.
     in property <bool> busy;
-    /// What a model is finding for the masks ("finding the subject"),
+    /// What a model is finding for the masks ("finding subject"),
     /// "" for nothing: the progress plate's words over the picture.
     in property <string> mask-working;
+    /// What to do with the tool in hand ("click a person..."), set with
+    /// it and cleared as it is put down: the plate over the picture's
+    /// top, shown only while a tool is in hand.
+    in property <string> tool-hint;
     in property <bool> can-undo;
     in property <bool> can-redo;
     callback undo();
@@ -4734,6 +4738,8 @@ export component App inherits Window {
                 canvas-light: root.canvas-light;
                 busy: root.busy || root.export-running || root.import-running;
                 working: root.mask-working;
+                tool-hint: root.placing != "" || root.picking != "" || root.retouch-mode != ""
+                    ? root.tool-hint : "";
                 retouch-mode <=> root.retouch-mode;
                 patch-size <=> root.patch-size;
                 patch-feather <=> root.patch-feather;

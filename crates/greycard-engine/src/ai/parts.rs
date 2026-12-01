@@ -66,8 +66,8 @@ impl Ask {
         match self.why {
             Asking::Unsure => "which person? click one, or All people",
             Asking::SomeoneElse => {
-                "this mask was made for someone else: click a person to use it for them, \
-                 or All people"
+                "the person this mask was made for isn't here: click someone to use it for \
+                 them, or All people"
             }
         }
     }

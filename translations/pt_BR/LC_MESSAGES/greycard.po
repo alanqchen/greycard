@@ -7196,7 +7196,8 @@ msgid "without the Sky model no landscape can be found"
 msgstr "sem o modelo Céu, nenhuma paisagem pode ser achada"
 
 #: crates/greycard-ui/src/panel/landscape.rs
-msgid "finding the landscape"
+#: crates/greycard-ui/src/panel/mask.rs
+msgid "finding landscape"
 msgstr "achando a paisagem"
 
 #: crates/greycard-ui/src/panel/landscape.rs
@@ -7211,23 +7212,23 @@ msgstr[1] "{n} formas achadas em {provider} em {seconds} s"
 
 #: crates/greycard-ui/src/panel/landscape.rs
 #: crates/greycard-ui/src/panel/mask.rs
-msgid "finding the sky"
+msgid "finding sky"
 msgstr "achando o céu"
 
 #: crates/greycard-ui/src/panel/landscape.rs
-msgid "finding the water"
+msgid "finding water"
 msgstr "achando a água"
 
 #: crates/greycard-ui/src/panel/landscape.rs
-msgid "finding the foliage"
+msgid "finding foliage"
 msgstr "achando a folhagem"
 
 #: crates/greycard-ui/src/panel/landscape.rs
-msgid "finding the mountain"
+msgid "finding mountain"
 msgstr "achando a montanha"
 
 #: crates/greycard-ui/src/panel/landscape.rs
-msgid "finding the building"
+msgid "finding building"
 msgstr "achando o prédio"
 
 #: crates/greycard-ui/src/panel/lightroom.rs
@@ -7714,16 +7715,12 @@ msgid "Adjustment {n}"
 msgstr "Ajuste {n}"
 
 #: crates/greycard-ui/src/panel/mask.rs
-msgid "finding the subject"
+msgid "finding subject"
 msgstr "procurando o assunto"
 
 #: crates/greycard-ui/src/panel/mask.rs
-msgid "finding the background"
+msgid "finding background"
 msgstr "procurando o fundo"
-
-#: crates/greycard-ui/src/panel/mask.rs
-msgid "finding the object"
-msgstr ""
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid ""
@@ -7733,11 +7730,19 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid ""
-"finding the whole person; loading Subject for its edge takes a few seconds "
-"the first time"
+"finding whole person; loading Subject for its edge takes a few seconds the "
+"first time"
 msgstr ""
 "procurando a pessoa inteira; carregar Assunto para a borda leva alguns "
 "segundos na primeira vez"
+
+#: crates/greycard-ui/src/panel/mask.rs crates/greycard-ui/src/panel/parts.rs
+msgid "finding people"
+msgstr "procurando as pessoas"
+
+#: crates/greycard-ui/src/panel/mask.rs
+msgid "finding object"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid ""
@@ -8029,10 +8034,6 @@ msgid "the People model is not downloaded"
 msgstr "o modelo Pessoas não está baixado"
 
 #: crates/greycard-ui/src/panel/parts.rs
-msgid "finding the people"
-msgstr "procurando as pessoas"
-
-#: crates/greycard-ui/src/panel/parts.rs
 msgid "without the People model no person or part can be found"
 msgstr "sem o modelo Pessoas nenhuma pessoa ou parte pode ser encontrada"
 
@@ -8045,7 +8046,18 @@ msgid "click the person, or All people"
 msgstr "clique na pessoa, ou Todas as pessoas"
 
 #: crates/greycard-ui/src/panel/parts.rs
-msgid "finding the {part}"
+#, fuzzy
+msgid "which person? click one, or All people"
+msgstr "clique na pessoa, ou Todas as pessoas"
+
+#: crates/greycard-ui/src/panel/parts.rs
+msgid ""
+"the person this mask was made for isn't here: click someone to use it for "
+"them, or All people"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/parts.rs
+msgid "finding {part}"
 msgstr "procurando: {part}"
 
 #: crates/greycard-ui/src/panel/parts.rs

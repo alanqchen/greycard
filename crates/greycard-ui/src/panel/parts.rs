@@ -134,7 +134,7 @@ fn ask_people(app: &App, part: &PartKind) {
             w.send(Job::People);
         }
     });
-    let status = before_run(&part.route).map_or_else(|| tr!("finding the people"), str::to_string);
+    let status = before_run(&part.route).map_or_else(|| tr!("finding people"), str::to_string);
     app.set_status(status.into());
 }
 
@@ -217,6 +217,17 @@ pub(crate) fn people_found(
     false
 }
 
+/// What a part asking which person it is of says, in the window's
+/// language: the worker's [`Ask::words`], translated.
+pub(crate) fn ask_words(ask: &Ask) -> String {
+    match ask.why {
+        Asking::Unsure => tr!("which person? click one, or All people"),
+        Asking::SomeoneElse => tr!(
+            "the person this mask was made for isn't here: click someone to use it for them, or All people"
+        ),
+    }
+}
+
 fn arm(st: &mut State, app: &App, hint: &str) {
     app.set_placing_into(true);
     app.set_placing(PICKING.into());
@@ -260,12 +271,7 @@ fn add(st: &mut State, app: &App, pending: &Pending, person: Option<Person>) -> 
     show_edit(st, &st.develop.edit, app, st.develop.target);
     let status = before_run(&pending.part.route)
         .map(str::to_string)
-        .unwrap_or_else(|| {
-            tr!(
-                "finding the {part}",
-                part = pending.part.label.to_lowercase()
-            )
-        });
+        .unwrap_or_else(|| tr!("finding {part}", part = pending.part.label.to_lowercase()));
     app.set_status(status.into());
     true
 }
@@ -305,7 +311,7 @@ fn repick(
         let label = greycard_edit::mask::part_of(phrase).map_or("part", |k| k.label);
         let status = before_run(&route)
             .map(str::to_string)
-            .unwrap_or_else(|| tr!("finding the {part}", part = label.to_lowercase()));
+            .unwrap_or_else(|| tr!("finding {part}", part = label.to_lowercase()));
         st.develop.part_asks.remove(&(id, component));
         show_edit(st, &st.develop.edit, app, st.develop.target);
         app.set_status(status.into());
@@ -398,9 +404,9 @@ pub(crate) fn asked(st: &mut State, app: &App, key: Key, ask: Ask) {
         && choosing.component == Some(key.1)
     {
         choosing.ask = ask.clone();
-        let words = ask.words();
+        let words = ask_words(&ask);
         st.develop.part_asks.insert(key, ask);
-        arm(st, app, words);
+        arm(st, app, &words);
         return;
     }
     st.develop.part_asks.insert(key, ask);
@@ -494,7 +500,7 @@ pub(crate) fn rearm(st: &mut State, app: &App) {
     };
     let part = greycard_edit::mask::part_of(phrase).unwrap_or(&PARTS[0]);
     let ask = st.develop.part_asks[&key].clone();
-    let words = ask.words();
+    let words = ask_words(&ask);
     st.develop.choosing = Some(Choosing {
         id: key.0,
         component: Some(key.1),
@@ -502,7 +508,7 @@ pub(crate) fn rearm(st: &mut State, app: &App) {
         mode: Mode::Add,
         ask,
     });
-    arm(st, app, words);
+    arm(st, app, &words);
 }
 
 /// The people's outlines on the view while one is to be picked.

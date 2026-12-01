@@ -189,7 +189,7 @@ With the brush in hand, **[** and **]** make it smaller or bigger,
 
 While a model looks for a Subject, Background, Sky, Landscape or the
 people, the plate at the bottom left of the picture shows a running
-bar and what it is finding ("finding the subject"). What it comes back
+bar and what it is finding ("finding subject"). What it comes back
 with, when that is not a mask (nothing found, a model not downloaded,
 an error), shows as a short message at the bottom of the picture. A
 model's download is in the jobs list (**Window › Jobs**).

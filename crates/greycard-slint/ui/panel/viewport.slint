@@ -315,10 +315,13 @@ export component Viewport inherits Rectangle {
     in property <bool> canvas-light;
     property <color> plate-ground: root.canvas-light ? Theme.over-plate-dense : #00000099;
     in property <bool> busy;
-    // A model finding something for the masks, in words ("finding the
+    // A model finding something for the masks, in words ("finding
     // subject"), "" for none: the plate's running bar, and the words
     // beside it.
     in property <string> working;
+    // What to do with the tool in hand, on a plate over the picture's
+    // top; "" for none.
+    in property <string> tool-hint;
     property <bool> running: root.busy || root.working != "";
     in-out property <string> retouch-mode;
     in-out property <float> patch-size;
@@ -1782,6 +1785,24 @@ export component Viewport inherits Rectangle {
                 font-size: Theme.font-xs;
                 vertical-alignment: center;
             }
+        }
+    }
+    // What to do with the tool in hand, as the upright guide's plate
+    // says its own.
+    if root.tool-hint != "": Rectangle {
+        y: Theme.space-3;
+        width: min(tool-hint-text.preferred-width + 2 * Theme.space-3, root.width - 2 * Theme.space-3);
+        height: 24px;
+        border-radius: Theme.radius-md;
+        background: root.plate-ground;
+        tool-hint-text := Text {
+            width: parent.width - 2 * Theme.space-3;
+            text: root.tool-hint;
+            color: #ffffff;
+            font-size: Theme.font-xs;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
         }
     }
     // Progress bar (bottom left) while developing, filling or a model
