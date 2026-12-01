@@ -47,11 +47,9 @@ export component PeopleMenuPopup inherits Rectangle {
 /// submenu, manual brushes/gradients, tonal/color ranges) plus optional
 /// "Paste mask".
 export component ShapePickerMenu inherits Rectangle {
-    in property <bool> show-paste: false;
     callback shape-picked(string);
     callback part-picked(string);
     callback landscape-picked();
-    callback paste-picked();
 
     public function open(at-x: length, at-y: length) {
         cma.show({ x: at-x, y: at-y });
@@ -100,8 +98,6 @@ export component ShapePickerMenu inherits Rectangle {
             MenuSeparator { }
             MenuItem { title: @tr("Luminance"); activated => { root.shape-picked("Luminance"); } }
             MenuItem { title: @tr("Color"); activated => { root.shape-picked("Color"); } }
-            if root.show-paste: MenuSeparator { }
-            if root.show-paste: MenuItem { title: @tr("Paste mask"); activated => { root.paste-picked(); } }
         }
     }
 }

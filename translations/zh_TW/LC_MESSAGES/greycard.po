@@ -2247,25 +2247,55 @@ msgid "Radial"
 msgstr "放射狀漸層"
 
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Paste mask"
-msgstr "貼上遮色片"
-
-#: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
 msgid "MASKS"
 msgstr "遮色片"
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Rename…"
+msgstr "重新命名"
+
+#. Masks list: a mask's menu, checked while it is inverted
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Invert mask"
+msgstr "反轉"
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Duplicate and invert"
+msgstr "複製遮色片"
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Duplicate mask"
 msgstr "複製遮色片"
 
+#. Masks list: a mask's menu; its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Copy mask"
-msgstr "拷貝遮色片"
+#, fuzzy
+msgid "Hide mask"
+msgstr "新增遮色片"
 
+#. Masks list: a mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Copy masks"
-msgstr "拷貝遮色片"
+#, fuzzy
+msgid "Delete mask"
+msgstr "複製遮色片"
+
+#. Masks list: a mask's menu, for masks with no shape
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Delete empty masks"
+msgstr "永久刪除"
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Delete all masks"
+msgstr "取代遮色片"
 
 #. Masks list: the chosen mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -9398,6 +9428,15 @@ msgstr "正在檢查..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
+
+#~ msgid "Paste mask"
+#~ msgstr "貼上遮色片"
+
+#~ msgid "Copy mask"
+#~ msgstr "拷貝遮色片"
+
+#~ msgid "Copy masks"
+#~ msgstr "拷貝遮色片"
 
 #, fuzzy
 #~ msgid "Notifications"

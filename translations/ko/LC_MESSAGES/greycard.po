@@ -2253,25 +2253,55 @@ msgid "Radial"
 msgstr "방사형"
 
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Paste mask"
-msgstr "마스크 붙여넣기"
-
-#: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
 msgid "MASKS"
 msgstr "마스크"
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Rename…"
+msgstr "이름 바꾸기"
+
+#. Masks list: a mask's menu, checked while it is inverted
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Invert mask"
+msgstr "반전"
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Duplicate and invert"
+msgstr "마스크 복제"
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Duplicate mask"
 msgstr "마스크 복제"
 
+#. Masks list: a mask's menu; its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Copy mask"
-msgstr "마스크 복사"
+#, fuzzy
+msgid "Hide mask"
+msgstr "새 마스크"
 
+#. Masks list: a mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Copy masks"
-msgstr "마스크 복사"
+#, fuzzy
+msgid "Delete mask"
+msgstr "마스크 복제"
+
+#. Masks list: a mask's menu, for masks with no shape
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Delete empty masks"
+msgstr "영구 삭제"
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Delete all masks"
+msgstr "마스크 바꾸기"
 
 #. Masks list: the chosen mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -9552,6 +9582,15 @@ msgstr "확인 중..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
+
+#~ msgid "Paste mask"
+#~ msgstr "마스크 붙여넣기"
+
+#~ msgid "Copy mask"
+#~ msgstr "마스크 복사"
+
+#~ msgid "Copy masks"
+#~ msgstr "마스크 복사"
 
 #, fuzzy
 #~ msgid "Notifications"

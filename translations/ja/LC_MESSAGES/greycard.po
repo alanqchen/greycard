@@ -2255,25 +2255,55 @@ msgid "Radial"
 msgstr "円形"
 
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Paste mask"
-msgstr "マスクをペースト"
-
-#: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
 msgid "MASKS"
 msgstr "マスク"
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Rename…"
+msgstr "名前を変更"
+
+#. Masks list: a mask's menu, checked while it is inverted
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Invert mask"
+msgstr "反転"
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Duplicate and invert"
+msgstr "マスクを複製"
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Duplicate mask"
 msgstr "マスクを複製"
 
+#. Masks list: a mask's menu; its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Copy mask"
-msgstr "マスクをコピー"
+#, fuzzy
+msgid "Hide mask"
+msgstr "新規マスク"
 
+#. Masks list: a mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Copy masks"
-msgstr "マスクをコピー"
+#, fuzzy
+msgid "Delete mask"
+msgstr "マスクを複製"
+
+#. Masks list: a mask's menu, for masks with no shape
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Delete empty masks"
+msgstr "完全に削除"
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Delete all masks"
+msgstr "マスクを置き換え"
 
 #. Masks list: the chosen mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -9561,6 +9591,15 @@ msgstr "確認中..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
+
+#~ msgid "Paste mask"
+#~ msgstr "マスクをペースト"
+
+#~ msgid "Copy mask"
+#~ msgstr "マスクをコピー"
+
+#~ msgid "Copy masks"
+#~ msgstr "マスクをコピー"
 
 #, fuzzy
 #~ msgid "Notifications"

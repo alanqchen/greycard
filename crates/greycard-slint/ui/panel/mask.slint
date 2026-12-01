@@ -13,11 +13,9 @@ import { PeopleMenuPopup, ShapePickerMenu } from "../widgets/mask-menus.slint";
 // clicking the Masks tool icon never creates an empty mask; instead,
 // picking any shape below creates the first mask with that shape in one click.
 export component MaskEmptyPicker inherits VerticalLayout {
-    in property <bool> mask-held;
     callback create-with-shape(string);
     callback create-with-part(string);
     callback create-with-landscape();
-    callback paste-mask();
     callback menu-opening();
     padding-left: Theme.space-2;
     padding-right: Theme.space-2;
@@ -118,11 +116,6 @@ export component MaskEmptyPicker inherits VerticalLayout {
             clicked => { root.create-with-shape("Color"); }
         }
     }
-    if root.mask-held: Rectangle { height: 1px; background: Theme.border; }
-    if root.mask-held: PanelButton {
-        text: @tr("Paste mask");
-        clicked => { root.paste-mask(); }
-    }
 }
 
 // The list: Global, then each mask with its switch, the chosen one
@@ -150,16 +143,16 @@ export component AdjustmentsList inherits Section {
     changed adjustment-names => { root.mask-lit = -1; root.lit-changed(); }
     callback delete-adjustment();
     in property <bool> ctrl-click-menu;
-    // Whether the mask clipboard holds a mask, which the menu then
-    // offers to paste.
-    in property <bool> mask-held;
-    // A mask, by its index among the masks: copied below itself, or
-    // onto the mask clipboard; the clipboard's mask pasted.
+    // The menu's chosen mask, which its row's menu works on: whether
+    // it is inverted, and how many masks have no shape.
+    in property <bool> menu-inverted;
+    in property <int> empty-masks;
+    // A mask, by its index among the masks: copied below itself.
     callback duplicate-mask(int);
-    callback copy-mask(int);
-    // Every mask, as Copy settings with only the masks checked.
-    callback copy-masks();
-    callback paste-mask();
+    // The rest of a row's menu, by name ("rename", "invert",
+    // "duplicate-invert", "hide", "delete", "delete-empty",
+    // "delete-all"), on the mask at that index; "menu" as it opens.
+    callback mask-action(string, int);
     callback focus-keys();
     callback menu-done();
     pure callback menu-shown() -> bool;
@@ -194,8 +187,13 @@ export component AdjustmentsList inherits Section {
     // The row the menu was asked on.
     property <int> menu-row;
     function open-menu(i: int, x: length, y: length) {
-        if (i == 0 && !root.mask-held) { return; }
+        if (i == 0) { return; }
         root.focus-keys();
+        // The menu works on the chosen mask, so a right-click on
+        // another row chooses it first.
+        if (i != root.target) { root.target-changed(i); }
+        // Brings the menu's words up to date (`empty-masks`).
+        root.mask-action("menu", i - 1);
         root.menu-row = i;
         menu.show({ x: x - frame.absolute-position.x, y: y - frame.absolute-position.y });
     }
@@ -263,14 +261,11 @@ export component AdjustmentsList inherits Section {
         }
     }
     new-shape-menu := ShapePickerMenu {
-        show-paste: root.mask-held;
         shape-picked(s) => { root.create-with-shape(s); }
         part-picked(p) => { root.create-with-part(p); }
         landscape-picked => { root.create-with-landscape(); }
-        paste-picked => { root.paste-mask(); root.menu-done(); }
     }
     shape-op-menu := ShapePickerMenu {
-        show-paste: false;
         shape-picked(s) => { root.add-shape(s, root.pending-op); }
         part-picked(p) => { root.pick-part(p); }
         landscape-picked => { root.find-landscape(root.pending-op); }
@@ -316,22 +311,53 @@ export component AdjustmentsList inherits Section {
             width: 0px;
             height: 0px;
             enabled: false;
+            // A mask row's menu (its ⋯, or a right-click). Copying
+            // masks to other photos is the photo's Copy and Paste
+            // settings, whose sheet picks the masks.
             Menu {
-                if root.menu-row > 0: MenuItem {
+                MenuItem {
+                    // Masks list: a mask's menu
+                    title: @tr("Rename…");
+                    activated => { root.mask-action("rename", root.menu-row - 1); root.menu-done(); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    // Masks list: a mask's menu, checked while it is inverted
+                    title: @tr("Invert mask");
+                    checked: root.menu-inverted;
+                    activated => { root.mask-action("invert", root.menu-row - 1); root.menu-done(); }
+                }
+                MenuItem {
+                    // Masks list: a mask's menu
+                    title: @tr("Duplicate and invert");
+                    activated => { root.mask-action("duplicate-invert", root.menu-row - 1); root.menu-done(); }
+                }
+                MenuSeparator { }
+                MenuItem {
                     title: @tr("Duplicate mask");
                     activated => { root.duplicate-mask(root.menu-row - 1); root.menu-done(); }
                 }
-                if root.menu-row > 0: MenuItem {
-                    title: @tr("Copy mask");
-                    activated => { root.copy-mask(root.menu-row - 1); root.menu-done(); }
+                MenuItem {
+                    // Masks list: a mask's menu; its eye, as words
+                    title: root.menu-row > 0 && root.adjustment-on[root.menu-row - 1] ? @tr("Hide mask") : @tr("Show mask");
+                    activated => { root.mask-action("hide", root.menu-row - 1); root.menu-done(); }
                 }
-                if root.menu-row > 0: MenuItem {
-                    title: @tr("Copy masks");
-                    activated => { root.copy-masks(); root.menu-done(); }
+                MenuItem {
+                    // Masks list: a mask's menu
+                    title: @tr("Delete mask");
+                    activated => { root.mask-action("delete", root.menu-row - 1); root.menu-done(); }
                 }
-                if root.mask-held: MenuItem {
-                    title: @tr("Paste mask");
-                    activated => { root.paste-mask(); root.menu-done(); }
+                MenuSeparator { }
+                MenuItem {
+                    // Masks list: a mask's menu, for masks with no shape
+                    title: @tr("Delete empty masks");
+                    enabled: root.empty-masks > 0;
+                    activated => { root.mask-action("delete-empty", root.menu-row - 1); root.menu-done(); }
+                }
+                MenuItem {
+                    // Masks list: a mask's menu
+                    title: @tr("Delete all masks");
+                    activated => { root.mask-action("delete-all", root.menu-row - 1); root.menu-done(); }
                 }
             }
         }
@@ -688,6 +714,9 @@ export component AdjustmentsSection inherits Section {
     callback component-changed(int);
     callback renamed();
     callback view-changed();
+    // Counted up by the masks list's Rename…: the name field takes the
+    // keys with its text selected.
+    in property <int> rename-asked;
 
     title: @tr("MASK");
     owner: root.adjustment-names[root.target];
@@ -695,6 +724,11 @@ export component AdjustmentsSection inherits Section {
     collapsed <=> root.collapsed-mask;
     if root.target > 0: VerticalLayout {
         spacing: Theme.space-2;
+        property <int> rename-asked: root.rename-asked;
+        changed rename-asked => {
+            name-field.focus-input();
+            name-field.select-all();
+        }
         VerticalLayout {
             spacing: Theme.space-2;
             HorizontalLayout {

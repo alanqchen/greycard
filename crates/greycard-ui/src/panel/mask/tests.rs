@@ -4652,3 +4652,80 @@ fn the_plate_says_a_subject_is_being_found_until_it_lands() {
     );
     assert_eq!(app.get_mask_working(), "", "failed");
 }
+
+/// A mask row's menu: Invert, Duplicate and invert, Hide, Rename…,
+/// Delete, Delete empty masks and Delete all masks, each on the mask
+/// it was opened on, and each one step that one undo takes back.
+#[test]
+fn a_mask_rows_menu_works_on_its_mask() {
+    let app = window(1);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    app.set_panel_tab("Masks".into());
+    // Three masks: a Subject, an empty one, a Subject.
+    for _ in 0..3 {
+        app.invoke_new_mask();
+    }
+    {
+        let mut st = state.borrow_mut();
+        for i in [0, 2] {
+            st.develop.edit.adjustments[i]
+                .mask
+                .components
+                .push(Component {
+                    shape: Shape::Subject {},
+                    ..Default::default()
+                });
+        }
+    }
+    app.invoke_target_changed(1);
+    let masks = |state: &Rc<Shared>| -> Vec<(bool, bool, usize)> {
+        let st = state.borrow();
+        st.develop
+            .edit
+            .adjustments
+            .iter()
+            .map(|a| (a.enabled, a.mask.invert, a.mask.components.len()))
+            .collect()
+    };
+    assert_eq!(
+        masks(&state),
+        [(true, false, 1), (true, false, 0), (true, false, 1)]
+    );
+    // Opening counts the empty ones.
+    app.invoke_mask_action("menu".into(), 0);
+    assert_eq!(app.get_empty_masks(), 1);
+
+    app.invoke_mask_action("invert".into(), 0);
+    assert!(masks(&state)[0].1, "inverted");
+    app.invoke_mask_action("hide".into(), 2);
+    assert!(!masks(&state)[2].0, "hidden");
+
+    app.invoke_mask_action("duplicate-invert".into(), 0);
+    let got = masks(&state);
+    assert_eq!(got.len(), 4);
+    assert_eq!(
+        got[1],
+        (true, false, 1),
+        "the copy, inverted back from the inverted source"
+    );
+    assert_eq!(state.borrow().develop.target, Some(1));
+    app.invoke_undo();
+    assert_eq!(masks(&state).len(), 3, "one step");
+
+    let asked = app.get_rename_asked();
+    app.set_collapsed_mask(true);
+    app.invoke_mask_action("rename".into(), 0);
+    assert_eq!(app.get_rename_asked(), asked + 1);
+    assert!(!app.get_collapsed_mask(), "its section opened for the name");
+
+    app.invoke_mask_action("delete-empty".into(), 0);
+    assert_eq!(masks(&state).len(), 2);
+    assert!(masks(&state).iter().all(|m| m.2 == 1));
+    app.invoke_mask_action("delete".into(), 0);
+    assert_eq!(masks(&state).len(), 1);
+    app.invoke_mask_action("delete-all".into(), 0);
+    assert!(masks(&state).is_empty());
+    app.invoke_undo();
+    assert_eq!(masks(&state).len(), 1, "Delete all masks, undone in one");
+}

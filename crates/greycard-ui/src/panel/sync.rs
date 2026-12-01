@@ -1639,21 +1639,6 @@ pub(crate) fn copy_settings(st: &mut State, app: &App) {
 /// is the frame the panel holds; its sidecar's current state
 /// otherwise, brought up to date first.
 pub(crate) fn copy_settings_of(st: &mut State, app: &App, cell: usize) {
-    copy_of(st, app, cell, false);
-}
-
-/// A mask row's Copy masks: Copy settings of the open frame, its
-/// paste's sheet opening with every mask checked and nothing else
-/// (`paste_checks`), so what a paste would carry is the masks.
-pub(crate) fn copy_masks(st: &mut State, app: &App) {
-    let Some(c) = st.current else {
-        return;
-    };
-    copy_of(st, app, c, true);
-}
-
-/// [`copy_settings_of`], the copy marked `masks_only` for Copy masks.
-fn copy_of(st: &mut State, app: &App, cell: usize, masks_only: bool) {
     if cell >= st.cells.len() {
         return;
     }
@@ -1691,15 +1676,8 @@ fn copy_of(st: &mut State, app: &App, cell: usize, masks_only: bool) {
     } else {
         as_source(edit, crate::panel::browser::mosaic_of(st, cell))
     };
-    let mut clip = Clipboard::copy(edit, from, frame_name(st, cell));
-    clip.masks_only = masks_only;
+    let clip = Clipboard::copy(edit, from, frame_name(st, cell));
     let name = clip.name();
-    if masks_only {
-        tracing::info!(
-            "copied the {} masks of {name} for a paste",
-            clip.edit.adjustments.len()
-        );
-    }
     st.sheets.clipboard = Some(clip);
     app.set_clip_from(name.clone().into());
     app.set_status(tr!("copied the settings of {name}", name = name).into());
@@ -1707,17 +1685,11 @@ fn copy_of(st: &mut State, app: &App, cell: usize, masks_only: bool) {
 
 /// The checks a paste's sheet opens with, over the copied frame's
 /// masks: the last sync's or paste's this session, else what a sync
-/// checks by default. A Copy masks copy opens on every mask and
-/// nothing else, the masks replacing or joining as the last sync or
-/// paste had them.
+/// checks by default.
 fn paste_checks(st: &State, clip: &Clipboard) -> carry::Checks {
     let masks = carry::masks_of(&clip.edit);
     let last = st.sheets.sync_last.as_ref();
-    let mut checks = if clip.masks_only {
-        let mut checks = carry::Checks::new(masks, |s| s == Section::Adjustments);
-        checks.join = last.is_some_and(|l| l.join);
-        checks
-    } else if let Some(last) = last {
+    let mut checks = if let Some(last) = last {
         last.with_masks(masks)
     } else {
         carry::Checks::new(masks, Section::syncs_by_default)
@@ -1727,22 +1699,6 @@ fn paste_checks(st: &State, clip: &Clipboard) -> carry::Checks {
         checks.set_section(Section::DisplayCurve, false);
     }
     checks
-}
-
-/// What an applied paste leaves for the next paste's sheet: its
-/// checks, or for a Copy masks copy only how its masks landed, the
-/// sections staying as the last sync or paste had them.
-fn paste_last(st: &State) -> carry::Checks {
-    let checks = &st.sheets.sync_checks;
-    if !st.sheets.clipboard.as_ref().is_some_and(|c| c.masks_only) {
-        return checks.clone();
-    }
-    let mut last = match &st.sheets.sync_last {
-        Some(last) => last.clone(),
-        None => carry::Checks::new(Vec::new(), Section::syncs_by_default),
-    };
-    last.join = checks.join;
-    last
 }
 
 /// What the paste sheet says it will do: onto which frames, and the
@@ -1832,56 +1788,6 @@ pub(crate) fn paste_onto(
         ),
     };
     lay_paste(st, app, worker, &targets, &pasted, profiles, probe)
-}
-
-/// Paste mask: the mask clipboard's mask added to `chosen`, the frame
-/// it was copied from among them, each frame that moved one step,
-/// "Paste from" that frame, after its own masks: a copy even onto a
-/// frame that has it, named "<name> copy" where the name is taken. A
-/// frame holding as many masks as a picture may is left as it is, said
-/// in the log.
-pub(crate) fn paste_mask_onto(
-    st: &mut State,
-    app: &App,
-    worker: &Worker,
-    chosen: &[usize],
-    profiles: &[camera::Entry],
-    probe: impl Fn(&State, usize) -> Option<greycard_core::decode::Probe>,
-) -> Synced {
-    let Some(clip) = st.sheets.mask_clipboard.clone() else {
-        return Synced::default();
-    };
-    let targets: Vec<usize> = chosen
-        .iter()
-        .copied()
-        .filter(|&c| st.key_of(c).is_some())
-        .collect();
-    let pasted = Pasted {
-        learned_from: None,
-        preset: &clip.preset,
-        label: clip.label(),
-        what: tr!(
-            "{} from {}",
-            choice_words(&Choice::whole(&clip.preset.sections)),
-            clip.name()
-        ),
-    };
-    let synced = lay_paste(st, app, worker, &targets, &pasted, profiles, probe);
-    let full = targets
-        .iter()
-        .filter(|c| !synced.moved.contains(c))
-        .filter(|&&c| {
-            st.line(c)
-                .is_some_and(|l| l.current().adjustments.len() >= greycard_edit::MAX_MASKS)
-        })
-        .count();
-    if full > 0 {
-        tracing::info!(
-            "paste mask: {full} frame(s) at {} masks left as they were",
-            greycard_edit::MAX_MASKS
-        );
-    }
-    synced
 }
 
 /// What a paste lays over the frames it reaches: the preset, the edit
@@ -2058,15 +1964,6 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
         });
     }
-    // A mask row's Copy masks: the open frame copied for its masks.
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_masks_copied(move || {
-            if let Some(app) = app_weak.upgrade() {
-                copy_masks(&mut state.borrow_mut(), &app);
-            }
-        });
-    }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         app.on_paste_asked(move || {
@@ -2075,51 +1972,6 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             {
                 paste_open(&mut state.borrow_mut(), &app);
             }
-        });
-    }
-    // Paste mask: the mask clipboard's mask onto the open frame or
-    // every selected frame, once their sidecars are in.
-    {
-        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_mask_pasted(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let st = state.borrow();
-            if st.sheets.mask_clipboard.is_none()
-                || crate::panel::queue_view::refused(&st, "a paste")
-            {
-                return;
-            }
-            if tool_in_hand(&app) {
-                app.set_status(tr!("put the tool down first (Esc), then paste").into());
-                return;
-            }
-            let paths: Vec<crate::versions::Key> = chosen_frames(&st)
-                .into_iter()
-                .filter_map(|c| st.key_of(c))
-                .collect();
-            drop(st);
-            crate::rows::request(
-                &state,
-                &app,
-                &worker,
-                paths,
-                crate::rows::Scope::Line,
-                crate::rows::Request::Paste,
-                Box::new(move |state, app, worker, at| {
-                    let chosen: Vec<usize> = at.into_iter().flatten().collect();
-                    let profiles = crate::panel::assets::profiles_for_sync(app);
-                    paste_mask_onto(
-                        &mut state.borrow_mut(),
-                        app,
-                        worker,
-                        &chosen,
-                        &profiles,
-                        probe,
-                    );
-                }),
-            );
         });
     }
     // The sheet, on everything but the masks.
@@ -2229,7 +2081,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     );
                     return;
                 }
-                st.sheets.sync_last = Some(paste_last(&st));
+                st.sheets.sync_last = Some(st.sheets.sync_checks.clone());
                 // A request for the chosen frames' sidecars, and the
                 // paste over exactly those frames once they are in.
                 let paths: Vec<crate::versions::Key> = chosen_frames(&st)

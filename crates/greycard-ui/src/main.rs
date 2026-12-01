@@ -867,7 +867,6 @@ impl State {
                 frame_sync_waiting: Default::default(),
                 sync_source: None,
                 clipboard: None,
-                mask_clipboard: None,
             },
             work: owners::Work {
                 jobs: Default::default(),

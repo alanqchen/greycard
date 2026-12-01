@@ -27,14 +27,14 @@ on it to put it back in the panel.
   and takes the sections back to their top. Its name field has the
   keys, the name selected, so you can type a name at once; **Enter**
   or a click elsewhere ends the naming. A frame can hold up to 16.
-- Right-click a mask (Ctrl+click on a Mac) for **Duplicate mask**,
-  which puts a copy just below it with the same shapes and sliders,
-  named as a new mask is ("Subject 3"), and **Copy mask**. Once a mask
-  is copied, the menu on any row, **Global** too, offers **Paste mask**:
-  see [Masks and other frames](#masks-and-other-frames).
-  **Copy masks**, next to it, copies every mask at once: Paste
-  settings on other frames then opens with each mask checked and
-  nothing else, so you can uncheck one before pressing **Paste**.
+- Right-click a mask (Ctrl+click on a Mac) for its menu, on that
+  mask: **Rename...** (its name field below takes the keys), **Invert
+  mask**, **Duplicate and invert** (a copy just below, the other way
+  round), **Duplicate mask** (a copy just below with the same shapes
+  and sliders, named as a new mask is, "Subject 3"), **Hide mask** or
+  **Show mask**, and **Delete mask**; then **Delete empty masks** (the
+  ones with no shape yet) and **Delete all masks**. Each is one step of
+  the history.
 
 The list stays put while the sections scroll under it, so **Global**
 or another mask is one click away from any slider. It shows up to six
@@ -519,14 +519,11 @@ it by name. **Replace masks** takes each frame's own away; **Add to
 masks** keeps them and puts the copied ones after. See
 [Presets and history](presets-and-history.md).
 
-To take one mask across without the sheet, right-click it in the
-**MASKS** list and choose **Copy mask**, then on another frame
-right-click any row and choose **Paste mask**. It goes onto the open
-frame and every other selected frame, after their own masks. Paste it
-onto the frame it came from for a second copy; a pasted mask whose
-name the frame has already is named "*name* copy". Each frame takes
-it as one step of its history, "Paste from" the frame it came from.
-**Copy mask** leaves the copied settings of **Ctrl+C** as they were.
+To take masks to another photo, right-click the photo you made them
+on and choose **Copy settings of** it (**Ctrl+C**), then right-click
+the other photo and choose **Paste settings from** (**Ctrl+V**): its
+sheet lists each mask by name under **Masks**, so check only the ones
+to take.
 
 A Subject, Background, Sky, Landscape or People mask copied onto another frame is
 made again for that frame, from that frame's own picture. A paste of

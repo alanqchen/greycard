@@ -1956,14 +1956,15 @@ export component App inherits Window {
     callback new-mask();
     callback delete-adjustment();
     // The mask list's menu: a mask, by its index among the masks,
-    // copied below itself or onto the mask clipboard; the clipboard's
-    // mask added to the open frame or to every selected frame; every
-    // mask copied as Copy settings with only the masks checked.
+    // copied below itself; the rest of the menu by its action's name
+    // (`AdjustmentsList.mask-action`).
     callback mask-duplicated(int);
-    callback mask-copied(int);
-    callback masks-copied();
-    callback mask-pasted();
-    in property <bool> mask-held: false;
+    callback mask-action(string, int);
+    // How many masks have no shape, for the menu's Delete empty masks.
+    in property <int> empty-masks;
+    // Counted up by the menu's Rename…: the mask's name field takes
+    // the keys, its text selected.
+    in-out property <int> rename-asked;
     callback add-shape(string, string);
     // A part from the People menu by its label, and the mode it joins
     // by; everyone's, while a person is to be picked; and the menu
@@ -4880,11 +4881,10 @@ export component App inherits Window {
                         lit-changed => { root.lit-changed(); }
                         delete-adjustment => { root.delete-adjustment(); }
                         ctrl-click-menu: root.ctrl-click-menu;
-                        mask-held: root.mask-held;
+                        menu-inverted: root.mask-invert;
+                        empty-masks: root.empty-masks;
                         duplicate-mask(i) => { root.mask-duplicated(i); }
-                        copy-mask(i) => { root.mask-copied(i); }
-                        copy-masks => { root.masks-copied(); }
-                        paste-mask => { root.mask-pasted(); }
+                        mask-action(a, i) => { root.mask-action(a, i); }
                         focus-keys => { keys.focus(); }
                         menu-done => { root.menu-done(); }
                         menu-shown => { return root.menu-shown(); }
@@ -5110,11 +5110,9 @@ export component App inherits Window {
                         // Empty state for Masks when 0 masks exist:
                         // shows a direct 1-click shape picker instead of a blank panel.
                         if root.shown-tab == "Masks" && root.target == 0: MaskEmptyPicker {
-                            mask-held: root.mask-held;
                             create-with-shape(kind) => { root.mask-new-with-shape(kind); }
                             create-with-part(part) => { root.mask-new-with-part(part); }
                             create-with-landscape => { root.mask-new-with-landscape(); }
-                            paste-mask => { root.mask-pasted(); }
                             menu-opening => { keys.focus(); }
                         }
                         // The Develop and Masks sections, in the order the user
@@ -5225,6 +5223,7 @@ export component App inherits Window {
                                     invert-shape-toggled(a) => { root.invert-shape-toggled(a); }
                                     component-changed(a) => { root.handles-down = false; root.component-changed(a); }
                                     renamed => { root.renamed(); }
+                                    rename-asked: root.rename-asked;
                                     view-changed => { root.view-changed(); }
                                 }
                                 if section == "look" && root.shown-tab == "Develop": LookSection {
@@ -6160,11 +6159,10 @@ export component App inherits Window {
         lit-changed => { root.lit-changed(); }
         delete-adjustment => { root.delete-adjustment(); }
         ctrl-click-menu: root.ctrl-click-menu;
-        mask-held: root.mask-held;
+        menu-inverted: root.mask-invert;
+        empty-masks: root.empty-masks;
         duplicate-mask(i) => { root.mask-duplicated(i); }
-        copy-mask(i) => { root.mask-copied(i); }
-        copy-masks => { root.masks-copied(); }
-        paste-mask => { root.mask-pasted(); }
+        mask-action(a, i) => { root.mask-action(a, i); }
         focus-keys => { keys.focus(); }
         menu-done => { root.menu-done(); }
         menu-shown => { return root.menu-shown(); }

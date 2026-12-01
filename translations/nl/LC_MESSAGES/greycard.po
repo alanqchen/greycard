@@ -2273,25 +2273,55 @@ msgid "Radial"
 msgstr "Radiaal"
 
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Paste mask"
-msgstr "Masker plakken"
-
-#: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
 msgid "MASKS"
 msgstr "MASKER"
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Rename…"
+msgstr "Hernoemen"
+
+#. Masks list: a mask's menu, checked while it is inverted
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Invert mask"
+msgstr "Omkeren"
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Duplicate and invert"
+msgstr "Masker dupliceren"
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Duplicate mask"
 msgstr "Masker dupliceren"
 
+#. Masks list: a mask's menu; its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Copy mask"
-msgstr "Masker kopiëren"
+#, fuzzy
+msgid "Hide mask"
+msgstr "Nieuw masker"
 
+#. Masks list: a mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Copy masks"
-msgstr "Maskers kopiëren"
+#, fuzzy
+msgid "Delete mask"
+msgstr "Masker dupliceren"
+
+#. Masks list: a mask's menu, for masks with no shape
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Delete empty masks"
+msgstr "Definitief verwijderen"
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Delete all masks"
+msgstr "Maskers vervangen"
 
 #. Masks list: the chosen mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -9911,6 +9941,15 @@ msgstr "Controleren..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
+
+#~ msgid "Paste mask"
+#~ msgstr "Masker plakken"
+
+#~ msgid "Copy mask"
+#~ msgstr "Masker kopiëren"
+
+#~ msgid "Copy masks"
+#~ msgstr "Maskers kopiëren"
 
 #, fuzzy
 #~ msgid "Notifications"

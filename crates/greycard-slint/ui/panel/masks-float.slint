@@ -27,11 +27,10 @@ export component MasksFloat inherits Rectangle {
     callback lit-changed();
     callback delete-adjustment();
     in property <bool> ctrl-click-menu;
-    in property <bool> mask-held;
+    in property <bool> menu-inverted;
+    in property <int> empty-masks;
     callback duplicate-mask(int);
-    callback copy-mask(int);
-    callback copy-masks();
-    callback paste-mask();
+    callback mask-action(string, int);
     callback focus-keys();
     callback menu-done();
     pure callback menu-shown() -> bool;
@@ -120,11 +119,10 @@ export component MasksFloat inherits Rectangle {
             lit-changed => { root.lit-changed(); }
             delete-adjustment => { root.delete-adjustment(); }
             ctrl-click-menu: root.ctrl-click-menu;
-            mask-held: root.mask-held;
+            menu-inverted: root.menu-inverted;
+            empty-masks: root.empty-masks;
             duplicate-mask(i) => { root.duplicate-mask(i); }
-            copy-mask(i) => { root.copy-mask(i); }
-            copy-masks => { root.copy-masks(); }
-            paste-mask => { root.paste-mask(); }
+            mask-action(a, i) => { root.mask-action(a, i); }
             focus-keys => { root.focus-keys(); }
             tool-icon: @image-url("../icons/panel-right.svg");
             // The popped-out masks list's button: back into the panel

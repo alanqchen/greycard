@@ -1011,6 +1011,57 @@ fn put_tool_down(st: &mut State, app: &App) {
     crate::panel::parts::stopped(st);
 }
 
+/// Mask `i` copied just below itself and chosen, the panel's state
+/// before it recorded first as a step of its own. Its learned rasters
+/// go with it, so a model is not run again for what it has. Where it
+/// went; none at the most masks a picture may hold, or past the list.
+fn duplicate_at(st: &mut State, app: &App, i: usize) -> Option<usize> {
+    if st.develop.edit.adjustments.len() >= MAX_LOCALS {
+        app.set_status(
+            tr!("at most {n} adjustment" | "at most {n} adjustments" % MAX_LOCALS).into(),
+        );
+        return None;
+    }
+    // As a delete: a tool in hand keeps the index it was armed for,
+    // which the insert below shifts.
+    put_tool_down(st, app);
+    taken_in(st, app);
+    let at = st.develop.edit.duplicate_mask(i)?;
+    let (from, to) = (
+        st.develop.edit.adjustments[at - 1].id,
+        st.develop.edit.adjustments[at].id,
+    );
+    let carried: Vec<_> = st
+        .develop
+        .learned
+        .iter()
+        .filter(|((id, _), _)| *id == from)
+        .map(|(&(_, c), v)| ((to, c), v.clone()))
+        .collect();
+    st.develop.learned.extend(carried);
+    st.develop.fresh_mask = None;
+    st.develop.target = Some(at);
+    app.set_component(0);
+    Some(at)
+}
+
+/// The panel's state taken into the edit and recorded first, so the
+/// change that follows is a step of its own.
+fn taken_in(st: &mut State, app: &App) {
+    let edit = read_edit(app, &st.develop.edit, st.develop.target);
+    st.develop.edit = edit.clone();
+    crate::panel::edit::save_edit(st, edit);
+}
+
+/// The panel shown with the edit as it now is, and that edit recorded
+/// as one step of the history.
+fn shown_as_one_step(st: &mut State, app: &App) {
+    show_edit(st, &st.develop.edit, app, st.develop.target);
+    let edit = st.develop.edit.clone();
+    crate::panel::edit::save_edit(st, edit);
+    crate::panel::history::show_history(st, app);
+}
+
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     // A mask's or a patch's row under the pointer or left: the view
     // drawn again with it lit or not.
@@ -1566,9 +1617,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         });
     }
     // The mask list's menu. Duplicate mask: the mask copied just below
-    // itself and chosen, one step of the history on its own, the
-    // panel's state before it recorded first. Its learned rasters go
-    // with it, so a model is not run again for what it has.
+    // itself and chosen, one step of the history on its own.
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         app.on_mask_duplicated(move |i| {
@@ -1576,75 +1625,82 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
-            if st.develop.edit.adjustments.len() >= MAX_LOCALS {
-                app.set_status(
-                    tr!("at most {n} adjustment" | "at most {n} adjustments" % MAX_LOCALS).into(),
-                );
+            if duplicate_at(&mut st, &app, i.max(0) as usize).is_none() {
                 return;
             }
-            // As a delete: a tool in hand keeps the index it was armed
-            // for, which the insert below shifts.
-            put_tool_down(&mut st, &app);
-            let edit = read_edit(&app, &st.develop.edit, st.develop.target);
-            st.develop.edit = edit.clone();
-            crate::panel::edit::save_edit(&mut st, edit);
-            let Some(at) = st.develop.edit.duplicate_mask(i.max(0) as usize) else {
-                return;
-            };
-            let (from, to) = (
-                st.develop.edit.adjustments[at - 1].id,
-                st.develop.edit.adjustments[at].id,
-            );
-            let carried: Vec<_> = st
-                .develop
-                .learned
-                .iter()
-                .filter(|((id, _), _)| *id == from)
-                .map(|(&(_, c), v)| ((to, c), v.clone()))
-                .collect();
-            st.develop.learned.extend(carried);
-            st.develop.fresh_mask = None;
-            st.develop.target = Some(at);
-            app.set_component(0);
-            show_edit(&st, &st.develop.edit, &app, st.develop.target);
-            let edit = st.develop.edit.clone();
-            crate::panel::edit::save_edit(&mut st, edit);
-            crate::panel::history::show_history(&st, &app);
+            shown_as_one_step(&mut st, &app);
             drop(st);
             app.invoke_view_changed();
         });
     }
-    // Copy mask: that mask alone onto the mask clipboard, as the panel
-    // has it.
+    // The rest of the menu, by its action's name.
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_mask_copied(move |i| {
+        app.on_mask_action(move |action, i| {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            let mut st = state.borrow_mut();
-            // The open frame's masks wait on its shape (§724): a paste
-            // would lay one over another frame unturned.
-            if let Some(c) = st.current
-                && crate::panel::browser::waits_on_shape(
-                    &mut st,
-                    &app,
-                    c,
-                    "its mask was not copied",
-                )
-            {
-                return;
+            let i = i.max(0) as usize;
+            match action.as_str() {
+                "menu" => {
+                    let st = state.borrow();
+                    let edit = read_edit(&app, &st.develop.edit, st.develop.target);
+                    let empty = edit
+                        .adjustments
+                        .iter()
+                        .filter(|a| a.mask.components.is_empty());
+                    app.set_empty_masks(empty.count() as i32);
+                }
+                // The mask's name field takes the keys, its text
+                // selected, the MASK section opened for it.
+                "rename" => {
+                    app.set_collapsed_mask(false);
+                    app.set_rename_asked(app.get_rename_asked() + 1);
+                }
+                "hide" => app.invoke_adjustment_toggled(i as i32),
+                "invert" => {
+                    let mut st = state.borrow_mut();
+                    taken_in(&mut st, &app);
+                    if let Some(a) = st.develop.edit.adjustments.get_mut(i) {
+                        a.mask.invert = !a.mask.invert;
+                    }
+                    shown_as_one_step(&mut st, &app);
+                    drop(st);
+                    app.invoke_view_changed();
+                }
+                "duplicate-invert" => {
+                    let mut st = state.borrow_mut();
+                    let Some(at) = duplicate_at(&mut st, &app, i) else {
+                        return;
+                    };
+                    let a = &mut st.develop.edit.adjustments[at];
+                    a.mask.invert = !a.mask.invert;
+                    shown_as_one_step(&mut st, &app);
+                    drop(st);
+                    app.invoke_view_changed();
+                }
+                "delete" | "delete-empty" | "delete-all" => {
+                    let mut st = state.borrow_mut();
+                    // As the bin's: a tool in hand keeps the index it was
+                    // armed for, which a remove shifts.
+                    put_tool_down(&mut st, &app);
+                    taken_in(&mut st, &app);
+                    let masks = &mut st.develop.edit.adjustments;
+                    match action.as_str() {
+                        "delete" if i < masks.len() => {
+                            masks.remove(i);
+                        }
+                        "delete-empty" => masks.retain(|a| !a.mask.components.is_empty()),
+                        "delete-all" => masks.clear(),
+                        _ => return,
+                    }
+                    st.develop.target = None;
+                    shown_as_one_step(&mut st, &app);
+                    drop(st);
+                    app.invoke_view_changed();
+                }
+                _ => {}
             }
-            let edit = read_edit(&app, &st.develop.edit, st.develop.target);
-            let Some(id) = edit.adjustments.get(i.max(0) as usize).map(|a| a.id) else {
-                return;
-            };
-            let name = st
-                .current
-                .map(|c| crate::panel::sync::frame_name(&st, c))
-                .unwrap_or_default();
-            st.sheets.mask_clipboard = crate::clipboard::MaskClip::copy(&edit, id, name);
-            app.set_mask_held(st.sheets.mask_clipboard.is_some());
         });
     }
     {

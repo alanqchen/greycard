@@ -102,7 +102,6 @@ fn a_paste_onto_the_open_frame_keeps_no_switch_its_profile_lacks() {
 }
 use crate::FilterState;
 use crate::filter;
-use crate::finish::MAX_LOCALS;
 use crate::panel::browser::open_row;
 use crate::testing::{click, folder, press, state_for, strip_cell, window};
 use greycard_edit::mask::{Component, Mask, Shape};
@@ -2912,168 +2911,9 @@ fn a_mask_pasted_alone_replaces_the_frames_and_the_sheet_remembers() {
     press(&app, Key::Escape);
 }
 
-/// How the sheet's masks land: 0 replacing the frame's, 1 joining.
-fn joins(app: &App) -> i32 {
-    let rows = app.get_sync_rows();
-    (0..rows.row_count())
-        .filter_map(|i| rows.row_data(i))
-        .find(|r| r.kind == 2)
-        .expect("the masks' line")
-        .state
-}
-
-/// The headings with Masks alone on, as Copy masks opens a paste.
-fn masks_alone() -> Vec<(String, i32)> {
-    Section::ALL
-        .iter()
-        .map(|s| {
-            let on = *s == Section::Adjustments;
-            (s.name().to_string(), if on { 2 } else { 0 })
-        })
-        .collect()
-}
-
-/// A mask row's Copy masks: a paste's sheet opens on every mask
-/// and nothing else, replacing as a first paste does, and carries
-/// all of them; a Copy settings after it opens as it always did.
-#[test]
-fn copy_masks_opens_the_paste_on_every_mask_and_nothing_else() {
-    let (app, state, _worker) = two_frames();
-    app.invoke_masks_copied();
-    assert!(state.borrow().sheets.clipboard.is_some());
-    assert!(!app.get_mask_held(), "the mask clipboard is apart");
-    app.invoke_select(2);
-    app.invoke_paste_asked();
-    assert!(app.get_sync_paste());
-    assert_eq!(headings(&app), masks_alone());
-    assert_eq!(joins(&app), 0);
-    app.invoke_sync_applied();
-    assert_eq!(
-        app.get_status(),
-        "pasted 1 section from IMG_0000.CR3 onto 1 photo"
-    );
-    {
-        let st = state.borrow();
-        let got = &st.sidecars[2].current();
-        assert_eq!(mask_names(got), ["Sky 1", "Face 2"]);
-        assert_eq!(got.light.exposure, 0.0, "no Light was chosen");
-        assert_eq!(got.light.tone.shadows, -0.5);
-        assert_eq!(got.detail.texture, 0.2);
-    }
-    // The same copy pasted again opens on the masks again.
-    app.invoke_paste_asked();
-    assert_eq!(headings(&app), masks_alone());
-    press(&app, Key::Escape);
-    // Copy settings is its own again: the sheet as a first paste
-    // opens it, the masks paste not remembered as a choice.
-    app.invoke_select(0);
-    app.invoke_copy_asked();
-    app.invoke_select(2);
-    app.invoke_paste_asked();
-    assert_eq!(headings(&app), defaults());
-    press(&app, Key::Escape);
-}
-
-/// Copy masks keeps how the last paste's masks landed, and a
-/// choice made on its own sheet is kept for the next paste while
-/// the sections stay as that paste had them.
-#[test]
-fn copy_masks_keeps_the_join_and_leaves_the_sections_chosen() {
-    let (app, state, _worker) = two_frames();
-    // A paste of Light alone, the masks joining.
-    app.invoke_copy_asked();
-    app.invoke_select(2);
-    app.invoke_paste_asked();
-    press_id(&app, "CarryList::uncheck-all");
-    tick(&app, "light.exposure");
-    press_join(&app, true);
-    app.invoke_sync_applied();
-    // Copy masks: every mask, joining as that paste had them.
-    app.invoke_select(0);
-    app.invoke_masks_copied();
-    app.invoke_select(1);
-    app.invoke_paste_asked();
-    assert_eq!(headings(&app), masks_alone());
-    assert_eq!(joins(&app), 1);
-    // Replacing, chosen here, is what the next paste opens with.
-    press_join(&app, false);
-    app.invoke_sync_applied();
-    assert_eq!(
-        mask_names(state.borrow().sidecars[1].current()),
-        ["Sky 1", "Face 2"]
-    );
-    app.invoke_select(0);
-    app.invoke_copy_asked();
-    app.invoke_select(2);
-    app.invoke_paste_asked();
-    assert_eq!(joins(&app), 0);
-    // The sections as the Light paste chose them, not the masks.
-    assert_eq!(heading(&app, "light"), 1);
-    assert_eq!(heading(&app, "adjustments"), 0);
-    press(&app, Key::Escape);
-}
-
-/// Copy mask and Paste mask: the one mask, apart from the settings
-/// clipboard, added to every selected frame, one step each, as a copy
-/// named apart where the frame has its name, the frame it came from
-/// among them; onto the open frame through the panel, and undone in
-/// one.
-#[test]
-fn a_mask_copied_alone_joins_the_selection_and_the_open_frame() {
-    let (app, state, _worker) = two_frames();
-    assert!(!app.get_mask_held());
-    app.invoke_mask_copied(1);
-    assert!(app.get_mask_held());
-    assert!(state.borrow().sheets.clipboard.is_none());
-    // Onto the selection, the frame it came from among them, which
-    // takes a second copy as the others do, named apart.
-    state.borrow_mut().views.picked = vec![0, 1, 2];
-    app.invoke_mask_pasted();
-    {
-        let st = state.borrow();
-        assert_eq!(mask_names(st.sidecars[1].current()), ["Face 2"]);
-        let got = &st.sidecars[2].current();
-        assert_eq!(mask_names(got), ["Mine 1", "Face 2"]);
-        assert_eq!(got.adjustments[1].id, 2);
-        assert_eq!(
-            got.adjustments[1].mask.components[0].shape,
-            Shape::Subject {},
-            "the subject to be found on this photo"
-        );
-        assert_eq!(got.light.tone.shadows, -0.5, "its own look kept");
-        assert_eq!(got.light.exposure, 0.0, "nothing but the mask");
-        assert_eq!(
-            st.sidecars[2].current_label(),
-            Some("Paste from IMG_0000.CR3")
-        );
-        assert_eq!(
-            mask_names(&st.develop.edit),
-            ["Sky 1", "Face 2", "Face 2 copy"]
-        );
-    }
-    // Frame 2's own mask copied, and pasted onto frame 0 alone,
-    // open on the panel.
-    app.invoke_select(2);
-    app.invoke_mask_copied(0);
-    app.invoke_select(0);
-    state.borrow_mut().views.picked = vec![0];
-    app.invoke_mask_pasted();
-    let names = |state: &Rc<Shared>| mask_names(&state.borrow().develop.edit);
-    assert_eq!(names(&state), ["Sky 1", "Face 2", "Face 2 copy", "Mine 1"]);
-    assert_eq!(app.get_adjustment_names().row_count(), 5);
-    assert_eq!(
-        state.borrow().sidecars[0].current_label(),
-        Some("Paste from IMG_0002.CR3")
-    );
-    app.invoke_undo();
-    assert_eq!(names(&state), ["Sky 1", "Face 2", "Face 2 copy"]);
-    assert_eq!(app.get_exposure(), 0.7, "the look before it kept");
-}
-
 /// A mask's Output sharpen, its own Radius and Threshold with it, goes
-/// where its mask goes: Copy masks and a paste, Paste mask, a sync to
-/// the chosen frames, a preset saved and laid over another frame, and a
-/// virtual copy.
+/// where its mask goes: a sync to the chosen frames, a preset saved
+/// and laid over another frame, and a virtual copy.
 #[test]
 fn a_masks_output_sharpen_travels_with_its_mask() {
     let share_of = |e: &Edit, name: &str| {
@@ -3095,31 +2935,6 @@ fn a_masks_output_sharpen_travels_with_its_mask() {
             ..Default::default()
         };
     };
-    // Copy masks, then a paste onto frame 2.
-    {
-        let (app, state, _worker) = two_frames();
-        sky(&state);
-        app.invoke_masks_copied();
-        app.invoke_select(2);
-        app.invoke_paste_asked();
-        app.invoke_sync_applied();
-        let st = state.borrow();
-        assert_eq!(share_of(st.sidecars[2].current(), "Sky 1"), own);
-        assert_eq!(
-            share_of(st.sidecars[2].current(), "Face 2"),
-            Some((0.0, None, None))
-        );
-    }
-    // Paste mask onto frame 2.
-    {
-        let (app, state, _worker) = two_frames();
-        sky(&state);
-        app.invoke_mask_copied(0);
-        state.borrow_mut().views.picked = vec![2];
-        app.invoke_mask_pasted();
-        let st = state.borrow();
-        assert_eq!(share_of(st.sidecars[2].current(), "Sky 1"), own);
-    }
     // A sync of the mask alone onto frame 2.
     {
         let (app, state, _worker) = two_frames();
@@ -3170,31 +2985,6 @@ fn a_masks_output_sharpen_travels_with_its_mask() {
             Some((1.6, Some(2.8), Some(0.002)))
         );
     }
-}
-
-/// A frame holding as many masks as a picture may takes no more
-/// from Paste mask: the 17th would be listed and never drawn.
-#[test]
-fn paste_mask_leaves_a_frame_at_the_most_masks_as_it_is() {
-    let (app, state, _worker) = two_frames();
-    let full: Vec<_> = (1..=MAX_LOCALS as u64)
-        .map(|id| mask(id, &format!("Mine {id}"), Shape::Subject {}))
-        .collect();
-    {
-        let mut st = state.borrow_mut();
-        let mut own = st.sidecars[2].current().clone();
-        own.adjustments = full.clone();
-        st.sidecars[2].record(own);
-    }
-    app.invoke_mask_copied(0);
-    state.borrow_mut().views.picked = vec![0, 2];
-    app.invoke_mask_pasted();
-    assert_eq!(state.borrow().sidecars[2].current().adjustments, full);
-    // The open frame, with room, takes its copy.
-    assert_eq!(
-        mask_names(&state.borrow().develop.edit),
-        ["Sky 1", "Face 2", "Sky 1 copy"]
-    );
 }
 
 /// Enter on a check of the preset sheet is its Save, once there

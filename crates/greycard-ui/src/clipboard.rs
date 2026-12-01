@@ -35,21 +35,12 @@ pub(crate) struct Clipboard {
     /// the file's, or a version's stem and name, "IMG_0001 (Warm)". Kept
     /// from the copy, since a version's name may change after.
     name: String,
-    /// Copied by a mask row's Copy masks: the paste's sheet opens with
-    /// every mask checked and nothing else, rather than as the last
-    /// sync or paste had it.
-    pub(crate) masks_only: bool,
 }
 
 impl Clipboard {
     /// `edit` copied from the frame `from`, whole, named `name`.
     pub(crate) fn copy(edit: Edit, from: crate::versions::Key, name: String) -> Self {
-        Self {
-            edit,
-            from,
-            name,
-            masks_only: false,
-        }
+        Self { edit, from, name }
     }
 
     /// [`Clipboard::copy`] from a file's own frame, named for the file.
@@ -132,37 +123,6 @@ pub(crate) fn laid(preset: &Preset, learned_from: Option<&Edit>, onto: &Edit) ->
         greycard_edit::sync_learned(from, &mut out);
     }
     out
-}
-
-/// One mask copied from a frame, as the preset that adds it to the
-/// frames it is pasted onto (`Preset::of_mask`), and the name of the
-/// frame it came from.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct MaskClip {
-    pub(crate) preset: Preset,
-    name: String,
-}
-
-impl MaskClip {
-    /// Mask `id` of `edit`, copied from the frame named `name`; none
-    /// for an id the edit does not have.
-    pub(crate) fn copy(edit: &Edit, id: u64, name: String) -> Option<Self> {
-        edit.adjustments.iter().any(|a| a.id == id).then(|| Self {
-            preset: Preset::of_mask(edit, id),
-            name,
-        })
-    }
-
-    /// The words each pasted frame's history step is recorded with, a
-    /// settings paste's.
-    pub(crate) fn label(&self) -> String {
-        paste_label(&self.name)
-    }
-
-    /// The name of the frame copied from.
-    pub(crate) fn name(&self) -> String {
-        self.name.clone()
-    }
 }
 
 #[cfg(test)]

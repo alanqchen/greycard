@@ -787,8 +787,11 @@ fn every_menu_item_has_a_name() {
             Box::new(move |app: &App| {
                 app.set_panel_tab("Masks".into());
                 app.set_collapsed_adjustments(false);
-                // Global has no menu; a mask's is the second row's.
-                right_click(app, by_id(app, "AdjustmentsList::row", 1));
+                // Global has no menu, nor a row on screen: the chosen
+                // mask's, the first row found. Another row's would
+                // choose its mask first, which these masks, set on
+                // the window alone, are not in the edit to be.
+                right_click(app, by_id(app, "AdjustmentsList::row", 0));
             }),
         ),
         (

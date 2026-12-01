@@ -2238,23 +2238,46 @@ msgid "Radial"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Paste mask"
+msgid "MASKS"
 msgstr ""
 
+#. Masks list: a mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "MASKS"
+msgid "Rename…"
+msgstr ""
+
+#. Masks list: a mask's menu, checked while it is inverted
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Invert mask"
+msgstr ""
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Duplicate and invert"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Duplicate mask"
 msgstr ""
 
+#. Masks list: a mask's menu; its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Copy mask"
+msgid "Hide mask"
 msgstr ""
 
+#. Masks list: a mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "Copy masks"
+msgid "Delete mask"
+msgstr ""
+
+#. Masks list: a mask's menu, for masks with no shape
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Delete empty masks"
+msgstr ""
+
+#. Masks list: a mask's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Delete all masks"
 msgstr ""
 
 #. Masks list: the chosen mask's menu
