@@ -3299,6 +3299,11 @@ msgid_plural "Export queue: {n} sets"
 msgstr[0] ""
 msgstr[1] ""
 
+#. to come to it
+#: crates/greycard-slint/ui/panel/title-row.slint
+msgid "{}, pending"
+msgstr ""
+
 #. Workspace tabs: their row, to a screen reader
 #: crates/greycard-slint/ui/panel/title-row.slint
 msgid "Workspaces"
@@ -4100,6 +4105,22 @@ msgstr ""
 
 #: crates/greycard-ui/src/import.rs
 msgid "the backup copy"
+msgstr ""
+
+#. Jobs list: an export queue's set waiting for the ones
+#. before it
+#: crates/greycard-ui/src/jobs.rs
+msgid "pending"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "{n} more pending export"
+msgid_plural "{n} more pending exports"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "in the export queue"
 msgstr ""
 
 #: crates/greycard-ui/src/jobs.rs
@@ -6584,6 +6605,21 @@ msgstr ""
 #: crates/greycard-ui/src/panel/edit.rs
 msgid "Global"
 msgstr ""
+
+#. An export queue's set's place in the queue's run
+#: crates/greycard-ui/src/panel/export_queue.rs
+msgid "Queue {n}/{of}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/export_queue.rs
+msgid "{done} of {n}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/export_queue.rs
+msgid "{done} of {n} photo"
+msgid_plural "{done} of {n} photos"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "; {n} photo not there, left queued"

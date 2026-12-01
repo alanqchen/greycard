@@ -2747,6 +2747,10 @@ export component App inherits Window {
     /// the export sheet's foot, run in order by Export the queue.
     in property <int> export-queue-sets: 0;
     in property <string> export-queue-line: "";
+    /// While the queue runs, how far it has got across its sets ("2 of
+    /// 6 photos") and its share done, -1 for none: the popover's head.
+    in property <string> export-queue-run-line: "";
+    in property <float> export-queue-progress: -1;
     in property <bool> export-queue-running: false;
     /// The queue's run is under way, its files still being looked for
     /// or a set being written: the queue's view's run button is off.
@@ -7051,6 +7055,8 @@ export component App inherits Window {
         job-dismissed(id) => { root.job-dismissed(id); }
         queue-sets: root.export-queue-sets;
         queue-line: root.export-queue-line;
+        queue-run-line: root.export-queue-run-line;
+        queue-progress: root.export-queue-progress;
         queue-rows: root.export-queue-rows;
         queue-running: root.export-queue-running;
         queue-can-run: root.export-queue-sets > 0 && !root.export-running && !root.export-queue-busy;

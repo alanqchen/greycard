@@ -61,6 +61,9 @@ pub(crate) struct Run {
 #[derive(Clone)]
 pub(crate) struct Whole {
     pub(crate) before: usize,
+    /// The sets done with before this one, for each set's place in the
+    /// run ("Queue 2/3").
+    pub(crate) sets: usize,
     pub(crate) tally: queue::Tally,
     pub(crate) started: std::time::Instant,
     pub(crate) places: Vec<String>,
@@ -70,6 +73,7 @@ impl Whole {
     pub(crate) fn new() -> Self {
         Self {
             before: 0,
+            sets: 0,
             tally: queue::Tally::default(),
             started: std::time::Instant::now(),
             places: Vec::new(),
@@ -79,6 +83,7 @@ impl Whole {
     /// `set`'s tally added in, the set done with.
     fn add(&mut self, set: &queue::Set, tally: &queue::Tally) {
         self.before += set.total;
+        self.sets += 1;
         self.tally.exported += tally.exported;
         self.tally.skipped += tally.skipped;
         self.tally.canceled += tally.canceled;
@@ -114,13 +119,11 @@ pub(crate) fn id_in_run(st: &State, set: &Arc<queue::Set>, index: usize) -> Opti
     Some(st.work.export_queue.get(run.entry)?.frames.get(at)?.id)
 }
 
-/// The status line while frame `index` of `set` is written: counted
-/// across the queue's run when the set is the run's, else in the set.
-pub(crate) fn progress_line(st: &State, set: &Arc<queue::Set>, index: usize, name: &str) -> String {
-    match st.work.queue_run.as_ref().filter(|r| r.is(set)) {
-        Some(run) => queue::progress_line(run.whole.before + index, run_total(st, run, set), name),
-        None => queue::progress_line(index, set.total, name),
-    }
+/// The line while frame `index` of `set` is written: counted in the
+/// set, as its job's name and bar are; the queue's popover counts the
+/// run across its sets.
+pub(crate) fn progress_line(set: &Arc<queue::Set>, index: usize, name: &str) -> String {
+    queue::progress_line(index, set.total, name)
 }
 
 impl Run {
@@ -218,10 +221,23 @@ fn mark_png(entry: &Entry) -> Option<PathBuf> {
 /// queue is on marked, its bin off.
 pub(crate) fn show_queue(st: &State, app: &App) {
     app.set_export_queue_sets(st.work.export_queue.len() as i32);
-    app.set_export_queue_line(export_queue::count_line(&st.work.export_queue).into());
     app.set_export_queue_running(st.work.queue_run.as_ref().is_some_and(|r| r.set.is_some()));
     app.set_export_queue_busy(st.work.queue_run.is_some());
-    let on = st.work.queue_run.as_ref().map(|r| r.entry);
+    let run = st.work.queue_run.as_ref();
+    let on = run.map(|r| r.entry);
+    // Entry `i`'s place in the run, while one runs and the entry is the
+    // running one or after it: the sets done with, then these.
+    let tag = |i: usize| -> String {
+        let Some(r) = run.filter(|r| i >= r.entry) else {
+            return String::new();
+        };
+        let n = r.whole.sets + i - r.entry + 1;
+        let of = r.whole.sets + st.work.export_queue.len() - r.entry;
+        // An export queue's set's place in the queue's run
+        tr!("Queue {n}/{of}", n = n, of = of)
+    };
+    // The running set's frames done with, of its own.
+    let done_here = run.map_or(0, |r| r.done.iter().filter(|d| **d).count());
     let rows: Vec<QueueRow> = st
         .work
         .export_queue
@@ -229,12 +245,70 @@ pub(crate) fn show_queue(st: &State, app: &App) {
         .enumerate()
         .map(|(i, e)| QueueRow {
             name: export_queue::name(e).into(),
-            frames: tr!("{n} photo" | "{n} photos" % e.frames.len()).into(),
+            frames: if on == Some(i) {
+                tr!("{done} of {n}", done = done_here, n = e.frames.len())
+            } else {
+                tr!("{n} photo" | "{n} photos" % e.frames.len())
+            }
+            .into(),
             folder: export_queue::place_shown(e).into(),
             running: on == Some(i),
+            pending: on.is_some_and(|r| i > r),
+            tag: tag(i).into(),
         })
         .collect();
     app.set_export_queue_rows(ModelRc::new(VecModel::from(rows)));
+    // What is queued; and while the queue runs, the popover's line of
+    // how far the run has got across its sets, its bar under it.
+    app.set_export_queue_line(export_queue::count_line(&st.work.export_queue).into());
+    match run {
+        Some(r) => {
+            let left: usize = st
+                .work
+                .export_queue
+                .iter()
+                .skip(r.entry)
+                .map(|e| e.frames.len())
+                .sum();
+            let (done, total) = (r.whole.before + done_here, r.whole.before + left);
+            app.set_export_queue_run_line(
+                tr!(
+                    "{done} of {n} photo" | "{done} of {n} photos" % total,
+                    done = done
+                )
+                .into(),
+            );
+            app.set_export_queue_progress(if total == 0 {
+                -1.0
+            } else {
+                done as f32 / total as f32
+            });
+        }
+        None => {
+            app.set_export_queue_run_line("".into());
+            app.set_export_queue_progress(-1.0);
+        }
+    }
+    // The jobs list: the running set's place, and the sets to come.
+    {
+        let mut shown = st.work.jobs.queue.borrow_mut();
+        shown.pending = run.map_or_else(Vec::new, |r| {
+            st.work
+                .export_queue
+                .iter()
+                .enumerate()
+                .skip(r.entry + 1)
+                .map(|(i, e)| (crate::jobs::entry_name(e), tag(i)))
+                .collect()
+        });
+        if let Some(r) = run
+            && let Some(set) = &r.set
+            && !shown.tagged.iter().any(|(s, _)| Arc::ptr_eq(s, set))
+        {
+            shown.tagged.push((set.clone(), tag(r.entry)));
+        }
+    }
+    st.work.jobs.show_rows(app);
     // The queue's view: its count, and its tiles' marks as the run goes.
     crate::panel::queue_view::show_count(st, app);
     crate::panel::queue_view::marks(st, app);
@@ -397,6 +471,8 @@ pub(crate) fn run(st: &mut State, app: &App) {
         app.set_status(tr!("nothing queued").into());
         return;
     }
+    // A run's own places in the queue, the last run's let go.
+    st.work.jobs.queue.borrow_mut().tagged.clear();
     begin_at(st, app, 0, 0, Whole::new());
 }
 

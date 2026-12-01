@@ -285,13 +285,15 @@ fn the_queue_runs_in_order_and_each_entry_leaves_when_done() {
     crate::testing::remove_dir_retry(&dir);
 }
 
-/// The status line counts across the whole run, not within each
-/// entry's set: two entries of two and one frames say "3 of 3" on
-/// the last, and the finished line counts all three.
+/// Each set of a run is its own job, counted in its own frames, its
+/// place in the run its badge ("Queue 1/3"); the sets to come are rows
+/// of the jobs list, pending, and the queue's popover counts the run
+/// across its sets. A pending set's × in the jobs list takes it off the
+/// queue. The finished line still counts the whole run.
 #[test]
 fn the_progress_counts_across_the_whole_run() {
-    let (dir, files) = shoot("whole", 3);
-    let app = crate::testing::window(3);
+    let (dir, files) = shoot("whole", 4);
+    let app = crate::testing::window(4);
     let (state, _worker) = crate::testing::state_for(&app, files.clone());
     {
         let mut st = state.borrow_mut();
@@ -299,8 +301,10 @@ fn the_progress_counts_across_the_whole_run() {
         give_edits(&mut st);
         let a = entry(&st, &[0, 1], Some("Web"), "2048");
         let b = entry(&st, &[2], Some("Web"), "2048");
+        let c = entry(&st, &[3], Some("Print"), "2048");
         add(&mut st, &app, a);
         add(&mut st, &app, b);
+        add(&mut st, &app, c);
     }
     app.invoke_export_queue_run();
     let started = |index: usize, name: &str| {
@@ -315,14 +319,65 @@ fn the_progress_counts_across_the_whole_run() {
         );
         app.get_status().to_string()
     };
-    assert_eq!(started(0, "IMG_0000.jpg"), "exporting 1 of 3: IMG_0000.jpg");
+    // The jobs list's rows: (name, line, tag, waiting).
+    let jobs = || -> Vec<(String, String, String, bool)> {
+        app.get_jobs()
+            .iter()
+            .filter(|r| r.phase != "done")
+            .map(|r| {
+                (
+                    r.name.to_string(),
+                    r.line.to_string(),
+                    r.tag.to_string(),
+                    r.waiting,
+                )
+            })
+            .collect()
+    };
+    let tags = || -> Vec<(String, bool, bool)> {
+        app.get_export_queue_rows()
+            .iter()
+            .map(|r| (r.tag.to_string(), r.running, r.pending))
+            .collect()
+    };
+    assert_eq!(started(0, "IMG_0000.jpg"), "exporting 1 of 2: IMG_0000.jpg");
+    let rows = jobs();
+    assert_eq!(rows.len(), 3, "{rows:?}");
+    assert_eq!(rows[0].1, "exporting 1 of 2: IMG_0000.jpg");
+    assert_eq!(rows[0].2, "Queue 1/3");
+    assert!(!rows[0].3);
+    assert_eq!(
+        (rows[1].1.as_str(), rows[1].2.as_str(), rows[1].3),
+        ("pending", "Queue 2/3", true)
+    );
+    assert_eq!(rows[2].2, "Queue 3/3");
+    assert_eq!(
+        tags(),
+        [
+            ("Queue 1/3".to_string(), true, false),
+            ("Queue 2/3".to_string(), false, true),
+            ("Queue 3/3".to_string(), false, true),
+        ]
+    );
+    assert_eq!(app.get_export_queue_run_line(), "0 of 4 photos");
     frame(&app, &state, 0, exported("/nowhere/out/IMG_0000.jpg"));
-    assert_eq!(started(1, "IMG_0001.jpg"), "exporting 2 of 3: IMG_0001.jpg");
+    assert_eq!(app.get_export_queue_run_line(), "1 of 4 photos");
+    // The last set taken off from its jobs row, while the first runs.
+    app.invoke_job_removed(-2);
+    assert_eq!(state.borrow().work.export_queue.len(), 2);
+    assert_eq!(jobs().len(), 2, "its row gone");
+    assert_eq!(jobs()[1].2, "Queue 2/2");
+    assert_eq!(started(1, "IMG_0001.jpg"), "exporting 2 of 2: IMG_0001.jpg");
     frame(&app, &state, 1, exported("/nowhere/out/IMG_0001.jpg"));
     finish(&app, &state);
-    assert_eq!(started(0, "IMG_0002.jpg"), "exporting 3 of 3: IMG_0002.jpg");
+    // The second set: its own count, its place in the run kept.
+    assert_eq!(started(0, "IMG_0002.jpg"), "exporting 1 of 1: IMG_0002.jpg");
+    assert_eq!(tags(), [("Queue 2/2".to_string(), true, false)]);
+    assert_eq!(app.get_export_queue_run_line(), "2 of 3 photos");
     frame(&app, &state, 0, exported("/nowhere/out/IMG_0002.jpg"));
     finish(&app, &state);
+    assert_eq!(app.get_export_queue_run_line(), "");
+    assert!(jobs().iter().all(|r| !r.3), "nothing pending");
     // The finished line is the whole run's: the worker's own threads
     // fail these empty files at their pace, so only its shape is
     // fixed here, and the sum is checked below.

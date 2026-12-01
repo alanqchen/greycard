@@ -1610,7 +1610,7 @@ fn take(app: &App, outcome: Outcome) {
         Outcome::SetFrameStarted { set, index, name } => {
             let mut st = state.borrow_mut();
             if exporting(&st, &set) {
-                let line = crate::panel::export_queue::progress_line(&st, &set, index, &name);
+                let line = crate::panel::export_queue::progress_line(&set, index, &name);
                 if let Some(id) = st.work.jobs.of_set(&set) {
                     st.work.jobs.progress(id, index, line.clone());
                     st.work.jobs.show(app);
@@ -1701,6 +1701,10 @@ fn take(app: &App, outcome: Outcome) {
                 ran,
                 failed,
             );
+            // The queue's popover counts the run as it goes.
+            if state.borrow().work.queue_run.is_some() {
+                crate::panel::export_queue::show_queue(&state.borrow(), app);
+            }
             crate::panel::queue_view::marks(&state.borrow(), app);
         }
         Outcome::SetDone { set, tally } => {
@@ -2628,7 +2632,21 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     // and stays if the pass had already begun.
     {
         let state = state.clone();
+        let app_weak = app.as_weak();
         app.on_job_removed(move |id| {
+            // An export queue's pending set: off the queue, its place
+            // after the running one by its id.
+            if id < 0 {
+                let mut st = state.borrow_mut();
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                if let Some(run) = st.work.queue_run.as_ref() {
+                    let index = run.entry + (-id) as usize;
+                    crate::panel::export_queue::remove(&mut st, &app, index);
+                }
+                return;
+            }
             let st = state.borrow();
             if let (Some(root), Some(indexer)) = (st.work.jobs.queued_root(id), &st.views.index) {
                 indexer.unqueue(root);

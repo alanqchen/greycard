@@ -47,13 +47,16 @@ fn a_job_runs_and_ends_done() {
     assert_eq!(jobs.share_done(), Some(0.0));
     jobs.progress(id, 1, "1 of 4".into());
     assert_eq!(jobs.share_done(), Some(0.25));
-    assert_eq!(jobs.get(id).unwrap().row(false).progress, 0.25);
-    assert!(jobs.get(id).unwrap().row(false).can_stop);
+    assert_eq!(
+        jobs.get(id).unwrap().row(false, String::new()).progress,
+        0.25
+    );
+    assert!(jobs.get(id).unwrap().row(false, String::new()).can_stop);
     jobs.finish(id, false, "4 written".into());
     let job = jobs.get(id).unwrap();
     assert_eq!(job.phase, Phase::Done);
-    assert_eq!(job.row(false).progress, 1.0);
-    assert!(!job.row(false).can_stop && !job.row(false).can_retry);
+    assert_eq!(job.row(false, String::new()).progress, 1.0);
+    assert!(!job.row(false, String::new()).can_stop && !job.row(false, String::new()).can_retry);
     assert_eq!(jobs.running(), 0);
     assert_eq!(jobs.share_done(), None);
     // No more progress once it has ended.
@@ -75,7 +78,7 @@ fn a_failed_export_retries_its_failed_frames() {
     jobs.finish(id, false, "2 written, 1 failed".into());
     assert_eq!(jobs.get(id).unwrap().phase, Phase::Failed);
     assert!(jobs.any_failed());
-    assert!(jobs.get(id).unwrap().row(false).can_retry);
+    assert!(jobs.get(id).unwrap().row(false, String::new()).can_retry);
     let (again_set, again) = jobs.take_retry(id).expect("a retry");
     assert!(Arc::ptr_eq(&again_set, &set));
     let outs: Vec<PathBuf> = again.iter().map(|f| f.out.clone()).collect();
@@ -95,7 +98,7 @@ fn a_stopped_job_is_not_a_failure() {
     let second = jobs.start("b".into(), 2, b);
     jobs.stopping(first);
     assert_eq!(jobs.get(first).unwrap().phase, Phase::Stopping);
-    assert!(!jobs.get(first).unwrap().row(false).can_stop);
+    assert!(!jobs.get(first).unwrap().row(false, String::new()).can_stop);
     jobs.finish(first, true, "stopped".into());
     assert_eq!(jobs.get(first).unwrap().phase, Phase::Stopped);
     assert!(jobs.take_retry(first).is_none());
@@ -117,10 +120,10 @@ fn keyed_work_is_one_row_a_key() {
     assert_eq!(jobs.start_keyed(Kind::Index, "/a", "Index a".into(), 0), a);
     assert_eq!(jobs.running_key(Kind::Index, "/b"), Some(b));
     assert_eq!(jobs.running_key(Kind::Denoise, "/b"), None);
-    assert!(!jobs.get(a).unwrap().row(false).can_stop);
+    assert!(!jobs.get(a).unwrap().row(false, String::new()).can_stop);
     jobs.progress_of(a, 5, 10, "5 of 10".into());
     jobs.progress_of(a, 6, 20, "6 of 20".into());
-    assert_eq!(jobs.get(a).unwrap().row(false).progress, 0.3);
+    assert_eq!(jobs.get(a).unwrap().row(false, String::new()).progress, 0.3);
     jobs.finish(a, false, "indexed".into());
     assert_eq!(jobs.running_key(Kind::Index, "/a"), None);
     // A new pass over the same root is a new row.

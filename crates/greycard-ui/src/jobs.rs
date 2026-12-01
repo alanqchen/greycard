@@ -110,8 +110,9 @@ impl Job {
         matches!(self.of, Of::Work(Kind::Index)) && self.key != FOLDER_KEY
     }
 
-    fn row(&self, waiting: bool) -> JobRow {
+    fn row(&self, waiting: bool, tag: String) -> JobRow {
         JobRow {
+            tag: tag.into(),
             id: self.id,
             name: self.name.clone().into(),
             line: self.line.clone().into(),
@@ -132,6 +133,20 @@ impl Job {
 /// The open folder's pass's key, beside the roots' paths.
 const FOLDER_KEY: &str = "the folder";
 
+/// How many of the export queue's pending sets have a row each; the
+/// rest are one row, "2 more pending exports".
+const PENDING_ROWS: usize = 2;
+
+/// The export queue's run as the jobs list shows it, set by
+/// `export_queue::show_queue`: each set the run has sent with its
+/// place in the run ("Queue 1/2"), and the sets still to come, each
+/// its name and place.
+#[derive(Default)]
+pub(crate) struct QueueShown {
+    pub(crate) tagged: Vec<(Arc<queue::Set>, String)>,
+    pub(crate) pending: Vec<(String, String)>,
+}
+
 #[derive(Default)]
 pub(crate) struct Jobs {
     list: Vec<Job>,
@@ -139,6 +154,8 @@ pub(crate) struct Jobs {
     /// Whether a turn is set to let finished jobs go: one at a time,
     /// however often the list is shown meanwhile.
     letting_go: bool,
+    /// The export queue's run, which the queue sets as it shows itself.
+    pub(crate) queue: std::cell::RefCell<QueueShown>,
 }
 
 impl Jobs {
@@ -393,18 +410,75 @@ impl Jobs {
             self.letting_go = true;
             let_go_after(app.as_weak(), LINGER);
         }
+        self.show_rows(app);
+    }
+
+    /// The rows shown again, the list as it is: what the export queue
+    /// calls as its run moves on.
+    pub(crate) fn show_rows(&self, app: &App) {
+        let shown = self.queue.borrow();
         // A root's pass behind another unfinished one has not begun.
         let mut ahead = false;
-        let rows: Vec<JobRow> = self
+        let mut rows: Vec<JobRow> = self
             .list
             .iter()
             .map(|j| {
                 let queued = j.queued_pass() && !j.phase.finished();
-                let row = j.row(queued && ahead);
+                let tag = match &j.of {
+                    Of::Export { set, .. } => shown
+                        .tagged
+                        .iter()
+                        .find(|(s, _)| Arc::ptr_eq(s, set))
+                        .map(|(_, t)| t.clone())
+                        .unwrap_or_default(),
+                    Of::Work(_) => String::new(),
+                };
+                let row = j.row(queued && ahead, tag);
                 ahead |= queued;
                 row
             })
             .collect();
+        // The queue's sets still to come, after the work running: the
+        // first few a row each, an × taking one off the queue (its id
+        // the set's place after the running one, negative), the rest
+        // one row.
+        let rest = shown.pending.len().saturating_sub(PENDING_ROWS);
+        let each = if rest > 1 {
+            PENDING_ROWS
+        } else {
+            shown.pending.len()
+        };
+        for (k, (name, tag)) in shown.pending.iter().take(each).enumerate() {
+            rows.push(JobRow {
+                id: -(k as i32) - 1,
+                name: name.as_str().into(),
+                // Jobs list: an export queue's set waiting for the ones
+                // before it
+                line: tr!("pending").into(),
+                progress: -1.0,
+                phase: "pending".into(),
+                can_stop: false,
+                can_retry: false,
+                waiting: true,
+                can_dismiss: false,
+                tag: tag.as_str().into(),
+            });
+        }
+        if each < shown.pending.len() {
+            let more = shown.pending.len() - each;
+            rows.push(JobRow {
+                id: 0,
+                name: tr!("{n} more pending export" | "{n} more pending exports" % more).into(),
+                line: tr!("in the export queue").into(),
+                progress: -1.0,
+                phase: "pending".into(),
+                can_stop: false,
+                can_retry: false,
+                waiting: false,
+                can_dismiss: false,
+                tag: Default::default(),
+            });
+        }
         app.set_jobs(ModelRc::new(VecModel::from(rows)));
         app.set_jobs_running(self.running() as i32);
         app.set_jobs_failed(self.any_failed());
@@ -434,6 +508,16 @@ fn let_go_after(weak: slint::Weak<App>, wait: std::time::Duration) {
             Err(_) => let_go_after(weak, std::time::Duration::from_millis(100)),
         }
     });
+}
+
+/// A queued set's job name before it is sent, as [`export_name`] will
+/// name its set.
+pub(crate) fn entry_name(entry: &crate::export_queue::Entry) -> String {
+    let sub = entry.sheet.subfolder().ok().flatten();
+    tr!(
+        "Export {n} photo {place}" | "Export {n} photos {place}" % entry.frames.len(),
+        place = queue::place(entry.folder.as_deref(), sub.as_deref())
+    )
 }
 
 /// An export set's job name: its frames, and where they go, as the

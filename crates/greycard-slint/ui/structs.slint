@@ -563,13 +563,22 @@ export struct JobRow {
     waiting: bool,
     /// Ended failed: it stays until its × takes it off.
     can-dismiss: bool,
+    /// An export queue's set's place in the queue's run ("Queue 1/2"),
+    /// as a badge after its name; "" for none.
+    tag: string,
 }
 
 export struct QueueRow {
     name: string,
+    /// Its photos, or while it runs how many of them are done.
     frames: string,
     folder: string,
     running: bool,
+    /// After the running one in the queue's run: not begun.
+    pending: bool,
+    /// Its place in the queue's run ("Queue 2/2"), as the jobs list
+    /// badges it; "" while the queue does not run.
+    tag: string,
 }
 
 /// An entry of a section header's + menu (§766): its words, the key

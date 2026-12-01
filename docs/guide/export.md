@@ -296,9 +296,13 @@ When it runs:
 
 **Clear** empties the whole queue after asking.
 
-While the queue runs, the status line counts across the whole run,
-such as "exporting 3 of 12", and the line at the end counts every
-frame it sent.
+While the queue runs, each set is its own job on the jobs list, counted
+in its own frames and badged with its place in the run, **Queue 1/3**.
+The sets still to come are on the list too, **pending**, each with an ×
+that takes it off the queue; past two, the rest are one row. The
+queue's list in the title row carries the same badges, and its head
+counts the whole run, such as "2 of 6 photos", with a bar under it. The
+line at the end counts every frame the run sent.
 
 ### The queue in the grid
 
