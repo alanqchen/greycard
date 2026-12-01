@@ -27,10 +27,8 @@ export global FilterState {
     /// facet, for a column's menu.
     in property <[FacetRow]> columns: [];
     in property <[FacetRow]> facet-kinds: [];
-    /// The facets counted for the folder, a row a facet: the EXIF's
-    /// from the library index, the keyword's and the kind's from the
-    /// frames in hand; and what to say while there are none.
-    in property <[FacetRow]> facets: [];
+    /// What to say beside the tabs of the facets' count: how the index
+    /// is getting on, or why the columns have nothing.
     in property <string> facet-note: "";
     /// How many frames the filter shows, and how many there are.
     in-out property <int> shown: 0;

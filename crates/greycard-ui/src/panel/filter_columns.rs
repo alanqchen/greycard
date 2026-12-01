@@ -276,9 +276,14 @@ fn metadata_in_force(st: &State) -> bool {
             .any(|(_, field)| filter::range_ends(&f.text, *field, &[]).2)
 }
 
-/// Everything here on the window: the columns' rows, the facets a
-/// column's menu offers, which sections ask something, and the saved
-/// filters' dropdown.
+/// Whether a Metadata section is open, the grid's or Cull's: the only
+/// places the columns are drawn.
+pub(crate) fn shown(app: &App) -> bool {
+    app.get_filter_metadata_open() || app.get_cull_filter_metadata_open()
+}
+
+/// The columns on the window: their rows, and the facets a column's
+/// menu offers.
 pub(crate) fn show(st: &State, app: &App, rows: &[FacetRow], total: usize) {
     let columns: Vec<FacetRow> = (st.views.filter_columns.iter())
         .map(|f| column(st, *f, rows, total))
@@ -297,6 +302,12 @@ pub(crate) fn show(st: &State, app: &App, rows: &[FacetRow], total: usize) {
             .collect();
         store.set_facet_kinds(ModelRc::new(VecModel::from(kinds)));
     }
+}
+
+/// Which sections ask something, and the saved filters' dropdown:
+/// said whether or not the columns are up.
+pub(crate) fn show_in_force(st: &State, app: &App) {
+    let store = app.global::<FilterState>();
     store.set_text_in_force(!st.views.filter.text.trim().is_empty());
     store.set_attribute_in_force(attribute_in_force(&st.views.filter));
     store.set_metadata_in_force(metadata_in_force(st));
@@ -313,6 +324,7 @@ fn reshow(st: &State, app: &App) {
         &rows,
         app.global::<FilterState>().get_total().max(0) as usize,
     );
+    show_in_force(st, app);
 }
 
 /// `rows` into the window's list `now` in place where it is one this
@@ -434,6 +446,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
         app.on_filter_tabs_changed(move || {
             let Some(app) = weak.upgrade() else { return };
             keep_tabs(&state.borrow(), &app);
+            // A Metadata section opened has its columns counted, which
+            // nothing counted while it was shut.
+            if shown(&app)
+                && let Ok(st) = state.try_borrow()
+            {
+                crate::panel::cull::show_filter(&st, &app);
+            }
         });
     }
     {

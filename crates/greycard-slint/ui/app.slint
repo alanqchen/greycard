@@ -994,6 +994,11 @@ export component App inherits Window {
     in-out property <bool> cull-filter-text-open: false;
     in-out property <bool> cull-filter-attribute-open: false;
     in-out property <bool> cull-filter-metadata-open: false;
+    // The columns are counted only while a Metadata section is open:
+    // Cull's opening says so as the grid's tab does.
+    changed cull-filter-metadata-open => {
+        if (self.cull-filter-metadata-open) { root.filter-tabs-changed(); }
+    }
     /// The library's roots, in the left pane with the grid: each with
     /// its file count, the all-roots view, and whether the folder open
     /// can be added with a press.

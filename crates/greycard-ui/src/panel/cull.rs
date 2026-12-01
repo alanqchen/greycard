@@ -23,8 +23,7 @@ use crate::panel::viewport::{sync_display, zoom_label};
 use crate::render::{self, View};
 use crate::worker::Worker;
 use crate::{
-    App, CompareTile, FacetChip, FacetRow, FilterChip, FilterState, STATE, Shared, State, cull,
-    filter, placeholder,
+    App, CompareTile, FilterChip, FilterState, STATE, Shared, State, cull, filter, placeholder,
 };
 
 // The status line's words for a picture and its zoom, in the library
@@ -3393,14 +3392,23 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     store.set_shown(counts.shown as i32);
     store.set_total(counts.total as i32);
     store.set_on(!st.views.filter.is_empty());
-    // The facets: the EXIF's counted by the index, none until it has
-    // rows for the folder; the keyword's and the kind's counted from
-    // the frames in hand. The note beside them says how the index is
-    // getting on, or why there are none.
-    let rows = crate::library::facet_rows(st);
-    crate::panel::filter_columns::show(st, app, &rows, counts.total);
-    let note = crate::library::facet_note(st, !rows.is_empty());
-    keep_facets(store.get_facets(), |m| store.set_facets(m), rows);
+    // The facets, for the Metadata columns, which are all that shows
+    // them: the EXIF's counted by the index, none until it has rows
+    // for the folder; the keyword's and the kind's counted from the
+    // frames in hand. Counted only while a Metadata section is open,
+    // the grid's or Cull's: the count is a pass over the folder and a
+    // query a facet, at every key that rates a frame and every word of
+    // an index pass. Opening a section counts
+    // (`filter_columns::install`). The note beside the tabs says how
+    // the index is getting on, or, with the columns up, why there are
+    // none.
+    let rows = crate::panel::filter_columns::shown(app).then(|| {
+        let rows = crate::library::facet_rows(st);
+        crate::panel::filter_columns::show(st, app, &rows, counts.total);
+        !rows.is_empty()
+    });
+    crate::panel::filter_columns::show_in_force(st, app);
+    let note = crate::library::facet_note(st, rows.unwrap_or(true));
     store.set_facet_note(note.into());
 }
 
@@ -3415,36 +3423,6 @@ fn keep_rows<T: Clone + PartialEq + 'static>(
         Some(model) => sync_rows(model, rows),
         None => set(ModelRc::new(VecModel::from(rows))),
     }
-}
-
-/// [`keep_rows`] for facet rows, each with its chips: a row that is
-/// still the same facet keeps its chips' list and has the chips put
-/// into it in place, so the row is not made again either.
-fn keep_facets(now: ModelRc<FacetRow>, set: impl FnOnce(ModelRc<FacetRow>), rows: Vec<FacetRow>) {
-    let Some(model) = now.as_any().downcast_ref::<VecModel<FacetRow>>() else {
-        set(ModelRc::new(VecModel::from(rows)));
-        return;
-    };
-    let rows: Vec<FacetRow> = rows
-        .into_iter()
-        .enumerate()
-        .map(|(i, row)| {
-            let Some(was) = model
-                .row_data(i)
-                .filter(|was| was.name == row.name && was.code == row.code)
-            else {
-                return row;
-            };
-            match was.chips.as_any().downcast_ref::<VecModel<FacetChip>>() {
-                Some(chips) => {
-                    sync_rows(chips, row.chips.iter().collect());
-                    was
-                }
-                None => row,
-            }
-        })
-        .collect();
-    sync_rows(model, rows);
 }
 
 /// The browser has nothing left to show and the filter is why, which

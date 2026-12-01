@@ -487,12 +487,7 @@ fn the_kind_row_is_counted_from_the_paths_and_holds_a_frame_with_no_row() {
     // rows and the index done, there is nothing to say.
     st.views.index_progress = Some((1, 4));
     crate::panel::cull::show_filter(&st, &app);
-    assert!(
-        app.global::<FilterState>()
-            .get_facets()
-            .iter()
-            .any(|r| r.code == slot(Facet::Kind))
-    );
+    assert!(facet_rows(&st).iter().any(|r| r.code == slot(Facet::Kind)));
     assert_eq!(
         app.global::<FilterState>().get_facet_note(),
         "Indexing the folder: 1 of 4"
@@ -545,10 +540,9 @@ fn a_chip_pressed_on_the_bar_narrows_the_browser() {
         crate::panel::browser::rebuild_browser(&mut st, &app);
     }
     assert_eq!(app.global::<FilterState>().get_shown(), 5);
-    let camera = app
-        .global::<FilterState>()
-        .get_facets()
-        .row_data(0)
+    let camera = facet_rows(&state.borrow())
+        .into_iter()
+        .next()
         .expect("a camera row");
     assert_eq!(camera.name, "Camera");
     assert_eq!(camera.chips.row_count(), 3);
@@ -560,11 +554,7 @@ fn a_chip_pressed_on_the_bar_narrows_the_browser() {
     assert_eq!(state.borrow().views.shown, [0, 1, 4]);
     assert_eq!(app.global::<FilterState>().get_shown(), 3);
     assert!(app.global::<FilterState>().get_on());
-    let camera = app
-        .global::<FilterState>()
-        .get_facets()
-        .row_data(0)
-        .unwrap();
+    let camera = facet_rows(&state.borrow()).into_iter().next().unwrap();
     let chip = camera.chips.row_data(0).unwrap();
     assert_eq!(
         (chip.key.as_str(), chip.count, chip.on),
@@ -803,6 +793,30 @@ fn a_locked_library_is_an_error_in_the_pass_not_an_empty_folder() {
     crate::testing::remove_dir_retry(&dir);
 }
 
+/// The facets are counted only while a Metadata section is open, the
+/// grid's or Cull's, and opening one counts them: shut, a filter shown
+/// again leaves the columns as they were.
+#[test]
+fn the_columns_are_counted_only_while_a_metadata_section_is_open() {
+    use slint::Model;
+    let dir = scratch("columns-shut");
+    let app = crate::testing::window(0);
+    let st = state(&app, &dir);
+    let columns = || app.global::<FilterState>().get_columns().row_count();
+    crate::panel::cull::show_filter(&st, &app);
+    assert_eq!(columns(), 0, "shut: nothing counted");
+    assert!(!crate::panel::filter_columns::shown(&app));
+    app.set_cull_filter_metadata_open(true);
+    assert!(crate::panel::filter_columns::shown(&app));
+    crate::panel::cull::show_filter(&st, &app);
+    assert_eq!(columns(), st.views.filter_columns.len(), "Cull's open");
+    app.set_cull_filter_metadata_open(false);
+    app.set_filter_metadata_open(true);
+    assert!(crate::panel::filter_columns::shown(&app));
+    drop(st);
+    crate::testing::remove_dir_retry(&dir);
+}
+
 /// The window's Metadata column at `place`: its name, and each row
 /// as its words, its key and whether it is on, All first.
 fn column_at(app: &App, place: usize) -> (String, Vec<(String, String, bool)>) {
@@ -860,6 +874,8 @@ fn columns_state(
 fn an_iso_column_picks_a_range_and_shows_a_typed_one() {
     let dir = scratch("iso-column");
     let app = crate::testing::window(0);
+    // The columns are counted while their section is open.
+    app.set_filter_metadata_open(true);
     let (state, _worker) = columns_state(&app, &dir, &[Facet::Iso, Facet::Focal]);
     let iso = slot(Facet::Iso);
     let (name, rows) = column_at(&app, 0);
@@ -918,6 +934,8 @@ fn an_iso_column_picks_a_range_and_shows_a_typed_one() {
 fn the_date_column_nests_and_a_click_picks_one_row() {
     let dir = scratch("date-column");
     let app = crate::testing::window(0);
+    // The columns are counted while their section is open.
+    app.set_filter_metadata_open(true);
     let (state, _worker) = columns_state(&app, &dir, &[Facet::Date, Facet::Camera]);
     let date = slot(Facet::Date);
     let keys = |app: &App| -> Vec<String> {
@@ -987,6 +1005,8 @@ fn the_date_column_nests_and_a_click_picks_one_row() {
 fn ctrl_picks_any_number_of_a_ranged_columns_values() {
     let dir = scratch("focal-ctrl");
     let app = crate::testing::window(0);
+    // The columns are counted while their section is open.
+    app.set_filter_metadata_open(true);
     let (state, _worker) = columns_state(&app, &dir, &[Facet::Iso, Facet::Focal]);
     let focal = slot(Facet::Focal);
     let keys: Vec<String> = column_at(&app, 1)
@@ -1023,6 +1043,8 @@ fn kept_iso_chips_show_on_in_the_column() {
     use crate::filter::SavedBar;
     let dir = scratch("kept-iso");
     let app = crate::testing::window(0);
+    // The columns are counted while their section is open.
+    app.set_filter_metadata_open(true);
     let (state, _worker) = columns_state(&app, &dir, &[Facet::Iso, Facet::Focal]);
     let kept: filter::Saved = serde_json::from_str(
         r#"{"stars": 0, "exact": false, "flags": [], "labels": [], "text": "",
@@ -1054,6 +1076,8 @@ fn kept_iso_chips_show_on_in_the_column() {
 fn columns_are_chosen_added_removed_and_tick_their_values() {
     let dir = scratch("columns");
     let app = crate::testing::window(0);
+    // The columns are counted while their section is open.
+    app.set_filter_metadata_open(true);
     let (state, _worker) = columns_state(&app, &dir, &crate::panel::filter_columns::FIRST);
     let names = || -> Vec<String> {
         use slint::Model;
@@ -2596,6 +2620,8 @@ fn a_walk_finished_by_a_change_leaves_no_second_walk_behind() {
 fn a_pass_ticking_keeps_the_filter_columns_in_place() {
     let dir = scratch("columns-still");
     let app = crate::testing::window(0);
+    // The columns are counted while their section is open.
+    app.set_filter_metadata_open(true);
     let (state, _worker) = columns_state(&app, &dir, &[Facet::Iso, Facet::Focal]);
     crate::STATE.with(|s| *s.borrow_mut() = Some(state.clone()));
     let store = app.global::<FilterState>();
