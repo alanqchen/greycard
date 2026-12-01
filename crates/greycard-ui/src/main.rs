@@ -941,7 +941,6 @@ impl State {
                 filter_columns: panel::filter_columns::FIRST.to_vec(),
                 date_open: Default::default(),
                 filter_saved: Default::default(),
-                sizes: Default::default(),
                 index: None,
                 index_reader: None,
                 index_ids: vec![None; count],

@@ -85,9 +85,6 @@ pub(crate) struct Views {
     pub(crate) date_open: std::collections::HashSet<String>,
     /// The filters saved under a name (`panel::filter_presets`).
     pub(crate) filter_saved: crate::panel::filter_presets::Store,
-    /// Each photo's size as its develop gave it, shown upright: what
-    /// the strip's hover says of a raw opened this session (§765).
-    pub(crate) sizes: std::collections::HashMap<std::path::PathBuf, (u32, u32)>,
     /// The library index's thread, which indexes the open folder and
     /// each frame after its sidecar is written; none in a test, or
     /// when the library could not be opened.

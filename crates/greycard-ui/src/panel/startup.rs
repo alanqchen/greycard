@@ -3252,10 +3252,6 @@ pub(crate) fn land_pending(st: &mut State, app: &App) -> Landing {
         crate::panel::browser::panel_settled(st, app);
         crate::panel::crop::start_landed(st, app);
         app.set_shot_size(size_text(w, h).into());
-        if let Some(path) = st.current.and_then(|c| st.path_at(c)).cloned() {
-            let size = st.develop.source_size;
-            st.views.sizes.insert(path, size);
-        }
         st.develop.base_white = Some(landed.white);
         st.develop.white_cache = None;
     }

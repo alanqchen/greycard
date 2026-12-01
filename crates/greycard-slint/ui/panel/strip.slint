@@ -295,13 +295,15 @@ export component Filmstrip inherits Rectangle {
                     glyph: 8px;
                     most: max(0px, photo-w - 4px - (marks.visible ? marks.width + 3px : 0px));
                 }
-                // Hovering a strip cell shows its file name, capture time,
-                // and dimensions in a tooltip above the cell.
+                // Hovering a strip cell shows its file name and capture
+                // time in a tooltip above the cell. Asked only of the cell
+                // under the pointer: the tip watches its name, so a name
+                // bound outright would be asked of every cell made.
                 NameTip {
                     y: -52px;
                     width: parent.width;
                     height: 0px;
-                    name: root.cell-info(i, tt.has-hover);
+                    name: tt.has-hover ? root.cell-info(i, true) : "";
                     cut: true;
                     row-hover: tt.has-hover;
                     shape: root.shape;

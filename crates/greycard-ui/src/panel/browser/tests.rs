@@ -3387,10 +3387,10 @@ fn frames_read_while_the_window_waits_are_measured_by_the_mapped_header() {
     crate::testing::remove_scratch(state, &dir);
 }
 
-/// A rest on a strip cell says its file's name, and its size once a
-/// develop has measured it; a row past the list says nothing.
+/// A rest on a strip cell says its file's name; a row past the list
+/// says nothing.
 #[test]
-fn a_strip_cells_hover_says_its_name_and_size() {
+fn a_strip_cells_hover_says_its_name() {
     let app = window(2);
     let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
     let path = state.borrow().files[1].clone();
@@ -3403,15 +3403,7 @@ fn a_strip_cells_hover_says_its_name_and_size() {
         .position(|&c| c == 1)
         .unwrap();
     assert_eq!(super::cell_info(&mut state.borrow_mut(), row), name);
-    state.borrow_mut().views.sizes.insert(path, (6000, 4000));
-    assert_eq!(
-        super::cell_info(&mut state.borrow_mut(), row),
-        format!("{name}\n{}", crate::panel::startup::size_text(6000, 4000))
-    );
-    assert_eq!(
-        app.invoke_strip_cell_info(row as i32).to_string(),
-        format!("{name}\n{}", crate::panel::startup::size_text(6000, 4000))
-    );
+    assert_eq!(app.invoke_strip_cell_info(row as i32).to_string(), name);
     assert_eq!(super::cell_info(&mut state.borrow_mut(), 99), "");
 }
 

@@ -563,9 +563,9 @@ pub(crate) fn frame_edit_marks(st: &State, c: usize) -> (bool, bool) {
     (crops || g.angle.abs() > 1e-3, edit.noise.tier().is_some())
 }
 
-/// Builds the hover tooltip for strip row `row`: file name, capture
-/// timestamp, and dimensions (from the image header, or from develop
-/// once a raw has been measured this session), omitting unknown lines.
+/// The hover tooltip for strip row `row`: the file's name, and its
+/// capture time when the index or an earlier read has it. Nothing is
+/// read from the file for it.
 pub(crate) fn cell_info(st: &mut State, row: usize) -> String {
     let Some(&c) = st.views.shown.get(row) else {
         return String::new();
@@ -580,14 +580,6 @@ pub(crate) fn cell_info(st: &mut State, row: usize) -> String {
     let when = crate::panel::time_shift::time_words(st, file);
     if !when.is_empty() {
         lines.push(when);
-    }
-    let size = st.views.sizes.get(&path).copied().or_else(|| {
-        greycard_core::picture::is_picture_path(&path)
-            .then(|| image::image_dimensions(&path).ok())
-            .flatten()
-    });
-    if let Some((w, h)) = size {
-        lines.push(crate::panel::startup::size_text(w, h));
     }
     lines.join("\n")
 }
@@ -2744,7 +2736,6 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 filter_columns: _,
                 date_open: _,
                 filter_saved: _,
-                sizes: _,
                 index: _,
                 index_reader: _,
                 facets_last: _,
