@@ -68,7 +68,9 @@ fn write_xmp(st: &mut State, file: usize) {
         let taken = || crate::panel::time_shift::camera_time(st, file);
         // Said in the log only, whatever the failure: the edit is in
         // the `.gcd`, which says for itself when it is not saved
-        // ([`Unsaved`]), and the XMP goes again at the next save.
+        // ([`Unsaved`]), and the XMP goes again at the next save. A
+        // credit cleared in this save is not taken out by that one:
+        // the sidecar's save moves `was` on whether this lands or not.
         match xmp::save_dated(&path, &meta, &was, turn, taken) {
             Ok(Some(mark)) => st.sidecars[file].xmp = Some(mark),
             Ok(None) => {}
