@@ -1534,10 +1534,10 @@ msgstr "Riduci il disturbo delle foto e unisci di nuovo"
 #. Noise: the profiled denoiser's switch, apart from AI denoise
 #: crates/greycard-slint/ui/panel/edit.slint
 #, fuzzy
-msgid "Classic denoise"
+msgid "Profiled denoise"
 msgstr "Riduci disturbo"
 
-#. Noise: why Classic denoise is greyed
+#. Noise: why Profiled denoise is greyed
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Off while AI denoise is on"
 msgstr ""

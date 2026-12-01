@@ -322,10 +322,10 @@ export component NoiseSection inherits Section {
     Rectangle { height: Theme.space-2; }
     Rectangle { height: 1px; background: Theme.border; }
     Rectangle { height: Theme.space-2; }
-    classic-toggle := Toggle {
+    profiled-toggle := Toggle {
         // Noise: the profiled denoiser's switch, apart from AI denoise
-        label: @tr("Classic denoise");
-        // Noise: why Classic denoise is greyed
+        label: @tr("Profiled denoise");
+        // Noise: why Profiled denoise is greyed
         tip: root.denoise-learned != "off" ? @tr("Off while AI denoise is on") : "";
         enabled: root.unavailable == "" && root.denoise-learned == "off";
         checked <=> root.denoise;

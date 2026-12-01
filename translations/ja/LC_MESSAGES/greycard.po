@@ -1524,10 +1524,10 @@ msgstr "写真のノイズを除去して再合成"
 #. Noise: the profiled denoiser's switch, apart from AI denoise
 #: crates/greycard-slint/ui/panel/edit.slint
 #, fuzzy
-msgid "Classic denoise"
+msgid "Profiled denoise"
 msgstr "ノイズ除去"
 
-#. Noise: why Classic denoise is greyed
+#. Noise: why Profiled denoise is greyed
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Off while AI denoise is on"
 msgstr ""

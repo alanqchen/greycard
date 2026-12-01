@@ -1520,10 +1520,10 @@ msgstr "对这些照片降噪后重新合并"
 #. Noise: the profiled denoiser's switch, apart from AI denoise
 #: crates/greycard-slint/ui/panel/edit.slint
 #, fuzzy
-msgid "Classic denoise"
+msgid "Profiled denoise"
 msgstr "降噪"
 
-#. Noise: why Classic denoise is greyed
+#. Noise: why Profiled denoise is greyed
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Off while AI denoise is on"
 msgstr ""

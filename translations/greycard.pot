@@ -1504,10 +1504,10 @@ msgstr ""
 
 #. Noise: the profiled denoiser's switch, apart from AI denoise
 #: crates/greycard-slint/ui/panel/edit.slint
-msgid "Classic denoise"
+msgid "Profiled denoise"
 msgstr ""
 
-#. Noise: why Classic denoise is greyed
+#. Noise: why Profiled denoise is greyed
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Off while AI denoise is on"
 msgstr ""

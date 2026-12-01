@@ -514,13 +514,15 @@ leave both alone.
 
 The learned denoiser also does the demosaic (see
 [DEMOSAIC](#demosaic)), so while it is on, the **DEMOSAIC** choice and
-**Denoise** below have no effect.
+**Profiled denoise** below have no effect.
 
 ### The profiled denoiser
 
-**Denoise** turns it on. It is off by default. **Strength** goes from
-0.1 to 3, with 1.5 as the default. It is quicker than the learned
-denoiser.
+**Profiled denoise**, below the rule, turns it on. It is off by
+default, and greyed while AI denoise is on. It measures the frame's
+own noise and cleans the color noise harder than the grain, so one
+**Strength** is all it needs: from 0.1 to 3, with 1.5 as the default.
+It is quicker than the learned denoiser.
 
 ## Lens
 
