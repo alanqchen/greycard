@@ -2618,22 +2618,29 @@ msgid "Fill"
 msgstr "Füllen"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Overwrite writes over this file:"
-msgstr "Überschreiben ersetzt diese Datei:"
+#, fuzzy
+msgid "This file already exists:"
+msgstr "Diese Datei wird entfernt:"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Overwrite writes over each of these files:"
-msgstr "Überschreiben ersetzt jede dieser Dateien:"
+#, fuzzy
+msgid "These files already exist:"
+msgstr "Diese Dateien werden entfernt:"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Keep both writes each beside the one there, under the next free name."
+#, fuzzy
+msgid ""
+"Overwrite writes over them, Skip leaves them and exports the rest, and Use "
+"unique names writes each beside the one there, under the next free name."
 msgstr ""
 "Beide behalten legt jede neben die vorhandene, unter dem nächsten freien "
 "Namen."
 
+#. Files already there: write beside them, under free names
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Keep both"
-msgstr "Beide behalten"
+#, fuzzy
+msgid "Use unique names"
+msgstr "nicht in {name}"
 
 #: crates/greycard-slint/ui/panel/preset-sheet.slint
 msgid "Save preset"
@@ -6874,8 +6881,8 @@ msgstr[0] "{n} Datei ist schon da"
 msgstr[1] "{n} Dateien sind schon da"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "{title}: overwrite?"
-msgstr "{title}: überschreiben?"
+msgid "{title}: overwrite, skip or use unique names?"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "export canceled"
@@ -10095,6 +10102,18 @@ msgstr "Wird geprüft..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "die Release-Seite ist im Browser geöffnet: {url}"
+
+#~ msgid "Overwrite writes over this file:"
+#~ msgstr "Überschreiben ersetzt diese Datei:"
+
+#~ msgid "Overwrite writes over each of these files:"
+#~ msgstr "Überschreiben ersetzt jede dieser Dateien:"
+
+#~ msgid "Keep both"
+#~ msgstr "Beide behalten"
+
+#~ msgid "{title}: overwrite?"
+#~ msgstr "{title}: überschreiben?"
 
 #~ msgid "Paste mask"
 #~ msgstr "Maske einfügen"

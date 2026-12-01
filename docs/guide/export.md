@@ -41,7 +41,7 @@ clear in hand.
 | **Metadata** | **All**, **No edit**, **None** | All | What the file says about where it came from. See below. |
 | **Subfolder** | a folder name | empty | Where the file goes. See [Where the files go](#where-the-files-go). |
 | **Name** | a pattern | `{name}` | What each file is called. See [The file's name](#the-files-name). |
-| **If it exists** | **Increment**, **Overwrite**, **Skip** | Increment | What happens when a file of that name is already there. See [When a file is already there](#when-a-file-is-already-there). |
+| **If it exists** | **Increment**, **Overwrite**, **Skip** | Increment | What happens to a file of that name that turns up while the export runs; one there at the start is asked about. See [When a file is already there](#when-a-file-is-already-there). |
 | **Watermark** | **Off**, **Text**, **Image** | Off | A mark laid over the picture. See [Watermark](#watermark). |
 | **Border** | **Off**, four colors, **Match** | Off | A band of color around the picture. See [Border](#border). |
 | **Folder** | **Choose...** | the last folder chosen | Where **Export** writes, at the foot of the sheet. See [Where the files go](#where-the-files-go). |
@@ -221,19 +221,24 @@ The name must go down from the raw's folder. A full path, or one with
 
 ## When a file is already there
 
-**If it exists** decides:
+Before it writes, greycard checks for files of the names it would
+write. If any are there, a sheet lists every one by its full path and
+asks:
 
-- **Increment** writes beside it as `IMG_0001-1.jpg`.
-- **Overwrite** replaces it.
-- **Skip** leaves it and writes nothing.
-
-Under **Overwrite**, greycard first checks for files it would replace.
-If any are there, a sheet lists every one by its full path and asks:
-
-- **Keep both** (the default, and what Enter does) writes each new
-  file beside the old one under the next free name.
+- **Use unique names** (the default, and what Enter does) writes each
+  new file beside the old one under the next free name,
+  `IMG_0001-1.jpg`.
+- **Skip** leaves the files that are there and exports the rest.
 - **Overwrite**, in red, replaces them. Only a click reaches it.
 - **Cancel** or Esc exports nothing.
+
+A set from the export queue asks the same way when its turn comes;
+**Cancel** there ends the run and leaves everything queued.
+
+**If it exists** on the sheet (**Increment**, **Overwrite** or
+**Skip**) is what happens to a file that turns up while the export
+runs, when nothing was there at the check, and what the command line
+follows.
 
 ## While it runs
 
@@ -286,15 +291,19 @@ survives quitting and restarting, and never runs on its own.
 When it runs:
 
 - Sets are sent in the order they were added.
-- **Stop export** or Esc stops after the frame in hand. The rest stay
+- **Stop** on a set's own row in the jobs list ends that set alone
+  after the frame in hand: what it had not written stays queued, and
+  the run goes on to the next set.
+- **Stop export** or Esc stops the whole run after the frame in hand. The rest stay
   queued.
 - A frame whose file is not there, such as on an unplugged drive,
   stays queued and is named in the status line.
 - A destination folder or a watermark PNG that is not there stops the
   queue, with the reason. Nothing in it is lost.
 - A frame that fails leaves the queue. The status line names it.
-- It does not ask before replacing files: each set uses the **If it
-  exists** choice it was queued with.
+- A set some of whose files are there already asks first, as an
+  export from the sheet does (see
+  [When a file is already there](#when-a-file-is-already-there)).
 
 **Clear** empties the whole queue after asking.
 

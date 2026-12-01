@@ -2588,20 +2588,27 @@ msgid "Fill"
 msgstr "填補"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Overwrite writes over this file:"
-msgstr "「覆寫」會覆寫此檔案："
+#, fuzzy
+msgid "This file already exists:"
+msgstr "此檔案將被移除："
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Overwrite writes over each of these files:"
-msgstr "「覆寫」會覆寫以下每個檔案："
+#, fuzzy
+msgid "These files already exist:"
+msgstr "以下檔案將被移除："
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Keep both writes each beside the one there, under the next free name."
+#, fuzzy
+msgid ""
+"Overwrite writes over them, Skip leaves them and exports the rest, and Use "
+"unique names writes each beside the one there, under the next free name."
 msgstr "「保留兩者」會以下一個可用的名稱，把每個檔案寫在原檔案旁。"
 
+#. Files already there: write beside them, under free names
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Keep both"
-msgstr "保留兩者"
+#, fuzzy
+msgid "Use unique names"
+msgstr "不在 {name} 中"
 
 #: crates/greycard-slint/ui/panel/preset-sheet.slint
 msgid "Save preset"
@@ -6568,8 +6575,8 @@ msgid_plural "{n} files are there already"
 msgstr[0] "{n} 個檔案已存在"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "{title}: overwrite?"
-msgstr "{title}：覆寫？"
+msgid "{title}: overwrite, skip or use unique names?"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "export canceled"
@@ -9549,6 +9556,18 @@ msgstr "正在檢查..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
+
+#~ msgid "Overwrite writes over this file:"
+#~ msgstr "「覆寫」會覆寫此檔案："
+
+#~ msgid "Overwrite writes over each of these files:"
+#~ msgstr "「覆寫」會覆寫以下每個檔案："
+
+#~ msgid "Keep both"
+#~ msgstr "保留兩者"
+
+#~ msgid "{title}: overwrite?"
+#~ msgstr "{title}：覆寫？"
 
 #~ msgid "Paste mask"
 #~ msgstr "貼上遮色片"

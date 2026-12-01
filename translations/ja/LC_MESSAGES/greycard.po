@@ -2597,21 +2597,28 @@ msgid "Fill"
 msgstr "塗りつぶし"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Overwrite writes over this file:"
-msgstr "「上書き」は次のファイルを上書きします："
+#, fuzzy
+msgid "This file already exists:"
+msgstr "次のファイルが削除されます："
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Overwrite writes over each of these files:"
-msgstr "「上書き」は次の各ファイルを上書きします："
+#, fuzzy
+msgid "These files already exist:"
+msgstr "次のファイルが削除されます："
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Keep both writes each beside the one there, under the next free name."
+#, fuzzy
+msgid ""
+"Overwrite writes over them, Skip leaves them and exports the rest, and Use "
+"unique names writes each beside the one there, under the next free name."
 msgstr ""
 "「両方を残す」は、既存のファイルの隣に、空いている次の名前で書き込みます。"
 
+#. Files already there: write beside them, under free names
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Keep both"
-msgstr "両方を残す"
+#, fuzzy
+msgid "Use unique names"
+msgstr "{name}にはありません"
 
 #: crates/greycard-slint/ui/panel/preset-sheet.slint
 msgid "Save preset"
@@ -6666,8 +6673,8 @@ msgid_plural "{n} files are there already"
 msgstr[0] "{n}個のファイルが既にあります"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "{title}: overwrite?"
-msgstr "{title}：上書きしますか？"
+msgid "{title}: overwrite, skip or use unique names?"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "export canceled"
@@ -9712,6 +9719,18 @@ msgstr "確認中..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
+
+#~ msgid "Overwrite writes over this file:"
+#~ msgstr "「上書き」は次のファイルを上書きします："
+
+#~ msgid "Overwrite writes over each of these files:"
+#~ msgstr "「上書き」は次の各ファイルを上書きします："
+
+#~ msgid "Keep both"
+#~ msgstr "両方を残す"
+
+#~ msgid "{title}: overwrite?"
+#~ msgstr "{title}：上書きしますか？"
 
 #~ msgid "Paste mask"
 #~ msgstr "マスクをペースト"

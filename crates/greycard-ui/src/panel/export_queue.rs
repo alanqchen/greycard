@@ -27,6 +27,9 @@ use crate::{App, QueueRow, STATE, Shared, State, queue};
 pub(crate) struct Run {
     /// The entry, by its place in the queue.
     pub(crate) entry: usize,
+    /// The running set was stopped from its own job's row: the run goes
+    /// on to the next entry, where any other stop ends it.
+    pub(crate) go_on: bool,
     /// The set its frames were sent as; none while its files are still
     /// being looked for.
     pub(crate) set: Option<Arc<queue::Set>>,
@@ -508,6 +511,7 @@ fn begin_at(st: &mut State, app: &App, index: usize, left_behind: usize, whole: 
     let probe = st.work.queue_probes;
     st.work.queue_run = Some(Run {
         entry: index,
+        go_on: false,
         set: None,
         at: Vec::new(),
         done: vec![false; checks.len()],
@@ -727,19 +731,28 @@ fn found_files(st: &mut State, app: &App, probe: u64, found: Found) {
         preset,
         stems,
     };
-    let Some(set) = crate::panel::deliver::start_set(st, app, set, on_exists) else {
-        st.work.queue_run = None;
-        show_queue(st, app);
-        return;
-    };
     if let Some(run) = st.work.queue_run.as_mut() {
-        run.set = Some(set);
         run.at = at;
         run.left_behind = left;
         #[cfg(test)]
         {
             run.sent = sent;
         }
+    }
+    let set = crate::panel::deliver::start_or_ask(st, app, set, on_exists);
+    // Files of its names are there: the sheet asks, and its answer
+    // brings the set or ends the run (`asked`).
+    if set.is_none() && st.work.export_pending.is_some() {
+        show_queue(st, app);
+        return;
+    }
+    let Some(set) = set else {
+        st.work.queue_run = None;
+        show_queue(st, app);
+        return;
+    };
+    if let Some(run) = st.work.queue_run.as_mut() {
+        run.set = Some(set);
     }
     show_queue(st, app);
     app.set_status(
@@ -751,6 +764,21 @@ fn found_files(st: &mut State, app: &App, probe: u64, found: Found) {
         )
         .into(),
     );
+}
+
+/// The sheet asking about files already there has its answer, for a
+/// set that was the run's: the set as sent, or none for Cancel (or a
+/// set that could not start), which ends the run with everything left
+/// queued. Nothing for a set that was not the queue's.
+pub(crate) fn asked(st: &mut State, app: &App, set: Option<Arc<queue::Set>>) {
+    let Some(run) = st.work.queue_run.as_mut().filter(|r| r.set.is_none()) else {
+        return;
+    };
+    match set {
+        Some(set) => run.set = Some(set),
+        None => st.work.queue_run = None,
+    }
+    show_queue(st, app);
 }
 
 /// Frame `index` of `set` came back; `ran` when it was begun, not
@@ -826,7 +854,9 @@ pub(crate) fn set_done(
     keep(st);
     show_queue(st, app);
     let behind = left_behind(run.left_behind);
-    if set.is_canceled() {
+    // Stopped: the run ends, the rest left queued; unless the stop was
+    // the set's own job's, which ends that set alone.
+    if set.is_canceled() && !run.go_on {
         let left = match st.work.export_queue.len() {
             0 => tr!("nothing left in the queue"),
             _ => tr!(

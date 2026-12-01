@@ -1185,3 +1185,105 @@ fn a_set_removed_during_a_run_is_skipped() {
     drop(st);
     crate::testing::remove_dir_retry(&dir);
 }
+
+/// Stop from the running set's own job row ends that set alone: what
+/// it had not written stays queued in its entry, and the run goes on
+/// to the next entry, which leaves the queue when it is done. (Any
+/// other stop ends the run: `a_stop_leaves_the_rest_queued`.)
+#[test]
+fn a_job_s_own_stop_ends_its_set_and_the_queue_goes_on() {
+    let (dir, files) = shoot("job-stop", 4);
+    let app = crate::testing::window(4);
+    let (state, _worker) = crate::testing::state_for(&app, files.clone());
+    {
+        let mut st = state.borrow_mut();
+        st.work.export_queue_file = Some(queue_file(&dir));
+        give_edits(&mut st);
+        let a = entry(&st, &[0, 1, 2], None, "2048");
+        let b = entry(&st, &[3], None, "2048");
+        add(&mut st, &app, a);
+        add(&mut st, &app, b);
+    }
+    app.invoke_export_queue_run();
+    frame(&app, &state, 0, exported("/nowhere/out/IMG_0000.jpg"));
+    let id = {
+        let st = state.borrow();
+        let set = st.work.exporting.clone().unwrap();
+        st.work.jobs.of_set(&set).unwrap()
+    };
+    app.invoke_job_stopped(id);
+    frame(&app, &state, 1, queue::Done::Canceled);
+    frame(&app, &state, 2, queue::Done::Canceled);
+    finish(&app, &state);
+    {
+        let st = state.borrow();
+        let run = st.work.queue_run.as_ref().expect("the run goes on");
+        assert_eq!(run.entry, 1, "the second entry, the first still queued");
+        assert!(run.set.is_some() && st.work.exporting.is_some());
+        assert!(!run.go_on, "the next set's stop is its own to ask");
+        assert_eq!(st.work.export_queue[0].frames.len(), 2);
+    }
+    frame(&app, &state, 0, exported("/nowhere/out/IMG_0003.jpg"));
+    finish(&app, &state);
+    let st = state.borrow();
+    assert!(st.work.queue_run.is_none());
+    assert_eq!(st.work.export_queue.len(), 1, "the second left the queue");
+    let left: Vec<&Path> = st.work.export_queue[0]
+        .frames
+        .iter()
+        .map(|f| f.source.as_path())
+        .collect();
+    assert_eq!(left, vec![files[1].as_path(), files[2].as_path()]);
+    drop(st);
+    crate::testing::remove_dir_retry(&dir);
+}
+
+/// A queued set some of whose files are there already asks before it
+/// writes, as an export from the sheet does: Cancel ends the run with
+/// everything left queued; Use unique names sends the set, and the run
+/// is its.
+#[test]
+fn a_queued_set_asks_about_files_already_there() {
+    let (dir, files) = shoot("ask", 2);
+    // Beside its file an export is `NAME.greycard.jpg`.
+    std::fs::write(dir.join("IMG_0000.greycard.jpg"), b"").unwrap();
+    let app = crate::testing::window(2);
+    let (state, _worker) = crate::testing::state_for(&app, files.clone());
+    {
+        let mut st = state.borrow_mut();
+        st.work.export_queue_file = Some(queue_file(&dir));
+        give_edits(&mut st);
+        let a = entry(&st, &[0, 1], None, "2048");
+        add(&mut st, &app, a);
+    }
+    let asking = || app.global::<crate::OverwriteState>().get_open();
+    app.invoke_export_queue_run();
+    assert!(asking());
+    {
+        let st = state.borrow();
+        assert!(st.work.exporting.is_none(), "nothing written yet");
+        assert!(st.work.queue_run.as_ref().is_some_and(|r| r.set.is_none()));
+    }
+    app.global::<crate::OverwriteState>().invoke_answered(0);
+    {
+        let st = state.borrow();
+        assert!(st.work.queue_run.is_none() && st.work.exporting.is_none());
+        assert_eq!(st.work.export_queue.len(), 1, "left queued");
+        assert_eq!(st.work.export_queue[0].frames.len(), 2);
+    }
+    app.invoke_export_queue_run();
+    assert!(asking());
+    app.global::<crate::OverwriteState>().invoke_answered(1);
+    {
+        let st = state.borrow();
+        let set = st.work.exporting.clone().expect("the set, sent");
+        assert_eq!(set.on_exists, crate::export::OnExists::Increment);
+        let run = st.work.queue_run.as_ref().expect("the run");
+        assert!(run.set.as_ref().is_some_and(|s| Arc::ptr_eq(s, &set)));
+    }
+    frame(&app, &state, 0, exported("/nowhere/out/IMG_0000-1.jpg"));
+    frame(&app, &state, 1, exported("/nowhere/out/IMG_0001.jpg"));
+    finish(&app, &state);
+    assert!(state.borrow().work.export_queue.is_empty());
+    crate::testing::remove_dir_retry(&dir);
+}

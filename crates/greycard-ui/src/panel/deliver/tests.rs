@@ -962,12 +962,17 @@ fn ctrl_e_sends_the_selection_again_once_an_export_has_set_the_sheet() {
     ctrl_e();
     assert!(!app.get_export_open(), "no sheet");
     assert!(ASKED.with(|a| a.borrow().is_none()), "no dialog");
+    // The file of its name is there from the first: asked about, and
+    // Use unique names writes beside it.
+    assert!(app.global::<crate::OverwriteState>().get_open());
+    assert!(state.borrow().work.exporting.is_none());
+    app.global::<crate::OverwriteState>().invoke_answered(1);
     let set = state
         .borrow()
         .work
         .exporting
         .clone()
-        .expect("the selection, at once");
+        .expect("the selection, once answered");
     assert_eq!(set.folder.as_deref(), Some(out.as_path()));
     written("frame-1.jpg");
     state.borrow_mut().work.exporting = None;
@@ -1420,7 +1425,7 @@ fn overwrite_names_every_file_there_and_waits_for_an_answer() {
     assert_eq!(app.get_status(), "export canceled");
     assert!(state.borrow().work.exporting.is_none() && !state.borrow().work.export_choosing);
 
-    // Keep both: the set, under Increment.
+    // Use unique names: the set, under Increment.
     ask();
     app.global::<crate::OverwriteState>().invoke_answered(1);
     let set = state.borrow().work.exporting.clone().expect("the set");
@@ -1434,6 +1439,19 @@ fn overwrite_names_every_file_there_and_waits_for_an_answer() {
     let set = state.borrow().work.exporting.clone().expect("the set");
     assert_eq!(set.on_exists, export::OnExists::Overwrite);
     state.borrow_mut().work.exporting = None;
+
+    // Skip: the set, under Skip, which leaves the two there.
+    ask();
+    app.global::<crate::OverwriteState>().invoke_answered(3);
+    let set = state.borrow().work.exporting.clone().expect("the set");
+    assert_eq!(set.on_exists, export::OnExists::Skip);
+    state.borrow_mut().work.exporting = None;
+
+    // Asked whatever the sheet's own choice: under Increment too.
+    app.set_export_on_exists("Increment".into());
+    ask();
+    app.global::<crate::OverwriteState>().invoke_answered(0);
+    app.set_export_on_exists("Overwrite".into());
 
     // Nothing there: no question.
     for i in [0, 2] {

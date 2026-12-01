@@ -1041,6 +1041,7 @@ mod tests {
         let mut st = s.state.borrow_mut();
         st.work.queue_run = Some(crate::panel::export_queue::Run {
             entry: 2,
+            go_on: false,
             set: None,
             at: Vec::new(),
             done: vec![false; 2],

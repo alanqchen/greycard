@@ -2619,22 +2619,29 @@ msgid "Fill"
 msgstr "Remplir"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Overwrite writes over this file:"
-msgstr "Écraser remplace ce fichier :"
+#, fuzzy
+msgid "This file already exists:"
+msgstr "Ce fichier sera supprimé :"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Overwrite writes over each of these files:"
-msgstr "Écraser remplace chacun de ces fichiers :"
+#, fuzzy
+msgid "These files already exist:"
+msgstr "Ces fichiers seront supprimés :"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Keep both writes each beside the one there, under the next free name."
+#, fuzzy
+msgid ""
+"Overwrite writes over them, Skip leaves them and exports the rest, and Use "
+"unique names writes each beside the one there, under the next free name."
 msgstr ""
 "Conserver les deux crée chaque fichier à côté de l'existant, sous le "
 "prochain nom disponible."
 
+#. Files already there: write beside them, under free names
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Keep both"
-msgstr "Conserver les deux"
+#, fuzzy
+msgid "Use unique names"
+msgstr "absente de {name}"
 
 #: crates/greycard-slint/ui/panel/preset-sheet.slint
 msgid "Save preset"
@@ -6904,8 +6911,8 @@ msgstr[0] "{n} fichier existe déjà"
 msgstr[1] "{n} fichiers existent déjà"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "{title}: overwrite?"
-msgstr "{title} : écraser ?"
+msgid "{title}: overwrite, skip or use unique names?"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "export canceled"
@@ -10151,6 +10158,18 @@ msgstr "Vérification..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
+
+#~ msgid "Overwrite writes over this file:"
+#~ msgstr "Écraser remplace ce fichier :"
+
+#~ msgid "Overwrite writes over each of these files:"
+#~ msgstr "Écraser remplace chacun de ces fichiers :"
+
+#~ msgid "Keep both"
+#~ msgstr "Conserver les deux"
+
+#~ msgid "{title}: overwrite?"
+#~ msgstr "{title} : écraser ?"
 
 #~ msgid "Paste mask"
 #~ msgstr "Coller le masque"

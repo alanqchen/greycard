@@ -2229,21 +2229,30 @@ pub(crate) struct Pending {
     pub(crate) stems: Vec<String>,
 }
 
-/// `start_set`, unless the policy is Overwrite and some of the files
-/// the set would write are there: then the overwrite sheet names every
-/// one of them and the set waits for its answer. Only an export the
-/// editor names the files of comes here; a file the desktop's chooser
-/// named was confirmed in the chooser. The set's stems are named once,
-/// so the question and the set take the same names.
-fn start_or_ask(st: &mut State, app: &App, set: Pending, on_exists: export::OnExists) {
-    if on_exists == export::OnExists::Overwrite {
+/// `start_set`, unless some of the files the set would write are
+/// there, whatever its policy: then the sheet names every one of them
+/// and the set waits for its answer (overwrite, skip, unique names or
+/// cancel), none handed back meanwhile (`State::export_pending` holds
+/// it). Only an export the editor names the files of comes here; a file
+/// the desktop's chooser named was confirmed in the chooser. The set's
+/// stems are named once, so the question and the set take the same
+/// names.
+pub(crate) fn start_or_ask(
+    st: &mut State,
+    app: &App,
+    set: Pending,
+    on_exists: export::OnExists,
+) -> Option<Arc<queue::Set>> {
+    {
+        // The names as Overwrite takes them: the plain ones, which are
+        // the ones that can be there.
         let there: Vec<PathBuf> = queue::named_as(
             &set_sources(&set.frames),
             &set.stems,
             set.folder.as_deref(),
             set.sub.as_deref(),
             set.settings.format,
-            on_exists,
+            export::OnExists::Overwrite,
         )
         .into_iter()
         .map(|(path, _)| path)
@@ -2264,18 +2273,26 @@ fn start_or_ask(st: &mut State, app: &App, set: Pending, on_exists: export::OnEx
                 .set_files(ModelRc::new(VecModel::from(files)));
             app.set_export_open(false);
             app.global::<crate::OverwriteState>().set_open(true);
-            app.set_status(tr!("{title}: overwrite?", title = title).into());
+            app.set_status(
+                tr!(
+                    "{title}: overwrite, skip or use unique names?",
+                    title = title
+                )
+                .into(),
+            );
             // One question at a time: another Export waits for this.
             st.work.export_choosing = true;
             st.work.export_pending = Some(set);
-            return;
+            return None;
         }
     }
-    start_set(st, app, set, on_exists);
+    start_set(st, app, set, on_exists)
 }
 
-/// The overwrite sheet's answer: 0 no, 1 keep both (the set under
-/// Increment), 2 overwrite.
+/// The sheet's answer: 0 cancel, 1 unique names (the set under
+/// Increment), 2 overwrite, 3 skip the files that are there. The export
+/// queue's run, when the set was its, takes the set or ends
+/// (`export_queue::asked`).
 fn overwrite_answered(st: &mut State, app: &App, answer: i32) {
     app.global::<crate::OverwriteState>().set_open(false);
     let Some(p) = st.work.export_pending.take() else {
@@ -2284,13 +2301,16 @@ fn overwrite_answered(st: &mut State, app: &App, answer: i32) {
     let on_exists = match answer {
         1 => export::OnExists::Increment,
         2 => export::OnExists::Overwrite,
+        3 => export::OnExists::Skip,
         _ => {
             st.work.export_choosing = false;
             app.set_status(tr!("export canceled").into());
+            crate::panel::export_queue::asked(st, app, None);
             return;
         }
     };
-    start_set(st, app, p, on_exists);
+    let set = start_set(st, app, p, on_exists);
+    crate::panel::export_queue::asked(st, app, set);
 }
 
 /// The Subfolder field as the export reads it: the line under the
@@ -2597,6 +2617,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     .is_some_and(|set| st.work.jobs.of_set(set) == Some(id))
             };
             if ours {
+                // Its own Stop ends this set alone: a queue's run goes
+                // on to the next (`export_queue::set_done`).
+                if let Some(run) = state.borrow_mut().work.queue_run.as_mut() {
+                    run.go_on = true;
+                }
                 app.invoke_export_stop();
                 return;
             }

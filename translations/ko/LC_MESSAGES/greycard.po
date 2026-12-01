@@ -2595,20 +2595,27 @@ msgid "Fill"
 msgstr "채우기"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Overwrite writes over this file:"
-msgstr "'덮어쓰기'는 다음 파일을 덮어씁니다:"
+#, fuzzy
+msgid "This file already exists:"
+msgstr "다음 파일이 제거됩니다:"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Overwrite writes over each of these files:"
-msgstr "'덮어쓰기'는 다음 파일을 각각 덮어씁니다:"
+#, fuzzy
+msgid "These files already exist:"
+msgstr "다음 파일이 제거됩니다:"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Keep both writes each beside the one there, under the next free name."
+#, fuzzy
+msgid ""
+"Overwrite writes over them, Skip leaves them and exports the rest, and Use "
+"unique names writes each beside the one there, under the next free name."
 msgstr "'모두 유지'는 기존 파일 옆에 다음으로 비어 있는 이름으로 각각 씁니다."
 
+#. Files already there: write beside them, under free names
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Keep both"
-msgstr "모두 유지"
+#, fuzzy
+msgid "Use unique names"
+msgstr "{name}에 없습니다"
 
 #: crates/greycard-slint/ui/panel/preset-sheet.slint
 msgid "Save preset"
@@ -6660,8 +6667,8 @@ msgid_plural "{n} files are there already"
 msgstr[0] "파일 {n}개가 이미 있습니다"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "{title}: overwrite?"
-msgstr "{title}: 덮어쓰시겠습니까?"
+msgid "{title}: overwrite, skip or use unique names?"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "export canceled"
@@ -9703,6 +9710,18 @@ msgstr "확인 중..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
+
+#~ msgid "Overwrite writes over this file:"
+#~ msgstr "'덮어쓰기'는 다음 파일을 덮어씁니다:"
+
+#~ msgid "Overwrite writes over each of these files:"
+#~ msgstr "'덮어쓰기'는 다음 파일을 각각 덮어씁니다:"
+
+#~ msgid "Keep both"
+#~ msgstr "모두 유지"
+
+#~ msgid "{title}: overwrite?"
+#~ msgstr "{title}: 덮어쓰시겠습니까?"
 
 #~ msgid "Paste mask"
 #~ msgstr "마스크 붙여넣기"

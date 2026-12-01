@@ -1,7 +1,8 @@
-// The overwrite sheet: an export whose policy is Overwrite, about to
-// write over files that are there, names every one of them first.
-// Keep both (the next free name, as Increment writes) is the default
-// and Enter's; Overwrite is red, never the default and never Enter's:
+// The sheet an export asks with when files of its names are there
+// already, whatever its policy: it names every one of them, and takes
+// Overwrite, Skip (leave those, write the rest), Cancel, or Use unique
+// names (the next free name, as Increment writes), which is the default
+// and Enter's. Overwrite is red, never the default and never Enter's:
 // only a click reaches it (the delete sheet's rule).
 
 import { Theme } from "../theme.slint";
@@ -12,10 +13,10 @@ export component OverwriteSheet inherits ModalSheet {
     in property <string> overwrite-title;
     /// The files that are there, one a line, by their whole paths.
     in property <[string]> overwrite-files;
-    /// 0 no, 1 keep both, 2 overwrite.
+    /// 0 cancel, 1 unique names, 2 overwrite, 3 skip.
     callback overwrite-answered(int);
 
-    card-width: 520px;
+    card-width: 560px;
     auto-focus: true;
     handle-return: true;
     swallow-keys: true;
@@ -31,8 +32,8 @@ export component OverwriteSheet inherits ModalSheet {
     }
     Text {
         text: root.overwrite-files.length == 1
-            ? @tr("Overwrite writes over this file:")
-            : @tr("Overwrite writes over each of these files:");
+            ? @tr("This file already exists:")
+            : @tr("These files already exist:");
         font-size: Theme.font-sm;
         color: Theme.text-secondary;
     }
@@ -52,7 +53,7 @@ export component OverwriteSheet inherits ModalSheet {
         }
     }
     Text {
-        text: @tr("Keep both writes each beside the one there, under the next free name.");
+        text: @tr("Overwrite writes over them, Skip leaves them and exports the rest, and Use unique names writes each beside the one there, under the next free name.");
         font-size: Theme.font-sm;
         color: Theme.text-secondary;
         wrap: word-wrap;
@@ -60,17 +61,23 @@ export component OverwriteSheet inherits ModalSheet {
     Rectangle { height: Theme.space-2; }
     HorizontalLayout {
         spacing: Theme.space-2;
-        PanelButton {
-            text: @tr("Cancel");
-            clicked => { root.overwrite-answered(0); }
-        }
         DangerButton {
             text: @tr("Overwrite");
             icon: @image-url("../icons/save.svg");
             clicked => { root.overwrite-answered(2); }
         }
+        skip-button := PanelButton {
+            // Files already there: leave them, export the rest
+            text: @tr("Skip");
+            clicked => { root.overwrite-answered(3); }
+        }
         PanelButton {
-            text: @tr("Keep both");
+            text: @tr("Cancel");
+            clicked => { root.overwrite-answered(0); }
+        }
+        unique-button := PanelButton {
+            // Files already there: write beside them, under free names
+            text: @tr("Use unique names");
             primary: true;
             clicked => { root.overwrite-answered(1); }
         }

@@ -2619,22 +2619,29 @@ msgid "Fill"
 msgstr "Riempi"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Overwrite writes over this file:"
-msgstr "Sovrascrivi scrive sopra questo file:"
+#, fuzzy
+msgid "This file already exists:"
+msgstr "Questo file verrà rimosso:"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Overwrite writes over each of these files:"
-msgstr "Sovrascrivi scrive sopra ciascuno di questi file:"
+#, fuzzy
+msgid "These files already exist:"
+msgstr "Questi file verranno rimossi:"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Keep both writes each beside the one there, under the next free name."
+#, fuzzy
+msgid ""
+"Overwrite writes over them, Skip leaves them and exports the rest, and Use "
+"unique names writes each beside the one there, under the next free name."
 msgstr ""
 "Mantieni entrambi scrive ciascuno accanto a quello esistente, col primo nome "
 "libero."
 
+#. Files already there: write beside them, under free names
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-msgid "Keep both"
-msgstr "Mantieni entrambi"
+#, fuzzy
+msgid "Use unique names"
+msgstr "non in {name}"
 
 #: crates/greycard-slint/ui/panel/preset-sheet.slint
 msgid "Save preset"
@@ -6857,8 +6864,8 @@ msgstr[0] "{n} file esiste già"
 msgstr[1] "{n} file esistono già"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "{title}: overwrite?"
-msgstr "{title}: sovrascrivere?"
+msgid "{title}: overwrite, skip or use unique names?"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "export canceled"
@@ -10053,6 +10060,18 @@ msgstr "Verifica..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "la pagina della release è aperta nel browser: {url}"
+
+#~ msgid "Overwrite writes over this file:"
+#~ msgstr "Sovrascrivi scrive sopra questo file:"
+
+#~ msgid "Overwrite writes over each of these files:"
+#~ msgstr "Sovrascrivi scrive sopra ciascuno di questi file:"
+
+#~ msgid "Keep both"
+#~ msgstr "Mantieni entrambi"
+
+#~ msgid "{title}: overwrite?"
+#~ msgstr "{title}: sovrascrivere?"
 
 #~ msgid "Paste mask"
 #~ msgstr "Incolla maschera"
