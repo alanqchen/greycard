@@ -6948,6 +6948,21 @@ export component App inherits Window {
             }
         }
     }
+    // The left panel shut: its handle, just right of the module strip
+    // (§769); open, it shuts from its header. Drawn before the strips,
+    // so their hover cards, which reach out over it, stay on top.
+    if root.left-hidden: left-handle := EdgeStrip {
+        x: Theme.sidebar-strip;
+        y: root.top-h;
+        width: Theme.edge-handle;
+        height: root.height - root.top-h - root.strip-room - root.edge-b;
+        inner-border: true;
+        // View menu
+        label: @tr("Left panel");
+        words: @tr("Show panel");
+        icon: @image-url("icons/chevron-right.svg");
+        clicked => { root.left-hidden = false; root.panes-by-hand(true, false, false); keys.focus(); }
+    }
     // The modules down the left edge and the module's tools down the
     // right (§769).
     SidebarStrip {
@@ -6977,20 +6992,6 @@ export component App inherits Window {
         foot: root.workspace == "develop" ? root.develop-tool-foot : [];
         lit: root.tool-lit;
         chosen(id) => { root.tool-chosen(id); keys.focus(); }
-    }
-    // The left panel shut: its handle, just right of the module strip
-    // (§769); open, it shuts from its header.
-    if root.left-hidden: left-handle := EdgeStrip {
-        x: Theme.sidebar-strip;
-        y: root.top-h;
-        width: Theme.edge-handle;
-        height: root.height - root.top-h - root.strip-room - root.edge-b;
-        inner-border: true;
-        // View menu
-        label: @tr("Left panel");
-        words: @tr("Show panel");
-        icon: @image-url("icons/chevron-right.svg");
-        clicked => { root.left-hidden = false; root.panes-by-hand(true, false, false); keys.focus(); }
     }
     if root.strip-hidden: bottom-strip := EdgeStrip {
         x: root.foot-l;
