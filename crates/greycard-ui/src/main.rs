@@ -1015,6 +1015,7 @@ impl State {
                 settle_for: None,
                 laid: None,
                 zoom_back: None,
+                zoom_glide: None,
                 stood_view: None,
                 zoom_free: false,
                 renderer: None,

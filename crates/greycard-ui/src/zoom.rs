@@ -149,6 +149,36 @@ pub fn in_view(view: (u32, u32), zoom: f32, center: (f32, f32), image: (u32, u32
     shows(view.0, center.0, image.0) && shows(view.1, center.1, image.1)
 }
 
+/// How long a zoom's glide takes, from the view it left to the one it
+/// lands on: a click on the picture, the zoom keys, the Navigator's.
+pub const GLIDE: std::time::Duration = std::time::Duration::from_millis(180);
+
+/// The view a share `t` of the glide's time from `from` to `to`, each a
+/// zoom (display pixels per image pixel, as drawn) and the image point
+/// at the view's center. The zoom is `z0 · (z1/z0)^(1 − (1 − t)²)`: on a
+/// log scale, so each step reads as the same change of size, and eased
+/// out, quick at first and landing softly. The center goes so that the
+/// image point both views put at the same place on screen (a click's)
+/// stays there all the way. Views of one zoom slide, eased the same.
+pub fn between(from: (f32, (f32, f32)), to: (f32, (f32, f32)), t: f32) -> (f32, (f32, f32)) {
+    let (z0, c0) = from;
+    let (z1, c1) = to;
+    let t = t.clamp(0.0, 1.0);
+    if z0 <= 0.0 || z1 <= 0.0 {
+        return to;
+    }
+    let eased = 1.0 - (1.0 - t) * (1.0 - t);
+    let z = z0 * (z1 / z0).powf(eased);
+    if (z1 - z0).abs() <= z1 * 1e-4 {
+        let lerp = |a: f32, b: f32| a + (b - a) * eased;
+        return (z, (lerp(c0.0, c1.0), lerp(c0.1, c1.1)));
+    }
+    // The point held: (p - c0) z0 = (p - c1) z1 on each axis.
+    let held = |a: f32, b: f32| (z1 * b - z0 * a) / (z1 - z0);
+    let (px, py) = (held(c0.0, c1.0), held(c0.1, c1.1));
+    (z, (px - (px - c0.0) * z0 / z, py - (py - c0.1) * z0 / z))
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -287,5 +317,33 @@ mod tests {
         // A view too small for the band keeps a pixel of room.
         assert_eq!(matted((10, 1)), (10, 1));
         assert_eq!(matted((1, 1)), (1, 1));
+    }
+
+    /// From fit to 1:1 about a clicked point: the ends are the two
+    /// views, the zoom goes as `z0 · (z1/z0)^(1 − (1 − t)²)`, and the
+    /// point clicked stays under the pointer all the way.
+    #[test]
+    fn a_glide_holds_the_point_both_views_put_in_one_place() {
+        let from = (0.25, (3000.0, 2000.0));
+        // A click 400 px right of the middle, at 1:1 (`zoom_to`).
+        let to = (1.0, (3000.0 + 400.0 / 0.25 - 400.0, 2000.0));
+        assert_eq!(between(from, to, 0.0), from);
+        let end = between(from, to, 1.0);
+        assert!((end.0 - 1.0).abs() < 1e-5);
+        assert!((end.1.0 - to.1.0).abs() < 1e-2 && (end.1.1 - to.1.1).abs() < 1e-2);
+        let (z, _) = between(from, to, 0.5);
+        // Half the time: 1 − (1 − ½)² = ¾ of the way on a log scale.
+        assert!((z - 0.25 * 4f32.powf(0.75)).abs() < 1e-5, "{z}");
+        // The image point under the click: 400 px right of the middle
+        // at both ends and every step between.
+        let clicked = 3000.0 + 400.0 / 0.25;
+        for k in 0..=10 {
+            let (z, c) = between(from, to, k as f32 / 10.0);
+            assert!(((clicked - c.0) * z - 400.0).abs() < 1e-2, "step {k}");
+            assert!((c.1 - 2000.0).abs() < 1e-3);
+        }
+        // One zoom: the center slides.
+        let slid = between((1.0, (0.0, 0.0)), (1.0, (100.0, 50.0)), 0.5);
+        assert_eq!(slid, (1.0, (75.0, 37.5)));
     }
 }

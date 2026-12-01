@@ -2803,6 +2803,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 save_timer: _,
                 image_size: _,
                 zoom: _,
+                zoom_glide: _,
                 mat: _,
                 center: _,
                 seen_told: _,

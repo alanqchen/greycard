@@ -5090,3 +5090,63 @@ fn the_proof_is_in_the_scope_row_and_the_chip_asks_for_the_before() {
     // Before/After is toggled via `\` rather than an overlay chip on the picture.
     assert_eq!(crate::testing::count_id(&app, "Viewport::before-pill"), 0);
 }
+
+/// A zoom glides: a click from fit to 1:1 starts where the view was,
+/// each frame's step moves it on with the clicked point held in place,
+/// and after `zoom::GLIDE` it lands on the zoom asked for, the readout
+/// saying that zoom all the way; a wheel meanwhile takes over.
+#[test]
+fn a_zoom_glides_to_its_level_and_a_wheel_takes_over() {
+    let app = window(1);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    {
+        let mut st = state.borrow_mut();
+        st.develop.image_size = (6000, 4000);
+        st.develop.center = (3000.0, 2000.0);
+    }
+    crate::testing::settle(&app);
+    GLIDES.with(|g| g.set(true));
+    let fitted = view_now(&state.borrow(), &app);
+    let (mx, my) = (
+        app.get_view_width() as f32 / 2.0 / app.window().scale_factor() + 100.0,
+        app.get_view_height() as f32 / 2.0 / app.window().scale_factor(),
+    );
+    app.invoke_zoom_to(1.0, mx, my);
+    {
+        let st = state.borrow();
+        let glide = st.develop.zoom_glide.expect("gliding");
+        assert_eq!((glide.from, glide.asked), (fitted, 1.0));
+        assert_eq!(view_now(&st, &app), fitted, "it starts where the view was");
+    }
+    // A step part way: between the two, the clicked point held.
+    std::thread::sleep(std::time::Duration::from_millis(60));
+    glide_step(&mut state.borrow_mut(), &app);
+    let (z, c) = view_now(&state.borrow(), &app);
+    assert!(z > fitted.0 && z < 1.0, "{z}");
+    let scale = app.window().scale_factor();
+    let off = 100.0 * scale;
+    let clicked = fitted.1.0 + off / fitted.0;
+    assert!(((clicked - c.0) * z - off).abs() < 0.5, "the point held");
+    // Done: the level asked for.
+    std::thread::sleep(zoom::GLIDE);
+    glide_step(&mut state.borrow_mut(), &app);
+    {
+        let st = state.borrow();
+        assert!(st.develop.zoom_glide.is_none());
+        assert_eq!(st.develop.zoom, 1.0);
+    }
+    // Back to fit, and a wheel part way: the glide ends where the wheel
+    // left it, fit not forced after.
+    app.invoke_reset_view();
+    assert!(state.borrow().develop.zoom_glide.is_some());
+    state.borrow_mut().develop.zoom *= 1.1;
+    let wheeled = state.borrow().develop.zoom;
+    std::thread::sleep(zoom::GLIDE);
+    glide_step(&mut state.borrow_mut(), &app);
+    assert!(state.borrow().develop.zoom_glide.is_none());
+    assert_eq!(state.borrow().develop.zoom, wheeled);
+    GLIDES.with(|g| g.set(false));
+}

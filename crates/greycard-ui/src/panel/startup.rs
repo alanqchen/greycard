@@ -1300,6 +1300,10 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                             at.elapsed().as_secs_f64() * 1e3
                         );
                     }
+                    // A zoom gliding to where a click or key put it: this
+                    // frame's step, before the loupe's or the develop's
+                    // view is laid out from it.
+                    crate::panel::viewport::glide_step(st, &app);
                     let Landing {
                         pending,
                         loupe,
@@ -1386,7 +1390,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     }
                     // The readout, from the one place the zoom is settled
                     // per frame, so it cannot go stale.
-                    let label = zoom_label(st.develop.zoom);
+                    // A glide says the zoom it lands on, not each step's.
+                    let label =
+                        zoom_label(st.develop.zoom_glide.map_or(st.develop.zoom, |g| g.asked));
                     if app.get_zoom_text() != label {
                         app.set_zoom_text(label);
                     }
