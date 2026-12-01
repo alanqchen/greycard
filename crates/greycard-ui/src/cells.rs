@@ -461,17 +461,6 @@ pub(crate) fn renumber(app: &App) {
     app.set_grid_shape(serial);
 }
 
-/// Row `row`'s shape as the layout has it, zero for not known.
-pub(crate) fn aspect(app: &App, row: usize) -> f32 {
-    shared(app)
-        .shape
-        .borrow()
-        .aspects
-        .get(row)
-        .copied()
-        .unwrap_or(0.0)
-}
-
 /// Whether either view has a cell for `row`.
 pub(crate) fn has_cell(app: &App, row: usize) -> bool {
     shared(app)

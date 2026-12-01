@@ -522,21 +522,23 @@ pub fn picture_room(cell: f32, aspect: f32) -> f32 {
     (2.0 * INSET + inner * aspect).round().min(cell).max(0.0)
 }
 
-/// The pitch of a row of 3:2 frames, the common row, which a wheel's
-/// notch is a third of.
+/// The pitch of the grid's rows, every one a square's room, which a
+/// wheel's notch is a third of.
 pub fn common_pitch(cell: f32) -> f32 {
-    row_pitch(picture_room(cell, UNKNOWN_ASPECT))
+    row_pitch(picture_room(cell, 1.0))
 }
 
 /// Where a frame sits on the shaped grid: its column, its grid row,
-/// the headings above it with its own, and its row's top from the
-/// padding and the folder tiles.
+/// the headings above it with its own, its row's top from the padding
+/// and the folder tiles, and its row's picture room, which every cell
+/// of the row takes, its own picture centred in it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Place {
     pub col: i32,
     pub line: i32,
     pub heads: i32,
     pub y: f32,
+    pub room: f32,
 }
 
 /// The grid's rows laid out once: each row's first frame, its top, and
@@ -668,6 +670,7 @@ impl Layout {
             line: line as i32,
             heads: self.heads[line],
             y: self.tops[line],
+            room: self.rooms[line],
         })
     }
 
@@ -1280,8 +1283,9 @@ mod tests {
         assert_eq!(picture_room(cell, 1.0), cell);
         assert_eq!(picture_room(cell, 2.0 / 3.0), 120.0);
         assert_eq!(picture_room(cell, 0.0), 120.0);
-        // The wheel's notch is a third of that row.
-        assert_eq!(common_pitch(cell), 162.0);
+        // The grid's rows are square, and the wheel's notch a third
+        // of one.
+        assert_eq!(common_pitch(cell), cell + LABEL + GAP);
         // A camera's thumbnail, 176 by 117, rounds to the same room.
         assert_eq!(picture_room(cell, 117.0 / 176.0), 120.0);
         // A portrait is held to the square it had.
@@ -1322,7 +1326,8 @@ mod tests {
                 col: 1,
                 line: 2,
                 heads: 0,
-                y: 380.0
+                y: 380.0,
+                room: 120.0
             })
         );
         // The frame two rows under it, revealed from the top, comes up

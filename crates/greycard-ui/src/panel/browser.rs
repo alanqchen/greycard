@@ -1657,17 +1657,14 @@ pub(crate) fn grid_layout(app: &App) {
                 ..GridPlace::default()
             };
         };
-        let aspect = if shape == cells::SQUARE {
-            1.0
-        } else {
-            cells::aspect(&app, i.max(0) as usize)
-        };
+        // The row's room, not the picture's own: every cell of a row
+        // is as tall as its tallest picture, a shorter one centred.
         GridPlace {
             col: p.col,
             line: p.line,
             heads: p.heads,
             y: p.y,
-            pic: grid::picture_room(cell, aspect),
+            pic: p.room,
         }
     });
     let weak = app.as_weak();
@@ -1794,14 +1791,11 @@ fn hold_strip(app: &App, before: &strip::Layout) {
     ));
 }
 
-/// The `shape` the window passes the layout's questions now: the
-/// layout's number, or square in the lightbox.
-pub(crate) fn grid_shape(app: &App) -> i32 {
-    if app.get_lightbox() {
-        cells::SQUARE
-    } else {
-        app.get_grid_shape()
-    }
+/// The `shape` the window passes the grid layout's questions: square,
+/// every row one known height whatever the pictures' shapes, so the
+/// rows never move as pictures come in (`grid-shape-at`).
+pub(crate) fn grid_shape(_app: &App) -> i32 {
+    cells::SQUARE
 }
 
 /// Frame `c`'s picture's shape as its cell shows it, height over

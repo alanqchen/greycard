@@ -893,9 +893,9 @@ export component GridSheet inherits Rectangle {
                 for c in root.cells: cell := Rectangle {
                     property <int> i: c.row;
                     property <Thumb> t: c.thumb;
-                    // At the top of its row, its height its own picture's:
-                    // a row is as tall as its tallest picture, and a
-                    // landscape beside a portrait keeps the row's top.
+                    // At the top of its row and as tall as every row: a
+                    // square's room, the picture centred in it whatever
+                    // its shape, so a row never moves as pictures come.
                     property <GridPlace> p: root.place(i);
                     // As the strip has it: the set on the
                     // selection's ground, the current frame ringed.
@@ -1022,13 +1022,17 @@ export component GridSheet inherits Rectangle {
                         : self.box-h;
                     // Where the picture is drawn in its box.
                     property <length> pic-x: Theme.space-1 + (self.box-w - self.shown-w) / 2;
+                    // The name's line ends just above the picture, and
+                    // the stars' line starts just below it: against the
+                    // picture, whatever its shape, not the cell's edges.
+                    property <length> name-y: self.pic-y - Theme.space-1 - self.top-rail;
                     property <length> pic-y: self.top-rail + Theme.space-1 + (self.box-h - self.shown-h) / 2;
                     // The top line: the file's name, cut short in its
                     // middle to the cell, and "+JPEG" at its right for a
                     // raw with the camera's JPEG beside it.
                     if !root.lightbox: Rectangle {
                         x: Theme.space-1;
-                        y: 0;
+                        y: cell.name-y;
                         width: cell.box-w;
                         height: cell.top-rail;
                         // The whole name's width, so the elision stays
@@ -1068,7 +1072,8 @@ export component GridSheet inherits Rectangle {
                                 row-hover: ct.has-hover;
                                 shape: root.grid-shape;
                                 // Over the name, not the picture.
-                                hover: ct.has-hover && ct.mouse-y < cell.top-rail;
+                                hover: ct.has-hover && ct.mouse-y >= cell.name-y
+                                    && ct.mouse-y < cell.name-y + cell.top-rail;
                                 pointer-x: ct.mouse-x;
                                 pointer-y: ct.mouse-y;
                                 downs: ct.downs;
@@ -1130,7 +1135,7 @@ export component GridSheet inherits Rectangle {
                     // its picture, on the sheet's one phase.
                     if !root.lightbox && t.queue-busy: Rectangle {
                         x: (parent.width - self.width) / 2;
-                        y: parent.top-rail + parent.p.pic - Theme.space-1 - 3px - Theme.space-2;
+                        y: parent.bot-y - Theme.space-1 - 3px - Theme.space-2;
                         width: min(60px, parent.width - 4 * Theme.space-1);
                         height: 3px;
                         border-radius: 1.5px;
@@ -1251,7 +1256,7 @@ export component GridSheet inherits Rectangle {
                         - 2 * min(self.rail-glyph, 11px) - 4px;
                     property <length> stars-room: self.flags-at - 3px - Theme.space-1;
                     property <bool> flags-fit: self.stars-room >= max(1, root.meta-stars) * 7.5px - 1.5px;
-                    property <length> bot-y: self.top-rail + self.p.pic;
+                    property <length> bot-y: self.pic-y + self.shown-h + Theme.space-1;
                     g-stars := CellStars {
                         visible: !root.lightbox;
                         x: Theme.space-1;

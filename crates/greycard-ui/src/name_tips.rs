@@ -184,17 +184,15 @@ fn the_grids_names_and_folders_cut_short_come_up_whole() {
     // The picture under the name says nothing.
     rest(&app, (long.0, long.1 + 40.0));
     assert_eq!(app.get_tip_text(), "", "nothing over the picture");
-    // A re-flow, a picture's shape come in, moves the cells under a
-    // still pointer: the name goes with it.
+    // A shape come in moves no cell, the grid's rows being square:
+    // the name stays up.
     rest(&app, long);
     assert_eq!(app.get_tip_text(), LONG);
     assert!(crate::cells::note_aspect(&app, 1, 0.5));
     assert!(crate::cells::take_aspects(&app));
     slint::platform::update_timers_and_animations();
-    assert_eq!(app.get_tip_text(), "", "a re-flow took the name down");
-    mock_elapsed_time(Duration::from_secs(2));
-    slint::platform::update_timers_and_animations();
-    assert_eq!(app.get_tip_text(), "", "and put up none while still");
+    assert_eq!(app.get_tip_text(), LONG, "no re-flow, the name still up");
+    away(&app);
     let long = *texts(&app, LONG)
         .iter()
         .find(|p| p.1 > 100.0)
@@ -242,9 +240,9 @@ fn the_grids_names_and_folders_cut_short_come_up_whole() {
     says_the_whole(&app, tile_at, Some(day), tile, PointerEventButton::Left);
 }
 
-/// The grid scrolled, and holding its rows in place as pictures bring
-/// their shapes in, moves no other control: the word over a header
-/// button stays up.
+/// The grid scrolled, and pictures bringing their shapes in, which
+/// move none of its square rows, moves no other control: the word over
+/// a header button stays up.
 #[test]
 fn the_grid_holding_its_place_leaves_a_buttons_word_up() {
     let names: Vec<String> = (0..300).map(|i| format!("f{i:03}.CR3")).collect();
@@ -274,7 +272,10 @@ fn the_grid_holding_its_place_leaves_a_buttons_word_up() {
     }
     crate::panel::browser::reshape(&app);
     slint::platform::update_timers_and_animations();
-    assert_ne!(app.get_grid_scroll(), scroll, "the sheet held its place");
+    assert!(
+        (app.get_grid_scroll() - scroll).abs() < 0.01,
+        "the rows did not move"
+    );
     assert_eq!(
         app.get_tip_text(),
         "Sort: Capture time",

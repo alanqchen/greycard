@@ -581,11 +581,10 @@ fn a_row_carries_its_picture_while_a_view_has_a_cell_for_it() {
     let (state, _worker) = crate::testing::state_for(&app, files.clone());
     let pictured = |row: usize| app.get_thumbs().row_data(row).unwrap().image.size().width;
     app.set_grid_open(true);
-    // Eight columns of frames with no picture yet, laid out as
-    // 3:2, 162 apart: four rows and a part on screen, cells for rows
-    // 0 to 7, frames 0 to 63.
+    // Eight columns of square rows, 218 apart: three rows and a part
+    // on screen, cells for rows 0 to 6, frames 0 to 55.
     app.invoke_grid_range(0.0, 773.0, 8, 0.0);
-    assert_eq!(cells::window(&app, cells::View::Grid), (0, 64));
+    assert_eq!(cells::window(&app, cells::View::Grid), (0, 56));
     deliver(
         &app,
         Outcome::Thumbnails(crate::thumbpool::Batch::of(
@@ -701,9 +700,9 @@ fn a_batch_left_over_a_turn_is_taken_on_the_next() {
 /// `ListView` making one for each row, so the model's count is the
 /// count made.
 /// The grid of the tests' window, six 176 cells across, over
-/// `count` frames with no picture yet, each laid out as 3:2.
-fn shaped(count: i32) -> grid::Layout {
-    grid::Layout::new(176.0, 6, count, &[], |_| 0.0)
+/// `count` frames, every row square.
+fn sheet(count: i32) -> grid::Layout {
+    grid::Layout::square(176.0, 6, count, &[])
 }
 
 /// The top of the grid row frame `frame` is on, from the sheet's
@@ -765,13 +764,11 @@ fn five_thousand() -> (App, Rc<Shared>, Vec<PathBuf>) {
     (app, state, files)
 }
 
-/// The pictures' shapes lay the grid's rows out: landscapes close
-/// the rows up by the plate a square cell had, a portrait raises its
-/// row alone, its neighbors at the row's top, and a shape that comes
-/// in above the screen moves the scroll with it, so what is on
-/// screen stays where it was.
+/// The grid's rows are square whatever the pictures' shapes: every
+/// cell of every row a square's room, a landscape centred in it, so a
+/// shape coming in, above the screen or on it, moves nothing.
 #[test]
-fn the_rows_take_the_pictures_shapes_and_the_screen_stays_put() {
+fn the_grids_rows_stay_square_as_the_shapes_come_in() {
     use crate::panel::deliver::deliver;
     let app = window(120);
     app.window()
@@ -782,12 +779,19 @@ fn the_rows_take_the_pictures_shapes_and_the_screen_stays_put() {
     app.set_selected(0);
     press(&app, "g");
     assert_eq!(grid::columns(app.get_grid_w(), 176.0), 6);
+    let place = |i: i32| app.invoke_grid_place(i, 176.0, 6, ModelRc::default(), grid_shape(&app));
+    let before: Vec<_> = (0..120).map(|i| (place(i).y, place(i).pic)).collect();
+    // Scrolled to the eleventh row, landscapes and a portrait come in,
+    // above the screen and on it.
+    let to = row_top(&app, 6, 60);
+    app.invoke_scroll_by(to - app.get_grid_scroll());
+    let was = app.get_grid_scroll();
     deliver(
         &app,
         crate::worker::Outcome::Thumbnails(crate::thumbpool::Batch::of(
             (0..120)
                 .map(|i| match i {
-                    8 => portrait_for(&files, i),
+                    8 | 62 => portrait_for(&files, i),
                     _ => picture_shaped(&files, i, 3, 2),
                 })
                 .collect(),
@@ -797,114 +801,15 @@ fn the_rows_take_the_pictures_shapes_and_the_screen_stays_put() {
         i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
         slint::platform::update_timers_and_animations();
     }
-    let place =
-        |i: i32| app.invoke_grid_place(i, 176.0, 6, ModelRc::default(), app.get_grid_shape());
-    // A row of landscapes: 120 of picture where the square was 176.
-    assert_eq!((place(0).y, place(0).pic), (0.0, 120.0));
-    // The portrait's row: its picture the square, its neighbor's
-    // the landscape's, both at the row's top, 162 down.
-    assert_eq!((place(8).y, place(8).pic), (162.0, 176.0));
-    assert_eq!((place(7).y, place(7).pic), (162.0, 120.0));
-    // The row under it, a square row's pitch further.
-    assert_eq!(place(12).y, 162.0 + 218.0);
-    // The last row: eighteen rows of 162 and one of 218 above it.
-    assert_eq!(row_top(&app, 6, 114), grid::PAD + 18.0 * 162.0 + 218.0);
-    // Scrolled to the eleventh row, a portrait comes for the first
-    // frame: the first row grows by the plate, and the scroll with
-    // it.
-    let to = row_top(&app, 6, 60);
-    app.invoke_scroll_by(to - app.get_grid_scroll());
-    let was = app.get_grid_scroll();
+    let after: Vec<_> = (0..120).map(|i| (place(i).y, place(i).pic)).collect();
+    assert_eq!(after, before, "no row moved or changed height");
+    assert!(
+        after.iter().all(|&(_, pic)| pic == 176.0),
+        "every cell square"
+    );
+    assert_eq!(place(7).y, 176.0 + grid::LABEL + grid::GAP);
+    assert_eq!(app.get_grid_scroll(), was, "the screen stayed put");
     assert_eq!(state.borrow().views.grid_shown.map(|s| s.0), Some(60));
-    deliver(&app, portrait_for(&files, 0));
-    slint::platform::update_timers_and_animations();
-    assert_eq!(place(0).pic, 176.0);
-    assert_eq!(app.get_grid_scroll(), was + 56.0);
-    assert_eq!(state.borrow().views.grid_shown.map(|s| s.0), Some(60));
-}
-
-/// Rows that grow under a selected frame on screen keep it on
-/// screen, whole; and a sheet at its end stays at its end.
-#[test]
-fn shapes_that_come_later_keep_the_selection_and_the_end_in_view() {
-    use crate::panel::deliver::deliver;
-    let app = window(120);
-    // Tall enough for the grid's last four rows to be at its end with
-    // the strip's names under it: the walk below is of that layout.
-    app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 969.0));
-    let files = crate::testing::folder(120);
-    let (state, _worker) = crate::testing::state_for(&app, files.clone());
-    state.borrow_mut().current = Some(0);
-    app.set_selected(0);
-    press(&app, "g");
-    let settle = || {
-        for _ in 0..10 {
-            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
-            slint::platform::update_timers_and_animations();
-        }
-    };
-    let batch = |which: &dyn Fn(usize) -> bool, portrait: bool| {
-        let pictures = (0..120)
-            .filter(|&i| which(i))
-            .map(|i| match portrait {
-                true => portrait_for(&files, i),
-                false => picture_shaped(&files, i, 3, 2),
-            })
-            .collect();
-        deliver(
-            &app,
-            crate::worker::Outcome::Thumbnails(crate::thumbpool::Batch::of(pictures)),
-        );
-        settle();
-    };
-    // Whole on screen: its row's top and its name's foot inside the
-    // sheet.
-    let whole = |i: i32| {
-        let p = app.invoke_grid_place(i, 176.0, 6, ModelRc::default(), app.get_grid_shape());
-        let (y, h, s) = (grid::PAD + p.y, app.get_grid_h(), app.get_grid_scroll());
-        assert!(
-            s <= y && y + p.pic + grid::LABEL <= s + h,
-            "photo {i} at {y} to {}, the sheet {s} to {}",
-            y + p.pic + grid::LABEL,
-            s + h
-        );
-    };
-    let max = || {
-        let count = app.get_thumbs().row_count() as i32;
-        cells::layout(&app, 176.0, 6, count, &[], grid_shape(&app))
-            .max_scroll(app.get_grid_h(), 0.0)
-    };
-    batch(&|_| true, false);
-    // Frame 60 chosen and revealed among landscapes, then every
-    // third frame turns out a portrait: rows above and its own grow.
-    app.set_selected(60);
-    press(&app, Key::Shift);
-    whole(60);
-    batch(&|i| i % 3 == 0, true);
-    whole(60);
-    // End, then more portraits: still at the end, the last frame
-    // whole.
-    press(&app, Key::End);
-    assert_eq!(app.get_selected(), 119);
-    assert_eq!(app.get_grid_scroll(), max());
-    batch(&|i| i % 3 == 1, true);
-    assert_eq!(app.get_grid_scroll(), max());
-    whole(119);
-    // The last four rows landscapes again, End, and up three rows
-    // to the first of them, the sheet still at its end; then those
-    // rows turn portrait, its own and the three under it growing.
-    // The end moves down, and the frame stays whole on screen.
-    batch(&|i| i >= 96, false);
-    press(&app, Key::End);
-    for _ in 0..3 {
-        press(&app, Key::UpArrow);
-    }
-    assert_eq!(app.get_selected(), 101);
-    assert_eq!(app.get_grid_scroll(), max());
-    whole(101);
-    batch(&|i| i >= 96 && i % 3 == 0, true);
-    whole(101);
 }
 
 /// A notch of the wheel that cuts the selected row at the top is
@@ -1714,14 +1619,14 @@ fn the_grid_lays_out_and_reports_what_it_shows() {
     press(&app, "g");
     press(&app, Key::DownArrow);
     // Six 176 cells across the sheet beside the left pane and side
-    // rails, rows of frames with no picture yet laid out as 3:2,
-    // 146 apart: under the title row and single-row header and over
-    // the strip, the sheet shows four rows and part of a fifth, so
-    // the first thirty frames are what the worker is told to make first.
+    // rails, square rows 218 apart: under the title row and
+    // single-row header and over the strip, the sheet shows three rows
+    // and part of a fourth, so the first twenty-four frames are what
+    // the worker is told to make first.
     let grid_h = app.get_grid_h();
     assert_eq!(*steps.borrow(), 6);
     assert_eq!(*seen.borrow(), vec![(0.0, grid_h, 6)]);
-    assert_eq!(shaped(120).visible(0.0, grid_h, 0.0), Some((0, 29)));
+    assert_eq!(sheet(120).visible(0.0, grid_h, 0.0), Some((0, 23)));
     // A frame at the foot of the sheet scrolls it there, and what
     // it says it shows follows the scroll.
     seen.borrow_mut().clear();
@@ -1729,10 +1634,10 @@ fn the_grid_lays_out_and_reports_what_it_shows() {
     // Slint runs the changed handlers with the next event, which
     // in a window is the next frame.
     press(&app, Key::Shift);
-    let scrolled = shaped(120).reveal(0.0, grid_h, 119, 0.0);
-    assert_eq!(scrolled, shaped(120).max_scroll(grid_h, 0.0));
+    let scrolled = sheet(120).reveal(0.0, grid_h, 119, 0.0);
+    assert_eq!(scrolled, sheet(120).max_scroll(grid_h, 0.0));
     assert_eq!(*seen.borrow(), vec![(scrolled, grid_h, 6)]);
-    assert_eq!(shaped(120).visible(scrolled, grid_h, 0.0), Some((90, 119)));
+    assert_eq!(sheet(120).visible(scrolled, grid_h, 0.0), Some((96, 119)));
     // The pane put away, by F7 as in the loupe: the sheet widens
     // and fits more cells a row.
     seen.borrow_mut().clear();
@@ -2223,7 +2128,7 @@ fn wheel(app: &App, x: f32, y: f32, by: f32) {
 fn the_scroll_bar_sits_at_the_sheets_edge_and_its_thumb_drags() {
     let (app, seen) = grid_with_reports(120);
     let grid_h = app.get_grid_h();
-    let max = shaped(120).max_scroll(grid_h, 0.0);
+    let max = sheet(120).max_scroll(grid_h, 0.0);
     let (at, size) = crate::testing::by_id(&app, "GridSheet::band");
     // The band down the sheet's right edge, under the single-row header.
     assert_eq!((at.x, size.width), (1500.0 - app.get_edge_r() - 14.0, 14.0));
@@ -2271,7 +2176,7 @@ fn the_scroll_bar_sits_at_the_sheets_edge_and_its_thumb_drags() {
     assert_eq!(seen.borrow().len(), 3, "{:?}", seen.borrow());
     let to = grid::bar_drag(grid_h, max, to, 60.0);
     assert!((last_scroll(&seen) - to).abs() < 0.01);
-    let (first, last) = shaped(120).visible(to, grid_h, 0.0).unwrap();
+    let (first, last) = sheet(120).visible(to, grid_h, 0.0).unwrap();
     let held: Vec<i32> = app.get_grid_cells().iter().map(|c| c.row).collect();
     assert!(
         held.contains(&first) && held.contains(&last),
@@ -2287,7 +2192,7 @@ fn the_scroll_bar_sits_at_the_sheets_edge_and_its_thumb_drags() {
 fn a_press_in_the_track_pages_and_the_wheel_over_the_bar_scrolls() {
     let (app, seen) = grid_with_reports(120);
     let grid_h = app.get_grid_h();
-    let max = shaped(120).max_scroll(grid_h, 0.0);
+    let max = sheet(120).max_scroll(grid_h, 0.0);
     let (at, _) = crate::testing::by_id(&app, "GridSheet::band");
     let x = at.x + 7.0;
     // Below the thumb: a sheet's height down.
@@ -2405,7 +2310,7 @@ fn the_bar_wakes_with_a_scroll_and_sleeps_at_rest() {
 #[test]
 fn no_bar_when_the_folder_fits() {
     let (app, seen) = grid_with_reports(12);
-    assert_eq!(shaped(12).max_scroll(706.0, 0.0), 0.0);
+    assert_eq!(sheet(12).max_scroll(706.0, 0.0), 0.0);
     let visible = |app: &App| {
         use i_slint_backend_testing::ElementHandle;
         press(app, Key::Shift);
@@ -2431,7 +2336,7 @@ fn no_bar_when_the_folder_fits() {
 fn a_thumb_dragged_past_the_end_and_back_follows_without_a_jump() {
     let (app, seen) = grid_with_reports(120);
     let grid_h = app.get_grid_h();
-    let max = shaped(120).max_scroll(grid_h, 0.0);
+    let max = sheet(120).max_scroll(grid_h, 0.0);
     let (at, _) = crate::testing::by_id(&app, "GridSheet::band");
     let x = at.x + 7.0;
     let grab = at.y + grid::bar_offset(grid_h, max, 0.0) + 10.0;
@@ -2898,7 +2803,7 @@ fn home_and_end_go_to_the_ends_of_the_grid_and_choose_the_frame_there() {
     let seen = cells_from_reports(&app);
     app.invoke_select(0);
     press(&app, "g");
-    let max = shaped(120).max_scroll(app.get_grid_h(), 0.0);
+    let max = sheet(120).max_scroll(app.get_grid_h(), 0.0);
     press(&app, Key::End);
     assert_eq!(app.get_selected(), 119);
     assert_eq!(last_scroll(&seen), max);

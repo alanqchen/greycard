@@ -468,8 +468,8 @@ export component App inherits Window {
     /// How far down the sheet is scrolled, logical pixels. Out for
     /// the tests.
     out property <length> grid-scroll: 0px;
-    /// The pitch a wheel's notch is a third of: a row of 3:2 frames,
-    /// the grid's common row, or the lightbox's square tiles' row.
+    /// The pitch a wheel's notch is a third of: the grid's square row,
+    /// or the lightbox's square tiles' row.
     pure callback grid-common-pitch(length) -> length;
     property <length> grid-row: root.lightbox ? root.tile-cell + root.grid-label + root.grid-gap
         : root.grid-common-pitch(root.tile-cell);
@@ -494,7 +494,10 @@ export component App inherits Window {
     /// passes it so its binding asks again. -1 in the lightbox, whose
     /// tiles are square.
     in property <int> grid-shape: 0;
-    property <int> grid-shape-at: root.lightbox ? -1 : root.grid-shape;
+    // The grid's rows are square, every row one known height whatever
+    // the pictures' shapes, so nothing moves as they come in; the
+    // strip alone takes the shapes (`grid-shape`).
+    property <int> grid-shape-at: -1;
     /// Where a frame sits: its column, its row, the headings above it,
     /// its row's top, and its picture's room; asked with the cell, the
     /// columns, the headings, and the layout's number.
