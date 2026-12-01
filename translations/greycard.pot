@@ -405,6 +405,15 @@ msgstr ""
 msgid "Keys (?)"
 msgstr ""
 
+#. View menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Left panel"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Show panel"
+msgstr ""
+
 #. The module strip, to a screen reader
 #: crates/greycard-slint/ui/app.slint
 msgid "Modules"
@@ -413,15 +422,6 @@ msgstr ""
 #. The tool strip, to a screen reader
 #: crates/greycard-slint/ui/app.slint
 msgid "Tools"
-msgstr ""
-
-#. View menu
-#: crates/greycard-slint/ui/app.slint
-msgid "Left panel"
-msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Show panel"
 msgstr ""
 
 #. View menu: the filmstrip

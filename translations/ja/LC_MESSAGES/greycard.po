@@ -428,6 +428,15 @@ msgstr "読み込み..."
 msgid "Keys (?)"
 msgstr "キー操作 (?)"
 
+#. View menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Left panel"
+msgstr "左パネル"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Show panel"
+msgstr "パネルを表示"
+
 #. The module strip, to a screen reader
 #: crates/greycard-slint/ui/app.slint
 msgid "Modules"
@@ -437,15 +446,6 @@ msgstr ""
 #: crates/greycard-slint/ui/app.slint
 msgid "Tools"
 msgstr ""
-
-#. View menu
-#: crates/greycard-slint/ui/app.slint
-msgid "Left panel"
-msgstr "左パネル"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Show panel"
-msgstr "パネルを表示"
 
 #. View menu: the filmstrip
 #: crates/greycard-slint/ui/app.slint

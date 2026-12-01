@@ -430,6 +430,15 @@ msgstr "Importer..."
 msgid "Keys (?)"
 msgstr "Raccourcis (?)"
 
+#. View menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Left panel"
+msgstr "Panneau gauche"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Show panel"
+msgstr "Afficher le panneau"
+
 #. The module strip, to a screen reader
 #: crates/greycard-slint/ui/app.slint
 msgid "Modules"
@@ -439,15 +448,6 @@ msgstr ""
 #: crates/greycard-slint/ui/app.slint
 msgid "Tools"
 msgstr ""
-
-#. View menu
-#: crates/greycard-slint/ui/app.slint
-msgid "Left panel"
-msgstr "Panneau gauche"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Show panel"
-msgstr "Afficher le panneau"
 
 #. View menu: the filmstrip
 #: crates/greycard-slint/ui/app.slint
