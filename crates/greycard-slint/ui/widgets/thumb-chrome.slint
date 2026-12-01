@@ -1,4 +1,5 @@
-// Thumbnail flags, badges, edit marks, stack counter, JPEG pill, and bottom tag.
+// A thumbnail's badges, edit marks, stack counter, JPEG pill and version
+// tag, and a cell's stars and flag set by a click.
 
 import { Theme } from "../theme.slint";
 
@@ -15,27 +16,6 @@ import { Theme } from "../theme.slint";
 // `stars` is `meta::STARS`, handed down from Rust so the cap here
 // and the cap there cannot drift apart; `glyph` sizes everything, so
 // a badge on a large cell is not the same speck as on a small one.
-// What a frame's culling flag is, on its thumbnail's top-left rail: a
-// solid white flag for a pick, a crisp red X for a reject, nothing when
-// unflagged.
-export component ThumbFlag inherits Rectangle {
-    in property <int> flag;
-    in property <length> glyph: 10.5px;
-    visible: root.flag > 0;
-    width: root.flag > 0 ? root.glyph : 0px;
-    height: root.glyph;
-    Image {
-        source: root.flag == 2 ? @image-url("../icons/x.svg") : @image-url("../icons/flag-filled.svg");
-        colorize: root.flag == 2 ? Theme.label-red : Theme.text;
-        width: root.glyph;
-        height: root.glyph;
-        x: 0;
-        y: 0;
-        accessible-role: none;
-    }
-}
-
-
 export component ThumbBadges inherits Rectangle {
     in property <int> rating;
     in property <int> flag;
@@ -44,11 +24,6 @@ export component ThumbBadges inherits Rectangle {
     in property <length> glyph: 9px;
     /// Over a light surround rather than a picture: a denser scrim.
     in property <bool> light-ground: false;
-    /// Drawn directly on a dark rail beside the thumbnail rather than
-    /// over the picture: no scrim pill, stars alone (flag and color
-    /// label sit in their own places on the cell), while keeping the
-    /// full accessible label for screen readers and tests.
-    in property <bool> flat: false;
     property <bool> said: root.rating > 0 || root.flag > 0 || root.label > 0;
     visible: root.said;
     // What it shows, in words: "3 stars, pick, red".
@@ -65,19 +40,19 @@ export component ThumbBadges inherits Rectangle {
                     // Spoken by a screen reader for a thumbnail: its label
                     : root.label == 4 ? @tr("blue") : @tr("purple"))
             : "");
-    width: root.flat ? (root.rating > 0 ? badges.preferred-width : 0px) : badges.preferred-width;
-    height: root.flat ? root.glyph : root.glyph + 6px;
-    border-radius: root.flat ? 0px : Theme.radius-sm;
+    width: badges.preferred-width;
+    height: root.glyph + 6px;
+    border-radius: Theme.radius-sm;
     // Its own scrim: a badge must read over a white sky and a black
     // shadow alike, and what is behind it is the picture, or the
     // canvas, denser where that is white.
-    background: root.flat ? transparent : (root.light-ground ? Theme.over-plate-dense : #00000099);
+    background: root.light-ground ? Theme.over-plate-dense : #00000099;
     badges := HorizontalLayout {
-        padding-left: root.flat ? 0px : root.glyph / 3;
-        padding-right: root.flat ? 0px : root.glyph / 3;
-        spacing: root.flat ? 1.5px : root.glyph / 4.5;
+        padding-left: root.glyph / 3;
+        padding-right: root.glyph / 3;
+        spacing: root.glyph / 4.5;
         alignment: center;
-        if !root.flat && root.flag > 0: Rectangle {
+        if root.flag > 0: Rectangle {
             width: root.glyph;
             height: root.height;
             Image {
@@ -93,13 +68,13 @@ export component ThumbBadges inherits Rectangle {
             height: root.height;
             Image {
                 source: @image-url("../icons/star.svg");
-                colorize: root.flat ? Theme.text : Theme.over-text;
+                colorize: Theme.over-text;
                 width: root.glyph;
                 height: root.glyph;
                 y: (parent.height - self.height) / 2;
             }
         }
-        if !root.flat && root.label > 0: Rectangle {
+        if root.label > 0: Rectangle {
             width: root.glyph - 2px;
             height: root.height;
             Rectangle {
@@ -120,33 +95,30 @@ export component ThumbBadges inherits Rectangle {
 
 // One of a thumbnail's marks: a glyph on a scrim of its own over a
 // picture, dense and the glyph white so it reads over a bright or busy
-// one, or flat on a dark rail above it.
+// one.
 component ThumbMark inherits Rectangle {
     in property <image> icon;
     in property <string> label;
     in property <length> glyph;
-    in property <bool> flat: false;
-    in property <bool> lit: false;
-    width: root.flat ? root.glyph : root.glyph + 6px;
-    height: root.flat ? root.glyph : root.glyph + 6px;
-    border-radius: root.flat ? 0px : Theme.radius-sm;
-    background: root.flat ? transparent : Theme.over-plate-dense;
+    width: root.glyph + 6px;
+    height: root.glyph + 6px;
+    border-radius: Theme.radius-sm;
+    background: Theme.over-plate-dense;
     Image {
         source: root.icon;
-        colorize: root.flat ? (root.lit ? Theme.text : Theme.text-secondary) : Theme.over-text;
+        colorize: Theme.over-text;
         width: root.glyph;
         height: root.glyph;
-        x: root.flat ? 0px : 3px;
-        y: root.flat ? 0px : 3px;
+        x: 3px;
+        y: 3px;
         accessible-role: image;
         accessible-label: root.label;
     }
 }
 
 
-// What a frame has been through, on its picture's top right corner (or
-// flat on the top-right rail above the thumbnail): sliders for a frame
-// whose edit is not the default, a crop for one cropped or straightened,
+// What a frame has been through, on its picture's top right corner:
+// sliders for a frame whose edit is not the default, a crop for one cropped or straightened,
 // sparkles for the learned denoiser, a picture going down for one
 // exported, a bookmark for one in a collection.
 export component ThumbMarks inherits HorizontalLayout {
@@ -156,43 +128,33 @@ export component ThumbMarks inherits HorizontalLayout {
     in property <bool> exported;
     in property <bool> collected;
     in property <length> glyph: 9px;
-    in property <bool> flat: false;
-    in property <bool> lit: false;
     out property <bool> any: root.edited || root.cropped || root.denoised
         || root.collected;
     visible: root.any;
     width: self.preferred-width;
     height: self.preferred-height;
-    spacing: root.flat ? 5px : 2px;
+    spacing: 2px;
     if root.edited: edited-mark := ThumbMark {
         icon: @image-url("../icons/sliders-horizontal.svg");
         glyph: root.glyph;
-        flat: root.flat;
-        lit: root.lit;
         // Spoken by a screen reader: a thumbnail's badge
         label: @tr("Edited");
     }
     if root.cropped: cropped-mark := ThumbMark {
         icon: @image-url("../icons/crop.svg");
         glyph: root.glyph;
-        flat: root.flat;
-        lit: root.lit;
         // Spoken by a screen reader: a thumbnail's badge
         label: @tr("Cropped");
     }
     if root.denoised: denoised-mark := ThumbMark {
         icon: @image-url("../icons/sparkles.svg");
         glyph: root.glyph;
-        flat: root.flat;
-        lit: root.lit;
         // Spoken by a screen reader: a thumbnail's badge, the learned denoiser on
         label: @tr("Denoised");
     }
     if root.collected: collected-mark := ThumbMark {
         icon: @image-url("../icons/bookmark.svg");
         glyph: root.glyph;
-        flat: root.flat;
-        lit: root.lit;
         // Spoken by a screen reader: a thumbnail's badge
         label: @tr("In a collection");
     }
@@ -296,6 +258,46 @@ export component ThumbStack inherits Rectangle {
 }
 
 
+// The room a cell's stars take on its bottom line, for the cells that
+// lay the line out: the stars shrink before they would run under the
+// flags the pointer shows, and the flags give way once the stars
+// cannot shrink further.
+export global CellFit {
+    /// Between two stars.
+    out property <length> gap: 1.5px;
+    /// The smallest a star is drawn.
+    out property <length> least: 6px;
+    /// `n` stars' width at `glyph`.
+    public pure function stars-width(n: int, glyph: length) -> length {
+        return n > 0 ? n * (glyph + self.gap) - self.gap : 0px;
+    }
+    /// The largest star that fits `n` of them in `room`, never under
+    /// the least.
+    public pure function stars-glyph(room: length, n: int) -> length {
+        return max(self.least, (room + self.gap) / max(1, n) - self.gap);
+    }
+    /// Whether `n` stars at their least fit in `room`.
+    public pure function stars-fit(room: length, n: int) -> bool {
+        return room >= self.stars-width(max(1, n), self.least);
+    }
+}
+
+// A press on a control of a cell's bottom line: a click, but for the
+// press that closes the frame menu, which only closes it, as a press
+// on the cell does.
+component CellPress inherits TouchArea {
+    in property <bool> menu-up;
+    callback hit();
+    property <bool> closing;
+    mouse-cursor: MouseCursor.pointer;
+    pointer-event(e) => {
+        if (e.kind == PointerEventKind.down) { self.closing = root.menu-up; }
+    }
+    clicked => {
+        if (!self.closing) { root.hit(); }
+    }
+}
+
 // A cell's stars on its bottom line, set by a click: as many as it has
 // at rest, so an unrated frame shows none; under the pointer all of
 // them, the unset ones faint, the run up to the star under the pointer
@@ -314,9 +316,9 @@ export component CellStars inherits Rectangle {
     in property <bool> menu-up;
     callback rated(int);
     property <int> shown: root.live ? root.stars : min(root.rating, root.stars);
-    property <length> pitch: root.glyph + 1.5px;
+    property <length> pitch: root.glyph + CellFit.gap;
     property <int> under: area.has-hover ? min(root.stars, floor(area.mouse-x / root.pitch) + 1) : 0;
-    width: root.shown > 0 ? root.shown * root.pitch - 1.5px : 0px;
+    width: CellFit.stars-width(root.shown, root.glyph);
     height: root.glyph + 4px;
     accessible-role: slider;
     accessible-label: root.rating == 0
@@ -339,15 +341,10 @@ export component CellStars inherits Rectangle {
             : (s < root.rating ? Theme.text : Theme.text-muted);
         opacity: root.under == 0 && s >= root.rating ? 0.55 : 1;
     }
-    area := TouchArea {
-        property <bool> closing;
+    area := CellPress {
         enabled: root.live;
-        mouse-cursor: MouseCursor.pointer;
-        pointer-event(e) => {
-            if (e.kind == PointerEventKind.down) { self.closing = root.menu-up; }
-        }
-        clicked => {
-            if (self.closing) { return; }
+        menu-up: root.menu-up;
+        hit => {
             let n = min(root.stars, floor(self.mouse-x / root.pitch) + 1);
             root.rated(n == root.rating ? 0 : n);
         }
@@ -390,17 +387,10 @@ export component CellFlag inherits Rectangle {
             colorize: root.flag == 1 || pick-area.has-hover ? Theme.text : Theme.text-muted;
             accessible-role: none;
         }
-        pick-area := TouchArea {
-            property <bool> closing;
+        pick-area := CellPress {
             enabled: root.live;
-            mouse-cursor: MouseCursor.pointer;
-            pointer-event(e) => {
-                if (e.kind == PointerEventKind.down) { self.closing = root.menu-up; }
-            }
-            clicked => {
-                if (self.closing) { return; }
-                root.flagged(root.flag == 1 ? 0 : 1);
-            }
+            menu-up: root.menu-up;
+            hit => { root.flagged(root.flag == 1 ? 0 : 1); }
         }
     }
     reject := Rectangle {
@@ -420,17 +410,10 @@ export component CellFlag inherits Rectangle {
             colorize: root.flag == 2 ? Theme.label-red : reject-area.has-hover ? Theme.text : Theme.text-muted;
             accessible-role: none;
         }
-        reject-area := TouchArea {
-            property <bool> closing;
+        reject-area := CellPress {
             enabled: root.live;
-            mouse-cursor: MouseCursor.pointer;
-            pointer-event(e) => {
-                if (e.kind == PointerEventKind.down) { self.closing = root.menu-up; }
-            }
-            clicked => {
-                if (self.closing) { return; }
-                root.flagged(root.flag == 2 ? 0 : 2);
-            }
+            menu-up: root.menu-up;
+            hit => { root.flagged(root.flag == 2 ? 0 : 2); }
         }
     }
 }
@@ -443,21 +426,20 @@ export component ThumbTag inherits Rectangle {
     in property <length> glyph: 9px;
     /// The most it takes of the cell's width, the name elided past it.
     in property <length> most: 100px;
-    in property <bool> flat: false;
     visible: root.name != "";
-    width: root.name != "" ? max(0px, min(root.most, words.preferred-width + (root.flat ? 8px : root.glyph * 2 / 3))) : 0px;
-    height: root.flat ? root.glyph + 5px : root.glyph + 6px;
+    width: root.name != "" ? max(0px, min(root.most, words.preferred-width + root.glyph * 2 / 3)) : 0px;
+    height: root.glyph + 6px;
     border-radius: Theme.radius-sm;
-    background: root.flat ? Theme.raised : #00000080;
+    background: #00000080;
     accessible-role: text;
     // Spoken by a screen reader: a thumbnail's version badge
     accessible-label: @tr("Version {}", root.name);
     words := Text {
-        x: root.flat ? 4px : root.glyph / 3;
-        width: max(0px, parent.width - (root.flat ? 8px : root.glyph * 2 / 3));
+        x: root.glyph / 3;
+        width: max(0px, parent.width - root.glyph * 2 / 3);
         text: root.name;
-        color: root.flat ? Theme.text-secondary : Theme.over-text-secondary;
-        font-size: root.flat ? root.glyph : root.glyph + 1px;
+        color: Theme.over-text-secondary;
+        font-size: root.glyph + 1px;
         vertical-alignment: center;
         overflow: elide;
     }

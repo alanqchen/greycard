@@ -4,7 +4,7 @@
 
 import { Theme } from "../theme.slint";
 import { StripPlace, Thumb, ThumbCell } from "../structs.slint";
-import { CellFlag, CellStars, JpegPill, NameTip, ScrollBand, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
+import { CellFit, CellFlag, CellStars, JpegPill, NameTip, ScrollBand, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
 
 export component Filmstrip inherits Rectangle {
     /// The name of the file under the pointer, for the strip's bar to
@@ -396,7 +396,7 @@ export component Filmstrip inherits Rectangle {
                 // (the frame menu and the keys still set them).
                 property <length> flags-at: strip-stack.x - (t.stack > 1 ? 4px : 0px) - 2 * 9px - 4px;
                 property <length> stars-room: self.flags-at - 3px - self.line-x;
-                property <bool> flags-fit: self.stars-room >= max(1, root.meta-stars) * 7.5px - 1.5px;
+                property <bool> flags-fit: CellFit.stars-fit(self.stars-room, root.meta-stars);
                 strip-stars := CellStars {
                     x: cell.line-x;
                     y: cell.bot-y + (cell.rail-h - self.height) / 2;
@@ -406,7 +406,7 @@ export component Filmstrip inherits Rectangle {
                     menu-up: root.menu-shown();
                     // Never under the flags the pointer shows both of:
                     // smaller on a narrow cell with a stack's control.
-                    glyph: min(9px, max(6px, (cell.stars-room + 1.5px) / max(1, root.meta-stars) - 1.5px));
+                    glyph: min(9px, CellFit.stars-glyph(cell.stars-room, root.meta-stars));
                     rated(n) => {
                         root.focus-keys();
                         root.cell-meta(i, "rating", n);

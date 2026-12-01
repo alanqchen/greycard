@@ -172,9 +172,6 @@ fn spawn_reveal(path: &Path, mut cmd: std::process::Command) -> std::io::Result<
     Ok(())
 }
 
-/// Settle what a right-click on browser row `row` (-1: the frame on
-/// screen, from the viewport) is about, and fill the menu's checks
-/// and counts for it.
 /// A rating or a flag set on cell `row`'s own line: the change on the
 /// set that cell is in, as the frame menu sets it, the cell chosen
 /// first when it is not in the set, as a right-click chooses it.
@@ -208,6 +205,9 @@ pub(crate) fn cell_meta(
     meta_on_selection(state, app, worker, change);
 }
 
+/// Settle what a right-click on browser row `row` (-1: the frame on
+/// screen, from the viewport) is about, and fill the menu's checks
+/// and counts for it.
 pub(crate) fn menu_asked(state: &Rc<Shared>, app: &App, row: i32) {
     let file = {
         let st = state.borrow();
