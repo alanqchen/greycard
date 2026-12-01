@@ -3572,14 +3572,14 @@ pub(crate) fn meta_on_keys(
     // sheet: the switch is for the keys, and a keyword that moved the
     // selection on would leave the next one typed on another frame.
     //
-    // In the Loupe's Cull, either picture, and in Library whatever
-    // mode the Loupe is in: the grid has no mode of its own, and its
-    // keys are culling's. The lightbox is a view apart, and moves on
-    // only over Cull, as it always has.
+    // In the Loupe's Cull, either picture, and the lightbox over Cull,
+    // as it always has; never with the grid up, where the frame rated
+    // stays chosen, so a key after it is about it, as a click's is.
     let move_on = {
         let st = state.borrow();
-        let library = app.get_grid_open() && !app.get_lightbox();
-        (crate::panel::cull::cull_mode(&st) || library)
+        let grid = app.get_grid_open() && !app.get_lightbox();
+        !grid
+            && crate::panel::cull::cull_mode(&st)
             && st.culling.cull_move_on
             && paths.len() == 1
             && change.is_key()

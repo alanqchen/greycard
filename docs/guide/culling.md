@@ -161,8 +161,8 @@ loupe on the frame you were on. **D** or **Enter** goes to Develop on
 that frame, and the **Develop** tab does too.
 
 The grid has no culling mode of its own. The rating, flag and label
-keys work there as everywhere, and with [Move on](#move-on) turned
-on a key moves to the next frame in the grid too.
+keys work there as everywhere, but [Move on](#move-on) does not move
+the selection in the grid.
 
 ### The developed picture
 
@@ -250,7 +250,7 @@ that aren't reachable right now, or are slow to read.
 under **CULLING**, steps to the next frame after each key, so rating a
 shoot is one key a frame. It is off until you turn it on, and acts
 only when one frame is selected. It acts in Library's loupe, either
-picture, and in the grid, but not in Develop. In the lightbox it acts
+picture, but not in the grid or in Develop. In the lightbox it acts
 only while the loupe is culling.
 
 ### The VIEW section

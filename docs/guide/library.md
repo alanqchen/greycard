@@ -56,8 +56,8 @@ or the loupe, and **Enter** in the loupe does the same. **C** is the
 same as **E**. Library's loupe remembers its picture (the camera's
 JPEG or the developed frame) for the next session.
 
-The rating, flag and label keys, and **Move on**, work in the grid as
-in the loupe.
+The rating, flag and label keys work in the grid as in the loupe, but
+**Move on** does not: the frame you rated stays selected.
 
 In the grid:
 

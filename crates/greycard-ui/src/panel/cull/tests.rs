@@ -5577,12 +5577,12 @@ fn the_developed_switch_inside_cull_shows_the_developed_picture_with_no_edit_pan
     assert_eq!(chosen(&app, &state), (Some(3), 3, vec![3]));
 }
 
-/// In Library the culling keys are culling's whatever the Loupe's
-/// mode: a rating lands, and with the switch on moves on along the
-/// grid, by culling's rules (one frame chosen, not past the end);
-/// with the switch off it stays. Over Develop, so no Cull is on.
+/// In Library's grid the culling keys are culling's whatever the
+/// Loupe's mode: a rating, a flag and a set's rating land, and the
+/// frame rated stays chosen, Move on or not: the grid never moves on.
+/// Over Develop, so no Cull is on.
 #[test]
-fn a_rating_in_library_works_and_moves_on_with_no_toggle() {
+fn a_rating_in_the_grid_lands_and_does_not_move_on() {
     let (app, state, _worker) = modes_window();
     crate::testing::click_workspace_tab(&app, "library");
     assert_eq!(seen(&app, &state), Seen::Library);
@@ -5594,23 +5594,19 @@ fn a_rating_in_library_works_and_moves_on_with_no_toggle() {
     app.invoke_cull_move_on_changed();
     press(&app, "4");
     assert_eq!(state.borrow().sidecars[2].meta.rating, 4);
-    assert_eq!(state.borrow().current, Some(3), "moved on");
-    assert_eq!(app.get_selected(), 3);
+    assert_eq!(state.borrow().current, Some(2), "stays, the switch on");
+    assert_eq!(app.get_selected(), 2);
     press(&app, "p");
-    assert_eq!(state.borrow().current, Some(4));
+    assert_eq!(state.borrow().sidecars[2].meta.flag, meta::Flag::Pick);
+    assert_eq!(state.borrow().current, Some(2));
     // A set of two is rated together and left where it is.
-    app.invoke_frame_clicked(5, true, false);
+    app.invoke_frame_clicked(3, true, false);
     press(&app, "2");
-    assert_eq!(state.borrow().sidecars[4].meta.rating, 2);
-    assert_eq!(state.borrow().sidecars[5].meta.rating, 2);
-    assert_eq!(state.borrow().current, Some(4));
-    // At the end, nothing past it.
-    press(&app, Key::Escape);
-    app.invoke_select(5);
-    press(&app, "1");
-    assert_eq!(state.borrow().current, Some(5));
+    assert_eq!(state.borrow().sidecars[2].meta.rating, 2);
+    assert_eq!(state.borrow().sidecars[3].meta.rating, 2);
     assert_eq!(seen(&app, &state), Seen::Library, "still the grid");
     // The lightbox is a view apart: no Move on there over Develop.
+    press(&app, Key::Escape);
     app.invoke_select(0);
     app.invoke_lightbox_enter();
     press(&app, "5");

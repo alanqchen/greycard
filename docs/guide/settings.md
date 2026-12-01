@@ -136,7 +136,7 @@ still resize.
 ### Move on after a rating, flag or label
 
 Off by default. On, a rating, flag or label key steps to the next
-frame, in Library's loupe and the grid. See
+frame, in Library's loupe (not in the grid). See
 [Move on](culling.md#move-on).
 
 ### Sidecars
