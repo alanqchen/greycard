@@ -4526,3 +4526,86 @@ fn a_masks_section_eye_held_flips_the_masks_section() {
     app.invoke_section_peeked("light".into(), false);
     assert!(state.borrow().develop.peek.is_none());
 }
+
+/// A mask's eye, clicked for real (its press peeks, its release
+/// flips): the mask is off in the edit and the eye shut, and a second
+/// click turns it back on. Docked and popped out alike.
+#[test]
+fn a_click_on_a_masks_eye_turns_the_mask_off_and_on() {
+    for popped in [false, true] {
+        let app = window(1);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 900.0));
+        let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+        app.set_panel_tab("Masks".into());
+        app.invoke_new_mask();
+        app.set_masks_popped(popped);
+        crate::testing::settle(&app);
+        let on = || state.borrow().develop.edit.adjustments[0].enabled;
+        assert!(on());
+        crate::testing::click_id(&app, "AdjustmentsList::mask-eye");
+        crate::testing::settle(&app);
+        assert!(!on(), "popped {popped}: one click turns the mask off");
+        assert_eq!(app.get_adjustment_on().row_data(0), Some(false));
+        crate::testing::click_id(&app, "AdjustmentsList::mask-eye");
+        crate::testing::settle(&app);
+        assert!(on(), "popped {popped}: another turns it back on");
+    }
+}
+
+/// The recording's case: four masks, the last chosen and holding a
+/// shape, Show mask on, popped out. A click on the chosen mask's eye
+/// turns that mask off, and its overlay goes with it; a hover on its
+/// row still lights it, and a second click brings both back.
+#[test]
+fn a_chosen_masks_eye_turns_it_and_its_overlay_off() {
+    let app = window(1);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 900.0));
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.set_panel_tab("Masks".into());
+    for _ in 0..4 {
+        app.invoke_new_mask();
+        crate::testing::settle(&app);
+    }
+    app.set_masks_popped(true);
+    app.set_show_mask(true);
+    crate::testing::settle(&app);
+    let target = state.borrow().develop.target;
+    assert_eq!(target, Some(3));
+    assert_eq!(shown_mask(&app, target), Some(3));
+    let eye = crate::testing::all_by_id(&app, "AdjustmentsList::mask-eye")
+        .into_iter()
+        .map(|e| (e.absolute_position(), e.size()))
+        .rfind(|(_, s)| s.width > 0.0)
+        .expect("the fourth mask's eye");
+    let click_eye = || {
+        crate::testing::click(
+            &app,
+            eye.0.x + eye.1.width / 2.0,
+            eye.0.y + eye.1.height / 2.0,
+        );
+        crate::testing::settle(&app);
+    };
+    click_eye();
+    let on = |st: &State| -> Vec<bool> {
+        st.develop
+            .edit
+            .adjustments
+            .iter()
+            .map(|a| a.enabled)
+            .collect()
+    };
+    assert_eq!(on(&state.borrow()), vec![true, true, true, false]);
+    assert_eq!(shown_mask(&app, target), None, "an off mask is not painted");
+    app.set_mask_lit(3);
+    assert_eq!(
+        shown_mask(&app, target),
+        Some(3),
+        "its row's hover still lights it"
+    );
+    app.set_mask_lit(-1);
+    click_eye();
+    assert_eq!(on(&state.borrow()), vec![true; 4]);
+    assert_eq!(shown_mask(&app, target), Some(3));
+}

@@ -940,13 +940,16 @@ fn arm_range_pick(app: &App, state: &Shared, kind: &str) {
 
 /// The mask painted over the picture: the one whose row is under the
 /// pointer, whatever Show mask says, else the chosen one while Show
-/// mask is on. Its weight is the one the view already computes for
-/// every mask, so a hover asks for no develop.
+/// mask is on and its eye is open, so turning a mask off shows at
+/// once. Its weight is the one the view already computes for every
+/// mask, so a hover asks for no develop.
 pub(crate) fn shown_mask(app: &App, target: Option<usize>) -> Option<usize> {
+    use slint::Model;
     let lit = usize::try_from(app.get_mask_lit())
         .ok()
         .filter(|_| app.get_panel_tab() == "Masks");
-    lit.or(target.filter(|_| app.get_show_mask()))
+    let on = |i: &usize| app.get_adjustment_on().row_data(*i).unwrap_or(true);
+    lit.or(target.filter(|i| app.get_show_mask() && on(i)))
 }
 
 /// A brush, an object, a sky or a person in hand put down, with its hint,

@@ -18,7 +18,9 @@ right instead. Drag the grip along its top to move it (greycard keeps
 the place, and the choice, for next time), and click the same button
 on it to put it back in the panel.
 
-- The eye at the end of a mask's row switches it on and off.
+- The eye at the end of a mask's row switches it on and off. An off
+  mask's name is dimmed, and **Show mask** does not paint it; a hover
+  on its row still does.
 - **⋯** on the chosen row opens its menu, as a right-click does.
 - The bin on the chosen row deletes that mask.
 - **New mask** adds an empty mask named "Mask 1", "Mask 2" and so on,
