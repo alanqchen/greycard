@@ -1738,6 +1738,11 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                             picture.height,
                         );
                         app.set_navigator(slint::Image::from_rgba8(buf));
+                        // Over a camera picture the frame drew there:
+                        // drawn again when one stands in next.
+                        if let Some(hold) = st.culling.hold.as_mut() {
+                            hold.nav_shown = None;
+                        }
                     }
                     if in_flight {
                         // The bins arrive a frame later; have that frame.

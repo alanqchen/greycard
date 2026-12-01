@@ -1344,6 +1344,77 @@ fn a_frame_chosen_shows_its_camera_picture_until_its_develop_lands() {
     );
 }
 
+/// The navigator shows the camera's picture standing in for a develop,
+/// as the view does, with no box; and is drawn there again when the
+/// frame is chosen again after its develop's picture replaced it. Through the
+/// window's own frame (`cull_frame`); skipped without a GPU.
+#[test]
+fn the_navigator_shows_the_camera_picture_standing_in() {
+    let Some((device, queue)) = greycard_viewport::testing::device("the stand-in's navigator")
+    else {
+        return;
+    };
+    let app = window(4);
+    app.window()
+        .set_size(slint::LogicalSize::new(1200.0, 800.0));
+    let (state, _worker) = state_for(&app, folder(4));
+    struct Unload(Rc<Shared>);
+    impl Drop for Unload {
+        fn drop(&mut self) {
+            if let Ok(mut st) = self.0.try_borrow_mut() {
+                st.develop.renderer = None;
+            }
+        }
+    }
+    let _unload = Unload(state.clone());
+    state.borrow_mut().develop.renderer = Some(crate::render::Renderer::new(&device, &queue));
+    let frame = || {
+        let mut st = state.borrow_mut();
+        cull_frame(&mut st, &app, &state);
+    };
+    // Each frame's picture its own shape, to tell them apart.
+    let deliver = |file: usize, (w, h): (u32, u32)| {
+        let loaded = cull::Loaded::Ok {
+            file,
+            frame: state.borrow().key_of(file).unwrap(),
+            size: 1024,
+            preview: Arc::new(cull::Preview::new(
+                w,
+                h,
+                vec![0; (w * h * 4) as usize],
+                (w * 100, h * 100),
+                false,
+            )),
+        };
+        deliver_preview(&app, loaded);
+    };
+    let nav = |app: &App| {
+        let s = app.get_navigator().size();
+        (s.width, s.height)
+    };
+    app.set_nav_partial(true);
+    app.invoke_select(1);
+    deliver(1, (8, 6));
+    assert_eq!(standing_in(&state.borrow()), Some(1));
+    frame();
+    assert_eq!(nav(&app), (8, 6), "the camera's picture");
+    assert!(!app.get_nav_partial(), "no box on it");
+    // The develop lands and puts its own picture in the navigator;
+    // the next frame is chosen and back before its picture is in, and
+    // the first frame's camera picture, held, stands in again: drawn
+    // there again, though the navigator last drew that same one.
+    let generation = state.borrow().develop.generation;
+    assert!(develop_landed(&mut state.borrow_mut(), &app, generation));
+    app.set_navigator(slint::Image::default());
+    frame();
+    app.invoke_select(2);
+    frame();
+    app.invoke_select(1);
+    assert_eq!(standing_in(&state.borrow()), Some(1));
+    frame();
+    assert_eq!(nav(&app), (8, 6), "drawn again");
+}
+
 /// The command line's zoom stands through the first file's camera
 /// picture, as it does into the develop, and the line under it
 /// says so; a frame opened from one that is on screen still opens

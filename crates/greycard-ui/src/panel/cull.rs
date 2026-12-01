@@ -1814,14 +1814,20 @@ pub(crate) fn say_placeholder(
 /// The rule for what the panel draws over the picture and beside it
 /// while the camera's JPEG stands in for a develop, put on the
 /// window. What it takes away comes back with the develop: the
-/// viewport's own frame fills the navigator and the scopes again,
-/// and the shapes are drawn from the picture they are in.
+/// scopes read the developed picture again, and the shapes are drawn
+/// from the picture they are in. The navigator shows the camera's
+/// picture while it stands in, drawn by the frame (`cull_frame`), with
+/// no box: the box is placed in the develop's pixels.
 fn show_overlays(st: &mut State, app: &App, up: bool) {
     let over = placeholder::overlays(up);
     app.set_placeholder(!over.shapes);
-    if !over.navigator {
-        app.set_navigator(slint::Image::default());
+    if up {
         app.set_nav_partial(false);
+        // The navigator may have had the develop's picture since the
+        // camera's was last drawn there: drawn again, whichever it was.
+        if let Some(hold) = st.culling.hold.as_mut() {
+            hold.nav_shown = None;
+        }
     }
     if !over.scopes {
         // Every reading of the developed picture, and not the scope
@@ -2299,8 +2305,12 @@ fn draw_cull(st: &mut State, app: &App, state: &Rc<Shared>) {
         let bottom = ((st.develop.center.1 + shown_h / 2.0) / fh).clamp(0.0, 1.0);
         (partial, left, top, right - left, bottom - top)
     });
-    let nav_orient =
-        (!holding).then(|| thumb_turns_of(&st.sidecars, &st.from_row, &st.cells, c, app, false));
+    // The navigator: the mode's frame, or the camera's picture standing
+    // in for a develop, turned as the view draws it.
+    let nav_orient = (!holding || standing_in(st).is_some()).then(|| {
+        let from_panel = holding && Some(c) == st.current;
+        thumb_turns_of(&st.sidecars, &st.from_row, &st.cells, c, app, from_panel)
+    });
     let Some(cull) = st.culling.cull.as_mut().or(st.culling.hold.as_mut()) else {
         return;
     };
