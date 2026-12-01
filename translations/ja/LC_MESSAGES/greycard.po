@@ -4177,6 +4177,56 @@ msgstr "{}（{}を含む）"
 msgid "the backup copy"
 msgstr "バックアップのコピー"
 
+#. Title row: what the job running is doing, beside the ring
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Exporting"
+msgstr "書き出し"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Importing"
+msgstr "読み込み"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Indexing"
+msgstr "{name}を作成しました"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Denoising"
+msgstr "ノイズ除去"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Reading photos"
+msgstr "{n}枚を読み取り中..."
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Writing catalog"
+msgstr "カタログを読み込み中..."
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Merging"
+msgstr "余白"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Matching camera"
+msgstr "このカメラ"
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Archiving"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Downloading model"
+msgstr "{name}をダウンロード中"
+
 #. Jobs list: an export queue's set waiting for the ones
 #. before it
 #: crates/greycard-ui/src/jobs.rs
@@ -4193,6 +4243,18 @@ msgstr[0] "書き出し{n}件"
 #, fuzzy
 msgid "in the export queue"
 msgstr "書き出しキュー"
+
+#. Title row: jobs that ended failed, beside the ring
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "{n} failed"
+msgstr "{n}個のファイル"
+
+#. Title row: jobs waiting for others before they begin
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "{n} pending"
+msgstr "{}、実行中"
 
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
@@ -9793,9 +9855,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "Stopping..."
 #~ msgstr "停止中..."
-
-#~ msgid "Importing the catalog..."
-#~ msgstr "カタログを読み込み中..."
 
 #~ msgid "A Lightroom catalog..."
 #~ msgstr "Lightroomカタログ..."

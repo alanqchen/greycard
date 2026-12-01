@@ -2736,6 +2736,12 @@ export component App inherits Window {
     in property <int> jobs-running;
     in property <bool> jobs-failed;
     in property <float> jobs-share: -1;
+    /// The jobs ring's short label, in two parts, the second quieter
+    /// ("Exporting", "+1 · 2 pending"), and whether there are jobs at
+    /// all: with none, no ring.
+    in property <string> jobs-label;
+    in property <string> jobs-label-more;
+    in property <bool> jobs-any;
     in-out property <bool> jobs-shown;
     callback job-stopped(int);
     callback job-retried(int);
@@ -7048,6 +7054,9 @@ export component App inherits Window {
         jobs-running: root.jobs-running;
         jobs-failed: root.jobs-failed;
         jobs-share: root.jobs-share;
+        jobs-label: root.jobs-label;
+        jobs-label-more: root.jobs-label-more;
+        jobs-any: root.jobs-any;
         jobs-shown <=> root.jobs-shown;
         job-stopped(id) => { root.job-stopped(id); }
         job-retried(id) => { root.job-retried(id); }

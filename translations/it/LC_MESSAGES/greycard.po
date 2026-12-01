@@ -4230,6 +4230,56 @@ msgstr "{} (con {})"
 msgid "the backup copy"
 msgstr "la copia di backup"
 
+#. Title row: what the job running is doing, beside the ring
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Exporting"
+msgstr "Esporta"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Importing"
+msgstr "Importa"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Indexing"
+msgstr "creata {name}"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Denoising"
+msgstr "Riduci disturbo"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Reading photos"
+msgstr "lettura di {n} foto..."
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Writing catalog"
+msgstr "Importazione del catalogo..."
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Merging"
+msgstr "Margine"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Matching camera"
+msgstr "questa fotocamera"
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Archiving"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Downloading model"
+msgstr "download di {name}"
+
 #. Jobs list: an export queue's set waiting for the ones
 #. before it
 #: crates/greycard-ui/src/jobs.rs
@@ -4247,6 +4297,18 @@ msgstr[1] "{n} esportazioni"
 #, fuzzy
 msgid "in the export queue"
 msgstr "Coda di esportazione"
+
+#. Title row: jobs that ended failed, beside the ring
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "{n} failed"
+msgstr "{n} file"
+
+#. Title row: jobs waiting for others before they begin
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "{n} pending"
+msgstr "{}, in corso"
 
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
@@ -10136,9 +10198,6 @@ msgstr "la pagina della release è aperta nel browser: {url}"
 
 #~ msgid "Stopping..."
 #~ msgstr "Interruzione..."
-
-#~ msgid "Importing the catalog..."
-#~ msgstr "Importazione del catalogo..."
 
 #~ msgid "A Lightroom catalog..."
 #~ msgstr "Un catalogo Lightroom..."

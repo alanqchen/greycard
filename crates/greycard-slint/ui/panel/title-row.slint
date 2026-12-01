@@ -95,15 +95,21 @@ component JobsButton inherits Rectangle {
     in property <int> running;
     in property <bool> failed;
     in property <float> share;
-    /// The title row's right, with the sidebars (§770): there when
-    /// nothing runs too, a bare ring, and no count while it is 0.
+    /// The title row's right, with the sidebars (§770).
     in property <bool> quiet;
+    /// What the jobs are doing, in a few words before the ring
+    /// ("Exporting", then quieter "+1 · 2 pending"), and whether there
+    /// are any: with none, no ring and no button.
+    in property <string> label;
+    in property <string> label-more;
+    in property <bool> any: true;
     callback clicked();
     accessible-role: button;
     // Title row: the jobs button, and how many are running
     accessible-label: @tr("Jobs: {} running", root.running);
     accessible-action-default => { root.clicked(); }
-    width: row.preferred-width + 2 * Theme.space-2;
+    visible: !root.quiet || root.any;
+    width: root.visible ? row.preferred-width + 2 * Theme.space-2 : 0px;
     height: Theme.control-height;
     border-radius: Theme.radius-md;
     background: touch.has-hover ? Theme.hover : transparent;
@@ -116,13 +122,29 @@ component JobsButton inherits Rectangle {
     row := HorizontalLayout {
         alignment: center;
         spacing: Theme.space-1;
+        // The words first, the ring after them: they grow to the left,
+        // into the row's room, and the ring keeps its place.
+        if root.quiet && root.label != "": Text {
+            accessible-role: none;
+            text: root.label;
+            font-size: Theme.font-sm;
+            color: root.failed ? Theme.warn-red : Theme.text;
+            vertical-alignment: center;
+        }
+        if root.quiet && root.label-more != "": Text {
+            accessible-role: none;
+            text: root.label-more;
+            font-size: Theme.font-sm;
+            color: Theme.text-secondary;
+            vertical-alignment: center;
+        }
         Ring {
             y: (parent.height - self.height) / 2;
             share: root.running > 0 ? root.share : 1;
             ink: root.failed ? Theme.warn-red
-                : root.quiet && root.running == 0 ? transparent : Theme.accent;
+                : root.quiet && root.running == 0 ? Theme.text-muted : Theme.accent;
         }
-        if !root.quiet || root.running > 0: Text {
+        if !root.quiet: Text {
             accessible-role: none;
             text: root.running;
             font-size: Theme.font-sm;
@@ -370,6 +392,9 @@ export component TitleRow inherits Rectangle {
     in property <int> jobs-running;
     in property <bool> jobs-failed;
     in property <float> jobs-share;
+    in property <string> jobs-label;
+    in property <string> jobs-label-more;
+    in property <bool> jobs-any;
     callback job-stopped(int);
     callback job-retried(int);
     callback job-removed(int);
@@ -441,6 +466,9 @@ export component TitleRow inherits Rectangle {
                 running: root.jobs-running;
                 failed: root.jobs-failed;
                 share: root.jobs-share;
+                label: root.jobs-label;
+                label-more: root.jobs-label-more;
+                any: root.jobs-any;
                 clicked => { jobs-list.show(); }
             }
             queue-button := QueueButton {

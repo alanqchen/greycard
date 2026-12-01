@@ -295,3 +295,50 @@ fn a_done_job_goes_though_its_turn_finds_the_state_borrowed() {
     assert_eq!(app.get_jobs().row_count(), 0, "gone on the next try");
     crate::STATE.with(|s| *s.borrow_mut() = None);
 }
+
+/// The title row's label beside the ring: a failure first; else what
+/// the first job running is doing, then quieter how many more run and
+/// how many are pending; else how many are pending; nothing for none.
+#[test]
+fn the_ring_s_label_says_the_first_job_and_counts_the_rest() {
+    let label = |lead: Option<&str>, running, pending, failed| {
+        super::jobs_label(lead.map(str::to_string), running, pending, failed)
+    };
+    let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+    assert_eq!(label(None, 0, 0, 0), pair("", ""));
+    assert_eq!(label(Some("Exporting"), 1, 0, 0), pair("Exporting", ""));
+    assert_eq!(label(Some("Exporting"), 2, 0, 0), pair("Exporting", "+1"));
+    assert_eq!(
+        label(Some("Exporting"), 1, 2, 0),
+        pair("Exporting", "2 pending")
+    );
+    assert_eq!(
+        label(Some("Indexing"), 3, 1, 0),
+        pair("Indexing", "+2 · 1 pending")
+    );
+    assert_eq!(label(None, 0, 1, 0), pair("", "1 pending"));
+    assert_eq!(label(Some("Exporting"), 1, 1, 1), pair("1 failed", ""));
+}
+
+/// On the window: no jobs, no ring; an export running says what it is
+/// doing beside the ring, and a second job counts quieter after it.
+#[test]
+fn the_ring_shows_only_with_jobs_and_says_the_first() {
+    let app = crate::testing::window(0);
+    let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    let mut st = state.borrow_mut();
+    st.work.jobs.show(&app);
+    assert!(!app.get_jobs_any(), "no jobs, no ring");
+    assert_eq!(app.get_jobs_label(), "");
+    let (_, of) = export_of(3);
+    st.work
+        .jobs
+        .start("Export 3 photos to Documents".into(), 3, of);
+    st.work.jobs.show(&app);
+    assert!(app.get_jobs_any());
+    assert_eq!(app.get_jobs_label(), "Exporting");
+    assert_eq!(app.get_jobs_label_more(), "");
+    index_root_begun(&mut st, &app, &PathBuf::from("/photos/2026"));
+    assert_eq!(app.get_jobs_label(), "Exporting", "the first begun");
+    assert_eq!(app.get_jobs_label_more(), "+1");
+}

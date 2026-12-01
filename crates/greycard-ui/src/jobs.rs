@@ -110,6 +110,24 @@ impl Job {
         matches!(self.of, Of::Work(Kind::Index)) && self.key != FOLDER_KEY
     }
 
+    /// What it is doing, in a word or two, for the title row's label
+    /// beside the jobs ring: never its whole name, which the list says.
+    fn verb(&self) -> String {
+        match self.of {
+            // Title row: what the job running is doing, beside the ring
+            Of::Export { .. } => tr!("Exporting"),
+            Of::Work(Kind::Import) => tr!("Importing"),
+            Of::Work(Kind::Index) => tr!("Indexing"),
+            Of::Work(Kind::Denoise) => tr!("Denoising"),
+            Of::Work(Kind::Read) => tr!("Reading photos"),
+            Of::Work(Kind::Lightroom) => tr!("Writing catalog"),
+            Of::Work(Kind::Merge) => tr!("Merging"),
+            Of::Work(Kind::Match) => tr!("Matching camera"),
+            Of::Work(Kind::Archive) => tr!("Archiving"),
+            Of::Work(Kind::Models) => tr!("Downloading model"),
+        }
+    }
+
     fn row(&self, waiting: bool, tag: String) -> JobRow {
         JobRow {
             tag: tag.into(),
@@ -419,6 +437,10 @@ impl Jobs {
         let shown = self.queue.borrow();
         // A root's pass behind another unfinished one has not begun.
         let mut ahead = false;
+        // The title row's label: what the first job begun still running
+        // is doing, then how many more run and how many are pending.
+        let mut lead: Option<String> = None;
+        let (mut running, mut pending, mut failed) = (0usize, 0usize, 0usize);
         let mut rows: Vec<JobRow> = self
             .list
             .iter()
@@ -433,8 +455,18 @@ impl Jobs {
                         .unwrap_or_default(),
                     Of::Work(_) => String::new(),
                 };
-                let row = j.row(queued && ahead, tag);
+                let waiting = queued && ahead;
+                let row = j.row(waiting, tag);
                 ahead |= queued;
+                match j.phase {
+                    Phase::Failed => failed += 1,
+                    _ if j.phase.finished() => {}
+                    _ if waiting => pending += 1,
+                    _ => {
+                        running += 1;
+                        lead.get_or_insert_with(|| j.verb());
+                    }
+                }
                 row
             })
             .collect();
@@ -479,10 +511,47 @@ impl Jobs {
                 tag: Default::default(),
             });
         }
+        pending += shown.pending.len();
+        let (label, more) = jobs_label(lead, running, pending, failed);
+        app.set_jobs_label(label.into());
+        app.set_jobs_label_more(more.into());
+        app.set_jobs_any(!rows.is_empty());
         app.set_jobs(ModelRc::new(VecModel::from(rows)));
         app.set_jobs_running(self.running() as i32);
         app.set_jobs_failed(self.any_failed());
         app.set_jobs_share(self.share_done().unwrap_or(-1.0));
+    }
+}
+
+/// The title row's short label beside the jobs ring, in two parts, the
+/// second said quieter: a failure first ("1 failed"); else what the
+/// first job running is doing and how many more run and wait
+/// ("Exporting", "+1 · 2 pending"); else how many wait ("2 pending").
+/// Empty when nothing runs, waits or failed.
+fn jobs_label(
+    lead: Option<String>,
+    running: usize,
+    pending: usize,
+    failed: usize,
+) -> (String, String) {
+    if failed > 0 {
+        // Title row: jobs that ended failed, beside the ring
+        return (tr!("{n} failed", n = failed), String::new());
+    }
+    let pending_words = (pending > 0).then(|| {
+        // Title row: jobs waiting for others before they begin
+        tr!("{n} pending", n = pending)
+    });
+    match lead {
+        Some(verb) => {
+            let mut more = Vec::new();
+            if running > 1 {
+                more.push(format!("+{}", running - 1));
+            }
+            more.extend(pending_words);
+            (verb, more.join(" · "))
+        }
+        None => (String::new(), pending_words.unwrap_or_default()),
     }
 }
 

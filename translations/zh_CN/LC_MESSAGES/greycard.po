@@ -4149,6 +4149,56 @@ msgstr "{}（附带 {}）"
 msgid "the backup copy"
 msgstr "备份副本"
 
+#. Title row: what the job running is doing, beside the ring
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Exporting"
+msgstr "导出"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Importing"
+msgstr "导入"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Indexing"
+msgstr "已创建 {name}"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Denoising"
+msgstr "降噪"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Reading photos"
+msgstr "正在读取 {n} 张照片..."
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Writing catalog"
+msgstr "正在导入目录..."
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Merging"
+msgstr "边距"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Matching camera"
+msgstr "本相机"
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Archiving"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Downloading model"
+msgstr "正在下载 {name}"
+
 #. Jobs list: an export queue's set waiting for the ones
 #. before it
 #: crates/greycard-ui/src/jobs.rs
@@ -4165,6 +4215,18 @@ msgstr[0] "{n} 次导出"
 #, fuzzy
 msgid "in the export queue"
 msgstr "导出队列"
+
+#. Title row: jobs that ended failed, beside the ring
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "{n} failed"
+msgstr "{n} 个文件"
+
+#. Title row: jobs waiting for others before they begin
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "{n} pending"
+msgstr "{}，正在运行"
 
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
@@ -9624,9 +9686,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "Stopping..."
 #~ msgstr "正在停止..."
-
-#~ msgid "Importing the catalog..."
-#~ msgstr "正在导入目录..."
 
 #~ msgid "A Lightroom catalog..."
 #~ msgstr "Lightroom 目录..."

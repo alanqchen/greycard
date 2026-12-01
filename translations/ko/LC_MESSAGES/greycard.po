@@ -4168,6 +4168,56 @@ msgstr "{} ({} 포함)"
 msgid "the backup copy"
 msgstr "백업 사본"
 
+#. Title row: what the job running is doing, beside the ring
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Exporting"
+msgstr "내보내기"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Importing"
+msgstr "가져오기"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Indexing"
+msgstr "{name}을(를) 만들었습니다"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Denoising"
+msgstr "노이즈 제거"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Reading photos"
+msgstr "사진 {n}장 읽는 중..."
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Writing catalog"
+msgstr "카탈로그를 가져오는 중..."
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Merging"
+msgstr "여백"
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Matching camera"
+msgstr "이 카메라"
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Archiving"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Downloading model"
+msgstr "{name} 다운로드 중"
+
 #. Jobs list: an export queue's set waiting for the ones
 #. before it
 #: crates/greycard-ui/src/jobs.rs
@@ -4184,6 +4234,18 @@ msgstr[0] "내보내기 {n}건"
 #, fuzzy
 msgid "in the export queue"
 msgstr "내보내기 대기열"
+
+#. Title row: jobs that ended failed, beside the ring
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "{n} failed"
+msgstr "파일 {n}개"
+
+#. Title row: jobs waiting for others before they begin
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "{n} pending"
+msgstr "{}, 실행 중"
 
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
@@ -9785,9 +9847,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "Stopping..."
 #~ msgstr "중지하는 중..."
-
-#~ msgid "Importing the catalog..."
-#~ msgstr "카탈로그를 가져오는 중..."
 
 #~ msgid "A Lightroom catalog..."
 #~ msgstr "Lightroom 카탈로그..."

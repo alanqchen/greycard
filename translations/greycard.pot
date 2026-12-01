@@ -4107,6 +4107,47 @@ msgstr ""
 msgid "the backup copy"
 msgstr ""
 
+#. Title row: what the job running is doing, beside the ring
+#: crates/greycard-ui/src/jobs.rs
+msgid "Exporting"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Importing"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Indexing"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Denoising"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Reading photos"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Writing catalog"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Merging"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Matching camera"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Archiving"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Downloading model"
+msgstr ""
+
 #. Jobs list: an export queue's set waiting for the ones
 #. before it
 #: crates/greycard-ui/src/jobs.rs
@@ -4121,6 +4162,16 @@ msgstr[1] ""
 
 #: crates/greycard-ui/src/jobs.rs
 msgid "in the export queue"
+msgstr ""
+
+#. Title row: jobs that ended failed, beside the ring
+#: crates/greycard-ui/src/jobs.rs
+msgid "{n} failed"
+msgstr ""
+
+#. Title row: jobs waiting for others before they begin
+#: crates/greycard-ui/src/jobs.rs
+msgid "{n} pending"
 msgstr ""
 
 #: crates/greycard-ui/src/jobs.rs
