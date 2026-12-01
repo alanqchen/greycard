@@ -248,6 +248,8 @@ pub(super) fn land(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, found: Fo
                 std::mem::take(&mut st.views.library.stale)
             };
             let ours = state.borrow().views.view_generation == generation;
+            // Where the grid stood, kept through a list changed under it.
+            let anchor = crate::panel::browser::grid_anchor(&state.borrow(), app);
             let mut rebuilt = false;
             if let (true, Some(files)) = (ours, files) {
                 let read: HashMap<PathBuf, Held> = fresh.into_iter().zip(held).collect();
@@ -284,6 +286,9 @@ pub(super) fn land(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, found: Fo
             }
             if (dimmed || paired) && ours && !rebuilt {
                 rebuild_browser(&mut state.borrow_mut(), app);
+            }
+            if ours && (rebuilt || dimmed || paired) {
+                crate::panel::browser::keep_grid(&state.borrow(), app, anchor);
             }
             if paired && ours {
                 let st = state.borrow();

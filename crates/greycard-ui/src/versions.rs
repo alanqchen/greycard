@@ -594,17 +594,30 @@ pub(crate) fn carry(
     let to_new = |i: usize| new_of.get(i).copied().flatten();
     if renumbered {
         if let Some(cull) = st.culling.cull.as_mut() {
-            cull.cache.clear();
-            cull.textures.clear();
-            cull.clear_failures();
+            cull.renumber(to_new);
             // A count of the versions compare left out is not this
             // list's, nor its set; a caller that relists takes the
             // compared file first and fits the view to the new cells
             // after (`refit_compare`).
             cull.leave_versions(app);
         }
-        crate::panel::cull::drop_placeholder(st, app);
-        st.culling.hold = None;
+        // The camera's picture standing in for a develop still to land,
+        // and the develop view's pictures in hand: with their frame to
+        // its new number, so nothing blinks; gone with a frame gone.
+        let kept = st.culling.placeholder.as_mut().is_some_and(|wait| {
+            let Some(file) = to_new(wait.file) else {
+                return false;
+            };
+            wait.file = file;
+            wait.showing = wait.showing.and_then(to_new);
+            true
+        });
+        if let Some(hold) = st.culling.hold.as_mut() {
+            hold.renumber(to_new);
+        }
+        if !kept {
+            crate::panel::cull::drop_placeholder(st, app);
+        }
         st.culling.prefetch.want(Vec::new());
         if let Some(run) = st.views.thumb_run.as_mut() {
             run.renumber(from);

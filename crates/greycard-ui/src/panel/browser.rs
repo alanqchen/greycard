@@ -2003,6 +2003,62 @@ pub(crate) fn near_cells(st: &State) -> Option<std::collections::HashSet<usize>>
     )
 }
 
+/// Where the grid stands: the frame at the top of what it shows, and
+/// how far the scroll is past that frame's row's top.
+pub(crate) struct GridAnchor {
+    key: crate::versions::Key,
+    past: f32,
+}
+
+/// The grid's [`GridAnchor`] now, before the list changes under it;
+/// none while it shows nothing.
+pub(crate) fn grid_anchor(st: &State, app: &App) -> Option<GridAnchor> {
+    let (first, _) = st.views.grid_shown?;
+    let key = st.key_of(*st.views.shown.get(first.max(0) as usize)?)?;
+    let top = grid_row_top(st, app, first)?;
+    Some(GridAnchor {
+        key,
+        past: app.get_grid_scroll() - top,
+    })
+}
+
+/// Frame `row`'s row's top in the grid as it is laid out now.
+fn grid_row_top(st: &State, app: &App, row: i32) -> Option<f32> {
+    let cell = app.get_tile_cell();
+    let columns = grid::columns(app.get_grid_w(), cell);
+    let count = st.views.shown.len() as i32;
+    let layout = cells::layout(
+        app,
+        cell,
+        columns,
+        count,
+        &grid_breaks(st, app),
+        grid_shape(app),
+    );
+    layout.place(row).map(|p| p.y)
+}
+
+/// After a list changed under the user (files arriving, a camera JPEG
+/// landing beside its raw): the grid and the strip stay where they
+/// were rather than going back to the selection, the grid with
+/// `anchor`'s frame where it stood on screen, wherever rows came in
+/// above it. Called after the rows are put, which a new list resets.
+pub(crate) fn keep_grid(st: &State, app: &App, anchor: Option<GridAnchor>) {
+    let scroll = app.get_grid_scroll();
+    let to = anchor
+        .and_then(|a| {
+            let row = st
+                .views
+                .shown
+                .iter()
+                .position(|&c| st.key_of(c).as_ref() == Some(&a.key))?;
+            Some(grid_row_top(st, app, row as i32)? + a.past)
+        })
+        .unwrap_or(scroll);
+    app.set_grid_kept_scroll(to);
+    app.set_rows_kept(true);
+}
+
 /// The browser's list again: the filter over the flags, the strip's
 /// and the grid's rows made afresh, their cells' pictures put on from
 /// those already made, and the selection kept on its row, or put on

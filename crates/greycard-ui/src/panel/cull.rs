@@ -175,6 +175,20 @@ impl Cull {
         self.full_said = Some(set);
     }
 
+    /// The list renumbered: the pictures in hand and their textures go
+    /// with their frames to their new numbers (`to_new`), so the one on
+    /// screen stays up through a list changed under it (files arriving
+    /// in the folder); what was learned of the frames by their numbers
+    /// goes, as [`Cull::clear_failures`] has it.
+    pub(crate) fn renumber(&mut self, to_new: impl Fn(usize) -> Option<usize> + Copy) {
+        self.cache.renumber(to_new);
+        self.textures = std::mem::take(&mut self.textures)
+            .into_iter()
+            .filter_map(|(c, t)| Some((to_new(c)?, t)))
+            .collect();
+        self.clear_failures();
+    }
+
     /// Another list, or the old one renumbered: what was learned of
     /// its files by their numbers goes, and what was asked of them.
     pub(crate) fn clear_failures(&mut self) {

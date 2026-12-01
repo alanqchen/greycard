@@ -584,3 +584,58 @@ fn a_folder_s_sidecar_that_will_not_read_is_held_and_never_written_over() {
     drop(state);
     crate::testing::remove_dir_retry(&dir);
 }
+
+/// Files arriving in the folder on screen (a copy into it) while the
+/// grid is scrolled away from the selection: the grid stays where it
+/// was, its top frame still at its top, rather than going back to the
+/// selection; one that sorts above it moves the rest down without
+/// moving what is on screen.
+#[test]
+fn files_arriving_leave_the_grid_where_it_was() {
+    let dir = scratch("arriving");
+    let names: Vec<String> = (0..90).map(|i| format!("f{i:03}.tif")).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let files = frames(&dir, &names);
+    let app = window(90);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (state, worker) = state_for(&app, files);
+    state.borrow_mut().current = Some(0);
+    app.set_selected(0);
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
+    app.invoke_scroll_by(1200.0);
+    crate::testing::settle(&app);
+    let top = |state: &Rc<Shared>| {
+        let st = state.borrow();
+        let (first, _) = st.views.grid_shown.expect("the grid shows frames");
+        let c = st.views.shown[first.max(0) as usize];
+        (first, st.path_at(c).cloned().unwrap())
+    };
+    let (first, was) = top(&state);
+    assert!(first > 0, "scrolled away from the selection");
+    let columns = crate::grid::columns(app.get_grid_w(), app.get_tile_cell()) as usize;
+    // One sorting first, one last.
+    frames(&dir, &["a000.tif", "z999.tif"]);
+    assert!(refresh_view(&state, &app, &worker));
+    let look = SENT.with(|s| s.borrow_mut().pop()).unwrap();
+    land(&state, &app, &worker, look.run());
+    crate::testing::settle(&app);
+    assert_eq!(state.borrow().files.len(), 92);
+    assert!(app.get_grid_scroll() > 0.0, "not back at the top");
+    let (first, _) = top(&state);
+    let at = {
+        let st = state.borrow();
+        st.views
+            .shown
+            .iter()
+            .position(|&c| st.path_at(c) == Some(&was))
+            .unwrap()
+    };
+    assert!(
+        (first as usize..first as usize + columns).contains(&at),
+        "{} still on the top row on screen: row from {first}, it at {at}",
+        was.display()
+    );
+    crate::testing::remove_dir_retry(&dir);
+}

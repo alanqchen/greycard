@@ -345,6 +345,19 @@ impl Cache {
         self.full.clear();
     }
 
+    /// The list renumbered: each copy moved to its cell's new number,
+    /// a cell gone (`to_new` none) taking its copies with it.
+    pub fn renumber(&mut self, to_new: impl Fn(usize) -> Option<usize>) {
+        let moved = |held: &mut HashMap<usize, Arc<Preview>>| {
+            *held = std::mem::take(held)
+                .into_iter()
+                .filter_map(|(c, p)| Some((to_new(c)?, p)))
+                .collect();
+        };
+        moved(&mut self.previews);
+        moved(&mut self.full);
+    }
+
     /// Drop `file`'s view-size copy: its picture changed (its edit's
     /// was kept), and the next refresh asks for it again.
     pub fn forget(&mut self, cell: usize) {

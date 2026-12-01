@@ -410,11 +410,22 @@ export component App inherits Window {
     /// after the rows it put. The rest stay where they stood on
     /// screen.
     in property <bool> rows-held;
+    /// The list changed under the user, not by them (files arriving
+    /// in a folder on screen): both views stay where they were, the
+    /// grid at `grid-kept-scroll`, which keeps its top frame in place.
+    /// Rust sets both after the rows it put; the next list takes it off.
+    in-out property <bool> rows-kept;
+    in property <length> grid-kept-scroll;
     /// The strip after a list of another length: held where it was,
     /// within the row, and moved the least that shows the selected
     /// frame whole, when the list was changed in place; else laid
     /// out afresh from its start.
     function strip-renew() {
+        if (root.rows-kept) {
+            strip.content-x = min(0px, max(strip.width - strip.content-width, strip.content-x));
+            root.strip-report();
+            return;
+        }
         if (!root.rows-held) {
             root.strip-relay();
             return;
@@ -681,7 +692,10 @@ export component App inherits Window {
         // A new list makes every cell again, and a cell destroyed
         // never hears the pointer leave: a name's tip goes with it.
         root.tip-text = "";
-        if (root.rows-held) {
+        if (root.rows-kept) {
+            root.grid-scroll = clamp(root.grid-kept-scroll, 0px, root.grid-max);
+            root.grid-report();
+        } else if (root.rows-held) {
             root.grid-scroll = clamp(root.grid-scroll, 0px, root.grid-max);
             root.grid-reveal();
         } else {
