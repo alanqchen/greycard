@@ -386,6 +386,16 @@ msgstr "用户指南"
 msgid "Report a problem..."
 msgstr "报告问题..."
 
+#. Help: the feature request form on GitHub
+#: crates/greycard-slint/ui/app.slint
+msgid "Request a feature..."
+msgstr ""
+
+#. Help: the camera or lens support form on GitHub
+#: crates/greycard-slint/ui/app.slint
+msgid "Camera or lens support..."
+msgstr ""
+
 #: crates/greycard-slint/ui/app.slint
 msgid "Queued for export, shown as it will export. Edit it from its folder."
 msgstr "已排入导出队列，按导出的样子显示。请到它所在的文件夹中编辑。"
@@ -8781,6 +8791,16 @@ msgstr "已在浏览器中打开表单；没有可附加的日志"
 #: crates/greycard-ui/src/report.rs
 msgid "no browser would open: the form is at {}/issues/new"
 msgstr "无法打开浏览器：表单位于 {}/issues/new"
+
+#: crates/greycard-ui/src/report.rs
+#, fuzzy
+msgid "the form is open in the browser"
+msgstr "已在浏览器中打开指南"
+
+#: crates/greycard-ui/src/report.rs
+#, fuzzy
+msgid "no browser would open: the form is at {url}"
+msgstr "无法打开浏览器：指南位于 {url}"
 
 #: crates/greycard-ui/src/roots/kept_up.rs
 msgid "the library has no folders: nothing to show"

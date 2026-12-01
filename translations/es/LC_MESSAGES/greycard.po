@@ -391,6 +391,16 @@ msgstr "Guía del usuario"
 msgid "Report a problem..."
 msgstr "Informar de un problema..."
 
+#. Help: the feature request form on GitHub
+#: crates/greycard-slint/ui/app.slint
+msgid "Request a feature..."
+msgstr ""
+
+#. Help: the camera or lens support form on GitHub
+#: crates/greycard-slint/ui/app.slint
+msgid "Camera or lens support..."
+msgstr ""
+
 #: crates/greycard-slint/ui/app.slint
 msgid "Queued for export, shown as it will export. Edit it from its folder."
 msgstr ""
@@ -9216,6 +9226,16 @@ msgstr ""
 #: crates/greycard-ui/src/report.rs
 msgid "no browser would open: the form is at {}/issues/new"
 msgstr "no se abrió ningún navegador: el formulario está en {}/issues/new"
+
+#: crates/greycard-ui/src/report.rs
+#, fuzzy
+msgid "the form is open in the browser"
+msgstr "la guía está abierta en el navegador"
+
+#: crates/greycard-ui/src/report.rs
+#, fuzzy
+msgid "no browser would open: the form is at {url}"
+msgstr "no se abrió ningún navegador: la guía está en {url}"
 
 #: crates/greycard-ui/src/roots/kept_up.rs
 msgid "the library has no folders: nothing to show"

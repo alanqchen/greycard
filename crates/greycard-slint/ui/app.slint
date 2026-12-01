@@ -3122,6 +3122,9 @@ export component App inherits Window {
     /// Open the bug report form in the browser, filled in, and the
     /// log's folder beside it.
     callback report-asked();
+    /// Help's other GitHub forms, by name: "feature" (a feature
+    /// request) or "camera" (camera or lens support).
+    callback issue-form-asked(string);
     /// The keys sheet: ? or Help > Keys. Its rows are the key table's
     /// (`keys.rs`), narrowed by its field as it is typed into.
     in-out property <bool> keys-open: false;
@@ -3639,6 +3642,7 @@ export component App inherits Window {
         else if (what == "keys") { root.keys-open = true; }
         else if (what == "guide") { root.guide-asked(); }
         else if (what == "report") { root.report-asked(); }
+        else if (what == "feature" || what == "camera") { root.issue-form-asked(what); }
     }
     // The menu bar (§756): File, Edit, Photo, View and Help. Native on
     // macOS and Windows (muda), drawn by Slint in a row of its own over
@@ -3920,6 +3924,16 @@ export component App inherits Window {
             MenuItem {
                 title: @tr("Report a problem...");
                 activated => { root.menu-picked("report"); }
+            }
+            MenuItem {
+                // Help: the feature request form on GitHub
+                title: @tr("Request a feature...");
+                activated => { root.menu-picked("feature"); }
+            }
+            MenuItem {
+                // Help: the camera or lens support form on GitHub
+                title: @tr("Camera or lens support...");
+                activated => { root.menu-picked("camera"); }
             }
         }
     }
@@ -6980,6 +6994,14 @@ export component App inherits Window {
                     title: @tr("Report a problem...");
                     activated => { root.report-asked(); root.menu-done(); }
                 }
+                MenuItem {
+                    title: @tr("Request a feature...");
+                    activated => { root.issue-form-asked("feature"); root.menu-done(); }
+                }
+                MenuItem {
+                    title: @tr("Camera or lens support...");
+                    activated => { root.issue-form-asked("camera"); root.menu-done(); }
+                }
             }
         }
     }
@@ -7049,7 +7071,12 @@ export component App inherits Window {
         width: root.width;
         height: root.top-h;
         workspace: root.workspace;
-        help-asked => { root.menu-picked("guide"); keys.focus(); }
+        // The title row's ? is the Help menu, as the menu bar's is; the
+        // keys sheet takes the focus itself.
+        help-picked(what) => {
+            root.menu-picked(what);
+            if (what != "keys") { keys.focus(); }
+        }
         jobs: root.jobs;
         jobs-running: root.jobs-running;
         jobs-failed: root.jobs-failed;

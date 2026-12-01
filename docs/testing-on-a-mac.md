@@ -100,8 +100,8 @@ one, quit greycard and start it from a terminal with
 report whether that changed it. (Started so, it also downloads no
 half-precision copy.)
 
-The quickest way to send it: **Report a problem…** at the bottom of
-greycard's left panel opens the bug report form in your browser with
+The quickest way to send it: **Report a problem…**, in the **?** menu
+at the right of greycard's title row, opens the bug report form in your browser with
 the version, the macOS version and the graphics chip already filled
 in, and shows the log in Finder beside it; drag it into the form.
 Or open an issue at

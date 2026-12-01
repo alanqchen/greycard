@@ -336,8 +336,8 @@ delete sheet.
 
 ## Reporting a problem
 
-Click **Report a problem...** at the bottom of the left panel, or
-choose it from **Help** just above. It opens
+Choose **Report a problem...** from the **?** at the right of the
+title row, or from the **Help** menu. It opens
 the bug form in your browser with the version, OS and GPU already
 filled in, and it shows the log file in your file manager so you can
 drag it into the form. In the report, include:
@@ -347,6 +347,9 @@ drag it into the form. In the report, include:
    (the latest), `greycard-ui-2.log`, and `greycard-ui-3.log`.
 3. The raw file and the camera model, if a picture renders wrong. This
    is the most useful report you can send.
+
+**Request a feature...** and **Camera or lens support...**, below it in
+the same menus, open those forms instead.
 
 If the form doesn't work, the logs are here:
 

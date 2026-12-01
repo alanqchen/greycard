@@ -338,6 +338,22 @@ fn reveal(file: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Help's other forms on GitHub, by name: "feature", a feature
+/// request, or "camera", camera or lens support; none for another name.
+/// Unlike the bug form they ask nothing of this computer, so nothing is
+/// filled in.
+pub(crate) fn form_url(repository: &str, form: &str) -> Option<String> {
+    let template = match form {
+        "feature" => "feature.yml",
+        "camera" => "camera.yml",
+        _ => return None,
+    };
+    Some(format!(
+        "{}/issues/new?template={template}",
+        repository.trim_end_matches('/')
+    ))
+}
+
 /// The button: the form in the browser, the log's folder beside it,
 /// and the status line saying what to do with the two. The GPU is
 /// what the rendering setup found, or nothing for the tester to fill
@@ -394,6 +410,33 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                 && let Err(e) = reveal(&log)
             {
                 tracing::warn!("report: the log's folder would not open: {e:#}");
+            }
+        });
+    });
+    // Request a feature and Camera or lens support: their forms in the
+    // browser, as the guide is opened.
+    let app_weak = app.as_weak();
+    app.on_issue_form_asked(move |form| {
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        let Some(url) = form_url(env!("CARGO_PKG_REPOSITORY"), &form) else {
+            return;
+        };
+        tracing::info!("help: opening {url}");
+        app.set_status(tr!("the form is open in the browser").into());
+        if cfg!(test) {
+            return;
+        }
+        let app_weak = app.as_weak();
+        std::thread::spawn(move || {
+            if let Err(e) = crate::web::open_url(&url) {
+                tracing::warn!("help: no browser would open the form: {e}");
+                let _ = app_weak.upgrade_in_event_loop(move |app| {
+                    app.set_status(
+                        tr!("no browser would open: the form is at {url}", url = url).into(),
+                    );
+                });
             }
         });
     });
@@ -583,5 +626,67 @@ mod tests {
         if cfg!(any(target_arch = "x86_64", target_os = "macos")) {
             assert!(!cpu().is_empty());
         }
+    }
+
+    /// Help's other forms: the feature request's and the camera's
+    /// templates, nothing for a name the menu does not send.
+    #[test]
+    fn help_s_other_forms_open_their_templates() {
+        let repo = "https://github.com/jessolmstead/greycard/";
+        assert_eq!(
+            form_url(repo, "feature").as_deref(),
+            Some("https://github.com/jessolmstead/greycard/issues/new?template=feature.yml")
+        );
+        assert_eq!(
+            form_url(repo, "camera").as_deref(),
+            Some("https://github.com/jessolmstead/greycard/issues/new?template=camera.yml")
+        );
+        assert_eq!(form_url(repo, "bug"), None);
+    }
+
+    /// The title row's ?: a card of its own, not the system's menu, with
+    /// Keys and its key beside it, the guide, and the three forms; a line
+    /// does what the menu bar's Help does and the card goes.
+    #[test]
+    fn the_title_row_s_help_is_a_card_whose_lines_do_help_s() {
+        let app = crate::testing::window(0);
+        let _state = crate::testing::state_for(&app, Vec::new());
+        crate::testing::settle(&app);
+        let lines = [
+            "TitleRow::keys-line",
+            "TitleRow::guide-line",
+            "TitleRow::report-line",
+            "TitleRow::feature-line",
+            "TitleRow::camera-line",
+        ];
+        assert_eq!(crate::testing::count_id(&app, lines[0]), 0, "shut");
+        crate::testing::click_id(&app, "TitleRow::help");
+        crate::testing::settle(&app);
+        let named: Vec<String> = lines
+            .iter()
+            .map(|id| crate::testing::label_of(&app, id))
+            .collect();
+        assert_eq!(
+            named,
+            [
+                "Keys",
+                "User guide",
+                "Report a problem...",
+                "Request a feature...",
+                "Camera or lens support..."
+            ]
+        );
+        crate::testing::all_by_id(&app, "TitleRow::feature-line")[0]
+            .invoke_accessible_default_action();
+        crate::testing::settle(&app);
+        assert_eq!(app.get_status(), "the form is open in the browser");
+        assert_eq!(crate::testing::count_id(&app, lines[0]), 0, "the card went");
+        // Keys: the sheet.
+        crate::testing::click_id(&app, "TitleRow::help");
+        crate::testing::settle(&app);
+        crate::testing::all_by_id(&app, "TitleRow::keys-line")[0]
+            .invoke_accessible_default_action();
+        crate::testing::settle(&app);
+        assert!(app.get_keys_open());
     }
 }
