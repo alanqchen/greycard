@@ -2675,6 +2675,9 @@ export component App inherits Window {
     callback actual-pixels-changed();
     /// A develop is on its way.
     in property <bool> busy;
+    /// What a model is finding for the masks ("finding the subject"),
+    /// "" for nothing: the progress plate's words over the picture.
+    in property <string> mask-working;
     in property <bool> can-undo;
     in property <bool> can-redo;
     callback undo();
@@ -4730,6 +4733,7 @@ export component App inherits Window {
                 canvas-colors: root.canvas-colors;
                 canvas-light: root.canvas-light;
                 busy: root.busy || root.export-running || root.import-running;
+                working: root.mask-working;
                 retouch-mode <=> root.retouch-mode;
                 patch-size <=> root.patch-size;
                 patch-feather <=> root.patch-feather;

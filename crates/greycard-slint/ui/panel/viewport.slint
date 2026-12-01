@@ -315,6 +315,11 @@ export component Viewport inherits Rectangle {
     in property <bool> canvas-light;
     property <color> plate-ground: root.canvas-light ? Theme.over-plate-dense : #00000099;
     in property <bool> busy;
+    // A model finding something for the masks, in words ("finding the
+    // subject"), "" for none: the plate's running bar, and the words
+    // beside it.
+    in property <string> working;
+    property <bool> running: root.busy || root.working != "";
     in-out property <string> retouch-mode;
     in-out property <float> patch-size;
     in-out property <float> patch-feather;
@@ -326,7 +331,7 @@ export component Viewport inherits Rectangle {
     in property <float> fill-fraction: -1;
     // The plate's bar counts the fill at work's steps, unless a
     // develop is on its way.
-    property <bool> filling: root.fill-fraction >= 0 && !root.busy;
+    property <bool> filling: root.fill-fraction >= 0 && !root.running;
     callback patch-changed(int);
     callback patch-edited();
     callback patch-grabbed(int);
@@ -1779,15 +1784,16 @@ export component Viewport inherits Rectangle {
             }
         }
     }
-    // Progress bar (bottom left) while developing or filling, plus an
-    // optional sync note; hidden when idle so status text never sits over
-    // the picture.
+    // Progress bar (bottom left) while developing, filling or a model
+    // finding a mask, with what the model is finding, plus an optional
+    // sync note; hidden when idle, so no words sit over the picture
+    // but while work is under way.
     plate := Rectangle {
         visible: !root.plate-hidden
-            && (root.busy || root.filling || root.sync-note != "");
+            && (root.running || root.filling || root.sync-note != "");
         x: Theme.space-3;
         y: parent.height - self.height - Theme.space-3;
-        width: status-text.width + 2 * Theme.space-3 + (root.busy || root.filling ? 72px : 0)
+        width: status-text.width + 2 * Theme.space-3 + (root.running || root.filling ? 72px : 0)
             + (root.sync-note != "" ? sync-text.width + Theme.space-3 : 0);
         height: 24px;
         border-radius: Theme.radius-md;
@@ -1795,10 +1801,10 @@ export component Viewport inherits Rectangle {
         property <float> phase: 0;
         Timer {
             interval: 16ms;
-            running: root.busy;
+            running: root.running;
             triggered => { plate.phase = mod(plate.phase + 0.015, 1); }
         }
-        if root.busy: Rectangle {
+        if root.running: Rectangle {
             x: Theme.space-3;
             y: (parent.height - self.height) / 2;
             width: 60px;
@@ -1832,11 +1838,11 @@ export component Viewport inherits Rectangle {
             }
         }
         status-text := Text {
-            text: "";
+            text: root.working;
             color: Theme.over-text-secondary;
             font-size: Theme.font-xs;
             vertical-alignment: center;
-            x: Theme.space-3 + (root.busy || root.filling ? 72px : 0);
+            x: Theme.space-3 + (root.running || root.filling ? 72px : 0);
             height: 100%;
         }
         sync-text := Text {

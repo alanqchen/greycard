@@ -4609,3 +4609,46 @@ fn a_chosen_masks_eye_turns_it_and_its_overlay_off() {
     assert_eq!(on(&state.borrow()), vec![true; 4]);
     assert_eq!(shown_mask(&app, target), Some(3));
 }
+
+/// A subject asked of the worker: the plate over the picture says it
+/// is being found until it lands, and a failure takes the words off
+/// too (its toast says what went wrong).
+#[test]
+fn the_plate_says_a_subject_is_being_found_until_it_lands() {
+    let app = window(1);
+    let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    app.invoke_add_shape("Subject".into(), "Add".into());
+    let id = state.borrow().develop.edit.adjustments[0].id;
+    let ask = || {
+        let mut st = state.borrow_mut();
+        st.develop.asked.insert((id, 0), Shape::Subject {});
+        show_working(&st, &app);
+    };
+    ask();
+    assert_eq!(app.get_mask_working(), "finding the subject");
+    crate::panel::deliver::deliver(
+        &app,
+        Outcome::Mask {
+            key: (id, 0),
+            shape: Shape::Subject {},
+            file: None,
+            raster: Arc::new(Raster::from_data(1.5, 16, vec![200; 16 * 11])),
+            provider: Some("CPU"),
+            seconds: 0.1,
+            note: None,
+            part: None,
+        },
+    );
+    assert_eq!(app.get_mask_working(), "", "landed");
+    ask();
+    crate::panel::deliver::deliver(
+        &app,
+        Outcome::MaskFailed {
+            key: (id, 0),
+            message: "out of memory".into(),
+        },
+    );
+    assert_eq!(app.get_mask_working(), "", "failed");
+}

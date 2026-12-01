@@ -73,6 +73,7 @@ pub(crate) fn pressed(st: &mut State, app: &App, mode: &str) {
     st.develop.landscape_offer = None;
     st.develop.landscape_pending = Some(Pending { id, mode });
     resume(st, app);
+    crate::panel::mask::show_working(st, app);
 }
 
 /// A press waiting goes on as the model's state allows: asked for with
@@ -97,11 +98,16 @@ pub(crate) fn resume(st: &mut State, app: &App) {
         Some(Step::Offer(model, falls_back)) => offer_model(st, app, model, falls_back),
         _ if st.sheets.declined.contains(&greycard_ai::SKY.id) => {
             st.develop.landscape_pending = None;
-            app.set_status(declined().into());
+            crate::toast::said(st, app, crate::toast::Kind::Warning, declined());
         }
         _ if st.sheets.fetch_failed.contains(&greycard_ai::SKY.id) => {
             st.develop.landscape_pending = None;
-            app.set_status(tr!("the Sky model could not be fetched this session").into());
+            crate::toast::said(
+                st,
+                app,
+                crate::toast::Kind::Warning,
+                tr!("the Sky model could not be fetched this session"),
+            );
         }
         _ => app.set_status(waiting().into()),
     }
@@ -163,7 +169,12 @@ pub(crate) fn found(
         Ok(o) => o,
         Err(e) => {
             tracing::error!("Landscape: {e}");
-            app.set_status(tr!("Landscape: {e}", e = e).into());
+            crate::toast::said(
+                st,
+                app,
+                crate::toast::Kind::Error,
+                tr!("Landscape: {e}", e = e),
+            );
             return;
         }
     };
@@ -173,7 +184,7 @@ pub(crate) fn found(
     app.set_landscape_kinds(ModelRc::new(VecModel::from(kinds)));
     if offers.is_empty() {
         let note = crate::ai::none_found_note("landscape", open.as_deref());
-        app.set_status(note.into());
+        crate::toast::said(st, app, crate::toast::Kind::Info, note);
         return;
     }
     st.develop.landscape_offer = Some(pending);
@@ -447,6 +458,49 @@ mod tests {
             app.get_status()
         );
         assert!(shapes(&st).is_empty());
+    }
+
+    /// While the model looks, the plate over the picture says so with
+    /// its running bar; the answer, here none found, takes the words
+    /// off and is said as a toast. A press waiting on a download says
+    /// nothing there: the jobs list has the download.
+    #[test]
+    fn the_plate_says_a_find_is_running_and_a_toast_says_its_answer() {
+        use slint::ComponentHandle;
+        let (app, state, _worker) = masks();
+        {
+            let mut st = state.borrow_mut();
+            st.develop.landscape_pending = Some(Pending {
+                id: 1,
+                mode: Mode::Add,
+            });
+            crate::panel::mask::show_working(&st, &app);
+        }
+        assert_eq!(app.get_mask_working(), "finding the landscape");
+        crate::panel::deliver::deliver(
+            &app,
+            Outcome::Landscape {
+                file: None,
+                offers: Ok((Vec::new(), "CPU", 0.2)),
+            },
+        );
+        assert_eq!(app.get_mask_working(), "", "the find is over");
+        let toasts = app.global::<crate::ToastState>().get_items();
+        assert_eq!(toasts.row_count(), 1);
+        let toast = toasts.row_data(0).unwrap();
+        assert!(
+            toast.text.starts_with("no landscape found in "),
+            "{}",
+            toast.text
+        );
+        assert_eq!(toast.kind, "info");
+        // Waiting on a download: the plate is quiet.
+        let mut st = state.borrow_mut();
+        st.develop.store = None;
+        st.sheets.fetching = true;
+        pressed(&mut st, &app, "Add");
+        assert!(st.develop.landscape_pending.is_some());
+        assert_eq!(app.get_mask_working(), "");
     }
 
     /// An answer nobody waits on, or for a picture no longer open, is

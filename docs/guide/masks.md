@@ -185,6 +185,15 @@ With the brush in hand, **[** and **]** make it smaller or bigger,
 **Shift+[** and **Shift+]** take the feather down or up by 0.05, and
 **Ctrl+[** and **Ctrl+]** the opacity.
 
+### While a model looks
+
+While a model looks for a Subject, Background, Sky, Landscape or the
+people, the plate at the bottom left of the picture shows a running
+bar and what it is finding ("finding the subject"). What it comes back
+with, when that is not a mask (nothing found, a model not downloaded,
+an error), shows as a short message at the bottom of the picture. A
+model's download is in the jobs list (**Window › Jobs**).
+
 ### Subject and Background
 
 **Subject** finds the main subject with a learned model. **Background**
@@ -194,7 +203,7 @@ click makes it. A mask with both costs one run of the model.
 ### Sky
 
 **Sky** finds the sky. It refuses a frame where it finds none rather
-than inventing one; the status line says "no sky found". With a Sky
+than inventing one; a message says "no sky found". With a Sky
 shape chosen, the button reads **Pick**: click sky it missed to add it,
 or right-click what isn't sky to remove it.
 
@@ -211,8 +220,8 @@ of leaves against the sky keep a clean edge at 1:1.
 what it found, largest first, in a menu under the button: **Water**,
 **Foliage**, **Mountain**, **Building** and **Sky**, each with the
 share of the frame it covers ("Foliage 33%"). Only what it found is
-offered; with nothing found there is no menu, and the status line
-says "no landscape found". Choose one to add it to the mask, joined as
+offered; with nothing found there is no menu, and a message says "no
+landscape found". Choose one to add it to the mask, joined as
 the row above the buttons says; press **Esc** to add none.
 
 Each is a shape edged from the picture: water and foliage follow the

@@ -117,9 +117,15 @@ pub(crate) fn chosen(st: &mut State, app: &App, label: &str, mode: &str) {
         Some(Step::Offer(model, falls_back)) => offer_model(st, app, model, falls_back),
         _ => {
             st.develop.part_pending = None;
-            app.set_status(tr!("the People model is not downloaded").into());
+            crate::toast::said(
+                st,
+                app,
+                crate::toast::Kind::Warning,
+                tr!("the People model is not downloaded"),
+            );
         }
     }
+    crate::panel::mask::show_working(st, app);
 }
 
 fn ask_people(app: &App, part: &PartKind) {
@@ -142,7 +148,12 @@ pub(crate) fn model_answered(st: &mut State, app: &App, have: bool) {
         ask_people(app, pending.part);
     } else {
         st.develop.part_pending = None;
-        app.set_status(tr!("without the People model no person or part can be found").into());
+        crate::toast::said(
+            st,
+            app,
+            crate::toast::Kind::Warning,
+            tr!("without the People model no person or part can be found"),
+        );
     }
 }
 
@@ -173,7 +184,12 @@ pub(crate) fn people_found(
         Ok(p) => p,
         Err(e) => {
             tracing::error!("People mask: {e}");
-            app.set_status(tr!("People mask: {why}", why = e).into());
+            crate::toast::said(
+                st,
+                app,
+                crate::toast::Kind::Error,
+                tr!("People mask: {why}", why = e),
+            );
             return false;
         }
     };

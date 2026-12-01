@@ -184,6 +184,17 @@ pub(crate) fn push(
     schedule(st, app);
 }
 
+/// A model's word for the masks: an answer that is no mask (none
+/// found), a model missing, or a failure. Said on the status line, as
+/// before, and as a toast in the one `"ai"` slot, so a second word
+/// replaces the first rather than piling up. Progress is not said
+/// here: the plate over the picture has it.
+pub(crate) fn said(st: &mut State, app: &App, kind: Kind, text: impl Into<String>) {
+    let text = text.into();
+    app.set_status(text.as_str().into());
+    push(st, app, Some("ai"), kind, text);
+}
+
 /// Dismiss a toast by its id.
 pub(crate) fn dismiss(st: &mut State, app: &App, id: i32) {
     st.window.toasts.dismiss(id);

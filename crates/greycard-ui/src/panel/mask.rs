@@ -804,6 +804,53 @@ pub(crate) fn ask_for(st: &mut State, app: &App, mut wants: Vec<(Key, Shape)>) {
             offer_model(st, app, model, falls_back);
         }
     }
+    show_working(st, app);
+}
+
+/// What a model is finding for the masks just now, as the words on
+/// the progress plate over the picture: a landscape or the people a
+/// button asked for, else a learned mask asked of the worker and not
+/// yet answered; "" for nothing. A press waiting on a download or on
+/// the offer's sheet says nothing here: the jobs list has the
+/// download, and the sheet speaks for itself.
+pub(crate) fn working(st: &State) -> String {
+    let waiting = st.sheets.fetching || st.sheets.fetch.is_some();
+    if st.develop.landscape_pending.is_some() && !waiting {
+        return tr!("finding the landscape");
+    }
+    if st.develop.part_pending.is_some() && !waiting {
+        return tr!("finding the people");
+    }
+    st.develop
+        .asked
+        .iter()
+        .filter(|(k, _)| !st.develop.quiet.contains(k) && !st.develop.masks_failed.contains_key(k))
+        .min_by_key(|(k, _)| **k)
+        .map(|(_, shape)| finding(shape))
+        .unwrap_or_default()
+}
+
+/// The words for a learned shape being found: a whole sentence a
+/// kind, as the status line's are, since the noun's article is the
+/// sentence's in other languages.
+fn finding(shape: &Shape) -> String {
+    match shape {
+        Shape::Subject {} => tr!("finding the subject"),
+        Shape::Background {} => tr!("finding the background"),
+        Shape::Sky { .. } => tr!("finding the sky"),
+        Shape::Landscape { .. } => tr!("finding the landscape"),
+        Shape::Part { .. } => tr!("finding the people"),
+        _ => tr!("finding the object"),
+    }
+}
+
+/// The plate's words brought up to date with [`working`]: called
+/// where a find is asked for and wherever an answer lands.
+pub(crate) fn show_working(st: &State, app: &App) {
+    let words = working(st);
+    if app.get_mask_working() != words.as_str() {
+        app.set_mask_working(words.into());
+    }
 }
 
 /// A model's fetch failed: remember it, so a Subject turns to the

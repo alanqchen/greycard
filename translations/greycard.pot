@@ -7429,6 +7429,10 @@ msgid "finding the background"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/mask.rs
+msgid "finding the object"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/mask.rs
 msgid ""
 "click a color in the picture to center the window on it; Esc to keep the skin"
 msgstr ""

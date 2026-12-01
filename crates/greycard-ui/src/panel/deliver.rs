@@ -526,6 +526,17 @@ fn open_xtrans(st: &State) -> bool {
 
 /// A result from the worker, on the UI thread.
 pub(crate) fn deliver(app: &App, outcome: Outcome) {
+    take(app, outcome);
+    // Whatever landed, a find the masks waited on may have ended: the
+    // progress plate's words follow.
+    if let Some(state) = STATE.with(|s| s.borrow().clone())
+        && let Ok(st) = state.try_borrow()
+    {
+        crate::panel::mask::show_working(&st, app);
+    }
+}
+
+fn take(app: &App, outcome: Outcome) {
     let Some(state) = STATE.with(|s| s.borrow().clone()) else {
         return;
     };
@@ -1277,7 +1288,13 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                     tracing::info!("mask: {note}");
                 }
             } else if let Some(note) = note {
-                app.set_status(note.into());
+                // Asked for just now: a toast too, as the answer to
+                // the press (none found, an edge kept coarse).
+                if asked {
+                    crate::toast::said(&mut st, app, crate::toast::Kind::Info, note);
+                } else {
+                    app.set_status(note.into());
+                }
             } else if let Some(p) = provider {
                 app.set_status(
                     tr!(
@@ -1331,7 +1348,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
         // CPU, which takes a while, and the line says so as a part's
         // run there does.
         Outcome::MaskOnCpu { key, file, status } => {
-            let st = state.borrow();
+            let mut st = state.borrow_mut();
             // Of a frame opened before this one: not this one's to say.
             if !masks_file(&st, file.as_deref()) {
                 return;
@@ -1340,7 +1357,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 st.develop.asked.contains_key(&key) && !st.develop.quiet.contains(&key)
             });
             if asked {
-                app.set_status(status.into());
+                crate::toast::said(&mut st, app, crate::toast::Kind::Info, status);
             }
         }
         Outcome::MaskFailed { key, message } => {
