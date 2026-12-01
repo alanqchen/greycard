@@ -999,16 +999,12 @@ fn the_strips_cells_take_their_shapes_and_a_late_one_moves_nothing_in_view() {
         Some((0, was_last)),
         cells::strip_layout(&app).shown(0.0, app.get_strip_view())
     );
-    // The first twenty, alternately portrait and landscape.
+    // The first twenty portraits, each cell the floor's, narrower
+    // than the landscape's it was laid out as.
     deliver(
         &app,
         crate::worker::Outcome::Thumbnails(crate::thumbpool::Batch::of(
-            (0..20)
-                .map(|i| match i % 2 {
-                    0 => portrait_for(&files, i),
-                    _ => picture_shaped(&files, i, 3, 2),
-                })
-                .collect(),
+            (0..20).map(|i| portrait_for(&files, i)).collect(),
         )),
     );
     settle();
@@ -1030,9 +1026,9 @@ fn the_strips_cells_take_their_shapes_and_a_late_one_moves_nothing_in_view() {
     for row in was_last + 1..=last {
         assert!(cells::has_cell(&app, row as usize), "row {row} has no cell");
     }
-    // The cells drawn are the layout's: a portrait's the floor's 96
-    // wide around its picture's 61, a landscape's its picture's 137
-    // in its ring.
+    // The cells drawn are the layout's: a portrait's the floor's
+    // around its picture's 61, and a frame whose shape has not come,
+    // laid out as a landscape, its picture's 137 in its ring.
     let el = app.get_edge_l();
     let drawn: Vec<(f32, f32)> = ElementHandle::find_by_element_id(&app, "Filmstrip::cell")
         .map(|e| (e.absolute_position().x, e.size().width))
@@ -1046,7 +1042,7 @@ fn the_strips_cells_take_their_shapes_and_a_late_one_moves_nothing_in_view() {
         strip::cell_width(1.5, strip::PHOTO)
     );
     assert_eq!(
-        cells::strip_layout(&app).place(1).unwrap().1,
+        cells::strip_layout(&app).place(20).unwrap().1,
         strip::cell_width(2.0 / 3.0, strip::PHOTO)
     );
     // Along the strip, past frames whose pictures have not come.
@@ -1158,6 +1154,75 @@ fn a_narrow_stacked_cells_stars_stay_clear_of_its_flags() {
     assert_eq!(st.sidecars[0].meta.flag, greycard_edit::meta::Flag::None);
 }
 
+/// The floor holds a stacked cell's whole bottom line under the
+/// pointer: five stars at their full size, both flags, and an open
+/// stack's control at its widest, its top's "1/12", none of them over
+/// another.
+#[test]
+fn the_floor_holds_five_stars_both_flags_and_a_stacks_control() {
+    use crate::panel::deliver::deliver;
+    use i_slint_backend_testing::ElementHandle;
+    use slint::platform::WindowEvent;
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    cells::set_rows(
+        &app,
+        (0..3)
+            .map(|i| Thumb {
+                name: "IMG_0000.CR3".into(),
+                image: slint::Image::default(),
+                stack: if i == 0 { 12 } else { 0 },
+                // The top member's control: its icon and "1/12", wider
+                // than any other member's place in plain words.
+                stack_place: if i == 0 { 1 } else { 0 },
+                stack_open: i == 0,
+                ..Default::default()
+            })
+            .collect(),
+    );
+    let files = crate::testing::folder(3);
+    let (_state, _worker) = crate::testing::state_for(&app, files.clone());
+    deliver(
+        &app,
+        crate::worker::Outcome::Thumbnails(crate::thumbpool::Batch::of(vec![portrait_for(
+            &files, 0,
+        )])),
+    );
+    for _ in 0..10 {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
+        slint::platform::update_timers_and_animations();
+    }
+    let layout = cells::strip_layout(&app);
+    let (left, width) = layout.place(0).unwrap();
+    assert_eq!(width, strip::FLOOR);
+    let left = app.get_edge_l() + left;
+    let (cx, cy) = crate::testing::strip_cell(&app, 0);
+    app.window().dispatch_event(WindowEvent::PointerMoved {
+        position: slint::LogicalPosition::new(cx, cy),
+    });
+    slint::platform::update_timers_and_animations();
+    let span = |id: &str| {
+        let e = ElementHandle::find_by_element_id(&app, id)
+            .find(|e| {
+                let x = e.absolute_position().x;
+                e.size().width > 0.0 && x >= left && x < left + width
+            })
+            .unwrap_or_else(|| panic!("{id} in the first cell"));
+        let x = e.absolute_position().x;
+        (x, x + e.size().width)
+    };
+    let stars = span("Filmstrip::strip-stars");
+    let flags = span("Filmstrip::strip-flag");
+    let stack = span("Filmstrip::strip-stack");
+    assert_eq!(stars.1 - stars.0, 5.0 * 10.5 - 1.5, "five stars, full size");
+    assert_eq!(flags.1 - flags.0, 2.0 * 9.0 + 4.0, "both flags");
+    assert!(stars.0 >= left, "{stars:?}");
+    assert!(stars.1 <= flags.0, "{stars:?} {flags:?}");
+    assert!(flags.1 <= stack.0, "{flags:?} {stack:?}");
+    assert!(stack.1 <= left + width, "{stack:?}");
+}
+
 /// A portrait's cell is the floor's width, with the picture and its
 /// ring centered in it; a landscape's cell is its picture's, the ring
 /// at its edges. Neither has its name under it.
@@ -1255,10 +1320,10 @@ fn a_portraits_cell_is_the_floors_and_a_landscapes_is_its_picture() {
 fn five_thousand_frames_make_cells_for_the_screen_alone() {
     let (app, state, _files) = five_thousand();
     // The strip, between the two sidebars over square pictures, the floor's
-    // 96 a cell and 8 between: fourteen cells on screen, plus margin either side.
-    assert_eq!(cells_on_screen(&app, "Filmstrip::cell"), 14);
+    // 124 a cell and 8 between: eleven cells on screen, plus margin either side.
+    assert_eq!(cells_on_screen(&app, "Filmstrip::cell"), 11);
     let strip = app.get_strip_cells().row_count();
-    assert!(strip <= 17 + 2 * cells::STRIP_MARGIN, "{strip}");
+    assert!(strip <= 14 + 2 * cells::STRIP_MARGIN, "{strip}");
     assert_eq!(app.get_cells_made() as usize, strip, "the grid is closed");
     assert_eq!(cells_on_screen(&app, "GridSheet::cell"), 0);
     press(&app, "g");
