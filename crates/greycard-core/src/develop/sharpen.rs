@@ -158,6 +158,197 @@ impl Default for SharpenOptions {
     }
 }
 
+/// An experimental quickening of the deconvolution, off unless asked
+/// for: the same picture in fewer iterations is what it is after. The
+/// default is Richardson–Lucy as [`sharpen`] runs it, to the bit. Only
+/// this reference knows it; the GPU sharpen does not.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Acceleration {
+    pub momentum: Momentum,
+    pub backprojector: Backprojector,
+}
+
+impl Acceleration {
+    /// The context a tile carries: [`border_for`]'s, and never less
+    /// than one iteration's reach of an unmatched back-projector, whose
+    /// kernel is wider than the point spread's.
+    pub fn border(&self, half: usize, iterations: usize) -> usize {
+        let border = border_for(half, iterations);
+        match self.backprojector {
+            Backprojector::Matched => border,
+            Backprojector::WienerButterworth(wb) => border.max(half + wb.half),
+        }
+    }
+}
+
+/// How far each iteration starts ahead of the last estimate, along the
+/// step the one before it took: `y = x + beta * (x - x_before)`, kept
+/// positive, and the Richardson–Lucy update made at `y`.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum Momentum {
+    #[default]
+    None,
+    /// The same `beta` before every iteration but the first.
+    Constant(f32),
+    /// Nesterov's `(k - 1) / (k + 2)` for the `k`th iteration, counted
+    /// from one, and never over `cap`.
+    Nesterov { cap: f32 },
+    /// A `beta` listed for each iteration after the first, and none
+    /// past the list's end: a schedule fitted to one count of
+    /// iterations, which is the count to run it at.
+    Listed(&'static [f32]),
+    /// Biggs and Andrews' (1997): `beta` from the last two steps'
+    /// agreement, summed over the padded tile, in 0 to 1. Unlike the
+    /// two above it is read off the pixels, so the tile a pixel falls
+    /// in sets its `beta`: the tiling then decides the answer more
+    /// than its border does. A comparison point only.
+    BiggsAndrews,
+}
+
+impl Momentum {
+    /// `beta` before the iteration at `iteration`, counted from zero,
+    /// for the schedules that are fixed; zero for the others.
+    pub fn at(&self, iteration: usize) -> f32 {
+        if iteration == 0 {
+            return 0.0;
+        }
+        match *self {
+            Momentum::None | Momentum::BiggsAndrews => 0.0,
+            Momentum::Constant(beta) => beta,
+            Momentum::Nesterov { cap } => (iteration as f32 / (iteration as f32 + 3.0)).min(cap),
+            Momentum::Listed(betas) => betas.get(iteration - 1).copied().unwrap_or(0.0),
+        }
+    }
+}
+
+/// What carries the ratio back onto the estimate.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum Backprojector {
+    /// The point spread itself, flipped: Richardson–Lucy's.
+    #[default]
+    Matched,
+    WienerButterworth(WienerButterworth),
+}
+
+/// The unmatched back-projector of Guo et al., "Rapid image
+/// deconvolution and multiview fusion for optical microscopy" (2020):
+/// a Wiener inverse of the point spread, `H / (H^2 + alpha)`, under a
+/// Butterworth low pass of `order` that is down to `beta` at the point
+/// spread's resolution limit, one cycle in its full width at half
+/// maximum; cut to `half` taps each side and normalized. Written from
+/// the paper's description, not checked against its authors' code.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WienerButterworth {
+    pub alpha: f32,
+    /// The low pass's gain at the cutoff; one or more for no low pass.
+    pub beta: f32,
+    pub order: i32,
+    /// Taps each side of the center of the spatial kernel.
+    pub half: usize,
+    /// One dimension's filter run along the rows and then the columns,
+    /// rather than the two-dimensional filter whole: `2 * half + 1`
+    /// taps twice in place of that many squared.
+    pub separable: bool,
+}
+
+impl Default for WienerButterworth {
+    /// The paper's `alpha`, `beta` and order.
+    fn default() -> Self {
+        Self {
+            alpha: 0.05,
+            beta: 0.001,
+            order: 10,
+            half: 8,
+            separable: true,
+        }
+    }
+}
+
+/// The frequencies a Wiener–Butterworth kernel is sampled at, a side.
+const WB_GRID: usize = 128;
+
+/// The transform of the one-dimensional kernel `k` at each of
+/// `WB_GRID` frequencies, index over `WB_GRID` cycles a pixel.
+fn transfer(k: &[f32]) -> Vec<f64> {
+    let half = (k.len() / 2) as f64;
+    (0..WB_GRID)
+        .map(|f| {
+            let w = std::f64::consts::TAU * f as f64 / WB_GRID as f64;
+            k.iter()
+                .enumerate()
+                .map(|(i, &kv)| f64::from(kv) * (w * (i as f64 - half)).cos())
+                .sum()
+        })
+        .collect()
+}
+
+/// The Wiener–Butterworth back-projector for the point spread
+/// `kernel(sigma)`, `k`: `2 * half + 1` taps when separable, that many
+/// squared, row by row, when not; summing to one either way.
+pub fn wiener_butterworth(k: &[f32], sigma: f32, wb: &WienerButterworth) -> Vec<f32> {
+    let h = transfer(k);
+    let n = WB_GRID as i64;
+    let (alpha, beta) = (f64::from(wb.alpha), f64::from(wb.beta));
+    // Full width at half maximum of a Gaussian, in sigmas.
+    let cutoff = 1.0 / (2.354_82 * f64::from(sigma));
+    let ee = if beta < 1.0 {
+        1.0 / (beta * beta) - 1.0
+    } else {
+        0.0
+    };
+    // `h` of the point spread at a frequency, `f` cycles a pixel there.
+    let gain = |h: f64, f: f64| {
+        let wiener = h / (h * h + alpha);
+        wiener / (1.0 + ee * (f / cutoff).powi(2 * wb.order)).sqrt()
+    };
+    // A frequency's index as cycles a pixel, signed.
+    let signed = |f: usize| {
+        let f = f as i64;
+        (if f > n / 2 { f - n } else { f }) as f64 / n as f64
+    };
+    let r = wb.half as i64;
+    let tau = std::f64::consts::TAU;
+    let mut out: Vec<f64> = if wb.separable {
+        (-r..=r)
+            .map(|x| {
+                (0..WB_GRID)
+                    .map(|f| gain(h[f], signed(f).abs()) * (tau * signed(f) * x as f64).cos())
+                    .sum()
+            })
+            .collect()
+    } else {
+        let gains: Vec<f64> = (0..WB_GRID * WB_GRID)
+            .map(|i| {
+                let (fy, fx) = (i / WB_GRID, i % WB_GRID);
+                gain(h[fx] * h[fy], signed(fx).hypot(signed(fy)))
+            })
+            .collect();
+        let taps: Vec<(i64, i64)> = (-r..=r)
+            .flat_map(|y| (-r..=r).map(move |x| (x, y)))
+            .collect();
+        taps.par_iter()
+            .map(|&(x, y)| {
+                let mut acc = 0.0;
+                for fy in 0..WB_GRID {
+                    for fx in 0..WB_GRID {
+                        let phase = tau * (signed(fx) * x as f64 + signed(fy) * y as f64);
+                        acc += gains[fy * WB_GRID + fx] * phase.cos();
+                    }
+                }
+                acc
+            })
+            .collect()
+    };
+    let sum: f64 = out.iter().sum();
+    out.iter_mut().for_each(|v| *v /= sum);
+    out.into_iter().map(|v| v as f32).collect()
+}
+
+/// The smallest an extrapolated estimate, or one an unmatched
+/// back-projector's negative lobes have been at, is let be: the
+/// divisor's guard in the iteration.
+const ESTIMATE_FLOOR: f32 = 1e-6;
+
 /// A rectangle of the picture, pixels, its far ends exclusive: what a
 /// sharpen deconvolves when a view shows only so much of the picture.
 ///
@@ -386,7 +577,23 @@ pub fn sharpen_with_mask(
     measured: Option<f32>,
     clip_level: f32,
 ) -> (SharpenStats, Vec<f32>) {
-    let d = deconvolved(image, guide, options, measured, clip_level);
+    let plain = Acceleration::default();
+    let d = deconvolved(image, guide, options, &plain, measured, clip_level);
+    scale(image, &d.luminance, &d.sharpened, d.pedestal);
+    (d.stats, d.blend)
+}
+
+/// [`sharpen_with_mask`] with the deconvolution quickened as `accel`
+/// says; with the default `accel`, [`sharpen_with_mask`] to the bit.
+pub fn sharpen_accelerated(
+    image: &mut WorkingImage,
+    guide: Option<&WorkingImage>,
+    options: &SharpenOptions,
+    accel: &Acceleration,
+    measured: Option<f32>,
+    clip_level: f32,
+) -> (SharpenStats, Vec<f32>) {
+    let d = deconvolved(image, guide, options, accel, measured, clip_level);
     scale(image, &d.luminance, &d.sharpened, d.pedestal);
     (d.stats, d.blend)
 }
@@ -401,7 +608,8 @@ pub fn sharpen_with_delta(
     measured: Option<f32>,
     clip_level: f32,
 ) -> (SharpenStats, Vec<f32>, Vec<f32>) {
-    let d = deconvolved(image, guide, options, measured, clip_level);
+    let plain = Acceleration::default();
+    let d = deconvolved(image, guide, options, &plain, measured, clip_level);
     scale(image, &d.luminance, &d.sharpened, d.pedestal);
     let deltas = d.deltas();
     (d.stats, d.blend, deltas)
@@ -416,7 +624,8 @@ pub fn sharpen_delta(
     measured: Option<f32>,
     clip_level: f32,
 ) -> (SharpenStats, Vec<f32>, Vec<f32>) {
-    let d = deconvolved(image, guide, options, measured, clip_level);
+    let plain = Acceleration::default();
+    let d = deconvolved(image, guide, options, &plain, measured, clip_level);
     let deltas = d.deltas();
     (d.stats, d.blend, deltas)
 }
@@ -465,6 +674,7 @@ fn deconvolved(
     image: &WorkingImage,
     guide: Option<&WorkingImage>,
     options: &SharpenOptions,
+    accel: &Acceleration,
     measured: Option<f32>,
     clip_level: f32,
 ) -> Deconvolved {
@@ -517,7 +727,7 @@ fn deconvolved(
     let blend = blend_mask(&lstar, &clip, w, h, threshold);
     let blend_mean = mean(&blend);
 
-    let sharpened = deconvolve(&luminance, &blend, w, h, radius, options);
+    let sharpened = deconvolve(&luminance, &blend, w, h, radius, options, accel);
     Deconvolved {
         stats: SharpenStats {
             radius,
@@ -855,12 +1065,15 @@ fn deconvolve(
     h: usize,
     sigma: f32,
     options: &SharpenOptions,
+    accel: &Acceleration,
 ) -> Vec<f32> {
-    deconvolve_in_tiles(luminance, blend, w, h, sigma, options, tile_for(h))
+    let tile = tile_for(h);
+    deconvolve_in_tiles(luminance, blend, w, h, sigma, options, tile, accel)
 }
 
 /// [`deconvolve`] with the tile named, for the test that the tiling
 /// does not decide the answer.
+#[allow(clippy::too_many_arguments)]
 fn deconvolve_in_tiles(
     luminance: &[f32],
     blend: &[f32],
@@ -869,10 +1082,17 @@ fn deconvolve_in_tiles(
     sigma: f32,
     options: &SharpenOptions,
     tile: usize,
+    accel: &Acceleration,
 ) -> Vec<f32> {
     let k = kernel(sigma);
     let half = k.len() / 2;
-    let border = border_for(half, options.iterations);
+    let border = accel.border(half, options.iterations);
+    let momentum = accel.momentum;
+    let adaptive = momentum == Momentum::BiggsAndrews;
+    let unmatched = match accel.backprojector {
+        Backprojector::Matched => None,
+        Backprojector::WienerButterworth(wb) => Some((wiener_butterworth(&k, sigma, &wb), wb)),
+    };
     let full = tile + 2 * border;
     let pedestal = options.pedestal();
     let mut out = luminance.to_vec();
@@ -891,6 +1111,17 @@ fn deconvolve_in_tiles(
             let mut original = vec![0f32; full * full];
             let mut ratio = vec![0f32; full * full];
             let mut scratch = vec![0f32; full * full];
+            // The estimate before the last, for a momentum, and the
+            // last step, for Biggs and Andrews'.
+            let mut before = vec![
+                0f32;
+                if momentum == Momentum::None {
+                    0
+                } else {
+                    full * full
+                }
+            ];
+            let mut step = vec![0f32; if adaptive { full * full } else { 0 }];
             let mut floor = vec![0f32; tile * tile];
             let mut settled = Vec::new();
             let down = rows_here.div_ceil(BLOCK);
@@ -950,17 +1181,74 @@ fn deconvolve_in_tiles(
                         estimate[ty * full + tx] = v;
                     }
                 }
+                // Biggs and Andrews' momentum for the next iteration.
+                let mut agreed = 0f32;
+                step.fill(0.0);
                 for iteration in 0..options.iterations {
+                    // Start ahead of the estimate, along its last step.
+                    if momentum != Momentum::None {
+                        let beta = if adaptive {
+                            agreed
+                        } else {
+                            momentum.at(iteration)
+                        };
+                        if iteration == 0 || beta == 0.0 {
+                            before.copy_from_slice(&estimate);
+                        } else {
+                            for (x, b) in estimate.iter_mut().zip(before.iter_mut()) {
+                                let ahead = (*x + beta * (*x - *b)).max(ESTIMATE_FLOOR);
+                                *b = *x;
+                                *x = ahead;
+                            }
+                        }
+                    }
                     // ratio = original / blur(estimate); estimate *= blur(ratio).
                     blur_rows(&estimate, &mut scratch, full, &k);
                     blur_columns(&scratch, &mut ratio, full, &k);
                     for i in 0..full * full {
                         ratio[i] = original[i] / ratio[i].max(1e-6);
                     }
-                    blur_rows(&ratio, &mut scratch, full, &k);
-                    blur_columns(&scratch, &mut ratio, full, &k);
-                    for i in 0..full * full {
-                        estimate[i] *= ratio[i];
+                    match &unmatched {
+                        None => {
+                            blur_rows(&ratio, &mut scratch, full, &k);
+                            blur_columns(&scratch, &mut ratio, full, &k);
+                        }
+                        Some((back, wb)) if wb.separable => {
+                            blur_rows(&ratio, &mut scratch, full, back);
+                            blur_columns(&scratch, &mut ratio, full, back);
+                        }
+                        Some((back, wb)) => {
+                            convolve(&ratio, &mut scratch, full, back, wb.half);
+                            ratio.copy_from_slice(&scratch);
+                        }
+                    }
+                    if adaptive {
+                        // The step this iteration took from where it
+                        // started, against the one before it.
+                        let (mut along, mut length) = (0f64, 0f64);
+                        for i in 0..full * full {
+                            let from = estimate[i];
+                            estimate[i] = from * ratio[i];
+                            let took = estimate[i] - from;
+                            along += f64::from(took) * f64::from(step[i]);
+                            length += f64::from(step[i]) * f64::from(step[i]);
+                            step[i] = took;
+                        }
+                        agreed = if length > 0.0 {
+                            (along / length).clamp(0.0, 1.0) as f32
+                        } else {
+                            0.0
+                        };
+                    } else if unmatched.is_some() {
+                        // The kernel has negative lobes: keep the
+                        // estimate positive.
+                        for i in 0..full * full {
+                            estimate[i] = (estimate[i] * ratio[i]).max(ESTIMATE_FLOOR);
+                        }
+                    } else {
+                        for i in 0..full * full {
+                            estimate[i] *= ratio[i];
+                        }
                     }
                     if options.stop_early && iteration + 1 < options.iterations {
                         for j in 0..down {
@@ -1019,6 +1307,29 @@ pub fn border_for(half: usize, iterations: usize) -> usize {
         if iterations <= 30 { 5 } else { 7 }
     } else {
         8
+    }
+}
+
+/// A square kernel of `half` taps each side, row by row, over a square
+/// tile, reads clamped at the edge.
+fn convolve(src: &[f32], out: &mut [f32], size: usize, k: &[f32], half: usize) {
+    let side = 2 * half + 1;
+    let lo = half.min(size);
+    let hi = size.saturating_sub(half).max(lo);
+    for (y, orow) in out.chunks_exact_mut(size).enumerate() {
+        orow.fill(0.0);
+        for (j, krow) in k.chunks_exact(side).enumerate() {
+            let sy = (y + j).saturating_sub(half).min(size - 1);
+            let srow = &src[sy * size..(sy + 1) * size];
+            for (i, &kv) in krow.iter().enumerate() {
+                for (o, s) in orow[lo..hi].iter_mut().zip(&srow[lo + i - half..]) {
+                    *o += kv * s;
+                }
+                for x in (0..lo).chain(hi..size) {
+                    orow[x] += kv * srow[(x + i).saturating_sub(half).min(size - 1)];
+                }
+            }
+        }
     }
 }
 
@@ -1455,9 +1766,10 @@ mod tests {
             part: None,
             level_scale: 1.0,
         };
-        let whole = deconvolve_in_tiles(&luminance, &blend, w, h, 1.0, &options, 256);
-        let old = deconvolve_in_tiles(&luminance, &blend, w, h, 1.0, &options, 32);
-        let new = deconvolve_in_tiles(&luminance, &blend, w, h, 1.0, &options, TILE);
+        let plain = Acceleration::default();
+        let whole = deconvolve_in_tiles(&luminance, &blend, w, h, 1.0, &options, 256, &plain);
+        let old = deconvolve_in_tiles(&luminance, &blend, w, h, 1.0, &options, 32, &plain);
+        let new = deconvolve_in_tiles(&luminance, &blend, w, h, 1.0, &options, TILE, &plain);
         let off = |a: &[f32], b: &[f32], i: usize| (a[i] - b[i]).abs() / a[i].abs().max(1e-3);
         let mut apart = 0f32;
         let (mut was, mut is) = (0f64, 0f64);
@@ -1913,5 +2225,204 @@ mod tests {
         assert_eq!(sa, sb);
         assert_eq!(a.data, b.data);
         assert_ne!(a.data, scene.data, "it sharpened");
+    }
+
+    /// Every quickening a test runs: the fixed momenta, Biggs and
+    /// Andrews', and the unmatched back-projector both ways.
+    fn quickenings() -> Vec<Acceleration> {
+        let momentum = |momentum| Acceleration {
+            momentum,
+            ..Default::default()
+        };
+        let back = |separable| Acceleration {
+            backprojector: Backprojector::WienerButterworth(WienerButterworth {
+                separable,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        vec![
+            momentum(Momentum::Constant(0.5)),
+            momentum(Momentum::Nesterov { cap: 1.0 }),
+            momentum(Momentum::Listed(&[1.5, 1.3, 0.1, 0.1, 1.3, 1.5])),
+            momentum(Momentum::BiggsAndrews),
+            back(true),
+            back(false),
+            Acceleration {
+                momentum: Momentum::Constant(0.3),
+                ..back(true)
+            },
+        ]
+    }
+
+    /// Switched off, the quickened sharpen is the sharpen, to the bit.
+    #[test]
+    fn a_quickening_switched_off_is_the_sharpen() {
+        let scene = ramp_scene(240, 192);
+        let options = SharpenOptions::default();
+        let off = Acceleration::default();
+        assert_eq!(off.momentum, Momentum::None);
+        assert_eq!(off.backprojector, Backprojector::Matched);
+        let (mut a, mut b) = (scene.clone(), scene.clone());
+        let sa = sharpen_with_mask(&mut a, None, &options, Some(0.7), 2.0);
+        let sb = sharpen_accelerated(&mut b, None, &options, &off, Some(0.7), 2.0);
+        assert_eq!(sa, sb);
+        assert_ne!(a.data, scene.data, "it sharpened");
+        for (x, y) in a.data.iter().zip(&b.data) {
+            assert_eq!(x.to_bits(), y.to_bits());
+        }
+        // And a border no wider than it was.
+        for (half, iterations) in [(1, 20), (2, 20), (3, 40), (6, 5)] {
+            assert_eq!(off.border(half, iterations), border_for(half, iterations));
+        }
+    }
+
+    /// The momentum's schedules: nothing before the first iteration,
+    /// then the constant, or Nesterov's under its cap.
+    #[test]
+    fn a_fixed_momentum_reads_only_the_iteration() {
+        assert_eq!(Momentum::None.at(5), 0.0);
+        assert_eq!(Momentum::BiggsAndrews.at(5), 0.0);
+        assert_eq!(Momentum::Constant(0.4).at(0), 0.0);
+        assert_eq!(Momentum::Constant(0.4).at(1), 0.4);
+        assert_eq!(Momentum::Constant(0.4).at(19), 0.4);
+        let nesterov = Momentum::Nesterov { cap: 0.6 };
+        assert_eq!(nesterov.at(0), 0.0);
+        assert_eq!(nesterov.at(1), 0.25);
+        assert_eq!(nesterov.at(2), 0.4);
+        assert_eq!(nesterov.at(3), 0.5);
+        assert_eq!(nesterov.at(12), 0.6);
+        let listed = Momentum::Listed(&[1.0, 0.25]);
+        assert_eq!(listed.at(0), 0.0);
+        assert_eq!(listed.at(1), 1.0);
+        assert_eq!(listed.at(2), 0.25);
+        assert_eq!(listed.at(3), 0.0);
+    }
+
+    /// The unmatched back-projector's kernel: sums to one, the same
+    /// either way round, and lifts what the point spread took down.
+    #[test]
+    fn the_wiener_butterworth_kernel_is_a_sharpening_one() {
+        for sigma in [0.5f32, 0.75, 1.0, 1.4, 2.0] {
+            let k = kernel(sigma);
+            for separable in [true, false] {
+                let wb = WienerButterworth {
+                    separable,
+                    ..Default::default()
+                };
+                let back = wiener_butterworth(&k, sigma, &wb);
+                let side = 2 * wb.half + 1;
+                assert_eq!(back.len(), if separable { side } else { side * side });
+                let sum: f32 = back.iter().sum();
+                assert!((sum - 1.0).abs() < 1e-4, "{sigma}: sums to {sum}");
+                for (a, b) in back.iter().zip(back.iter().rev()) {
+                    assert!((a - b).abs() < 1e-6, "{sigma}: not symmetric");
+                }
+                // Negative lobes beside a center over the Gaussian's:
+                // an inverse, not a blur.
+                assert!(back.iter().any(|&v| v < 0.0), "{sigma}: no lobe");
+                let center = back[back.len() / 2];
+                let own = if separable {
+                    k[k.len() / 2]
+                } else {
+                    k[k.len() / 2] * k[k.len() / 2]
+                };
+                assert!(center > own, "{sigma}: {center} against {own}");
+            }
+        }
+        // The wider kernel asks a wider border of the tile.
+        let unmatched = quickenings()[4];
+        assert_eq!(unmatched.border(2, 20), 2 + 8);
+        assert_eq!(unmatched.border(6, 20), 6 + 8);
+    }
+
+    /// Each quickening runs, leaves the luminance finite and positive,
+    /// steepens a blurred edge, and leaves what the blend excludes.
+    #[test]
+    fn a_quickened_sharpen_stays_finite_and_positive() {
+        let (w, h) = (208, 176);
+        let (luminance, blend) = textured(w, h, 1.0);
+        for accel in quickenings() {
+            for iterations in [1, 4, 20] {
+                let options = SharpenOptions {
+                    radius: Radius::Fixed(1.0),
+                    iterations,
+                    ..Default::default()
+                };
+                let out = deconvolve_in_tiles(&luminance, &blend, w, h, 1.0, &options, 32, &accel);
+                assert!(
+                    out.iter().all(|v| v.is_finite() && *v > 0.0),
+                    "{accel:?} at {iterations}"
+                );
+                assert_ne!(out, luminance, "{accel:?} at {iterations}");
+                for y in h - 40..h {
+                    for x in w - 40..w {
+                        assert_eq!(out[y * w + x], luminance[y * w + x]);
+                    }
+                }
+            }
+            let soft = blurred_edge(96, 64, 1.0);
+            let before = slope(&soft, 32);
+            let mut image = soft.clone();
+            let options = SharpenOptions {
+                radius: Radius::Fixed(1.0),
+                iterations: 6,
+                contrast: Threshold::Fixed(0.0),
+                ..Default::default()
+            };
+            sharpen_accelerated(&mut image, None, &options, &accel, None, 2.0);
+            assert!(image.data.iter().all(|v| v.is_finite()), "{accel:?}");
+            let after = slope(&image, 32);
+            assert!(after > before * 1.1, "{accel:?}: {before} to {after}");
+        }
+    }
+
+    /// A part's tiles are the whole picture's to the bit under every
+    /// quickening, Biggs and Andrews' too: its momentum is read off the
+    /// tile's own padded square. What that one gives up is the tiling:
+    /// another tile size is another momentum, and another picture.
+    #[test]
+    fn a_part_of_a_quickened_sharpen_is_the_whole_ones_tiles() {
+        let (w, h) = (300, 200);
+        let image = busy(w, h);
+        let tile = tile_for(h);
+        let part = Part {
+            x0: 70,
+            y0: 40,
+            x1: 150,
+            y1: 90,
+        };
+        let (cols, bands) = part.tiles(w, h, tile);
+        for accel in quickenings() {
+            let whole = SharpenOptions {
+                iterations: 6,
+                ..Default::default()
+            };
+            let options = SharpenOptions {
+                part: Some(part),
+                ..whole
+            };
+            let (mut full, mut partial) = (image.clone(), image.clone());
+            sharpen_accelerated(&mut full, None, &whole, &accel, Some(0.8), 2.0);
+            sharpen_accelerated(&mut partial, None, &options, &accel, Some(0.8), 2.0);
+            let mut moved = 0;
+            for y in 0..h {
+                for x in 0..w {
+                    if !(cols.contains(&(x / tile)) && bands.contains(&(y / tile))) {
+                        continue;
+                    }
+                    for c in 0..3 {
+                        let i = (y * w + x) * 3 + c;
+                        assert_eq!(
+                            partial.data[i].to_bits(),
+                            full.data[i].to_bits(),
+                            "{accel:?} at {x},{y}"
+                        );
+                        moved += usize::from(full.data[i] != image.data[i]);
+                    }
+                }
+            }
+            assert!(moved > 1000, "{accel:?} sharpened the part: {moved}");
+        }
     }
 }
