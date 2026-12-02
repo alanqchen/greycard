@@ -254,7 +254,7 @@ msgstr "调整拍摄时间..."
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
-msgid "Add to collection or take out"
+msgid "Add to or remove from collection"
 msgstr "添加到收藏夹"
 
 #. Menu bar: Photo, a metadata preset laid on the selection
@@ -397,14 +397,14 @@ msgid "Camera or lens support..."
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
-msgid "Queued for export, shown as it will export. Edit it from its folder."
-msgstr "已排入导出队列，按导出的样子显示。请到它所在的文件夹中编辑。"
+msgid "Previewing queued export. Open this photo from its folder to edit."
+msgstr ""
 
 #. The masks list's button: out of the panel, floating over the picture
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
-msgid "Pop out over the picture"
-msgstr "加在图像之外。"
+msgid "Float over photo"
+msgstr "打开的照片"
 
 #. Frame menu: {} is Back up or Bring back, over a list of archives
 #: crates/greycard-slint/ui/app.slint
@@ -526,8 +526,9 @@ msgid "Cancel"
 msgstr "取消"
 
 #: crates/greycard-slint/ui/panel/archive-sheet.slint
-msgid "To this folder:"
-msgstr "到此文件夹："
+#, fuzzy
+msgid "Destination folder:"
+msgstr "此文件夹中"
 
 #: crates/greycard-slint/ui/panel/archive-sheet.slint
 msgid "Include the rejects folder ({n} photo)"
@@ -535,7 +536,8 @@ msgid_plural "Include the rejects folder ({n} photos)"
 msgstr[0] "包括排除文件夹（{n} 张照片）"
 
 #: crates/greycard-slint/ui/panel/archive-sheet.slint
-msgid "Copies are verified; nothing is deleted."
+#, fuzzy
+msgid "Copied files are verified and originals are not deleted."
 msgstr "副本都经过校验；不删除任何文件。"
 
 #: crates/greycard-slint/ui/panel/assets.slint
@@ -616,7 +618,7 @@ msgstr "全不选"
 
 #. where edits are kept
 #: crates/greycard-slint/ui/panel/carry-list.slint
-msgid "Masks go"
+msgid "Masks"
 msgstr "蒙版"
 
 #. Sync sheet: how the masks go across
@@ -1158,7 +1160,8 @@ msgid "Delete permanently"
 msgstr "永久删除"
 
 #: crates/greycard-slint/ui/panel/delete-sheet.slint
-msgid "Move to the trash"
+#, fuzzy
+msgid "Move to Trash"
 msgstr "移到回收站"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -1216,8 +1219,9 @@ msgid_plural "Export {n} photos"
 msgstr[0] "导出 {n} 张照片"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
-msgid "{} and {n} other, each under its own edit"
-msgid_plural "{} and {n} others, each under its own edit"
+#, fuzzy
+msgid "{} and {n} other (each with its own edit)"
+msgid_plural "{} and {n} others (each with its own edit)"
 msgstr[0] "{} 和其他 {n} 张照片，各按各自的编辑"
 
 #. The metadata presets' sheet: the preset shown
@@ -1280,8 +1284,8 @@ msgid "Pixels"
 msgstr "像素"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
-msgid "{} × {}, as it is"
-msgstr "{} × {}，原样"
+msgid "{} × {} (original size)"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Sharpen"
@@ -1308,9 +1312,8 @@ msgid "Standard"
 msgstr "标准"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
-#, fuzzy
-msgid "Photos with Output sharpen use it instead"
-msgstr "设有输出锐化的照片改用其输出锐化"
+msgid "Overridden by Output sharpen when enabled on a photo."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Embed profile"
@@ -1344,11 +1347,13 @@ msgstr "子文件夹"
 
 #. Export subfolder: none, the folder itself
 #: crates/greycard-slint/ui/panel/deliver.slint
-msgid "None: the folder below"
+#, fuzzy
+msgid "None (use folder below)"
 msgstr "无：即下方的文件夹"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Saved in {} beside each original."
+#, fuzzy
+msgid "Saved in a {} subfolder beside each original."
 msgstr "保存在每张原片旁的 {} 中。"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -1431,11 +1436,12 @@ msgid "Width"
 msgstr "宽度"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Added outside the picture; the file is {} × {}."
-msgstr "加在图像之外；文件为 {} × {}。"
+msgid "Added around the photo ({} × {} total)."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Added outside the picture."
+#, fuzzy
+msgid "Added around the photo."
 msgstr "加在图像之外。"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -1452,8 +1458,9 @@ msgid "{}, running"
 msgstr "{}，正在运行"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Clear the queue of {n} set?"
-msgid_plural "Clear the queue of {n} sets?"
+#, fuzzy
+msgid "Clear {n} queued export?"
+msgid_plural "Clear {n} queued exports?"
 msgstr[0] "清空队列中的 {n} 组？"
 
 #. Export queue's list: empty it, after asking
@@ -1537,7 +1544,7 @@ msgstr "降噪"
 
 #. Noise: why Profiled denoise is greyed
 #: crates/greycard-slint/ui/panel/edit.slint
-msgid "Off while AI denoise is on"
+msgid "Disabled while AI denoise is active"
 msgstr ""
 
 #. Noise: the slider
@@ -1993,13 +2000,14 @@ msgid "Copy"
 msgstr "拷贝"
 
 #: crates/greycard-slint/ui/panel/import-sheet.slint
-msgid "Copies are verified; the card is untouched."
+#, fuzzy
+msgid "Copied files are verified and the source card is left untouched."
 msgstr "副本都经过校验；存储卡不受改动。"
 
 #: crates/greycard-slint/ui/panel/import-sheet.slint
+#, fuzzy
 msgid ""
-"Adds a folder and its subfolders to the library where it is; nothing is "
-"copied."
+"Adds a folder and its subfolders to the library without copying any files."
 msgstr "将文件夹及其子文件夹按原位置添加到图库；不拷贝任何文件。"
 
 #: crates/greycard-slint/ui/panel/import-sheet.slint
@@ -2031,8 +2039,8 @@ msgid "none"
 msgstr "无"
 
 #: crates/greycard-slint/ui/panel/import-sheet.slint
-msgid "{}; a / in Folders makes a folder in a folder."
-msgstr "{}；“文件夹”中的 / 表示文件夹中的文件夹。"
+msgid "Tokens: {}. Use / to create nested folders."
+msgstr ""
 
 #. Import sheet: the backup row
 #: crates/greycard-slint/ui/panel/import-sheet.slint
@@ -2040,15 +2048,12 @@ msgid "Backup"
 msgstr "备份"
 
 #: crates/greycard-slint/ui/panel/import-sheet.slint
-msgid "None: one copy only"
-msgstr "无：只保留一份"
+msgid "Verify copied files"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/import-sheet.slint
-msgid "Verify against the card"
-msgstr "对照存储卡校验"
-
-#: crates/greycard-slint/ui/panel/import-sheet.slint
-msgid "Verify compares every byte (slower)."
+#, fuzzy
+msgid "Compares every byte against the source (slower)."
 msgstr "校验会逐字节比较（较慢）。"
 
 #: crates/greycard-slint/ui/panel/import-sheet.slint
@@ -2066,16 +2071,17 @@ msgid "Search keys"
 msgstr "搜索快捷键"
 
 #: crates/greycard-slint/ui/panel/keys-sheet.slint
-msgid "No key does that."
-msgstr "没有执行此操作的快捷键。"
+#, fuzzy
+msgid "No matching shortcuts."
+msgstr "没有匹配的归档。"
 
 #: crates/greycard-slint/ui/panel/keys-sheet.slint
 msgid "Close"
 msgstr "关闭"
 
 #: crates/greycard-slint/ui/panel/keys-sheet.slint
-msgid "Close the keys"
-msgstr "关闭快捷键表"
+msgid "Close keyboard shortcuts"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/lens.slint
 msgid "LENS"
@@ -2165,17 +2171,20 @@ msgid "Collection set"
 msgstr "收藏夹集"
 
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "None: the collections at the top"
-msgstr "无：收藏夹位于顶层"
+#, fuzzy
+msgid "None (top-level collections)"
+msgstr "重命名收藏夹"
 
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "Books, prints, slideshows, and web pages as collections"
+#, fuzzy
+msgid "Import books, prints, slideshows, and web pages as collections"
 msgstr "将画册、打印、幻灯片和 Web 页面作为收藏夹"
 
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "Write over the {n} photo with edits here already"
-msgid_plural "Write over the {n} photos with edits here already"
-msgstr[0] "覆盖此处已有编辑的 {n} 张照片"
+#, fuzzy
+msgid "Overwrite {n} photo that already has edits"
+msgid_plural "Overwrite {n} photos that already have edits"
+msgstr[0] "这 {n} 张照片已有这些设置"
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
@@ -2202,12 +2211,13 @@ msgid "Scroll for more"
 msgstr "滚动查看更多"
 
 #: crates/greycard-slint/ui/panel/look-remove-sheet.slint
-msgid "These files go:"
-msgstr "以下文件将被移除："
+#, fuzzy
+msgid "File to remove:"
+msgstr "配置文件色调曲线"
 
 #: crates/greycard-slint/ui/panel/look-remove-sheet.slint
-msgid "This file goes:"
-msgstr "此文件将被移除："
+msgid "Files to remove:"
+msgstr ""
 
 #. Jobs list: stop the running job early
 #: crates/greycard-slint/ui/panel/look-rename-sheet.slint
@@ -2464,8 +2474,9 @@ msgstr "减去"
 
 #. Show mask's tip: its key, Lightroom's overlay key
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "The mask drawn over the picture (O)"
-msgstr ""
+#, fuzzy
+msgid "Show mask overlay (O)"
+msgstr "显示蒙版"
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "MASK"
@@ -2526,9 +2537,10 @@ msgid "Fit this camera's look"
 msgstr "拟合本相机的风格"
 
 #: crates/greycard-slint/ui/panel/match-sheet.slint
+#, fuzzy
 msgid ""
-"Fits a look per camera and picture style to its JPEGs. Groups under 20 "
-"photos borrow or are skipped."
+"Fits a look for each camera and picture style using camera JPEGs. Groups "
+"with fewer than 20 photos borrow from another group or are skipped."
 msgstr ""
 "按相机和照片风格，依据其 JPEG 拟合风格。不足 20 张的组会借用其他组的风格，或"
 "被跳过。"
@@ -2635,7 +2647,7 @@ msgstr "元数据"
 
 #. The metadata presets' sheet: what a tick means
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
-msgid "Only the ticked fields are written when the preset is applied."
+msgid "Only checked fields are applied."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
@@ -2653,8 +2665,9 @@ msgstr ""
 
 #. The metadata presets' sheet: the keywords replace a frame's
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
-msgid "Replace the photo's keywords"
-msgstr ""
+#, fuzzy
+msgid "Replace existing keywords"
+msgstr "替换现有风格"
 
 #. The metadata presets' sheet: save under the name typed
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
@@ -2691,11 +2704,10 @@ msgstr "添加关键字"
 
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid ""
-"What is typed goes on all {n} photo chosen; a dimmed word is on some of them."
+"Changes apply to all {n} selected photo. Dimmed keywords are on some photos."
 msgid_plural ""
-"What is typed goes on all {n} photos chosen; a dimmed word is on some of "
-"them."
-msgstr[0] "输入的内容将用于所选的全部 {n} 张照片；灰显的词只在其中部分照片上。"
+"Changes apply to all {n} selected photos. Dimmed keywords are on some photos."
+msgstr[0] ""
 
 #: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
@@ -2743,11 +2755,10 @@ msgid "These files already exist:"
 msgstr "以下文件将被移除："
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-#, fuzzy
 msgid ""
-"Overwrite writes over them, Skip leaves them and exports the rest, and Use "
-"unique names writes each beside the one there, under the next free name."
-msgstr "“保留两者”会把每个文件写在原有文件旁，使用下一个可用的名称。"
+"Overwrite replaces existing files. Skip exports only the remaining files. "
+"Use unique names adds a numbered suffix to avoid conflicts."
+msgstr ""
 
 #. Files already there: write beside them, under free names
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
@@ -2760,8 +2771,8 @@ msgid "Save preset"
 msgstr "保存预设"
 
 #: crates/greycard-slint/ui/panel/preset-sheet.slint
-msgid "Checked: only what differs from the defaults."
-msgstr "已勾选：仅与默认值不同的项。"
+msgid "Modified settings are checked by default."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Favorites"
@@ -2814,7 +2825,8 @@ msgid "PRESETS"
 msgstr "预设"
 
 #: crates/greycard-slint/ui/panel/presets.slint
-msgid "Save the edit or import a Lightroom preset."
+#, fuzzy
+msgid "Save your current edits as a preset or import a Lightroom preset."
 msgstr "保存当前编辑，或导入 Lightroom 预设。"
 
 #: crates/greycard-slint/ui/panel/presets.slint
@@ -2822,13 +2834,9 @@ msgid "Remove {} from the list?"
 msgstr "从列表中移除 {}？"
 
 #: crates/greycard-slint/ui/panel/rawtherapee-sheet.slint
-msgid "Write over the {n} photo developed or rated here already"
-msgid_plural "Write over the {n} photos developed or rated here already"
-msgstr[0] "覆盖此处已处理或已评级的 {n} 张照片"
-
-#: crates/greycard-slint/ui/panel/rawtherapee-sheet.slint
-msgid "The report goes on below: scroll for the rest."
-msgstr "报告在下方继续：滚动查看其余部分。"
+msgid "Overwrite {n} photo that already has edits or ratings"
+msgid_plural "Overwrite {n} photos that already have edits or ratings"
+msgstr[0] ""
 
 #: crates/greycard-slint/ui/panel/recent.slint
 msgid "Recently opened"
@@ -2844,12 +2852,13 @@ msgid "No folders yet"
 msgstr "还没有文件夹"
 
 #: crates/greycard-slint/ui/panel/rejects-sheet.slint
-msgid "Move the rejects?"
+#, fuzzy
+msgid "Move rejected photos?"
 msgstr "移动排除的照片？"
 
 #: crates/greycard-slint/ui/panel/rejects-sheet.slint
-msgid "Nothing is deleted; Move back undoes it."
-msgstr "不删除任何文件；“移回”可以撤销。"
+msgid "No files will be deleted. You can move them back later."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/rejects-sheet.slint
 msgid "Move"
@@ -2884,16 +2893,17 @@ msgid "Patch"
 msgstr "修补"
 
 #: crates/greycard-slint/ui/panel/retouch.slint
-msgid "From the picture around it, at once"
-msgstr "依据周围的图像，立即完成"
-
-#: crates/greycard-slint/ui/panel/retouch.slint
-msgid "The remove in four steps: quicker, rougher on large areas"
+#, fuzzy
+msgid "Fast AI removal (4 steps; may be rougher on large areas)"
 msgstr "分四步移除：更快，大面积时较粗糙"
 
 #: crates/greycard-slint/ui/panel/retouch.slint
-msgid "The remove in full"
-msgstr "完整移除"
+msgid "Full-quality AI removal"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/retouch.slint
+msgid "Instant patch from surrounding pixels"
+msgstr ""
 
 #. Retouch section: makes the Fill's painted strokes
 #: crates/greycard-slint/ui/panel/retouch.slint
@@ -2910,7 +2920,10 @@ msgid "Name this library folder"
 msgstr "命名此图库文件夹"
 
 #: crates/greycard-slint/ui/panel/root-sheet.slint
-msgid "Empty uses the folder's name. The folder isn't renamed."
+#, fuzzy
+msgid ""
+"Leave blank to use the folder's name. This does not rename the folder on "
+"disk."
 msgstr "留空则使用文件夹的名称。不会重命名文件夹。"
 
 #. Spoken by a screen reader: a root's state; {} is its frame count
@@ -3054,16 +3067,17 @@ msgid "INTERFACE"
 msgstr "界面"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Type and controls, on top of the system's own scaling."
+#, fuzzy
+msgid "Scales text and controls on top of your system display scale."
 msgstr "文字和控件的大小，叠加在系统自身的缩放之上。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "SLINT_SCALE_FACTOR is set, and wins over this."
-msgstr "已设置 SLINT_SCALE_FACTOR，它优先于此项。"
+msgid "Overridden by the SLINT_SCALE_FACTOR environment variable."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Applies at the next start."
-msgstr "下次启动时生效。"
+msgid "Takes effect after restarting."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Theme"
@@ -3158,7 +3172,8 @@ msgid "CULLING"
 msgstr "选片"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Move on after a rating, flag or label"
+#, fuzzy
+msgid "Advance to next photo after rating, flag, or label"
 msgstr "打星级、旗标或色标后前进到下一张"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3186,10 +3201,6 @@ msgid "SIDECARS"
 msgstr "附属文件"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Edits go"
-msgstr "编辑存放于"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Beside the raw"
 msgstr "RAW 文件旁"
 
@@ -3198,32 +3209,37 @@ msgid "Hidden folder"
 msgstr "隐藏文件夹"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "In a hidden .greycard folder."
+#, fuzzy
+msgid "Stored in a hidden .greycard folder."
 msgstr "在隐藏的 .greycard 文件夹中。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "IMG_0001.CR3.gcd, beside the raw."
-msgstr "IMG_0001.CR3.gcd，在 RAW 文件旁。"
+msgid "Stored beside the raw file (e.g., IMG_0001.CR3.gcd)."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Sidecars move when next saved."
+#, fuzzy
+msgid "Existing sidecars will move the next time they are saved."
 msgstr "附属文件会在下次保存时移动。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Sidecars are not written this run (--no-sidecars), so none are moved."
+#, fuzzy
+msgid "Sidecars are disabled for this session (--no-sidecars)."
 msgstr "本次运行不写入附属文件 (--no-sidecars)，因此不移动任何附属文件。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Counting the sidecars of {}..."
+#, fuzzy
+msgid "Checking sidecars for {}..."
 msgstr "正在统计{}的附属文件..."
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Every sidecar of {} is in the chosen place."
-msgstr "{}的所有附属文件都在所选位置。"
+msgid "All sidecars for {} are already in this location."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "{} of {} is in the other place."
-msgid_plural "{} of {} are in the other place."
+#, fuzzy
+msgid "{} of {} is in the previous location."
+msgid_plural "{} of {} are in the previous location."
 msgstr[0] "{1}中有 {0}在另一位置。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3243,19 +3259,23 @@ msgid "Write XMP sidecars"
 msgstr "写入 XMP 附属文件"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Rating, label and keywords, for Lightroom and darktable."
+#, fuzzy
+msgid "Saves ratings, labels, and keywords for Lightroom and darktable."
 msgstr "星级、色标和关键字，供 Lightroom 和 darktable 读取。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Treat a JPEG beside its raw as a separate photo"
+#, fuzzy
+msgid "Treat companion JPEGs as separate photos"
 msgstr "将 RAW 文件旁的 JPEG 视为单独的照片"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "IMG_0001.JPG is a photo of its own, with its own rating."
+#, fuzzy
+msgid "Shows IMG_0001.JPG as a separate photo with its own rating."
 msgstr "IMG_0001.JPG 是一张独立的照片，有自己的星级。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "IMG_0001.JPG goes with IMG_0001.CR3: one photo, marked +JPEG."
+#, fuzzy
+msgid "Pairs IMG_0001.JPG with IMG_0001.CR3 as a single photo."
 msgstr "IMG_0001.JPG 与 IMG_0001.CR3 合为一张照片，标记为 +JPEG。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3277,7 +3297,8 @@ msgid "Previews up to"
 msgstr "预览最多"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Previews let you cull offline drives; about 0.5 MB a photo."
+#, fuzzy
+msgid "Allows culling photos on offline drives (~0.5 MB per photo)."
 msgstr "有了预览，脱机的驱动器也能选片；每张约 0.5 MB。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3295,8 +3316,10 @@ msgid "minutes, 0 for never"
 msgstr "分钟，0 表示从不"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Shares can't be watched, so they're rescanned."
-msgstr "共享文件夹无法监视，因此会定期重新扫描。"
+msgid ""
+"Network folders can't be watched for changes automatically, so they are "
+"rescanned periodically."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Canvas"
@@ -3338,16 +3361,16 @@ msgid "Last used"
 msgstr "上次使用"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "An uncropped photo's crop opens at the aspect last picked."
-msgstr "未裁剪照片的裁剪框按上次选择的长宽比打开。"
+msgid "New crops start with the last used aspect ratio."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "An uncropped photo's crop opens free, any shape."
-msgstr "未裁剪照片的裁剪框以自由形状打开。"
+msgid "New crops start with a free aspect ratio."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "An uncropped photo's crop opens at the photo's own shape."
-msgstr "未裁剪照片的裁剪框按照片自身的形状打开。"
+msgid "New crops start with the photo's original aspect ratio."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Restores removed built-in presets."
@@ -3389,11 +3412,13 @@ msgid "UPDATES"
 msgstr "更新"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Check for a new version at launch"
+#, fuzzy
+msgid "Check for updates on launch"
 msgstr "启动时检查新版本"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Once a day; sends only the version number."
+#, fuzzy
+msgid "Checks once a day and sends only the version number."
 msgstr "每天一次；只发送版本号。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3471,9 +3496,10 @@ msgid "Sync settings"
 msgstr "同步设置"
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
+#, fuzzy
 msgid ""
-"Crop and retouch never copy; camera profiles only to the same camera. A part "
-"copied alone leaves the rest of its section as each photo has it."
+"Crop and retouch are never copied. Camera profiles only apply to the same "
+"camera model. Individual settings leave the rest of their section unchanged."
 msgstr ""
 "裁剪和修饰从不拷贝；相机配置文件只拷贝到同款相机。单独拷贝某一项时，其所在部"
 "分的其余内容保持各照片原样。"
@@ -3491,8 +3517,9 @@ msgid "Shift by"
 msgstr "偏移量"
 
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
-msgid "The camera's own time is kept: Clear shift goes back to it."
-msgstr "相机自身的时间会保留：“清除偏移”可以恢复到它。"
+msgid ""
+"Original camera timestamps are preserved. Use Clear shift to restore them."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
 msgid "Clear shift"
@@ -3558,8 +3585,9 @@ msgstr "未下载"
 
 #. Help menu: under the version note
 #: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Not now: do not offer {} again"
-msgstr "暂不：不再提示 {}"
+#, fuzzy
+msgid "Skip version {}"
+msgstr "版本 {}"
 
 #. Jobs list: its title
 #: crates/greycard-slint/ui/panel/title-row.slint
@@ -3580,12 +3608,12 @@ msgstr "导出"
 #. Export queue's list, empty
 #: crates/greycard-slint/ui/panel/title-row.slint
 #, fuzzy
-msgid "Nothing queued."
-msgstr "队列为空"
+msgid "No exports queued."
+msgstr "导出队列"
 
 #. Export queue's list, empty: how a set gets there
 #: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Add to queue on the Export sheet keeps a set here until you export it."
+msgid "Use Add to queue in the Export dialog to batch exports here."
 msgstr ""
 
 #. Export queue's list: show its photos in Library
@@ -3606,17 +3634,18 @@ msgid "camera preview"
 msgstr "相机预览"
 
 #: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Soft proof on (S turns it off)"
+#, fuzzy
+msgid "Soft proof active (press S to turn off)"
 msgstr "软打样已开启（按 S 关闭）"
 
 #. Cull's corner pill's tip, over the camera's JPEG
 #: crates/greycard-slint/ui/panel/viewport.slint
-msgid "The camera's JPEG, as shot; click to show it developed"
+msgid "Showing camera JPEG — click to view developed photo"
 msgstr ""
 
 #. Cull's corner pill's tip, over the developed frame
 #: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Developed with its edit; click to show the camera's JPEG"
+msgid "Showing developed photo — click to view camera JPEG"
 msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
@@ -3625,15 +3654,18 @@ msgid "All people"
 msgstr "所有人物"
 
 #: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Now the second line"
+#, fuzzy
+msgid "Draw the second line"
 msgstr "现在画第二条线"
 
 #: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Drag along two lines that should stand upright"
-msgstr "沿两条应当竖直的线拖动"
+#, fuzzy
+msgid "Drag along two vertical lines"
+msgstr "沿两条应当水平的线拖动"
 
 #: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Drag along two lines that should lie flat"
+#, fuzzy
+msgid "Drag along two horizontal lines"
 msgstr "沿两条应当水平的线拖动"
 
 #. The saved filters' button: keep the filter on show under a name
@@ -3750,14 +3782,13 @@ msgstr "Vulkan 或 DX12"
 
 #: crates/greycard-ui/src/adapter.rs
 msgid ""
-"no GPU greycard can draw on through {api}: drawing in software and "
-"developing on the CPU, which is slow"
+"No compatible {api} GPU found; using software rendering and CPU processing "
+"(slower)."
 msgstr ""
-"没有 greycard 能通过 {api} 绘制的 GPU：改用软件绘制并在 CPU 上处理，速度较慢"
 
 #: crates/greycard-ui/src/adapter.rs
-msgid "drawing in software on {name} and developing on the CPU, which is slow"
-msgstr "正在 {name} 上以软件绘制并在 CPU 上处理，速度较慢"
+msgid "Using software rendering ({name}) and CPU processing (slower)."
+msgstr ""
 
 #: crates/greycard-ui/src/archive.rs
 msgid "reading it: {e}"
@@ -3861,11 +3892,6 @@ msgstr "颗粒"
 msgid "Camera profile"
 msgstr "相机配置文件"
 
-#. The tool strip
-#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/sidebars.rs
-msgid "Masks"
-msgstr "蒙版"
-
 #. Sync sheet: the color mixer's parts
 #: crates/greycard-ui/src/carry.rs
 msgid "RGB"
@@ -3894,29 +3920,33 @@ msgid "Manual distortion"
 msgstr "手动扭曲度"
 
 #: crates/greycard-ui/src/chooser.rs
+#, fuzzy
 msgid ""
-"no file chooser: there is no D-Bus session bus; install zenity, or see the "
-"user guide"
+"File chooser unavailable: no D-Bus session bus found. Install zenity or see "
+"the user guide."
 msgstr "无法打开文件选择器：没有 D-Bus 会话总线；请安装 zenity，或参阅用户指南"
 
 #: crates/greycard-ui/src/chooser.rs
+#, fuzzy
 msgid ""
-"no file chooser: no desktop portal answered; install xdg-desktop-portal-gtk "
-"or zenity"
+"File chooser unavailable: no desktop portal responded. Install xdg-desktop-"
+"portal-gtk or zenity."
 msgstr ""
 "无法打开文件选择器：没有桌面门户响应；请安装 xdg-desktop-portal-gtk 或 zenity"
 
 #: crates/greycard-ui/src/chooser.rs
-msgid "the file chooser failed: {e}"
+#, fuzzy
+msgid "File chooser failed: {e}"
 msgstr "文件选择器出错：{e}"
 
 #: crates/greycard-ui/src/cull.rs
-msgid "its root is offline, and no local preview of it is kept"
+#, fuzzy
+msgid "Folder is offline and no local preview is cached."
 msgstr "其根文件夹已脱机，且没有保留它的本地预览"
 
 #: crates/greycard-ui/src/cull.rs
-msgid "the decode panicked"
-msgstr "解码时崩溃"
+msgid "Failed to decode photo."
+msgstr ""
 
 #: crates/greycard-ui/src/delete.rs
 msgid "{} cannot be read"
@@ -4023,8 +4053,9 @@ msgid "Any"
 msgstr "任意"
 
 #: crates/greycard-ui/src/filter.rs
-msgid "no photos pass the filter; Clear shows the folder again"
-msgstr "没有照片通过过滤；“清除”可重新显示文件夹"
+msgid ""
+"No photos match the current filter. Clear the filter to show all photos."
+msgstr ""
 
 #. Filter bar: a facet's chip
 #: crates/greycard-ui/src/filter.rs
@@ -4208,16 +4239,16 @@ msgid "read {bytes} bytes of the {length} it has"
 msgstr "只读到 {length} 字节中的 {bytes} 字节"
 
 #: crates/greycard-ui/src/import.rs
-msgid "the copy it was made from no longer matches the card"
-msgstr "生成副本所依据的数据与存储卡已不一致"
+msgid "source file changed on card during copy"
+msgstr ""
 
 #: crates/greycard-ui/src/import.rs
 msgid "reading the copy back"
 msgstr "回读副本时"
 
 #: crates/greycard-ui/src/import.rs
-msgid "the copy does not read back the same"
-msgstr "副本回读的结果不一致"
+msgid "verification failed: copied file does not match source"
+msgstr ""
 
 #: crates/greycard-ui/src/import.rs
 msgid "naming the copy"
@@ -4236,11 +4267,13 @@ msgid "no destination is chosen"
 msgstr "未选择目标"
 
 #: crates/greycard-ui/src/import.rs
-msgid "the backup {} holds the source {}"
+#, fuzzy
+msgid "backup folder {} contains the source folder {}"
 msgstr "备份 {} 包含来源 {}"
 
 #: crates/greycard-ui/src/import.rs
-msgid "the destination {} holds the source {}"
+#, fuzzy
+msgid "destination folder {} contains the source folder {}"
 msgstr "目标 {} 包含来源 {}"
 
 #: crates/greycard-ui/src/import.rs
@@ -4256,8 +4289,8 @@ msgid "the backup is the destination, or inside it"
 msgstr "备份就是目标，或位于目标之中"
 
 #: crates/greycard-ui/src/import.rs
-msgid "the card read differently twice"
-msgstr "两次读取存储卡的结果不同"
+msgid "card read error: file data changed between reads"
+msgstr ""
 
 #: crates/greycard-ui/src/import.rs
 msgid "{} (with {})"
@@ -4406,41 +4439,46 @@ msgid "denoised"
 msgstr "降噪"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Add a photo to the selection, or take it out"
-msgstr "将照片加入选择，或从中移去"
+msgid "Toggle photo in selection"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Select every photo from the open one to this one (with Ctrl, added)"
-msgstr "选择从打开的照片到此照片之间的每张照片（按住 Ctrl 则追加）"
+msgid "Select range from active photo (hold Ctrl to add)"
+msgstr ""
 
 #. Keys sheet: a heading
 #: crates/greycard-ui/src/keys.rs
-msgid "Moving around"
-msgstr "浏览"
+#, fuzzy
+msgid "Navigation"
+msgstr "选区"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Previous or next photo"
 msgstr "上一张或下一张照片"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Previous or next photo, added to the selection"
-msgstr "上一张或下一张照片，并加入选择"
+#, fuzzy
+msgid "Extend selection to previous or next photo"
+msgstr "上一张或下一张照片"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "In the grid, the photo above or below (with Shift, added)"
-msgstr "在网格中，上方或下方的照片（按住 Shift 则追加）"
+msgid "Move up or down in grid (hold Shift to extend selection)"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "The first or the last photo (with Shift, added)"
+#, fuzzy
+msgid "Jump to first or last photo (hold Shift to extend selection)"
 msgstr "第一张或最后一张照片（按住 Shift 则追加）"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "In the grid, back or forward through the folders visited"
+#, fuzzy
+msgid "Navigate back or forward through recent folders"
 msgstr "在网格中，在访问过的文件夹间后退或前进"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Select every photo shown"
-msgstr "选择显示的所有照片"
+#, fuzzy
+msgid "Select all photos"
+msgstr "全部复位"
 
 #. Keys sheet: a heading
 #: crates/greycard-ui/src/keys.rs
@@ -4448,97 +4486,100 @@ msgid "Views"
 msgstr "视图"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Library (the grid), and back to the Loupe as it was left"
-msgstr "图库（网格），再按一次返回离开时的放大视图"
+#, fuzzy
+msgid "Toggle Library grid view"
+msgstr "图库视图"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "In Library, the loupe (one photo, to cull); in Develop, the Edit tool"
+msgid "Library: single-photo loupe; Develop: Edit tool"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Develop: the Loupe with the edit panel"
-msgstr "修改照片：带编辑面板的放大视图"
-
-#: crates/greycard-ui/src/keys.rs
-msgid "The Library workspace"
-msgstr ""
-
-#: crates/greycard-ui/src/keys.rs
-msgid "The Develop workspace"
+msgid "Switch to Develop"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
-msgid "Info: the photo's file and metadata, and back"
+msgid "Library workspace"
+msgstr "图库视图"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Develop workspace"
+msgstr "处理后的图像"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Toggle photo info and metadata"
 msgstr "显示照片原来的样子，再按一次返回"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "The lightbox, and back"
-msgstr "灯箱，再按一次返回"
+#, fuzzy
+msgid "Toggle Lightbox"
+msgstr "灯箱"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "In the lightbox, the rating, flag, and label on the tiles, or not"
-msgstr "在灯箱中，显示或隐藏图块上的星级、旗标和色标"
+msgid "Toggle ratings, flags, and labels in Lightbox"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Compare 2 to 4 photos in Library loupe"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
-msgid "In Library's loupe, compare two or four photos"
-msgstr "在选片中，比较两张或四张照片"
+msgid "Open selected photo (from Cull, open in Develop)"
+msgstr "将所选照片同步到打开的照片"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Open the photo chosen in the grid or the lightbox; from Cull, Develop"
-msgstr "打开在网格或灯箱中选中的照片；在选片中则进入修改照片"
-
-#: crates/greycard-ui/src/keys.rs
-msgid ""
-"Bigger or smaller tiles in the grid; fewer or more across the lightbox; in "
-"the Loupe, zoom in or out"
+msgid "Resize grid thumbnails, adjust Lightbox columns, or zoom in/out"
 msgstr ""
-"在网格中放大或缩小图块；在灯箱中每行减少或增加照片；在放大视图中放大或缩小"
 
 #: crates/greycard-ui/src/keys.rs
-msgid ""
-"Hide the panels and the filmstrip, and bring them back (in the grid, the "
-"left pane)"
-msgstr "隐藏面板和胶片栏，再按一次恢复（在网格中为左侧窗格）"
+msgid "Toggle panels and filmstrip"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "The filmstrip, the left pane or the develop panel alone"
+#, fuzzy
+msgid "Toggle filmstrip, left panel, or right panel"
 msgstr "单独显示或隐藏胶片栏、左侧窗格或修改照片面板"
 
 #. Not on a Mac (`NOT_MAC`).
 #: crates/greycard-ui/src/keys.rs
-msgid "Full screen, and back"
-msgstr "全屏，再按一次返回"
+#, fuzzy
+msgid "Toggle full screen"
+msgstr "全屏"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Fit or 1:1"
-msgstr "适合窗口或 1:1"
+msgid "Toggle Fit and 1:1 zoom"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Fit or 3:1"
-msgstr "适合窗口或 3:1"
+msgid "Toggle Fit and 3:1 zoom"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "A mat of the canvas around the picture at Fit, or none"
-msgstr "适合窗口时在图像周围加一圈画布衬边，或不加"
+msgid "Toggle canvas border around fitted photo"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "In the Loupe, shadow and highlight clipping warnings"
+#, fuzzy
+msgid "Toggle shadow and highlight clipping warnings"
 msgstr "在放大视图中，阴影和高光修剪警告"
 
 #: crates/greycard-ui/src/keys.rs
-msgid ""
-"In the Loupe, focus peaking: the sharpest parts painted over the picture"
-msgstr "在放大视图中，峰值对焦：在图像上标出最清晰的部分"
+msgid "Toggle focus peaking overlay"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Soft proof (in the grid, a stack: below)"
+#, fuzzy
+msgid "Toggle soft proof (in grid: expand/collapse stack)"
 msgstr "软打样（在网格中为堆叠：见下文）"
 
 #. Keys sheet: a heading
 #: crates/greycard-ui/src/keys.rs
-msgid "Rating and sorting"
+#, fuzzy
+msgid "Rating and organizing"
 msgstr "星级与排序"
 
 #. Keys sheet: the key column for the rating keys
@@ -4547,11 +4588,13 @@ msgid "1 to 5, 0"
 msgstr "1 到 5、0"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Set a rating, or clear it"
+#, fuzzy
+msgid "Set star rating (0 to clear)"
 msgstr "设置星级，或清除星级"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Pick, reject, unflag"
+#, fuzzy
+msgid "Pick, reject, or unflag"
 msgstr "留用、排除、取消旗标"
 
 #. Keys sheet: the key column for the label keys
@@ -4560,102 +4603,109 @@ msgid "6 to 9"
 msgstr "6 到 9"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Red, yellow, green or blue label (again to clear)"
+#, fuzzy
+msgid "Set red, yellow, green, or blue label (press again to clear)"
 msgstr "红色、黄色、绿色或蓝色色标（再按一次清除）"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Turn the photo a quarter left or right; not part of the edit"
-msgstr "将照片向左或向右转四分之一圈；不计入编辑"
+msgid "Rotate photo 90° left or right (display only)"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Add the selected photos to a collection, or take them out"
+#, fuzzy
+msgid "Add or remove selected photos from a collection"
 msgstr "将所选照片添加到收藏夹，或从中移去"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Stack the selected photos"
+#, fuzzy
+msgid "Stack selected photos"
 msgstr "堆叠所选照片"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Unstack them"
-msgstr "取消它们的堆叠"
+#, fuzzy
+msgid "Unstack selected photos"
+msgstr "堆叠所选照片"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "In the grid, open or close a stack; make the photo its top"
-msgstr "在网格中，展开或折叠堆叠；将照片设为堆叠顶部"
+msgid "Expand/collapse stack; Shift+S sets photo as top of stack"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "In the grid, move the photo up or down in its stack"
+#, fuzzy
+msgid "Move photo up or down in stack"
 msgstr "在网格中，在堆叠内上移或下移照片"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "New version of the photo"
-msgstr "为照片新建版本"
+#, fuzzy
+msgid "Create new version"
+msgstr "为新版本命名"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Delete the selected photos, after a confirmation"
-msgstr "删除所选照片（需确认）"
+#, fuzzy
+msgid "Delete selected photos"
+msgstr "堆叠所选照片"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Copy the open photo's settings"
-msgstr "拷贝打开的照片的设置"
-
-#: crates/greycard-ui/src/keys.rs
-msgid "Paste them onto the selected photos"
+#, fuzzy
+msgid "Paste settings onto selected photos"
 msgstr "将设置粘贴到所选照片"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Sync the selected photos to the open one"
-msgstr "将所选照片同步到打开的照片"
+#, fuzzy
+msgid "Sync settings to selected photos"
+msgstr "堆叠所选照片"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Crop, and Done"
-msgstr "裁剪，以及完成"
-
-#: crates/greycard-ui/src/keys.rs
-msgid "Retouch: the healing, clone and fill tools, and back"
+msgid "Toggle Crop tool"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "White balance from a neutral patch: the pipette"
-msgstr "从中性色块取白平衡：吸管"
-
-#: crates/greycard-ui/src/keys.rs
-msgid "Masks: open the Masks panel, and back"
+msgid "Toggle Retouch tool (heal, clone, fill)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "New mask with a Radial, placed by the next drag"
-msgstr "新建径向渐变蒙版，由下一次拖动放置"
+#, fuzzy
+msgid "White balance eyedropper"
+msgstr "白平衡"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Brush size, smaller and bigger"
-msgstr "画笔大小，减小和增大"
+msgid "Toggle Masks panel"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Brush feather, less and more"
-msgstr "画笔羽化，减少和增加"
+msgid "New radial gradient mask"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Brush opacity, less and more"
-msgstr "画笔不透明度，降低和提高"
+msgid "Decrease or increase brush size"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Show the mask"
-msgstr "显示蒙版"
+msgid "Decrease or increase brush feather"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Decrease or increase brush opacity"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Toggle mask overlay"
+msgstr ""
 
 #. Keys sheet: O in crop mode, the next composition guide
 #: crates/greycard-ui/src/keys.rs
-msgid "In the crop, the next guide over it"
-msgstr "裁剪时，切换到下一种参考线"
+msgid "Cycle crop overlay guides"
+msgstr ""
 
 #. Keys sheet: Shift+O in crop mode
 #: crates/greycard-ui/src/keys.rs
-msgid "In the crop, turn the golden spiral or the triangles"
+#, fuzzy
+msgid "Rotate golden spiral or triangle crop guide"
 msgstr "裁剪时，转动黄金螺旋或三角形"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Show the photo as it was, and back"
-msgstr "显示照片原来的样子，再按一次返回"
+msgid "Toggle before/after (original)"
+msgstr ""
 
 #. Keys sheet: a heading
 #: crates/greycard-ui/src/keys.rs
@@ -4664,46 +4714,51 @@ msgstr "滑块"
 
 #: crates/greycard-ui/src/keys.rs
 msgid ""
-"Nudge the focused slider, or its typed value with ↑ ↓; Shift on an arrow for "
-"more, Ctrl on the slider for less, and Shift on a drag for finer"
+"Adjust focused slider (Shift for larger steps, Ctrl for smaller; hold Shift "
+"while dragging for fine control)"
 msgstr ""
-"微调获得焦点的滑块，或用 ↑ ↓ 微调其输入值；箭头键加 Shift 幅度更大，在滑块上"
-"加 Ctrl 幅度更小，拖动时加 Shift 更精细"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "The previous or the next slider"
+#, fuzzy
+msgid "Previous or next slider"
 msgstr "上一个或下一个滑块"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "In a slider's typed value, the next or the previous one"
-msgstr "在滑块的输入值中，跳到下一个或上一个"
+msgid "Move to next or previous slider value"
+msgstr ""
 
 #. Keys sheet: a heading
 #: crates/greycard-ui/src/keys.rs
-msgid "Files, sheets and help"
+#, fuzzy
+msgid "Files, dialogs, and help"
 msgstr "文件、面板和帮助"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Filter the folder by rating, flag, label or words"
+#, fuzzy
+msgid "Filter photos by rating, flag, label, or text"
 msgstr "按星级、旗标、色标或文字过滤文件夹"
 
-#: crates/greycard-ui/src/keys.rs crates/greycard-ui/src/panel/startup.rs
-msgid "Open a folder"
+#: crates/greycard-ui/src/keys.rs crates/greycard-ui/src/panel/browser.rs
+msgid "Open folder"
 msgstr "打开文件夹"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Import from a card"
-msgstr "从存储卡导入"
+#, fuzzy
+msgid "Import from card or folder"
+msgstr "从存储卡或文件夹..."
 
 #: crates/greycard-ui/src/keys.rs
-msgid "The keys sheet"
-msgstr "快捷键表"
+#, fuzzy
+msgid "Export with previous settings"
+msgstr "用上次的设置导出"
 
 #: crates/greycard-ui/src/keys.rs
-msgid ""
-"Close a sheet, put a tool down, leave the crop, let go of a set, or go back "
-"to one photo"
-msgstr "关闭面板、放下工具、离开裁剪、放开选中的一组，或返回单张照片"
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Close dialog, exit tool, cancel crop, or return to single photo"
+msgstr ""
 
 #. Keys sheet: two keys that do the same
 #: crates/greycard-ui/src/keys.rs crates/greycard-ui/src/keys/tests.rs
@@ -4727,12 +4782,13 @@ msgid "Also: {}"
 msgstr "另有：{}"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "the guide is open in the browser"
-msgstr "已在浏览器中打开指南"
+msgid "Opened user guide in your browser."
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "no browser would open: the guide is at {url}"
-msgstr "无法打开浏览器：指南位于 {url}"
+#, fuzzy
+msgid "Could not open browser. User guide: {url}"
+msgstr "无法读取：{}。"
 
 #: crates/greycard-ui/src/library.rs
 msgid "No library index: {message}"
@@ -4747,11 +4803,13 @@ msgstr ""
 "命名该文件以新建索引：{path}"
 
 #: crates/greycard-ui/src/library.rs
-msgid "the indexer panicked: {}"
-msgstr "索引程序崩溃：{}"
+#, fuzzy
+msgid "Library indexing failed: {}"
+msgstr "图库索引不可用：{e}"
 
 #: crates/greycard-ui/src/library.rs
-msgid "the passes' connection to the library could not be had"
+#, fuzzy
+msgid "Could not connect to the library database."
 msgstr "处理过程无法连接到图库"
 
 #: crates/greycard-ui/src/library.rs
@@ -4928,18 +4986,17 @@ msgid "{name} isn't reachable; nothing was copied"
 msgstr "{name} 无法访问；未拷贝任何内容"
 
 #: crates/greycard-ui/src/panel/archive.rs
-#: crates/greycard-ui/src/panel/archive/rejects.rs
-msgid "the look at the archive could not be started"
-msgstr "无法开始查看归档"
+#, fuzzy
+msgid "Could not scan archive."
+msgstr "这 {n} 张都在归档上。"
 
 #: crates/greycard-ui/src/panel/archive.rs
 msgid "{label} timed out after {seconds} s; nothing was copied"
 msgstr "{label} 在 {seconds} s 后超时；未拷贝任何内容"
 
 #: crates/greycard-ui/src/panel/archive.rs
-#: crates/greycard-ui/src/panel/archive/rejects.rs
-msgid "the look at the archive failed; the log has why"
-msgstr "查看归档失败；原因见日志"
+msgid "Failed to scan archive. See the log for details."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/archive.rs
 msgid "and {n} more"
@@ -5057,7 +5114,8 @@ msgid ""
 msgstr "未拷贝：期间另一项归档任务已开始；完成后请再试"
 
 #: crates/greycard-ui/src/panel/archive.rs
-msgid "not copied: a capture, an export or a timing run never copies"
+#, fuzzy
+msgid "Cannot copy during a capture, export, or benchmark run."
 msgstr "未拷贝：截图、导出或计时运行从不拷贝"
 
 #: crates/greycard-ui/src/panel/archive.rs
@@ -5159,13 +5217,14 @@ msgid_plural "canceled, {n} photos not copied"
 msgstr[0] "已取消，{n} 张照片未拷贝"
 
 #: crates/greycard-ui/src/panel/archive.rs
-msgid "It is on no other root."
-msgstr "它不在其他任何根文件夹上。"
+msgid "Not backed up to any other folder."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/archive.rs
-msgid "All {n} are on no other root."
-msgid_plural "All {n} are on no other root."
-msgstr[0] "这 {n} 张都不在其他任何根文件夹上。"
+#, fuzzy
+msgid "None of these {n} are on any other folder."
+msgid_plural "None of these {n} are on any other folder."
+msgstr[0] "其中 {n} 张不在其他任何根文件夹上。"
 
 #: crates/greycard-ui/src/panel/archive.rs
 msgid "Looking for copies of these on the other roots..."
@@ -5208,17 +5267,20 @@ msgid_plural "All {n} are on an archive."
 msgstr[0] "这 {n} 张都在归档上。"
 
 #: crates/greycard-ui/src/panel/archive.rs
-msgid "It is on no archive."
-msgstr "它不在任何归档上。"
+#, fuzzy
+msgid "Not backed up to any archive."
+msgstr "这 {n} 张都在归档上。"
 
 #: crates/greycard-ui/src/panel/archive.rs
-msgid "{n} of these is on no other root."
-msgid_plural "{n} of these are on no other root."
-msgstr[0] "其中 {n} 张不在其他任何根文件夹上。"
+#, fuzzy
+msgid "{n} photo is not on any other folder."
+msgid_plural "{n} photos are not on any other folder."
+msgstr[0] "{} 不在打开的文件夹中"
 
 #: crates/greycard-ui/src/panel/archive.rs
-msgid "{n} of these is on no archive."
-msgid_plural "{n} of these are on no archive."
+#, fuzzy
+msgid "{n} photo is not on any archive."
+msgid_plural "{n} photos are not on any archive."
 msgstr[0] "其中 {n} 张不在任何归档上。"
 
 #: crates/greycard-ui/src/panel/archive.rs
@@ -5296,8 +5358,16 @@ msgid "looking for the rejects on {label}..."
 msgstr "正在查找 {label} 上排除的照片..."
 
 #: crates/greycard-ui/src/panel/archive/rejects.rs
+msgid "the look at the archive could not be started"
+msgstr "无法开始查看归档"
+
+#: crates/greycard-ui/src/panel/archive/rejects.rs
 msgid "{} timed out after {} s; nothing was done"
 msgstr "{} 在 {} s 后超时；未执行任何操作"
+
+#: crates/greycard-ui/src/panel/archive/rejects.rs
+msgid "the look at the archive failed; the log has why"
+msgstr "查看归档失败；原因见日志"
 
 #: crates/greycard-ui/src/panel/archive/rejects.rs
 #: crates/greycard-ui/src/panel/delete.rs
@@ -5533,18 +5603,23 @@ msgid_plural "{label} is back: moving its {n} rejects queued..."
 msgstr[0] "{label} 已恢复：正在移动其已排队的 {n} 张排除照片..."
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "No lens profiles installed; lenses aren't corrected."
+#, fuzzy
+msgid ""
+"No lens profiles are installed, so automatic lens corrections are "
+"unavailable."
 msgstr "未安装镜头配置文件；不校正镜头。"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "Download the lens profiles?"
+#, fuzzy
+msgid "Download lens profiles?"
 msgstr "下载镜头配置文件？"
 
 #: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
 msgid ""
-"The lensfun database, about {size} KB from {host}.\n"
-"License: {license} ({url}).\n"
-"Kept in {kept_in}."
+"Downloads the Lensfun database (~{size} KB) from {host}.\n"
+"License: {license} ({url})\n"
+"Saved to: {kept_in}"
 msgstr ""
 "lensfun 数据库，约 {size} KB，来自 {host}。\n"
 "许可证：{license}（{url}）。\n"
@@ -5559,24 +5634,26 @@ msgid "no cache directory"
 msgstr "没有缓存目录"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "Their own license. Not now won't ask again; it's also in LENS."
-msgstr "各有其许可证。选“暂不”后不再询问；也可在“镜头”中下载。"
+msgid ""
+"You won't be asked again. You can also download profiles later in the Lens "
+"panel."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "Their own license."
-msgstr "各有其许可证。"
-
-#: crates/greycard-ui/src/panel/assets.rs
-msgid "greycard's faster copy; {license} license."
-msgstr "greycard 的更快副本；{license} 许可证。"
-
-#: crates/greycard-ui/src/panel/assets.rs
-msgid "Its own license."
+#, fuzzy
+msgid "Distributed under its own license."
 msgstr "有其自己的许可证。"
 
 #: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+msgid "Optimized by greycard ({license} license)."
+msgstr "greycard 的更快副本；{license} 许可证。"
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
 msgid ""
-"Your Subject model runs on the CPU here; a GPU version is {size} MB. {note}"
+"Your current Subject model runs on the CPU. A faster GPU version is "
+"available ({size} MB). {note}"
 msgstr "此处的主体模型在 CPU 上运行；GPU 版本为 {size} MB。{note}"
 
 #: crates/greycard-ui/src/panel/assets.rs
@@ -5584,10 +5661,11 @@ msgid "Download {name}?"
 msgstr "下载 {name}？"
 
 #: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
 msgid ""
-"{size} MB from {host}.\n"
-"License: {license} ({url}).\n"
-"Kept in {kept_in}."
+"Downloads {size} MB from {host}.\n"
+"License: {license} ({url})\n"
+"Saved to: {kept_in}"
 msgstr ""
 "{size} MB，来自 {host}。\n"
 "许可证：{license}（{url}）。\n"
@@ -5599,17 +5677,19 @@ msgid "the model host"
 msgstr "模型托管站点"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "Download ONNX Runtime for the CPU?"
+#, fuzzy
+msgid "Download CPU runtime for AI features?"
 msgstr "下载用于 CPU 的 ONNX Runtime？"
 
 #: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
 msgid ""
-"{reason}, so the AI features are off.\n"
+"{reason}, so AI features are disabled.\n"
 "\n"
-"{name} runs them on the CPU only, slower: {download} MB from {host}, {kept} "
-"MB kept.\n"
-"License: {license} ({url}).\n"
-"Kept in {kept_in}."
+"You can run them on the CPU instead (slower) with {name}: {download} MB "
+"download ({kept} MB on disk) from {host}.\n"
+"License: {license} ({url})\n"
+"Saved to: {kept_in}"
 msgstr ""
 "{reason}，因此 AI 功能已关闭。\n"
 "\n"
@@ -5619,29 +5699,34 @@ msgstr ""
 "保存在 {kept_in}。"
 
 #: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
 msgid ""
-"Microsoft's own build, as published. Not now keeps the AI features off this "
-"session."
+"Official Microsoft build. Choose Not now to keep AI features disabled for "
+"this session."
 msgstr "Microsoft 官方构建，按原样发布。选“暂不”则本次会话中 AI 功能保持关闭。"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "Whole person keeps its coarser edge without the Subject model"
+#, fuzzy
+msgid "Whole person masks will use a coarser edge without the Subject model."
 msgstr "没有主体模型时，“整个人”保留较粗糙的边缘"
 
 #: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
 msgid ""
-"For a Whole person's finer edge, hair against the sky; the mask is made "
-"meanwhile with a coarser one. {note}"
+"Improves edge detail for Whole person masks (such as hair against the sky). "
+"A coarser mask is used in the meantime. {note}"
 msgstr ""
 "用于“整个人”更精细的边缘，例如天空前的头发；在此期间先用较粗糙的边缘生成蒙"
 "版。{note}"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "No configuration directory to keep presets in."
+#, fuzzy
+msgid "No configuration directory is available for saving presets."
 msgstr "没有可存放预设的配置目录。"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "Every default preset is in the list."
+#, fuzzy
+msgid "All default presets are installed."
 msgstr "所有默认预设都在列表中。"
 
 #: crates/greycard-ui/src/panel/assets.rs
@@ -5674,16 +5759,18 @@ msgid "{file} was not imported: {why}."
 msgstr "{file} 未导入：{why}。"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "{file} was not imported: there is a preset called \"{name}\" already."
+#, fuzzy
+msgid "{file} was not imported: a preset named \"{name}\" already exists."
 msgstr "{file} 未导入：已有名为“{name}”的预设。"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "{file} could not be written into the list: {why}."
-msgstr "{file} 无法写入列表：{why}。"
+#, fuzzy
+msgid "{file} could not be saved: {why}."
+msgstr "无法读取 {file}：{why}。"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "; no place here for {names}"
-msgstr "；此处无法放置 {names}"
+msgid "; unsupported settings skipped: {names}"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "imported {what}"
@@ -5713,9 +5800,9 @@ msgstr[0] "已导入 {n} 个预设中的 {done} 个"
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid ""
-"What had no place here is named as Lightroom names it; set it by hand where "
-"a picture wants it."
-msgstr "在此无处对应的设置按 Lightroom 的名称列出；如图像需要，请手动设置。"
+"Unsupported settings are listed by their Lightroom names and can be adjusted "
+"manually."
+msgstr ""
 
 #. Lens picker: the first row, the lens the file names
 #: crates/greycard-ui/src/panel/assets.rs
@@ -5728,15 +5815,17 @@ msgid "All"
 msgstr "全部"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "no lens profiles on this machine"
+#, fuzzy
+msgid "No lens profiles installed"
 msgstr "此计算机上没有镜头配置文件"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "the file names no lens"
-msgstr "文件未注明镜头"
+msgid "No lens metadata in file"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "no profile for {name}"
+#, fuzzy
+msgid "No profile for {name}"
 msgstr "没有 {name} 的配置文件"
 
 #: crates/greycard-ui/src/panel/assets.rs
@@ -5767,16 +5856,19 @@ msgid "{name} (missing)"
 msgstr "{name}（缺失）"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "No profiles yet: put DCP files in {folder}."
+#, fuzzy
+msgid "No camera profiles found. Add .dcp files to {folder}."
 msgstr "还没有配置文件：请将 DCP 文件放入 {folder}。"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "No profile directory on this machine."
+#, fuzzy
+msgid "No camera profile directory available."
 msgstr "此计算机上没有配置文件目录。"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "{n} more there, for other cameras."
-msgid_plural "{n} more there, for other cameras."
+#, fuzzy
+msgid "{n} more available for other cameras."
+msgid_plural "{n} more available for other cameras."
 msgstr[0] "那里还有 {n} 个，适用于其他相机。"
 
 #: crates/greycard-ui/src/panel/assets.rs
@@ -5792,44 +5884,48 @@ msgid "No looks yet. Add .cube or HaldCLUT .png files to {folder}."
 msgstr "还没有风格。请将 .cube 或 HaldCLUT .png 文件添加到 {folder}。"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "No look directory on this machine."
+#, fuzzy
+msgid "No look directory available."
 msgstr "此计算机上没有风格目录。"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "without the People model a People shape masks nothing"
+#, fuzzy
+msgid "Download the People model to use People masks."
 msgstr "没有人物模型时，人物形状不选中任何区域"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "without the GPU model the original Subject model is offered"
+#, fuzzy
+msgid ""
+"Without the GPU model, the standard Subject model will be offered instead."
 msgstr "没有 GPU 模型时，提供原始的主体模型"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "without the model a fill is left as it was"
-msgstr "没有模型时，填充保持原样"
+msgid "Download the Fill model to use AI Fill."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "without the model the engine's own denoise stands in"
-msgstr "没有模型时，由引擎自带的降噪代替"
+msgid "Without the AI Denoise model, standard denoising will be used instead."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "without the model the shape masks nothing"
-msgstr "没有模型时，该形状不选中任何区域"
+msgid "Download the model to use this mask."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "downloading {name}"
 msgstr "正在下载 {name}"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "without the profiles the lens is corrected by hand only"
-msgstr "没有配置文件时，镜头只能手动校正"
+msgid "Without lens profiles, only manual lens corrections are available."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "a preset needs a name"
-msgstr "预设需要名称"
+msgid "Enter a name for the preset."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "choose what the preset carries"
-msgstr "请选择预设包含的内容"
+msgid "Select at least one setting to include in the preset."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "saved {name} ({carried}) to {path}"
@@ -5844,21 +5940,22 @@ msgid "no configuration directory to save into"
 msgstr "没有可保存到的配置目录"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "{name} removed; Settings can restore it"
-msgstr "已移除 {name}；可在设置中恢复"
+msgid "Removed {name}. You can restore default presets in Settings."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
-#: crates/greycard-ui/src/panel/history.rs
-msgid "{name} removed"
-msgstr "已移除 {name}"
+#, fuzzy
+msgid "Removed {name}"
+msgstr "移除 {}"
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "removing {name}: {why}"
 msgstr "移除 {name} 时出错：{why}"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "every default preset is in the list"
-msgstr "所有默认预设都在列表中"
+#, fuzzy
+msgid "All default presets are already installed."
+msgstr "所有默认预设都在列表中。"
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "restored {names}"
@@ -5915,10 +6012,6 @@ msgstr "{word}；已被过滤器隐藏"
 #: crates/greycard-ui/src/panel/browser.rs
 msgid "choosing a folder to open..."
 msgstr "正在选择要打开的文件夹..."
-
-#: crates/greycard-ui/src/panel/browser.rs
-msgid "Open folder"
-msgstr "打开文件夹"
 
 #: crates/greycard-ui/src/panel/browser.rs
 msgid "open folder canceled"
@@ -6185,24 +6278,29 @@ msgid "New collection"
 msgstr "新建收藏夹"
 
 #: crates/greycard-ui/src/panel/collections.rs
-msgid "{n} photo go into it"
-msgid_plural "{n} photos go into it"
-msgstr[0] "{n} 张照片将放入其中"
+#, fuzzy
+msgid "{n} photo will be added"
+msgid_plural "{n} photos will be added"
+msgstr[0] "已堆叠 {n} 张照片"
 
 #: crates/greycard-ui/src/panel/collections.rs
-msgid "Save the filter as a smart collection"
+#, fuzzy
+msgid "Save filter as smart collection"
 msgstr "将过滤条件保存为智能收藏夹"
 
 #: crates/greycard-ui/src/panel/collections.rs
-msgid "{}, under {}"
+#, fuzzy
+msgid "{}, in {}"
 msgstr "{}，位于 {} 下"
 
 #: crates/greycard-ui/src/panel/collections.rs
-msgid "Rename the collection"
+#, fuzzy
+msgid "Rename collection"
 msgstr "重命名收藏夹"
 
 #: crates/greycard-ui/src/panel/collections.rs
-msgid "A slash puts it in sets: Clients/2026/Cover"
+#, fuzzy
+msgid "Use slashes to nest collections (e.g., Clients/2026/Cover)."
 msgstr "斜杠可将其放入集中：Clients/2026/Cover"
 
 #: crates/greycard-ui/src/panel/collections.rs
@@ -6211,28 +6309,28 @@ msgid "Delete {}?"
 msgstr "删除 {}？"
 
 #: crates/greycard-ui/src/panel/collections.rs
-msgid "Its file is deleted. The photos in it are not touched."
-msgstr "其文件会被删除。其中的照片不受影响。"
-
-#: crates/greycard-ui/src/panel/collections.rs
-msgid "Take {n} photo out of the queue?"
-msgid_plural "Take {n} photos out of the queue?"
-msgstr[0] "将 {n} 张照片移出队列？"
+msgid "Deletes the collection only. Your photos will not be affected."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
 #, fuzzy
-msgid "Save the filter"
-msgstr "来自文件"
+msgid "Remove {n} photo from the queue?"
+msgid_plural "Remove {n} photos from the queue?"
+msgstr[0] "从 {} 移去 {n} 张照片"
 
 #: crates/greycard-ui/src/panel/collections.rs
 #, fuzzy
-msgid "Delete the saved filter {}?"
+msgid "Save filter"
+msgstr "就地添加"
+
+#: crates/greycard-ui/src/panel/collections.rs
+#, fuzzy
+msgid "Delete saved filter {}?"
 msgstr "删除 {file} 的版本 {name}？"
 
 #: crates/greycard-ui/src/panel/collections.rs
-#, fuzzy
-msgid "The photos it shows are not touched."
-msgstr "其文件会被删除。其中的照片不受影响。"
+msgid "Your photos will not be affected."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
 #: crates/greycard-ui/src/panel/filter_presets/tests.rs
@@ -6271,11 +6369,13 @@ msgid "{} is no longer in the list"
 msgstr "{} 已不在列表中"
 
 #: crates/greycard-ui/src/panel/collections.rs
-msgid "nothing to save: the filter shows every photo"
-msgstr "没有可保存的内容：过滤条件显示所有照片"
+msgid "No active filter to save."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
-msgid "a smart collection is saved from a root's view, not a collection's"
+#, fuzzy
+msgid ""
+"Smart collections can only be saved from a folder view, not a collection."
 msgstr "智能收藏夹只能从根文件夹的视图保存，不能从收藏夹保存"
 
 #. Two lines that say nothing: the same line twice, or a
@@ -6391,16 +6491,18 @@ msgid "nothing to cull: open a folder"
 msgstr "没有可选片的内容：请打开文件夹"
 
 #: crates/greycard-ui/src/panel/delete.rs
-msgid "They go to the trash."
-msgstr "它们会被移到回收站。"
+msgid "Files will be moved to Trash."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/delete.rs
-msgid "The trash failed here earlier; a permanent delete can't be undone."
+#, fuzzy
+msgid "Moving to Trash failed earlier. Permanent deletion cannot be undone."
 msgstr "此处的回收站之前出错；永久删除无法撤销。"
 
 #: crates/greycard-ui/src/panel/delete.rs
-msgid "No trash here: this is permanent."
-msgstr "此处没有回收站：删除是永久的。"
+#, fuzzy
+msgid "Trash is unavailable here. Files will be deleted permanently."
+msgstr "此处没有系统回收站，因此这些文件将被永久删除。此操作无法撤销。"
 
 #: crates/greycard-ui/src/panel/delete.rs
 msgid ""
@@ -6556,11 +6658,13 @@ msgid "picture"
 msgstr "图像"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "the engine's denoise until the model is fetched"
+#, fuzzy
+msgid "using standard denoise until the AI model is downloaded"
 msgstr "获取模型前，使用引擎自带的降噪"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "the engine's denoise: the learned one failed ({message})"
+#, fuzzy
+msgid "using standard denoise (AI denoise failed: {message})"
 msgstr "引擎自带的降噪：AI 降噪失败（{message}）"
 
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -6568,17 +6672,22 @@ msgid "no denoise: {why}"
 msgstr "无降噪：{why}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "{names} left as it was until the fill model is fetched"
-msgid_plural "{names} left as they were until the fill model is fetched"
+#, fuzzy
+msgid "{names} skipped until the AI Fill model is downloaded"
+msgid_plural "{names} skipped until the AI Fill model is downloaded"
 msgstr[0] "获取填充模型前，{names} 保持原样"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "{name} left as it was: the remove needs a GPU"
-msgstr "{name} 保持原样：移除需要 GPU"
+msgid "{name} skipped (AI removal requires a GPU)"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "{name} left as it was: the fill model failed ({why})"
-msgstr "{name} 保持原样：填充模型失败（{why}）"
+#, fuzzy
+msgid "{name} skipped (AI Fill failed: {why})"
+msgstr ""
+"\n"
+"\n"
+"此处跳过 {n} 个：{why}。"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "developing... the fill model is at work on {name}, {at} of {of}"
@@ -6646,10 +6755,9 @@ msgid "exported {name} in {seconds} s{said}"
 msgstr "已导出 {name}，用时 {seconds} s{said}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "one thing the edit names that this machine has not got (see the log)"
-msgid_plural ""
-"{n} things the edit names that this machine has not got (see the log)"
-msgstr[0] "编辑中有 {n} 项内容在此计算机上缺失（见日志）"
+msgid "1 missing asset referenced by this edit (see log)"
+msgid_plural "{n} missing assets referenced by this edit (see log)"
+msgstr[0] ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "nothing to export"
@@ -6712,15 +6820,17 @@ msgid "exports go to {folder}"
 msgstr "导出到 {folder}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "the export folder is as it was"
-msgstr "导出文件夹未更改"
+#, fuzzy
+msgid "Export folder unchanged."
+msgstr "已取消打开文件夹"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "; the export waiting on {folder} was not started"
 msgstr "；等待 {folder} 的导出未开始"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "stopping the export after the photo in hand..."
+#, fuzzy
+msgid "Stopping export after the current photo..."
 msgstr "完成当前照片后停止导出..."
 
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -6728,7 +6838,8 @@ msgid "export preset {name}"
 msgstr "导出预设 {name}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "{none} is the picker's; choose another name"
+#, fuzzy
+msgid "\"{none}\" is a reserved name; choose another name."
 msgstr "{none} 是选择器自带的名称；请换一个名称"
 
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -6823,7 +6934,8 @@ msgid_plural "{n} photos queued; {sets} in the queue"
 msgstr[0] "已将 {n} 张照片排入队列；队列中共 {sets}"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
-msgid "an export is running; the queue waits for it"
+#, fuzzy
+msgid "An export is already running; wait for it to finish."
 msgstr "正在导出；队列会等待其完成"
 
 #. Nothing queued: said as the export sheet says it.
@@ -6845,8 +6957,8 @@ msgid "another export began"
 msgstr "另一项导出已开始"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
-msgid "the watermark's PNG {file} is not there"
-msgstr "水印 PNG {file} 不存在"
+msgid "Watermark image not found: {file}"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "{names} was deleted; not exported"
@@ -6875,12 +6987,14 @@ msgid "{line}{behind}; {left}"
 msgstr "{line}{behind}；{left}"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
-msgid "the queue is done"
-msgstr "队列已完成"
+#, fuzzy
+msgid "Export queue complete."
+msgstr "导出队列"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
-msgid "the queue is running; stop it first"
-msgstr "队列正在运行；请先停止"
+#, fuzzy
+msgid "Stop the running export queue first."
+msgstr "导出队列"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "export queue cleared ({sets})"
@@ -7068,17 +7182,21 @@ msgstr "已恢复 {name}"
 msgid "{name} is the current state"
 msgstr "{name} 是当前状态"
 
+#: crates/greycard-ui/src/panel/history.rs
+msgid "{name} removed"
+msgstr "已移除 {name}"
+
 #: crates/greycard-ui/src/panel/import.rs
-msgid "no photos here the editor opens"
-msgstr "此处没有编辑器能打开的照片"
+msgid "No supported photos found."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/import.rs
 msgid ", {files} files with the JPEGs and XMPs that go with their raws"
 msgstr "，{files} 个文件，含随 RAW 文件一起的 JPEG 和 XMP"
 
 #: crates/greycard-ui/src/panel/import.rs
-msgid "; {} left on the card (videos, and files the editor does not open)"
-msgstr "；存储卡上还剩 {} 个（视频，以及编辑器无法打开的文件）"
+msgid "; {} unsupported files skipped"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/import.rs
 msgid "no subfolders"
@@ -7090,8 +7208,8 @@ msgid_plural "{n} subfolders"
 msgstr[0] "{n} 个子文件夹"
 
 #: crates/greycard-ui/src/panel/import.rs
-msgid "no photos here the editor opens; {folders}"
-msgstr "此处没有编辑器能打开的照片；{folders}"
+msgid "No supported photos found ({folders})"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/import.rs
 msgid "{n} photo, {folders}"
@@ -7145,11 +7263,13 @@ msgid "; open {} to see them"
 msgstr "；打开 {} 可查看它们"
 
 #: crates/greycard-ui/src/panel/import.rs
-msgid "finishing {}... the window closes once it has landed"
+#, fuzzy
+msgid "Finishing {}... the window will close when done."
 msgstr "正在完成 {}...导入完成后窗口会关闭"
 
 #: crates/greycard-ui/src/panel/import.rs
-msgid "stopping the import after the photo in hand..."
+#, fuzzy
+msgid "Stopping import after the current photo..."
 msgstr "完成当前照片后停止导入..."
 
 #. The folder chooser's title for the import sheet's row
@@ -7173,15 +7293,17 @@ msgid "Back up to"
 msgstr "备份到"
 
 #: crates/greycard-ui/src/panel/landscape.rs
-msgid "the Sky model could not be fetched this session"
+#, fuzzy
+msgid "The Sky model could not be downloaded this session."
 msgstr "本次会话无法获取天空模型"
 
 #: crates/greycard-ui/src/panel/landscape.rs
-msgid "the landscape is found once the download in hand is done"
-msgstr "当前下载完成后才能找到风景"
+msgid "Landscape detection will start once the current download finishes."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/landscape.rs
-msgid "without the Sky model no landscape can be found"
+#, fuzzy
+msgid "Download the Sky model to detect landscape regions."
 msgstr "没有天空模型就无法找到风景"
 
 #: crates/greycard-ui/src/panel/landscape.rs
@@ -7221,8 +7343,10 @@ msgstr "正在查找建筑"
 
 #: crates/greycard-ui/src/panel/lightroom.rs
 #: crates/greycard-ui/src/panel/rawtherapee.rs
+#, fuzzy
 msgid ""
-"This run writes no sidecars (--no-sidecars), so nothing can be imported."
+"Sidecars are disabled for this session (--no-sidecars), so nothing can be "
+"imported."
 msgstr "本次运行不写入附属文件 (--no-sidecars)，因此无法导入任何内容。"
 
 #: crates/greycard-ui/src/panel/lightroom.rs
@@ -7230,9 +7354,8 @@ msgid "Import {name} from Lightroom"
 msgstr "从 Lightroom 导入 {name}"
 
 #: crates/greycard-ui/src/panel/lightroom.rs
-msgid ""
-"There is no library to import into: this installation has no data folder."
-msgstr "没有可导入的图库：此安装没有数据文件夹。"
+msgid "No library data folder is available for importing."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/lightroom.rs
 msgid "reading the catalog..."
@@ -7450,9 +7573,10 @@ msgid_plural "{n} files"
 msgstr[0] "{n} 个文件"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
+#, fuzzy
 msgid ""
-"Only the case differs from its name now, and Windows and macOS take the two "
-"for one name. Rename it to another name first, then to this one."
+"Only the letter case changed. On Windows and macOS, rename it to a temporary "
+"name first, then rename it to this name."
 msgstr ""
 "现在的名称与原名仅大小写不同，而 Windows 和 macOS 将二者视为同一名称。请先重"
 "命名为其他名称，再改为此名称。"
@@ -7666,20 +7790,22 @@ msgid "finding background"
 msgstr "正在查找背景"
 
 #: crates/greycard-ui/src/panel/mask.rs
+#, fuzzy
 msgid ""
-"click a color in the picture to center the window on it; Esc to keep the skin"
+"Click a color in the photo to target it, or press Esc to keep skin tones"
 msgstr "单击图像中的颜色，使窗口以其为中心；按 Esc 保留皮肤"
 
 #: crates/greycard-ui/src/panel/mask.rs
+#, fuzzy
 msgid ""
-"finding whole person; loading Subject for its edge takes a few seconds the "
-"first time"
+"Finding person... (loading the Subject model for edge refinement may take a "
+"few seconds)"
 msgstr "正在查找整个人；首次加载主体模型以获取边缘需要几秒钟"
 
 #: crates/greycard-ui/src/panel/mask.rs
 #, fuzzy
-msgid "no model here to find {name} with"
-msgstr "此处没有可用于重新拟合 {name} 的内容。"
+msgid "No model installed for {name}."
+msgstr "没有 {name} 的配置文件"
 
 #: crates/greycard-ui/src/panel/mask.rs crates/greycard-ui/src/panel/parts.rs
 msgid "finding people"
@@ -7691,39 +7817,46 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid ""
-"the GPU Subject model could not be fetched ({message}); the original is "
-"offered instead"
-msgstr "无法获取 GPU 主体模型（{message}）；改为提供原始模型"
+"Could not download GPU Subject model ({message}); offering standard model "
+"instead."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/mask.rs
-msgid "{name} could not be fetched: {message}"
-msgstr "无法获取 {name}：{message}"
+#, fuzzy
+msgid "Could not download {name}: {message}"
+msgstr "无法显示 {}：{e}"
 
 #: crates/greycard-ui/src/panel/mask.rs
-msgid "click to add, right-click to exclude, or drag a box; Esc to finish"
+#, fuzzy
+msgid "Click to add, right-click to exclude, or drag a box (Esc to finish)"
 msgstr "单击添加，右键单击排除，或拖出一个框；按 Esc 结束"
 
 #: crates/greycard-ui/src/panel/mask.rs
-msgid "click to add sky, right-click to remove; Esc to finish"
+#, fuzzy
+msgid "Click to add sky, right-click to remove (Esc to finish)"
 msgstr "单击添加天空，右键单击移除；按 Esc 结束"
 
 #: crates/greycard-ui/src/panel/mask.rs
+#, fuzzy
 msgid ""
-"drag to place; drag an end line to turn and stretch, Alt to move just that "
-"end"
+"Drag to place. Drag either end to rotate or resize (hold Alt to move one "
+"end)."
 msgstr "拖动以放置；拖动端线可旋转和拉伸，按住 Alt 只移动该端"
 
 #: crates/greycard-ui/src/panel/mask.rs
-msgid "drag to place"
+#, fuzzy
+msgid "Drag to place"
 msgstr "拖动以放置"
 
 #: crates/greycard-ui/src/panel/mask.rs
-msgid "no sky found in this picture"
+#, fuzzy
+msgid "No sky found in this photo."
 msgstr "此图像中未找到天空"
 
 #: crates/greycard-ui/src/panel/mask.rs
+#, fuzzy
 msgid ""
-"right-click to remove sky (adding needs the Object model); Esc to finish"
+"Right-click to remove sky (adding requires the Object model; Esc to finish)"
 msgstr "右键单击移除天空（添加需要对象模型）；按 Esc 结束"
 
 #: crates/greycard-ui/src/panel/mask.rs
@@ -7828,8 +7961,9 @@ msgstr "已保存导出预设 {name}"
 
 #. Models list: a model's state
 #: crates/greycard-ui/src/panel/models.rs
-msgid "after the runtime"
-msgstr "等待运行时"
+#, fuzzy
+msgid "waiting for runtime"
+msgstr "{n} 项编辑正在等待 {name}"
 
 #. Models list: a model's state
 #: crates/greycard-ui/src/panel/models.rs
@@ -7838,8 +7972,9 @@ msgstr "未下载"
 
 #. Models list: a model's state
 #: crates/greycard-ui/src/panel/models.rs
-msgid "checking this machine..."
-msgstr "正在检查此计算机..."
+#, fuzzy
+msgid "checking system..."
+msgstr "正在检查..."
 
 #. Models list: a model's state
 #: crates/greycard-ui/src/panel/models.rs
@@ -7858,8 +7993,9 @@ msgstr "失败：{why}"
 
 #. Models list: a model's state
 #: crates/greycard-ui/src/panel/models.rs
-msgid "in the store"
-msgstr "已在模型库中"
+#, fuzzy
+msgid "downloaded"
+msgstr "未下载"
 
 #. Models list: a model's state
 #: crates/greycard-ui/src/panel/models.rs
@@ -7867,11 +8003,13 @@ msgid "skipped: {}"
 msgstr "已跳过：{}"
 
 #: crates/greycard-ui/src/panel/models.rs
-msgid "Each under its own license, kept beside it in the store."
+#, fuzzy
+msgid "Each model has its own license, saved alongside the model files."
 msgstr "各有其许可证，保存在模型库中的模型旁。"
 
 #: crates/greycard-ui/src/panel/models.rs
-msgid "No cache directory, so nothing can be downloaded."
+#, fuzzy
+msgid "No cache directory is available, so models cannot be downloaded."
 msgstr "没有缓存目录，因此无法下载任何内容。"
 
 #: crates/greycard-ui/src/panel/models.rs
@@ -7898,53 +8036,50 @@ msgid "{} downloaded"
 msgstr "未下载"
 
 #: crates/greycard-ui/src/panel/models.rs
-msgid "Download every model now?"
+#, fuzzy
+msgid "Download AI models now?"
 msgstr "立即下载所有模型？"
 
 #: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
 msgid ""
-"{n} model, {size} from {host}. Or each comes as needed, the first time it's "
-"used."
+"Download {n} model ({size}) from {host}, or wait and download it the first "
+"time you use it."
 msgid_plural ""
-"{n} models, {size} from {host}. Or each comes as needed, the first time it's "
-"used."
+"Download {n} models ({size}) from {host}, or wait and download each one the "
+"first time you use it."
 msgstr[0] "{n} 个模型，{size}，来自 {host}。也可以在首次使用时各自下载。"
 
 #: crates/greycard-ui/src/panel/models.rs
-msgid " {} comes first."
-msgstr "{} 会先下载。"
+#, fuzzy
+msgid " {} will be downloaded first."
+msgstr "未下载"
 
 #: crates/greycard-ui/src/panel/models.rs
 msgid ""
 "\n"
 "\n"
-"{n} skipped here: {why}."
+"{n} unavailable on this system: {why}."
 msgstr ""
-"\n"
-"\n"
-"此处跳过 {n} 个：{why}。"
 
 #: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
 msgid ""
-"Licenses: {}; each full text sits beside its model in the store. Asked once; "
-"Download all is also in Settings, Models."
+"Licenses: {}. Full license texts are saved with each model. You won't be "
+"asked again; you can download models anytime in Settings → Models."
 msgstr ""
 "许可证：{}；每个模型的完整许可证文本位于模型库中的模型旁。只询问一次；“全部下"
 "载”也可在“设置 > 模型”中找到。"
 
 #: crates/greycard-ui/src/panel/models.rs
-msgid "each model comes the first time it's used"
-msgstr "每个模型在首次使用时下载"
+msgid "Models will download automatically when first used"
+msgstr ""
 
 #. The fetch-every-model ask's two buttons
 #: crates/greycard-ui/src/panel/models.rs
-msgid "Now"
-msgstr "现在"
-
-#. The fetch-every-model ask's two buttons
-#: crates/greycard-ui/src/panel/models.rs
-msgid "As needed"
-msgstr "需要时"
+#, fuzzy
+msgid "Download as needed"
+msgstr "全部下载"
 
 #: crates/greycard-ui/src/panel/parts.rs
 msgid "{label} is not on the People menu"
@@ -7963,18 +8098,19 @@ msgid "People mask: {why}"
 msgstr "人物蒙版：{why}"
 
 #: crates/greycard-ui/src/panel/parts.rs
-msgid "click the person, or All people"
+#, fuzzy
+msgid "Click a person, or choose All people"
 msgstr "单击人物，或选择“所有人物”"
 
 #: crates/greycard-ui/src/panel/parts.rs
 #, fuzzy
-msgid "which person? click one, or All people"
+msgid "Click a person to mask, or choose All people"
 msgstr "单击人物，或选择“所有人物”"
 
 #: crates/greycard-ui/src/panel/parts.rs
 msgid ""
-"the person this mask was made for isn't here: click someone to use it for "
-"them, or All people"
+"The original person isn't in this photo. Click someone to select them, or "
+"choose All people."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/parts.rs
@@ -7982,7 +8118,8 @@ msgid "finding {part}"
 msgstr "正在查找{part}"
 
 #: crates/greycard-ui/src/panel/parts.rs
-msgid "no one there: click a person, or All people"
+#, fuzzy
+msgid "No person found there. Click a person, or choose All people."
 msgstr "那里没有人：请单击人物，或选择“所有人物”"
 
 #: crates/greycard-ui/src/panel/parts_all.rs
@@ -8058,7 +8195,8 @@ msgid " {k} could not be moved; the log says why."
 msgstr "{k} 个无法移动；原因见日志。"
 
 #: crates/greycard-ui/src/panel/prefs.rs
-msgid "No cache folder: thumbnails are rebuilt each time."
+#, fuzzy
+msgid "No cache folder available; thumbnails are rebuilt each time."
 msgstr "没有缓存文件夹：每次都重新生成缩略图。"
 
 #: crates/greycard-ui/src/panel/prefs.rs
@@ -8066,27 +8204,31 @@ msgid "Counting..."
 msgstr "正在统计..."
 
 #: crates/greycard-ui/src/panel/prefs.rs
-msgid "Off: thumbnails are rebuilt each time."
+#, fuzzy
+msgid "Disabled (thumbnails are rebuilt each time)."
 msgstr "关：每次都重新生成缩略图。"
 
 #: crates/greycard-ui/src/panel/prefs.rs
-msgid "Off. {n} picture from before, {mb} MB."
-msgid_plural "Off. {n} pictures from before, {mb} MB."
-msgstr[0] "关。之前的 {n} 张，{mb} MB。"
+msgid "Disabled ({n} cached item remaining, {mb} MB)."
+msgid_plural "Disabled ({n} cached items remaining, {mb} MB)."
+msgstr[0] ""
 
 #: crates/greycard-ui/src/panel/prefs.rs
-msgid "{n} thumbnail kept, {mb} MB of {cap} MB."
-msgid_plural "{n} thumbnails kept, {mb} MB of {cap} MB."
+#, fuzzy
+msgid "{n} cached thumbnail ({mb} MB of {cap} MB)."
+msgid_plural "{n} cached thumbnails ({mb} MB of {cap} MB)."
 msgstr[0] "已保留 {n} 张缩略图，{mb} MB / {cap} MB。"
 
 #: crates/greycard-ui/src/panel/prefs.rs
-msgid "{thumbs} {n} preview from before, {mb} MB."
-msgid_plural "{thumbs} {n} previews from before, {mb} MB."
+#, fuzzy
+msgid "{thumbs} {n} cached preview remaining ({mb} MB)."
+msgid_plural "{thumbs} {n} cached previews remaining ({mb} MB)."
 msgstr[0] "{thumbs}之前的 {n} 张预览，{mb} MB。"
 
 #: crates/greycard-ui/src/panel/prefs.rs
-msgid "{thumbs} {n} local preview, {mb} MB of {cap} MB."
-msgid_plural "{thumbs} {n} local previews, {mb} MB of {cap} MB."
+#, fuzzy
+msgid "{thumbs} {n} local preview ({mb} MB of {cap} MB)."
+msgid_plural "{thumbs} {n} local previews ({mb} MB of {cap} MB)."
 msgstr[0] "{thumbs}{n} 张本地预览，{mb} MB / {cap} MB。"
 
 #: crates/greycard-ui/src/panel/prefs.rs
@@ -8181,8 +8323,9 @@ msgid "{} no longer exists"
 msgstr "{} 已不存在"
 
 #: crates/greycard-ui/src/panel/retouch.rs
+#, fuzzy
 msgid ""
-"click or drag to repair; scroll for size; drag pins to move; Esc to finish"
+"Click or drag to repair. Scroll to resize, drag pins to move (Esc to finish)."
 msgstr "单击或拖动进行修复；滚动调整大小；拖动图钉可移动；按 Esc 结束"
 
 #. A card short of the generative remove: its need and the card's
@@ -8200,7 +8343,8 @@ msgid "Sort: {}"
 msgstr "排序：{}"
 
 #: crates/greycard-ui/src/panel/sort.rs
-msgid "the order is kept; it applies the next time the list is read"
+#, fuzzy
+msgid "Sort order saved; it will apply the next time the list loads."
 msgstr "顺序已保留；下次读取列表时生效"
 
 #: crates/greycard-ui/src/panel/stacks.rs
@@ -8280,6 +8424,10 @@ msgid "{left} more of the stack left out"
 msgstr "堆叠中另有 {left} 张未列入"
 
 #: crates/greycard-ui/src/panel/startup.rs
+msgid "Open a folder"
+msgstr "打开文件夹"
+
+#: crates/greycard-ui/src/panel/startup.rs
 msgid "{}'s profile from {}"
 msgstr "{} 的配置文件，来自 {}"
 
@@ -8301,11 +8449,9 @@ msgstr "{from}：无法读取；到屏幕的过程中未做任何更改"
 
 #: crates/greycard-ui/src/panel/startup.rs
 msgid ""
-"Library and Loupe, top left (or G), switch between the grid and one photo; "
-"Cull and Develop (C and D) are the Loupe's two modes; ? lists the keys"
+"Switch between Library (G) and Develop (D) on the left; press E for single-"
+"photo culling, or ? for keyboard shortcuts"
 msgstr ""
-"左上角的“图库”和“放大视图”（或按 G）在网格和单张照片之间切换；“选片”和“修改照"
-"片”（C 和 D）是放大视图的两种模式；按 ? 列出快捷键"
 
 #: crates/greycard-ui/src/panel/sync.rs
 msgid "From {from} onto {n} other photo."
@@ -8314,37 +8460,35 @@ msgstr[0] "从 {from} 同步到其他 {n} 张照片。"
 
 #: crates/greycard-ui/src/panel/sync.rs
 msgid ""
-"This photo's as-shot light cannot be read (it is no raw, or its raw does not "
-"say): its Temperature and Tint are set."
+"As-shot white balance isn't available for this photo (not a raw file, or "
+"missing metadata); Temperature and Tint will use Set instead."
 msgstr ""
-"此照片的原照光线无法读取（它不是 RAW，或其 RAW 未记录）：其色温和色调为设定"
-"值。"
 
 #: crates/greycard-ui/src/panel/sync.rs
+#, fuzzy
 msgid ""
-"Set gives every photo this photo's value. Shift moves each photo from its "
-"own by this photo's difference from its as-shot light (Temperature, Tint) or "
-"from 0 EV (Exposure)."
+"Set copies this photo's exact value. Shift adjusts each photo relative to "
+"its own value, using this photo's offset from as-shot (Temperature, Tint) or "
+"0 EV (Exposure)."
 msgstr ""
 "“设为”会将每张照片设为此照片的值。“偏移”会让每张照片在各自的值上，移动此照片"
 "相对其原照光线（色温、色调）或 0 EV（曝光度）的差值。"
 
 #: crates/greycard-ui/src/panel/sync.rs
-msgid ""
-"Each photo moves from its own value: {}. That is this photo's difference "
-"from its as-shot light and from 0 EV."
-msgstr "每张照片从各自的值移动：{}。即此照片相对其原照光线和 0 EV 的差值。"
+msgid "Each photo will be shifted from its own value by: {}."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/sync.rs
 msgid ", each shifted {}"
 msgstr "，各偏移 {}"
 
 #: crates/greycard-ui/src/panel/sync.rs
-msgid "put the tool down first (Esc), then sync"
-msgstr "请先放下工具 (Esc)，再同步"
+msgid "Exit the current tool (Esc) before syncing."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/sync.rs
-msgid "choose the photos to sync onto: Ctrl+click or Shift+click"
+#, fuzzy
+msgid "Select photos to sync to (Ctrl+click or Shift+click)."
 msgstr "请选择要同步到的照片：Ctrl+单击或 Shift+单击"
 
 #: crates/greycard-ui/src/panel/sync.rs
@@ -8356,8 +8500,8 @@ msgid ": nothing to sync from"
 msgstr "：没有可同步的来源"
 
 #: crates/greycard-ui/src/panel/sync.rs
-msgid "choose what goes across"
-msgstr "请选择要同步的内容"
+msgid "Select at least one setting to sync."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/sync.rs
 msgid "Temperature {t} mired"
@@ -8449,23 +8593,25 @@ msgid "copied the settings of {name}"
 msgstr "已拷贝 {name} 的设置"
 
 #: crates/greycard-ui/src/panel/sync.rs
-msgid "Onto {onto}; {}, which they came from, is left as it is."
-msgstr "粘贴到 {onto}；它们的来源 {} 保持不变。"
+msgid "Applying to {onto} ({}, the source photo, will be left unchanged)."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/sync.rs
-msgid "Onto {onto}."
+#, fuzzy
+msgid "Applying to {onto}."
 msgstr "粘贴到 {onto}。"
 
 #: crates/greycard-ui/src/panel/sync.rs
-msgid "nothing copied yet: right-click a photo for Copy settings, or Ctrl+C"
-msgstr "还没有拷贝任何内容：右键单击照片选择“拷贝设置”，或按 Ctrl+C"
+msgid "No settings copied yet. Copy settings from a photo first (Ctrl+C)."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/sync.rs
-msgid "put the tool down first (Esc), then paste"
-msgstr "请先放下工具 (Esc)，再粘贴"
+msgid "Exit the current tool (Esc) before pasting."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/sync.rs
-msgid "{} is the photo these came from; choose the photos to paste onto"
+#, fuzzy
+msgid "{} is the source photo; select other photos to paste onto."
 msgstr "{} 是这些设置的来源照片；请选择要粘贴到的照片"
 
 #: crates/greycard-ui/src/panel/sync.rs
@@ -8481,6 +8627,10 @@ msgstr[0] "这 {n} 张照片已有这些设置"
 msgid "pasted {what} onto {n} photo"
 msgid_plural "pasted {what} onto {n} photos"
 msgstr[0] "已将 {what}粘贴到 {n} 张照片"
+
+#: crates/greycard-ui/src/panel/sync.rs
+msgid "choose what goes across"
+msgstr "请选择要同步的内容"
 
 #: crates/greycard-ui/src/panel/sync.rs
 msgid "the selection changed while the sheet was open; nothing pasted"
@@ -8529,41 +8679,49 @@ msgid_plural "Shift the capture time of {n} photos"
 msgstr[0] "调整 {n} 张照片的拍摄时间"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-msgid "{}: its camera wrote no capture time"
-msgstr "{}：其相机未记录拍摄时间"
+#, fuzzy
+msgid "{}: no capture time recorded by camera"
+msgstr "{name}：拍摄时间 {words}"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-msgid "; the other photo moves with it"
+#, fuzzy
+msgid "; 1 other photo will shift with it"
 msgstr "；另一张照片随之移动"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-msgid "; the other {n} photo moves with it"
-msgid_plural "; the other {n} photos move with it"
-msgstr[0] "；其他 {n} 张照片随之移动"
+#, fuzzy
+msgid "; {n} other photo will shift with it"
+msgid_plural "; {n} other photos will shift with it"
+msgstr[0] "；另一张照片随之移动"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-msgid "{}: taken {camera} by its camera's clock{others}"
+#, fuzzy
+msgid "{}: captured {camera} (camera clock){others}"
 msgstr "{}：按其相机的时钟拍摄于 {camera}{others}"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-msgid "{}: taken {camera} by its camera's clock, {} now (shifted {}){others}"
+#, fuzzy
+msgid "{}: captured {camera} (camera clock), now {} (shifted {}){others}"
 msgstr "{}：按其相机的时钟拍摄于 {camera}，现为 {}（偏移 {}）{others}"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-msgid "Type the difference as +1:00:00 or -0:05:00, or as 1h, 5m, -30s"
+#, fuzzy
+msgid "Enter an offset such as +1:00:00, -0:05:00, 1h, 5m, or -30s."
 msgstr "按 +1:00:00 或 -0:05:00 的格式输入差值，或输入 1h、5m、-30s"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-msgid "{} has no capture time to set from: shift it by a difference instead"
+#, fuzzy
+msgid "{} has no capture time to set from. Use Shift by instead."
 msgstr "{} 没有可作为依据的拍摄时间：请改为按差值偏移"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-msgid "Type the date and time as 2026-09-20 14:05:00"
+#, fuzzy
+msgid "Enter a date and time such as 2026-09-20 14:05:00."
 msgstr "按 2026-09-20 14:05:00 的格式输入日期和时间"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-msgid "That is further than any clock is set wrong"
-msgstr "这超出了任何时钟可能设错的范围"
+msgid "Time shift is out of range."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/time_shift.rs
 msgid "No change"
@@ -8582,8 +8740,9 @@ msgid "Moves {whom} {}{lands}"
 msgstr "移动 {whom}：{}{lands}"
 
 #: crates/greycard-ui/src/panel/versions.rs
-msgid "a version is made from the editor, not while culling"
-msgstr "版本只能在编辑器中创建，选片时不能创建"
+#, fuzzy
+msgid "Open a photo in Develop to create a version."
+msgstr "没有可创建版本的照片"
 
 #: crates/greycard-ui/src/panel/versions.rs
 msgid "a delete is under way"
@@ -8614,17 +8773,20 @@ msgid "Rename the version"
 msgstr "重命名版本"
 
 #: crates/greycard-ui/src/panel/versions.rs
+#, fuzzy
 msgid ""
-"A version of {file}, with an edit of its own; the rating, flag, label and "
-"keywords are the file's"
+"Creates a separate edit version of {file}. Ratings, flags, labels, and "
+"keywords are shared with the file."
 msgstr "{file} 的一个版本，有自己的编辑；星级、旗标、色标和关键字属于该文件"
 
 #: crates/greycard-ui/src/panel/versions.rs
-msgid "The version's name"
-msgstr "版本名称"
+#, fuzzy
+msgid "Version name"
+msgstr "版本"
 
 #: crates/greycard-ui/src/panel/versions.rs
-msgid "the file's own photo is renamed as a file, not as a version"
+#, fuzzy
+msgid "The original photo cannot be renamed as a version."
 msgstr "文件自身的照片要作为文件重命名，而不是作为版本"
 
 #: crates/greycard-ui/src/panel/versions.rs
@@ -8636,8 +8798,9 @@ msgid "{was} of {file} is {now} now"
 msgstr "{file} 的 {was} 现在是 {now}"
 
 #: crates/greycard-ui/src/panel/versions.rs
-msgid "the original is swapped from one of its versions"
-msgstr "互换要从原始照片的某个版本发起"
+#, fuzzy
+msgid "Select a version to swap it with the original."
+msgstr "与原始照片互换"
 
 #: crates/greycard-ui/src/panel/versions.rs
 msgid "that version of {file} is gone; nothing swapped"
@@ -8661,15 +8824,18 @@ msgid_plural "Delete {n} versions?"
 msgstr[0] "删除 {n} 个版本？"
 
 #: crates/greycard-ui/src/panel/versions.rs
-msgid "The file and its other versions stay."
+#, fuzzy
+msgid "The original file and its other versions will not be affected."
 msgstr "文件及其其他版本会保留。"
 
 #: crates/greycard-ui/src/panel/versions.rs
-msgid "The files and their other versions stay."
+#, fuzzy
+msgid "The original files and their other versions will not be affected."
 msgstr "这些文件及其其他版本会保留。"
 
 #: crates/greycard-ui/src/panel/versions.rs
-msgid "Its edit, history and snapshots go with it."
+#, fuzzy
+msgid "Its edit, history, and snapshots will be deleted."
 msgstr "其编辑、历史记录和快照会一并删除。"
 
 #: crates/greycard-ui/src/panel/versions.rs
@@ -8769,26 +8935,32 @@ msgid "color mixer"
 msgstr "混色器"
 
 #: crates/greycard-ui/src/panel/viewport.rs
-msgid "click something neutral; Esc to finish"
+#, fuzzy
+msgid "Click a neutral area (Esc to finish)"
 msgstr "单击中性色的部分；按 Esc 结束"
 
 #: crates/greycard-ui/src/panel/viewport.rs
-msgid "click a tone to add a point, drag up or down to move it; Esc to finish"
+#, fuzzy
+msgid "Click a tone to add a point, then drag up or down (Esc to finish)"
 msgstr "单击某个色调添加点，上下拖动可移动它；按 Esc 结束"
 
 #: crates/greycard-ui/src/panel/viewport.rs
-msgid "click a color to center the mask's hue on it; Esc to finish"
+#, fuzzy
+msgid "Click a color to target it (Esc to finish)"
 msgstr "单击某种颜色，使蒙版的色相以其为中心；按 Esc 结束"
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
 msgid ""
-"defringe is off while picking; zoom to 1:1 and click a fringe; Esc to finish"
+"Defringe is temporarily off while picking. Zoom to 1:1 and click a color "
+"fringe (Esc to finish)."
 msgstr "拾取时去边已关闭；缩放到 1:1 并单击色边；按 Esc 结束"
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
 msgid ""
-"click a color for its band, drag up or down for saturation, sideways for "
-"hue; Esc to finish"
+"Click a color to adjust it: drag up/down for saturation, left/right for hue "
+"(Esc to finish)"
 msgstr ""
 "单击某种颜色选择其色带，上下拖动调整饱和度，左右拖动调整色相；按 Esc 结束"
 
@@ -8806,13 +8978,14 @@ msgid "Monitor profile"
 msgstr "显示器配置文件"
 
 #: crates/greycard-ui/src/panel/viewport.rs
-msgid "no fringe there: that color does not depart from its neighbors'"
-msgstr "那里没有色边：该颜色与周围的颜色没有偏离"
+msgid "No color fringe detected at that point."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
 msgid ""
-"that color is nearly grey (chroma {chroma}, under the floor's {floor}): "
-"lower Chroma to take it in"
+"That color is too close to grey (chroma {chroma}, minimum {floor}). Lower "
+"Chroma to include it."
 msgstr ""
 "该颜色接近灰色（色度 {chroma}，低于下限 {floor}）：降低“色度”才能纳入它"
 
@@ -8892,45 +9065,50 @@ msgid "{owner} there answers to {} too"
 msgstr "那里的 {owner} 也叫 {}"
 
 #: crates/greycard-ui/src/report.rs
+#, fuzzy
 msgid ""
-"the form is open in the browser, and the log's folder: drag greycard-ui.log "
+"Opened issue form in your browser and the log folder: drag greycard-ui.log "
 "into the form"
 msgstr ""
 "已在浏览器中打开表单，并打开了日志所在的文件夹：请将 greycard-ui.log 拖入表单"
 
 #: crates/greycard-ui/src/report.rs
-msgid "the form is open in the browser; there is no log to attach"
-msgstr "已在浏览器中打开表单；没有可附加的日志"
+msgid "Opened issue form in your browser (no log file found to attach)"
+msgstr ""
 
 #: crates/greycard-ui/src/report.rs
-msgid "no browser would open: the form is at {}/issues/new"
+#, fuzzy
+msgid "Could not open browser. Issue form: {}/issues/new"
 msgstr "无法打开浏览器：表单位于 {}/issues/new"
 
 #: crates/greycard-ui/src/report.rs
 #, fuzzy
-msgid "the form is open in the browser"
+msgid "Opened form in your browser."
 msgstr "已在浏览器中打开指南"
 
 #: crates/greycard-ui/src/report.rs
 #, fuzzy
-msgid "no browser would open: the form is at {url}"
-msgstr "无法打开浏览器：指南位于 {url}"
+msgid "Could not open browser. Form: {url}"
+msgstr "无法读取：{}。"
 
 #: crates/greycard-ui/src/roots/kept_up.rs
-msgid "the library has no folders: nothing to show"
-msgstr "图库中没有文件夹：没有可显示的内容"
+#, fuzzy
+msgid "No folders in the library yet."
+msgstr "图库中还没有文件夹"
 
 #: crates/greycard-ui/src/roots/kept_up.rs
-msgid "every folder in the library is offline: nothing to show"
-msgstr "图库中的所有文件夹都已脱机：没有可显示的内容"
+msgid "All library folders are offline."
+msgstr ""
 
 #: crates/greycard-ui/src/roots/kept_up.rs
-msgid "nothing under the library's folders"
+#, fuzzy
+msgid "No photos found in library folders."
 msgstr "图库的文件夹下没有任何内容"
 
 #: crates/greycard-ui/src/roots/landing.rs
-msgid "Nothing indexed under the roots yet; the pass is running"
-msgstr "根文件夹下尚未编入任何索引；处理正在进行"
+#, fuzzy
+msgid "Indexing library folders..."
+msgstr "正在查看图库的文件夹..."
 
 #: crates/greycard-ui/src/roots/look.rs crates/greycard-ui/src/roots/view.rs
 msgid "the library index could not be read: {e}"
@@ -9042,17 +9220,18 @@ msgid "opening {what}..."
 msgstr "正在打开 {what}..."
 
 #: crates/greycard-ui/src/roots/view.rs
-msgid "the folder could not be read: no thread to read it on"
-msgstr "无法读取文件夹：没有可用的读取线程"
+#, fuzzy
+msgid "Could not read folder."
+msgstr "无法读取：{}。"
 
 #: crates/greycard-ui/src/roots/view.rs
 #, fuzzy
-msgid "the photos did not come in"
-msgstr "{} 已丢弃：附属文件未载入"
+msgid "Failed to load photos."
+msgstr "所有照片"
 
 #: crates/greycard-ui/src/roots/view.rs
-msgid "the library's photos did not come in; the list is as it was"
-msgstr "图库的照片未载入；列表保持原样"
+msgid "Failed to refresh library photos."
+msgstr ""
 
 #. Nothing read from disk: the roots and the folders being
 #. looked at, up to their wait each.
@@ -9629,13 +9808,15 @@ msgid "Redone"
 msgstr "已重做"
 
 #: crates/greycard-ui/src/tree.rs
-msgid "nothing under {name}"
-msgstr "{name} 下没有任何内容"
+#, fuzzy
+msgid "No photos in {name}"
+msgstr "不在 {name} 中"
 
 #: crates/greycard-ui/src/tree.rs
+#, fuzzy
 msgid ""
-"nothing directly in {name}: turn on With subfolders to see the photos under "
-"it"
+"No photos directly in {name}. Enable \"With subfolders\" to view nested "
+"folders."
 msgstr "{name} 中没有直接包含的照片：开启“包含子文件夹”可查看其下的照片"
 
 #: crates/greycard-ui/src/update.rs
@@ -9655,8 +9836,553 @@ msgid "Checking..."
 msgstr "正在检查..."
 
 #: crates/greycard-ui/src/update.rs
-msgid "the release page is open in the browser: {url}"
+#, fuzzy
+msgid "Opened release page in your browser: {url}"
 msgstr "已在浏览器中打开发布页面：{url}"
+
+#~ msgid "Each under its own license, kept beside it in the store."
+#~ msgstr "各有其许可证，保存在模型库中的模型旁。"
+
+#, fuzzy
+#~ msgid "Add to collection or take out"
+#~ msgstr "添加到收藏夹"
+
+#~ msgid "Queued for export, shown as it will export. Edit it from its folder."
+#~ msgstr "已排入导出队列，按导出的样子显示。请到它所在的文件夹中编辑。"
+
+#, fuzzy
+#~ msgid "Pop out over the picture"
+#~ msgstr "加在图像之外。"
+
+#~ msgid "To this folder:"
+#~ msgstr "到此文件夹："
+
+#~ msgid "Masks go"
+#~ msgstr "蒙版"
+
+#~ msgid "{} × {}, as it is"
+#~ msgstr "{} × {}，原样"
+
+#, fuzzy
+#~ msgid "Photos with Output sharpen use it instead"
+#~ msgstr "设有输出锐化的照片改用其输出锐化"
+
+#~ msgid "Added outside the picture; the file is {} × {}."
+#~ msgstr "加在图像之外；文件为 {} × {}。"
+
+#~ msgid "{}; a / in Folders makes a folder in a folder."
+#~ msgstr "{}；“文件夹”中的 / 表示文件夹中的文件夹。"
+
+#~ msgid "None: one copy only"
+#~ msgstr "无：只保留一份"
+
+#~ msgid "Verify against the card"
+#~ msgstr "对照存储卡校验"
+
+#~ msgid "No key does that."
+#~ msgstr "没有执行此操作的快捷键。"
+
+#~ msgid "Close the keys"
+#~ msgstr "关闭快捷键表"
+
+#~ msgid "None: the collections at the top"
+#~ msgstr "无：收藏夹位于顶层"
+
+#~ msgid "Write over the {n} photo with edits here already"
+#~ msgid_plural "Write over the {n} photos with edits here already"
+#~ msgstr[0] "覆盖此处已有编辑的 {n} 张照片"
+
+#~ msgid "These files go:"
+#~ msgstr "以下文件将被移除："
+
+#~ msgid "This file goes:"
+#~ msgstr "此文件将被移除："
+
+#~ msgid ""
+#~ "What is typed goes on all {n} photo chosen; a dimmed word is on some of "
+#~ "them."
+#~ msgid_plural ""
+#~ "What is typed goes on all {n} photos chosen; a dimmed word is on some of "
+#~ "them."
+#~ msgstr[0] ""
+#~ "输入的内容将用于所选的全部 {n} 张照片；灰显的词只在其中部分照片上。"
+
+#, fuzzy
+#~ msgid ""
+#~ "Overwrite writes over them, Skip leaves them and exports the rest, and "
+#~ "Use unique names writes each beside the one there, under the next free "
+#~ "name."
+#~ msgstr "“保留两者”会把每个文件写在原有文件旁，使用下一个可用的名称。"
+
+#~ msgid "Checked: only what differs from the defaults."
+#~ msgstr "已勾选：仅与默认值不同的项。"
+
+#~ msgid "Write over the {n} photo developed or rated here already"
+#~ msgid_plural "Write over the {n} photos developed or rated here already"
+#~ msgstr[0] "覆盖此处已处理或已评级的 {n} 张照片"
+
+#~ msgid "The report goes on below: scroll for the rest."
+#~ msgstr "报告在下方继续：滚动查看其余部分。"
+
+#~ msgid "Nothing is deleted; Move back undoes it."
+#~ msgstr "不删除任何文件；“移回”可以撤销。"
+
+#~ msgid "From the picture around it, at once"
+#~ msgstr "依据周围的图像，立即完成"
+
+#~ msgid "The remove in full"
+#~ msgstr "完整移除"
+
+#~ msgid "SLINT_SCALE_FACTOR is set, and wins over this."
+#~ msgstr "已设置 SLINT_SCALE_FACTOR，它优先于此项。"
+
+#~ msgid "Applies at the next start."
+#~ msgstr "下次启动时生效。"
+
+#~ msgid "Edits go"
+#~ msgstr "编辑存放于"
+
+#~ msgid "IMG_0001.CR3.gcd, beside the raw."
+#~ msgstr "IMG_0001.CR3.gcd，在 RAW 文件旁。"
+
+#~ msgid "Every sidecar of {} is in the chosen place."
+#~ msgstr "{}的所有附属文件都在所选位置。"
+
+#~ msgid "Shares can't be watched, so they're rescanned."
+#~ msgstr "共享文件夹无法监视，因此会定期重新扫描。"
+
+#~ msgid "An uncropped photo's crop opens at the aspect last picked."
+#~ msgstr "未裁剪照片的裁剪框按上次选择的长宽比打开。"
+
+#~ msgid "An uncropped photo's crop opens free, any shape."
+#~ msgstr "未裁剪照片的裁剪框以自由形状打开。"
+
+#~ msgid "An uncropped photo's crop opens at the photo's own shape."
+#~ msgstr "未裁剪照片的裁剪框按照片自身的形状打开。"
+
+#~ msgid "The camera's own time is kept: Clear shift goes back to it."
+#~ msgstr "相机自身的时间会保留：“清除偏移”可以恢复到它。"
+
+#~ msgid "Not now: do not offer {} again"
+#~ msgstr "暂不：不再提示 {}"
+
+#, fuzzy
+#~ msgid "Nothing queued."
+#~ msgstr "队列为空"
+
+#~ msgid "Drag along two lines that should stand upright"
+#~ msgstr "沿两条应当竖直的线拖动"
+
+#~ msgid ""
+#~ "no GPU greycard can draw on through {api}: drawing in software and "
+#~ "developing on the CPU, which is slow"
+#~ msgstr ""
+#~ "没有 greycard 能通过 {api} 绘制的 GPU：改用软件绘制并在 CPU 上处理，速度较"
+#~ "慢"
+
+#~ msgid ""
+#~ "drawing in software on {name} and developing on the CPU, which is slow"
+#~ msgstr "正在 {name} 上以软件绘制并在 CPU 上处理，速度较慢"
+
+#~ msgid "the decode panicked"
+#~ msgstr "解码时崩溃"
+
+#~ msgid "no photos pass the filter; Clear shows the folder again"
+#~ msgstr "没有照片通过过滤；“清除”可重新显示文件夹"
+
+#~ msgid "the copy it was made from no longer matches the card"
+#~ msgstr "生成副本所依据的数据与存储卡已不一致"
+
+#~ msgid "the copy does not read back the same"
+#~ msgstr "副本回读的结果不一致"
+
+#~ msgid "the card read differently twice"
+#~ msgstr "两次读取存储卡的结果不同"
+
+#~ msgid "Add a photo to the selection, or take it out"
+#~ msgstr "将照片加入选择，或从中移去"
+
+#~ msgid "Select every photo from the open one to this one (with Ctrl, added)"
+#~ msgstr "选择从打开的照片到此照片之间的每张照片（按住 Ctrl 则追加）"
+
+#~ msgid "Moving around"
+#~ msgstr "浏览"
+
+#~ msgid "Previous or next photo, added to the selection"
+#~ msgstr "上一张或下一张照片，并加入选择"
+
+#~ msgid "In the grid, the photo above or below (with Shift, added)"
+#~ msgstr "在网格中，上方或下方的照片（按住 Shift 则追加）"
+
+#~ msgid "Select every photo shown"
+#~ msgstr "选择显示的所有照片"
+
+#~ msgid "Library (the grid), and back to the Loupe as it was left"
+#~ msgstr "图库（网格），再按一次返回离开时的放大视图"
+
+#~ msgid "Develop: the Loupe with the edit panel"
+#~ msgstr "修改照片：带编辑面板的放大视图"
+
+#~ msgid "The lightbox, and back"
+#~ msgstr "灯箱，再按一次返回"
+
+#~ msgid "In the lightbox, the rating, flag, and label on the tiles, or not"
+#~ msgstr "在灯箱中，显示或隐藏图块上的星级、旗标和色标"
+
+#, fuzzy
+#~ msgid "In Library's loupe, compare two or four photos"
+#~ msgstr "在选片中，比较两张或四张照片"
+
+#~ msgid ""
+#~ "Open the photo chosen in the grid or the lightbox; from Cull, Develop"
+#~ msgstr "打开在网格或灯箱中选中的照片；在选片中则进入修改照片"
+
+#~ msgid ""
+#~ "Bigger or smaller tiles in the grid; fewer or more across the lightbox; "
+#~ "in the Loupe, zoom in or out"
+#~ msgstr ""
+#~ "在网格中放大或缩小图块；在灯箱中每行减少或增加照片；在放大视图中放大或缩小"
+
+#~ msgid ""
+#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~ "left pane)"
+#~ msgstr "隐藏面板和胶片栏，再按一次恢复（在网格中为左侧窗格）"
+
+#~ msgid "Full screen, and back"
+#~ msgstr "全屏，再按一次返回"
+
+#~ msgid "Fit or 1:1"
+#~ msgstr "适合窗口或 1:1"
+
+#~ msgid "Fit or 3:1"
+#~ msgstr "适合窗口或 3:1"
+
+#~ msgid "A mat of the canvas around the picture at Fit, or none"
+#~ msgstr "适合窗口时在图像周围加一圈画布衬边，或不加"
+
+#~ msgid ""
+#~ "In the Loupe, focus peaking: the sharpest parts painted over the picture"
+#~ msgstr "在放大视图中，峰值对焦：在图像上标出最清晰的部分"
+
+#~ msgid "Turn the photo a quarter left or right; not part of the edit"
+#~ msgstr "将照片向左或向右转四分之一圈；不计入编辑"
+
+#~ msgid "Unstack them"
+#~ msgstr "取消它们的堆叠"
+
+#~ msgid "In the grid, open or close a stack; make the photo its top"
+#~ msgstr "在网格中，展开或折叠堆叠；将照片设为堆叠顶部"
+
+#~ msgid "New version of the photo"
+#~ msgstr "为照片新建版本"
+
+#~ msgid "Delete the selected photos, after a confirmation"
+#~ msgstr "删除所选照片（需确认）"
+
+#~ msgid "Copy the open photo's settings"
+#~ msgstr "拷贝打开的照片的设置"
+
+#~ msgid "Crop, and Done"
+#~ msgstr "裁剪，以及完成"
+
+#~ msgid "White balance from a neutral patch: the pipette"
+#~ msgstr "从中性色块取白平衡：吸管"
+
+#~ msgid "New mask with a Radial, placed by the next drag"
+#~ msgstr "新建径向渐变蒙版，由下一次拖动放置"
+
+#~ msgid "Brush size, smaller and bigger"
+#~ msgstr "画笔大小，减小和增大"
+
+#~ msgid "Brush feather, less and more"
+#~ msgstr "画笔羽化，减少和增加"
+
+#~ msgid "Brush opacity, less and more"
+#~ msgstr "画笔不透明度，降低和提高"
+
+#~ msgid "Show the mask"
+#~ msgstr "显示蒙版"
+
+#~ msgid "In the crop, the next guide over it"
+#~ msgstr "裁剪时，切换到下一种参考线"
+
+#~ msgid "Show the photo as it was, and back"
+#~ msgstr "显示照片原来的样子，再按一次返回"
+
+#~ msgid ""
+#~ "Nudge the focused slider, or its typed value with ↑ ↓; Shift on an arrow "
+#~ "for more, Ctrl on the slider for less, and Shift on a drag for finer"
+#~ msgstr ""
+#~ "微调获得焦点的滑块，或用 ↑ ↓ 微调其输入值；箭头键加 Shift 幅度更大，在滑块"
+#~ "上加 Ctrl 幅度更小，拖动时加 Shift 更精细"
+
+#~ msgid "In a slider's typed value, the next or the previous one"
+#~ msgstr "在滑块的输入值中，跳到下一个或上一个"
+
+#~ msgid "Import from a card"
+#~ msgstr "从存储卡导入"
+
+#~ msgid "The keys sheet"
+#~ msgstr "快捷键表"
+
+#~ msgid ""
+#~ "Close a sheet, put a tool down, leave the crop, let go of a set, or go "
+#~ "back to one photo"
+#~ msgstr "关闭面板、放下工具、离开裁剪、放开选中的一组，或返回单张照片"
+
+#~ msgid "the guide is open in the browser"
+#~ msgstr "已在浏览器中打开指南"
+
+#~ msgid "no browser would open: the guide is at {url}"
+#~ msgstr "无法打开浏览器：指南位于 {url}"
+
+#~ msgid "the indexer panicked: {}"
+#~ msgstr "索引程序崩溃：{}"
+
+#~ msgid "It is on no other root."
+#~ msgstr "它不在其他任何根文件夹上。"
+
+#~ msgid "All {n} are on no other root."
+#~ msgid_plural "All {n} are on no other root."
+#~ msgstr[0] "这 {n} 张都不在其他任何根文件夹上。"
+
+#~ msgid "It is on no archive."
+#~ msgstr "它不在任何归档上。"
+
+#~ msgid "Their own license. Not now won't ask again; it's also in LENS."
+#~ msgstr "各有其许可证。选“暂不”后不再询问；也可在“镜头”中下载。"
+
+#~ msgid "Their own license."
+#~ msgstr "各有其许可证。"
+
+#~ msgid "{file} could not be written into the list: {why}."
+#~ msgstr "{file} 无法写入列表：{why}。"
+
+#~ msgid "; no place here for {names}"
+#~ msgstr "；此处无法放置 {names}"
+
+#~ msgid ""
+#~ "What had no place here is named as Lightroom names it; set it by hand "
+#~ "where a picture wants it."
+#~ msgstr "在此无处对应的设置按 Lightroom 的名称列出；如图像需要，请手动设置。"
+
+#~ msgid "the file names no lens"
+#~ msgstr "文件未注明镜头"
+
+#~ msgid "without the model a fill is left as it was"
+#~ msgstr "没有模型时，填充保持原样"
+
+#~ msgid "without the model the engine's own denoise stands in"
+#~ msgstr "没有模型时，由引擎自带的降噪代替"
+
+#~ msgid "without the model the shape masks nothing"
+#~ msgstr "没有模型时，该形状不选中任何区域"
+
+#~ msgid "without the profiles the lens is corrected by hand only"
+#~ msgstr "没有配置文件时，镜头只能手动校正"
+
+#~ msgid "a preset needs a name"
+#~ msgstr "预设需要名称"
+
+#~ msgid "choose what the preset carries"
+#~ msgstr "请选择预设包含的内容"
+
+#~ msgid "{name} removed; Settings can restore it"
+#~ msgstr "已移除 {name}；可在设置中恢复"
+
+#~ msgid "every default preset is in the list"
+#~ msgstr "所有默认预设都在列表中"
+
+#~ msgid "{n} photo go into it"
+#~ msgid_plural "{n} photos go into it"
+#~ msgstr[0] "{n} 张照片将放入其中"
+
+#~ msgid "Its file is deleted. The photos in it are not touched."
+#~ msgstr "其文件会被删除。其中的照片不受影响。"
+
+#~ msgid "Take {n} photo out of the queue?"
+#~ msgid_plural "Take {n} photos out of the queue?"
+#~ msgstr[0] "将 {n} 张照片移出队列？"
+
+#, fuzzy
+#~ msgid "Save the filter"
+#~ msgstr "来自文件"
+
+#, fuzzy
+#~ msgid "The photos it shows are not touched."
+#~ msgstr "其文件会被删除。其中的照片不受影响。"
+
+#~ msgid "nothing to save: the filter shows every photo"
+#~ msgstr "没有可保存的内容：过滤条件显示所有照片"
+
+#~ msgid "They go to the trash."
+#~ msgstr "它们会被移到回收站。"
+
+#~ msgid "No trash here: this is permanent."
+#~ msgstr "此处没有回收站：删除是永久的。"
+
+#~ msgid "{name} left as it was: the remove needs a GPU"
+#~ msgstr "{name} 保持原样：移除需要 GPU"
+
+#~ msgid "{name} left as it was: the fill model failed ({why})"
+#~ msgstr "{name} 保持原样：填充模型失败（{why}）"
+
+#~ msgid "one thing the edit names that this machine has not got (see the log)"
+#~ msgid_plural ""
+#~ "{n} things the edit names that this machine has not got (see the log)"
+#~ msgstr[0] "编辑中有 {n} 项内容在此计算机上缺失（见日志）"
+
+#~ msgid "the export folder is as it was"
+#~ msgstr "导出文件夹未更改"
+
+#~ msgid "the watermark's PNG {file} is not there"
+#~ msgstr "水印 PNG {file} 不存在"
+
+#~ msgid "the queue is done"
+#~ msgstr "队列已完成"
+
+#~ msgid "the queue is running; stop it first"
+#~ msgstr "队列正在运行；请先停止"
+
+#~ msgid "no photos here the editor opens"
+#~ msgstr "此处没有编辑器能打开的照片"
+
+#~ msgid "; {} left on the card (videos, and files the editor does not open)"
+#~ msgstr "；存储卡上还剩 {} 个（视频，以及编辑器无法打开的文件）"
+
+#~ msgid "no photos here the editor opens; {folders}"
+#~ msgstr "此处没有编辑器能打开的照片；{folders}"
+
+#~ msgid "the landscape is found once the download in hand is done"
+#~ msgstr "当前下载完成后才能找到风景"
+
+#~ msgid ""
+#~ "There is no library to import into: this installation has no data folder."
+#~ msgstr "没有可导入的图库：此安装没有数据文件夹。"
+
+#, fuzzy
+#~ msgid "no model here to find {name} with"
+#~ msgstr "此处没有可用于重新拟合 {name} 的内容。"
+
+#~ msgid ""
+#~ "the GPU Subject model could not be fetched ({message}); the original is "
+#~ "offered instead"
+#~ msgstr "无法获取 GPU 主体模型（{message}）；改为提供原始模型"
+
+#~ msgid "{name} could not be fetched: {message}"
+#~ msgstr "无法获取 {name}：{message}"
+
+#~ msgid "after the runtime"
+#~ msgstr "等待运行时"
+
+#~ msgid "checking this machine..."
+#~ msgstr "正在检查此计算机..."
+
+#~ msgid "in the store"
+#~ msgstr "已在模型库中"
+
+#~ msgid " {} comes first."
+#~ msgstr "{} 会先下载。"
+
+#~ msgid "each model comes the first time it's used"
+#~ msgstr "每个模型在首次使用时下载"
+
+#~ msgid "Now"
+#~ msgstr "现在"
+
+#~ msgid "As needed"
+#~ msgstr "需要时"
+
+#, fuzzy
+#~ msgid "which person? click one, or All people"
+#~ msgstr "单击人物，或选择“所有人物”"
+
+#~ msgid "Off. {n} picture from before, {mb} MB."
+#~ msgid_plural "Off. {n} pictures from before, {mb} MB."
+#~ msgstr[0] "关。之前的 {n} 张，{mb} MB。"
+
+#~ msgid ""
+#~ "Library and Loupe, top left (or G), switch between the grid and one "
+#~ "photo; Cull and Develop (C and D) are the Loupe's two modes; ? lists the "
+#~ "keys"
+#~ msgstr ""
+#~ "左上角的“图库”和“放大视图”（或按 G）在网格和单张照片之间切换；“选片”和“修"
+#~ "改照片”（C 和 D）是放大视图的两种模式；按 ? 列出快捷键"
+
+#~ msgid ""
+#~ "This photo's as-shot light cannot be read (it is no raw, or its raw does "
+#~ "not say): its Temperature and Tint are set."
+#~ msgstr ""
+#~ "此照片的原照光线无法读取（它不是 RAW，或其 RAW 未记录）：其色温和色调为设"
+#~ "定值。"
+
+#~ msgid ""
+#~ "Each photo moves from its own value: {}. That is this photo's difference "
+#~ "from its as-shot light and from 0 EV."
+#~ msgstr "每张照片从各自的值移动：{}。即此照片相对其原照光线和 0 EV 的差值。"
+
+#~ msgid "put the tool down first (Esc), then sync"
+#~ msgstr "请先放下工具 (Esc)，再同步"
+
+#~ msgid "Onto {onto}; {}, which they came from, is left as it is."
+#~ msgstr "粘贴到 {onto}；它们的来源 {} 保持不变。"
+
+#~ msgid "nothing copied yet: right-click a photo for Copy settings, or Ctrl+C"
+#~ msgstr "还没有拷贝任何内容：右键单击照片选择“拷贝设置”，或按 Ctrl+C"
+
+#~ msgid "put the tool down first (Esc), then paste"
+#~ msgstr "请先放下工具 (Esc)，再粘贴"
+
+#~ msgid "{}: its camera wrote no capture time"
+#~ msgstr "{}：其相机未记录拍摄时间"
+
+#~ msgid "; the other {n} photo moves with it"
+#~ msgid_plural "; the other {n} photos move with it"
+#~ msgstr[0] "；其他 {n} 张照片随之移动"
+
+#~ msgid "That is further than any clock is set wrong"
+#~ msgstr "这超出了任何时钟可能设错的范围"
+
+#~ msgid "a version is made from the editor, not while culling"
+#~ msgstr "版本只能在编辑器中创建，选片时不能创建"
+
+#~ msgid "The version's name"
+#~ msgstr "版本名称"
+
+#~ msgid "the original is swapped from one of its versions"
+#~ msgstr "互换要从原始照片的某个版本发起"
+
+#~ msgid "no fringe there: that color does not depart from its neighbors'"
+#~ msgstr "那里没有色边：该颜色与周围的颜色没有偏离"
+
+#~ msgid "the form is open in the browser; there is no log to attach"
+#~ msgstr "已在浏览器中打开表单；没有可附加的日志"
+
+#, fuzzy
+#~ msgid "no browser would open: the form is at {url}"
+#~ msgstr "无法打开浏览器：指南位于 {url}"
+
+#~ msgid "the library has no folders: nothing to show"
+#~ msgstr "图库中没有文件夹：没有可显示的内容"
+
+#~ msgid "every folder in the library is offline: nothing to show"
+#~ msgstr "图库中的所有文件夹都已脱机：没有可显示的内容"
+
+#~ msgid "Nothing indexed under the roots yet; the pass is running"
+#~ msgstr "根文件夹下尚未编入任何索引；处理正在进行"
+
+#~ msgid "the folder could not be read: no thread to read it on"
+#~ msgstr "无法读取文件夹：没有可用的读取线程"
+
+#, fuzzy
+#~ msgid "the photos did not come in"
+#~ msgstr "{} 已丢弃：附属文件未载入"
+
+#~ msgid "the library's photos did not come in; the list is as it was"
+#~ msgstr "图库的照片未载入；列表保持原样"
+
+#~ msgid "nothing under {name}"
+#~ msgstr "{name} 下没有任何内容"
 
 #~ msgid "paint; scroll for size; Esc to finish"
 #~ msgstr "绘制；滚动调整大小；按 Esc 结束"
@@ -9681,10 +10407,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "Copy masks"
 #~ msgstr "拷贝蒙版"
-
-#, fuzzy
-#~ msgid "Notifications"
-#~ msgstr "选区"
 
 #, fuzzy
 #~ msgid "Nothing new."
@@ -9820,9 +10542,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "Full screen (F11)"
 #~ msgstr "全屏 (F11)"
-
-#~ msgid "Library view"
-#~ msgstr "图库视图"
 
 #~ msgid "Loupe view"
 #~ msgstr "放大视图"
