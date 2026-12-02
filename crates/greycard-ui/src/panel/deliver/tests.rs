@@ -3123,6 +3123,9 @@ fn a_failed_learned_mask_is_asked_again_after_a_develop_lands() {
     app.set_panel_tab("Masks".into());
     app.invoke_new_mask();
     app.invoke_add_shape("Subject".into(), "Add".into());
+    // A shape the frame has had: one just added is taken out again
+    // once its tries are spent.
+    state.borrow_mut().develop.tried.clear();
     let key = (state.borrow().develop.edit.adjustments[0].id, 0);
     let asked = |state: &Rc<Shared>| state.borrow().develop.asked.contains_key(&key);
     // As `ask_for` sends it.
@@ -3407,4 +3410,73 @@ fn an_imports_row_stops_it_and_a_catalogs_has_no_stop() {
     assert_eq!(stops.get(), 1);
     app.invoke_job_stopped(catalog);
     assert_eq!(stops.get(), 1, "nothing to stop");
+}
+
+/// A learned shape just added comes out again when the model finds
+/// none of it, with a word why, and when its run has failed on every
+/// try; a failure with tries to come leaves it, to be asked again.
+#[test]
+fn a_shape_just_added_that_comes_to_nothing_is_taken_out() {
+    use greycard_edit::brush::Raster;
+    let app = crate::testing::window(1);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    let generation = state.borrow().develop.generation;
+    deliver(&app, opened_raw(generation, "Zero", 2, (5000.0, 0.0)));
+    app.set_panel_tab("Masks".into());
+    let shapes = |state: &Rc<Shared>| {
+        let st = state.borrow();
+        st.develop
+            .edit
+            .adjustments
+            .first()
+            .map(|a| a.mask.components.len())
+    };
+    let add = |state: &Rc<Shared>| {
+        app.invoke_new_mask();
+        app.invoke_add_shape("Luminance".into(), "Add".into());
+        app.invoke_add_shape("Subject".into(), "Add".into());
+        let key = (state.borrow().develop.edit.adjustments[0].id, 1);
+        let mut st = state.borrow_mut();
+        crate::panel::mask::mask_sent(&mut st, key, &Shape::Subject {});
+        st.develop.asked.insert(key, Shape::Subject {});
+        key
+    };
+    let key = add(&state);
+    let file = state.borrow().develop.learned_of.clone();
+    deliver(
+        &app,
+        Outcome::Mask {
+            key,
+            shape: Shape::Subject {},
+            file,
+            raster: Arc::new(Raster::from_data(1.5, 16, vec![0; 16 * 11])),
+            provider: Some("CPU"),
+            seconds: 0.1,
+            note: Some("no subject found in 0.CR3".into()),
+            part: None,
+        },
+    );
+    assert_eq!(
+        shapes(&state),
+        Some(1),
+        "the subject taken out, the rest kept"
+    );
+    assert!(!state.borrow().develop.learned.contains_key(&key));
+
+    app.invoke_delete_adjustment();
+    let key = add(&state);
+    let failed = || Outcome::MaskFailed {
+        key,
+        message: "the model would not run".into(),
+    };
+    deliver(&app, failed());
+    assert_eq!(shapes(&state), Some(2), "tries to come: it stays");
+    state
+        .borrow_mut()
+        .develop
+        .mask_tries
+        .insert(key, (crate::panel::mask::MASK_TRIES, String::new()));
+    deliver(&app, failed());
+    assert_eq!(shapes(&state), Some(1), "its tries spent: taken out");
 }

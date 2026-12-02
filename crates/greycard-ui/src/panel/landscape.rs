@@ -246,6 +246,8 @@ pub(crate) fn chosen(st: &mut State, app: &App, kind: &str) -> bool {
     });
     name_first_shape(a, kind);
     let which = a.mask.components.len() - 1;
+    let made_for_it = which == 0 && st.develop.fresh_mask == Some(a.id);
+    st.develop.tried.insert((a.id, which), made_for_it);
     st.develop.fresh_mask = None;
     st.develop.target = Some(index);
     app.set_component(which as i32);

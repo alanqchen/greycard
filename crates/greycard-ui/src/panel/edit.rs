@@ -967,8 +967,10 @@ pub(crate) fn show_edit(st: &State, edit: &Edit, app: &App, target: Option<usize
         app.set_component_names(component_names(&a.mask));
         app.set_component_on(component_on(&a.mask));
         app.set_shape_invert(component_invert(&a.mask));
+        crate::panel::mask::parts::show(Some(&a.mask), app);
         show_component(&a.mask, app);
     } else {
+        crate::panel::mask::parts::show(None, app);
         app.set_target_name("".into());
         app.set_has_feather(false);
     }

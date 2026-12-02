@@ -28,13 +28,21 @@ on it to put it back in the panel.
   keys, the name selected, so you can type a name at once; **Enter**
   or a click elsewhere ends the naming. A frame can hold up to 16.
 - Right-click a mask (Ctrl+click on a Mac) for its menu, on that
-  mask: **Rename...** (its name field below takes the keys), **Invert
+  mask: **Rename...** (the **MASK** section comes into view and its
+  name field takes the keys, the name selected), **Invert
   mask**, **Duplicate and invert** (a copy just below, the other way
   round), **Duplicate mask** (a copy just below with the same shapes
   and sliders, named as a new mask is, "Subject 3"), **Hide mask** or
-  **Show mask**, and **Delete mask**; then **Delete empty masks** (the
-  ones with no shape yet) and **Delete all masks**. Each is one step of
-  the history.
+  **Show mask**, and **Delete mask**; **Copy mask** and **Paste mask**;
+  then **Delete empty masks** (the ones with no shape yet) and **Delete
+  all masks**. Each is one step of the history. **Intersect with** is
+  there too, for the mask's shapes (see Adding shapes).
+- **Copy mask** takes the mask with its shapes and its sliders, and
+  **Paste mask** adds it after the others, on this photo or on the next
+  one you open. A photo with no mask yet has a **Paste mask** button
+  under the shape buttons while a mask is held.
+- Click the chosen mask's row to fold its shapes away under it, and
+  again to open them.
 
 The list stays put while the sections scroll under it, so **Global**
 or another mask is one click away from any slider. It shows up to six
@@ -107,16 +115,36 @@ in a copy, a paste, a sync, and a preset.
 Each row reads as the way the shape joins (**+**, **−** or **∩**) and
 its kind, such as "+ Radial".
 
-- The dot switches the shape on and off without deleting it.
-- The half-filled circle inverts that shape alone. It lights when on.
-- **×** deletes the shape. Deleting the last one leaves the mask empty, as **New mask** makes it.
 - Click a row to choose it and see its settings.
+- The eye switches the shape on and off without deleting it.
+- **⋯**, or a right-click on the row (Ctrl+click on a Mac), opens the
+  shape's menu: **Convert to subtract** or **Convert to add** (a first
+  shape that subtracts takes from nothing, until it is moved down),
+  **Invert** for that shape alone,
+  **Duplicate**, **Hide** or **Show**, **Delete**, **Copy** and
+  **Paste** (the copied shape lands under this one; a mask's own menu
+  pastes it at the end of that mask), and **Move up** and **Move
+  down**.
+- Drag a row up or down the list to move the shape. The order matters
+  once a shape subtracts or intersects: each joins what the shapes
+  above it have made.
+- Deleting the last shape leaves the mask empty, as **New mask** makes
+  it.
+
+Over the picture, each shape of the chosen mask has a round pin with
+its kind's icon: at a radial's center, the middle of a linear, where a
+brush first touched, the middle of what a model found, and along the
+top for a Luminance or a Color, which have no place. Click a pin to
+choose its shape; **Delete** or **Backspace** then deletes that shape
+alone. The pins show while the pointer is over the picture and fade
+away when it leaves; they are away while a shape is being placed.
 
 ## Adding shapes
 
-Click **New mask**, then a button under **Add a shape**. The first
-shape always adds. From the second on, the row above the buttons sets
-how the next shape joins:
+Click **New mask**, then pick a shape. The first shape always adds.
+From the second on, **Add** and **Subtract** under the mask's shapes
+each open the shapes to pick from, and **Intersect with**, in the
+mask's **⋯** menu, does the same:
 
 | Mode | The mask becomes |
 |---|---|
@@ -161,8 +189,11 @@ the same.
 
 ### Brush
 
-Click **Brush** and paint. While a brush is chosen, the button reads
-**Paint**, and new strokes go into the same brush.
+Click **Brush** and paint. The brush is in hand for as long as a
+brush is the chosen shape, and new strokes go into that brush: choose
+its row, or its pin on the picture, to paint more, and choose another
+shape or another mask, or leave the Masks tab, to put it down. There is
+nothing to finish; **Esc** puts it down too.
 
 | Setting | Does |
 |---|---|
@@ -191,8 +222,11 @@ While a model looks for a Subject, Background, Sky, Landscape or the
 people, the plate at the bottom left of the picture shows a running
 bar and what it is finding ("finding subject"). What it comes back
 with, when that is not a mask (nothing found, a model not downloaded,
-an error), shows as a short message at the bottom of the picture. A
-model's download is in the jobs list (**Window › Jobs**).
+an error), shows as a short message at the bottom of the picture: "no
+subject found", "no sky found", "no teeth found" and so on. A shape
+you have just added that finds nothing, or whose model is not here or
+will not run, is taken out of the mask again, and a mask made for it
+goes with it. A model's download is in the jobs list (**Window › Jobs**).
 
 ### Subject and Background
 

@@ -1238,6 +1238,7 @@ msgstr "(변경됨)"
 msgid "Save as..."
 msgstr "다른 이름으로 저장..."
 
+#. Masks list: a shape's menu
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Delete"
 msgstr "삭제"
@@ -2263,6 +2264,11 @@ msgstr "선형"
 msgid "Radial"
 msgstr "방사형"
 
+#. Masks: the copied mask, pasted onto a photo with none
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Paste mask"
+msgstr "마스크 붙여넣기"
+
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
 msgid "MASKS"
@@ -2286,6 +2292,73 @@ msgstr "반전"
 msgid "Duplicate and invert"
 msgstr "마스크 복제"
 
+#. Masks list: a mask's menu; a shape kept only where the mask is
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Intersect with"
+msgstr "교차"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Whole person"
+msgstr "사람 전체"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Face"
+msgstr "얼굴"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Facial skin"
+msgstr "얼굴 피부"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Eyebrows"
+msgstr "눈썹"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Eyes"
+msgstr "눈"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Iris"
+msgstr "홍채"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Lips"
+msgstr "입술"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Teeth"
+msgstr "치아"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Skin"
+msgstr "피부"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Hair"
+msgstr "머리카락"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Hands"
+msgstr "손"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgctxt "clothing"
+msgid "Top"
+msgstr "상의"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Bottoms"
+msgstr "하의"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Shoes"
+msgstr "신발"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "All clothing"
+msgstr "옷 전체"
+
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Duplicate mask"
 msgstr "마스크 복제"
@@ -2302,6 +2375,17 @@ msgstr "새 마스크"
 msgid "Delete mask"
 msgstr "마스크 복제"
 
+#. Masks list: a mask's menu; the mask, its shapes with it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Copy mask"
+msgstr "마스크 복사"
+
+#. Masks list: a mask's menu; what Copy took, a mask or a shape
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Paste shape"
+msgstr "마스크 붙여넣기"
+
 #. Masks list: a mask's menu, for masks with no shape
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -2314,6 +2398,55 @@ msgstr "영구 삭제"
 msgid "Delete all masks"
 msgstr "마스크 바꾸기"
 
+#. Masks list: a shape's menu; how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to add"
+msgstr ""
+
+#. Masks list: a shape's menu; how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to subtract"
+msgstr ""
+
+#. Masks list: a shape's menu, checked while it is inverted
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Invert"
+msgstr "반전"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Duplicate"
+msgstr "마스크 복제"
+
+#. Masks list: a shape's menu; its eye, as words
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Hide"
+msgstr "새 마스크"
+
+#. Masks list: a shape's menu; its eye, as words
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Show"
+msgstr "표시"
+
+#. Masks list: a shape's menu; the copied shape, under this one
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Paste"
+msgstr "붙여넣기"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Move up"
+msgstr "이동"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Move down"
+msgstr "{} 이동"
+
 #. Masks list: the chosen mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -2325,14 +2458,6 @@ msgstr "{} 또는 {}"
 msgid "More"
 msgstr ""
 
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Invert this shape"
-msgstr "이 모양 반전"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Remove this shape"
-msgstr "이 모양 제거"
-
 #. Brush: what a stroke does
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Add"
@@ -2342,10 +2467,6 @@ msgstr "추가"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Subtract"
 msgstr "빼기"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Intersect"
-msgstr "교차"
 
 #. Show mask's tip: its key, Lightroom's overlay key
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -2360,10 +2481,6 @@ msgstr "마스크"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Mask name"
 msgstr "마스크 이름"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Invert"
-msgstr "반전"
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Refine edge"
@@ -3377,10 +3494,6 @@ msgstr ""
 msgid "Apply"
 msgstr "적용"
 
-#: crates/greycard-slint/ui/panel/sync-sheet.slint
-msgid "Paste"
-msgstr "붙여넣기"
-
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
 msgid "Set this photo to"
 msgstr "이 사진의 시간 지정"
@@ -3547,73 +3660,12 @@ msgid "Saved filter"
 msgstr "추가"
 
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Whole person"
-msgstr "사람 전체"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Face"
-msgstr "얼굴"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Facial skin"
-msgstr "얼굴 피부"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Eyebrows"
-msgstr "눈썹"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Eyes"
-msgstr "눈"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Iris"
-msgstr "홍채"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Lips"
-msgstr "입술"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Teeth"
-msgstr "치아"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Body"
 msgstr "몸"
 
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Skin"
-msgstr "피부"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Hair"
-msgstr "머리카락"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Hands"
-msgstr "손"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Clothing"
 msgstr "옷"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgctxt "clothing"
-msgid "Top"
-msgstr "상의"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Bottoms"
-msgstr "하의"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Shoes"
-msgstr "신발"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "All clothing"
-msgstr "옷 전체"
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
 msgid "Rejected"
@@ -6639,6 +6691,11 @@ msgid "failed: {message}"
 msgstr "실패: {message}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+msgid "no {name} found in this picture"
+msgstr "이 이미지에서 하늘을 찾을 수 없습니다"
+
+#: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} found on {provider} in {seconds} s"
 msgstr "{provider}에서 {name} 찾음({seconds}초)"
 
@@ -7743,6 +7800,11 @@ msgstr ""
 "사람 전체 찾는 중; 처음에는 가장자리용 피사체 모델을 불러오는 데 몇 초 걸립니"
 "다"
 
+#: crates/greycard-ui/src/panel/mask.rs
+#, fuzzy
+msgid "no model here to find {name} with"
+msgstr " 여기에는 {name}을(를) 다시 맞출 자료가 없습니다."
+
 #: crates/greycard-ui/src/panel/mask.rs crates/greycard-ui/src/panel/parts.rs
 msgid "finding people"
 msgstr "사람 찾는 중"
@@ -7761,10 +7823,6 @@ msgstr ""
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "{name} could not be fetched: {message}"
 msgstr "{name}을(를) 받을 수 없습니다: {message}"
-
-#: crates/greycard-ui/src/panel/mask.rs
-msgid "paint; scroll for size; Esc to finish"
-msgstr "칠하기; 스크롤로 크기 조절; Esc로 끝내기"
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "click to add, right-click to exclude, or drag a box; Esc to finish"
@@ -9760,6 +9818,15 @@ msgstr "확인 중..."
 msgid "the release page is open in the browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
+#~ msgid "paint; scroll for size; Esc to finish"
+#~ msgstr "칠하기; 스크롤로 크기 조절; Esc로 끝내기"
+
+#~ msgid "Invert this shape"
+#~ msgstr "이 모양 반전"
+
+#~ msgid "Remove this shape"
+#~ msgstr "이 모양 제거"
+
 #~ msgid "Overwrite writes over this file:"
 #~ msgstr "'덮어쓰기'는 다음 파일을 덮어씁니다:"
 
@@ -9771,12 +9838,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "{title}: overwrite?"
 #~ msgstr "{title}: 덮어쓰시겠습니까?"
-
-#~ msgid "Paste mask"
-#~ msgstr "마스크 붙여넣기"
-
-#~ msgid "Copy mask"
-#~ msgstr "마스크 복사"
 
 #~ msgid "Copy masks"
 #~ msgstr "마스크 복사"
@@ -9823,9 +9884,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgstr ""
 #~ "1-5 별 · P 채택 · X 제외 · U 플래그 해제 · 6-9 레이블 · Space 1:1 · V 비"
 #~ "교 · Enter 현상"
-
-#~ msgid "Show"
-#~ msgstr "표시"
 
 #~ msgid "Export the queue"
 #~ msgstr "대기열 내보내기"

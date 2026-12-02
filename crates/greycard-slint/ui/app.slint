@@ -25,6 +25,7 @@ export {
     PresetReportState, RootSheetState
 } from "stores/sheets.slint";
 export { ToastItem, ToastState } from "stores/toast.slint";
+export { MaskPin, MasksState } from "stores/masks.slint";
 export { FilterPresetState, FilterState } from "stores/filters.slint";
 export { MenuOption } from "kit/dropdown.slint";
 import { ToastHost } from "kit/mod.slint";
@@ -1463,6 +1464,11 @@ export component App inherits Window {
         }
     }
     property <bool> mask-reveal-wanted: false;
+    // A mask's Rename…: its MASK section brought into view as a new
+    // mask's is, for the name field that takes the keys.
+    changed rename-asked => {
+        if (root.shown-tab == "Masks" && root.target > 0) { root.mask-reveal-wanted = true; }
+    }
     // A new mask with something in it at once, from a menu's "New
     // mask" entries: a shape in hand, a part, or a landscape asked
     // for. At the most masks no mask is made and nothing more is done,

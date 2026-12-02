@@ -1241,6 +1241,25 @@ fn take(app: &App, outcome: Outcome) {
             // ask made on a picture no longer open is that picture's.
             // A part made, though with a word on the status line (a
             // Whole person that kept SAM's edge): shown as any other.
+            // Just added and none of it found (a person still to be
+            // picked is not that): the shape comes out again, and the
+            // word says why.
+            if matches!(part, Some(crate::ai::Unresolved::Ask(_))) {
+                // The pick is the answer it waits on.
+            } else if raster.data().iter().any(|&v| v > 0) {
+                st.develop.tried.remove(&key);
+            } else if crate::panel::mask::retract(&mut st, app, key, &shape) {
+                let said = note.unwrap_or_else(|| {
+                    tr!(
+                        "no {name} found in this picture",
+                        name = shape.name().to_lowercase()
+                    )
+                });
+                crate::toast::said(&mut st, app, crate::toast::Kind::Info, said);
+                drop(st);
+                app.invoke_view_changed();
+                return;
+            }
             let settled = matches!(shape, Shape::Part { .. }) && part.is_none();
             // An ask's words in the window's language, not the worker's.
             let note = match &part {
@@ -1377,6 +1396,25 @@ fn take(app: &App, outcome: Outcome) {
             st.develop.quiet.remove(&key);
             st.develop.retries.remove(&key);
             tracing::error!("mask: {message}");
+            // Just added, and the model would not run on any of its
+            // tries: the shape comes out again rather than stay with
+            // nothing in it.
+            let spent = st
+                .develop
+                .mask_tries
+                .get(&key)
+                .is_some_and(|(tries, _)| *tries >= crate::panel::mask::MASK_TRIES);
+            if spent
+                && let Some(shape) = st.develop.asked.get(&key).cloned()
+                && crate::panel::mask::retract(&mut st, app, key, &shape)
+            {
+                st.develop.mask_tries.remove(&key);
+                let text = tr!("mask: {message}", message = message);
+                crate::toast::push(&mut st, app, Some("ai"), crate::toast::Kind::Error, text);
+                drop(st);
+                app.invoke_view_changed();
+                return;
+            }
             if let Some(shape) = st.develop.asked.get(&key).cloned() {
                 // Said once: a try again that fails too is the log's.
                 let (tries, why) = st.develop.mask_tries.entry(key).or_default();

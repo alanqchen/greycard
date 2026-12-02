@@ -1238,6 +1238,7 @@ msgstr "（変更あり）"
 msgid "Save as..."
 msgstr "名前を付けて保存..."
 
+#. Masks list: a shape's menu
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Delete"
 msgstr "削除"
@@ -2265,6 +2266,11 @@ msgstr "線形"
 msgid "Radial"
 msgstr "円形"
 
+#. Masks: the copied mask, pasted onto a photo with none
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Paste mask"
+msgstr "マスクをペースト"
+
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
 msgid "MASKS"
@@ -2288,6 +2294,73 @@ msgstr "反転"
 msgid "Duplicate and invert"
 msgstr "マスクを複製"
 
+#. Masks list: a mask's menu; a shape kept only where the mask is
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Intersect with"
+msgstr "交差"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Whole person"
+msgstr "人物全体"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Face"
+msgstr "顔"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Facial skin"
+msgstr "顔の肌"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Eyebrows"
+msgstr "眉"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Eyes"
+msgstr "目"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Iris"
+msgstr "虹彩"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Lips"
+msgstr "唇"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Teeth"
+msgstr "歯"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Skin"
+msgstr "肌"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Hair"
+msgstr "髪"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Hands"
+msgstr "手"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgctxt "clothing"
+msgid "Top"
+msgstr "トップス"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Bottoms"
+msgstr "ボトムス"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Shoes"
+msgstr "靴"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "All clothing"
+msgstr "衣服全体"
+
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Duplicate mask"
 msgstr "マスクを複製"
@@ -2304,6 +2377,17 @@ msgstr "新規マスク"
 msgid "Delete mask"
 msgstr "マスクを複製"
 
+#. Masks list: a mask's menu; the mask, its shapes with it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Copy mask"
+msgstr "マスクをコピー"
+
+#. Masks list: a mask's menu; what Copy took, a mask or a shape
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Paste shape"
+msgstr "マスクをペースト"
+
 #. Masks list: a mask's menu, for masks with no shape
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -2316,6 +2400,55 @@ msgstr "完全に削除"
 msgid "Delete all masks"
 msgstr "マスクを置き換え"
 
+#. Masks list: a shape's menu; how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to add"
+msgstr ""
+
+#. Masks list: a shape's menu; how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to subtract"
+msgstr ""
+
+#. Masks list: a shape's menu, checked while it is inverted
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Invert"
+msgstr "反転"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Duplicate"
+msgstr "マスクを複製"
+
+#. Masks list: a shape's menu; its eye, as words
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Hide"
+msgstr "新規マスク"
+
+#. Masks list: a shape's menu; its eye, as words
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Show"
+msgstr "表示"
+
+#. Masks list: a shape's menu; the copied shape, under this one
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Paste"
+msgstr "ペースト"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Move up"
+msgstr "移動"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Move down"
+msgstr "{}を移動"
+
 #. Masks list: the chosen mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -2327,14 +2460,6 @@ msgstr "{}または{}"
 msgid "More"
 msgstr ""
 
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Invert this shape"
-msgstr "このシェイプを反転"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Remove this shape"
-msgstr "このシェイプを削除"
-
 #. Brush: what a stroke does
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Add"
@@ -2344,10 +2469,6 @@ msgstr "追加"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Subtract"
 msgstr "減算"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Intersect"
-msgstr "交差"
 
 #. Show mask's tip: its key, Lightroom's overlay key
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -2362,10 +2483,6 @@ msgstr "マスク"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Mask name"
 msgstr "マスク名"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Invert"
-msgstr "反転"
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Refine edge"
@@ -3382,10 +3499,6 @@ msgstr ""
 msgid "Apply"
 msgstr "適用"
 
-#: crates/greycard-slint/ui/panel/sync-sheet.slint
-msgid "Paste"
-msgstr "ペースト"
-
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
 msgid "Set this photo to"
 msgstr "この写真を次の日時に設定"
@@ -3552,73 +3665,12 @@ msgid "Saved filter"
 msgstr "追加"
 
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Whole person"
-msgstr "人物全体"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Face"
-msgstr "顔"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Facial skin"
-msgstr "顔の肌"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Eyebrows"
-msgstr "眉"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Eyes"
-msgstr "目"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Iris"
-msgstr "虹彩"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Lips"
-msgstr "唇"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Teeth"
-msgstr "歯"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Body"
 msgstr "体"
 
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Skin"
-msgstr "肌"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Hair"
-msgstr "髪"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Hands"
-msgstr "手"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Clothing"
 msgstr "衣服"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgctxt "clothing"
-msgid "Top"
-msgstr "トップス"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Bottoms"
-msgstr "ボトムス"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Shoes"
-msgstr "靴"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "All clothing"
-msgstr "衣服全体"
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
 msgid "Rejected"
@@ -6645,6 +6697,11 @@ msgid "failed: {message}"
 msgstr "失敗：{message}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+msgid "no {name} found in this picture"
+msgstr "この画像には空が見つかりません"
+
+#: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} found on {provider} in {seconds} s"
 msgstr "{provider}で{name}を検出（{seconds}秒）"
 
@@ -7751,6 +7808,11 @@ msgid ""
 "first time"
 msgstr "人物全体を検出中。初回は境界用の被写体モデルの読み込みに数秒かかります"
 
+#: crates/greycard-ui/src/panel/mask.rs
+#, fuzzy
+msgid "no model here to find {name} with"
+msgstr "{name}を再フィットする元データがここにはありません。"
+
 #: crates/greycard-ui/src/panel/mask.rs crates/greycard-ui/src/panel/parts.rs
 msgid "finding people"
 msgstr "人物を検出中"
@@ -7770,10 +7832,6 @@ msgstr ""
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "{name} could not be fetched: {message}"
 msgstr "{name}を取得できませんでした：{message}"
-
-#: crates/greycard-ui/src/panel/mask.rs
-msgid "paint; scroll for size; Esc to finish"
-msgstr "ペイント。スクロールでサイズを変更。Escで終了"
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "click to add, right-click to exclude, or drag a box; Esc to finish"
@@ -9769,6 +9827,15 @@ msgstr "確認中..."
 msgid "the release page is open in the browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
 
+#~ msgid "paint; scroll for size; Esc to finish"
+#~ msgstr "ペイント。スクロールでサイズを変更。Escで終了"
+
+#~ msgid "Invert this shape"
+#~ msgstr "このシェイプを反転"
+
+#~ msgid "Remove this shape"
+#~ msgstr "このシェイプを削除"
+
 #~ msgid "Overwrite writes over this file:"
 #~ msgstr "「上書き」は次のファイルを上書きします："
 
@@ -9780,12 +9847,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "{title}: overwrite?"
 #~ msgstr "{title}：上書きしますか？"
-
-#~ msgid "Paste mask"
-#~ msgstr "マスクをペースト"
-
-#~ msgid "Copy mask"
-#~ msgstr "マスクをコピー"
 
 #~ msgid "Copy masks"
 #~ msgstr "マスクをコピー"
@@ -9832,9 +9893,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgstr ""
 #~ "1-5 星 · P 採用 · X 除外 · U フラグ解除 · 6-9 ラベル · Space 1:1 · V 比較 "
 #~ "· Enter 現像"
-
-#~ msgid "Show"
-#~ msgstr "表示"
 
 #~ msgid "Export the queue"
 #~ msgstr "キューを書き出し"

@@ -31,6 +31,7 @@ pub(crate) use greycard_engine::ai::{Step, edge_offer, step};
 ///
 /// None until the open frame's size is known ([`source_known`]).
 pub(crate) fn show_shape(st: &State, app: &App, edit: &Edit) {
+    parts::show_pins(st, app, edit);
     let known = source_known(st);
     let Some(component) = chosen_shape(st, app, edit).filter(|_| known) else {
         app.set_mask_kind("".into());
@@ -553,6 +554,7 @@ pub(crate) fn learned_for(st: &mut State, file: &Path) {
     if st.develop.learned_of.as_deref() != Some(file) {
         st.develop.learned.clear();
         st.develop.asked.clear();
+        st.develop.tried.clear();
         st.develop.masks_failed.clear();
         tries_afresh(st);
         st.develop.fill_engines.clear();
@@ -800,11 +802,83 @@ pub(crate) fn ask_for(st: &mut State, app: &App, mut wants: Vec<(Key, Shape)>) {
                 }
             }
             st.develop.asked.insert(key, shape);
-        } else if let Step::Offer(model, falls_back) = next {
-            offer_model(st, app, model, falls_back);
+        } else {
+            if let Step::Offer(model, falls_back) = next {
+                offer_model(st, app, model, falls_back);
+            }
+            // Just added, and no model here to find it with: taken out
+            // again, the offer or this word in its place.
+            if retract(st, app, key, &shape) {
+                if next == Step::Wait {
+                    crate::toast::said(
+                        st,
+                        app,
+                        crate::toast::Kind::Info,
+                        tr!(
+                            "no model here to find {name} with",
+                            name = shape.name().to_lowercase()
+                        ),
+                    );
+                }
+                let app = app.as_weak();
+                slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+                    if let Some(app) = app.upgrade() {
+                        app.invoke_view_changed();
+                    }
+                });
+                break;
+            }
         }
     }
     show_working(st, app);
+}
+
+/// A learned shape just added (`tried`) that came to nothing, the
+/// model finding none of it or not being here, taken out of its mask
+/// again, and the mask with it when it was made for the shape; whether
+/// it was. Nothing for a shape that has been there longer, or that is
+/// no longer where it was added. The caller draws the view again.
+pub(crate) fn retract(st: &mut State, app: &App, key: Key, shape: &Shape) -> bool {
+    let Some(made_for_it) = st.develop.tried.remove(&key) else {
+        return false;
+    };
+    put_tool_down(st, app);
+    let edit = read_edit(app, &st.develop.edit, st.develop.target);
+    st.develop.edit = edit;
+    let Some(i) = st
+        .develop
+        .edit
+        .adjustments
+        .iter()
+        .position(|a| a.id == key.0)
+    else {
+        return false;
+    };
+    let a = &mut st.develop.edit.adjustments[i];
+    if a.mask.components.get(key.1).map(|c| &c.shape) != Some(shape) {
+        return false;
+    }
+    a.mask.components.remove(key.1);
+    let emptied = a.mask.components.is_empty();
+    st.develop.asked.remove(&key);
+    parts::carry_learned(st, key.0, |c| match c.cmp(&key.1) {
+        std::cmp::Ordering::Less => vec![c],
+        std::cmp::Ordering::Equal => Vec::new(),
+        std::cmp::Ordering::Greater => vec![c - 1],
+    });
+    if emptied && made_for_it {
+        st.develop.edit.adjustments.remove(i);
+        if st.develop.target == Some(i) {
+            st.develop.target = None;
+        } else if let Some(t) = st.develop.target.filter(|&t| t > i) {
+            st.develop.target = Some(t - 1);
+        }
+        app.set_component(0);
+    } else if st.develop.target == Some(i) {
+        app.set_component(key.1.saturating_sub(1) as i32);
+    }
+    show_edit(st, &st.develop.edit, app, st.develop.target);
+    true
 }
 
 /// What a model is finding for the masks just now, as the words on
@@ -943,7 +1017,9 @@ pub(crate) const MIN_STEP: f32 = 1.0 / greycard_edit::brush::RASTER_WIDTH as f32
 /// What the status line says while a tool is in hand.
 pub(crate) fn placing_hint(kind: &str) -> String {
     match kind {
-        "Brush" => tr!("paint; scroll for size; Esc to finish"),
+        // A brush is in hand for as long as it is the chosen shape,
+        // and says nothing: there is nothing to finish.
+        "Brush" => String::new(),
         "Object" => tr!("click to add, right-click to exclude, or drag a box; Esc to finish"),
         "Sky" => tr!("click to add sky, right-click to remove; Esc to finish"),
         "Linear" => {
@@ -997,6 +1073,41 @@ pub(crate) fn shown_mask(app: &App, target: Option<usize>) -> Option<usize> {
         .filter(|_| app.get_panel_tab() == "Masks");
     let on = |i: &usize| app.get_adjustment_on().row_data(*i).unwrap_or(true);
     lit.or(target.filter(|i| app.get_show_mask() && on(i)))
+}
+
+/// The brush follows the chosen shape: in hand, for more strokes into
+/// it, while a brush is the chosen shape of the chosen mask, and down
+/// once another shape or mask is. No other tool is taken out of hand
+/// for it, and none is put in hand off the Masks tab.
+fn brush_follows_choice(state: &Shared, app: &App) {
+    let mut st = state.borrow_mut();
+    let chosen = app.get_component().max(0) as usize;
+    let on_brush = app.get_panel_tab() == "Masks"
+        && st
+            .develop
+            .target
+            .and_then(|i| st.develop.edit.adjustments.get(i))
+            .and_then(|a| a.mask.components.get(chosen))
+            .is_some_and(|c| c.shape.is_brush());
+    let held = st
+        .develop
+        .placing
+        .as_ref()
+        .map(|p| (p.kind.is_brush(), p.component));
+    match (on_brush, held) {
+        (true, Some((true, Some(c)))) if c == chosen => {}
+        (true, None | Some((true, _))) if st.develop.choosing.is_none() => {
+            settle_brush_row(&mut st, app);
+            put_tool_down(&mut st, app);
+            drop(st);
+            app.invoke_add_shape("Brush".into(), Mode::Add.name().into());
+        }
+        (false, Some((true, _))) => {
+            settle_brush_row(&mut st, app);
+            put_tool_down(&mut st, app);
+        }
+        _ => {}
+    }
 }
 
 /// A brush, an object, a sky or a person in hand put down, with its hint,
@@ -1063,6 +1174,7 @@ fn shown_as_one_step(st: &mut State, app: &App) {
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
+    parts::install(app, state);
     // A mask's or a patch's row under the pointer or left: the view
     // drawn again with it lit or not.
     {
@@ -1109,6 +1221,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             show_edit(&st, &st.develop.edit, &app, st.develop.target);
             crate::panel::parts::rearm(&mut st, &app);
             app.window().request_redraw();
+            drop(st);
+            brush_follows_choice(&state, &app);
         });
     }
     // A tab: away from Masks the global look is what the panel edits
@@ -1280,6 +1394,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 });
                 name_first_shape(a, kind.as_str());
                 let which = a.mask.components.len() - 1;
+                let (id, learned) = (a.id, a.mask.components[which].shape.is_learned());
+                if learned {
+                    let made_for_it = first_shape && st.develop.fresh_mask == Some(id);
+                    st.develop.tried.insert((id, which), made_for_it);
+                }
                 st.develop.fresh_mask = None;
                 st.develop.placing = None;
                 app.set_placing("".into());
@@ -1353,7 +1472,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             tool_in_hand(&mut st, &app);
             app.set_placing_into(true);
             app.set_placing(kind.clone());
-            crate::panel::deliver::show_hint(&app, &mut st, &hint);
+            if hint.is_empty() {
+                crate::panel::deliver::drop_hint(&app, &mut st);
+            } else {
+                crate::panel::deliver::show_hint(&app, &mut st, &hint);
+            }
         });
     }
     {
@@ -1410,19 +1533,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
             let c = c.max(0) as usize;
-            let mut emptied = false;
+            // Its last part gone, the mask stays, empty, for another.
             if let Some(a) = st.develop.edit.adjustments.get_mut(i)
                 && c < a.mask.components.len()
             {
                 a.mask.components.remove(c);
-                emptied = a.mask.components.is_empty();
-            }
-            // Its last component gone, the mask goes with it: a mask of
-            // nothing selects nothing.
-            if emptied {
-                drop(st);
-                app.invoke_delete_adjustment();
-                return;
             }
             app.set_component(c.saturating_sub(1) as i32);
             show_edit(&st, &st.develop.edit, &app, st.develop.target);
@@ -1567,6 +1682,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 show_component(&a.mask, &app);
             }
             crate::panel::parts::rearm(&mut st, &app);
+            drop(st);
+            brush_follows_choice(&state, &app);
         });
     }
     {
@@ -1658,6 +1775,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     app.set_rename_asked(app.get_rename_asked() + 1);
                 }
                 "hide" => app.invoke_adjustment_toggled(i as i32),
+                "copy" | "paste" => {
+                    let changed = parts::mask_clip(&mut state.borrow_mut(), &app, &action, i);
+                    if changed {
+                        app.invoke_view_changed();
+                    }
+                }
                 "invert" => {
                     let mut st = state.borrow_mut();
                     taken_in(&mut st, &app);
@@ -2225,6 +2348,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         });
     }
 }
+
+pub(crate) mod parts;
 
 #[cfg(test)]
 mod tests;

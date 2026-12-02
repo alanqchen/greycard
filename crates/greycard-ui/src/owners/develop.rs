@@ -332,6 +332,11 @@ pub(crate) struct Develop {
     pub(crate) learned: HashMap<Key, (Shape, Arc<Raster>)>,
     /// The shapes asked of the worker and not yet answered.
     pub(crate) asked: HashMap<Key, Shape>,
+    /// The learned shapes a button or a menu just added, not yet
+    /// answered, and whether the mask each is in was made for it: one
+    /// the model finds nothing for, or has no model, is taken out
+    /// again (`mask::retract`), its mask with it when made for it.
+    pub(crate) tried: HashMap<Key, bool>,
     /// The shapes the worker answered by failing (no runtime here, a
     /// provider that would not run it), with the file they were asked
     /// of. They stay in `asked`, so the same shape is not asked again

@@ -1079,6 +1079,7 @@ impl State {
                 stances: HashMap::new(),
                 learned: HashMap::new(),
                 asked: HashMap::new(),
+                tried: HashMap::new(),
                 masks_failed: HashMap::new(),
                 mask_tries: HashMap::new(),
                 retries: HashMap::new(),

@@ -1245,6 +1245,7 @@ msgstr "(editada)"
 msgid "Save as..."
 msgstr "Salvar como..."
 
+#. Masks list: a shape's menu
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Delete"
 msgstr "Excluir"
@@ -2282,6 +2283,11 @@ msgstr "Linear"
 msgid "Radial"
 msgstr "Radial"
 
+#. Masks: the copied mask, pasted onto a photo with none
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Paste mask"
+msgstr "Colar máscara"
+
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
 msgid "MASKS"
@@ -2305,6 +2311,73 @@ msgstr "Inverter"
 msgid "Duplicate and invert"
 msgstr "Duplicar máscara"
 
+#. Masks list: a mask's menu; a shape kept only where the mask is
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Intersect with"
+msgstr "Interseção"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Whole person"
+msgstr "Pessoa inteira"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Face"
+msgstr "Rosto"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Facial skin"
+msgstr "Pele do rosto"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Eyebrows"
+msgstr "Sobrancelhas"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Eyes"
+msgstr "Olhos"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Iris"
+msgstr "Íris"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Lips"
+msgstr "Lábios"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Teeth"
+msgstr "Dentes"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Skin"
+msgstr "Pele"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Hair"
+msgstr "Cabelo"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Hands"
+msgstr "Mãos"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgctxt "clothing"
+msgid "Top"
+msgstr "Parte de cima"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Bottoms"
+msgstr "Parte de baixo"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Shoes"
+msgstr "Sapatos"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "All clothing"
+msgstr "Todas as roupas"
+
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Duplicate mask"
 msgstr "Duplicar máscara"
@@ -2321,6 +2394,17 @@ msgstr "Nova máscara"
 msgid "Delete mask"
 msgstr "Duplicar máscara"
 
+#. Masks list: a mask's menu; the mask, its shapes with it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Copy mask"
+msgstr "Copiar máscara"
+
+#. Masks list: a mask's menu; what Copy took, a mask or a shape
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Paste shape"
+msgstr "Colar máscara"
+
 #. Masks list: a mask's menu, for masks with no shape
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -2333,6 +2417,55 @@ msgstr "Excluir permanentemente"
 msgid "Delete all masks"
 msgstr "Substituir máscaras"
 
+#. Masks list: a shape's menu; how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to add"
+msgstr ""
+
+#. Masks list: a shape's menu; how it joins the shapes above it
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Convert to subtract"
+msgstr ""
+
+#. Masks list: a shape's menu, checked while it is inverted
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Invert"
+msgstr "Inverter"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Duplicate"
+msgstr "Duplicar máscara"
+
+#. Masks list: a shape's menu; its eye, as words
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Hide"
+msgstr "Nova máscara"
+
+#. Masks list: a shape's menu; its eye, as words
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Show"
+msgstr "Mostrar"
+
+#. Masks list: a shape's menu; the copied shape, under this one
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Paste"
+msgstr "Colar"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Move up"
+msgstr "Mover"
+
+#. Masks list: a shape's menu
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Move down"
+msgstr "Mover {}"
+
 #. Masks list: the chosen mask's menu
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -2344,14 +2477,6 @@ msgstr "{} ou {}"
 msgid "More"
 msgstr ""
 
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Invert this shape"
-msgstr "Inverter esta forma"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Remove this shape"
-msgstr "Remover esta forma"
-
 #. Brush: what a stroke does
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Add"
@@ -2361,10 +2486,6 @@ msgstr "Adicionar"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Subtract"
 msgstr "Subtrair"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Intersect"
-msgstr "Interseção"
 
 #. Show mask's tip: its key, Lightroom's overlay key
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -2379,10 +2500,6 @@ msgstr "MÁSCARA"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Mask name"
 msgstr "Nome da máscara"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Invert"
-msgstr "Inverter"
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Refine edge"
@@ -3407,10 +3524,6 @@ msgstr ""
 msgid "Apply"
 msgstr "Aplicar"
 
-#: crates/greycard-slint/ui/panel/sync-sheet.slint
-msgid "Paste"
-msgstr "Colar"
-
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
 msgid "Set this photo to"
 msgstr "Definir esta foto para"
@@ -3578,73 +3691,12 @@ msgid "Saved filter"
 msgstr "Adicionar no lugar"
 
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Whole person"
-msgstr "Pessoa inteira"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Face"
-msgstr "Rosto"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Facial skin"
-msgstr "Pele do rosto"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Eyebrows"
-msgstr "Sobrancelhas"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Eyes"
-msgstr "Olhos"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Iris"
-msgstr "Íris"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Lips"
-msgstr "Lábios"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Teeth"
-msgstr "Dentes"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Body"
 msgstr "Corpo"
 
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Skin"
-msgstr "Pele"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Hair"
-msgstr "Cabelo"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Hands"
-msgstr "Mãos"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Clothing"
 msgstr "Roupas"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgctxt "clothing"
-msgid "Top"
-msgstr "Parte de cima"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Bottoms"
-msgstr "Parte de baixo"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "Shoes"
-msgstr "Sapatos"
-
-#: crates/greycard-slint/ui/widgets/mask-menus.slint
-msgid "All clothing"
-msgstr "Todas as roupas"
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
 msgid "Rejected"
@@ -6795,6 +6847,11 @@ msgid "failed: {message}"
 msgstr "falhou: {message}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+msgid "no {name} found in this picture"
+msgstr "nenhum céu encontrado nesta foto"
+
+#: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} found on {provider} in {seconds} s"
 msgstr "{name} achado em {provider} em {seconds} s"
 
@@ -7936,6 +7993,11 @@ msgstr ""
 "procurando a pessoa inteira; carregar Assunto para a borda leva alguns "
 "segundos na primeira vez"
 
+#: crates/greycard-ui/src/panel/mask.rs
+#, fuzzy
+msgid "no model here to find {name} with"
+msgstr " Nada aqui para reajustar {name}."
+
 #: crates/greycard-ui/src/panel/mask.rs crates/greycard-ui/src/panel/parts.rs
 msgid "finding people"
 msgstr "procurando as pessoas"
@@ -7955,10 +8017,6 @@ msgstr ""
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "{name} could not be fetched: {message}"
 msgstr "{name} não pôde ser baixado: {message}"
-
-#: crates/greycard-ui/src/panel/mask.rs
-msgid "paint; scroll for size; Esc to finish"
-msgstr "pinte; role para o tamanho; Esc para terminar"
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "click to add, right-click to exclude, or drag a box; Esc to finish"
@@ -10043,6 +10101,15 @@ msgstr "Verificando..."
 msgid "the release page is open in the browser: {url}"
 msgstr "a página da versão está aberta no navegador: {url}"
 
+#~ msgid "paint; scroll for size; Esc to finish"
+#~ msgstr "pinte; role para o tamanho; Esc para terminar"
+
+#~ msgid "Invert this shape"
+#~ msgstr "Inverter esta forma"
+
+#~ msgid "Remove this shape"
+#~ msgstr "Remover esta forma"
+
 #~ msgid "Overwrite writes over this file:"
 #~ msgstr "Substituir grava por cima deste arquivo:"
 
@@ -10054,12 +10121,6 @@ msgstr "a página da versão está aberta no navegador: {url}"
 
 #~ msgid "{title}: overwrite?"
 #~ msgstr "{title}: sobrescrever?"
-
-#~ msgid "Paste mask"
-#~ msgstr "Colar máscara"
-
-#~ msgid "Copy mask"
-#~ msgstr "Copiar máscara"
 
 #~ msgid "Copy masks"
 #~ msgstr "Copiar máscaras"
@@ -10106,9 +10167,6 @@ msgstr "a página da versão está aberta no navegador: {url}"
 #~ msgstr ""
 #~ "1-5 estrelas · P escolher · X rejeitar · U tirar sinal · 6-9 rótulo · "
 #~ "Space 1:1 · V comparar · Enter revela"
-
-#~ msgid "Show"
-#~ msgstr "Mostrar"
 
 #~ msgid "Export the queue"
 #~ msgstr "Exportar a fila"

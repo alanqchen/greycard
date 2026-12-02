@@ -633,12 +633,12 @@ fn a_screen_reader_presses_a_frame_in_the_strip_and_the_grid() {
     press("GridSheet", 2);
 }
 
-/// A mask's row, a shape's invert, and the soft proof's badge are
+/// A mask's row, a shape's menu, and the soft proof's badge are
 /// buttons a screen reader presses, each as a click does: the row
-/// chooses its mask, the invert flips its shape, the badge ends the
-/// proof. A row's press while a menu is up is nothing.
+/// chooses its mask, the badge ends the proof. A row's press while a
+/// menu is up is nothing.
 #[test]
-fn a_screen_reader_presses_a_mask_an_invert_and_the_proof_badge() {
+fn a_screen_reader_presses_a_mask_and_the_proof_badge() {
     use std::cell::RefCell;
     use std::rc::Rc;
     let app = window(1);
@@ -651,10 +651,6 @@ fn a_screen_reader_presses_a_mask_an_invert_and_the_proof_badge() {
     app.on_target_changed({
         let heard = heard.clone();
         move |i| heard.borrow_mut().push(("target", i))
-    });
-    app.on_invert_shape_toggled({
-        let heard = heard.clone();
-        move |i| heard.borrow_mut().push(("invert", i))
     });
     let button = |id: &str, nth: usize| {
         settle(&app);
@@ -672,23 +668,9 @@ fn a_screen_reader_presses_a_mask_an_invert_and_the_proof_badge() {
     app.set_menu_up(false);
     // Global is hidden; Mask 1 is first (0), Mask 2 is second (1).
     button("AdjustmentsList::mask-item", 1).invoke_accessible_default_action();
-    // The second shape is inverted, the first not; each invert says so.
-    let inverts = || -> Vec<Option<bool>> {
-        settle(&app);
-        ElementHandle::find_by_element_id(&app, "AdjustmentsList::invert-button")
-            .map(|e| e.accessible_checked())
-            .collect()
-    };
-    assert_eq!(inverts(), [Some(false), Some(true)]);
-    button("AdjustmentsList::invert-button", 1).invoke_accessible_default_action();
-    // The press took the keys, as a click does: Space asks again.
-    crate::testing::press(&app, " ");
-    assert_eq!(
-        *heard.borrow(),
-        [("target", 2), ("invert", 1), ("invert", 1)]
-    );
-    app.set_shape_invert(flags(&[true, false]));
-    assert_eq!(inverts(), [Some(true), Some(false)], "and follows it");
+    // Each shape's menu is a button too, said with its shape.
+    button("AdjustmentsList::shape-more", 1);
+    assert_eq!(*heard.borrow(), [("target", 2)]);
 
     app.set_proofing(true);
     button("Viewport::proof-pill", 0).invoke_accessible_default_action();

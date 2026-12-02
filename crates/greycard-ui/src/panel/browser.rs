@@ -2826,6 +2826,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 crop_start_due: _,
                 fill_choice: _,
                 target: _,
+                tried: _,
                 fresh_mask: _,
                 placing: _,
                 brush_row_cuts: _,

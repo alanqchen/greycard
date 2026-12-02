@@ -6,6 +6,7 @@ import { Theme } from "../theme.slint";
 import { SliderKeys } from "../controls.slint";
 import { Pt, MaskBox, MaskPick, PersonBox, CompareTile } from "../structs.slint";
 import { CropHandle, ThumbBadges, PanelButton, TipArea } from "../controls.slint";
+import { MasksState } from "../stores/masks.slint";
 
 // The dark copy under a light stroke over the viewport: wider, so it
 // edges the stroke where the stroke runs over the white canvas, and
@@ -1505,6 +1506,62 @@ export component Viewport inherits Rectangle {
             rx: max(root.mask-rx * s, 0.5);
             ry: max(root.mask-ry * s, 0.5);
             angle: root.mask-angle;
+        }
+    }
+    // The chosen mask's shapes, a pin each, to choose one by: under the
+    // chosen shape's own handles, which a linear's or a radial's pin
+    // would only cover.
+    // Shown only with the pointer over the picture's view, on it or on
+    // a pin, and faded in and out on the zoom glide's curve.
+    if !root.bare: pins := Rectangle {
+        // The pin under the pointer, -1 for none; none once the pins
+        // change, since a pin that goes never says the pointer left it.
+        property <int> pin-hover: -1;
+        property <int> pin-count: MasksState.pins.length;
+        changed pin-count => { self.pin-hover = -1; }
+        opacity: ta.has-hover || self.pin-hover >= 0 ? 1 : 0;
+        animate opacity { duration: 500ms; easing: ease-out-quad; }
+        for p[i] in MasksState.pins: mask-pin := Rectangle {
+            visible: !(p.chosen && !root.handles-down && (p.kind == "Linear" || p.kind == "Radial"));
+            x: p.x * 1px - self.width / 2;
+            y: p.y * 1px - self.height / 2;
+            width: 22px;
+            height: 22px;
+            border-radius: 11px;
+            background: p.chosen ? Theme.accent : pin-ta.has-hover ? #000000d0 : #00000090;
+            border-width: 1.5px;
+            border-color: #ffffffe0;
+            accessible-role: button;
+            accessible-label: p.kind;
+            accessible-action-default => { MasksState.part-action("choose", i); }
+            Image {
+                width: 12px;
+                height: 12px;
+                colorize: #ffffff;
+                source: p.kind == "Subject" ? @image-url("../icons/user-round.svg")
+                    : p.kind == "Background" ? @image-url("../icons/image.svg")
+                    : p.kind == "Sky" ? @image-url("../icons/cloud.svg")
+                    : p.kind == "Object" ? @image-url("../icons/mouse-pointer-click.svg")
+                    : p.kind == "Brush" ? @image-url("../icons/brush.svg")
+                    : p.kind == "Linear" ? @image-url("../icons/contrast.svg")
+                    : p.kind == "Radial" ? @image-url("../icons/circle-dashed.svg")
+                    : p.kind == "Luminance" ? @image-url("../icons/sun.svg")
+                    : p.kind == "Color" ? @image-url("../icons/palette.svg")
+                    : p.kind == "Water" || p.kind == "Foliage" || p.kind == "Mountain"
+                        || p.kind == "Building" || p.kind == "Landscape" ? @image-url("../icons/mountain.svg")
+                    : @image-url("../icons/users-round.svg");
+            }
+            pin-ta := TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                changed has-hover => {
+                    if (self.has-hover) {
+                        pins.pin-hover = i;
+                    } else if (pins.pin-hover == i) {
+                        pins.pin-hover = -1;
+                    }
+                }
+                clicked => { MasksState.part-action("choose", i); }
+            }
         }
     }
     // An object's boxes, and its picks: a dot, green for

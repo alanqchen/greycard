@@ -8,6 +8,7 @@ import { Theme, LabelColumn } from "../theme.slint";
 import { Tips, TipArea, Eye, Section, EditSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane } from "../controls.slint";
 import { IconButton, IconToggle, TextField } from "../kit/mod.slint";
 import { PeopleMenuPopup, ShapePickerMenu } from "../widgets/mask-menus.slint";
+import { MasksState } from "../stores/masks.slint";
 
 // Empty state for the Masks tool in Look.plain when no masks exist yet:
 // clicking the Masks tool icon never creates an empty mask; instead,
@@ -116,6 +117,12 @@ export component MaskEmptyPicker inherits VerticalLayout {
             clicked => { root.create-with-shape("Color"); }
         }
     }
+    // A mask copied on another photo: pasted here as this one's first.
+    if MasksState.clip == 1: paste-mask-button := PanelButton {
+        // Masks: the copied mask, pasted onto a photo with none
+        text: @tr("Paste mask");
+        clicked => { MasksState.paste-mask(); }
+    }
 }
 
 // The list: Global, then each mask with its switch, the chosen one
@@ -123,9 +130,9 @@ export component MaskEmptyPicker inherits VerticalLayout {
 // under it, and holds at most six rows, and fewer in a short window,
 // before it scrolls inside itself, so a long list or a short window
 // leaves the sections their room. Folded, its
-// header names the chosen row. A right-click on a mask offers a copy
-// of it below, or the mask clipboard; on any row, once the clipboard
-// holds a mask, its paste.
+// header names the chosen row. A mask's ⋯, or a right-click on it,
+// has its menu, and a shape's its own; a shape's row dragged up or
+// down the list moves it.
 export component AdjustmentsList inherits Section {
     in-out property <[string]> adjustment-names;
     in-out property <int> target;
@@ -186,6 +193,22 @@ export component AdjustmentsList inherits Section {
     function pick-part(part: string) { root.add-part(part, root.pending-op); }
     // The row the menu was asked on.
     property <int> menu-row;
+    // The chosen mask's shapes folded away under its row, by a click on
+    // the row: open again with every mask chosen.
+    property <bool> shapes-folded;
+    // A shape's row in hand, and the row it would drop at; -1 for none.
+    property <int> drag-from: -1;
+    property <int> drag-to: -1;
+    property <length> shape-pitch: Theme.control-height - 4px + 2px;
+    // The shape its menu was asked on.
+    property <int> menu-shape;
+    function open-shape-menu(si: int, x: length, y: length) {
+        root.focus-keys();
+        // The menu's shape is the chosen one, as a mask's menu's is.
+        if (si != root.component) { root.component-changed(si); }
+        root.menu-shape = si;
+        shape-menu.show({ x: x - frame.absolute-position.x, y: y - frame.absolute-position.y });
+    }
     function open-menu(i: int, x: length, y: length) {
         if (i == 0) { return; }
         root.focus-keys();
@@ -235,7 +258,11 @@ export component AdjustmentsList inherits Section {
     action-menu: true;
     action-clicked => {
         root.menu-opening();
-        new-shape-menu.open(max(0px, root.width - 170px), 28px);
+        // From the header, not from the menu's own place: folded, the
+        // section's body, the menu in it, is parked off the window.
+        new-shape-menu.open(
+            root.absolute-position.x + max(0px, root.width - 170px) - new-shape-menu.absolute-position.x,
+            root.absolute-position.y + 28px - new-shape-menu.absolute-position.y);
     }
     // Landscape menu timer (handled here since the list owns shape creation).
     Timer {
@@ -287,7 +314,10 @@ export component AdjustmentsList inherits Section {
     }
     property <length> rows-height: rows.preferred-height;
     property <length> view-height: list.height;
-    changed target => { root.reveal-target(); }
+    changed target => {
+        root.shapes-folded = false;
+        root.reveal-target();
+    }
     changed rows-height => { root.reveal-target(); }
     changed view-height => { root.reveal-target(); }
     init => {
@@ -318,7 +348,9 @@ export component AdjustmentsList inherits Section {
                 MenuItem {
                     // Masks list: a mask's menu
                     title: @tr("Rename…");
-                    activated => { root.mask-action("rename", root.menu-row - 1); root.menu-done(); }
+                    // The name field takes the keys: not `menu-done`,
+                    // which gives them back to the window.
+                    activated => { root.mask-action("rename", root.menu-row - 1); }
                 }
                 MenuSeparator { }
                 MenuItem {
@@ -331,6 +363,46 @@ export component AdjustmentsList inherits Section {
                     // Masks list: a mask's menu
                     title: @tr("Duplicate and invert");
                     activated => { root.mask-action("duplicate-invert", root.menu-row - 1); root.menu-done(); }
+                }
+                Menu {
+                    // Masks list: a mask's menu; a shape kept only where the mask is
+                    title: @tr("Intersect with");
+                    enabled: root.component-names.length > 0;
+                    MenuItem { title: @tr("Subject"); activated => { root.add-shape("Subject", "Intersect"); root.menu-done(); } }
+                    MenuItem { title: @tr("Sky"); activated => { root.add-shape("Sky", "Intersect"); root.menu-done(); } }
+                    MenuItem { title: @tr("Background"); activated => { root.add-shape("Background", "Intersect"); root.menu-done(); } }
+                    MenuItem { title: @tr("Landscape"); activated => { root.find-landscape("Intersect"); root.menu-done(); } }
+                    MenuItem { title: @tr("Object"); activated => { root.add-shape("Object", "Intersect"); root.menu-done(); } }
+                    Menu {
+                        title: @tr("People");
+                        for part in [
+                            { said: @tr("Whole person"), key: "Whole person" },
+                            { said: @tr("Face"), key: "Face" },
+                            { said: @tr("Facial skin"), key: "Facial skin" },
+                            { said: @tr("Eyebrows"), key: "Eyebrows" },
+                            { said: @tr("Eyes"), key: "Eyes" },
+                            { said: @tr("Iris"), key: "Iris" },
+                            { said: @tr("Lips"), key: "Lips" },
+                            { said: @tr("Teeth"), key: "Teeth" },
+                            { said: @tr("Skin"), key: "Skin" },
+                            { said: @tr("Hair"), key: "Hair" },
+                            { said: @tr("Hands"), key: "Hands" },
+                            { said: @tr("clothing" => "Top"), key: "Top" },
+                            { said: @tr("Bottoms"), key: "Bottoms" },
+                            { said: @tr("Shoes"), key: "Shoes" },
+                            { said: @tr("All clothing"), key: "All clothing" },
+                        ]: MenuItem {
+                            title: part.said;
+                            activated => { root.add-part(part.key, "Intersect"); root.menu-done(); }
+                        }
+                    }
+                    MenuSeparator { }
+                    MenuItem { title: @tr("Brush"); activated => { root.add-shape("Brush", "Intersect"); root.menu-done(); } }
+                    MenuItem { title: @tr("Linear"); activated => { root.add-shape("Linear", "Intersect"); root.menu-done(); } }
+                    MenuItem { title: @tr("Radial"); activated => { root.add-shape("Radial", "Intersect"); root.menu-done(); } }
+                    MenuSeparator { }
+                    MenuItem { title: @tr("Luminance"); activated => { root.add-shape("Luminance", "Intersect"); root.menu-done(); } }
+                    MenuItem { title: @tr("Color"); activated => { root.add-shape("Color", "Intersect"); root.menu-done(); } }
                 }
                 MenuSeparator { }
                 MenuItem {
@@ -349,6 +421,18 @@ export component AdjustmentsList inherits Section {
                 }
                 MenuSeparator { }
                 MenuItem {
+                    // Masks list: a mask's menu; the mask, its shapes with it
+                    title: @tr("Copy mask");
+                    activated => { root.mask-action("copy", root.menu-row - 1); root.menu-done(); }
+                }
+                MenuItem {
+                    // Masks list: a mask's menu; what Copy took, a mask or a shape
+                    title: MasksState.clip == 2 ? @tr("Paste shape") : @tr("Paste mask");
+                    enabled: MasksState.clip != 0;
+                    activated => { root.mask-action("paste", root.menu-row - 1); root.menu-done(); }
+                }
+                MenuSeparator { }
+                MenuItem {
                     // Masks list: a mask's menu, for masks with no shape
                     title: @tr("Delete empty masks");
                     enabled: root.empty-masks > 0;
@@ -358,6 +442,68 @@ export component AdjustmentsList inherits Section {
                     // Masks list: a mask's menu
                     title: @tr("Delete all masks");
                     activated => { root.mask-action("delete-all", root.menu-row - 1); root.menu-done(); }
+                }
+            }
+        }
+        shape-menu := ContextMenuArea {
+            x: 0;
+            y: 0;
+            width: 0px;
+            height: 0px;
+            enabled: false;
+            // A shape row's menu (its ⋯, or a right-click).
+            Menu {
+                MenuItem {
+                    // Masks list: a shape's menu; how it joins the shapes above it
+                    title: MasksState.modes[root.menu-shape] == "Add" ? @tr("Convert to subtract") : @tr("Convert to add");
+                    activated => { MasksState.part-action("convert", root.menu-shape); root.menu-done(); }
+                }
+                MenuItem {
+                    // Masks list: a shape's menu, checked while it is inverted
+                    title: @tr("Invert");
+                    checked: root.shape-invert[root.menu-shape];
+                    activated => { MasksState.part-action("invert", root.menu-shape); root.menu-done(); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    // Masks list: a shape's menu
+                    title: @tr("Duplicate");
+                    activated => { MasksState.part-action("duplicate", root.menu-shape); root.menu-done(); }
+                }
+                MenuItem {
+                    // Masks list: a shape's menu; its eye, as words
+                    title: root.component-on[root.menu-shape] ? @tr("Hide") : @tr("Show");
+                    activated => { MasksState.part-action("hide", root.menu-shape); root.menu-done(); }
+                }
+                MenuItem {
+                    // Masks list: a shape's menu
+                    title: @tr("Delete");
+                    activated => { MasksState.part-action("delete", root.menu-shape); root.menu-done(); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    // Masks list: a shape's menu
+                    title: @tr("Copy");
+                    activated => { MasksState.part-action("copy", root.menu-shape); root.menu-done(); }
+                }
+                MenuItem {
+                    // Masks list: a shape's menu; the copied shape, under this one
+                    title: @tr("Paste");
+                    enabled: MasksState.clip == 2;
+                    activated => { MasksState.part-action("paste", root.menu-shape); root.menu-done(); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    // Masks list: a shape's menu
+                    title: @tr("Move up");
+                    enabled: root.menu-shape > 0;
+                    activated => { MasksState.part-action("up", root.menu-shape); root.menu-done(); }
+                }
+                MenuItem {
+                    // Masks list: a shape's menu
+                    title: @tr("Move down");
+                    enabled: root.menu-shape < root.component-names.length - 1;
+                    activated => { MasksState.part-action("down", root.menu-shape); root.menu-done(); }
                 }
             }
         }
@@ -422,6 +568,9 @@ export component AdjustmentsList inherits Section {
                             }
                             clicked => {
                                 if (self.skip) { return; }
+                                // The chosen mask's row folds its shapes
+                                // away, and opens them again.
+                                if (on && i > 0) { root.shapes-folded = !root.shapes-folded; }
                                 root.target-changed(i);
                             }
                             HorizontalLayout {
@@ -436,7 +585,7 @@ export component AdjustmentsList inherits Section {
                                     width: 9px;
                                     height: 9px;
                                     y: (parent.height - self.height) / 2;
-                                    transform-rotation: on ? 0deg : -90deg;
+                                    transform-rotation: on && !root.shapes-folded ? 0deg : -90deg;
                                 }
                                 Text {
                                     // Said by the control it names.
@@ -504,9 +653,10 @@ export component AdjustmentsList inherits Section {
                             }
                         }
                     }
-                    // Active mask's shapes & Add/Subtract/Intersect controls integrated
-                    // right inside the floating MASKS card.
-                    if on && i > 0: VerticalLayout {
+                    // The chosen mask's shapes, each with its menu and its
+                    // eye, and Add and Subtract under them; Intersect is
+                    // in the mask's menu.
+                    if on && i > 0 && !root.shapes-folded: VerticalLayout {
                         padding-left: Theme.space-2;
                         padding-right: Theme.space-1 + Theme.scrollbar-band;
                         padding-top: 2px;
@@ -520,14 +670,66 @@ export component AdjustmentsList inherits Section {
                             border-radius: Theme.radius-sm;
                             background: s-on ? Theme.selection : (shape-row.has-hover ? Theme.hover : transparent);
                             animate background { duration: Theme.quick; }
+                            opacity: root.drag-from == si ? 0.5 : 1.0;
+                            // Where the row in hand would drop: a line
+                            // in the gap past this row, on the side it
+                            // comes from.
+                            if root.drag-from >= 0 && root.drag-from != si && root.drag-to == si: Rectangle {
+                                x: 0;
+                                y: root.drag-to > root.drag-from ? parent.height : -2px;
+                                width: parent.width;
+                                height: 2px;
+                                border-radius: 1px;
+                                background: Theme.accent;
+                            }
                             shape-row := TouchArea {
+                                // A press that is no choice: the menu's,
+                                // or one that ended a drag.
+                                property <bool> skip;
                                 accessible-role: button;
                                 accessible-label: sname;
                                 accessible-item-selectable: true;
                                 accessible-item-selected: s-on;
                                 accessible-action-default => { root.component-changed(si); }
                                 mouse-cursor: MouseCursor.pointer;
-                                clicked => { root.component-changed(si); }
+                                pointer-event(e) => {
+                                    if (e.kind == PointerEventKind.down) {
+                                        let ctrl-menu = root.ctrl-click-menu && e.button == PointerEventButton.left
+                                            && e.modifiers.meta;
+                                        let asks = e.button == PointerEventButton.right || ctrl-menu;
+                                        self.skip = root.menu-shown() || asks || e.button != PointerEventButton.left;
+                                        if (asks) {
+                                            root.open-shape-menu(si, self.absolute-position.x + self.mouse-x,
+                                                self.absolute-position.y + self.mouse-y);
+                                        }
+                                    } else if (root.drag-from == si
+                                        && (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel)) {
+                                        let to = root.drag-to;
+                                        root.drag-from = -1;
+                                        root.drag-to = -1;
+                                        self.skip = true;
+                                        if (e.kind == PointerEventKind.up && to != si) {
+                                            MasksState.part-moved(si, to);
+                                        }
+                                    }
+                                }
+                                // A drag up or down the list moves the
+                                // shape: past a click's wobble, the row
+                                // is in hand, and drops at the row the
+                                // pointer has come to.
+                                moved => {
+                                    if (!self.pressed || self.skip) { return; }
+                                    let dy = self.mouse-y - self.pressed-y;
+                                    if (root.drag-from != si && abs(dy) > 6px) { root.drag-from = si; }
+                                    if (root.drag-from == si) {
+                                        root.drag-to = clamp(si + round(dy / root.shape-pitch), 0,
+                                            root.component-names.length - 1);
+                                    }
+                                }
+                                clicked => {
+                                    if (self.skip) { return; }
+                                    root.component-changed(si);
+                                }
                             }
                             HorizontalLayout {
                                 padding-left: Theme.space-2;
@@ -544,17 +746,29 @@ export component AdjustmentsList inherits Section {
                                     horizontal-stretch: 1;
                                     overflow: elide;
                                 }
-                                invert-button := IconToggle {
+                                shape-more := Rectangle {
                                     width: 20px;
-                                    height: 20px;
-                                    y: (parent.height - self.height) / 2;
-                                    icon: @image-url("../icons/contrast.svg");
-                                    icon-size: 11px;
-                                    quiet: true;
-                                    focusable: true;
-                                    checked: s-inv;
-                                    label: @tr("Invert this shape");
-                                    clicked => { root.invert-shape-toggled(si); }
+                                    accessible-role: button;
+                                    // Masks list: a shape's menu
+                                    accessible-label: @tr("More for {}", sname);
+                                    accessible-action-default => {
+                                        root.open-shape-menu(si, self.absolute-position.x, self.absolute-position.y + self.height);
+                                    }
+                                    Text {
+                                        accessible-role: none;
+                                        text: "⋯";
+                                        color: shape-more-ta.has-hover ? Theme.text : Theme.text-secondary;
+                                        font-size: Theme.font-sm;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    shape-more-ta := TipArea {
+                                        words: @tr("More");
+                                        mouse-cursor: MouseCursor.pointer;
+                                        clicked => {
+                                            root.open-shape-menu(si, parent.absolute-position.x, parent.absolute-position.y + parent.height);
+                                        }
+                                    }
                                 }
                                 shape-eye := Eye {
                                     width: 20px;
@@ -565,16 +779,6 @@ export component AdjustmentsList inherits Section {
                                     focusable: false;
                                     peeked(p) => { root.shape-peeked(si, p); }
                                     toggled => { root.shape-toggled(si); }
-                                }
-                                remove-shape-button := IconButton {
-                                    width: 18px;
-                                    height: 18px;
-                                    y: (parent.height - self.height) / 2;
-                                    icon: @image-url("../icons/x.svg");
-                                    icon-size: 11px;
-                                    label: @tr("Remove this shape");
-                                    tip: @tr("Remove");
-                                    clicked => { root.delete-shape-at(si); }
                                 }
                             }
                         }
@@ -598,18 +802,6 @@ export component AdjustmentsList inherits Section {
                                 text: @tr("Subtract");
                                 clicked => {
                                     root.pending-op = "Subtract";
-                                    root.menu-opening();
-                                    shape-op-menu.open(
-                                        self.absolute-position.x - root.absolute-position.x,
-                                        self.absolute-position.y - root.absolute-position.y + self.height
-                                    );
-                                }
-                            }
-                            if root.component-names.length > 0: int-op-btn := PanelButton {
-                                height: Theme.control-height - 6px;
-                                text: @tr("Intersect");
-                                clicked => {
-                                    root.pending-op = "Intersect";
                                     root.menu-opening();
                                     shape-op-menu.open(
                                         self.absolute-position.x - root.absolute-position.x,
@@ -717,6 +909,11 @@ export component AdjustmentsSection inherits Section {
     // Counted up by the masks list's Rename…: the name field takes the
     // keys with its text selected.
     in property <int> rename-asked;
+    // The name field owes the keys to a Rename…: taken a moment on,
+    // once the menu that asked has closed and given the focus back to
+    // the window, which would take it from a field focused at once.
+    property <bool> rename-owed;
+    changed rename-asked => { root.rename-owed = true; }
 
     title: @tr("MASK");
     owner: root.adjustment-names[root.target];
@@ -724,10 +921,14 @@ export component AdjustmentsSection inherits Section {
     collapsed <=> root.collapsed-mask;
     if root.target > 0: VerticalLayout {
         spacing: Theme.space-2;
-        property <int> rename-asked: root.rename-asked;
-        changed rename-asked => {
-            name-field.focus-input();
-            name-field.select-all();
+        Timer {
+            interval: 60ms;
+            running: root.rename-owed;
+            triggered => {
+                root.rename-owed = false;
+                name-field.focus-input();
+                name-field.select-all();
+            }
         }
         VerticalLayout {
             spacing: Theme.space-2;

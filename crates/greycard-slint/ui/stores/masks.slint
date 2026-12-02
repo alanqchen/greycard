@@ -1,0 +1,33 @@
+// The chosen mask's parts, for the masks list and the picture: what
+// the list's rows and the pins over the picture read, and what their
+// menus and drags ask, kept here so the list's three hosts do not each
+// pass them down.
+
+/// A part's pin over the picture: where, in the view's logical pixels,
+/// its kind (`Shape::name`), and whether it is the chosen part.
+export struct MaskPin {
+    x: float,
+    y: float,
+    kind: string,
+    chosen: bool,
+}
+
+export global MasksState {
+    /// How each part of the chosen mask joins: "Add", "Subtract" or
+    /// "Intersect", by row.
+    in property <[string]> modes;
+    /// The chosen mask's parts over the picture, by row; none while a
+    /// tool is in hand.
+    in property <[MaskPin]> pins;
+    /// What the clipboard holds: 0 nothing, 1 a mask, 2 a part.
+    in property <int> clip;
+    /// A part's menu, by name ("choose", "convert", "invert",
+    /// "duplicate", "hide", "delete", "copy", "paste", "up", "down"),
+    /// on the part at that row of the chosen mask.
+    callback part-action(string, int);
+    /// A part dragged from one row to another.
+    callback part-moved(int, int);
+    /// The clipboard's mask pasted onto a picture with no mask to ask
+    /// it of.
+    callback paste-mask();
+}
