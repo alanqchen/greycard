@@ -1182,6 +1182,8 @@ mod tests {
         let fresh: Vec<crate::Thumb> = (0..6)
             .map(|i| crate::Thumb {
                 name: format!("f{i:02}.CR3").into(),
+                stem: format!("f{i:02}").into(),
+                kind: "CR3".into(),
                 ..Default::default()
             })
             .collect();

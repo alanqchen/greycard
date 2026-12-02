@@ -117,10 +117,11 @@ left.
 A thumbnail is the same in the grid and the filmstrip, three lines
 deep:
 
-- **Above the picture,** the file's name, cut short to the cell (rest
-  the pointer on it to see it whole, when it was taken and, once known,
-  its size), and **+JPEG** at its right on a raw with the camera's JPEG
-  beside it (below).
+- **Above the picture,** the file's name without its extension, cut
+  short to the cell (rest the pointer on it to see it whole, when it
+  was taken and, once known, its size), and at its right the file's
+  kind from its extension, **NEF**, or **NEF + JPG** on a raw with the
+  camera's JPEG beside it (below).
 - **On the picture,** small marks at its top right corner, each on its
   own: **sliders** on a frame whose edit is not the default, a **crop**
   mark on one whose edit crops or straightens it, **sparkles** on one
@@ -143,7 +144,7 @@ sets the whole selection; on another frame, that frame alone.
 
 A camera set to RAW+JPEG writes two files for each press, such as
 `IMG_0001.CR3` and `IMG_0001.JPG`. greycard lists them as one frame,
-the raw, marked **+JPEG**; under the frame's name the panel says "With
+the raw, its kind reading **CR3 + JPG**; under the frame's name the panel says "With
 the camera's JPEG, IMG_0001.JPG". The pair has one rating, flag,
 label and set of keywords, kept in the raw's `.gcd`. Moving rejects,
 Move back and deleting take the JPEG with its raw, and the delete

@@ -185,8 +185,8 @@ Picks and rejects have no XMP field, so they stay in the `.gcd`.
 #### Treat a JPEG beside its raw as a separate frame
 
 Off by default: the camera's JPEG beside its raw (`IMG_0001.JPG`
-beside `IMG_0001.CR3`) goes with the raw as one frame, marked
-**+JPEG**. Turn it on and each JPEG is a frame of its own, with its
+beside `IMG_0001.CR3`) goes with the raw as one frame, its kind
+reading **CR3 + JPG**. Turn it on and each JPEG is a frame of its own, with its
 own rating and its own sidecar, and moving or deleting the raw leaves
 it where it is. The open folder changes at once. See
 [A raw and its camera JPEG](library.md#a-raw-and-its-camera-jpeg).

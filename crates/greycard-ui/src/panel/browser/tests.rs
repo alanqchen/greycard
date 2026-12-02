@@ -3493,3 +3493,26 @@ fn the_strip_bar_names_the_cell_under_the_pointer() {
     move_to(at.x + size.width / 2.0, 5.0);
     assert_eq!(summary(), before, "the open one's again");
 }
+
+/// A cell's caption takes the name apart at its last dot: the name on
+/// the left, the kind in capitals on the right, with the kinds of the
+/// camera's files beside a raw after it, each once.
+#[test]
+fn a_caption_is_the_name_and_its_kind() {
+    let split = |name: &str| stem_and_kind(Path::new(name));
+    assert_eq!(split("X.y.NEF"), ("X.y".to_string(), "NEF".to_string()));
+    assert_eq!(split("/a/b/_Z630118.nef").1, "NEF");
+    assert_eq!(split("/a/b/_Z630118.nef").0, "_Z630118");
+    assert_eq!(split("README"), ("README".to_string(), String::new()));
+    assert_eq!(split(".hidden"), (".hidden".to_string(), String::new()));
+    let raw = Path::new("/a/X.y.NEF");
+    assert_eq!(kinds_with(raw, &[PathBuf::from("/a/X.y.JPG")]), "NEF + JPG");
+    assert_eq!(
+        kinds_with(
+            raw,
+            &[PathBuf::from("/a/X.y.jpg"), PathBuf::from("/a/X.y.JPG")]
+        ),
+        "NEF + JPG"
+    );
+    assert_eq!(kinds_with(raw, &[]), "NEF");
+}

@@ -149,6 +149,13 @@ export struct ScopeMark {
 
 export struct Thumb {
     name: string,
+    /// The name as its caption shows it: without its extension, which
+    /// `kind` says. "X.y.NEF" is "X.y".
+    stem: string,
+    /// The file's kind, from its extension, in capitals ("NEF"), with
+    /// those of the camera's JPEG beside a raw ("NEF + JPG"). Empty for
+    /// a name with no extension.
+    kind: string,
     image: image,
     /// The lightbox's picture of the frame, the size of its tile: the
     /// picture of its edit, or the camera's for a frame with none.

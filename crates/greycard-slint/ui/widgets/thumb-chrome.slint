@@ -161,9 +161,13 @@ export component ThumbMarks inherits HorizontalLayout {
 }
 
 
-// The camera's JPEG beside a raw: "+JPEG" on a scrim of its own over a
-// picture, or flat text on a thumbnail's rail.
-export component JpegPill inherits Rectangle {
+// A file's kind, "NEF", or "NEF + JPG" for a raw with the camera's JPEG
+// beside it: on a scrim of its own over a picture, or flat text on a
+// thumbnail's rail.
+export component KindPill inherits Rectangle {
+    in property <string> kind;
+    /// The camera's JPEG is beside the raw, as `kind` says in letters.
+    in property <bool> paired;
     in property <length> glyph: 9px;
     in property <bool> flat: false;
     in property <bool> lit: false;
@@ -174,14 +178,14 @@ export component JpegPill inherits Rectangle {
     jpeg := Text {
         x: (parent.width - self.width) / 2;
         height: parent.height;
-        text: "+JPEG";
+        text: root.kind;
         color: root.flat ? (root.lit ? Theme.text : Theme.text-secondary) : Theme.over-text;
         font-size: root.glyph;
         font-weight: Theme.weight-medium;
         vertical-alignment: center;
         accessible-role: text;
         // Spoken by a screen reader: a thumbnail's badge
-        accessible-label: @tr("With the camera's JPEG");
+        accessible-label: root.paired ? @tr("With the camera's JPEG") : root.kind;
     }
 }
 

@@ -477,6 +477,7 @@ mod tests {
         (0..count)
             .map(|i| Thumb {
                 name: format!("f{i}").into(),
+                stem: format!("f{i}").into(),
                 ..Default::default()
             })
             .collect()

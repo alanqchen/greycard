@@ -142,6 +142,9 @@ fn rows(names: &[&str]) -> Vec<Thumb> {
         .iter()
         .map(|n| Thumb {
             name: (*n).into(),
+            stem: crate::panel::browser::stem_and_kind(std::path::Path::new(n))
+                .0
+                .into(),
             ..Default::default()
         })
         .collect()

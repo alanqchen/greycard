@@ -488,11 +488,43 @@ pub(crate) fn companion_words(st: &State, path: &Path) -> String {
     }
 }
 
+/// A file's name as a cell's caption has it, in two: the name without
+/// its extension, and the extension in capitals, its kind. "X.y.NEF"
+/// is "X.y" and "NEF"; a name with no extension is itself and nothing.
+pub(crate) fn stem_and_kind(path: &Path) -> (String, String) {
+    let kind = path
+        .extension()
+        .map(|e| e.to_string_lossy().to_uppercase())
+        .unwrap_or_default();
+    let stem = path
+        .file_stem()
+        .filter(|_| !kind.is_empty())
+        .map_or_else(|| file_name(path), |s| s.to_string_lossy().into_owned());
+    (stem, kind)
+}
+
+/// The kind a cell says for `path` with the camera's files beside it:
+/// its own, then each of theirs once, "NEF + JPG".
+pub(crate) fn kinds_with(path: &Path, companions: &[PathBuf]) -> String {
+    let mut kinds = vec![stem_and_kind(path).1];
+    for c in companions {
+        let kind = stem_and_kind(c).1;
+        if !kinds.contains(&kind) {
+            kinds.push(kind);
+        }
+    }
+    kinds.retain(|k| !k.is_empty());
+    kinds.join(" + ")
+}
+
 /// A browser row for a file: its name, the badges its meta asks for,
 /// and no picture until the worker has made one.
 pub(crate) fn thumb_for(path: &Path, meta: &Meta, marks: (bool, bool)) -> Thumb {
+    let (stem, kind) = stem_and_kind(path);
     Thumb {
         name: file_name(path).into(),
+        stem: stem.into(),
+        kind: kind.into(),
         image: slint::Image::default(),
         big: slint::Image::default(),
         queue_done: false,
@@ -2095,6 +2127,16 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
                 collected: crate::panel::collections::collected(st, c),
                 paired: st.cells[c].version.is_none()
                     && st.views.companions.contains_key(&st.files[file]),
+                kind: st
+                    .views
+                    .companions
+                    .get(&st.files[file])
+                    .filter(|_| st.cells[c].version.is_none())
+                    .map_or_else(
+                        || stem_and_kind(&st.files[file]).1,
+                        |with| kinds_with(&st.files[file], with),
+                    )
+                    .into(),
                 version: st.version_name(c).unwrap_or_default().into(),
                 cropped: frame_edit_marks(st, c).0,
                 denoised: frame_edit_marks(st, c).1,

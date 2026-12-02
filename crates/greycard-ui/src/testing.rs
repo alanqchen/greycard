@@ -148,6 +148,8 @@ pub(crate) fn window(count: usize) -> App {
     let thumbs: Vec<Thumb> = (0..count)
         .map(|i| Thumb {
             name: format!("f{i:02}.CR3").into(),
+            stem: format!("f{i:02}").into(),
+            kind: "CR3".into(),
             image: slint::Image::default(),
             ..Default::default()
         })

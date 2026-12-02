@@ -4,7 +4,7 @@
 
 import { Theme, MenuFit } from "../theme.slint";
 import { Thumb, ThumbCell, FilterChip, FacetRow, FolderTile, SortMenu, GridHead, GridPlace, CollectionChoice } from "../structs.slint";
-import { ButtonKeys, CellFit, CellFlag, CellStars, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, JpegPill, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
+import { ButtonKeys, CellFit, CellFlag, CellStars, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, KindPill, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
 import { FilterBar, FilterRoom, FilterTab, SortButton } from "filter.slint";
 import { FilterPresets } from "../widgets/filter-presets.slint";
 import { FilterState } from "../stores/filters.slint";
@@ -1044,9 +1044,10 @@ export component GridSheet inherits Rectangle {
                     // picture, whatever its shape, not the cell's edges.
                     property <length> name-y: self.pic-y - Theme.space-1 - self.top-rail;
                     property <length> pic-y: self.top-rail + Theme.space-1 + (self.box-h - self.shown-h) / 2;
-                    // The top line: the file's name, cut short in its
-                    // middle to the cell, and "+JPEG" at its right for a
-                    // raw with the camera's JPEG beside it.
+                    // The top line: the file's name without its
+                    // extension, cut short in its middle to the cell,
+                    // and its kind at its right, "NEF", or "NEF + JPG"
+                    // for a raw with the camera's JPEG beside it.
                     if !root.lightbox: Rectangle {
                         x: Theme.space-1;
                         y: cell.name-y;
@@ -1058,11 +1059,13 @@ export component GridSheet inherits Rectangle {
                             visible: false;
                             width: 0px;
                             height: 0px;
-                            text: t.name;
+                            text: t.stem;
                             font-size: Theme.font-xs;
                         }
-                        g-jpeg := JpegPill {
-                            visible: t.paired;
+                        g-jpeg := KindPill {
+                            visible: t.kind != "";
+                            kind: t.kind;
+                            paired: t.paired;
                             flat: true;
                             lit: on;
                             glyph: 9.5px;
@@ -1073,9 +1076,9 @@ export component GridSheet inherits Rectangle {
                             // Said by the cell, which it names.
                             accessible-role: none;
                             x: 0;
-                            width: max(0px, parent.width - (t.paired ? g-jpeg.width + 4px : 0px));
+                            width: max(0px, parent.width - (t.kind != "" ? g-jpeg.width + 4px : 0px));
                             height: parent.height;
-                            text: root.elide-name(t.name, self.width, name-measure.preferred-width);
+                            text: root.elide-name(t.stem, self.width, name-measure.preferred-width);
                             color: in-set || t.label > 0 ? Theme.text : Theme.text-secondary;
                             font-size: Theme.font-xs;
                             vertical-alignment: center;
@@ -1084,7 +1087,7 @@ export component GridSheet inherits Rectangle {
                             NameTip {
                                 width: 100%;
                                 height: 100%;
-                                name: name-measure.text;
+                                name: t.name;
                                 cut: name-measure.preferred-width > cell-name.width;
                                 row-hover: ct.has-hover;
                                 shape: root.grid-shape;

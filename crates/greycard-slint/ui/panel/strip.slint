@@ -4,7 +4,7 @@
 
 import { Theme } from "../theme.slint";
 import { StripPlace, Thumb, ThumbCell } from "../structs.slint";
-import { CellFit, CellFlag, CellStars, JpegPill, NameTip, ScrollBand, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
+import { CellFit, CellFlag, CellStars, KindPill, NameTip, ScrollBand, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
 
 export component Filmstrip inherits Rectangle {
     /// The name of the file under the pointer, for the strip's bar to
@@ -251,11 +251,14 @@ export component Filmstrip inherits Rectangle {
                         }
                     }
                 }
-                // The top line: the file's name, cut short to the cell,
-                // and "+JPEG" at its right for a raw with the camera's
-                // JPEG beside it.
-                strip-jpeg := JpegPill {
-                    visible: t.paired;
+                // The top line: the file's name without its extension,
+                // cut short to the cell, and its kind at its right,
+                // "NEF", or "NEF + JPG" for a raw with the camera's JPEG
+                // beside it.
+                strip-jpeg := KindPill {
+                    visible: t.kind != "";
+                    kind: t.kind;
+                    paired: t.paired;
                     flat: true;
                     lit: on;
                     glyph: 9px;
@@ -267,9 +270,9 @@ export component Filmstrip inherits Rectangle {
                     accessible-role: none;
                     x: cell.line-x;
                     y: 0;
-                    width: max(0px, cell.line-w - (t.paired ? strip-jpeg.width + 3px : 0px));
+                    width: max(0px, cell.line-w - (t.kind != "" ? strip-jpeg.width + 3px : 0px));
                     height: cell.rail-h;
-                    text: t.name;
+                    text: t.stem;
                     color: in-set || t.label > 0 ? Theme.text : Theme.text-secondary;
                     font-size: 10px;
                     vertical-alignment: center;
