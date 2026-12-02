@@ -19,6 +19,8 @@ use greycard_edit::{
 use greycard_gpu::wgpu as gpu;
 use greycard_render::finish::{Local, MAX_LOCALS, RasterRef, Source};
 
+#[cfg(test)]
+mod dab_tests;
 mod draw;
 mod inputs;
 mod locals;
