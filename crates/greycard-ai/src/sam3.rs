@@ -287,6 +287,126 @@ pub fn offered(given: &[Provider]) -> Vec<Provider> {
     Provider::without_core_ml(given)
 }
 
+/// SAM 3's decoder with no image encoder beside it: what a phrase on
+/// an encoding read back from disk needs ([`crate::embeddings`]), an
+/// eighth of the weights. An experiment; the editor loads [`Sam3`].
+pub struct Sam3Decoder {
+    decoder: Loaded,
+}
+
+impl Sam3Decoder {
+    pub fn load(store: &Store, providers: &[Provider]) -> Result<Self> {
+        if !store.have(&SAM3) {
+            return Err(runtime::Error::Missing(SAM3.name).into());
+        }
+        Ok(Self {
+            decoder: open_decoder(store, &offered(providers))?,
+        })
+    }
+
+    /// [`Sam3::decode`], on this decoder.
+    pub fn decode(&mut self, encoding: &Encoding, phrase: &Phrase) -> Result<Found> {
+        run_decoder(&mut self.decoder.session, encoding, phrase)
+    }
+}
+
+impl Encoding {
+    /// The four maps' size in memory, bytes.
+    pub fn bytes(&self) -> usize {
+        MAPS.iter()
+            .map(|(_, dims)| dims.iter().product::<usize>() * 4)
+            .sum()
+    }
+
+    /// The four maps, one after another, little-endian floats.
+    pub fn to_bytes(&self) -> Result<Vec<u8>> {
+        let mut out = Vec::with_capacity(self.bytes());
+        for (_, map) in &self.maps {
+            let (_, data) = map.try_extract_tensor::<f32>()?;
+            for v in data {
+                out.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+        Ok(out)
+    }
+
+    /// [`Encoding::to_bytes`] read back; none for bytes of another
+    /// length.
+    pub fn from_bytes(bytes: &[u8]) -> Result<Option<Self>> {
+        let total: usize = MAPS
+            .iter()
+            .map(|(_, dims)| dims.iter().product::<usize>() * 4)
+            .sum();
+        if bytes.len() != total {
+            return Ok(None);
+        }
+        let mut maps = Vec::with_capacity(MAPS.len());
+        let mut at = 0;
+        for (name, dims) in MAPS {
+            let n = dims.iter().product::<usize>();
+            let data: Vec<f32> = bytes[at..at + n * 4]
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|c| f32::from_le_bytes(*c))
+                .collect();
+            at += n * 4;
+            maps.push((name, Tensor::from_array((dims, data))?.into_dyn()));
+        }
+        Ok(Some(Self { maps }))
+    }
+}
+
+// As the trial's bench ran them.
+const LEVEL: GraphOptimizationLevel = GraphOptimizationLevel::Level3;
+
+fn remembered(store: &Store, file: usize) -> runtime::Remembered<'_> {
+    runtime::Remembered {
+        store_root: store.root(),
+        model: SAM3.id,
+        hash: SAM3.files[file].sha256,
+    }
+}
+
+fn open_encoder(store: &Store, providers: &[Provider]) -> runtime::Result<Loaded> {
+    runtime::open(
+        &store.path(&SAM3, &SAM3.files[0]),
+        LEVEL,
+        providers,
+        Some(remembered(store, 0)),
+        |s| {
+            let input = Tensor::from_array(([3usize, SIDE, SIDE], vec![0u8; 3 * SIDE * SIDE]))?;
+            s.run(ort::inputs!["image" => input])?;
+            Ok(())
+        },
+    )
+}
+
+fn open_decoder(store: &Store, providers: &[Provider]) -> runtime::Result<Loaded> {
+    runtime::open(
+        &store.path(&SAM3, &SAM3.files[1]),
+        LEVEL,
+        providers,
+        Some(remembered(store, 1)),
+        |s| {
+            let maps = MAPS
+                .iter()
+                .map(|&(name, dims)| {
+                    let zeros = vec![0.0f32; dims.iter().product()];
+                    Ok((name, Tensor::from_array((dims, zeros))?.into_dyn()))
+                })
+                .collect::<ort::Result<Vec<_>>>()?;
+            let phrase = Phrase {
+                text: String::new(),
+                mask: vec![false; CONTEXT],
+                features: vec![0.0; CONTEXT * WIDTH],
+            };
+            s.run(decoder_inputs(&Encoding { maps }, &phrase)?)?;
+            Ok(())
+        },
+    )
+}
+
 impl Sam3 {
     /// Both graphs from the store, each on the first provider that
     /// runs it, at `Level3` as the trial's bench ran them.
@@ -295,45 +415,8 @@ impl Sam3 {
             return Err(runtime::Error::Missing(SAM3.name).into());
         }
         let providers = &offered(providers);
-        let level = GraphOptimizationLevel::Level3;
-        let remembered = |file: usize| runtime::Remembered {
-            store_root: store.root(),
-            model: SAM3.id,
-            hash: SAM3.files[file].sha256,
-        };
-        let encoder = runtime::open(
-            &store.path(&SAM3, &SAM3.files[0]),
-            level,
-            providers,
-            Some(remembered(0)),
-            |s| {
-                let input = Tensor::from_array(([3usize, SIDE, SIDE], vec![0u8; 3 * SIDE * SIDE]))?;
-                s.run(ort::inputs!["image" => input])?;
-                Ok(())
-            },
-        )?;
-        let decoder = runtime::open(
-            &store.path(&SAM3, &SAM3.files[1]),
-            level,
-            providers,
-            Some(remembered(1)),
-            |s| {
-                let maps = MAPS
-                    .iter()
-                    .map(|&(name, dims)| {
-                        let zeros = vec![0.0f32; dims.iter().product()];
-                        Ok((name, Tensor::from_array((dims, zeros))?.into_dyn()))
-                    })
-                    .collect::<ort::Result<Vec<_>>>()?;
-                let phrase = Phrase {
-                    text: String::new(),
-                    mask: vec![false; CONTEXT],
-                    features: vec![0.0; CONTEXT * WIDTH],
-                };
-                s.run(decoder_inputs(&Encoding { maps }, &phrase)?)?;
-                Ok(())
-            },
-        )?;
+        let encoder = open_encoder(store, providers)?;
+        let decoder = open_decoder(store, providers)?;
         Ok(Self { encoder, decoder })
     }
 

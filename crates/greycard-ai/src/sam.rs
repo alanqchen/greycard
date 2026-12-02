@@ -46,57 +46,130 @@ pub fn offered(given: &[Provider]) -> Vec<Provider> {
     Provider::without_core_ml(given)
 }
 
+/// SAM's decoder with no encoder beside it: what a prompt on an
+/// embedding read back from disk needs ([`crate::embeddings`]), a
+/// seventh of the weights. An experiment; the editor loads [`Sam`].
+pub struct SamDecoder {
+    decoder: Loaded,
+}
+
+impl SamDecoder {
+    pub fn load(store: &Store, providers: &[Provider]) -> Result<Self> {
+        if !store.have(&SAM) {
+            return Err(Error::Missing(SAM.name));
+        }
+        Ok(Self {
+            decoder: open_decoder(store, &offered(providers))?,
+        })
+    }
+
+    /// [`Sam::decode`], on this decoder.
+    pub fn decode(&mut self, embedding: &Embedding, prompts: &[Prompt]) -> Result<(Mask, f32)> {
+        decode_on(&mut self.decoder, embedding, prompts)
+    }
+}
+
+impl Embedding {
+    /// The three maps' size in memory, bytes.
+    pub fn bytes(&self) -> usize {
+        (self.high.len() + self.mid.len() + self.low.len()) * 4
+    }
+
+    /// The three maps, one after another, little-endian floats.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(self.bytes());
+        for map in [&self.high, &self.mid, &self.low] {
+            for v in map {
+                out.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+        out
+    }
+
+    /// [`Embedding::to_bytes`] read back; none for bytes of another
+    /// length.
+    pub fn from_bytes(bytes: &[u8]) -> Option<Self> {
+        let sizes = [HIGH, MID, LOW].map(|d| d.iter().product::<usize>());
+        if bytes.len() != sizes.iter().sum::<usize>() * 4 {
+            return None;
+        }
+        let floats = |b: &[u8]| -> Vec<f32> {
+            b.as_chunks::<4>()
+                .0
+                .iter()
+                .map(|c| f32::from_le_bytes(*c))
+                .collect()
+        };
+        let (high, rest) = bytes.split_at(sizes[0] * 4);
+        let (mid, low) = rest.split_at(sizes[1] * 4);
+        Some(Self {
+            high: floats(high),
+            mid: floats(mid),
+            low: floats(low),
+        })
+    }
+}
+
+// Level1: ORT 1.28's transpose optimizer throws on this export at
+// higher levels.
+const LEVEL: GraphOptimizationLevel = GraphOptimizationLevel::Level1;
+
+fn open_encoder(store: &Store, providers: &[Provider]) -> Result<Loaded> {
+    runtime::open(
+        &store.path(&SAM, &SAM.files[0]),
+        LEVEL,
+        providers,
+        Some(runtime::Remembered {
+            store_root: store.root(),
+            model: SAM.id,
+            hash: SAM.files[0].sha256,
+        }),
+        |s| {
+            let zeros =
+                Tensor::from_array(([1usize, 3, SIZE, SIZE], vec![0.0f32; 3 * SIZE * SIZE]))?;
+            s.run(ort::inputs!["pixel_values" => zeros])?;
+            Ok(())
+        },
+    )
+}
+
+fn open_decoder(store: &Store, providers: &[Provider]) -> Result<Loaded> {
+    runtime::open(
+        &store.path(&SAM, &SAM.files[2]),
+        LEVEL,
+        providers,
+        Some(runtime::Remembered {
+            store_root: store.root(),
+            model: SAM.id,
+            hash: SAM.files[2].sha256,
+        }),
+        |s| {
+            let feed = decoder_inputs(
+                &Embedding {
+                    high: vec![0.0; HIGH.iter().product()],
+                    mid: vec![0.0; MID.iter().product()],
+                    low: vec![0.0; LOW.iter().product()],
+                },
+                &[Prompt::Point {
+                    x: 0.5,
+                    y: 0.5,
+                    positive: true,
+                }],
+            )?;
+            s.run(feed)?;
+            Ok(())
+        },
+    )
+}
+
 impl Sam {
     pub fn load(store: &Store, providers: &[Provider]) -> Result<Self> {
         if !store.have(&SAM) {
             return Err(Error::Missing(SAM.name));
         }
         let providers = &offered(providers);
-        // Level1: ORT 1.28's transpose optimizer throws on this export
-        // at higher levels.
-        let level = GraphOptimizationLevel::Level1;
-        let encoder = runtime::open(
-            &store.path(&SAM, &SAM.files[0]),
-            level,
-            providers,
-            Some(runtime::Remembered {
-                store_root: store.root(),
-                model: SAM.id,
-                hash: SAM.files[0].sha256,
-            }),
-            |s| {
-                let zeros =
-                    Tensor::from_array(([1usize, 3, SIZE, SIZE], vec![0.0f32; 3 * SIZE * SIZE]))?;
-                s.run(ort::inputs!["pixel_values" => zeros])?;
-                Ok(())
-            },
-        )?;
-        let decoder = runtime::open(
-            &store.path(&SAM, &SAM.files[2]),
-            level,
-            providers,
-            Some(runtime::Remembered {
-                store_root: store.root(),
-                model: SAM.id,
-                hash: SAM.files[2].sha256,
-            }),
-            |s| {
-                let feed = decoder_inputs(
-                    &Embedding {
-                        high: vec![0.0; HIGH.iter().product()],
-                        mid: vec![0.0; MID.iter().product()],
-                        low: vec![0.0; LOW.iter().product()],
-                    },
-                    &[Prompt::Point {
-                        x: 0.5,
-                        y: 0.5,
-                        positive: true,
-                    }],
-                )?;
-                s.run(feed)?;
-                Ok(())
-            },
-        )?;
+        let encoder = open_encoder(store, providers)?;
+        let decoder = open_decoder(store, providers)?;
         Ok(Self { encoder, decoder })
     }
 
@@ -136,39 +209,52 @@ impl Sam {
     /// call makes the model answer with one mask a box, and with clicks
     /// as well it cannot shape its prompt at all.
     pub fn decode(&mut self, embedding: &Embedding, prompts: &[Prompt]) -> Result<(Mask, f32)> {
-        let objects = objects(prompts);
-        if objects.is_empty() {
-            return Err(Error::Shape("no prompts".into()));
-        }
-        let mut logits = vec![f32::NEG_INFINITY; MASK * MASK];
-        let mut score = f32::INFINITY;
-        for object in &objects {
-            let (l, s) = self.decode_one(embedding, object)?;
-            for (a, b) in logits.iter_mut().zip(l) {
-                *a = a.max(b);
-            }
-            score = score.min(s);
-        }
-        Ok((Mask::from_logits(MASK, MASK, &logits), score))
+        decode_on(&mut self.decoder, embedding, prompts)
     }
+}
 
-    /// One object's mask as logits, and its score.
-    fn decode_one(&mut self, embedding: &Embedding, prompts: &[Prompt]) -> Result<(Vec<f32>, f32)> {
-        let feed = decoder_inputs(embedding, prompts)?;
-        let outputs = self.decoder.session.run(feed)?;
-        let (_, scores) = outputs["iou_scores"].try_extract_tensor::<f32>()?;
-        let (shape, masks) = outputs["pred_masks"].try_extract_tensor::<f32>()?;
-        let n = MASK * MASK;
-        if masks.len() != 3 * n || scores.len() != 3 {
-            return Err(Error::Shape(format!("pred_masks {shape}")));
-        }
-        // Three candidates for the ambiguity of a prompt; take the one
-        // the model rates best.
-        let best = (0..3)
-            .max_by(|&a, &b| scores[a].total_cmp(&scores[b]))
-            .expect("three candidates");
-        Ok((masks[best * n..(best + 1) * n].to_vec(), scores[best]))
+/// [`Sam::decode`] on `decoder`.
+fn decode_on(
+    decoder: &mut Loaded,
+    embedding: &Embedding,
+    prompts: &[Prompt],
+) -> Result<(Mask, f32)> {
+    let objects = objects(prompts);
+    if objects.is_empty() {
+        return Err(Error::Shape("no prompts".into()));
     }
+    let mut logits = vec![f32::NEG_INFINITY; MASK * MASK];
+    let mut score = f32::INFINITY;
+    for object in &objects {
+        let (l, s) = decode_one(decoder, embedding, object)?;
+        for (a, b) in logits.iter_mut().zip(l) {
+            *a = a.max(b);
+        }
+        score = score.min(s);
+    }
+    Ok((Mask::from_logits(MASK, MASK, &logits), score))
+}
+
+/// One object's mask as logits, and its score.
+fn decode_one(
+    decoder: &mut Loaded,
+    embedding: &Embedding,
+    prompts: &[Prompt],
+) -> Result<(Vec<f32>, f32)> {
+    let feed = decoder_inputs(embedding, prompts)?;
+    let outputs = decoder.session.run(feed)?;
+    let (_, scores) = outputs["iou_scores"].try_extract_tensor::<f32>()?;
+    let (shape, masks) = outputs["pred_masks"].try_extract_tensor::<f32>()?;
+    let n = MASK * MASK;
+    if masks.len() != 3 * n || scores.len() != 3 {
+        return Err(Error::Shape(format!("pred_masks {shape}")));
+    }
+    // Three candidates for the ambiguity of a prompt; take the one
+    // the model rates best.
+    let best = (0..3)
+        .max_by(|&a, &b| scores[a].total_cmp(&scores[b]))
+        .expect("three candidates");
+    Ok((masks[best * n..(best + 1) * n].to_vec(), scores[best]))
 }
 
 /// The prompts as objects for the decoder: each box with the clicks

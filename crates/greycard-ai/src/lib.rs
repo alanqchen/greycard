@@ -12,6 +12,7 @@
 
 pub mod cache;
 pub mod denoise;
+pub mod embeddings;
 pub mod fill;
 pub mod highlight;
 pub mod image;
