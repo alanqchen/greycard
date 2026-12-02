@@ -13,9 +13,10 @@
 //! (a binned picture in place of the develop), `sharpen` (the
 //! iterations a fit view needs), `region` (the develop of what a 1:1
 //! view shows), `reduced` (the Detail ops on a reduced picture),
-//! `cache` (a reduced base on disk), and `mips` (the view below 1:1
+//! `cache` (a reduced base on disk), `mips` (the view below 1:1
 //! drawn from the picture's reduced levels: what they cost to make
-//! and to draw, and how near the picture is).
+//! and to draw, and how near the picture is), and `device` (the
+//! picture kept on the device from the demosaic to the sharpen).
 
 use std::path::Path;
 use std::time::Instant;
@@ -25,7 +26,7 @@ use greycard_core::develop::ca::CaOptions;
 use greycard_core::develop::reduced::bin_mosaic;
 use greycard_core::develop::sharpen::{Radius, SharpenOptions, Threshold};
 use greycard_core::develop::{self as dev, DevelopSettings, Prepared};
-use greycard_gpu::{Context, probe};
+use greycard_gpu::{Context, DeviceDemosaic, IntoWorking, probe};
 use rayon::prelude::*;
 
 /// The process's physical footprint in bytes: on Apple silicon the
@@ -1692,11 +1693,301 @@ fn mips(ctx: &Context, path: &Path) {
     }
 }
 
+/// The demosaic a prepared frame runs, as the device's entry that
+/// leaves its picture there takes it.
+fn device_method(prepared: &Prepared, s: &DevelopSettings) -> DeviceDemosaic {
+    use greycard_core::DemosaicMethod as M;
+    let contrast = || dev::dual_contrast(s, prepared.noise.as_ref(), prepared.gains);
+    match prepared.demosaic {
+        M::Rcd => DeviceDemosaic::Rcd,
+        M::Vng4 => DeviceDemosaic::Vng4,
+        M::Amaze => DeviceDemosaic::Amaze,
+        M::RcdVng4 => DeviceDemosaic::RcdDual(contrast()),
+        M::AmazeVng4 => DeviceDemosaic::AmazeDual(contrast()),
+        m => panic!("{} has no device version", m.name()),
+    }
+}
+
+/// The probe's split of one run of a stage.
+type Split = Vec<(&'static str, probe::Entry)>;
+
+/// The least time each named stage took over the runs, in the order
+/// first seen, with the probe's split of that run.
+#[derive(Default)]
+struct Stages(
+    Vec<(String, f64, Split)>,
+    /// Each stage's peak footprint, where they are asked for.
+    Option<Vec<(String, u64)>>,
+);
+
+impl Stages {
+    /// Stages whose peak footprint is sampled as they run.
+    fn with_peaks() -> Self {
+        Self(Vec::new(), Some(Vec::new()))
+    }
+
+    /// Run a stage, keep its time where it is the least so far.
+    fn run<T>(&mut self, name: &str, f: impl FnOnce() -> T) -> T {
+        if let Some(peaks) = &mut self.1 {
+            let (out, peak) = peak_during(f);
+            peaks.push((name.to_string(), peak));
+            return out;
+        }
+        let _ = probe::take();
+        let started = Instant::now();
+        let out = f();
+        let t = started.elapsed().as_secs_f64();
+        let split = probe::take();
+        match self.0.iter_mut().find(|(n, ..)| n == name) {
+            Some(best) if best.1 <= t => {}
+            Some(best) => (best.1, best.2) = (t, split),
+            None => self.0.push((name.to_string(), t, split)),
+        }
+        out
+    }
+
+    fn of(&self, name: &str) -> f64 {
+        self.0
+            .iter()
+            .find(|(n, ..)| n == name)
+            .map_or(0.0, |(_, t, _)| *t)
+    }
+
+    fn print_peaks(&self) {
+        for (name, peak) in self.1.iter().flatten() {
+            println!("  {name:<46} peak {:5.2} GB", gb(*peak));
+        }
+    }
+
+    fn print(&self) {
+        for (name, t, split) in &self.0 {
+            println!("  {name:<46} {t:7.3} s");
+            for (kind, e) in split {
+                println!(
+                    "      {kind:<42} {:7.3} s  {:8.1} MiB  x{}",
+                    e.seconds,
+                    e.bytes as f64 / (1 << 20) as f64,
+                    e.count
+                );
+            }
+        }
+    }
+}
+
+/// Let the device go of what it only waits to free, and the footprint
+/// after.
+fn settled(ctx: &Context) -> u64 {
+    ctx.release();
+    for _ in 0..2 {
+        let _ = ctx.device().poll(wgpu::PollType::wait_indefinitely());
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    footprint()
+}
+
+/// The open with the picture kept on the device from the demosaic to
+/// the sharpen, against the open as it is: each stage's least time of
+/// three, the two sharpened pictures compared, and the peak footprint
+/// of each. The automatic CA is left out of both, since it reads the
+/// mosaic back and is the same work either way.
+fn device(ctx: &Context, path: &Path) {
+    const RUNS: usize = 3;
+    let s = DevelopSettings {
+        chromatic_aberration: None,
+        ..settings()
+    };
+    assert!(
+        s.profile.is_none(),
+        "a camera profile's map is the host's: not moved onto the device"
+    );
+    let frame = greycard_core::decode::decode_path(path).expect("decoding");
+    let mut prepared = dev::prepare_before_ca(&frame, &s, false).expect("preparing");
+    prepared.ca_reference = None;
+    drop(frame);
+    let pattern = prepared.pattern.clone().expect("a mosaic");
+    let (w, h) = (prepared.width, prepared.height);
+    let to = IntoWorking {
+        matrix: prepared.white_balance.matrix_f32(),
+        orientation: prepared.orientation,
+    };
+    let method = device_method(&prepared, &s);
+    let (radius, clip_level) = (prepared.sharpen_radius, prepared.clip_level());
+    let before = footprint();
+    println!(
+        "{w} x {h} = {:.1} MP, demosaic {}, orientation {:?}, {:.0} MiB a picture; CA off both ways",
+        (w * h) as f64 / 1e6,
+        prepared.demosaic.name(),
+        prepared.orientation,
+        (w * h * 12) as f64 / (1 << 20) as f64
+    );
+    // The pipelines are built, and the first run's cost paid, before
+    // anything is timed.
+    drop(
+        ctx.demosaic_into_working(&prepared.samples, w, h, &pattern, method, &to)
+            .expect("the demosaic into the working space"),
+    );
+    drop(demosaic_on_device(ctx, &prepared, &s));
+
+    // Today's: the demosaic read back, the move on the CPU, the upload.
+    let today = |stages: &mut Stages| {
+        let rgb = stages.run("demosaic on the device, read back", || {
+            demosaic_on_device(ctx, &prepared, &s)
+        });
+        let light = prepared.clone_light_sized();
+        let developed = stages.run("move into the working space, on the CPU", || {
+            dev::finish(light, rgb, None, None, &s).expect("finishing")
+        });
+        let image = stages.run("upload", || {
+            ctx.upload(&developed.image).expect("uploading")
+        });
+        (developed.image, image)
+    };
+    // On the device: the demosaic's bands straight into the picture.
+    let kept = |stages: &mut Stages| {
+        stages.run("demosaic into the working space, on the device", || {
+            ctx.demosaic_into_working(&prepared.samples, w, h, &pattern, method, &to)
+                .expect("the demosaic into the working space")
+        })
+    };
+    let sharpened = |stages: &mut Stages, image: &greycard_gpu::Image| {
+        let out = ctx.viewport_texture(image.width(), image.height());
+        stages.run("sharpen, 20 iterations", || {
+            ctx.sharpen(image, None, &sharpen_options(20), radius, clip_level, &out)
+                .expect("sharpening")
+        })
+    };
+
+    let (mut a, mut b) = (Stages::default(), Stages::default());
+    let (mut a_first, mut b_first, mut b_whole) = (f64::MAX, f64::MAX, f64::MAX);
+    for _ in 0..RUNS {
+        let started = Instant::now();
+        let (base, image) = today(&mut a);
+        sharpened(&mut a, &image);
+        a_first = a_first.min(started.elapsed().as_secs_f64());
+        drop((base, image));
+        settled(ctx);
+
+        let started = Instant::now();
+        let image = kept(&mut b);
+        sharpened(&mut b, &image);
+        b_first = b_first.min(started.elapsed().as_secs_f64());
+        // The host's copy of the base, read back once the first picture
+        // is out.
+        let base = b.run("read the base back, after the first picture", || {
+            ctx.download(&image).expect("reading back")
+        });
+        b_whole = b_whole.min(started.elapsed().as_secs_f64());
+        drop((base, image));
+        settled(ctx);
+    }
+    println!("-- as it is: least of {RUNS} a stage");
+    a.print();
+    println!("-- kept on the device: least of {RUNS} a stage");
+    b.print();
+    let back = b.of("read the base back, after the first picture");
+    println!("-- from the prepared mosaic, least of {RUNS} whole runs");
+    println!("  as it is, to the first picture               {a_first:7.3} s");
+    println!(
+        "  on the device, to the first picture          {b_first:7.3} s   ({:+.3} s)",
+        b_first - a_first
+    );
+    println!(
+        "  on the device, and the base read back        {b_whole:7.3} s   ({:+.3} s; the read back {back:.3} s)",
+        b_whole - a_first
+    );
+
+    // The peak footprint of each stage, each way from the same resting
+    // state.
+    let rest = settled(ctx);
+    println!(
+        "-- footprint: {:.2} GB with the prepared mosaic before the device ran, {:.2} GB at rest after",
+        gb(before),
+        gb(rest)
+    );
+    let mut peaks = Stages::with_peaks();
+    let (base, image) = today(&mut peaks);
+    sharpened(&mut peaks, &image);
+    drop((base, image));
+    println!("-- as it is");
+    peaks.print_peaks();
+    settled(ctx);
+    let mut peaks = Stages::with_peaks();
+    let image = kept(&mut peaks);
+    sharpened(&mut peaks, &image);
+    let base = peaks.run("read the base back, after the first picture", || {
+        ctx.download(&image).expect("reading back")
+    });
+    drop((base, image));
+    println!("-- kept on the device");
+    peaks.print_peaks();
+    settled(ctx);
+    let mut none = Stages::default();
+
+    // The pictures both ways: the base, then the sharpened one in full
+    // floats.
+    println!("-- the pictures both ways, in 8-bit levels");
+    let sharp = |image: &greycard_gpu::Image| {
+        let (rgb, stats, _) = ctx
+            .sharpen_to_image(
+                image,
+                None,
+                &sharpen_options(20),
+                radius,
+                clip_level,
+                true,
+                false,
+            )
+            .expect("sharpening");
+        let picture = ctx.download(&rgb.expect("applied")).expect("reading back");
+        (picture, stats)
+    };
+    let (base_a, image_a) = today(&mut none);
+    let (sharp_a, stats_a) = sharp(&image_a);
+    drop(image_a);
+    settled(ctx);
+    let image_b = kept(&mut none);
+    let base_b = ctx.download(&image_b).expect("reading back");
+    apart("the base, on the device against as it is", &base_b, &base_a);
+    let most = |x: &WorkingImage, y: &WorkingImage| {
+        x.data
+            .par_iter()
+            .zip(&y.data)
+            .map(|(p, q)| (p - q).abs())
+            .reduce(|| 0.0, f32::max)
+    };
+    let differing = base_a
+        .data
+        .par_iter()
+        .zip(&base_b.data)
+        .filter(|(p, q)| p.to_bits() != q.to_bits())
+        .count();
+    println!(
+        "   the base: at most {:e} apart in linear floats; {:.3} % of samples not the same bits",
+        most(&base_a, &base_b),
+        differing as f64 * 100.0 / base_a.data.len() as f64
+    );
+    drop((base_a, base_b));
+    let (sharp_b, stats_b) = sharp(&image_b);
+    apart(
+        "sharpened, on the device against as it is",
+        &sharp_b,
+        &sharp_a,
+    );
+    println!(
+        "   sharpened: at most {:e} apart in linear floats; radius {} and {}, threshold {} and {}",
+        most(&sharp_a, &sharp_b),
+        stats_a.radius,
+        stats_b.radius,
+        stats_a.threshold,
+        stats_b.threshold
+    );
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let (Some(path), Some(which)) = (args.next(), args.next()) else {
         eprintln!(
-            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance|prepare|view|mips"
+            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance|prepare|view|mips|device"
         );
         std::process::exit(2);
     };
@@ -1723,6 +2014,7 @@ fn main() {
         "view" => view(&ctx, path),
         "balance" => balance(&ctx, path),
         "mips" => mips(&ctx, path),
+        "device" => device(&ctx, path),
         other => panic!("no experiment named {other}"),
     }
 }
