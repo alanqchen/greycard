@@ -534,6 +534,12 @@ impl Prepared {
     pub fn noise_model(&self) -> Option<noise::NoiseModel> {
         self.noise.map(|e| e.model.after_gains(self.gains))
     }
+
+    /// The level a sample counts as clipped at, in the samples' units:
+    /// what [`finish`] hands on as [`Developed::clip_level`].
+    pub fn clip_level(&self) -> f32 {
+        self.ceiling * CLIP_FRACTION
+    }
 }
 
 /// A lateral chromatic aberration correction with [`ca::correct_ca`]'s
@@ -995,7 +1001,7 @@ pub fn finish(
             .apply(&mut image);
     }
     let image = orient(image, prepared.orientation);
-    let clip_level = prepared.ceiling * CLIP_FRACTION;
+    let clip_level = prepared.clip_level();
     Ok(Developed {
         image,
         white_balance: prepared.white_balance,
