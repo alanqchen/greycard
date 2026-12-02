@@ -4,9 +4,8 @@
 // from the reference's own table, in its order; see `demosaic.rs` for
 // where the two can differ.
 //
-// Planes: `plane_a` and `plane_d` the interpolated greens of red rows
-// and of blue rows, `plane_c` the VNG green; `rgb` the result, or the
-// detail result it is blended into.
+// Planes: `plane_c` the VNG green; `rgb` the result, or the detail
+// result it is blended into.
 
 const VNG_BORDER: i32 = 3;
 
@@ -14,80 +13,58 @@ fn fc4(x: i32, y: i32) -> u32 {
     return params.fc4[phase(x, y)];
 }
 
-// Color `c` at a site one in from the edge: the sample where the site
-// has it, else the 3x3 mean with cardinal neighbors weighted 2.
-fn vng_plane(c: u32, x: i32, y: i32) -> f32 {
-    if fc4(x, y) == c {
-        return s(x, y);
-    }
-    var sum = 0.0;
-    var weight = 0.0;
-    for (var dy = -1; dy <= 1; dy++) {
-        for (var dx = -1; dx <= 1; dx++) {
-            if (dy == 0 && dx == 0) || fc4(x + dx, y + dy) != c {
-                continue;
-            }
-            let w = f32(1u << (u32(dy == 0) + u32(dx == 0)));
-            sum += w * s(x + dx, y + dy);
-            weight += w;
-        }
-    }
-    return sum / weight;
+fn vng_pair(a: f32, b: f32) -> f32 {
+    return (2.0 * a + 2.0 * b) / 4.0;
 }
 
-// The two green planes, where the interior reads them.
-@compute @workgroup_size(16, 16)
-fn vng_planes(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !inside(id) {
-        return;
-    }
-    let x = i32(id.x);
-    let y = i32(id.y);
-    var one = 0.0;
-    var three = 0.0;
-    if interior(x, y, 1) {
-        one = vng_plane(1u, x, y);
-        three = vng_plane(3u, x, y);
-    }
-    plane_a[at(x, y)] = one;
-    plane_d[at(x, y)] = three;
+fn vng_quad(a: f32, b: f32, c: f32, d: f32) -> f32 {
+    return (a + b + c + d) / 4.0;
 }
 
-fn green_plane(c: u32, x: i32, y: i32) -> f32 {
-    if c == 1u {
-        return plane_a[at(x, y)];
-    }
-    return plane_d[at(x, y)];
-}
-
-const CHOOD = array<vec2<i32>, 8>(
-    vec2<i32>(-1, -1),
-    vec2<i32>(0, -1),
-    vec2<i32>(1, -1),
-    vec2<i32>(1, 0),
-    vec2<i32>(1, 1),
-    vec2<i32>(0, 1),
-    vec2<i32>(-1, 1),
-    vec2<i32>(-1, 0),
-);
-
-// The VNG green at an interior site: the gradients summed term by term
-// in the reference's order, the directions under the threshold, and
-// the mean color difference over them.
+// The VNG green at an interior site, from the 25 samples around it
+// alone.
+//
+// The gradients: the reference's terms are the same at every phase of
+// a Bayer mosaic (a term is kept where its two samples are one color,
+// which is where they are an even step apart), so they are written out
+// here by `demosaic.rs` from the reference's own table, each
+// direction's sum in the reference's order, in place of a loop over
+// the table.
+//
+// The color differences: the reference reads two planes of
+// interpolated green at the eight neighbors (`Mosaic::plane`: the
+// sample where the neighbor is that green, else the mean of that green
+// around it, cardinal neighbors weighted 2). Which samples those are
+// depends only on whether the site is green, so they are taken here
+// from the same 25, with the reference's sums in its order.
 fn vng_green_at(x: i32, y: i32) -> f32 {
-    var gval = array<f32, 8>(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-    let p = phase(x, y);
-    let start = params.term_start[p];
-    let count = params.term_count[p];
-    for (var k = 0u; k < count; k++) {
-        let t = terms[start + k];
-        let diff = abs(s(x + t.d1.y, y + t.d1.x) - s(x + t.d2.y, y + t.d2.x)) * t.weight;
-        for (var g = 0u; g < 8u; g++) {
-            if ((t.grads >> g) & 1u) != 0u {
-                gval[g] += diff;
-            }
-        }
-    }
+    // `s{i}{j}`: the sample `i - 2` across and `j - 2` down.
+    let s00 = s(x - 2, y - 2);
+    let s10 = s(x - 1, y - 2);
+    let s20 = s(x, y - 2);
+    let s30 = s(x + 1, y - 2);
+    let s40 = s(x + 2, y - 2);
+    let s01 = s(x - 2, y - 1);
+    let s11 = s(x - 1, y - 1);
+    let s21 = s(x, y - 1);
+    let s31 = s(x + 1, y - 1);
+    let s41 = s(x + 2, y - 1);
+    let s02 = s(x - 2, y);
+    let s12 = s(x - 1, y);
+    let s22 = s(x, y);
+    let s32 = s(x + 1, y);
+    let s42 = s(x + 2, y);
+    let s03 = s(x - 2, y + 1);
+    let s13 = s(x - 1, y + 1);
+    let s23 = s(x, y + 1);
+    let s33 = s(x + 1, y + 1);
+    let s43 = s(x + 2, y + 1);
+    let s04 = s(x - 2, y + 2);
+    let s14 = s(x - 1, y + 2);
+    let s24 = s(x, y + 2);
+    let s34 = s(x + 1, y + 2);
+    let s44 = s(x + 2, y + 2);
+//#vng_gradients
     var lo = gval[0];
     var hi = gval[0];
     for (var g = 1u; g < 8u; g++) {
@@ -95,9 +72,37 @@ fn vng_green_at(x: i32, y: i32) -> f32 {
         hi = max(hi, gval[g]);
     }
     let thold = lo + hi * 0.5;
-    let own = s(x, y);
-    let c = fc4(x, y);
-    let green = (c & 1u) == 1u;
+    let own = s22;
+    let green = (fc4(x, y) & 1u) == 1u;
+    // Two steps on in each direction, in `CHOOD`'s order: the site's
+    // own color.
+    let two = array<f32, 8>(s00, s20, s40, s42, s44, s24, s04, s02);
+    // The green the reference reads at each neighbor: at a green site
+    // the other green, at a red or blue one the sum of the two.
+    var near: array<f32, 8>;
+    if green {
+        near = array<f32, 8>(
+            s11,
+            vng_pair(s11, s31),
+            s31,
+            vng_pair(s31, s33),
+            s33,
+            vng_pair(s13, s33),
+            s13,
+            vng_pair(s11, s13),
+        );
+    } else {
+        near = array<f32, 8>(
+            vng_pair(s10, s12) + vng_pair(s01, s21),
+            s21 + vng_quad(s10, s30, s12, s32),
+            vng_pair(s30, s32) + vng_pair(s21, s41),
+            s32 + vng_quad(s21, s41, s23, s43),
+            vng_pair(s32, s34) + vng_pair(s23, s43),
+            s23 + vng_quad(s12, s32, s14, s34),
+            vng_pair(s12, s14) + vng_pair(s03, s23),
+            s12 + vng_quad(s01, s21, s03, s23),
+        );
+    }
     var sum0 = 0.0;
     var sum1 = 0.0;
     var num = 0u;
@@ -105,15 +110,8 @@ fn vng_green_at(x: i32, y: i32) -> f32 {
         if gval[g] > thold {
             continue;
         }
-        let d = CHOOD[g];
-        let nx = x + d.x;
-        let ny = y + d.y;
-        sum0 += own + s(x + 2 * d.x, y + 2 * d.y);
-        if green {
-            sum1 += green_plane(c ^ 2u, nx, ny);
-        } else {
-            sum1 += green_plane(1u, nx, ny) + green_plane(3u, nx, ny);
-        }
+        sum0 += own + two[g];
+        sum1 += near[g];
         num++;
     }
     if green {

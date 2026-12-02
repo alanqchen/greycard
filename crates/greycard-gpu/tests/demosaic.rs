@@ -191,6 +191,33 @@ fn vng4_matches_the_reference_on_every_layout() {
     }
 }
 
+/// VNG4's green written out from its 25 samples is the kernel it
+/// replaced (the table of terms and the planes of interpolated green)
+/// to rounding: the same sums in the same order, which a compiler free
+/// to reassociate them (Metal's) can round an ULP or two apart.
+#[test]
+fn vng4_is_what_its_first_kernels_made() {
+    let Some(ctx) = context() else {
+        return;
+    };
+    for (k, name) in BAYER.iter().enumerate() {
+        let p = pattern(name);
+        for (w, h, noise) in [(97, 83, 0.0), (64, 48, 0.02), (130, 70, 0.005)] {
+            let m = mosaic(w, h, &p, noise, 11 + k as u64);
+            ctx.use_unoptimized_demosaic_kernels(true);
+            let before = ctx.demosaic_vng4(&m, w, h, &p).unwrap();
+            ctx.use_unoptimized_demosaic_kernels(false);
+            let after = ctx.demosaic_vng4(&m, w, h, &p).unwrap();
+            let (worst, at, over) = apart(&before, &after, w, VNG4_TOLERANCE);
+            println!("VNG4 {name} {w}x{h} noise {noise}: largest {worst:e} at {at:?}");
+            assert_eq!(
+                over, 0,
+                "VNG4 {name} {w}x{h}: {over} values past {VNG4_TOLERANCE}, largest {worst} at {at:?}"
+            );
+        }
+    }
+}
+
 /// The dual's mask adds the cube root and the blur to RCD's roundings,
 /// and a lightness on a half unit of L* may take the next entry of the
 /// threshold table: a step the size of the table's there, times how

@@ -146,18 +146,79 @@ pub(crate) struct Pipelines {
     layout: wgpu::BindGroupLayout,
     rcd: [wgpu::ComputePipeline; 6],
     mask: [wgpu::ComputePipeline; 4],
-    vng4: [wgpu::ComputePipeline; 3],
+    vng4: [wgpu::ComputePipeline; 2],
+    /// VNG4 as first written, for [`Context::use_unoptimized_demosaic_kernels`].
+    vng4_before: [wgpu::ComputePipeline; 3],
 }
+
+/// The kernels of each algorithm, in the order they run.
+const RCD_KERNELS: [&str; 6] = [
+    "rcd_vh",
+    "rcd_lpf",
+    "rcd_green",
+    "rcd_pq",
+    "rcd_other",
+    "rcd_rgb",
+];
+const MASK_KERNELS: [&str; 4] = [
+    "dual_lightness",
+    "dual_mask",
+    "dual_blur_rows",
+    "dual_blur_columns",
+];
+const VNG4_KERNELS: [&str; 2] = ["vng_green", "vng_rgb"];
+const VNG4_KERNELS_BEFORE: [&str; 3] = ["vng_planes_before", "vng_green_before", "vng_rgb"];
 
 /// The module: the shared bindings, then each algorithm's kernels.
 fn source() -> String {
     [
         include_str!("demosaic.wgsl"),
         include_str!("rcd.wgsl"),
-        include_str!("vng4.wgsl"),
+        &include_str!("vng4.wgsl").replace("//#vng_gradients", &vng_gradients()),
+        include_str!("vng4_before.wgsl"),
         include_str!("dual.wgsl"),
     ]
     .join("\n")
+}
+
+/// The gradient terms the shader has written out: the reference's for
+/// a Bayer mosaic, which are the same at every phase of every layout.
+/// A run checks its own pattern's against them.
+fn written_terms() -> Vec<vng4::GradientTerm> {
+    let (_, [[terms, _], _]) =
+        vng4::gradient_terms(&CfaPattern::rggb()).expect("RGGB is a Bayer pattern");
+    terms
+}
+
+/// VNG4's eight gradients as WGSL, for `vng_green_at`: a line a term
+/// over that kernel's samples, then each direction's sum of its terms
+/// in the reference's order.
+fn vng_gradients() -> String {
+    use std::fmt::Write;
+    let terms = written_terms();
+    let sample = |(dy, dx): (i32, i32)| format!("s{}{}", dx + 2, dy + 2);
+    let mut out = String::new();
+    for (k, t) in terms.iter().enumerate() {
+        let diff = format!("abs({} - {})", sample(t.d1), sample(t.d2));
+        if t.weight == 1.0 {
+            writeln!(out, "    let t{k} = {diff};")
+        } else {
+            writeln!(out, "    let t{k} = {diff} * {:?};", t.weight)
+        }
+        .expect("writing to a string");
+    }
+    out.push_str("    let gval = array<f32, 8>(\n");
+    for g in 0..8 {
+        let sum: Vec<String> = terms
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| (t.grads >> g) & 1 != 0)
+            .map(|(k, _)| format!("t{k}"))
+            .collect();
+        writeln!(out, "        {},", sum.join(" + ")).expect("writing to a string");
+    }
+    out.push_str("    );");
+    out
 }
 
 impl Pipelines {
@@ -188,23 +249,10 @@ impl Pipelines {
         });
         let make = |entry: &str| pipeline(device, &module, &pl, entry);
         Self {
-            rcd: [
-                "rcd_vh",
-                "rcd_lpf",
-                "rcd_green",
-                "rcd_pq",
-                "rcd_other",
-                "rcd_rgb",
-            ]
-            .map(make),
-            mask: [
-                "dual_lightness",
-                "dual_mask",
-                "dual_blur_rows",
-                "dual_blur_columns",
-            ]
-            .map(make),
-            vng4: ["vng_planes", "vng_green", "vng_rgb"].map(make),
+            rcd: RCD_KERNELS.map(make),
+            mask: MASK_KERNELS.map(make),
+            vng4: VNG4_KERNELS.map(make),
+            vng4_before: VNG4_KERNELS_BEFORE.map(make),
             layout,
         }
     }
@@ -219,6 +267,16 @@ impl Context {
     pub fn limit_demosaic_bands(&self, rows: Option<usize>) {
         self.demosaic_rows
             .store(rows.unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The demosaic's kernels as they were before they were made
+    /// faster (VNG4's green from its table of terms and its planes of
+    /// interpolated green, in `vng4_before.wgsl`), for timing the two
+    /// in one process and comparing their pictures.
+    #[doc(hidden)]
+    pub fn use_unoptimized_demosaic_kernels(&self, on: bool) {
+        self.demosaic_unoptimized
+            .store(on, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// Buffers of at most `rows` rows for a detail result kept on the
@@ -597,6 +655,18 @@ impl Context {
                 .rgb_index()
                 .expect("a Bayer pattern is RGB") as u32
         };
+        let unoptimized = self
+            .demosaic_unoptimized
+            .load(std::sync::atomic::Ordering::Relaxed);
+        // `vng_green` has the terms written out, the same for every
+        // phase; a pattern whose terms were not those would be the
+        // CPU's.
+        let written = written_terms();
+        if phase_terms.iter().flatten().any(|t| *t != written) {
+            return Err(Error::Unsupported(format!(
+                "VNG4's gradient terms for {pattern} are not the ones the shader has"
+            )));
+        }
         let mut terms: Vec<Term> = Vec::new();
         let mut term_start = [0u32; 4];
         let mut term_count = [0u32; 4];
@@ -745,24 +815,44 @@ impl Context {
             if let Some(start) = start {
                 start.copy_out(&mut encoder, top, bottom, &rgb, 0);
             }
-            {
-                let mut pass = encoder.begin_compute_pass(&Default::default());
-                pass.set_bind_group(0, &bind, &[]);
-                let (gx, gy) = (groups(width as u32, 16), groups(band as u32, 16));
-                let mut run = |kernels: &[wgpu::ComputePipeline]| {
-                    for k in kernels {
-                        pass.set_pipeline(k);
+            let mut kernels: Vec<(&'static str, &wgpu::ComputePipeline)> = Vec::new();
+            if mode != Mode::Vng4 && start.is_none() {
+                kernels.extend(RCD_KERNELS.iter().copied().zip(&p.rcd));
+            }
+            if mode == Mode::Dual {
+                kernels.extend(MASK_KERNELS.iter().copied().zip(&p.mask));
+            }
+            if mode != Mode::Rcd && unoptimized {
+                kernels.extend(VNG4_KERNELS_BEFORE.iter().copied().zip(&p.vng4_before));
+            } else if mode != Mode::Rcd {
+                kernels.extend(VNG4_KERNELS.iter().copied().zip(&p.vng4));
+            }
+            let (gx, gy) = (groups(width as u32, 16), groups(band as u32, 16));
+            if crate::probe::on() {
+                // A kernel a submission, each waited for, so the probe
+                // has every kernel's own time.
+                let before = std::mem::replace(&mut encoder, self.encoder("demosaic"));
+                self.queue.submit(Some(before.finish()));
+                let _ = self.wait();
+                for (name, kernel) in &kernels {
+                    let mut one = self.encoder("demosaic");
+                    {
+                        let mut pass = one.begin_compute_pass(&Default::default());
+                        pass.set_bind_group(0, &bind, &[]);
+                        pass.set_pipeline(kernel);
                         pass.dispatch_workgroups(gx, gy, 1);
                     }
-                };
-                if mode != Mode::Vng4 && start.is_none() {
-                    run(&p.rcd);
+                    let sent = self.queue.submit(Some(one.finish()));
+                    crate::probe::time(name, 0, || {
+                        let _ = self.wait_for(sent);
+                    });
                 }
-                if mode == Mode::Dual {
-                    run(&p.mask);
-                }
-                if mode != Mode::Rcd {
-                    run(&p.vng4);
+            } else {
+                let mut pass = encoder.begin_compute_pass(&Default::default());
+                pass.set_bind_group(0, &bind, &[]);
+                for (_, kernel) in &kernels {
+                    pass.set_pipeline(kernel);
+                    pass.dispatch_workgroups(gx, gy, 1);
                 }
             }
             let (offset, bytes) = ((y0 - top) as u64 * row_bytes, (y1 - y0) as u64 * row_bytes);
@@ -972,6 +1062,35 @@ mod tests {
         )
         .validate(&module)
         .unwrap_or_else(|e| panic!("demosaic: {e:?}"));
+    }
+
+    /// The terms the shader has written out are every phase's of
+    /// every Bayer layout, and each direction has some.
+    #[test]
+    fn the_written_terms_are_every_phase_s() {
+        use greycard_core::raw::{CfaColor::*, CfaPattern};
+        let written = super::written_terms();
+        for colors in [
+            [Red, Green, Green, Blue],
+            [Blue, Green, Green, Red],
+            [Green, Red, Blue, Green],
+            [Green, Blue, Red, Green],
+        ] {
+            let pattern = CfaPattern::new(2, 2, colors.to_vec()).unwrap();
+            let (_, terms) = super::vng4::gradient_terms(&pattern).unwrap();
+            for phase in terms.iter().flatten() {
+                assert_eq!(*phase, written, "{pattern}");
+            }
+        }
+        for g in 0..8 {
+            assert!(written.iter().any(|t| (t.grads >> g) & 1 != 0));
+        }
+        // No sample further than the 25 the kernel loads.
+        for t in &written {
+            for d in [t.d1.0, t.d1.1, t.d2.0, t.d2.1] {
+                assert!((-2..=2).contains(&d));
+            }
+        }
     }
 
     /// The uniform and the term sit where the WGSL puts them.

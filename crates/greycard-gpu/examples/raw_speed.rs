@@ -1983,17 +1983,114 @@ fn device(ctx: &Context, path: &Path) {
     );
 }
 
+/// How many samples of two pictures differ in their bits, and the
+/// most they differ by.
+fn bits_apart(a: &[f32], b: &[f32]) -> String {
+    let (differing, largest) = a
+        .par_iter()
+        .zip(b)
+        .filter(|(a, b)| a.to_bits() != b.to_bits())
+        .map(|(a, b)| (1usize, (a - b).abs()))
+        .reduce(|| (0, 0.0), |a, b| (a.0 + b.0, a.1.max(b.1)));
+    if differing == 0 {
+        return "bit-identical".to_string();
+    }
+    format!(
+        "{differing} of {} samples differ, by at most {largest:e}",
+        a.len()
+    )
+}
+
+/// The CPU reference's demosaic of a prepared frame.
+fn cpu_demosaic(prepared: &Prepared, s: &DevelopSettings) -> Vec<f32> {
+    use greycard_core::DemosaicMethod as M;
+    use greycard_core::develop::{amaze, dual, rcd, vng4};
+    let pattern = prepared.pattern.as_ref().expect("a mosaic");
+    let (samples, w, h) = (&prepared.samples, prepared.width, prepared.height);
+    let contrast = dev::dual_contrast(s, prepared.noise.as_ref(), prepared.gains);
+    match prepared.demosaic {
+        M::Rcd => rcd::demosaic_rcd(samples, w, h, pattern),
+        M::Vng4 => vng4::demosaic_vng4(samples, w, h, pattern),
+        M::Amaze => amaze::demosaic_amaze(samples, w, h, pattern),
+        M::RcdVng4 => {
+            dual::demosaic_dual(samples, w, h, pattern, M::Rcd, contrast).map(|(rgb, _)| rgb)
+        }
+        M::AmazeVng4 => {
+            dual::demosaic_dual(samples, w, h, pattern, M::Amaze, contrast).map(|(rgb, _)| rgb)
+        }
+        m => panic!("{} has no device version", m.name()),
+    }
+    .expect("the reference's demosaic")
+}
+
 /// Each demosaic on the device over the whole mosaic, read back: its
-/// time, for what the blend of two costs over each alone.
+/// time with the kernels as they were (`before`) and as they are
+/// (`after`), a run of each in turn `GREYCARD_RUNS` times over (5), and
+/// how far apart the two pictures are. With the probe on, the split of
+/// each over its runs.
 fn demosaics(ctx: &Context, path: &Path) {
     use greycard_core::DemosaicMethod as M;
     let s = settings();
+    let runs: usize = std::env::var("GREYCARD_RUNS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(5);
     let frame = greycard_core::decode::decode_path(path).expect("decoding");
     let mut prepared = dev::prepare_before_ca(&frame, &s, false).expect("preparing");
     prepared.ca_reference = None;
+    println!(
+        "{} x {}, {runs} runs of each in turn; seconds, least (median)",
+        prepared.width, prepared.height
+    );
     for method in [M::Rcd, M::Vng4, M::Amaze, M::RcdVng4, M::AmazeVng4] {
         prepared.demosaic = method;
-        timed(method.name(), 3, || demosaic_on_device(ctx, &prepared, &s));
+        let _ = probe::take();
+        let mut times = [Vec::new(), Vec::new()];
+        let mut splits: [Split; 2] = Default::default();
+        let mut pictures = [Vec::new(), Vec::new()];
+        for _ in 0..runs {
+            for (k, unoptimized) in [true, false].into_iter().enumerate() {
+                ctx.use_unoptimized_demosaic_kernels(unoptimized);
+                pictures[k] = Vec::new();
+                let started = Instant::now();
+                pictures[k] = demosaic_on_device(ctx, &prepared, &s);
+                times[k].push(started.elapsed().as_secs_f64());
+                for (kind, e) in probe::take() {
+                    match splits[k].iter_mut().find(|(name, _)| *name == kind) {
+                        Some((_, sum)) => sum.seconds += e.seconds,
+                        None => splits[k].push((kind, e)),
+                    }
+                }
+            }
+        }
+        ctx.use_unoptimized_demosaic_kernels(false);
+        for t in &mut times {
+            t.sort_by(f64::total_cmp);
+        }
+        println!(
+            "{:<12} before {:6.3} ({:6.3})  after {:6.3} ({:6.3})  x{:4.2}  {}",
+            method.name(),
+            times[0][0],
+            times[0][runs / 2],
+            times[1][0],
+            times[1][runs / 2],
+            times[0][0] / times[1][0],
+            bits_apart(&pictures[0], &pictures[1])
+        );
+        if std::env::var_os("GREYCARD_CPU").is_some() {
+            let cpu = cpu_demosaic(&prepared, &s);
+            for (name, picture) in ["before", "after"].iter().zip(&pictures) {
+                println!(
+                    "    {name:<7} against the CPU: {}",
+                    bits_apart(&cpu, picture)
+                );
+            }
+        }
+        for (name, split) in ["before", "after"].iter().zip(&splits) {
+            for (kind, e) in split {
+                println!("    {name:<7} {kind:<36} {:7.3} s", e.seconds / runs as f64);
+            }
+        }
     }
 }
 
