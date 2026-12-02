@@ -329,6 +329,69 @@ pub fn bands(image: &WorkingImage, wanted: Wanted) -> Bands {
     )
 }
 
+/// How far past a pixel the bands asked for read the picture of
+/// `width` by `height`: a band at a pixel is the whole picture's once
+/// the part it is made on reaches this far past it each way (or to the
+/// picture's edge), to the rounding of the running sums. Each guided
+/// filter reads two of its windows, the coarse ones a block more each
+/// time and one for the way back to full size; Clarity's top is two
+/// box means at Texture's radius, and Structure's is Clarity's base.
+pub fn bands_reach(width: usize, height: usize, wanted: Wanted) -> usize {
+    let (texture, clarity) = radii(width, height);
+    let steps = Steps::of(width, height);
+    let mut reach = 0;
+    if wanted.texture {
+        reach = 2 * texture + 1;
+    }
+    let clarity_reach = 2 * texture + 2 * clarity + 5 * steps.clarity + 1;
+    if wanted.clarity {
+        reach = reach.max(clarity_reach);
+    }
+    if wanted.structure {
+        reach = reach
+            .max(clarity_reach + 2 * structure_radius(width, height) + 5 * steps.structure + 1);
+    }
+    reach
+}
+
+/// The grid a part's corner is to sit on for [`bands_in`]: the coarse
+/// filters' blocks of the part are then the whole picture's.
+pub fn bands_grid(width: usize, height: usize) -> usize {
+    let steps = Steps::of(width, height);
+    steps.clarity.max(steps.structure)
+}
+
+/// [`bands`] of the part `[x0, y0, x1, y1]` of `image` alone, at the
+/// whole picture's radii and steps: each band the size of the part.
+/// With the part's corner on [`bands_grid`], a pixel [`bands_reach`]
+/// inside the part (or at the picture's own edge) has the whole
+/// picture's band, to the rounding of the running sums. An experiment
+/// (coverage culling of a mask's Detail); nothing calls it by default.
+pub fn bands_in(image: &WorkingImage, wanted: Wanted, [x0, y0, x1, y1]: [usize; 4]) -> Bands {
+    let (w, h) = (x1 - x0, y1 - y0);
+    let log = wanted.any().then(|| {
+        let mut log = vec![0.0f32; w * h];
+        log.par_chunks_mut(w.max(1))
+            .enumerate()
+            .for_each(|(y, row)| {
+                let from = &image.data[((y0 + y) * image.width + x0) * 3..][..w * 3];
+                for (l, px) in row.iter_mut().zip(from.as_chunks::<3>().0) {
+                    let y = LUMA[0] * px[0] + LUMA[1] * px[1] + LUMA[2] * px[2];
+                    *l = (y.max(FLOOR) / MID_GREY).log2();
+                }
+            });
+        log
+    });
+    let (texture, clarity) = radii(image.width, image.height);
+    let radii = [
+        texture,
+        clarity,
+        structure_radius(image.width, image.height),
+    ];
+    let steps = Steps::of(image.width, image.height);
+    run_bands_at(log, w, h, None, steps, wanted, radii)
+}
+
 /// [`local_contrast`], and the bands asked for beside it, read off the
 /// same filters the op ran: a band the op does not run for is made
 /// all the same when it is asked for.
@@ -381,12 +444,28 @@ fn run_bands(
     log: Option<Vec<f32>>,
     w: usize,
     h: usize,
-    mut apply: Option<(&mut WorkingImage, &LocalContrastOptions, f32)>,
+    apply: Option<(&mut WorkingImage, &LocalContrastOptions, f32)>,
     steps: Steps,
     wanted: Wanted,
 ) -> Bands {
+    let (texture, clarity) = radii(w, h);
+    let radii = [texture, clarity, structure_radius(w, h)];
+    run_bands_at(log, w, h, apply, steps, wanted, radii)
+}
+
+/// [`run_bands`] with the three radii given (Texture's, Clarity's,
+/// Structure's) rather than read off the size: a part of a picture
+/// takes the whole picture's.
+fn run_bands_at(
+    log: Option<Vec<f32>>,
+    w: usize,
+    h: usize,
+    mut apply: Option<(&mut WorkingImage, &LocalContrastOptions, f32)>,
+    steps: Steps,
+    wanted: Wanted,
+    [texture_radius, clarity_radius, structure_radius]: [usize; 3],
+) -> Bands {
     let mut bands = Bands::default();
-    let (texture_radius, clarity_radius) = radii(w, h);
     let amounts = apply
         .as_ref()
         .map_or(LocalContrastOptions::default(), |(_, o, _)| **o);
@@ -457,7 +536,7 @@ fn run_bands(
         log.par_iter_mut()
             .zip(scratch.a.par_iter())
             .for_each(|(l, &b)| *l = b);
-        let radius = structure_radius(w, h);
+        let radius = structure_radius;
         scratch.filter(&log, w, h, radius, STRUCTURE_EPSILON, steps.structure);
         if let Some((image, _, clip_level)) = apply.as_mut()
             && amounts.structure != 0.0
@@ -1844,5 +1923,52 @@ mod tests {
         assert_eq!(radii(4000, 6000), (3, 150));
         assert_eq!(radii(2000, 1333), (2, 50));
         assert_eq!(radii(100, 100), (MIN_TEXTURE_RADIUS, MIN_CLARITY_RADIUS));
+    }
+
+    /// The bands of a part of a picture, made on the part alone, are
+    /// the whole picture's wherever the part reaches as far past the
+    /// pixel as the filters read: on the exact filters, and on the
+    /// coarse ones with the part's corner on their grid.
+    #[test]
+    fn the_bands_of_a_part_are_the_whole_pictures() {
+        let wanted = Wanted {
+            texture: true,
+            clarity: true,
+            structure: true,
+        };
+        // 360 across takes the exact filters, 2700 Clarity's coarse one.
+        for (w, h) in [(360usize, 300usize), (2700, 1400)] {
+            let image = colored(w, h);
+            let whole = bands(&image, wanted);
+            let reach = bands_reach(w, h, wanted);
+            let grid = bands_grid(w, h);
+            // A pixel's worth of the picture, with the reach about it;
+            // the part's left and top at the picture's own on the
+            // small one, whose reach is most of it.
+            let inner = [w / 2, h / 2, w / 2 + 40, h / 2 + 30];
+            let part = [
+                inner[0].saturating_sub(reach) / grid * grid,
+                inner[1].saturating_sub(reach) / grid * grid,
+                (inner[2] + reach).min(w),
+                (inner[3] + reach).min(h),
+            ];
+            let made = bands_in(&image, wanted, part);
+            let pw = part[2] - part[0];
+            let mut worst = 0.0f32;
+            for (a, b) in [
+                (&whole.texture, &made.texture),
+                (&whole.clarity, &made.clarity),
+                (&whole.structure, &made.structure),
+            ] {
+                let (a, b) = (a.as_ref().unwrap(), b.as_ref().unwrap());
+                for y in inner[1]..inner[3] {
+                    for x in inner[0]..inner[2] {
+                        let d = a[y * w + x] - b[(y - part[1]) * pw + (x - part[0])];
+                        worst = worst.max(d.abs());
+                    }
+                }
+            }
+            assert!(worst < 2e-4, "{w}x{h}: {worst} stops apart");
+        }
     }
 }

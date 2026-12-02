@@ -585,6 +585,19 @@ impl crate::walk::Models for WorkerModels<'_> {
         self.ahead.0 = self.ahead.0.max(self.ahead.1 + unmade);
     }
 
+    fn detail_cover(
+        &mut self,
+        width: usize,
+        height: usize,
+    ) -> Option<greycard_render::detail::Cover> {
+        // The experiment's: a frame not turned, whose masks are where
+        // the edit has them.
+        if self.turn != 0 || !greycard_render::detail::Cover::asked() {
+            return None;
+        }
+        greycard_render::detail::Cover::of(&self.edit, width, height)
+    }
+
     fn rasters(
         &mut self,
         how: crate::stages::Masks,

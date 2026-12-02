@@ -83,6 +83,155 @@ pub struct DetailPlanes {
     pub wants: DetailWants,
 }
 
+/// Where the masks asking for their Detail have any weight, on a coarse
+/// grid over the developed picture: the most weight in each tile of
+/// [`Cover::TILE`] pixels. An experiment (`GREYCARD_COVERAGE_CULL`):
+/// the bands are made only over the tiles with any.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cover {
+    pub width: usize,
+    pub height: usize,
+    pub cols: usize,
+    pub rows: usize,
+    /// The most weight read in each tile, row by row, a tile beside a
+    /// covered one counted as covered.
+    pub most: Vec<f32>,
+}
+
+impl Cover {
+    /// A tile's side, in pixels of the developed picture.
+    pub const TILE: usize = 256;
+    /// The lattice a tile's weight is read on, in pixels.
+    const LATTICE: usize = 8;
+
+    /// The cover of `edit`'s masks that ask for their Detail on a
+    /// picture `width` by `height`, each mask's weight read on a
+    /// lattice of eight pixels and the covered tiles grown by one, so
+    /// a feathered edge between two lattice points is inside. None
+    /// when one of those masks holds a shape that is not worked out
+    /// from its numbers (a brush, a learned mask, a range) or is
+    /// refined: the whole frame then, as before.
+    pub fn of(edit: &greycard_edit::Edit, width: usize, height: usize) -> Option<Self> {
+        let asking: Vec<&greycard_edit::Adjustment> = edit
+            .adjustments
+            .iter()
+            .filter(|a| {
+                a.enabled && a.strength() > 0.0 && !a.mask.is_empty() && a.look.detail.enabled
+            })
+            .collect();
+        if width == 0 || height == 0 || asking.is_empty() {
+            return None;
+        }
+        let simple = asking.iter().all(|a| {
+            a.mask.refine == 0.0
+                && a.mask
+                    .live()
+                    .all(|(_, c)| !c.shape.is_raster() && !c.shape.is_range())
+        });
+        if !simple {
+            return None;
+        }
+        let (cols, rows) = (width.div_ceil(Self::TILE), height.div_ceil(Self::TILE));
+        let mut read = vec![0.0f32; cols * rows];
+        read.par_iter_mut().enumerate().for_each(|(i, most)| {
+            let (tx, ty) = (i % cols, i / cols);
+            let (x0, y0) = (tx * Self::TILE, ty * Self::TILE);
+            let (x1, y1) = ((x0 + Self::TILE).min(width), (y0 + Self::TILE).min(height));
+            let along =
+                |a: usize, b: usize| (a..b).step_by(Self::LATTICE).chain(std::iter::once(b - 1));
+            for y in along(y0, y1) {
+                for x in along(x0, x1) {
+                    let (u, v) = (
+                        (x as f32 + 0.5) / width as f32,
+                        (y as f32 + 0.5) / width as f32,
+                    );
+                    for a in &asking {
+                        *most = most.max(a.mask.at(u, v) * a.strength());
+                    }
+                }
+            }
+        });
+        // Grown by a tile each way.
+        let mut most = read.clone();
+        for ty in 0..rows {
+            for tx in 0..cols {
+                let mut m = 0.0f32;
+                for y in ty.saturating_sub(1)..(ty + 2).min(rows) {
+                    for x in tx.saturating_sub(1)..(tx + 2).min(cols) {
+                        m = m.max(read[y * cols + x]);
+                    }
+                }
+                most[ty * cols + tx] = m;
+            }
+        }
+        Some(Self {
+            width,
+            height,
+            cols,
+            rows,
+            most,
+        })
+    }
+
+    /// Whether the cover is of a picture this size.
+    pub fn fits(&self, width: usize, height: usize) -> bool {
+        (self.width, self.height) == (width, height)
+    }
+
+    /// The share of the tiles with any weight.
+    pub fn share(&self) -> f32 {
+        self.most.iter().filter(|&&m| m > 0.0).count() as f32 / self.most.len().max(1) as f32
+    }
+
+    /// Whether the pixel is in a tile with any weight.
+    pub fn covers(&self, x: usize, y: usize) -> bool {
+        self.most[(y / Self::TILE) * self.cols + x / Self::TILE] > 0.0
+    }
+
+    /// The rectangle of pixels the covered tiles span, `[x0, y0, x1,
+    /// y1]`; none with no tile covered.
+    pub fn rect(&self) -> Option<[usize; 4]> {
+        let mut r: Option<[usize; 4]> = None;
+        for ty in 0..self.rows {
+            for tx in 0..self.cols {
+                if self.most[ty * self.cols + tx] > 0.0 {
+                    let r = r.get_or_insert([tx, ty, tx + 1, ty + 1]);
+                    *r = [
+                        r[0].min(tx),
+                        r[1].min(ty),
+                        r[2].max(tx + 1),
+                        r[3].max(ty + 1),
+                    ];
+                }
+            }
+        }
+        r.map(|[x0, y0, x1, y1]| {
+            [
+                x0 * Self::TILE,
+                y0 * Self::TILE,
+                (x1 * Self::TILE).min(self.width),
+                (y1 * Self::TILE).min(self.height),
+            ]
+        })
+    }
+
+    /// Whether every tile `other` covers is covered here: planes made
+    /// under this cover serve a develop under `other`.
+    pub fn holds(&self, other: &Cover) -> bool {
+        (self.width, self.height) == (other.width, other.height)
+            && self
+                .most
+                .iter()
+                .zip(&other.most)
+                .all(|(a, b)| *a > 0.0 || *b <= 0.0)
+    }
+
+    /// Whether the experiment is asked for.
+    pub fn asked() -> bool {
+        std::env::var_os("GREYCARD_COVERAGE_CULL").is_some_and(|v| v != "0")
+    }
+}
+
 /// The sharpen's delta, made of `deltas` in stops, as the planes hold
 /// it.
 pub fn sharpen_delta(deltas: &[f32]) -> Arc<[f16]> {
@@ -148,6 +297,32 @@ impl DetailPlanes {
         reuse: Option<&DetailPlanes>,
         cancel: &AtomicBool,
     ) -> Option<Self> {
+        Self::make_covered(patched, global, clip_level, wants, reuse, cancel, None)
+    }
+
+    /// [`Self::make_with`], the bands made only where `cover` says a
+    /// mask asking for them has any weight, and nothing elsewhere: the
+    /// filters run on the covered tiles' rectangle and as far past it
+    /// as they read. An experiment, asked for by `GREYCARD_COVERAGE_CULL`
+    /// alone; with no cover, a haze asked for, or bands to reuse, the
+    /// whole frame's as before.
+    pub fn make_covered(
+        patched: &WorkingImage,
+        global: Option<LocalContrastOptions>,
+        clip_level: f32,
+        wants: DetailWants,
+        reuse: Option<&DetailPlanes>,
+        cancel: &AtomicBool,
+        cover: Option<&Cover>,
+    ) -> Option<Self> {
+        if let Some(cover) = cover
+            && !wants.haze
+            && reuse.is_none()
+            && (wants.texture || wants.clarity || wants.structure)
+            && cover.fits(patched.width, patched.height)
+        {
+            return Some(Self::culled(patched, clip_level, wants, cover));
+        }
         // The sharpen's delta is not made here, from the picture before
         // the local contrast, but where the develop sharpens.
         let wants = DetailWants {
@@ -228,6 +403,68 @@ impl DetailPlanes {
             },
             wants,
         })
+    }
+
+    /// The bands of the covered tiles alone ([`Self::make_covered`]).
+    fn culled(patched: &WorkingImage, clip_level: f32, wants: DetailWants, cover: &Cover) -> Self {
+        let (w, h) = (patched.width, patched.height);
+        let wants = DetailWants {
+            sharpen: false,
+            sample: false,
+            ..wants
+        };
+        let wanted = Wanted {
+            texture: wants.texture,
+            clarity: wants.clarity,
+            structure: wants.structure,
+        };
+        let mut data = vec![f16::ZERO; w * h * 4];
+        if let Some(inner) = cover.rect() {
+            let reach = local_contrast::bands_reach(w, h, wanted);
+            let grid = local_contrast::bands_grid(w, h);
+            let part = [
+                inner[0].saturating_sub(reach) / grid * grid,
+                inner[1].saturating_sub(reach) / grid * grid,
+                (inner[2] + reach).min(w),
+                (inner[3] + reach).min(h),
+            ];
+            let bands = local_contrast::bands_in(patched, wanted, part);
+            let pw = part[2] - part[0];
+            let lanes = [bands.texture, bands.clarity, None, bands.structure];
+            data.par_chunks_mut(w * 4)
+                .enumerate()
+                .skip(inner[1])
+                .take(inner[3] - inner[1])
+                .for_each(|(y, row)| {
+                    let from = (y - part[1]) * pw + (inner[0] - part[0]);
+                    for (k, lane) in lanes.iter().enumerate() {
+                        let Some(lane) = lane else { continue };
+                        let lane = &lane[from..from + (inner[2] - inner[0])];
+                        for (px, &v) in row[inner[0] * 4..inner[2] * 4]
+                            .as_chunks_mut::<4>()
+                            .0
+                            .iter_mut()
+                            .zip(lane)
+                        {
+                            px[k] = f16::from_f32(v);
+                        }
+                    }
+                });
+        }
+        Self {
+            width: w,
+            height: h,
+            data: data.into(),
+            sharpen: None,
+            sample: None,
+            meta: DetailMeta {
+                airlight: [1.0; 3],
+                clip_level,
+                sharpened: true,
+                pedestal: BLACK_PEDESTAL,
+            },
+            wants,
+        }
     }
 
     /// Planes of the sharpen's delta alone, `width` by `height`: what a
@@ -2043,5 +2280,73 @@ mod tests {
             delta_between(&merged, &merged_other, true, merged_pedestal).data,
             delta_between(&picture, &other, true, BLACK_PEDESTAL).data
         );
+    }
+
+    /// The cover takes in every pixel a mask asking for its Detail has
+    /// any weight at, and the planes made under it hold the whole
+    /// frame's bands there, to a half float's step, and nothing where
+    /// no tile is covered.
+    #[test]
+    fn the_planes_under_a_cover_are_the_whole_frames_where_the_mask_is() {
+        use greycard_edit::mask::{Component, Shape};
+        let (w, h) = (1400usize, 1100usize);
+        let image = picture(w, h);
+        let mut edit = greycard_edit::Edit::default();
+        let mut a = greycard_edit::Adjustment {
+            id: 1,
+            ..Default::default()
+        };
+        a.mask.components.push(Component {
+            shape: Shape::Radial {
+                center: [0.5, 0.4],
+                radius: [0.1, 0.08],
+                angle: 20.0,
+                feather: 0.5,
+            },
+            ..Default::default()
+        });
+        a.look.detail = Detail {
+            texture: 0.5,
+            clarity: 0.4,
+            ..Default::default()
+        };
+        edit.adjustments.push(a);
+        let cover = Cover::of(&edit, w, h).expect("a cover");
+        // Thirty tiles at this size, the ellipse's and those about them
+        // covered: some are not.
+        assert!(cover.share() < 0.7, "{}", cover.share());
+        let rect = cover.rect().expect("covered");
+        let wants = edit.detail_wants();
+        let never = AtomicBool::new(false);
+        let whole = DetailPlanes::make(&image, None, 1.0, wants).unwrap();
+        let under =
+            DetailPlanes::make_covered(&image, None, 1.0, wants, None, &never, Some(&cover))
+                .unwrap();
+        for y in 0..h {
+            for x in 0..w {
+                let weight = edit.adjustments[0]
+                    .mask
+                    .at((x as f32 + 0.5) / w as f32, (y as f32 + 0.5) / w as f32);
+                assert!(weight == 0.0 || cover.covers(x, y), "{x},{y}: {weight}");
+                let i = (y * w + x) * 4;
+                let inside = x >= rect[0] && x < rect[2] && y >= rect[1] && y < rect[3];
+                for k in 0..4 {
+                    let (a, b) = (whole.data[i + k].to_f32(), under.data[i + k].to_f32());
+                    if inside {
+                        assert!((a - b).abs() < 2e-3, "{x},{y} lane {k}: {a} against {b}");
+                    } else {
+                        assert_eq!(b, 0.0, "{x},{y} lane {k}");
+                    }
+                }
+            }
+        }
+        // A brush's mask is not worked out from its numbers: no cover.
+        edit.adjustments[0].mask.components.push(Component {
+            shape: Shape::Brush {
+                strokes: Vec::new(),
+            },
+            ..Default::default()
+        });
+        assert!(Cover::of(&edit, w, h).is_none());
     }
 }

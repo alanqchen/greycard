@@ -455,6 +455,18 @@ pub trait Models {
         patched: Option<Patched<'_>>,
         meta: &Meta,
     ) -> Rasters;
+
+    /// Where the masks asking for their Detail have any weight on a
+    /// picture `width` by `height`, when the bands are to be made
+    /// there alone: none, the whole frame, but under the coverage
+    /// experiment (`GREYCARD_COVERAGE_CULL`).
+    fn detail_cover(
+        &mut self,
+        _width: usize,
+        _height: usize,
+    ) -> Option<greycard_render::detail::Cover> {
+        None
+    }
 }
 
 /// No models at all: the command line's, and a test's.
@@ -743,9 +755,22 @@ struct KeptPlanes {
     wants: DetailWants,
     haze_after: Option<greycard_core::develop::local_contrast::LocalContrastOptions>,
     planes: Arc<DetailPlanes>,
+    /// The tiles the bands were made over, when not the whole frame's
+    /// (the coverage experiment, `GREYCARD_COVERAGE_CULL`).
+    cover: Option<greycard_render::detail::Cover>,
 }
 
 impl KeptPlanes {
+    /// Whether the bands are made wherever a develop under `cover`
+    /// reads them: the whole frame's, or over every tile it covers.
+    fn covers(&self, cover: Option<&greycard_render::detail::Cover>) -> bool {
+        match (&self.cover, cover) {
+            (None, _) => true,
+            (Some(mine), Some(asked)) => mine.holds(asked),
+            (Some(_), None) => false,
+        }
+    }
+
     /// Whether these are the bands of the picture `to` makes, with
     /// every band `wants` asks for and a haze read after `haze_after`.
     fn serves(
@@ -1167,7 +1192,9 @@ impl Kept {
                 self.planes
                     .as_ref()
                     .filter(|k| {
-                        k.wants.covers(&bands) && (!wants.haze || k.haze_after == haze_after)
+                        k.cover.is_none()
+                            && k.wants.covers(&bands)
+                            && (!wants.haze || k.haze_after == haze_after)
                     })
                     .map(|k| k.planes.clone())?,
             )
@@ -2004,14 +2031,21 @@ fn attempt(
                         beside,
                     } => {
                         let to = steps.steps[..i].to_vec();
+                        let cover = models.detail_cover(image.width, image.height);
                         let kept_planes =
                             kept.planes.as_ref().filter(|k| same_picture(&k.steps, &to));
                         match kept_planes {
-                            Some(k) if k.serves(&to, wants, *haze_after) => {
+                            Some(k)
+                                if k.serves(&to, wants, *haze_after)
+                                    && k.covers(cover.as_ref()) =>
+                            {
                                 st.taps.planes = Some(k.planes.clone());
                             }
                             k => {
-                                let reuse = k.map(|k| k.planes.clone());
+                                // Bands made over some tiles alone are
+                                // not carried into another develop's.
+                                let reuse = k.filter(|k| k.cover.is_none() && cover.is_none());
+                                let reuse = reuse.map(|k| k.planes.clone());
                                 kept.planes = None;
                                 if *beside {
                                     planes = PlanesJob::start(
@@ -2021,13 +2055,17 @@ fn attempt(
                                         st.meta.clip_level,
                                         *wants,
                                         reuse,
+                                        cover,
                                     );
                                 } else {
-                                    st.taps.planes = DetailPlanes::make(
+                                    st.taps.planes = DetailPlanes::make_covered(
                                         image,
                                         *haze_after,
                                         st.meta.clip_level,
                                         *wants,
+                                        None,
+                                        &AtomicBool::new(false),
+                                        cover.as_ref(),
                                     )
                                     .map(Arc::new);
                                 }
@@ -3224,6 +3262,9 @@ struct PlanesJob {
     steps: Vec<Step>,
     wants: DetailWants,
     haze_after: Option<greycard_core::develop::local_contrast::LocalContrastOptions>,
+    /// The tiles the bands are made over when not the whole frame's,
+    /// and whether they were: a haze or bands to reuse make the whole.
+    cover: Option<greycard_render::detail::Cover>,
     started: Instant,
 }
 
@@ -3245,20 +3286,26 @@ impl PlanesJob {
         clip_level: f32,
         wants: DetailWants,
         reuse: Option<Arc<DetailPlanes>>,
+        cover: Option<greycard_render::detail::Cover>,
     ) -> Option<Self> {
+        // As `DetailPlanes::make_covered` decides it.
+        let cover = cover
+            .filter(|c| !wants.haze && reuse.is_none() && c.fits(patched.width, patched.height));
+        let over = cover.clone();
         let (send, made) = std::sync::mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
         let stop = cancel.clone();
         let spawned = std::thread::Builder::new()
             .name("detail planes".into())
             .spawn(move || {
-                let planes = DetailPlanes::make_with(
+                let planes = DetailPlanes::make_covered(
                     &patched,
                     haze_after,
                     clip_level,
                     wants,
                     reuse.as_deref(),
                     &stop,
+                    over.as_ref(),
                 );
                 if !stop.load(Ordering::Relaxed) {
                     let _ = send.send(planes);
@@ -3271,6 +3318,7 @@ impl PlanesJob {
                 steps,
                 wants,
                 haze_after,
+                cover,
                 started: Instant::now(),
             }),
             Err(e) => {
@@ -3302,6 +3350,7 @@ impl PlanesJob {
             wants: self.wants,
             haze_after: self.haze_after,
             planes,
+            cover: self.cover.clone(),
         });
         planes
     }
