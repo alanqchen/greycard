@@ -29,6 +29,8 @@ mod highlight_rounds;
 mod keep;
 mod masks;
 // One measurement, read from /proc: Linux only, its helpers with it.
+#[cfg(test)]
+mod mask_speed;
 #[cfg(all(test, target_os = "linux"))]
 mod memory_tests;
 #[cfg(test)]
