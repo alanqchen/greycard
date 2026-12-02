@@ -886,11 +886,203 @@ fn cache(ctx: &Context, path: &Path) {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// How much of the sharpen's time goes on what its blend mask leaves
+/// alone: its time with the mask measured, with everything blended and
+/// with nothing blended, and how many blocks and tiles the mask settles
+/// before an iteration runs.
+fn flat(ctx: &Context, path: &Path) {
+    let opened = open(ctx, path, false);
+    let image = ctx.upload(&opened.image).expect("uploading");
+    let out = ctx.viewport_texture(image.width(), image.height());
+    let mut threshold = 0.0;
+    for (name, contrast) in [
+        ("the mask measured", Threshold::Auto),
+        ("everything blended", Threshold::Fixed(0.0)),
+        ("nothing blended", Threshold::Fixed(1.0e6)),
+    ] {
+        let options = SharpenOptions {
+            contrast,
+            ..SharpenOptions::default()
+        };
+        let (stats, _) = timed(&format!("sharpen, {name}"), 3, || {
+            ctx.sharpen(
+                &image,
+                None,
+                &options,
+                opened.radius,
+                opened.clip_level,
+                &out,
+            )
+            .expect("sharpening")
+        });
+        println!(
+            "   threshold {:.4}, blend mean {:.3}, clipped {:.4}",
+            stats.threshold, stats.blend_mean, stats.clipped
+        );
+        if matches!(contrast, Threshold::Auto) {
+            threshold = stats.threshold;
+        }
+    }
+    drop(out);
+    drop(image);
+    let mut copy = opened.image.clone();
+    let options = SharpenOptions {
+        iterations: 1,
+        contrast: Threshold::Fixed(threshold),
+        ..SharpenOptions::default()
+    };
+    let (_, blend) = greycard_core::develop::sharpen::sharpen_with_mask(
+        &mut copy,
+        None,
+        &options,
+        opened.radius,
+        opened.clip_level,
+    );
+    let (w, h) = (copy.width, copy.height);
+    let settled = |size: usize, limit: f32| {
+        let (across, down) = (w.div_ceil(size), h.div_ceil(size));
+        let mut n = 0usize;
+        for j in 0..down {
+            for i in 0..across {
+                let mut most = 0f32;
+                for y in j * size..((j + 1) * size).min(h) {
+                    for &b in &blend[y * w + i * size..y * w + ((i + 1) * size).min(w)] {
+                        most = most.max(b);
+                    }
+                }
+                if most < limit {
+                    n += 1;
+                }
+            }
+        }
+        100.0 * n as f64 / (across * down) as f64
+    };
+    println!("-- what the mask leaves alone, at the measured threshold");
+    for size in [32usize, 128] {
+        println!(
+            "   {size} px squares under 0.01: {:.1}%; under 0.05: {:.1}%; under 0.25: {:.1}%",
+            settled(size, 0.01),
+            settled(size, 0.05),
+            settled(size, 0.25)
+        );
+    }
+    let under = |limit: f32| {
+        100.0 * blend.iter().filter(|&&b| b < limit).count() as f64 / blend.len() as f64
+    };
+    println!(
+        "   pixels under 0.01: {:.1}%; under 0.05: {:.1}%; under 0.25: {:.1}%",
+        under(0.01),
+        under(0.05),
+        under(0.25)
+    );
+}
+
+/// The sharpen with more of its flat blocks left alone: for each
+/// settled blend, its time over the whole picture and how far its
+/// picture is from the one the reference's rule makes.
+fn settle(ctx: &Context, path: &Path) {
+    let opened = open(ctx, path, false);
+    let run = |ctx: &Context, name: &str| {
+        let image = ctx.upload(&opened.image).expect("uploading");
+        let out = ctx.viewport_texture(image.width(), image.height());
+        timed(&format!("sharpen, settled blend {name}"), 3, || {
+            ctx.sharpen(
+                &image,
+                None,
+                &sharpen_options(20),
+                opened.radius,
+                opened.clip_level,
+                &out,
+            )
+            .expect("sharpening")
+        });
+        drop(out);
+        let (rgb, _, _) = ctx
+            .sharpen_to_image(
+                &image,
+                None,
+                &sharpen_options(20),
+                opened.radius,
+                opened.clip_level,
+                true,
+                false,
+            )
+            .expect("sharpening");
+        ctx.download(&rgb.expect("applied")).expect("reading back")
+    };
+    let full = run(ctx, "0.01, the reference's");
+    for limit in ["0.05", "0.1", "0.25", "0.5"] {
+        // SAFETY: one thread reads the environment here, this one.
+        unsafe { std::env::set_var("GREYCARD_SETTLED_BLEND", limit) };
+        let other = Context::own().expect("a device");
+        let less = run(&other, limit);
+        for n in [1usize, 8] {
+            apart(
+                &format!("settled blend {limit}, {n} out"),
+                &shrink(&less, n),
+                &shrink(&full, n),
+            );
+        }
+    }
+    apart("no sharpen at all, 1 out", &opened.image, &full);
+}
+
+/// Lighter develops against the open's: each one's time from the
+/// decoded frame to its sharpened picture on the device, and how far
+/// that picture is from the open's own. The sharpen's settled blend is
+/// the environment's, for both.
+fn balance(ctx: &Context, path: &Path) {
+    use greycard_core::DemosaicMethod as M;
+    let s = settings();
+    let frame = greycard_core::decode::decode_path(path).expect("decoding");
+    let develop = |ca: bool, method: Option<M>| {
+        let mut prepared = dev::prepare_before_ca(&frame, &s, false).expect("preparing");
+        if let (true, Some(options)) = (ca, &s.chromatic_aberration) {
+            ca_on_device(ctx, &mut prepared, options);
+        }
+        prepared.ca_reference = None;
+        if let Some(method) = method {
+            prepared.demosaic = method;
+        }
+        let rgb = demosaic_on_device(ctx, &prepared, &s);
+        let developed = dev::finish(prepared, rgb, None, None, &s).expect("finishing");
+        let image = ctx.upload(&developed.image).expect("uploading");
+        let (rgb, _, _) = ctx
+            .sharpen_to_image(
+                &image,
+                None,
+                &sharpen_options(20),
+                developed.sharpen_radius,
+                developed.clip_level,
+                true,
+                false,
+            )
+            .expect("sharpening");
+        rgb.expect("applied")
+    };
+    let read = |ca: bool, method: Option<M>| ctx.download(&develop(ca, method)).expect("reading");
+    let (_, _) = timed("the open's: CA, AMaZE and VNG4", 3, || develop(true, None));
+    let full = read(true, None);
+    let full8 = shrink(&full, 8);
+    for (name, ca, method) in [
+        ("no CA, AMaZE and VNG4", false, None),
+        ("CA, AMaZE alone", true, Some(M::Amaze)),
+        ("no CA, AMaZE alone", false, Some(M::Amaze)),
+        ("CA, RCD alone", true, Some(M::Rcd)),
+        ("no CA, RCD alone", false, Some(M::Rcd)),
+    ] {
+        timed(name, 3, || develop(ca, method));
+        let other = read(ca, method);
+        apart(&format!("{name}, 1 out"), &other, &full);
+        apart(&format!("{name}, 8 out"), &shrink(&other, 8), &full8);
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let (Some(path), Some(which)) = (args.next(), args.next()) else {
         eprintln!(
-            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache"
+            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance"
         );
         std::process::exit(2);
     };
@@ -911,6 +1103,9 @@ fn main() {
         "region" => region(&ctx, path),
         "reduced" => reduced(&ctx, path),
         "cache" => cache(&ctx, path),
+        "flat" => flat(&ctx, path),
+        "settle" => settle(&ctx, path),
+        "balance" => balance(&ctx, path),
         other => panic!("no experiment named {other}"),
     }
 }

@@ -289,6 +289,25 @@ pub(crate) struct Pipelines {
     pace: Pace,
 }
 
+/// The tiles' shader, its settled blend as `GREYCARD_SETTLED_BLEND`
+/// says when that is set: an experiment's switch, for timing a sharpen
+/// that leaves more of a picture's flat blocks alone. Not the
+/// reference's rule, so a picture made under it is not the export's.
+fn tiles_source() -> String {
+    let source = include_str!("sharpen_tiles.wgsl");
+    let limit = std::env::var("GREYCARD_SETTLED_BLEND")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok())
+        .filter(|v| v.is_finite() && *v > 0.0);
+    match limit {
+        Some(limit) => source.replace(
+            "const SETTLED_BLEND: f32 = 0.01;",
+            &format!("const SETTLED_BLEND: f32 = {limit:?};"),
+        ),
+        None => source.to_owned(),
+    }
+}
+
 impl Pipelines {
     pub(crate) fn new(device: &wgpu::Device, keep: bool) -> Self {
         let module = |label: &str, source: &str| {
@@ -298,7 +317,7 @@ impl Pipelines {
             })
         };
         let planes = module("sharpen planes", include_str!("sharpen_planes.wgsl"));
-        let tiles = module("sharpen tiles", include_str!("sharpen_tiles.wgsl"));
+        let tiles = module("sharpen tiles", &tiles_source());
         let apply = module("sharpen apply", with_halves!("sharpen_apply.wgsl"));
         use wgpu::StorageTextureAccess::{ReadWrite, WriteOnly};
         use wgpu::TextureFormat::{R32Float, Rgba16Float};
