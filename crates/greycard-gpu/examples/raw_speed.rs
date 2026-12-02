@@ -1983,11 +1983,25 @@ fn device(ctx: &Context, path: &Path) {
     );
 }
 
+/// Each demosaic on the device over the whole mosaic, read back: its
+/// time, for what the blend of two costs over each alone.
+fn demosaics(ctx: &Context, path: &Path) {
+    use greycard_core::DemosaicMethod as M;
+    let s = settings();
+    let frame = greycard_core::decode::decode_path(path).expect("decoding");
+    let mut prepared = dev::prepare_before_ca(&frame, &s, false).expect("preparing");
+    prepared.ca_reference = None;
+    for method in [M::Rcd, M::Vng4, M::Amaze, M::RcdVng4, M::AmazeVng4] {
+        prepared.demosaic = method;
+        timed(method.name(), 3, || demosaic_on_device(ctx, &prepared, &s));
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let (Some(path), Some(which)) = (args.next(), args.next()) else {
         eprintln!(
-            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance|prepare|view|mips|device"
+            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance|prepare|view|mips|device|demosaics"
         );
         std::process::exit(2);
     };
@@ -2012,6 +2026,7 @@ fn main() {
         "settle" => settle(&ctx, path),
         "prepare" => prepare(path),
         "view" => view(&ctx, path),
+        "demosaics" => demosaics(&ctx, path),
         "balance" => balance(&ctx, path),
         "mips" => mips(&ctx, path),
         "device" => device(&ctx, path),
