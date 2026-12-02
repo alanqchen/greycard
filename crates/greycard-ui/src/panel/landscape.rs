@@ -106,7 +106,7 @@ pub(crate) fn resume(st: &mut State, app: &App) {
                 st,
                 app,
                 crate::toast::Kind::Warning,
-                tr!("the Sky model could not be fetched this session"),
+                tr!("The Sky model could not be downloaded this session."),
             );
         }
         _ => app.set_status(waiting().into()),
@@ -115,11 +115,11 @@ pub(crate) fn resume(st: &mut State, app: &App) {
 
 /// The status line for a press that waits on a download or a sheet.
 pub(crate) fn waiting() -> String {
-    tr!("the landscape is found once the download in hand is done")
+    tr!("Landscape detection will start once the current download finishes.")
 }
 /// And for one whose model was declined.
 fn declined() -> String {
-    tr!("without the Sky model no landscape can be found")
+    tr!("Download the Sky model to detect landscape regions.")
 }
 
 fn ask(app: &App) {
@@ -675,7 +675,7 @@ mod tests {
         assert!(st.develop.landscape_pending.is_none());
         assert_eq!(
             app.get_status(),
-            "without the Sky model no landscape can be found"
+            "Download the Sky model to detect landscape regions."
         );
     }
 
@@ -692,7 +692,7 @@ mod tests {
         assert!(st.develop.landscape_pending.is_some(), "the press waits");
         assert_eq!(
             app.get_status(),
-            "the landscape is found once the download in hand is done"
+            "Landscape detection will start once the current download finishes."
         );
         st.sheets.fetching = false;
         st.sheets.fetch_failed.push(greycard_ai::SKY.id);
@@ -700,7 +700,7 @@ mod tests {
         assert!(st.develop.landscape_pending.is_none());
         assert_eq!(
             app.get_status(),
-            "the Sky model could not be fetched this session"
+            "The Sky model could not be downloaded this session."
         );
     }
 

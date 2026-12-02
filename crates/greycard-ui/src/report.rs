@@ -380,10 +380,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
         let url = issue_url(env!("CARGO_PKG_REPOSITORY"), &report);
         tracing::info!("report: opening {url}");
         app.set_status(match log {
-            Some(_) => tr!("the form is open in the browser, and the log's folder: \
+            Some(_) => tr!("Opened issue form in your browser and the log folder: \
                  drag greycard-ui.log into the form")
             .into(),
-            None => tr!("the form is open in the browser; there is no log to attach").into(),
+            None => tr!("Opened issue form in your browser (no log file found to attach)").into(),
         });
         // Off the event loop: a browser or a file manager can take
         // its time to answer, and xdg-open waits for it.
@@ -399,7 +399,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                 let _ = app_weak.upgrade_in_event_loop(|app| {
                     app.set_status(
                         tr!(
-                            "no browser would open: the form is at {}/issues/new",
+                            "Could not open browser. Issue form: {}/issues/new",
                             env!("CARGO_PKG_REPOSITORY")
                         )
                         .into(),
@@ -424,7 +424,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
             return;
         };
         tracing::info!("help: opening {url}");
-        app.set_status(tr!("the form is open in the browser").into());
+        app.set_status(tr!("Opened form in your browser.").into());
         if cfg!(test) {
             return;
         }
@@ -433,9 +433,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
             if let Err(e) = crate::web::open_url(&url) {
                 tracing::warn!("help: no browser would open the form: {e}");
                 let _ = app_weak.upgrade_in_event_loop(move |app| {
-                    app.set_status(
-                        tr!("no browser would open: the form is at {url}", url = url).into(),
-                    );
+                    app.set_status(tr!("Could not open browser. Form: {url}", url = url).into());
                 });
             }
         });
@@ -679,7 +677,7 @@ mod tests {
         crate::testing::all_by_id(&app, "TitleRow::feature-line")[0]
             .invoke_accessible_default_action();
         crate::testing::settle(&app);
-        assert_eq!(app.get_status(), "the form is open in the browser");
+        assert_eq!(app.get_status(), "Opened form in your browser.");
         assert_eq!(crate::testing::count_id(&app, lines[0]), 0, "the card went");
         // Keys: the sheet.
         crate::testing::click_id(&app, "TitleRow::help");

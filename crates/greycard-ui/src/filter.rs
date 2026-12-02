@@ -216,7 +216,7 @@ fn kept(map: &std::collections::BTreeMap<String, Vec<String>>, facet: Facet) -> 
 /// All was the three-way Show's first option. It is now the first
 /// rating chip and means any rating, so the way back is Clear.
 pub fn nothing_shown() -> String {
-    tr!("no photos pass the filter; Clear shows the folder again")
+    tr!("No photos match the current filter. Clear the filter to show all photos.")
 }
 
 /// One frame as the filter reads it: where the file is, which is

@@ -125,17 +125,17 @@ fn the_cpu_runtime_is_offered_with_its_license_and_not_now_keeps_the_line() {
     let text = app.get_fetch_text().to_string();
     for said in [
         "This processor (Intel(R) Core(TM) i5-3450 CPU @ 3.10GHz) has no AVX2, BMI2 or FMA",
-        "the AI features are off",
-        "ONNX Runtime 1.28.0 by Microsoft runs them on the CPU only, slower",
-        "9 MB from github.com, 25 MB kept",
+        "AI features are disabled",
+        "You can run them on the CPU instead (slower) with ONNX Runtime 1.28.0 by Microsoft",
+        "9 MB download (25 MB on disk) from github.com",
         "License: MIT (https://github.com/microsoft/onnxruntime/blob/v1.28.0/LICENSE)",
-        "Kept in ",
+        "Saved to: ",
     ] {
         assert!(text.contains(said), "{said:?} not in {text:?}");
     }
     assert!(
         app.get_fetch_note()
-            .contains("Not now keeps the AI features off")
+            .contains("Choose Not now to keep AI features disabled")
     );
 
     // Not now: the line as before, the model held up declined.
@@ -205,10 +205,9 @@ fn a_platform_with_no_runtime_of_ours_is_offered_microsofts() {
     assert_eq!(state.borrow().sheets.fetch, Some(Fetch::Runtime(why, sky)));
     let text = app.get_fetch_text().to_string();
     for said in [
-        "No ONNX Runtime of greycard's own is made for this platform, so the AI features \
-         are off.",
-        "ONNX Runtime 1.28.0 by Microsoft runs them on the CPU only, slower",
-        "80 MB from github.com, 16 MB kept",
+        "No ONNX Runtime of greycard's own is made for this platform, so AI features are disabled.",
+        "You can run them on the CPU instead (slower) with ONNX Runtime 1.28.0 by Microsoft",
+        "80 MB download (16 MB on disk) from github.com",
         "License: MIT",
     ] {
         assert!(text.contains(said), "{said:?} not in {text:?}");
@@ -283,7 +282,7 @@ fn the_missing_presets_are_named() {
     let names = |n: &[&str]| n.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     assert_eq!(
         presets_missing_words(true, &[]),
-        "Every default preset is in the list."
+        "All default presets are installed."
     );
     assert_eq!(
         presets_missing_words(true, &names(&["Muted Slide"])),
@@ -490,7 +489,7 @@ fn presets_imported_in_the_window_come_into_the_list_and_report_once() {
     assert_eq!(
         lines,
         [
-            "Soft Matte (2 sections); no place here for ColorNoiseReduction, RedHue, masks",
+            "Soft Matte (2 sections); unsupported settings skipped: ColorNoiseReduction, RedHue, masks",
             "Fine Grain (1 section)",
         ]
     );
@@ -524,7 +523,7 @@ fn presets_imported_in_the_window_come_into_the_list_and_report_once() {
     assert_eq!(refusals.len(), 3, "{refusals:?}");
     assert_eq!(
         refusals[0],
-        "soft-matte.xmp was not imported: there is a preset called \"Soft Matte\" already."
+        "soft-matte.xmp was not imported: a preset named \"Soft Matte\" already exists."
     );
     assert_eq!(
         refusals[1],
@@ -619,7 +618,9 @@ fn an_import_report_takes_the_status_line_only_when_it_fits() {
     };
     assert_eq!(
         import_report(&[one(&["masks"])]),
-        Report::Status("imported Soft Matte (3 sections); no place here for masks".into())
+        Report::Status(
+            "imported Soft Matte (3 sections); unsupported settings skipped: masks".into()
+        )
     );
     let long = &[
         "ColorNoiseReduction",
@@ -705,7 +706,7 @@ fn a_preset_is_removed_only_when_confirmed_and_restored_on_asking() {
     assert_eq!(count(), 2);
     assert_eq!(
         app.get_status(),
-        "Muted Slide removed; Settings can restore it"
+        "Removed Muted Slide. You can restore default presets in Settings."
     );
     assert_eq!(app.get_presets_missing(), 1);
     assert_eq!(
@@ -741,9 +742,9 @@ fn a_preset_is_removed_only_when_confirmed_and_restored_on_asking() {
             .unwrap() as i32
     };
     app.invoke_preset_deleted(at("Mine"));
-    assert_eq!(app.get_status(), "Mine removed");
+    assert_eq!(app.get_status(), "Removed Mine");
     app.invoke_preset_deleted(at("warm negative"));
-    assert_eq!(app.get_status(), "warm negative removed");
+    assert_eq!(app.get_status(), "Removed warm negative");
     crate::testing::remove_dir_retry(&d);
 }
 
@@ -1288,7 +1289,7 @@ fn a_lens_switch_stands_down_for_what_the_profile_has_not() {
     assert_eq!(tips(), [false, false, false]);
     assert_eq!(
         line(&app),
-        ("the file names no lens".to_string(), String::new())
+        ("No lens metadata in file".to_string(), String::new())
     );
     kept(&app);
 }

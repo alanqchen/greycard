@@ -1087,7 +1087,7 @@ pub fn land_with(
         if let Some(want) = want
             && want != hash
         {
-            bail!(tr!("the copy it was made from no longer matches the card"));
+            bail!(tr!("source file changed on card during copy"));
         }
         #[cfg(test)]
         if let Some(tamper) = how.tamper {
@@ -1097,7 +1097,9 @@ pub fn land_with(
             .and_then(|mut f| hash_reader_beating(&mut f, how.beat))
             .context(tr!("reading the copy back"))?;
         if back != hash {
-            bail!(tr!("the copy does not read back the same"));
+            bail!(tr!(
+                "verification failed: copied file does not match source"
+            ));
         }
         if how.replace {
             std::fs::rename(&tmp, to).context(tr!("naming the copy"))?;
@@ -1474,13 +1476,13 @@ pub fn check(opts: &Options) -> Result<()> {
             !source.starts_with(place),
             if *backup {
                 tr!(
-                    "the backup {} holds the source {}",
+                    "backup folder {} contains the source folder {}",
                     place.display(),
                     source.display()
                 )
             } else {
                 tr!(
-                    "the destination {} holds the source {}",
+                    "destination folder {} contains the source folder {}",
                     place.display(),
                     source.display()
                 )
@@ -1723,7 +1725,7 @@ fn import_one(run: &mut Run<'_>, item: &Item, seq: usize, report: &mut Report) -
                 // Read twice and different: the card is not giving the
                 // same bytes back.
                 let _ = std::fs::remove_file(&to);
-                bail!(tr!("the card read differently twice"));
+                bail!(tr!("card read error: file data changed between reads"));
             }
             run.existing.add(to.clone(), bytes, hash.clone());
             report.files += 1;

@@ -1284,10 +1284,10 @@ fn a_failed_fetch_is_remembered_and_turns_a_subject_to_the_original() {
     let mut failed = Vec::new();
     let status = fetch_failed(&mut failed, SUBJECT_WEBGPU.id, SUBJECT_WEBGPU.name, "404");
     assert!(
-        status.contains("GPU Subject model could not be fetched"),
+        status.contains("Could not download GPU Subject model"),
         "{status}"
     );
-    assert!(status.contains("original"), "{status}");
+    assert!(status.contains("standard model"), "{status}");
     assert_eq!(failed, [SUBJECT_WEBGPU.id]);
 }
 
@@ -1295,10 +1295,13 @@ fn a_failed_fetch_is_remembered_and_turns_a_subject_to_the_original() {
 #[test]
 fn the_offer_says_who_publishes_the_model() {
     let ours = crate::panel::assets::model_note(&greycard_ai::SUBJECT_WEBGPU);
-    assert!(ours.contains("greycard's faster copy"), "{ours}");
+    assert!(ours.contains("Optimized by greycard"), "{ours}");
     assert!(ours.contains("MIT"), "{ours}");
     let theirs = crate::panel::assets::model_note(&greycard_ai::SUBJECT);
-    assert!(theirs.contains("Its own license"), "{theirs}");
+    assert!(
+        theirs.contains("Distributed under its own license"),
+        "{theirs}"
+    );
 }
 
 /// The overlay is drawn in view pixels off a shape that knows
@@ -1421,7 +1424,7 @@ fn a_sky_comes_from_its_button_and_takes_picks() {
     // The test's state has no SAM: Pick says a click that adds sky
     // needs it.
     app.invoke_add_shape("Sky".into(), "Add".into());
-    assert!(app.get_status().contains("needs the Object model"));
+    assert!(app.get_status().contains("requires the Object model"));
     app.invoke_add_shape("Sky".into(), "Add".into());
     // The gate found no sky: an empty raster made for it. Pick does
     // not take the tool, and says why.
@@ -1437,7 +1440,7 @@ fn a_sky_comes_from_its_button_and_takes_picks() {
     app.invoke_add_shape("Sky".into(), "Add".into());
     assert!(app.get_placing().is_empty());
     assert!(state.borrow().develop.placing.is_none());
-    assert_eq!(app.get_status(), "no sky found in this picture");
+    assert_eq!(app.get_status(), "No sky found in this photo.");
 }
 
 #[test]
@@ -1447,7 +1450,7 @@ fn pick_on_a_sky_says_what_it_can_do() {
     assert!(
         sky_pick(false, false)
             .unwrap()
-            .contains("needs the Object model")
+            .contains("requires the Object model")
     );
     assert_eq!(sky_pick(false, true), Ok(placing_hint("Sky")));
 }
@@ -3475,7 +3478,7 @@ fn the_masks_list_pops_out_and_docks_by_its_buttons() {
         button.invoke_accessible_default_action();
         settle_layout(app);
     };
-    press(&app, "Pop out over the picture");
+    press(&app, "Float over photo");
     assert!(app.get_masks_popped());
     assert_eq!(shown(&app), (0, 1));
     assert_eq!(popped.get(), 1, "kept as it was pressed");

@@ -2809,7 +2809,7 @@ fn ctrl_a_chooses_every_frame_shown_and_leaves_the_current_one() {
     let rows = crate::keys::rows("Ctrl+A", false);
     assert!(
         rows.iter()
-            .any(|r| !r.heading && r.does == crate::i18n::text("Select every photo shown")),
+            .any(|r| !r.heading && r.does == crate::i18n::text("Select all photos")),
         "{:?}",
         rows.iter().map(|r| r.does.to_string()).collect::<Vec<_>>()
     );

@@ -102,7 +102,7 @@ fn path_text(p: &Option<PathBuf>) -> slint::SharedString {
 pub(crate) fn note_text(scan: &Scan) -> String {
     let n = scan.items.len();
     if n == 0 {
-        return tr!("no photos here the editor opens");
+        return tr!("No supported photos found.");
     }
     let files = scan.files();
     let mut s = tr!("{n} photo" | "{n} photos" % n);
@@ -113,10 +113,7 @@ pub(crate) fn note_text(scan: &Scan) -> String {
         ));
     }
     if !scan.left.is_empty() {
-        s.push_str(&tr!(
-            "; {} left on the card (videos, and files the editor does not open)",
-            scan.left.len()
-        ));
+        s.push_str(&tr!("; {} unsupported files skipped", scan.left.len()));
     }
     s.push_str(&unreadable_words(scan.unreadable));
     s
@@ -129,10 +126,7 @@ pub(crate) fn place_note(held: &Held) -> String {
         n => tr!("{n} subfolder" | "{n} subfolders" % n),
     };
     let mut s = if held.frames == 0 {
-        tr!(
-            "no photos here the editor opens; {folders}",
-            folders = folders
-        )
+        tr!("No supported photos found ({folders})", folders = folders)
     } else {
         tr!(
             "{n} photo, {folders}" | "{n} photos, {folders}" % held.frames,
@@ -782,7 +776,7 @@ pub(crate) fn close_asked(st: &mut State, app: &App) -> bool {
     say(
         app,
         tr!(
-            "finishing {}... the window closes once it has landed",
+            "Finishing {}... the window will close when done.",
             st.import.in_hand
         ),
     );
@@ -876,7 +870,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         if let Some(job) = &st.import.job {
             job.cancel();
             app.set_import_stopping(true);
-            say(&app, tr!("stopping the import after the photo in hand..."));
+            say(&app, tr!("Stopping import after the current photo..."));
             if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Import) {
                 st.work.jobs.stopping(id);
                 st.work.jobs.show(&app);
@@ -1110,12 +1104,9 @@ mod tests {
         assert_eq!(
             note_text(&scan),
             "2 photos, 3 files with the JPEGs and XMPs that go with their raws; \
-             1 left on the card (videos, and files the editor does not open)"
+             1 unsupported files skipped"
         );
-        assert_eq!(
-            note_text(&Scan::default()),
-            "no photos here the editor opens"
-        );
+        assert_eq!(note_text(&Scan::default()), "No supported photos found.");
     }
 
     /// Ctrl+Shift+I opens the sheet with nothing open, the remembered
@@ -1586,7 +1577,7 @@ mod tests {
         assert!(job.is_canceled());
         assert!(state.borrow().import.closing);
         assert!(
-            app.get_status().contains("finishing IMG_0042.CR3"),
+            app.get_status().contains("Finishing IMG_0042.CR3"),
             "{}",
             app.get_status()
         );

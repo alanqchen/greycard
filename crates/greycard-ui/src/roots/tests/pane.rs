@@ -799,7 +799,8 @@ fn a_roots_row_opens_the_root_as_the_switch_says() {
     assert_eq!(state.borrow().views.view, own);
     assert!(listed(&state).is_empty());
     assert!(
-        app.get_status().starts_with("nothing directly in archive"),
+        app.get_status()
+            .starts_with("No photos directly in archive"),
         "{}",
         app.get_status()
     );

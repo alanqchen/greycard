@@ -34,7 +34,7 @@ use crate::{App, LightroomRoot, ReportLine, STATE, Shared, State, WORKER, choose
 /// What the sheet says when the run writes no sidecars: the report is
 /// shown, and Write stays off.
 pub(crate) fn no_sidecars() -> String {
-    tr!("This run writes no sidecars (--no-sidecars), so nothing can be imported.")
+    tr!("Sidecars are disabled for this session (--no-sidecars), so nothing can be imported.")
 }
 
 /// The sheet's side of the state.
@@ -119,9 +119,8 @@ pub(crate) fn open(st: &mut State, app: &App, catalog: PathBuf) {
     app.global::<crate::LightroomState>().set_step(0);
     app.global::<crate::LightroomState>().set_open(true);
     if st.views.index_path.is_none() {
-        app.global::<crate::LightroomState>().set_note(
-            tr!("There is no library to import into: this installation has no data folder.").into(),
-        );
+        app.global::<crate::LightroomState>()
+            .set_note(tr!("No library data folder is available for importing.").into());
         show(st, app);
         return;
     }
@@ -1384,7 +1383,7 @@ mod tests {
         assert!(!app.global::<crate::LightroomState>().get_ready());
         assert_eq!(
             app.global::<crate::LightroomState>().get_note(),
-            "This run writes no sidecars (--no-sidecars), so nothing can be imported."
+            "Sidecars are disabled for this session (--no-sidecars), so nothing can be imported."
         );
         write(&state, &app);
         assert!(state.borrow().lightroom.thread.is_none());

@@ -746,7 +746,7 @@ fn run(
     }));
     if let Err(payload) = held {
         told(Told::failed(tr!(
-            "the indexer panicked: {}",
+            "Library indexing failed: {}",
             crate::worker::panic_message(payload.as_ref())
         )));
     }
@@ -1878,7 +1878,7 @@ fn serve(
             }
             Ran::Lost => (
                 Err(greycard_library::Error::Io(std::io::Error::other(tr!(
-                    "the passes' connection to the library could not be had"
+                    "Could not connect to the library database."
                 )))),
                 None,
             ),
@@ -2136,9 +2136,7 @@ fn window_pass_guarded(
                 generation,
                 report: Report::default(),
                 seconds: 0.0,
-                error: Some(tr!(
-                    "the passes' connection to the library could not be had"
-                )),
+                error: Some(tr!("Could not connect to the library database.")),
             });
             None
         }

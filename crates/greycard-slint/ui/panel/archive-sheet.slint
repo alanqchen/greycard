@@ -80,7 +80,7 @@ export component ArchiveSheet inherits Rectangle {
                 }
                 to-folder-words := Text {
                     accessible-role: none;
-                    text: @tr("To this folder:");
+                    text: @tr("Destination folder:");
                     font-size: Theme.font-xs;
                     color: Theme.text-secondary;
                 }
@@ -101,7 +101,7 @@ export component ArchiveSheet inherits Rectangle {
                     toggled => { root.look-again(); }
                 }
                 Text {
-                    text: @tr("Copies are verified; nothing is deleted.");
+                    text: @tr("Copied files are verified and originals are not deleted.");
                     font-size: Theme.font-xs;
                     color: Theme.text-muted;
                     wrap: word-wrap;

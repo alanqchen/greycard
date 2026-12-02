@@ -974,7 +974,7 @@ export component Viewport inherits Rectangle {
             horizontal-alignment: center;
         }
         TipArea {
-            words: @tr("Soft proof on (S turns it off)");
+            words: @tr("Soft proof active (press S to turn off)");
             clicked => { root.proof-off(); }
         }
     }
@@ -1006,9 +1006,9 @@ export component Viewport inherits Rectangle {
         TipArea {
             words: root.cull-camera
                 // Cull's corner pill's tip, over the camera's JPEG
-                ? @tr("The camera's JPEG, as shot; click to show it developed")
+                ? @tr("Showing camera JPEG — click to view developed photo")
                 // Cull's corner pill's tip, over the developed frame
-                : @tr("Developed with its edit; click to show the camera's JPEG");
+                : @tr("Showing developed photo — click to view camera JPEG");
             clicked => { root.cull-badge-clicked(); }
         }
     }
@@ -1829,10 +1829,10 @@ export component Viewport inherits Rectangle {
             background: root.plate-ground;
             hint := Text {
                 text: root.guide-kept.length == 2
-                    ? @tr("Now the second line")
+                    ? @tr("Draw the second line")
                     : root.guide-mode == "Vertical"
-                        ? @tr("Drag along two lines that should stand upright")
-                        : @tr("Drag along two lines that should lie flat");
+                        ? @tr("Drag along two vertical lines")
+                        : @tr("Drag along two horizontal lines");
                 color: #ffffff;
                 font-size: Theme.font-xs;
                 vertical-alignment: center;

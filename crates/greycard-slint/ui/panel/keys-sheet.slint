@@ -100,7 +100,7 @@ export component KeysSheet inherits Rectangle {
                             }
                         }
                         if root.rows.length == 0: Text {
-                            text: @tr("No key does that.");
+                            text: @tr("No matching shortcuts.");
                             font-size: Theme.font-sm;
                             color: Theme.text-secondary;
                         }
@@ -111,7 +111,7 @@ export component KeysSheet inherits Rectangle {
                     PanelButton {
                         text: @tr("Close");
                         accessible-role: button;
-                        accessible-label: @tr("Close the keys");
+                        accessible-label: @tr("Close keyboard shortcuts");
                         clicked => { root.open = false; }
                     }
                 }

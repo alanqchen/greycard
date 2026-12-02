@@ -308,7 +308,7 @@ fn made_hint(kind: &str) -> String {
         "Background" => tr!("finding background"),
         "Sky" => tr!("finding sky"),
         "Color" => {
-            tr!("click a color in the picture to center the window on it; Esc to keep the skin")
+            tr!("Click a color in the photo to target it, or press Esc to keep skin tones")
         }
         _ => String::new(),
     }
@@ -637,7 +637,7 @@ pub(crate) fn failed_ask_again(st: &mut State) {
 /// The status line while the first Whole person of a session loads the
 /// Subject model for its edge.
 pub(crate) fn edge_loading() -> String {
-    tr!("finding whole person; loading Subject for its edge takes a few seconds the first time")
+    tr!("Finding person... (loading the Subject model for edge refinement may take a few seconds)")
 }
 
 /// The rasters kept drawn across a reopen that are to be asked for
@@ -815,7 +815,7 @@ pub(crate) fn ask_for(st: &mut State, app: &App, mut wants: Vec<(Key, Shape)>) {
                         app,
                         crate::toast::Kind::Info,
                         tr!(
-                            "no model here to find {name} with",
+                            "No model installed for {name}.",
                             name = shape.name().to_lowercase()
                         ),
                     );
@@ -940,13 +940,13 @@ pub(crate) fn fetch_failed(
     }
     if id == greycard_ai::SUBJECT_WEBGPU.id {
         tr!(
-            "the GPU Subject model could not be fetched ({message}); the original is offered instead",
+            "Could not download GPU Subject model ({message}); offering standard model instead.",
             message = message
         )
     } else {
         let short = name.split(',').next().unwrap_or(name);
         tr!(
-            "{name} could not be fetched: {message}",
+            "Could not download {name}: {message}",
             name = short,
             message = message
         )
@@ -1020,12 +1020,12 @@ pub(crate) fn placing_hint(kind: &str) -> String {
         // A brush is in hand for as long as it is the chosen shape,
         // and says nothing: there is nothing to finish.
         "Brush" => String::new(),
-        "Object" => tr!("click to add, right-click to exclude, or drag a box; Esc to finish"),
-        "Sky" => tr!("click to add sky, right-click to remove; Esc to finish"),
+        "Object" => tr!("Click to add, right-click to exclude, or drag a box (Esc to finish)"),
+        "Sky" => tr!("Click to add sky, right-click to remove (Esc to finish)"),
         "Linear" => {
-            tr!("drag to place; drag an end line to turn and stretch, Alt to move just that end")
+            tr!("Drag to place. Drag either end to rotate or resize (hold Alt to move one end).")
         }
-        _ => tr!("drag to place"),
+        _ => tr!("Drag to place"),
     }
 }
 
@@ -1036,10 +1036,10 @@ pub(crate) fn placing_hint(kind: &str) -> String {
 /// sky does nothing, and a right click still takes what is not sky out.
 pub(crate) fn sky_pick(no_sky: bool, have_sam: bool) -> Result<String, String> {
     if no_sky {
-        Err(tr!("no sky found in this picture"))
+        Err(tr!("No sky found in this photo."))
     } else if !have_sam {
         Ok(tr!(
-            "right-click to remove sky (adding needs the Object model); Esc to finish"
+            "Right-click to remove sky (adding requires the Object model; Esc to finish)"
         ))
     } else {
         Ok(placing_hint("Sky"))

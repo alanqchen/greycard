@@ -42,7 +42,7 @@ export component RootSheet inherits ModalSheet {
         init => { self.focus(); self.select-all(); }
     }
     Text {
-        text: @tr("Empty uses the folder's name. The folder isn't renamed.");
+        text: @tr("Leave blank to use the folder's name. This does not rename the folder on disk.");
         font-size: Theme.font-xs;
         color: Theme.text-muted;
         wrap: word-wrap;

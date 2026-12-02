@@ -694,18 +694,18 @@ fn the_thumbnail_cache_is_said_in_megabytes() {
     };
     assert_eq!(
         thumb_cache_words(known(5 * mb / 2, 312, 300 * mb)),
-        "312 thumbnails kept, 2.5 MB of 300 MB."
+        "312 cached thumbnails (2.5 MB of 300 MB)."
     );
     assert_eq!(
         thumb_cache_words(known(0, 1, mb)),
-        "1 thumbnail kept, 0.0 MB of 1 MB."
+        "1 cached thumbnail (0.0 MB of 1 MB)."
     );
     // Off with nothing kept, and off with a cache left from before,
     // which the sheet still offers to clear.
-    assert!(thumb_cache_words(known(0, 0, 0)).starts_with("Off:"));
+    assert!(thumb_cache_words(known(0, 0, 0)).starts_with("Disabled"));
     assert_eq!(
         thumb_cache_words(known(3 * mb, 40, 0)),
-        "Off. 40 pictures from before, 3.0 MB."
+        "Disabled (40 cached items remaining, 3.0 MB)."
     );
     assert_eq!(known(3 * mb, 40, 0).entries(), 40);
     // The previews against their own cap, counted in what Clear
@@ -726,7 +726,7 @@ fn the_thumbnail_cache_is_said_in_megabytes() {
     };
     assert_eq!(
         thumb_cache_words(both),
-        "312 thumbnails kept, 2.5 MB of 300 MB. 40 local previews, 18.0 MB of 8192 MB."
+        "312 cached thumbnails (2.5 MB of 300 MB). 40 local previews (18.0 MB of 8192 MB)."
     );
     assert_eq!(both.entries(), 352);
     assert_eq!(CacheShown::Counting.entries(), 0);

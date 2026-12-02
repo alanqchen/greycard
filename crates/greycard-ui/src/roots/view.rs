@@ -412,7 +412,7 @@ pub(crate) fn open_listing(
     if !send_off(app, look) {
         let mut st = state.borrow_mut();
         loading_done(&mut st, app);
-        app.set_status(tr!("the folder could not be read: no thread to read it on").into());
+        app.set_status(tr!("Could not read folder.").into());
     }
 }
 
@@ -517,16 +517,11 @@ pub(crate) fn loading_done(st: &mut State, app: &App) {
 /// go, and the read dropped by its generation if it ever lands.
 fn give_up_view(st: &mut State, app: &App) {
     tracing::warn!("library: the view's read has not come in; given up");
-    crate::jobs::read_done(
-        st,
-        app,
-        "the library",
-        Some(&tr!("the photos did not come in")),
-    );
+    crate::jobs::read_done(st, app, "the library", Some(&tr!("Failed to load photos.")));
     loading_done(st, app);
     st.views.library.awaiting = false;
     st.views.view_generation += 1;
-    app.set_status(tr!("the library's photos did not come in; the list is as it was").into());
+    app.set_status(tr!("Failed to refresh library photos.").into());
 }
 
 /// The bar's words: "Reading sidecars... 3,400 of 11,711", or "Waiting

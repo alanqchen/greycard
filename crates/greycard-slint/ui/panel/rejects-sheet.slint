@@ -18,7 +18,7 @@ export component RejectsSheet inherits ModalSheet {
     submitted => { root.rejects-answered(true); }
 
     Text {
-        text: @tr("Move the rejects?");
+        text: @tr("Move rejected photos?");
         font-size: Theme.font-lg;
         font-weight: Theme.weight-medium;
         color: Theme.text;
@@ -30,7 +30,7 @@ export component RejectsSheet inherits ModalSheet {
         wrap: word-wrap;
     }
     Text {
-        text: @tr("Nothing is deleted; Move back undoes it.");
+        text: @tr("No files will be deleted. You can move them back later.");
         font-size: Theme.font-sm;
         color: Theme.text-secondary;
         wrap: word-wrap;

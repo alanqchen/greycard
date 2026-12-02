@@ -135,8 +135,8 @@ export component ImportSheet inherits Rectangle {
                         }
                         Text {
                             text: root.import-mode == "Copy"
-                                ? @tr("Copies are verified; the card is untouched.")
-                                : @tr("Adds a folder and its subfolders to the library where it is; nothing is copied.");
+                                ? @tr("Copied files are verified and the source card is left untouched.")
+                                : @tr("Adds a folder and its subfolders to the library without copying any files.");
                             wrap: word-wrap;
                                 height: self.preferred-height;
                             font-size: Theme.font-xs;
@@ -213,7 +213,7 @@ export component ImportSheet inherits Rectangle {
                             HorizontalLayout {
                                 padding-left: 76px + Theme.space-2;
                                 Text {
-                                    text: @tr("{}; a / in Folders makes a folder in a folder.", "{date} {yyyy} {mm} {dd} {name} {camera} {seq} {folder}");
+                                    text: @tr("Tokens: {}. Use / to create nested folders.", "{date} {yyyy} {mm} {dd} {name} {camera} {seq} {folder}");
                                     wrap: word-wrap;
                                 height: self.preferred-height;
                                     font-size: Theme.font-xs;
@@ -245,7 +245,7 @@ export component ImportSheet inherits Rectangle {
                                 // Import sheet: the backup row
                                 label: @tr("Backup");
                                 path: root.import-backup;
-                                empty: @tr("None: one copy only");
+                                empty: @tr("None");
                                 clearable: true;
                                 choose => { root.import-choose("backup"); }
                                 clear => { root.import-backup-cleared(); }
@@ -261,11 +261,11 @@ export component ImportSheet inherits Rectangle {
                                 }
                             }
                             Toggle {
-                                label: @tr("Verify against the card");
+                                label: @tr("Verify copied files");
                                 checked <=> root.import-verify;
                             }
                             verify-note := Text {
-                                text: @tr("Verify compares every byte (slower).");
+                                text: @tr("Compares every byte against the source (slower).");
                                 wrap: word-wrap;
                                 height: self.preferred-height;
                                 font-size: Theme.font-xs;

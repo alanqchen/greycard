@@ -821,7 +821,7 @@ export component AdjustmentsList inherits Section {
             horizontal-stretch: 1;
             label: @tr("Show mask");
             // Show mask's tip: its key, Lightroom's overlay key
-            tip: @tr("The mask drawn over the picture (O)");
+            tip: @tr("Show mask overlay (O)");
             checked <=> root.show-mask;
             toggled => { root.show-mask-toggled(); root.view-changed(); }
         }

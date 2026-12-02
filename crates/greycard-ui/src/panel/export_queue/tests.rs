@@ -266,7 +266,7 @@ fn the_queue_runs_in_order_and_each_entry_leaves_when_done() {
     assert_eq!(app.get_export_queue_sets(), 0);
     assert!(!app.get_export_running());
     assert!(
-        app.get_status().ends_with("; the queue is done"),
+        app.get_status().ends_with("; Export queue complete."),
         "{}",
         app.get_status()
     );
@@ -383,7 +383,7 @@ fn the_progress_counts_across_the_whole_run() {
     // fixed here, and the sum is checked below.
     let status = app.get_status().to_string();
     assert!(
-        status.starts_with("exported ") && status.ends_with("; the queue is done"),
+        status.starts_with("exported ") && status.ends_with("; Export queue complete."),
         "{status}"
     );
     let mut whole = Whole::new();
@@ -616,7 +616,7 @@ fn a_missing_folder_or_mark_stops_the_queue_and_keeps_the_entry() {
     assert!(state.borrow().work.queue_run.is_none());
     assert_eq!(state.borrow().work.export_queue[0].frames.len(), 2);
     let status = app.get_status().to_string();
-    assert!(status.contains("the watermark's PNG"), "{status}");
+    assert!(status.contains("Watermark image not found"), "{status}");
 
     // Both there: it runs.
     image::RgbaImage::new(4, 4)

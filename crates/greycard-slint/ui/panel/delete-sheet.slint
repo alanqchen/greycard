@@ -73,7 +73,7 @@ export component DeleteSheet inherits ModalSheet {
             clicked => { root.delete-answered(2); }
         }
         if root.delete-trash && root.delete-confirm == "": PanelButton {
-            text: @tr("Move to the trash");
+            text: @tr("Move to Trash");
             icon: @image-url("../icons/trash-2.svg");
             primary: true;
             clicked => { root.delete-answered(1); }

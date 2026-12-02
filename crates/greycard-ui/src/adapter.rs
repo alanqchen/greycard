@@ -125,8 +125,8 @@ impl Drawing {
                      developing on the CPU, which is slow"
                 ),
                 shown: tr!(
-                    "no GPU greycard can draw on through {api}: drawing in software and \
-                     developing on the CPU, which is slow",
+                    "No compatible {api} GPU found; using software rendering and CPU processing \
+                     (slower).",
                     api = tr_api()
                 ),
             }
@@ -136,7 +136,7 @@ impl Drawing {
                     "drawing in software on {name} and developing on the CPU, which is slow"
                 ),
                 shown: tr!(
-                    "drawing in software on {name} and developing on the CPU, which is slow",
+                    "Using software rendering ({name}) and CPU processing (slower).",
                     name = name
                 ),
             }

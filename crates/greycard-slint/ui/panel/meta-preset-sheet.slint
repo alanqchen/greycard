@@ -79,7 +79,7 @@ export component MetaPresetSheet inherits Rectangle {
                 }
                 Text {
                     // The metadata presets' sheet: what a tick means
-                    text: @tr("Only the ticked fields are written when the preset is applied.");
+                    text: @tr("Only checked fields are applied.");
                     font-size: Theme.font-xs;
                     color: Theme.text-muted;
                     wrap: word-wrap;
@@ -145,7 +145,7 @@ export component MetaPresetSheet inherits Rectangle {
                     replace-row := Rectangle {
                         accessible-role: checkbox;
                         // The metadata presets' sheet: the keywords replace a frame's
-                        accessible-label: @tr("Replace the photo's keywords");
+                        accessible-label: @tr("Replace existing keywords");
                         accessible-checkable: true;
                         accessible-checked: root.keywords-replace;
                         accessible-action-default => { root.keywords-replace = !root.keywords-replace; }

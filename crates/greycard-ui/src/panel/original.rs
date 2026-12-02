@@ -668,6 +668,6 @@ mod tests {
             .find(|b| b.action == Some("original"))
             .expect("the line");
         assert_eq!(line.chords, &["\\"]);
-        assert_eq!(line.does, "Show the photo as it was, and back");
+        assert_eq!(line.does, "Toggle before/after (original)");
     }
 }

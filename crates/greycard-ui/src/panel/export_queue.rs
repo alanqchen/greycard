@@ -467,7 +467,7 @@ pub(crate) fn add(st: &mut State, app: &App, entry: Entry) {
 /// Export the queue: its entries in order, from the first.
 pub(crate) fn run(st: &mut State, app: &App) {
     if st.work.exporting.is_some() || st.work.export_choosing || st.work.queue_run.is_some() {
-        app.set_status(tr!("an export is running; the queue waits for it").into());
+        app.set_status(tr!("An export is already running; wait for it to finish.").into());
         return;
     }
     if st.work.export_queue.is_empty() {
@@ -588,10 +588,7 @@ fn found_files(st: &mut State, app: &App, probe: u64, found: Found) {
         let png = mark_png(entry).unwrap_or_default();
         stop(
             st,
-            tr!(
-                "the watermark's PNG {file} is not there",
-                file = png.display()
-            ),
+            tr!("Watermark image not found: {file}", file = png.display()),
         );
         return;
     }
@@ -877,7 +874,7 @@ pub(crate) fn set_done(
     }
     if next >= st.work.export_queue.len() {
         let end = if st.work.export_queue.is_empty() {
-            tr!("the queue is done")
+            tr!("Export queue complete.")
         } else {
             tr!(
                 "{left} left in the queue",
@@ -903,7 +900,7 @@ pub(crate) fn set_done(
 /// let go of.
 pub(crate) fn clear(st: &mut State, app: &App) {
     if st.work.queue_run.as_ref().is_some_and(|r| r.set.is_some()) {
-        app.set_status(tr!("the queue is running; stop it first").into());
+        app.set_status(tr!("Stop the running export queue first.").into());
         return;
     }
     let n = st.work.export_queue.len();

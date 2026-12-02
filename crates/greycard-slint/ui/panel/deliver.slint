@@ -279,7 +279,7 @@ export component ExportSheet inherits Rectangle {
                     }
                     Text {
                         text: root.set-count > 1
-                            ? @tr("{} and {n} other, each under its own edit" | "{} and {n} others, each under its own edit" % (root.set-count - 1), root.file-name)
+                            ? @tr("{} and {n} other (each with its own edit)" | "{} and {n} others (each with its own edit)" % (root.set-count - 1), root.file-name)
                             : root.file-name;
                         wrap: word-wrap;
                         font-size: Theme.font-sm;
@@ -398,7 +398,7 @@ export component ExportSheet inherits Rectangle {
                                 text: root.frame-width > 0
                                     ? (root.export-resizes()
                                         ? root.export-width() + " × " + root.export-height()
-                                        : @tr("{} × {}, as it is", root.frame-width, root.frame-height))
+                                        : @tr("{} × {} (original size)", root.frame-width, root.frame-height))
                                     : "";
                                 color: Theme.text-secondary;
                                 font-size: Theme.font-sm;
@@ -419,7 +419,7 @@ export component ExportSheet inherits Rectangle {
                             spacing: Theme.space-2;
                             Rectangle { width: root.label-column; }
                             output-sharpen-words := Text {
-                                text: @tr("Photos with Output sharpen use it instead");
+                                text: @tr("Overridden by Output sharpen when enabled on a photo.");
                                 color: Theme.text-secondary;
                                 font-size: Theme.font-sm;
                                 wrap: word-wrap;
@@ -459,13 +459,13 @@ export component ExportSheet inherits Rectangle {
                                 horizontal-stretch: 1;
                                 text <=> root.export-subfolder;
                                 // Export subfolder: none, the folder itself
-                                placeholder-text: @tr("None: the folder below");
+                                placeholder-text: @tr("None (use folder below)");
                             }
                         }
                         // Always there, so the sheet does not move as the
                         // field is typed in: blank when there is nothing to say.
                         Text {
-                            text: root.sub-name != "" ? @tr("Saved in {} beside each original.", root.sub-name)
+                            text: root.sub-name != "" ? @tr("Saved in a {} subfolder beside each original.", root.sub-name)
                                 : root.sub-problem != "" ? root.sub-problem : " ";
                             color: root.sub-problem != "" ? Theme.warn-yellow : Theme.text-secondary;
                             font-size: Theme.font-sm;
@@ -679,8 +679,8 @@ export component ExportSheet inherits Rectangle {
                         }
                         if root.export-border: Text {
                             text: root.frame-width > 0
-                                ? @tr("Added outside the picture; the file is {} × {}.", root.export-width() + 2 * root.border-band(), root.export-height() + 2 * root.border-band())
-                                : @tr("Added outside the picture.");
+                                ? @tr("Added around the photo ({} × {} total).", root.export-width() + 2 * root.border-band(), root.export-height() + 2 * root.border-band())
+                                : @tr("Added around the photo.");
                             color: Theme.text-secondary;
                             font-size: Theme.font-sm;
                             wrap: word-wrap;
@@ -746,7 +746,7 @@ export component ExportSheet inherits Rectangle {
                     if root.queue-sets > 0 && root.confirm-clear: HorizontalLayout {
                         spacing: Theme.space-2;
                         clear-question := Text {
-                            text: @tr("Clear the queue of {n} set?" | "Clear the queue of {n} sets?" % root.queue-sets);
+                            text: @tr("Clear {n} queued export?" | "Clear {n} queued exports?" % root.queue-sets);
                             color: Theme.text-secondary;
                             font-size: Theme.font-sm;
                             vertical-alignment: center;

@@ -742,16 +742,16 @@ fn ask(st: &mut State, app: &App, asked: Asked) {
             tr!("New collection"),
             match add.len() {
                 0 => String::new(),
-                n => tr!("{n} photo go into it" | "{n} photos go into it" % n),
+                n => tr!("{n} photo will be added" | "{n} photos will be added" % n),
             },
             true,
             tr!("Create"),
             String::new(),
         ),
         Asked::Smart { filter, root } => (
-            tr!("Save the filter as a smart collection"),
+            tr!("Save filter as smart collection"),
             tr!(
-                "{}, under {}",
+                "{}, in {}",
                 filter.filter().describe(),
                 scope_words(st, root.as_deref())
             ),
@@ -760,29 +760,29 @@ fn ask(st: &mut State, app: &App, asked: Asked) {
             String::new(),
         ),
         Asked::Rename(id) => (
-            tr!("Rename the collection"),
-            tr!("A slash puts it in sets: Clients/2026/Cover"),
+            tr!("Rename collection"),
+            tr!("Use slashes to nest collections (e.g., Clients/2026/Cover)."),
             true,
             tr!("Rename"),
             name_of(st, id),
         ),
         Asked::Delete(id) => (
             tr!("Delete {}?", name_of(st, id)),
-            tr!("Its file is deleted. The photos in it are not touched."),
+            tr!("Deletes the collection only. Your photos will not be affected."),
             false,
             tr!("Delete"),
             String::new(),
         ),
         Asked::QueueOut { out, .. } => (
-            tr!("Take {n} photo out of the queue?"
-                | "Take {n} photos out of the queue?" % out.len()),
+            tr!("Remove {n} photo from the queue?"
+                | "Remove {n} photos from the queue?" % out.len()),
             String::new(),
             false,
             tr!("Remove"),
             String::new(),
         ),
         Asked::FilterName { filter } => (
-            tr!("Save the filter"),
+            tr!("Save filter"),
             filter.filter().describe(),
             true,
             tr!("Save"),
@@ -790,14 +790,14 @@ fn ask(st: &mut State, app: &App, asked: Asked) {
         ),
         Asked::FilterDelete(id) => (
             tr!(
-                "Delete the saved filter {}?",
+                "Delete saved filter {}?",
                 st.views
                     .filter_saved
                     .get(id)
                     .map(|p| p.name.clone())
                     .unwrap_or_default()
             ),
-            tr!("The photos it shows are not touched."),
+            tr!("Your photos will not be affected."),
             false,
             tr!("Delete"),
             String::new(),
@@ -1262,7 +1262,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             let mut st = state.borrow_mut();
             if st.views.filter.is_empty() {
-                app.set_status(tr!("nothing to save: the filter shows every photo").into());
+                app.set_status(tr!("No active filter to save.").into());
                 return;
             }
             // The view's own scope: a root, or a folder of one with the
@@ -1282,7 +1282,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 }
                 View::Collection { .. } => {
                     app.set_status(
-                        tr!("a smart collection is saved from a root's view, not a collection's")
+                        tr!("Smart collections can only be saved from a folder view, not a collection.")
                             .into(),
                     );
                     return;

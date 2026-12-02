@@ -128,7 +128,7 @@ export component RawTherapeeSheet inherits Rectangle {
             }
             // The foot: the switch, then the buttons.
             if root.rt-step == 0 && root.rt-held > 0: Toggle {
-                label: @tr("Write over the {n} photo developed or rated here already" | "Write over the {n} photos developed or rated here already" % root.rt-held);
+                label: @tr("Overwrite {n} photo that already has edits or ratings" | "Overwrite {n} photos that already have edits or ratings" % root.rt-held);
                 enabled: !root.rt-busy;
                 checked <=> root.rt-force;
                 toggled => { root.rt-force-toggled(); }
@@ -171,7 +171,7 @@ export component RawTherapeeSheet inherits Rectangle {
             height: more.preferred-height + 6px;
             background: Theme.surface;
             more := Text {
-                text: @tr("The report goes on below: scroll for the rest.");
+                text: @tr("Scroll for more");
                 font-size: Theme.font-xs;
                 color: Theme.text-muted;
                 horizontal-alignment: right;

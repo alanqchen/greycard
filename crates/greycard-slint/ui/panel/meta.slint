@@ -428,7 +428,7 @@ export component MetaSection inherits Section {
             }
         }
         if root.set-count > 1: Text {
-            text: @tr("What is typed goes on all {n} photo chosen; a dimmed word is on some of them." | "What is typed goes on all {n} photos chosen; a dimmed word is on some of them." % root.set-count);
+            text: @tr("Changes apply to all {n} selected photo. Dimmed keywords are on some photos." | "Changes apply to all {n} selected photos. Dimmed keywords are on some photos." % root.set-count);
             color: Theme.text-muted;
             font-size: Theme.font-xs;
             wrap: word-wrap;

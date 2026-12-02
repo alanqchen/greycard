@@ -414,24 +414,23 @@ pub(crate) fn ask(st: &mut State, app: &App) {
 /// The sheet's line about the frame it names.
 fn frame_line(asked: &Asked) -> String {
     let Some(camera) = asked.camera.as_deref() else {
-        return tr!("{}: its camera wrote no capture time", asked.name);
+        return tr!("{}: no capture time recorded by camera", asked.name);
     };
-    let others =
-        match asked.count {
-            1 => String::new(),
-            2 => tr!("; the other photo moves with it"),
-            n => tr!("; the other {n} photo moves with it"
-                | "; the other {n} photos move with it" % n - 1),
-        };
+    let others = match asked.count {
+        1 => String::new(),
+        2 => tr!("; 1 other photo will shift with it"),
+        n => tr!("; {n} other photo will shift with it"
+            | "; {n} other photos will shift with it" % n - 1),
+    };
     match asked.shift {
         0 => tr!(
-            "{}: taken {camera} by its camera's clock{others}",
+            "{}: captured {camera} (camera clock){others}",
             asked.name,
             camera = camera,
             others = others
         ),
         by => tr!(
-            "{}: taken {camera} by its camera's clock, {} now (shifted {}){others}",
+            "{}: captured {camera} (camera clock), now {} (shifted {}){others}",
             asked.name,
             moved_time(camera, by).unwrap_or_default(),
             signed(by),
@@ -446,11 +445,11 @@ fn frame_line(asked: &Asked) -> String {
 fn delta_of(asked: &Asked, mode: &str, delta: &str, to: &str) -> Result<i64, String> {
     if mode != SET {
         return parse_delta(delta)
-            .ok_or_else(|| tr!("Type the difference as +1:00:00 or -0:05:00, or as 1h, 5m, -30s"));
+            .ok_or_else(|| tr!("Enter an offset such as +1:00:00, -0:05:00, 1h, 5m, or -30s."));
     }
     let Some(camera) = asked.camera.as_deref().and_then(seconds_of) else {
         return Err(tr!(
-            "{} has no capture time to set from: shift it by a difference instead",
+            "{} has no capture time to set from. Use Shift by instead.",
             asked.name
         ));
     };
@@ -459,10 +458,10 @@ fn delta_of(asked: &Asked, mode: &str, delta: &str, to: &str) -> Result<i64, Str
     let whole = matches!(to.trim().len(), 10 | 19);
     let to = seconds_of(to)
         .filter(|_| whole)
-        .ok_or_else(|| tr!("Type the date and time as 2026-09-20 14:05:00"))?;
+        .ok_or_else(|| tr!("Enter a date and time such as 2026-09-20 14:05:00."))?;
     let by = to - camera - asked.shift;
     if (asked.shift + by).abs() > SHIFT_LIMIT {
-        return Err(tr!("That is further than any clock is set wrong"));
+        return Err(tr!("Time shift is out of range."));
     }
     Ok(by)
 }
@@ -822,6 +821,6 @@ mod tests {
             "{}",
             frame_line(&a)
         );
-        assert!(frame_line(&a).contains("the other 2 photos move with it"));
+        assert!(frame_line(&a).contains("2 other photos will shift with it"));
     }
 }

@@ -1853,7 +1853,7 @@ fn copy_and_paste_lay_the_copy_over_the_set_and_leave_its_source() {
     app.invoke_select(1);
     with_control(&app, || press(&app, "v"));
     assert!(!app.get_sync_open());
-    assert!(app.get_status().starts_with("nothing copied yet"));
+    assert!(app.get_status().starts_with("No settings copied yet"));
 
     // Frame 1's panel, copied with Ctrl+C, unrecorded as it is.
     app.set_exposure(0.8);
@@ -1870,7 +1870,7 @@ fn copy_and_paste_lay_the_copy_over_the_set_and_leave_its_source() {
     assert!(!app.get_sync_open());
     assert_eq!(
         app.get_status(),
-        "IMG_0001.CR3 is the photo these came from; choose the photos to paste onto"
+        "IMG_0001.CR3 is the source photo; select other photos to paste onto."
     );
 
     // Two more chosen: the sheet, over the two, the source said.
@@ -1886,7 +1886,7 @@ fn copy_and_paste_lay_the_copy_over_the_set_and_leave_its_source() {
     assert!(app.get_sync_paste());
     assert_eq!(
         app.get_sync_text(),
-        "Onto 2 photos; IMG_0001.CR3, which they came from, is left as it is."
+        "Applying to 2 photos (IMG_0001.CR3, the source photo, will be left unchanged)."
     );
     // Nobody synced yet this session: the sync's defaults.
     assert_eq!(headings(&app), defaults());
@@ -2038,7 +2038,7 @@ fn a_pasted_display_curve_shows_on_the_frame_on_screen() {
     app.invoke_select(3);
     assert_eq!(app.get_display_curve(), channels);
     app.invoke_paste_asked();
-    assert_eq!(app.get_sync_text(), "Onto IMG_0003.CR3.");
+    assert_eq!(app.get_sync_text(), "Applying to IMG_0003.CR3.");
     app.invoke_sync_applied();
     assert_eq!(app.get_display_curve(), agx);
     assert_eq!(history_rows(&app), ["Paste from IMG_0001.CR3", "Original"]);
@@ -2120,7 +2120,7 @@ fn a_paste_onto_the_frame_on_screen_goes_through_the_panel_and_undoes() {
     app.invoke_select(2);
     assert_eq!(app.get_exposure(), 0.0);
     app.invoke_paste_asked();
-    assert_eq!(app.get_sync_text(), "Onto IMG_0002.CR3.");
+    assert_eq!(app.get_sync_text(), "Applying to IMG_0002.CR3.");
     app.invoke_sync_applied();
     assert_eq!(app.get_exposure(), -0.6);
     assert_eq!(history_rows(&app), ["Paste from IMG_0000.CR3", "Original"]);
@@ -3724,13 +3724,16 @@ fn a_middle_click_outside_the_set_syncs_onto_the_set() {
     middle(1);
     assert_eq!(
         app.get_status(),
-        "choose the photos to sync onto: Ctrl+click or Shift+click"
+        "Select photos to sync to (Ctrl+click or Shift+click)."
     );
     untouched();
     // With a tool in hand.
     app.set_level_mode(true);
     middle(2);
-    assert_eq!(app.get_status(), "put the tool down first (Esc), then sync");
+    assert_eq!(
+        app.get_status(),
+        "Exit the current tool (Esc) before syncing."
+    );
     untouched();
     app.set_level_mode(false);
     // Under a sheet.

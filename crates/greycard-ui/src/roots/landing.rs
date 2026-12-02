@@ -357,7 +357,7 @@ fn take_empty(
         app.set_status(words.into());
         st.views.library.awaiting = false;
     } else if passing {
-        app.set_status(tr!("Nothing indexed under the roots yet; the pass is running").into());
+        app.set_status(tr!("Indexing library folders...").into());
     } else {
         empty_view(&mut st, app);
     }

@@ -668,7 +668,7 @@ export component TitleRow inherits Rectangle {
                                 y: (parent.height - self.height) / 2;
                                 icon: @image-url("../icons/x.svg");
                                 // Help menu: under the version note
-                                label: @tr("Not now: do not offer {} again", root.update-version);
+                                label: @tr("Skip version {}", root.update-version);
                                 clicked => { root.update-dismissed(); update-list.close(); }
                             }
                         }
@@ -826,13 +826,13 @@ export component TitleRow inherits Rectangle {
                     spacing: Theme.space-1;
                     Text {
                         // Export queue's list, empty
-                        text: @tr("Nothing queued.");
+                        text: @tr("No exports queued.");
                         font-size: Theme.font-sm;
                         color: Theme.text-secondary;
                     }
                     Text {
                         // Export queue's list, empty: how a set gets there
-                        text: @tr("Add to queue on the Export sheet keeps a set here until you export it.");
+                        text: @tr("Use Add to queue in the Export dialog to batch exports here.");
                         font-size: Theme.font-xs;
                         color: Theme.text-muted;
                         wrap: word-wrap;
@@ -879,7 +879,7 @@ export component TitleRow inherits Rectangle {
                     padding-right: Theme.space-3;
                     spacing: Theme.space-2;
                     Text {
-                        text: @tr("Clear the queue of {n} set?" | "Clear the queue of {n} sets?" % root.queue-sets);
+                        text: @tr("Clear {n} queued export?" | "Clear {n} queued exports?" % root.queue-sets);
                         font-size: Theme.font-sm;
                         color: Theme.text-secondary;
                         vertical-alignment: center;

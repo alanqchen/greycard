@@ -107,7 +107,7 @@ fn offer_words(n: usize) -> String {
 
 /// What the sheet says when the run writes no sidecars.
 pub(crate) fn no_sidecars() -> String {
-    tr!("This run writes no sidecars (--no-sidecars), so nothing can be imported.")
+    tr!("Sidecars are disabled for this session (--no-sidecars), so nothing can be imported.")
 }
 
 /// Whether the settings at `file` have `dir` answered.
@@ -775,7 +775,7 @@ Enabled=true
         assert!(!app.global::<crate::RawTherapeeState>().get_ready());
         assert_eq!(
             app.global::<crate::RawTherapeeState>().get_note(),
-            "This run writes no sidecars (--no-sidecars), so nothing can be imported."
+            "Sidecars are disabled for this session (--no-sidecars), so nothing can be imported."
         );
         assert!(
             texts(app.global::<crate::RawTherapeeState>().get_lines())

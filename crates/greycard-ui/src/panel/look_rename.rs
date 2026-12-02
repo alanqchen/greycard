@@ -204,8 +204,8 @@ pub(crate) fn refusal(folder: &Folder, old: &str, files: &[PathBuf], new: &str) 
     let lower = new.to_lowercase();
     if lower == old.to_lowercase() {
         return Some(tr!(
-            "Only the case differs from its name now, and Windows and macOS take the two for \
-             one name. Rename it to another name first, then to this one."
+            "Only the letter case changed. On Windows and macOS, rename it to a temporary name \
+             first, then rename it to this name."
         ));
     }
     if folder.looks.contains(&lower) {

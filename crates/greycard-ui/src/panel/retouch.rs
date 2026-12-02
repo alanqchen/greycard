@@ -14,7 +14,7 @@ use crate::{App, Shared, State, outline};
 
 /// What the status line says while a repair tool is in hand.
 pub(crate) fn retouch_hint() -> String {
-    tr!("click or drag to repair; scroll for size; drag pins to move; Esc to finish")
+    tr!("Click or drag to repair. Scroll to resize, drag pins to move (Esc to finish).")
 }
 
 /// What the window says of a card short of the remove: `need` and the

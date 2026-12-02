@@ -161,7 +161,11 @@ fn a_name_the_folder_has_already_is_refused() {
         why("neon film").as_deref(),
         Some("There is a look called \"neon film\" already.")
     );
-    assert!(why("NEON").unwrap().starts_with("Only the case differs"));
+    assert!(
+        why("NEON")
+            .unwrap()
+            .starts_with("Only the letter case changed")
+    );
     assert_eq!(
         why("Glow").as_deref(),
         Some("\"Glow.agx.cube\" is in the look folder already.")

@@ -487,16 +487,16 @@ pub(crate) fn thumb_cache_words(shown: CacheShown) -> String {
     let one = |b: u64| format!("{:.1}", mb(b));
     let whole = |b: u64| format!("{:.0}", mb(b));
     match shown {
-        CacheShown::Missing => tr!("No cache folder: thumbnails are rebuilt each time."),
+        CacheShown::Missing => tr!("No cache folder available; thumbnails are rebuilt each time."),
         CacheShown::Counting => tr!("Counting..."),
         CacheShown::Known { usage, cap: 0, .. } if usage.total().entries == 0 => {
-            tr!("Off: thumbnails are rebuilt each time.")
+            tr!("Disabled (thumbnails are rebuilt each time).")
         }
         CacheShown::Known { usage, cap: 0, .. } => {
             let all = usage.total();
             tr!(
-                "Off. {n} picture from before, {mb} MB."
-                    | "Off. {n} pictures from before, {mb} MB." % all.entries,
+                "Disabled ({n} cached item remaining, {mb} MB)."
+                    | "Disabled ({n} cached items remaining, {mb} MB)." % all.entries,
                 mb = one(all.bytes)
             )
         }
@@ -506,22 +506,22 @@ pub(crate) fn thumb_cache_words(shown: CacheShown) -> String {
             preview_cap,
         } => {
             let thumbs = tr!(
-                "{n} thumbnail kept, {mb} MB of {cap} MB."
-                    | "{n} thumbnails kept, {mb} MB of {cap} MB." % usage.thumbs.entries,
+                "{n} cached thumbnail ({mb} MB of {cap} MB)."
+                    | "{n} cached thumbnails ({mb} MB of {cap} MB)." % usage.thumbs.entries,
                 mb = one(usage.thumbs.bytes),
                 cap = whole(cap)
             );
             match (preview_cap, usage.previews.entries) {
                 (0, 0) => thumbs,
                 (0, n) => tr!(
-                    "{thumbs} {n} preview from before, {mb} MB."
-                        | "{thumbs} {n} previews from before, {mb} MB." % n,
+                    "{thumbs} {n} cached preview remaining ({mb} MB)."
+                        | "{thumbs} {n} cached previews remaining ({mb} MB)." % n,
                     thumbs = thumbs,
                     mb = one(usage.previews.bytes)
                 ),
                 (pcap, n) => tr!(
-                    "{thumbs} {n} local preview, {mb} MB of {cap} MB."
-                        | "{thumbs} {n} local previews, {mb} MB of {cap} MB." % n,
+                    "{thumbs} {n} local preview ({mb} MB of {cap} MB)."
+                        | "{thumbs} {n} local previews ({mb} MB of {cap} MB)." % n,
                     thumbs = thumbs,
                     mb = one(usage.previews.bytes),
                     cap = whole(pcap)

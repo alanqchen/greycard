@@ -201,7 +201,11 @@ fn a_copy_that_does_not_read_back_the_same_is_removed_and_named() {
     let report = run(&plan, &hooks);
     assert_eq!(report.failed.len(), 1, "{report:?}");
     assert_eq!(report.failed[0].0, files[0]);
-    assert!(report.failed[0].1.contains("does not read back the same"));
+    assert!(
+        report.failed[0]
+            .1
+            .contains("copied file does not match source")
+    );
     let there = nas.join("local").join("shoot");
     assert!(!there.join("a.tif").exists());
     assert!(there.join("b.tif").is_file());

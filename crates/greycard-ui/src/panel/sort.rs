@@ -127,7 +127,7 @@ pub(crate) fn choose(
                 // is kept, and the next read of the list is in it.
                 st.views.sort_reveal = false;
                 app.set_status(
-                    tr!("the order is kept; it applies the next time the list is read").into(),
+                    tr!("Sort order saved; it will apply the next time the list loads.").into(),
                 );
             }
         }

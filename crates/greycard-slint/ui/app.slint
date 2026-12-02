@@ -3840,7 +3840,7 @@ export component App inherits Window {
             }
             MenuItem {
                 // Menu bar: Photo
-                title: @tr("Add to collection or take out");
+                title: @tr("Add to or remove from collection");
                 activated => { root.menu-chord("B", false); }
             }
             Menu {
@@ -4907,7 +4907,7 @@ export component App inherits Window {
                     padding-top: root.frozen && root.selected >= 0 ? Theme.space-2 : 0;
                     spacing: Theme.space-2;
                     if root.frozen && root.selected >= 0: frozen-note := Text {
-                        text: @tr("Queued for export, shown as it will export. Edit it from its folder.");
+                        text: @tr("Previewing queued export. Open this photo from its folder to edit.");
                         color: Theme.text-muted;
                         font-size: Theme.font-xs;
                         wrap: word-wrap;
@@ -4954,7 +4954,7 @@ export component App inherits Window {
                         // Out of the panel, over the picture.
                         tool-icon: @image-url("icons/picture-in-picture-2.svg");
                         // The masks list's button: out of the panel, floating over the picture
-                        tool-label: @tr("Pop out over the picture");
+                        tool-label: @tr("Float over photo");
                         tool-clicked => { root.masks-popped = true; root.masks-popped-changed(); }
                         component-names <=> root.component-names;
                         component-on <=> root.component-on;

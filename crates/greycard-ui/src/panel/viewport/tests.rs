@@ -4277,7 +4277,7 @@ fn help_has_the_keys_and_the_guide_and_a_test_opens_no_browser() {
     // capture: no button in the left pane.
     assert_eq!(crate::testing::count_id(&app, "App::help-anchor"), 1);
     app.invoke_guide_asked();
-    assert_eq!(app.get_status(), "the guide is open in the browser");
+    assert_eq!(app.get_status(), "Opened user guide in your browser.");
     assert_eq!(Shown::sheet("keys"), Ok(Shown::Keys));
     assert_eq!(Shown::sheet("help"), Ok(Shown::Help));
     Shown::Keys.open(&app);

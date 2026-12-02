@@ -54,8 +54,8 @@ fn what_the_edit_went_without_reaches_the_status_line() {
     );
     assert_eq!(
         status,
-        "the engine's denoise until the model is fetched, \
-         Fill 2 left as it was: the remove needs a GPU"
+        "using standard denoise until the AI model is downloaded, \
+         Fill 2 skipped (AI removal requires a GPU)"
     );
     // Nothing to say on the next: an empty line.
     let status = land_develop(&app, &state, LearnedReport::Off, FillReport::default());
@@ -287,7 +287,7 @@ fn a_card_short_of_a_fill_now_is_said_once_with_its_figures() {
     assert_eq!(
         status,
         "Needs 6.3 GiB VRAM, 2.1 available. Use Patch. \
-         Fill 3 left as it was: the fill model failed (bad input)"
+         Fill 3 skipped (AI Fill failed: bad input)"
     );
 }
 
@@ -719,7 +719,7 @@ fn the_folder_row_shows_where_the_export_goes_and_choose_sets_it() {
     app.invoke_export_folder_choose();
     assert_eq!(ASKED.with(|a| a.borrow_mut().take()), Some(out.clone()));
     assert_eq!(row(&app, 500), shown(&out));
-    assert_eq!(app.get_status(), "the export folder is as it was");
+    assert_eq!(app.get_status(), "Export folder unchanged.");
 
     // Cut at the front, so the folder's own name shows.
     let narrow = row(&app, 12);
@@ -1216,7 +1216,7 @@ fn a_set_takes_each_frame_s_edit_and_stops_on_escape() {
     crate::testing::press(&app, slint::platform::Key::Escape);
     assert!(set.is_canceled());
     assert!(
-        app.get_status().contains("stopping"),
+        app.get_status().contains("Stopping"),
         "{}",
         app.get_status()
     );
@@ -1884,7 +1884,7 @@ fn a_set_of_one_ends_on_the_file_s_own_line() {
     );
     assert!(line.contains("was there already"), "{line}");
     assert!(
-        line.contains(", without one thing the edit names"),
+        line.contains(", without 1 missing asset referenced by this edit"),
         "{line}"
     );
     assert!(state.borrow().work.export_one_line.is_none());

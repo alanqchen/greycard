@@ -20,7 +20,7 @@ export component OverwriteSheet inherits ConfirmSheet {
         ? @tr("This file already exists:")
         : @tr("These files already exist:");
     lines: root.overwrite-files;
-    note: @tr("Overwrite writes over them, Skip leaves them and exports the rest, and Use unique names writes each beside the one there, under the next free name.");
+    note: @tr("Overwrite replaces existing files. Skip exports only the remaining files. Use unique names adds a numbered suffix to avoid conflicts.");
     danger-icon: @image-url("../icons/save.svg");
     enter: 1;
     buttons: [

@@ -149,7 +149,7 @@ fn the_timer_gives_up_on_a_stopped_read_and_not_a_moving_one() {
     }
     assert!(!app.get_loading_shown());
     assert!(
-        app.get_status().contains("did not come in"),
+        app.get_status().contains("Failed to refresh"),
         "{}",
         app.get_status()
     );
@@ -207,7 +207,7 @@ fn a_view_given_up_on_or_overtaken_drops_its_bar() {
     assert!(!app.get_loading_shown());
     assert!(!state.borrow().views.library.loading_timer.running());
     assert!(
-        app.get_status().contains("did not come in"),
+        app.get_status().contains("Failed to refresh"),
         "{}",
         app.get_status()
     );

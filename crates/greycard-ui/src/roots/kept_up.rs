@@ -482,7 +482,7 @@ pub(crate) fn empty_view(st: &mut State, app: &App) {
     let (why, shown) = if st.views.library.roots.is_empty() {
         (
             "the library has no folders: nothing to show",
-            tr!("the library has no folders: nothing to show"),
+            tr!("No folders in the library yet."),
         )
     } else if st
         .views
@@ -494,12 +494,12 @@ pub(crate) fn empty_view(st: &mut State, app: &App) {
     {
         (
             "every folder in the library is offline: nothing to show",
-            tr!("every folder in the library is offline: nothing to show"),
+            tr!("All library folders are offline."),
         )
     } else {
         (
             "nothing under the library's folders",
-            tr!("nothing under the library's folders"),
+            tr!("No photos found in library folders."),
         )
     };
     app.set_status(shown.into());

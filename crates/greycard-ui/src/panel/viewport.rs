@@ -874,15 +874,17 @@ pub(crate) fn waiting_said(kind: &str) -> String {
 /// The hint the status line shows for a dropper in hand.
 pub(crate) fn picking_hint(kind: &str) -> String {
     match kind {
-        "White" => tr!("click something neutral; Esc to finish"),
-        "Curve" => tr!("click a tone to add a point, drag up or down to move it; Esc to finish"),
-        "Range" => tr!("click a color to center the mask's hue on it; Esc to finish"),
+        "White" => tr!("Click a neutral area (Esc to finish)"),
+        "Curve" => tr!("Click a tone to add a point, then drag up or down (Esc to finish)"),
+        "Range" => tr!("Click a color to target it (Esc to finish)"),
         "Defringe" => {
-            tr!("defringe is off while picking; zoom to 1:1 and click a fringe; Esc to finish")
+            tr!(
+                "Defringe is temporarily off while picking. Zoom to 1:1 and click a color fringe (Esc to finish)."
+            )
         }
         _ => {
             tr!(
-                "click a color for its band, drag up or down for saturation, sideways for hue; Esc to finish"
+                "Click a color to adjust it: drag up/down for saturation, left/right for hue (Esc to finish)"
             )
         }
     }
@@ -2029,7 +2031,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     };
                     let Some(hue) = defringe::deviation_hue(px, mean, DEFRINGE_PICK_FLOOR) else {
                         app.set_status(
-                            tr!("no fringe there: that color does not depart from its neighbors'")
+                            tr!("No color fringe detected at that point.")
                                 .into(),
                         );
                         return;
@@ -2066,7 +2068,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     let floor = app.get_range_chroma();
                     app.set_status(if s.chroma() < floor {
                         tr!(
-                            "that color is nearly grey (chroma {chroma}, under the floor's {floor}): lower Chroma to take it in",
+                            "That color is too close to grey (chroma {chroma}, minimum {floor}). Lower Chroma to include it.",
                             chroma = format!("{:.1}", s.chroma() * 100.0),
                             floor = format!("{:.1}", floor * 100.0)
                         )

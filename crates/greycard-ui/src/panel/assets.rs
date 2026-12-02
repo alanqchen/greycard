@@ -42,18 +42,18 @@ pub(crate) fn offer_lenses_once(st: &mut State, app: &App) {
 
 /// The first line of the lens profiles' unprompted offer.
 pub(crate) fn lenses_why() -> String {
-    tr!("No lens profiles installed; lenses aren't corrected.")
+    tr!("No lens profiles are installed, so automatic lens corrections are unavailable.")
 }
 
 /// Open the download sheet for the lens database: `unprompted` when
 /// no one asked for it, and the sheet says why it is up.
 pub(crate) fn offer_lenses(st: &mut State, app: &App, unprompted: bool) {
     st.sheets.fetch = Some(Fetch::Lenses);
-    app.set_fetch_title(tr!("Download the lens profiles?").into());
+    app.set_fetch_title(tr!("Download lens profiles?").into());
     let details = tr!(
-        "The lensfun database, about {size} KB from {host}.
-License: {license} ({url}).
-Kept in {kept_in}.",
+        "Downloads the Lensfun database (~{size} KB) from {host}.
+License: {license} ({url})
+Saved to: {kept_in}",
         size = greycard_lens::store::APPROX_BYTES / 1000,
         host = greycard_lens::store::SOURCES[0]
             .split('/')
@@ -77,9 +77,9 @@ Kept in {kept_in}.",
     app.set_fetch_text(text.into());
     app.set_fetch_note(
         if unprompted {
-            tr!("Their own license. Not now won't ask again; it's also in LENS.")
+            tr!("You won't be asked again. You can also download profiles later in the Lens panel.")
         } else {
-            tr!("Their own license.")
+            tr!("Distributed under its own license.")
         }
         .into(),
     );
@@ -98,10 +98,10 @@ fn mb(bytes: u64) -> u64 {
 pub(crate) fn model_note(model: &greycard_ai::Model) -> String {
     match model.modified {
         Some(_) => tr!(
-            "greycard's faster copy; {license} license.",
+            "Optimized by greycard ({license} license).",
             license = model.license.name
         ),
-        None => tr!("Its own license."),
+        None => tr!("Distributed under its own license."),
     }
 }
 
@@ -157,7 +157,7 @@ pub(crate) fn offered(
     app.set_fetch_note(
         if falls_back {
             tr!(
-                "Your Subject model runs on the CPU here; a GPU version is {size} MB. {note}",
+                "Your current Subject model runs on the CPU. A faster GPU version is available ({size} MB). {note}",
                 size = mb(model.bytes()),
                 note = note
             )
@@ -169,9 +169,9 @@ pub(crate) fn offered(
     app.set_fetch_title(tr!("Download {name}?", name = model.name).into());
     app.set_fetch_text(
         tr!(
-            "{size} MB from {host}.
-License: {license} ({url}).
-Kept in {kept_in}.",
+            "Downloads {size} MB from {host}.
+License: {license} ({url})
+Saved to: {kept_in}",
             size = mb(model.bytes()),
             host = model.files[0]
                 .url
@@ -205,7 +205,7 @@ pub(crate) enum AfterRuntime {
 
 /// The sheet's title for the CPU-only runtime.
 pub(crate) fn runtime_title() -> String {
-    tr!("Download ONNX Runtime for the CPU?")
+    tr!("Download CPU runtime for AI features?")
 }
 
 /// Where the AI features are off until Microsoft's CPU-only runtime is
@@ -267,11 +267,11 @@ pub(crate) fn offer_runtime(
         .unwrap_or_default();
     app.set_fetch_text(
         tr!(
-            "{reason}, so the AI features are off.
+            "{reason}, so AI features are disabled.
 
-{name} runs them on the CPU only, slower: {download} MB from {host}, {kept} MB kept.
-License: {license} ({url}).
-Kept in {kept_in}.",
+You can run them on the CPU instead (slower) with {name}: {download} MB download ({kept} MB on disk) from {host}.
+License: {license} ({url})
+Saved to: {kept_in}",
             reason = reason,
             name = runtime.name.split(',').next().unwrap_or(runtime.name),
             download = mb(runtime.archive.bytes),
@@ -292,7 +292,7 @@ Kept in {kept_in}.",
         .into(),
     );
     app.set_fetch_note(
-        tr!("Microsoft's own build, as published. Not now keeps the AI features off this session.")
+        tr!("Official Microsoft build. Choose Not now to keep AI features disabled for this session.")
             .into(),
     );
     app.set_fetch_open(true);
@@ -332,7 +332,7 @@ fn runtime_declined(
 /// The status line once the Subject model is declined for a Whole
 /// person's edge.
 pub(crate) fn edge_declined() -> String {
-    tr!("Whole person keeps its coarser edge without the Subject model")
+    tr!("Whole person masks will use a coarser edge without the Subject model.")
 }
 
 /// Open the model sheet for the Subject file `model`, for a Whole
@@ -351,8 +351,8 @@ pub(crate) fn offer_edge(st: &mut State, app: &App, model: &'static greycard_ai:
     st.sheets.fetch = Some(Fetch::Edge(model));
     app.set_fetch_note(
         tr!(
-            "For a Whole person's finer edge, hair against the sky; the mask is made \
-             meanwhile with a coarser one. {note}",
+            "Improves edge detail for Whole person masks (such as hair against the sky). A coarser \
+             mask is used in the meantime. {note}",
             note = model_note(model)
         )
         .into(),
@@ -404,10 +404,10 @@ pub(crate) fn show_presets_missing(st: &State, app: &App) {
 /// The settings' words for the shipped presets not in the store.
 pub(crate) fn presets_missing_words(store: bool, missing: &[String]) -> String {
     if !store {
-        return tr!("No configuration directory to keep presets in.");
+        return tr!("No configuration directory is available for saving presets.");
     }
     match missing {
-        [] => tr!("Every default preset is in the list."),
+        [] => tr!("All default presets are installed."),
         [one] => tr!("{name} is not in the list.", name = one),
         [rest @ .., last] => tr!(
             "{names} and {last} are not in the list.",
@@ -513,12 +513,12 @@ pub(crate) fn refusal_words(file: &str, e: &greycard_edit_io::preset::ImportErro
         ImportError::Newer(_) => tr!("{file} is {why}.", file = file, why = e),
         ImportError::Nameless => tr!("{file} was not imported: {why}.", file = file, why = e),
         ImportError::Taken(name) => tr!(
-            "{file} was not imported: there is a preset called \"{name}\" already.",
+            "{file} was not imported: a preset named \"{name}\" already exists.",
             file = file,
             name = name
         ),
         ImportError::Unsaved(_, e) => tr!(
-            "{file} could not be written into the list: {why}.",
+            "{file} could not be saved: {why}.",
             file = file,
             why = preset::plain(e)
         ),
@@ -531,7 +531,7 @@ pub(crate) fn import_report(brought: &[Brought]) -> Report {
         let mut line = format!("{name} ({carried})");
         if !passed.is_empty() {
             line.push_str(&tr!(
-                "; no place here for {names}",
+                "; unsupported settings skipped: {names}",
                 names = passed.join(", ")
             ));
         }
@@ -580,8 +580,7 @@ pub(crate) fn import_report(brought: &[Brought]) -> Report {
     };
     let note = if passed_any {
         tr!(
-            "What had no place here is named as Lightroom names it; set it by hand where a \
-             picture wants it."
+            "Unsupported settings are listed by their Lightroom names and can be adjusted manually."
         )
     } else {
         String::new()
@@ -973,9 +972,9 @@ fn show_lens_as(
     app.set_lens_profile(
         match report {
             LensReport::Unread => String::new(),
-            LensReport::NoDatabase => tr!("no lens profiles on this machine"),
-            LensReport::NoLensName => tr!("the file names no lens"),
-            LensReport::Unknown(name) => tr!("no profile for {name}", name = name),
+            LensReport::NoDatabase => tr!("No lens profiles installed"),
+            LensReport::NoLensName => tr!("No lens metadata in file"),
+            LensReport::Unknown(name) => tr!("No profile for {name}", name = name),
             LensReport::Found {
                 lens,
                 camera: true,
@@ -1152,14 +1151,15 @@ pub(crate) fn show_profiles(st: &State, edit: &greycard_edit::camera::Camera, ap
             (0, _) if pending => String::new(),
             (0, _) => match greycard_edit_io::profiles::store_dir() {
                 Some(dir) => tr!(
-                    "No profiles yet: put DCP files in {folder}.",
+                    "No camera profiles found. Add .dcp files to {folder}.",
                     folder = dir.display()
                 ),
-                None => tr!("No profile directory on this machine."),
+                None => tr!("No camera profile directory available."),
             },
             (_, 0) => String::new(),
             (_, n) => {
-                tr!("{n} more there, for other cameras." | "{n} more there, for other cameras." % n)
+                tr!("{n} more available for other cameras."
+                    | "{n} more available for other cameras." % n)
             }
         }
         .into(),
@@ -1679,7 +1679,7 @@ pub(crate) fn show_looks(st: &State, chosen: &greycard_edit::look::LookLut, app:
                 "No looks yet. Add .cube or HaldCLUT .png files to {folder}.",
                 folder = dir.display()
             ),
-            None => tr!("No look directory on this machine."),
+            None => tr!("No look directory available."),
         },
         None => String::new(),
     };
@@ -1809,7 +1809,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     crate::panel::parts::model_answered(&mut st, &app, false);
                     if st.develop.part_pending.is_none() {
                         app.set_status(
-                            tr!("without the People model a People shape masks nothing").into(),
+                            tr!("Download the People model to use People masks.").into(),
                         );
                     }
                 }
@@ -1835,13 +1835,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                         // The masks waiting on it turn to the original,
                         // which the next frame offers.
                         app.window().request_redraw();
-                        tr!("without the GPU model the original Subject model is offered")
+                        tr!("Without the GPU model, the standard Subject model will be offered instead.")
                     } else if model.id == greycard_ai::FILL.id {
-                        tr!("without the model a fill is left as it was")
+                        tr!("Download the Fill model to use AI Fill.")
                     } else if greycard_ai::tier_of(model).is_some() {
-                        tr!("without the model the engine's own denoise stands in")
+                        tr!("Without the AI Denoise model, standard denoising will be used instead.")
                     } else {
-                        tr!("without the model the shape masks nothing")
+                        tr!("Download the model to use this mask.")
                     };
                     app.set_status(lost.into());
                     // A Landscape press waiting on the sky's model says
@@ -1871,7 +1871,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 }
                 (Fetch::Lenses, false) => {
                     app.set_status(
-                        tr!("without the profiles the lens is corrected by hand only").into(),
+                        tr!("Without lens profiles, only manual lens corrections are available.")
+                            .into(),
                     );
                     // Asked once: the offer does not come back on its
                     // own, this run or the next. Not from a batch run,
@@ -2233,12 +2234,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let mut st = state.borrow_mut();
             let name = app.get_preset_name().trim().to_string();
             if name.is_empty() {
-                app.set_status(tr!("a preset needs a name").into());
+                app.set_status(tr!("Enter a name for the preset.").into());
                 return;
             }
             let choice = st.sheets.preset_checks.choice();
             if choice.is_empty() {
-                app.set_status(tr!("choose what the preset carries").into());
+                app.set_status(tr!("Select at least one setting to include in the preset.").into());
                 return;
             }
             // The open frame's masks wait on its shape (§724): a preset
@@ -2265,7 +2266,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 preset = crate::preset_fit::curve_fitted(&preset, path);
             }
             if preset.is_empty() {
-                app.set_status(tr!("choose what the preset carries").into());
+                app.set_status(tr!("Select at least one setting to include in the preset.").into());
                 return;
             }
             app.set_preset_open(false);
@@ -2331,9 +2332,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     });
                     app.set_status(
                         if restorable {
-                            tr!("{name} removed; Settings can restore it", name = name)
+                            tr!(
+                                "Removed {name}. You can restore default presets in Settings.",
+                                name = name
+                            )
                         } else {
-                            tr!("{name} removed", name = name)
+                            tr!("Removed {name}", name = name)
                         }
                         .into(),
                     );
@@ -2365,7 +2369,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .map(|s| s.restore_shipped())
             {
                 Some(Ok(names)) if names.is_empty() => {
-                    app.set_status(tr!("every default preset is in the list").into());
+                    app.set_status(tr!("All default presets are already installed.").into());
                 }
                 Some(Ok(names)) => {
                     tracing::info!("presets restored: {}", names.join(", "));

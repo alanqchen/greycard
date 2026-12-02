@@ -194,9 +194,9 @@ fn folders_of(frames: &[PathBuf]) -> Vec<PathBuf> {
 /// What the sheet says will happen, by what it offers.
 pub(crate) fn offer_note(offer: Offer) -> String {
     match (offer.trash, offer.permanent) {
-        (true, false) => tr!("They go to the trash."),
-        (true, true) => tr!("The trash failed here earlier; a permanent delete can't be undone."),
-        _ => tr!("No trash here: this is permanent."),
+        (true, false) => tr!("Files will be moved to Trash."),
+        (true, true) => tr!("Moving to Trash failed earlier. Permanent deletion cannot be undone."),
+        _ => tr!("Trash is unavailable here. Files will be deleted permanently."),
     }
 }
 
@@ -874,7 +874,7 @@ pub(crate) mod tests {
         assert_eq!(app.get_delete_title(), "Delete 2 photos?");
         let text = app.get_delete_text();
         assert!(text.starts_with("2 photos and 3 sidecars, from "), "{text}");
-        assert!(app.get_delete_note().contains("can't be undone"));
+        assert!(app.get_delete_note().contains("cannot be undone"));
 
         app.invoke_delete_answered(2);
         land_all(&state, &app, &worker);
@@ -1010,7 +1010,7 @@ pub(crate) mod tests {
         );
         assert_eq!(app.get_delete_trash(), TRASH_SUPPORTED);
         assert!(!app.get_delete_permanent());
-        assert!(app.get_delete_note().contains("trash"));
+        assert!(app.get_delete_note().contains("Trash"));
         app.invoke_delete_answered(2);
         land_all(&state, &app, &worker);
         assert!(!app.get_delete_open());

@@ -43,7 +43,7 @@ fn settle_panel(st: &mut State, app: &App) {
 /// sidecar that is not in hand. None when it can.
 fn refused(st: &mut State, app: &App, c: usize) -> Option<String> {
     if st.culling.cull.is_some() {
-        return Some(tr!("a version is made from the editor, not while culling"));
+        return Some(tr!("Open a photo in Develop to create a version."));
     }
     unready(st, app, c)
 }
@@ -164,14 +164,14 @@ fn ask_name(st: &mut State, app: &App, path: &Path, id: &str, name: &str, fresh:
     );
     app.set_collection_sheet_note(
         tr!(
-            "A version of {file}, with an edit of its own; the rating, flag, label and keywords are the file's",
+            "Creates a separate edit version of {file}. Ratings, flags, labels, and keywords are shared with the file.",
             file = file_name(path)
         )
         .into(),
     );
     app.set_collection_sheet_asks_name(true);
     app.set_collection_sheet_verb(if fresh { tr!("Name") } else { tr!("Rename") }.into());
-    app.set_collection_sheet_placeholder(tr!("The version's name").into());
+    app.set_collection_sheet_placeholder(tr!("Version name").into());
     app.set_collection_sheet_name(name.into());
     app.set_collection_sheet_open(true);
 }
@@ -182,7 +182,7 @@ pub(crate) fn ask_rename(st: &mut State, app: &App, from_menu: bool) {
         return;
     };
     let (Some(id), Some(name)) = (st.version_of(c).map(str::to_string), st.version_name(c)) else {
-        app.set_status(tr!("the file's own photo is renamed as a file, not as a version").into());
+        app.set_status(tr!("The original photo cannot be renamed as a version.").into());
         return;
     };
     let path = st.path_of(c).clone();
@@ -255,7 +255,7 @@ pub(crate) fn swap(st: &mut State, app: &App, worker: &Worker, from_menu: bool) 
         return;
     };
     let Some(id) = st.version_of(c).map(str::to_string) else {
-        app.set_status(tr!("the original is swapped from one of its versions").into());
+        app.set_status(tr!("Select a version to swap it with the original.").into());
         return;
     };
     if let Some(why) = refused(st, app, c) {
@@ -358,13 +358,13 @@ pub(crate) fn ask_delete(st: &mut State, app: &App, cells: &[usize]) {
         n => tr!("Delete {n} version?" | "Delete {n} versions?" % n),
     };
     let text = if keys.len() == 1 {
-        tr!("The file and its other versions stay.")
+        tr!("The original file and its other versions will not be affected.")
     } else {
-        tr!("The files and their other versions stay.")
+        tr!("The original files and their other versions will not be affected.")
     };
     app.set_delete_title(title.into());
     app.set_delete_text(text.into());
-    app.set_delete_note(tr!("Its edit, history and snapshots go with it.").into());
+    app.set_delete_note(tr!("Its edit, history, and snapshots will be deleted.").into());
     app.set_delete_archive("".into());
     app.set_delete_trash(true);
     app.set_delete_permanent(false);

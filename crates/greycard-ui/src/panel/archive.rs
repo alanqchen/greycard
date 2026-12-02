@@ -835,7 +835,7 @@ fn look(st: &mut State, app: &App) {
         land_look,
     );
     if !sent {
-        app.set_status(tr!("the look at the archive could not be started").into());
+        app.set_status(tr!("Could not scan archive.").into());
         st.archive.asked = None;
     }
 }
@@ -878,7 +878,7 @@ fn land_look(
                 "archive: the look at {} stopped without a report",
                 asked.label
             );
-            app.set_status(tr!("the look at the archive failed; the log has why").into());
+            app.set_status(tr!("Failed to scan archive. See the log for details.").into());
             close(&mut st, app);
         }
         Heard::Done { late: true, .. } => {}
@@ -1155,7 +1155,7 @@ pub(crate) fn answered(state: &Rc<Shared>, app: &App, yes: bool) {
     }
     if !st.window.deletes_allowed {
         tracing::info!("not copied: a capture, an export or a timing run never copies");
-        app.set_status(tr!("not copied: a capture, an export or a timing run never copies").into());
+        app.set_status(tr!("Cannot copy during a capture, export, or benchmark run.").into());
         return;
     }
     // The folder chosen is kept as this folder's pairing (§219).
@@ -1665,10 +1665,10 @@ pub(crate) fn delete_line(st: &mut State, app: &App, frames: &[PathBuf]) {
             .collect();
         if archives.is_empty() {
             app.set_delete_archive(if frames.len() == 1 {
-                tr!("It is on no other root.").into()
+                tr!("Not backed up to any other folder.").into()
             } else {
-                tr!("All {n} are on no other root."
-                    | "All {n} are on no other root." % frames.len())
+                tr!("None of these {n} are on any other folder."
+                    | "None of these {n} are on any other folder." % frames.len())
                 .into()
             });
             return;
@@ -1799,14 +1799,15 @@ pub(crate) fn delete_words(
                 tr!("All {n} are on an archive." | "All {n} are on an archive." % n)
             }
             (0, _) => String::new(),
-            (1, true) if n == 1 => tr!("It is on no other root."),
-            (1, false) if n == 1 => tr!("It is on no archive."),
+            (1, true) if n == 1 => tr!("Not backed up to any other folder."),
+            (1, false) if n == 1 => tr!("Not backed up to any archive."),
             (none, true) => {
-                tr!("{n} of these is on no other root."
-                    | "{n} of these are on no other root." % none)
+                tr!("{n} photo is not on any other folder."
+                    | "{n} photos are not on any other folder." % none)
             }
             (none, false) => {
-                tr!("{n} of these is on no archive." | "{n} of these are on no archive." % none)
+                tr!("{n} photo is not on any archive."
+                    | "{n} photos are not on any archive." % none)
             }
         }
     };
@@ -2125,7 +2126,7 @@ pub(crate) mod tests {
         );
         assert_eq!(
             delete_words(&labels, &both, &on(&[&[0], &[], &[]]), false),
-            "2 of these are on no archive."
+            "2 photos are not on any archive."
         );
         assert_eq!(
             delete_words(&labels, &both, &on(&[&[1]]), false),
@@ -2133,18 +2134,18 @@ pub(crate) mod tests {
         );
         assert_eq!(
             delete_words(&labels, &both, &on(&[&[]]), false),
-            "It is on no archive."
+            "Not backed up to any archive."
         );
         assert_eq!(
             delete_words(&labels, &[true, false], &on(&[&[], &[0]]), false),
-            "1 of these is on no archive. Not reachable: Cloud."
+            "1 photo is not on any archive. Not reachable: Cloud."
         );
         // Unknowns: never counted as on, and said.
         let mut some = on(&[&[0], &[], &[]]);
         some[1].unknown = vec![0];
         assert_eq!(
             delete_words(&labels, &both, &some, false),
-            "1 of these is on no archive. 1 unsure; Back up checks them fully."
+            "1 photo is not on any archive. 1 unsure; Back up checks them fully."
         );
         let mut all = on(&[&[0], &[]]);
         all[1].unknown = vec![0];
@@ -2161,11 +2162,11 @@ pub(crate) mod tests {
         );
         assert_eq!(
             delete_words(&others, &both, &on(&[&[]]), true),
-            "It is on no other root."
+            "Not backed up to any other folder."
         );
         assert_eq!(
             delete_words(&others, &both, &on(&[&[0], &[], &[1]]), true),
-            "1 of these is on no other root."
+            "1 photo is not on any other folder."
         );
         assert_eq!(header_words(0, 0, "nas"), "All on nas");
         assert_eq!(header_words(0, 2, "nas"), "2 photos not known on nas");
@@ -2430,7 +2431,7 @@ pub(crate) mod tests {
             "Looking for these on the archives..."
         );
         assert_eq!(land_sent(&state, &app, &worker), 1);
-        assert_eq!(app.get_delete_archive(), "1 of these is on no archive.");
+        assert_eq!(app.get_delete_archive(), "1 photo is not on any archive.");
         assert!(app.get_delete_trash(), "a line, not a refusal");
         app.invoke_delete_answered(0);
 

@@ -976,7 +976,7 @@ mod tests {
         assert!(s.app.get_collection_sheet_open());
         assert_eq!(
             s.app.get_collection_sheet_title(),
-            "Take 2 photos out of the queue?"
+            "Remove 2 photos from the queue?"
         );
         s.app.invoke_collection_sheet_done();
         {
@@ -1015,7 +1015,7 @@ mod tests {
         s.app.invoke_queue_menu_remove();
         assert_eq!(
             s.app.get_collection_sheet_title(),
-            "Take 1 photo out of the queue?"
+            "Remove 1 photo from the queue?"
         );
         s.app.invoke_collection_sheet_done();
         assert_eq!(listed(&s), [0, 1]);

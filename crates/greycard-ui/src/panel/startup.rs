@@ -3086,8 +3086,8 @@ pub(crate) fn scripted_start(cli: &crate::Cli) -> bool {
 /// The status line on a first run.
 pub(crate) fn first_run_line() -> String {
     tr!(
-        "Library and Loupe, top left (or G), switch between the grid \
-     and one photo; Cull and Develop (C and D) are the Loupe's two modes; ? lists the keys"
+        "Switch between Library (G) and Develop (D) on the left; press E for single-photo \
+         culling, or ? for keyboard shortcuts"
     )
 }
 

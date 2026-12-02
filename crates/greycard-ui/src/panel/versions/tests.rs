@@ -239,7 +239,7 @@ fn a_version_is_deleted_after_the_sheet_asks() {
     );
     assert_eq!(
         app.get_delete_text(),
-        "The file and its other versions stay."
+        "The original file and its other versions will not be affected."
     );
     assert_eq!(app.get_delete_confirm(), "Delete version");
     assert!(!app.get_delete_permanent());
@@ -821,7 +821,7 @@ fn a_paste_reaches_a_version_and_its_file_and_writes_once() {
     app.invoke_copy_asked();
     app.invoke_select(1);
     app.invoke_paste_asked();
-    assert_eq!(app.get_sync_text(), "Onto IMG_0000 (Warm).");
+    assert_eq!(app.get_sync_text(), "Applying to IMG_0000 (Warm).");
     app.invoke_sync_applied();
     assert_eq!(app.get_exposure(), -0.6);
     assert_eq!(app.get_history_version(), "Warm");
@@ -851,7 +851,7 @@ fn a_paste_reaches_a_version_and_its_file_and_writes_once() {
     let saved = state.borrow().sidecars[0].saved;
     state.borrow_mut().views.picked = vec![0, 1, 2];
     app.invoke_paste_asked();
-    assert_eq!(app.get_sync_text(), "Onto 3 photos.");
+    assert_eq!(app.get_sync_text(), "Applying to 3 photos.");
     app.invoke_sync_applied();
     let st = state.borrow();
     let exposures: Vec<f32> = st.sidecars[0]

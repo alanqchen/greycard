@@ -466,7 +466,7 @@ fn a_time_shift_reorders_a_list_by_capture_time_once_the_index_has_it() {
     assert!(
         app.global::<crate::TimeShiftState>()
             .get_frame()
-            .starts_with("_DSC0001.tif: taken 2026-05-01 10:00:00 by its camera's clock"),
+            .starts_with("_DSC0001.tif: captured 2026-05-01 10:00:00 (camera clock)"),
         "{}",
         app.global::<crate::TimeShiftState>().get_frame()
     );

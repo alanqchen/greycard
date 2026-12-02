@@ -174,19 +174,18 @@ fn show_shift(st: &State, app: &App) {
     app.set_sync_shift_words(
         if unread {
             tr!(
-                "This photo's as-shot light cannot be read (it is no raw, or its raw does not \
-                 say): its Temperature and Tint are set."
+                "As-shot white balance isn't available for this photo (not a raw file, or missing \
+                 metadata); Temperature and Tint will use Set instead."
             )
         } else if shift.is_none() {
             tr!(
-                "Set gives every photo this photo's value. Shift moves each photo from its own \
-                 by this photo's difference from its as-shot light (Temperature, Tint) or from \
-                 0 EV (Exposure)."
+                "Set copies this photo's exact value. Shift adjusts each photo relative to its \
+                 own value, using this photo's offset from as-shot (Temperature, Tint) or 0 EV \
+                 (Exposure)."
             )
         } else {
             tr!(
-                "Each photo moves from its own value: {}. That is this photo's difference from \
-                 its as-shot light and from 0 EV.",
+                "Each photo will be shifted from its own value by: {}.",
                 shift.sheet_words()
             )
         }
@@ -788,12 +787,12 @@ fn sync_quick(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, from: usize) {
         return;
     }
     if tool_in_hand(app) {
-        app.set_status(tr!("put the tool down first (Esc), then sync").into());
+        app.set_status(tr!("Exit the current tool (Esc) before syncing.").into());
         return;
     }
     let targets = frame_sync_targets(&st, from);
     if targets.is_empty() {
-        app.set_status(tr!("choose the photos to sync onto: Ctrl+click or Shift+click").into());
+        app.set_status(tr!("Select photos to sync to (Ctrl+click or Shift+click).").into());
         return;
     }
     let frames: Vec<crate::versions::Key> = std::iter::once(from)
@@ -870,7 +869,7 @@ fn run_sync(
                     // sheet's apply and a paste remember one.
                     let choice = last_checks(&st, app, from).choice();
                     if choice.is_empty() {
-                        app.set_status(tr!("choose what goes across").into());
+                        app.set_status(tr!("Select at least one setting to sync.").into());
                         return;
                     }
                     choice
@@ -1711,12 +1710,12 @@ fn paste_words(st: &State, clip: &Clipboard, targets: &[usize]) -> String {
     let set = chosen_frames(st);
     if set.len() > targets.len() {
         tr!(
-            "Onto {onto}; {}, which they came from, is left as it is.",
+            "Applying to {onto} ({}, the source photo, will be left unchanged).",
             clip.name(),
             onto = onto
         )
     } else {
-        tr!("Onto {onto}.", onto = onto)
+        tr!("Applying to {onto}.", onto = onto)
     }
 }
 
@@ -1726,12 +1725,12 @@ fn paste_words(st: &State, clip: &Clipboard, targets: &[usize]) -> String {
 pub(crate) fn paste_open(st: &mut State, app: &App) {
     let Some(clip) = st.sheets.clipboard.clone() else {
         app.set_status(
-            tr!("nothing copied yet: right-click a photo for Copy settings, or Ctrl+C").into(),
+            tr!("No settings copied yet. Copy settings from a photo first (Ctrl+C).").into(),
         );
         return;
     };
     if tool_in_hand(app) {
-        app.set_status(tr!("put the tool down first (Esc), then paste").into());
+        app.set_status(tr!("Exit the current tool (Esc) before pasting.").into());
         return;
     }
     let Some(c) = st.current else {
@@ -1741,7 +1740,7 @@ pub(crate) fn paste_open(st: &mut State, app: &App) {
     if targets.is_empty() {
         app.set_status(
             tr!(
-                "{} is the photo these came from; choose the photos to paste onto",
+                "{} is the source photo; select other photos to paste onto.",
                 clip.name()
             )
             .into(),
@@ -1915,14 +1914,14 @@ fn sync_ready(st: &mut State, app: &App) -> bool {
         return false;
     }
     if tool_in_hand(app) {
-        app.set_status(tr!("put the tool down first (Esc), then sync").into());
+        app.set_status(tr!("Exit the current tool (Esc) before syncing.").into());
         return false;
     }
     let (Some(c), targets) = (st.current, sync_targets(st)) else {
         return false;
     };
     if targets.is_empty() {
-        app.set_status(tr!("choose the photos to sync onto: Ctrl+click or Shift+click").into());
+        app.set_status(tr!("Select photos to sync to (Ctrl+click or Shift+click).").into());
         return false;
     }
     st.sheets.sync_asked = Some((c, targets));

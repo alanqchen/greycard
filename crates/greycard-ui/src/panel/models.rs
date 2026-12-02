@@ -243,7 +243,7 @@ pub(crate) fn brief(message: &str) -> String {
 /// The line's words while the CPU-only runtime comes first.
 pub(crate) fn after_runtime() -> String {
     // Models list: a model's state
-    tr!("after the runtime")
+    tr!("waiting for runtime")
 }
 
 /// A line's words for a model to fetch, or any with no store.
@@ -255,7 +255,7 @@ pub(crate) fn not_fetched() -> String {
 /// The lines' words while the machine is probed.
 pub(crate) fn checking() -> String {
     // Models list: a model's state
-    tr!("checking this machine...")
+    tr!("checking system...")
 }
 
 /// What a line says of where its model stands.
@@ -284,7 +284,7 @@ fn status(all: &FetchAll, model: &Model, stands: &Stands) -> String {
     }
     match stands {
         // Models list: a model's state
-        Stands::Have => tr!("in the store"),
+        Stands::Have => tr!("downloaded"),
         // Models list: a model's state
         Stands::Skip(why) => tr!("skipped: {}", why.short()),
         Stands::AfterRuntime => after_runtime(),
@@ -311,12 +311,12 @@ fn left(here: &Here, plan: &[(&'static Model, Stands)]) -> u64 {
 
 /// The note under the Fetch all button.
 pub(crate) fn note() -> String {
-    tr!("Each under its own license, kept beside it in the store.")
+    tr!("Each model has its own license, saved alongside the model files.")
 }
 
 /// The note with no store to fetch into.
 pub(crate) fn no_store() -> String {
-    tr!("No cache directory, so nothing can be downloaded.")
+    tr!("No cache directory is available, so models cannot be downloaded.")
 }
 
 /// The Models category as it stands: a line a model, and Fetch all
@@ -617,7 +617,7 @@ pub(crate) fn runtime_landed(st: &mut State, app: &App, id: &str, failed: Option
 
 /// The offer's title.
 pub(crate) fn offer_title() -> String {
-    tr!("Download every model now?")
+    tr!("Download AI models now?")
 }
 
 /// The offer's words: how many and how much, that they also come one
@@ -636,14 +636,14 @@ pub(crate) fn offer_text(here: &Here, plan: &[(&'static Model, Stands)]) -> Stri
         .and_then(|m| m.files[0].url.split('/').nth(2))
         .map_or_else(|| tr!("the model host"), str::to_string);
     let mut text = tr!(
-        "{n} model, {size} from {host}. Or each comes as needed, the first time it's used."
-            | "{n} models, {size} from {host}. Or each comes as needed, the first time it's used."
+        "Download {n} model ({size}) from {host}, or wait and download it the first time you use it."
+            | "Download {n} models ({size}) from {host}, or wait and download each one the first time you use it."
                 % fetched.len(),
         size = size_words(left(here, plan)),
         host = host
     );
     if let Some(runtime) = runtime_first(here, plan) {
-        text.push_str(&tr!(" {} comes first.", short(runtime.name)));
+        text.push_str(&tr!(" {} will be downloaded first.", short(runtime.name)));
     }
     let mut reasons: Vec<(String, usize)> = Vec::new();
     for (_, stands) in plan {
@@ -658,7 +658,11 @@ pub(crate) fn offer_text(here: &Here, plan: &[(&'static Model, Stands)]) -> Stri
         }
     }
     for (why, n) in reasons {
-        text.push_str(&tr!("\n\n{n} skipped here: {why}.", n = n, why = why));
+        text.push_str(&tr!(
+            "\n\n{n} unavailable on this system: {why}.",
+            n = n,
+            why = why
+        ));
     }
     text
 }
@@ -678,15 +682,15 @@ pub(crate) fn offer_note(here: &Here, plan: &[(&'static Model, Stands)]) -> Stri
         }
     }
     tr!(
-        "Licenses: {}; each full text sits beside its model in the store. Asked once; Download all \
-         is also in Settings, Models.",
+        "Licenses: {}. Full license texts are saved with each model. You won't be asked again; \
+         you can download models anytime in Settings → Models.",
         names.join(", ")
     )
 }
 
 /// The status line once the offer is answered As needed.
 pub(crate) fn as_needed() -> String {
-    tr!("each model comes the first time it's used")
+    tr!("Models will download automatically when first used")
 }
 
 /// Offer every model at once, unprompted, the first time a picture is
@@ -727,9 +731,9 @@ pub(crate) fn offer_once(st: &mut State, app: &App) -> bool {
     app.set_fetch_text(offer_text(&here, &plan).into());
     app.set_fetch_note(offer_note(&here, &plan).into());
     // The fetch-every-model ask's two buttons
-    app.set_fetch_yes(tr!("Now").into());
+    app.set_fetch_yes(tr!("Download all").into());
     // The fetch-every-model ask's two buttons
-    app.set_fetch_no(tr!("As needed").into());
+    app.set_fetch_no(tr!("Download as needed").into());
     app.set_fetch_no_default(true);
     app.set_fetch_open(true);
     true
@@ -900,7 +904,7 @@ mod tests {
             crate::testing::count_id(&app, "SettingsSheet::models-heading"),
             1
         );
-        assert_eq!(line(&app, &SKY).status, "in the store");
+        assert_eq!(line(&app, &SKY).status, "downloaded");
         assert_eq!(line(&app, &SAM).status, "not downloaded");
         assert_eq!(
             line(&app, &REMOVE).status,
@@ -933,21 +937,12 @@ mod tests {
             at.y >= 0.0 && at.y + size.height <= 768.0,
             "{at:?} {size:?}"
         );
-        crate::testing::keeps_its_last_line(
-            &app,
-            &crate::tr!("Each under its own license, kept beside it in the store."),
-            "SettingsSheet::pane",
-            2400.0,
-        );
+        crate::testing::keeps_its_last_line(&app, &note(), "SettingsSheet::pane", 2400.0);
         // While the machine is probed, the lines say so and the button
         // waits.
         state.borrow_mut().sheets.models.here = None;
         show(&mut state.borrow_mut(), &app);
-        assert!(
-            lines(&app)
-                .iter()
-                .all(|l| l.status == "checking this machine...")
-        );
+        assert!(lines(&app).iter().all(|l| l.status == "checking system..."));
         assert!(!app.get_models_fetch_enabled());
         crate::testing::remove_scratch(state, store.root());
     }
@@ -1045,7 +1040,7 @@ mod tests {
         // The second lands: in the store, and the third is sent.
         put(&store, second);
         deliver(&app, Outcome::Fetched { model: second });
-        assert_eq!(line(&app, second).status, "in the store");
+        assert_eq!(line(&app, second).status, "downloaded");
         assert_eq!(sent(&state).len(), 3);
         assert_eq!(line(&app, first).status, "failed: connection refused");
         crate::testing::remove_scratch(state, store.root());
@@ -1084,7 +1079,7 @@ mod tests {
         assert_eq!(sent(&state).len(), 2, "one fetch at a time");
         put(&store, &SAM);
         deliver(&app, Outcome::Fetched { model: &SAM });
-        assert_eq!(line(&app, &SAM).status, "in the store");
+        assert_eq!(line(&app, &SAM).status, "downloaded");
         let third = runnable_on_cpu()[2];
         assert_eq!(sent(&state), vec![first.id, SAM.id, third], "SAM not twice");
 
@@ -1142,7 +1137,7 @@ mod tests {
         };
         let (app, state) = window(off.clone(), &store);
         show(&mut state.borrow_mut(), &app);
-        assert_eq!(line(&app, &SAM).status, "after the runtime");
+        assert_eq!(line(&app, &SAM).status, "waiting for runtime");
         assert_eq!(
             line(&app, &REMOVE).status,
             "skipped: needs a GPU with WebGPU"
@@ -1150,7 +1145,7 @@ mod tests {
         app.invoke_models_fetch_all();
         assert_eq!(sent(&state), vec![runtime.id]);
         assert_eq!(queued(&state), runnable_on_cpu());
-        assert_eq!(line(&app, &SUBJECT).status, "after the runtime");
+        assert_eq!(line(&app, &SUBJECT).status, "waiting for runtime");
         deliver(&app, Outcome::RuntimeFetched { runtime });
         {
             let st = state.borrow();
@@ -1195,13 +1190,13 @@ mod tests {
         let (app, state) = window(cpu(), &store);
         assert!(offer_once(&mut state.borrow_mut(), &app));
         assert!(app.get_fetch_open());
-        assert_eq!(app.get_fetch_title(), "Download every model now?");
-        assert_eq!(app.get_fetch_yes(), "Now");
-        assert_eq!(app.get_fetch_no(), "As needed");
+        assert_eq!(app.get_fetch_title(), "Download AI models now?");
+        assert_eq!(app.get_fetch_yes(), "Download all");
+        assert_eq!(app.get_fetch_no(), "Download as needed");
         assert!(app.get_fetch_no_default(), "As needed is the default");
         let text = app.get_fetch_text().to_string();
         assert!(
-            text.contains("2 skipped here: needs a GPU with WebGPU."),
+            text.contains("2 unavailable on this system: needs a GPU with WebGPU."),
             "{text}"
         );
         assert!(text.contains("huggingface.co"), "{text}");
@@ -1229,7 +1224,7 @@ mod tests {
         }
         assert_eq!(
             app.get_status(),
-            "each model comes the first time it's used"
+            "Models will download automatically when first used"
         );
         assert_eq!(
             app.get_fetch_yes(),
@@ -1294,7 +1289,7 @@ mod tests {
         assert!(lines(&app).iter().all(|l| l.status == "not downloaded"));
         assert_eq!(
             app.get_models_note(),
-            "No cache directory, so nothing can be downloaded."
+            "No cache directory is available, so models cannot be downloaded."
         );
         assert!(!app.get_models_fetch_enabled());
     }

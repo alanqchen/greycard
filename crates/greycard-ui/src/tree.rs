@@ -419,10 +419,10 @@ pub(crate) fn nothing_in(folder: &Path, deep: bool) -> String {
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| folder.display().to_string());
     if deep {
-        tr!("nothing under {name}", name = name)
+        tr!("No photos in {name}", name = name)
     } else {
         tr!(
-            "nothing directly in {name}: turn on With subfolders to see the photos under it",
+            "No photos directly in {name}. Enable \"With subfolders\" to view nested folders.",
             name = name
         )
     }

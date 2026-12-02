@@ -616,7 +616,7 @@ fn a_copy_wrong_in_its_tail_passes_the_head_hash_and_fails_the_whole_one() {
     // refused, nothing written.
     let to = root.join("backup/good.CR3");
     let e = land(&bad, &to, Some(&hash_whole(&good).unwrap())).unwrap_err();
-    assert!(format!("{e:#}").contains("no longer matches"), "{e:#}");
+    assert!(format!("{e:#}").contains("changed on card"), "{e:#}");
     assert!(!to.exists());
     no_temporaries(&root);
 }
@@ -926,7 +926,7 @@ fn nothing_on_the_card_or_around_the_source_is_written_to() {
     std::fs::create_dir_all(pics.join("dump")).unwrap();
     let o2 = options(&pics.join("dump"), &pics);
     let e = check(&o2).unwrap_err().to_string();
-    assert!(e.contains("holds the source"), "{e}");
+    assert!(e.contains("contains the source"), "{e}");
 
     o.destination = root.join("dest");
     o.backup = Some(card.join("backup"));
@@ -1456,7 +1456,7 @@ fn a_slow_upload_beats_through_its_syncs() {
         &how,
     )
     .unwrap_err();
-    assert!(format!("{e:#}").contains("does not read back"), "{e:#}");
+    assert!(format!("{e:#}").contains("does not match source"), "{e:#}");
     assert!(!bad.exists());
     no_temporaries(&root);
     greycard_render::testing::remove_dir_retry(&root);

@@ -295,15 +295,15 @@ export component LightroomSheet inherits Rectangle {
                             accessible-label: set-words.text;
                             horizontal-stretch: 1;
                             text <=> root.lr-set;
-                            placeholder-text: @tr("None: the collections at the top");
+                            placeholder-text: @tr("None (top-level collections)");
                         }
                     }
                     if root.lr-has-creations: Toggle {
-                        label: @tr("Books, prints, slideshows, and web pages as collections");
+                        label: @tr("Import books, prints, slideshows, and web pages as collections");
                         checked <=> root.lr-creations;
                     }
                     if root.lr-already > 0: Toggle {
-                        label: @tr("Write over the {n} photo with edits here already" | "Write over the {n} photos with edits here already" % root.lr-already);
+                        label: @tr("Overwrite {n} photo that already has edits" | "Overwrite {n} photos that already have edits" % root.lr-already);
                         checked <=> root.lr-force;
                     }
                 }

@@ -221,16 +221,16 @@ pub(crate) fn chooser_failed(e: &anyhow::Error) -> String {
     #[cfg(target_os = "linux")]
     match e.downcast_ref::<Unreached>() {
         Some(Unreached::Bus) => {
-            return tr!("no file chooser: there is no D-Bus session bus; \
-                 install zenity, or see the user guide");
+            return tr!("File chooser unavailable: no D-Bus session bus found. \
+                 Install zenity or see the user guide.");
         }
         Some(Unreached::Portal) => {
-            return tr!("no file chooser: no desktop portal answered; \
-                 install xdg-desktop-portal-gtk or zenity");
+            return tr!("File chooser unavailable: no desktop portal responded. \
+                 Install xdg-desktop-portal-gtk or zenity.");
         }
         None => {}
     }
-    tr!("the file chooser failed: {e}", e = format!("{e:#}"))
+    tr!("File chooser failed: {e}", e = format!("{e:#}"))
 }
 
 /// A program that draws a file chooser and prints the paths picked,
@@ -1022,7 +1022,7 @@ mod tests {
         let failed = anyhow::anyhow!("the file chooser went away");
         assert_eq!(
             chooser_failed(&failed),
-            "the file chooser failed: the file chooser went away"
+            "File chooser failed: the file chooser went away"
         );
     }
 

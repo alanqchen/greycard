@@ -35,7 +35,7 @@ export component LookRemoveSheet inherits ModalSheet {
         wrap: word-wrap;
     }
     Text {
-        text: root.remove-files.length == 1 ? @tr("This file goes:") : @tr("These files go:");
+        text: root.remove-files.length == 1 ? @tr("File to remove:") : @tr("Files to remove:");
         font-size: Theme.font-sm;
         color: Theme.text-secondary;
     }
@@ -72,7 +72,7 @@ export component LookRemoveSheet inherits ModalSheet {
             clicked => { root.remove-answered(2); }
         }
         if root.remove-trash: PanelButton {
-            text: @tr("Move to the trash");
+            text: @tr("Move to Trash");
             icon: @image-url("../icons/trash-2.svg");
             primary: true;
             clicked => { root.remove-answered(1); }

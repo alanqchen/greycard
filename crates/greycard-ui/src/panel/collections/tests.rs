@@ -293,7 +293,7 @@ fn the_menu_and_the_sidebar_make_fill_and_open_a_collection() {
     state.borrow_mut().views.picked = vec![1, 3];
     app.invoke_collection_menu_new();
     assert!(app.get_collection_sheet_open());
-    assert_eq!(app.get_collection_sheet_note(), "2 photos go into it");
+    assert_eq!(app.get_collection_sheet_note(), "2 photos will be added");
     app.set_collection_sheet_name("Clients/Cover picks".into());
     app.invoke_collection_sheet_done();
     assert!(!app.get_collection_sheet_open());
@@ -744,7 +744,7 @@ fn a_smart_collection_keeps_the_filter_and_puts_it_back() {
     assert_eq!(state.borrow().views.shown.len(), 1);
     app.invoke_filter_save_smart();
     assert!(app.get_collection_sheet_open());
-    assert_eq!(app.get_collection_sheet_note(), "\"y\", under every root");
+    assert_eq!(app.get_collection_sheet_note(), "\"y\", in every root");
     app.set_collection_sheet_name("Just y".into());
     app.invoke_collection_sheet_done();
     let id = state.borrow().views.collections.smart[0].id.clone();
@@ -985,7 +985,7 @@ fn save_keeps_a_branch_and_is_not_offered_over_a_collection() {
     app.invoke_filter_save_smart();
     assert_eq!(
         app.get_collection_sheet_note(),
-        format!("\"z\", under {} and the folders in it", shoot.display())
+        format!("\"z\", in {} and the folders in it", shoot.display())
     );
     app.set_collection_sheet_name("Zs".into());
     app.invoke_collection_sheet_done();
@@ -1025,7 +1025,7 @@ fn save_keeps_a_branch_and_is_not_offered_over_a_collection() {
     assert!(!app.get_collection_sheet_open());
     assert_eq!(
         app.get_status(),
-        "a smart collection is saved from a root's view, not a collection's"
+        "Smart collections can only be saved from a folder view, not a collection."
     );
     teardown(s);
 }
@@ -1708,7 +1708,7 @@ fn new_collection_on_the_picker_asks_a_name_and_fills_it() {
     crate::testing::settle(app);
     assert!(!app.get_collection_picker_open());
     assert!(app.get_collection_sheet_open());
-    assert_eq!(app.get_collection_sheet_note(), "1 photo go into it");
+    assert_eq!(app.get_collection_sheet_note(), "1 photo will be added");
     app.set_collection_sheet_name("Fresh".into());
     app.invoke_collection_sheet_done();
     let id = {

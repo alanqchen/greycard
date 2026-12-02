@@ -326,7 +326,7 @@ export component NoiseSection inherits Section {
         // Noise: the profiled denoiser's switch, apart from AI denoise
         label: @tr("Profiled denoise");
         // Noise: why Profiled denoise is greyed
-        tip: root.denoise-learned != "off" ? @tr("Off while AI denoise is on") : "";
+        tip: root.denoise-learned != "off" ? @tr("Disabled while AI denoise is active") : "";
         enabled: root.unavailable == "" && root.denoise-learned == "off";
         checked <=> root.denoise;
         toggled => { root.develop-changed(); }

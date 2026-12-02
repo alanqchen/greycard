@@ -288,7 +288,7 @@ fn f11_is_bound_everywhere_but_a_mac() {
     );
     assert_eq!(chord_on(&f11, false, false, false, false, true, LOUPE), "");
     let full = |mac| {
-        let does = crate::i18n::text("Full screen, and back");
+        let does = crate::i18n::text("Toggle full screen");
         rows("", mac)
             .iter()
             .any(|r| !r.heading && r.does == does && r.keys == "F11")
@@ -314,10 +314,10 @@ fn the_sheet_says_the_platforms_modifier() {
     let or = |a: &str, b: &str| crate::tr!("{} or {}", a, b);
     assert_eq!(find(false, "Redo"), Some(or("Ctrl+Shift+Z", "Ctrl+Y")));
     assert_eq!(find(true, "Redo"), Some(or("Cmd+Shift+Z", "Cmd+Y")));
-    let delete = "Delete the selected photos, after a confirmation";
+    let delete = "Delete selected photos";
     assert_eq!(find(false, delete).as_deref(), Some("Delete"));
     assert_eq!(find(true, delete).as_deref(), Some("Delete, ⌫"));
-    let pointer = "Add a photo to the selection, or take it out";
+    let pointer = "Toggle photo in selection";
     assert_eq!(find(true, pointer).as_deref(), Some("Cmd+click"));
 }
 
@@ -333,7 +333,7 @@ fn a_search_keeps_the_lines_that_hold_it_under_their_headings() {
         [
             (true, "Views".to_string()),
             (false, "S".to_string()),
-            (true, "Rating and sorting".to_string()),
+            (true, "Rating and organizing".to_string()),
             (false, "Ctrl+G".to_string()),
             (false, "Ctrl+Shift+G".to_string()),
             (false, "S, Shift+S".to_string()),
@@ -660,7 +660,7 @@ fn the_step_on_a_shifted_chord_is_a_plain_step() {
 /// Shift+Left is free, and an action there conflicts with nothing.
 #[test]
 fn the_steps_shift_form_is_in_the_conflicts() {
-    let added = "Previous or next photo, added to the selection";
+    let added = "Extend selection to previous or next photo";
     let mut map = Keymap::default();
     assert!(map.set("previous-frame", "M"));
     let found = map.conflicts(false);
@@ -672,7 +672,7 @@ fn the_steps_shift_form_is_in_the_conflicts() {
             .unwrap_or_default()
     }
     assert!(
-        of(&found, "previous-frame").contains(&"New mask with a Radial, placed by the next drag"),
+        of(&found, "previous-frame").contains(&"New radial gradient mask"),
         "{found:?}"
     );
     assert!(of(&found, "radial-mask").contains(&added), "{found:?}");
@@ -710,7 +710,7 @@ fn the_turn_on_the_other_bracket_conflicts_with_nothing() {
             .iter()
             .find(|(a, _)| a.id == "crop")
             .map(|(_, o)| o.clone()),
-        Some(vec!["Brush size, smaller and bigger"])
+        Some(vec!["Decrease or increase brush size"])
     );
 }
 
@@ -742,7 +742,7 @@ fn a_pairs_own_partner_is_red_without_words() {
     let rows = binding_rows(&map, false);
     let turn = rows.iter().find(|r| r.id == "turn-left").unwrap();
     assert!(turn.warn);
-    assert_eq!(turn.also, "Also: Crop, and Done");
+    assert_eq!(turn.also, "Also: Toggle Crop tool");
     let fine = rows.iter().find(|r| r.id == "library").unwrap();
     assert!(!fine.warn && fine.also.is_empty());
 }
@@ -774,7 +774,7 @@ fn the_loupes_step_rebound_leaves_the_grids_arrows() {
     };
     assert_eq!(keys("Previous or next photo").as_deref(), Some("A, →"));
     assert_eq!(
-        keys("Previous or next photo, added to the selection").as_deref(),
+        keys("Extend selection to previous or next photo").as_deref(),
         Some("Shift+A, Shift+→")
     );
     // A key that carries its Shift has no Shift form.
@@ -838,7 +838,7 @@ fn an_action_bound_to_no_key_reads_none() {
     let crop = rows.iter().find(|r| r.id == "crop").unwrap();
     assert_eq!(crop.keys, no_chord());
     let sheet = rows_in(&map, "", false);
-    let turn = crate::i18n::text("Turn the photo a quarter left or right; not part of the edit");
+    let turn = crate::i18n::text("Rotate photo 90° left or right (display only)");
     assert!(
         sheet
             .iter()
@@ -849,7 +849,7 @@ fn an_action_bound_to_no_key_reads_none() {
         sheet
             .iter()
             .any(|r| r.keys == "[ ]"
-                && r.does == crate::i18n::text("Brush size, smaller and bigger")),
+                && r.does == crate::i18n::text("Decrease or increase brush size")),
         "the brush's size stays on the brackets"
     );
     assert_eq!(map.saved().get("turn-left").map(String::as_str), Some(""));
@@ -1072,7 +1072,7 @@ fn the_actions_are_the_tables_lines() {
     // J's two lines are one action.
     let j = actions().iter().find(|a| a.default == "J").unwrap();
     assert_eq!(j.does.len(), 2);
-    assert!(does_of(j).contains("; in the Loupe"), "{}", does_of(j));
+    assert!(does_of(j).contains("; toggle shadow"), "{}", does_of(j));
     assert!(Keymap::default().conflicts(false).is_empty());
     assert!(Keymap::default().conflicts(true).is_empty());
     // The sheet's rows: each action once, a pair's two on one row,
@@ -1113,16 +1113,16 @@ fn a_rebinding_moves_the_action_and_frees_its_old_chord() {
             .map(|r| r.keys.to_string())
     };
     assert_eq!(
-        keys("Soft proof (in the grid, a stack: below)").as_deref(),
+        keys("Toggle soft proof (in grid: expand/collapse stack)").as_deref(),
         Some("Q")
     );
     assert_eq!(
-        keys("In the grid, open or close a stack; make the photo its top").as_deref(),
+        keys("Expand/collapse stack; Shift+S sets photo as top of stack").as_deref(),
         Some("Q, Shift+S"),
         "S's other line goes with it"
     );
     assert_eq!(
-        keys("In the grid, move the photo up or down in its stack").as_deref(),
+        keys("Move photo up or down in stack").as_deref(),
         Some("Shift+[ Shift+]"),
         "the braces' own line, as the sheet writes them"
     );
@@ -1154,7 +1154,7 @@ fn a_shared_chord_is_reported() {
             .map(|(_, o)| o.clone())
     };
     assert_eq!(of("crop"), Some(vec!["Undo"]));
-    assert_eq!(of("undo"), Some(vec!["Crop, and Done"]));
+    assert_eq!(of("undo"), Some(vec!["Toggle Crop tool"]));
     assert_eq!(found.len(), 2);
     assert_eq!(
         map.resolve("Ctrl+Z", false, LOUPE),
@@ -1174,14 +1174,14 @@ fn a_shared_chord_is_reported() {
     let rows = binding_rows(&map, false);
     let also = |id: &str| rows.iter().find(|r| r.id == id).unwrap().also.to_string();
     assert_eq!(also("crop"), "Also: Undo");
-    assert_eq!(also("undo"), "Also: Crop, and Done");
+    assert_eq!(also("undo"), "Also: Toggle Crop tool");
     assert_eq!(also("library"), "");
     // On a fixed key the action has it, and says so.
     assert!(map.set("crop", "1"));
     assert_eq!(map.resolve("1", false, LOUPE), "C");
     let found = map.conflicts(false);
     assert_eq!(found.len(), 1);
-    assert_eq!(found[0].1, vec!["Set a rating, or clear it"]);
+    assert_eq!(found[0].1, vec!["Set star rating (0 to clear)"]);
     // Reset to defaults: no conflict, every press as shipped.
     map.reset();
     assert!(map.conflicts(false).is_empty());
@@ -1290,7 +1290,7 @@ fn an_action_on_either_of_redos_defaults_conflicts() {
                 .map(|(_, o)| o.clone())
         };
         assert_eq!(of("crop"), Some(vec!["Redo"]), "{c}");
-        assert_eq!(of("redo"), Some(vec!["Crop, and Done"]), "{c}");
+        assert_eq!(of("redo"), Some(vec!["Toggle Crop tool"]), "{c}");
         assert_eq!(found.len(), 2, "{c}");
         assert_eq!(map.resolve(c, false, LOUPE), "C", "{c}: the crop's");
         let other = if c == "Ctrl+Y" {
@@ -1302,7 +1302,7 @@ fn an_action_on_either_of_redos_defaults_conflicts() {
         let rows = binding_rows(&map, false);
         let redo = rows.iter().find(|r| r.id == "redo").unwrap();
         assert!(redo.warn);
-        assert_eq!(redo.also, "Also: Crop, and Done");
+        assert_eq!(redo.also, "Also: Toggle Crop tool");
     }
 }
 
@@ -1596,7 +1596,7 @@ fn a_key_bound_in_the_settings_sheet_is_what_the_window_goes_by() {
     assert!(
         rows("", false)
             .iter()
-            .any(|r| r.keys == "K" && r.does == crate::i18n::text("Crop, and Done")),
+            .any(|r| r.keys == "K" && r.does == crate::i18n::text("Toggle Crop tool")),
         "the keys sheet shows the binding"
     );
     // A modifier alone does not end the listening.

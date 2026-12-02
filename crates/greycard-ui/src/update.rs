@@ -415,7 +415,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                 return;
             }
             tracing::info!("update: opening {url}");
-            app.set_status(tr!("the release page is open in the browser: {url}", url = url).into());
+            app.set_status(tr!("Opened release page in your browser: {url}", url = url).into());
             // As the report's form: never from a test.
             if cfg!(test) {
                 return;

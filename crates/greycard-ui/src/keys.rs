@@ -153,15 +153,11 @@ const fn shown(
 /// Lightroom hand looks for them there: not chords, and bound by the
 /// strip's and the grid's cells rather than the key handler.
 const POINTER: &[Binding] = &[
-    shown(
-        &[],
-        "Ctrl+click",
-        marked::tr!("Add a photo to the selection, or take it out"),
-    ),
+    shown(&[], "Ctrl+click", marked::tr!("Toggle photo in selection")),
     shown(
         &[],
         "Shift+click",
-        marked::tr!("Select every photo from the open one to this one (with Ctrl, added)"),
+        marked::tr!("Select range from active photo (hold Ctrl to add)"),
     ),
 ];
 
@@ -170,7 +166,7 @@ const POINTER: &[Binding] = &[
 pub(crate) const TABLE: &[Group] = &[
     Group {
         // Keys sheet: a heading
-        title: marked::tr!("Moving around"),
+        title: marked::tr!("Navigation"),
         lines: &[
             // The Loupe's step: the grid's and the lightbox's arrows
             // move their selection by the defaults whatever is bound
@@ -185,12 +181,12 @@ pub(crate) const TABLE: &[Group] = &[
             shown(
                 &["Shift+Left", "Shift+Right"],
                 "Shift+← →",
-                marked::tr!("Previous or next photo, added to the selection"),
+                marked::tr!("Extend selection to previous or next photo"),
             ),
             shown(
                 &["Up", "Down", "Shift+Up", "Shift+Down"],
                 "↑ ↓",
-                marked::tr!("In the grid, the photo above or below (with Shift, added)"),
+                marked::tr!("Move up or down in grid (hold Shift to extend selection)"),
             ),
             shown(
                 // With Ctrl too, as master took them.
@@ -205,7 +201,7 @@ pub(crate) const TABLE: &[Group] = &[
                     "Ctrl+Shift+End",
                 ],
                 "Home, End",
-                marked::tr!("The first or the last photo (with Shift, added)"),
+                marked::tr!("Jump to first or last photo (hold Shift to extend selection)"),
             ),
             // The mouse's back and forward side buttons over the grid
             // (`panel::visited`). Not Cmd+[ and Cmd+] on a Mac as well:
@@ -214,175 +210,150 @@ pub(crate) const TABLE: &[Group] = &[
                 ["visit-back", "visit-forward"],
                 &["Alt+Left", "Alt+Right"],
                 "Alt+← →",
-                marked::tr!("In the grid, back or forward through the folders visited"),
+                marked::tr!("Navigate back or forward through recent folders"),
             ),
-            act(
-                "select-all",
-                &["Ctrl+A"],
-                marked::tr!("Select every photo shown"),
-            ),
+            act("select-all", &["Ctrl+A"], marked::tr!("Select all photos")),
         ],
     },
     Group {
         // Keys sheet: a heading
         title: marked::tr!("Views"),
         lines: &[
-            act(
-                "library",
-                &["G"],
-                marked::tr!("Library (the grid), and back to the Loupe as it was left"),
-            ),
+            act("library", &["G"], marked::tr!("Toggle Library grid view")),
             act(
                 "loupe",
                 &["E"],
-                marked::tr!(
-                    "In Library, the loupe (one photo, to cull); in Develop, the Edit tool"
-                ),
+                marked::tr!("Library: single-photo loupe; Develop: Edit tool"),
             ),
-            act(
-                "develop",
-                &["D"],
-                marked::tr!("Develop: the Loupe with the edit panel"),
-            ),
+            act("develop", &["D"], marked::tr!("Switch to Develop")),
             act(
                 "workspace-library",
                 &["Ctrl+1"],
-                marked::tr!("The Library workspace"),
+                marked::tr!("Library workspace"),
             ),
             act(
                 "workspace-develop",
                 &["Ctrl+2"],
-                marked::tr!("The Develop workspace"),
+                marked::tr!("Develop workspace"),
             ),
             act(
                 "info",
                 &["I"],
-                marked::tr!("Info: the photo's file and metadata, and back"),
+                marked::tr!("Toggle photo info and metadata"),
             ),
-            act("lightbox", &["L"], marked::tr!("The lightbox, and back")),
+            act("lightbox", &["L"], marked::tr!("Toggle Lightbox")),
             act(
                 "overlays",
                 &["J"],
-                marked::tr!("In the lightbox, the rating, flag, and label on the tiles, or not"),
+                marked::tr!("Toggle ratings, flags, and labels in Lightbox"),
             ),
             act(
                 "compare",
                 &["V"],
-                marked::tr!("In Library's loupe, compare two or four photos"),
+                marked::tr!("Compare 2 to 4 photos in Library loupe"),
             ),
             shown(
                 &["Return"],
                 "Enter",
-                marked::tr!(
-                    "Open the photo chosen in the grid or the lightbox; from Cull, Develop"
-                ),
+                marked::tr!("Open selected photo (from Cull, open in Develop)"),
             ),
             shown(
                 // The grid's with Ctrl too, as a browser's zoom is.
                 &["+", "=", "-", "_", "Ctrl++", "Ctrl+=", "Ctrl+-", "Ctrl+_"],
                 "+ −",
-                marked::tr!(
-                    "Bigger or smaller tiles in the grid; fewer or more across the lightbox; in the Loupe, zoom in or out"
-                ),
+                marked::tr!("Resize grid thumbnails, adjust Lightbox columns, or zoom in/out"),
             ),
-            line(
-                &["Tab"],
-                marked::tr!(
-                    "Hide the panels and the filmstrip, and bring them back (in the grid, the left pane)"
-                ),
-            ),
+            line(&["Tab"], marked::tr!("Toggle panels and filmstrip")),
             shown(
                 &["F6", "F7", "F8"],
                 "F6, F7, F8",
-                marked::tr!("The filmstrip, the left pane or the develop panel alone"),
+                marked::tr!("Toggle filmstrip, left panel, or right panel"),
             ),
             // Not on a Mac (`NOT_MAC`).
-            line(&["F11"], marked::tr!("Full screen, and back")),
-            act("zoom-1to1", &["Space"], marked::tr!("Fit or 1:1")),
-            act("zoom-3to1", &["Z"], marked::tr!("Fit or 3:1")),
+            line(&["F11"], marked::tr!("Toggle full screen")),
+            act(
+                "zoom-1to1",
+                &["Space"],
+                marked::tr!("Toggle Fit and 1:1 zoom"),
+            ),
+            act("zoom-3to1", &["Z"], marked::tr!("Toggle Fit and 3:1 zoom")),
             act(
                 "mat",
                 &["F"],
-                marked::tr!("A mat of the canvas around the picture at Fit, or none"),
+                marked::tr!("Toggle canvas border around fitted photo"),
             ),
             act(
                 "overlays",
                 &["J"],
-                marked::tr!("In the Loupe, shadow and highlight clipping warnings"),
+                marked::tr!("Toggle shadow and highlight clipping warnings"),
             ),
             act(
                 "peaking",
                 &["Shift+J"],
-                marked::tr!(
-                    "In the Loupe, focus peaking: the sharpest parts painted over the picture"
-                ),
+                marked::tr!("Toggle focus peaking overlay"),
             ),
             act(
                 "proof",
                 &["S"],
-                marked::tr!("Soft proof (in the grid, a stack: below)"),
+                marked::tr!("Toggle soft proof (in grid: expand/collapse stack)"),
             ),
         ],
     },
     Group {
         // Keys sheet: a heading
-        title: marked::tr!("Rating and sorting"),
+        title: marked::tr!("Rating and organizing"),
         lines: &[
             shown(
                 &["1", "2", "3", "4", "5", "0"],
                 // Keys sheet: the key column for the rating keys
                 marked::tr!("1 to 5, 0"),
-                marked::tr!("Set a rating, or clear it"),
+                marked::tr!("Set star rating (0 to clear)"),
             ),
             // With Shift too: a hand that holds it for the stars of
             // another application still flags.
             shown(
                 &["P", "X", "U", "Shift+P", "Shift+X", "Shift+U"],
                 "P, X, U",
-                marked::tr!("Pick, reject, unflag"),
+                marked::tr!("Pick, reject, or unflag"),
             ),
             shown(
                 &["6", "7", "8", "9"],
                 // Keys sheet: the key column for the label keys
                 marked::tr!("6 to 9"),
-                marked::tr!("Red, yellow, green or blue label (again to clear)"),
+                marked::tr!("Set red, yellow, green, or blue label (press again to clear)"),
             ),
             pair(
                 ["turn-left", "turn-right"],
                 &["[", "]"],
                 "[ ]",
-                marked::tr!("Turn the photo a quarter left or right; not part of the edit"),
+                marked::tr!("Rotate photo 90° left or right (display only)"),
             ),
             act(
                 "collection",
                 &["B"],
-                marked::tr!("Add the selected photos to a collection, or take them out"),
+                marked::tr!("Add or remove selected photos from a collection"),
             ),
+            act("stack", &["Ctrl+G"], marked::tr!("Stack selected photos")),
             act(
-                "stack",
-                &["Ctrl+G"],
-                marked::tr!("Stack the selected photos"),
+                "unstack",
+                &["Ctrl+Shift+G"],
+                marked::tr!("Unstack selected photos"),
             ),
-            act("unstack", &["Ctrl+Shift+G"], marked::tr!("Unstack them")),
             shown(
                 &["S", "Shift+S"],
                 "S, Shift+S",
-                marked::tr!("In the grid, open or close a stack; make the photo its top"),
+                marked::tr!("Expand/collapse stack; Shift+S sets photo as top of stack"),
             ),
             // A brace is Shift and a bracket on most boards.
             shown(
                 &["{", "}"],
                 "Shift+[ Shift+]",
-                marked::tr!("In the grid, move the photo up or down in its stack"),
+                marked::tr!("Move photo up or down in stack"),
             ),
-            act(
-                "version",
-                &["Ctrl+'"],
-                marked::tr!("New version of the photo"),
-            ),
+            act("version", &["Ctrl+'"], marked::tr!("Create new version")),
             line(
                 &["Delete", "Backspace"],
-                marked::tr!("Delete the selected photos, after a confirmation"),
+                marked::tr!("Delete selected photos"),
             ),
         ],
     },
@@ -396,42 +367,39 @@ pub(crate) const TABLE: &[Group] = &[
                 "Ctrl+Shift+Z or Ctrl+Y",
                 marked::tr!("Redo"),
             ),
-            act(
-                "copy",
-                &["Ctrl+C"],
-                marked::tr!("Copy the open photo's settings"),
-            ),
+            act("copy", &["Ctrl+C"], marked::tr!("Copy settings")),
             act(
                 "paste",
                 &["Ctrl+V"],
-                marked::tr!("Paste them onto the selected photos"),
+                marked::tr!("Paste settings onto selected photos"),
             ),
             act(
                 "sync",
                 &["Ctrl+Shift+S"],
-                marked::tr!("Sync the selected photos to the open one"),
+                marked::tr!("Sync settings to selected photos"),
             ),
-            acts("crop", &["C", "R"], "C or R", marked::tr!("Crop, and Done")),
+            acts(
+                "crop",
+                &["C", "R"],
+                "C or R",
+                marked::tr!("Toggle Crop tool"),
+            ),
             acts(
                 "remove",
                 &["H", "Q"],
                 "H or Q",
-                marked::tr!("Retouch: the healing, clone and fill tools, and back"),
+                marked::tr!("Toggle Retouch tool (heal, clone, fill)"),
             ),
             act(
                 "white-balance",
                 &["W"],
-                marked::tr!("White balance from a neutral patch: the pipette"),
+                marked::tr!("White balance eyedropper"),
             ),
-            act(
-                "linear-mask",
-                &["M"],
-                marked::tr!("Masks: open the Masks panel, and back"),
-            ),
+            act("linear-mask", &["M"], marked::tr!("Toggle Masks panel")),
             act(
                 "radial-mask",
                 &["Shift+M"],
-                marked::tr!("New mask with a Radial, placed by the next drag"),
+                marked::tr!("New radial gradient mask"),
             ),
             // The brush in hand's, as its sliders: the brackets size
             // Lightroom's brush, and Shift and one feather it. The
@@ -440,37 +408,37 @@ pub(crate) const TABLE: &[Group] = &[
             raw(
                 &["[", "]"],
                 "[ ]",
-                marked::tr!("Brush size, smaller and bigger"),
+                marked::tr!("Decrease or increase brush size"),
             ),
             shown(
                 &["{", "}"],
                 "Shift+[ Shift+]",
-                marked::tr!("Brush feather, less and more"),
+                marked::tr!("Decrease or increase brush feather"),
             ),
             shown(
                 &["Ctrl+[", "Ctrl+]"],
                 "Ctrl+[ Ctrl+]",
-                marked::tr!("Brush opacity, less and more"),
+                marked::tr!("Decrease or increase brush opacity"),
             ),
-            act("show-mask", &["O"], marked::tr!("Show the mask")),
+            act("show-mask", &["O"], marked::tr!("Toggle mask overlay")),
             // O's other line, as J has two: crop mode is the Crop
             // tab's, where no mask is shown. Lightroom's crop keys.
             act(
                 "show-mask",
                 &["O"],
                 // Keys sheet: O in crop mode, the next composition guide
-                marked::tr!("In the crop, the next guide over it"),
+                marked::tr!("Cycle crop overlay guides"),
             ),
             act(
                 "crop-guide-turn",
                 &["Shift+O"],
                 // Keys sheet: Shift+O in crop mode
-                marked::tr!("In the crop, turn the golden spiral or the triangles"),
+                marked::tr!("Rotate golden spiral or triangle crop guide"),
             ),
             act(
                 "original",
                 &["\\"],
-                marked::tr!("Show the photo as it was, and back"),
+                marked::tr!("Toggle before/after (original)"),
             ),
         ],
     },
@@ -485,45 +453,43 @@ pub(crate) const TABLE: &[Group] = &[
                 &[],
                 "↑ ↓ ← →, + −",
                 marked::tr!(
-                    "Nudge the focused slider, or its typed value with ↑ ↓; Shift on an arrow for more, Ctrl on the slider for less, and Shift on a drag for finer"
+                    "Adjust focused slider (Shift for larger steps, Ctrl for smaller; hold Shift while dragging for fine control)"
                 ),
             ),
-            shown(&[], ", .", marked::tr!("The previous or the next slider")),
+            shown(&[], ", .", marked::tr!("Previous or next slider")),
             shown(
                 &[],
                 "Tab, Shift+Tab",
-                marked::tr!("In a slider's typed value, the next or the previous one"),
+                marked::tr!("Move to next or previous slider value"),
             ),
         ],
     },
     Group {
         // Keys sheet: a heading
-        title: marked::tr!("Files, sheets and help"),
+        title: marked::tr!("Files, dialogs, and help"),
         lines: &[
             shown(
                 &["Ctrl+F", "/"],
                 "Ctrl+F or /",
-                marked::tr!("Filter the folder by rating, flag, label or words"),
+                marked::tr!("Filter photos by rating, flag, label, or text"),
             ),
-            act("open", &["Ctrl+O"], marked::tr!("Open a folder")),
+            act("open", &["Ctrl+O"], marked::tr!("Open folder")),
             act(
                 "import",
                 &["Ctrl+Shift+I"],
-                marked::tr!("Import from a card"),
+                marked::tr!("Import from card or folder"),
             ),
             act("export", &["Ctrl+Shift+E"], marked::tr!("Export")),
             act(
                 "export-again",
                 &["Ctrl+E"],
-                marked::tr!("Export with the last settings"),
+                marked::tr!("Export with previous settings"),
             ),
             act("settings", &["Ctrl+,"], marked::tr!("Settings")),
-            act("keys", &["?"], marked::tr!("The keys sheet")),
+            act("keys", &["?"], marked::tr!("Keyboard shortcuts")),
             line(
                 &["Esc"],
-                marked::tr!(
-                    "Close a sheet, put a tool down, leave the crop, let go of a set, or go back to one photo"
-                ),
+                marked::tr!("Close dialog, exit tool, cancel crop, or return to single photo"),
             ),
         ],
     },
@@ -1611,7 +1577,7 @@ pub(crate) fn install(app: &App) {
             };
             let url = guide_url();
             tracing::info!("help: opening {url}");
-            app.set_status(tr!("the guide is open in the browser").into());
+            app.set_status(tr!("Opened user guide in your browser.").into());
             // As Report a problem's: never a browser from a test.
             if cfg!(test) {
                 return;
@@ -1622,7 +1588,7 @@ pub(crate) fn install(app: &App) {
                     tracing::warn!("help: no browser would open the guide: {e}");
                     let _ = app_weak.upgrade_in_event_loop(move |app| {
                         app.set_status(
-                            tr!("no browser would open: the guide is at {url}", url = url).into(),
+                            tr!("Could not open browser. User guide: {url}", url = url).into(),
                         );
                     });
                 }

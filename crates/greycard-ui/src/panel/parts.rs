@@ -213,7 +213,7 @@ pub(crate) fn people_found(
             why: Asking::Unsure,
         },
     });
-    arm(st, app, &tr!("click the person, or All people"));
+    arm(st, app, &tr!("Click a person, or choose All people"));
     false
 }
 
@@ -221,9 +221,9 @@ pub(crate) fn people_found(
 /// language: the worker's [`Ask::words`], translated.
 pub(crate) fn ask_words(ask: &Ask) -> String {
     match ask.why {
-        Asking::Unsure => tr!("which person? click one, or All people"),
+        Asking::Unsure => tr!("Click a person to mask, or choose All people"),
         Asking::SomeoneElse => tr!(
-            "the person this mask was made for isn't here: click someone to use it for them, or All people"
+            "The original person isn't in this photo. Click someone to select them, or choose All people."
         ),
     }
 }
@@ -333,7 +333,7 @@ pub(crate) fn pressed(st: &mut State, app: &App, x: f32, y: f32) -> Option<bool>
     let (w, h) = st.develop.source_size;
     let aspect = if w > 0 { h as f32 / w as f32 } else { 1.0 };
     let Some(i) = crate::ai::picked(&choosing.ask.people, at, aspect) else {
-        app.set_status(tr!("no one there: click a person, or All people").into());
+        app.set_status(tr!("No person found there. Click a person, or choose All people.").into());
         return Some(false);
     };
     let person = choosing.ask.people[i].person();
@@ -717,7 +717,7 @@ mod tests {
         assert!(!people_found(&mut st, &app, None, Ok((two(), "CPU", 0.1))));
         assert!(shapes(&st).is_empty(), "nothing made before the pick");
         assert_eq!(app.get_placing(), PICKING);
-        assert_eq!(app.get_status(), "click the person, or All people");
+        assert_eq!(app.get_status(), "Click a person, or choose All people");
         let outlined = boxes(&st, &app);
         assert_eq!(outlined.len(), 2);
         assert!(outlined.iter().all(|b| !b.guess && b.w > 0.0 && b.h > 0.0));
@@ -776,7 +776,7 @@ mod tests {
                 pending(&mut st, "Hands");
                 people_found(&mut st, &app, None, Ok((two(), "CPU", 0.1)));
             }
-            assert_eq!(app.get_status(), "click the person, or All people");
+            assert_eq!(app.get_status(), "Click a person, or choose All people");
             if !keep.is_empty() {
                 app.set_status(keep.into());
             }
@@ -824,7 +824,10 @@ mod tests {
             },
         );
         assert_eq!(app.get_placing(), PICKING);
-        assert_eq!(app.get_status(), "which person? click one, or All people");
+        assert_eq!(
+            app.get_status(),
+            "Click a person to mask, or choose All people"
+        );
         let guessed: Vec<bool> = boxes(&st, &app).iter().map(|b| b.guess).collect();
         assert_eq!(guessed, [true, false], "the guess highlighted, not picked");
         assert!(matches!(
@@ -1075,12 +1078,11 @@ mod tests {
     }
 
     /// The status line while a part made for someone else asks.
-    fn someone_else_words() -> &'static str {
-        Ask {
+    fn someone_else_words() -> String {
+        ask_words(&Ask {
             why: Asking::SomeoneElse,
             ..Default::default()
-        }
-        .words()
+        })
     }
 
     /// Pasted onto a portrait of someone else, a part asks as an unsure

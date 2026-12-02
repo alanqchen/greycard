@@ -648,7 +648,7 @@ pub fn source_for(offline: bool, remote: bool, key: Option<(String, u64)>) -> Pl
 /// In English, marked for the catalog: kept and compared as it is,
 /// translated where it is shown.
 pub const NO_LOCAL_PREVIEW: &str =
-    crate::marked::tr!("its root is offline, and no local preview of it is kept");
+    crate::marked::tr!("Folder is offline and no local preview is cached.");
 
 #[derive(Default)]
 struct Queue {
@@ -835,7 +835,7 @@ fn run(queue: Arc<(Mutex<Queue>, Condvar)>, deliver: Deliver, previews: Previewe
                 file: want.file,
                 frame: want.frame(),
                 size: want.size,
-                message: tr!("the decode panicked"),
+                message: tr!("Failed to decode photo."),
             });
         }
     }

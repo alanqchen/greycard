@@ -884,13 +884,15 @@ fn take(app: &App, outcome: Outcome) {
                     {
                         offer_model(&mut st, app, model, false);
                     }
-                    without.push(tr!("the engine's denoise until the model is fetched"));
+                    without.push(tr!(
+                        "using standard denoise until the AI model is downloaded"
+                    ));
                 }
                 LearnedReport::Failed(message) => {
                     tracing::warn!("learned denoiser failed: {message}; the engine's denoise");
                     crate::jobs::denoise_ended(&mut st, app, Some(&message));
                     without.push(tr!(
-                        "the engine's denoise: the learned one failed ({message})",
+                        "using standard denoise (AI denoise failed: {message})",
                         message = message
                     ));
                 }
@@ -903,8 +905,8 @@ fn take(app: &App, outcome: Outcome) {
             if !fills.missing.is_empty() {
                 let names: Vec<String> = fills.missing.iter().map(|(n, _)| n.clone()).collect();
                 without.push(tr!(
-                    "{names} left as it was until the fill model is fetched"
-                        | "{names} left as they were until the fill model is fetched" % names.len(),
+                    "{names} skipped until the AI Fill model is downloaded"
+                        | "{names} skipped until the AI Fill model is downloaded" % names.len(),
                     names = listed(&names)
                 ));
                 // The first model waited on that can be had here: the
@@ -939,7 +941,7 @@ fn take(app: &App, outcome: Outcome) {
             }
             for name in &fills.no_gpu {
                 without.push(tr!(
-                    "{name} left as it was: the remove needs a GPU",
+                    "{name} skipped (AI removal requires a GPU)",
                     name = name
                 ));
             }
@@ -950,7 +952,7 @@ fn take(app: &App, outcome: Outcome) {
                     continue;
                 }
                 without.push(tr!(
-                    "{name} left as it was: the fill model failed ({why})",
+                    "{name} skipped (AI Fill failed: {why})",
                     name = name,
                     why = why
                 ));
@@ -2000,10 +2002,8 @@ pub(crate) fn exported_line(
 /// "one thing the edit names that ...", "2 things": what a status line
 /// says of an export's left-out items, the log having the list.
 pub(crate) fn left_out_words(n: usize) -> String {
-    tr!(
-        "one thing the edit names that this machine has not got (see the log)"
-            | "{n} things the edit names that this machine has not got (see the log)" % n
-    )
+    tr!("1 missing asset referenced by this edit (see log)"
+        | "{n} missing assets referenced by this edit (see log)" % n)
 }
 
 /// Whether `set` is the one the window is exporting, rather than one
@@ -2589,7 +2589,7 @@ fn choose_export_folder(state: &Rc<Shared>, app: &App) {
                 }
                 tr!("exports go to {folder}", folder = folder.display())
             }
-            Ok(None) => tr!("the export folder is as it was"),
+            Ok(None) => tr!("Export folder unchanged."),
             Err(e) => {
                 tracing::warn!("folder chooser: {e:#}");
                 chooser::chooser_failed(&e)
@@ -2631,7 +2631,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 // Escape is the window's again while the frame in
                 // hand finishes.
                 app.set_export_stopping(true);
-                app.set_status(tr!("stopping the export after the photo in hand...").into());
+                app.set_status(tr!("Stopping export after the current photo...").into());
                 if let Some(id) = st.work.jobs.of_set(&set) {
                     st.work.jobs.stopping(id);
                     st.work.jobs.show(&app);
@@ -2802,7 +2802,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if name.is_empty() || sheet::reserved(name) {
                 app.set_status(
                     tr!(
-                        "{none} is the picker's; choose another name",
+                        "\"{none}\" is a reserved name; choose another name.",
                         none = crate::i18n::text(NO_PRESET)
                     )
                     .into(),

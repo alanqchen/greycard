@@ -154,8 +154,8 @@ fn the_root_with_its_folders_is_the_roots_own_view() {
 #[test]
 fn an_empty_folder_says_the_switch_only_when_it_is_off() {
     let day = Path::new("/r/2025");
-    assert!(nothing_in(day, false).contains("turn on With subfolders"));
-    assert_eq!(nothing_in(day, true), "nothing under 2025");
+    assert!(nothing_in(day, false).contains("Enable \"With subfolders\""));
+    assert_eq!(nothing_in(day, true), "No photos in 2025");
 }
 
 /// A folder of this test's own, canonical, as the index keys
@@ -367,7 +367,8 @@ fn a_folder_opens_its_own_frames_or_with_the_switch_those_under_it() {
     land_sent(&state, &app, &worker);
     assert!(listed(&state).is_empty());
     assert!(
-        app.get_status().starts_with("nothing directly in archive"),
+        app.get_status()
+            .starts_with("No photos directly in archive"),
         "{}",
         app.get_status()
     );
@@ -886,7 +887,7 @@ fn a_bare_folder_opens_to_its_tiles_and_a_tile_opens_as_the_row_does() {
     assert!(listed(&state).is_empty());
     assert_eq!(tiles(&app), [("birch".into(), 2), ("export".into(), 1)]);
     assert!(
-        app.get_status().starts_with("nothing directly in birch"),
+        app.get_status().starts_with("No photos directly in birch"),
         "{}",
         app.get_status()
     );

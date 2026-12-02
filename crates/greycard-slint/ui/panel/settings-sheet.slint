@@ -529,19 +529,19 @@ export component SettingsSheet inherits Rectangle {
                                 Text { text: "%"; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; horizontal-stretch: 1; }
                             }
                             Text {
-                                text: @tr("Type and controls, on top of the system's own scaling.");
+                                text: @tr("Scales text and controls on top of your system display scale.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;
                             }
                             if root.ui-scale-by-hand: scale-by-hand-note := Text {
-                                text: @tr("SLINT_SCALE_FACTOR is set, and wins over this.");
+                                text: @tr("Overridden by the SLINT_SCALE_FACTOR environment variable.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-secondary;
                                 wrap: word-wrap;
                             }
                             if !root.ui-scale-by-hand && root.ui-scale-percent != root.ui-scale-started: scale-next-start := Text {
-                                text: @tr("Applies at the next start.");
+                                text: @tr("Takes effect after restarting.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-secondary;
                                 wrap: word-wrap;
@@ -594,7 +594,7 @@ export component SettingsSheet inherits Rectangle {
                                 Rectangle { horizontal-stretch: 1; }
                             }
                             language-next-start := Text {
-                                text: @tr("Applies at the next start.");
+                                text: @tr("Takes effect after restarting.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;
@@ -680,7 +680,7 @@ export component SettingsSheet inherits Rectangle {
                                 color: Theme.text-secondary;
                             }
                             move-on-toggle := Toggle {
-                                label: @tr("Move on after a rating, flag or label");
+                                label: @tr("Advance to next photo after rating, flag, or label");
                                 checked <=> root.move-on;
                                 toggled => { root.move-on-changed(); }
                             }
@@ -712,7 +712,7 @@ export component SettingsSheet inherits Rectangle {
                             }
                             HorizontalLayout {
                                 spacing: Theme.space-2;
-                                edits-go-words := Text { accessible-role: none; text: @tr("Edits go"); width: 68px; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
+                                edits-go-words := Text { accessible-role: none; text: @tr("Location"); width: 68px; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
                                 Segmented {
                                     name: edits-go-words.text;
                                     options: ["Beside the raw", "Hidden folder"];
@@ -726,14 +726,14 @@ export component SettingsSheet inherits Rectangle {
                             }
                             Text {
                                 text: root.sidecar-placement == "Hidden folder"
-                                    ? @tr("In a hidden .greycard folder.")
-                                    : @tr("IMG_0001.CR3.gcd, beside the raw.");
+                                    ? @tr("Stored in a hidden .greycard folder.")
+                                    : @tr("Stored beside the raw file (e.g., IMG_0001.CR3.gcd).");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-secondary;
                                 wrap: word-wrap;
                             }
                             Text {
-                                text: @tr("Sidecars move when next saved.");
+                                text: @tr("Existing sidecars will move the next time they are saved.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;
@@ -742,12 +742,12 @@ export component SettingsSheet inherits Rectangle {
                                 spacing: Theme.space-2;
                                 Text {
                                     text: !root.sidecars-written
-                                        ? @tr("Sidecars are not written this run (--no-sidecars), so none are moved.")
+                                        ? @tr("Sidecars are disabled for this session (--no-sidecars).")
                                         : root.sidecars-elsewhere < 0
-                                        ? @tr("Counting the sidecars of {}...", root.frames-words)
+                                        ? @tr("Checking sidecars for {}...", root.frames-words)
                                         : root.sidecars-elsewhere == 0
-                                        ? @tr("Every sidecar of {} is in the chosen place.", root.frames-words)
-                                        : @tr("{} of {} is in the other place." | "{} of {} are in the other place." % root.sidecars-elsewhere, root.elsewhere-words, root.frames-words);
+                                        ? @tr("All sidecars for {} are already in this location.", root.frames-words)
+                                        : @tr("{} of {} is in the previous location." | "{} of {} are in the previous location." % root.sidecars-elsewhere, root.elsewhere-words, root.frames-words);
                                     font-size: Theme.font-xs;
                                     color: Theme.text-secondary;
                                     wrap: word-wrap;
@@ -786,7 +786,7 @@ export component SettingsSheet inherits Rectangle {
                                 toggled => { root.xmp-changed(); }
                             }
                             Text {
-                                text: @tr("Rating, label and keywords, for Lightroom and darktable.");
+                                text: @tr("Saves ratings, labels, and keywords for Lightroom and darktable.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;
@@ -799,14 +799,14 @@ export component SettingsSheet inherits Rectangle {
                                 color: Theme.text-secondary;
                             }
                             Toggle {
-                                label: @tr("Treat a JPEG beside its raw as a separate photo");
+                                label: @tr("Treat companion JPEGs as separate photos");
                                 checked <=> root.jpegs-apart;
                                 toggled => { root.jpegs-apart-changed(); }
                             }
                             Text {
                                 text: root.jpegs-apart
-                                    ? @tr("IMG_0001.JPG is a photo of its own, with its own rating.")
-                                    : @tr("IMG_0001.JPG goes with IMG_0001.CR3: one photo, marked +JPEG.");
+                                    ? @tr("Shows IMG_0001.JPG as a separate photo with its own rating.")
+                                    : @tr("Pairs IMG_0001.JPG with IMG_0001.CR3 as a single photo.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;
@@ -863,7 +863,7 @@ export component SettingsSheet inherits Rectangle {
                                 Text { text: @tr("MB, 0 for none"); color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; horizontal-stretch: 1; }
                             }
                             Text {
-                                text: @tr("Previews let you cull offline drives; about 0.5 MB a photo.");
+                                text: @tr("Allows culling photos on offline drives (~0.5 MB per photo).");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;
@@ -891,7 +891,7 @@ export component SettingsSheet inherits Rectangle {
                                 Text { text: @tr("minutes, 0 for never"); color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; horizontal-stretch: 1; }
                             }
                             Text {
-                                text: @tr("Shares can't be watched, so they're rescanned.");
+                                text: @tr("Network folders can't be watched for changes automatically, so they are rescanned periodically.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;
@@ -1035,10 +1035,10 @@ export component SettingsSheet inherits Rectangle {
                             }
                             Text {
                                 text: root.crop-start == "Last used"
-                                    ? @tr("An uncropped photo's crop opens at the aspect last picked.")
+                                    ? @tr("New crops start with the last used aspect ratio.")
                                     : root.crop-start == "Free"
-                                    ? @tr("An uncropped photo's crop opens free, any shape.")
-                                    : @tr("An uncropped photo's crop opens at the photo's own shape.");
+                                    ? @tr("New crops start with a free aspect ratio.")
+                                    : @tr("New crops start with the photo's original aspect ratio.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;
@@ -1057,7 +1057,7 @@ export component SettingsSheet inherits Rectangle {
                                     name: fill-words.text;
                                     options: ["Patch", "Fast", "Best"];
                                     labels: [@tr("Patch"), @tr("Fast"), @tr("Best")];
-                                    tips: [@tr("From the picture around it, at once"), @tr("The remove in four steps: quicker, rougher on large areas"), @tr("The remove in full")];
+                                    tips: [@tr("Instant patch from surrounding pixels"), @tr("Fast AI removal (4 steps; may be rougher on large areas)"), @tr("Full-quality AI removal")];
                                     why-not: root.fill-why-not;
                                     current <=> root.fill-choice;
                                     picks: false;
@@ -1373,12 +1373,12 @@ export component SettingsSheet inherits Rectangle {
                                 color: Theme.text-secondary;
                             }
                             Toggle {
-                                label: @tr("Check for a new version at launch");
+                                label: @tr("Check for updates on launch");
                                 checked <=> root.update-check;
                                 toggled => { root.update-check-changed(); }
                             }
                             Text {
-                                text: @tr("Once a day; sends only the version number.");
+                                text: @tr("Checks once a day and sends only the version number.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;

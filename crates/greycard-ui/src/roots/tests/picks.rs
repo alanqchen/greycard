@@ -2250,7 +2250,11 @@ fn a_capture_of_an_empty_view_ends() {
     let report = greycard_library::Report::default();
     background_done(&state, &app, &empty, &report, true, false);
     assert!(state.borrow().launch.failed, "nothing came of the pass");
-    assert!(app.get_status().contains("nothing"), "{}", app.get_status());
+    assert!(
+        app.get_status().contains("No photos"),
+        "{}",
+        app.get_status()
+    );
     state.borrow_mut().views.index_reader = None;
     drop(state);
     crate::testing::remove_dir_retry(&dir);
