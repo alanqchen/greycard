@@ -31,9 +31,12 @@ pub struct LevelsMode {
 }
 
 impl LevelsMode {
-    /// Two taps a side, so a tap's cell is half a target pixel and the
-    /// bilinear's reach past it stays inside the pixel's neighbors.
-    pub const DEFAULT: Self = Self { taps: 2, bias: 0.0 };
+    /// The view's own four taps a side: down to a quarter the level is
+    /// the picture itself and the draw is the one without levels, to
+    /// the byte; further out, where those taps leave gaps, they read a
+    /// level they cover. Fewer taps draw faster and softer
+    /// (`raw_speed mips` measures both).
+    pub const DEFAULT: Self = Self { taps: 4, bias: 0.0 };
 
     /// The mode the environment asks for, none without the switch.
     pub fn from_env() -> Option<Self> {
@@ -170,7 +173,7 @@ impl super::Renderer {
             &mut held.source,
             source,
         );
-        let delta = Some(&self.sharpen).filter(|_| source.is_some() && self.detail_clip[3] != 0.0);
+        let delta = (source.is_some() && self.detail_clip[3] != 0.0).then_some(&self.sharpen);
         Held::sync(
             &mut held.passes,
             &self.device,
@@ -247,6 +250,7 @@ mod tests {
         // A pixel four source pixels across, two taps: cells of two,
         // a texel of level one.
         assert_eq!(mode.level(0.25, 1, 4), (2, 1.0));
+        assert_eq!(LevelsMode::DEFAULT.level(0.25, 1, 4), (4, 0.0));
         // The same picture up reduced by two: the texture's own texels.
         assert_eq!(mode.level(0.25, 2, 4), (2, 0.0));
         // Never under the picture itself, never more taps than the view's.

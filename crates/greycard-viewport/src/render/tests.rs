@@ -9226,15 +9226,16 @@ fn below_1_to_1_the_levels_are_their_reference() {
     let look = per_pixel_look();
     let mut renderer = Renderer::new(&device, &queue);
     let (s, c) = 0.05f32.sin_cos();
+    let two = LevelsMode { taps: 2, bias: 0.0 };
     let cases = [
-        ("turned", 0u8, [0.0f32, 0.0f32], 0.3f32, LevelsMode::DEFAULT),
+        ("turned", 0u8, [0.0f32, 0.0f32], 0.3f32, two),
         ("turned, far out", 0, [0.0, 0.0], 0.11, LevelsMode::DEFAULT),
         (
             "in perspective, a quarter behind",
             1,
             [1e-4, -7e-5],
             0.11,
-            LevelsMode::DEFAULT,
+            two,
         ),
         (
             "one tap, a finer level",
@@ -9351,7 +9352,10 @@ fn a_checkerboard_at_a_quarter_is_its_flat_mean_from_the_levels() {
         data: vec![0.25; w * h * 3],
     };
     let mut renderer = Renderer::new(&device, &queue);
-    renderer.set_levels(Some(LevelsMode::DEFAULT));
+    // Two taps a side, each a texel of the first level: four would
+    // read the picture itself here.
+    let two = LevelsMode { taps: 2, bias: 0.0 };
+    renderer.set_levels(Some(two));
     let view = View {
         center: (0.25, 0.25),
         ..View::blank()
@@ -9400,7 +9404,7 @@ fn a_checkerboard_at_a_quarter_is_its_flat_mean_from_the_levels() {
     renderer.most_taps = 1;
     let one = drawn_at(&mut renderer, &flat, 0.25, &sharpened);
     renderer.most_taps = minify::MOST_TAPS;
-    renderer.set_levels(Some(LevelsMode::DEFAULT));
+    renderer.set_levels(Some(two));
     renderer.set_detail(None);
     let none = drawn_at(&mut renderer, &flat, 0.25, &sharpened);
     assert!(
