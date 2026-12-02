@@ -23,6 +23,7 @@ use greycard_render::finish::{Local, MAX_LOCALS, RasterRef, Source};
 mod dab_tests;
 mod draw;
 mod inputs;
+pub mod levels;
 mod locals;
 #[cfg(test)]
 mod magnified_tests;
@@ -42,6 +43,7 @@ mod vignette_tests;
 
 use self::locals::{Brushes, LocalsGpu, locals_gpu, range_reads};
 
+pub use self::levels::LevelsMode;
 pub use self::scopes::Tap;
 
 pub use self::peaking::{MOST_RECTS, shown_rect};
@@ -372,6 +374,8 @@ pub struct Renderer {
     most_taps: u32,
     /// The output sharpen's passes and targets.
     osharp: osharp::OutputSharpen,
+    /// The picture's reduced levels, behind their switch.
+    levels: levels::Held,
 }
 
 /// The scopes: the whole image drawn small through the same shader,
@@ -612,6 +616,28 @@ impl Renderer {
                     },
                     count: None,
                 },
+                // The source's reduced levels and the sharpen's
+                // delta's, a texel of nothing without them.
+                gpu::BindGroupLayoutEntry {
+                    binding: 18,
+                    visibility: gpu::ShaderStages::FRAGMENT,
+                    ty: gpu::BindingType::Texture {
+                        sample_type: gpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: gpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                gpu::BindGroupLayoutEntry {
+                    binding: 19,
+                    visibility: gpu::ShaderStages::FRAGMENT,
+                    ty: gpu::BindingType::Texture {
+                        sample_type: gpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: gpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
             ],
         });
         let pipeline_layout = device.create_pipeline_layout(&gpu::PipelineLayoutDescriptor {
@@ -689,6 +715,7 @@ impl Renderer {
             gamut_marks: false,
             most_taps: minify::MOST_TAPS,
             osharp,
+            levels: levels::Held::new(device),
             device: device.clone(),
             queue: queue.clone(),
             pipeline,

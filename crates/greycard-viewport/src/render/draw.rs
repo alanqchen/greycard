@@ -125,13 +125,17 @@ struct Params {
     /// range, its pivot and its toe scale.
     agx: [f32; 4],
     /// In x whether the range masks read their own picture, the one
-    /// from before the Detail section, rather than the source.
+    /// from before the Detail section, rather than the source. In y
+    /// whether the sharpen's delta has reduced levels, in z the taps
+    /// a side the shader takes of each level (`levels`).
     range_sample: [f32; 4],
     /// In x the taps a side the shader averages over a pixel
     /// (`minify::taps`), in y the factor the texture is reduced by,
     /// in z a picture pixel's side in frame pixels, the grid the
     /// shader snaps to, where the view draws blocks, and 0 elsewhere,
-    /// the bilinear (`magnify::blocked`).
+    /// the bilinear (`magnify::blocked`). In w one more than the
+    /// level of the source's reduced levels a view below 1:1 reads
+    /// (`levels::LevelsMode::level`), zero without them.
     minify: [f32; 4],
     /// In x the midtones (`Tone::midtones`): stops of shift by the
     /// guide plane's region, as the highlights and shadows are. In y
@@ -339,6 +343,21 @@ impl Renderer {
             })
             .unwrap_or([1.0, 1.0]);
         let (ox, oy, tw, th) = rect.unwrap_or((0, 0, target.width(), target.height()));
+        // Below 1:1 the developed source is read from its reduced
+        // levels where they are made (`levels`), and the sharpen's
+        // delta from its own.
+        let taps_a_side = minify::taps_at_most(v.zoom, self.most_taps);
+        let source_levels = match (source, self.levels.mode) {
+            (Some((s, _)), Some(_)) if !encoded && taps_a_side > 1 => {
+                levels::Held::of(&self.levels.source, s)
+            }
+            _ => None,
+        };
+        let leveled = source_levels
+            .and(self.levels.mode)
+            .map(|mode| mode.level(v.zoom, k, taps_a_side));
+        let delta_levels =
+            source_levels.and_then(|_| levels::Held::of(&self.levels.sharpen, &self.sharpen));
         let m = self.output;
         let rail = greycard_render::agx::rail_weights_for(&m);
         let w = v.white;
@@ -508,16 +527,21 @@ impl Renderer {
             ],
             white: [display.white, display.stops, display.gain, agx[4]],
             agx: [agx[0], agx[1], agx[2], agx[3]],
-            range_sample: [if self.has_sample() { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0],
+            range_sample: [
+                if self.has_sample() { 1.0 } else { 0.0 },
+                if delta_levels.is_some() { 1.0 } else { 0.0 },
+                leveled.map_or(0.0, |(n, _)| n as f32),
+                0.0,
+            ],
             minify: [
-                minify::taps_at_most(v.zoom, self.most_taps) as f32,
+                taps_a_side as f32,
                 k as f32,
                 if magnify::blocked(v.zoom, v.pixel, v.blocks) {
                     v.pixel
                 } else {
                     0.0
                 },
-                0.0,
+                leveled.map_or(0.0, |(_, level)| 1.0 + level),
             ],
             tone: [v.light.tone.midtones, grain_base, 0.0, 0.0],
             osharp: [0.0; 4],
@@ -652,6 +676,12 @@ impl Renderer {
             let sharpen_view = self.sharpen.create_view(&Default::default());
             let sample_view = self.sample.create_view(&Default::default());
             let look_view = self.look.texture.create_view(&Default::default());
+            let levels_view = source_levels
+                .unwrap_or(&self.levels.none)
+                .create_view(&Default::default());
+            let delta_levels_view = delta_levels
+                .unwrap_or(&self.levels.none)
+                .create_view(&Default::default());
             let across_view = osharp::OutputSharpen::layers_view(across);
             let texture = |binding: u32, view| gpu::BindGroupEntry {
                 binding,
@@ -703,6 +733,8 @@ impl Renderer {
                         binding: 17,
                         resource: profile_buffer.as_entire_binding(),
                     },
+                    texture(18, &levels_view),
+                    texture(19, &delta_levels_view),
                 ],
             });
             pass.set_pipeline(pipeline);
@@ -1036,6 +1068,7 @@ impl Renderer {
     /// pixels per image pixel, the image pixel `center` in the middle.
     pub fn render(&mut self, width: u32, height: u32, v: &View) -> (gpu::Texture, bool) {
         self.sync_sample(v);
+        self.sync_levels(v.zoom);
         let same = !self.redraw
             && self
                 .drawn

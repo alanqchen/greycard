@@ -193,13 +193,18 @@ struct Params {
     // range, its pivot and its toe scale.
     agx: vec4<f32>,
     // In x whether the range masks read `range_src` rather than the
-    // source.
+    // source. In y whether the sharpen's delta has reduced levels
+    // (`sharpen_levels`), and in z the taps a side `levels_mean`
+    // takes of each level.
     range_sample: vec4<f32>,
     // In x the taps a side `footprint_mean` averages over a target
     // pixel below 1:1 (`minify::taps`); one, the single tap at the
     // pixel's center, at 1:1 and above. In y the whole factor the
     // source went up reduced by, past the device's textures; one for
-    // a picture that went up whole (`to_texture`).
+    // a picture that went up whole (`to_texture`). In w, with the
+    // source's reduced levels bound (`src_levels`), one more than the
+    // level a view below 1:1 reads, between two whole ones; zero
+    // without them.
     minify: vec4<f32>,
     // In x the midtones, stops of shift by the guide plane's
     // luminance as the highlights and shadows are; `finish.rs` says
@@ -441,6 +446,13 @@ const LUMA: vec3<f32> = vec3<f32>(0.2627, 0.6780, 0.0593);
 // The camera profile's tone curve, as `ToneCurve::table`: 4096 steps
 // over 0..1, a sample at each end.
 @group(0) @binding(17) var<storage, read> profile_curve: array<f32>;
+// The source's reduced levels (`greycard_gpu::levels`): the first half
+// the source's size, the rest its mips. A texel of nothing without
+// them (`Params::minify.w`).
+@group(0) @binding(18) var src_levels: texture_2d<f32>;
+// The sharpen's delta's reduced levels, likewise
+// (`Params::range_sample.y`).
+@group(0) @binding(19) var sharpen_levels: texture_2d<f32>;
 
 @vertex
 fn vs_main(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
@@ -521,7 +533,10 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let full_at = texel_at(at);
     let tex_at = to_texture(full_at);
     var t4: vec4<f32>;
-    if (minified) {
+    let leveled = p.minify.w > 0.5;
+    if (minified && leveled) {
+        t4 = levels_mean(src, src_levels, pos.xy);
+    } else if (minified) {
         t4 = footprint_mean(src, pos.xy, taps);
     } else if (p.cubic.x < 0.5) {
         t4 = textureSampleLevel(src, samp, tex_at / vec2<f32>(textureDimensions(src)), 0.0);
@@ -712,7 +727,9 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let pedestal = abs(p.detail_clip.w);
     if (detail_s != 0.0 && pedestal > 0.0 && all(textureDimensions(sharpen_plane) == textureDimensions(src))) {
         var d: f32;
-        if (minified) {
+        if (minified && leveled && p.range_sample.y > 0.5) {
+            d = levels_mean(sharpen_plane, sharpen_levels, pos.xy).r;
+        } else if (minified) {
             d = footprint_mean(sharpen_plane, pos.xy, taps).r;
         } else if (p.cubic.x < 0.5) {
             d = planes_at(sharpen_plane, tex_at).r;
@@ -1651,6 +1668,45 @@ fn footprint_mean(tex: texture_2d<f32>, pt: vec2<f32>, n: u32) -> vec4<f32> {
             let off = (vec2<f32>(f32(i), f32(j)) + 0.5) * cell - 0.5;
             let s = texel_at(source_of(frame_at(pt + off)));
             acc = acc + textureSampleLevel(tex, samp, to_texture(s) / size, 0.0);
+        }
+    }
+    return acc / f32(n * n);
+}
+
+// A position of `tex`, in its own texels, read at one of its levels:
+// zero the texture itself, `l` mip `l - 1` of `levels`, whose texel i
+// holds the texture's [2^l i, 2^l (i + 1)), so the position is divided
+// by 2^l and nothing else (`greycard_gpu::levels`).
+fn level_tap(tex: texture_2d<f32>, levels: texture_2d<f32>, s: vec2<f32>, l: u32) -> vec4<f32> {
+    if (l == 0u) {
+        return textureSampleLevel(tex, samp, s / vec2<f32>(textureDimensions(tex)), 0.0);
+    }
+    let size = vec2<f32>(textureDimensions(levels, l - 1u));
+    return textureSampleLevel(levels, samp, s / f32(1u << l) / size, f32(l - 1u));
+}
+
+// `footprint_mean` from the texture's reduced levels: the same taps,
+// `Params::range_sample.z` a side, each the blend of the two whole
+// levels about `Params::minify.w - 1`, where a tap's cell is between
+// one and two texels across, so nothing of the footprint falls
+// between taps however far out the view is. `minify::levels_mean` is
+// its reference.
+fn levels_mean(tex: texture_2d<f32>, levels: texture_2d<f32>, pt: vec2<f32>) -> vec4<f32> {
+    let n = max(u32(p.range_sample.z + 0.5), 1u);
+    let level = clamp(p.minify.w - 1.0, 0.0, f32(textureNumLevels(levels)));
+    let lower = u32(floor(level));
+    let share = level - floor(level);
+    let cell = 1.0 / f32(n);
+    var acc = vec4<f32>(0.0);
+    for (var j = 0u; j < n; j = j + 1u) {
+        for (var i = 0u; i < n; i = i + 1u) {
+            let off = (vec2<f32>(f32(i), f32(j)) + 0.5) * cell - 0.5;
+            let s = to_texture(texel_at(source_of(frame_at(pt + off))));
+            var tap = level_tap(tex, levels, s, lower);
+            if (share > 0.0) {
+                tap = mix(tap, level_tap(tex, levels, s, lower + 1u), share);
+            }
+            acc = acc + tap;
         }
     }
     return acc / f32(n * n);

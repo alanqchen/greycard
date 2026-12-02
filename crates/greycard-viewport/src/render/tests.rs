@@ -9198,3 +9198,225 @@ fn a_samples_not_finite_and_under_zero_render_as_the_cpus_and_stay_put() {
     eprintln!("the odd samples, GPU against CPU: {worst:?}");
     assert!(worst.0 < 1.5 / 255.0, "{worst:?}");
 }
+
+/// With the reduced levels on, the shader below 1:1 is their
+/// reference, `levels::levels_mean`: fine noise at 0.3, between the
+/// picture and its first level, and at 0.11, between its second and
+/// third, turned a little, and in perspective with the texture a
+/// quarter behind, against the reference's mean drawn at 1:1 with the
+/// same look. And the view is not the taps': the two are apart.
+#[test]
+fn below_1_to_1_the_levels_are_their_reference() {
+    let Some((device, queue)) = device("the levels' reference check") else {
+        return;
+    };
+    let (iw, ih) = (1200usize, 800usize);
+    let image = fine_noise(iw, ih);
+    let seen = WorkingImage {
+        width: iw,
+        height: ih,
+        data: image
+            .data
+            .iter()
+            .map(|v| half::f16::from_f32(*v).to_f32())
+            .collect(),
+    };
+    let chain = levels::chain(&seen);
+    assert_eq!(chain.len(), 4, "1200 -> 600, 300, 150");
+    let look = per_pixel_look();
+    let mut renderer = Renderer::new(&device, &queue);
+    let (s, c) = 0.05f32.sin_cos();
+    let cases = [
+        ("turned", 0u8, [0.0f32, 0.0f32], 0.3f32, LevelsMode::DEFAULT),
+        ("turned, far out", 0, [0.0, 0.0], 0.11, LevelsMode::DEFAULT),
+        (
+            "in perspective, a quarter behind",
+            1,
+            [1e-4, -7e-5],
+            0.11,
+            LevelsMode::DEFAULT,
+        ),
+        (
+            "one tap, a finer level",
+            0,
+            [0.0, 0.0],
+            0.11,
+            LevelsMode {
+                taps: 1,
+                bias: -0.5,
+            },
+        ),
+    ];
+    for (what, lag, persp, zoom, mode) in cases {
+        let (w, h) = if lag % 2 == 1 {
+            (ih as f32, iw as f32)
+        } else {
+            (iw as f32, ih as f32)
+        };
+        let target = ((w * zoom) as u32, (h * zoom) as u32);
+        let view = View {
+            zoom,
+            center: (w / 2.0, h / 2.0),
+            plane: (w, h),
+            frame_size: (w, h),
+            matrix: [[c, -s], [s, c]],
+            persp,
+            source_turn: lag,
+            ..look.clone()
+        };
+        let draw = |renderer: &mut Renderer, mode| {
+            renderer.set_levels(mode);
+            renderer.upload(&Halves::from_image(&image, None));
+            let t = renderer.render(target.0, target.1, &view).0;
+            renderer.read_back(&t).expect("read back")
+        };
+        let shown = draw(&mut renderer, Some(mode));
+        assert!(renderer.levels_bytes() > 0, "{what}: no levels were made");
+        let taps = draw(&mut renderer, None);
+        assert_eq!(renderer.levels_bytes(), 0, "{what}: the levels were kept");
+        let map = texture_map(&view, target, (iw, ih));
+        let (n, level) = mode.level(zoom, 1, minify::taps(zoom));
+        let mean = WorkingImage {
+            width: target.0 as usize,
+            height: target.1 as usize,
+            data: (0..target.0 * target.1)
+                .flat_map(|i| {
+                    let at = ((i % target.0) as f32 + 0.5, (i / target.0) as f32 + 0.5);
+                    levels::levels_mean(&chain, at, n, level, |p| map(p).0)
+                })
+                .collect(),
+        };
+        renderer.upload(&Halves::from_image(&mean, None));
+        let reference = drawn_at(&mut renderer, &mean, 1.0, &look);
+        // A level's texel reaches two to its power past a tap.
+        let reach = 2.0 / zoom + 2.0 * (1u32 << (level.ceil() as u32)) as f32;
+        let (mut worst, mut sum, mut apart, mut pixels) = (0u8, 0u64, 0u64, 0usize);
+        for y in 0..target.1 {
+            for x in 0..target.0 {
+                let (_, (sx, sy)) = map((x as f32 + 0.5, y as f32 + 0.5));
+                if sx < reach || sy < reach || sx > w - reach || sy > h - reach {
+                    continue;
+                }
+                pixels += 1;
+                for k in 0..3 {
+                    let r = reference[(y * target.0 + x) as usize * 3 + k];
+                    let d = shown.get_pixel(x, y)[k].abs_diff(r);
+                    worst = worst.max(d);
+                    sum += u64::from(d);
+                    apart += u64::from(taps.get_pixel(x, y)[k].abs_diff(r));
+                }
+            }
+        }
+        let (mean, apart) = (
+            sum as f64 / (3 * pixels) as f64,
+            apart as f64 / (3 * pixels) as f64,
+        );
+        eprintln!(
+            "{n} taps a side of level {level:.2} at {zoom}, {what}: at most {worst} levels \
+             from the reference, {mean:.3} on average; the taps of the whole picture \
+             {apart:.2} from it on average; {pixels} pixels"
+        );
+        assert!(
+            pixels > (target.0 * target.1 / 2) as usize,
+            "{what}: too few pixels inside"
+        );
+        assert!(
+            worst <= 2,
+            "{what}: the levels are {worst} levels off their reference"
+        );
+        assert!(
+            mean < 0.3,
+            "{what}: the levels are {mean} levels off on average"
+        );
+        assert!(
+            apart > 2.0 * mean.max(0.1),
+            "{what}: the taps are as near: {apart}"
+        );
+    }
+}
+
+/// With the reduced levels on, a one-pixel checkerboard at a quarter
+/// is still its flat mean, and so is the sharpen's delta as a board of
+/// plus and minus a stop, read from its own levels.
+#[test]
+fn a_checkerboard_at_a_quarter_is_its_flat_mean_from_the_levels() {
+    let Some((device, queue)) = device("the levels' checkerboard") else {
+        return;
+    };
+    let (w, h) = (256usize, 192usize);
+    let board = checkerboard(w, h, 0.05, 0.45);
+    let flat = WorkingImage {
+        width: w,
+        height: h,
+        data: vec![0.25; w * h * 3],
+    };
+    let mut renderer = Renderer::new(&device, &queue);
+    renderer.set_levels(Some(LevelsMode::DEFAULT));
+    let view = View {
+        center: (0.25, 0.25),
+        ..View::blank()
+    };
+    renderer.upload(&Halves::from_image(&flat, None));
+    let mean = drawn_at(&mut renderer, &flat, 0.25, &view);
+    renderer.upload(&Halves::from_image(&board, None));
+    let shown = drawn_at(&mut renderer, &board, 0.25, &view);
+    let worst = worst_inside(&shown, &mean, w / 4);
+    assert!(
+        worst <= 1,
+        "the board at a quarter is {worst} levels off its mean"
+    );
+    renderer.upload(&Halves::from_image(&flat, None));
+    let delta = greycard_render::detail::sharpen_delta(
+        &(0..w * h)
+            .map(|i| if (i % w + i / w) % 2 == 0 { 1.0 } else { -1.0 })
+            .collect::<Vec<_>>(),
+    );
+    let planes = Arc::new(greycard_render::detail::DetailPlanes::sharpen_only(
+        w, h, 1.0, delta,
+    ));
+    renderer.set_detail(Some(&planes));
+    let mut edit = greycard_edit::Edit::default();
+    edit.adjustments.push(everywhere(Look {
+        detail: greycard_edit::Detail {
+            sharpen: 1.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    }));
+    let locals: Vec<Local> = edit
+        .adjustments
+        .iter()
+        .map(|a| Local::of(a, vec![None], None))
+        .collect();
+    let sharpened = View {
+        locals,
+        center: (0.25, 0.25),
+        ..View::with_look(&edit)
+    };
+    let shown = drawn_at(&mut renderer, &flat, 0.25, &sharpened);
+    let both = renderer.levels_bytes();
+    // One tap of the plane itself, for what the board does unaveraged.
+    renderer.set_levels(None);
+    renderer.most_taps = 1;
+    let one = drawn_at(&mut renderer, &flat, 0.25, &sharpened);
+    renderer.most_taps = minify::MOST_TAPS;
+    renderer.set_levels(Some(LevelsMode::DEFAULT));
+    renderer.set_detail(None);
+    let none = drawn_at(&mut renderer, &flat, 0.25, &sharpened);
+    assert!(
+        both > renderer.levels_bytes(),
+        "the delta's levels were not made, or were kept past it"
+    );
+    let worst = worst_inside(&shown, &none, w / 4);
+    eprintln!(
+        "the sharpen's board at a quarter, from its levels: at most {worst} levels from none"
+    );
+    assert!(
+        worst <= 1,
+        "the sharpen's board at a quarter is {worst} levels off"
+    );
+    assert!(
+        worst_inside(&one, &none, w / 4) > 4,
+        "one tap of the plane is its mean too"
+    );
+}
