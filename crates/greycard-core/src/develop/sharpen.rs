@@ -678,68 +678,108 @@ fn deconvolved(
     measured: Option<f32>,
     clip_level: f32,
 ) -> Deconvolved {
-    let radius = match options.radius {
-        Radius::Auto => measured.unwrap_or(DEFAULT_RADIUS),
-        Radius::Fixed(r) => r,
-    }
-    .clamp(MIN_RADIUS, MAX_RADIUS);
     let (w, h) = (image.width, image.height);
-    let n = w * h;
+    let read = Read::of(image, guide, options, measured, clip_level);
+    let sharpened = deconvolve(
+        &read.luminance,
+        &read.blend,
+        w,
+        h,
+        read.stats.radius,
+        options,
+        accel,
+    );
+    read.sharpened(sharpened)
+}
 
-    // Luminance on its pedestal, which is what the deconvolution works
-    // on; the L* of the luminance itself, which is what the threshold
-    // and the blend read; and the clip mask. The L* is the guide's
-    // when there is one: what is flat is decided there, the rest here.
-    if let Some(g) = guide {
-        assert_eq!(
-            (g.width, g.height),
-            (w, h),
-            "a guide of another size than the picture"
-        );
+/// What a sharpen reads off the picture before it deconvolves anything:
+/// the luminance on its pedestal and the blend mask, with the radius
+/// and the threshold in the stats.
+struct Read {
+    stats: SharpenStats,
+    blend: Vec<f32>,
+    luminance: Vec<f32>,
+    pedestal: f32,
+}
+
+impl Read {
+    fn of(
+        image: &WorkingImage,
+        guide: Option<&WorkingImage>,
+        options: &SharpenOptions,
+        measured: Option<f32>,
+        clip_level: f32,
+    ) -> Self {
+        let radius = match options.radius {
+            Radius::Auto => measured.unwrap_or(DEFAULT_RADIUS),
+            Radius::Fixed(r) => r,
+        }
+        .clamp(MIN_RADIUS, MAX_RADIUS);
+        let (w, h) = (image.width, image.height);
+        let n = w * h;
+
+        // Luminance on its pedestal, which is what the deconvolution works
+        // on; the L* of the luminance itself, which is what the threshold
+        // and the blend read; and the clip mask. The L* is the guide's
+        // when there is one: what is flat is decided there, the rest here.
+        if let Some(g) = guide {
+            assert_eq!(
+                (g.width, g.height),
+                (w, h),
+                "a guide of another size than the picture"
+            );
+        }
+        let k = options.pedestal();
+        let e = options.level_scale;
+        let mut luminance = vec![0f32; n];
+        let mut lstar = vec![0f32; n];
+        let mut clip = vec![1f32; n];
+        let reads = guide.unwrap_or(image);
+        luminance
+            .par_iter_mut()
+            .zip(lstar.par_iter_mut())
+            .zip(clip.par_iter_mut())
+            .zip(image.data.par_chunks(3))
+            .zip(reads.data.par_chunks(3))
+            .for_each(|((((y, l), c), px), at)| {
+                let raw = LUMA[0] * px[0] + LUMA[1] * px[1] + LUMA[2] * px[2];
+                *y = raw.max(0.0) + k;
+                *l = l_star((LUMA[0] * at[0] + LUMA[1] * at[1] + LUMA[2] * at[2]) * e);
+                if px[0] >= clip_level || px[1] >= clip_level || px[2] >= clip_level {
+                    *c = 0.0;
+                }
+            });
+        let clipped = 1.0 - mean(&clip);
+        dilate_zeros(&mut clip, w, h, 2);
+
+        let threshold = match options.contrast {
+            Threshold::Fixed(t) => t.max(0.0),
+            Threshold::Auto => auto_threshold(&lstar, w, h),
+        };
+        let blend = blend_mask(&lstar, &clip, w, h, threshold);
+        let blend_mean = mean(&blend);
+        Self {
+            stats: SharpenStats {
+                radius,
+                threshold,
+                blend_mean,
+                clipped,
+                iterations: options.iterations,
+            },
+            blend,
+            luminance,
+            pedestal: k,
+        }
     }
-    let k = options.pedestal();
-    let e = options.level_scale;
-    let mut luminance = vec![0f32; n];
-    let mut lstar = vec![0f32; n];
-    let mut clip = vec![1f32; n];
-    let reads = guide.unwrap_or(image);
-    luminance
-        .par_iter_mut()
-        .zip(lstar.par_iter_mut())
-        .zip(clip.par_iter_mut())
-        .zip(image.data.par_chunks(3))
-        .zip(reads.data.par_chunks(3))
-        .for_each(|((((y, l), c), px), at)| {
-            let raw = LUMA[0] * px[0] + LUMA[1] * px[1] + LUMA[2] * px[2];
-            *y = raw.max(0.0) + k;
-            *l = l_star((LUMA[0] * at[0] + LUMA[1] * at[1] + LUMA[2] * at[2]) * e);
-            if px[0] >= clip_level || px[1] >= clip_level || px[2] >= clip_level {
-                *c = 0.0;
-            }
-        });
-    let clipped = 1.0 - mean(&clip);
-    dilate_zeros(&mut clip, w, h, 2);
 
-    let threshold = match options.contrast {
-        Threshold::Fixed(t) => t.max(0.0),
-        Threshold::Auto => auto_threshold(&lstar, w, h),
-    };
-    let blend = blend_mask(&lstar, &clip, w, h, threshold);
-    let blend_mean = mean(&blend);
-
-    let sharpened = deconvolve(&luminance, &blend, w, h, radius, options, accel);
-    Deconvolved {
-        stats: SharpenStats {
-            radius,
-            threshold,
-            blend_mean,
-            clipped,
-            iterations: options.iterations,
-        },
-        blend,
-        luminance,
-        sharpened,
-        pedestal: k,
+    fn sharpened(self, sharpened: Vec<f32>) -> Deconvolved {
+        Deconvolved {
+            stats: self.stats,
+            blend: self.blend,
+            luminance: self.luminance,
+            sharpened,
+            pedestal: self.pedestal,
+        }
     }
 }
 
@@ -1375,6 +1415,8 @@ fn blur_columns(src: &[f32], out: &mut [f32], size: usize, k: &[f32]) {
         }
     }
 }
+
+pub mod light;
 
 #[cfg(test)]
 mod speed;
