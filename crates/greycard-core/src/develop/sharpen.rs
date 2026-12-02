@@ -1377,6 +1377,9 @@ fn blur_columns(src: &[f32], out: &mut [f32], size: usize, k: &[f32]) {
 }
 
 #[cfg(test)]
+mod speed;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
