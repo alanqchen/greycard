@@ -1078,11 +1078,60 @@ fn balance(ctx: &Context, path: &Path) {
     }
 }
 
+/// The prepare's parts on the CPU: its time as the open has it and
+/// with each part left out, and how many photosites are clipped.
+fn prepare(path: &Path) {
+    let s = settings();
+    let frame = greycard_core::decode::decode_path(path).expect("decoding");
+    let run = |name: &str, s: &DevelopSettings| {
+        timed(name, 5, || {
+            dev::prepare_before_ca(&frame, s, false).expect("preparing")
+        })
+        .0
+    };
+    let whole = run("prepare, as the open has it", &s);
+    let photosites = whole.width * whole.height;
+    if let Some(h) = &whole.highlights {
+        println!(
+            "   clipped photosites {} of {photosites} ({:.4}%)",
+            h.clipped,
+            100.0 * h.clipped as f64 / photosites as f64
+        );
+    }
+    if let Some(h) = &whole.hot_pixels {
+        println!("   hot pixels: {h:?}");
+    }
+    drop(whole);
+    run(
+        "highlights clipped, not rebuilt",
+        &DevelopSettings {
+            highlights: dev::HighlightMode::Clip,
+            ..s.clone()
+        },
+    );
+    run(
+        "no hot pixel pass",
+        &DevelopSettings {
+            hot_pixels: None,
+            ..s.clone()
+        },
+    );
+    run(
+        "neither",
+        &DevelopSettings {
+            hot_pixels: None,
+            highlights: dev::HighlightMode::Clip,
+            ..s.clone()
+        },
+    );
+    timed("levels alone", 5, || dev::normalize_levels(&frame));
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let (Some(path), Some(which)) = (args.next(), args.next()) else {
         eprintln!(
-            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance"
+            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance|prepare"
         );
         std::process::exit(2);
     };
@@ -1105,6 +1154,7 @@ fn main() {
         "cache" => cache(&ctx, path),
         "flat" => flat(&ctx, path),
         "settle" => settle(&ctx, path),
+        "prepare" => prepare(path),
         "balance" => balance(&ctx, path),
         other => panic!("no experiment named {other}"),
     }
