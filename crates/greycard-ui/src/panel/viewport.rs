@@ -1366,16 +1366,22 @@ fn pick_through(
 }
 
 /// Returns the Navigator zoom mode (`"fit"`, `"fill"`, `"100"`, or
-/// `"custom"`) along with the effective zoom scale.
+/// `"custom"`) along with the effective zoom scale. Through a zoom's
+/// glide both are where it lands, not the views between: the Navigator
+/// keeps a custom level as the user's own, and a glide's passing zooms
+/// are nobody's.
 pub(crate) fn zoom_mode(st: &State, vw: u32, vh: u32) -> (&'static str, f32) {
-    let zoom = effective_zoom(st, vw, vh);
-    if st.develop.zoom <= 0.0 {
+    let (asked, zoom) = match st.develop.zoom_glide {
+        Some(g) => (g.asked, g.to.0),
+        None => (st.develop.zoom, effective_zoom(st, vw, vh)),
+    };
+    if asked <= 0.0 {
         return ("fit", zoom);
     }
     let fill = zoom::fill(zoom_cell(st, vw, vh), st.develop.image_size);
-    let mode = if (st.develop.zoom - fill).abs() < 1e-4 {
+    let mode = if (asked - fill).abs() < 1e-4 {
         "fill"
-    } else if (st.develop.zoom - 1.0).abs() < 1e-4 {
+    } else if (asked - 1.0).abs() < 1e-4 {
         "100"
     } else {
         "custom"

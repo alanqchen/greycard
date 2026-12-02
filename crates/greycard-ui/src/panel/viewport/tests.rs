@@ -5193,3 +5193,44 @@ fn a_navigator_press_during_a_glide_aims_it_and_does_not_end_it() {
         "{c:?} against {landed:?}"
     );
 }
+
+/// Through a glide back to fit the Navigator is told fit, not the
+/// zooms the glide passes: it keeps a custom level as the one its
+/// press zooms to, and a passing one kept would leave the next press
+/// zooming to all but fit.
+#[test]
+fn a_glide_to_fit_reads_as_fit_all_the_way() {
+    let app = window(1);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    {
+        let mut st = state.borrow_mut();
+        st.develop.image_size = (6000, 4000);
+        st.develop.center = (3000.0, 2000.0);
+    }
+    crate::testing::settle(&app);
+    app.invoke_zoom_at(0.5, 0.5, 0.5);
+    let (vw, vh) = (
+        app.get_view_width().max(1) as u32,
+        app.get_view_height().max(1) as u32,
+    );
+    assert_eq!(zoom_mode(&state.borrow(), vw, vh), ("custom", 0.5));
+    GLIDES.with(|g| g.set(true));
+    app.invoke_reset_view();
+    std::thread::sleep(std::time::Duration::from_millis(30));
+    glide_step(&mut state.borrow_mut(), &app);
+    let (gliding, part_way, read) = {
+        let st = state.borrow();
+        (
+            st.develop.zoom_glide,
+            st.develop.zoom,
+            zoom_mode(&st, vw, vh),
+        )
+    };
+    GLIDES.with(|g| g.set(false));
+    let glide = gliding.expect("still gliding");
+    assert!(part_way > glide.to.0 && part_way < 0.5, "part way");
+    assert_eq!(read, ("fit", glide.to.0));
+}
