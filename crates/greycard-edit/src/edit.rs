@@ -272,6 +272,15 @@ impl Adjustment {
     }
 }
 
+/// Whether a develop measures and corrects a mosaic's lateral
+/// aberration: yes, unless `GREYCARD_AUTO_CA=0`. An experiment's
+/// switch: no edit holds this choice yet, so with it off the lens
+/// profile's aberration, where a profile is found, is what corrects.
+fn measures_ca() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("GREYCARD_AUTO_CA").map_or(true, |v| v.trim() != "0"))
+}
+
 impl Edit {
     /// The edit a picture that is not a raw starts from: the default,
     /// but with the capture sharpening and the lens profile's
@@ -667,6 +676,9 @@ impl Edit {
                 strength: Strength::Fixed(self.noise.strength),
                 ..Default::default()
             }),
+            chromatic_aberration: DevelopSettings::default()
+                .chromatic_aberration
+                .filter(|_| measures_ca()),
             ..Default::default()
         }
     }
