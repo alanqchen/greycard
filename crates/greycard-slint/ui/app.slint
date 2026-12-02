@@ -107,6 +107,11 @@ export component App inherits Window {
     // The viewport: the texture the engine renders, at the size of the
     // element in physical pixels, and the interaction on it.
     in property <image> texture <=> view.source;
+    /// The picture's view in the window, in logical pixels.
+    out property <length> view-left: view.absolute-position.x;
+    out property <length> view-top: view.absolute-position.y;
+    out property <length> view-wide: view.width;
+    out property <length> view-high: view.height;
     out property <int> view-width: view.width / 1phx;
     out property <int> view-height: view.height / 1phx;
     callback zoom(float, length, length);

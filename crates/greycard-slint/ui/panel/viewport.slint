@@ -2,7 +2,7 @@
 // drawn over the picture in view pixels, from the brush and the dropper
 // to the crop, the masks' shapes, the repairs and the status plate.
 
-import { Theme } from "../theme.slint";
+import { Theme, Motion } from "../theme.slint";
 import { SliderKeys } from "../controls.slint";
 import { Pt, MaskBox, MaskPick, PersonBox, CompareTile } from "../structs.slint";
 import { CropHandle, ThumbBadges, PanelButton, TipArea } from "../controls.slint";
@@ -1478,6 +1478,8 @@ export component Viewport inherits Rectangle {
     // its axis across them from the one end to the turn handle past the
     // other, which says what the turn handle turns.
     if root.mask-kind == "Linear" && root.mask-handles.length == 4 && !root.bare && !root.handles-down: Rectangle {
+        opacity: MasksState.pointer-in ? 1 : 0;
+        animate opacity { duration: Motion.fade; easing: Motion.glide; }
         Rule {
             stroke: #ffffffcc;
             halo: true;
@@ -1498,6 +1500,8 @@ export component Viewport inherits Rectangle {
         }
     }
     if root.mask-kind == "Radial" && root.mask-handles.length == 13 && !root.bare && !root.handles-down: Rectangle {
+        opacity: MasksState.pointer-in ? 1 : 0;
+        animate opacity { duration: Motion.fade; easing: Motion.glide; }
         for s[k] in [1.0, root.mask-feather-scale]: Ring {
             stroke: s == 1.0 ? #ffffffcc : #ffffff50;
             halo: k == 0;
@@ -1511,16 +1515,12 @@ export component Viewport inherits Rectangle {
     // The chosen mask's shapes, a pin each, to choose one by: under the
     // chosen shape's own handles, which a linear's or a radial's pin
     // would only cover.
-    // Shown only with the pointer over the picture's view, on it or on
-    // a pin, and faded in and out on the zoom glide's curve.
-    if !root.bare: pins := Rectangle {
-        // The pin under the pointer, -1 for none; none once the pins
-        // change, since a pin that goes never says the pointer left it.
-        property <int> pin-hover: -1;
-        property <int> pin-count: MasksState.pins.length;
-        changed pin-count => { self.pin-hover = -1; }
-        opacity: ta.has-hover || self.pin-hover >= 0 ? 1 : 0;
-        animate opacity { duration: 500ms; easing: ease-out-quad; }
+    // Shown, as the chosen shape's lines and handles are, only with
+    // the pointer over the picture's view (`MasksState.pointer-in`),
+    // and faded in and out.
+    if !root.bare: Rectangle {
+        opacity: MasksState.pointer-in ? 1 : 0;
+        animate opacity { duration: Motion.fade; easing: Motion.glide; }
         for p[i] in MasksState.pins: mask-pin := Rectangle {
             visible: !(p.chosen && !root.handles-down && (p.kind == "Linear" || p.kind == "Radial"));
             x: p.x * 1px - self.width / 2;
@@ -1553,13 +1553,6 @@ export component Viewport inherits Rectangle {
             }
             pin-ta := TouchArea {
                 mouse-cursor: MouseCursor.pointer;
-                changed has-hover => {
-                    if (self.has-hover) {
-                        pins.pin-hover = i;
-                    } else if (pins.pin-hover == i) {
-                        pins.pin-hover = -1;
-                    }
-                }
                 clicked => { MasksState.part-action("choose", i); }
             }
         }
@@ -1628,6 +1621,8 @@ export component Viewport inherits Rectangle {
         clicked => { root.all-people(); }
     }
     if root.mask-kind != "" && !root.bare && !root.handles-down: Rectangle {
+        opacity: MasksState.pointer-in ? 1 : 0;
+        animate opacity { duration: Motion.fade; easing: Motion.glide; }
         // A radial's feather handles (5 to 8), dots on the fade's inner
         // ring, and its turn handles (9 to 12), rings past the axis
         // ends (§757): under the others, so an end its feather handle

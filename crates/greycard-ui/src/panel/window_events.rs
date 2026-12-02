@@ -96,17 +96,73 @@ fn ask_for_frame(window: &slint::Window) {
     window.with_winit_window(|w| w.request_redraw());
 }
 
-/// The window's events heard from now on: the side buttons, and its
-/// frames held while it is minimized. Nothing on a backend other than
-/// winit's.
+/// Whether the pointer is over the picture's view: `at` where it is in
+/// the window (none once it has left), `view` the view's left, top,
+/// width and height, all in logical pixels. Anything drawn over the
+/// view counts as the view: the canvas round the picture, a shape's
+/// handle, the masks list floated over it.
+pub(crate) fn over_view(at: Option<(f32, f32)>, view: (f32, f32, f32, f32)) -> bool {
+    let (left, top, wide, high) = view;
+    at.is_some_and(|(x, y)| x >= left && x < left + wide && y >= top && y < top + high)
+}
+
+/// The pointer, as the window's events tell of it: where it is, and
+/// whether a button is down, for [`over_view`] on the window.
+#[derive(Debug, Default)]
+struct Pointer {
+    at: Option<(f32, f32)>,
+    down: bool,
+}
+
+impl Pointer {
+    /// One event; whether the pointer is over the view now, none when
+    /// the event says nothing of it. A drag begun over the view stays
+    /// over it until its button is let go, wherever it goes: a handle
+    /// dragged past the edge does not fade under the hand.
+    fn event(&mut self, app: &App, window: &slint::Window, event: &WindowEvent) -> Option<bool> {
+        use slint::winit_030::winit::event::ElementState;
+        match event {
+            WindowEvent::CursorMoved { position, .. } => {
+                let at = position.to_logical::<f32>(f64::from(window.scale_factor()));
+                self.at = Some((at.x, at.y));
+            }
+            WindowEvent::CursorLeft { .. } => self.at = None,
+            WindowEvent::MouseInput { state, .. } => {
+                self.down = *state == ElementState::Pressed;
+            }
+            _ => return None,
+        }
+        let view = (
+            app.get_view_left(),
+            app.get_view_top(),
+            app.get_view_wide(),
+            app.get_view_high(),
+        );
+        let over = over_view(self.at, view);
+        (over || !self.down).then_some(over)
+    }
+}
+
+/// The window's events heard from now on: the side buttons, the
+/// pointer over the picture's view, and its frames held while it is
+/// minimized. Nothing on a backend other than winit's.
 pub(crate) fn install(app: &App) {
     use slint::winit_030::WinitWindowAccessor;
     let weak = app.as_weak();
     let mut buttons = SideButtons::default();
     let mut held = Held::default();
+    let mut pointer = Pointer::default();
     app.window().on_winit_window_event(move |window, event| {
         let redraw = matches!(event, WindowEvent::RedrawRequested);
         let frame = held.event(redraw, || minimized(window));
+        if let Some(app) = weak.upgrade()
+            && let Some(over) = pointer.event(&app, window, event)
+        {
+            let masks = app.global::<crate::MasksState>();
+            if masks.get_pointer_in() != over {
+                masks.set_pointer_in(over);
+            }
+        }
         let result = weak
             .upgrade()
             .map_or(EventResult::Propagate, |app| buttons.event(&app, event));
@@ -133,6 +189,19 @@ pub(crate) fn install(app: &App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The view takes in its edges' near side and nothing past them,
+    /// and a pointer gone from the window is over nothing.
+    #[test]
+    fn the_pointer_is_over_the_view_inside_its_box() {
+        let view = (200.0, 40.0, 800.0, 600.0);
+        assert!(over_view(Some((200.0, 40.0)), view));
+        assert!(over_view(Some((999.0, 639.0)), view));
+        assert!(!over_view(Some((1000.0, 300.0)), view), "the right panel");
+        assert!(!over_view(Some((199.0, 300.0)), view), "the left pane");
+        assert!(!over_view(Some((500.0, 640.0)), view), "the filmstrip");
+        assert!(!over_view(None, view));
+    }
 
     /// Events as winit hands them, each with the window minimized or
     /// not as winit says; what the hook does with each, and how often

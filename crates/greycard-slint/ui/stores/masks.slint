@@ -19,6 +19,11 @@ export global MasksState {
     /// The chosen mask's parts over the picture, by row; none while a
     /// tool is in hand.
     in property <[MaskPin]> pins;
+    /// Whether the pointer is over the picture's view, on the picture
+    /// or the canvas round it or anything drawn over them: the pins and
+    /// the chosen shape's lines and handles show only then. Set from
+    /// the window's own pointer events; true where there are none.
+    in property <bool> pointer-in: true;
     /// What the clipboard holds: 0 nothing, 1 a mask, 2 a part.
     in property <int> clip;
     /// A part's menu, by name ("choose", "convert", "invert",

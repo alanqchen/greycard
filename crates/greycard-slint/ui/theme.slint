@@ -395,3 +395,14 @@ export global Theme {
     out property <color> scrollbar-track: now.scrollbar-track;
     out property <color> scrollbar-track-rest: now.scrollbar-track-rest;
 }
+
+/// How things move. Kept out of `Theme`, which the window's Rust reads
+/// and an easing cannot cross to.
+export global Motion {
+    /// The glide's curve, quick at first and landing softly: a zoom's
+    /// (`zoom::eased` in Rust, the same curve), and what fades in and
+    /// out over the picture.
+    out property <easing> glide: ease-out-quad;
+    /// How long something over the picture takes to fade in or out.
+    out property <duration> fade: 300ms;
+}

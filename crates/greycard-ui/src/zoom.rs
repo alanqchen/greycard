@@ -153,21 +153,29 @@ pub fn in_view(view: (u32, u32), zoom: f32, center: (f32, f32), image: (u32, u32
 /// lands on: a click on the picture, the zoom keys, the Navigator's.
 pub const GLIDE: std::time::Duration = std::time::Duration::from_millis(180);
 
+/// The glide's curve: how far along a glide is a share `t` of its time
+/// in, quick at first and landing softly (`1 − (1 − t)²`). The window's
+/// `Theme.glide` is the same curve, for what Slint animates itself.
+pub fn eased(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    1.0 - (1.0 - t) * (1.0 - t)
+}
+
 /// The view a share `t` of the glide's time from `from` to `to`, each a
 /// zoom (display pixels per image pixel, as drawn) and the image point
 /// at the view's center. The zoom is `z0 · (z1/z0)^(1 − (1 − t)²)`: on a
 /// log scale, so each step reads as the same change of size, and eased
 /// out, quick at first and landing softly. The center goes so that the
 /// image point both views put at the same place on screen (a click's)
-/// stays there all the way. Views of one zoom slide, eased the same.
+/// stays there all the way. Views of one zoom slide, eased the same
+/// ([`eased`]).
 pub fn between(from: (f32, (f32, f32)), to: (f32, (f32, f32)), t: f32) -> (f32, (f32, f32)) {
     let (z0, c0) = from;
     let (z1, c1) = to;
-    let t = t.clamp(0.0, 1.0);
     if z0 <= 0.0 || z1 <= 0.0 {
         return to;
     }
-    let eased = 1.0 - (1.0 - t) * (1.0 - t);
+    let eased = eased(t);
     let z = z0 * (z1 / z0).powf(eased);
     if (z1 - z0).abs() <= z1 * 1e-4 {
         let lerp = |a: f32, b: f32| a + (b - a) * eased;

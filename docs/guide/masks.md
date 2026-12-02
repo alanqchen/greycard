@@ -136,8 +136,10 @@ its kind's icon: at a radial's center, the middle of a linear, where a
 brush first touched, the middle of what a model found, and along the
 top for a Luminance or a Color, which have no place. Click a pin to
 choose its shape; **Delete** or **Backspace** then deletes that shape
-alone. The pins show while the pointer is over the picture and fade
-away when it leaves; they are away while a shape is being placed.
+alone. The pins, and the chosen shape's lines and handles, show while
+the pointer is anywhere over the picture's view, the canvas round the
+picture and the floated masks list included, and fade away when it
+leaves for a panel; the pins are away while a shape is being placed.
 
 ## Adding shapes
 
