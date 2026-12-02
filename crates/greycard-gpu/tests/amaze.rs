@@ -255,6 +255,40 @@ fn the_batches_meet_without_a_seam() {
     }
 }
 
+/// A plane zeroed by the pass that first writes it is the plane zeroed
+/// up front, to the bit: in one batch, and in batches of a row of
+/// tiles, where the buffers hold the batch before's values.
+#[test]
+fn the_planes_are_zeroed_as_they_were_up_front() {
+    let Some(ctx) = context() else {
+        return;
+    };
+    for (w, h) in [(300usize, 420usize), (256, 256), (40, 37)] {
+        for name in ["RGGB", "GBRG"] {
+            let pattern = bayer(name);
+            for (scene, samples) in scenes(w, h, &pattern) {
+                for rows in [None, Some(1)] {
+                    ctx.use_unoptimized_demosaic_kernels(true);
+                    let before = ctx
+                        .demosaic_amaze_in_batches(&samples, w, h, &pattern, rows)
+                        .unwrap();
+                    ctx.use_unoptimized_demosaic_kernels(false);
+                    let after = ctx
+                        .demosaic_amaze_in_batches(&samples, w, h, &pattern, rows)
+                        .unwrap();
+                    assert!(
+                        before
+                            .iter()
+                            .zip(&after)
+                            .all(|(a, b)| a.to_bits() == b.to_bits()),
+                        "{w}x{h} {name} {scene}, batches of {rows:?}: the two differ"
+                    );
+                }
+            }
+        }
+    }
+}
+
 /// The outer ring of three pixels is the reference's border routine to
 /// the bit: it is made on the host by the same function and written on
 /// the device, in one batch and in batches of a row of tiles.

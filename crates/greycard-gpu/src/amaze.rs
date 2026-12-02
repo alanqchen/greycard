@@ -46,7 +46,8 @@ struct Params {
     count: u32,
     band_y0: u32,
     ceiling: f32,
-    pad: u32,
+    /// Not zero: the kernels as they were before they were made faster.
+    before: u32,
     colors: [u32; 4],
 }
 
@@ -282,6 +283,7 @@ impl Context {
             size: [w, h],
             tiles_across: width.div_ceil(STEP) as u32,
             ceiling,
+            before: u32::from(self.demosaic_unoptimized()),
             colors: [color(0, 0), color(0, 1), color(1, 0), color(1, 1)],
             ..Default::default()
         };
@@ -452,20 +454,36 @@ impl Context {
                 },
             );
             let mut encoder = self.encoder("amaze");
-            {
+            let cells = groups(TS as u32, 16);
+            let dispatch = |pass: &mut wgpu::ComputePass, shape: Shape| match shape {
+                Shape::Cells => pass.dispatch_workgroups(cells, cells, tiles),
+                Shape::Lines => pass.dispatch_workgroups(2, tiles, 1),
+                Shape::Tiles => pass.dispatch_workgroups(tiles, 1, 1),
+                Shape::Band => pass.dispatch_workgroups(groups(w, 16), groups(rows as u32, 16), 1),
+            };
+            if crate::probe::on() {
+                // A kernel a submission, each waited for, so the probe
+                // has every kernel's own time.
+                let _ = self.wait();
+                for ((kernel, shape), (name, _)) in pipelines.kernels.iter().zip(&KERNELS) {
+                    let mut one = self.encoder("amaze");
+                    {
+                        let mut pass = one.begin_compute_pass(&Default::default());
+                        pass.set_bind_group(0, &bind, &[slot]);
+                        pass.set_pipeline(kernel);
+                        dispatch(&mut pass, *shape);
+                    }
+                    let sent = self.queue.submit(Some(one.finish()));
+                    crate::probe::time(name, 0, || {
+                        let _ = self.wait_for(sent);
+                    });
+                }
+            } else {
                 let mut pass = encoder.begin_compute_pass(&Default::default());
                 pass.set_bind_group(0, &bind, &[slot]);
-                let cells = groups(TS as u32, 16);
                 for (kernel, shape) in &pipelines.kernels {
                     pass.set_pipeline(kernel);
-                    match shape {
-                        Shape::Cells => pass.dispatch_workgroups(cells, cells, tiles),
-                        Shape::Lines => pass.dispatch_workgroups(2, tiles, 1),
-                        Shape::Tiles => pass.dispatch_workgroups(tiles, 1, 1),
-                        Shape::Band => {
-                            pass.dispatch_workgroups(groups(w, 16), groups(rows as u32, 16), 1)
-                        }
-                    }
+                    dispatch(&mut pass, *shape);
                 }
             }
             if let Some(frame) = frame {

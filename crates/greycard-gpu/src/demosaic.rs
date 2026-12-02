@@ -270,13 +270,19 @@ impl Context {
     }
 
     /// The demosaic's kernels as they were before they were made
-    /// faster (VNG4's green from its table of terms and its planes of
-    /// interpolated green, in `vng4_before.wgsl`), for timing the two
-    /// in one process and comparing their pictures.
+    /// faster, for timing the two in one process and comparing their
+    /// pictures: VNG4's green from its table of terms and its planes
+    /// of interpolated green (`vng4_before.wgsl`), and AMaZE zeroing
+    /// every plane of a tile up front (`P.before` in `amaze.wgsl`).
     #[doc(hidden)]
     pub fn use_unoptimized_demosaic_kernels(&self, on: bool) {
         self.demosaic_unoptimized
             .store(on, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub(crate) fn demosaic_unoptimized(&self) -> bool {
+        self.demosaic_unoptimized
+            .load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// Buffers of at most `rows` rows for a detail result kept on the
@@ -655,9 +661,7 @@ impl Context {
                 .rgb_index()
                 .expect("a Bayer pattern is RGB") as u32
         };
-        let unoptimized = self
-            .demosaic_unoptimized
-            .load(std::sync::atomic::Ordering::Relaxed);
+        let unoptimized = self.demosaic_unoptimized();
         // `vng_green` has the terms written out, the same for every
         // phase; a pattern whose terms were not those would be the
         // CPU's.
