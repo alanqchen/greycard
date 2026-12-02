@@ -44,6 +44,7 @@ mod ca;
 mod dehaze;
 mod demosaic;
 mod lens;
+pub mod levels;
 mod local_contrast;
 mod plumbing;
 pub mod probe;
