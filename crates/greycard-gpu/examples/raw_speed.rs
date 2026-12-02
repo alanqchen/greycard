@@ -1127,11 +1127,62 @@ fn prepare(path: &Path) {
     timed("levels alone", 5, || dev::normalize_levels(&frame));
 }
 
+/// The sharpen of what a 1:1 view shows, by the reference's own part:
+/// its time for a screen at a few places in the picture, with and
+/// without a ring of tiles around it, beside the whole picture's.
+fn view(ctx: &Context, path: &Path) {
+    use greycard_core::develop::sharpen::Part;
+    let opened = open(ctx, path, false);
+    let image = ctx.upload(&opened.image).expect("uploading");
+    let out = ctx.viewport_texture(image.width(), image.height());
+    let (w, h) = (image.width() as usize, image.height() as usize);
+    let run = |name: &str, part: Option<Part>| {
+        let options = SharpenOptions {
+            part,
+            ..SharpenOptions::default()
+        };
+        timed(name, 5, || {
+            ctx.sharpen(
+                &image,
+                None,
+                &options,
+                opened.radius,
+                opened.clip_level,
+                &out,
+            )
+            .expect("sharpening")
+        });
+    };
+    run("the whole picture", None);
+    for (screen, sw, sh) in [("1500x950", 1500usize, 950usize), ("3456x2234", 3456, 2234)] {
+        for (place, cx, cy) in [("middle", w / 2, h / 2), ("corner", sw / 2, sh / 2)] {
+            for ring in [0usize, 256] {
+                let part = Part {
+                    x0: (cx - sw / 2).saturating_sub(ring),
+                    y0: (cy - sh / 2).saturating_sub(ring),
+                    x1: (cx + sw / 2 + ring).min(w),
+                    y1: (cy + sh / 2 + ring).min(h),
+                };
+                run(&format!("{screen} at the {place}, ring {ring}"), Some(part));
+            }
+        }
+    }
+    run(
+        "one 128 px tile",
+        Some(Part {
+            x0: w / 2,
+            y0: h / 2,
+            x1: w / 2 + 1,
+            y1: h / 2 + 1,
+        }),
+    );
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let (Some(path), Some(which)) = (args.next(), args.next()) else {
         eprintln!(
-            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance|prepare"
+            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance|prepare|view"
         );
         std::process::exit(2);
     };
@@ -1155,6 +1206,7 @@ fn main() {
         "flat" => flat(&ctx, path),
         "settle" => settle(&ctx, path),
         "prepare" => prepare(path),
+        "view" => view(&ctx, path),
         "balance" => balance(&ctx, path),
         other => panic!("no experiment named {other}"),
     }
