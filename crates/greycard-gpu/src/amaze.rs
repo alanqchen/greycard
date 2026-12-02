@@ -462,13 +462,13 @@ impl Context {
             // Waited for, so that AMaZE's buffers, dropped on return,
             // are let go before the blend makes its own: else they
             // live on behind the queue and the two sets meet.
-            self.wait()?;
+            crate::probe::time("wait: compute, nothing read back", 0, || self.wait())?;
             return Ok(None);
         }
         let mut out = vec![0f32; width * height * 3];
         let mut pending = submit(0).expect("read back");
         for b in 0..batches {
-            self.wait()?;
+            crate::probe::time("wait: compute and copy to staging", 0, || self.wait())?;
             pending
                 .recv()
                 .map_err(|_| Error::ReadBack("the map callback never came".into()))?
@@ -481,8 +481,10 @@ impl Context {
                 .slice(..bytes)
                 .get_mapped_range()
                 .map_err(|e| Error::ReadBack(e.to_string()))?;
-            out[y0 * width * 3..(y0 + rows) * width * 3]
-                .copy_from_slice(bytemuck::cast_slice(&data));
+            crate::probe::time("host copy from staging", bytes, || {
+                out[y0 * width * 3..(y0 + rows) * width * 3]
+                    .copy_from_slice(bytemuck::cast_slice(&data));
+            });
             drop(data);
             buffer.unmap();
             if let Some(rx) = next {

@@ -337,6 +337,15 @@ fn coefficients_of(sums: &[f32]) -> Coefficients {
     coeff
 }
 
+/// Runs its closure when dropped: the probe's end of a timed scope.
+struct Deferred<F: FnMut()>(F);
+
+impl<F: FnMut()> Drop for Deferred<F> {
+    fn drop(&mut self) {
+        (self.0)();
+    }
+}
+
 impl Context {
     /// [`greycard_core::develop::ca::correct_ca`] on the GPU: the same
     /// signature and contract, the mosaic uploaded, corrected and read
@@ -743,6 +752,14 @@ impl Context {
     /// up to the frame's whole size.
     pub(crate) fn upload_mosaic(&self, texture: &wgpu::Texture, samples: &[f32], w: u32, h: u32) {
         let band = ((32usize << 20) / (w as usize * 4)).max(1);
+        let probe_started = std::time::Instant::now();
+        let _probe = Deferred(move || {
+            crate::probe::add(
+                "upload write",
+                probe_started.elapsed().as_secs_f64(),
+                u64::from(w) * u64::from(h) * 4,
+            );
+        });
         for y0 in (0..h as usize).step_by(band) {
             let rows = band.min(h as usize - y0);
             self.queue.write_texture(

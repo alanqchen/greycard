@@ -607,11 +607,13 @@ impl Context {
             let (y0, y1) = bands[k];
             let (top, bottom) = (y0.saturating_sub(HALO), (y1 + HALO).min(height));
             let band = bottom - top;
-            self.queue.write_buffer(
-                &mosaic,
-                0,
-                bytemuck::cast_slice(&samples[top * width..bottom * width]),
-            );
+            crate::probe::time("upload write", (band * width * 4) as u64, || {
+                self.queue.write_buffer(
+                    &mosaic,
+                    0,
+                    bytemuck::cast_slice(&samples[top * width..bottom * width]),
+                );
+            });
             up += (band * width * 4) as u64;
             self.queue.write_buffer(
                 &params,
@@ -677,7 +679,7 @@ impl Context {
         assert_eq!(out.len(), width * height * 3);
         let mut pending = submit(0);
         for k in 0..bands.len() {
-            self.wait()?;
+            crate::probe::time("wait: compute and copy to staging", 0, || self.wait())?;
             pending
                 .recv()
                 .map_err(|_| Error::ReadBack("the map callback never came".into()))?
@@ -690,7 +692,9 @@ impl Context {
                 .slice(..bytes)
                 .get_mapped_range()
                 .map_err(|e| Error::ReadBack(e.to_string()))?;
-            out[y0 * row..y1 * row].copy_from_slice(bytemuck::cast_slice(&data));
+            crate::probe::time("host copy from staging", bytes, || {
+                out[y0 * row..y1 * row].copy_from_slice(bytemuck::cast_slice(&data));
+            });
             drop(data);
             staged.unmap();
             if let Some(rx) = next {
@@ -812,7 +816,9 @@ impl Frame {
     pub(crate) fn upload(&self, queue: &wgpu::Queue, rgb: &[f32]) {
         let floats = self.chunk_rows * self.row_bytes as usize / 4;
         for (chunk, part) in self.chunks.iter().zip(rgb.chunks(floats)) {
-            queue.write_buffer(chunk, 0, bytemuck::cast_slice(part));
+            crate::probe::time("upload write", (part.len() * 4) as u64, || {
+                queue.write_buffer(chunk, 0, bytemuck::cast_slice(part));
+            });
             queue.submit([]);
         }
     }

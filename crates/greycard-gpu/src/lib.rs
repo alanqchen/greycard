@@ -46,6 +46,7 @@ mod demosaic;
 mod lens;
 mod local_contrast;
 mod plumbing;
+pub mod probe;
 mod sharpen;
 
 pub use sharpen::{BACKGROUND_BUDGET, Batching, SUBMIT_BUDGET, SharpenWatch};
@@ -801,6 +802,10 @@ impl Context {
                 label: Some("read back"),
             });
         encoder.copy_buffer_to_buffer(buffer, offset, &staging, 0, len);
+        if probe::on() {
+            probe::time("compute wait", 0, || self.wait())?;
+        }
+        let probe_started = std::time::Instant::now();
         self.queue.submit(Some(encoder.finish()));
         let slice = staging.slice(..len.max(4));
         let (tx, rx) = std::sync::mpsc::channel();
@@ -808,6 +813,7 @@ impl Context {
             let _ = tx.send(r);
         });
         self.wait()?;
+        probe::add("read back copy", probe_started.elapsed().as_secs_f64(), len);
         rx.recv()
             .map_err(|_| Error::ReadBack("the map callback never came".into()))?
             .map_err(|e| Error::ReadBack(e.to_string()))?;
@@ -898,6 +904,10 @@ impl Context {
                     depth_or_array_layers: 1,
                 },
             );
+            if probe::on() {
+                probe::time("compute wait", 0, || self.wait())?;
+            }
+            let probe_started = std::time::Instant::now();
             self.queue.submit(Some(encoder.finish()));
             let slice = staging.slice(..);
             let (tx, rx) = std::sync::mpsc::channel();
@@ -905,6 +915,11 @@ impl Context {
                 let _ = tx.send(r);
             });
             self.wait()?;
+            probe::add(
+                "read back copy",
+                probe_started.elapsed().as_secs_f64(),
+                u64::from(row) * u64::from(rows),
+            );
             rx.recv()
                 .map_err(|_| Error::ReadBack("the map callback never came".into()))?
                 .map_err(|e| Error::ReadBack(e.to_string()))?;
