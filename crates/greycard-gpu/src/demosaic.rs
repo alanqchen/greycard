@@ -75,6 +75,7 @@ use greycard_core::raw::CfaPattern;
 use rayon::prelude::*;
 
 use crate::plumbing::{STORAGE_BUFFER, STORAGE_BUFFER_READ, groups, layout_at, pipeline, uniform};
+use crate::working::Target;
 use crate::{Context, Error, Result};
 
 /// Rows computed above and below each band's own and thrown away:
@@ -231,7 +232,7 @@ impl Context {
 
     /// A frame's RGB to keep on the device, in buffers as
     /// [`Context::limit_demosaic_frame_buffers`] has them.
-    fn frame(&self, width: usize, height: usize) -> Frame {
+    pub(crate) fn demosaic_frame(&self, width: usize, height: usize) -> Frame {
         let most = match self
             .demosaic_frame_rows
             .load(std::sync::atomic::Ordering::Relaxed)
@@ -268,6 +269,48 @@ impl Context {
         self.demosaic_bands(samples, width, height, pattern, Mode::Vng4, None)
     }
 
+    /// RCD's result into `target`'s picture, nothing read back.
+    pub(crate) fn rcd_to(
+        &self,
+        samples: &[f32],
+        width: usize,
+        height: usize,
+        pattern: &CfaPattern,
+        target: &Target,
+    ) -> Result<()> {
+        self.demosaic_bands_to(
+            samples,
+            width,
+            height,
+            pattern,
+            Mode::Rcd,
+            None,
+            Some(target),
+        )
+        .map(drop)
+    }
+
+    /// VNG4's result into `target`'s picture, nothing read back.
+    pub(crate) fn vng4_to(
+        &self,
+        samples: &[f32],
+        width: usize,
+        height: usize,
+        pattern: &CfaPattern,
+        target: &Target,
+    ) -> Result<()> {
+        self.demosaic_bands_to(
+            samples,
+            width,
+            height,
+            pattern,
+            Mode::Vng4,
+            None,
+            Some(target),
+        )
+        .map(drop)
+    }
+
     /// [`greycard_core::develop::dual::demosaic_dual`] with RCD as its
     /// detail half, on the GPU: RCD where there is detail, VNG4 where
     /// there is only noise, by `contrast` as the reference takes it.
@@ -281,25 +324,35 @@ impl Context {
         pattern: &CfaPattern,
         contrast: DualContrast,
     ) -> Result<Vec<f32>> {
+        self.rcd_dual_to(samples, width, height, pattern, contrast, None)
+    }
+
+    /// [`Context::demosaic_rcd_dual`], its result read back, or into
+    /// `target`'s picture where one is given and an empty one back.
+    pub(crate) fn rcd_dual_to(
+        &self,
+        samples: &[f32],
+        width: usize,
+        height: usize,
+        pattern: &CfaPattern,
+        contrast: DualContrast,
+        target: Option<&Target>,
+    ) -> Result<Vec<f32>> {
         if !threshold_reads_detail(contrast) {
             let (threshold, _) = threshold_for(contrast, &[], width, height);
-            if threshold.is_zero() {
-                return self.demosaic_rcd(samples, width, height, pattern);
-            }
-            return self.demosaic_bands(
-                samples,
-                width,
-                height,
-                pattern,
-                Mode::Dual,
-                Some(&threshold),
-            );
+            let (mode, threshold) = if threshold.is_zero() {
+                (Mode::Rcd, None)
+            } else {
+                (Mode::Dual, Some(&threshold))
+            };
+            return self
+                .demosaic_bands_to(samples, width, height, pattern, mode, threshold, target);
         }
         // The search reads RCD's result on the host; the blend starts
         // from the same result kept on the device, so RCD runs once.
         let rows = self.checked_rows(samples, width, height, pattern)?;
         self.scoped("demosaicing", || {
-            let frame = self.frame(width, height);
+            let frame = self.demosaic_frame(width, height);
             let detail = self.demosaic_bands_unscoped(
                 &Bands {
                     samples,
@@ -310,12 +363,17 @@ impl Context {
                     threshold: None,
                     start: None,
                     sink: Some(&frame),
+                    working: None,
                     rows,
                 },
                 None,
             )?;
             let (threshold, _) = threshold_for(contrast, &detail, width, height);
             if threshold.is_zero() {
+                if let Some(target) = target {
+                    self.frame_into_working(&frame, width, height, target);
+                    return Ok(Vec::new());
+                }
                 return Ok(detail);
             }
             self.demosaic_bands_unscoped(
@@ -328,9 +386,10 @@ impl Context {
                     threshold: Some(&threshold),
                     start: Some(&frame),
                     sink: None,
+                    working: target,
                     rows,
                 },
-                Some(detail),
+                target.is_none().then_some(detail),
             )
         })
     }
@@ -349,14 +408,33 @@ impl Context {
         pattern: &CfaPattern,
         contrast: DualContrast,
     ) -> Result<Vec<f32>> {
+        self.amaze_dual_to(samples, width, height, pattern, contrast, None)
+    }
+
+    /// [`Context::demosaic_amaze_dual`], its result read back, or into
+    /// `target`'s picture where one is given and an empty one back.
+    pub(crate) fn amaze_dual_to(
+        &self,
+        samples: &[f32],
+        width: usize,
+        height: usize,
+        pattern: &CfaPattern,
+        contrast: DualContrast,
+        target: Option<&Target>,
+    ) -> Result<Vec<f32>> {
         let reads = threshold_reads_detail(contrast);
         let fixed = (!reads).then(|| threshold_for(contrast, &[], width, height).0);
         if fixed.as_ref().is_some_and(Threshold::is_zero) {
-            return self.demosaic_amaze(samples, width, height, pattern);
+            return match target {
+                Some(target) => self
+                    .amaze_alone_to(samples, width, height, pattern, target)
+                    .map(|()| Vec::new()),
+                None => self.demosaic_amaze(samples, width, height, pattern),
+            };
         }
         let rows = self.checked_rows(samples, width, height, pattern)?;
         self.scoped("demosaicing", || {
-            let frame = self.frame(width, height);
+            let frame = self.demosaic_frame(width, height);
             let detail = self.amaze_into_frame(samples, width, height, pattern, &frame, reads)?;
             let threshold = match fixed {
                 Some(t) => t,
@@ -366,6 +444,10 @@ impl Context {
                 }
             };
             if threshold.is_zero() {
+                if let Some(target) = target {
+                    self.frame_into_working(&frame, width, height, target);
+                    return Ok(Vec::new());
+                }
                 return Ok(detail.expect("only the search finds no threshold"));
             }
             self.demosaic_bands_unscoped(
@@ -378,9 +460,10 @@ impl Context {
                     threshold: Some(&threshold),
                     start: Some(&frame),
                     sink: None,
+                    working: target,
                     rows,
                 },
-                detail,
+                detail.filter(|_| target.is_none()),
             )
         })
     }
@@ -451,6 +534,22 @@ impl Context {
         mode: Mode,
         threshold: Option<&Threshold>,
     ) -> Result<Vec<f32>> {
+        self.demosaic_bands_to(samples, width, height, pattern, mode, threshold, None)
+    }
+
+    /// One run of the bands, read back, or into `working`'s picture
+    /// where one is given and an empty result back.
+    #[allow(clippy::too_many_arguments)]
+    fn demosaic_bands_to(
+        &self,
+        samples: &[f32],
+        width: usize,
+        height: usize,
+        pattern: &CfaPattern,
+        mode: Mode,
+        threshold: Option<&Threshold>,
+        working: Option<&Target>,
+    ) -> Result<Vec<f32>> {
         let rows = self.checked_rows(samples, width, height, pattern)?;
         self.scoped("demosaicing", || {
             self.demosaic_bands_unscoped(
@@ -463,6 +562,7 @@ impl Context {
                     threshold,
                     start: None,
                     sink: None,
+                    working,
                     rows,
                 },
                 None,
@@ -473,7 +573,8 @@ impl Context {
     /// The bands of one run, read back into `out` (a fresh frame when
     /// none is given; the detail result's own buffer otherwise, which
     /// the blend overwrites row by row, since every band's start comes
-    /// from the device).
+    /// from the device). A run into a picture in the working space
+    /// reads nothing back and returns `out` as it came, or empty.
     fn demosaic_bands_unscoped(&self, run: &Bands, out: Option<Vec<f32>>) -> Result<Vec<f32>> {
         let &Bands {
             samples,
@@ -484,6 +585,7 @@ impl Context {
             threshold,
             start,
             sink,
+            working,
             rows,
         } = run;
         let p = self.demosaic_pipelines()?;
@@ -595,13 +697,16 @@ impl Context {
             .collect();
         // Two staging buffers for a band's interior, made once for the
         // run, so a band runs while the one before it is unpacked.
-        let staging: [wgpu::Buffer; 2] = std::array::from_fn(|_| {
-            buffer(
-                "demosaic read back",
-                step as u64 * row_bytes,
-                U::COPY_DST | U::MAP_READ,
-            )
-        });
+        let staging: Vec<wgpu::Buffer> = (0..if working.is_some() { 0 } else { 2 })
+            .map(|_| {
+                buffer(
+                    "demosaic read back",
+                    step as u64 * row_bytes,
+                    U::COPY_DST | U::MAP_READ,
+                )
+            })
+            .collect();
+        let moved = working.map(|target| target.bind(self, &rgb, bands.len()));
         let mut up = 0u64;
         let mut submit = |k: usize| {
             let (y0, y1) = bands[k];
@@ -664,27 +769,53 @@ impl Context {
             if let Some(sink) = sink {
                 sink.copy_in(&mut encoder, &rgb, offset, y0, y1);
             }
+            if let Some(moved) = &moved {
+                // The band's own rows into the picture, straight from
+                // the buffer they were computed in.
+                moved.encode(&self.queue, &mut encoder, y0 - top, y0, y1 - y0);
+                return (self.queue.submit(Some(encoder.finish())), None);
+            }
             encoder.copy_buffer_to_buffer(&rgb, offset, &staging[k % 2], 0, bytes);
-            self.queue.submit(Some(encoder.finish()));
+            let submitted = self.queue.submit(Some(encoder.finish()));
             let (tx, rx) = std::sync::mpsc::channel();
             staging[k % 2]
                 .slice(..bytes)
                 .map_async(wgpu::MapMode::Read, move |r| {
                     let _ = tx.send(r);
                 });
-            rx
+            (submitted, Some(rx))
         };
 
+        if working.is_some() {
+            // A band is sent up and submitted while the one before it
+            // runs, and waited for one behind, so the queue never holds
+            // more than two bands' mosaic.
+            let mut last = submit(0).0;
+            for k in 1..bands.len() {
+                let next = submit(k).0;
+                crate::probe::time("wait: compute, nothing read back", 0, || {
+                    self.wait_for(last)
+                })?;
+                last = next;
+            }
+            crate::probe::time("wait: compute, nothing read back", 0, || {
+                self.wait_for(last)
+            })?;
+            drop(submit);
+            self.count_demosaic_traffic(false, up);
+            return Ok(out.unwrap_or_default());
+        }
+        let read = |pending: (wgpu::SubmissionIndex, Option<_>)| pending.1.expect("read back");
         let mut out = out.unwrap_or_else(|| vec![0.0f32; width * height * 3]);
         assert_eq!(out.len(), width * height * 3);
-        let mut pending = submit(0);
+        let mut pending = read(submit(0));
         for k in 0..bands.len() {
             crate::probe::time("wait: compute and copy to staging", 0, || self.wait())?;
             pending
                 .recv()
                 .map_err(|_| Error::ReadBack("the map callback never came".into()))?
                 .map_err(|e| Error::ReadBack(e.to_string()))?;
-            let next = (k + 1 < bands.len()).then(|| submit(k + 1));
+            let next = (k + 1 < bands.len()).then(|| read(submit(k + 1)));
             let (y0, y1) = bands[k];
             let staged = &staging[k % 2];
             let bytes = (y1 - y0) as u64 * row_bytes;
@@ -722,6 +853,9 @@ struct Bands<'a> {
     /// Where the bands' results go on the device as well, for a run
     /// after this one to start from.
     sink: Option<&'a Frame>,
+    /// A picture in the working space the bands' results go into, in
+    /// place of the host.
+    working: Option<&'a Target<'a>>,
     rows: usize,
 }
 

@@ -49,8 +49,10 @@ mod local_contrast;
 mod plumbing;
 pub mod probe;
 mod sharpen;
+mod working;
 
 pub use sharpen::{BACKGROUND_BUDGET, Batching, SUBMIT_BUDGET, SharpenWatch};
+pub use working::{DeviceDemosaic, IntoWorking};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -119,6 +121,16 @@ fn is_loss(error: &(dyn std::error::Error + 'static)) -> bool {
 /// the panic is caught here and comes back as [`Error::Lost`], and
 /// `lost` is set.
 fn wait_on(device: &wgpu::Device, lost: &AtomicBool) -> Result<()> {
+    wait_on_until(device, lost, None)
+}
+
+/// [`wait_on`] for one submission and those before it (none: everything
+/// submitted so far).
+fn wait_on_until(
+    device: &wgpu::Device,
+    lost: &AtomicBool,
+    submission: Option<wgpu::SubmissionIndex>,
+) -> Result<()> {
     if lost.load(Ordering::Acquire) {
         return Err(Error::Lost("lost before this wait".into()));
     }
@@ -131,7 +143,10 @@ fn wait_on(device: &wgpu::Device, lost: &AtomicBool) -> Result<()> {
     WAITING.with(|w| w.set(true));
     let waiting = Waiting;
     let polled = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        device.poll(wgpu::PollType::wait_indefinitely())
+        device.poll(wgpu::PollType::Wait {
+            submission_index: submission,
+            timeout: None,
+        })
     }));
     drop(waiting);
     match polled {
@@ -314,6 +329,7 @@ pub struct Context {
     /// still runs every other op.
     demosaic: OnceLock<std::result::Result<demosaic::Pipelines, String>>,
     amaze: OnceLock<std::result::Result<amaze::Pipelines, String>>,
+    working: OnceLock<std::result::Result<working::Pipelines, String>>,
     /// At most this many rows a demosaic band, where not zero: for the
     /// tests ([`Context::limit_demosaic_bands`]).
     demosaic_rows: std::sync::atomic::AtomicUsize,
@@ -421,6 +437,7 @@ impl Context {
             dehaze,
             demosaic: OnceLock::new(),
             amaze: OnceLock::new(),
+            working: OnceLock::new(),
             demosaic_rows: std::sync::atomic::AtomicUsize::new(0),
             demosaic_frame_rows: std::sync::atomic::AtomicUsize::new(0),
             amaze_dual_tile_rows: std::sync::atomic::AtomicUsize::new(0),
@@ -453,6 +470,22 @@ impl Context {
                 .map_err(|e| e.to_string())
             }),
             "building AMaZE's pipelines",
+        )
+    }
+
+    /// The move into the working space's pipeline, as
+    /// [`Context::demosaic_pipelines`] are built.
+    fn working_pipelines(&self) -> Result<&working::Pipelines> {
+        built(
+            self.working.get_or_init(|| {
+                scoped(
+                    &self.device,
+                    "building the move into the working space's pipeline",
+                    || Ok(working::Pipelines::new(&self.device)),
+                )
+                .map_err(|e| e.to_string())
+            }),
+            "building the move into the working space's pipeline",
         )
     }
 
@@ -765,6 +798,11 @@ impl Context {
     /// Wait for everything submitted so far.
     fn wait(&self) -> Result<()> {
         wait_on(&self.device, &self.lost)
+    }
+
+    /// Wait for one submission and those before it.
+    fn wait_for(&self, submission: wgpu::SubmissionIndex) -> Result<()> {
+        wait_on_until(&self.device, &self.lost, Some(submission))
     }
 
     /// [`scoped`] on this context's device: a lost device is

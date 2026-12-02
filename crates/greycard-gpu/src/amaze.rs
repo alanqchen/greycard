@@ -33,6 +33,7 @@ use crate::demosaic::Frame;
 use crate::plumbing::{
     SAMPLED, STORAGE_BUFFER, STORAGE_BUFFER_READ, Uniforms, groups, layout, pipeline, uniform,
 };
+use crate::working::Target;
 use crate::{Context, Error, Result};
 
 /// The shader's uniform, laid out as WGSL lays it out.
@@ -166,8 +167,30 @@ impl Context {
         pattern: &CfaPattern,
         tile_rows: Option<usize>,
     ) -> Result<Vec<f32>> {
-        let out = self.amaze_to(samples, width, height, pattern, tile_rows, None, true)?;
+        let out = self.amaze_to(samples, width, height, pattern, tile_rows, None, None, true)?;
         Ok(out.expect("read back as asked"))
+    }
+
+    /// AMaZE's result into `target`'s picture, nothing read back.
+    pub(crate) fn amaze_alone_to(
+        &self,
+        samples: &[f32],
+        width: usize,
+        height: usize,
+        pattern: &CfaPattern,
+        target: &Target,
+    ) -> Result<()> {
+        self.amaze_to(
+            samples,
+            width,
+            height,
+            pattern,
+            None,
+            None,
+            Some(target),
+            false,
+        )
+        .map(drop)
     }
 
     /// AMaZE's batches for the dual at most `rows` rows of tiles (none:
@@ -208,6 +231,7 @@ impl Context {
             pattern,
             tile_rows,
             Some(frame),
+            None,
             read_back,
         )
     }
@@ -221,6 +245,7 @@ impl Context {
         pattern: &CfaPattern,
         tile_rows: Option<usize>,
         frame: Option<&Frame>,
+        working: Option<&Target>,
         read_back: bool,
     ) -> Result<Option<Vec<f32>>> {
         if !is_bayer(pattern) {
@@ -236,6 +261,11 @@ impl Context {
             if let Some(frame) = frame {
                 frame.upload(&self.queue, &out);
                 self.count_demosaic_traffic(false, frame.bytes());
+            }
+            if let Some(target) = working {
+                let frame = self.demosaic_frame(width, height);
+                frame.upload(&self.queue, &out);
+                self.frame_into_working(&frame, width, height, target);
             }
             return Ok(read_back.then_some(out));
         }
@@ -256,10 +286,11 @@ impl Context {
             ..Default::default()
         };
         self.scoped("demosaicing with AMaZE", || {
-            self.amaze_unscoped(samples, &ring, params, tile_rows, frame, read_back)
+            self.amaze_unscoped(samples, &ring, params, tile_rows, frame, working, read_back)
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn amaze_unscoped(
         &self,
         samples: &[f32],
@@ -267,6 +298,7 @@ impl Context {
         params: Params,
         tile_rows: Option<usize>,
         frame: Option<&Frame>,
+        working: Option<&Target>,
         read_back: bool,
     ) -> Result<Option<Vec<f32>>> {
         let pipelines = self.amaze_pipelines()?;
@@ -402,6 +434,7 @@ impl Context {
             entries: &entries,
         });
 
+        let moved = working.map(|target| target.bind(self, &band, batches));
         let rows_of = |b: usize| {
             let y0 = b * per_batch * STEP;
             (y0, (per_batch * STEP).min(height - y0))
@@ -437,6 +470,9 @@ impl Context {
             }
             if let Some(frame) = frame {
                 frame.copy_in(&mut encoder, &band, 0, y0, y0 + rows);
+            }
+            if let Some(moved) = &moved {
+                moved.encode(&self.queue, &mut encoder, 0, y0, rows);
             }
             let bytes = rows as u64 * u64::from(w) * 12;
             if !read_back {
