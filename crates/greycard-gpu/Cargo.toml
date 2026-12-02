@@ -28,3 +28,9 @@ log.workspace = true
 naga.workspace = true
 anyhow.workspace = true
 half.workspace = true
+# The viewport's own shader and what its view is made of, for the
+# harness's `mips` experiment (`examples/raw_speed.rs`): the reduced
+# levels drawn as the window draws them.
+greycard-viewport = { path = "../greycard-viewport" }
+greycard-render = { path = "../greycard-render" }
+greycard-edit = { path = "../greycard-edit" }

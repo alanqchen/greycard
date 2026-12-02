@@ -12,8 +12,10 @@
 //! stage), `transfer` (an upload and a read back alone), `placeholder`
 //! (a binned picture in place of the develop), `sharpen` (the
 //! iterations a fit view needs), `region` (the develop of what a 1:1
-//! view shows), `reduced` (the Detail ops on a reduced picture), and
-//! `cache` (a reduced base on disk).
+//! view shows), `reduced` (the Detail ops on a reduced picture),
+//! `cache` (a reduced base on disk), and `mips` (the view below 1:1
+//! drawn from the picture's reduced levels: what they cost to make
+//! and to draw, and how near the picture is).
 
 use std::path::Path;
 use std::time::Instant;
@@ -1178,11 +1180,523 @@ fn view(ctx: &Context, path: &Path) {
     );
 }
 
+/// A viewport texture read back whole, as the halves it holds.
+fn read_viewport(ctx: &Context, texture: &wgpu::Texture) -> WorkingImage {
+    let (w, h) = (texture.width() as usize, texture.height() as usize);
+    let mut data = vec![0f32; w * h * 3];
+    let band = 256usize;
+    for y0 in (0..h).step_by(band) {
+        let rows = band.min(h - y0);
+        let bytes = ctx
+            .read_viewport_rows(texture, y0 as u32, rows as u32)
+            .expect("reading back");
+        data[y0 * w * 3..(y0 + rows) * w * 3]
+            .par_chunks_mut(3)
+            .zip(bytes.par_chunks(8))
+            .for_each(|(o, b)| {
+                for c in 0..3 {
+                    o[c] = half::f16::from_le_bytes([b[2 * c], b[2 * c + 1]]).to_f32();
+                }
+            });
+    }
+    WorkingImage {
+        width: w,
+        height: h,
+        data,
+    }
+}
+
+/// A picture as a viewport texture, its alpha zero.
+fn half_texture(ctx: &Context, image: &WorkingImage) -> wgpu::Texture {
+    let (w, h) = (image.width as u32, image.height as u32);
+    let texture = ctx.viewport_texture(w, h);
+    let halves: Vec<u16> = image
+        .data
+        .par_chunks(3)
+        .flat_map_iter(|p| {
+            [p[0], p[1], p[2], 0.0]
+                .into_iter()
+                .map(|v| half::f16::from_f32(v).to_bits())
+        })
+        .collect();
+    ctx.queue().write_texture(
+        wgpu::TexelCopyTextureInfo {
+            texture: &texture,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        bytemuck::cast_slice(&halves),
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(w * 8),
+            rows_per_image: Some(h),
+        },
+        wgpu::Extent3d {
+            width: w,
+            height: h,
+            depth_or_array_layers: 1,
+        },
+    );
+    texture
+}
+
+/// The source pixels a target pixel covers along one side of a view,
+/// each with the share of it inside the pixel: `across` target pixels
+/// at `zoom` over `side` source pixels, the picture's middle in the
+/// view's.
+fn covered(across: usize, side: usize, zoom: f32) -> Vec<Vec<(usize, f64)>> {
+    (0..across)
+        .map(|p| {
+            let from = (p as f64 - across as f64 / 2.0) / f64::from(zoom) + side as f64 / 2.0;
+            let to = from + 1.0 / f64::from(zoom);
+            let (from, to) = (from.max(0.0), to.min(side as f64));
+            let mut out = Vec::new();
+            let mut i = from.floor() as usize;
+            while (i as f64) < to {
+                let share = to.min(i as f64 + 1.0) - from.max(i as f64);
+                if share > 0.0 {
+                    out.push((i, share));
+                }
+                i += 1;
+            }
+            out
+        })
+        .collect()
+}
+
+/// The picture as a `tw` by `th` view at `zoom` would show it were
+/// each pixel the exact mean of the source it covers: the picture
+/// resized by a box, as an export scaled down, laid where the view
+/// lays it. Nothing where the view shows the canvas.
+fn view_box(image: &WorkingImage, (tw, th): (usize, usize), zoom: f32) -> WorkingImage {
+    let cols = covered(tw, image.width, zoom);
+    let rows = covered(th, image.height, zoom);
+    let mut data = vec![0f32; tw * th * 3];
+    data.par_chunks_mut(tw * 3)
+        .enumerate()
+        .for_each(|(y, out)| {
+            for (x, col) in cols.iter().enumerate() {
+                let (mut sum, mut weight) = ([0f64; 3], 0f64);
+                for &(sy, wy) in &rows[y] {
+                    for &(sx, wx) in col {
+                        let p = &image.data[(sy * image.width + sx) * 3..][..3];
+                        for c in 0..3 {
+                            sum[c] += f64::from(p[c]) * wx * wy;
+                        }
+                        weight += wx * wy;
+                    }
+                }
+                if weight > 0.0 {
+                    for c in 0..3 {
+                        out[x * 3 + c] = (sum[c] / weight) as f32;
+                    }
+                }
+            }
+        });
+    WorkingImage {
+        width: tw,
+        height: th,
+        data,
+    }
+}
+
+/// The view below 1:1 from the picture's reduced levels
+/// (`greycard_gpu::levels`, the viewport's `GREYCARD_VIEW_MIPS`): what
+/// the levels cost to make and to hold, what a frame at fit costs with
+/// and without them, and how far the fit view is from the view as it
+/// is and from the picture resized by a box, with the sharpen and
+/// without it, and with the sharpen put on from its delta.
+///
+/// The pictures are the viewport's own draws, read back in its eight
+/// bits and counted by [`apart`] in those levels.
+fn mips(ctx: &Context, path: &Path) {
+    use greycard_gpu::levels::{self, Levels};
+    use greycard_viewport::render::{LevelsMode, Renderer, View};
+    use std::sync::Arc;
+
+    let wait = || {
+        let _ = ctx.device().poll(wgpu::PollType::wait_indefinitely());
+    };
+    let opened = open(ctx, path, false);
+    let (w, h) = (opened.image.width, opened.image.height);
+    println!("picture {w} x {h}, {:.1} MP", (w * h) as f64 / 1e6);
+    let image = ctx.upload(&opened.image).expect("uploading");
+    // The picture as the viewport holds it, sharpened and not, and
+    // the sharpen's delta in stops.
+    let sharp = ctx.viewport_texture(w as u32, h as u32);
+    let base = ctx.viewport_texture(w as u32, h as u32);
+    let options = sharpen_options(20);
+    let (radius, clip) = (opened.radius, opened.clip_level);
+    let (_, delta) = ctx
+        .sharpen_with_delta(&image, None, &options, radius, clip, &sharp, true)
+        .expect("sharpening");
+    ctx.sharpen_with_delta(&image, None, &options, radius, clip, &base, false)
+        .expect("the picture as it was");
+    drop(image);
+    drop(opened);
+    ctx.release();
+    wait();
+
+    println!("-- the levels: made on the device, a two by two mean a level");
+    let passes = Levels::new(ctx.device());
+    let n = levels::count(w as u32, h as u32);
+    let mut sizes = Vec::new();
+    let (mut lw, mut lh) = (w, h);
+    for _ in 0..n {
+        (lw, lh) = (lw / 2, lh / 2);
+        sizes.push(format!("{lw}x{lh}"));
+    }
+    println!("   {n} levels: {}", sizes.join(", "));
+    // Once before the clock, for the pipelines' first use.
+    drop(passes.make(ctx.device(), ctx.queue(), &sharp));
+    wait();
+    let before = footprint();
+    let (made, _) = timed("the picture's levels (Rgba16Float)", 3, || {
+        let made = passes.make(ctx.device(), ctx.queue(), &sharp);
+        wait();
+        made
+    });
+    wait();
+    println!(
+        "   {:.1} MiB by their sizes, the picture's own texture {:.1} MiB; footprint +{:.1} MiB",
+        levels::bytes(w as u32, h as u32, 8) as f64 / (1 << 20) as f64,
+        (w * h * 8) as f64 / (1 << 20) as f64,
+        footprint().saturating_sub(before) as f64 / (1 << 20) as f64
+    );
+    drop(made);
+    // The delta's plane as the viewport holds it.
+    let delta_halves = greycard_render::detail::sharpen_delta(&delta);
+    drop(delta);
+    let plane = ctx.device().create_texture(&wgpu::TextureDescriptor {
+        label: Some("sharpen delta"),
+        size: wgpu::Extent3d {
+            width: w as u32,
+            height: h as u32,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::R16Float,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    ctx.queue().write_texture(
+        wgpu::TexelCopyTextureInfo {
+            texture: &plane,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        bytemuck::cast_slice(&delta_halves),
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(w as u32 * 2),
+            rows_per_image: Some(h as u32),
+        },
+        wgpu::Extent3d {
+            width: w as u32,
+            height: h as u32,
+            depth_or_array_layers: 1,
+        },
+    );
+    drop(passes.make(ctx.device(), ctx.queue(), &plane));
+    wait();
+    timed("the delta's levels (R16Float)", 3, || {
+        let made = passes.make(ctx.device(), ctx.queue(), &plane);
+        wait();
+        made
+    });
+    println!(
+        "   {:.1} MiB by their sizes, the delta's own texture {:.1} MiB",
+        levels::bytes(w as u32, h as u32, 2) as f64 / (1 << 20) as f64,
+        (w * h * 2) as f64 / (1 << 20) as f64
+    );
+    drop(plane);
+    wait();
+
+    // The viewport itself, the editor's default look on it.
+    let edit = greycard_edit::Edit::default();
+    let look = View::with_look(&edit);
+    let mut renderer = Renderer::new(ctx.device(), ctx.queue());
+    // The sharpen from its delta: a mask over everything at a Sharpen
+    // of one, over the picture never sharpened.
+    let mut with_delta = edit.clone();
+    with_delta.adjustments.push(greycard_edit::Adjustment {
+        mask: greycard_edit::Mask {
+            components: vec![greycard_edit::mask::Component {
+                shape: greycard_edit::mask::Shape::Luminance {
+                    low: 0.0,
+                    high: 1.0,
+                    low_feather: 0.0,
+                    high_feather: 0.0,
+                },
+                ..Default::default()
+            }],
+            invert: false,
+            ..Default::default()
+        },
+        look: greycard_edit::Look {
+            detail: greycard_edit::Detail {
+                sharpen: 1.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+        ..Default::default()
+    });
+    let masked = View {
+        locals: with_delta
+            .adjustments
+            .iter()
+            .map(|a| greycard_render::finish::Local::of(a, vec![None], None))
+            .collect(),
+        ..View::with_look(&with_delta)
+    };
+    let mut planes = greycard_render::detail::DetailPlanes::sharpen_only(w, h, clip, delta_halves);
+    planes.meta.sharpened = false;
+    let planes = Arc::new(planes);
+
+    // A draw read back as a picture `apart` counts in the view's own
+    // eight bits: each byte as the linear value `level` takes to it.
+    let shown = |renderer: &mut Renderer, (tw, th): (usize, usize), view: &View| {
+        let target = renderer.render(tw as u32, th as u32, view).0;
+        let read = renderer.read_back(&target).expect("reading the view back");
+        let data = read
+            .as_raw()
+            .chunks(4)
+            .flat_map(|p| {
+                [p[0], p[1], p[2]].map(|b| {
+                    let e = f32::from(b) / 255.0;
+                    let v = if e <= 0.040_45 {
+                        e / 12.92
+                    } else {
+                        ((e + 0.055) / 1.055).powf(2.4)
+                    };
+                    v / 1.741
+                })
+            })
+            .collect();
+        WorkingImage {
+            width: tw,
+            height: th,
+            data,
+        }
+    };
+    let modes = [
+        (4u32, 0.0f32),
+        (3, 0.0),
+        (2, 0.0),
+        (2, -0.5),
+        (1, 0.0),
+        (1, -0.5),
+    ]
+    .map(|(taps, bias)| {
+        let name = match (taps, bias) {
+            (1, 0.0) => "1 tap".to_string(),
+            (n, 0.0) => format!("{n} taps"),
+            (1, _) => "1 tap, half a level finer".to_string(),
+            (n, _) => format!("{n} taps, half a level finer"),
+        };
+        (name, LevelsMode { taps, bias })
+    });
+    let windows = [(1500usize, 950usize), (3456, 2234)];
+    // The frames at fit, timed: each a view a hair along from the
+    // last, so each is drawn, and waited for.
+    const FRAMES: usize = 20;
+    let frames = |renderer: &mut Renderer, name: &str, (tw, th): (usize, usize), view: &View| {
+        // The levels, if any, are made by the first draw.
+        renderer.render(tw as u32, th as u32, view);
+        wait();
+        let (_, least) = timed(&format!("{name}, {FRAMES} frames"), 3, || {
+            for i in 0..FRAMES {
+                let v = View {
+                    center: (view.center.0 + 0.01 * (i + 1) as f32, view.center.1),
+                    ..view.clone()
+                };
+                renderer.render(tw as u32, th as u32, &v);
+                wait();
+            }
+        });
+        println!("   {:.2} ms a frame", least * 1000.0 / FRAMES as f64);
+    };
+
+    let mut fits: Vec<Vec<WorkingImage>> = Vec::new();
+    for (which, texture) in [("sharpened", &sharp), ("not sharpened", &base)] {
+        // The picture resized by a box to each window, from the halves
+        // the texture holds.
+        let whole = read_viewport(ctx, texture);
+        let boxes: Vec<WorkingImage> = windows
+            .iter()
+            .map(|&(tw, th)| {
+                let zoom = (tw as f32 / w as f32).min(th as f32 / h as f32);
+                view_box(&whole, (tw, th), zoom)
+            })
+            .collect();
+        drop(whole);
+        let mut kept = Vec::new();
+        for (&(tw, th), boxed) in windows.iter().zip(&boxes) {
+            let zoom = (tw as f32 / w as f32).min(th as f32 / h as f32);
+            println!("-- the picture {which}, fit in {tw} x {th}: zoom {zoom:.4}");
+            let fit = View {
+                zoom,
+                center: (w as f32 / 2.0, h as f32 / 2.0),
+                plane: (w as f32, h as f32),
+                frame_size: (w as f32, h as f32),
+                ..look.clone()
+            };
+            // The picture's pixels well inside the view's picture.
+            let (pw, ph) = (w as f32 * zoom, h as f32 * zoom);
+            let x0 = ((tw as f32 - pw) / 2.0).ceil() as usize + 2;
+            let y0 = ((th as f32 - ph) / 2.0).ceil() as usize + 2;
+            let (cw, ch) = (pw.floor() as usize - 4, ph.floor() as usize - 4);
+            let inside = |image: &WorkingImage| crop_image(image, x0, y0, cw, ch);
+            // The box's picture through the same shader at 1:1.
+            renderer.set_levels(None);
+            renderer.set_detail(None);
+            renderer.set_source(half_texture(ctx, boxed));
+            let at_1 = View {
+                zoom: 1.0,
+                center: (tw as f32 / 2.0, th as f32 / 2.0),
+                plane: (tw as f32, th as f32),
+                frame_size: (tw as f32, th as f32),
+                ..look.clone()
+            };
+            let boxed = inside(&shown(&mut renderer, (tw, th), &at_1));
+            renderer.set_source(texture.clone());
+            let today = inside(&shown(&mut renderer, (tw, th), &fit));
+            apart("the view as it is, against the box", &today, &boxed);
+            frames(&mut renderer, "the view as it is", (tw, th), &fit);
+            for (name, mode) in &modes {
+                let mode = *mode;
+                renderer.set_levels(Some(mode));
+                let leveled = inside(&shown(&mut renderer, (tw, th), &fit));
+                let (taps, level) = mode.level(zoom, 1, 4);
+                println!("   levels, {name}: {taps} a side of level {level:.2}");
+                apart(
+                    &format!("levels, {name}, against the view as it is"),
+                    &leveled,
+                    &today,
+                );
+                apart(
+                    &format!("levels, {name}, against the box"),
+                    &leveled,
+                    &boxed,
+                );
+                frames(&mut renderer, &format!("levels, {name}"), (tw, th), &fit);
+                if mode == LevelsMode::DEFAULT {
+                    kept.push(leveled);
+                }
+            }
+            println!(
+                "   the viewport's levels hold {:.1} MiB",
+                renderer.levels_bytes() as f64 / (1 << 20) as f64
+            );
+            kept.push(today);
+            kept.push(boxed);
+            if which == "not sharpened" {
+                // The sharpen from its delta over this picture.
+                let fit = View {
+                    zoom,
+                    center: fit.center,
+                    plane: fit.plane,
+                    frame_size: fit.frame_size,
+                    ..masked.clone()
+                };
+                renderer.set_detail(Some(&planes));
+                renderer.set_levels(None);
+                kept.push(inside(&shown(&mut renderer, (tw, th), &fit)));
+                frames(
+                    &mut renderer,
+                    "the view as it is, the delta on",
+                    (tw, th),
+                    &fit,
+                );
+                renderer.set_levels(Some(LevelsMode::DEFAULT));
+                kept.push(inside(&shown(&mut renderer, (tw, th), &fit)));
+                frames(
+                    &mut renderer,
+                    "levels, the delta on from its own",
+                    (tw, th),
+                    &fit,
+                );
+                println!(
+                    "   the viewport's levels hold {:.1} MiB",
+                    renderer.levels_bytes() as f64 / (1 << 20) as f64
+                );
+                // At 1:1, the middle: that the delta puts the sharpen on.
+                let near = View {
+                    zoom: 1.0,
+                    ..fit.clone()
+                };
+                let from_delta = shown(&mut renderer, (tw, th), &near);
+                renderer.set_detail(None);
+                renderer.set_source(sharp.clone());
+                let whole_view = View {
+                    zoom: 1.0,
+                    ..View {
+                        center: fit.center,
+                        plane: fit.plane,
+                        frame_size: fit.frame_size,
+                        ..look.clone()
+                    }
+                };
+                let sharpened = shown(&mut renderer, (tw, th), &whole_view);
+                renderer.set_source(texture.clone());
+                let bare = shown(&mut renderer, (tw, th), &whole_view);
+                apart(
+                    "at 1:1, the delta on, against the sharpened",
+                    &from_delta,
+                    &sharpened,
+                );
+                apart(
+                    "(at 1:1, not sharpened, against the sharpened)",
+                    &bare,
+                    &sharpened,
+                );
+            }
+        }
+        fits.push(kept);
+    }
+    // Each window's pictures: sharpened [levels, as it is, box], not
+    // sharpened [levels, as it is, box, delta on as it is, delta on
+    // from the levels].
+    println!("-- the fit view with the sharpen and without, and the sharpen from its delta");
+    for (i, (tw, th)) in windows.iter().enumerate() {
+        let (s, b) = (&fits[0][i * 3..i * 3 + 3], &fits[1][i * 5..i * 5 + 5]);
+        println!("   in {tw} x {th}");
+        apart("not sharpened against sharpened, the box", &b[2], &s[2]);
+        apart("not sharpened against sharpened, as it is", &b[1], &s[1]);
+        apart("not sharpened against sharpened, levels", &b[0], &s[0]);
+        apart(
+            "the delta on, as it is, against sharpened as it is",
+            &b[3],
+            &s[1],
+        );
+        apart(
+            "the delta on, levels, against sharpened levels",
+            &b[4],
+            &s[0],
+        );
+        apart(
+            "the delta on, levels, against the sharpened box",
+            &b[4],
+            &s[2],
+        );
+        apart(
+            "the delta on, as it is, against the sharpened box",
+            &b[3],
+            &s[2],
+        );
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let (Some(path), Some(which)) = (args.next(), args.next()) else {
         eprintln!(
-            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance|prepare|view"
+            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance|prepare|view|mips"
         );
         std::process::exit(2);
     };
@@ -1208,6 +1722,7 @@ fn main() {
         "prepare" => prepare(path),
         "view" => view(&ctx, path),
         "balance" => balance(&ctx, path),
+        "mips" => mips(&ctx, path),
         other => panic!("no experiment named {other}"),
     }
 }

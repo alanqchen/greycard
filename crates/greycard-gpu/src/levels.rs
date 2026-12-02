@@ -277,7 +277,7 @@ pub fn read(
     let mut out = Vec::with_capacity((w * h * channels) as usize);
     for y in 0..h as usize {
         let line = &data[y * row as usize..][..(w * channels * 2) as usize];
-        out.extend(line.chunks_exact(2).map(|b| half_to_f32([b[0], b[1]])));
+        out.extend(line.as_chunks::<2>().0.iter().map(|b| half_to_f32(*b)));
     }
     out
 }
