@@ -1419,6 +1419,8 @@ fn blur_columns(src: &[f32], out: &mut [f32], size: usize, k: &[f32]) {
 pub mod light;
 
 #[cfg(test)]
+mod light_measure;
+#[cfg(test)]
 mod speed;
 
 #[cfg(test)]

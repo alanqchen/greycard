@@ -42,7 +42,7 @@ use super::*;
 use crate::develop::{CLIP_FRACTION, DevelopSettings, apply_matrix, demosaic_prepared, prepare};
 use std::time::Instant;
 
-fn load() -> String {
+pub(super) fn load() -> String {
     std::process::Command::new("sysctl")
         .args(["-n", "vm.loadavg"])
         .output()
@@ -84,7 +84,7 @@ fn variant(name: &str) -> Acceleration {
     accel
 }
 
-fn encode(v: f32, gain: f32) -> f32 {
+pub(super) fn encode(v: f32, gain: f32) -> f32 {
     let v = (v * gain).clamp(0.0, 1.0);
     let e = if v <= 0.003_130_8 {
         12.92 * v
@@ -96,11 +96,12 @@ fn encode(v: f32, gain: f32) -> f32 {
 
 /// Differences in levels, counted in hundredths of one.
 #[derive(Clone)]
-struct Apart {
+pub(super) struct Apart {
     bins: Vec<u64>,
-    n: u64,
+    pub(super) n: u64,
+    sum: f64,
     squares: f64,
-    max: f32,
+    pub(super) max: f32,
 }
 
 impl Apart {
@@ -108,6 +109,7 @@ impl Apart {
         Self {
             bins: vec![0; 25_601],
             n: 0,
+            sum: 0.0,
             squares: 0.0,
             max: 0.0,
         }
@@ -115,6 +117,7 @@ impl Apart {
     fn add(&mut self, d: f32) {
         self.bins[(d * 100.0) as usize] += 1;
         self.n += 1;
+        self.sum += f64::from(d);
         self.squares += f64::from(d) * f64::from(d);
         self.max = self.max.max(d);
     }
@@ -123,13 +126,14 @@ impl Apart {
             *a += b;
         }
         self.n += other.n;
+        self.sum += other.sum;
         self.squares += other.squares;
         self.max = self.max.max(other.max);
         self
     }
     /// The level at or under which `p` of the differences fall, to a
     /// hundredth of a level, rounded up.
-    fn percentile(&self, p: f64) -> f32 {
+    pub(super) fn percentile(&self, p: f64) -> f32 {
         let want = (self.n as f64 * p).ceil() as u64;
         let mut seen = 0;
         for (i, &c) in self.bins.iter().enumerate() {
@@ -139,6 +143,14 @@ impl Apart {
             }
         }
         self.max
+    }
+    pub(super) fn mean(&self) -> f64 {
+        self.sum / self.n.max(1) as f64
+    }
+    /// The share of the differences that are `level` or more.
+    pub(super) fn share_from(&self, level: f32) -> f64 {
+        let from = (level * 100.0) as usize;
+        self.bins[from..].iter().sum::<u64>() as f64 / self.n.max(1) as f64
     }
     fn psnr(&self) -> f64 {
         let mse = self.squares / self.n.max(1) as f64;
@@ -151,13 +163,18 @@ impl Apart {
 }
 
 const LOW: u8 = 1;
-const HIGH: u8 = 2;
-const EDGE: u8 = 4;
+pub(super) const HIGH: u8 = 2;
+pub(super) const EDGE: u8 = 4;
 const NEAR_CLIP: u8 = 8;
 const PARTS: [u8; 4] = [LOW, HIGH, EDGE, NEAR_CLIP];
 
 /// The whole crop's differences, then each part's.
-fn apart(reference: &[f32], image: &WorkingImage, gain: f32, parts: &[u8]) -> Vec<Apart> {
+pub(super) fn apart(
+    reference: &[f32],
+    image: &WorkingImage,
+    gain: f32,
+    parts: &[u8],
+) -> Vec<Apart> {
     reference
         .par_chunks(3 * 4096)
         .zip(image.data.par_chunks(3 * 4096))
@@ -186,21 +203,26 @@ fn apart(reference: &[f32], image: &WorkingImage, gain: f32, parts: &[u8]) -> Ve
         )
 }
 
-struct Crop {
-    name: String,
-    image: WorkingImage,
-    luminance: Vec<f32>,
-    blend: Vec<f32>,
-    sigma: f32,
-    gain: f32,
-    parts: Vec<u8>,
+pub(super) struct Crop {
+    pub(super) name: String,
+    pub(super) image: WorkingImage,
+    pub(super) luminance: Vec<f32>,
+    pub(super) blend: Vec<f32>,
+    pub(super) sigma: f32,
+    pub(super) gain: f32,
+    pub(super) parts: Vec<u8>,
     /// The reference: its luminance, and its picture in levels.
-    sharpened: Vec<f32>,
-    levels: Vec<f32>,
+    pub(super) sharpened: Vec<f32>,
+    pub(super) levels: Vec<f32>,
 }
 
 impl Crop {
-    fn deconvolve(&self, options: &SharpenOptions, accel: &Acceleration, tile: usize) -> Vec<f32> {
+    pub(super) fn deconvolve(
+        &self,
+        options: &SharpenOptions,
+        accel: &Acceleration,
+        tile: usize,
+    ) -> Vec<f32> {
         let (w, h) = (self.image.width, self.image.height);
         deconvolve_in_tiles(
             &self.luminance,
@@ -214,7 +236,7 @@ impl Crop {
         )
     }
 
-    fn picture(&self, sharpened: &[f32], options: &SharpenOptions) -> WorkingImage {
+    pub(super) fn picture(&self, sharpened: &[f32], options: &SharpenOptions) -> WorkingImage {
         let mut image = self.image.clone();
         scale(&mut image, &self.luminance, sharpened, options.pedestal());
         image
@@ -223,7 +245,7 @@ impl Crop {
     /// Luminances not finite or not positive; those under half and
     /// over twice their start; and the most one near a clip is over
     /// the reference's, as a ratio.
-    fn halos(&self, sharpened: &[f32]) -> (usize, usize, usize, f32) {
+    pub(super) fn halos(&self, sharpened: &[f32]) -> (usize, usize, usize, f32) {
         let (mut bad, mut dark, mut bright, mut over) = (0, 0, 0, 0f32);
         for (i, &v) in sharpened.iter().enumerate() {
             let was = self.luminance[i];
@@ -238,7 +260,15 @@ impl Crop {
     }
 }
 
-fn crop_of(path: &str, megapixels: f64, options: &SharpenOptions) -> Crop {
+/// A frame as the sharpen gets it.
+pub(super) struct Developed {
+    name: String,
+    whole: WorkingImage,
+    clip: f32,
+    radius: Option<f32>,
+}
+
+pub(super) fn developed(path: &str) -> Developed {
     let frame = crate::decode::decode_path(path).expect("the frame decodes");
     let settings = DevelopSettings::default();
     let prepared = prepare(&frame, &settings, true).expect("the frame prepares");
@@ -246,9 +276,36 @@ fn crop_of(path: &str, megapixels: f64, options: &SharpenOptions) -> Crop {
     let (camera, _, _) = demosaic_prepared(&prepared, &settings).expect("it demosaics");
     let mut whole = WorkingImage::from_data(fw, fh, camera).unwrap();
     apply_matrix(&mut whole.data, prepared.white_balance.matrix_f32());
-    let clip = prepared.ceiling * CLIP_FRACTION;
+    let name = std::path::Path::new(path)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    Developed {
+        name,
+        whole,
+        clip: prepared.ceiling * CLIP_FRACTION,
+        radius: prepared.sharpen_radius,
+    }
+}
 
-    // A centered crop of whole tiles, the frame's shape.
+fn crop_of(path: &str, megapixels: f64, options: &SharpenOptions) -> Crop {
+    crop_at(&developed(path), megapixels, (0.5, 0.5), options)
+}
+
+/// A crop of `megapixels` of the frame (none of it for the whole
+/// frame), its center at `center` of the frame's width and height as
+/// near as the frame lets it be, with its reference.
+pub(super) fn crop_at(
+    developed: &Developed,
+    megapixels: f64,
+    center: (f64, f64),
+    options: &SharpenOptions,
+) -> Crop {
+    let whole = &developed.whole;
+    let (fw, fh) = (whole.width, whole.height);
+    let clip = developed.clip;
+
+    // A crop of whole tiles, the frame's shape.
     let share = if megapixels > 0.0 {
         (megapixels * 1e6 / (fw * fh) as f64).sqrt().min(1.0)
     } else {
@@ -260,21 +317,23 @@ fn crop_of(path: &str, megapixels: f64, options: &SharpenOptions) -> Crop {
     } else {
         (fw, fh)
     };
-    let (x0, y0) = ((fw - w) / 2, (fh - h) / 2);
+    let place =
+        |n: usize, m: usize, c: f64| ((n as f64 * c) as usize).saturating_sub(m / 2).min(n - m);
+    let (x0, y0) = (place(fw, w, center.0), place(fh, h, center.1));
     let mut image = WorkingImage::new(w, h);
     for y in 0..h {
         let from = ((y0 + y) * fw + x0) * 3;
         image.data[y * w * 3..(y + 1) * w * 3].copy_from_slice(&whole.data[from..from + w * 3]);
     }
-    drop(whole);
 
     let plain = Acceleration::default();
-    let d = deconvolved(&image, None, options, &plain, prepared.sharpen_radius, clip);
+    let d = deconvolved(&image, None, options, &plain, developed.radius, clip);
     let sigma = d.stats.radius;
-    let name = std::path::Path::new(path)
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
+    let name = if center == (0.5, 0.5) {
+        developed.name.clone()
+    } else {
+        format!("{}@{:.2},{:.2}", developed.name, center.0, center.1)
+    };
     let mut sorted: Vec<f32> = d.luminance.iter().step_by(97).copied().collect();
     sorted.sort_by(f32::total_cmp);
     let gain = 0.18 / sorted[sorted.len() / 2].max(1e-4);
