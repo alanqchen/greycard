@@ -1461,7 +1461,15 @@ pub(super) fn run(
                         prefetch::opened(&mut opened_path, &mut left_path, path);
                         opened_file = coming;
                         let opened = input.as_ref().expect("just set");
-                        let mut round = Round::first();
+                        // The speed experiments' switch: the open's
+                        // first round sharpened as a fit view shows it,
+                        // the settle after, as a develop's is.
+                        let mut round = match open_fit_first(crate::memory::pixels(
+                            &opened.walked().facts(0),
+                        )) {
+                            Some(seen) => Round::first_seen(Some(seen)),
+                            None => Round::first(),
+                        };
                         ai.clear_shorts();
                         asked_again = false;
                         // The learned denoiser short of the card may have
@@ -1488,7 +1496,22 @@ pub(super) fn run(
                         ai.set_card_release(None);
                         fills_due =
                             FillsDue::after(&mut outcome, &edit, turn, round, None, base.as_mut());
-                        shown = ShownTexture::of(&edit, turn, &outcome, base.as_ref());
+                        shown = ShownTexture::of(&edit, turn, &outcome, base.as_ref()).map(|s| {
+                            ShownTexture {
+                                quick: round.quick.is_some(),
+                                ..s
+                            }
+                        });
+                        whole_due = round
+                            .quick
+                            .filter(|_| matches!(outcome, Outcome::Developed { .. }))
+                            .map(|quick| WholeDue {
+                                edit: edit.clone(),
+                                turn,
+                                generation,
+                                quick,
+                                parked: false,
+                            });
                         after_develop(
                             lock,
                             masks::to_ask_again(&edit, base.as_ref(), &ai),
@@ -2305,6 +2328,26 @@ impl SettleCounts {
 #[cfg(test)]
 pub(super) static SETTLE_COUNTS: SettleCounts =
     SettleCounts([const { std::sync::atomic::AtomicUsize::new(0) }; 3]);
+
+/// The speed experiments' switch for an open: with
+/// `GREYCARD_OPEN_FIT_FIRST` set to a view's size in megapixels (1.4
+/// for a 1500 by 950 window), the view an open is taken to be drawn
+/// at, a fit view of that many pixels of a frame of `pixels`: the whole
+/// picture, at the zoom that fits it. Off, and none, without it: the
+/// open sharpens whole, as it has.
+fn open_fit_first(pixels: u64) -> Option<Seen> {
+    let megapixels: f32 = std::env::var("GREYCARD_OPEN_FIT_FIRST")
+        .ok()?
+        .parse()
+        .ok()?;
+    if megapixels.is_nan() || megapixels <= 0.0 || pixels == 0 {
+        return None;
+    }
+    Some(Seen {
+        rect: [0.0, 0.0, 1.0, 1.0],
+        zoom: (megapixels * 1e6 / pixels as f32).sqrt().min(1.0),
+    })
+}
 
 /// The develop on screen sharpened only as far as the window showed
 /// it: what the settle walks.
