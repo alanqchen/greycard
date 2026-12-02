@@ -4898,7 +4898,7 @@ export component App inherits Window {
                 tabs := HorizontalLayout {
                     vertical-stretch: 0;
                     padding-left: Theme.space-1;
-                    padding-right: Theme.space-1;
+                    padding-right: ScrollBars.lane;
                     padding-top: root.frozen && root.selected >= 0 ? Theme.space-2 : 0;
                     spacing: Theme.space-2;
                     if root.frozen && root.selected >= 0: frozen-note := Text {
@@ -4916,7 +4916,8 @@ export component App inherits Window {
                 if !root.masks-popped && root.shown-tab == "Masks" && root.adjustment-names.length > 1: list-block := VerticalLayout {
                     vertical-stretch: 0;
                     padding-left: Theme.space-1;
-                    padding-right: Theme.space-1;
+                    // In line with the sections under it.
+                    padding-right: ScrollBars.lane;
                     padding-top: Theme.space-2;
                     padding-bottom: Theme.space-2;
                     AdjustmentsList {
@@ -4981,13 +4982,12 @@ export component App inherits Window {
                 if !root.masks-popped && root.shown-tab == "Masks" && root.adjustment-names.length > 1: list-foot := Rectangle { height: 1px; background: Theme.border; }
                 // Named so the tests find the view's own edges.
                 panel-view := ScrollPane {
-                    // Its bar in the sections' own side padding, as the
-                    // left pane's and Library's right pane's are: one
-                    // margin at the panels' edges, in every module.
-                    band-width: Theme.space-1 + Theme.space-2 - 1px;
-                    bar-track-inset: Theme.space-1 + 1px;
-                    bar-thumb-inset: Theme.space-1 + 1px;
-                    bar-most: Theme.space-2 - 2px;
+                    // Its bar in the lane the right panels keep for it
+                    // (`ScrollBars.lane`), in every module and at every
+                    // size of bar: never over a section.
+                    band-width: ScrollBars.lane;
+                    bar-track-inset: 2px;
+                    bar-thumb-inset: 2px;
                     content-y <=> root.panel-scroll;
                     keep-in-reach: !root.right-hidden;
                     // A scroll as the sections' reach leaves it: the
@@ -5080,7 +5080,7 @@ export component App inherits Window {
                     panel-sections := VerticalLayout {
                         alignment: start;
                         padding: Theme.space-1;
-                        padding-top: Theme.space-1;
+                        padding-right: ScrollBars.lane;
                         if root.shown-tab == "Cull": cull-stack := SectionStack {
                             view: "cull";
                             count: root.cull-order.length;
@@ -6425,15 +6425,13 @@ export component App inherits Window {
             y: 0;
             width: parent.width - 1px;
             height: parent.height;
-            // Its bar in the sections' own side padding, as the left
-            // pane's is (`left-sections-view`): no lane of its own, and
-            // nothing of a section under its presses.
-            band-width: Theme.space-1 + Theme.space-2 - 1px;
-            bar-track-inset: Theme.space-1 + 1px;
-            bar-thumb-inset: Theme.space-1 + 1px;
-            bar-most: Theme.space-2 - 2px;
+            // Its bar in the right panels' lane, as Develop's is.
+            band-width: ScrollBars.lane;
+            bar-track-inset: 2px;
+            bar-thumb-inset: 2px;
             VerticalLayout {
                 padding: Theme.space-1;
+                padding-right: ScrollBars.lane;
                 spacing: Theme.space-2;
                 library-info := InfoSection {
                     file-name: root.file-name;

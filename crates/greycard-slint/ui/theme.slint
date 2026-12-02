@@ -71,6 +71,11 @@ export global ScrollBars {
     /// The band the bar takes its presses in: the widened thumb, 4 px
     /// in from the outer edge, and as much again inside it.
     out property <length> band: lit + 8px;
+    /// The room a right panel keeps down its right edge for its bar, at
+    /// every size of bar: the widened thumb and 2 px either side of it,
+    /// so the bar is never over what the panel holds. The panel's
+    /// content pads its right by this, and its bar's band is this wide.
+    out property <length> lane: lit + 4px;
 }
 
 // The develop panel's label column: the room a row's label has before
