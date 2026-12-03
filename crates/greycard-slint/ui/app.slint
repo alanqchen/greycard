@@ -2434,9 +2434,12 @@ export component App inherits Window {
     in-out property <bool> lens-profile-on: true;
     in-out property <bool> lens-distortion: true;
     in-out property <bool> lens-ca: true;
-    // The frame's aberration is measured on its mosaic, and the
-    // profile's stands down: the switch has nothing to do.
-    in property <bool> lens-ca-measured: false;
+    // The automatic correction, measured on the frame's mosaic: the
+    // edit's switch for it, and whether the frame has a mosaic that can
+    // be measured. With both, the profile's stands down: its switch
+    // has nothing to do.
+    in-out property <bool> lens-measured-ca: true;
+    in property <bool> lens-ca-measurable: false;
     in-out property <bool> lens-vignetting: true;
     // Which corrections the profile picked has for the frame: a switch
     // with nothing to apply stands down, its setting kept.
@@ -3063,6 +3066,10 @@ export component App inherits Window {
     // starts with the lens section on.
     in-out property <bool> lens-on-new: true;
     callback lens-on-new-changed();
+    // And its switch for the automatic chromatic aberration correction:
+    // whether a raw's new edit starts with it on.
+    in-out property <bool> measured-ca-on-new: false;
+    callback measured-ca-on-new-changed();
     // The Settings sheet's scale row (`window_fit::scale`): the
     // interface's scale as typed and as taken, the one this window
     // started at, and whether SLINT_SCALE_FACTOR, set by hand,
@@ -5729,7 +5736,8 @@ export component App inherits Window {
                                     lens-profile-on <=> root.lens-profile-on;
                                     lens-distortion <=> root.lens-distortion;
                                     lens-ca <=> root.lens-ca;
-                                    lens-ca-measured: root.lens-ca-measured;
+                                    lens-measured-ca <=> root.lens-measured-ca;
+                                    lens-ca-measurable: root.lens-ca-measurable;
                                     lens-vignetting <=> root.lens-vignetting;
                                     lens-has-distortion: root.lens-has-distortion;
                                     lens-has-ca: root.lens-has-ca;
@@ -7511,6 +7519,8 @@ export component App inherits Window {
         crop-start-changed => { root.crop-start-changed(); }
         lens-on-new <=> root.lens-on-new;
         lens-on-new-changed => { root.lens-on-new-changed(); }
+        measured-ca-on-new <=> root.measured-ca-on-new;
+        measured-ca-on-new-changed => { root.measured-ca-on-new-changed(); }
         fill-choice <=> root.fill-choice;
         fill-why-not: root.fill-why-not;
         fill-chosen(c) => { root.fill-chosen(c); }

@@ -163,6 +163,8 @@ export component SettingsSheet inherits Rectangle {
     /// sidecar already written keeps its own.
     in-out property <bool> lens-on-new;
     callback lens-on-new-changed();
+    in-out property <bool> measured-ca-on-new;
+    callback measured-ca-on-new-changed();
     in-out property <string> fill-choice;
     in property <[string]> fill-why-not;
     callback fill-chosen(string);
@@ -1013,6 +1015,14 @@ export component SettingsSheet inherits Rectangle {
                                 label: @tr("Lens corrections on new edits");
                                 checked <=> root.lens-on-new;
                                 toggled => { root.lens-on-new-changed(); }
+                            }
+                            measured-ca-on-new-toggle := Toggle {
+                                label: @tr("Auto chromatic aberration on new edits");
+                                // Settings, Editing: the hover text of the switch for a new edit's
+                                // automatic chromatic aberration correction
+                                tip: @tr("Measured on the raw before the demosaic, which takes longer to open. Off, the lens profile corrects it.");
+                                checked <=> root.measured-ca-on-new;
+                                toggled => { root.measured-ca-on-new-changed(); }
                             }
                             Rectangle { height: Theme.space-1; }
                             crop-heading := Text {

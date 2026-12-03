@@ -133,14 +133,15 @@ fn new_version_makes_a_cell_selects_it_and_opens_its_name() {
     assert_eq!(state.borrow().sidecars[0].versions[0].name, "Warm");
     assert_eq!(rows(&app)[1].1, "Warm");
     assert_eq!(app.get_history_version(), "Warm");
-    // From the original: the default edit.
+    // From the original: a new edit as the settings start one.
     app.invoke_select(0);
     assert_eq!(app.get_history_version(), "");
     app.invoke_version_new_asked(true, false);
     let st = state.borrow();
     assert_eq!(st.cells.len(), 4);
     assert_eq!(st.current, Some(2), "after the file's other version");
-    assert_eq!(*st.line(2).unwrap().current(), Edit::default());
+    assert_eq!(*st.line(2).unwrap().current(), Edit::raw_new());
+    assert_eq!(Edit::raw_new(), st.window.fresh().raw_start());
     assert_eq!(app.get_collection_sheet_name(), "Version 3");
 }
 

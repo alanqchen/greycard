@@ -96,10 +96,11 @@ pub(crate) fn new_version(
     let path = st.files[file].clone();
     let picture = greycard_core::picture::is_picture_path(&path);
     let id = if from_original {
+        // A raw's as the settings for new edits start one.
         let default = if picture {
             Edit::for_picture()
         } else {
-            Edit::default()
+            st.window.fresh().raw_start()
         };
         st.sidecars[file].new_version_from_original(default, None)
     } else {

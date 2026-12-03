@@ -790,6 +790,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         st.window.xmp_sidecars = xmp_sidecars;
         st.window.placement = placement;
         st.window.lens_on_new = remembered.shared.lens_on_new;
+        st.window.measured_ca_on_new = remembered.shared.measured_ca_on_new;
         st.window.author = remembered.shared.author.clone();
         st.window.copyright = remembered.shared.copyright.clone();
         // The fields as the file has them, so a close of the sheet
@@ -2560,6 +2561,7 @@ fn merged(
                 sidecars_in_folder,
                 jpegs_apart,
                 lens_on_new,
+                measured_ca_on_new,
                 author,
                 copyright,
                 export: _,
@@ -2661,6 +2663,7 @@ fn merged(
     settings.shared.sidecars_in_folder = sidecars_in_folder;
     settings.shared.jpegs_apart = jpegs_apart;
     settings.shared.lens_on_new = lens_on_new;
+    settings.shared.measured_ca_on_new = measured_ca_on_new;
     settings.shared.author = author;
     settings.shared.copyright = copyright;
     settings.one_section = one_section;
@@ -2908,8 +2911,9 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
             xmp_sidecars: false,
             sidecars_in_folder: false,
             jpegs_apart: false,
-            // As the Settings sheet's switch is flipped.
+            // As the Settings sheet's switches are flipped.
             lens_on_new: true,
+            measured_ca_on_new: false,
             last_file: String::new(),
             // Kept as the sheet's fields take them: the caller keeps
             // the file's.

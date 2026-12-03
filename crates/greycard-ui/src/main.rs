@@ -825,6 +825,7 @@ impl State {
                 xmp_sidecars: false,
                 placement: greycard_edit::Placement::Beside,
                 lens_on_new: true,
+                measured_ca_on_new: false,
                 author: String::new(),
                 copyright: String::new(),
                 deletes_allowed: false,

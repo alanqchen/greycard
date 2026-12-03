@@ -1272,10 +1272,16 @@ fn a_lens_switch_stands_down_for_what_the_profile_has_not() {
     assert_eq!(tips(), [false, false, false]);
     app.set_lens_profile_on(true);
     show_lens(&found, &options, &options[0].choice, &app);
-    app.set_lens_ca_measured(true);
+    app.set_lens_ca_measurable(true);
+    assert!(app.get_lens_measured_ca(), "the edit asks for it");
     assert_eq!(switches(), [true, false, true]);
     assert_eq!(tips(), [false, false, false]);
-    app.set_lens_ca_measured(false);
+    // The automatic correction off for the picture: the profile's
+    // applies as its own switch says.
+    app.set_lens_measured_ca(false);
+    assert_eq!(switches(), [true, true, true]);
+    app.set_lens_measured_ca(true);
+    app.set_lens_ca_measurable(false);
 
     // No profile: all three stand down on that, as before, with no
     // tip, and the line names no source.
@@ -1361,13 +1367,30 @@ fn a_screen_reader_presses_a_lens_switch_as_a_click_does() {
     assert_eq!(asked.get(), before + 2, "greyed with a tip: no ask");
 
     // Greyed with none: the aberration measured from the picture.
-    app.set_lens_ca_measured(true);
+    app.set_lens_ca_measurable(true);
     let ca = switch("ca-switch");
     assert_eq!(ca.accessible_enabled(), Some(false));
     assert_eq!(ca.accessible_description().as_deref(), Some(""));
     ca.invoke_accessible_default_action();
     assert!(app.get_lens_ca(), "greyed: no flip");
     assert_eq!(asked.get(), before + 2, "greyed: no ask");
+
+    // The automatic correction's own switch: a press turns it off for
+    // the picture and asks for a develop, and the profile's is free.
+    let measured = switch("measured-ca-switch");
+    assert_eq!(measured.accessible_enabled(), Some(true));
+    assert_eq!(measured.accessible_checked(), Some(true));
+    measured.invoke_accessible_default_action();
+    assert!(!app.get_lens_measured_ca(), "the press flips it");
+    assert_eq!(asked.get(), before + 3, "and asks for a develop");
+    assert_eq!(switch("ca-switch").accessible_enabled(), Some(true));
+    // A picture with nothing to measure: greyed, its setting kept.
+    app.set_lens_ca_measurable(false);
+    let measured = switch("measured-ca-switch");
+    assert_eq!(measured.accessible_enabled(), Some(false));
+    measured.invoke_accessible_default_action();
+    assert!(!app.get_lens_measured_ca(), "greyed: no flip");
+    assert_eq!(asked.get(), before + 3, "greyed: no ask");
 }
 
 /// A picker's options: three makers' lenses and a profile.

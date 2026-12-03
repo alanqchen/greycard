@@ -128,6 +128,72 @@ fn the_lens_switch_decides_a_new_edits_lens_section() {
     crate::testing::remove_dir_retry(&dir);
 }
 
+/// The Settings switch decides a new raw edit's automatic chromatic
+/// aberration correction: off as the settings come, so a raw with no
+/// sidecar, or with a rating and no state, starts without it and is
+/// still untouched; on, it starts with it. A sidecar with a state from
+/// before an edit held the choice keeps the correction on either way.
+#[test]
+fn the_measured_aberration_switch_decides_a_new_edits_correction() {
+    let dir = scratch("measured-ca-new");
+    let files = shoot(&dir);
+    // The first frame's state recorded as an older build wrote it: the
+    // file has no such key.
+    let mut recorded = Sidecar {
+        line: greycard_edit::Line::of(greycard_edit::Edit::default(), 0).unwrap(),
+        ..Sidecar::default()
+    };
+    recorded.meta.rating = 3;
+    recorded
+        .save_unchecked(&files[0], Placement::Beside)
+        .unwrap();
+    let text = std::fs::read_to_string(Sidecar::find(&files[0]).unwrap()).unwrap();
+    assert!(!text.contains("measured_ca"), "{text}");
+    let app = crate::testing::window(files.len());
+    let (state, _worker) = crate::testing::state_for(&app, files.clone());
+    state.borrow_mut().window.write_sidecars = true;
+    app.invoke_settings_asked();
+    assert!(!app.get_measured_ca_on_new(), "off by default");
+    assert!(!state.borrow().window.measured_ca_on_new);
+
+    let measured_of = |file: usize| {
+        let mut st = state.borrow_mut();
+        assert!(crate::rows::reread_file(&mut st, &app, file));
+        let line = &st.sidecars[file].line;
+        let (edited, _) = greycard_library::develop_marks(&st.sidecars[file], &files[file], None);
+        (line.current().lens.measured_ca, edited)
+    };
+    assert_eq!(
+        measured_of(3),
+        (false, false),
+        "none on disk: off, untouched"
+    );
+    assert_eq!(measured_of(0), (true, false), "the sidecar's own");
+    assert_eq!(measured_of(1), (false, false), "a rating and no state: off");
+    {
+        let st = state.borrow();
+        assert!(greycard_edit_io::on_disk::never_developed(&st.sidecars[3]));
+        assert!(
+            st.sidecars[3].current().lens.enabled,
+            "the lens switch is its own"
+        );
+    }
+    assert!(Sidecar::find(&files[3]).is_none());
+
+    app.set_settings_category("Editing".into());
+    crate::testing::click_switch_by_id(&app, "SettingsSheet::measured-ca-on-new-toggle");
+    assert!(app.get_measured_ca_on_new());
+    assert!(state.borrow().window.measured_ca_on_new);
+    assert_eq!(measured_of(3), (true, false), "none on disk: on, untouched");
+    assert_eq!(measured_of(1), (true, false));
+    assert_eq!(measured_of(0), (true, false));
+
+    app.set_measured_ca_on_new(false);
+    app.invoke_measured_ca_on_new_changed();
+    assert_eq!(measured_of(3), (false, false));
+    crate::testing::remove_dir_retry(&dir);
+}
+
 #[test]
 fn the_sheet_opens_counts_and_moves() {
     let dir = scratch("sheet");
@@ -1283,6 +1349,9 @@ fn type_into(app: &App, id: &str, text: &str, enter: bool) {
 #[test]
 fn the_author_and_copyright_fields_set_the_exports_rights() {
     let (app, state, _worker) = develop_window();
+    // Tall enough for Editing's last rows, which a click must land on.
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 1100.0));
     for category in crate::settings::CATEGORIES {
         app.set_settings_open(false);
         app.set_settings_category(category.into());

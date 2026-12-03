@@ -2103,6 +2103,21 @@ msgstr ""
 msgid "Vignetting"
 msgstr ""
 
+#. Lens section: the switch for the chromatic aberration measured on the raw
+#. and corrected automatically
+#: crates/greycard-slint/ui/panel/lens.slint
+msgid "Auto chromatic aberration"
+msgstr ""
+
+#. Lens section: the automatic chromatic aberration switch's hover text
+#: crates/greycard-slint/ui/panel/lens.slint
+msgid "Measured on the raw. While on, the profile's stands down."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/lens.slint
+msgid "Nothing to measure on this picture."
+msgstr ""
+
 #. Lens section: the heading over the corrections set by hand
 #: crates/greycard-slint/ui/panel/lens.slint
 msgid "Manual"
@@ -3277,6 +3292,18 @@ msgstr ""
 msgid "Lens corrections on new edits"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Auto chromatic aberration on new edits"
+msgstr ""
+
+#. Settings, Editing: the hover text of the switch for a new edit's
+#. automatic chromatic aberration correction
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Measured on the raw before the demosaic, which takes longer to open. Off, "
+"the lens profile corrects it."
+msgstr ""
+
 #. Editing: the aspect a new crop opens at
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last used"
@@ -3804,6 +3831,10 @@ msgstr ""
 #. Sync sheet: the black and white filter's part
 #: crates/greycard-ui/src/carry.rs
 msgid "Weights"
+msgstr ""
+
+#: crates/greycard-ui/src/carry.rs
+msgid "Automatic aberration"
 msgstr ""
 
 #: crates/greycard-ui/src/carry.rs

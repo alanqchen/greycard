@@ -624,9 +624,10 @@ fn take(app: &App, outcome: Outcome) {
                 opened.push((path, size));
                 crate::panel::cull::size_opened(&mut st, app);
             }
-            // A mosaic's aberration is measured on it, and the
-            // profile's switch stands down.
-            app.set_lens_ca_measured(
+            // A mosaic's aberration can be measured on it: the
+            // automatic correction's switch has something to do, and
+            // while it is on the profile's stands down.
+            app.set_lens_ca_measurable(
                 frame
                     .as_ref()
                     .is_some_and(|f| greycard_engine::stages::Facts::raw(f, 0).measures_ca()),

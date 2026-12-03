@@ -437,6 +437,18 @@ pub(crate) fn lens_on_new_changed(st: &mut State, app: &App) {
     );
 }
 
+/// A raw's new edit with the automatic chromatic aberration correction
+/// on or off: kept as flipped.
+pub(crate) fn measured_ca_on_new_changed(st: &mut State, app: &App) {
+    let on = app.get_measured_ca_on_new();
+    st.window.measured_ca_on_new = on;
+    keep(st, |s| s.shared.measured_ca_on_new = on);
+    tracing::info!(
+        "automatic chromatic aberration on new edits: {}",
+        if on { "on" } else { "off" }
+    );
+}
+
 /// The settings' cap in megabytes as bytes, a number too large for
 /// that being as good as no cap at all.
 pub(crate) fn cap_bytes(mb: u64) -> u64 {
@@ -946,6 +958,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             app.set_jpegs_apart(st.views.jpegs_apart);
             app.set_crop_start(st.develop.crop_start.name().into());
             app.set_lens_on_new(st.window.lens_on_new);
+            app.set_measured_ca_on_new(st.window.measured_ca_on_new);
             app.set_settings_author(st.window.author.as_str().into());
             app.set_settings_copyright(st.window.copyright.as_str().into());
             crate::panel::retouch::show_patches(&st, &st.develop.edit, &app);
@@ -1127,6 +1140,16 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         app.on_lens_on_new_changed(move || {
             if let Some(app) = app_weak.upgrade() {
                 lens_on_new_changed(&mut state.borrow_mut(), &app);
+            }
+        });
+    }
+    // And with the automatic chromatic aberration correction on or off,
+    // the same way.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_measured_ca_on_new_changed(move || {
+            if let Some(app) = app_weak.upgrade() {
+                measured_ca_on_new_changed(&mut state.borrow_mut(), &app);
             }
         });
     }

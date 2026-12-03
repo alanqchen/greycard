@@ -421,7 +421,7 @@ const _MARK_SECTIONS: [&str; 20] = [
 ];
 
 /// The parts' titles, each once.
-const _MARK_PARTS: [&str; 42] = [
+const _MARK_PARTS: [&str; 43] = [
     crate::marked::tr!("Exposure"),
     crate::marked::tr!("Contrast"),
     crate::marked::tr!("Highlights"),
@@ -453,6 +453,7 @@ const _MARK_PARTS: [&str; 42] = [
     crate::marked::tr!("Profile"),
     crate::marked::tr!("Vignetting"),
     crate::marked::tr!("Chromatic aberration"),
+    crate::marked::tr!("Automatic aberration"),
     crate::marked::tr!("Manual aberration"),
     crate::marked::tr!("Manual distortion"),
     crate::marked::tr!("Scale"),

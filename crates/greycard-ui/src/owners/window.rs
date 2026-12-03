@@ -23,6 +23,11 @@ pub(crate) struct Window {
     /// `settings.lens_on_new`, as the Settings sheet's switch flips
     /// it. A sidecar already written keeps its own.
     pub(crate) lens_on_new: bool,
+    /// Whether a raw's new edit starts with the automatic chromatic
+    /// aberration correction on: `settings.measured_ca_on_new`, as the
+    /// Settings sheet's switch flips it. A sidecar already written
+    /// keeps its own.
+    pub(crate) measured_ca_on_new: bool,
     /// The author and copyright every export carries, over the
     /// camera's: `settings.author` and `settings.copyright`, as the
     /// Settings sheet's fields last took them. Empty for none.
@@ -64,6 +69,7 @@ impl Window {
     pub(crate) fn fresh(&self) -> greycard_edit_io::on_disk::Fresh {
         greycard_edit_io::on_disk::Fresh {
             lens: self.lens_on_new,
+            measured_ca: self.measured_ca_on_new,
         }
     }
 }

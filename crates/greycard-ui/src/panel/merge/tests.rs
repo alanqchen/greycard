@@ -43,14 +43,24 @@ fn a_merge_that_went_without_the_tier_says_why() {
 /// rating and no state (§724), and its own when one is recorded.
 #[test]
 fn a_frame_merged_unread_starts_as_the_setting_says() {
-    let off = Fresh { lens: false };
+    let off = Fresh {
+        lens: false,
+        measured_ca: true,
+    };
     let none = Path::new("/nowhere/IMG_0001.CR3");
     assert!(!edit_on_disk(none, true, off).unwrap().lens.enabled);
     assert!(!edit_on_disk(none, false, off).unwrap().lens.enabled);
+    // As the settings come: the lens section on, the automatic
+    // aberration correction off.
     assert_eq!(
         edit_on_disk(none, true, Fresh::default()).unwrap(),
-        Edit::default()
+        Edit::raw_new()
     );
+    let both = Fresh {
+        lens: true,
+        measured_ca: true,
+    };
+    assert_eq!(edit_on_disk(none, true, both).unwrap(), Edit::default());
     let dir = crate::testing::scratch_dir("merge-fresh");
     let raw = dir.join("IMG_0002.CR3");
     std::fs::write(&raw, b"raw").unwrap();
@@ -660,9 +670,11 @@ fn writes(heard: &Heard) -> usize {
 
 /// The look the reference gives the file: a contrast, kept by a
 /// merge, and with `apart` a demosaic, which walks the frames
-/// differently from the anchor's.
+/// differently from the anchor's. From a new edit's start otherwise, as
+/// the anchor's is: the automatic aberration correction on one and off
+/// the other would walk them apart too.
 fn reference_edit(apart: bool) -> Edit {
-    let mut edit = Edit::default();
+    let mut edit = Edit::raw_new();
     edit.light.tone.contrast = 20.0;
     if apart {
         edit.demosaic = greycard_edit::Demosaic::Bilinear;
