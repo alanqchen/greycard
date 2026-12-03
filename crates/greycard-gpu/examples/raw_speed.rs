@@ -15,8 +15,10 @@
 //! view shows), `reduced` (the Detail ops on a reduced picture),
 //! `cache` (a reduced base on disk), `mips` (the view below 1:1
 //! drawn from the picture's reduced levels: what they cost to make
-//! and to draw, and how near the picture is), and `device` (the
-//! picture kept on the device from the demosaic to the sharpen).
+//! and to draw, and how near the picture is), `device` (the
+//! picture kept on the device from the demosaic to the sharpen), and
+//! `sharpens` (the sharpen's iterations as they were and as they are,
+//! in turn).
 
 use std::path::Path;
 use std::time::Instant;
@@ -2094,11 +2096,214 @@ fn demosaics(ctx: &Context, path: &Path) {
     }
 }
 
+/// A sum of a picture's bits (FNV-1a), to tell one build's picture
+/// from another's.
+fn checksum(picture: &[f32]) -> u64 {
+    picture.iter().fold(0xcbf2_9ce4_8422_2325, |h, v| {
+        (h ^ u64::from(v.to_bits())).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+/// How far a picture is from the reference's: the samples over a
+/// ten-thousandth apart (what the tests hold the two to) and the most.
+fn from_reference(cpu: &[f32], picture: &[f32]) -> String {
+    let (over, largest) = cpu
+        .par_iter()
+        .zip(picture)
+        .map(|(a, b)| (a - b).abs())
+        .map(|d| (usize::from(d > 1e-4), d))
+        .reduce(|| (0, 0.0), |a, b| (a.0 + b.0, a.1.max(b.1)));
+    format!("{over} samples over 1e-4 apart, the most {largest:e}")
+}
+
+/// The sharpen on the device with its iterations as they were
+/// (`before`) and as they are (`after`), a run of each in turn
+/// `GREYCARD_RUNS` times over (5), each on a picture just sent up, as
+/// an open's is: over the whole picture at the radius measured and at
+/// one for every width of kernel, over the part a 1:1 view shows, and
+/// with a threshold nothing passes, which leaves the whole-picture
+/// passes alone.
+/// Then how far apart the two pictures are in full floats, whether
+/// their stats (the threshold among them) are the same, each one's
+/// highest footprint, its submissions, and a checksum of its picture
+/// to set beside another build's. With the probe on, the split of each over its
+/// runs; with `GREYCARD_CPU`, each against the reference; with
+/// `GREYCARD_WHOLE`, the iterations unpaced, all in one submission.
+fn sharpens(ctx: &Context, path: &Path) {
+    use greycard_core::develop::sharpen::{Part, sharpen_with_mask};
+    let runs: usize = std::env::var("GREYCARD_RUNS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(5);
+    let only = std::env::var("GREYCARD_CASE").ok();
+    // Every iteration in one submission, to see what the pacing costs.
+    if std::env::var_os("GREYCARD_WHOLE").is_some() {
+        ctx.set_sharpen_batching(greycard_gpu::Batching::Whole);
+    }
+    let opened = open(ctx, path, false);
+    let (w, h) = (opened.image.width, opened.image.height);
+    println!(
+        "{w} x {h}, radius measured {:?}, {runs} runs of each in turn; seconds, least (median)",
+        opened.radius
+    );
+    let whole = SharpenOptions::default();
+    let fixed = |radius| SharpenOptions {
+        radius: Radius::Fixed(radius),
+        ..whole
+    };
+    let view = Part {
+        x0: w / 2 - 1280.min(w / 2),
+        y0: h / 2 - 720.min(h / 2),
+        x1: (w / 2 + 1280).min(w),
+        y1: (h / 2 + 720).min(h),
+    };
+    let cases = [
+        ("measured", whole),
+        ("radius 0.5", fixed(0.5)),
+        ("radius 1.0", fixed(1.0)),
+        ("radius 1.3", fixed(1.3)),
+        ("radius 2.0", fixed(2.0)),
+        (
+            "a 1:1 view",
+            SharpenOptions {
+                part: Some(view),
+                ..whole
+            },
+        ),
+        (
+            "nothing blended",
+            SharpenOptions {
+                contrast: Threshold::Fixed(1.0e6),
+                ..whole
+            },
+        ),
+        (
+            "8 iterations",
+            SharpenOptions {
+                iterations: 8,
+                ..whole
+            },
+        ),
+    ];
+    for (name, options) in cases {
+        if only.as_ref().is_some_and(|o| !name.contains(o.as_str())) {
+            continue;
+        }
+        let _ = probe::take();
+        let mut times = [Vec::new(), Vec::new()];
+        let mut splits: [Split; 2] = Default::default();
+        let mut peaks = [0u64; 2];
+        let mut submits = [0u32; 2];
+        for _ in 0..runs {
+            for (k, unoptimized) in [true, false].into_iter().enumerate() {
+                ctx.use_unoptimized_sharpen_kernels(unoptimized);
+                let image = ctx.upload(&opened.image).expect("uploading");
+                let out = ctx.viewport_texture(image.width(), image.height());
+                let _ = ctx.device().poll(wgpu::PollType::wait_indefinitely());
+                let _ = probe::take();
+                let started = Instant::now();
+                let (_, peak) = peak_during(|| {
+                    ctx.sharpen(
+                        &image,
+                        None,
+                        &options,
+                        opened.radius,
+                        opened.clip_level,
+                        &out,
+                    )
+                    .expect("sharpening");
+                    let _ = ctx.device().poll(wgpu::PollType::wait_indefinitely());
+                });
+                times[k].push(started.elapsed().as_secs_f64());
+                peaks[k] = peaks[k].max(peak);
+                submits[k] = ctx.sharpen_submissions();
+                for (kind, e) in probe::take() {
+                    match splits[k].iter_mut().find(|(name, _)| *name == kind) {
+                        Some((_, sum)) => sum.seconds += e.seconds,
+                        None => splits[k].push((kind, e)),
+                    }
+                }
+            }
+        }
+        for t in &mut times {
+            t.sort_by(f64::total_cmp);
+        }
+        // The pictures in full floats, a run of each not timed.
+        let image = ctx.upload(&opened.image).expect("uploading");
+        let mut pictures = Vec::new();
+        for unoptimized in [true, false] {
+            ctx.use_unoptimized_sharpen_kernels(unoptimized);
+            let (rgb, stats, _) = ctx
+                .sharpen_to_image(
+                    &image,
+                    None,
+                    &options,
+                    opened.radius,
+                    opened.clip_level,
+                    true,
+                    false,
+                )
+                .expect("sharpening");
+            let picture = ctx.download(&rgb.expect("applied")).expect("reading back");
+            pictures.push((picture, stats));
+        }
+        ctx.use_unoptimized_sharpen_kernels(false);
+        drop(image);
+        println!(
+            "{name:<15} before {:6.3} ({:6.3})  after {:6.3} ({:6.3})  x{:4.2}  {}; stats {}",
+            times[0][0],
+            times[0][runs / 2],
+            times[1][0],
+            times[1][runs / 2],
+            times[0][0] / times[1][0],
+            bits_apart(&pictures[0].0.data, &pictures[1].0.data),
+            if pictures[0].1 == pictures[1].1 {
+                "equal"
+            } else {
+                "NOT equal"
+            }
+        );
+        println!(
+            "    radius {:.3}, threshold {:.4}, blend mean {:.4}; peak footprint before {:.2} GB, after {:.2} GB; submissions {} and {}; checksums {:016x} and {:016x}",
+            pictures[1].1.radius,
+            pictures[1].1.threshold,
+            pictures[1].1.blend_mean,
+            gb(peaks[0]),
+            gb(peaks[1]),
+            submits[0],
+            submits[1],
+            checksum(&pictures[0].0.data),
+            checksum(&pictures[1].0.data)
+        );
+        if std::env::var_os("GREYCARD_CPU").is_some() {
+            let mut cpu = opened.image.clone();
+            let (stats, _) =
+                sharpen_with_mask(&mut cpu, None, &options, opened.radius, opened.clip_level);
+            for (name, (picture, theirs)) in ["before", "after"].iter().zip(&pictures) {
+                println!(
+                    "    {name:<7} against the CPU: {}; threshold {}",
+                    from_reference(&cpu.data, &picture.data),
+                    if stats.threshold == theirs.threshold {
+                        "equal"
+                    } else {
+                        "NOT equal"
+                    }
+                );
+            }
+        }
+        for (name, split) in ["before", "after"].iter().zip(&splits) {
+            for (kind, e) in split {
+                println!("    {name:<7} {kind:<36} {:7.3} s", e.seconds / runs as f64);
+            }
+        }
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let (Some(path), Some(which)) = (args.next(), args.next()) else {
         eprintln!(
-            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance|prepare|view|mips|device|demosaics"
+            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance|prepare|view|mips|device|demosaics|sharpens"
         );
         std::process::exit(2);
     };
@@ -2127,6 +2332,7 @@ fn main() {
         "prepare" => prepare(path),
         "view" => view(&ctx, path),
         "demosaics" => demosaics(&ctx, path),
+        "sharpens" => sharpens(&ctx, path),
         "balance" => balance(&ctx, path),
         "mips" => mips(&ctx, path),
         "device" => device(&ctx, path),
