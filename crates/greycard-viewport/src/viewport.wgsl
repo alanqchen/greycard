@@ -1826,23 +1826,38 @@ fn local_ab(s: vec2<f32>) -> vec2<f32> {
     return local_ab_of(src, s);
 }
 
-// `local_ab` of another texture of the source's size.
+// `local_ab` of another texture of the source's size. A row's five
+// taps are written out (`MEAN_RADIUS` each way), each addition pinned
+// in the loop's order: a loop is guarded each time around and never
+// unrolled, and the taps are most of the mixer's pass.
 fn local_ab_of(tex: texture_2d<f32>, s: vec2<f32>) -> vec2<f32> {
     let limit = vec2<i32>(textureDimensions(tex)) - vec2<i32>(1, 1);
     let center = vec2<i32>(floor(s));
     var acc = vec2<f32>(0.0);
     for (var j = -MEAN_RADIUS; j <= MEAN_RADIUS; j = j + 1) {
         let sy = clamp(center.y + j, 0, limit.y);
-        for (var i = -MEAN_RADIUS; i <= MEAN_RADIUS; i = i + 1) {
-            let sx = clamp(center.x + i, 0, limit.x);
-            let t = textureLoad(tex, vec2<i32>(sx, sy), 0).rgb;
-            let c = vec3<f32>(dot(p.w0.xyz, t), dot(p.w1.xyz, t), dot(p.w2.xyz, t));
-            let lms = signed_cbrt(vec3<f32>(dot(p.ok_in0.xyz, c), dot(p.ok_in1.xyz, c), dot(p.ok_in2.xyz, c)));
-            acc = acc + (LMS_TO_LAB * lms).yz;
-        }
+        acc = pinned2(acc + ab_tap(tex, clamp(center.x - 2, 0, limit.x), sy));
+        acc = pinned2(acc + ab_tap(tex, clamp(center.x - 1, 0, limit.x), sy));
+        acc = pinned2(acc + ab_tap(tex, clamp(center.x, 0, limit.x), sy));
+        acc = pinned2(acc + ab_tap(tex, clamp(center.x + 1, 0, limit.x), sy));
+        acc = pinned2(acc + ab_tap(tex, clamp(center.x + 2, 0, limit.x), sy));
     }
     let n = f32(2 * MEAN_RADIUS + 1);
     return acc / (n * n);
+}
+
+// One tap of `local_ab_of`: a texel through the white balance, its
+// Oklab a and b.
+fn ab_tap(tex: texture_2d<f32>, sx: i32, sy: i32) -> vec2<f32> {
+    let t = textureLoad(tex, vec2<i32>(sx, sy), 0).rgb;
+    let c = vec3<f32>(dot(p.w0.xyz, t), dot(p.w1.xyz, t), dot(p.w2.xyz, t));
+    let lms = signed_cbrt(vec3<f32>(dot(p.ok_in0.xyz, c), dot(p.ok_in1.xyz, c), dot(p.ok_in2.xyz, c)));
+    return (LMS_TO_LAB * lms).yz;
+}
+
+// `pinned4` of two lanes.
+fn pinned2(v: vec2<f32>) -> vec2<f32> {
+    return bitcast<vec2<f32>>(bitcast<vec2<u32>>(v) ^ vec2<u32>(bitcast<u32>(p.view.x) >> 31u));
 }
 
 // The Oklab chroma a mid grey takes at a full tint, and the
@@ -2856,6 +2871,13 @@ fn gamut_rail(g: Gamut, c: vec3<f32>) -> vec4<f32> {
     let head = 1.0 - y;
     let to_srgb = rows3(p.g_srgb0, p.g_srgb1, p.g_srgb2);
     let r = to_srgb * c;
+    // No channel over the knee, which is most of any picture: nothing
+    // moves, found before the loop that would move it and not by
+    // going round it.
+    let knee = g.rail.y;
+    if (!((r.x - y) / head > knee || (r.y - y) / head > knee || (r.z - y) / head > knee)) {
+        return vec4<f32>(c, 0.0);
+    }
     var moved = false;
     var q = 1.0;
     var o = r;
