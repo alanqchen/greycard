@@ -29,6 +29,13 @@ design note behind it.
 - Thumbnails in the grid and the filmstrip wear a map pin when the
   photo has a location
   ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
+- A cluster of pins says how many photos it holds; the map follows the
+  Light theme; it opens where you left it; and its tiles are kept on
+  disk up to a size set in **Settings › Map**, with **Clear** beside it
+  ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
+- `greycard position FILES --set "lat, lon" | --remove | --camera` sets
+  a photo's position from the command line, as the Location tool does
+  ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
 - An export writes the position you gave a photo in place of the
   camera's, and the export sheet's **Remove location** leaves it out
   ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).

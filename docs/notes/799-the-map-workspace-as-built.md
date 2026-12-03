@@ -71,6 +71,19 @@ says so. Tests never touch the user's store or a provider: they use an
 in-memory store, and a provider stand-in listening on this machine for
 Check key.
 
+**What the map keeps.** A cluster writes its count in the font the
+style's own labels use, which its glyph host serves; the offline base
+names no glyph host, and mln-rs then draws text from the system's
+fonts, so the count needs no network either. The map follows the
+window's theme: Positron and the light palette under Light. It opens
+where it last looked, unless none of the photos shown would be in view
+there, when it fits them as before. Its tiles go to `map-tiles.db` in
+greycard's cache folder, up to 512 MB unless Settings › Map says
+otherwise; METADATA's small map keeps its own in memory, so the two
+runtimes never share the file. `greycard position` sets, removes or
+gives back a position from the command line, through the same sidecar
+write.
+
 **Changed from §759.** Tiles aren't a PMTiles file we host. They're
 the keyless providers above, a provider being data (hosts, views,
 credit, terms), so a key of the user's own is one more entry and not a

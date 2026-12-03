@@ -1077,11 +1077,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions), and the tile cache's size in
-      Settings › Map (§799)
-- [ ] Map: cluster counts on the pins, the light theme's styles, the
-      camera kept across runs, search a place, and a GPX track matched
-      to the capture times (§799)
+      through its tile sessions) (§799)
+- [ ] Map: search a place, a GPX track matched to the capture times,
+      and Edit in carrying a position set by hand (§799)
 
 ### The engine
 
