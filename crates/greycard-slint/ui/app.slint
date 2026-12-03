@@ -1000,6 +1000,11 @@ export component App inherits Window {
     in-out property <bool> map-lasso;
     callback map-lassoed(length, length, int, bool);
     in property <string> map-lasso-path;
+    /// METADATA's small map, as `panel/map/mini.rs` draws it.
+    in property <image> mini-map;
+    in property <string> mini-map-shown;
+    in-out property <length> mini-map-width;
+    callback mini-map-resized(length);
     function show-on-map() {
         root.map-centre-asked();
         root.workspace-asked("map");
@@ -5440,6 +5445,9 @@ export component App inherits Window {
                                 if section == "metadata": MetaSection {
                                     meta-fields: root.meta-fields;
                                     show-on-map => { root.show-on-map(); }
+                                    mini-map: root.mini-map;
+                                    mini-map-shown: root.mini-map-shown;
+                                    mini-map-resized(w) => { root.mini-map-resized(w); }
                                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                                     meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                                     presets: MetaPresetState.names;
@@ -6374,6 +6382,9 @@ export component App inherits Window {
                             develop-meta := MetaSection {
                                 meta-fields: root.meta-fields;
                                 show-on-map => { root.show-on-map(); }
+                                mini-map: root.mini-map;
+                                mini-map-shown: root.mini-map-shown;
+                                mini-map-resized(w) => { root.mini-map-resized(w); }
                                 meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                                 meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                                 presets: MetaPresetState.names;
@@ -6833,6 +6844,9 @@ export component App inherits Window {
                 library-meta := MetaSection {
                     meta-fields: root.meta-fields;
                     show-on-map => { root.show-on-map(); }
+                    mini-map: root.mini-map;
+                    mini-map-shown: root.mini-map-shown;
+                    mini-map-resized(w) => { root.mini-map-resized(w); }
                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                     meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                     presets: MetaPresetState.names;

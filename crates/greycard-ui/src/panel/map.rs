@@ -35,7 +35,9 @@ use crate::settings::Settings;
 use crate::{App, Shared, State, tr};
 use greycard_gpu::wgpu;
 
+mod mini;
 mod place;
+pub(crate) use mini::show as show_mini;
 pub(crate) use place::any_by_hand;
 
 /// What the map keeps across runs, in the settings file.
@@ -144,6 +146,7 @@ pub(crate) fn shut() {
     });
     drop(view);
     drop(gpu);
+    mini::shut();
 }
 
 /// The filter's term for the frames with no position.
@@ -231,6 +234,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
             Settings::change(|s| s.map.view = v.to_string());
             app.set_map_view(v);
             restyle(&app);
+            if let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) {
+                show_mini(&state.borrow(), &app);
+            }
         });
     }
     {
@@ -240,6 +246,18 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
             move |x, y, phase, adding| {
                 if let Some(app) = app_weak.upgrade() {
                     lassoed(&state, &app, f64::from(x), f64::from(y), phase, adding);
+                }
+            }
+        });
+        app.on_mini_map_resized({
+            let (state, app_weak) = (state.clone(), app.as_weak());
+            move |width| {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                if (app.get_mini_map_width() - width).abs() >= 1.0 {
+                    app.set_mini_map_width(width);
+                    show_mini(&state.borrow(), &app);
                 }
             }
         });
@@ -294,6 +312,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
             Settings::change(|s| s.map.free = true);
             app.set_map_consent_asked(false);
             restyle(&app);
+            // METADATA's small map, from its placeholder.
+            if let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) {
+                show_mini(&state.borrow(), &app);
+            }
         });
     }
     {

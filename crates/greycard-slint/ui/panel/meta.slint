@@ -145,6 +145,12 @@ export component MetaSection inherits Section {
     callback meta-field-typed(string, string);
     /// Map, on the chosen frames and where they were taken.
     callback show-on-map();
+    /// The small map at the Location group's foot (§3.10): "map" with
+    /// its picture, "off" for the placeholder while no map is agreed
+    /// to, "" for none (no position). Its width goes out as it moves.
+    in property <image> mini-map;
+    in property <string> mini-map-shown;
+    callback mini-map-resized(length);
     in property <[string]> presets;
     callback preset-applied(string);
     callback presets-edit();
@@ -501,6 +507,9 @@ export component MetaSection inherits Section {
     // LOCATION tool, which the arrow beside it opens (§759).
     if root.location-open && root.meta-fields.length > 9: HorizontalLayout {
         spacing: Theme.space-1;
+        // The small map under it is this wide.
+        changed width => { root.mini-map-resized(self.width); }
+        init => { root.mini-map-resized(self.width); }
         MetaRow {
             field: {
                 key: root.meta-fields[9].key,
@@ -521,6 +530,54 @@ export component MetaSection inherits Section {
                 enabled: root.frame-meta-on;
                 clicked => { root.show-on-map(); }
             }
+        }
+    }
+    if root.location-open && root.mini-map-shown != "": Rectangle {
+        height: self.width;
+        border-radius: Theme.radius-md;
+        clip: true;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+        accessible-role: button;
+        // METADATA's small map: a click opens Map on the chosen photos
+        accessible-label: root.mini-map-shown == "map" ? @tr("Show on map") : @tr("Maps are off");
+        accessible-action-default => { root.show-on-map(); }
+        if root.mini-map-shown == "map": Image {
+            width: 100%;
+            height: 100%;
+            source: root.mini-map;
+            image-fit: fill;
+        }
+        if root.mini-map-shown == "off": VerticalLayout {
+            alignment: center;
+            padding: Theme.space-3;
+            spacing: Theme.space-1;
+            Image {
+                height: 20px;
+                source: @image-url("../icons/map-pin.svg");
+                colorize: Theme.text-muted;
+                image-fit: contain;
+            }
+            Text {
+                // METADATA's small map, while no online map is agreed to
+                text: @tr("Maps are off");
+                color: Theme.text-secondary;
+                font-size: Theme.font-sm;
+                horizontal-alignment: center;
+            }
+            Text {
+                // METADATA's small map: what a click on it does while maps are off
+                text: @tr("Turn on maps to see this place");
+                color: Theme.text-muted;
+                font-size: Theme.font-xs;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.show-on-map(); }
         }
     }
 }
