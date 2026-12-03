@@ -23,6 +23,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use greycard_edit::meta::Position;
 use greycard_map::provider::Style;
 use greycard_map::style::Palette;
 use greycard_map::{Camera, Gps, Gpu, Hit, MapView, Net, Pin, Provider, Theme, View};
@@ -448,9 +449,20 @@ fn pins(st: &State, app: &App) -> Vec<Pin> {
         files
             .iter()
             .filter_map(|&(row, file)| {
-                let at = match id_of(file).filter(|_| st.views.index_reader.is_some()) {
-                    Some(id) => indexed.get(&id).copied(),
-                    None => {
+                // The sidecar in hand has the last word: a position set
+                // or removed by hand there, before the index has it.
+                let hand = st
+                    .sidecars
+                    .get(file)
+                    .map_or(Position::Camera, |s| s.meta.position);
+                let at = match (
+                    hand,
+                    id_of(file).filter(|_| st.views.index_reader.is_some()),
+                ) {
+                    (Position::Set(at), _) => Some(at),
+                    (Position::Removed, _) => None,
+                    (Position::Camera, Some(id)) => indexed.get(&id).copied(),
+                    (Position::Camera, None) => {
                         let path = st.files.get(file)?;
                         match l.read.get(path) {
                             Some(at) => *at,

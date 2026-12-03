@@ -67,7 +67,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use greycard_core::geo::Gps;
-use greycard_edit::meta::Meta;
+use greycard_edit::meta::{Meta, Position};
 use greycard_edit::{Placement, Sidecar};
 use rusqlite::{Connection, Transaction, TransactionBehavior, params};
 
@@ -4144,6 +4144,11 @@ pub(crate) fn summary_from_json(json: &[u8], sidecar: &Path, raw: Option<&Path>)
 fn write_meta(tx: &Transaction<'_>, id: i64, seen: Seen<'_>) -> Result<()> {
     let (sidecar, summary) = (seen.sidecar, seen.summary);
     let meta = &summary.meta;
+    // The position set by hand, if it is (§759).
+    let hand = match meta.position {
+        Position::Set(g) => Some(g),
+        _ => None,
+    };
     let (iso, camera): (Option<u32>, _) = tx.query_row(
         "SELECT iso, camera_frame FROM files WHERE id = ?",
         params![id],
@@ -4168,7 +4173,8 @@ fn write_meta(tx: &Transaction<'_>, id: i64, seen: Seen<'_>) -> Result<()> {
     tx.prepare_cached(
         "UPDATE files SET sidecar = ?, sidecar_hash = ?, sidecar_mtime = ?, rating = ?, \
          flag = ?, label = ?, keywords = ?, edited = ?, turns = ?, exported = ?, \
-         develop_key = ?, shift = ?, camera_stars = COALESCE(?, camera_stars) WHERE id = ?",
+         develop_key = ?, shift = ?, camera_stars = COALESCE(?, camera_stars), \
+         hand_lat = ?, hand_lon = ?, hand_alt = ?, hand_gone = ? WHERE id = ?",
     )?
     .execute(params![
         sidecar.and_then(|s| s.path.as_deref().map(path_bytes)),
@@ -4184,6 +4190,10 @@ fn write_meta(tx: &Transaction<'_>, id: i64, seen: Seen<'_>) -> Result<()> {
         develop_key,
         meta.time_shift,
         summary.camera_stars.map(i64::from),
+        hand.map(|g| g.lat),
+        hand.map(|g| g.lon),
+        hand.and_then(|g| g.alt),
+        i64::from(meta.position == Position::Removed),
         id
     ])?;
     tx.prepare_cached("DELETE FROM keywords WHERE file = ?")?
@@ -7143,7 +7153,11 @@ pub(crate) mod tests {
             // GPS's after them.
             lib.conn
                 .execute_batch(
-                    "ALTER TABLE files DROP COLUMN gps_lat; ALTER TABLE files DROP COLUMN gps_lon; \
+                    "ALTER TABLE files DROP COLUMN pos_lat; ALTER TABLE files DROP COLUMN pos_lon; \
+                     ALTER TABLE files DROP COLUMN pos_alt; ALTER TABLE files DROP COLUMN hand_lat; \
+                     ALTER TABLE files DROP COLUMN hand_lon; ALTER TABLE files DROP COLUMN hand_alt; \
+                     ALTER TABLE files DROP COLUMN hand_gone; \
+                     ALTER TABLE files DROP COLUMN gps_lat; ALTER TABLE files DROP COLUMN gps_lon; \
                      ALTER TABLE files DROP COLUMN gps_alt; ALTER TABLE files DROP COLUMN gps_read; \
                      ALTER TABLE files DROP COLUMN camera_stars; ALTER TABLE files DROP COLUMN lift; \
                      PRAGMA user_version = 21;",
@@ -7806,6 +7820,32 @@ pub(crate) mod tests {
             passing(Filter::parse("has!=gps").unwrap()),
             HashSet::from([b])
         );
+
+        // By hand (§759): a point put on the frame with none, and the
+        // camera's taken off the other. The camera's columns keep what
+        // the file says; the frame's position is the hand's.
+        let put = Gps::new(-33.85, 151.2, None).unwrap();
+        let mut s = Sidecar::default();
+        s.meta.position = Position::Set(put);
+        s.save(&without).unwrap();
+        let mut s = Sidecar::default();
+        s.meta.position = Position::Removed;
+        s.save(&with).unwrap();
+        lib.index_folder(&dir, &mut quiet()).unwrap();
+        let found = lib.gps_of(&[a, b]).unwrap();
+        assert_eq!(found.keys().copied().collect::<Vec<_>>(), vec![b]);
+        assert_eq!(found[&b], put);
+        assert_eq!(lib.by_path(&with).unwrap().unwrap().exif.gps, Some(g));
+        let passing = |f: Filter| lib.ids_passing(&[a, b], &f).unwrap();
+        assert_eq!(
+            passing(Filter::parse("has:gps").unwrap()),
+            HashSet::from([b])
+        );
+        assert_eq!(passing(chip("no")), HashSet::from([a]));
+        // Back to the camera's: the file's again.
+        Sidecar::default().save(&with).unwrap();
+        lib.index_folder(&dir, &mut quiet()).unwrap();
+        assert_eq!(lib.gps_of(&[a]).unwrap()[&a], g);
         greycard_core::testing::remove_dir_retry(&dir);
     }
 

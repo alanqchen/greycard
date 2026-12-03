@@ -210,7 +210,7 @@ impl Facet {
             Facet::Date => "substr(files.taken_at, 1, 10)",
             Facet::Keyword => "ulower(k.word)",
             Facet::Location => {
-                "CASE WHEN files.gps_lat IS NULL OR files.gps_lon IS NULL THEN 'no' ELSE 'yes' END"
+                "CASE WHEN files.pos_lat IS NULL OR files.pos_lon IS NULL THEN 'no' ELSE 'yes' END"
             }
         }
     }
@@ -997,9 +997,9 @@ impl Term {
                 if *yes { "" } else { "NOT " }
             ),
             Term::HasGps(yes) => if *yes {
-                "(files.gps_lat IS NOT NULL AND files.gps_lon IS NOT NULL)"
+                "(files.pos_lat IS NOT NULL AND files.pos_lon IS NOT NULL)"
             } else {
-                "(files.gps_lat IS NULL OR files.gps_lon IS NULL)"
+                "(files.pos_lat IS NULL OR files.pos_lon IS NULL)"
             }
             .to_string(),
             // A file of no kind is NULL, and passes neither way, as
@@ -1491,11 +1491,11 @@ mod tests {
             ("missing:no", "files.missing_since IS NULL"),
             (
                 "has:gps",
-                "(files.gps_lat IS NOT NULL AND files.gps_lon IS NOT NULL)",
+                "(files.pos_lat IS NOT NULL AND files.pos_lon IS NOT NULL)",
             ),
             (
                 "has!=gps",
-                "(files.gps_lat IS NULL OR files.gps_lon IS NULL)",
+                "(files.pos_lat IS NULL OR files.pos_lon IS NULL)",
             ),
             (
                 "keyword:wedding",
