@@ -4,7 +4,17 @@
 //! each part of `viewport.wgsl` that changed, and what stood there.
 
 /// Each part as it is and as it was, in the shader's order.
-const PARTS: [(&str, &str); 2] = [
+const PARTS: [(&str, &str); 3] = [
+    (
+        r#"// The output sharpen's first pass under no mask, at the target's size
+// and a margin past each side: the luminance in red and, in the other
+// three, the color it was read from, full floats read by load. Read by
+// `fs_kept` alone, which `osharp::with_kept` writes from `fs_main`. A
+// texel of nothing otherwise.
+@group(0) @binding(20) var osharp_kept: texture_2d<f32>;
+"#,
+        r#""#,
+    ),
     (
         r#"        // Only where a band is moved: the mixer's switch is on by
         // default, and with every band at nothing the bands' shares are
@@ -103,7 +113,9 @@ pub(super) fn shader() -> String {
 }
 
 /// A renderer that draws as the plain draw was drawn: the shader as it
-/// was.
+/// was, and the output sharpen's two passes each drawing the picture.
 pub(super) fn renderer(device: &super::gpu::Device, queue: &super::gpu::Queue) -> super::Renderer {
-    super::Renderer::with_shader(device, queue, &shader())
+    let mut renderer = super::Renderer::with_shader(device, queue, &shader());
+    renderer.keeps_color = false;
+    renderer
 }

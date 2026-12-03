@@ -640,7 +640,8 @@ impl Renderer {
                      pipeline: &gpu::RenderPipeline,
                      into: &gpu::Texture,
                      load: gpu::LoadOp<gpu::Color>,
-                     across: &gpu::Texture| {
+                     across: &gpu::Texture,
+                     kept: &gpu::Texture| {
             // Each draw has its own uniform buffer, since two draws
             // share a submission.
             let params_buffer = self.device.create_buffer(&gpu::BufferDescriptor {
@@ -693,6 +694,7 @@ impl Renderer {
                 .unwrap_or(&self.levels.none)
                 .create_view(&Default::default());
             let across_view = osharp::OutputSharpen::layers_view(across);
+            let kept_view = kept.create_view(&Default::default());
             let texture = |binding: u32, view| gpu::BindGroupEntry {
                 binding,
                 resource: gpu::BindingResource::TextureView(view),
@@ -745,6 +747,7 @@ impl Renderer {
                     },
                     texture(18, &levels_view),
                     texture(19, &delta_levels_view),
+                    texture(20, &kept_view),
                 ],
             });
             pass.set_pipeline(pipeline);
@@ -771,6 +774,7 @@ impl Renderer {
                 target,
                 load,
                 &self.osharp.none,
+                &self.osharp.none,
             ),
             // The luminance, its blur across, then the picture with
             // the blur down read from that.
@@ -779,9 +783,23 @@ impl Renderer {
                 // each side of the target: drawn as the target's own
                 // pixels are, moved in by the margin.
                 let m = t.margin;
-                let (lum, across) =
-                    self.osharp
-                        .targets(&self.device, tw + 2 * m, th + 2 * m, t.blurs.len() as u32);
+                // Under no mask the first pass keeps the color it
+                // read the luminance from, and the last begins there
+                // (`osharp::keeps`); not a tapped analysis, which
+                // stops before either.
+                let keep = self
+                    .osharp
+                    .kept
+                    .as_ref()
+                    .filter(|_| self.keeps_color && osharp::keeps(v))
+                    .filter(|_| !matches!(through, Through::Tap(_)));
+                let (lum, across) = self.osharp.targets(
+                    &self.device,
+                    tw + 2 * m,
+                    th + 2 * m,
+                    t.blurs.len() as u32,
+                    keep.is_some(),
+                );
                 let ((sigma, n), (threshold, reads)) = (t.blur_lanes(), t.term_lanes());
                 let first = Params {
                     osharp: [t.amount, 0.0, 0.0, 1.0],
@@ -798,12 +816,13 @@ impl Renderer {
                 shade(
                     encoder,
                     &first,
-                    &self.osharp.lum_pipeline,
+                    keep.map_or(&self.osharp.lum_pipeline, |(first, _)| first),
                     &lum,
                     gpu::LoadOp::Clear(gpu::Color {
                         r: -1.0,
                         ..gpu::Color::BLACK
                     }),
+                    &self.osharp.none,
                     &self.osharp.none,
                 );
                 self.osharp
@@ -813,7 +832,19 @@ impl Renderer {
                     tile: params.tile,
                     ..first
                 };
-                shade(encoder, &last, &self.pipeline, target, load, &across);
+                shade(
+                    encoder,
+                    &last,
+                    keep.map_or(&self.pipeline, |(_, last)| last),
+                    target,
+                    load,
+                    &across,
+                    if keep.is_some() {
+                        &lum
+                    } else {
+                        &self.osharp.none
+                    },
+                );
             }
         }
     }

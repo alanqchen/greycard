@@ -380,6 +380,10 @@ pub struct Renderer {
     /// (`minify::MOST_TAPS`); one draws the single tap at its center
     /// at every zoom, which the tests compare against.
     most_taps: u32,
+    /// Whether the output sharpen's first pass keeps the color for its
+    /// last ([`osharp::keeps`]): always, but for the measurement that
+    /// draws as the draw was (`plain_was`).
+    keeps_color: bool,
     /// The output sharpen's passes and targets.
     osharp: osharp::OutputSharpen,
     /// The picture's reduced levels, behind their switch.
@@ -426,12 +430,29 @@ struct Scopes {
 
 impl Renderer {
     pub fn new(device: &gpu::Device, queue: &gpu::Queue) -> Self {
-        Self::with_shader(device, queue, include_str!("../viewport.wgsl"))
+        // With the entry points of a sharpen that keeps its color.
+        let wgsl = include_str!("../viewport.wgsl");
+        let kept = osharp::with_kept(wgsl);
+        Self::built(
+            device,
+            queue,
+            kept.as_deref().unwrap_or(wgsl),
+            kept.is_some(),
+        )
     }
 
     /// [`Self::new`] drawing through `wgsl` in the viewport shader's
     /// place: for the tests, which hold the shader to a variant of it.
+    /// As it is given, with no entry point written from it: its output
+    /// sharpen draws the picture in both passes.
+    #[cfg(test)]
     pub(crate) fn with_shader(device: &gpu::Device, queue: &gpu::Queue, wgsl: &str) -> Self {
+        Self::built(device, queue, wgsl, false)
+    }
+
+    /// A renderer through `wgsl`, which has `fs_keep` and `fs_kept`
+    /// where `kept` says so ([`osharp::with_kept`]).
+    fn built(device: &gpu::Device, queue: &gpu::Queue, wgsl: &str, kept: bool) -> Self {
         let shader = device.create_shader_module(gpu::ShaderModuleDescriptor {
             label: Some("viewport"),
             source: gpu::ShaderSource::Wgsl(wgsl.into()),
@@ -611,6 +632,18 @@ impl Renderer {
                     },
                     count: None,
                 },
+                // The output sharpen's first pass with the color kept
+                // beside the luminance, full floats read by load.
+                gpu::BindGroupLayoutEntry {
+                    binding: 20,
+                    visibility: gpu::ShaderStages::FRAGMENT,
+                    ty: gpu::BindingType::Texture {
+                        sample_type: gpu::TextureSampleType::Float { filterable: false },
+                        view_dimension: gpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
                 // The look table. Read by node, not sampled: the
                 // interpolation is tetrahedral, so it needs no
                 // sampler and takes no filtering.
@@ -674,7 +707,7 @@ impl Renderer {
             multiview_mask: None,
             cache: None,
         });
-        let osharp = osharp::OutputSharpen::new(device, &shader, &pipeline_layout);
+        let osharp = osharp::OutputSharpen::new(device, &shader, &pipeline_layout, kept);
         let sampler = device.create_sampler(&gpu::SamplerDescriptor {
             label: Some("viewport"),
             mag_filter: gpu::FilterMode::Linear,
@@ -722,6 +755,7 @@ impl Renderer {
             peaking: None,
             gamut_marks: false,
             most_taps: minify::MOST_TAPS,
+            keeps_color: true,
             osharp,
             levels: levels::Held::new(device),
             device: device.clone(),

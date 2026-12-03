@@ -18,8 +18,15 @@ use crate::testing::device;
 /// not which device would accept it; the device says that.
 #[test]
 fn the_shaders_parse_and_validate() {
+    // The viewport's as the renderer builds it, with the entry points
+    // of a sharpen that keeps its color: none would mean `fs_main` is
+    // no longer cut where `osharp::with_kept` cuts it, and every
+    // sharpened draw works the picture twice again.
+    let viewport = osharp::with_kept(include_str!("../viewport.wgsl"))
+        .expect("the viewport shader cut for a sharpen that keeps its color");
+    assert!(viewport.contains("fn fs_keep(") && viewport.contains("fn fs_kept("));
     for (name, source) in [
-        ("viewport.wgsl", include_str!("../viewport.wgsl")),
+        ("viewport.wgsl", viewport.as_str()),
         ("scope.wgsl", include_str!("../scope.wgsl")),
         ("peaking.wgsl", include_str!("../peaking.wgsl")),
         ("osharp.wgsl", include_str!("../osharp.wgsl")),

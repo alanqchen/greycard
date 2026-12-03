@@ -27,6 +27,78 @@ use greycard_render::output_sharpen::{MOST_OWN, Plan, half_width};
 /// `textureLoad` and interpolate it themselves (`osharp_tap`).
 const FORMAT: gpu::TextureFormat = gpu::TextureFormat::R32Float;
 
+/// The first pass's target where it keeps the color beside the
+/// luminance ([`keeps`]): the luminance in red, where the blur across
+/// reads it as it reads [`FORMAT`]'s, and the color in the other three,
+/// full floats so the last pass takes up the very color the first one
+/// made. Four times the luminance's bytes, for the one size drawn so.
+const KEPT_FORMAT: gpu::TextureFormat = gpu::TextureFormat::Rgba32Float;
+
+/// Whether a draw's first pass keeps the color it reads the luminance
+/// from, for the last to begin at: a picture under no mask, whose
+/// last pass reads nothing else of what comes before the sharpen (a
+/// mask's weight is read after it, by the overlay, the scopes and the
+/// masks' shares of the sharpen and the grain, and so is the sharpen's
+/// blend mask where it is shown). Otherwise both passes draw the
+/// picture, as they always did.
+pub(super) fn keeps(v: &View) -> bool {
+    v.locals.is_empty() && !v.show_sharpen
+}
+
+/// Where `fs_main` begins, where it has found the pixel and not yet
+/// read the picture, and where the output sharpen begins: the lines
+/// [`with_kept`] cuts it at.
+const BEGINS: &str = "fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {\n";
+const READS: &str = "    // The picture, and in its alpha the sharpen's blend mask.";
+const SHARPENS: &str = "    // The output sharpen, here between the look table and the output";
+/// The first pass's color as the last pass binds it.
+const BINDS: &str = "var osharp_kept: texture_2d<f32>;";
+/// What the first pass leaves, and what it leaves with the color kept.
+const LEAVES: &str = "return vec4<f32>(l, l, l, 1.0);";
+const KEEPS: &str = "return vec4<f32>(l, c);";
+
+/// The viewport's shader with the two entry points of a sharpen that
+/// keeps its color ([`keeps`]), written from `fs_main` itself so that
+/// neither is a second copy to keep in step: `fs_keep`, `fs_main` whose
+/// first pass leaves the color beside the luminance, and `fs_kept`, the
+/// last pass, which finds the pixel as `fs_main` does, reads the color
+/// the first pass kept, and goes on from the sharpen as `fs_main` does,
+/// under no mask. `fs_main` is as it was, to the letter: put in a
+/// function it would share with these, its end came out of the
+/// device's compiler a rounding apart, and slower.
+///
+/// None for a shader that is not cut so, or has no binding for the
+/// color kept (a test's variant, the shader as it was).
+pub(super) fn with_kept(wgsl: &str) -> Option<String> {
+    let body = &wgsl[wgsl.find(BEGINS)? + BEGINS.len()..];
+    let body = &body[..body.find("\n}\n")? + 1];
+    let (finds, sharpens) = (body.find(READS)?, body.find(SHARPENS)?);
+    if finds > sharpens || body.matches(LEAVES).count() != 1 || !wgsl.contains(BINDS) {
+        return None;
+    }
+    let head = "(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {\n";
+    Some(format!(
+        "{wgsl}
+@fragment
+fn fs_keep{head}{keep}}}
+
+@fragment
+fn fs_kept{head}{found}    let kept = textureLoad(osharp_kept, vec2<i32>(floor(pos.xy)) + vec2<i32>(i32(p.osharp_taps.z + 0.5)), 0);
+    var c = kept.gba;
+    let t4 = vec4<f32>(0.0);
+    let count = 0u;
+    var weights: array<f32, 16>;
+    var osharp_scale = 1.0;
+    var osharp_add = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
+    var grain_k = 0.0;
+{sharpened}}}
+",
+        keep = body.replacen(LEAVES, KEEPS, 1),
+        found = &body[..finds],
+        sharpened = &body[sharpens..],
+    ))
+}
+
 /// The sizes of targets kept at once: the viewport's and the scopes'
 /// (with the navigator's, the same size), and one to spare for a
 /// window being resized.
@@ -133,6 +205,10 @@ impl Taps {
 pub(super) struct OutputSharpen {
     /// The viewport's shader into the luminance's target.
     pub lum_pipeline: gpu::RenderPipeline,
+    /// The first pass into a target that keeps the color too, and the
+    /// last pass that begins from it ([`keeps`], [`with_kept`]): none
+    /// for a shader without them.
+    pub kept: Option<(gpu::RenderPipeline, gpu::RenderPipeline)>,
     across_pipeline: gpu::RenderPipeline,
     across_layout: gpu::BindGroupLayout,
     /// The luminance and its blur across, by size, the last used
@@ -148,27 +224,37 @@ impl OutputSharpen {
         device: &gpu::Device,
         shader: &gpu::ShaderModule,
         layout: &gpu::PipelineLayout,
+        kept: bool,
     ) -> Self {
-        let lum_pipeline = device.create_render_pipeline(&gpu::RenderPipelineDescriptor {
-            label: Some("output sharpen luminance"),
-            layout: Some(layout),
-            vertex: gpu::VertexState {
-                module: shader,
-                entry_point: Some("vs_main"),
-                buffers: &[],
-                compilation_options: Default::default(),
-            },
-            fragment: Some(gpu::FragmentState {
-                module: shader,
-                entry_point: Some("fs_main"),
-                compilation_options: Default::default(),
-                targets: &[Some(FORMAT.into())],
-            }),
-            primitive: gpu::PrimitiveState::default(),
-            depth_stencil: None,
-            multisample: gpu::MultisampleState::default(),
-            multiview_mask: None,
-            cache: None,
+        let first = |label: &str, entry: &str, format: gpu::TextureFormat| {
+            device.create_render_pipeline(&gpu::RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(layout),
+                vertex: gpu::VertexState {
+                    module: shader,
+                    entry_point: Some("vs_main"),
+                    buffers: &[],
+                    compilation_options: Default::default(),
+                },
+                fragment: Some(gpu::FragmentState {
+                    module: shader,
+                    entry_point: Some(entry),
+                    compilation_options: Default::default(),
+                    targets: &[Some(format.into())],
+                }),
+                primitive: gpu::PrimitiveState::default(),
+                depth_stencil: None,
+                multisample: gpu::MultisampleState::default(),
+                multiview_mask: None,
+                cache: None,
+            })
+        };
+        let lum_pipeline = first("output sharpen luminance", "fs_main", FORMAT);
+        let kept = kept.then(|| {
+            (
+                first("output sharpen luminance and color", "fs_keep", KEPT_FORMAT),
+                first("output sharpen from the color", "fs_kept", TARGET_FORMAT),
+            )
         });
         let across_shader = device.create_shader_module(gpu::ShaderModuleDescriptor {
             label: Some("output sharpen across"),
@@ -228,16 +314,18 @@ impl OutputSharpen {
         });
         Self {
             lum_pipeline,
+            kept,
             across_pipeline,
             across_layout,
             targets: std::sync::Mutex::new(Vec::new()),
-            none: Self::texture(device, "output sharpen none", 1, 1, 1),
+            none: Self::texture(device, "output sharpen none", FORMAT, 1, 1, 1),
         }
     }
 
     fn texture(
         device: &gpu::Device,
         label: &str,
+        format: gpu::TextureFormat,
         width: u32,
         height: u32,
         layers: u32,
@@ -252,7 +340,7 @@ impl OutputSharpen {
             mip_level_count: 1,
             sample_count: 1,
             dimension: gpu::TextureDimension::D2,
-            format: FORMAT,
+            format,
             usage: gpu::TextureUsages::RENDER_ATTACHMENT | gpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
         })
@@ -273,26 +361,45 @@ impl OutputSharpen {
     /// kept once: one with layers enough serves fewer (a draw reads only
     /// its own), and one made deeper takes the shallower one's place, so
     /// a mask's own radius never pushes another size's targets out (the
-    /// scopes').
+    /// scopes'). The luminance's target holds the color too where
+    /// `color` asks ([`keeps`]), and is made again where a size's draws
+    /// go from one to the other, a mask put on or taken off.
     pub(super) fn targets(
         &self,
         device: &gpu::Device,
         width: u32,
         height: u32,
         layers: u32,
+        color: bool,
     ) -> (gpu::Texture, gpu::Texture) {
+        let format = if color { KEPT_FORMAT } else { FORMAT };
         let mut held = self.targets.lock().unwrap_or_else(|e| e.into_inner());
         let sized = held
             .iter()
             .position(|(l, _)| l.width() == width && l.height() == height);
+        let lum = |device: &gpu::Device| {
+            Self::texture(device, "output sharpen luminance", format, width, height, 1)
+        };
         let pair = match sized.map(|i| held.remove(i)) {
-            Some(pair) if pair.1.depth_or_array_layers() >= layers => pair,
-            shallower => (
-                shallower.map_or_else(
-                    || Self::texture(device, "output sharpen luminance", width, height, 1),
-                    |(lum, _)| lum,
+            Some(pair) if pair.1.depth_or_array_layers() >= layers && pair.0.format() == format => {
+                pair
+            }
+            Some((kept, across)) if across.depth_or_array_layers() >= layers => {
+                drop(kept);
+                (lum(device), across)
+            }
+            other => (
+                other
+                    .filter(|(l, _)| l.format() == format)
+                    .map_or_else(|| lum(device), |(l, _)| l),
+                Self::texture(
+                    device,
+                    "output sharpen across",
+                    FORMAT,
+                    width,
+                    height,
+                    layers,
                 ),
-                Self::texture(device, "output sharpen across", width, height, layers),
             ),
         };
         held.insert(0, pair.clone());

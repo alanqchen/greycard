@@ -456,6 +456,12 @@ const LUMA: vec3<f32> = vec3<f32>(0.2627, 0.6780, 0.0593);
 // The camera profile's tone curve, as `ToneCurve::table`: 4096 steps
 // over 0..1, a sample at each end.
 @group(0) @binding(17) var<storage, read> profile_curve: array<f32>;
+// The output sharpen's first pass under no mask, at the target's size
+// and a margin past each side: the luminance in red and, in the other
+// three, the color it was read from, full floats read by load. Read by
+// `fs_kept` alone, which `osharp::with_kept` writes from `fs_main`. A
+// texel of nothing otherwise.
+@group(0) @binding(20) var osharp_kept: texture_2d<f32>;
 // The source's reduced levels (`greycard_gpu::levels`): the first half
 // the source's size, the rest its mips. A texel of nothing without
 // them (`Params::minify.w`).

@@ -20,7 +20,7 @@
 //!   comes before it (the device may work past a branch), so a part's
 //!   cost is found by drawing a shader without it.
 //!
-//! `GREYCARD_PLAIN_CASES` names the edits to draw (`,` between them).
+//! `GREYCARD_PLAIN_CASES` names the edits to draw (`;` between them).
 //!
 //! Built optimized (`--release`) for the times; each prints the load
 //! average beside its numbers.
@@ -329,11 +329,11 @@ pub(super) fn cases() -> Vec<Case> {
     all
 }
 
-/// The cases `GREYCARD_PLAIN_CASES` names (`,` between them), or all.
+/// The cases `GREYCARD_PLAIN_CASES` names (`;` between them), or all.
 fn chosen() -> Vec<Case> {
     let only = std::env::var("GREYCARD_PLAIN_CASES").unwrap_or_default();
     let names: Vec<&str> = only
-        .split(',')
+        .split(';')
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .collect();
@@ -620,7 +620,8 @@ fn the_plain_draws_timed() {
 /// The plain draw as it is gives the bytes of the plain draw as it
 /// was: under the defaults, each global tool, and several together,
 /// through a look table and the output sharpen, below 1:1 at each
-/// count of taps, at 1:1, magnified, and resampled. The picture has
+/// count of taps, at 1:1, magnified, in blocks, resampled, and under
+/// the warnings and focus peaking. The picture has
 /// colors out of the output's gamut, light over white and black, so
 /// the gamut op's every path is drawn.
 #[test]
@@ -637,14 +638,30 @@ fn the_plain_draw_is_the_draw_it_was() {
         r.upload(&halves);
         r.set_guide(&guide);
     }
-    let views: [(&str, f32, bool); 7] = [
-        ("1:1", 1.0, false),
-        ("two taps", 0.6, false),
-        ("three taps", 0.4, false),
-        ("four taps", 0.27, false),
-        ("far out", 0.11, false),
-        ("magnified", 3.0, false),
-        ("resampled", 0.8, true),
+    // A view's name, its zoom, and what else it is drawn with.
+    #[derive(Clone, Copy, PartialEq)]
+    enum With {
+        Nothing,
+        /// A small turn and a perspective: read between pixels.
+        Turn,
+        /// Picture pixels as blocks.
+        Blocks,
+        /// The clipping warnings.
+        Warnings,
+        /// Focus peaking, with the warnings over it.
+        Peaking,
+    }
+    let views = [
+        ("1:1", 1.0, With::Nothing),
+        ("two taps", 0.6, With::Nothing),
+        ("three taps", 0.4, With::Nothing),
+        ("four taps", 0.27, With::Nothing),
+        ("far out", 0.11, With::Nothing),
+        ("magnified", 3.0, With::Nothing),
+        ("in blocks", 3.0, With::Blocks),
+        ("resampled", 0.8, With::Turn),
+        ("with warnings", 0.6, With::Warnings),
+        ("with peaking", 1.0, With::Peaking),
     ];
     let mut drawn = 0;
     let mut apart = Vec::new();
@@ -652,14 +669,24 @@ fn the_plain_draw_is_the_draw_it_was() {
         for (_, r) in &mut renderers {
             r.set_look(case.table.then_some(&look));
         }
-        for (name, zoom, turned) in views {
+        for (name, zoom, with) in views {
             let mut view = view_of(&case, (w, h), zoom, 3);
-            if turned {
-                // A small turn and a perspective: between pixels.
-                let (s, c) = 0.03f32.sin_cos();
-                view.matrix = [[c, -s], [s, c]];
-                view.persp = [2e-5, -1e-5];
-                view.cubic = true;
+            match with {
+                With::Nothing => {}
+                With::Turn => {
+                    let (s, c) = 0.03f32.sin_cos();
+                    view.matrix = [[c, -s], [s, c]];
+                    view.persp = [2e-5, -1e-5];
+                    view.cubic = true;
+                }
+                With::Blocks => view.blocks = true,
+                With::Warnings | With::Peaking => {
+                    view.warn = Warn {
+                        shadows: true,
+                        highlights: true,
+                    };
+                    view.peaking = (with == With::Peaking).then_some([1.0, 0.2, 0.2]);
+                }
             }
             let pictures = renderers.each_mut().map(|(_, r)| {
                 let (target, _) = r.render(200, 140, &view);
