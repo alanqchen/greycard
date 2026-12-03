@@ -38,8 +38,10 @@
 //! height chosen to keep them to [`BAND_BYTES`] and the result's
 //! buffer within the device's binding limit, and they are made for
 //! the run and dropped at its end. Two staging buffers a band's
-//! interior, made once a run, take its result back in turn, so a band
-//! runs while the one before it is unpacked.
+//! interior, made once a run, take its result back in turn, and two
+//! bands are on the queue at a time: the next is sent up and submitted
+//! before the one in hand is waited for, so the device never waits on
+//! the host between them.
 //!
 //! The thresholds are the CPU's code. The noise model's table by
 //! lightness or the fixed one is handed to the mask as a table of 101,
@@ -899,17 +901,45 @@ impl Context {
             self.count_demosaic_traffic(false, up);
             return Ok(out.unwrap_or_default());
         }
-        let read = |pending: (wgpu::SubmissionIndex, Option<_>)| pending.1.expect("read back");
         let mut out = out.unwrap_or_else(|| vec![0.0f32; width * height * 3]);
         assert_eq!(out.len(), width * height * 3);
-        let mut pending = read(submit(0));
+        // Two bands on the queue: the band after this one is sent up
+        // and submitted before this one is waited for, so the device
+        // goes from one to the next without waiting on the host, and
+        // the band after that as soon as this one's staging buffer is
+        // unpacked and free for it. The probe, whose waits are each for
+        // one thing, and the kernels as they were keep one band on the
+        // queue, each submitted after the one before it has come back.
+        let ahead = if crate::probe::on() || unoptimized {
+            1
+        } else {
+            2
+        };
+        let mut pending = std::collections::VecDeque::new();
+        for k in 0..ahead.min(bands.len()) {
+            pending.push_back(submit(k));
+        }
         for k in 0..bands.len() {
-            crate::probe::time("wait: compute and copy to staging", 0, || self.wait())?;
-            pending
-                .recv()
-                .map_err(|_| Error::ReadBack("the map callback never came".into()))?
-                .map_err(|e| Error::ReadBack(e.to_string()))?;
-            let next = (k + 1 < bands.len()).then(|| read(submit(k + 1)));
+            let (submitted, landed) = pending.pop_front().expect("a band on the queue");
+            let landed = landed.expect("read back");
+            crate::probe::time("wait: compute and copy to staging", 0, || {
+                self.wait_for(submitted)
+            })?;
+            let mapped = loop {
+                match landed.try_recv() {
+                    Ok(mapped) => break mapped,
+                    // The band is done and its map has yet to be
+                    // answered: the next poll does.
+                    Err(std::sync::mpsc::TryRecvError::Empty) => self.wait()?,
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        return Err(Error::ReadBack("the map callback never came".into()));
+                    }
+                }
+            };
+            mapped.map_err(|e| Error::ReadBack(e.to_string()))?;
+            if ahead == 1 && k + 1 < bands.len() {
+                pending.push_back(submit(k + 1));
+            }
             let (y0, y1) = bands[k];
             let staged = &staging[k % 2];
             let bytes = (y1 - y0) as u64 * row_bytes;
@@ -922,8 +952,8 @@ impl Context {
             });
             drop(data);
             staged.unmap();
-            if let Some(rx) = next {
-                pending = rx;
+            if ahead == 2 && k + 2 < bands.len() {
+                pending.push_back(submit(k + 2));
             }
         }
         drop(submit);

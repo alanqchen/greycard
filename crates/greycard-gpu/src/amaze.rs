@@ -498,14 +498,14 @@ impl Context {
                 return None;
             }
             encoder.copy_buffer_to_buffer(&band, 0, &staging[b % 2], 0, bytes);
-            self.queue.submit(Some(encoder.finish()));
+            let submitted = self.queue.submit(Some(encoder.finish()));
             let (tx, rx) = std::sync::mpsc::channel();
             staging[b % 2]
                 .slice(..bytes)
                 .map_async(wgpu::MapMode::Read, move |r| {
                     let _ = tx.send(r);
                 });
-            Some(rx)
+            Some((submitted, rx))
         };
         if !read_back {
             // The result stays on the device; what comes after is
@@ -520,14 +520,39 @@ impl Context {
             return Ok(None);
         }
         let mut out = vec![0f32; width * height * 3];
-        let mut pending = submit(0).expect("read back");
+        // Two batches on the queue, as the bands of `demosaic.rs` have
+        // it: the next is submitted before this one is waited for, and
+        // the one after as soon as this one's staging buffer is free.
+        // One under the probe and for the kernels as they were.
+        let ahead = if crate::probe::on() || params.before != 0 {
+            1
+        } else {
+            2
+        };
+        let mut pending = std::collections::VecDeque::new();
+        for b in 0..ahead.min(batches) {
+            pending.push_back(submit(b).expect("read back"));
+        }
         for b in 0..batches {
-            crate::probe::time("wait: compute and copy to staging", 0, || self.wait())?;
-            pending
-                .recv()
-                .map_err(|_| Error::ReadBack("the map callback never came".into()))?
-                .map_err(|e| Error::ReadBack(e.to_string()))?;
-            let next = (b + 1 < batches).then(|| submit(b + 1).expect("read back"));
+            let (submitted, landed) = pending.pop_front().expect("a batch on the queue");
+            crate::probe::time("wait: compute and copy to staging", 0, || {
+                self.wait_for(submitted)
+            })?;
+            let mapped = loop {
+                match landed.try_recv() {
+                    Ok(mapped) => break mapped,
+                    // The batch is done and its map has yet to be
+                    // answered: the next poll does.
+                    Err(std::sync::mpsc::TryRecvError::Empty) => self.wait()?,
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        return Err(Error::ReadBack("the map callback never came".into()));
+                    }
+                }
+            };
+            mapped.map_err(|e| Error::ReadBack(e.to_string()))?;
+            if ahead == 1 && b + 1 < batches {
+                pending.push_back(submit(b + 1).expect("read back"));
+            }
             let (y0, rows) = rows_of(b);
             let bytes = rows as u64 * u64::from(w) * 12;
             let buffer = &staging[b % 2];
@@ -541,8 +566,8 @@ impl Context {
             });
             drop(data);
             buffer.unmap();
-            if let Some(rx) = next {
-                pending = rx;
+            if ahead == 2 && b + 2 < batches {
+                pending.push_back(submit(b + 2).expect("read back"));
             }
         }
         self.count_demosaic_traffic(true, (out.len() * 4) as u64);
