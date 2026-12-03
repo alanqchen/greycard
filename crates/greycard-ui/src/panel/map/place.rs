@@ -41,6 +41,42 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         let file = st.cells.get(st.current?)?.file;
         position_of(st, file).map(Position::Set)
     }));
+    app.on_map_lock_toggled({
+        let app_weak = app.as_weak();
+        move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let locked = LIVE.with(|l| {
+                let mut l = l.borrow_mut();
+                l.kept.locked = !l.kept.locked;
+                l.kept.locked
+            });
+            crate::settings::Settings::change(|s| s.map.locked = locked);
+            app.set_map_locked(locked);
+        }
+    });
+    app.on_map_pin_at(|x, y| {
+        let hit = LIVE.with(|l| {
+            let l = l.borrow();
+            l.view.as_ref().map(|v| v.hit(f64::from(x), f64::from(y)))
+        });
+        match hit {
+            Some(Ok(greycard_map::Hit::Pin(row))) => row as i32,
+            _ => -1,
+        }
+    });
+    {
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
+        app.on_map_pin_dragged(move |row, x, y, phase| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            pin_dragged(&state, &app, &worker, row, phase, || {
+                map_position(f64::from(x), f64::from(y))
+            });
+        });
+    }
     let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
     app.on_map_frame_drag(move |row, x, y, over, phase| {
         let Some(app) = app_weak.upgrade() else {
@@ -64,6 +100,50 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         let words = at.filter(|_| phase == 1 || phase == 0).map(gps_words);
         app.set_frame_drag_readout(words.unwrap_or_default().into());
     });
+}
+
+/// A pin's drag from `row`: lifted off the map at the start, its frame
+/// placed where it is let go (`at`, asked only then and while it
+/// moves), put back as it was when called off (phase 3).
+fn pin_dragged(
+    state: &Rc<Shared>,
+    app: &App,
+    worker: &Rc<Worker>,
+    row: i32,
+    phase: i32,
+    at: impl FnOnce() -> Option<Gps>,
+) {
+    match phase {
+        0 => {
+            LIVE.with(|l| l.borrow_mut().lifted = Some(i64::from(row)));
+            super::show_pins(&state.borrow(), app);
+        }
+        1 => {
+            let words = at().map(gps_words).unwrap_or_default();
+            app.set_map_pin_readout(words.into());
+        }
+        _ => {
+            let lifted = LIVE.with(|l| l.borrow_mut().lifted.take());
+            app.set_map_pin_readout("".into());
+            let key = {
+                let st = state.borrow();
+                lifted
+                    .and_then(|r| st.views.shown.get(r as usize).copied())
+                    .and_then(|c| st.key_of(c))
+            };
+            let at = if phase == 2 { at() } else { None };
+            if let (Some(key), Some(at)) = (key, at) {
+                meta_on_keys(
+                    state,
+                    app,
+                    worker,
+                    vec![key],
+                    Change::Position(Position::Set(at)),
+                );
+            }
+            super::show_pins(&state.borrow(), app);
+        }
+    }
 }
 
 /// The drag let go of, over the map at `at` or elsewhere (None): the
@@ -237,6 +317,31 @@ mod tests {
         crate::testing::drag(&app, &[(x, y), (x + 30.0, y - 2.0), (x + 200.0, y - 5.0)]);
         settle(&app);
         assert_eq!(*told.borrow(), [], "along the strip");
+    }
+
+    #[test]
+    fn a_pin_dragged_moves_its_frame_alone_and_esc_calls_it_off() {
+        let (app, state, worker) = open(3, 3);
+        let there = Gps::new(-33.85, 151.2, None).unwrap();
+        pin_dragged(&state, &app, &worker, 1, 0, || None);
+        pin_dragged(&state, &app, &worker, 1, 2, || Some(there));
+        assert_eq!(
+            positions(&state, 3),
+            [Position::Camera, Position::Set(there), Position::Camera]
+        );
+        // Called off: nothing.
+        pin_dragged(&state, &app, &worker, 2, 0, || None);
+        app.set_map_pin_dragging(true);
+        settle(&app);
+        press(&app, Pressed::Escape);
+        assert!(!app.get_map_pin_dragging());
+        assert_eq!(positions(&state, 3)[2], Position::Camera);
+        assert!(LIVE.with(|l| l.borrow().lifted.is_none()));
+        // The lock, kept.
+        let was = app.get_map_locked();
+        app.invoke_map_lock_toggled();
+        assert_eq!(app.get_map_locked(), !was);
+        app.invoke_map_lock_toggled();
     }
 
     #[test]

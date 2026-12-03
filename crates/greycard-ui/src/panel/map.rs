@@ -46,6 +46,8 @@ pub(crate) struct Kept {
     pub(crate) free: bool,
     /// The view last shown: "street", "satellite" or "hybrid".
     pub(crate) view: String,
+    /// The pins stay put: a press on one does not drag it (Ctrl+K).
+    pub(crate) locked: bool,
 }
 
 impl Default for Kept {
@@ -53,6 +55,7 @@ impl Default for Kept {
         Kept {
             free: false,
             view: "street".into(),
+            locked: false,
         }
     }
 }
@@ -93,6 +96,9 @@ struct Live {
     /// METADATA's Show on map asked for the chosen frames in view, done
     /// once the map has its pins.
     centre: bool,
+    /// The row whose pin is being dragged, left off the map's pins
+    /// while it is drawn at the pointer.
+    lifted: Option<i64>,
 }
 
 thread_local! {
@@ -110,6 +116,7 @@ thread_local! {
         read: HashMap::new(),
         reading: false,
         centre: false,
+        lifted: None,
     });
 }
 
@@ -158,6 +165,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
         l.state = Rc::downgrade(state);
     });
     app.set_map_view(LIVE.with(|l| l.borrow().kept.view.clone()).into());
+    app.set_map_locked(LIVE.with(|l| l.borrow().kept.locked));
     app.set_map_free_hosts(LIVE.with(|l| l.borrow().provider.name.clone()).into());
 
     {
@@ -490,7 +498,7 @@ fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
     };
     let chosen = chosen_frames(st);
     let mut unread = Vec::new();
-    let pins = LIVE.with(|l| {
+    let pins: Vec<Pin> = LIVE.with(|l| {
         let l = l.borrow();
         files
             .iter()
@@ -534,6 +542,8 @@ fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
     if !unread.is_empty() {
         read_later(app, unread);
     }
+    let lifted = LIVE.with(|l| l.borrow().lifted);
+    let pins: Vec<Pin> = pins.into_iter().filter(|p| Some(p.id) != lifted).collect();
     (pins, unplaced)
 }
 

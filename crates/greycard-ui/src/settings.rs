@@ -1605,6 +1605,7 @@ mod tests {
             map: crate::panel::map::Kept {
                 free: true,
                 view: "hybrid".into(),
+                locked: true,
             },
             match_unchecked: vec![MatchChoice {
                 scope: "/home/x/Pictures/shoot".into(),

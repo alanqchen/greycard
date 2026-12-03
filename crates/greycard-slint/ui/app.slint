@@ -986,6 +986,13 @@ export component App inherits Window {
     in property <int> map-unplaced-count;
     /// The map's "N with no position": the filter to those frames.
     callback map-unplaced-asked();
+    /// The pins' lock and a pin's drag, as `MapSheet` has them.
+    in property <bool> map-locked;
+    callback map-lock-toggled();
+    pure callback map-pin-at(length, length) -> int;
+    callback map-pin-dragged(int, length, length, int);
+    in-out property <bool> map-pin-dragging;
+    in property <string> map-pin-readout;
     function show-on-map() {
         root.map-centre-asked();
         root.workspace-asked("map");
@@ -4245,6 +4252,11 @@ export component App inherits Window {
                 root.frame-drag-cancel();
                 return EventResult.accept;
             }
+            if (chord == "Esc" && root.map-pin-dragging) {
+                root.map-pin-dragging = false;
+                root.map-pin-dragged(-1, 0, 0, 3);
+                return EventResult.accept;
+            }
             // A section's header in hand put back where it was.
             if (chord == "Esc" && SectionDrag.active) {
                 SectionDrag.active = false;
@@ -4558,6 +4570,12 @@ export component App inherits Window {
             // from it, as the other tools' keys.
             if (chord == "Ctrl+L" && root.workspace == "map" && !root.sheet-open()) {
                 root.tool-chosen("location");
+                return EventResult.accept;
+            }
+            // Ctrl+K: the map's pins locked or let move, as Lightroom's
+            // Lock Markers.
+            if (chord == "Ctrl+K" && root.workspace == "map" && !root.sheet-open()) {
+                if (!repeat) { root.map-lock-toggled(); }
                 return EventResult.accept;
             }
             // I: the Info tool's panel, in either module, or the right
@@ -6718,6 +6736,12 @@ export component App inherits Window {
         free-hosts: root.map-free-hosts;
         note: root.map-note;
         unplaced-count: root.map-unplaced-count;
+        locked: root.map-locked;
+        lock-toggled => { root.map-lock-toggled(); keys.focus(); }
+        pin-at(x, y) => { return root.map-pin-at(x, y); }
+        pin-dragged(r, x, y, phase) => { root.map-pin-dragged(r, x, y, phase); }
+        pin-dragging <=> root.map-pin-dragging;
+        pin-readout: root.map-pin-readout;
         unplaced-asked => { root.map-unplaced-asked(); keys.focus(); }
         resized(w, h) => { root.map-resized(w, h); }
         dragged(x, y) => { root.map-dragged(x, y); }

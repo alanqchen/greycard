@@ -29,6 +29,20 @@ export component MapSheet inherits Rectangle {
     /// that filters to them.
     in property <int> unplaced-count;
     callback unplaced-asked();
+    /// The pins stay where they are: a press on one is a click or the
+    /// map's drag, never the pin's (Ctrl+K).
+    in property <bool> locked;
+    callback lock-toggled();
+    /// The row whose pin is drawn at a point, -1 for none: a press
+    /// there drags the pin while the pins are not locked.
+    pure callback pin-at(length, length) -> int;
+    /// A pin's drag: its row, the pointer in the map, and how far it
+    /// has got: 0 begun, 1 moved, 2 let go. Under way while
+    /// `pin-dragging`, which Esc clears to call it off.
+    callback pin-dragged(int, length, length, int);
+    in-out property <bool> pin-dragging;
+    /// The position under a dragged pin, to show under it.
+    in property <string> pin-readout;
 
     /// The map's size, as laid out: it is drawn at this size.
     callback resized(length, length);
@@ -72,6 +86,9 @@ export component MapSheet inherits Rectangle {
         property <bool> drag;
         property <bool> ctrl;
         property <bool> shift;
+        /// The pin pressed, when the pins may move: the press drags it
+        /// and not the map.
+        property <int> pin: -1;
         mouse-cursor: self.pressed && self.drag ? grabbing : grab;
         pointer-event(e) => {
             if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
@@ -80,14 +97,34 @@ export component MapSheet inherits Rectangle {
                 self.drag = false;
                 self.ctrl = e.modifiers.control || e.modifiers.meta;
                 self.shift = e.modifiers.shift;
+                self.pin = root.locked || self.ctrl || self.shift ? -1 : root.pin-at(self.mouse-x, self.mouse-y);
+            }
+            if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && self.pin >= 0 && self.drag) {
+                if (root.pin-dragging) {
+                    root.pin-dragging = false;
+                    root.pin-dragged(self.pin, self.mouse-x, self.mouse-y, 2);
+                }
+                self.pin = -1;
             }
         }
         moved => {
             if (!self.pressed) { return; }
+            let far = abs(self.mouse-x - self.pressed-x) + abs(self.mouse-y - self.pressed-y) > 4px;
+            if (self.pin >= 0) {
+                if (far && !self.drag) {
+                    self.drag = true;
+                    root.pin-dragging = true;
+                    root.pin-dragged(self.pin, self.mouse-x, self.mouse-y, 0);
+                }
+                if (self.drag && root.pin-dragging) {
+                    root.pin-dragged(self.pin, self.mouse-x, self.mouse-y, 1);
+                }
+                return;
+            }
             root.dragged(self.mouse-x - self.last-x, self.mouse-y - self.last-y);
             self.last-x = self.mouse-x;
             self.last-y = self.mouse-y;
-            if (abs(self.mouse-x - self.pressed-x) + abs(self.mouse-y - self.pressed-y) > 4px) {
+            if (far) {
                 self.drag = true;
             }
         }
@@ -99,6 +136,36 @@ export component MapSheet inherits Rectangle {
         scroll-event(e) => {
             root.zoomed(self.mouse-x, self.mouse-y, e.delta-y / 240px);
             return accept;
+        }
+    }
+
+    // A pin on its way: drawn at the pointer as the map draws one, the
+    // map's own hidden meanwhile, with the position it would land at.
+    if root.pin-dragging: Rectangle {
+        x: area.mouse-x - self.width / 2;
+        y: area.mouse-y - self.height / 2;
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: Theme.accent;
+        border-width: 2px;
+        border-color: #ffffff;
+        drop-shadow-blur: 6px;
+        drop-shadow-color: Theme.shadow-md;
+    }
+    if root.pin-dragging && root.pin-readout != "": Rectangle {
+        x: max(0px, min(area.mouse-x - self.width / 2, root.width - self.width));
+        y: area.mouse-y + Theme.space-3;
+        width: pin-words.preferred-width + 2 * Theme.space-2;
+        height: pin-words.preferred-height + 2 * Theme.space-1;
+        border-radius: Theme.radius-sm;
+        background: Theme.over-plate-dense;
+        pin-words := Text {
+            x: Theme.space-2;
+            y: Theme.space-1;
+            text: root.pin-readout;
+            color: #ffffff;
+            font-size: Theme.font-xs;
         }
     }
 
@@ -127,11 +194,11 @@ export component MapSheet inherits Rectangle {
         }
     }
 
-    // Zoom and fit: a plate floating bottom right, clear of the edge and
+    // Zoom, fit and the pins' lock: a plate floating bottom right, clear of the edge and
     // of the credit under it.
     Rectangle {
         width: Theme.control-height-sm + 2 * Theme.space-1;
-        height: 3 * Theme.control-height-sm + 2 * Theme.space-1;
+        height: 4 * Theme.control-height-sm + 2 * Theme.space-1;
         x: parent.width - self.width - Theme.space-3;
         y: parent.height - self.height - Theme.space-3 - 20px;
         border-radius: Theme.radius-md;
@@ -157,6 +224,12 @@ export component MapSheet inherits Rectangle {
                 // The map: every photo with a position in view (F)
                 label: @tr("Fit all");
                 clicked => { root.fit-asked(); }
+            }
+            IconButton {
+                icon: root.locked ? @image-url("../icons/lock.svg") : @image-url("../icons/lock-open.svg");
+                // The map: whether the pins can be dragged to move their photos (Ctrl+K)
+                label: root.locked ? @tr("Unlock pins") : @tr("Lock pins");
+                clicked => { root.lock-toggled(); }
             }
         }
     }

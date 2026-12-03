@@ -250,6 +250,11 @@ pub(crate) const TABLE: &[Group] = &[
                 marked::tr!("Map: toggle the Location tool"),
             ),
             act(
+                "map-lock",
+                &["Ctrl+K"],
+                marked::tr!("Map: lock or unlock the pins"),
+            ),
+            act(
                 "info",
                 &["I"],
                 marked::tr!("Toggle photo info and metadata"),
