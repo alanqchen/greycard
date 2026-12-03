@@ -541,6 +541,7 @@ pub(crate) fn thumb_for(path: &Path, meta: &Meta, marks: (bool, bool)) -> Thumb 
         cropped: false,
         denoised: false,
         collected: false,
+        located: false,
         paired: false,
         behind: false,
         unmade: false,
@@ -669,11 +670,13 @@ pub(crate) fn show_badges(st: &State, app: &App, c: usize) {
     };
     let marks = frame_marks(st, c);
     let (cropped, denoised) = frame_edit_marks(st, c);
+    let located = crate::panel::map::located(st, c);
     let model = app.get_thumbs();
     if let Some(mut t) = model.row_data(row) {
         let was = (
-            t.rating, t.flag, t.label, t.edited, t.exported, t.cropped, t.denoised,
+            t.rating, t.flag, t.label, t.edited, t.exported, t.cropped, t.denoised, t.located,
         );
+        t.located = located;
         t.rating = meta.rating.min(meta::STARS) as i32;
         t.flag = meta.flag.code();
         t.label = meta.label.code();
@@ -685,7 +688,7 @@ pub(crate) fn show_badges(st: &State, app: &App, c: usize) {
         // is not drawn again.
         if was
             != (
-                t.rating, t.flag, t.label, t.edited, t.exported, t.cropped, t.denoised,
+                t.rating, t.flag, t.label, t.edited, t.exported, t.cropped, t.denoised, t.located,
             )
         {
             model.set_row_data(row, t);
@@ -2154,6 +2157,7 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
     }
 
     show_filter(st, app);
+    crate::panel::map::refresh_positions(st);
     crate::panel::map::show_pins(st, app);
     // Under a root that is offline the tile is dimmed, and a picture
     // the cache did not have is no failure of the file's.
@@ -2182,6 +2186,7 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
                 // The cell's own frame, by its file's hash and its
                 // version.
                 collected: crate::panel::collections::collected(st, c),
+                located: crate::panel::map::located(st, c),
                 paired: st.cells[c].version.is_none()
                     && st.views.companions.contains_key(&st.files[file]),
                 kind: st

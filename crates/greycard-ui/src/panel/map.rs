@@ -103,6 +103,10 @@ struct Live {
     lifted: Option<i64>,
     /// The lasso's points so far, in the map's logical pixels.
     lasso: Vec<(f64, f64)>,
+    /// The index's positions for the list's files, by row id, read when
+    /// the list is built and after a pass: what the thumbnails' pin
+    /// marks are read from, the map open or not.
+    indexed: HashMap<i64, Gps>,
 }
 
 thread_local! {
@@ -122,6 +126,7 @@ thread_local! {
         centre: false,
         lifted: None,
         lasso: Vec::new(),
+        indexed: HashMap::new(),
     });
 }
 
@@ -498,6 +503,67 @@ fn restyle(app: &App) {
     });
 }
 
+/// The index's positions for the files of the list, read again: at the
+/// list's build, and after a pass of the index's.
+pub(crate) fn refresh_positions(st: &State) {
+    let mut ids: Vec<i64> = st.views.index_ids.iter().flatten().copied().collect();
+    ids.sort_unstable();
+    ids.dedup();
+    let indexed = match &st.views.index_reader {
+        Some(lib) if !ids.is_empty() => lib.gps_of(&ids).unwrap_or_else(|e| {
+            tracing::warn!("map: positions: {e}");
+            HashMap::new()
+        }),
+        _ => HashMap::new(),
+    };
+    LIVE.with(|l| l.borrow_mut().indexed = indexed);
+}
+
+/// Whether cell `c`'s frame has a position, as far as is known: put on
+/// it by hand, else the camera's from the index or a read of the file.
+pub(crate) fn located(st: &State, c: usize) -> bool {
+    known_position(st, c).is_some()
+}
+
+/// Where cell `c`'s frame was taken, as far as is known without reading
+/// a file: put on it by hand, else the camera's from the index or a
+/// read the map already made.
+pub(crate) fn known_position(st: &State, c: usize) -> Option<Gps> {
+    let file = st.cells.get(c)?.file;
+    match st
+        .sidecars
+        .get(file)
+        .map_or(Position::Camera, |s| s.meta.position)
+    {
+        Position::Set(at) => Some(at),
+        Position::Removed => None,
+        Position::Camera => LIVE.with(|l| {
+            let l = l.borrow();
+            st.views
+                .index_ids
+                .get(file)
+                .copied()
+                .flatten()
+                .and_then(|id| l.indexed.get(&id).copied())
+                .or_else(|| l.read.get(st.files.get(file)?).copied().flatten())
+        }),
+    }
+}
+
+/// Every row's pin mark put out again, where it moved.
+pub(crate) fn show_located(st: &State, app: &App) {
+    let model = app.get_thumbs();
+    for (row, &c) in st.views.shown.iter().enumerate() {
+        let want = located(st, c);
+        if let Some(mut t) = model.row_data(row)
+            && t.located != want
+        {
+            t.located = want;
+            model.set_row_data(row, t);
+        }
+    }
+}
+
 /// The rows' pins: every row of the list whose file has a position, its
 /// id the row, chosen as the row is. Files neither in the index nor
 /// read yet are sent to be read, and come in a later call.
@@ -615,6 +681,7 @@ fn read_later(app: &App, mut paths: Vec<PathBuf>) {
             // has not.
             if let Some(state) = state {
                 crate::panel::words::show_frame_words(&state.borrow(), &app);
+                show_located(&state.borrow(), &app);
             }
         });
     });

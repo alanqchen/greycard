@@ -56,10 +56,17 @@ thread_local! {
 /// shows has moved.
 pub(crate) fn show(st: &State, app: &App) {
     let side = app.get_mini_map_width().round().max(0.0) as u32;
-    let chosen: Vec<Pin> = super::placed(st, app)
-        .0
+    // What is known of the chosen frames' positions, reading no file:
+    // this runs on every move of the selection.
+    let chosen: Vec<Pin> = crate::panel::browser::chosen_frames(st)
         .into_iter()
-        .filter(|p| p.selected)
+        .filter_map(|c| {
+            Some(Pin {
+                id: c as i64,
+                at: super::known_position(st, c)?,
+                selected: true,
+            })
+        })
         .collect();
     let (online, net, style, mix, view) = LIVE.with(|l| {
         let l = l.borrow();

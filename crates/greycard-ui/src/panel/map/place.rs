@@ -279,8 +279,15 @@ mod tests {
                 Position::Camera
             ]
         );
+        // The thumbnails wear the pin mark.
+        let marked = |app: &App| -> Vec<bool> {
+            use slint::Model;
+            app.get_thumbs().iter().map(|t| t.located).collect()
+        };
+        assert_eq!(marked(&app), [true, true, false]);
         app.invoke_undo();
         assert_eq!(positions(&state, 3), [Position::Camera; 3]);
+        assert_eq!(marked(&app), [false; 3]);
         // One not chosen carries itself alone.
         app.invoke_map_frame_drag(2, 0.0, 0.0, false, 0);
         assert_eq!(app.get_frame_drag_count(), 1);
