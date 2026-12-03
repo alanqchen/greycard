@@ -345,6 +345,10 @@ pub struct Context {
     /// they were made faster
     /// ([`Context::use_unoptimized_sharpen_kernels`]).
     sharpen_unoptimized: std::sync::atomic::AtomicBool,
+    /// Whether the CA correction, the local contrast, the dehaze and
+    /// the lens correction run their kernels as they were before they
+    /// were made faster ([`Context::use_unoptimized_shader_kernels`]).
+    shaders_unoptimized: std::sync::atomic::AtomicBool,
     /// At most this many rows of tiles an AMaZE batch for the dual,
     /// where not zero: for the tests
     /// ([`Context::limit_amaze_dual_batches`]).
@@ -450,6 +454,7 @@ impl Context {
             demosaic_frame_rows: std::sync::atomic::AtomicUsize::new(0),
             demosaic_unoptimized: std::sync::atomic::AtomicBool::new(false),
             sharpen_unoptimized: std::sync::atomic::AtomicBool::new(false),
+            shaders_unoptimized: std::sync::atomic::AtomicBool::new(false),
             amaze_dual_tile_rows: std::sync::atomic::AtomicUsize::new(0),
             demosaic_traffic: Default::default(),
             lost: Arc::new(AtomicBool::new(false)),

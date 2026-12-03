@@ -328,6 +328,103 @@ fn vote(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid
     }
 }
 
+// A value as it is, through a step no compiler can see across: its
+// bits and a zero that only the uniform tells (a mosaic is never 2^31
+// across). A chain of additions written out is free to be
+// reassociated where the compiler takes that freedom (Metal's fast
+// math); with this after each addition the sum is added in the order
+// written, as a loop adds it.
+fn pinned(v: f32) -> f32 {
+    return bitcast<f32>(bitcast<u32>(v) ^ (p.size.x >> 31u));
+}
+
+// The split vote's chunk of a tile's interior: its rows, the red or
+// blue sites in them at 56 a row, the sites a thread makes the terms
+// of, and the terms, six a site. Made by `ca::source` from the rows.
+/*@split constants@*/
+
+// The six terms of the tiles' sums at one site of a chunk, into the
+// workgroup's memory: zeros at a site past the tile's interior, which
+// add nothing to a sum that is never a negative zero.
+fn site_terms(s: u32, r0: i32, top: i32, left: i32, rows_end: i32, cols_end: i32) {
+    let rr = r0 + i32(s / 56u);
+    let y = top + rr;
+    // The row's red or blue sites: the parity that is not green,
+    // from the interior's first column.
+    let q = select(0, 1, is_green(y, left + BORDER));
+    let cc = BORDER + q + 2 * i32(s % 56u);
+    let x = left + cc;
+    var terms: array<f32, 6>;
+    if rr < rows_end && cc < cols_end {
+        let deltgrb = cfa(y, x) - g(y, x);
+        let gdiff_v = (g(y + 1, x) - g(y - 1, x))
+            + 0.3 * (g(y + 1, x + 1) - g(y - 1, x + 1) + g(y + 1, x - 1) - g(y - 1, x - 1));
+        let gradwt_v = (rbhpfv(y, x) + 0.5 * (rbhpfv(y, x + 2) + rbhpfv(y, x - 2)))
+            * (grblpfv(y - 2, x) + grblpfv(y + 2, x))
+            / (EPS + 0.1 * (grblpfv(y - 2, x) + grblpfv(y + 2, x)) + rblpfv(y - 2, x) + rblpfv(y + 2, x));
+        terms[0] = gradwt_v * deltgrb * deltgrb;
+        terms[1] = gradwt_v * gdiff_v * deltgrb;
+        terms[2] = gradwt_v * gdiff_v * gdiff_v;
+        let gdiff_h = (g(y, x + 1) - g(y, x - 1))
+            + 0.3 * (g(y + 1, x + 1) - g(y + 1, x - 1) + g(y - 1, x + 1) - g(y - 1, x - 1));
+        let gradwt_h = (rbhpfh(y, x) + 0.5 * (rbhpfh(y + 2, x) + rbhpfh(y - 2, x)))
+            * (grblpfh(y, x - 2) + grblpfh(y, x + 2))
+            / (EPS + 0.1 * (grblpfh(y, x - 2) + grblpfh(y, x + 2)) + rblpfh(y, x - 2) + rblpfh(y, x + 2));
+        terms[3] = gradwt_h * deltgrb * deltgrb;
+        terms[4] = gradwt_h * gdiff_h * deltgrb;
+        terms[5] = gradwt_h * gdiff_h * gdiff_h;
+    } else {
+        terms = array<f32, 6>(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    }
+    split_terms[s * 6u] = terms[0];
+    split_terms[s * 6u + 1u] = terms[1];
+    split_terms[s * 6u + 2u] = terms[2];
+    split_terms[s * 6u + 3u] = terms[3];
+    split_terms[s * 6u + 4u] = terms[4];
+    split_terms[s * 6u + 5u] = terms[5];
+}
+
+// `vote` with its sums split among twelve threads, one a sum: a sum
+// takes one term of the sites of one color, and those are every other
+// row of a chunk, so each of the twelve adds its own in the
+// reference's row-major order and none waits on another. The same
+// terms and the same order of additions as `vote`, whose one thread
+// added all twelve in a loop: that loop was nine tenths of the
+// kernel's time. The additions are written out, since a loop here is
+// guarded each time around and not unrolled, and pinned, so that
+// written out they stay in their order.
+@compute @workgroup_size(256, 1, 1)
+fn vote_split(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+    let tile = wid.y * p.tiles.x + wid.x;
+    let top = i32(wid.y) * STEP - BORDER;
+    let left = i32(wid.x) * STEP - BORDER;
+    let rr1 = min(TS, height() + BORDER - top);
+    let cc1 = min(TS, width() + BORDER - left);
+    let rows_end = rr1 - BORDER;
+    let cols_end = cc1 - BORDER;
+    let t = lid.x;
+    // This thread's sum, of [direction][term][color]: the term, and
+    // the rows of a chunk its color's sites are in, which is the same
+    // in every chunk, a chunk being an even count of rows.
+    let term = t / 2u;
+    let y0 = top + BORDER;
+    let x0 = left + BORDER + select(0, 1, is_green(y0, left + BORDER));
+    let odd_rows = color_index(y0, x0) != (t % 2u);
+    let at = select(0u, 336u, odd_rows) + term;
+    var acc = 0.0;
+    for (var r0 = BORDER; r0 < rows_end; r0 += SPLIT_ROWS) {
+/*@split terms@*/
+        workgroupBarrier();
+        if t < 12u {
+/*@split sums@*/
+        }
+        workgroupBarrier();
+    }
+    if t < 12u {
+        sums[tile * 12u + t] = acc;
+    }
+}
+
 // Green at a red or blue site's optical position, by the tile's
 // bilinear parameters for its color.
 fn gint(y: i32, x: i32, r: TileResample, c: u32) -> f32 {
@@ -511,6 +608,67 @@ fn blur_lines(@builtin(global_invocation_id) gid: vec3<u32>) {
     for (var i = 0; i < n; i++) {
         blur_store(line, i, sum * p.norm);
         sum += blur_src(line, i + radius + 1, n) - blur_src(line, i - radius, n);
+    }
+}
+
+// A blur pass's source and result for `blur_lines_written_out`: a
+// plane read as a texture and a plane written, a bind group a pair.
+@group(0) @binding(10) var blur_in: texture_2d<f32>;
+@group(0) @binding(11) var blur_out: texture_storage_2d<r32float, write>;
+
+// `blur_lines` with the steps of a line's middle written out, eight
+// at a time: there no tap needs its clamp, and eight steps pass under
+// one turn of a loop, which the device's language guards each time
+// around. The ends of a line, and a line too short for a middle, take
+// the steps one at a time. The source is read as a texture and the
+// result written to a plane of its own binding, so no step chooses
+// its planes by the uniform.
+//
+// A step is pinned as `blur_lines` came out of Metal's compiler, which
+// may reassociate: the sample in added to the sum, then the sample out
+// taken from that, where the reference takes the difference of the
+// two first. Pinned the reference's way the result differs from
+// `blur_lines`'s, by up to 1e-5 in the corrected mosaic at half its
+// samples.
+@compute @workgroup_size(64, 1, 1)
+fn blur_lines_written_out(@builtin(global_invocation_id) gid: vec3<u32>) {
+    var lines = i32(p.half.y);
+    var n = i32(p.half.x);
+    // A step along the line, and the line's first sample.
+    var along = vec2<i32>(1, 0);
+    var start = vec2<i32>(0, i32(gid.x));
+    if p.axis != 0u {
+        lines = i32(p.half.x);
+        n = i32(p.half.y);
+        along = vec2<i32>(0, 1);
+        start = vec2<i32>(i32(gid.x), 0);
+    }
+    if i32(gid.x) >= lines {
+        return;
+    }
+    let radius = i32(p.radius);
+    let norm = p.norm;
+    var sum = 0.0;
+    for (var k = -radius; k <= radius; k++) {
+        sum += textureLoad(blur_in, start + along * clamp(k, 0, n - 1), 0).r;
+    }
+    var i = 0;
+    for (; i < min(radius, n); i++) {
+        textureStore(blur_out, start + along * i, vec4<f32>(sum * norm, 0.0, 0.0, 0.0));
+        sum = pinned(pinned(sum + textureLoad(blur_in, start + along * min(i + radius + 1, n - 1), 0).r)
+            - textureLoad(blur_in, start + along * max(i - radius, 0), 0).r);
+    }
+    // The taps of step `i`: `i + radius + 1` in and `i - radius` out.
+    var tap_in = start + along * (i + radius + 1);
+    var tap_out = start + along * (i - radius);
+    var to = start + along * i;
+    for (; i + radius + 8 < n; i += 8) {
+/*@blur steps@*/
+    }
+    for (; i < n; i++) {
+        textureStore(blur_out, start + along * i, vec4<f32>(sum * norm, 0.0, 0.0, 0.0));
+        sum = pinned(pinned(sum + textureLoad(blur_in, start + along * min(i + radius + 1, n - 1), 0).r)
+            - textureLoad(blur_in, start + along * max(i - radius, 0), 0).r);
     }
 }
 
