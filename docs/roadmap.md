@@ -1076,15 +1076,12 @@ as tabs, each with the same frame round its picture (§756).
 - [ ] Metadata presets: creator, rights, contact and location in the
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
-- [ ] The map spike: mln-rs (wgpu backend only, an exact version
-      behind `greycard-map`) drawing a PMTiles style with labels into a
-      texture on Slint's device at the window's rate, on all three
-      platforms; build time and size measured; its result a section of
-      its own, maplibre-native-rs the fallback (§759)
-- [ ] The Map workspace: pins and clusters, a strip frame dropped to
-      place it, copy and remove position, positions in the sidecar and
-      XMP, tiles cached, off until asked. Waits on the spike; asked
-      again 2026-10-19 (issue 30) (§759)
+- [ ] Map: keys of one's own (MapTiler, Stadia, Esri, Google) in the
+      keychain, and Settings › Map: online or off, the provider, the
+      tile cache's size (§799)
+- [ ] Map: cluster counts on the pins, the light theme's styles, the
+      camera kept across runs, search a place, and a GPX track matched
+      to the capture times (§799)
 
 ### The engine
 
