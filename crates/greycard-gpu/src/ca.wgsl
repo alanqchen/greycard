@@ -624,12 +624,12 @@ fn blur_lines(@builtin(global_invocation_id) gid: vec3<u32>) {
 // result written to a plane of its own binding, so no step chooses
 // its planes by the uniform.
 //
-// A step is pinned as `blur_lines` came out of Metal's compiler, which
-// may reassociate: the sample in added to the sum, then the sample out
-// taken from that, where the reference takes the difference of the
-// two first. Pinned the reference's way the result differs from
-// `blur_lines`'s, by up to 1e-5 in the corrected mosaic at half its
-// samples.
+// A step is pinned in the reference's order: the difference of the
+// sample in and the sample out first, then that added to the sum.
+// `blur_lines` came out of Metal's compiler, which may reassociate,
+// with the sample in added to the sum and the sample out taken from
+// that, so on Metal the two differ, by up to 1e-5 in the corrected
+// mosaic at half its samples.
 @compute @workgroup_size(64, 1, 1)
 fn blur_lines_written_out(@builtin(global_invocation_id) gid: vec3<u32>) {
     var lines = i32(p.half.y);
@@ -655,8 +655,8 @@ fn blur_lines_written_out(@builtin(global_invocation_id) gid: vec3<u32>) {
     var i = 0;
     for (; i < min(radius, n); i++) {
         textureStore(blur_out, start + along * i, vec4<f32>(sum * norm, 0.0, 0.0, 0.0));
-        sum = pinned(pinned(sum + textureLoad(blur_in, start + along * min(i + radius + 1, n - 1), 0).r)
-            - textureLoad(blur_in, start + along * max(i - radius, 0), 0).r);
+        sum = pinned(sum + pinned(textureLoad(blur_in, start + along * min(i + radius + 1, n - 1), 0).r
+            - textureLoad(blur_in, start + along * max(i - radius, 0), 0).r));
     }
     // The taps of step `i`: `i + radius + 1` in and `i - radius` out.
     var tap_in = start + along * (i + radius + 1);
@@ -667,8 +667,8 @@ fn blur_lines_written_out(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
     for (; i < n; i++) {
         textureStore(blur_out, start + along * i, vec4<f32>(sum * norm, 0.0, 0.0, 0.0));
-        sum = pinned(pinned(sum + textureLoad(blur_in, start + along * min(i + radius + 1, n - 1), 0).r)
-            - textureLoad(blur_in, start + along * max(i - radius, 0), 0).r);
+        sum = pinned(sum + pinned(textureLoad(blur_in, start + along * min(i + radius + 1, n - 1), 0).r
+            - textureLoad(blur_in, start + along * max(i - radius, 0), 0).r));
     }
 }
 

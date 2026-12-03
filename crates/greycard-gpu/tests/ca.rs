@@ -791,10 +791,10 @@ fn a_synthetic_mosaic_matches_the_reference() {
 /// against its steps written out. The vote's terms and the order of
 /// its additions are the same, so its sums are the same to the bit or
 /// to what a device's compiler makes of a loop and of the same loop
-/// written out; the blur's running sum is pinned to what Metal made of
-/// the loop, the sample in added before the sample out is taken, where
-/// a compiler that keeps the loop as written takes their difference
-/// first, a last bit of a factor near one. Sizes where the tiles hang
+/// written out; the blur's running sum is pinned to the reference's
+/// order, the difference of the sample in and the sample out taken
+/// first, where Metal made the loop add the sample in before it took
+/// the sample out, a last bit of a factor near one. Sizes where the tiles hang
 /// off the edges and a chunk of the split vote is cut short.
 #[test]
 fn the_kernels_as_they_were_give_the_same_mosaic() {

@@ -46,10 +46,11 @@
 //! sums add their terms in the reference's order, each term rounded
 //! to single before the add as the reference rounds it. The blur is
 //! the reference's running sum with no multiply to fuse, a sample in
-//! and a sample out a step; its written-out step adds the sample in
-//! before it takes the sample out, which is what Metal's compiler made
-//! of the loop, where the reference takes the difference of the two
-//! first: a last bit of a factor near one. A last bit in a sum could move a tile across the variance
+//! and a sample out a step; its written-out step takes the difference
+//! of the two first and adds that to the sum, as the reference does,
+//! where Metal's compiler made the loop add the sample in before it
+//! took the sample out: a last bit of a factor near one. A last bit
+//! in a sum could move a tile across the variance
 //! gate, and a last bit in a resampled value could flip one of the
 //! reference's per-pixel guards (which sample wins, whether the
 //! correction overshot), and there the difference is a step and not
@@ -170,7 +171,7 @@ fn source() -> String {
     // Eight steps of a blur line's middle: a sample in and a sample out
     // each, the sum pinned after it.
     let step = "            textureStore(blur_out, to, vec4<f32>(sum * norm, 0.0, 0.0, 0.0));\n\
-                \x20           sum = pinned(pinned(sum + textureLoad(blur_in, tap_in, 0).r) - textureLoad(blur_in, tap_out, 0).r);\n\
+                \x20           sum = pinned(sum + pinned(textureLoad(blur_in, tap_in, 0).r - textureLoad(blur_in, tap_out, 0).r));\n\
                 \x20           to += along;\n\
                 \x20           tap_in += along;\n\
                 \x20           tap_out += along;\n";
