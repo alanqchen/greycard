@@ -751,17 +751,30 @@ impl Context {
     /// submit after each, so the queue's staging copies do not pile
     /// up to the frame's whole size.
     pub(crate) fn upload_mosaic(&self, texture: &wgpu::Texture, samples: &[f32], w: u32, h: u32) {
+        self.upload_mosaic_rows(texture, samples, w, 0, h as usize);
+    }
+
+    /// Rows `from..to` of the mosaic into its texture, as
+    /// [`Context::upload_mosaic`] sends the whole of it.
+    pub(crate) fn upload_mosaic_rows(
+        &self,
+        texture: &wgpu::Texture,
+        samples: &[f32],
+        w: u32,
+        from: usize,
+        to: usize,
+    ) {
         let band = ((32usize << 20) / (w as usize * 4)).max(1);
         let probe_started = std::time::Instant::now();
         let _probe = Deferred(move || {
             crate::probe::add(
                 "upload write",
                 probe_started.elapsed().as_secs_f64(),
-                u64::from(w) * u64::from(h) * 4,
+                u64::from(w) * (to - from) as u64 * 4,
             );
         });
-        for y0 in (0..h as usize).step_by(band) {
-            let rows = band.min(h as usize - y0);
+        for y0 in (from..to).step_by(band) {
+            let rows = band.min(to - y0);
             self.queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
                     texture,

@@ -349,7 +349,15 @@ impl Context {
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
         });
-        self.upload_mosaic(&mosaic, samples, w, h);
+        // The mosaic goes up ahead of the batch that first reads each
+        // of its rows (`submit`), so the first batch runs while the
+        // rest is on its way; all of it here for the kernels as they
+        // were.
+        let uploaded = std::cell::Cell::new(0usize);
+        if params.before != 0 {
+            self.upload_mosaic(&mosaic, samples, w, h);
+            uploaded.set(height);
+        }
         self.count_demosaic_traffic(false, (samples.len() * 4 + ring.len() * 4) as u64);
         let buffer = |label: &str, size: u64, usage: wgpu::BufferUsages| {
             self.device.create_buffer(&wgpu::BufferDescriptor {
@@ -444,6 +452,13 @@ impl Context {
         let submit = |b: usize| {
             let tiles = (per_batch.min(down - b * per_batch) as u64 * across) as u32;
             let (y0, rows) = rows_of(b);
+            // The batch's tiles read their margin past its rows, and
+            // reflect only into rows a batch before has sent.
+            let reach = (y0 + rows + MARGIN).min(height);
+            if uploaded.get() < reach {
+                self.upload_mosaic_rows(&mosaic, samples, w, uploaded.get(), reach);
+                uploaded.set(reach);
+            }
             let slot = uniforms.push(
                 &self.queue,
                 &Params {
