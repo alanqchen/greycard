@@ -22,6 +22,8 @@ name: Windows on ARM package
 
 on:
   workflow_dispatch:
+  # Called by main-packages.yml, the fork's builds of main.
+  workflow_call:
 
 # actions: read, for SignPath's step, as in release.yml.
 permissions:

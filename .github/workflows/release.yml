@@ -197,6 +197,11 @@ jobs:
     permissions:
       contents: read
       actions: read
+    # Whether the Mac legs are signed and notarized: only with the
+    # secrets. Without them (a fork) the app is signed ad hoc and its
+    # files are named -unsigned, so nobody takes one for the other.
+    env:
+      MAC_SIGNING: ${{ secrets.MACOS_CERT_P12 != '' && secrets.NOTARY_KEY != '' }}
     # package.sh is /bin/sh, and the Windows runner's default shell is
     # PowerShell; Git Bash is there under this name and brings the tar,
     # find and sort the script asks for.
@@ -405,7 +410,7 @@ jobs:
       # names them. The partition list lets codesign use the key
       # without the dialog a runner has nobody to click.
       - name: Signing keychain
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && env.MAC_SIGNING == 'true'
         env:
           CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
           CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
@@ -517,6 +522,22 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: scripts/package.sh "$VERSION"
 
+      # An unsigned Mac leg's tarball and disk image renamed
+      # greycard-<version>-<arch>-macos-unsigned; every other leg's
+      # names are as package.sh wrote them. The steps below take the
+      # suffix from here.
+      - name: Unsigned Mac names
+        id: names
+        env:
+          BASE: target/dist/greycard-${{ needs.version.outputs.version }}-${{ matrix.package }}
+        run: |
+          if [ "$RUNNER_OS" = macOS ] && [ "$MAC_SIGNING" != true ]; then
+            echo "::warning::no MACOS_CERT_P12 or NOTARY_KEY secret; the Mac app is signed ad hoc, not notarized, and named -unsigned"
+            mv "$BASE.tar.gz" "$BASE-unsigned.tar.gz"
+            mv "$BASE.dmg" "$BASE-unsigned.dmg"
+            echo "suffix=-unsigned" >> "$GITHUB_OUTPUT"
+          fi
+
       # The compiler, pinned and checked; scripts/inno-setup.ps1 says
       # which and why. Before signing, which compiles once for the
       # uninstaller.
@@ -554,7 +575,7 @@ jobs:
 
       - name: What is in the package
         env:
-          ARCHIVE: target/dist/greycard-${{ needs.version.outputs.version }}-${{ matrix.package }}.${{ matrix.ext }}
+          ARCHIVE: target/dist/greycard-${{ needs.version.outputs.version }}-${{ matrix.package }}${{ steps.names.outputs.suffix }}.${{ matrix.ext }}
         # Git for Windows brings no unzip, so the zip is listed through
         # PowerShell, the same way scripts/zip.ps1 wrote it.
         run: |
@@ -589,7 +610,7 @@ jobs:
         if: runner.os != 'Windows' && matrix.package != 'aarch64-linux'
         with:
           name: package-${{ matrix.package }}
-          path: target/dist/greycard-${{ needs.version.outputs.version }}-${{ matrix.package }}.${{ matrix.ext }}
+          path: target/dist/greycard-${{ needs.version.outputs.version }}-${{ matrix.package }}${{ steps.names.outputs.suffix }}.${{ matrix.ext }}
           if-no-files-found: error
           # The release below is the copy that matters; this one only
           # has to outlive the workflow run.
@@ -669,7 +690,7 @@ jobs:
       - name: What is in the disk image
         if: runner.os == 'macOS'
         env:
-          DMG: target/dist/greycard-${{ needs.version.outputs.version }}-${{ matrix.package }}.dmg
+          DMG: target/dist/greycard-${{ needs.version.outputs.version }}-${{ matrix.package }}${{ steps.names.outputs.suffix }}.dmg
         run: |
           hdiutil verify "$DMG"
           mnt=$(mktemp -d)
@@ -680,7 +701,10 @@ jobs:
           test -f "$mnt/.DS_Store"
           test -f "$mnt/.background/background.tiff"
           test -f "$mnt/greycard.app/Contents/Resources/THIRD-PARTY-NOTICES"
-          spctl --assess --type execute --verbose=2 "$mnt/greycard.app"
+          # Gatekeeper refuses an ad hoc signature by design.
+          if [ "$MAC_SIGNING" = true ]; then
+            spctl --assess --type execute --verbose=2 "$mnt/greycard.app"
+          fi
           "$mnt/greycard.app/Contents/MacOS/greycard" --version
           hdiutil detach -quiet "$mnt"
 
@@ -688,7 +712,7 @@ jobs:
         if: runner.os == 'macOS'
         with:
           name: package-${{ matrix.package }}-dmg
-          path: target/dist/greycard-${{ needs.version.outputs.version }}-${{ matrix.package }}.dmg
+          path: target/dist/greycard-${{ needs.version.outputs.version }}-${{ matrix.package }}${{ steps.names.outputs.suffix }}.dmg
           if-no-files-found: error
           retention-days: 7
 

@@ -16,6 +16,8 @@ name: Intel Mac package
 
 on:
   workflow_dispatch:
+  # Called by main-packages.yml, the fork's builds of main.
+  workflow_call:
 
 permissions:
   contents: read
@@ -28,6 +30,10 @@ jobs:
   package:
     name: x86_64-macos package
     runs-on: macos-15-intel
+    env:
+      # Set only when the secrets are, so the steps that need them skip
+      # (a fork has none: its app is signed ad hoc).
+      MAC_SIGNING: ${{ secrets.MACOS_CERT_P12 != '' && secrets.NOTARY_KEY != '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -90,9 +96,14 @@ jobs:
             fi
           done
 
+      - name: Unsigned
+        if: env.MAC_SIGNING != 'true'
+        run: echo "::warning::no MACOS_CERT_P12 or NOTARY_KEY secret; the app is signed ad hoc and not notarized"
+
       # As in release.yml, so a tester's download opens past
       # Gatekeeper.
       - name: Signing keychain
+        if: env.MAC_SIGNING == 'true'
         env:
           CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
           CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
@@ -162,7 +173,10 @@ jobs:
           test -f "$mnt/.DS_Store"
           test -f "$mnt/.background/background.tiff"
           test -f "$mnt/greycard.app/Contents/Resources/THIRD-PARTY-NOTICES"
-          spctl --assess --type execute --verbose=2 "$mnt/greycard.app"
+          # Gatekeeper refuses an ad hoc signature by design.
+          if [ "$MAC_SIGNING" = true ]; then
+            spctl --assess --type execute --verbose=2 "$mnt/greycard.app"
+          fi
           "$mnt/greycard.app/Contents/MacOS/greycard" --version
           hdiutil detach -quiet "$mnt"
 

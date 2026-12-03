@@ -14,6 +14,8 @@ name: ARM64 Linux package
 
 on:
   workflow_dispatch:
+  # Called by main-packages.yml, the fork's builds of main.
+  workflow_call:
 
 permissions:
   contents: read
