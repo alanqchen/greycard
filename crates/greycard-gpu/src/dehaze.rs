@@ -20,7 +20,12 @@
 //! [`Reduced`] copy; the reference's [`Reduced::model`] on that; and
 //! the apply here from the model's two planes and its taps
 //! ([`Context::dehaze`]). The sums are added in the reference's order,
-//! one invocation a block, so on the same pixels the reduced copy,
+//! one invocation a block (the additions written out for the
+//! picture's reduction factor, [`sums_source`], since a loop in the
+//! shader is guarded every time around and not unrolled; the kernel
+//! that loops stays behind
+//! [`Context::use_unoptimized_shader_kernels`]), so on the same pixels
+//! the reduced copy,
 //! and with it the airlight and the whole model, is the reference's to
 //! the bit; the apply agrees with the reference's to rounding, since
 //! its divisions are not correctly rounded here and a device may fuse
@@ -76,11 +81,33 @@ struct Tap {
 /// The apply's workgroup, the shader's: a pair of stats a workgroup.
 const GROUP: u32 = 16;
 
+/// `dehaze_sums.wgsl` made for one reduction factor: a block's
+/// additions written out, along each row and the rows in order.
+fn sums_source(factor: u32) -> String {
+    use std::fmt::Write;
+    let mut sums = String::new();
+    for dy in 0..factor {
+        for dx in 0..factor {
+            writeln!(sums, "    s = pinned(s + taken(x0 + {dx}u, y0 + {dy}u));")
+                .expect("writing to a string");
+        }
+    }
+    include_str!("dehaze_sums.wgsl")
+        .replace("/*@factor@*/", &format!("const FACTOR: u32 = {factor}u;"))
+        .replace("/*@sums@*/", sums.trim_end())
+}
+
 /// The op's pipelines, built once per device.
 pub(crate) struct Pipelines {
     sums_layout: wgpu::BindGroupLayout,
     apply_layout: wgpu::BindGroupLayout,
+    /// The block sums as they were, a loop over the block:
+    /// [`Context::use_unoptimized_shader_kernels`].
     block_sums: wgpu::ComputePipeline,
+    /// The block sums with a block's additions written out, one a
+    /// reduction factor, each made when a run first asks for it: a
+    /// picture's size fixes its factor.
+    sums_made: std::sync::Mutex<std::collections::HashMap<u32, wgpu::ComputePipeline>>,
     apply_half: wgpu::ComputePipeline,
     apply_full: wgpu::ComputePipeline,
     /// Stand-ins for the output a run does not write.
@@ -145,6 +172,7 @@ impl Pipelines {
         };
         Self {
             block_sums: pipeline(device, &module, &sums_pl, "block_sums"),
+            sums_made: Default::default(),
             apply_half: pipeline(device, &module, &apply_pl, "apply_half"),
             apply_full: pipeline(device, &module, &apply_pl, "apply_full"),
             spare_half: spare("dehaze spare half", Rgba16Float),
@@ -157,6 +185,30 @@ impl Pipelines {
             sums_layout,
             apply_layout,
         }
+    }
+}
+
+impl Pipelines {
+    /// The block sums made for `factor`, made now if this is the first
+    /// run to ask.
+    fn sums_for(&self, device: &wgpu::Device, factor: u32) -> wgpu::ComputePipeline {
+        let mut made = self.sums_made.lock().unwrap_or_else(|e| e.into_inner());
+        made.entry(factor)
+            .or_insert_with(|| {
+                crate::probe::time("dehaze: block sums made for a factor", 0, || {
+                    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                        label: Some("dehaze block sums, a factor"),
+                        source: wgpu::ShaderSource::Wgsl(sums_source(factor).into()),
+                    });
+                    let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                        label: Some("dehaze block sums"),
+                        bind_group_layouts: &[Some(&self.sums_layout)],
+                        ..Default::default()
+                    });
+                    pipeline(device, &module, &layout, "block_sums")
+                })
+            })
+            .clone()
     }
 }
 
@@ -209,13 +261,18 @@ impl Context {
                     },
                 ],
             });
+            let block_sums = if self.shaders_unoptimized() {
+                self.dehaze.block_sums.clone()
+            } else {
+                self.dehaze.sums_for(&self.device, factor)
+            };
             let mut encoder = self.encoder("dehaze block sums");
-            {
-                let mut pass = encoder.begin_compute_pass(&Default::default());
-                pass.set_pipeline(&self.dehaze.block_sums);
+            self.probe_settle("dehaze: wait for what came before")?;
+            self.kernel(&mut encoder, "dehaze: block_sums", |pass| {
+                pass.set_pipeline(&block_sums);
                 pass.set_bind_group(0, &group, &[]);
                 pass.dispatch_workgroups(groups(gw, GROUP), groups(gh, GROUP), 1);
-            }
+            })?;
             self.queue.submit(Some(encoder.finish()));
             self.read_buffer(&buffer, 0, len)
         })?;
@@ -415,15 +472,15 @@ impl Context {
             ],
         });
         let mut encoder = self.encoder("dehaze apply");
-        {
-            let mut pass = encoder.begin_compute_pass(&Default::default());
+        self.probe_settle("dehaze: wait for what came before")?;
+        self.kernel(&mut encoder, "dehaze: apply", |pass| {
             pass.set_pipeline(match out {
                 Output::Half(_) => &p.apply_half,
                 Output::Full(_) => &p.apply_full,
             });
             pass.set_bind_group(0, &group, &[]);
             pass.dispatch_workgroups(gx, gy, 1);
-        }
+        })?;
         self.queue.submit(Some(encoder.finish()));
         // The pairs, summed as the reference sums its rows, in f64.
         let pairs = self.read_buffer(&partial, 0, partial_len)?;
@@ -455,6 +512,27 @@ mod tests {
         )
         .validate(&module)
         .unwrap_or_else(|e| panic!("dehaze.wgsl: {e:?}"));
+    }
+
+    /// The block sums made for a factor parse and validate, from one
+    /// to the eleven of the longest side a device is asked for.
+    #[test]
+    fn the_block_sums_made_for_a_factor_parse_and_validate() {
+        for factor in 1..=11 {
+            let source = super::sums_source(factor);
+            let module = naga::front::wgsl::parse_str(&source).unwrap_or_else(|e| {
+                panic!(
+                    "dehaze_sums.wgsl at {factor}:\n{}",
+                    e.emit_to_string(&source)
+                )
+            });
+            naga::valid::Validator::new(
+                naga::valid::ValidationFlags::all(),
+                naga::valid::Capabilities::all(),
+            )
+            .validate(&module)
+            .unwrap_or_else(|e| panic!("dehaze_sums.wgsl at {factor}: {e:?}"));
+        }
     }
 
     /// The uniform's and the taps' fields sit where the WGSL structs

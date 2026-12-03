@@ -429,6 +429,43 @@ fn a_hazy_picture_matches_the_reference() {
     }
 }
 
+/// The block sums as they were before they were made faster
+/// ([`Context::use_unoptimized_shader_kernels`]), a loop over a block,
+/// against a block's additions written out: the same pixels added in
+/// the same order, so the same sums to the bit on a device that adds
+/// exactly. Factors of one, two and five, sides that are no multiple
+/// of the factor, and so blocks cut short by both edges.
+#[test]
+fn the_block_sums_as_they_were_are_the_same() {
+    let Some(ctx) = context() else {
+        return;
+    };
+    for (w, h) in [(256, 160), (1601, 401), (7001, 123)] {
+        let image = hazy(w, h, [0.95, 0.85, 0.70], 3);
+        let uploaded = ctx.upload(&image).expect("uploads");
+        ctx.use_unoptimized_shader_kernels(true);
+        let before = ctx.dehaze_reduced(&uploaded).expect("the block sums");
+        ctx.use_unoptimized_shader_kernels(false);
+        let after = ctx.dehaze_reduced(&uploaded).expect("the block sums");
+        assert_eq!(before.grid(), after.grid());
+        let differing = before
+            .means()
+            .iter()
+            .zip(after.means())
+            .filter(|(a, b)| a.to_bits() != b.to_bits())
+            .count();
+        if adds_exactly(&ctx) {
+            assert_eq!(differing, 0, "{w}x{h}: means differ in their bits");
+        }
+        for (i, (a, b)) in before.means().iter().zip(after.means()).enumerate() {
+            assert!(
+                (a - b).abs() <= 1e-5 * a.abs().max(1e-3),
+                "{w}x{h}: mean {i} is {a} as it was and {b} now"
+            );
+        }
+    }
+}
+
 /// The sizes at the edges of the reduction: a single pixel, sides
 /// shorter than a block, a long edge either side of the first
 /// reduction (1536 at factor one, 1537 at two), a long edge just past
