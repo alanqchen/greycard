@@ -35,6 +35,10 @@ mod masks_was;
 pub(crate) mod minify;
 mod osharp;
 mod peaking;
+#[cfg(test)]
+mod plain_speed_tests;
+#[cfg(test)]
+mod plain_was;
 pub mod reduce;
 #[cfg(test)]
 mod reduced_tests;
