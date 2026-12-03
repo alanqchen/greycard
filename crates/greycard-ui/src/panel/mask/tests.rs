@@ -5076,3 +5076,66 @@ fn a_learned_shape_that_finds_nothing_is_taken_out_again() {
     assert!(!retract(&mut state.borrow_mut(), &app, (id, 3), &subject));
     assert_eq!(joins(&state).len(), 4);
 }
+
+/// Another file chosen while a picture with a learned mask is on
+/// screen: the picture is held under its own edit until the next
+/// develop lands, and is drawn meanwhile with the mask it had. The
+/// rasters went with the file the worker was sent, so the held picture
+/// lost its mask and the viewport asked for it again, of the file
+/// opening, which has no such mask: a model's seconds spent on nothing
+/// and its words on the progress plate. The next file's own mask under
+/// the same key is still asked for, and never drawn with the last's.
+#[test]
+fn a_held_picture_keeps_its_learned_mask_and_asks_for_none() {
+    let app = window(1);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
+    let mut st = state.borrow_mut();
+    let st = &mut *st;
+    let sky = Shape::of_kind("Sky");
+    let mut edit = Edit::default();
+    edit.adjustments.push(greycard_edit::Adjustment {
+        id: 1,
+        name: "Mask 1".into(),
+        enabled: true,
+        mask: greycard_edit::mask::Mask {
+            components: vec![greycard_edit::mask::Component {
+                shape: sky.clone(),
+                ..Default::default()
+            }],
+            invert: false,
+            ..Default::default()
+        },
+        look: Default::default(),
+        opacity: 1.0,
+    });
+    let _ = crate::panel::browser::open_job(st, 0, edit.clone());
+    st.develop.learned.insert(
+        (1, 0),
+        (
+            sky.clone(),
+            Arc::new(Raster::from_data(1.5, 16, vec![9; 16 * 11])),
+        ),
+    );
+    let (locals, wants) = bake_shown(st, &edit, 1.5, None);
+    assert!(locals[0].rasters[0].is_some() && wants.is_empty());
+
+    // The next file, with no mask: the first is held as it is left.
+    st.develop.held = Some(edit.clone());
+    hold_learned(st);
+    let _ = crate::panel::browser::open_job(st, 1, Edit::default());
+    assert!(st.develop.learned.is_empty(), "the next file's are its own");
+    let (locals, wants) = bake_shown(st, &edit, 1.5, None);
+    assert!(locals[0].rasters[0].is_some(), "the held picture lost it");
+    assert!(wants.is_empty(), "asked of the file opening");
+    ask_for(st, &app, wants);
+    assert!(st.develop.asked.is_empty());
+    assert_eq!(working(st), "");
+
+    // Its develop landed, under an edit with a sky of its own at the
+    // same key: asked for, and not drawn with the last file's.
+    st.develop.held = None;
+    let (locals, wants) = bake_shown(st, &edit, 1.5, None);
+    assert!(locals[0].rasters[0].is_none(), "the last file's sky");
+    assert_eq!(wants, vec![((1, 0), sky)]);
+    assert!(st.develop.held_learned.is_empty());
+}

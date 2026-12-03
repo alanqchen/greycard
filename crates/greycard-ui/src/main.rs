@@ -1124,6 +1124,7 @@ impl State {
                 eye_developed: false,
                 original: Default::default(),
                 held: None,
+                held_learned: HashMap::new(),
                 status_kept: None,
                 view_kept: None,
                 show_mask_kept: None,
