@@ -1,0 +1,23 @@
+[package]
+name = "greycard-map"
+version.workspace = true
+description = "The map module's map: frames' positions as pins on MapLibre tiles, drawn with mln-rs on the window's own wgpu device"
+license = "GPL-3.0-or-later"
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+greycard-core = { path = "../greycard-core" }
+# The renderer: a Rust port of MapLibre Native's core (§759). An exact
+# version, since it is 0.0.x with breaking changes most weeks, and its
+# wgpu backend only: the window's device is a wgpu one, and the native
+# backends would add build time and size for nothing.
+mln-rs = { version = "=0.0.21", default-features = false, features = ["webgpu"] }
+serde_json.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true
