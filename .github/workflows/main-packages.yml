@@ -1,0 +1,283 @@
+# The fork's builds: every push to `main` packages the app for each
+# platform and uploads it as this run's artifacts, for a week, as the
+# package workflows do for a tester. This file is the fork's own and
+# never goes upstream; `master` mirrors upstream and builds nothing.
+#
+# Apple silicon and x86-64 Linux have no package workflow of their own
+# upstream (only release.yml's legs, which are bound to a tag), so they
+# are built here, with release.yml's steps for those two legs less the
+# release. The rest are the package workflows themselves, called:
+# ARM64 Linux, Windows, Windows on ARM and the Intel Mac.
+#
+# Unsigned: the fork has none of the signing secrets. package.sh signs
+# a Mac app ad hoc without MACOS_SIGN_IDENTITY, so on a Mac open it the
+# first time by right-click > Open (or `xattr -dr
+# com.apple.quarantine greycard.app`). Every step that needs a secret
+# skips with a warning when it is not set.
+
+name: Main packages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# actions: read, which the called Windows workflows ask for (SignPath's
+# step), and a caller has to grant what a called workflow asks.
+permissions:
+  contents: read
+  actions: read
+
+# A newer push to main stops the older push's builds.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  package:
+    name: ${{ matrix.package }} package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            package: aarch64-macos
+            host: aarch64-apple-darwin
+          - os: ubuntu-24.04
+            package: x86_64-linux
+            host: x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Set only when the secret is, so the steps that need it skip.
+      MAC_SIGNING: ${{ secrets.MACOS_CERT_P12 != '' && secrets.NOTARY_KEY != '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # As in release.yml: fontconfig and wayland for Slint's backend,
+      # xkbcommon for its keyboard; lcms2 from its crate's own source.
+      - name: Native libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig1-dev libwayland-dev libxkbcommon-dev pkg-config
+
+      - name: Static lcms2
+        run: echo "LCMS2_STATIC=1" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+
+      - name: The toolchain's host is the leg's
+        env:
+          WANTED: ${{ matrix.host }}
+        run: |
+          host=$(rustc -vV | sed -n 's/^host: //p')
+          echo "rustc host: $host"
+          if [ "$host" != "$WANTED" ]; then
+            echo "this package wants a $WANTED toolchain, and rustc's host is $host" >&2
+            exit 1
+          fi
+
+      # Nikon High Efficiency decoding stays out, as out of a release;
+      # see release.yml.
+      - name: No JPEG XS decoder in the dependency tree
+        run: |
+          tree=$(cargo tree --locked -p greycard-ui -p greycard-cli -e features -i rawler)
+          if grep -q jpegxs <<<"$tree"; then
+            echo "rawler's jpegxs feature is on in the build"
+            exit 1
+          fi
+
+      - name: ONNX Runtime library
+        run: scripts/ort-dylib.sh release
+
+      - name: Build
+        run: cargo build --locked --release -p greycard-ui -p greycard-cli
+
+      - name: Nothing of ONNX Runtime or Dawn loaded at exec
+        run: |
+          for bin in target/release/greycard target/release/greycard-ui; do
+            if [ "$RUNNER_OS" = macOS ]; then
+              needed=$(otool -L "$bin")
+            else
+              needed=$(readelf -d "$bin")
+            fi
+            if grep -Eqi 'onnxruntime|webgpu_dawn' <<<"$needed"; then
+              echo "$bin links ONNX Runtime or Dawn at exec:"
+              echo "$needed"
+              exit 1
+            fi
+          done
+
+      - name: No JPEG XS decoder in the binaries
+        run: |
+          for bin in target/release/greycard target/release/greycard-ui; do
+            test -f "$bin"
+            if grep -qa 'JPEG XS' "$bin"; then
+              echo "$bin carries the JPEG XS decoder"
+              exit 1
+            fi
+          done
+
+      - name: Unsigned
+        if: runner.os == 'macOS' && env.MAC_SIGNING != 'true'
+        run: echo "::warning::no MACOS_CERT_P12 or NOTARY_KEY secret; the app is signed ad hoc and not notarized"
+
+      # As in release.yml, when the secrets are there.
+      - name: Signing keychain
+        if: runner.os == 'macOS' && env.MAC_SIGNING == 'true'
+        env:
+          CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          pass=$(openssl rand -hex 24)
+          security create-keychain -p "$pass" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$pass" "$keychain"
+          printf '%s' "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" \
+            -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple: \
+            -k "$pass" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" \
+            $(security list-keychains -d user | tr -d '"')
+          printf '%s' "$NOTARY_KEY" > "$RUNNER_TEMP/notary.p8"
+          xcrun notarytool store-credentials greycard \
+            --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" \
+            --issuer "$NOTARY_ISSUER_ID" --keychain "$keychain"
+          rm "$RUNNER_TEMP/notary.p8"
+          identity=$(security find-identity -v -p codesigning "$keychain" |
+            sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -n 1)
+          if [ -z "$identity" ]; then
+            echo "no Developer ID Application identity in the .p12" >&2
+            exit 1
+          fi
+          {
+            echo "MACOS_SIGN_IDENTITY=$identity"
+            echo "MACOS_NOTARY_PROFILE=greycard"
+            echo "MACOS_NOTARY_KEYCHAIN=$keychain"
+          } >> "$GITHUB_ENV"
+
+      # For package.sh's THIRD-PARTY-NOTICES; see release.yml.
+      - name: cargo-about from the cache
+        id: cargo-about
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/bin/cargo-about
+            ~/.cargo/bin/cargo-about.exe
+          key: cargo-about-0.9.3-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Install cargo-about
+        if: steps.cargo-about.outputs.cache-hit != 'true'
+        run: cargo install cargo-about --locked --version 0.9.3 --features cli
+
+      # No argument: the version is the workspace's, from cargo
+      # metadata, and a build from a git checkout says its commit.
+      - name: Package
+        run: scripts/package.sh
+
+      - name: What is in the package
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: tar tzf target/dist/greycard-*-"$PACKAGE".tar.gz
+
+      # On a Mac the disk image's app is started below.
+      - name: The package starts
+        if: runner.os == 'Linux'
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          stage=$(ls -d target/dist/greycard-*-"$PACKAGE")
+          "$stage/bin/greycard" --version
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: package-${{ matrix.package }}
+          path: target/dist/greycard-*-${{ matrix.package }}.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+      # Mounted and read, so a broken image fails the run rather than
+      # whoever downloads it. Gatekeeper's verdict only for a signed
+      # app: an ad hoc one is refused by design.
+      - name: What is in the disk image
+        if: runner.os == 'macOS'
+        run: |
+          dmg=$(ls target/dist/greycard-*-aarch64-macos.dmg)
+          hdiutil verify "$dmg"
+          mnt=$(mktemp -d)
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mnt" "$dmg"
+          ls -la "$mnt"
+          test -f "$mnt/.DS_Store"
+          test -f "$mnt/.background/background.tiff"
+          test -f "$mnt/greycard.app/Contents/Resources/THIRD-PARTY-NOTICES"
+          codesign --verify --deep --strict --verbose=2 "$mnt/greycard.app"
+          if [ "$MAC_SIGNING" = true ]; then
+            spctl --assess --type execute --verbose=2 "$mnt/greycard.app"
+          fi
+          "$mnt/greycard.app/Contents/MacOS/greycard" --version
+          hdiutil detach -quiet "$mnt"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: runner.os == 'macOS'
+        with:
+          name: package-aarch64-macos-dmg
+          path: target/dist/greycard-*-aarch64-macos.dmg
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: AppImage
+        if: runner.os == 'Linux'
+        run: scripts/appimage.sh
+
+      - name: What is in the AppImage
+        if: runner.os == 'Linux'
+        run: |
+          appimage=$(ls target/dist/greycard-*-linux-x86_64.AppImage)
+          ls -l "$appimage"
+          "./$appimage" --appimage-extract-and-run --version
+          "./$appimage" --appimage-extract-and-run --cli --version
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: runner.os == 'Linux'
+        with:
+          name: package-x86_64-linux-appimage
+          path: target/dist/greycard-*-linux-x86_64.AppImage
+          if-no-files-found: error
+          retention-days: 7
+
+  # The package workflows, each as a tester runs it by hand.
+  aarch64-linux:
+    name: ARM64 Linux
+    uses: ./.github/workflows/aarch64-linux-package.yml
+    secrets: inherit
+
+  x86_64-windows:
+    name: Windows
+    uses: ./.github/workflows/windows-package.yml
+    secrets: inherit
+
+  aarch64-windows:
+    name: Windows on ARM
+    uses: ./.github/workflows/arm-package.yml
+    secrets: inherit
+
+  x86_64-macos:
+    name: Intel Mac
+    uses: ./.github/workflows/intel-package.yml
+    secrets: inherit
