@@ -1614,6 +1614,7 @@ mod tests {
                 view: "hybrid".into(),
                 locked: true,
                 provider: "maptiler".into(),
+                camera: Some([47.6, -122.3, 11.5]),
             },
             match_unchecked: vec![MatchChoice {
                 scope: "/home/x/Pictures/shoot".into(),

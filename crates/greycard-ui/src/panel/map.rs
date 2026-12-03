@@ -54,6 +54,9 @@ pub(crate) struct Kept {
     /// ("maptiler", "stadia"), whose key is in the credential store
     /// and never here.
     pub(crate) provider: String,
+    /// Where the map last looked, `[lat, lon, zoom]`: where it opens
+    /// next run, while any of the photos shown is in view there.
+    pub(crate) camera: Option<[f64; 3]>,
 }
 
 impl Default for Kept {
@@ -63,6 +66,7 @@ impl Default for Kept {
             view: "street".into(),
             locked: false,
             provider: "free".into(),
+            camera: None,
         }
     }
 }
@@ -164,6 +168,7 @@ pub(crate) fn device_ready(instance: &wgpu::Instance, device: &wgpu::Device, que
 /// runs: mln-rs's session and wgpu's device each reach thread-locals as
 /// they drop, which are gone by the time this one's destructor runs.
 pub(crate) fn shut() {
+    keep_camera();
     let (view, gpu) = LIVE.with(|l| {
         let mut l = l.borrow_mut();
         (l.view.take(), l.gpu.take())
@@ -205,6 +210,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
             if shown {
                 ask_consent(&app);
                 show_pins(&state.borrow(), &app);
+            } else {
+                keep_camera();
             }
         });
     }
@@ -397,7 +404,11 @@ fn resized(app: &App, w: f32, h: f32) {
         let wake = waker(app);
         match MapView::new(gpu, w, h, ratio, &style, &l.net, wake) {
             Ok(view) => {
-                if let Err(e) = view.jump(Camera::WORLD) {
+                let opening = l
+                    .kept
+                    .camera
+                    .map_or(Camera::WORLD, |[lat, lon, zoom]| Camera { lat, lon, zoom });
+                if let Err(e) = view.jump(opening) {
                     tracing::warn!("map: {e}");
                 }
                 l.view = Some(view);
@@ -765,7 +776,9 @@ pub(crate) fn show_pins(st: &State, app: &App) {
         }
         let first = !l.fitted && !pins.is_empty();
         l.fitted |= first;
+        // Where the last run left the map, while it shows any of these.
         first
+            && !(l.kept.camera.is_some() && l.view.as_ref().is_some_and(|v| any_in_view(v, &pins)))
     });
     let reading = LIVE.with(|l| l.borrow().reading);
     app.set_map_note(match key_note() {
@@ -793,6 +806,27 @@ pub(crate) fn show_pins(st: &State, app: &App) {
     if fit_now {
         fit(st, app);
     }
+}
+
+/// Whether any of `pins` is drawn inside `view`.
+fn any_in_view(view: &MapView, pins: &[Pin]) -> bool {
+    let (w, h) = view.size();
+    pins.iter().any(|p| {
+        view.point_of(p.at).is_ok_and(|(x, y)| {
+            (0.0..f64::from(w)).contains(&x) && (0.0..f64::from(h)).contains(&y)
+        })
+    })
+}
+
+/// Where the map looks now, kept for the next run.
+fn keep_camera() {
+    let camera = LIVE.with(|l| l.borrow().view.as_ref().and_then(|v| v.camera().ok()));
+    let Some(c) = camera else {
+        return;
+    };
+    let kept = Some([c.lat, c.lon, c.zoom]);
+    LIVE.with(|l| l.borrow_mut().kept.camera = kept);
+    Settings::change(|s| s.map.camera = kept);
 }
 
 /// Every pin in view.
