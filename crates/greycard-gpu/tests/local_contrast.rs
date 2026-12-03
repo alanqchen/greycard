@@ -738,6 +738,49 @@ fn a_device_error_is_an_error_not_a_panic() {
         .expect("the context works after a caught error");
 }
 
+/// The kernels as they were before they were made faster
+/// ([`Context::use_unoptimized_shader_kernels`]) against those that
+/// run now: the box means with their windows written out, and at
+/// Texture's radius a mean in one pass and a guided filter's line in
+/// one. The sums are the same samples in the same order and the
+/// means the same floats, so the pictures are the same to the bit or
+/// to what a device's compiler makes of a loop and of the same loop
+/// written out. A small picture, where Clarity's filter is the exact
+/// one at a radius past the one-pass kernels', a large one through
+/// the grids, and sides that are no multiple of a patch.
+#[test]
+fn the_kernels_as_they_were_give_the_same_picture() {
+    let Some(ctx) = context() else {
+        return;
+    };
+    for (w, h) in [(331, 207), (1217, 400), (2700, 311)] {
+        let image = scene(w, h);
+        for options in [texture(0.6), clarity(-0.5), all(0.4, 0.5, 0.3)] {
+            let run = |unoptimized: bool| {
+                ctx.use_unoptimized_shader_kernels(unoptimized);
+                let mut out = image.clone();
+                let stats = ctx
+                    .local_contrast_image(&mut out, &options, f32::INFINITY)
+                    .expect("the local contrast");
+                ctx.use_unoptimized_shader_kernels(false);
+                (out, stats)
+            };
+            let ((before, before_stats), (after, after_stats)) = (run(true), run(false));
+            assert_eq!(before_stats, after_stats);
+            let a = apart(&before.data, &after.data);
+            println!(
+                "{w}x{h} {options:?}: as they were and now {:.3e} apart (relative {:.3e})",
+                a.max, a.relative
+            );
+            assert!(
+                a.relative <= 1e-5,
+                "{w}x{h} {options:?}: the pictures {:.3e} apart",
+                a.relative
+            );
+        }
+    }
+}
+
 /// The sizes at the edges of the passes: a single pixel, sides
 /// shorter than any window, a row longer than the row pass's tile,
 /// the long edge on either side of the grid's start (2539 takes the

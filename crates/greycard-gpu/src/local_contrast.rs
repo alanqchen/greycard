@@ -20,7 +20,17 @@
 //!
 //! The box means are separable, a pass along the rows and one down
 //! the columns, each reading its window whole from workgroup memory,
-//! never a summed-area table. The result agrees with the reference to
+//! never a summed-area table. The passes that run are made for their
+//! radius, the window's additions written out and pinned in the
+//! loop's order ([`box_source`]): a loop in the shader is guarded
+//! every time around when it is translated for the device and is not
+//! unrolled, and the windows' loops were most of a pass. At Texture's
+//! radius, 8 pixels at most, a patch and its reach fit a workgroup's
+//! memory, so a mean is one pass with no scratch plane between, and a
+//! guided filter's two means and its coefficients are one
+//! ([`fused_source`]). The same sums in the same order either way;
+//! the kernels that loop stay behind
+//! [`Context::use_unoptimized_shader_kernels`]. The result agrees with the reference to
 //! rounding and not to the bit: `log2` and `exp2` differ by device,
 //! and the reference's running sums drift in f32 where a window read
 //! whole does not. The tests hold the pictures to 5e-5 relative of
@@ -103,12 +113,213 @@ const ROW_TILE: u32 = 256;
 const COL_W: u32 = 8;
 const COL_H: u32 = 32;
 
+/// `local_contrast_box.wgsl` made for one radius: a thread's loads and
+/// its window's sum written out, each addition pinned. The tiles are
+/// `box_rows`' and `box_cols`' own; a tile of two or four pixels a
+/// thread was slower at the radii these passes are left with.
+fn box_source(radius: u32) -> String {
+    use std::fmt::Write;
+    let row_reach = ROW_TILE + 2 * radius;
+    let col_cells = COL_W * (COL_H + 2 * radius);
+    let constants = format!(
+        "const RADIUS: i32 = {radius};\n\
+         const ROW_TILE: u32 = {ROW_TILE}u;\n\
+         const ROW_REACH: u32 = {row_reach}u;\n\
+         const COL_W: u32 = {COL_W}u;\n\
+         const COL_H: u32 = {COL_H}u;\n\
+         const COL_CELLS: u32 = {col_cells}u;"
+    );
+    // A thread's share of a reach: its own cell, and each 256th from
+    // it.
+    let loads = |cells: u32, call: &str| {
+        let mut out = String::new();
+        for from in (0..cells).step_by(256) {
+            let call = call.replace("{i}", &format!("t + {from}u"));
+            if from + 256 <= cells {
+                writeln!(out, "    {call}")
+            } else {
+                writeln!(
+                    out,
+                    "    if t < {}u {{\n        {call}\n    }}",
+                    cells - from
+                )
+            }
+            .expect("writing to a string");
+        }
+        out.trim_end().to_string()
+    };
+    // A window's additions, a statement a sample.
+    let window = |cell: &dyn Fn(u32) -> String| {
+        (0..=2 * radius)
+            .map(|k| format!("    sum = pinned(sum + {});\n", cell(k)))
+            .collect::<String>()
+            .trim_end()
+            .to_string()
+    };
+    include_str!("local_contrast_box.wgsl")
+        .replace("/*@constants@*/", &constants)
+        .replace(
+            "/*@row loads@*/",
+            &loads(row_reach, "load_line({i}, x0, y, w);"),
+        )
+        .replace("/*@row sum@*/", &window(&|k| format!("line[t + {k}u]")))
+        .replace(
+            "/*@column loads@*/",
+            &loads(col_cells, "load_column({i}, x0, y0, w, h);"),
+        )
+        .replace(
+            "/*@column sum@*/",
+            &window(&|k| format!("column[(lid.y + {k}u) * COL_W + lid.x]")),
+        )
+}
+
+/// The widest window the one-pass box mean and guided-filter line
+/// take: Texture's radius on the largest picture a device holds. Past
+/// it the reach around a patch outgrows the patch, and the passes stay
+/// two, a scratch plane between.
+const FUSED_TO_RADIUS: u32 = 8;
+
+/// The floats of workgroup memory a kernel may hold: a device's
+/// default limit of 16384 bytes.
+const WORKGROUP_FLOATS: u32 = 4096;
+
+/// The patches a workgroup of the one-pass kernels writes at a radius,
+/// in pixels across and down: the box mean's, then the guided-filter
+/// line's, which holds two arrays of row means and so less of a patch.
+/// The largest of the candidates whose arrays fit a workgroup's memory.
+fn fused_patches(radius: u32) -> ((u32, u32), (u32, u32)) {
+    let fits = |(pw, ph): (u32, u32), row_arrays: u32| {
+        (pw + 2 * radius) * (ph + 2 * radius) + row_arrays * pw * (ph + 2 * radius)
+            <= WORKGROUP_FLOATS
+    };
+    let pick = |row_arrays: u32| {
+        [(32, 32), (32, 16), (16, 16)]
+            .into_iter()
+            .find(|&patch| fits(patch, row_arrays))
+            .expect("a 16 by 16 patch fits at every radius the one-pass kernels take")
+    };
+    (pick(1), pick(2))
+}
+
+/// `local_contrast_fused.wgsl` made for one radius: each thread's share
+/// of every stage and the windows' sums written out.
+fn fused_source(radius: u32) -> String {
+    use std::fmt::Write;
+    let (b, m) = fused_patches(radius);
+    let reach = |(pw, ph): (u32, u32)| (pw + 2 * radius, ph + 2 * radius);
+    let mut constants = format!("const RADIUS: i32 = {radius};\n");
+    for (name, patch) in [("B", b), ("M", m)] {
+        let (sw, sh) = reach(patch);
+        writeln!(
+            constants,
+            "const {name}_PW: u32 = {}u;\nconst {name}_PH: u32 = {}u;\n\
+             const {name}_SW: u32 = {sw}u;\nconst {name}_SRC: u32 = {}u;\n\
+             const {name}_ROWS: u32 = {}u;",
+            patch.0,
+            patch.1,
+            sw * sh,
+            patch.0 * sh
+        )
+        .expect("writing to a string");
+    }
+    // A thread's share of `cells` of a stage: its own, and each 256th
+    // from it.
+    let share = |cells: u32, call: &str| {
+        let mut out = String::new();
+        for from in (0..cells).step_by(256) {
+            let call = call.replace("{i}", &format!("t + {from}u"));
+            if from + 256 <= cells {
+                writeln!(out, "    {call}")
+            } else {
+                writeln!(
+                    out,
+                    "    if t < {}u {{\n        {call}\n    }}",
+                    cells - from
+                )
+            }
+            .expect("writing to a string");
+        }
+        out.trim_end().to_string()
+    };
+    // A window's additions, a statement a sample.
+    let window = |line: &dyn Fn(u32) -> String| {
+        (0..=2 * radius)
+            .map(|k| format!("    {}\n", line(k)))
+            .collect::<String>()
+            .trim_end()
+            .to_string()
+    };
+    let (b_sw, b_sh) = reach(b);
+    let (m_sw, m_sh) = reach(m);
+    include_str!("local_contrast_fused.wgsl")
+        .replace("/*@constants@*/", constants.trim_end())
+        .replace(
+            "/*@box row sum@*/",
+            &window(&|k| format!("sum = pinned(sum + b_src[at + {k}u]);")),
+        )
+        .replace(
+            "/*@box column sum@*/",
+            &window(&|k| format!("sum = pinned(sum + b_rows[o + {}u]);", k * b.0)),
+        )
+        .replace(
+            "/*@box loads@*/",
+            &share(b_sw * b_sh, "box_load({i}, x0, y0);"),
+        )
+        .replace("/*@box rows@*/", &share(b.0 * b_sh, "box_row({i}, x0);"))
+        .replace("/*@box outs@*/", &share(b.0 * b.1, "box_out({i}, x0, y0);"))
+        .replace(
+            "/*@moments row sums@*/",
+            &window(&|k| {
+                format!(
+                    "sum = pinned(sum + m_src[at + {k}u]);\n    \
+                     sum_sq = pinned(sum_sq + pinned(m_src[at + {k}u] * m_src[at + {k}u]));"
+                )
+            }),
+        )
+        .replace(
+            "/*@moments column sums@*/",
+            &window(&|k| {
+                format!(
+                    "sum = pinned(sum + m_rows[o + {0}u]);\n    \
+                     sum_sq = pinned(sum_sq + m_rows_sq[o + {0}u]);",
+                    k * m.0
+                )
+            }),
+        )
+        .replace(
+            "/*@moments loads@*/",
+            &share(m_sw * m_sh, "moments_load({i}, x0, y0);"),
+        )
+        .replace(
+            "/*@moments rows@*/",
+            &share(m.0 * m_sh, "moments_row({i}, x0);"),
+        )
+        .replace(
+            "/*@moments outs@*/",
+            &share(m.0 * m.1, "moments_out({i}, x0, y0);"),
+        )
+}
+
+/// A kernel made for one radius.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum Made {
+    /// `local_contrast_box.wgsl`'s two passes.
+    Rows,
+    Cols,
+    /// `local_contrast_fused.wgsl`'s one-pass box mean and
+    /// guided-filter line.
+    BoxMean,
+    Moments,
+}
+
 /// The op's pipelines, built once per device, and the working planes
 /// kept between runs on a picture of the same size when `keep` is
 /// set.
 pub(crate) struct Pipelines {
     log_layout: wgpu::BindGroupLayout,
     plane_layout: wgpu::BindGroupLayout,
+    /// A source and two results: the one-pass guided-filter line's.
+    moments_layout: wgpu::BindGroupLayout,
     blocks_layout: wgpu::BindGroupLayout,
     coef_layout: wgpu::BindGroupLayout,
     grid_coef_layout: wgpu::BindGroupLayout,
@@ -118,6 +329,10 @@ pub(crate) struct Pipelines {
     log_lum: wgpu::ComputePipeline,
     box_rows: wgpu::ComputePipeline,
     box_cols: wgpu::ComputePipeline,
+    /// The box kernels with their loops written out, one a kind and a
+    /// radius, each made when a run first asks for it: a picture's
+    /// size fixes its radii, so a session makes a handful.
+    made: Mutex<std::collections::HashMap<(Made, u32), wgpu::ComputePipeline>>,
     coefficients: wgpu::ComputePipeline,
     texture_gain: wgpu::ComputePipeline,
     block_sums: wgpu::ComputePipeline,
@@ -157,6 +372,11 @@ impl Pipelines {
             device,
             "local contrast plane",
             &[(0, uniform(true)), (1, SAMPLED), (2, write())],
+        );
+        let moments_layout = layout_at(
+            device,
+            "local contrast moments",
+            &[(0, uniform(true)), (1, SAMPLED), (2, write()), (3, write())],
         );
         let blocks_layout = layout_at(
             device,
@@ -264,6 +484,7 @@ impl Pipelines {
             log_lum: pipeline(device, &module, &log_pl, "log_lum"),
             box_rows: pipeline(device, &module, &plane_pl, "box_rows"),
             box_cols: pipeline(device, &module, &plane_pl, "box_cols"),
+            made: Mutex::new(std::collections::HashMap::new()),
             coefficients: pipeline(device, &module, &coef_pl, "coefficients"),
             texture_gain: pipeline(device, &module, &gain_pl, "texture_gain"),
             block_sums: pipeline(device, &module, &blocks_pl, "block_sums"),
@@ -282,6 +503,7 @@ impl Pipelines {
             ),
             log_layout,
             plane_layout,
+            moments_layout,
             blocks_layout,
             coef_layout,
             grid_coef_layout,
@@ -291,6 +513,34 @@ impl Pipelines {
             keep: AtomicBool::new(keep),
             work: Arc::new(Mutex::new(None)),
         }
+    }
+
+    /// The kernel of `kind` made for `radius`, made now if this is the
+    /// first run to ask.
+    fn made(&self, device: &wgpu::Device, kind: Made, radius: u32) -> wgpu::ComputePipeline {
+        let mut made = self.made.lock().unwrap_or_else(|e| e.into_inner());
+        made.entry((kind, radius))
+            .or_insert_with(|| {
+                crate::probe::time("local: a kernel made for a radius", 0, || {
+                    let (source, entry, bindings) = match kind {
+                        Made::Rows => (box_source(radius), "box_rows", &self.plane_layout),
+                        Made::Cols => (box_source(radius), "box_cols", &self.plane_layout),
+                        Made::BoxMean => (fused_source(radius), "box_mean", &self.plane_layout),
+                        Made::Moments => (fused_source(radius), "moments", &self.moments_layout),
+                    };
+                    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                        label: Some("local contrast, a radius"),
+                        source: wgpu::ShaderSource::Wgsl(source.into()),
+                    });
+                    let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                        label: Some("local contrast, a radius"),
+                        bind_group_layouts: &[Some(bindings)],
+                        ..Default::default()
+                    });
+                    pipeline(device, &module, &layout, entry)
+                })
+            })
+            .clone()
     }
 
     /// Drop the working planes; see [`Context::release`].
@@ -568,12 +818,12 @@ impl Passes<'_> {
     /// of `size`; `square` sums the squares.
     fn box_mean(
         &self,
-        pass: &mut wgpu::ComputePass<'_>,
+        encoder: &mut wgpu::CommandEncoder,
         (src, tmp, dst): (&wgpu::Texture, &wgpu::Texture, &wgpu::Texture),
         size: [u32; 2],
         radius: u32,
         square: bool,
-    ) {
+    ) -> Result<()> {
         let p = &self.ctx.local_contrast;
         let rows = self.uniforms.push(
             &self.ctx.queue,
@@ -593,12 +843,72 @@ impl Passes<'_> {
                 ..self.base
             },
         );
-        pass.set_pipeline(&p.box_rows);
-        pass.set_bind_group(0, &self.group(src, tmp), &[rows]);
-        pass.dispatch_workgroups(groups(size[0], ROW_TILE), size[1], 1);
-        pass.set_pipeline(&p.box_cols);
-        pass.set_bind_group(0, &self.group(tmp, dst), &[cols]);
-        pass.dispatch_workgroups(groups(size[0], COL_W), groups(size[1], COL_H), 1);
+        // The grids' passes are named apart from the picture's.
+        let full = size == self.base.size;
+        let (rows_name, cols_name) = if full {
+            ("local: box_rows", "local: box_cols")
+        } else {
+            ("local: box_rows, a grid", "local: box_cols, a grid")
+        };
+        if self.ctx.shaders_unoptimized() {
+            self.ctx.kernel(encoder, rows_name, |pass| {
+                pass.set_pipeline(&p.box_rows);
+                pass.set_bind_group(0, &self.group(src, tmp), &[rows]);
+                pass.dispatch_workgroups(groups(size[0], ROW_TILE), size[1], 1);
+            })?;
+            return self.ctx.kernel(encoder, cols_name, |pass| {
+                pass.set_pipeline(&p.box_cols);
+                pass.set_bind_group(0, &self.group(tmp, dst), &[cols]);
+                pass.dispatch_workgroups(groups(size[0], COL_W), groups(size[1], COL_H), 1);
+            });
+        }
+        let made = |kind| p.made(&self.ctx.device, kind, radius);
+        let (box_rows, box_cols) = (made(Made::Rows), made(Made::Cols));
+        self.ctx.kernel(encoder, rows_name, |pass| {
+            pass.set_pipeline(&box_rows);
+            pass.set_bind_group(0, &self.group(src, tmp), &[rows]);
+            pass.dispatch_workgroups(groups(size[0], ROW_TILE), size[1], 1);
+        })?;
+        self.ctx.kernel(encoder, cols_name, |pass| {
+            pass.set_pipeline(&box_cols);
+            pass.set_bind_group(0, &self.group(tmp, dst), &[cols]);
+            pass.dispatch_workgroups(groups(size[0], COL_W), groups(size[1], COL_H), 1);
+        })
+    }
+
+    /// Whether the one-pass kernels take `radius`: it is one they fit
+    /// at, and the kernels are not asked for as they were.
+    fn fused(&self, radius: u32) -> bool {
+        radius <= FUSED_TO_RADIUS && !self.ctx.shaders_unoptimized()
+    }
+
+    /// The box mean of `src` into `dst`, another plane, in one pass.
+    fn box_mean_fused(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        (src, dst): (&wgpu::Texture, &wgpu::Texture),
+        size: [u32; 2],
+        radius: u32,
+    ) -> Result<()> {
+        let slot = self.uniforms.push(
+            &self.ctx.queue,
+            &Params {
+                size,
+                radius,
+                ..self.base
+            },
+        );
+        let ((pw, ph), _) = fused_patches(radius);
+        let box_mean = self
+            .ctx
+            .local_contrast
+            .made(&self.ctx.device, Made::BoxMean, radius);
+        self.ctx
+            .kernel(encoder, "local: box_mean, one pass", |pass| {
+                pass.set_pipeline(&box_mean);
+                pass.set_bind_group(0, &self.group(src, dst), &[slot]);
+                pass.dispatch_workgroups(groups(size[0], pw), groups(size[1], ph), 1);
+            })
     }
 
     /// The reference's `guided_filter` of `input` by itself at full
@@ -607,21 +917,71 @@ impl Passes<'_> {
     /// read.
     fn guided_filter(
         &self,
-        pass: &mut wgpu::ComputePass<'_>,
+        encoder: &mut wgpu::CommandEncoder,
         input: &wgpu::Texture,
         work: &Work,
         size: [u32; 2],
         radius: u32,
         epsilon: f32,
-    ) {
+    ) -> Result<()> {
         let p = &self.ctx.local_contrast;
         let (a, b) = match (work.a.as_ref(), work.b.as_ref()) {
             (Some(a), Some(b)) => (a, b),
             _ => unreachable!("the run's needs made the slope and intercept"),
         };
+        if self.fused(radius) {
+            // The line in every window, from the plane in one pass: the
+            // intercept into the scratch and the slope into `a`. Then
+            // each averaged over the windows, into `b` and into `a`.
+            let view = |t: &wgpu::Texture| t.create_view(&Default::default());
+            let group = self
+                .ctx
+                .device
+                .create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("local contrast moments"),
+                    layout: &p.moments_layout,
+                    entries: &[
+                        wgpu::BindGroupEntry {
+                            binding: 0,
+                            resource: self.uniforms.binding(),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 1,
+                            resource: wgpu::BindingResource::TextureView(&view(input)),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 2,
+                            resource: wgpu::BindingResource::TextureView(&view(&work.tmp)),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 3,
+                            resource: wgpu::BindingResource::TextureView(&view(a)),
+                        },
+                    ],
+                });
+            let slot = self.uniforms.push(
+                &self.ctx.queue,
+                &Params {
+                    size,
+                    radius,
+                    epsilon,
+                    ..self.base
+                },
+            );
+            let (_, (pw, ph)) = fused_patches(radius);
+            let moments = p.made(&self.ctx.device, Made::Moments, radius);
+            self.ctx
+                .kernel(encoder, "local: moments, one pass", |pass| {
+                    pass.set_pipeline(&moments);
+                    pass.set_bind_group(0, &group, &[slot]);
+                    pass.dispatch_workgroups(groups(size[0], pw), groups(size[1], ph), 1);
+                })?;
+            self.box_mean_fused(encoder, (a, b), size, radius)?;
+            return self.box_mean_fused(encoder, (&work.tmp, a), size, radius);
+        }
         // a: the mean; b: the mean of the squares.
-        self.box_mean(pass, (input, &work.tmp, a), size, radius, false);
-        self.box_mean(pass, (input, &work.tmp, b), size, radius, true);
+        self.box_mean(encoder, (input, &work.tmp, a), size, radius, false)?;
+        self.box_mean(encoder, (input, &work.tmp, b), size, radius, true)?;
         // b: the slope; a: the intercept.
         let view = |t: &wgpu::Texture| t.create_view(&Default::default());
         let coef = self
@@ -645,23 +1005,22 @@ impl Passes<'_> {
                     },
                 ],
             });
-        pass.set_pipeline(&p.coefficients);
-        pass.set_bind_group(
-            0,
-            &coef,
-            &[self.uniforms.push(
-                &self.ctx.queue,
-                &Params {
-                    size,
-                    epsilon,
-                    ..self.base
-                },
-            )],
+        let slot = self.uniforms.push(
+            &self.ctx.queue,
+            &Params {
+                size,
+                epsilon,
+                ..self.base
+            },
         );
-        pass.dispatch_workgroups(groups(size[0], 16), groups(size[1], 16), 1);
+        self.ctx.kernel(encoder, "local: coefficients", |pass| {
+            pass.set_pipeline(&p.coefficients);
+            pass.set_bind_group(0, &coef, &[slot]);
+            pass.dispatch_workgroups(groups(size[0], 16), groups(size[1], 16), 1);
+        })?;
         // Each averaged over the windows.
-        self.box_mean(pass, (b, &work.tmp, b), size, radius, false);
-        self.box_mean(pass, (a, &work.tmp, a), size, radius, false);
+        self.box_mean(encoder, (b, &work.tmp, b), size, radius, false)?;
+        self.box_mean(encoder, (a, &work.tmp, a), size, radius, false)
     }
 
     /// The reference's `coarse_guided_filter`'s stages on the grid:
@@ -670,12 +1029,12 @@ impl Passes<'_> {
     /// apply to take back to full size.
     fn coarse_guided_filter(
         &self,
-        pass: &mut wgpu::ComputePass<'_>,
+        encoder: &mut wgpu::CommandEncoder,
         input: &wgpu::Texture,
         grid: &Grid,
         full: [u32; 2],
         epsilon: f32,
-    ) {
+    ) -> Result<()> {
         let p = &self.ctx.local_contrast;
         let view = |t: &wgpu::Texture| t.create_view(&Default::default());
         let size = [grid.width, grid.height];
@@ -708,27 +1067,32 @@ impl Passes<'_> {
                     },
                 ],
             });
-        pass.set_pipeline(&p.block_sums);
-        pass.set_bind_group(
-            0,
-            &blocks,
-            &[self.uniforms.push(
-                &self.ctx.queue,
-                &Params {
-                    size: full,
-                    grid: size,
-                    step: grid.step,
-                    ..self.base
-                },
-            )],
+        let blocks_slot = self.uniforms.push(
+            &self.ctx.queue,
+            &Params {
+                size: full,
+                grid: size,
+                step: grid.step,
+                ..self.base
+            },
         );
-        pass.dispatch_workgroups(groups(size[0], 16), groups(size[1], 16), 1);
+        self.ctx.kernel(encoder, "local: block_sums", |pass| {
+            pass.set_pipeline(&p.block_sums);
+            pass.set_bind_group(0, &blocks, &[blocks_slot]);
+            pass.dispatch_workgroups(groups(size[0], 16), groups(size[1], 16), 1);
+        })?;
         // A window's pixels as a share of its blocks, then the
         // filter's first stages on the grid.
         let r = grid.radius;
-        self.box_mean(pass, (&grid.share, &grid.tmp, &grid.held), size, r, false);
-        self.box_mean(pass, (&grid.mean, &grid.tmp, &grid.mean), size, r, false);
-        self.box_mean(pass, (&grid.sq, &grid.tmp, &grid.sq), size, r, false);
+        self.box_mean(
+            encoder,
+            (&grid.share, &grid.tmp, &grid.held),
+            size,
+            r,
+            false,
+        )?;
+        self.box_mean(encoder, (&grid.mean, &grid.tmp, &grid.mean), size, r, false)?;
+        self.box_mean(encoder, (&grid.sq, &grid.tmp, &grid.sq), size, r, false)?;
         let coef = self
             .ctx
             .device
@@ -766,14 +1130,19 @@ impl Passes<'_> {
                 ..self.base
             },
         );
-        pass.set_pipeline(&p.grid_coefficients);
-        pass.set_bind_group(0, &coef, &[slot]);
-        pass.dispatch_workgroups(groups(size[0], 16), groups(size[1], 16), 1);
-        self.box_mean(pass, (&grid.sq, &grid.tmp, &grid.sq), size, r, false);
-        self.box_mean(pass, (&grid.mean, &grid.tmp, &grid.mean), size, r, false);
-        pass.set_pipeline(&p.grid_divide);
-        pass.set_bind_group(0, &coef, &[slot]);
-        pass.dispatch_workgroups(groups(size[0], 16), groups(size[1], 16), 1);
+        self.ctx
+            .kernel(encoder, "local: grid_coefficients", |pass| {
+                pass.set_pipeline(&p.grid_coefficients);
+                pass.set_bind_group(0, &coef, &[slot]);
+                pass.dispatch_workgroups(groups(size[0], 16), groups(size[1], 16), 1);
+            })?;
+        self.box_mean(encoder, (&grid.sq, &grid.tmp, &grid.sq), size, r, false)?;
+        self.box_mean(encoder, (&grid.mean, &grid.tmp, &grid.mean), size, r, false)?;
+        self.ctx.kernel(encoder, "local: grid_divide", |pass| {
+            pass.set_pipeline(&p.grid_divide);
+            pass.set_bind_group(0, &coef, &[slot]);
+            pass.dispatch_workgroups(groups(size[0], 16), groups(size[1], 16), 1);
+        })
     }
 }
 
@@ -953,11 +1322,10 @@ impl Context {
 
         let mut encoder = self.encoder("local contrast");
         let mut mode = 0;
+        self.probe_settle("local: wait for what came before")?;
         {
-            let mut pass = encoder.begin_compute_pass(&Default::default());
             // The log luminance, once, from the picture before either
             // band.
-            pass.set_pipeline(&p.log_lum);
             let log = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("local contrast log"),
                 layout: &p.log_layout,
@@ -976,19 +1344,23 @@ impl Context {
                     },
                 ],
             });
-            pass.set_bind_group(0, &log, &[uniforms.push(&self.queue, &base)]);
-            pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
+            let slot = uniforms.push(&self.queue, &base);
+            self.kernel(&mut encoder, "local: log_lum", |pass| {
+                pass.set_pipeline(&p.log_lum);
+                pass.set_bind_group(0, &log, &[slot]);
+                pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
+            })?;
             if texture_on {
                 mode |= MODE_TEXTURE;
                 let k = options.texture.clamp(-1.0, 1.0) * reference::TEXTURE_GAIN;
                 passes.guided_filter(
-                    &mut pass,
+                    &mut encoder,
                     &work.log,
                     work,
                     size,
                     texture_radius as u32,
                     reference::TEXTURE_EPSILON,
-                );
+                )?;
                 let gain = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: Some("local contrast gain"),
                     layout: &p.gain_layout,
@@ -1027,13 +1399,12 @@ impl Context {
                         },
                     ],
                 });
-                pass.set_pipeline(&p.texture_gain);
-                pass.set_bind_group(
-                    0,
-                    &gain,
-                    &[uniforms.push(&self.queue, &Params { k, ..base })],
-                );
-                pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
+                let slot = uniforms.push(&self.queue, &Params { k, ..base });
+                self.kernel(&mut encoder, "local: texture_gain", |pass| {
+                    pass.set_pipeline(&p.texture_gain);
+                    pass.set_bind_group(0, &gain, &[slot]);
+                    pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
+                })?;
             }
             if clarity_filter {
                 if clarity_on {
@@ -1042,34 +1413,42 @@ impl Context {
                 // The log is done with: low-passed in place, it is the
                 // top of Clarity's band, and the guided filter of it
                 // the bottom.
-                for _ in 0..2 {
-                    passes.box_mean(
-                        &mut pass,
-                        (&work.log, &work.tmp, &work.log),
-                        size,
-                        texture_radius as u32,
-                        false,
-                    );
+                let radius = texture_radius as u32;
+                if passes.fused(radius) {
+                    // Each mean in one pass: to the scratch and back.
+                    let (log, tmp) = (&work.log, &work.tmp);
+                    passes.box_mean_fused(&mut encoder, (log, tmp), size, radius)?;
+                    passes.box_mean_fused(&mut encoder, (tmp, log), size, radius)?;
+                } else {
+                    for _ in 0..2 {
+                        passes.box_mean(
+                            &mut encoder,
+                            (&work.log, &work.tmp, &work.log),
+                            size,
+                            radius,
+                            false,
+                        )?;
+                    }
                 }
                 match work.grid.as_ref() {
                     Some(grid) => {
                         mode |= MODE_COARSE;
                         passes.coarse_guided_filter(
-                            &mut pass,
+                            &mut encoder,
                             &work.log,
                             grid,
                             size,
                             reference::CLARITY_EPSILON,
-                        );
+                        )?;
                     }
                     None => passes.guided_filter(
-                        &mut pass,
+                        &mut encoder,
                         &work.log,
                         work,
                         size,
                         clarity_radius as u32,
                         reference::CLARITY_EPSILON,
-                    ),
+                    )?,
                 }
             }
             let top = work.top.as_ref();
@@ -1122,39 +1501,38 @@ impl Context {
                         },
                     ],
                 });
-                pass.set_pipeline(&p.structure_top);
-                pass.set_bind_group(
-                    0,
-                    &group,
-                    &[uniforms.push(
-                        &self.queue,
-                        &Params {
-                            mode: mode & MODE_COARSE,
-                            step: grid_step,
-                            ..base
-                        },
-                    )],
+                let slot = uniforms.push(
+                    &self.queue,
+                    &Params {
+                        mode: mode & MODE_COARSE,
+                        step: grid_step,
+                        ..base
+                    },
                 );
-                pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
+                self.kernel(&mut encoder, "local: structure_top", |pass| {
+                    pass.set_pipeline(&p.structure_top);
+                    pass.set_bind_group(0, &group, &[slot]);
+                    pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
+                })?;
                 match work.structure_grid.as_ref() {
                     Some(grid) => {
                         mode |= MODE_STRUCTURE_COARSE;
                         passes.coarse_guided_filter(
-                            &mut pass,
+                            &mut encoder,
                             top,
                             grid,
                             size,
                             reference::STRUCTURE_EPSILON,
-                        );
+                        )?;
                     }
                     None => passes.guided_filter(
-                        &mut pass,
+                        &mut encoder,
                         top,
                         work,
                         size,
                         structure_radius as u32,
                         reference::STRUCTURE_EPSILON,
-                    ),
+                    )?,
                 }
             }
             // The gains onto the picture.
@@ -1231,26 +1609,25 @@ impl Context {
                     },
                 ],
             });
-            pass.set_pipeline(match out {
-                Output::Half(_) => &p.apply_half,
-                Output::Full(_) => &p.apply_full,
-            });
-            pass.set_bind_group(
-                0,
-                &apply,
-                &[uniforms.push(
-                    &self.queue,
-                    &Params {
-                        k,
-                        mode,
-                        step,
-                        structure_k,
-                        structure_step,
-                        ..base
-                    },
-                )],
+            let slot = uniforms.push(
+                &self.queue,
+                &Params {
+                    k,
+                    mode,
+                    step,
+                    structure_k,
+                    structure_step,
+                    ..base
+                },
             );
-            pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
+            self.kernel(&mut encoder, "local: apply", |pass| {
+                pass.set_pipeline(match out {
+                    Output::Half(_) => &p.apply_half,
+                    Output::Full(_) => &p.apply_full,
+                });
+                pass.set_bind_group(0, &apply, &[slot]);
+                pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
+            })?;
         }
         self.queue.submit(Some(encoder.finish()));
         Ok(stats)
@@ -1323,5 +1700,49 @@ mod tests {
         let r = MAX_RADIUS as u32;
         assert!(ROW_TILE + 2 * r <= 512);
         assert!(COL_W * (COL_H + 2 * r) <= 2304);
+    }
+
+    /// The kernels made for a radius parse and validate at every
+    /// radius a run can ask for at the ends and between, and the
+    /// one-pass kernels at each of theirs.
+    #[test]
+    fn the_kernels_made_for_a_radius_parse_and_validate() {
+        use super::{FUSED_TO_RADIUS, MAX_RADIUS, box_source, fused_source};
+        let check = |what: &str, source: String| {
+            let module = naga::front::wgsl::parse_str(&source)
+                .unwrap_or_else(|e| panic!("{what}:\n{}", e.emit_to_string(&source)));
+            naga::valid::Validator::new(
+                naga::valid::ValidationFlags::all(),
+                naga::valid::Capabilities::all(),
+            )
+            .validate(&module)
+            .unwrap_or_else(|e| panic!("{what}: {e:?}"));
+        };
+        for radius in [0, 1, 3, 8, 37, 63, MAX_RADIUS as u32] {
+            check(&format!("the box passes at {radius}"), box_source(radius));
+        }
+        for radius in 0..=FUSED_TO_RADIUS {
+            check(
+                &format!("the one-pass kernels at {radius}"),
+                fused_source(radius),
+            );
+        }
+    }
+
+    /// The one-pass kernels' arrays fit a workgroup's memory at every
+    /// radius they take, and a patch is a whole number of threads'
+    /// worth of pixels.
+    #[test]
+    fn the_one_pass_patches_fit_a_workgroups_memory() {
+        use super::{FUSED_TO_RADIUS, WORKGROUP_FLOATS, fused_patches};
+        for radius in 0..=FUSED_TO_RADIUS {
+            let (b, m) = fused_patches(radius);
+            for ((pw, ph), row_arrays) in [(b, 1), (m, 2)] {
+                let cells =
+                    (pw + 2 * radius) * (ph + 2 * radius) + row_arrays * pw * (ph + 2 * radius);
+                assert!(cells <= WORKGROUP_FLOATS, "radius {radius}: {cells} floats");
+                assert_eq!(pw * ph % 256, 0, "radius {radius}");
+            }
+        }
     }
 }
