@@ -17,6 +17,14 @@
 // third (a thread walks a row for the horizontal difference and a
 // column for the vertical), the sixth and the ninth (a workgroup a
 // tile, a thread a column, the rows in order behind a barrier).
+//
+// The squared disagreement of the two color differences, which the
+// Nyquist test reads around a cell, is worked by that test from the
+// differences in place of a pass and a plane of its own (`weights`).
+// The gradients and the diagonal differences are still a pass and
+// planes each: worked inside the passes that read them, the values
+// are the same, but the order they come to hand in changes which
+// multiply Metal fuses in the sums there, and the picture with it.
 
 struct Params {
     // The mosaic's size.
@@ -30,10 +38,8 @@ struct Params {
     band_y0: u32,
     // Outputs are clamped to 0..ceiling.
     ceiling: f32,
-    // Not zero: the kernels as they were before they were made faster
-    // (`Context::use_unoptimized_demosaic_kernels`): every plane
-    // zeroed by `init`.
-    before: u32,
+    // Nothing these kernels read: the first pass's read a switch here.
+    unused: u32,
     // The color at each parity (row & 1, col & 1), in the order
     // (0,0) (0,1) (1,0) (1,1): 0 red, 1 green, 2 blue.
     colors: vec4<u32>,
@@ -62,7 +68,7 @@ const STEP: i32 = TS - 2 * MARGIN;
 const CELLS: u32 = u32(TS * TS);
 // The planes a tile, seven to a binding (the host's checked against
 // these by a unit test).
-const PLANES: u32 = 27u;
+const PLANES: u32 = 26u;
 const PER_BINDING: u32 = 7u;
 
 const V1: i32 = 160;
@@ -93,8 +99,11 @@ const GAUSS_GRAD: array<f32, 6> = array<f32, 6>(
 const GAUSS_EVEN: array<f32, 2> = array<f32, 2>(0.13719494, 0.05640253);
 const G_QUINC: array<f32, 4> = array<f32, 4>(0.169917, 0.108947, 0.069855, 0.0287182);
 
-// The planes, seven to a binding.
+// The planes, seven to a binding. `choose` reads the first binding and
+// the second by name: the cfa and the two differences are in the
+// first, their alternatives in the second.
 const CFA: u32 = 0u;
+// Green at red and blue sites; at a green site the cfa is the green.
 const GREEN: u32 = 1u;
 const DELHVSQSUM: u32 = 2u;
 const DIRWTS0: u32 = 3u;
@@ -103,24 +112,23 @@ const VCD: u32 = 5u;
 const HCD: u32 = 6u;
 const VCDALT: u32 = 7u;
 const HCDALT: u32 = 8u;
-const CDDIFFSQ: u32 = 9u;
-const HVWT: u32 = 10u;
-const DGRB0: u32 = 11u;
-const DGRB1: u32 = 12u;
-const DGINTV: u32 = 13u;
-const DGINTH: u32 = 14u;
-const DGRB2H: u32 = 15u;
-const DGRB2V: u32 = 16u;
-const DELP: u32 = 17u;
-const DELM: u32 = 18u;
-const DGRBSQ1P: u32 = 19u;
-const DGRBSQ1M: u32 = 20u;
-const RBM: u32 = 21u;
-const RBP: u32 = 22u;
-const PMWT: u32 = 23u;
-const RBINT: u32 = 24u;
-const NYQUIST: u32 = 25u;
-const NYQUIST2: u32 = 26u;
+const HVWT: u32 = 9u;
+const DGRB0: u32 = 10u;
+const DGRB1: u32 = 11u;
+const DGINTV: u32 = 12u;
+const DGINTH: u32 = 13u;
+const DGRB2H: u32 = 14u;
+const DGRB2V: u32 = 15u;
+const DELP: u32 = 16u;
+const DELM: u32 = 17u;
+const DGRBSQ1P: u32 = 18u;
+const DGRBSQ1M: u32 = 19u;
+const RBM: u32 = 20u;
+const RBP: u32 = 21u;
+const PMWT: u32 = 22u;
+const RBINT: u32 = 23u;
+const NYQUIST: u32 = 24u;
+const NYQUIST2: u32 = 25u;
 
 // The tile in hand: its index in the batch, its origin in the picture
 // (margin included), and its extent (shorter at the far edges).
@@ -231,14 +239,20 @@ fn s(o: i32) -> f32 {
 
 // Zero at the cell in hand, from the pass that is first to write
 // plane `p`, for a cell it leaves: the reference's scratch is zeroed
-// for each tile and later passes read such cells, and the buffers hold
-// the batch before's. No pass reads a plane before its first writer,
-// so this is what zeroing every plane up front gave (which `init`
-// still does where `P.before` asks).
+// for each tile and later passes read some such cells, and the buffers
+// hold the batch before's. A pass zeroes every cell it leaves of a
+// plane it writes, read or not: one that wrote only the cells it had
+// a value for (every other cell, for a plane of the red and blue
+// sites) was slower than one writing them all, by 0.02 s of a 102 MP
+// frame for pass 7.
 fn clear(p: u32) {
-    if P.before == 0u {
-        st(p, i, 0.0);
-    }
+    st(p, i, 0.0);
+}
+
+// A value as it is, through a step no compiler can see across (see
+// `vng4.wgsl`): its bits and a zero only the uniform tells.
+fn pinned(v: f32) -> f32 {
+    return bitcast<f32>(bitcast<u32>(v) ^ (P.size.x >> 31u));
 }
 
 fn sq(x: f32) -> f32 {
@@ -282,10 +296,12 @@ fn in_box(box: vec4<i32>) -> bool {
 }
 
 // The tile from the picture with reflected margins, zero past its
-// extent, and the Nyquist box emptied. The other planes are zeroed as
-// the reference's scratch is for each tile by the pass that first
-// writes each (`clear`), but for the two a walk writes first, which
-// are zeroed here. Only the batch's tiles are touched.
+// extent, and the Nyquist box emptied. Only the batch's tiles are
+// touched. Nothing else is zeroed here: no pass reads a cell of the
+// green, of the color differences or of the R+B estimate that the
+// walks which first write them leave (each reader's cells are within
+// its writer's, and of its sites), and the green at a green site is
+// read from the cfa.
 @compute @workgroup_size(16, 16)
 fn init(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
@@ -298,11 +314,6 @@ fn init(@builtin(global_invocation_id) id: vec3<u32>) {
         atomicStore(&boxes[base + 2u], 0xffffffffu);
         atomicStore(&boxes[base + 3u], 0u);
     }
-    if P.before != 0u {
-        for (var p = 0u; p < PLANES; p++) {
-            st(p, i, 0.0);
-        }
-    }
     var v = 0.0;
     if rr < rr1 && cc < cc1 {
         let y = reflect(top + rr, i32(P.size.y));
@@ -310,9 +321,6 @@ fn init(@builtin(global_invocation_id) id: vec3<u32>) {
         v = textureLoad(mosaic, vec2<i32>(x, y), 0).x;
     }
     st(CFA, i, v);
-    st(GREEN, i, v);
-    st(DGRB0, i, 0.0);
-    st(RBINT, i, 0.0);
 }
 
 // Pass 1: horizontal and vertical gradients.
@@ -410,12 +418,6 @@ fn differences(@builtin(global_invocation_id) id: vec3<u32>) {
     st(HCDALT, i, hcdalt);
     st(DGINTV, i, min(sq(guha - gdha), sq(guar - gdar)));
     st(DGINTH, i, min(sq(glha - grha), sq(glar - grar)));
-}
-
-// A value as it is, through a step no compiler can see across (see
-// `vng4.wgsl`): its bits and a zero only the uniform tells.
-fn pinned(v: f32) -> f32 {
-    return bitcast<f32>(bitcast<u32>(v) ^ (P.size.x >> 31u));
 }
 
 // The bound of pass 3 for one axis: `cd` the chosen difference, `s0v`
@@ -584,20 +586,19 @@ fn walk(cd: u32, alt: u32, cfa: u32, step: u32, n: i32) {
     }
 }
 
-// The end of pass 3: the squared disagreement at red and blue sites.
-@compute @workgroup_size(16, 16)
-fn disagreement(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !enter(id) {
-        return;
-    }
-    if !inside(4) || is_green() {
-        clear(CDDIFFSQ);
-        return;
-    }
-    st(CDDIFFSQ, i, sq(ld(VCD, i) - ld(HCD, i)));
+// The end of pass 3 at the cell `o` from the one in hand: the squared
+// disagreement of the two color differences, as the pass that stored
+// it had it.
+fn cddiffsq(o: i32) -> f32 {
+    let d = b(VCD, o) - b(HCD, o);
+    return pinned(d * d);
 }
 
-// Pass 4: vertical/horizontal weight at red and blue sites.
+// Passes 4 and 5 at red and blue sites: the vertical/horizontal
+// weight, and the Nyquist texture test with the box of the sites it
+// marks. The test reads the squared disagreement around the cell,
+// which is worked here from the two differences, in place of a pass
+// and a plane for it.
 @compute @workgroup_size(16, 16)
 fn weights(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
@@ -605,6 +606,7 @@ fn weights(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     if !inside(6) || is_green() {
         clear(HVWT);
+        clear(NYQUIST);
         return;
     }
     let uave = b(VCD, 0) + b(VCD, -V1) + b(VCD, -V2) + b(VCD, -V3);
@@ -642,23 +644,24 @@ fn weights(@builtin(global_invocation_id) id: vec3<u32>) {
         hvwt = varwt;
     }
     st(HVWT, i, hvwt);
-}
 
-// Pass 5: the Nyquist texture test at red and blue sites, and the box
-// of the marked sites.
-@compute @workgroup_size(16, 16)
-fn nyquist_test(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !enter(id) {
-        return;
-    }
-    if !inside(6) || is_green() {
-        clear(NYQUIST);
-        return;
-    }
-    let test = GAUSS_ODD[0] * b(CDDIFFSQ, 0)
-        + GAUSS_ODD[1] * (b(CDDIFFSQ, -M1) + b(CDDIFFSQ, P1) + b(CDDIFFSQ, -P1) + b(CDDIFFSQ, M1))
-        + GAUSS_ODD[2] * (b(CDDIFFSQ, -V2) + b(CDDIFFSQ, -2) + b(CDDIFFSQ, 2) + b(CDDIFFSQ, V2))
-        + GAUSS_ODD[3] * (b(CDDIFFSQ, -M2) + b(CDDIFFSQ, P2) + b(CDDIFFSQ, -P2) + b(CDDIFFSQ, M2))
+    let c0 = cddiffsq(0);
+    let c1 = cddiffsq(-M1);
+    let c2 = cddiffsq(P1);
+    let c3 = cddiffsq(-P1);
+    let c4 = cddiffsq(M1);
+    let c5 = cddiffsq(-V2);
+    let c6 = cddiffsq(-2);
+    let c7 = cddiffsq(2);
+    let c8 = cddiffsq(V2);
+    let c9 = cddiffsq(-M2);
+    let c10 = cddiffsq(P2);
+    let c11 = cddiffsq(-P2);
+    let c12 = cddiffsq(M2);
+    let test = GAUSS_ODD[0] * c0
+        + GAUSS_ODD[1] * (c1 + c2 + c3 + c4)
+        + GAUSS_ODD[2] * (c5 + c6 + c7 + c8)
+        + GAUSS_ODD[3] * (c9 + c10 + c11 + c12)
         - (GAUSS_GRAD[0] * b(DELHVSQSUM, 0)
             + GAUSS_GRAD[1] * (b(DELHVSQSUM, -V1) + b(DELHVSQSUM, 1) + b(DELHVSQSUM, -1)
                 + b(DELHVSQSUM, V1))
@@ -771,7 +774,8 @@ fn green_at_chroma(
     }
 }
 
-// Pass 6: green curvature inside Nyquist regions.
+// Pass 6: green curvature inside Nyquist regions. The green beside a
+// red or blue site is a green site's, which is its cfa.
 @compute @workgroup_size(16, 16)
 fn curvature(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
@@ -783,8 +787,8 @@ fn curvature(@builtin(global_invocation_id) id: vec3<u32>) {
         return;
     }
     let g0 = b(GREEN, 0);
-    st(DGRB2H, i, sq(g0 - 0.5 * (b(GREEN, -1) + b(GREEN, 1))));
-    st(DGRB2V, i, sq(g0 - 0.5 * (b(GREEN, -V1) + b(GREEN, V1))));
+    st(DGRB2H, i, sq(g0 - 0.5 * (s(-1) + s(1))));
+    st(DGRB2V, i, sq(g0 - 0.5 * (s(-V1) + s(V1))));
 }
 
 fn quinc(p: u32) -> f32 {
@@ -1038,17 +1042,53 @@ fn chroma_at_green(p: u32, g: f32, temp: f32) -> f32 {
         + (1.0 - b(HVWT, -1)) * b(p, -1) + b(HVWT, V1) * b(p, V1)) * temp;
 }
 
+const BORDER: u32 = 3u;
+
+// Where a pixel of the picture is in the ring, or past its end where
+// the pixel is not of the ring.
+fn ring_at(x: u32, y: u32) -> u32 {
+    let w = P.size.x;
+    let h = P.size.y;
+    if y < BORDER {
+        return y * w + x;
+    } else if y >= h - BORDER {
+        return (y - (h - 2u * BORDER)) * w + x;
+    } else if x < BORDER {
+        return 2u * BORDER * w + (y - BORDER) * 2u * BORDER + x;
+    } else if x >= w - BORDER {
+        return 2u * BORDER * w + (y - BORDER) * 2u * BORDER + x - (w - 2u * BORDER);
+    }
+    return 0xffffffffu;
+}
+
 // The tile's interior into the band: red and blue from green minus the
-// chrominance, weighted over the cardinal neighbors at green sites.
+// chrominance, weighted over the cardinal neighbors at green sites; on
+// the picture's outer ring, the ring's pixel in place of that. The
+// tiles' interiors are the picture, each pixel once.
 @compute @workgroup_size(16, 16)
 fn output(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) || !inside(MARGIN) {
         return;
     }
-    let g = ld(GREEN, i);
+    let y = u32(top + rr);
+    let x = u32(left + cc);
+    let o = ((y - P.band_y0) * P.size.x + x) * 3u;
+    let k = ring_at(x, y);
+    if k != 0xffffffffu {
+        band[o] = ring[k * 3u];
+        band[o + 1u] = ring[k * 3u + 1u];
+        band[o + 2u] = ring[k * 3u + 2u];
+        return;
+    }
+    // The green: a green site's is its cfa. Read here, ahead of the
+    // weights, from whichever plane has it: read after them, it comes
+    // to hand in another order and Metal takes the sums below another
+    // way, a last bit apart at a few samples in a hundred.
+    let green = is_green();
+    let g = s0[slot(select(GREEN, CFA, green), i)];
     var r: f32;
     var bl: f32;
-    if is_green() {
+    if green {
         let temp = 1.0 / (b(HVWT, -V1) + 2.0 - b(HVWT, 1) - b(HVWT, -1) + b(HVWT, V1));
         r = chroma_at_green(DGRB0, g, temp);
         bl = chroma_at_green(DGRB1, g, temp);
@@ -1056,42 +1096,7 @@ fn output(@builtin(global_invocation_id) id: vec3<u32>) {
         r = g - ld(DGRB0, i);
         bl = g - ld(DGRB1, i);
     }
-    let y = u32(top + rr) - P.band_y0;
-    let x = u32(left + cc);
-    let o = (y * P.size.x + x) * 3u;
     band[o] = clamp(r, 0.0, P.ceiling);
     band[o + 1u] = clamp(g, 0.0, P.ceiling);
     band[o + 2u] = clamp(bl, 0.0, P.ceiling);
-}
-
-const BORDER: u32 = 3u;
-
-// The ring into the batch's band, over the output's values there: a
-// thread a pixel of the band, those off the ring returning at once.
-@compute @workgroup_size(16, 16)
-fn border(@builtin(global_invocation_id) id: vec3<u32>) {
-    let w = P.size.x;
-    let h = P.size.y;
-    let rows = min(P.count / P.tiles_across * u32(STEP), h - P.band_y0);
-    if id.x >= w || id.y >= rows {
-        return;
-    }
-    let x = id.x;
-    let y = P.band_y0 + id.y;
-    var k: u32;
-    if y < BORDER {
-        k = y * w + x;
-    } else if y >= h - BORDER {
-        k = (y - (h - 2u * BORDER)) * w + x;
-    } else if x < BORDER {
-        k = 2u * BORDER * w + (y - BORDER) * 2u * BORDER + x;
-    } else if x >= w - BORDER {
-        k = 2u * BORDER * w + (y - BORDER) * 2u * BORDER + x - (w - 2u * BORDER);
-    } else {
-        return;
-    }
-    let o = (id.y * w + x) * 3u;
-    band[o] = ring[k * 3u];
-    band[o + 1u] = ring[k * 3u + 1u];
-    band[o + 2u] = ring[k * 3u + 2u];
 }

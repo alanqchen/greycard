@@ -54,20 +54,36 @@ struct Params {
 const _: () = assert!(std::mem::size_of::<Params>() == 48);
 
 /// The planes the shader keeps a tile, and how many share a binding.
-const PLANES: u64 = 27;
+const PLANES: u64 = 26;
 const PER_BINDING: u64 = 7;
-const BINDINGS: u64 = PLANES.div_ceil(PER_BINDING);
+/// The same for the kernels of the first pass over their speed, which
+/// kept a plane for each value a pass now works for itself.
+const PLANES_OF_PASS_ONE: u64 = 27;
+const PER_BINDING_OF_PASS_ONE: u64 = 7;
 /// Floats a tile's plane.
 const CELLS: u64 = (TS * TS) as u64;
 /// The tile interior's side, the step between tiles.
 const STEP: usize = TS - 2 * MARGIN;
 
 /// The kernels in the order they run, and the shape of their dispatch.
-const KERNELS: [(&str, Shape); 19] = {
-    let mut kernels = KERNELS_OF_PASS_ONE;
-    kernels[3].1 = Shape::Walks;
-    kernels
-};
+const KERNELS: [(&str, Shape); 16] = [
+    ("init", Shape::Cells),
+    ("gradients", Shape::Cells),
+    ("differences", Shape::Cells),
+    ("choose", Shape::Walks),
+    ("weights", Shape::Cells),
+    ("nyquist_majority", Shape::Cells),
+    ("nyquist_area", Shape::Cells),
+    ("green_at_chroma", Shape::Tiles),
+    ("curvature", Shape::Cells),
+    ("refine", Shape::Cells),
+    ("diagonals", Shape::Cells),
+    ("chroma_diagonal", Shape::Cells),
+    ("diagonal_weight", Shape::Tiles),
+    ("green_again", Shape::Cells),
+    ("other_chroma", Shape::Cells),
+    ("output", Shape::Cells),
+];
 
 /// The threads of a workgroup of `choose` (the shader's `WALKERS`).
 const WALKERS: u32 = 16;
@@ -453,7 +469,11 @@ impl Context {
         let (width, height) = (w as usize, h as usize);
         let across = params.tiles_across as u64;
         let down = height.div_ceil(STEP);
-        let tile_bytes = PER_BINDING * CELLS * 4;
+        let (plane_count, per_binding) = match level {
+            crate::DemosaicKernels::Now => (PLANES, PER_BINDING),
+            _ => (PLANES_OF_PASS_ONE, PER_BINDING_OF_PASS_ONE),
+        };
+        let tile_bytes = per_binding * CELLS * 4;
         let limits = self.device.limits();
         let binding_max = limits
             .max_storage_buffer_binding_size
@@ -513,9 +533,9 @@ impl Context {
             })
         };
         // Each binding sized for the planes it holds: the last has six.
-        let planes: Vec<wgpu::Buffer> = (0..BINDINGS)
+        let planes: Vec<wgpu::Buffer> = (0..plane_count.div_ceil(per_binding))
             .map(|k| {
-                let held = (PLANES - k * PER_BINDING).min(PER_BINDING);
+                let held = (plane_count - k * per_binding).min(per_binding);
                 buffer(
                     "amaze planes",
                     max_tiles * held * CELLS * 4,
@@ -809,7 +829,6 @@ mod tests {
             "HCD",
             "VCDALT",
             "HCDALT",
-            "CDDIFFSQ",
             "HVWT",
             "DGRB0",
             "DGRB1",
@@ -838,6 +857,14 @@ mod tests {
         );
         // Four bindings in the layout: the planes must fit them.
         assert!(PLANES.div_ceil(PER_BINDING) <= 4);
+        // `choose` reads the first binding for the cfa and the two
+        // differences, and the second for their alternatives.
+        for name in ["CFA", "VCD", "HCD"] {
+            assert_eq!(at(name) / PER_BINDING as i64, 0, "{name}");
+        }
+        for name in ["VCDALT", "HCDALT"] {
+            assert_eq!(at(name) / PER_BINDING as i64, 1, "{name}");
+        }
     }
 
     /// The uniform sits where the WGSL puts it.
