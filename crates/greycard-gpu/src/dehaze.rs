@@ -61,7 +61,9 @@ struct Params {
     factor: u32,
     strength: f32,
     min_transmission: f32,
-    _pad: u32,
+    /// The first row of workgroups a dispatch works, the shader's
+    /// `row0`.
+    row0: u32,
     airlight: [f32; 4],
     luma: [f32; 4],
 }
@@ -236,12 +238,13 @@ impl Context {
                 usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
                 mapped_at_creation: false,
             });
-            let params = self.dehaze_params(Params {
+            let of = Params {
                 size: [w, h],
                 grid: [gw, gh],
                 factor,
                 ..Default::default()
-            });
+            };
+            let params = self.dehaze_params(of);
             let view = picture_view(&image.texture);
             let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("dehaze block sums"),
@@ -266,14 +269,15 @@ impl Context {
             } else {
                 self.dehaze.sums_for(&self.device, factor)
             };
-            let mut encoder = self.encoder("dehaze block sums");
             self.probe_settle("dehaze: wait for what came before")?;
-            self.kernel(&mut encoder, "dehaze: block_sums", |pass| {
+            // A row of workgroups reads sixteen rows of blocks.
+            let per_row = f64::from(w) * f64::from(GROUP * factor);
+            let rows = ("dehaze: block_sums", groups(gh, GROUP), per_row);
+            self.dehaze_rows((&params, of), rows, &|pass, n| {
                 pass.set_pipeline(&block_sums);
                 pass.set_bind_group(0, &group, &[]);
-                pass.dispatch_workgroups(groups(gw, GROUP), groups(gh, GROUP), 1);
+                pass.dispatch_workgroups(groups(gw, GROUP), n, 1);
             })?;
-            self.queue.submit(Some(encoder.finish()));
             self.read_buffer(&buffer, 0, len)
         })?;
         let sums: Vec<f32> = bytemuck::cast_slice(&sums).to_vec();
@@ -351,6 +355,34 @@ impl Context {
         Ok(stats)
     }
 
+    /// One of the dehaze's kernels over its rows of workgroups,
+    /// submitted: whole, or under the pacing ([`crate::pace`]) in
+    /// pieces of rows, each a submission waited for, the uniform
+    /// written again with the piece's first row ahead of each. `rows`
+    /// is the kernel's name, its rows, and the pixels a row reads.
+    fn dehaze_rows(
+        &self,
+        (buffer, params): (&wgpu::Buffer, Params),
+        (name, rows, per_row): (&'static str, u32, f64),
+        record: &dyn Fn(&mut wgpu::ComputePass<'_>, u32),
+    ) -> Result<()> {
+        let mut encoder = self.encoder("dehaze");
+        if crate::probe::on() {
+            self.kernel(&mut encoder, name, |pass| record(pass, rows))?;
+        } else {
+            let pacer = self.pacer();
+            pacer.rows(&mut encoder, name, rows, per_row, &|pass, row0, n| {
+                if row0 > 0 {
+                    let at = Params { row0, ..params };
+                    self.queue.write_buffer(buffer, 0, bytemuck::bytes_of(&at));
+                }
+                record(pass, n);
+            })?;
+        }
+        self.queue.submit(Some(encoder.finish()));
+        Ok(())
+    }
+
     fn dehaze_params(&self, params: Params) -> wgpu::Buffer {
         let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("dehaze params"),
@@ -378,6 +410,11 @@ impl Context {
 
     fn dehaze_into(&self, image: &Image, model: &Model, out: Output<'_>) -> Result<DehazeStats> {
         let p = &self.dehaze;
+        // The texture the result goes to, filled on its own under the
+        // pacing.
+        match &out {
+            Output::Half(t) | Output::Full(t) => self.prime(&self.pacer(), &[t])?,
+        }
         let (w, h) = (image.width, image.height);
         let (gw, gh, factor) = model.grid();
         if (w as usize).div_ceil(factor) != gw || (h as usize).div_ceil(factor) != gh {
@@ -397,13 +434,13 @@ impl Context {
                 .collect()
         };
         let a = model.airlight();
-        let params = self.dehaze_params(Params {
+        let of = Params {
             size: [w, h],
             grid: [gw as u32, gh as u32],
             factor: factor as u32,
             strength: model.strength(),
             min_transmission: reference::MIN_TRANSMISSION,
-            _pad: 0,
+            row0: 0,
             airlight: [a[0], a[1], a[2], 0.0],
             luma: [
                 reference::LUMA[0],
@@ -411,7 +448,8 @@ impl Context {
                 reference::LUMA[2],
                 0.0,
             ],
-        });
+        };
+        let params = self.dehaze_params(of);
         let slope = self.dehaze_buffer("dehaze slope", model.slope());
         let intercept = self.dehaze_buffer("dehaze intercept", model.intercept());
         let columns = self.dehaze_buffer("dehaze columns", &taps(w, gw));
@@ -471,17 +509,16 @@ impl Context {
                 },
             ],
         });
-        let mut encoder = self.encoder("dehaze apply");
         self.probe_settle("dehaze: wait for what came before")?;
-        self.kernel(&mut encoder, "dehaze: apply", |pass| {
+        let rows = ("dehaze: apply", gy, f64::from(w) * f64::from(GROUP));
+        self.dehaze_rows((&params, of), rows, &|pass, n| {
             pass.set_pipeline(match out {
                 Output::Half(_) => &p.apply_half,
                 Output::Full(_) => &p.apply_full,
             });
             pass.set_bind_group(0, &group, &[]);
-            pass.dispatch_workgroups(gx, gy, 1);
+            pass.dispatch_workgroups(gx, n, 1);
         })?;
-        self.queue.submit(Some(encoder.finish()));
         // The pairs, summed as the reference sums its rows, in f64.
         let pairs = self.read_buffer(&partial, 0, partial_len)?;
         let pairs: &[f32] = bytemuck::cast_slice(&pairs);

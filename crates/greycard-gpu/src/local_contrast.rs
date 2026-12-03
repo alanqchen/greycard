@@ -85,7 +85,9 @@ struct Params {
     structure_k: f32,
     structure_step: u32,
     knee: f32,
-    _pad: [u32; 3],
+    /// The first row a dispatch works, the shader's `row0`.
+    row0: u32,
+    _pad: [u32; 2],
 }
 
 const _: () = assert!(std::mem::size_of::<Params>() == 112);
@@ -642,9 +644,14 @@ fn plane(device: &wgpu::Device, label: &str, w: u32, h: u32) -> wgpu::Texture {
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         format: wgpu::TextureFormat::R32Float,
-        usage: wgpu::TextureUsages::STORAGE_BINDING
-            | wgpu::TextureUsages::TEXTURE_BINDING
-            | wgpu::TextureUsages::COPY_SRC,
+        // A copy's destination too, for its fill under the pacing
+        // (`Context::prime`).
+        usage: crate::plumbing::cleared_by_pass(
+            wgpu::TextureUsages::STORAGE_BINDING
+                | wgpu::TextureUsages::TEXTURE_BINDING
+                | wgpu::TextureUsages::COPY_SRC
+                | wgpu::TextureUsages::COPY_DST,
+        ),
         view_formats: &[],
     })
 }
@@ -706,7 +713,27 @@ impl Grid {
     }
 }
 
+impl Grid {
+    fn textures(&self) -> [&wgpu::Texture; 5] {
+        [&self.mean, &self.sq, &self.share, &self.held, &self.tmp]
+    }
+}
+
 impl Work {
+    /// Every texture of the set.
+    fn textures(&self) -> Vec<&wgpu::Texture> {
+        let mut all = vec![&self.log, &self.tmp];
+        all.extend(
+            [&self.a, &self.b, &self.gain, &self.top]
+                .into_iter()
+                .flatten(),
+        );
+        for grid in [&self.grid, &self.structure_grid].into_iter().flatten() {
+            all.extend(grid.textures());
+        }
+        all
+    }
+
     fn new(device: &wgpu::Device, width: u32, height: u32, needs: Needs) -> Self {
         let mut work = Self {
             width,
@@ -787,9 +814,47 @@ struct Passes<'a> {
     ctx: &'a Context,
     uniforms: &'a Uniforms,
     base: Params,
+    pacer: &'a crate::pace::Pacer<'a>,
 }
 
+/// The uniform slots a run writes, one a dispatch.
+const SLOTS: u64 = 64;
+
 impl Passes<'_> {
+    /// One kernel's dispatches over its `rows` rows of workgroups, as
+    /// [`Context::kernel`] records them; under the pacing
+    /// ([`crate::pace`]) in pieces of rows, each a submission waited
+    /// for, each with a slot of `params` at its first row. A row of
+    /// workgroups is `scale` of the shader's `row0`, sixteen pixel
+    /// rows for a kernel a pixel an invocation and one for the box
+    /// passes, whose shaders count in workgroups. `record` is given
+    /// the pass, the slot, and the piece's rows.
+    fn rows(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        name: &'static str,
+        params: Params,
+        (rows, scale): (u32, u32),
+        record: &dyn Fn(&mut wgpu::ComputePass<'_>, u32, u32),
+    ) -> Result<()> {
+        if crate::probe::on() {
+            let slot = self.uniforms.push(&self.ctx.queue, &params);
+            return self
+                .ctx
+                .kernel(encoder, name, |pass| record(pass, slot, rows));
+        }
+        // What a row is of the kernel's work: the plane's pixels in it.
+        let per_row = f64::from(params.size[0]) * f64::from(params.size[1]) / f64::from(rows);
+        self.pacer
+            .rows(encoder, name, rows, per_row, &|pass, row0, n| {
+                let at = Params {
+                    row0: row0 * scale,
+                    ..params
+                };
+                record(pass, self.uniforms.push(&self.ctx.queue, &at), n);
+            })
+    }
+
     fn group(&self, src: &wgpu::Texture, dst: &wgpu::Texture) -> wgpu::BindGroup {
         let view = |t: &wgpu::Texture| t.create_view(&Default::default());
         self.ctx
@@ -825,24 +890,19 @@ impl Passes<'_> {
         square: bool,
     ) -> Result<()> {
         let p = &self.ctx.local_contrast;
-        let rows = self.uniforms.push(
-            &self.ctx.queue,
-            &Params {
-                size,
-                radius,
-                square: square as u32,
-                ..self.base
-            },
-        );
-        let cols = self.uniforms.push(
-            &self.ctx.queue,
-            &Params {
-                size,
-                radius,
-                square: 0,
-                ..self.base
-            },
-        );
+        let rows = Params {
+            size,
+            radius,
+            square: square as u32,
+            ..self.base
+        };
+        let cols = Params {
+            size,
+            radius,
+            square: 0,
+            ..self.base
+        };
+        let (along, down) = (self.group(src, tmp), self.group(tmp, dst));
         // The grids' passes are named apart from the picture's.
         let full = size == self.base.size;
         let (rows_name, cols_name) = if full {
@@ -850,29 +910,22 @@ impl Passes<'_> {
         } else {
             ("local: box_rows, a grid", "local: box_cols, a grid")
         };
-        if self.ctx.shaders_unoptimized() {
-            self.ctx.kernel(encoder, rows_name, |pass| {
-                pass.set_pipeline(&p.box_rows);
-                pass.set_bind_group(0, &self.group(src, tmp), &[rows]);
-                pass.dispatch_workgroups(groups(size[0], ROW_TILE), size[1], 1);
-            })?;
-            return self.ctx.kernel(encoder, cols_name, |pass| {
-                pass.set_pipeline(&p.box_cols);
-                pass.set_bind_group(0, &self.group(tmp, dst), &[cols]);
-                pass.dispatch_workgroups(groups(size[0], COL_W), groups(size[1], COL_H), 1);
-            });
-        }
         let made = |kind| p.made(&self.ctx.device, kind, radius);
-        let (box_rows, box_cols) = (made(Made::Rows), made(Made::Cols));
-        self.ctx.kernel(encoder, rows_name, |pass| {
+        let (box_rows, box_cols) = if self.ctx.shaders_unoptimized() {
+            (p.box_rows.clone(), p.box_cols.clone())
+        } else {
+            (made(Made::Rows), made(Made::Cols))
+        };
+        self.rows(encoder, rows_name, rows, (size[1], 1), &|pass, slot, n| {
             pass.set_pipeline(&box_rows);
-            pass.set_bind_group(0, &self.group(src, tmp), &[rows]);
-            pass.dispatch_workgroups(groups(size[0], ROW_TILE), size[1], 1);
+            pass.set_bind_group(0, &along, &[slot]);
+            pass.dispatch_workgroups(groups(size[0], ROW_TILE), n, 1);
         })?;
-        self.ctx.kernel(encoder, cols_name, |pass| {
+        let blocks = (groups(size[1], COL_H), 1);
+        self.rows(encoder, cols_name, cols, blocks, &|pass, slot, n| {
             pass.set_pipeline(&box_cols);
-            pass.set_bind_group(0, &self.group(tmp, dst), &[cols]);
-            pass.dispatch_workgroups(groups(size[0], COL_W), groups(size[1], COL_H), 1);
+            pass.set_bind_group(0, &down, &[slot]);
+            pass.dispatch_workgroups(groups(size[0], COL_W), n, 1);
         })
     }
 
@@ -890,25 +943,24 @@ impl Passes<'_> {
         size: [u32; 2],
         radius: u32,
     ) -> Result<()> {
-        let slot = self.uniforms.push(
-            &self.ctx.queue,
-            &Params {
-                size,
-                radius,
-                ..self.base
-            },
-        );
+        let params = Params {
+            size,
+            radius,
+            ..self.base
+        };
         let ((pw, ph), _) = fused_patches(radius);
         let box_mean = self
             .ctx
             .local_contrast
             .made(&self.ctx.device, Made::BoxMean, radius);
-        self.ctx
-            .kernel(encoder, "local: box_mean, one pass", |pass| {
-                pass.set_pipeline(&box_mean);
-                pass.set_bind_group(0, &self.group(src, dst), &[slot]);
-                pass.dispatch_workgroups(groups(size[0], pw), groups(size[1], ph), 1);
-            })
+        let group = self.group(src, dst);
+        let patches = (groups(size[1], ph), 1);
+        let name = "local: box_mean, one pass";
+        self.rows(encoder, name, params, patches, &|pass, slot, n| {
+            pass.set_pipeline(&box_mean);
+            pass.set_bind_group(0, &group, &[slot]);
+            pass.dispatch_workgroups(groups(size[0], pw), n, 1);
+        })
     }
 
     /// The reference's `guided_filter` of `input` by itself at full
@@ -959,23 +1011,21 @@ impl Passes<'_> {
                         },
                     ],
                 });
-            let slot = self.uniforms.push(
-                &self.ctx.queue,
-                &Params {
-                    size,
-                    radius,
-                    epsilon,
-                    ..self.base
-                },
-            );
+            let params = Params {
+                size,
+                radius,
+                epsilon,
+                ..self.base
+            };
             let (_, (pw, ph)) = fused_patches(radius);
             let moments = p.made(&self.ctx.device, Made::Moments, radius);
-            self.ctx
-                .kernel(encoder, "local: moments, one pass", |pass| {
-                    pass.set_pipeline(&moments);
-                    pass.set_bind_group(0, &group, &[slot]);
-                    pass.dispatch_workgroups(groups(size[0], pw), groups(size[1], ph), 1);
-                })?;
+            let patches = (groups(size[1], ph), 1);
+            let name = "local: moments, one pass";
+            self.rows(encoder, name, params, patches, &|pass, slot, n| {
+                pass.set_pipeline(&moments);
+                pass.set_bind_group(0, &group, &[slot]);
+                pass.dispatch_workgroups(groups(size[0], pw), n, 1);
+            })?;
             self.box_mean_fused(encoder, (a, b), size, radius)?;
             return self.box_mean_fused(encoder, (&work.tmp, a), size, radius);
         }
@@ -1005,18 +1055,17 @@ impl Passes<'_> {
                     },
                 ],
             });
-        let slot = self.uniforms.push(
-            &self.ctx.queue,
-            &Params {
-                size,
-                epsilon,
-                ..self.base
-            },
-        );
-        self.ctx.kernel(encoder, "local: coefficients", |pass| {
+        let params = Params {
+            size,
+            epsilon,
+            ..self.base
+        };
+        let sixteens = (groups(size[1], 16), 16);
+        let name = "local: coefficients";
+        self.rows(encoder, name, params, sixteens, &|pass, slot, n| {
             pass.set_pipeline(&p.coefficients);
             pass.set_bind_group(0, &coef, &[slot]);
-            pass.dispatch_workgroups(groups(size[0], 16), groups(size[1], 16), 1);
+            pass.dispatch_workgroups(groups(size[0], 16), n, 1);
         })?;
         // Each averaged over the windows.
         self.box_mean(encoder, (b, &work.tmp, b), size, radius, false)?;
@@ -1067,19 +1116,18 @@ impl Passes<'_> {
                     },
                 ],
             });
-        let blocks_slot = self.uniforms.push(
-            &self.ctx.queue,
-            &Params {
-                size: full,
-                grid: size,
-                step: grid.step,
-                ..self.base
-            },
-        );
-        self.ctx.kernel(encoder, "local: block_sums", |pass| {
+        let params = Params {
+            size: full,
+            grid: size,
+            step: grid.step,
+            ..self.base
+        };
+        let sixteens = (groups(size[1], 16), 16);
+        let name = "local: block_sums";
+        self.rows(encoder, name, params, sixteens, &|pass, slot, n| {
             pass.set_pipeline(&p.block_sums);
-            pass.set_bind_group(0, &blocks, &[blocks_slot]);
-            pass.dispatch_workgroups(groups(size[0], 16), groups(size[1], 16), 1);
+            pass.set_bind_group(0, &blocks, &[slot]);
+            pass.dispatch_workgroups(groups(size[0], 16), n, 1);
         })?;
         // A window's pixels as a share of its blocks, then the
         // filter's first stages on the grid.
@@ -1276,9 +1324,13 @@ impl Context {
         // them alive until it has run).
         let mut guard = p.work.lock().unwrap_or_else(|e| e.into_inner());
         let mut own = None;
+        let mut made = true;
         let work: &Work = if p.keeps() {
             match guard.as_mut() {
-                Some(work) if work.width == w && work.height == h => work.fit(&self.device, needs),
+                Some(work) if work.width == w && work.height == h => {
+                    work.fit(&self.device, needs);
+                    made = false;
+                }
                 _ => {
                     *guard = None;
                     *guard = Some(Work::new(&self.device, w, h, needs));
@@ -1289,6 +1341,15 @@ impl Context {
             *guard = None;
             own.insert(Work::new(&self.device, w, h, needs))
         };
+        // A set just made, and the texture the result goes to, filled
+        // one by one under the pacing.
+        let pacer = self.pacer();
+        if made {
+            self.prime(&pacer, &work.textures())?;
+        }
+        match &out {
+            Output::Half(t) | Output::Full(t) => self.prime(&pacer, &[t])?,
+        }
 
         let (shadow, highlight) = (
             reference::CLARITY_SHADOW_FADE,
@@ -1310,12 +1371,19 @@ impl Context {
             knee: reference::STRUCTURE_KNEE,
             ..Default::default()
         };
-        let uniforms = Uniforms::new(&self.device, "local contrast params", 64);
+        let slots = if pacer.armed() {
+            SLOTS * u64::from(crate::pace::MOST_PIECES)
+        } else {
+            SLOTS
+        };
+        let uniforms = Uniforms::new(&self.device, "local contrast params", slots);
         let passes = Passes {
             ctx: self,
             uniforms: &uniforms,
             base,
+            pacer: &pacer,
         };
+        let sixteens = (groups(h, 16), 16);
         let size = [w, h];
         let view = |t: &wgpu::Texture| t.create_view(&Default::default());
         let or_spare = |t: Option<&'_ wgpu::Texture>| view(t.unwrap_or(&p.spare_plane));
@@ -1344,11 +1412,11 @@ impl Context {
                     },
                 ],
             });
-            let slot = uniforms.push(&self.queue, &base);
-            self.kernel(&mut encoder, "local: log_lum", |pass| {
+            let name = "local: log_lum";
+            passes.rows(&mut encoder, name, base, sixteens, &|pass, slot, n| {
                 pass.set_pipeline(&p.log_lum);
                 pass.set_bind_group(0, &log, &[slot]);
-                pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
+                pass.dispatch_workgroups(groups(w, 16), n, 1);
             })?;
             if texture_on {
                 mode |= MODE_TEXTURE;
@@ -1399,11 +1467,11 @@ impl Context {
                         },
                     ],
                 });
-                let slot = uniforms.push(&self.queue, &Params { k, ..base });
-                self.kernel(&mut encoder, "local: texture_gain", |pass| {
+                let (name, params) = ("local: texture_gain", Params { k, ..base });
+                passes.rows(&mut encoder, name, params, sixteens, &|pass, slot, n| {
                     pass.set_pipeline(&p.texture_gain);
                     pass.set_bind_group(0, &gain, &[slot]);
-                    pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
+                    pass.dispatch_workgroups(groups(w, 16), n, 1);
                 })?;
             }
             if clarity_filter {
@@ -1501,18 +1569,16 @@ impl Context {
                         },
                     ],
                 });
-                let slot = uniforms.push(
-                    &self.queue,
-                    &Params {
-                        mode: mode & MODE_COARSE,
-                        step: grid_step,
-                        ..base
-                    },
-                );
-                self.kernel(&mut encoder, "local: structure_top", |pass| {
+                let params = Params {
+                    mode: mode & MODE_COARSE,
+                    step: grid_step,
+                    ..base
+                };
+                let name = "local: structure_top";
+                passes.rows(&mut encoder, name, params, sixteens, &|pass, slot, n| {
                     pass.set_pipeline(&p.structure_top);
                     pass.set_bind_group(0, &group, &[slot]);
-                    pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
+                    pass.dispatch_workgroups(groups(w, 16), n, 1);
                 })?;
                 match work.structure_grid.as_ref() {
                     Some(grid) => {
@@ -1609,24 +1675,22 @@ impl Context {
                     },
                 ],
             });
-            let slot = uniforms.push(
-                &self.queue,
-                &Params {
-                    k,
-                    mode,
-                    step,
-                    structure_k,
-                    structure_step,
-                    ..base
-                },
-            );
-            self.kernel(&mut encoder, "local: apply", |pass| {
+            let params = Params {
+                k,
+                mode,
+                step,
+                structure_k,
+                structure_step,
+                ..base
+            };
+            let name = "local: apply";
+            passes.rows(&mut encoder, name, params, sixteens, &|pass, slot, n| {
                 pass.set_pipeline(match out {
                     Output::Half(_) => &p.apply_half,
                     Output::Full(_) => &p.apply_full,
                 });
                 pass.set_bind_group(0, &apply, &[slot]);
-                pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
+                pass.dispatch_workgroups(groups(w, 16), n, 1);
             })?;
         }
         self.queue.submit(Some(encoder.finish()));

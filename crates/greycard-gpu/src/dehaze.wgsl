@@ -24,7 +24,10 @@ struct Params {
     // transmission when haze is taken out.
     strength: f32,
     min_transmission: f32,
-    pad: u32,
+    // The first row of workgroups this dispatch works: zero for a
+    // kernel run whole, a piece's first when its rows are cut into
+    // submissions.
+    row0: u32,
     // The airlight, working-space RGB, in xyz.
     airlight: vec4<f32>,
     // The luminance weights in xyz.
@@ -75,7 +78,8 @@ fn store_full(at: vec2<i32>, px: vec3<f32>) {
 // ---- The block sums: one invocation a block of the grid.
 
 @compute @workgroup_size(16, 16, 1)
-fn block_sums(@builtin(global_invocation_id) gid: vec3<u32>) {
+fn block_sums(@builtin(global_invocation_id) id: vec3<u32>) {
+    let gid = vec3<u32>(id.x, id.y + p.row0 * 16u, id.z);
     if gid.x >= p.grid.x || gid.y >= p.grid.y {
         return;
     }
@@ -177,11 +181,13 @@ fn cleared(at: vec2<u32>, lid: u32, wid: vec2<u32>, groups: u32) -> vec3<f32> {
 // Into the viewport's texture, the alpha zero: no mask to paint.
 @compute @workgroup_size(16, 16, 1)
 fn apply_half(
-    @builtin(global_invocation_id) gid: vec3<u32>,
+    @builtin(global_invocation_id) id: vec3<u32>,
     @builtin(local_invocation_index) lid: u32,
-    @builtin(workgroup_id) wid: vec3<u32>,
+    @builtin(workgroup_id) group: vec3<u32>,
     @builtin(num_workgroups) n: vec3<u32>,
 ) {
+    let gid = vec3<u32>(id.x, id.y + p.row0 * 16u, id.z);
+    let wid = vec3<u32>(group.x, group.y + p.row0, group.z);
     let px = cleared(gid.xy, lid, wid.xy, n.x);
     if gid.x < p.size.x && gid.y < p.size.y {
         textureStore(out_half, gid.xy, halves_nearest(vec4<f32>(px, 0.0)));
@@ -192,11 +198,13 @@ fn apply_half(
 // the upload has.
 @compute @workgroup_size(16, 16, 1)
 fn apply_full(
-    @builtin(global_invocation_id) gid: vec3<u32>,
+    @builtin(global_invocation_id) id: vec3<u32>,
     @builtin(local_invocation_index) lid: u32,
-    @builtin(workgroup_id) wid: vec3<u32>,
+    @builtin(workgroup_id) group: vec3<u32>,
     @builtin(num_workgroups) n: vec3<u32>,
 ) {
+    let gid = vec3<u32>(id.x, id.y + p.row0 * 16u, id.z);
+    let wid = vec3<u32>(group.x, group.y + p.row0, group.z);
     let px = cleared(gid.xy, lid, wid.xy, n.x);
     if gid.x < p.size.x && gid.y < p.size.y {
         store_full(vec2<i32>(gid.xy), px);

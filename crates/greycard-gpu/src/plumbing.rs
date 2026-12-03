@@ -58,7 +58,9 @@ pub(crate) fn picture_texture(
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         format: wgpu::TextureFormat::R32Float,
-        usage: cleared_by_pass(usage),
+        // Each takes a copy, for its fill under the pacing
+        // (`Context::prime`).
+        usage: cleared_by_pass(usage | wgpu::TextureUsages::COPY_DST),
         view_formats: &[],
     })
 }

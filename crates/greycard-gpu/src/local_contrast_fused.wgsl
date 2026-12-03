@@ -16,12 +16,29 @@
 // `local_contrast::fused_source` writes the statements at the marks: a
 // thread's share of each stage, and the windows' sums.
 
-// The start of `local_contrast.wgsl`'s uniform: what these passes read.
+// `local_contrast.wgsl`'s uniform, of which these passes read the
+// first four and the last.
 struct Params {
     size: vec2<u32>,
     radius: u32,
     square: u32,
     epsilon: f32,
+    // What lies between, unread here, and last the dispatch's first
+    // row of workgroups.
+    k: f32,
+    clip_level: f32,
+    has_clip: u32,
+    grid: vec2<u32>,
+    step: u32,
+    mode: u32,
+    luma: vec4<f32>,
+    fade: vec4<f32>,
+    floor: f32,
+    clip_fade: f32,
+    structure_k: f32,
+    structure_step: u32,
+    knee: f32,
+    row0: u32,
 }
 
 @group(0) @binding(0) var<uniform> p: Params;
@@ -95,7 +112,8 @@ fn box_out(o: u32, x0: i32, y0: i32) {
 }
 
 @compute @workgroup_size(256, 1, 1)
-fn box_mean(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+fn box_mean(@builtin(workgroup_id) id: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+    let wid = vec3<u32>(id.x, id.y + p.row0, id.z);
     let x0 = i32(wid.x * B_PW);
     let y0 = i32(wid.y * B_PH);
     let t = lid.x;
@@ -146,7 +164,8 @@ fn moments_out(o: u32, x0: i32, y0: i32) {
 }
 
 @compute @workgroup_size(256, 1, 1)
-fn moments(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+fn moments(@builtin(workgroup_id) id: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+    let wid = vec3<u32>(id.x, id.y + p.row0, id.z);
     let x0 = i32(wid.x * M_PW);
     let y0 = i32(wid.y * M_PH);
     let t = lid.x;

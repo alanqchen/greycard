@@ -19,7 +19,7 @@ struct Params {
     factor: u32,
     strength: f32,
     min_transmission: f32,
-    pad: u32,
+    row0: u32,
     airlight: vec4<f32>,
     luma: vec4<f32>,
 }
@@ -53,7 +53,8 @@ fn taken(x: u32, y: u32) -> vec3<f32> {
 }
 
 @compute @workgroup_size(16, 16, 1)
-fn block_sums(@builtin(global_invocation_id) gid: vec3<u32>) {
+fn block_sums(@builtin(global_invocation_id) id: vec3<u32>) {
+    let gid = vec3<u32>(id.x, id.y + p.row0 * 16u, id.z);
     if gid.x >= p.grid.x || gid.y >= p.grid.y {
         return;
     }

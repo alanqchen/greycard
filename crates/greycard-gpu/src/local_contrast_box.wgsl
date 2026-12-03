@@ -13,11 +13,29 @@
 // changes nothing in a sum that starts from zero and so is never a
 // negative zero. The divisor is still what is inside.
 
-// The start of `local_contrast.wgsl`'s uniform: what a box pass reads.
+// `local_contrast.wgsl`'s uniform, of which a box pass reads the first
+// three and the last.
 struct Params {
     size: vec2<u32>,
     radius: u32,
     square: u32,
+    // What lies between, unread here, and last the dispatch's first
+    // row of workgroups.
+    epsilon: f32,
+    k: f32,
+    clip_level: f32,
+    has_clip: u32,
+    grid: vec2<u32>,
+    step: u32,
+    mode: u32,
+    luma: vec4<f32>,
+    fade: vec4<f32>,
+    floor: f32,
+    clip_fade: f32,
+    structure_k: f32,
+    structure_step: u32,
+    knee: f32,
+    row0: u32,
 }
 
 @group(0) @binding(0) var<uniform> p: Params;
@@ -57,7 +75,8 @@ fn load_line(i: u32, x0: i32, y: i32, w: i32) {
 }
 
 @compute @workgroup_size(256, 1, 1)
-fn box_rows(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+fn box_rows(@builtin(workgroup_id) id: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+    let wid = vec3<u32>(id.x, id.y + p.row0, id.z);
     let w = i32(p.size.x);
     let y = i32(wid.y);
     let x0 = i32(wid.x * ROW_TILE);
@@ -86,7 +105,8 @@ fn load_column(i: u32, x0: i32, y0: i32, w: i32, h: i32) {
 }
 
 @compute @workgroup_size(COL_W, COL_H, 1)
-fn box_cols(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+fn box_cols(@builtin(workgroup_id) id: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+    let wid = vec3<u32>(id.x, id.y + p.row0, id.z);
     let w = i32(p.size.x);
     let h = i32(p.size.y);
     let x0 = i32(wid.x * COL_W);
