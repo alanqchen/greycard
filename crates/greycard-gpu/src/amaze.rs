@@ -63,7 +63,14 @@ const CELLS: u64 = (TS * TS) as u64;
 const STEP: usize = TS - 2 * MARGIN;
 
 /// The kernels in the order they run, and the shape of their dispatch.
-const KERNELS: [(&str, Shape); 19] = KERNELS_OF_PASS_ONE;
+const KERNELS: [(&str, Shape); 19] = {
+    let mut kernels = KERNELS_OF_PASS_ONE;
+    kernels[3].1 = Shape::Walks;
+    kernels
+};
+
+/// The threads of a workgroup of `choose` (the shader's `WALKERS`).
+const WALKERS: u32 = 16;
 
 /// The same as the first pass over their speed left them.
 const KERNELS_OF_PASS_ONE: [(&str, Shape); 19] = [
@@ -94,6 +101,9 @@ enum Shape {
     Cells,
     /// A thread a row (group x 0) or a column (group x 1), y the tile.
     Lines,
+    /// As `Lines`, [`WALKERS`] threads a group: the group's x is twice
+    /// the group along the rows or columns, and one more for columns.
+    Walks,
     /// A workgroup a tile.
     Tiles,
     /// A thread a pixel of the batch's band, 16x16 groups.
@@ -153,7 +163,7 @@ impl Pipelines {
             ..Default::default()
         });
         Self {
-            kernels: kernels(device, &pl, "amaze", include_str!("amaze.wgsl"), &KERNELS),
+            kernels: kernels(device, &pl, "amaze", &source(), &KERNELS),
             pass_one: std::sync::OnceLock::new(),
             layout,
             pipeline_layout: pl,
@@ -176,6 +186,98 @@ impl Pipelines {
             }),
         }
     }
+}
+
+/// The cells of a walk of `choose` a block: read together, worked in
+/// hand, and written together.
+const WALK_BLOCK: usize = 8;
+
+/// The shader, with the blocks of `walk` written out.
+fn source() -> String {
+    include_str!("amaze.wgsl").replace("//#walk_blocks", &walk_blocks(WALK_BLOCK))
+}
+
+/// `walk`'s cells `cells` at a time, as WGSL: what the block's cells
+/// read ahead of them loaded first, each cell worked from values in
+/// hand in the walk's order, and the results stored after. A cell
+/// reads only cells no cell of its block has yet rewritten but the one
+/// two back, which it has in hand, so the block is the walk a cell at
+/// a time. A thread waits on memory once a block in place of once a
+/// cell, which is where the walk's time went.
+fn walk_blocks(cells: usize) -> String {
+    use std::fmt::Write;
+    assert!(
+        cells >= 2 && cells.is_multiple_of(2),
+        "the color alternates"
+    );
+    let mut out = String::new();
+    let mut line = |text: String| writeln!(out, "        {text}").expect("writing to a string");
+    // The difference as it was, the alternative, and the cfa, `t`
+    // cells on from the block's first; the difference as rewritten.
+    let was = |t: usize| match t {
+        0 => "d_0".to_string(),
+        1 => "d_1".to_string(),
+        t => format!("d{t}"),
+    };
+    let alt = |t: isize| match t {
+        -2 => "a_m2".to_string(),
+        -1 => "a_m1".to_string(),
+        0 => "a_0".to_string(),
+        1 => "a_1".to_string(),
+        t => format!("a{t}"),
+    };
+    let cfa = |t: isize| match t {
+        -1 => "s_m1".to_string(),
+        0 => "s_0".to_string(),
+        t => format!("s{t}"),
+    };
+    let now = |t: isize| match t {
+        -2 => "d_m2".to_string(),
+        -1 => "d_m1".to_string(),
+        t => format!("out{t}"),
+    };
+    for t in 2..cells + 2 {
+        line(format!("let d{t} = s0[cd + o + {t}u * step];"));
+        line(format!("let a{t} = s1[alt + o + {t}u * step];"));
+    }
+    for t in 1..=cells {
+        line(format!("let s{t} = s0[cfa + o + {t}u * step];"));
+    }
+    for k in 0..cells as isize {
+        let green = if k % 2 == 0 { "green" } else { "!green" };
+        line(format!(
+            "let out{k} = chosen({}, {}, {}, {}, {}, {}, {green}, {}, {}, {});",
+            now(k - 2),
+            was(k as usize),
+            was(k as usize + 2),
+            alt(k - 2),
+            alt(k),
+            alt(k + 2),
+            cfa(k),
+            cfa(k - 1),
+            cfa(k + 1),
+        ));
+    }
+    for k in 0..cells {
+        line(format!("s0[cd + o + {k}u * step] = out{k};"));
+    }
+    let n = cells as isize;
+    for (name, value) in [
+        ("d_m2", now(n - 2)),
+        ("d_m1", now(n - 1)),
+        ("d_0", was(cells)),
+        ("d_1", was(cells + 1)),
+        ("a_m2", alt(n - 2)),
+        ("a_m1", alt(n - 1)),
+        ("a_0", alt(n)),
+        ("a_1", alt(n + 1)),
+        ("s_m1", cfa(n - 1)),
+        ("s_0", cfa(n)),
+    ] {
+        line(format!("{name} = {value};"));
+    }
+    line(format!("o += {cells}u * step;"));
+    format!("    for (; j + {cells} <= n; j += {cells}) {{\n{out}    }}")
 }
 
 /// The bytes of planes a binding may hold in a batch, about: one row
@@ -397,7 +499,7 @@ impl Context {
         // rest is on its way; all of it here for the kernels as they
         // were.
         let uploaded = std::cell::Cell::new(0usize);
-        if params.before != 0 {
+        if level == crate::DemosaicKernels::First {
             self.upload_mosaic(&mosaic, samples, w, h);
             uploaded.set(height);
         }
@@ -516,6 +618,7 @@ impl Context {
             let dispatch = |pass: &mut wgpu::ComputePass, shape: Shape| match shape {
                 Shape::Cells => pass.dispatch_workgroups(cells, cells, tiles),
                 Shape::Lines => pass.dispatch_workgroups(2, tiles, 1),
+                Shape::Walks => pass.dispatch_workgroups(2 * groups(TS as u32, WALKERS), tiles, 1),
                 Shape::Tiles => pass.dispatch_workgroups(tiles, 1, 1),
                 Shape::Band => pass.dispatch_workgroups(groups(w, 16), groups(rows as u32, 16), 1),
             };
@@ -533,6 +636,21 @@ impl Context {
                     }
                     let sent = self.queue.submit(Some(one.finish()));
                     crate::probe::time(name, 0, || {
+                        let _ = self.wait_for(sent);
+                    });
+                }
+                // What a kernel's time above holds that is not the
+                // kernel's: a submission of one workgroup, waited for.
+                if let Some((_, kernel, _)) = kernels.last() {
+                    let mut one = self.encoder("amaze");
+                    {
+                        let mut pass = one.begin_compute_pass(&Default::default());
+                        pass.set_bind_group(0, &bind, &[slot]);
+                        pass.set_pipeline(kernel);
+                        pass.dispatch_workgroups(1, 1, 1);
+                    }
+                    let sent = self.queue.submit(Some(one.finish()));
+                    crate::probe::time("(a submission of one workgroup)", 0, || {
                         let _ = self.wait_for(sent);
                     });
                 }
@@ -582,7 +700,7 @@ impl Context {
         // it: the next is submitted before this one is waited for, and
         // the one after as soon as this one's staging buffer is free.
         // One under the probe and for the kernels as they were.
-        let ahead = if crate::probe::on() || params.before != 0 {
+        let ahead = if crate::probe::on() || level == crate::DemosaicKernels::First {
             1
         } else {
             2
@@ -638,7 +756,7 @@ mod tests {
     /// The shader parses and validates without a device.
     #[test]
     fn the_shader_parses_and_validates() {
-        let source = include_str!("amaze.wgsl");
+        let source = &super::source();
         let module = naga::front::wgsl::parse_str(source)
             .unwrap_or_else(|e| panic!("amaze.wgsl:\n{}", e.emit_to_string(source)));
         naga::valid::Validator::new(
@@ -671,7 +789,7 @@ mod tests {
     #[test]
     fn the_shader_lays_out_the_planes_as_the_host_sizes_them() {
         use super::{CELLS, MARGIN, PER_BINDING, PLANES, STEP, TS};
-        let source = include_str!("amaze.wgsl");
+        let source = &super::source();
         let module = naga::front::wgsl::parse_str(source).expect("amaze.wgsl parses");
         let at = |name| constant(&module, name);
         assert_eq!(at("TS"), TS as i64);
@@ -680,6 +798,7 @@ mod tests {
         assert_eq!(at("CELLS"), CELLS as i64);
         assert_eq!(at("PLANES"), PLANES as i64);
         assert_eq!(at("PER_BINDING"), PER_BINDING as i64);
+        assert_eq!(at("WALKERS"), i64::from(super::WALKERS));
         let names = [
             "CFA",
             "GREEN",

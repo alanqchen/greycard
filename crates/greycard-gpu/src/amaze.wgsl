@@ -412,15 +412,17 @@ fn differences(@builtin(global_invocation_id) id: vec3<u32>) {
     st(DGINTH, i, min(sq(glha - grha), sq(glar - grar)));
 }
 
-fn var3(x: f32, y: f32, z: f32) -> f32 {
-    return 3.0 * (sq(x) + sq(y) + sq(z)) - sq(x + y + z);
+// A value as it is, through a step no compiler can see across (see
+// `vng4.wgsl`): its bits and a zero only the uniform tells.
+fn pinned(v: f32) -> f32 {
+    return bitcast<f32>(bitcast<u32>(v) ^ (P.size.x >> 31u));
 }
 
-// The bound of pass 3 for one axis: `cd` the chosen difference, `n`
-// and `f` the cfa at the two neighbors along the axis.
-fn bound(cd_in: f32, green: bool, n: f32, f: f32) -> f32 {
+// The bound of pass 3 for one axis: `cd` the chosen difference, `s0v`
+// the cfa at the cell, `n` and `f` the cfa at its two neighbors along
+// the axis.
+fn bound(cd_in: f32, green: bool, s0v: f32, n: f32, f: f32) -> f32 {
     var cd = cd_in;
-    let s0v = s(0);
     if green {
         let gint = -cd + s0v;
         if cd > 0.0 {
@@ -451,46 +453,134 @@ fn bound(cd_in: f32, green: bool, n: f32, f: f32) -> f32 {
     return cd;
 }
 
+// `3 (a² + b² + c²) - (x + y + z)²`, the variance pass 3 compares,
+// with its fused multiplies written out and everything between them
+// pinned. The two variances are nearly equal wherever the picture is
+// smooth, and what is left of each is its rounding: fused another way
+// the comparison goes the other way at about a sample in two thousand,
+// by up to 5e-3. These are the ways Metal fused the walk as it was
+// first written (a cell loading its neighbors each time), found by
+// trying every order against that walk's picture: the squares summed
+// in the order given, which differs between the two variances.
+fn variance(a: f32, b: f32, c: f32, x: f32, y: f32, z: f32) -> f32 {
+    let squares = pinned(fma(c, c, fma(a, a, pinned(b * b))));
+    let sum = pinned(pinned(x + y) + z);
+    return fma(3.0, squares, -pinned(sum * sum));
+}
+
+// One cell of pass 3 along an axis: the difference (`d0`) or its
+// alternative (`a0`), whichever varies less over the cells two before
+// and two after, bound. Every value comes in pinned, so the two
+// variances are each worked from three values as they stand, whatever
+// the walk around them holds in hand.
+fn chosen(
+    dm: f32,
+    d0: f32,
+    dp: f32,
+    am: f32,
+    a0: f32,
+    ap: f32,
+    green: bool,
+    s0v: f32,
+    n: f32,
+    f: f32,
+) -> f32 {
+    var cd = pinned(d0);
+    let alt = pinned(a0);
+    let x = pinned(dm);
+    let z = pinned(dp);
+    let cdvar = variance(x, cd, z, x, cd, z);
+    let u = pinned(am);
+    let w = pinned(ap);
+    let altvar = variance(alt, u, w, u, alt, w);
+    if altvar < cdvar {
+        cd = alt;
+    }
+    return bound(cd, green, pinned(s0v), pinned(n), pinned(f));
+}
+
 // Pass 3: choose the smoother pair, bound in saturated regions. In the
 // reference's raster order the horizontal difference at a cell reads
 // the one two to its left already rewritten, and the vertical the one
 // two above: a thread walks a row (group x 0) or a column (group x 1)
-// of a tile (group y).
-@compute @workgroup_size(160)
+// of a tile (group y), `WALKERS` threads a workgroup (group x: twice
+// the group along the rows or columns, and one more for columns). The
+// walk keeps what it has read and written in hand, and goes a block of
+// cells at a time (`walk`).
+@compute @workgroup_size(WALKERS)
 fn choose(
     @builtin(local_invocation_id) lid: vec3<u32>,
     @builtin(workgroup_id) wid: vec3<u32>,
 ) {
     set_tile(wid.y);
-    let k = i32(lid.x);
-    if wid.x == 0u {
+    let k = i32((wid.x >> 1u) * WALKERS + lid.x);
+    if (wid.x & 1u) == 0u {
         if k < 4 || k >= rr1 - 4 {
             return;
         }
-        for (var c = 4; c < cc1 - 4; c++) {
-            set_cell(k, c);
-            var hcd = ld(HCD, i);
-            let hcdvar = var3(b(HCD, -2), hcd, b(HCD, 2));
-            let hcdaltvar = var3(b(HCDALT, -2), b(HCDALT, 0), b(HCDALT, 2));
-            if hcdaltvar < hcdvar {
-                hcd = ld(HCDALT, i);
-            }
-            st(HCD, i, bound(hcd, is_green(), s(-1), s(1)));
-        }
+        set_cell(k, 4);
+        walk(slot(HCD, i), slot(HCDALT, i), slot(CFA, i), 1u, cc1 - 8);
     } else {
         if k < 4 || k >= cc1 - 4 {
             return;
         }
-        for (var r = 4; r < rr1 - 4; r++) {
-            set_cell(r, k);
-            var vcd = ld(VCD, i);
-            let vcdvar = var3(b(VCD, -V2), vcd, b(VCD, V2));
-            let vcdaltvar = var3(b(VCDALT, -V2), b(VCDALT, 0), b(VCDALT, V2));
-            if vcdaltvar < vcdvar {
-                vcd = ld(VCDALT, i);
-            }
-            st(VCD, i, bound(vcd, is_green(), s(-V1), s(V1)));
-        }
+        set_cell(4, k);
+        walk(slot(VCD, i), slot(VCDALT, i), slot(CFA, i), u32(V1), rr1 - 8);
+    }
+}
+
+// The threads of a workgroup of `choose`.
+const WALKERS: u32 = 16u;
+
+// A walk of `n` cells, `step` apart, from the cell in hand: `cd`,
+// `alt` and `cfa` are where that cell is in the difference's plane
+// (in `s0`, as the cfa's), and in the alternative's (in `s1`).
+//
+// A cell reads the difference two back as the walk rewrote it, and
+// everything else as it was, so the walk reads each cell's values once,
+// two cells ahead, and keeps them in hand. `amaze.rs` writes the walk
+// out in blocks of cells (`walk_blocks`): a block's reads together,
+// its cells worked in order from what is in hand, its writes together.
+// A thread waits on memory once a block where it waited once a cell,
+// and that wait was the walk's time; the loop below finishes a walk
+// whose length is not a whole number of blocks.
+fn walk(cd: u32, alt: u32, cfa: u32, step: u32, n: i32) {
+    // The first cell's place along the walk is even either way, so the
+    // color alternates from this one's.
+    var green = is_green();
+    // The differences two back and one back (as rewritten), here and
+    // one on (as they were); the alternatives and the cfa the same.
+    var d_m2 = s0[cd - 2u * step];
+    var d_m1 = s0[cd - step];
+    var d_0 = s0[cd];
+    var d_1 = s0[cd + step];
+    var a_m2 = s1[alt - 2u * step];
+    var a_m1 = s1[alt - step];
+    var a_0 = s1[alt];
+    var a_1 = s1[alt + step];
+    var s_m1 = s0[cfa - step];
+    var s_0 = s0[cfa];
+    var o = 0u;
+    var j = 0;
+//#walk_blocks
+    for (; j < n; j++) {
+        let d_2 = s0[cd + o + 2u * step];
+        let a_2 = s1[alt + o + 2u * step];
+        let s_1 = s0[cfa + o + step];
+        let out = chosen(d_m2, d_0, d_2, a_m2, a_0, a_2, green, s_0, s_m1, s_1);
+        s0[cd + o] = out;
+        d_m2 = d_m1;
+        d_m1 = out;
+        d_0 = d_1;
+        d_1 = d_2;
+        a_m2 = a_m1;
+        a_m1 = a_0;
+        a_0 = a_1;
+        a_1 = a_2;
+        s_m1 = s_0;
+        s_0 = s_1;
+        green = !green;
+        o += step;
     }
 }
 

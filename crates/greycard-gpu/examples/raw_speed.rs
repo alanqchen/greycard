@@ -2030,7 +2030,7 @@ fn cpu_demosaic(prepared: &Prepared, s: &DevelopSettings) -> Vec<f32> {
 /// over their speed left them (`one`) and as they are (`now`), a run of
 /// each in turn `GREYCARD_RUNS` times over (5), and how far the
 /// picture now is from each of the others. With the probe on, the
-/// split of each over its runs; with `GREYCARD_ONLY`, the one method
+/// split of each, the least of its runs for each part; with `GREYCARD_ONLY`, the one method
 /// of that name; with `GREYCARD_SKIP_FIRST`, the last two alone.
 fn demosaics(ctx: &Context, path: &Path) {
     use greycard_core::DemosaicMethod as M;
@@ -2077,7 +2077,7 @@ fn demosaics(ctx: &Context, path: &Path) {
                 peaks[k] = peaks[k].max(peak);
                 for (kind, e) in probe::take() {
                     match splits[k].iter_mut().find(|(name, _)| *name == kind) {
-                        Some((_, sum)) => sum.seconds += e.seconds,
+                        Some((_, least)) => least.seconds = least.seconds.min(e.seconds),
                         None => splits[k].push((kind, e)),
                     }
                 }
@@ -2117,7 +2117,7 @@ fn demosaics(ctx: &Context, path: &Path) {
         }
         for ((_, name), split) in levels.iter().zip(&splits) {
             for (kind, e) in split {
-                println!("    {name:<7} {kind:<36} {:7.3} s", e.seconds / runs as f64);
+                println!("    {name:<7} {kind:<36} {:7.3} s", e.seconds);
             }
         }
     }
@@ -2320,7 +2320,7 @@ fn sharpens(ctx: &Context, path: &Path) {
         }
         for (name, split) in ["before", "after"].iter().zip(&splits) {
             for (kind, e) in split {
-                println!("    {name:<7} {kind:<36} {:7.3} s", e.seconds / runs as f64);
+                println!("    {name:<7} {kind:<36} {:7.3} s", e.seconds);
             }
         }
     }
