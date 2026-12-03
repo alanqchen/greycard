@@ -993,6 +993,9 @@ export component App inherits Window {
     callback map-pin-dragged(int, length, length, int);
     in-out property <bool> map-pin-dragging;
     in property <string> map-pin-readout;
+    /// The pin under the pointer, by row, -1 for none.
+    callback map-hovered(length, length);
+    in property <int> map-hover-row: -1;
     function show-on-map() {
         root.map-centre-asked();
         root.workspace-asked("map");
@@ -6742,6 +6745,11 @@ export component App inherits Window {
         pin-dragged(r, x, y, phase) => { root.map-pin-dragged(r, x, y, phase); }
         pin-dragging <=> root.map-pin-dragging;
         pin-readout: root.map-pin-readout;
+        hovered(x, y) => { root.map-hovered(x, y); }
+        hover-row: root.map-hover-row;
+        hover-picture: root.map-hover-row >= 0 && root.map-hover-row < root.thumbs.length
+            ? root.thumbs[root.map-hover-row].image : @image-url("");
+        hover-words: root.map-hover-row >= 0 ? root.strip-cell-info(root.map-hover-row) : "";
         unplaced-asked => { root.map-unplaced-asked(); keys.focus(); }
         resized(w, h) => { root.map-resized(w, h); }
         dragged(x, y) => { root.map-dragged(x, y); }

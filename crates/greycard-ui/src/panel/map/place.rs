@@ -56,14 +56,17 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             app.set_map_locked(locked);
         }
     });
-    app.on_map_pin_at(|x, y| {
-        let hit = LIVE.with(|l| {
-            let l = l.borrow();
-            l.view.as_ref().map(|v| v.hit(f64::from(x), f64::from(y)))
-        });
-        match hit {
-            Some(Ok(greycard_map::Hit::Pin(row))) => row as i32,
-            _ => -1,
+    app.on_map_pin_at(|x, y| pin_at(x, y));
+    app.on_map_hovered({
+        let app_weak = app.as_weak();
+        move |x, y| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let row = if x < 0.0 { -1 } else { pin_at(x, y) };
+            if app.get_map_hover_row() != row {
+                app.set_map_hover_row(row);
+            }
         }
     });
     {
@@ -100,6 +103,19 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         let words = at.filter(|_| phase == 1 || phase == 0).map(gps_words);
         app.set_frame_drag_readout(words.unwrap_or_default().into());
     });
+}
+
+/// The row whose pin the map draws at `x`, `y`, -1 for none (a
+/// cluster, the bare map).
+fn pin_at(x: f32, y: f32) -> i32 {
+    let hit = LIVE.with(|l| {
+        let l = l.borrow();
+        l.view.as_ref().map(|v| v.hit(f64::from(x), f64::from(y)))
+    });
+    match hit {
+        Some(Ok(greycard_map::Hit::Pin(row))) => row as i32,
+        _ => -1,
+    }
 }
 
 /// A pin's drag from `row`: lifted off the map at the start, its frame

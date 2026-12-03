@@ -43,6 +43,13 @@ export component MapSheet inherits Rectangle {
     in-out property <bool> pin-dragging;
     /// The position under a dragged pin, to show under it.
     in property <string> pin-readout;
+    /// The pointer resting over the map, not pressed: Rust answers with
+    /// the row of the pin under it in `hover-row`, -1 for none.
+    callback hovered(length, length);
+    in property <int> hover-row: -1;
+    /// The hovered pin's picture and its words: name and when taken.
+    in property <image> hover-picture;
+    in property <string> hover-words;
 
     /// The map's size, as laid out: it is drawn at this size.
     callback resized(length, length);
@@ -89,8 +96,14 @@ export component MapSheet inherits Rectangle {
         /// The pin pressed, when the pins may move: the press drags it
         /// and not the map.
         property <int> pin: -1;
-        mouse-cursor: self.pressed && self.drag ? grabbing : grab;
+        mouse-cursor: self.pressed && self.drag ? grabbing : root.hover-row >= 0 && !self.pressed ? pointer : grab;
+        changed has-hover => {
+            if (!self.has-hover) { root.hovered(-1px, -1px); }
+        }
         pointer-event(e) => {
+            if (e.kind == PointerEventKind.move && !self.pressed) {
+                root.hovered(self.mouse-x, self.mouse-y);
+            }
             if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
                 self.last-x = self.mouse-x;
                 self.last-y = self.mouse-y;
@@ -136,6 +149,37 @@ export component MapSheet inherits Rectangle {
         scroll-event(e) => {
             root.zoomed(self.mouse-x, self.mouse-y, e.delta-y / 240px);
             return accept;
+        }
+    }
+
+    // The pin under the pointer: its photo, name and when it was taken,
+    // above the pointer and kept inside the map.
+    if root.hover-row >= 0 && !area.pressed && !root.pin-dragging && !root.consent-asked: Rectangle {
+        x: max(Theme.space-2, min(area.mouse-x - self.width / 2, root.width - self.width - Theme.space-2));
+        y: area.mouse-y - self.height - 14px < Theme.space-2 ? area.mouse-y + 18px : area.mouse-y - self.height - 14px;
+        width: 160px;
+        height: hover-layout.preferred-height;
+        border-radius: Theme.radius-md;
+        background: Theme.raised;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        drop-shadow-blur: 12px;
+        drop-shadow-color: Theme.shadow-lg;
+        hover-layout := VerticalLayout {
+            padding: Theme.space-1;
+            spacing: Theme.space-1;
+            Image {
+                height: 100px;
+                source: root.hover-picture;
+                image-fit: contain;
+            }
+            Text {
+                text: root.hover-words;
+                font-size: Theme.font-xs;
+                color: Theme.text;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+            }
         }
     }
 
