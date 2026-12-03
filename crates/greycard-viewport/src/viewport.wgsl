@@ -2325,36 +2325,74 @@ fn look_sample(e: vec3<f32>) -> vec3<f32> {
     let top = i32(last) - 1;
     let i = clamp(vec3<i32>(floor(pos)), vec3<i32>(0), vec3<i32>(top));
     let f = pos - vec3<f32>(i);
+    // The cell's black and white corners, and the two nodes between
+    // them on the way the order of f's lanes takes: four reads, chosen
+    // first and read once, where a branch an order read its own and
+    // some of them twice. The edges are the same differences.
     let c000 = look_node(i.x, i.y, i.z);
+    let c111 = look_node(i.x + 1, i.y + 1, i.z + 1);
+    var first = vec3<i32>(0, 1, 0);
+    var second = vec3<i32>(1, 1, 0);
+    var order = 5;
+    if (f.x > f.y) {
+        if (f.y > f.z) {
+            first = vec3<i32>(1, 0, 0);
+            second = vec3<i32>(1, 1, 0);
+            order = 0;
+        } else if (f.x > f.z) {
+            first = vec3<i32>(1, 0, 0);
+            second = vec3<i32>(1, 0, 1);
+            order = 1;
+        } else {
+            first = vec3<i32>(0, 0, 1);
+            second = vec3<i32>(1, 0, 1);
+            order = 2;
+        }
+    } else if (f.z > f.y) {
+        first = vec3<i32>(0, 0, 1);
+        second = vec3<i32>(0, 1, 1);
+        order = 3;
+    } else if (f.z > f.x) {
+        first = vec3<i32>(0, 1, 0);
+        second = vec3<i32>(0, 1, 1);
+        order = 4;
+    }
+    let a = textureLoad(look_lut, i + first, 0).rgb;
+    let b = textureLoad(look_lut, i + second, 0).rgb;
     var er: vec3<f32>;
     var eg: vec3<f32>;
     var eb: vec3<f32>;
-    if (f.x > f.y) {
-        if (f.y > f.z) {
-            er = look_node(i.x + 1, i.y, i.z) - c000;
-            eg = look_node(i.x + 1, i.y + 1, i.z) - look_node(i.x + 1, i.y, i.z);
-            eb = look_node(i.x + 1, i.y + 1, i.z + 1) - look_node(i.x + 1, i.y + 1, i.z);
-        } else if (f.x > f.z) {
-            er = look_node(i.x + 1, i.y, i.z) - c000;
-            eg = look_node(i.x + 1, i.y + 1, i.z + 1) - look_node(i.x + 1, i.y, i.z + 1);
-            eb = look_node(i.x + 1, i.y, i.z + 1) - look_node(i.x + 1, i.y, i.z);
-        } else {
-            er = look_node(i.x + 1, i.y, i.z + 1) - look_node(i.x, i.y, i.z + 1);
-            eg = look_node(i.x + 1, i.y + 1, i.z + 1) - look_node(i.x + 1, i.y, i.z + 1);
-            eb = look_node(i.x, i.y, i.z + 1) - c000;
+    switch (order) {
+        case 0: {
+            er = a - c000;
+            eg = b - a;
+            eb = c111 - b;
         }
-    } else if (f.z > f.y) {
-        er = look_node(i.x + 1, i.y + 1, i.z + 1) - look_node(i.x, i.y + 1, i.z + 1);
-        eg = look_node(i.x, i.y + 1, i.z + 1) - look_node(i.x, i.y, i.z + 1);
-        eb = look_node(i.x, i.y, i.z + 1) - c000;
-    } else if (f.z > f.x) {
-        er = look_node(i.x + 1, i.y + 1, i.z + 1) - look_node(i.x, i.y + 1, i.z + 1);
-        eg = look_node(i.x, i.y + 1, i.z) - c000;
-        eb = look_node(i.x, i.y + 1, i.z + 1) - look_node(i.x, i.y + 1, i.z);
-    } else {
-        er = look_node(i.x + 1, i.y + 1, i.z) - look_node(i.x, i.y + 1, i.z);
-        eg = look_node(i.x, i.y + 1, i.z) - c000;
-        eb = look_node(i.x + 1, i.y + 1, i.z + 1) - look_node(i.x + 1, i.y + 1, i.z);
+        case 1: {
+            er = a - c000;
+            eg = c111 - b;
+            eb = b - a;
+        }
+        case 2: {
+            er = b - a;
+            eg = c111 - b;
+            eb = a - c000;
+        }
+        case 3: {
+            er = c111 - b;
+            eg = b - a;
+            eb = a - c000;
+        }
+        case 4: {
+            er = c111 - b;
+            eg = a - c000;
+            eb = b - a;
+        }
+        default: {
+            er = b - a;
+            eg = a - c000;
+            eb = c111 - b;
+        }
     }
     return c000 + f.x * er + f.y * eg + f.z * eb;
 }
