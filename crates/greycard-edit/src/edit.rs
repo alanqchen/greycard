@@ -272,15 +272,6 @@ impl Adjustment {
     }
 }
 
-/// Whether a develop measures and corrects a mosaic's lateral
-/// aberration: yes, unless `GREYCARD_AUTO_CA=0`. An experiment's
-/// switch: no edit holds this choice yet, so with it off the lens
-/// profile's aberration, where a profile is found, is what corrects.
-fn measures_ca() -> bool {
-    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("GREYCARD_AUTO_CA").map_or(true, |v| v.trim() != "0"))
-}
-
 impl Edit {
     /// The edit a picture that is not a raw starts from: the default,
     /// but with the capture sharpening and the lens profile's
@@ -324,14 +315,43 @@ impl Edit {
         ]
     }
 
-    /// Every edit a raw counts as untouched at: the default, and the
-    /// same with the lens section off, which is what a fresh edit
-    /// starts from with lens corrections off for new edits (the
-    /// editor's setting). The one rule for the edited mark, the
+    /// Every edit a raw counts as untouched at: each start the
+    /// editor's settings can give a fresh edit
+    /// ([`Edit::raw_starting`]), the lens section on or off and the
+    /// automatic aberration correction on or off; the default is the
+    /// one with both on. The one rule for the edited mark, the
     /// history's Original row, and a learned blend still waiting for
     /// its ISO, as [`Edit::picture_defaults`] is for a picture.
-    pub fn raw_defaults() -> [Self; 2] {
-        [Self::default(), Self::raw_without_lens()]
+    pub fn raw_defaults() -> [Self; 4] {
+        [
+            Self::default(),
+            Self::raw_without_lens(),
+            Self::raw_starting(true, false),
+            Self::raw_starting(false, false),
+        ]
+    }
+
+    /// A raw's fresh edit as the editor's settings start one: the
+    /// default, its lens section's switch as `lens` says and the
+    /// automatic aberration correction ([`Lens::measured_ca`]) as
+    /// `measured_ca` does. Nothing else of the section moves.
+    pub fn raw_starting(lens: bool, measured_ca: bool) -> Self {
+        Self {
+            lens: Lens {
+                enabled: lens,
+                measured_ca,
+                ..Lens::default()
+            },
+            ..Self::default()
+        }
+    }
+
+    /// A raw's fresh edit where no setting says how one starts (a
+    /// reader with no editor's settings): what the settings start one
+    /// with as they come, the lens section on and the automatic
+    /// aberration correction off.
+    pub fn raw_new() -> Self {
+        Self::raw_starting(true, false)
     }
 
     /// Whether this is `other` but for the process each was made under
@@ -348,15 +368,10 @@ impl Edit {
     }
 
     /// A raw's default with the lens section off: a fresh edit's start
-    /// with lens corrections off for new edits.
+    /// with lens corrections off for new edits, and the automatic
+    /// aberration correction on for them.
     pub fn raw_without_lens() -> Self {
-        Self {
-            lens: Lens {
-                enabled: false,
-                ..Lens::default()
-            },
-            ..Self::default()
-        }
+        Self::raw_starting(false, true)
     }
 
     /// The color mixer as the picture takes it: nothing at all while
@@ -676,9 +691,12 @@ impl Edit {
                 strength: Strength::Fixed(self.noise.strength),
                 ..Default::default()
             }),
+            // The automatic correction, where the edit asks for it; a
+            // frame whose mosaic cannot be measured takes none either
+            // way, which is the develop's to say.
             chromatic_aberration: DevelopSettings::default()
                 .chromatic_aberration
-                .filter(|_| measures_ca()),
+                .filter(|_| self.lens.measured_ca),
             ..Default::default()
         }
     }
@@ -961,6 +979,70 @@ mod tests {
         on.lens.vignetting = true;
         assert!(on.lens.wants_profile());
         assert_eq!(Edit::from_json(&on.to_json()).unwrap(), on);
+    }
+
+    /// The automatic aberration correction is the edit's to ask for:
+    /// a state from before an edit held the choice, its lens section
+    /// on or off, develops with it as it did, and writes back without
+    /// the key; one that holds it off develops without, the rest of
+    /// the develop the same.
+    #[test]
+    fn the_measured_aberration_is_the_edit_s_and_on_for_an_older_state() {
+        let on = DevelopSettings::default().chromatic_aberration;
+        assert!(on.is_some(), "the develop's default measures");
+        for old in [
+            r#"{"version":10,"light":{"exposure":0.5}}"#,
+            r#"{"version":10,"lens":{"enabled":false}}"#,
+            r#"{"version":10,"lens":{"chromatic_aberration":false}}"#,
+        ] {
+            let read = Edit::from_json(old).unwrap();
+            assert!(read.lens.measured_ca, "{old}");
+            assert_eq!(read.settings(&crate::NoStores).chromatic_aberration, on);
+            assert!(!read.to_json().contains("measured_ca"), "{old}");
+        }
+        let mut off = Edit::default();
+        off.lens.measured_ca = false;
+        let settings = off.settings(&crate::NoStores);
+        assert!(settings.chromatic_aberration.is_none());
+        assert_eq!(
+            DevelopSettings {
+                chromatic_aberration: on,
+                ..settings
+            },
+            Edit::default().settings(&crate::NoStores)
+        );
+        let read = Edit::from_json(&off.to_json()).unwrap();
+        assert_eq!(read, off);
+        assert_ne!(off.develop_key_with(&[], None), {
+            Edit::default().develop_key_with(&[], None)
+        });
+    }
+
+    /// A raw is untouched at every start the settings can give it: the
+    /// lens section and the automatic aberration correction each on or
+    /// off, the default among them, and nothing else.
+    #[test]
+    fn a_raw_is_untouched_at_each_start_the_settings_give() {
+        let starts = Edit::raw_defaults();
+        for lens in [true, false] {
+            for measured in [true, false] {
+                let start = Edit::raw_starting(lens, measured);
+                assert_eq!(
+                    (start.lens.enabled, start.lens.measured_ca),
+                    (lens, measured)
+                );
+                assert!(starts.contains(&start));
+                let mut back = start;
+                back.lens.enabled = true;
+                back.lens.measured_ca = true;
+                assert_eq!(back, Edit::default(), "only the two switches move");
+            }
+        }
+        assert_eq!(Edit::raw_starting(true, true), Edit::default());
+        assert_eq!(Edit::raw_new(), Edit::raw_starting(true, false));
+        let mut moved = Edit::raw_new();
+        moved.lens.vignetting = false;
+        assert!(!starts.contains(&moved));
     }
 
     /// A mask's Detail is written only when it is set, reads back

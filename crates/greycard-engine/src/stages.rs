@@ -2727,6 +2727,51 @@ mod tests {
         assert!(!s.ops().any(|o| matches!(o, Stage::Ca(_))));
     }
 
+    /// The automatic aberration correction is the edit's to ask for
+    /// (`Lens::measured_ca`): off, the list has no CA stage and the
+    /// profile's aberration applies as its own switch says; on, and an
+    /// edit from before it could say is on, the CA stage runs and the
+    /// profile's stands down. The lens section's switch is not its
+    /// switch.
+    #[test]
+    fn the_measured_aberration_off_leaves_the_ca_to_the_profile() {
+        let (db, shot) = rf50();
+        let mut facts = raw(0);
+        facts.identity.shot = shot;
+        assert!(facts.measures_ca());
+        let of = |edit: &Edit| -> (Option<LensCorrection>, bool) {
+            let s = stages(edit, &Purpose::Viewport, &facts, Some(&db));
+            let lens = s.ops().find_map(|o| match o {
+                Stage::Lens(c) => c.first().copied(),
+                _ => None,
+            });
+            (lens, s.ops().any(|o| matches!(o, Stage::Ca(_))))
+        };
+        // A new raw's edit as the settings start one.
+        let fresh = Edit::raw_new();
+        let (lens, ca) = of(&fresh);
+        assert!(!ca, "no automatic CA");
+        let lens = lens.expect("the profile's correction");
+        assert!(lens.chromatic_aberration.is_some(), "the profile's");
+        assert!(lens.distortion.is_some() && lens.vignetting.is_some());
+        // The profile's own switch still says.
+        let mut neither = fresh.clone();
+        neither.lens.chromatic_aberration = false;
+        let (lens, ca) = of(&neither);
+        assert!(!ca && lens.expect("the rest").chromatic_aberration.is_none());
+        // A state from before an edit held the choice: as it developed.
+        let old = Edit::from_json(r#"{"version":10,"light":{"exposure":0.5}}"#).unwrap();
+        let (lens, ca) = of(&old);
+        assert!(ca, "the automatic CA");
+        assert!(lens.expect("the rest").chromatic_aberration.is_none());
+        let old = Edit::from_json(r#"{"version":10,"lens":{"enabled":false}}"#).unwrap();
+        let (lens, ca) = of(&old);
+        assert!(ca && lens.is_none(), "the section off, the automatic CA on");
+        // Off with the section off: nothing corrects it.
+        let (lens, ca) = of(&Edit::raw_starting(false, false));
+        assert!(!ca && lens.is_none());
+    }
+
     /// A file that corrects its own lens has the last word on it: under
     /// the file's own lens, its profile gives up the distortion to a
     /// warp, and the lateral aberration (the profile's and the automatic

@@ -389,10 +389,11 @@ impl Floors {
     /// The floors a file holding `meta` and the states `edits` is
     /// written with (§763): this build's, the write floor raised to
     /// [`crate::WRITES`] while the meta holds a credit or a place, or a
-    /// state writes a field past schema 10 (a profile's amount), either
-    /// of which an older build would drop on its next write.
+    /// state writes a field past schema 10 (a profile's amount, the
+    /// automatic aberration correction off), any of which an older
+    /// build would drop on its next write.
     pub fn of<'a>(meta: &crate::meta::Meta, mut edits: impl Iterator<Item = &'a Edit>) -> Floors {
-        let later = edits.any(|e| e.camera.writes_amount());
+        let later = edits.any(|e| e.camera.writes_amount() || !e.lens.measured_ca);
         if meta.credit.is_empty() && meta.place.is_empty() && !later {
             Floors::OURS
         } else {
@@ -547,7 +548,9 @@ impl Serialize for Sidecar {
             original_at: u64,
         }
         let mut out = Out {
-            floors: Floors::of(&self.meta, self.edits()),
+            // What the file writes: a line nobody developed writes no
+            // state, so its start raises no floor.
+            floors: Floors::of(&self.meta, self.lines().flat_map(Line::written_edits)),
             line: &self.line,
             stop: None,
             meta: &self.meta,
@@ -1037,13 +1040,15 @@ impl Sidecar {
 
     /// The start a line nobody developed holds for the frame at `raw`
     /// (§724), by what the file is and no setting: a picture's own
-    /// default, a raw's with its lens section on. A reader that holds
-    /// the editor's settings makes its own (`on_disk::fresh_sidecar`).
+    /// default, a raw's as the settings start one as they come
+    /// ([`Edit::raw_new`]), so a reader with none agrees with a window
+    /// nobody changed them in. A reader that holds the editor's
+    /// settings makes its own (`on_disk::fresh_sidecar`).
     pub fn start_of(raw: &Path) -> Edit {
         if greycard_core::picture::is_picture_path(raw) {
             Edit::for_picture()
         } else {
-            Edit::default()
+            Edit::raw_new()
         }
     }
 

@@ -68,6 +68,17 @@ pub struct Lens {
     pub chosen: LensChoice,
     pub distortion: bool,
     pub chromatic_aberration: bool,
+    /// The automatic correction of the lateral aberration, measured on
+    /// a raw's mosaic and corrected before the demosaic; while it runs
+    /// the profile's stands down ([`Lens::over_measured_ca`]). Its own
+    /// switch and not the section's: it ran whatever the section's
+    /// said before an edit could hold it, and a sidecar from then
+    /// develops as it did. On by default for that reason, and not
+    /// written while on, so such a sidecar writes back as it was and
+    /// keeps its ids and its develop key; a new edit starts with it as
+    /// the editor's setting says ([`crate::Edit::raw_starting`]).
+    #[serde(skip_serializing_if = "is_on")]
+    pub measured_ca: bool,
     pub vignetting: bool,
     /// A distortion set by hand, on top of the profile's: `poly3`'s
     /// `k1`, negative for a picture that bows out, zero for none.
@@ -104,6 +115,10 @@ pub struct Lens {
     pub defringe_green_amount: f32,
 }
 
+fn is_on(on: &bool) -> bool {
+    *on
+}
+
 impl Default for Lens {
     fn default() -> Self {
         Self {
@@ -112,6 +127,7 @@ impl Default for Lens {
             chosen: LensChoice::FromFile,
             distortion: true,
             chromatic_aberration: true,
+            measured_ca: true,
             vignetting: true,
             manual: 0.0,
             ca_red: 0.0,
@@ -175,8 +191,9 @@ impl Lens {
 
     /// The section as it applies over a mosaic whose lateral
     /// aberration the develop measures and corrects itself, the
-    /// automatic correction on the raw: the profile's aberration
-    /// stands down to it, whoever chose the lens. The measurement is
+    /// automatic correction on the raw ([`Lens::measured_ca`], on a
+    /// mosaic that can be measured): the profile's aberration stands
+    /// down to it, whoever chose the lens. The measurement is
     /// of this copy of the lens where the profile is of another, and
     /// on top of it the profile would move red and blue a second
     /// time, the other way. The aberration set by hand is kept.
@@ -536,6 +553,26 @@ mod tests {
         );
         // And it says nothing about whether the geometry moves.
         assert!(on.is_identity(false));
+    }
+
+    /// A sidecar written before an edit held the automatic aberration
+    /// correction reads with it on, as it developed, and writes back
+    /// without the key; off is written, and read back.
+    #[test]
+    fn a_sidecar_without_the_measured_aberration_reads_with_it_on() {
+        let old = r#"{"enabled":false,"profile":true,"distortion":true,
+            "chromatic_aberration":true,"vignetting":true}"#;
+        let lens: Lens = serde_json::from_str(old).unwrap();
+        assert!(lens.measured_ca, "the section's switch is not its switch");
+        let text = serde_json::to_string(&lens).unwrap();
+        assert!(!text.contains("measured_ca"), "{text}");
+        let off = Lens {
+            measured_ca: false,
+            ..Lens::default()
+        };
+        let text = serde_json::to_string(&off).unwrap();
+        assert!(text.contains(r#""measured_ca":false"#), "{text}");
+        assert_eq!(serde_json::from_str::<Lens>(&text).unwrap(), off);
     }
 
     /// A sidecar written before the defringe existed reads with it off

@@ -301,6 +301,9 @@ pub enum Part {
     LensVignetting,
     /// The profile's lateral chromatic aberration, its switch.
     LensChromaticAberration,
+    /// The automatic correction of the lateral chromatic aberration,
+    /// measured on the raw: its switch.
+    LensMeasuredChromaticAberration,
     /// The lateral chromatic aberration set by hand: the red's and the
     /// blue's amounts, the two sliders under the profile's switches.
     LensManualChromaticAberration,
@@ -372,6 +375,7 @@ impl Part {
         Part::LensProfile,
         Part::LensVignetting,
         Part::LensChromaticAberration,
+        Part::LensMeasuredChromaticAberration,
         Part::LensManualChromaticAberration,
         Part::LensDistortion,
         Part::LensScale,
@@ -407,6 +411,7 @@ impl Part {
             LensProfile
             | LensVignetting
             | LensChromaticAberration
+            | LensMeasuredChromaticAberration
             | LensManualChromaticAberration
             | LensDistortion
             | LensScale
@@ -456,6 +461,7 @@ impl Part {
             LensProfile => "lens.profile",
             LensVignetting => "lens.vignetting",
             LensChromaticAberration => "lens.profile-chromatic-aberration",
+            LensMeasuredChromaticAberration => "lens.measured-chromatic-aberration",
             LensManualChromaticAberration => "lens.manual-chromatic-aberration",
             LensDistortion => "lens.distortion",
             LensScale => "lens.scale",
@@ -511,6 +517,7 @@ impl Part {
             LensProfile => "Profile",
             LensVignetting => "Vignetting",
             LensChromaticAberration => "Chromatic aberration",
+            LensMeasuredChromaticAberration => "Automatic aberration",
             LensManualChromaticAberration => "Manual aberration",
             LensDistortion => "Manual distortion",
             LensScale => "Scale",
@@ -597,6 +604,7 @@ impl Part {
             LensChromaticAberration => {
                 o.lens.chromatic_aberration = f.lens.chromatic_aberration;
             }
+            LensMeasuredChromaticAberration => o.lens.measured_ca = f.lens.measured_ca,
             LensManualChromaticAberration => {
                 o.lens.ca_red = f.lens.ca_red;
                 o.lens.ca_blue = f.lens.ca_blue;
@@ -2902,6 +2910,7 @@ mod tests {
         from.lens.profile = !from.lens.profile;
         from.lens.vignetting = !from.lens.vignetting;
         from.lens.chromatic_aberration = !from.lens.chromatic_aberration;
+        from.lens.measured_ca = !from.lens.measured_ca;
         from.lens.ca_red = 0.001;
         from.lens.manual = -0.02;
         from.lens.scale = 1.1;

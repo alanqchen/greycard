@@ -301,7 +301,10 @@ mod tests {
         std::fs::create_dir_all(&d).unwrap();
         let raw = d.join("IMG_0001.CR3");
         std::fs::write(&raw, b"not a raw").unwrap();
-        let off = Fresh { lens: false };
+        let off = Fresh {
+            lens: false,
+            ..Fresh::default()
+        };
         assert!(
             !super::sidecar_for(&raw, off)
                 .unwrap()

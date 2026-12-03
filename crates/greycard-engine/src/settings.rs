@@ -58,6 +58,17 @@ pub struct Shared {
     /// is flipped.
     #[serde(default = "on", deserialize_with = "bool_on_leniently")]
     pub lens_on_new: bool,
+    /// Whether a raw's new edit starts with the automatic chromatic
+    /// aberration correction on (`Lens::measured_ca`): the aberration
+    /// measured on the mosaic and corrected before the demosaic, a
+    /// fifth of a large frame's open. Off by default, the lens
+    /// profile's correcting then where the lens section asks it to;
+    /// on, a raw with no sidecar starts with it on. A sidecar already
+    /// written keeps what it holds, and one from before an edit held
+    /// the choice keeps it on. Read by the command line's `--export`
+    /// as `lens_on_new` is. Written as the switch is flipped.
+    #[serde(default, deserialize_with = "bool_off_leniently")]
+    pub measured_ca_on_new: bool,
     /// The absolute path of the last file open, developed and all, so
     /// the next run with no path can jump back to it. Written as soon
     /// as it develops, not waited for the window to close; empty
@@ -91,6 +102,7 @@ impl Default for Shared {
             sidecars_in_folder: false,
             jpegs_apart: false,
             lens_on_new: true,
+            measured_ca_on_new: false,
             last_file: String::new(),
             author: String::new(),
             copyright: String::new(),
@@ -144,11 +156,27 @@ where
     }
 }
 
+/// A switch of a file edited by hand that is off by default: anything
+/// but true or false reads as off, and costs the rest nothing.
+fn bool_off_leniently<'de, D>(d: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    match serde_json::Value::deserialize(d)? {
+        serde_json::Value::Bool(b) => Ok(b),
+        other => {
+            tracing::warn!("settings: {other} is not a switch; off");
+            Ok(false)
+        }
+    }
+}
+
 impl Shared {
     /// What a raw with no sidecar starts with, by these settings.
     pub fn fresh(&self) -> greycard_edit_io::on_disk::Fresh {
         greycard_edit_io::on_disk::Fresh {
             lens: self.lens_on_new,
+            measured_ca: self.measured_ca_on_new,
         }
     }
 
@@ -278,6 +306,36 @@ mod tests {
             let read: Shared = serde_json::from_str(text).expect(text);
             assert!(read.jpegs_apart, "{text}");
             assert!(read.lens_on_new, "{text}");
+        }
+    }
+
+    /// The switch for a new edit's automatic aberration correction: off
+    /// for a file without it or with a value of the wrong kind, the
+    /// rest of the file standing; on only where the file says so, and
+    /// written back as it reads. The settings as they come are what a
+    /// reader with none starts a raw at.
+    #[test]
+    fn the_measured_aberration_switch_for_new_edits_is_read_leniently() {
+        assert!(!Shared::default().measured_ca_on_new);
+        assert_eq!(
+            Shared::default().fresh(),
+            greycard_edit_io::on_disk::Fresh::default()
+        );
+        let read: Shared = serde_json::from_str("{}").unwrap();
+        assert!(!read.measured_ca_on_new && !read.fresh().measured_ca);
+        assert!(read.fresh().lens, "the lens switch is its own");
+        let read: Shared = serde_json::from_str(r#"{"measured_ca_on_new": true}"#).unwrap();
+        assert!(read.measured_ca_on_new && read.fresh().measured_ca);
+        let again: Shared = serde_json::from_str(&serde_json::to_string(&read).unwrap()).unwrap();
+        assert_eq!(again, read, "round trip");
+        for text in [
+            r#"{"jpegs_apart": true, "measured_ca_on_new": "yes"}"#,
+            r#"{"jpegs_apart": true, "measured_ca_on_new": null}"#,
+            r#"{"jpegs_apart": true, "measured_ca_on_new": 1}"#,
+        ] {
+            let read: Shared = serde_json::from_str(text).expect(text);
+            assert!(read.jpegs_apart, "{text}");
+            assert!(!read.measured_ca_on_new, "{text}");
         }
     }
 

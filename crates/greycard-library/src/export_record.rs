@@ -131,10 +131,11 @@ pub fn record_export_on_disk(
 /// when the two differ in anything else: then the export was not of
 /// this state, and the seed waits for the open.
 ///
-/// A raw's default is either of `Edit::raw_defaults`, so a frame read
-/// at one and rendered at the other (no sidecar on disk, and lens
-/// corrections off for new edits in the window) takes the rendered one
-/// with its seed: both are the frame untouched.
+/// A raw's default is any of `Edit::raw_defaults`, so a frame read at
+/// one and rendered at another (no sidecar on disk, and the window's
+/// settings for new edits not as they come: lens corrections off, or
+/// the automatic aberration correction on) takes the rendered one with
+/// its seed: both are the frame untouched.
 pub fn take_seed(
     sidecar: &mut Sidecar,
     source: &Path,
@@ -153,16 +154,22 @@ pub fn take_seed(
     let mut seeded = line.current().clone();
     seeded.noise.learned_strength = rendered.noise.learned_strength;
     if seeded != *rendered {
-        let lens = seeded.lens.enabled;
+        let was = (seeded.lens.enabled, seeded.lens.measured_ca);
         seeded.lens.enabled = rendered.lens.enabled;
-        // Never developed, it was one of the two; it is the other now.
+        seeded.lens.measured_ca = rendered.lens.measured_ca;
+        // Never developed, it was one of the starts; it is another now.
         if seeded != *rendered {
             return false;
         }
+        let turned = |on: bool| if on { "on" } else { "off" };
         log::info!(
-            "{}: untouched, its lens section turned {} as the export was rendered",
+            "{}: untouched, started as the export was rendered: its lens section {} (was \
+             {}), its automatic aberration correction {} (was {})",
             file_name(source),
-            if lens { "off" } else { "on" }
+            turned(seeded.lens.enabled),
+            turned(was.0),
+            turned(seeded.lens.measured_ca),
+            turned(was.1)
         );
     }
     // No state to rewrite (§724): the start takes the seed, and the
@@ -257,6 +264,15 @@ mod tests {
         assert_eq!(*sidecar.current(), rendered);
         assert!(crate::is_default_edit(sidecar.current(), raw, None));
         assert!(!crate::develop_marks(&sidecar, raw, None).0);
+        // The automatic aberration correction the other way, the same.
+        for (lens, measured) in [(true, false), (false, false)] {
+            let mut rendered = Edit::raw_starting(lens, measured);
+            rendered.noise.learned_strength = 0.42;
+            let mut sidecar = Sidecar::default();
+            assert!(take_seed(&mut sidecar, raw, None, &rendered));
+            assert_eq!(*sidecar.current(), rendered);
+            assert!(!crate::develop_marks(&sidecar, raw, None).0);
+        }
         let mut moved = rendered.clone();
         moved.light.exposure = 0.3;
         let mut sidecar = Sidecar::default();

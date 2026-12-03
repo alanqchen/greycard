@@ -467,7 +467,8 @@ const COMMON: &str = "Common Properties for Transformations";
 /// be carried); the raw's own processing (the demosaic, the raw-level
 /// corrections and white balance, the camera profile and the output
 /// space), which is this engine's choice for a raw and not an edit to
-/// carry; the highlight reconstruction and the capture sharpening,
+/// carry, but for the automatic aberration correction, read with the
+/// lens; the highlight reconstruction and the capture sharpening,
 /// which RawTherapee switches on in every profile it writes and this
 /// engine always does; and the metadata an export writes.
 const PLUMBING: &[&str] = &[
@@ -870,6 +871,23 @@ pub fn map(p: &Profile, frame: Frame, carry: Carry, dialect: Dialect) -> Importe
         } else {
             approximated.push("manual distortion".into());
         }
+    }
+    // The raw tab's automatic aberration correction is the one this
+    // engine measures on the mosaic, and the one key of the raw's own
+    // sections an edit holds: on comes across; off is RawTherapee's
+    // default, carried only when everything is.
+    match p.flag("RAW", "CA") {
+        Some(true) => {
+            edit.lens.measured_ca = true;
+            parts.push(Part::LensMeasuredChromaticAberration);
+            exact.push("automatic chromatic aberration correction".into());
+        }
+        Some(false) if every => {
+            edit.lens.measured_ca = false;
+            parts.push(Part::LensMeasuredChromaticAberration);
+            neutral.push("no automatic chromatic aberration correction".into());
+        }
+        _ => {}
     }
     // The hand-set aberration is a part of its own, apart from the
     // profile's switch: carried when the profile sets it, or forced
@@ -1904,6 +1922,41 @@ Method=amaze
         )
         .unwrap();
         assert!(i.skipped.is_empty(), "{:?}", i.skipped);
+    }
+
+    /// RawTherapee's two aberration switches are this editor's two: the
+    /// raw tab's automatic correction is the one measured on the
+    /// mosaic, the lens profile's is the profile's. On comes across;
+    /// off, RawTherapee's default, only when everything does, and a
+    /// profile silent about it leaves the frame's own.
+    #[test]
+    fn the_raw_tab_s_aberration_correction_is_the_measured_one() {
+        let on = read("[RAW]\nCA=true\n", Frame::default()).unwrap();
+        assert_eq!(on.preset.parts, [Part::LensMeasuredChromaticAberration]);
+        assert!(on.skipped.is_empty() && on.approximated.is_empty());
+        let e = on.preset.applied(&Edit::raw_new());
+        assert!(e.lens.measured_ca);
+        assert_eq!(
+            e.lens.chromatic_aberration,
+            Edit::default().lens.chromatic_aberration
+        );
+        let off = "[RAW]\nCA=false\n";
+        let set = read(off, Frame::default()).unwrap();
+        assert!(!set.has_edit(), "off is its neutral");
+        assert!(set.preset.applied(&Edit::default()).lens.measured_ca);
+        let every = read_carrying(off, Frame::default(), Carry::Every).unwrap();
+        assert_eq!(every.preset.parts, [Part::LensMeasuredChromaticAberration]);
+        assert!(!every.preset.applied(&Edit::default()).lens.measured_ca);
+        // The profile's switch is the profile's, and leaves this one.
+        let profile = "[LensProfile]\nLcMode=lfauto\nUseCA=true\n";
+        let i = read(profile, Frame::default()).unwrap();
+        assert!(
+            !i.preset
+                .parts
+                .contains(&Part::LensMeasuredChromaticAberration)
+        );
+        let e = i.preset.applied(&Edit::raw_new());
+        assert!(e.lens.chromatic_aberration && !e.lens.measured_ca);
     }
 
     #[test]

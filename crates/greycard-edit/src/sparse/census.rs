@@ -66,7 +66,10 @@ use crate::{
 /// variant's is `variant`). One line each; its level is the one
 /// `levels.rs` hands it, never another. A section added whole takes one
 /// line, and its own fields none.
-pub(crate) const LATER: &[(&str, u32, &str)] = &[("camera.amount", crate::WRITES, "1.0")];
+pub(crate) const LATER: &[(&str, u32, &str)] = &[
+    ("camera.amount", crate::WRITES, "1.0"),
+    ("lens.measured_ca", crate::WRITES, "true"),
+];
 
 /// What a reader fills at 10, and the variants at 10: with their paths
 /// the census of a state at 10.
@@ -605,6 +608,7 @@ fn lens_tree(l: &Lens) -> Value {
         chosen => en_of(lens_choice_enum),
         distortion,
         chromatic_aberration,
+        measured_ca,
         vignetting,
         manual,
         ca_red,
@@ -906,6 +910,7 @@ pub(crate) fn edits() -> Vec<(&'static str, Edit)> {
     e.tint.enabled = false;
     e.vignette.place = crate::vignette::Place::Display;
     e.lens.chosen = LensChoice::Database("A lens".into());
+    e.lens.measured_ca = false;
     e.look_lut.lut = LutChoice::Named("A look".into());
     e.highlight_fill = Some("hl-1".into());
     e.camera = Camera {

@@ -1301,8 +1301,8 @@ mod tests {
             ..to(&[&source], &off)
         };
         let planned = plan(&req, &remembered, None, None).unwrap();
-        // The default edit, not the sidecar's.
-        assert_eq!(planned.frames[0].edit, Edit::default());
+        // A new edit as the settings start one, not the sidecar's.
+        assert_eq!(planned.frames[0].edit, remembered.fresh().raw_start());
         assert_eq!(planned.placement, None);
         assert!(run(planned, lent()).succeeded());
         assert!(off.is_file());

@@ -2683,6 +2683,13 @@ impl Line {
             .chain(self.snapshots.iter().map(|s| &s.edit))
     }
 
+    /// [`Self::edits`] that the file writes: not the current one of a
+    /// line nobody developed (§724), which is its reader's start and
+    /// no state.
+    pub(crate) fn written_edits(&self) -> impl Iterator<Item = &Edit> {
+        self.edits().skip(usize::from(!self.recorded))
+    }
+
     /// Every state of this line that names the look `from` names `to`
     /// instead, in place: nothing is recorded, nothing undone is
     /// dropped, and undo never goes back to a name that is no longer

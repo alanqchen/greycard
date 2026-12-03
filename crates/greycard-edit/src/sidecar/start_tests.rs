@@ -304,17 +304,19 @@ fn a_seeded_start_survives_a_join_and_a_checked_read() {
             rated.meta.rating = 3;
             rated.save(&raw).unwrap();
         }
-        let mut local = Sidecar::load_as_file(&raw).unwrap().unwrap();
+        // Read at the start the version 9 raw was opened at: at
+        // another it keeps the state it showed.
+        let mut local = Sidecar::load(&raw, &Edit::default()).unwrap().unwrap();
         assert!(!local.line.recorded(), "{name}");
         if !v9 {
             local.line.seed(|e| e.noise.learned_strength = 0.37);
         }
         assert_eq!(blend(&local), 0.37, "{name}");
         // Another writer rates the file.
-        let mut other = Sidecar::load_as_file(&raw).unwrap().unwrap();
+        let mut other = Sidecar::load(&raw, &Edit::default()).unwrap().unwrap();
         other.meta.rating = 4;
         other.save(&raw).unwrap();
-        let theirs = Sidecar::read_as_file(&path).unwrap();
+        let theirs = Sidecar::read(&path, &Edit::default()).unwrap();
         for (how, joined) in [
             ("local first", sync::join(&local, &theirs)),
             ("theirs first", sync::join(&theirs, &local)),

@@ -1184,7 +1184,7 @@ fn lens_of(
     let lens = edit
         .lens
         .over_file(facts.file_corrects())
-        .over_measured_ca(facts.measures_ca());
+        .over_measured_ca(edit.lens.measured_ca && facts.measures_ca());
     let profile = crate::lens::profile_correction(
         size,
         Orientation::Normal,

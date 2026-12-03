@@ -388,3 +388,32 @@ fn a_profile_amount_raises_the_write_floor_to_ours() {
     s.line_mut(None).unwrap().record(e);
     assert_eq!(floor(&s), serde_json::json!(crate::WRITES));
 }
+
+/// The automatic aberration correction off is a field past schema 10:
+/// a state that holds it raises the write floor, so a build that would
+/// drop it, and develop with the correction on again, reads the file
+/// and does not write it. A line nobody developed that starts with it
+/// off writes no state, and raises nothing.
+#[test]
+fn the_measured_aberration_off_raises_the_write_floor_to_ours() {
+    let floor = |s: &Sidecar| {
+        let v: serde_json::Value = serde_json::from_str(&s.to_json()).unwrap();
+        v["floors"]["write"].clone()
+    };
+    let mut step = Edit::default();
+    step.light.exposure = 0.5;
+    let mut on = Sidecar::default();
+    on.line_mut(None).unwrap().record(step.clone());
+    assert_eq!(floor(&on), serde_json::json!(VERSION), "on is no field");
+    let mut s = Sidecar::starting_at(&Edit::raw_new());
+    assert!(!s.current().lens.measured_ca);
+    s.meta.rating = 3;
+    assert_eq!(floor(&s), serde_json::json!(VERSION), "no state written");
+    // The first step records the start as its root, the field with it.
+    step.lens.measured_ca = false;
+    s.line_mut(None).unwrap().record(step);
+    assert_eq!(floor(&s), serde_json::json!(crate::WRITES));
+    let back = read(&s.to_json()).unwrap();
+    assert!(!back.read_only());
+    assert!(!back.current().lens.measured_ca);
+}
