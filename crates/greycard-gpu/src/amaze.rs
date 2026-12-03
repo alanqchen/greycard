@@ -53,13 +53,16 @@ struct Params {
 
 const _: () = assert!(std::mem::size_of::<Params>() == 48);
 
-/// The planes the shader keeps a tile, and how many share a binding.
-const PLANES: u64 = 26;
+/// The planes the shader keeps a tile, the most that share a binding,
+/// and how many each binding holds.
+const PLANES: u64 = 24;
 const PER_BINDING: u64 = 7;
-/// The same for the kernels of the first pass over their speed, which
-/// kept a plane for each value a pass now works for itself.
-const PLANES_OF_PASS_ONE: u64 = 27;
-const PER_BINDING_OF_PASS_ONE: u64 = 7;
+const HELD: [u64; 4] = [7, 7, 5, 5];
+const _: () = assert!(HELD[0] + HELD[1] + HELD[2] + HELD[3] == PLANES);
+/// What each binding held for the kernels of the first pass over their
+/// speed, which kept a plane for each value a pass now works for
+/// itself.
+const HELD_BY_PASS_ONE: [u64; 4] = [7, 7, 7, 6];
 /// Floats a tile's plane.
 const CELLS: u64 = (TS * TS) as u64;
 /// The tile interior's side, the step between tiles.
@@ -430,8 +433,10 @@ impl Context {
             return Ok(read_back.then_some(out));
         }
         let (w, h) = self.fits(width, height)?;
-        let ceiling = ceiling(samples);
-        let ring = border_ring(samples, width, height, pattern);
+        let ceiling = crate::probe::time("host: the ceiling", 0, || ceiling(samples));
+        let ring = crate::probe::time("host: the border ring", 0, || {
+            border_ring(samples, width, height, pattern)
+        });
         let color = |r, c| {
             pattern
                 .color_at(r, c)
@@ -469,11 +474,11 @@ impl Context {
         let (width, height) = (w as usize, h as usize);
         let across = params.tiles_across as u64;
         let down = height.div_ceil(STEP);
-        let (plane_count, per_binding) = match level {
-            crate::DemosaicKernels::Now => (PLANES, PER_BINDING),
-            _ => (PLANES_OF_PASS_ONE, PER_BINDING_OF_PASS_ONE),
+        let held = match level {
+            crate::DemosaicKernels::Now => HELD,
+            _ => HELD_BY_PASS_ONE,
         };
-        let tile_bytes = per_binding * CELLS * 4;
+        let tile_bytes = PER_BINDING * CELLS * 4;
         let limits = self.device.limits();
         let binding_max = limits
             .max_storage_buffer_binding_size
@@ -532,10 +537,10 @@ impl Context {
                 mapped_at_creation: false,
             })
         };
-        // Each binding sized for the planes it holds: the last has six.
-        let planes: Vec<wgpu::Buffer> = (0..plane_count.div_ceil(per_binding))
-            .map(|k| {
-                let held = (plane_count - k * per_binding).min(per_binding);
+        // Each binding sized for the planes it holds.
+        let planes: Vec<wgpu::Buffer> = held
+            .iter()
+            .map(|held| {
                 buffer(
                     "amaze planes",
                     max_tiles * held * CELLS * 4,
@@ -715,7 +720,9 @@ impl Context {
             crate::probe::time("wait: compute, nothing read back", 0, || self.wait())?;
             return Ok(None);
         }
-        let mut out = vec![0f32; width * height * 3];
+        let mut out = crate::probe::time("host: the result's memory", 0, || {
+            vec![0f32; width * height * 3]
+        });
         // Two batches on the queue, as the bands of `demosaic.rs` have
         // it: the next is submitted before this one is waited for, and
         // the one after as soon as this one's staging buffer is free.
@@ -757,8 +764,11 @@ impl Context {
                 .get_mapped_range()
                 .map_err(|e| Error::ReadBack(e.to_string()))?;
             crate::probe::time("host copy from staging", bytes, || {
-                out[y0 * width * 3..(y0 + rows) * width * 3]
-                    .copy_from_slice(bytemuck::cast_slice(&data));
+                crate::demosaic::copy_back(
+                    &mut out[y0 * width * 3..(y0 + rows) * width * 3],
+                    bytemuck::cast_slice(&data),
+                    level,
+                );
             });
             drop(data);
             buffer.unmap();
@@ -836,8 +846,6 @@ mod tests {
             "DGINTH",
             "DGRB2H",
             "DGRB2V",
-            "DELP",
-            "DELM",
             "DGRBSQ1P",
             "DGRBSQ1M",
             "RBM",
@@ -851,12 +859,17 @@ mod tests {
         planes.sort_unstable();
         planes.dedup();
         assert_eq!(planes.len(), names.len(), "two planes share an index");
-        assert!(
-            planes.iter().all(|&p| (0..PLANES as i64).contains(&p)),
-            "a plane index past the {PLANES} the host makes room for: {planes:?}"
-        );
-        // Four bindings in the layout: the planes must fit them.
-        assert!(PLANES.div_ceil(PER_BINDING) <= 4);
+        assert_eq!(planes.len() as u64, PLANES);
+        assert_eq!(super::HELD.iter().sum::<u64>(), PLANES);
+        // Every plane within what its binding holds: one past it would
+        // read the binding's end, clamped, in silence.
+        for &p in &planes {
+            let (binding, place) = (p as u64 / PER_BINDING, p as u64 % PER_BINDING);
+            assert!(
+                binding < 4 && place < super::HELD[binding as usize],
+                "plane {p} is past what binding {binding} holds"
+            );
+        }
         // `choose` reads the first binding for the cfa and the two
         // differences, and the second for their alternatives.
         for name in ["CFA", "VCD", "HCD"] {

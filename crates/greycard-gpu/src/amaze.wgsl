@@ -18,13 +18,15 @@
 // column for the vertical), the sixth and the ninth (a workgroup a
 // tile, a thread a column, the rows in order behind a barrier).
 //
-// The squared disagreement of the two color differences, which the
-// Nyquist test reads around a cell, is worked by that test from the
-// differences in place of a pass and a plane of its own (`weights`).
-// The gradients and the diagonal differences are still a pass and
-// planes each: worked inside the passes that read them, the values
-// are the same, but the order they come to hand in changes which
-// multiply Metal fuses in the sums there, and the picture with it.
+// Two values a pass stored for the next to read are worked by their
+// reader in place of a pass and a plane: the squared disagreement of
+// the two color differences (`weights`) and the diagonal gradients
+// (`chroma_diagonal`). The other such values are still a pass and
+// planes each. Worked inside the passes that read them, they are the
+// same values, but they come to hand in another order than values
+// read from memory do, the order decides how Metal associates and
+// fuses the sums they go into, and the picture moves with it: by up
+// to 1.5e-3 at a sample in six for the gradients of pass 1.
 
 struct Params {
     // The mosaic's size.
@@ -66,9 +68,9 @@ const MARGIN: i32 = 16;
 // The step between tiles, their interior's side.
 const STEP: i32 = TS - 2 * MARGIN;
 const CELLS: u32 = u32(TS * TS);
-// The planes a tile, seven to a binding (the host's checked against
-// these by a unit test).
-const PLANES: u32 = 26u;
+// The planes a tile, and the most a binding holds (the host's checked
+// against these by a unit test).
+const PLANES: u32 = 24u;
 const PER_BINDING: u32 = 7u;
 
 const V1: i32 = 160;
@@ -99,9 +101,13 @@ const GAUSS_GRAD: array<f32, 6> = array<f32, 6>(
 const GAUSS_EVEN: array<f32, 2> = array<f32, 2>(0.13719494, 0.05640253);
 const G_QUINC: array<f32, 4> = array<f32, 4>(0.169917, 0.108947, 0.069855, 0.0287182);
 
-// The planes, seven to a binding. `choose` reads the first binding and
-// the second by name: the cfa and the two differences are in the
-// first, their alternatives in the second.
+// The planes: a plane's number over `PER_BINDING` is its binding, and
+// the rest its place there. `choose` reads the first binding and the
+// second by name: the cfa and the two differences are in the first,
+// their alternatives in the second. A plane stays in the binding it
+// has: which buffer a pass stores to decides what the compiler reads
+// again after the store, and with that the order of the sums that
+// follow, to a last bit of the picture.
 const CFA: u32 = 0u;
 // Green at red and blue sites; at a green site the cfa is the green.
 const GREEN: u32 = 1u;
@@ -119,11 +125,9 @@ const DGINTV: u32 = 12u;
 const DGINTH: u32 = 13u;
 const DGRB2H: u32 = 14u;
 const DGRB2V: u32 = 15u;
-const DELP: u32 = 16u;
-const DELM: u32 = 17u;
-const DGRBSQ1P: u32 = 18u;
-const DGRBSQ1M: u32 = 19u;
-const RBM: u32 = 20u;
+const DGRBSQ1P: u32 = 16u;
+const DGRBSQ1M: u32 = 17u;
+const RBM: u32 = 18u;
 const RBP: u32 = 21u;
 const PMWT: u32 = 22u;
 const RBINT: u32 = 23u;
@@ -810,31 +814,44 @@ fn refine(@builtin(global_invocation_id) id: vec3<u32>) {
     st(GREEN, i, ld(CFA, i) + dgrb0);
 }
 
-// Pass 7: diagonal gradients at red and blue sites, squared diagonal
-// differences at green sites.
+// Pass 7: the squared diagonal differences at green sites. Its other
+// half, the diagonal gradients at red and blue sites, is worked by the
+// pass that reads them (`delp`, `delm`).
 @compute @workgroup_size(16, 16)
 fn diagonals(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
         return;
     }
-    if !inside(6) {
+    if !inside(6) || !is_green() {
         clear(DGRBSQ1P);
         clear(DGRBSQ1M);
-        clear(DELP);
-        clear(DELM);
         return;
     }
-    if is_green() {
-        st(DGRBSQ1P, i, sq(s(0) - s(-P1)) + sq(s(0) - s(P1)));
-        st(DGRBSQ1M, i, sq(s(0) - s(-M1)) + sq(s(0) - s(M1)));
-        clear(DELP);
-        clear(DELM);
-    } else {
-        st(DELP, i, abs(s(P1) - s(-P1)));
-        st(DELM, i, abs(s(M1) - s(-M1)));
-        clear(DGRBSQ1P);
-        clear(DGRBSQ1M);
-    }
+    st(DGRBSQ1P, i, sq(s(0) - s(-P1)) + sq(s(0) - s(P1)));
+    st(DGRBSQ1M, i, sq(s(0) - s(-M1)) + sq(s(0) - s(M1)));
+}
+
+// The gradient along each diagonal at the red or blue site `o` from
+// the cell in hand.
+fn delp(o: i32) -> f32 {
+    return abs(s(o + P1) - s(o - P1));
+}
+
+fn delm(o: i32) -> f32 {
+    return abs(s(o + M1) - s(o - M1));
+}
+
+// A diagonal's weight: the gradient at the cell and at the two sites
+// on along it, onto the floor in that order.
+fn diagonal_wt(here: f32, one: f32, two: f32) -> f32 {
+    return pinned(pinned(pinned(EPS + here) + one) + two);
+}
+
+// The two estimates along a diagonal, each weighted by the gradient
+// towards the other: `w1 r1 + w2 r2` over `w1 + w2`, the second
+// product fused onto the first.
+fn across(w1: f32, r1: f32, w2: f32, r2: f32) -> f32 {
+    return fma(w2, r2, pinned(w1 * r1)) / pinned(w1 + w2);
 }
 
 fn diag_est(cr: f32, near: f32, far: f32) -> f32 {
@@ -867,7 +884,16 @@ fn diag_bound(v_in: f32, n: f32, f: f32) -> f32 {
     return v;
 }
 
-// Pass 8: the other chroma at red and blue sites along diagonals.
+// Pass 8: the other chroma at red and blue sites along diagonals. The
+// diagonal gradients it weighs the estimates by are worked here from
+// the cfa, where a pass stored them and this one read them back. The
+// sums they go into are written in the order Metal took them with the
+// gradients read from memory, pinned, and their multiplies fused as it
+// fused them: left to the compiler, values worked here come to hand in
+// another order than values read, and it sums them another way. The
+// squared differences at green sites are still pass 7's to store: the
+// sum over the twelve around a cell (`even`) could not be written out
+// to give the bits it has with them read.
 @compute @workgroup_size(16, 16)
 fn chroma_diagonal(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
@@ -888,13 +914,15 @@ fn chroma_diagonal(@builtin(global_invocation_id) id: vec3<u32>) {
     let rbne = diag_est(crne, s(P1), s(P2));
     let rbsw = diag_est(crsw, s(-P1), s(-P2));
 
-    let wtse = EPS + b(DELM, 0) + b(DELM, M1) + b(DELM, M2);
-    let wtnw = EPS + b(DELM, 0) + b(DELM, -M1) + b(DELM, -M2);
-    let wtne = EPS + b(DELP, 0) + b(DELP, P1) + b(DELP, P2);
-    let wtsw = EPS + b(DELP, 0) + b(DELP, -P1) + b(DELP, -P2);
+    let delm0 = delm(0);
+    let delp0 = delp(0);
+    let wtse = diagonal_wt(delm0, delm(M1), delm(M2));
+    let wtnw = diagonal_wt(delm0, delm(-M1), delm(-M2));
+    let wtne = diagonal_wt(delp0, delp(P1), delp(P2));
+    let wtsw = diagonal_wt(delp0, delp(-P1), delp(-P2));
 
-    let rbm = (wtse * rbnw + wtnw * rbse) / (wtse + wtnw);
-    let rbp = (wtne * rbsw + wtsw * rbne) / (wtne + wtsw);
+    let rbm = across(wtse, rbnw, wtnw, rbse);
+    let rbp = across(wtne, rbsw, wtsw, rbne);
 
     let rbvarm = even(DGRBSQ1M);
     let rbvarp = even(DGRBSQ1P);

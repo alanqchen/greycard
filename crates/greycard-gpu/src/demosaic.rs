@@ -772,7 +772,8 @@ impl Context {
                 .expect("a Bayer pattern is RGB") as u32
         };
         let unoptimized = self.demosaic_unoptimized();
-        let set = p.set(&self.device, self.demosaic_kernels());
+        let level = self.demosaic_kernels();
+        let set = p.set(&self.device, level);
         // `vng_green` has the terms written out, the same for every
         // phase; a pattern whose terms were not those would be the
         // CPU's.
@@ -804,11 +805,13 @@ impl Context {
         let consts: Vec<f32> = kernel.iter().chain(&table).copied().collect();
         // Where both demosaics clamp: the largest sample, and at least
         // one, as the references take it.
-        let ceiling = samples
-            .par_iter()
-            .copied()
-            .fold(|| 1.0f32, f32::max)
-            .reduce(|| 1.0f32, f32::max);
+        let ceiling = crate::probe::time("host: the ceiling", 0, || {
+            samples
+                .par_iter()
+                .copied()
+                .fold(|| 1.0f32, f32::max)
+                .reduce(|| 1.0f32, f32::max)
+        });
 
         let n = (width * rows) as u64;
         let buffer = |label: &str, size: u64, usage: wgpu::BufferUsages| {
@@ -1010,7 +1013,9 @@ impl Context {
             self.count_demosaic_traffic(false, up);
             return Ok(out.unwrap_or_default());
         }
-        let mut out = out.unwrap_or_else(|| vec![0.0f32; width * height * 3]);
+        let mut out = crate::probe::time("host: the result's memory", 0, || {
+            out.unwrap_or_else(|| vec![0.0f32; width * height * 3])
+        });
         assert_eq!(out.len(), width * height * 3);
         // Two bands on the queue: the band after this one is sent up
         // and submitted before this one is waited for, so the device
@@ -1057,7 +1062,11 @@ impl Context {
                 .get_mapped_range()
                 .map_err(|e| Error::ReadBack(e.to_string()))?;
             crate::probe::time("host copy from staging", bytes, || {
-                out[y0 * row..y1 * row].copy_from_slice(bytemuck::cast_slice(&data));
+                copy_back(
+                    &mut out[y0 * row..y1 * row],
+                    bytemuck::cast_slice(&data),
+                    level,
+                );
             });
             drop(data);
             staged.unmap();
@@ -1070,6 +1079,21 @@ impl Context {
         self.count_demosaic_traffic(true, (out.len() * 4) as u64);
         Ok(out)
     }
+}
+
+/// A band's result out of its staging buffer into the picture, on
+/// every core: the picture's memory is new, and a core alone spends
+/// most of the copy taking its pages.
+pub(crate) fn copy_back(to: &mut [f32], from: &[f32], kernels: Kernels) {
+    if kernels != Kernels::Now {
+        // As the passes before had it, for their times.
+        to.copy_from_slice(from);
+        return;
+    }
+    const PART: usize = 1 << 20;
+    to.par_chunks_mut(PART)
+        .zip(from.par_chunks(PART))
+        .for_each(|(to, from)| to.copy_from_slice(from));
 }
 
 /// One run of the bands.
