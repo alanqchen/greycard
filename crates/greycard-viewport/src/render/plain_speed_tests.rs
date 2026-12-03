@@ -321,6 +321,30 @@ pub(super) fn cases() -> Vec<Case> {
     let mut sharpened = case("edited, out sharpen", edited);
     sharpen(&mut sharpened.edit);
     all.push(sharpened.clone());
+    // Not plain draws: what the changes leave a draw under a mask, the
+    // same picture and no slower.
+    let masked = |e: &mut Edit| {
+        let mut a = greycard_edit::Adjustment::default();
+        a.mask.components.push(greycard_edit::mask::Component {
+            shape: Shape::Radial {
+                center: [0.5, 0.3],
+                radius: [0.3, 0.2],
+                angle: 20.0,
+                feather: 0.5,
+            },
+            ..Default::default()
+        });
+        a.look.light.exposure = 0.4;
+        a.look.light.tone.contrast = 1.1;
+        e.adjustments.push(a);
+    };
+    all.push(case("a mask", masked));
+    let mut both = case("edited, a mask, out sharpen", |e| {
+        edited(e);
+        masked(e);
+    });
+    sharpen(&mut both.edit);
+    all.push(both);
     all.push(Case {
         name: "edited, all",
         table: true,
@@ -361,6 +385,12 @@ pub(super) fn view_of(case: &Case, (w, h): (u32, u32), zoom: f32, k: usize) -> V
     view.center = (w as f32 / 2.0 + 0.01 * k as f32, h as f32 / 2.0);
     view.plane = (w as f32, h as f32);
     view.frame_size = (w as f32, h as f32);
+    view.locals = case
+        .edit
+        .adjustments
+        .iter()
+        .map(|a| Local::of(a, vec![None], None))
+        .collect();
     view
 }
 
@@ -661,6 +691,8 @@ fn the_plain_draw_is_the_draw_it_was() {
         ("magnified", 3.0, With::Nothing),
         ("in blocks", 3.0, With::Blocks),
         ("resampled", 0.8, With::Turn),
+        ("resampled, three taps", 0.4, With::Turn),
+        ("resampled, four taps", 0.27, With::Turn),
         ("with warnings", 0.6, With::Warnings),
         ("with peaking", 1.0, With::Peaking),
     ];

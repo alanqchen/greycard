@@ -4,7 +4,7 @@
 //! each part of `viewport.wgsl` that changed, and what stood there.
 
 /// Each part as it is and as it was, in the shader's order.
-const PARTS: [(&str, &str); 9] = [
+const PARTS: [(&str, &str); 11] = [
     (
         r#"    // Its y: whether the display table marks any color the soft proof
     // cannot hold, in its alpha.
@@ -85,6 +85,19 @@ const PARTS: [(&str, &str); 9] = [
 "#,
     ),
     (
+        r#"    // The scopes' weight, a mask's where they weigh by one: asked
+    // for only then, since asking hands the masks' weights down by
+    // value, sixteen floats that every other draw paid for too.
+    var scope = 1.0;
+    if (p.range.w > 0.5) {
+        scope = scope_weight(count, weights);
+    }
+    return vec4<f32>(d, scope);
+"#,
+        r#"    return vec4<f32>(d, scope_weight(count, weights));
+"#,
+    ),
+    (
         r#"    if (whites == 0.0) {
         return c;
     }
@@ -98,7 +111,74 @@ const PARTS: [(&str, &str); 9] = [
 "#,
     ),
     (
-        r#"// `curve` under no local: held to 0 to 1 as `locals_curved` leaves
+        r#"//
+// A row's taps are written out for the counts a view takes
+// (`minify::MOST_TAPS`): a loop is guarded each time around and never
+// unrolled, and at four a side the taps were two fifths of a fitted
+// 100 MP frame's draw. Each addition is pinned so the sum stays in the
+// loop's order, and a tap's place across is found as a scalar beside
+// the row's place down: found as a vector with the row's, three taps a
+// side came out of the device's compiler a rounding apart.
+fn footprint_mean(tex: texture_2d<f32>, pt: vec2<f32>, n: u32) -> vec4<f32> {
+    let size = vec2<f32>(textureDimensions(tex));
+    let cell = 1.0 / f32(n);
+    var acc = vec4<f32>(0.0);
+    for (var j = 0u; j < n; j = j + 1u) {
+        let y = (f32(j) + 0.5) * cell - 0.5;
+        if (n == 4u) {
+            acc = pinned4(acc + footprint_tap(tex, pt, size, vec2<f32>((0.0 + 0.5) * cell - 0.5, y)));
+            acc = pinned4(acc + footprint_tap(tex, pt, size, vec2<f32>((1.0 + 0.5) * cell - 0.5, y)));
+            acc = pinned4(acc + footprint_tap(tex, pt, size, vec2<f32>((2.0 + 0.5) * cell - 0.5, y)));
+            acc = pinned4(acc + footprint_tap(tex, pt, size, vec2<f32>((3.0 + 0.5) * cell - 0.5, y)));
+        } else if (n == 3u) {
+            acc = pinned4(acc + footprint_tap(tex, pt, size, vec2<f32>((0.0 + 0.5) * cell - 0.5, y)));
+            acc = pinned4(acc + footprint_tap(tex, pt, size, vec2<f32>((1.0 + 0.5) * cell - 0.5, y)));
+            acc = pinned4(acc + footprint_tap(tex, pt, size, vec2<f32>((2.0 + 0.5) * cell - 0.5, y)));
+        } else if (n == 2u) {
+            acc = pinned4(acc + footprint_tap(tex, pt, size, vec2<f32>((0.0 + 0.5) * cell - 0.5, y)));
+            acc = pinned4(acc + footprint_tap(tex, pt, size, vec2<f32>((1.0 + 0.5) * cell - 0.5, y)));
+        } else {
+            for (var i = 0u; i < n; i = i + 1u) {
+                let off = (vec2<f32>(f32(i), f32(j)) + 0.5) * cell - 0.5;
+                let s = texel_at(source_of(frame_at(pt + off)));
+                acc = acc + textureSampleLevel(tex, samp, to_texture(s) / size, 0.0);
+            }
+        }
+    }
+    return acc / f32(n * n);
+}
+
+// One tap of `footprint_mean`: `tex` where the target position `off`
+// from `pt` lands in the source.
+fn footprint_tap(tex: texture_2d<f32>, pt: vec2<f32>, size: vec2<f32>, off: vec2<f32>) -> vec4<f32> {
+    let s = texel_at(source_of(frame_at(pt + off)));
+    return textureSampleLevel(tex, samp, to_texture(s) / size, 0.0);
+}
+
+// A sum as it stands, to the bit: the exclusive-or with a zero the
+// compiler cannot know is one keeps it from adding a row's taps in
+// another order, which Metal's fast math otherwise may.
+fn pinned4(v: vec4<f32>) -> vec4<f32> {
+    return bitcast<vec4<f32>>(bitcast<vec4<u32>>(v) ^ vec4<u32>(bitcast<u32>(p.view.x) >> 31u));
+"#,
+        r#"fn footprint_mean(tex: texture_2d<f32>, pt: vec2<f32>, n: u32) -> vec4<f32> {
+    let size = vec2<f32>(textureDimensions(tex));
+    let cell = 1.0 / f32(n);
+    var acc = vec4<f32>(0.0);
+    for (var j = 0u; j < n; j = j + 1u) {
+        for (var i = 0u; i < n; i = i + 1u) {
+            let off = (vec2<f32>(f32(i), f32(j)) + 0.5) * cell - 0.5;
+            let s = texel_at(source_of(frame_at(pt + off)));
+            acc = acc + textureSampleLevel(tex, samp, to_texture(s) / size, 0.0);
+        }
+    }
+    return acc / f32(n * n);
+"#,
+    ),
+    (
+        r#"}
+
+// `curve` under no local: held to 0 to 1 as `locals_curved` leaves
 // it, then through the global table.
 fn curve_alone(e: vec3<f32>) -> vec3<f32> {
     let v = clamp(e, vec3<f32>(0.0), vec3<f32>(1.0)) * 255.0;
@@ -107,8 +187,6 @@ fn curve_alone(e: vec3<f32>) -> vec3<f32> {
     let a = vec3<f32>(curves[i.x].x, curves[i.y].y, curves[i.z].z);
     let b = vec3<f32>(curves[i.x + 1u].x, curves[i.y + 1u].y, curves[i.z + 1u].z);
     return a + f * (b - a);
-}
-
 "#,
         r#""#,
     ),
