@@ -1,0 +1,275 @@
+//! The feature levels a file's write floor is raised to (§724): what a
+//! later build writes into a state at schema [`VERSION`] that an earlier
+//! build would drop on a write, or would read and show as another
+//! picture.
+//!
+//! The rules:
+//!
+//! - Levels are handed out here, one for each such field, in order from
+//!   [`VERSION`] + 1, and never reused, never renumbered: a build that
+//!   knows level `n` knows every level up to it, and a file at `n`
+//!   holds nothing past it.
+//! - A file's write floor is the highest level any state it writes
+//!   holds, or [`VERSION`] when none does ([`write_floor`]). Only what
+//!   is written counts: a line nobody developed writes no state, and
+//!   its start, which the reader makes, raises nothing.
+//! - An older build opens a file whose write floor passes its own
+//!   [`KNOWN`] read-only: it shows the picture as it would without the
+//!   field, and never writes over the field.
+//! - A [`VERSION`] bump is for a migration or a changed default, not for
+//!   a field these levels can carry; it must skip past [`KNOWN`], so a
+//!   file at one of these levels is never taken for a state's schema.
+
+use crate::{Edit, VERSION};
+
+/// A level: its number, the field it is for, and whether an edit holds
+/// that field away from what an earlier build reads it as.
+pub struct Level {
+    pub level: u32,
+    pub name: &'static str,
+    pub holds: fn(&Edit) -> bool,
+}
+
+/// Every level, in order.
+pub const LEVELS: &[Level] = &[
+    // 2026-11-27: a grain's Roughness away from its default. A build at
+    // 10 reads the grain as the default's and would drop the field.
+    Level {
+        level: 11,
+        name: "grain.roughness",
+        holds: |e| e.grain.roughness != crate::grain::ROUGHNESS,
+    },
+    // 2026-11-29: a Depth shape in a mask, switched off or not. A build
+    // at 11 reads it as its `Unknown` and would drop it from the mask.
+    Level {
+        level: 12,
+        name: "Shape::Depth",
+        holds: |e| {
+            e.adjustments
+                .iter()
+                .flat_map(|a| &a.mask.components)
+                .any(|c| c.shape.is_depth())
+        },
+    },
+    // 2026-11-30: the lift a frame's capture gives its edit (a Fujifilm
+    // DR200 or DR400 frame's stops). A build at 12 reads the edit
+    // without it, draws the frame that much dark, and would drop it.
+    Level {
+        level: 13,
+        name: "lift",
+        holds: |e| e.lift.is_some(),
+    },
+    // 2026-12-02: a look named in a folder of the look directory
+    // (`portraits/warm`, §790). A build at 13 refuses a name with a `/`
+    // and renders the frame without its look, saying so only in the
+    // log. A look at the top of the directory holds nothing, so every
+    // file written before keeps its floor.
+    Level {
+        level: 14,
+        name: "look_lut.lut in a folder",
+        holds: |e| crate::look::folder_part(e.look_lut.lut.name()).is_some(),
+    },
+];
+
+/// The highest level this build reads and writes under: the table's
+/// last, or [`VERSION`] when it is empty.
+pub const KNOWN: u32 = {
+    let mut known = VERSION;
+    let mut i = 0;
+    while i < LEVELS.len() {
+        if LEVELS[i].level > known {
+            known = LEVELS[i].level;
+        }
+        i += 1;
+    }
+    known
+};
+
+/// The write floor of a file whose written states are `edits`: the
+/// highest level any of them holds, else [`VERSION`].
+pub fn write_floor<'a>(edits: impl IntoIterator<Item = &'a Edit>) -> u32 {
+    let mut floor = VERSION;
+    for e in edits {
+        for l in LEVELS.iter().rev() {
+            if l.level <= floor {
+                break;
+            }
+            if (l.holds)(e) {
+                floor = l.level;
+                break;
+            }
+        }
+        if floor == KNOWN {
+            break;
+        }
+    }
+    floor
+}
+
+/// This fork's own levels, kept apart from upstream's [`LEVELS`] so a
+/// sync with upstream never hands one number to two fields. They start
+/// at [`FORK_BASE`], far past any level upstream will reach, so an
+/// upstream build opens a file holding one read-only rather than
+/// dropping the field on a write. Never reused, never renumbered.
+pub const FORK_BASE: u32 = 1001;
+
+/// The meta's credit (creator, copyright and the rest), set. Not a
+/// state's, so not in [`FORK_LEVELS`]: [`fork_floor`] reads it off the
+/// meta.
+pub const CREDIT: u32 = FORK_BASE;
+
+/// This fork's levels a state holds, in order after [`CREDIT`].
+pub const FORK_LEVELS: &[Level] = &[
+    // A camera profile's Amount away from 1. A build without it renders
+    // the profile at full strength and would drop the field.
+    Level {
+        level: FORK_BASE + 1,
+        name: "camera.amount",
+        holds: |e| e.camera.writes_amount(),
+    },
+    // The automatic aberration correction switched off. A build without
+    // the field reads it as on.
+    Level {
+        level: FORK_BASE + 2,
+        name: "lens.measured_ca off",
+        holds: |e| !e.lens.measured_ca,
+    },
+];
+
+/// The highest of this fork's levels.
+pub const FORK_KNOWN: u32 = FORK_BASE + FORK_LEVELS.len() as u32;
+
+/// Whether this build knows a file's write floor: upstream's levels up
+/// to [`KNOWN`], and this fork's from [`FORK_BASE`] to [`FORK_KNOWN`].
+pub const fn knows(floor: u32) -> bool {
+    floor <= KNOWN || (floor >= FORK_BASE && floor <= FORK_KNOWN)
+}
+
+/// The write floor this fork's levels give a file whose meta is `meta`
+/// and whose written states are `edits`: the highest fork level either
+/// holds, else [`VERSION`].
+pub fn fork_floor<'a>(meta: &crate::meta::Meta, edits: impl IntoIterator<Item = &'a Edit>) -> u32 {
+    let mut floor = if meta.credit.is_empty() {
+        VERSION
+    } else {
+        CREDIT
+    };
+    for e in edits {
+        for l in FORK_LEVELS.iter().rev() {
+            if l.level <= floor {
+                break;
+            }
+            if (l.holds)(e) {
+                floor = l.level;
+                break;
+            }
+        }
+    }
+    floor
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The levels run strictly up from the schema's next, by one, so
+    /// none is ever skipped or given twice, and the highest is known.
+    #[test]
+    fn the_levels_run_up_from_the_schema_s_next() {
+        let mut next = VERSION + 1;
+        for l in LEVELS {
+            assert_eq!(l.level, next, "{}", l.name);
+            next += 1;
+        }
+        assert_eq!(KNOWN, next - 1);
+        assert_eq!(write_floor(&[Edit::default()]), VERSION);
+        let mut rough = Edit::default();
+        rough.grain.roughness = 0.8;
+        assert_eq!(write_floor([&Edit::default(), &rough]), 11);
+        assert!((LEVELS[0].holds)(&rough));
+    }
+
+    /// An edit with a Depth shape, switched off or not, holds level 12,
+    /// and with a Roughness besides still 12; one without holds less.
+    #[test]
+    fn a_depth_shape_holds_level_12() {
+        use crate::mask::{Component, Shape};
+        let mut edit = Edit::default();
+        let mut a = crate::Adjustment::default();
+        a.mask.components.push(Component {
+            shape: Shape::DEPTH,
+            enabled: false,
+            ..Default::default()
+        });
+        edit.adjustments.push(a);
+        assert_eq!(write_floor([&edit]), 12);
+        assert!((LEVELS[1].holds)(&edit));
+        edit.grain.roughness = 0.8;
+        assert_eq!(write_floor([&edit]), 12);
+        edit.adjustments.clear();
+        assert_eq!(write_floor([&edit]), 11);
+    }
+
+    /// An edit with a frame's lift holds level 13, with a Depth shape
+    /// besides still 13; one without, less.
+    #[test]
+    fn a_lift_holds_level_13() {
+        let mut edit = Edit {
+            lift: Some(2.0),
+            ..Edit::default()
+        };
+        assert_eq!(write_floor([&edit]), 13);
+        assert!((LEVELS[2].holds)(&edit));
+        edit.grain.roughness = 0.8;
+        assert_eq!(write_floor([&Edit::default(), &edit]), 13);
+        edit.lift = None;
+        assert_eq!(write_floor([&edit]), 11);
+    }
+
+    /// An edit naming a look in a folder holds level 14, at any
+    /// strength, and with a lift besides still 14; one naming a look at
+    /// the top of the directory, or none, holds nothing of it.
+    #[test]
+    fn a_look_in_a_folder_holds_level_14() {
+        use crate::look::LutChoice;
+        let mut edit = Edit::default();
+        edit.look_lut.lut = LutChoice::Named("portraits/warm".into());
+        assert_eq!(write_floor([&edit]), 14);
+        assert!((LEVELS[3].holds)(&edit));
+        edit.look_lut.strength = 0.0;
+        assert_eq!(write_floor([&edit]), 14);
+        edit.lift = Some(1.0);
+        assert_eq!(write_floor([&Edit::default(), &edit]), 14);
+        edit.lift = None;
+        for top in ["warm", "Neon.agx", "none"] {
+            edit.look_lut.lut = LutChoice::from_name(top);
+            assert_eq!(write_floor([&edit]), VERSION, "{top}");
+        }
+    }
+
+    /// The fork's levels sit apart from upstream's: each holds its own
+    /// field, a credit raises the floor from the meta alone, and a
+    /// floor between upstream's last and the fork's first is not known.
+    #[test]
+    fn the_fork_s_levels_sit_apart_from_upstream_s() {
+        const { assert!(FORK_BASE > KNOWN) };
+        for (i, l) in FORK_LEVELS.iter().enumerate() {
+            assert_eq!(l.level, CREDIT + 1 + i as u32, "{}", l.name);
+        }
+        let meta = crate::meta::Meta::default();
+        assert_eq!(fork_floor(&meta, [&Edit::default()]), VERSION);
+        let mut credited = crate::meta::Meta::default();
+        credited.credit.copyright = "© A".into();
+        assert_eq!(fork_floor(&credited, [&Edit::default()]), CREDIT);
+        let mut amount = Edit::default();
+        amount.camera.profile = crate::camera::ProfileChoice::Named("Standard".into());
+        amount.camera.amount = 0.5;
+        assert_eq!(fork_floor(&credited, [&amount]), FORK_BASE + 1);
+        let mut ca_off = Edit::default();
+        ca_off.lens.measured_ca = false;
+        assert_eq!(fork_floor(&meta, [&amount, &ca_off]), FORK_KNOWN);
+        assert_eq!(write_floor([&ca_off]), VERSION, "not upstream's");
+        assert!(knows(KNOWN) && knows(FORK_KNOWN) && knows(CREDIT));
+        assert!(!knows(KNOWN + 1) && !knows(FORK_KNOWN + 1));
+    }
+}

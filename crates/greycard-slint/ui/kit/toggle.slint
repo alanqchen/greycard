@@ -338,14 +338,18 @@ export component Toggle inherits Rectangle {
             return ButtonKeys.pass(e) ? accept : reject;
         }
     }
+    // The words at the pointer: the tip, or else the whole label where
+    // the row cuts it short.
+    property <string> words: root.tip != "" ? root.tip
+        : lbl.preferred-width > lbl.width ? root.label : "";
     // The click's target, and the pointer's: the label, the gap, and
     // the switch, never the empty run of the row past them. A greyed
-    // switch with a tip still hears the pointer, for the tip alone.
+    // switch with words still hears the pointer, for them alone.
     ta := TipArea {
         x: min(lbl.x, knob-track.x);
         width: knob-track.x + knob-track.width - self.x;
-        words: root.tip;
-        enabled: root.enabled || root.tip != "";
+        words: root.words;
+        enabled: root.enabled || root.words != "";
         mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
         clicked => {
             if (!root.enabled) { return; }

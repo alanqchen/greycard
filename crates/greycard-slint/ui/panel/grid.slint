@@ -1115,7 +1115,31 @@ export component GridSheet inherits Rectangle {
                         denoised: t.denoised;
                         exported: t.exported || t.queue-done;
                         collected: t.collected;
+                        behind: t.behind;
+                        unmade: t.unmade;
+                        shows: t.shows;
                         glyph: min(cell.rail-glyph, 11px);
+                    }
+                    // Under the pointer, what the marks say of the
+                    // picture: the cell's press reads the pointer, so
+                    // the marks take none.
+                    if g-marks.visible: NameTip {
+                        x: g-marks.x;
+                        y: g-marks.y;
+                        width: g-marks.width;
+                        height: g-marks.height;
+                        name: g-marks.tip;
+                        cut: true;
+                        row-hover: ct.has-hover;
+                        shape: root.grid-shape;
+                        hover: ct.has-hover
+                            && ct.mouse-x >= g-marks.x && ct.mouse-x < g-marks.x + g-marks.width
+                            && ct.mouse-y >= g-marks.y && ct.mouse-y < g-marks.y + g-marks.height;
+                        pointer-x: ct.mouse-x;
+                        pointer-y: ct.mouse-y;
+                        downs: ct.downs;
+                        scroll: root.grid-scroll;
+                        quiet: root.menu-shown();
                     }
                     if !root.lightbox && t.version != "": ThumbTag {
                         x: cell.pic-x + 3px;

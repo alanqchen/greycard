@@ -11,7 +11,7 @@ use std::sync::Arc;
 use greycard_core::color::Matrix3;
 use greycard_core::image::WorkingImage;
 use greycard_core::lut;
-use greycard_edit::brush::Raster;
+use greycard_edit::brush::{Raster, Raster16};
 use greycard_edit::curve::{CurveLut, color_shift, lookup};
 use greycard_edit::mask::Sample;
 use greycard_edit::mixer::{BANDS, MEAN_RADIUS, confidence};
@@ -133,11 +133,16 @@ impl Default for Source {
 /// merge's headroom ([`greycard_edit::baseline::headroom`]) beside it:
 /// an exposure the slider's zero stands for, which the display white
 /// does not follow; and a DNG's own `BaselineExposure`, which only a
-/// camera profile's tone curve reads (`profile_tone`).
+/// camera profile's tone curve reads (`profile_tone`); and the lift the
+/// edit drawn gives its frame (`Edit::lift`), which the display white
+/// follows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Baseline {
     body: i16,
     headroom: i16,
+    /// The edit's lift, in hundredths of a stop: 0 but in a source made
+    /// for one edit ([`Source::lifted`]), never in a frame's own.
+    lift: i16,
     /// The file's `BaselineExposure`, in hundredths of a stop: a DNG's
     /// own tag, not one of ours (a merge, a linear DNG of a develop),
     /// whose tag is our headroom and not the maker's word.
@@ -149,6 +154,7 @@ impl Baseline {
     pub const DEFAULT: Baseline = Baseline {
         body: 80,
         headroom: 0,
+        lift: 0,
         dng: None,
     };
 
@@ -156,6 +162,7 @@ impl Baseline {
         Baseline {
             body: hundredths(stops),
             headroom: 0,
+            lift: 0,
             dng: None,
         }
     }
@@ -172,6 +179,7 @@ impl Baseline {
         Baseline {
             body: hundredths(greycard_edit::baseline::for_frame(frame)),
             headroom: hundredths(greycard_edit::baseline::headroom(frame)),
+            lift: 0,
             dng: greycard_edit::baseline::makers(frame).map(hundredths),
         }
     }
@@ -210,6 +218,11 @@ impl Baseline {
     pub fn headroom(self) -> f32 {
         f32::from(self.headroom) / 100.0
     }
+
+    /// The edit's lift, in stops ([`Source::lifted`]).
+    pub fn lift(self) -> f32 {
+        f32::from(self.lift) / 100.0
+    }
 }
 
 fn hundredths(stops: f32) -> i16 {
@@ -231,6 +244,21 @@ impl Source {
         Source::Scene(Baseline::of_frame(frame))
     }
 
+    /// This source as `edit` draws it: a raw's with the lift the edit
+    /// gives its frame ([`greycard_edit::Edit::lift`]) on its zero,
+    /// which the display white follows; a picture's as it is. Every
+    /// place an edit meets its frame's source goes through here, so
+    /// the viewport, the export, the scopes, and Auto read one zero.
+    pub fn lifted(self, edit: &Edit) -> Source {
+        match self {
+            Source::Scene(b) => Source::Scene(Baseline {
+                lift: hundredths(edit.lift_stops()),
+                ..b
+            }),
+            Source::Display => Source::Display,
+        }
+    }
+
     /// Stops the exposure slider's zero stands for under `light` (the
     /// picture's): the zero an older edit was made against where it
     /// keeps one, else the body's, and a merge's headroom on top;
@@ -247,7 +275,7 @@ impl Source {
     /// frame did.
     fn white_baseline(self, light: &Light) -> f32 {
         match self {
-            Source::Scene(b) => light.baseline.unwrap_or(b.stops()),
+            Source::Scene(b) => light.baseline.unwrap_or(b.stops()) + b.lift(),
             Source::Display => 0.0,
         }
     }
@@ -372,7 +400,7 @@ impl Baked {
         Self {
             bw: edit.bw,
             mixer: edit.acting_mixer(),
-            source,
+            source: source.lifted(edit),
             display_curve: edit.display_curve,
             output_sharpen: edit.output_sharpen,
             vignette_shown: edit.vignette.on_display(),
@@ -424,6 +452,54 @@ impl PartialEq for RasterRef {
     }
 }
 
+/// The frame's depth map, shared: the same one when it is the same
+/// allocation at the same version, as [`RasterRef`].
+#[derive(Debug, Clone)]
+pub struct DepthRef(pub Arc<Raster16>);
+
+impl PartialEq for DepthRef {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0) && self.0.version == other.0.version
+    }
+}
+
+/// The learned masks a picture is finished with: their rasters by
+/// adjustment id and component, and the frame's depth map, which every
+/// Depth shape reads. Reads as its rasters' map.
+#[derive(Debug, Clone, Default)]
+pub struct Learned {
+    pub rasters: std::collections::HashMap<(u64, usize), Arc<Raster>>,
+    pub depth: Option<Arc<Raster16>>,
+}
+
+impl Learned {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl std::ops::Deref for Learned {
+    type Target = std::collections::HashMap<(u64, usize), Arc<Raster>>;
+    fn deref(&self) -> &Self::Target {
+        &self.rasters
+    }
+}
+
+impl std::ops::DerefMut for Learned {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.rasters
+    }
+}
+
+impl From<std::collections::HashMap<(u64, usize), Arc<Raster>>> for Learned {
+    fn from(rasters: std::collections::HashMap<(u64, usize), Arc<Raster>>) -> Self {
+        Self {
+            rasters,
+            depth: None,
+        }
+    }
+}
+
 /// A local adjustment baked: its look, and where it acts.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Local {
@@ -441,6 +517,10 @@ pub struct Local {
     /// Refine edge is on and the picture it is made against is there
     /// ([`crate::refine::refined`]).
     pub refined: Option<RasterRef>,
+    /// The frame's depth map, which its Depth shapes read: set for a
+    /// mask with one ([`Local::with_depth`]), none until the map is
+    /// made, when they are nothing.
+    pub depth: Option<DepthRef>,
 }
 
 impl Local {
@@ -468,7 +548,17 @@ impl Local {
             opacity: a.strength(),
             rasters,
             refined: None,
+            depth: None,
         }
+    }
+
+    /// This local with the frame's depth map, `depth`, when its mask
+    /// has a Depth shape switched on; without one it holds none.
+    pub fn with_depth(mut self, depth: Option<&Arc<Raster16>>) -> Self {
+        self.depth = depth
+            .filter(|_| self.mask.reads_depth())
+            .map(|d| DepthRef(d.clone()));
+        self
     }
 
     /// Its mask refined against `picture`, the picture `aspect` (height
@@ -483,8 +573,15 @@ impl Local {
         exposure: f32,
         stops: f32,
     ) {
-        self.refined =
-            crate::refine::refined(&self.mask, &self.rasters, picture, aspect, exposure, stops);
+        self.refined = crate::refine::refined(
+            &self.mask,
+            &self.rasters,
+            self.depth.as_ref().map(|d| &*d.0),
+            picture,
+            aspect,
+            exposure,
+            stops,
+        );
     }
     /// The mask's value at (u, v), its brushes from their rasters.
     #[cfg(test)]
@@ -500,10 +597,12 @@ impl Local {
             return r.0.at(u, v);
         }
         let raster = |i: usize| self.rasters.get(i).and_then(|r| r.as_ref());
+        let depth = self.depth.as_ref().map(|d| d.0.at(u, v));
         self.mask.at_cut(
             u,
             v,
             sample,
+            depth,
             |i, u, v| raster(i).map_or(0.0, |r| r.0.at(u, v)),
             |i, u, v| raster(i).map_or(0.0, |r| r.0.cut_at(u, v)),
         )
@@ -2398,14 +2497,16 @@ pub fn finish_reaching<T: Copy + Default + Send>(
         detail,
         look,
         to_out,
-        |px| px.map(&quantize),
+        |px, _, _| px.map(&quantize),
     )
 }
 
 /// [`finish_reaching`] with each output pixel, three channels under
 /// the sRGB curve, encoded whole into `N` samples by `encode`: what a
 /// grey export reduces to one channel at once, so no more than its
-/// samples are ever held of the frame.
+/// samples are ever held of the frame. `encode` is handed the pixel's
+/// place, column and row, which an 8-bit export's dither is drawn by
+/// ([`crate::export::dithered`]).
 // The picture, the looks, the pixel maps, and the output: each its own.
 #[allow(clippy::too_many_arguments)]
 pub fn finish_encoded<T: Copy + Default + Send, const N: usize>(
@@ -2420,7 +2521,7 @@ pub fn finish_encoded<T: Copy + Default + Send, const N: usize>(
     detail: Option<(&crate::detail::BandImages, &DetailMeta)>,
     look: Option<&lut::Look>,
     to_out: &[[f32; 3]; 3],
-    encode: impl Fn([f32; 3]) -> [T; N] + Sync,
+    encode: impl Fn([f32; 3], usize, usize) -> [T; N] + Sync,
 ) -> Vec<T> {
     finish_in_bands(
         SHARPEN_BAND,
@@ -2460,7 +2561,7 @@ fn finish_in_bands<'l, T: Copy + Default + Send, const N: usize>(
     detail: Option<(&crate::detail::BandImages, &DetailMeta)>,
     look: Option<&lut::Look>,
     to_out: &[[f32; 3]; 3],
-    encode: impl Fn([f32; 3]) -> [T; N] + Sync,
+    encode: impl Fn([f32; 3], usize, usize) -> [T; N] + Sync,
 ) -> Vec<T> {
     // The mean the mixer and the black and white read a hue from,
     // only when one of them acts.
@@ -2592,7 +2693,7 @@ fn finish_in_bands<'l, T: Copy + Default + Send, const N: usize>(
                     } else {
                         grain
                     };
-                    *o = encode(finish_pixel_output(c, global, grain, to_out));
+                    *o = encode(finish_pixel_output(c, global, grain, to_out), x, y);
                 }
             }),
         // A band of rows at a time to the look table, with the rows its
@@ -2696,7 +2797,7 @@ fn finish_in_bands<'l, T: Copy + Default + Send, const N: usize>(
                             if grain_shared {
                                 grain = grain_scaled(grain, shares[(y0 - lo + r) * w + x]);
                             }
-                            *o = encode(finish_pixel_output(*c, global, grain, to_out));
+                            *o = encode(finish_pixel_output(*c, global, grain, to_out), x, y0 + r);
                         }
                     });
             }
@@ -2785,6 +2886,8 @@ mod tests {
             amount: 0.5,
             ..Grain::default()
         };
+        // Each pixel with the place its encode was handed, which an
+        // export's dither is drawn by.
         let run = |band: usize| {
             finish_in_bands(
                 band,
@@ -2802,12 +2905,21 @@ mod tests {
                 None,
                 None,
                 &to_out,
-                |px: [f32; 3]| px,
+                |[r, g, b]: [f32; 3], x, y| [r, g, b, x as f32, y as f32],
             )
         };
-        let whole = run(h);
-        assert_eq!(run(7), whole);
-        assert_eq!(run(1), whole);
+        let placed = run(h);
+        for (i, px) in placed.as_chunks::<5>().0.iter().enumerate() {
+            assert_eq!([px[3], px[4]], [(i % w) as f32, (i / w) as f32]);
+        }
+        assert_eq!(run(7), placed);
+        assert_eq!(run(1), placed);
+        let whole: Vec<f32> = placed
+            .as_chunks::<5>()
+            .0
+            .iter()
+            .flat_map(|px| [px[0], px[1], px[2]])
+            .collect();
         // And the frame to the look table, sharpened whole.
         let p = crate::output_sharpen::Params::of(&edit.output_sharpen).unwrap();
         let mut colors: Vec<[f32; 3]> = (0..w * h)
@@ -2872,7 +2984,7 @@ mod tests {
                 None,
                 None,
                 &to_out,
-                |px: [f32; 3]| px,
+                |px: [f32; 3], _, _| px,
             )
         };
         let masked = run(h);
@@ -6421,6 +6533,7 @@ mod tests {
             enabled: true,
             rasters: vec![None],
             refined: None,
+            depth: None,
             opacity: 1.0,
         };
         let m = crate::export::Space::Srgb.matrix();
@@ -6695,6 +6808,7 @@ mod tests {
             mask,
             enabled: true,
             refined: None,
+            depth: None,
             opacity: 1.0,
         };
         let both = local(Mask {
@@ -6809,6 +6923,7 @@ mod tests {
                 enabled: true,
                 rasters: vec![None],
                 refined: None,
+                depth: None,
                 opacity: 1.0,
             }
         };
@@ -8025,5 +8140,101 @@ mod shipped_presets {
         // neutral to eight bits.
         let mono = mean_saturation(&of("red-filter-mono"));
         assert!(mono < 0.05, "Red-Filter Mono: {mono:.3}");
+    }
+}
+
+#[cfg(test)]
+mod depth_tests {
+    use super::*;
+    use greycard_edit::mask::{Component, Shape};
+
+    /// A map 4 texels wide, near on the left and far on the right, the
+    /// last column the sky at exactly the top of the scale.
+    fn map() -> Arc<Raster16> {
+        let row = [0u16, 20000, 45000, 65535];
+        Arc::new(Raster16::from_data(0.5, 4, [row, row].concat()))
+    }
+
+    fn local(shape: Shape) -> Local {
+        let mut a = greycard_edit::Adjustment::default();
+        a.mask.components = vec![Component {
+            shape,
+            ..Default::default()
+        }];
+        Local::of(&a, vec![None], None)
+    }
+
+    /// The CPU reference of the op: a Depth shape's weight is its
+    /// window over the frame's map at the point, read between texels;
+    /// the map's ends are whole in a window to them; without the map
+    /// the shape is nothing.
+    #[test]
+    fn a_depth_shape_weighs_its_window_over_the_map() {
+        let near = local(Shape::Depth {
+            near: 0.0,
+            far: 0.35,
+            near_feather: 0.0,
+            far_feather: 0.0,
+        });
+        assert_eq!(near.weight(0.125, 0.125), 0.0, "no map, nothing");
+        let near = near.with_depth(Some(&map()));
+        assert_eq!(near.weight(0.125, 0.125), 1.0);
+        assert_eq!(near.weight(0.375, 0.125), 1.0);
+        assert_eq!(near.weight(0.625, 0.125), 0.0);
+        let sky = local(Shape::Depth {
+            near: 0.9,
+            far: 1.0,
+            near_feather: 0.0,
+            far_feather: 0.0,
+        })
+        .with_depth(Some(&map()));
+        assert_eq!(sky.weight(0.875, 0.125), 1.0);
+        // Past the last texel's center, clamped: still the sky.
+        assert_eq!(sky.weight(0.999, 0.249), 1.0);
+        assert_eq!(sky.weight(0.625, 0.125), 0.0);
+        // Halfway between two texels: their mean, through the window.
+        let band = local(Shape::Depth {
+            near: 0.55,
+            far: 0.6,
+            near_feather: 0.2,
+            far_feather: 0.0,
+        })
+        .with_depth(Some(&map()));
+        let mid = (20000.0 + 45000.0) / 2.0 / 65535.0;
+        let want = window(mid, 0.55, 0.6, 0.2, 0.0);
+        assert!(want > 0.1 && want < 0.9, "{want}");
+        assert!((band.weight(0.5, 0.125) - want).abs() < 1e-5);
+    }
+
+    /// A sidecar an earlier build of the Depth mask wrote, at write
+    /// floor 11 before Grain's Roughness took that level, opens here and
+    /// its Depth shape draws over the map as one made now does.
+    #[test]
+    fn a_depth_mask_from_a_file_written_at_11_draws() {
+        let text = r#"{"floors": {"read": 10, "write": 11}, "current": {"version": 10, "id": "b", "adjustments": [{"id": 1, "name": "Far", "mask": {"components": [{"shape": {"kind": "depth", "near": 0.6, "far": 1.0, "near_feather": 0.0, "far_feather": 0.0}}]}}]}}"#;
+        let sidecar =
+            greycard_edit::Sidecar::from_json(text, &greycard_edit::Edit::default()).unwrap();
+        assert!(!sidecar.read_only());
+        let a = &sidecar.current().adjustments[0];
+        let far = Local::of(a, vec![None], None).with_depth(Some(&map()));
+        assert_eq!(far.weight(0.125, 0.125), 0.0, "near");
+        assert_eq!(far.weight(0.625, 0.125), 1.0);
+        assert_eq!(far.weight(0.875, 0.125), 1.0, "the sky");
+    }
+
+    /// Only a mask with a Depth shape switched on holds the map.
+    #[test]
+    fn only_a_depth_mask_holds_the_map() {
+        let map = map();
+        let other = local(Shape::LUMINANCE).with_depth(Some(&map));
+        assert!(other.depth.is_none());
+        let mut off = local(Shape::DEPTH);
+        off.mask.components[0].enabled = false;
+        assert!(off.with_depth(Some(&map)).depth.is_none());
+        assert!(local(Shape::DEPTH).with_depth(Some(&map)).depth.is_some());
+    }
+
+    fn window(x: f32, low: f32, high: f32, lf: f32, hf: f32) -> f32 {
+        greycard_edit::mask::open_window(x, low, high, lf, hf)
     }
 }

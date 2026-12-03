@@ -223,7 +223,7 @@ impl Camera {
     /// Whether the amount is written: on a named profile, away from
     /// 100%. A field past schema 10 (`sparse::census::LATER`), so a
     /// state that writes it raises its file's write floor
-    /// ([`crate::sidecar::Floors::of`]).
+    /// ([`crate::levels::FORK_LEVELS`]).
     pub(crate) fn writes_amount(&self) -> bool {
         !self.profile.is_embedded() && (self.amount - 1.0).abs() >= 1e-4
     }

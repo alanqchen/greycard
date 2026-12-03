@@ -236,7 +236,8 @@ proof shows the picture through. **Proof** in the scopes' row, and
 ### Lens corrections on new edits
 
 On by default: whether a raw's new edit starts with the **LENS**
-section on. A raw that already has a sidecar keeps its own. See
+section on. Changing it reaches every raw you have not edited, the
+open folder's too; a raw with an edit keeps its own. See
 [Lens](develop.md#lens).
 
 ### Crop
@@ -370,7 +371,7 @@ greycard makes it again, and downloads models again when needed.
 | Develop presets | `~/.config/greycard/presets` | `~/Library/Application Support/greycard/presets` | `%APPDATA%\greycard\presets` |
 | Library index and its list of folders | `~/.local/share/greycard` | `~/Library/Application Support/greycard` | `%LOCALAPPDATA%\greycard` |
 | Collections | `~/.local/share/greycard/collections` | `~/Library/Application Support/greycard/collections` | `%LOCALAPPDATA%\greycard\collections` |
-| Fitted looks | `~/.local/share/greycard/looks` | `~/Library/Application Support/greycard/looks` | `%APPDATA%\greycard\looks` |
+| Looks (fitted ones in `fitted`) | `~/.local/share/greycard/looks` | `~/Library/Application Support/greycard/looks` | `%APPDATA%\greycard\looks` |
 | Camera profiles (`.dcp`) | `~/.local/share/greycard/profiles` | `~/Library/Application Support/greycard/profiles` | `%APPDATA%\greycard\profiles` |
 | Thumbnails and local previews (cache) | `~/.cache/greycard/thumbs` | `~/Library/Caches/greycard/thumbs` | `%LOCALAPPDATA%\greycard\thumbs` |
 | Downloaded models (cache) | `~/.cache/greycard/models` | `~/Library/Caches/greycard/models` | `%LOCALAPPDATA%\greycard\models` |
@@ -402,3 +403,6 @@ library takes a long time.
 On Linux, and on any system where they are set, the standard
 `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME` and
 `XDG_STATE_HOME` variables move these folders.
+
+`GREYCARD_MODELS_CPU=1` runs the learned models on the CPU alone,
+without the generative remove; the picture itself keeps the GPU.

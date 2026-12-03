@@ -74,8 +74,8 @@ editor:
 ## Before you start
 
 - **Raw files.** Tested with Canon, Fujifilm GFX and X-Trans, Sony,
-  Panasonic, Nikon, Olympus and OM System, Pentax, Leica, Ricoh, and
-  Hasselblad X2D 100C raws.
+  Panasonic, Nikon, Olympus and OM System, Pentax, Leica, Ricoh,
+  Samsung, and Hasselblad X2D 100C raws.
   Nikon's High Efficiency raws (TicoRAW) don't open yet; only a build
   from source with the `nikon-he` feature reads them
   ([building.md](building.md)).
@@ -113,6 +113,9 @@ Download the file for your system from the
   opens with one question the first time. For the `greycard` command
   too, take the `.tar.gz` instead and run `sh install.sh`;
   [testing-on-a-mac.md](testing-on-a-mac.md) has both step by step.
+  With [Homebrew](https://brew.sh), `brew install --cask greycard`
+  installs the app and the command, and `brew upgrade` keeps it
+  current; a new version reaches Homebrew a little after its release.
 - **Windows:** run `greycard-<version>-x86_64-windows-setup.exe`, or
   `-aarch64-windows-setup.exe` on Windows on ARM. It installs for you
   alone, without asking for an administrator: the Start Menu entry,

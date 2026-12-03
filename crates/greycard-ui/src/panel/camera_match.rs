@@ -53,8 +53,9 @@ impl Throttle {
 
 /// What the sheet shows of a run's progress: the bar's fill, where it
 /// moves (the run's frames developed over its total; the fit's own
-/// count says its words and leaves the bar where the frames left it,
-/// so the bar never goes back), and the words, the count first so a
+/// count says its words and leaves the bar where the frames left it;
+/// the bar steps back only when a group short of usable frames draws
+/// more, which raises the total), and the words, the count first so a
 /// long group name is what the card cuts. Nothing once Stop has been
 /// pressed: "stopping" stands until the run ends.
 fn progress_view(stopped: bool, p: &Progress) -> Option<(Option<f32>, Option<String>)> {
@@ -351,7 +352,7 @@ pub(crate) fn group_line(g: &Group, plan: &Plan) -> String {
     let mut out = tr!(
         "{name}: {n} photo, {fixed} with the adaptive settings off"
             | "{name}: {n} photos, {fixed} with the adaptive settings off" % n,
-        name = g.name(),
+        name = g.label(),
         fixed = g.fixed()
     );
     match plan {
@@ -507,7 +508,7 @@ fn show(st: &State, app: &App) {
                 .zip(&plans)
                 .zip(&chosen)
                 .map(|((g, p), &checked)| MatchGroup {
-                    name: g.name().into(),
+                    name: g.label().into(),
                     text: format!("{}{}", group_line(g, p), donor_note(p, &chosen)).into(),
                     checked,
                 })
@@ -774,7 +775,7 @@ fn start_run(st: &mut State, app: &App) {
                     (false, n) => tr!(
                         "Done: {n} look written to {folder}."
                             | "Done: {n} looks written to {folder}." % n,
-                        folder = store.display()
+                        folder = written_to(&results, &store).display()
                     ),
                 };
                 (words, !stopped)
@@ -787,6 +788,22 @@ fn start_run(st: &mut State, app: &App) {
         };
         post(Message::Finished { end, complete });
     });
+}
+
+/// The folder the run's last line names: the match's own when every
+/// table it wrote is there, else the look folder.
+fn written_to(results: &[fit::GroupResult], store: &Path) -> PathBuf {
+    let mut written = results.iter().filter(|r| {
+        matches!(
+            r.outcome,
+            fit::Outcome::Fitted { .. } | fit::Outcome::Borrowed { .. }
+        )
+    });
+    if written.all(|r| r.in_fitted) {
+        store.join(greycard_edit::look::FITTED_FOLDER)
+    } else {
+        store.to_path_buf()
+    }
 }
 
 /// What the run says to the window.
@@ -966,6 +983,44 @@ mod tests {
 
     /// A group's box on the sheet, keyed by the group's name.
     const GROUP_CHECK: &str = "MatchSheet::group-check";
+
+    /// The last line names the match's folder when every table went
+    /// there, else the look folder.
+    #[test]
+    fn the_last_line_names_the_folder_written_to() {
+        let store = Path::new("looks");
+        let result = |outcome, in_fitted| fit::GroupResult {
+            camera: "Canon EOS R6m2".into(),
+            maker: "Canon".into(),
+            style: "Canon Faithful".into(),
+            name: "Canon EOS R6m2 Faithful".into(),
+            outcome,
+            dropped: Vec::new(),
+            left_out: 0,
+            radial: Vec::new(),
+            one_folder: false,
+            replaced: None,
+            in_fitted,
+        };
+        let fitted = || fit::Outcome::Fitted {
+            frames: 22,
+            fitted: 0.01,
+            held_out: None,
+        };
+        let borrowed = || fit::Outcome::Borrowed {
+            from: "Canon EOS R6m2".into(),
+            measured: None,
+        };
+        let skipped = || fit::Outcome::Skipped("too few".into());
+        let all_in = [
+            result(fitted(), true),
+            result(skipped(), false),
+            result(borrowed(), true),
+        ];
+        assert_eq!(written_to(&all_in, store), store.join("fitted"));
+        let mixed = [result(fitted(), true), result(fitted(), false)];
+        assert_eq!(written_to(&mixed, store), store);
+    }
 
     #[test]
     fn the_bar_fills_by_frames_across_the_groups() {

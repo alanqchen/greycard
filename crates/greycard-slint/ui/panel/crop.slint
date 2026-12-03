@@ -71,6 +71,24 @@ export component CropSection inherits Section {
             : name == "16:9" ? 8 : name == "16:10" ? 9 : name == "65:24" ? 10 : name == "Custom" ? 11 : -1;
     }
 
+    // A named ratio as it reads wide, and as it reads tall: the long
+    // side first, then the short. Original, Custom, and the square have
+    // no pair here, so they have no words in the tip.
+    pure function wide-text(name: string) -> string {
+        return name == "3:2" ? "3:2" : name == "4:3" ? "4:3" : name == "5:4" ? "5:4"
+            : name == "7:5" ? "7:5" : name == "16:9" ? "16:9" : name == "16:10" ? "16:10"
+            : name == "65:24" ? "65:24" : "";
+    }
+    pure function tall-text(name: string) -> string {
+        return name == "3:2" ? "2:3" : name == "4:3" ? "3:4" : name == "5:4" ? "4:5"
+            : name == "7:5" ? "5:7" : name == "16:9" ? "9:16" : name == "16:10" ? "10:16"
+            : name == "65:24" ? "24:65" : "";
+    }
+    // The ratio the crop holds now, and the one the switch turns it
+    // into, as the Portrait row writes them.
+    property <string> shown-text: root.portrait-shown ? root.tall-text(root.aspect-name) : root.wide-text(root.aspect-name);
+    property <string> flipped-text: root.portrait-shown ? root.wide-text(root.aspect-name) : root.tall-text(root.aspect-name);
+
     title: @tr("CROP");
     icon: @image-url("../icons/crop.svg");
     keep-switch-room: false;
@@ -123,8 +141,23 @@ export component CropSection inherits Section {
                     root.geometry-changed();
                 }
             }
-            // Compact inline Landscape/Portrait orientation button.
+            // Compact inline Landscape/Portrait orientation button. Its
+            // tip says what a click turns the ratio into.
             portrait-toggle := Rectangle {
+                property <string> tip: root.aspect-name == "1:1"
+                        // Crop section: the Portrait switch's hover text under 1:1
+                        ? @tr("A square is the same either way up.")
+                    : !root.portrait-live
+                        // Crop section: the Portrait switch's hover text under Free
+                        ? @tr("Pick a ratio to turn it upright.")
+                    : root.flipped-text == ""
+                        // Crop section: the Portrait switch's hover text, no ratio named
+                        ? @tr("Stands the crop up, or lays it down.")
+                    : root.portrait-shown
+                        // Crop section, Portrait on: tall ratio now, wide ratio after
+                        ? @tr("Lays {} down as {}.", root.shown-text, root.flipped-text)
+                        // Crop section, Portrait off: wide ratio now, tall ratio after
+                        : @tr("Stands {} up as {}.", root.shown-text, root.flipped-text);
                 width: Theme.control-height;
                 height: Theme.control-height;
                 border-radius: Theme.radius-sm;
@@ -140,6 +173,7 @@ export component CropSection inherits Section {
                 accessible-checkable: true;
                 accessible-checked: root.portrait-shown;
                 accessible-enabled: root.portrait-live;
+                accessible-description: self.tip;
                 accessible-action-default => {
                     if (root.portrait-live) {
                         root.portrait = !root.portrait;
@@ -158,8 +192,9 @@ export component CropSection inherits Section {
                     animate width, height { duration: Theme.quick; easing: ease-out; }
                 }
                 port-ta := TipArea {
-                    words: @tr("Portrait");
-                    enabled: root.portrait-live;
+                    words: parent.tip;
+                    // A greyed switch still says why, for its tip alone.
+                    enabled: true;
                     mouse-cursor: root.portrait-live ? MouseCursor.pointer : MouseCursor.default;
                     clicked => {
                         if (root.portrait-live) {

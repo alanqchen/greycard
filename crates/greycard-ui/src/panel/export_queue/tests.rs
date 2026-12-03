@@ -6,8 +6,18 @@ use crate::export;
 use crate::sheet::{ExportPreset, Sheet};
 use crate::worker::Outcome;
 
+thread_local! {
+    /// The look for an entry's files left unanswered, as a slow drive
+    /// leaves it, so a test sees the run between its sets.
+    pub(super) static HOLD_LOOK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// A folder of `n` frames that are there on disk (empty files: the
 /// queue asks only that they exist).
+/// The status line's step while a queue's run looks for an entry's
+/// files.
+const LOOKING: &str = "looking for the queued files...";
+
 fn shoot(tag: &str, n: usize) -> (PathBuf, Vec<PathBuf>) {
     let dir = std::env::temp_dir().join(format!("greycard-queue-{tag}-{}", std::process::id()));
     crate::testing::remove_dir_retry(&dir);
@@ -268,7 +278,12 @@ fn the_queue_runs_in_order_and_each_entry_leaves_when_done() {
     assert!(
         app.get_status().ends_with("; Export queue complete."),
         "{}",
-        app.get_status()
+        app.get_export_line()
+    );
+    assert_eq!(
+        app.get_status(),
+        app.get_export_line(),
+        "said on the status line: this fork draws no card"
     );
     // Each frame a line in its history, with its entry's preset.
     for (i, preset) in [(0, "Web"), (1, "Web"), (2, "Print")] {
@@ -381,7 +396,7 @@ fn the_progress_counts_across_the_whole_run() {
     // The finished line is the whole run's: the worker's own threads
     // fail these empty files at their pace, so only its shape is
     // fixed here, and the sum is checked below.
-    let status = app.get_status().to_string();
+    let status = app.get_export_line().to_string();
     assert!(
         status.starts_with("exported ") && status.ends_with("; Export queue complete."),
         "{status}"
@@ -442,7 +457,7 @@ fn a_stop_leaves_the_rest_queued() {
         app.get_status()
             .ends_with("; 2 sets, 3 photos queued left in the queue"),
         "{}",
-        app.get_status()
+        app.get_export_line()
     );
     drop(st);
     crate::testing::remove_dir_retry(&dir);
@@ -572,7 +587,7 @@ fn a_missing_file_is_left_queued_and_said() {
         vec![vec![files[0].as_path()], vec![files[1].as_path()]]
     );
     assert_eq!(export_queue::load(&queue_file(&dir)), st.work.export_queue);
-    let status = app.get_status().to_string();
+    let status = app.get_export_line().to_string();
     assert!(
         status.contains("; 2 photos not there, left queued; 2 sets, 2 photos queued left"),
         "{status}"
@@ -601,8 +616,14 @@ fn a_missing_folder_or_mark_stops_the_queue_and_keeps_the_entry() {
         assert!(st.work.queue_run.is_none() && st.work.exporting.is_none());
         assert_eq!(st.work.export_queue[0].frames.len(), 2);
     }
-    let status = app.get_status().to_string();
+    let status = app.get_export_line().to_string();
     assert!(status.starts_with("the queue stopped: "), "{status}");
+    assert_eq!(
+        app.get_status(),
+        app.get_export_line(),
+        "said on the status line: this fork draws no card"
+    );
+    assert_ne!(app.get_status(), LOOKING, "the look's step taken off");
     assert!(status.contains("unplugged is not there"), "{status}");
 
     // The folder back, a mark whose PNG is gone.
@@ -945,10 +966,16 @@ fn an_unreadable_sidecar_is_not_a_deleted_version() {
     assert_eq!(st.work.export_queue.len(), 1, "left queued");
     assert_eq!(st.work.export_queue[0].frames.len(), 1);
     assert!(st.work.queue_run.is_none());
+    // The status line's why, moved to the card that ends the run.
     assert!(
-        app.get_status().contains("not there; left queued"),
+        app.get_export_line().contains("not there; left queued"),
         "{}",
-        app.get_status()
+        app.get_export_line()
+    );
+    assert_eq!(
+        app.get_status(),
+        app.get_export_line(),
+        "said on the status line: this fork draws no card"
     );
     drop(st);
     crate::testing::remove_dir_retry(&dir);
@@ -1020,11 +1047,16 @@ fn a_queued_version_deleted_before_the_run_is_left_out_and_said() {
         1,
         "the version's out of the entry"
     );
+    // Said on the status line, where it stays to be read, and not on
+    // the card, which counts.
+    assert_eq!(
+        app.get_status(),
+        "IMG_0000 (Warm) was deleted; not exported"
+    );
     assert!(
-        app.get_status()
-            .contains("IMG_0000 (Warm) was deleted; not exported"),
+        !app.get_export_line().contains("deleted"),
         "{}",
-        app.get_status()
+        app.get_export_line()
     );
     drop(st);
     finish(&app, &state);
@@ -1286,4 +1318,230 @@ fn a_queued_set_asks_about_files_already_there() {
     finish(&app, &state);
     assert!(state.borrow().work.export_queue.is_empty());
     crate::testing::remove_dir_retry(&dir);
+}
+
+/// Between a queue's sets, while the next one's files are looked for,
+/// the line holds, and Stop (Escape, and the panel's Stop export) ends
+/// the run there, every entry left as it is, said on the status line
+/// (upstream's card is not drawn in this fork).
+#[test]
+fn a_stop_between_a_queues_sets_ends_the_look() {
+    let (dir, files) = shoot("gap", 3);
+    for how in ["escape", "panel"] {
+        let app = crate::testing::window(3);
+        let (state, _worker) = crate::testing::state_for(&app, files.clone());
+        {
+            let mut st = state.borrow_mut();
+            give_edits(&mut st);
+            let a = entry(&st, &[0, 1], Some("Web"), "2048");
+            let b = entry(&st, &[2], Some("Web"), "2048");
+            add(&mut st, &app, a);
+            add(&mut st, &app, b);
+        }
+        app.invoke_export_queue_run();
+        frame(&app, &state, 0, exported("/nowhere/out/IMG_0000.jpg"));
+        frame(&app, &state, 1, exported("/nowhere/out/IMG_0001.jpg"));
+        let line = app.get_export_line().to_string();
+        HOLD_LOOK.set(true);
+        finish(&app, &state);
+        HOLD_LOOK.set(false);
+        assert!(
+            state.borrow().work.exporting.is_none(),
+            "{how}: no set runs"
+        );
+        assert!(
+            state
+                .borrow()
+                .work
+                .queue_run
+                .as_ref()
+                .is_some_and(|r| r.set.is_none()),
+            "{how}: looking for the next set's files"
+        );
+        assert_eq!(app.get_export_line(), line, "{how}: the line holds");
+        // A set's end in the middle of a run is not the run's end: it
+        // is counted in the line that ends the run, never said alone.
+        assert!(
+            !app.get_status().starts_with("exported "),
+            "{how}: {}",
+            app.get_status()
+        );
+        assert_eq!(app.get_status(), LOOKING, "{how}: the look said");
+        match how {
+            "escape" => crate::testing::press(&app, slint::platform::Key::Escape),
+            _ => app.invoke_export_stop(),
+        }
+        assert!(
+            state.borrow().work.queue_run.is_none(),
+            "{how}: the run is over"
+        );
+        assert_eq!(
+            state.borrow().work.export_queue.len(),
+            1,
+            "{how}: the entry stays"
+        );
+        let line = app.get_export_line().to_string();
+        // The worker never wrote these: its own count is of nothing.
+        assert!(
+            line.starts_with("export stopped: ") && line.contains(" of 3 "),
+            "{how}: {line}"
+        );
+        assert_eq!(app.get_status(), line, "{how}: said on the status line");
+        assert_ne!(
+            app.get_status(),
+            LOOKING,
+            "{how}: the look's step taken off"
+        );
+        assert!(app.get_export_ended() && app.get_export_ended_held());
+    }
+    crate::testing::remove_dir_retry(&dir);
+}
+
+/// A queue of two entries, `[0, 1]` and `[2]`, on a window of three
+/// frames that are there on disk.
+fn two_entries(
+    tag: &str,
+) -> (
+    PathBuf,
+    Vec<PathBuf>,
+    App,
+    Rc<crate::Shared>,
+    Rc<crate::worker::Worker>,
+) {
+    let (dir, files) = shoot(tag, 3);
+    let app = crate::testing::window(3);
+    let (state, worker) = crate::testing::state_for(&app, files.clone());
+    {
+        let mut st = state.borrow_mut();
+        give_edits(&mut st);
+        let a = entry(&st, &[0, 1], Some("Web"), "2048");
+        let b = entry(&st, &[2], Some("Web"), "2048");
+        add(&mut st, &app, a);
+        add(&mut st, &app, b);
+    }
+    (dir, files, app, state, worker)
+}
+
+/// While a queue's run looks for its files, Ctrl+E and the frame
+/// menu's Export start nothing: the run is an export under way.
+#[test]
+fn no_export_starts_while_a_queues_run_looks_for_its_files() {
+    let (dir, _files, app, state, _worker) = two_entries("no-direct");
+    state.borrow_mut().current = Some(0);
+    app.set_selected(0);
+    HOLD_LOOK.set(true);
+    app.invoke_export_queue_run();
+    HOLD_LOOK.set(false);
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::KeyPressed {
+            text: slint::platform::Key::Control.into(),
+        });
+    crate::testing::press(&app, "e");
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::KeyReleased {
+            text: slint::platform::Key::Control.into(),
+        });
+    assert!(!app.get_export_open(), "Ctrl+E: no sheet");
+    app.invoke_menu_export();
+    assert!(!app.get_export_open(), "the frame menu's Export: no sheet");
+    assert!(state.borrow().work.exporting.is_none());
+    app.invoke_export_stop();
+    crate::testing::remove_dir_retry(&dir);
+}
+
+/// The queue's last entry found with none of its frames there: the
+/// run's whole is said, on the status line and the card, held, with
+/// the frames left queued counted in it.
+#[test]
+fn a_last_entry_with_nothing_there_still_says_the_runs_whole() {
+    let (dir, files, app, state, _worker) = two_entries("last-empty");
+    app.invoke_export_queue_run();
+    frame(&app, &state, 0, exported("/nowhere/out/IMG_0000.jpg"));
+    frame(&app, &state, 1, exported("/nowhere/out/IMG_0001.jpg"));
+    std::fs::remove_file(&files[2]).unwrap();
+    finish(&app, &state);
+    assert!(state.borrow().work.queue_run.is_none(), "the run is over");
+    let status = app.get_export_line().to_string();
+    assert!(status.starts_with("exported "), "{status}");
+    assert!(
+        status.contains("1 photo not there, left queued"),
+        "{status}"
+    );
+    assert_eq!(
+        app.get_status(),
+        app.get_export_line(),
+        "said on the status line: this fork draws no card"
+    );
+    assert!(app.get_export_ended() && app.get_export_ended_held());
+    crate::testing::remove_dir_retry(&dir);
+}
+
+/// A run's end goes by itself only when the whole run was a plain
+/// success; a skip, a person's part left out, or a failure in any of
+/// its sets holds the card until Close. The tallies are given here, not
+/// the worker's, which writes these files at its own pace.
+#[test]
+fn a_runs_end_is_held_unless_the_whole_run_went_plainly() {
+    let clean = queue::Tally {
+        exported: 2,
+        ..queue::Tally::default()
+    };
+    let one = |exported| queue::Tally {
+        exported,
+        ..queue::Tally::default()
+    };
+    for (how, last, held) in [
+        ("clean", one(1), false),
+        (
+            "a skip",
+            queue::Tally {
+                skipped: 1,
+                ..queue::Tally::default()
+            },
+            true,
+        ),
+        (
+            "a part",
+            queue::Tally {
+                exported: 1,
+                parts: (0, 1),
+                ..queue::Tally::default()
+            },
+            true,
+        ),
+        (
+            "a failure",
+            queue::Tally {
+                failed: vec![("IMG_0002".into(), "no".into())],
+                ..queue::Tally::default()
+            },
+            true,
+        ),
+    ] {
+        let (dir, _files, app, state, _worker) = two_entries(&format!("held-{how}"));
+        app.invoke_export_queue_run();
+        let set_of = |state: &Rc<Shared>| {
+            state
+                .borrow()
+                .work
+                .queue_run
+                .as_ref()
+                .and_then(|r| r.set.clone())
+                .expect("a set runs")
+        };
+        let set = set_of(&state);
+        crate::panel::deliver::deliver(
+            &app,
+            Outcome::SetDone {
+                set,
+                tally: clean.clone(),
+            },
+        );
+        let set = set_of(&state);
+        crate::panel::deliver::deliver(&app, Outcome::SetDone { set, tally: last });
+        assert!(state.borrow().work.queue_run.is_none(), "{how}: over");
+        assert!(app.get_export_ended(), "{how}");
+        assert_eq!(app.get_export_ended_held(), held, "{how}");
+        crate::testing::remove_dir_retry(&dir);
+    }
 }

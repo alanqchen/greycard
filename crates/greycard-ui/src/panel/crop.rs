@@ -4,7 +4,9 @@ use crate::tr;
 use greycard_edit::geometry::{Aspect, Crop, Geometry, Guide, Handle, MAX_ANGLE, MAX_TILT};
 use slint::ComponentHandle;
 
-use crate::panel::viewport::{effective_zoom, view_to_plane, view_to_source};
+use crate::panel::viewport::{
+    effective_zoom, source_known, source_to_view, view_to_plane, view_to_source,
+};
 use crate::worker::Worker;
 use crate::{App, Shared, State, placeholder, settings};
 
@@ -26,6 +28,28 @@ pub(crate) fn show_geometry(geometry: &Geometry, app: &App) {
     }
     app.set_portrait(geometry.portrait);
     app.set_aspect_fitted(aspect_key(geometry.aspect).into());
+}
+
+/// The guide's kept stroke on the view: held in source pixels and
+/// mapped through the view in force, so a zoom or a pan between the two
+/// strokes moves the line with the picture. Each frame calls this, and
+/// so does the stroke that keeps or drops the line: a model changed
+/// only from the frame's own callback shows a frame late, and nothing
+/// asks for that frame on every platform.
+pub(crate) fn show_guide_kept(st: &State, app: &App) {
+    let kept: Vec<crate::Pt> = match st.develop.guiding.first {
+        Some(ends) if !app.get_guide_mode().is_empty() && source_known(st) => {
+            let sw = st.develop.source_size.0 as f32;
+            ends.iter()
+                .map(|&(x, y)| {
+                    let (vx, vy) = source_to_view(st, app, x / sw, y / sw);
+                    crate::Pt { x: vx, y: vy }
+                })
+                .collect()
+        }
+        _ => Vec::new(),
+    };
+    crate::panel::startup::sync_rows(&st.develop.guide_kept, kept);
 }
 
 /// An aspect as one string, for the panel to hold what the crop was
@@ -703,6 +727,34 @@ pub(crate) fn read_geometry(app: &App) -> Geometry {
     }
 }
 
+/// Fit and re-center the viewport on the next frame, drop any crop drag
+/// or draw in flight, and clear a deferred starting aspect. Returns
+/// whether a drag or draw was in flight.
+fn reset_crop_mode_state(st: &mut State) -> bool {
+    st.develop.zoom = 0.0;
+    st.develop.image_size = (0, 0); // re-centered on the next frame
+    let mid_drag = st.develop.crop_drag.take().is_some()
+        | st.develop.crop_draw.take().is_some()
+        | st.develop.crop_rotate.take().is_some();
+    st.develop.crop_start_due = false;
+    mid_drag
+}
+
+/// Leave crop mode directly while `state` is already mutably borrowed
+/// (for instance when opening a frozen frame in the export queue),
+/// without invoking Slint callbacks (`crop-toggled` / `view-changed`)
+/// that would re-entrantly borrow `state`.
+pub(crate) fn leave_crop_mode(st: &mut State, app: &App) {
+    if !app.get_crop_mode() {
+        return;
+    }
+    app.set_crop_mode(false);
+    app.set_crop_draw_armed(false);
+    app.set_crop_rotating(false);
+    reset_crop_mode_state(st);
+    app.window().request_redraw();
+}
+
 pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
     // Straighten and crop. Entering or leaving crop mode fits the
     // view to what it shows; handles move the crop as it was when
@@ -716,14 +768,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
             let mut st = state.borrow_mut();
             crate::panel::history::peek_ends(&mut st);
             crate::panel::original::off(&mut st, &app, false);
-            st.develop.zoom = 0.0;
-            st.develop.image_size = (0, 0); // re-centered on the next frame
             // Left in the middle of a drag (by R, whose press is not a
             // pointer's): the crop as dragged so far is the edit, as
             // the release would have made it, which now finds nothing.
-            let mid_drag = st.develop.crop_drag.take().is_some()
-                | st.develop.crop_draw.take().is_some()
-                | st.develop.crop_rotate.take().is_some();
+            let mid_drag = reset_crop_mode_state(&mut st);
             app.set_crop_rotating(false);
             // The crop opens under the starting aspect, on a frame
             // with none of its own; a ratio taken crops it, an aspect
@@ -733,7 +781,6 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
             } else {
                 Laid::No
             };
-            st.develop.crop_start_due = false;
             // A ratio taken before the develop said the frame's size:
             // its crop is fitted when it does (`start_landed`).
             if laid == Laid::Taken {
@@ -1128,13 +1175,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
                 };
                 let ends = [at(&st, x0, y0), at(&st, x1, y1)];
                 let camera = crate::panel::viewport::camera_crop(&st);
-                (
-                    sw,
-                    sh,
-                    settled,
-                    camera,
-                    st.develop.guiding.stroke(axis, ends),
-                )
+                let pair = st.develop.guiding.stroke(axis, ends);
+                // The line kept, or let go, from this release on.
+                show_guide_kept(&st, &app);
+                (sw, sh, settled, camera, pair)
             };
             let Some((a, b)) = pair else {
                 // The first of the two: it is drawn from now on.

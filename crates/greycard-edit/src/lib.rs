@@ -27,6 +27,7 @@ pub mod history;
 pub mod kept;
 pub mod key;
 pub mod lens;
+pub mod levels;
 pub mod look;
 pub mod mask;
 pub mod meta;
@@ -81,7 +82,8 @@ pub use frames::{
     apply_preset_into, apply_preset_to_line, meta_into, sync_into, sync_learned, turn_into,
 };
 pub use line::{
-    Exported, HISTORY, HeadAt, Line, Measured, Order, Row, Snapshot, Step, TOMBSTONES, Written,
+    Exported, HISTORY, HandedOver, HeadAt, Line, Measured, Order, Row, Snapshot, Step, TOMBSTONES,
+    Written,
 };
 pub use loader::{Loader, NoStores};
 pub use migration::migrate;
@@ -99,12 +101,6 @@ pub use sidecar::{changed_reads, synced_writes};
 
 /// The schema version this build writes.
 pub const VERSION: u32 = 10;
-
-/// The highest write floor this build writes and reads as its own
-/// (§763): its states are at [`VERSION`], but a file holding the
-/// meta's credit or place is written with this write floor, so a build
-/// that would drop them on a write reads it and does not write it.
-pub const WRITES: u32 = 11;
 
 /// The rendering this build makes of a state: what a state the user
 /// makes is stamped with ([`Edit::process`]). Before 1.0 it only
@@ -131,7 +127,11 @@ pub const WRITES: u32 = 11;
 /// 4: a monochrome DNG's `FixBadPixelsConstant` and `FixBadPixelsList`
 /// repaired, as a mosaic's are, 2026-11-24. Any other file renders as
 /// at 3.
-pub const PROCESS: u32 = 4;
+///
+/// 5: the capture sharpen measures its radius on an X-Trans mosaic, as
+/// on a Bayer one, where it took 0.75, 2026-11-30. A Bayer or
+/// monochrome file renders as at 4.
+pub const PROCESS: u32 = 5;
 
 /// The process a state the user makes now takes: [`PROCESS`], or in a
 /// test the one it sets for its thread.

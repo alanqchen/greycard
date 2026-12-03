@@ -15,36 +15,57 @@
 //! Each level of a path, made safe on every platform, is what an
 //! export's file name and the import's folders are cut to ([`safe`]).
 
-/// A calendar day.
+/// A calendar day and the time on it to the second, as a camera's
+/// clock reads it: no zone and no fraction. Midnight when only the
+/// day is known.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Day {
     pub year: i32,
     pub month: u32,
     pub day: u32,
+    pub hour: u32,
+    pub minute: u32,
+    pub second: u32,
 }
 
 impl Day {
-    /// The day of an EXIF date in either spelling, `2026:09:24 ...`
-    /// as the file has it or `2026-09-24 ...` as the index keeps it;
-    /// none when it is not one.
+    /// The day and time of an EXIF date in either spelling,
+    /// `2026:09:24 14:30:05` as the file has it or `2026-09-24
+    /// 14:30:05` (a `T` before the time too) as the index keeps it;
+    /// none when the day is not one. A day with no time, or with a
+    /// time that is not one, is that day's midnight: a bad clock
+    /// reading costs the time, never the day.
     pub fn from_exif(taken: &str) -> Option<Day> {
-        let s: Vec<char> = taken.trim().chars().take(10).collect();
-        if s.len() != 10 || !matches!(s[4], ':' | '-') || s[7] != s[4] {
+        let s: Vec<char> = taken.trim().chars().take(19).collect();
+        if s.len() < 10 || !matches!(s[4], ':' | '-') || s[7] != s[4] {
             return None;
         }
         let num = |a: usize, b: usize| -> Option<u32> {
-            s[a..b]
-                .iter()
-                .collect::<String>()
-                .parse::<u32>()
-                .ok()
-                .filter(|_| s[a..b].iter().all(char::is_ascii_digit))
+            let part = s.get(a..b)?;
+            if !part.iter().all(char::is_ascii_digit) {
+                return None;
+            }
+            part.iter().collect::<String>().parse().ok()
         };
         let (year, month, day) = (num(0, 4)?, num(5, 7)?, num(8, 10)?);
-        (year > 0 && (1..=12).contains(&month) && (1..=31).contains(&day)).then_some(Day {
+        if year == 0 || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+            return None;
+        }
+        let spelled = matches!(s.get(10), Some(' ' | 'T'))
+            && s.get(13) == Some(&':')
+            && s.get(16) == Some(&':');
+        let (hour, minute, second) = spelled
+            .then(|| Some((num(11, 13)?, num(14, 16)?, num(17, 19)?)))
+            .flatten()
+            .filter(|&(h, m, sec)| h < 24 && m < 60 && sec < 60)
+            .unwrap_or((0, 0, 0));
+        Some(Day {
             year: year as i32,
             month,
             day,
+            hour,
+            minute,
+            second,
         })
     }
 }
@@ -114,7 +135,8 @@ impl std::error::Error for PatternError {}
 ///
 /// `{seq:N}` counts from `N` rather than one, at least as wide as `N`
 /// is typed, and `{date:FORMAT}` writes the day by `%Y`, `%y`, `%m`,
-/// and `%d` (`%%` for a `%`) among literal text.
+/// and `%d`, and its time by `%H`, `%M`, and `%S` (`%%` for a `%`),
+/// among literal text.
 pub fn expand(pattern: &str, f: &Fields) -> Result<String, PatternError> {
     fill(pattern, f, &TOKENS, None)
 }
@@ -125,12 +147,19 @@ pub fn expand(pattern: &str, f: &Fields) -> Result<String, PatternError> {
 /// import's name is. An unknown or unclosed token is an error, and so
 /// is a pattern that fills to nothing.
 pub fn export_stem(pattern: &str, f: &Fields, count: usize) -> Result<String, PatternError> {
-    let stem = fill(pattern, f, &EXPORT_TOKENS, Some(count))?.replace(['/', '\\'], "_");
-    let stem = safe(&stem);
-    if stem.is_empty() {
+    let filled = fill(pattern, f, &EXPORT_TOKENS, Some(count))?;
+    let mut raw: Vec<&str> = filled.split(['/', '\\']).collect();
+    let last = raw.pop().map(safe).unwrap_or_default();
+    if last.is_empty() {
         return Err(PatternError::Empty);
     }
-    Ok(stem)
+    let mut parts: Vec<String> = raw
+        .into_iter()
+        .map(safe)
+        .filter(|s| !s.is_empty())
+        .collect();
+    parts.push(last);
+    Ok(parts.join("/"))
 }
 
 /// [`expand`] over `tokens` alone, `{seq}` as wide as [`SEQ_WIDTH`]
@@ -231,8 +260,8 @@ fn digits(n: usize) -> usize {
     n.checked_ilog10().map_or(1, |l| l as usize + 1)
 }
 
-/// `day` by a `{date:...}` format: `%Y`, `%y`, `%m`, `%d`, and `%%`,
-/// the rest as it is. None for any other `%`.
+/// `day` by a `{date:...}` format: `%Y`, `%y`, `%m`, `%d`, `%H`, `%M`,
+/// `%S`, and `%%`, the rest as it is. None for any other `%`.
 fn day_as(day: Day, format: &str) -> Option<String> {
     let mut out = String::new();
     let mut chars = format.chars();
@@ -246,6 +275,9 @@ fn day_as(day: Day, format: &str) -> Option<String> {
             'y' => out.push_str(&format!("{:02}", day.year.rem_euclid(100))),
             'm' => out.push_str(&format!("{:02}", day.month)),
             'd' => out.push_str(&format!("{:02}", day.day)),
+            'H' => out.push_str(&format!("{:02}", day.hour)),
+            'M' => out.push_str(&format!("{:02}", day.minute)),
+            'S' => out.push_str(&format!("{:02}", day.second)),
             '%' => out.push('%'),
             _ => return None,
         }
@@ -396,6 +428,9 @@ mod tests {
                 year: 2026,
                 month: 9,
                 day: 4,
+                hour: 7,
+                minute: 5,
+                second: 9,
             },
             name: "IMG_0042".into(),
             camera: "Canon EOS R5".into(),
@@ -441,6 +476,13 @@ mod tests {
         assert_eq!(stem("{date}", 1).unwrap(), "2026-09-04");
         assert_eq!(stem("{date:%Y%m%d}", 1).unwrap(), "20260904");
         assert_eq!(stem("{date:%y.%m.%d %%}", 1).unwrap(), "26.09.04 %");
+        // The time of day, each part two digits.
+        assert_eq!(stem("{date:%H}", 1).unwrap(), "07");
+        assert_eq!(stem("{date:%M}", 1).unwrap(), "05");
+        assert_eq!(stem("{date:%S}", 1).unwrap(), "09");
+        assert_eq!(stem("{date:%Y%m%d-%H%M%S}", 1).unwrap(), "20260904-070509");
+        // `{date}` alone is still the day.
+        assert_eq!(stem("{date}", 1).unwrap(), "2026-09-04");
         assert_eq!(stem("{camera}", 1).unwrap(), "Canon EOS R5");
         assert_eq!(
             stem("Trip {date} - {camera} ({name})", 1).unwrap(),
@@ -457,8 +499,28 @@ mod tests {
         assert_eq!(stem("{seq:0001}", 9).unwrap(), "0007");
         let first = Fields { seq: 1, ..fields() };
         assert_eq!(export_stem("{seq:95}", &first, 10).unwrap(), "095");
-        // Made safe as an import's name is.
-        assert_eq!(stem("{name}: a/b", 1).unwrap(), "IMG_0042_ a_b");
+        // Made safe per path segment; `/` and `\` separate relative folders.
+        assert_eq!(stem("{name}: a/b", 1).unwrap(), "IMG_0042_ a/b");
+        assert_eq!(
+            stem("/{date:%Y}/{camera}/{name}", 1).unwrap(),
+            "2026/Canon EOS R5/IMG_0042"
+        );
+        assert_eq!(
+            stem("\\{date:%Y}\\{camera}\\{name}", 1).unwrap(),
+            "2026/Canon EOS R5/IMG_0042"
+        );
+        assert_eq!(stem("../secret/{name}", 1).unwrap(), "secret/IMG_0042");
+        let slash_cam = Fields {
+            camera: "Canon/EOS".into(),
+            ..fields()
+        };
+        assert_eq!(
+            export_stem("/{date:%Y}/{camera}/{name}", &slash_cam, 1).unwrap(),
+            "2026/Canon_EOS/IMG_0042"
+        );
+        for trailing in ["/", "//", "{date:%Y}/", "{date:%Y}/..."] {
+            assert_eq!(stem(trailing, 1), Err(PatternError::Empty), "{trailing}");
+        }
     }
 
     #[test]
@@ -473,7 +535,10 @@ mod tests {
             "{seq:}",
             "{seq:abc}",
             "{seq:-1}",
-            "{date:%H}",
+            "{date:%h}",
+            "{date:%s}",
+            "{date:%z}",
+            "{date:%f}",
             "{date:%}",
         ] {
             let word = bad.trim_matches(['{', '}']).to_string();
@@ -491,6 +556,15 @@ mod tests {
         // takes a start and a date's format too.
         assert_eq!(expand("{yyyy}-{seq:101}", &f).unwrap(), "2026-0107");
         assert_eq!(expand("{date:%d.%m.%Y}", &f).unwrap(), "04.09.2026");
+        assert_eq!(expand("{date:%H.%M.%S}", &f).unwrap(), "07.05.09");
+        assert_eq!(
+            file_name("{date:%Y%m%d_%H%M%S}", &f, "CR3").unwrap(),
+            "20260904_070509.CR3"
+        );
+        assert_eq!(
+            expand("{date:%h}", &f),
+            Err(PatternError::Unknown("date:%h".into()))
+        );
     }
 
     /// `{folder}` makes the source's folders again under the Folders
@@ -715,14 +789,38 @@ mod tests {
 
     #[test]
     fn a_day_reads_from_either_spelling() {
-        let want = Some(Day {
-            year: 2024,
-            month: 8,
-            day: 24,
-        });
+        let at = |hour, minute, second| {
+            Some(Day {
+                year: 2024,
+                month: 8,
+                day: 24,
+                hour,
+                minute,
+                second,
+            })
+        };
+        let want = at(15, 32, 39);
         assert_eq!(Day::from_exif("2024:08:24 15:32:39"), want);
         assert_eq!(Day::from_exif("2024-08-24 15:32:39"), want);
-        assert_eq!(Day::from_exif("2024-08-24"), want);
+        assert_eq!(Day::from_exif("2024-08-24T15:32:39"), want);
+        // A fraction or a zone after the seconds is not read.
+        assert_eq!(Day::from_exif("2024-08-24T15:32:39.25+02:00"), want);
+        // A day alone is its midnight.
+        let midnight = at(0, 0, 0);
+        assert_eq!(Day::from_exif("2024-08-24"), midnight);
+        assert_eq!(Day::from_exif("2024:08:24"), midnight);
+        // A time that is not one costs the time, not the day.
+        for bad in [
+            "2024:08:24 25:00:00",
+            "2024:08:24 12:60:00",
+            "2024:08:24 12:00:60",
+            "2024:08:24   :  :  ",
+            "2024:08:24 12:30",
+            "2024:08:24 12-30-00",
+            "2024:08:24_12:30:00",
+        ] {
+            assert_eq!(Day::from_exif(bad), midnight, "{bad}");
+        }
         assert_eq!(Day::from_exif("    :  :     "), None);
         assert_eq!(Day::from_exif("2024:13:01"), None);
         assert_eq!(Day::from_exif("2024:08-24"), None);

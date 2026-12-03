@@ -292,6 +292,7 @@ fn local(kind: Kind, k: usize, aspect: f32, rasters: &Rasters) -> Local {
         enabled: true,
         rasters: held,
         refined: None,
+        depth: None,
         opacity: 1.0,
     }
 }

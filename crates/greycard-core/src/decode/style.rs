@@ -17,7 +17,8 @@
 //! settings and the vignetting flag. A Hasselblad 3FR has no style to
 //! choose: its JPEG is rendered one way, the camera's own, so it is
 //! named by no style and only its EXIF color space is read
-//! ([`hasselblad`]). Any other TIFF raw of those
+//! ([`hasselblad`]). A Leica M11's own DNG is read for its film style
+//! ([`leica`]). Any other TIFF raw of those
 //! makers (a Canon CR2, or a DNG, whose preview is its converter's
 //! rendering rather than the camera's) is recognized and named, with
 //! no style.
@@ -34,8 +35,9 @@
 //! highlights, a Panasonic Photo Style's contrast, saturation and
 //! the like, and an Olympus Picture Mode's saturation, contrast,
 //! sharpness, hue and effect steps (and the Custom Saturation,
-//! Contrast and Sharpness that go with them). A group may mix frames
-//! that differ in them.
+//! Contrast and Sharpness that go with them), and a Leica film style's
+//! Contrast and Saturation. A group may mix frames that differ in
+//! them.
 //!
 //! The tag numbers, array indexes and the names of their values follow
 //! exiv2's maker note tables, `src/canonmn_int.cpp`, `src/fujimn_int.cpp`,
@@ -53,7 +55,8 @@
 //! which exiv2 does not name, follow `lib/Image/ExifTool/Olympus.pm`
 //! (ToneLevel, StackedImage), copyright Phil Harvey, distributed under
 //! the same terms as Perl (the GPL or the Artistic License); each was
-//! checked on the bytes of real files. The reading code is ours.
+//! checked on the bytes of real files. Leica's film style tag is named
+//! by neither, and is ours. The reading code is ours.
 //!
 //! A setting on that renders in place of the style (a scene mode, a
 //! picture effect, an in-camera HDR) takes the frame out of its
@@ -91,6 +94,8 @@ pub enum Maker {
     /// Hasselblad, whose bodies render their JPEG one way
     /// ([`hasselblad`]).
     Hasselblad,
+    /// Leica, whose Make is "Leica Camera AG" ([`leica`]).
+    Leica,
     /// Any other maker. [`CameraStyle::read`] returns `None` for one.
     Other,
 }
@@ -115,6 +120,8 @@ impl Maker {
             Maker::OmDigital
         } else if make.starts_with("hasselblad") {
             Maker::Hasselblad
+        } else if make.starts_with("leica") {
+            Maker::Leica
         } else {
             Maker::Other
         }
@@ -133,6 +140,7 @@ impl Maker {
             Maker::Olympus => "Olympus",
             Maker::OmDigital => "OM Digital Solutions",
             Maker::Hasselblad => "Hasselblad",
+            Maker::Leica => "Leica",
             Maker::Other => "Other",
         }
     }
@@ -244,9 +252,9 @@ impl CameraStyle {
     /// The rendering settings of the raw at `path`. `None` for a TIFF
     /// raw whose maker is not one of [`Maker`]'s named ones, and for a
     /// file that is neither a CR3, a RAF nor TIFF-based. An error is a
-    /// file that could not be read, a CR3, RAF, NEF, ARW, RW2 or ORF whose
-    /// boxes or maker note are damaged, or a file that begins like a
-    /// TIFF (`II`/`MM`) and is not a valid one.
+    /// file that could not be read, a CR3, RAF, NEF, ARW, RW2, ORF, or
+    /// M11 DNG whose boxes or maker note are damaged, or a file that
+    /// begins like a TIFF (`II`/`MM`) and is not a valid one.
     pub fn read(path: &Path) -> Result<Option<CameraStyle>> {
         guarded(
             || half_copy_at(path),
@@ -312,6 +320,8 @@ pub(crate) fn read_stream(mut file: impl Read + Seek) -> Result<Option<CameraSty
                 Some(style) => style,
                 None => return Ok(None),
             },
+            // Before the DNG's arm too: an M11's DNG is the camera's own.
+            Maker::Leica => leica(&mut tiff, &ifd0, endian)?,
             // A DNG's preview is its converter's rendering, not the
             // camera's, so it has no style to fit even where the
             // maker note came along.
@@ -442,6 +452,85 @@ fn hasselblad<R: Read + Seek>(
     let exif = tiff.ifd(at as u64, 0, endian)?;
     style.style_fixed = find(&exif, TAG_COLOR_SPACE).and_then(|f| tiff.int(&f)) == Some(1);
     Ok(Some(style))
+}
+
+// Leica. An M11 writes a DNG of its own, and its full-size preview is
+// the camera's rendering in its film style. The maker note is
+// "LEICA\0\x02\0" and an IFD in the file's byte order, offsets from the
+// file's start. Neither exiv2 nor any reader we know of names the M11's
+// tags; the film style's tag and values are ours, named on an M11's
+// frames in each of its five styles, where 0x0411 alone among the
+// note's values followed the style and held still for everything else.
+
+/// The bodies whose maker note we know the layout of. Another Leica's
+/// note may begin the same way and mean other things by the tag.
+const LEICA_STYLED_MODELS: [&str; 1] = ["LEICA M11"];
+const LEICA_NOTE_HEAD: &[u8; 8] = b"LEICA\0\x02\0";
+/// Four bytes; the style is the first.
+const LEICA_FILM_STYLE: u16 = 0x0411;
+/// TIFF's BYTE, the film style entry's type.
+const TYPE_BYTE: u16 = 1;
+const TAG_MODEL: u16 = 0x0110;
+const TAG_PHOTOMETRIC: u16 = 0x0106;
+/// The Photometric of a mosaic: the M11 stores its raw in IFD0.
+const PHOTOMETRIC_CFA: i64 = 32803;
+const TAG_ORIGINAL_RAW_FILE_NAME: u16 = 0xc68b;
+
+/// A film style code as the camera's menu names it, and whether it
+/// renders every frame the same way.
+fn leica_style_name(code: i64) -> (String, bool) {
+    let name = match code {
+        1 => "Standard",
+        2 => "Vivid",
+        3 => "Natural",
+        4 => "Monochrom",
+        5 => "Monochrom High Contrast",
+        _ => return (format!("Unknown ({code})"), false),
+    };
+    (name.to_string(), true)
+}
+
+/// A Leica raw's style: the film style of a body in
+/// [`LEICA_STYLED_MODELS`] whose own DNG carries a note of the M11's
+/// layout, with no setting that adapts to the scene; the maker and no
+/// style for any other, a converter's DNG among them (one whose first
+/// IFD is not the mosaic, as a linear DNG's or a preview's is not, or
+/// that names the raw it was made from, or carries private data, as a
+/// merge of ours does). A film style entry that is not BYTE, or holds
+/// no byte, is no style. The in-camera Contrast and Saturation are not
+/// read: the Exif tags of those names say only which way a setting
+/// moved, not how far, and the note says neither, so a style's group
+/// may mix them.
+fn leica<R: Read + Seek>(
+    tiff: &mut Tiff<R>,
+    ifd0: &[Field],
+    endian: Endian,
+) -> Result<CameraStyle> {
+    let mut style = CameraStyle::bare(Maker::Leica);
+    let model = find(ifd0, TAG_MODEL).and_then(|f| tiff.ascii(&f));
+    if !model.is_some_and(|m| LEICA_STYLED_MODELS.contains(&m.as_str()))
+        || find(ifd0, TAG_DNG_VERSION).is_none()
+        || int_tag(tiff, ifd0, TAG_PHOTOMETRIC) != Some(PHOTOMETRIC_CFA)
+        || find(ifd0, TAG_DNG_PRIVATE_DATA).is_some()
+        || find(ifd0, TAG_ORIGINAL_RAW_FILE_NAME).is_some()
+    {
+        return Ok(style);
+    }
+    let Some(note) = maker_note(tiff, ifd0, endian)? else {
+        return Ok(style);
+    };
+    let len = type_size(note.typ).map_or(0, |s| s.saturating_mul(note.count as u64));
+    if len < LEICA_NOTE_HEAD.len() as u64 || tiff.read_at(note.at, 8)? != LEICA_NOTE_HEAD {
+        return Ok(style);
+    }
+    let ifd = tiff.ifd(note.at + 8, 0, note.endian)?;
+    let entry = find(&ifd, LEICA_FILM_STYLE).filter(|f| f.typ == TYPE_BYTE && f.count >= 1);
+    if let Some(code) = entry.and_then(|f| tiff.int(&f)) {
+        let (name, fixed) = leica_style_name(code);
+        style.style = Some(name);
+        style.style_fixed = fixed;
+    }
+    Ok(style)
 }
 
 /// The Exif IFD's maker note entry, if the file has both.
@@ -946,6 +1035,7 @@ const FUJI_COLOR: u16 = 0x1003;
 const FUJI_FILM_MODE: u16 = 0x1401;
 const FUJI_DYNAMIC_RANGE_SETTING: u16 = 0x1402;
 const FUJI_DEVELOPMENT_DYNAMIC_RANGE: u16 = 0x1403;
+const FUJI_AUTO_DYNAMIC_RANGE: u16 = 0x140b;
 const FUJI_D_RANGE_PRIORITY: u16 = 0x1443;
 
 /// A FilmMode code by the film's name, after exiv2's table.
@@ -988,13 +1078,82 @@ fn fujifilm_mono_name(code: i64) -> Option<&'static str> {
     })
 }
 
-fn fujifilm_raf(mut file: impl Read + Seek) -> Result<CameraStyle> {
+fn fujifilm_raf(file: impl Read + Seek) -> Result<CameraStyle> {
+    fujifilm_from_jpeg(&raf_jpeg_head(file)?)
+}
+
+/// The head of the JPEG a RAF embeds, as [`jpeg_head`] reads it.
+fn raf_jpeg_head(mut file: impl Read + Seek) -> Result<Vec<u8>> {
     let mut header = [0u8; 92];
     file.read_exact(&mut header)?;
     let offset = be_u32_at(&header, 84);
     let len = be_u32_at(&header, 88);
-    let head = jpeg_head(&mut file, offset, len)?;
-    fujifilm_from_jpeg(&head)
+    Ok(jpeg_head(&mut file, offset, len)?)
+}
+
+/// The stops a raw was exposed under the brightness its camera's own
+/// rendering is meant at, by a dynamic-range setting whose amount the
+/// file states: a Fujifilm frame's DR200 one stop, DR400 two, DR100
+/// none (`Some(0.0)`). `None` for a file that is not a RAF, and for a
+/// RAF that does not say by how much (no maker note, a setting or a
+/// value the reader cannot name). Read from the RAF's head alone: its
+/// header and its JPEG's EXIF.
+pub fn exposure_lift_stream(mut file: impl Read + Seek) -> Result<Option<f32>> {
+    exposure_lift_unguarded(&mut file)
+}
+
+/// [`exposure_lift_stream`] of the file at `path`, reading its head
+/// alone, and only a RAF's: any other file is not opened. A RAF whose
+/// head will not read says so in the log and has no lift.
+pub fn exposure_lift_path(path: &Path) -> Option<f32> {
+    let raf = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("raf"));
+    if !raf {
+        return None;
+    }
+    #[cfg(any(test, feature = "testing"))]
+    LIFT_HEAD_READS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .push(path.to_path_buf());
+    let read = guarded(
+        || half_copy_at(path),
+        || exposure_lift_unguarded(&mut BufReader::new(File::open(path)?)),
+    );
+    read.unwrap_or_else(|e| {
+        log::debug!("{}: the dynamic range's lift: {e}", path.display());
+        None
+    })
+}
+
+/// The RAF heads [`exposure_lift_path`] opened, on any thread, for the
+/// tests that say a path reads none ([`lift_heads_read_under`]).
+#[cfg(any(test, feature = "testing"))]
+pub static LIFT_HEAD_READS: std::sync::Mutex<Vec<std::path::PathBuf>> =
+    std::sync::Mutex::new(Vec::new());
+
+/// How many RAF heads under `dir` [`exposure_lift_path`] has opened: a
+/// test's own folder, whatever other tests read meanwhile.
+#[cfg(any(test, feature = "testing"))]
+pub fn lift_heads_read_under(dir: &Path) -> usize {
+    LIFT_HEAD_READS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .iter()
+        .filter(|p| p.starts_with(dir))
+        .count()
+}
+
+fn exposure_lift_unguarded(mut file: impl Read + Seek) -> Result<Option<f32>> {
+    let mut head = [0u8; 16];
+    let n = read_up_to(&mut file, &mut head)?;
+    if !head[..n].starts_with(RAF_MAGIC) {
+        return Ok(None);
+    }
+    file.seek(SeekFrom::Start(0))?;
+    let jpeg = raf_jpeg_head(file)?;
+    Ok(fujifilm_note(&jpeg, fujifilm_lift_of_note)?.flatten())
 }
 
 /// How much of a JPEG's head its EXIF is looked for in: the EXIF
@@ -1060,8 +1219,15 @@ pub(super) fn jpeg_head(
 
 /// The settings from the head of a Fujifilm camera JPEG.
 fn fujifilm_from_jpeg(jpeg: &[u8]) -> Result<CameraStyle> {
+    Ok(fujifilm_note(jpeg, fujifilm_from_note)?
+        .unwrap_or_else(|| CameraStyle::bare(Maker::Fujifilm)))
+}
+
+/// `read` of the maker note in the head of a Fujifilm camera JPEG;
+/// `None` for a head with no EXIF or no note in it.
+fn fujifilm_note<T>(jpeg: &[u8], read: impl FnOnce(&[u8]) -> Result<T>) -> Result<Option<T>> {
     let Some(tiff) = jpeg_exif(jpeg) else {
-        return Ok(CameraStyle::bare(Maker::Fujifilm));
+        return Ok(None);
     };
     let root = IFD::new_root(&mut Cursor::new(tiff), 0).map_err(note_error)?;
     let note = root
@@ -1071,9 +1237,59 @@ fn fujifilm_from_jpeg(jpeg: &[u8]) -> Result<CameraStyle> {
             Value::Undefined(data) => Some(data.as_slice()),
             _ => None,
         });
-    match note {
-        Some(note) => fujifilm_from_note(note),
-        None => Ok(CameraStyle::bare(Maker::Fujifilm)),
+    note.map(read).transpose()
+}
+
+/// A Fujifilm maker note's IFD, `FUJIFILM` header and all; `None` for
+/// a note without the header.
+fn fujifilm_note_ifd(note: &[u8]) -> Result<Option<IFD>> {
+    if note.len() < 12 || !note.starts_with(b"FUJIFILM") {
+        return Ok(None);
+    }
+    let start = u32::from_le_bytes(note[8..12].try_into().unwrap());
+    IFD::new(&mut Cursor::new(note), start, 0, 0, Endian::Little, &[])
+        .map(Some)
+        .map_err(note_error)
+}
+
+/// [`exposure_lift_stream`] of a Fujifilm maker note.
+fn fujifilm_lift_of_note(note: &[u8]) -> Result<Option<f32>> {
+    let Some(ifd) = fujifilm_note_ifd(note)? else {
+        return Ok(None);
+    };
+    Ok(fujifilm_lift(|tag| {
+        ifd.get_entry(tag).and_then(|e| int_first(&e.value))
+    }))
+}
+
+/// The stops a Fujifilm body exposed its raw under its rendering for
+/// its Dynamic Range setting. At DR200 and DR400 the camera meters as
+/// at DR100, exposes the raw one or two stops under to keep that much
+/// more highlight, and lifts the rest back in its own rendering; the
+/// percentage is the range kept over DR100's, so the stops are its
+/// log2 over 100. Which tag says the percentage the camera applied
+/// depends on the setting (exiv2's Fujifilm tags):
+/// DynamicRangeSetting Manual (1), or none on a body that writes only
+/// the result, is DevelopmentDynamicRange; Auto (0) is what the camera
+/// chose, AutoDynamicRange; Standard (256) is DR100. The wide modes
+/// (512 and 513, of older bodies, whose raw is not known to be exposed
+/// under), the film simulation mode (32768), a percentage other than
+/// 100, 200 or 400, and Auto with no AutoDynamicRange say no amount,
+/// and are `None`: the frame takes no lift, as before. D-Range
+/// Priority is not read for an amount: no file we have shows what it
+/// writes, so a frame with it on takes what these tags say.
+fn fujifilm_lift(get: impl Fn(u16) -> Option<i64>) -> Option<f32> {
+    let percent = match get(FUJI_DYNAMIC_RANGE_SETTING) {
+        Some(1) | None => get(FUJI_DEVELOPMENT_DYNAMIC_RANGE)?,
+        Some(0) => get(FUJI_AUTO_DYNAMIC_RANGE)?,
+        Some(256) => 100,
+        _ => return None,
+    };
+    match percent {
+        100 => Some(0.0),
+        200 => Some(1.0),
+        400 => Some(2.0),
+        _ => None,
     }
 }
 
@@ -1104,12 +1320,9 @@ pub(super) fn jpeg_exif(jpeg: &[u8]) -> Option<&[u8]> {
 /// The settings in a Fujifilm maker note, `FUJIFILM` header and all.
 fn fujifilm_from_note(note: &[u8]) -> Result<CameraStyle> {
     let mut style = CameraStyle::bare(Maker::Fujifilm);
-    if note.len() < 12 || !note.starts_with(b"FUJIFILM") {
+    let Some(ifd) = fujifilm_note_ifd(note)? else {
         return Ok(style);
-    }
-    let start = u32::from_le_bytes(note[8..12].try_into().unwrap());
-    let ifd =
-        IFD::new(&mut Cursor::new(note), start, 0, 0, Endian::Little, &[]).map_err(note_error)?;
+    };
     let get = |tag: u16| ifd.get_entry(tag).and_then(|e| int_first(&e.value));
 
     if let Some(code) = get(FUJI_FILM_MODE) {
@@ -1247,22 +1460,93 @@ fn nikon_title(name: &str) -> String {
         .join(" ")
 }
 
-fn nikon_from_note<R: Read + Seek>(tiff: &mut Tiff<R>, note: &Field) -> Result<CameraStyle> {
-    let mut style = CameraStyle::bare(Maker::Nikon);
+/// The IFD of a Nikon type 3 note: "Nikon\0", a version, two spare
+/// bytes, and a TIFF header whose offsets count from itself. `None` for
+/// any other note, the older bodies' type 1 among them ("Nikon\0\x01\0"
+/// and an IFD with no TIFF header, the first Coolpix raws), which holds
+/// none of the tags read here. An error is a note whose IFD runs past
+/// the file.
+pub(super) fn nikon_note_ifd<R: Read + Seek>(
+    tiff: &mut Tiff<R>,
+    note: &Field,
+) -> Result<Option<Vec<Field>>> {
     if note.count < 18 {
-        return Ok(style);
+        return Ok(None);
     }
     let head = tiff.read_at(note.at, 18)?;
-    // The type 3 note; the older bodies' type 1 ("Nikon\0\x01\0" and an
-    // IFD with no TIFF header, the first Coolpix raws) has none of
-    // these tags, and is a maker with no style like any other not read.
     let endian = match (&head[..6], &head[10..12]) {
         (b"Nikon\0", b"II") => Endian::Little,
         (b"Nikon\0", b"MM") => Endian::Big,
-        _ => return Ok(style),
+        _ => return Ok(None),
     };
     let base = note.at + 10;
-    let ifd = tiff.ifd(base + u32_of(endian, &head[14..18]) as u64, base, endian)?;
+    let first = u64::from(u32_of(endian, &head[14..18]));
+    Ok(Some(tiff.ifd(base + first, base, endian)?))
+}
+
+/// Nikon's World Time, maker note tag 0x0024: the time zone in minutes
+/// east of UTC, a signed 16-bit word in the note's byte order, at 0;
+/// daylight saving at 2 (1 adds an hour); the date's display format at
+/// 3, not read. Layout as exiv2's NikonWt group and ExifTool's
+/// WorldTime, checked against Z6III files whose standard
+/// `OffsetTimeOriginal` says the same zone.
+const NIKON_WORLD_TIME: u16 = 0x0024;
+
+/// The capture's zone, in minutes east of UTC, from a World Time
+/// record ([`NIKON_WORLD_TIME`]) read in `endian`. `None` for a record
+/// under three bytes, a daylight saving byte that is neither 0 nor 1,
+/// and a zone, the daylight hour added, that no place keeps: not a
+/// multiple of 15 minutes, or outside -12:00 to +14:00.
+pub(crate) fn nikon_world_time(record: &[u8], endian: Endian) -> Option<i32> {
+    let zone = i32::from(u16_of(endian, record.get(..2)?) as i16);
+    let daylight = match record.get(2)? {
+        0 => 0,
+        1 => 60,
+        _ => return None,
+    };
+    let offset = zone + daylight;
+    (offset % 15 == 0 && (-12 * 60..=14 * 60).contains(&offset)).then_some(offset)
+}
+
+/// The capture's zone a NEF's maker note keeps in its World Time
+/// ([`nikon_world_time`]), in minutes east of UTC; `None` for a file
+/// that is not TIFF-based, is not a Nikon's, or whose note has no
+/// record of a zone a place keeps. Read with the style's bounded walk,
+/// no decode. An error is a TIFF or a note that is damaged.
+pub(crate) fn nikon_zone_stream(file: impl Read + Seek) -> Result<Option<i32>> {
+    let mut tiff = Tiff::new(file)?;
+    let head = tiff.read_at(0, 2.min(tiff.len))?;
+    if head != b"II" && head != b"MM" {
+        return Ok(None);
+    }
+    let (ifd0, endian) = tiff_ifd0(&mut tiff)?;
+    let make = find(&ifd0, TAG_MAKE)
+        .and_then(|f| tiff.ascii(&f))
+        .unwrap_or_default();
+    if Maker::from_make(&make) != Maker::Nikon {
+        return Ok(None);
+    }
+    let Some(note) = maker_note(&mut tiff, &ifd0, endian)? else {
+        return Ok(None);
+    };
+    let Some(ifd) = nikon_note_ifd(&mut tiff, &note)? else {
+        return Ok(None);
+    };
+    // BYTE or UNDEFINED, as the cameras write it: a record of another
+    // type is not one whose bytes we know the order of.
+    let Some(record) = find(&ifd, NIKON_WORLD_TIME).filter(|f| matches!(f.typ, 1 | 7)) else {
+        return Ok(None);
+    };
+    Ok(tiff
+        .bytes(&record)
+        .and_then(|b| nikon_world_time(&b, record.endian)))
+}
+
+fn nikon_from_note<R: Read + Seek>(tiff: &mut Tiff<R>, note: &Field) -> Result<CameraStyle> {
+    let mut style = CameraStyle::bare(Maker::Nikon);
+    let Some(ifd) = nikon_note_ifd(tiff, note)? else {
+        return Ok(style);
+    };
 
     let pc = find(&ifd, NIKON_PICTURE_CONTROL)
         .and_then(|f| tiff.bytes(&f))
@@ -2012,7 +2296,7 @@ fn olympus_frame(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use ::rawler::formats::tiff::GenericTiffReader;
 
@@ -2489,11 +2773,10 @@ mod tests {
         assert_eq!(unknown.group_key(), None);
     }
 
-    #[test]
-    fn fujifilm_note_is_found_through_the_jpeg_exif() {
-        let note = fuji_note(&[short(FUJI_FILM_MODE, 0xb00)]);
-        // IFD0 at 8 with one entry, the ExifIFD pointer; the Exif IFD
-        // right after it, holding the maker note.
+    /// A camera JPEG's head holding `note` as its EXIF's maker note:
+    /// IFD0 at 8 with one entry, the ExifIFD pointer, and the Exif IFD
+    /// right after it.
+    fn fuji_jpeg(note: Vec<u8>) -> Vec<u8> {
         let exif_at = 8 + 2 + 12 + 4;
         let mut body = b"II*\0".to_vec();
         body.extend_from_slice(&8u32.to_le_bytes());
@@ -2519,9 +2802,107 @@ mod tests {
         jpeg.extend_from_slice(&((app1.len() + 2) as u16).to_be_bytes());
         jpeg.extend(app1);
         jpeg.extend_from_slice(&[0xff, 0xda, 0x00, 0x02]);
+        jpeg
+    }
 
+    /// A RAF's head, scrubbed: the magic and a model in the header,
+    /// the JPEG's offset and length at 84 and 88, and the JPEG of
+    /// [`fuji_jpeg`] after it; no sensor data.
+    pub(crate) fn fuji_raf(entries: &[(u16, u16, u32, Vec<u8>)]) -> Vec<u8> {
+        let jpeg = fuji_jpeg(fuji_note(entries));
+        let mut raf = vec![0u8; 160];
+        raf[..16].copy_from_slice(RAF_MAGIC);
+        raf[28..38].copy_from_slice(b"GFX100S II");
+        raf[84..88].copy_from_slice(&160u32.to_be_bytes());
+        raf[88..92].copy_from_slice(&(jpeg.len() as u32).to_be_bytes());
+        raf.extend(jpeg);
+        raf
+    }
+
+    /// The tags of a frame at a Dynamic Range setting, as exiv2 names
+    /// them: DynamicRangeSetting, DevelopmentDynamicRange and
+    /// AutoDynamicRange, each left out at `None`.
+    pub(crate) fn fuji_dr(
+        setting: Option<u16>,
+        development: Option<u16>,
+        auto: Option<u16>,
+    ) -> Vec<(u16, u16, u32, Vec<u8>)> {
+        let mut entries = vec![short(FUJI_FILM_MODE, 0xb00)];
+        for (tag, v) in [
+            (FUJI_DYNAMIC_RANGE_SETTING, setting),
+            (FUJI_DEVELOPMENT_DYNAMIC_RANGE, development),
+            (FUJI_AUTO_DYNAMIC_RANGE, auto),
+        ] {
+            if let Some(v) = v {
+                entries.push(short(tag, v));
+            }
+        }
+        entries
+    }
+
+    #[test]
+    fn fujifilm_note_is_found_through_the_jpeg_exif() {
+        let jpeg = fuji_jpeg(fuji_note(&[short(FUJI_FILM_MODE, 0xb00)]));
         let s = fujifilm_from_jpeg(&jpeg).unwrap();
         assert_eq!(s.style.as_deref(), Some("Reala Ace"));
+    }
+
+    /// The stops each Dynamic Range setting says the raw was exposed
+    /// under: the percentage the camera applied, by the tag the setting
+    /// puts it in, and none where no tag says it.
+    #[test]
+    fn fujifilm_lift_is_the_dr_the_camera_applied() {
+        let lift = |setting, development, auto| {
+            fujifilm_lift_of_note(&fuji_note(&fuji_dr(setting, development, auto))).unwrap()
+        };
+        // Manual: DevelopmentDynamicRange.
+        assert_eq!(lift(Some(1), Some(100), None), Some(0.0));
+        assert_eq!(lift(Some(1), Some(200), None), Some(1.0));
+        assert_eq!(lift(Some(1), Some(400), None), Some(2.0));
+        // Manual's percentage and not Auto's, should both be there.
+        assert_eq!(lift(Some(1), Some(400), Some(100)), Some(2.0));
+        // A body that writes only the result.
+        assert_eq!(lift(None, Some(200), None), Some(1.0));
+        // Auto: what the camera chose.
+        assert_eq!(lift(Some(0), None, Some(400)), Some(2.0));
+        assert_eq!(lift(Some(0), Some(100), Some(200)), Some(1.0));
+        assert_eq!(lift(Some(0), Some(100), Some(100)), Some(0.0));
+        assert_eq!(lift(Some(0), Some(400), None), None);
+        // Standard is DR100.
+        assert_eq!(lift(Some(256), None, None), Some(0.0));
+        // No amount: the wide modes, the film simulation mode, a code
+        // or a percentage the reader cannot name, no tag at all.
+        for setting in [512, 513, 32768, 2] {
+            assert_eq!(lift(Some(setting), Some(400), Some(400)), None, "{setting}");
+        }
+        assert_eq!(lift(Some(1), Some(300), None), None);
+        assert_eq!(lift(Some(1), None, None), None);
+        assert_eq!(lift(None, None, None), None);
+        assert_eq!(fujifilm_lift_of_note(b"NOTFUJI\0\0\0\0\0").unwrap(), None);
+    }
+
+    /// The lift read from a RAF's head, as the decoder and the probe
+    /// read it; nothing for a file that is not a RAF.
+    #[test]
+    fn a_rafs_head_says_its_lift() {
+        let at = |entries: &[(u16, u16, u32, Vec<u8>)]| {
+            exposure_lift_stream(Cursor::new(fuji_raf(entries))).unwrap()
+        };
+        assert_eq!(at(&fuji_dr(Some(1), Some(400), None)), Some(2.0));
+        assert_eq!(at(&fuji_dr(Some(1), Some(200), None)), Some(1.0));
+        assert_eq!(at(&fuji_dr(Some(1), Some(100), None)), Some(0.0));
+        assert_eq!(at(&fuji_dr(Some(0), None, Some(400))), Some(2.0));
+        assert_eq!(at(&fuji_dr(Some(32768), None, None)), None);
+        // The style reads the same head.
+        let style = read_stream(Cursor::new(fuji_raf(&fuji_dr(Some(1), Some(400), None))))
+            .unwrap()
+            .unwrap();
+        assert_eq!(style.adaptive[0], Adaptive::known("Dynamic Range", true));
+        assert_eq!(
+            exposure_lift_stream(Cursor::new(b"II*\0\x08\0\0\0")).unwrap(),
+            None
+        );
+        assert_eq!(exposure_lift_stream(Cursor::new(b"")).unwrap(), None);
     }
 
     #[test]
@@ -2797,6 +3178,315 @@ mod tests {
             Maker::Other
         );
         assert_eq!(Maker::from_make("Hasselblad"), Maker::Hasselblad);
+        assert_eq!(Maker::from_make("Leica Camera AG"), Maker::Leica);
+    }
+
+    const BYTE: u16 = TYPE_BYTE;
+
+    /// The IFD0 entries of an M11's own DNG beside its Make: the Model,
+    /// the mosaic's Photometric and the DNG version.
+    fn m11_ifd0(model: &str) -> Vec<(u16, u16, u32, Vec<u8>)> {
+        vec![
+            ascii(TAG_MODEL, model),
+            shorts(TAG_PHOTOMETRIC, &[PHOTOMETRIC_CFA as u16]),
+            (TAG_DNG_VERSION, BYTE, 4, vec![1, 4, 0, 0]),
+        ]
+    }
+
+    /// A Leica DNG as an M11 lays out its style: IFD0 with the Make and
+    /// `ifd0`, an Exif IFD with `exif` (every value inline) and the
+    /// maker note `note(at)` built for its place `at` in the file.
+    fn leica_file(
+        ifd0: &[(u16, u16, u32, Vec<u8>)],
+        exif: &[(u16, u16, u32, Vec<u8>)],
+        note: impl Fn(usize) -> Vec<u8>,
+    ) -> Vec<u8> {
+        assert!(exif.iter().all(|e| e.3.len() <= 4));
+        let first = |at: u32| {
+            let mut entries = vec![ascii(TAG_MAKE, "Leica Camera AG"), long(TAG_EXIF_IFD, at)];
+            entries.extend_from_slice(ifd0);
+            ifd_bytes(8, &entries)
+        };
+        let exif_at = 8 + first(0).len();
+        let note = note(exif_at + 2 + 12 * (exif.len() + 1) + 4);
+        let mut entries = exif.to_vec();
+        entries.push((TAG_MAKER_NOTE, UNDEFINED, note.len() as u32, note));
+        let mut out = b"II*\0".to_vec();
+        out.extend_from_slice(&8u32.to_le_bytes());
+        out.extend(first(exif_at as u32));
+        out.extend(ifd_bytes(exif_at, &entries));
+        out
+    }
+
+    /// An M11's maker note at `at`: the header and an IFD of `entries`.
+    fn leica_note(at: usize, entries: &[(u16, u16, u32, Vec<u8>)]) -> Vec<u8> {
+        [&LEICA_NOTE_HEAD[..], &ifd_bytes(at + 8, entries)].concat()
+    }
+
+    /// The film style entry with `code` as its first byte, and a
+    /// neighbor the reader passes over.
+    fn leica_styled(code: u8) -> Vec<(u16, u16, u32, Vec<u8>)> {
+        vec![
+            (LEICA_FILM_STYLE, BYTE, 4, vec![code, 0, 0, 0]),
+            (0x0412, LONG, 1, 2u32.to_le_bytes().to_vec()),
+        ]
+    }
+
+    fn m11_style(code: u8) -> CameraStyle {
+        let file = leica_file(&m11_ifd0("LEICA M11"), &[], |at| {
+            leica_note(at, &leica_styled(code))
+        });
+        read_bytes(file).unwrap().unwrap()
+    }
+
+    /// Where the scrubbed M11 head keeps its film style: the value field
+    /// of the note IFD's entry 25 (the note at 6144, its IFD at 6152,
+    /// entries from 6154, twelve bytes each, the value eight bytes in),
+    /// found by walking the head's IFDs to the entry tagged 0x0411. The
+    /// five frames the head was cut from differed in this byte alone.
+    const M11_HEAD_STYLE_AT: usize = 6154 + 12 * 25 + 8;
+
+    /// The scrubbed head of an M11 DNG shot in Standard, read as it is
+    /// and with its film style byte set to each other style's code:
+    /// each a fixed style and a group of its own. The head is cut at
+    /// 6,542 bytes, after the maker note's IFD, with every byte zeroed
+    /// but the TIFF header, the tag, type, and count of each entry of
+    /// IFD0, the Exif IFD, and the note's IFD, the value fields the
+    /// reader follows or reads (Make, Model, Photometric, the Exif
+    /// pointer, the DNG version, the maker note, and the film style),
+    /// the Make and Model, and the note's 8-byte header: 531 bytes not
+    /// zero, and no picture, preview, date, name, or serial number.
+    #[test]
+    fn m11_heads_read_their_film_styles() {
+        let path =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/scrubbed-m11-head.DNG");
+        let head = std::fs::read(&path).unwrap();
+        let entry = M11_HEAD_STYLE_AT - 8;
+        assert_eq!(head[entry..entry + 2], LEICA_FILM_STYLE.to_le_bytes());
+        assert_eq!(head[M11_HEAD_STYLE_AT], 1);
+        let read = CameraStyle::read(&path).unwrap().unwrap();
+        assert_eq!(read.style.as_deref(), Some("Standard"));
+        for (code, name) in [
+            (1, "Standard"),
+            (2, "Vivid"),
+            (3, "Natural"),
+            (4, "Monochrom"),
+            (5, "Monochrom High Contrast"),
+        ] {
+            let mut file = head.clone();
+            file[M11_HEAD_STYLE_AT] = code;
+            let s = read_bytes(file).unwrap().unwrap();
+            assert_eq!(s.maker, Maker::Leica, "{name}");
+            assert_eq!(s.style.as_deref(), Some(name), "{name}");
+            assert!(s.adaptive.is_empty() && s.base.is_none(), "{name}");
+            assert_eq!(s.peripheral_correction, None, "{name}");
+            assert!(s.is_fixed(), "{name}");
+            assert_eq!(s.group_key(), Some(format!("Leica {name}")), "{name}");
+        }
+    }
+
+    /// Each film style code by the camera's name for it; a code we have
+    /// not seen is named by its number and is no group; a note with no
+    /// film style is the maker and no style.
+    #[test]
+    fn m11_film_styles_by_code() {
+        for (code, name) in [
+            (1, "Standard"),
+            (2, "Vivid"),
+            (3, "Natural"),
+            (4, "Monochrom"),
+            (5, "Monochrom High Contrast"),
+        ] {
+            let s = m11_style(code);
+            assert_eq!(s.style.as_deref(), Some(name));
+            assert!(s.is_fixed());
+        }
+        for code in [0, 6, 255] {
+            let s = m11_style(code);
+            assert_eq!(s.style, Some(format!("Unknown ({code})")));
+            assert!(!s.style_fixed);
+            assert_eq!(s.group_key(), None);
+        }
+        let file = leica_file(&m11_ifd0("LEICA M11"), &[], |at| {
+            leica_note(at, &leica_styled(1)[1..])
+        });
+        let s = read_bytes(file).unwrap().unwrap();
+        assert_eq!((s.maker, s.style.as_deref()), (Maker::Leica, None));
+        assert_eq!(s.group_key(), None);
+    }
+
+    /// The film style is read only from a BYTE entry that holds a byte:
+    /// one of another type, even with the same code first, or with a
+    /// count of zero, is no style.
+    #[test]
+    fn an_m11_film_style_of_another_type_or_no_bytes_is_not_read() {
+        for entry in [
+            (LEICA_FILM_STYLE, SHORT, 2, vec![1, 0, 0, 0]),
+            (LEICA_FILM_STYLE, LONG, 1, vec![1, 0, 0, 0]),
+            (LEICA_FILM_STYLE, UNDEFINED, 4, vec![1, 0, 0, 0]),
+            (LEICA_FILM_STYLE, ASCII, 2, vec![b'1', 0, 0, 0]),
+            (LEICA_FILM_STYLE, BYTE, 0, vec![1, 0, 0, 0]),
+        ] {
+            let file = leica_file(&m11_ifd0("LEICA M11"), &[], |at| {
+                leica_note(at, std::slice::from_ref(&entry))
+            });
+            let s = read_bytes(file).unwrap().unwrap();
+            assert_eq!(
+                (s.maker, s.style.as_deref()),
+                (Maker::Leica, None),
+                "{entry:?}"
+            );
+            assert_eq!(s.group_key(), None, "{entry:?}");
+        }
+    }
+
+    /// A big-endian file of the M11's layout: its note's IFD is read in
+    /// the file's byte order, and a note IFD that says more entries than
+    /// the file holds is an error, as in a little-endian one.
+    #[test]
+    fn a_big_endian_m11_note_is_read_in_its_byte_order() {
+        let file = |entries: u16| {
+            let ifd0 = |exif_at: u32| {
+                [
+                    ascii(TAG_MAKE, "Leica Camera AG"),
+                    ascii(TAG_MODEL, "LEICA M11"),
+                    be_short(TAG_PHOTOMETRIC, PHOTOMETRIC_CFA as u16),
+                    (TAG_EXIF_IFD, LONG, 1, exif_at.to_be_bytes().to_vec()),
+                    (TAG_DNG_VERSION, BYTE, 4, vec![1, 4, 0, 0]),
+                ]
+            };
+            let exif_at = 8 + ifd_bytes_in(8, &ifd0(0), true).len();
+            let ifd0 = ifd0(exif_at as u32);
+            let note_at = exif_at + 2 + 12 + 4;
+            let mut note = LEICA_NOTE_HEAD.to_vec();
+            note.extend(ifd_bytes_in(
+                note_at + 8,
+                &[(LEICA_FILM_STYLE, BYTE, 4, vec![3, 0, 0, 0])],
+                true,
+            ));
+            note[8..10].copy_from_slice(&entries.to_be_bytes());
+            let exif = [(TAG_MAKER_NOTE, UNDEFINED, note.len() as u32, note)];
+            let mut out = b"MM\0*".to_vec();
+            out.extend_from_slice(&8u32.to_be_bytes());
+            out.extend(ifd_bytes_in(8, &ifd0, true));
+            assert_eq!(out.len(), exif_at);
+            out.extend(ifd_bytes_in(exif_at, &exif, true));
+            out
+        };
+        let s = read_bytes(file(1)).unwrap().unwrap();
+        assert_eq!(s.style.as_deref(), Some("Natural"));
+        assert!(s.is_fixed());
+        let err = read_bytes(file(5000)).unwrap_err().to_string();
+        assert!(err.contains("maker note"), "{err}");
+    }
+
+    /// The Exif Contrast and Saturation an M11 writes when either is
+    /// moved off zero (Soft or Hard, Low or High) leave the frame in
+    /// its style's group, as other makers' fixed steps do.
+    #[test]
+    fn m11_contrast_and_saturation_leave_the_style_its_group() {
+        let contrast = |v: u16| shorts(0xa408, &[v]);
+        let saturation = |v: u16| shorts(0xa409, &[v]);
+        for exif in [
+            vec![contrast(0), saturation(0)],
+            vec![contrast(1), saturation(0)],
+            vec![contrast(2), saturation(0)],
+            vec![contrast(0), saturation(1)],
+            vec![contrast(0), saturation(2)],
+        ] {
+            let file = leica_file(&m11_ifd0("LEICA M11"), &exif, |at| {
+                leica_note(at, &leica_styled(1))
+            });
+            let s = read_bytes(file).unwrap().unwrap();
+            assert_eq!(s.group_key().as_deref(), Some("Leica Standard"), "{exif:?}");
+            assert!(s.is_fixed(), "{exif:?}");
+        }
+    }
+
+    /// Where the note's layout is not known to be the M11's, the file is
+    /// the maker and no style: another body, another header, no note,
+    /// and a DNG that is not the camera's own (no DNG version, a first
+    /// IFD that is not the mosaic, the raw it was made from named, or
+    /// private data, as a merge of ours carries).
+    #[test]
+    fn a_leica_note_of_another_layout_is_not_read() {
+        let bare = |file: Vec<u8>| {
+            let s = read_bytes(file).unwrap().unwrap();
+            assert_eq!((s.maker, s.style.as_deref()), (Maker::Leica, None));
+            assert_eq!(s.group_key(), None);
+        };
+        let styled = |at| leica_note(at, &leica_styled(2));
+        for model in [
+            "LEICA M10",
+            "LEICA M11-P",
+            "LEICA Q3",
+            "LEICA M11 Monochrom",
+            "",
+        ] {
+            bare(leica_file(&m11_ifd0(model), &[], styled));
+        }
+        bare(leica_file(&m11_ifd0("LEICA M11"), &[], |at| {
+            let mut note = styled(at);
+            note[7] = 0xff;
+            note
+        }));
+        bare(leica_file(&m11_ifd0("LEICA M11"), &[], |_| {
+            b"LEICA".to_vec()
+        }));
+        let mut no_note = b"II*\0".to_vec();
+        no_note.extend_from_slice(&8u32.to_le_bytes());
+        let mut entries = m11_ifd0("LEICA M11");
+        entries.push(ascii(TAG_MAKE, "Leica Camera AG"));
+        no_note.extend(ifd_bytes(8, &entries));
+        bare(no_note);
+
+        let without = |tag: u16| -> Vec<_> {
+            m11_ifd0("LEICA M11")
+                .into_iter()
+                .filter(|e| e.0 != tag)
+                .collect()
+        };
+        bare(leica_file(&without(TAG_DNG_VERSION), &[], styled));
+        bare(leica_file(&without(TAG_PHOTOMETRIC), &[], styled));
+        let linear = [
+            without(TAG_PHOTOMETRIC),
+            vec![shorts(TAG_PHOTOMETRIC, &[34892])],
+        ]
+        .concat();
+        bare(leica_file(&linear, &[], styled));
+        for more in [
+            ascii(TAG_ORIGINAL_RAW_FILE_NAME, "X.DNG"),
+            (TAG_DNG_PRIVATE_DATA, BYTE, 6, b"greyc\0".to_vec()),
+        ] {
+            let ifd0 = [m11_ifd0("LEICA M11"), vec![more]].concat();
+            bare(leica_file(&ifd0, &[], styled));
+        }
+    }
+
+    /// A damaged M11 note is an error, never a panic: an IFD that says
+    /// more entries than any holds, and every cut of a whole file short.
+    #[test]
+    fn a_damaged_m11_note_is_an_error() {
+        let file = leica_file(&m11_ifd0("LEICA M11"), &[], |at| {
+            let mut note = leica_note(at, &leica_styled(1));
+            note[8..10].copy_from_slice(&5000u16.to_le_bytes());
+            note
+        });
+        let err = read_bytes(file).unwrap_err().to_string();
+        assert!(err.contains("maker note"), "{err}");
+
+        let whole = leica_file(&m11_ifd0("LEICA M11"), &[], |at| {
+            leica_note(at, &leica_styled(4))
+        });
+        let fixed = read_bytes(whole.clone()).unwrap().unwrap();
+        assert_eq!(fixed.style.as_deref(), Some("Monochrom"));
+        for len in 0..whole.len() {
+            // Ok or an error; a cut that leaves the film style's entry
+            // whole reads it.
+            if let Ok(Some(s)) = read_bytes(whole[..len].to_vec()) {
+                assert!(s.style.is_none() || s == fixed, "cut at {len}: {s:?}");
+            }
+        }
     }
 
     /// A Hasselblad raw as a 3FR is laid out where the style is: IFD0
@@ -3089,6 +3779,171 @@ mod tests {
             read_bytes(bytes).unwrap(),
             Some(CameraStyle::bare(Maker::Nikon))
         );
+    }
+
+    /// A NEF whose Nikon note holds `entries`, the note's TIFF in
+    /// big-endian when `big` and little-endian when not, its values
+    /// written as given; the file around it is little-endian.
+    fn nef_in(entries: &[(u16, u16, u32, Vec<u8>)], big: bool) -> Vec<u8> {
+        let entries = entries.to_vec();
+        raw_file("NIKON CORPORATION", move |_| {
+            let mut note = b"Nikon\0\x02\x10\0\0".to_vec();
+            if big {
+                note.extend_from_slice(b"MM\0*");
+                note.extend_from_slice(&8u32.to_be_bytes());
+            } else {
+                note.extend_from_slice(b"II*\0");
+                note.extend_from_slice(&8u32.to_le_bytes());
+            }
+            note.extend(ifd_bytes_in(8, &entries, big));
+            note
+        })
+    }
+
+    /// A World Time record: the zone in minutes in the given byte
+    /// order, the daylight saving byte, and a date format of 0.
+    pub(crate) fn world_time(zone: i16, daylight: u8, big: bool) -> Vec<u8> {
+        let mut record = if big {
+            zone.to_be_bytes().to_vec()
+        } else {
+            zone.to_le_bytes().to_vec()
+        };
+        record.extend([daylight, 0]);
+        record
+    }
+
+    /// A NEF whose note carries `record` as its World Time, UNDEFINED
+    /// as the cameras write it, or no World Time for `None`, beside
+    /// one other tag.
+    pub(crate) fn nef_with_world_time(record: Option<Vec<u8>>, big: bool) -> Vec<u8> {
+        let off = if big {
+            0u16.to_be_bytes()
+        } else {
+            0u16.to_le_bytes()
+        };
+        let mut entries = vec![(NIKON_ACTIVE_D_LIGHTING, SHORT, 1, off.to_vec())];
+        if let Some(r) = record {
+            entries.push((NIKON_WORLD_TIME, UNDEFINED, r.len() as u32, r));
+        }
+        nef_in(&entries, big)
+    }
+
+    fn zone_of(bytes: Vec<u8>) -> Option<i32> {
+        nikon_zone_stream(Cursor::new(bytes)).unwrap()
+    }
+
+    #[test]
+    fn nikon_world_time_is_the_zone_and_its_daylight_hour() {
+        for big in [false, true] {
+            let e = if big { Endian::Big } else { Endian::Little };
+            let wt = |zone, dst| nikon_world_time(&world_time(zone, dst, big), e);
+            assert_eq!(wt(-480, 0), Some(-480), "UTC-8, big {big}");
+            assert_eq!(wt(-480, 1), Some(-420), "UTC-8 in summer, big {big}");
+            assert_eq!(wt(330, 0), Some(330), "+05:30, big {big}");
+            assert_eq!(wt(345, 0), Some(345), "+05:45, big {big}");
+            assert_eq!(wt(840, 0), Some(840), "+14:00, big {big}");
+            assert_eq!(wt(-720, 0), Some(-720), "-12:00, big {big}");
+            assert_eq!(wt(0, 0), Some(0), "UTC, big {big}");
+        }
+    }
+
+    #[test]
+    fn a_world_time_no_place_keeps_is_no_zone() {
+        let e = Endian::Little;
+        let wt = |zone, dst| nikon_world_time(&world_time(zone, dst, false), e);
+        // Past the ends, the daylight hour included.
+        assert_eq!(wt(840, 1), None, "+15:00");
+        assert_eq!(wt(-780, 0), None, "-13:00");
+        assert_eq!(wt(900, 0), None);
+        // Not a quarter hour.
+        assert_eq!(wt(-481, 0), None);
+        assert_eq!(wt(7, 0), None);
+        // A daylight byte that is neither off nor on.
+        assert_eq!(wt(-480, 2), None);
+        assert_eq!(wt(-480, 0xff), None);
+        assert_eq!(wt(i16::MIN, 0), None);
+        assert_eq!(wt(i16::MAX, 1), None);
+        // Truncated: the zone's word with no daylight byte, half a
+        // word, nothing.
+        assert_eq!(nikon_world_time(&[0x20, 0xfe], e), None);
+        assert_eq!(nikon_world_time(&[0x20], e), None);
+        assert_eq!(nikon_world_time(&[], e), None);
+        // Three bytes are enough: the date format is not read.
+        assert_eq!(nikon_world_time(&[0x20, 0xfe, 1], e), Some(-420));
+    }
+
+    #[test]
+    fn a_nefs_note_says_its_zone_in_either_byte_order() {
+        for big in [false, true] {
+            let nef = |zone, dst| nef_with_world_time(Some(world_time(zone, dst, big)), big);
+            assert_eq!(zone_of(nef(-480, 0)), Some(-480), "big {big}");
+            assert_eq!(zone_of(nef(-480, 1)), Some(-420), "big {big}");
+            assert_eq!(zone_of(nef(330, 0)), Some(330), "big {big}");
+            assert_eq!(zone_of(nef(840, 0)), Some(840), "big {big}");
+            assert_eq!(zone_of(nef(-720, 0)), Some(-720), "big {big}");
+            assert_eq!(zone_of(nef(900, 0)), None, "big {big}");
+            assert_eq!(zone_of(nef_with_world_time(None, big)), None);
+        }
+    }
+
+    #[test]
+    fn a_world_time_read_in_the_other_byte_order_is_not_believed() {
+        // -480 written little-endian in a big-endian note reads as
+        // 0x20fe, 8446 minutes: no zone, not a wrong one.
+        let nef = nef_with_world_time(Some(world_time(-480, 0, false)), true);
+        assert_eq!(zone_of(nef), None);
+    }
+
+    #[test]
+    fn a_world_time_of_another_type_or_too_short_is_no_zone() {
+        let record = world_time(-480, 0, true);
+        let short = nef_in(&[(NIKON_WORLD_TIME, SHORT, 2, record.clone())], true);
+        assert_eq!(zone_of(short), None);
+        let two = nef_in(
+            &[(NIKON_WORLD_TIME, UNDEFINED, 2, record[..2].to_vec())],
+            true,
+        );
+        assert_eq!(zone_of(two), None);
+    }
+
+    #[test]
+    fn only_a_nikons_note_is_read_for_a_zone() {
+        let entries = [(NIKON_WORLD_TIME, UNDEFINED, 4, world_time(-480, 0, true))];
+        let other = raw_file("SONY", |_| {
+            let mut note = b"Nikon\0\x02\x10\0\0MM\0*".to_vec();
+            note.extend_from_slice(&8u32.to_be_bytes());
+            note.extend(ifd_bytes_in(8, &entries, true));
+            note
+        });
+        assert_eq!(zone_of(other), None);
+        // A type 1 note has no TIFF header and is not read.
+        let type_one = raw_file("NIKON", |_| {
+            let mut note = b"Nikon\0\x01\0".to_vec();
+            let record = world_time(-480, 0, false);
+            note.extend(ifd_bytes(8, &[(NIKON_WORLD_TIME, UNDEFINED, 4, record)]));
+            note.resize(40, 0);
+            note
+        });
+        assert_eq!(zone_of(type_one), None);
+        assert_eq!(zone_of(b"not a raw at all".to_vec()), None);
+    }
+
+    #[test]
+    fn a_truncated_nef_never_says_a_wrong_zone_nor_panics() {
+        let whole = nef_with_world_time(Some(world_time(-480, 1, true)), true);
+        assert_eq!(zone_of(whole.clone()), Some(-420));
+        let mut refused = 0;
+        for len in 0..whole.len() {
+            match nikon_zone_stream(Cursor::new(whole[..len].to_vec())) {
+                // Only the IFD's next pointer, never read, is cut.
+                Ok(Some(zone)) => {
+                    assert_eq!(zone, -420, "cut at {len}");
+                    assert!(len + 4 >= whole.len(), "cut at {len}");
+                }
+                Ok(None) | Err(_) => refused += 1,
+            }
+        }
+        assert!(refused >= whole.len() - 4);
     }
 
     #[test]

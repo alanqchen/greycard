@@ -36,6 +36,7 @@ fn decoder_error(e: ::rawler::RawlerError) -> Error {
         model,
         make,
         mode,
+        ..
     } = &e
     else {
         return Error::Decode(e.to_string());
@@ -213,8 +214,8 @@ const NIKON_HE: &str = "Nikon High Efficiency raw (HE or HE*), not supported in 
 /// tells this refusal from any other decode failure. The match stops
 /// at `HighEffic` so that rawler correcting its spelling keeps it.
 fn is_nikon_high_efficiency(e: &::rawler::RawlerError) -> bool {
-    matches!(e, ::rawler::RawlerError::DecoderFailed(msg)
-        if msg.starts_with("NEF compression") && msg.contains("HighEffic"))
+    matches!(e, ::rawler::RawlerError::DecoderFailed { message, .. }
+        if message.starts_with("NEF compression") && message.contains("HighEffic"))
 }
 
 /// Every call into rawler goes through here. rawler panics on some
@@ -232,7 +233,13 @@ pub(crate) fn guarded<T>(
     f: impl FnOnce() -> Result<T>,
 ) -> Result<T> {
     let was = GUARDED.replace(true);
-    let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+    let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        #[cfg(test)]
+        if tests::RAWLER_PANICS.get() {
+            panic!("a test's stand-in for a panic in rawler");
+        }
+        f()
+    }));
     GUARDED.set(was);
     caught.unwrap_or_else(|payload| {
         let message = payload
@@ -368,7 +375,8 @@ enum UpFront {
 
 /// What rawler's dummy read says of a RAF's CFA data: its size, the
 /// bits a sample rawler reports (16 for every RAF, from its camera
-/// table), and whether it rotates the data (a SuperCCD body).
+/// table), and whether its photosites are staggered (a SuperCCD body,
+/// whose data rawler once rotated and now hands out as stored).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct RafShape {
     width: usize,
@@ -387,7 +395,10 @@ fn raf_shape(source: &RawSource) -> Option<RafShape> {
         width: image.width,
         height: image.height,
         bps: image.bps,
-        rotated: image.fuji_rotation_width.is_some(),
+        rotated: matches!(
+            &image.photometric,
+            RawPhotometricInterpretation::Cfa(c) if c.layout != ::rawler::cfa::CFALayout::Rectangular
+        ),
     })
 }
 
@@ -773,10 +784,7 @@ fn dng_preview(
     source: &RawSource,
     want: PreviewSize,
 ) -> Option<image::RgbImage> {
-    let root = decoder
-        .ifd(::rawler::decoders::WellKnownIFD::Root)
-        .ok()
-        .flatten()?;
+    let root = dng_ifd(decoder, source, ::rawler::decoders::WellKnownIFD::Root)?;
     let mut previews = dng_previews_of(&root);
     let order = preview_order(previews.iter().map(|p| (p.width, p.height)).collect(), want);
     for size in order {
@@ -1074,7 +1082,7 @@ fn decode_source(source: &RawSource) -> Result<(RawFrame, RawMetadata)> {
         width: r.d.w,
         height: r.d.h,
     });
-    let mut dng = dng_tags(decoder.as_ref());
+    let mut dng = dng_tags(decoder.as_ref(), source);
     if image.linearization_table.is_some()
         && image.cpp == 1
         && let RawImageData::Integer(stored) = &image.data
@@ -1087,9 +1095,9 @@ fn decode_source(source: &RawSource) -> Result<(RawFrame, RawMetadata)> {
     if !frame.dng.mosaic.is_empty() || !frame.dng.warps.is_empty() {
         frame.dng.opcode_area = active_area;
     }
-    let forward = forward_matrices(decoder.as_ref());
+    let forward = forward_matrices(decoder.as_ref(), source);
     with_forward_matrices(&mut frame.calibrations, &forward);
-    if let Some(gains) = white_xy_gains(decoder.as_ref(), &frame.calibrations) {
+    if let Some(gains) = white_xy_gains(decoder.as_ref(), source, &frame.calibrations) {
         frame.as_shot_coefficients = Some(gains);
     }
     if let Some(stops) = frame.dng.baseline_exposure {
@@ -1115,8 +1123,8 @@ fn decode_source(source: &RawSource) -> Result<(RawFrame, RawMetadata)> {
             frame.dng.warps.len()
         );
     }
-    // rawler leaves the image's orientation at Normal (a TODO in its
-    // `RawImage::new`); the EXIF tag has the camera's word.
+    // Where rawler gives no orientation, or Normal, the EXIF tag has the
+    // camera's word, as it had before rawler read one for every format.
     if frame.orientation == Orientation::Normal
         && let Some(o) = metadata.exif.orientation.and_then(Orientation::from_exif)
     {
@@ -1128,6 +1136,10 @@ fn decode_source(source: &RawSource) -> Result<(RawFrame, RawMetadata)> {
         .crop
         .map_or((frame.width, frame.height), |c| (c.width, c.height));
     frame.shot.focus_point = focus_point_of(source, area);
+    frame.shot.exposure_lift = exposure_lift_of(source);
+    if let Some(stops) = frame.shot.exposure_lift.filter(|s| *s != 0.0) {
+        log::info!("exposed {stops:.1} stops under its rendering by its dynamic range");
+    }
     // After the shot: the table reads its ISO and exposure, and the
     // maker note's capture modes.
     if decoder.format_hint() == ::rawler::decoders::FormatHint::CR3 {
@@ -1175,17 +1187,34 @@ fn decode_source(source: &RawSource) -> Result<(RawFrame, RawMetadata)> {
     Ok((frame, metadata))
 }
 
-/// The tags of a DNG's that rawler reads and leaves unparsed, from the
-/// IFDs its DNG decoder hands out; every other format's decoder hands
-/// out none, so another raw's are the default. A tag that is missing or
-/// will not read is left at its default: the file still develops, as
-/// it did before the tag was read.
-fn dng_tags(decoder: &dyn ::rawler::decoders::Decoder) -> DngTags {
+/// One of a DNG's IFDs, `None` for every other format. rawler hands
+/// out the root and others for every format it reads; what we read
+/// from them are a DNG's tags, so another raw's are never looked at.
+fn dng_ifd(
+    decoder: &dyn ::rawler::decoders::Decoder,
+    source: &RawSource,
+    which: ::rawler::decoders::WellKnownIFD,
+) -> Option<std::sync::Arc<::rawler::formats::tiff::IFD>> {
+    if decoder.format_hint() != ::rawler::decoders::FormatHint::DNG {
+        return None;
+    }
+    decoder
+        .ifd(source, &RawDecodeParams::default(), which)
+        .ok()
+        .flatten()
+}
+
+/// The tags of a DNG's that rawler reads and leaves unparsed, from its
+/// IFDs ([`dng_ifd`]); another raw's are the default. A tag that is
+/// missing or will not read is left at its default: the file still
+/// develops, as it did before the tag was read.
+fn dng_tags(decoder: &dyn ::rawler::decoders::Decoder, source: &RawSource) -> DngTags {
     use ::rawler::decoders::WellKnownIFD;
     use ::rawler::tags::DngTag;
-    // The profile's tags (and `BaselineExposure`) live on IFD 0, which
-    // in a phone's DNG is the preview's and not the raw's.
-    let root = decoder.ifd(WellKnownIFD::VirtualDngRootTags).ok().flatten();
+    // `BaselineExposure` and `DNGPrivateData` live on IFD 0, which in a
+    // phone's DNG is the preview's and not the raw's. rawler reads the
+    // first onto its image and leaves it out of its virtual root.
+    let root = dng_ifd(decoder, source, WellKnownIFD::Root);
     let baseline_exposure = root
         .as_ref()
         .and_then(|ifd| ifd.get_entry(DngTag::BaselineExposure))
@@ -1193,7 +1222,7 @@ fn dng_tags(decoder: &dyn ::rawler::decoders::Decoder) -> DngTags {
         // Past sixteen stops either way is a damaged tag, not a picture.
         .filter(|v| v.is_finite() && v.abs() <= 16.0);
     // The opcode lists live on the raw image's IFD.
-    let raw = decoder.ifd(WellKnownIFD::VirtualDngRawTags).ok().flatten();
+    let raw = dng_ifd(decoder, source, WellKnownIFD::VirtualDngRawTags);
     let list = |tag: DngTag| -> Option<Vec<u8>> {
         let e = raw.as_ref()?.get_entry(tag)?;
         match &e.value {
@@ -1235,13 +1264,10 @@ fn dng_tags(decoder: &dyn ::rawler::decoders::Decoder) -> DngTags {
             | ::rawler::formats::tiff::Value::Undefined(b) => crate::merge::Tag::parse(b),
             _ => None,
         });
-    // Whose `BaselineExposure` it is: ours when we wrote the file. The
-    // whole root is read only for a file that carries the tag.
+    // Whose `BaselineExposure` it is: ours when we wrote the file.
     let ours = baseline_exposure.is_some()
-        && decoder
-            .ifd(WellKnownIFD::Root)
-            .ok()
-            .flatten()
+        && root
+            .as_ref()
             .and_then(|ifd| {
                 ifd.get_entry(::rawler::tags::TiffCommonTag::Software)
                     .and_then(|e| e.value.as_string().cloned())
@@ -1267,11 +1293,14 @@ fn dng_tags(decoder: &dyn ::rawler::decoders::Decoder) -> DngTags {
 /// its color matrix did. None for another format, for a matrix that
 /// is not three by three, or for a file whose writer
 /// [`reads_forward_matrices`] passes over.
-fn forward_matrices(decoder: &dyn ::rawler::decoders::Decoder) -> Vec<(u16, Vec<f32>)> {
+fn forward_matrices(
+    decoder: &dyn ::rawler::decoders::Decoder,
+    source: &RawSource,
+) -> Vec<(u16, Vec<f32>)> {
     use ::rawler::decoders::WellKnownIFD;
     use ::rawler::imgop::xyz::Illuminant;
     use ::rawler::tags::{DngTag, TiffCommonTag};
-    let Some(root) = decoder.ifd(WellKnownIFD::Root).ok().flatten() else {
+    let Some(root) = dng_ifd(decoder, source, WellKnownIFD::Root) else {
         return Vec::new();
     };
     let software = root
@@ -1337,12 +1366,13 @@ fn reads_forward_matrices(software: &str) -> bool {
 /// profile will not make the white.
 fn white_xy_gains(
     decoder: &dyn ::rawler::decoders::Decoder,
+    source: &RawSource,
     calibrations: &[Calibration],
 ) -> Option<[f64; 3]> {
     use ::rawler::decoders::WellKnownIFD;
     use ::rawler::tags::DngTag;
     // The white is a root tag rawler's virtual DNG root does not copy.
-    let root = decoder.ifd(WellKnownIFD::Root).ok().flatten()?;
+    let root = dng_ifd(decoder, source, WellKnownIFD::Root)?;
     if root.get_entry(DngTag::AsShotNeutral).is_some() {
         return None;
     }
@@ -1447,6 +1477,23 @@ pub(crate) fn shot_of(metadata: &RawMetadata) -> Shot {
         exposure_time: exif.exposure_time.as_ref().and_then(rational),
         camera_frame: None,
         focus_point: None,
+        exposure_lift: None,
+    }
+}
+
+/// [`Shot::exposure_lift`] of `source`: a RAF's, read from its head;
+/// nothing for any other file, or for one whose maker note will not
+/// read (said in the log).
+fn exposure_lift_of(source: &RawSource) -> Option<f32> {
+    if !source.buf().starts_with(RAF_MAGIC) {
+        return None;
+    }
+    match super::style::exposure_lift_stream(std::io::Cursor::new(source.buf())) {
+        Ok(lift) => lift,
+        Err(e) => {
+            log::debug!("the dynamic range's lift: {e}");
+            None
+        }
     }
 }
 
@@ -1458,8 +1505,43 @@ fn metadata_of(
     params: &RawDecodeParams,
 ) -> ::rawler::Result<RawMetadata> {
     let mut metadata = decoder.raw_metadata(source, params)?;
-    with_maker_note_lens(decoder, &mut metadata);
+    with_maker_note_lens(decoder, source, &mut metadata);
+    with_maker_note_zone(&mut metadata, source.buf());
     Ok(metadata)
+}
+
+/// The capture's zone of a Nikon that keeps it only in its maker
+/// note's World Time ([`super::style::nikon_zone_stream`]), put into
+/// the metadata as `OffsetTimeOriginal` and, where the file has none,
+/// `OffsetTimeDigitized`, in EXIF's `+HH:MM`: the tags a file that
+/// states its zone carries, so such a frame is everywhere what one
+/// with the tags is, its exports' EXIF among them. A file whose own
+/// `OffsetTimeOriginal` or `TimeZoneOffset` says a zone keeps its
+/// word, and a note that says none, or is damaged, adds nothing.
+/// `OffsetTime` is the modify date's, not the capture's, and is left.
+fn with_maker_note_zone(metadata: &mut RawMetadata, buf: &[u8]) {
+    let said = |s: &Option<String>| s.as_deref().is_some_and(|s| !s.trim().is_empty());
+    let exif = &mut metadata.exif;
+    if said(&exif.offset_time_original)
+        || exif.timezone_offset.is_some()
+        || super::style::Maker::from_make(&metadata.make) != super::style::Maker::Nikon
+    {
+        return;
+    }
+    let zone = match super::style::nikon_zone_stream(std::io::Cursor::new(buf)) {
+        Ok(Some(zone)) => zone,
+        Ok(None) => return,
+        Err(e) => {
+            log::debug!("the maker note's time zone: {e}");
+            return;
+        }
+    };
+    let text = crate::exif::zone_text(zone);
+    log::debug!("capture time zone {text} from the Nikon maker note");
+    if !said(&exif.offset_time_digitized) {
+        exif.offset_time_digitized = Some(text.clone());
+    }
+    exif.offset_time_original = Some(text);
 }
 
 /// The lens of a Pentax DNG put into its metadata as rawler puts a
@@ -1469,7 +1551,11 @@ fn metadata_of(
 /// own lens table, as its PEF decoder does, until rawler's DNG decoder
 /// does the same (a change offered upstream; this goes when it lands).
 /// A DNG whose EXIF names a lens, or any other file, is left as it is.
-fn with_maker_note_lens(decoder: &dyn ::rawler::decoders::Decoder, metadata: &mut RawMetadata) {
+fn with_maker_note_lens(
+    decoder: &dyn ::rawler::decoders::Decoder,
+    source: &RawSource,
+    metadata: &mut RawMetadata,
+) {
     use ::rawler::decoders::{FormatHint, WellKnownIFD};
     let named = |s: &Option<String>| s.as_deref().is_some_and(|s| !s.trim().is_empty());
     if decoder.format_hint() != FormatHint::DNG
@@ -1478,7 +1564,7 @@ fn with_maker_note_lens(decoder: &dyn ::rawler::decoders::Decoder, metadata: &mu
     {
         return;
     }
-    let Some(root) = decoder.ifd(WellKnownIFD::Root).ok().flatten() else {
+    let Some(root) = dng_ifd(decoder, source, WellKnownIFD::Root) else {
         return;
     };
     let Some(lens) = pentax_dng_lens(&root, &metadata.make, &metadata.model) else {
@@ -1631,14 +1717,14 @@ pub fn frame_from_rawler(image: RawImage) -> Result<RawFrame> {
     });
 
     let orientation = match image.orientation {
-        RawlerOrientation::Normal | RawlerOrientation::Unknown => Orientation::Normal,
-        RawlerOrientation::HorizontalFlip => Orientation::FlipHorizontal,
-        RawlerOrientation::Rotate180 => Orientation::Rotate180,
-        RawlerOrientation::VerticalFlip => Orientation::FlipVertical,
-        RawlerOrientation::Transpose => Orientation::Transpose,
-        RawlerOrientation::Rotate90 => Orientation::Rotate90,
-        RawlerOrientation::Transverse => Orientation::Transverse,
-        RawlerOrientation::Rotate270 => Orientation::Rotate270,
+        None | Some(RawlerOrientation::Normal) => Orientation::Normal,
+        Some(RawlerOrientation::HorizontalFlip) => Orientation::FlipHorizontal,
+        Some(RawlerOrientation::Rotate180) => Orientation::Rotate180,
+        Some(RawlerOrientation::VerticalFlip) => Orientation::FlipVertical,
+        Some(RawlerOrientation::Transpose) => Orientation::Transpose,
+        Some(RawlerOrientation::Rotate90) => Orientation::Rotate90,
+        Some(RawlerOrientation::Transverse) => Orientation::Transverse,
+        Some(RawlerOrientation::Rotate270) => Orientation::Rotate270,
     };
 
     let RawImage {
@@ -2497,27 +2583,54 @@ mod tests {
         assert!(!ends_in_zeros(&one));
     }
 
-    /// The real thing: rawler's RW2 decoder divides by zero on the
-    /// scrubbed fixture the library's tests keep (see its note there),
-    /// and every way in comes back an error instead of a panic.
+    /// The scrubbed fixture the library's tests keep (see its note
+    /// there), on which rawler's RW2 decoder once divided by zero, does
+    /// not decode, by path or by bytes, and its probe and stance return
+    /// rather than panic. rawler now refuses it itself (it checks the
+    /// image size since dnglab d31f883f9).
     #[test]
-    fn rawler_panicking_on_a_damaged_file_comes_back_an_error() {
+    fn a_damaged_file_does_not_decode() {
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../greycard-library/tests/fixtures/rawler-rw2-divide-by-zero.RW2");
+        let _ = (probe_path(&fixture), stance_path(&fixture));
+        assert!(RawlerDecoder.decode_path(&fixture).is_err());
+        assert!(
+            RawlerDecoder
+                .decode_bytes(&std::fs::read(&fixture).unwrap())
+                .is_err()
+        );
+    }
+
+    thread_local! {
+        /// Set, every call [`guarded`] makes panics, as rawler did on
+        /// a damaged file before it learned to refuse it.
+        pub(super) static RAWLER_PANICS: std::cell::Cell<bool> =
+            const { std::cell::Cell::new(false) };
+    }
+
+    /// Every way in comes back an error, not a panic, when rawler
+    /// panics: what the fixture above showed while it made rawler panic.
+    #[test]
+    fn rawler_panicking_comes_back_an_error_every_way_in() {
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../greycard-library/tests/fixtures/rawler-rw2-divide-by-zero.RW2");
+        let bytes = std::fs::read(&fixture).unwrap();
         let hook = std::panic::take_hook();
         std::panic::set_hook(Box::new(|_| {}));
+        RAWLER_PANICS.set(true);
         let probe = probe_path(&fixture);
         let stance = stance_path(&fixture);
         let decode = RawlerDecoder.decode_path(&fixture);
-        let bytes = RawlerDecoder.decode_bytes(&std::fs::read(&fixture).unwrap());
+        let from_bytes = RawlerDecoder.decode_bytes(&bytes);
+        RAWLER_PANICS.set(false);
         std::panic::set_hook(hook);
         for e in [
             probe.map(|_| ()),
             stance.map(|_| ()),
             decode.map(|_| ()),
-            bytes.map(|_| ()),
+            from_bytes.map(|_| ()),
         ] {
-            let e = e.expect_err("the fixture does not decode").to_string();
+            let e = e.expect_err("a panic is an error").to_string();
             assert!(e.contains("gave up"), "{e}");
         }
     }
@@ -2557,9 +2670,18 @@ mod tests {
         raw: &RawImage,
         root: impl FnOnce(&mut ::rawler::formats::tiff::writer::DirectoryWriter),
     ) -> Vec<u8> {
+        dng_bytes_stored(raw, ::rawler::dng::DngCompression::Uncompressed, root)
+    }
+
+    /// [`dng_bytes`] with the samples stored as `compression` says.
+    fn dng_bytes_stored(
+        raw: &RawImage,
+        compression: ::rawler::dng::DngCompression,
+        root: impl FnOnce(&mut ::rawler::formats::tiff::writer::DirectoryWriter),
+    ) -> Vec<u8> {
         use ::rawler::dng::writer::DngWriter;
         use ::rawler::dng::{
-            CompressionParams, CropMode, DNG_VERSION_V1_4, DngCompression, DngPhotometricConversion,
+            CompressionParams, CropMode, DNG_VERSION_V1_4, DngPhotometricConversion,
         };
         let mut file = std::io::Cursor::new(Vec::new());
         let mut dng = DngWriter::new(&mut file, DNG_VERSION_V1_4).unwrap();
@@ -2567,7 +2689,7 @@ mod tests {
         main.raw_image(
             raw,
             CropMode::ActiveArea,
-            DngCompression::Uncompressed,
+            compression,
             DngPhotometricConversion::Original,
             &CompressionParams::default(),
         )
@@ -2635,6 +2757,146 @@ mod tests {
         let source = RawSource::new_from_slice(&bytes);
         let decoder = ::rawler::get_decoder(&source).unwrap();
         metadata_of(decoder.as_ref(), &source, &RawDecodeParams::default()).unwrap()
+    }
+
+    /// A Nikon's metadata as rawler gives it, with the zones `standard`
+    /// says (`OffsetTimeOriginal`, `OffsetTimeDigitized`), after ours
+    /// have read the NEF `nef`.
+    fn nikon_zoned(nef: &[u8], standard: (Option<&str>, Option<&str>)) -> RawMetadata {
+        let mut m = RawMetadata {
+            exif: ::rawler::exif::Exif {
+                date_time_original: Some("2026:07:04 18:30:00".into()),
+                offset_time_original: standard.0.map(str::to_string),
+                offset_time_digitized: standard.1.map(str::to_string),
+                ..Default::default()
+            },
+            make: "Nikon".into(),
+            model: "Z 6_3".into(),
+            ..Default::default()
+        };
+        with_maker_note_zone(&mut m, nef);
+        m
+    }
+
+    fn zones(m: &RawMetadata) -> (Option<&str>, Option<&str>) {
+        (
+            m.exif.offset_time_original.as_deref(),
+            m.exif.offset_time_digitized.as_deref(),
+        )
+    }
+
+    /// A Nikon that keeps its zone only in the maker note's World Time
+    /// carries it as the standard tags would, in either byte order.
+    #[test]
+    fn a_nikons_world_time_is_its_capture_zone() {
+        use crate::decode::style::tests::{nef_with_world_time, world_time};
+        for big in [false, true] {
+            for (zone, dst, want) in [
+                (-480, 0, "-08:00"),
+                (-480, 1, "-07:00"),
+                (330, 0, "+05:30"),
+                (840, 0, "+14:00"),
+                (-720, 0, "-12:00"),
+                (0, 0, "+00:00"),
+            ] {
+                let nef = nef_with_world_time(Some(world_time(zone, dst, big)), big);
+                let m = nikon_zoned(&nef, (None, None));
+                assert_eq!(zones(&m), (Some(want), Some(want)), "{zone} {dst} {big}");
+                assert_eq!(m.exif.offset_time, None, "the modify date's is not ours");
+            }
+        }
+    }
+
+    /// A file's own zone wins, a note with none adds none, and a zone
+    /// no place keeps is no zone.
+    #[test]
+    fn a_nikons_standard_zone_tags_win_over_its_world_time() {
+        use crate::decode::style::tests::{nef_with_world_time, world_time};
+        let nef = nef_with_world_time(Some(world_time(-480, 0, true)), true);
+        let m = nikon_zoned(&nef, (Some("+09:00"), Some("+09:00")));
+        assert_eq!(zones(&m), (Some("+09:00"), Some("+09:00")));
+        let m = nikon_zoned(&nef, (Some("+09:00"), None));
+        assert_eq!(zones(&m), (Some("+09:00"), None));
+        // A digitized zone the file has is kept beside ours.
+        let m = nikon_zoned(&nef, (None, Some("+09:00")));
+        assert_eq!(zones(&m), (Some("-08:00"), Some("+09:00")));
+        // TIFF/EP's zone, in hours, is the file's word too.
+        let mut m = nikon_zoned(&[], (None, None));
+        m.exif.timezone_offset = Some(vec![9]);
+        with_maker_note_zone(&mut m, &nef);
+        assert_eq!(zones(&m), (None, None));
+
+        let none = nef_with_world_time(None, true);
+        assert_eq!(zones(&nikon_zoned(&none, (None, None))), (None, None));
+        let absurd = nef_with_world_time(Some(world_time(901, 0, true)), true);
+        assert_eq!(zones(&nikon_zoned(&absurd, (None, None))), (None, None));
+        let cut = &nef[..nef.len() / 2];
+        assert_eq!(zones(&nikon_zoned(cut, (None, None))), (None, None));
+        // Another maker's file is not walked for a Nikon's note.
+        let mut m = nikon_zoned(&[], (None, None));
+        m.make = "Canon".into();
+        with_maker_note_zone(&mut m, &nef);
+        assert_eq!(zones(&m), (None, None));
+    }
+
+    /// An export of a frame whose zone came from the maker note carries
+    /// `OffsetTimeOriginal` and `OffsetTimeDigitized`, in the EXIF a
+    /// JPEG or PNG takes and in a TIFF's, beside the export's own
+    /// `OffsetTime`.
+    #[test]
+    fn an_export_of_a_nikon_carries_its_world_time_zone() {
+        use crate::decode::style::tests::{nef_with_world_time, world_time};
+        use crate::exif::{NO_RIGHTS, Provenance, Tags};
+        use ::rawler::formats::tiff::reader::TiffReader;
+        use ::rawler::formats::tiff::{GenericTiffReader, IFD};
+        use ::rawler::tags::{ExifTag, TiffCommonTag};
+
+        let nef = nef_with_world_time(Some(world_time(-480, 1, false)), false);
+        let m = nikon_zoned(&nef, (None, None));
+        let provenance = Provenance {
+            metadata: &m,
+            software: "greycard test",
+            width: 2,
+            height: 1,
+            srgb: true,
+            written: Some(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_800_000_000)),
+            source_name: None,
+            output: None,
+            edit: None,
+            rights: &NO_RIGHTS,
+        };
+        let text = |ifd: &IFD, tag: ExifTag| {
+            ifd.get_entry(tag)
+                .and_then(|e| e.value.as_string().cloned())
+        };
+        let check = |bytes: &[u8], what: &str| {
+            let reader = GenericTiffReader::new_with_buffer(bytes, 0, 0, None).unwrap();
+            let exif = reader
+                .root_ifd()
+                .get_sub_ifd(TiffCommonTag::ExifIFDPointer)
+                .expect("an EXIF directory")
+                .clone();
+            for (tag, want) in [
+                (ExifTag::OffsetTimeOriginal, "-07:00"),
+                (ExifTag::OffsetTimeDigitized, "-07:00"),
+                (ExifTag::OffsetTime, "+00:00"),
+                (ExifTag::DateTimeOriginal, "2026:07:04 18:30:00"),
+            ] {
+                assert_eq!(text(&exif, tag).as_deref(), Some(want), "{what} {tag:?}");
+            }
+        };
+        check(&crate::exif::payload(&provenance).unwrap(), "payload");
+        let mut tiff = std::io::Cursor::new(Vec::new());
+        crate::exif::write_rgb8_tiff_tagged(
+            &mut tiff,
+            2,
+            1,
+            &[0; 6],
+            None,
+            Tags::Provenance(&provenance),
+        )
+        .unwrap();
+        check(tiff.get_ref(), "TIFF");
     }
 
     /// A Pentax DNG's lens is the one its maker note's `LensRec` names
@@ -2776,10 +3038,20 @@ mod tests {
 
     /// `raw` with `table` written as its `LinearizationTable`, decoded
     /// whole as a file is.
-    fn decoded_with_table(mut raw: RawImage, table: Option<Vec<u16>>) -> RawFrame {
+    fn decoded_with_table(raw: RawImage, table: Option<Vec<u16>>) -> RawFrame {
+        decoded_stored_with_table(raw, ::rawler::dng::DngCompression::Uncompressed, table)
+    }
+
+    /// [`decoded_with_table`] with the samples stored as `compression`
+    /// says.
+    fn decoded_stored_with_table(
+        mut raw: RawImage,
+        compression: ::rawler::dng::DngCompression,
+        table: Option<Vec<u16>>,
+    ) -> RawFrame {
         raw.linearization_table = table;
         RawlerDecoder
-            .decode_bytes(&dng_bytes(&raw, |_| {}))
+            .decode_bytes(&dng_bytes_stored(&raw, compression, |_| {}))
             .unwrap()
     }
 
@@ -2791,32 +3063,38 @@ mod tests {
     }
 
     /// A DNG's `LinearizationTable` maps every stored sample, a mosaic's
-    /// and a linear one's: an identity table changes nothing, a curve
-    /// gives its entries, and a sample past a short table's end takes
-    /// its last entry. The levels stay as the file has them, in the
-    /// table's units.
+    /// and a linear one's, stored plain or as lossless JPEG (as an Apple
+    /// ProRAW keeps its linear image): an identity table changes
+    /// nothing, a curve gives its entries, and a sample past a short
+    /// table's end takes its last entry. The levels stay as the file
+    /// has them, in the table's units.
     #[test]
     fn a_dngs_linearization_table_maps_its_samples() {
         // The fixtures' samples 0 and 7 are 600 and 859 (the mosaic),
         // 700 and 1071 (the linear), so three halves of them are these.
-        for (raw, by_hand) in [
+        use ::rawler::dng::DngCompression;
+        let images = [
             (
                 a_mosaic(::rawler::rawimage::BlackLevel::new(&[100u16], 1, 1, 1)),
                 [900, 1288],
             ),
             (a_linear(), [1050, 1606]),
-        ] {
-            let stored = u16_samples(&decoded_with_table(raw.clone(), None)).to_vec();
+        ];
+        for ((raw, by_hand), compression) in images.iter().flat_map(|image| {
+            [DngCompression::Uncompressed, DngCompression::Lossless].map(|c| (image, c))
+        }) {
+            let decoded = |table| decoded_stored_with_table(raw.clone(), compression, table);
+            let stored = u16_samples(&decoded(None)).to_vec();
             assert!(stored.iter().all(|&s| (600..2000).contains(&s)));
 
             let identity: Vec<u16> = (0..=4095).collect();
-            let same = decoded_with_table(raw.clone(), Some(identity));
+            let same = decoded(Some(identity));
             assert_eq!(u16_samples(&same), &stored[..]);
 
             let curve: Vec<u16> = (0..4096u32).map(|i| (i * 3 / 2) as u16).collect();
-            let mapped = decoded_with_table(raw.clone(), Some(curve));
+            let mapped = decoded(Some(curve));
             let got = u16_samples(&mapped);
-            assert_eq!([got[0], got[7]], by_hand);
+            assert_eq!([got[0], got[7]], *by_hand);
             assert!(got.iter().zip(&stored).all(|(&g, &s)| g == s * 3 / 2));
             assert_eq!(mapped.levels.black.values[0], 100.0);
             assert_eq!(mapped.levels.white.values[0], 4000.0);
@@ -2824,7 +3102,7 @@ mod tests {
             // A table of 1000 entries: every sample at or past 1000
             // takes entry 999.
             let short: Vec<u16> = (0..1000u16).map(|i| i * 2).collect();
-            let clamped = decoded_with_table(raw.clone(), Some(short));
+            let clamped = decoded(Some(short));
             for (&g, &s) in u16_samples(&clamped).iter().zip(&stored) {
                 assert_eq!(g, if s < 1000 { s * 2 } else { 1998 }, "stored {s}");
             }
@@ -3050,7 +3328,7 @@ mod tests {
                 image::Rgb([(x * 7) as u8, (y * 5) as u8, 128])
             }))
         };
-        dng.thumbnail(&picture(48, 32)).unwrap();
+        dng.thumbnail(&picture(48, 32), None).unwrap();
         let mut main = dng.subframe(0);
         main.raw_image(
             &raw,
@@ -3063,7 +3341,7 @@ mod tests {
         main.finalize().unwrap();
         for &(w, h, spoil) in previews {
             let mut sub = dng.subframe(1);
-            sub.preview(&picture(w, h), 0.9).unwrap();
+            sub.preview(&picture(w, h), 0.9, None).unwrap();
             let ifd = sub.ifd_mut();
             match spoil {
                 Spoil::None => {}
@@ -3208,7 +3486,11 @@ mod tests {
             let source = RawSource::new_from_slice(&none_good);
             let decoder = ::rawler::get_decoder(&source).unwrap();
             let root = decoder
-                .ifd(::rawler::decoders::WellKnownIFD::Root)
+                .ifd(
+                    &source,
+                    &RawDecodeParams::default(),
+                    ::rawler::decoders::WellKnownIFD::Root,
+                )
                 .unwrap()
                 .unwrap();
             let subs = root
@@ -3245,7 +3527,11 @@ mod tests {
             let source = RawSource::new_from_slice(bytes);
             let decoder = ::rawler::get_decoder(&source).unwrap();
             let root = decoder
-                .ifd(::rawler::decoders::WellKnownIFD::Root)
+                .ifd(
+                    &source,
+                    &RawDecodeParams::default(),
+                    ::rawler::decoders::WellKnownIFD::Root,
+                )
                 .unwrap()
                 .unwrap();
             dng_previews_of(&root)
@@ -4065,6 +4351,7 @@ mod tests {
             model: String::new(),
             make: String::new(),
             mode: String::new(),
+            reason: None,
         });
         let text = none.to_string();
         assert!(text.contains("not a raw this build reads"), "{text}");
@@ -4075,12 +4362,13 @@ mod tests {
             model: "EOS R9".into(),
             make: "Canon".into(),
             mode: "sraw".into(),
+            reason: None,
         })
         .to_string();
         assert!(camera.contains("Canon EOS R9"), "{camera}");
         assert!(camera.contains("in sraw mode"), "{camera}");
         // Anything else is passed through as rawler wrote it.
-        let other = decoder_error(::rawler::RawlerError::DecoderFailed("truncated".into()));
+        let other = decoder_error(::rawler::RawlerError::decoder_failed("truncated"));
         assert!(other.to_string().contains("truncated"));
     }
 
@@ -4094,7 +4382,7 @@ mod tests {
             "HighEfficiency",
             "HighEfficiencyStar",
         ] {
-            let e = decoder_error(::rawler::RawlerError::DecoderFailed(format!(
+            let e = decoder_error(::rawler::RawlerError::decoder_failed(format!(
                 "NEF compression Some({mode}) is not supported"
             )));
             assert!(matches!(e, Error::Unsupported(_)), "{e}");
@@ -4103,8 +4391,8 @@ mod tests {
             assert!(text.contains("not supported in this build"), "{text}");
         }
         // Any other NEF failure is passed through.
-        let other = decoder_error(::rawler::RawlerError::DecoderFailed(
-            "NEF: JPEG XS decoded a 2x2 mosaic but the IFD says 4x4".into(),
+        let other = decoder_error(::rawler::RawlerError::decoder_failed(
+            "NEF: JPEG XS decoded a 2x2 mosaic but the IFD says 4x4",
         ));
         assert!(matches!(other, Error::Decode(_)), "{other}");
     }
@@ -4257,11 +4545,40 @@ mod tests {
             // never.
             assert!(maps_under(&dir) > maps, "{name}");
             maps = maps_under(&dir);
-            assert_eq!(probe_and_stance_counted(&path).unwrap(), apart, "{name}");
-            // Ends that cut the directory off: the whole file's answer,
-            // the ends counted with it.
-            let short = probe_and_stance_with(&path, |_, _, _| Ok(Some((8, 0)))).unwrap();
-            assert_eq!(short, (apart.0.clone(), apart.1, len + 8), "{name}");
+            let (probe, stance, read) = probe_and_stance_counted(&path).unwrap();
+            assert_eq!((probe, stance), (apart.0.clone(), apart.1), "{name}");
+            assert!(read <= len, "{name}: {read} of {len}");
+            // No pieces known, and ends that cut the directory off: the
+            // whole file's answer, the ends counted with it, and its
+            // head.
+            let short =
+                probe_and_stance_with(&path, |_, _, _| Ok(Some((8, 0))), |_| Ok(false)).unwrap();
+            assert_eq!(
+                short,
+                (
+                    apart.0.clone(),
+                    apart.1,
+                    len + 8,
+                    Some((
+                        dng[..dng.len().min(super::super::sparse::HEAD as usize)].to_vec(),
+                        len
+                    ))
+                ),
+                "{name}"
+            );
+            // Pieces that leave the directory out: on to the ends and the
+            // whole file, the pieces counted too.
+            let cut = probe_and_stance_with(
+                &path,
+                |_, _, _| Ok(None),
+                |s| {
+                    s.fetch(0, 8)?;
+                    Ok(true)
+                },
+            )
+            .unwrap();
+            assert_eq!((cut.0, cut.1), (apart.0.clone(), apart.1), "{name}");
+            assert!(cut.2 > len, "{name}: the pieces' block and the whole");
             assert_eq!(probe_ends_counted(&path).unwrap(), (apart.0.clone(), len));
             assert_eq!(maps_under(&dir), maps, "{name} mapped");
         }
@@ -4461,7 +4778,7 @@ mod tests {
                 (probe.clone(), mosaic, len),
                 "{name}"
             );
-            let ((p, m, style, _), _) = index_read_counted(&path).unwrap();
+            let ((p, m, style, ..), _) = index_read_counted(&path).unwrap();
             assert_eq!((p, m), (probe.clone(), mosaic), "{name}");
             assert_eq!(
                 format!("{style:?}"),
@@ -4546,7 +4863,7 @@ mod tests {
             mosaic.unwrap(),
             format!("{:?}", super::super::style::CameraStyle::read(&path)),
         );
-        let ((p, m, style, _), read) = index_read_counted(&path).unwrap();
+        let ((p, m, style, ..), read) = index_read_counted(&path).unwrap();
         assert_eq!((p, m, format!("{style:?}")), whole);
         assert!(read < len / 2, "{read} of {len}");
 
@@ -4567,7 +4884,7 @@ mod tests {
             assert!(at > 0, "no compression tag");
             Ok(true)
         };
-        let ((p, m, style, _), read) = index_read_with(&path, unknown).unwrap();
+        let ((p, m, style, ..), read) = index_read_with(&path, unknown).unwrap();
         assert_eq!((p, m, format!("{style:?}")), whole);
         assert!(read > len, "{read} of {len}");
 
@@ -4693,7 +5010,7 @@ mod tests {
             };
             // The index's read: the probe and the mosaic as the whole
             // file gives them, and the style as the file read whole.
-            let ((probe, mosaic, style, frame), index_read) = index_read_counted(path).unwrap();
+            let ((probe, mosaic, style, frame, _), index_read) = index_read_counted(path).unwrap();
             let (whole_probe, whole_mosaic) = probe_and_mosaic_source(&whole(), path).unwrap();
             assert_eq!(probe, whole_probe, "{}", path.display());
             assert_eq!(
@@ -5030,7 +5347,7 @@ mod tests {
         let bytes = tfr_like((80, 60), 1);
         let path = dir.0.join("B.3FR");
         std::fs::write(&path, &bytes).unwrap();
-        let ((probe, mosaic, _, _), read) = index_read_counted(&path).unwrap();
+        let ((probe, mosaic, ..), read) = index_read_counted(&path).unwrap();
         assert_eq!(
             (probe.make.as_str(), probe.model.as_str()),
             ("Hasselblad", "X2D 100C")
@@ -5053,7 +5370,7 @@ mod tests {
         let path = dir.0.join("B.3FR");
         std::fs::write(&path, &bytes).unwrap();
         let len = bytes.len() as u64;
-        let ((probe, mosaic, _, _), read) = index_read_counted(&path).unwrap();
+        let ((probe, mosaic, ..), read) = index_read_counted(&path).unwrap();
         assert_eq!(probe.make, "Hasselblad");
         assert!(probe.model.contains("X2D II 100C"), "{}", probe.model);
         assert_eq!(probe.lens_model.as_deref(), Some("XCD 75P"));
@@ -5112,6 +5429,10 @@ pub struct Probe {
     /// The EXIF orientation tag, the file's own; `Normal` when it
     /// carries none or one this build does not know.
     pub orientation: Orientation,
+    /// The stops a dynamic-range setting exposed the raw under its
+    /// camera's rendering, where the file says; see
+    /// [`Shot::exposure_lift`].
+    pub exposure_lift: Option<f32>,
 }
 
 impl Probe {
@@ -5150,6 +5471,16 @@ impl Probe {
                 .orientation
                 .and_then(Orientation::from_exif)
                 .unwrap_or_default(),
+            exposure_lift: None,
+        }
+    }
+
+    /// [`Probe::from_metadata`] of a raw, with what its head says
+    /// beside the metadata ([`Probe::exposure_lift`]).
+    fn of_source(metadata: &RawMetadata, source: &RawSource) -> Probe {
+        Probe {
+            exposure_lift: exposure_lift_of(source),
+            ..Probe::from_metadata(metadata)
         }
     }
 }
@@ -5226,12 +5557,15 @@ fn white_unguarded(path: &Path) -> Result<CameraWhite> {
         .raw_image(&source, &RawDecodeParams::default(), true)
         .map_err(decoder_error)?;
     let mut calibrations = calibrations_of(&image);
-    with_forward_matrices(&mut calibrations, &forward_matrices(decoder.as_ref()));
+    with_forward_matrices(
+        &mut calibrations,
+        &forward_matrices(decoder.as_ref(), &source),
+    );
     Ok(CameraWhite {
         as_shot_coefficients: if is_monochrome(&image) {
             as_shot_of(&image)
         } else {
-            white_xy_gains(decoder.as_ref(), &calibrations).or(as_shot(image.wb_coeffs))
+            white_xy_gains(decoder.as_ref(), &source, &calibrations).or(as_shot(image.wb_coeffs))
         },
         calibrations,
         monochrome: is_monochrome(&image),
@@ -5315,13 +5649,15 @@ fn probe_and_mosaic_with(path: &Path, ends: Ends) -> Result<(Probe, MosaicRead, 
 
 /// What the library's index reads of a raw: its probe, its kind of
 /// mosaic, the maker's style ([`CameraStyle::read`]), the style's failure
-/// apart, since the probe beside it stands, and the camera's frame
-/// (`decode::camera_frame_path`), none where it will not read.
+/// apart, since the probe beside it stands, the camera's frame
+/// (`decode::camera_frame_path`), none where it will not read, and the
+/// rating the camera wrote ([`super::CameraRating`]).
 pub type IndexRead = (
     Probe,
     MosaicRead,
     Result<Option<super::style::CameraStyle>>,
     Option<crate::raw::CameraFrame>,
+    super::CameraRating,
 );
 
 /// [`IndexRead`] from the pieces of the file its metadata is in (see
@@ -5349,13 +5685,15 @@ type Pieces = fn(&mut super::sparse::Sparse<std::fs::File>) -> std::io::Result<b
 /// [`index_read_counted`] with the pieces read by `fetch`.
 fn index_read_with(path: &Path, fetch: Pieces) -> Result<(IndexRead, u64)> {
     not_raw(path)?;
+    crate::kept::note_read(path);
     let file = std::fs::File::open(path)?;
     let len = file.metadata()?.len();
     let Some(mut sparse) = super::sparse::Sparse::new(file, len) else {
         let (probe, mosaic, read) = probe_and_mosaic_with(path, cr3_ends)?;
         let frame = super::camera_frame_path(path).ok().flatten();
+        let style = super::style::CameraStyle::read(path);
         return Ok((
-            (probe, mosaic, super::style::CameraStyle::read(path), frame),
+            (probe, mosaic, style, frame, super::CameraRating::default()),
             read,
         ));
     };
@@ -5383,8 +5721,13 @@ fn index_read_with(path: &Path, fetch: Pieces) -> Result<(IndexRead, u64)> {
             false
         }
     };
+    // The camera's rating from the same file, its packet a block or two
+    // past what the pieces brought in at the most, so the pieces kept
+    // for the reads after this one hold it too.
+    let rating = super::rating::read(&mut sparse);
     let (buf, tried) = sparse.into_parts();
-    let source = RawSource::new_from_shared_vec(std::sync::Arc::new(buf)).with_path(path);
+    let buf = std::sync::Arc::new(buf);
+    let source = RawSource::new_from_shared_vec(buf.clone()).with_path(path);
     // As the decode takes the frame: not where the decoder says it
     // develops another size than the note's valid area
     // (`decode::camera_frame_path` says why).
@@ -5398,13 +5741,21 @@ fn index_read_with(path: &Path, fetch: Pieces) -> Result<(IndexRead, u64)> {
     let whole = tried >= len;
     if pieces && !whole {
         match guarded(|| None, || probe_and_mosaic_source(&source, path)) {
-            Ok((probe, Ok(m))) => return Ok(((probe, m, style, frame), tried)),
+            Ok((probe, Ok(m))) => {
+                // Kept for a probe or a stance of the file after this
+                // read, which need no more of it than this one did.
+                crate::kept::keep_raw(path, &buf);
+                return Ok(((probe, m, style, frame, rating), tried));
+            }
             // Told by the compression tag, or by a make and model the
             // decoder's table lacks, which the pieces hold: the whole
             // file would end the same way.
             Ok((probe, Err(e))) if e.contains(NIKON_HE) || e.ends_with(UNKNOWN_CAMERA) => {
                 log::warn!("{}: its mosaic: {e}", path.display());
-                return Ok(((probe, MosaicRead::Unknown, style, frame), tried));
+                // The probe read from them; a stance that wants more
+                // reads the file again.
+                crate::kept::keep_raw(path, &buf);
+                return Ok(((probe, MosaicRead::Unknown, style, frame, rating), tried));
             }
             Ok((_, Err(e))) => {
                 log::debug!(
@@ -5419,6 +5770,7 @@ fn index_read_with(path: &Path, fetch: Pieces) -> Result<(IndexRead, u64)> {
         || half_copy_at(path),
         || {
             let (source, read) = if whole {
+                crate::kept::keep_raw(path, &buf);
                 (source, 0)
             } else {
                 read_whole(path)?
@@ -5428,7 +5780,7 @@ fn index_read_with(path: &Path, fetch: Pieces) -> Result<(IndexRead, u64)> {
                 log::warn!("{}: its mosaic: {e}", path.display());
                 MosaicRead::Unknown
             });
-            Ok(((probe, mosaic, style, frame), tried + read))
+            Ok(((probe, mosaic, style, frame, rating), tried + read))
         },
     )
 }
@@ -5442,7 +5794,7 @@ fn probe_and_mosaic_source(
     let decoder = ::rawler::get_decoder(source).map_err(decoder_error)?;
     let params = RawDecodeParams::default();
     let metadata = metadata_of(decoder.as_ref(), source, &params).map_err(decoder_error)?;
-    let probe = Probe::from_metadata(&metadata);
+    let probe = Probe::of_source(&metadata, source);
     let mosaic = described(|| {
         if is_dng(path) {
             dng_mosaic(source)
@@ -5694,7 +6046,7 @@ fn probe_source(source: &RawSource) -> Result<Probe> {
     let decoder = ::rawler::get_decoder(source).map_err(decoder_error)?;
     let metadata = metadata_of(decoder.as_ref(), source, &RawDecodeParams::default())
         .map_err(decoder_error)?;
-    Ok(Probe::from_metadata(&metadata))
+    Ok(Probe::of_source(&metadata, source))
 }
 
 /// [`probe_path`] from the file's two ends, not the whole of it.
@@ -5744,6 +6096,14 @@ fn probe_ends_counted(path: &Path) -> Result<(Probe, u64)> {
 /// [`probe_ends_counted`] with the ends of the file to read given.
 fn probe_ends_with(path: &Path, ends: Ends) -> Result<(Probe, u64)> {
     not_raw(path)?;
+    if let Some(pieces) = crate::kept::kept_raw(path) {
+        let source = RawSource::new_from_shared_vec(pieces).with_path(path);
+        match guarded(|| None, || probe_source(&source)) {
+            Ok(probe) => return Ok((probe, 0)),
+            Err(e) => log::debug!("{}: from its pieces kept: {e}; read again", path.display()),
+        }
+    }
+    crate::kept::note_read(path);
     let mut tried = 0;
     match read_ends(path, ends) {
         Ok(Some((buf, read))) => {
@@ -5817,22 +6177,103 @@ fn read_ends(path: &Path, ends: Ends) -> std::io::Result<Option<(Vec<u8>, u64)>>
 /// answer. Any error, panic, or stance without a size from the ends
 /// falls back to the whole file.
 pub fn probe_and_stance_counted(path: &Path) -> Result<(Probe, RawStance, u64)> {
-    probe_and_stance_with(path, cr3_ends)
+    probe_and_stance_with(path, cr3_ends, super::sparse::fetch_metadata)
+        .map(|(probe, stance, read, _)| (probe, stance, read))
 }
 
-/// [`probe_and_stance_counted`] with the ends of the file to read given.
-fn probe_and_stance_with(path: &Path, ends: Ends) -> Result<(Probe, RawStance, u64)> {
+/// [`probe_and_stance_counted`], and the file's first bytes, as many as
+/// the content hash reads ([`super::sparse::HEAD`]) or the whole of a
+/// shorter file, when the read had them in hand: none when they would
+/// cost a read of their own.
+pub fn probe_and_stance_head(path: &Path) -> Result<(Probe, RawStance, u64, Option<Head>)> {
+    probe_and_stance_with(path, cr3_ends, super::sparse::fetch_metadata)
+}
+
+/// A file's first bytes, as many as the content hash reads, and the
+/// file's length.
+pub type Head = (Vec<u8>, u64);
+
+/// [`probe_and_stance_counted`] as it read before the pieces: from the
+/// pieces kept, else a CR3's ends, else the whole file. For a test that
+/// an answer read from the pieces is the one read so.
+#[cfg(any(test, feature = "testing"))]
+pub fn probe_and_stance_without_pieces(path: &Path) -> Result<(Probe, RawStance, u64)> {
+    probe_and_stance_with(path, cr3_ends, |_| Ok(false))
+        .map(|(probe, stance, read, _)| (probe, stance, read))
+}
+
+/// [`probe_and_stance_head`] with the ends of the file to read given,
+/// and how its pieces are read.
+///
+/// The pieces first, as the index reads them ([`index_read_path`]): the
+/// metadata and the image's description are in them, a few hundred KB
+/// of any format where the ends were a CR3's alone and every other
+/// format was read whole (tens of MB a frame, which over a share is
+/// seconds). A stance with no size from them, an error, or a panic
+/// falls to the ends and then the whole file, so a file the pieces do
+/// not suit costs a little more and never gives another answer.
+fn probe_and_stance_with(
+    path: &Path,
+    ends: Ends,
+    pieces: Pieces,
+) -> Result<(Probe, RawStance, u64, Option<Head>)> {
     not_raw(path)?;
+    // The pieces the index's read brought in, kept for this look at the
+    // file ([`crate::kept`]): the metadata and the image's description
+    // are in them, so they give what the ends or the whole file give.
+    if let Some(pieces) = crate::kept::kept_raw(path) {
+        let source = RawSource::new_from_shared_vec(pieces).with_path(path);
+        match guarded(|| None, || probe_and_stance_source(&source, path)) {
+            Ok((probe, stance)) if stance.1.is_some() => return Ok((probe, stance, 0, None)),
+            Ok(_) => log::debug!(
+                "{}: no size from its pieces kept; read again",
+                path.display()
+            ),
+            Err(e) => log::debug!("{}: from its pieces kept: {e}; read again", path.display()),
+        }
+    }
+    crate::kept::note_read(path);
+    let head_of = |buf: &[u8]| {
+        let n = buf.len().min(super::sparse::HEAD as usize);
+        (buf[..n].to_vec(), buf.len() as u64)
+    };
     let mut tried = 0;
+    match read_pieces(path, pieces) {
+        Ok(Some((buf, read))) => {
+            let head = head_of(&buf);
+            let source = RawSource::new_from_shared_vec(std::sync::Arc::new(buf)).with_path(path);
+            match guarded(|| None, || probe_and_stance_said(&source, path)) {
+                Ok((probe, stance, _)) if stance.1.is_some() => {
+                    return Ok((probe, stance, read, Some(head)));
+                }
+                // Told by the compression tag, or by a make and model the
+                // decoder's table lacks, which the pieces hold: the whole
+                // file would describe itself no better, as the index
+                // takes it ([`index_read_path`]).
+                Ok((probe, stance, Some(why)))
+                    if why.contains(NIKON_HE) || why.ends_with(UNKNOWN_CAMERA) =>
+                {
+                    return Ok((probe, stance, read, Some(head)));
+                }
+                Ok(_) => log::debug!("{}: no size from its pieces; read on", path.display()),
+                Err(e) => log::debug!("{}: from its pieces: {e}; read on", path.display()),
+            }
+            tried = read;
+        }
+        Ok(None) => {}
+        Err(e) => log::debug!("{}: its pieces: {e}; read on", path.display()),
+    }
     match read_ends(path, ends) {
         Ok(Some((buf, read))) => {
             let source = RawSource::new_from_shared_vec(std::sync::Arc::new(buf)).with_path(path);
             match guarded(|| None, || probe_and_stance_source(&source, path)) {
-                Ok((probe, stance)) if stance.1.is_some() => return Ok((probe, stance, read)),
+                Ok((probe, stance)) if stance.1.is_some() => {
+                    return Ok((probe, stance, tried + read, None));
+                }
                 Ok(_) => log::debug!("{}: no size from its ends; read whole", path.display()),
                 Err(e) => log::debug!("{}: from its ends: {e}; read whole", path.display()),
             }
-            tried = read;
+            tried += read;
         }
         Ok(None) => {}
         Err(e) => log::debug!("{}: its ends: {e}; read whole", path.display()),
@@ -5840,11 +6281,31 @@ fn probe_and_stance_with(path: &Path, ends: Ends) -> Result<(Probe, RawStance, u
     guarded(
         || half_copy_at(path),
         || {
-            let (source, whole) = read_whole(path)?;
+            let buf = super::read_file(path)?;
+            let (whole, head) = (buf.len() as u64, head_of(&buf));
+            let source = RawSource::new_from_shared_vec(std::sync::Arc::new(buf)).with_path(path);
             probe_and_stance_source(&source, path)
-                .map(|(probe, stance)| (probe, stance, tried + whole))
+                .map(|(probe, stance)| (probe, stance, tried + whole, Some(head)))
         },
     )
+}
+
+/// The file at `path` in a buffer of its length, zeros but for the
+/// pieces `pieces` reads into place, and the bytes read; none for a
+/// format with no pieces known.
+fn read_pieces(path: &Path, pieces: Pieces) -> std::io::Result<Option<(Vec<u8>, u64)>> {
+    let file = std::fs::File::open(path)?;
+    let len = file.metadata()?.len();
+    let Some(mut sparse) = super::sparse::Sparse::new(file, len) else {
+        return Ok(None);
+    };
+    // rawler's box parser, which the CR3's walk runs, panics on some
+    // damaged heads; that is a file read on, as an error is.
+    let known = match guarded(|| None, || Ok(pieces(&mut sparse)?)) {
+        Ok(known) => known,
+        Err(e) => return Err(std::io::Error::other(e.to_string())),
+    };
+    Ok(known.then(|| sparse.into_parts()))
 }
 
 /// A CR3's ends as [`probe_ends_path`] reads them; every other format
@@ -5869,28 +6330,38 @@ fn cr3_ends(
 /// read, then the image's description without a sample. A description
 /// that fails or panics costs the stance's size and mosaic alone.
 fn probe_and_stance_source(source: &RawSource, path: &Path) -> Result<(Probe, RawStance)> {
+    probe_and_stance_said(source, path).map(|(probe, stance, _)| (probe, stance))
+}
+
+/// [`probe_and_stance_source`], and why the image would not describe
+/// itself when it would not.
+fn probe_and_stance_said(
+    source: &RawSource,
+    path: &Path,
+) -> Result<(Probe, RawStance, Option<String>)> {
     let decoder = ::rawler::get_decoder(source).map_err(decoder_error)?;
     let params = RawDecodeParams::default();
     let metadata = metadata_of(decoder.as_ref(), source, &params).map_err(decoder_error)?;
-    let probe = Probe::from_metadata(&metadata);
+    let probe = Probe::of_source(&metadata, source);
     let described = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         decoder.raw_image(source, &params, true)
     }));
-    let image = match described {
-        Ok(Ok(image)) => Some(image),
+    let (image, why) = match described {
+        Ok(Ok(image)) => (Some(image), None),
         Ok(Err(e)) => {
+            let e = decoder_error(e).to_string();
             log::debug!("{}: its stance: {e}", path.display());
-            None
+            (None, Some(e))
         }
         Err(_) => {
             log::debug!("{}: its stance: the decoder panicked", path.display());
-            None
+            (None, Some("the decoder panicked".into()))
         }
     };
     let size = image.as_ref().and_then(size_of);
     let mosaic = image.as_ref().and_then(mosaic_of);
     let orientation = probe.orientation;
-    Ok((probe, (orientation, size, mosaic)))
+    Ok((probe, (orientation, size, mosaic), why))
 }
 
 /// The size a develop of `image` comes out at before its tag turns it:

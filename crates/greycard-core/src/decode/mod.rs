@@ -13,14 +13,20 @@ use crate::raw::{Orientation, RawFrame};
 
 mod focus;
 mod pef;
+mod rating;
 pub mod rawler_backend;
 mod sparse;
 pub mod style;
 
+pub use rating::CameraRating;
 pub use rawler_backend::{
     CameraWhite, IndexRead, MosaicRead, Probe, RawMetadata, RawlerDecoder, inside_decoder,
 };
-pub use style::{Adaptive, AdaptiveKind, CameraStyle, Maker};
+pub use style::{
+    Adaptive, AdaptiveKind, CameraStyle, Maker, exposure_lift_path, exposure_lift_stream,
+};
+#[cfg(any(test, feature = "testing"))]
+pub use style::{LIFT_HEAD_READS, lift_heads_read_under};
 
 pub trait Decoder {
     /// Decode a whole file held in memory.
@@ -150,6 +156,20 @@ pub(crate) fn read_rest(r: &mut dyn std::io::Read, buf: &mut Vec<u8>) -> std::io
 
 /// The whole file at `path`, as [`read_rest`] reads.
 pub(crate) fn read_file(path: &Path) -> std::io::Result<Vec<u8>> {
+    #[cfg(any(test, feature = "testing"))]
+    if let Some(step) = paced(path) {
+        let file = std::fs::File::open(path)?;
+        let hint = file.metadata().map_or(0, |m| m.len() as usize);
+        let mut paced = Paced { file, step };
+        return match read_beat() {
+            Some(beat) => read_beating(&mut paced, hint, &*beat),
+            None => {
+                let mut buf = Vec::with_capacity(hint);
+                std::io::Read::read_to_end(&mut paced, &mut buf)?;
+                Ok(buf)
+            }
+        };
+    }
     match read_beat() {
         Some(beat) => {
             let mut file = std::fs::File::open(path)?;
@@ -157,6 +177,69 @@ pub(crate) fn read_file(path: &Path) -> std::io::Result<Vec<u8>> {
             read_beating(&mut file, hint, &*beat)
         }
         None => std::fs::read(path),
+    }
+}
+
+/// A test's slow disk: the whole reads of files under a folder, by
+/// [`read_file`], each a quarter megabyte at most and each waiting
+/// its step first.
+#[cfg(any(test, feature = "testing"))]
+static PACED: std::sync::Mutex<Vec<(std::path::PathBuf, std::time::Duration)>> =
+    std::sync::Mutex::new(Vec::new());
+
+/// The step of a test's pace over a folder above `path`, if any.
+#[cfg(any(test, feature = "testing"))]
+fn paced(path: &Path) -> Option<std::time::Duration> {
+    let paced = PACED.lock().unwrap_or_else(|e| e.into_inner());
+    paced
+        .iter()
+        .find(|(d, _)| path.starts_with(d))
+        .map(|(_, step)| *step)
+}
+
+/// Every whole read of a file under `dir` (and under its canonical
+/// form) made slow, `step` before each quarter megabyte, until the
+/// result is dropped: a disk that is slow but answering, for a test.
+#[cfg(any(test, feature = "testing"))]
+pub fn pace_whole_reads(dir: &Path, step: std::time::Duration) -> PacedReads {
+    let mut dirs = vec![dir.to_path_buf()];
+    if let Ok(c) = std::fs::canonicalize(dir)
+        && c != dir
+    {
+        dirs.push(c);
+    }
+    let mut paced = PACED.lock().unwrap_or_else(|e| e.into_inner());
+    paced.extend(dirs.iter().map(|d| (d.clone(), step)));
+    PacedReads(dirs)
+}
+
+/// A pace on the whole reads under a folder, taken off when dropped.
+#[cfg(any(test, feature = "testing"))]
+pub struct PacedReads(Vec<std::path::PathBuf>);
+
+#[cfg(any(test, feature = "testing"))]
+impl Drop for PacedReads {
+    fn drop(&mut self) {
+        PACED
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .retain(|(d, _)| !self.0.contains(d));
+    }
+}
+
+/// A file read as [`pace_whole_reads`] has it.
+#[cfg(any(test, feature = "testing"))]
+struct Paced {
+    file: std::fs::File,
+    step: std::time::Duration,
+}
+
+#[cfg(any(test, feature = "testing"))]
+impl std::io::Read for Paced {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        std::thread::sleep(self.step);
+        let n = buf.len().min(BEAT_READ);
+        std::io::Read::read(&mut self.file, &mut buf[..n])
     }
 }
 
@@ -202,6 +285,42 @@ fn read_onto(r: &mut dyn std::io::Read, buf: &mut Vec<u8>, beat: &dyn Fn()) -> s
 /// in; see `rawler_backend::index_read_path`.
 pub fn index_read_path(path: impl AsRef<Path>) -> Result<rawler_backend::IndexRead> {
     rawler_backend::index_read_path(path.as_ref())
+}
+
+/// The rating a raw's camera wrote into it, as bytes ([`CameraRating`]),
+/// for a reader that has not the index's read of it: from the pieces a
+/// metadata read on this thread kept ([`crate::kept`]), and otherwise
+/// from the file, its head and the few pieces the rating is in. Nothing
+/// for a file that is not a raw, or will not open.
+pub fn camera_rating_path(path: impl AsRef<Path>) -> CameraRating {
+    camera_rating_read(path).unwrap_or_default()
+}
+
+/// [`camera_rating_path`], telling a raw that says nothing from one that
+/// could not be read at all (gone, a share away, no permission): the
+/// error, for a caller that must not take the one for the other.
+pub fn camera_rating_read(path: impl AsRef<Path>) -> std::io::Result<CameraRating> {
+    let path = path.as_ref();
+    if !is_raw_path(path) {
+        return Ok(CameraRating::default());
+    }
+    if let Some(pieces) = crate::kept::kept_raw(path) {
+        return Ok(camera_rating_bytes(&pieces));
+    }
+    crate::kept::note_read(path);
+    let file = std::fs::File::open(path)?;
+    let len = file.metadata()?.len();
+    let Some(mut sparse) = sparse::Sparse::new(file, len) else {
+        return Ok(CameraRating::default());
+    };
+    sparse.fetch(0, sparse::HEAD)?;
+    Ok(rating::read(&mut sparse))
+}
+
+/// [`camera_rating_path`] of a file held in memory, whole or as the
+/// pieces a metadata read brought in with zeros between them.
+pub fn camera_rating_bytes(bytes: &[u8]) -> CameraRating {
+    rating::read(&mut &bytes[..])
 }
 
 /// The tag a merge of ours carries, read from the file's first IFD
@@ -374,14 +493,13 @@ pub fn mosaic_path(path: impl AsRef<Path>) -> Result<Option<crate::raw::Mosaic>>
 /// under another name: the single frame an Olympus or OM System body
 /// saves beside a High Res Shot's `.ORF`, which never takes its stem's
 /// short names or JPEG ([`always_yields`]). `pef` is Pentax's own
-/// raw, `3fr` Hasselblad's. Hasselblad's `fff`, which Phocus writes, is
-/// not taken: rawler's 3FR decoder reads it, but picks compressed or
-/// not by the body's table rather than by the file, and none has been
-/// seen. The order is the one a camera JPEG picks its raw by among raws
-/// of one stem
-/// (`greycard_library::pairs::raw_rank`).
-pub const RAW_EXTENSIONS: [&str; 11] = [
-    "cr3", "cr2", "dng", "nef", "arw", "raf", "orf", "rw2", "pef", "3fr", "ori",
+/// raw, `3fr` Hasselblad's, `srw` Samsung's. Hasselblad's `fff`, which
+/// Phocus writes, is not taken: rawler's 3FR decoder reads it, but
+/// picks compressed or not by the body's table rather than by the file,
+/// and none has been seen. The order is the one a camera JPEG picks its
+/// raw by among raws of one stem (`greycard_library::pairs::raw_rank`).
+pub const RAW_EXTENSIONS: [&str; 12] = [
+    "cr3", "cr2", "dng", "nef", "arw", "raf", "orf", "rw2", "pef", "3fr", "srw", "ori",
 ];
 
 /// Whether a file's name begins with a dot, as a hidden file's does:
@@ -504,15 +622,10 @@ pub fn owns_short_names<P: AsRef<Path>>(raw: &Path, names: impl IntoIterator<Ite
 /// [`short_names`] over `raw`'s folder as it is now; [`ShortNames::Alone`]
 /// for a folder that will not read.
 pub fn short_names_on_disk(raw: &Path) -> ShortNames {
-    let Some(entries) = raw.parent().and_then(|d| std::fs::read_dir(d).ok()) else {
+    let Some(names) = raw.parent().and_then(|d| crate::kept::names_in(d).ok()) else {
         return ShortNames::Alone;
     };
-    short_names(
-        raw,
-        entries
-            .flatten()
-            .map(|e| std::path::PathBuf::from(e.file_name())),
-    )
+    short_names(raw, names.into_iter().map(std::path::PathBuf::from))
 }
 
 /// How a file's frame stands, without decoding a pixel of it.
@@ -578,8 +691,9 @@ pub fn stance_path(path: impl AsRef<Path>) -> Result<Stance> {
 }
 
 /// A raw's [`probe_path`] and its [`stance_path`] in one read of the
-/// file, from its ends where its format allows (a CR3's), and how many
-/// bytes that read; never through a memory map, so a volume that goes
+/// file, from the pieces its metadata is in where its format's are
+/// known (as the index reads them), else from its ends (a CR3's) or
+/// whole, and how many bytes that read; never through a memory map, so a volume that goes
 /// away under it is an error and not a SIGBUS. An error when the
 /// metadata will not read; a size
 /// or mosaic the image will not give is `None` in the stance. A raw's
@@ -588,6 +702,46 @@ pub fn stance_path(path: impl AsRef<Path>) -> Result<Stance> {
 pub fn probe_and_stance_counted(path: impl AsRef<Path>) -> Result<(Probe, Stance, u64)> {
     let (probe, (orientation, size, mosaic), read) =
         rawler_backend::probe_and_stance_counted(path.as_ref())?;
+    Ok((
+        probe,
+        Stance {
+            orientation,
+            size,
+            mosaic,
+        },
+        read,
+    ))
+}
+
+/// [`probe_and_stance_counted`], and the file's first bytes as the
+/// content hash reads them (64 KB, or all of a shorter file) with the
+/// file's length, when the read had them in hand; none when they would
+/// cost a read of their own. For a pass that reads each file's stance
+/// and then hashes it, as the catalog import does.
+pub fn probe_and_stance_head(
+    path: impl AsRef<Path>,
+) -> Result<(Probe, Stance, u64, Option<rawler_backend::Head>)> {
+    let (probe, (orientation, size, mosaic), read, head) =
+        rawler_backend::probe_and_stance_head(path.as_ref())?;
+    Ok((
+        probe,
+        Stance {
+            orientation,
+            size,
+            mosaic,
+        },
+        read,
+        head,
+    ))
+}
+
+/// [`probe_and_stance_counted`] as it read before it read the pieces
+/// the metadata is in: a CR3's ends, else the whole file. For a test
+/// that the answers are the same.
+#[cfg(any(test, feature = "testing"))]
+pub fn probe_and_stance_without_pieces(path: impl AsRef<Path>) -> Result<(Probe, Stance, u64)> {
+    let (probe, (orientation, size, mosaic), read) =
+        rawler_backend::probe_and_stance_without_pieces(path.as_ref())?;
     Ok((
         probe,
         Stance {

@@ -24,7 +24,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use greycard_edit::meta::{self, Change};
+use greycard_edit::meta::{self, Change, Text};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use crate::panel::browser::{chosen_frames, chosen_keys, meta_on_keys, meta_on_selection};
@@ -101,8 +101,8 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
             .map(|s| &s.meta)
     };
     let keywords = meta::shared(metas(false)).keywords;
-    let (title, mixed) = match meta::shared(metas(true)).title {
-        Some(title) => (title, false),
+    let (title, mixed) = match meta::shared(metas(true)).text(Text::Title) {
+        Some(title) => (title.to_string(), false),
         None => (String::new(), true),
     };
     // The rows after the title (§768), Lightroom's: each the frames'
@@ -171,25 +171,25 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
         row(
             "sublocation",
             crate::tr!("Location"),
-            shared_of(&|m| m.place.sublocation.clone()),
+            shared_of(&|m| m.sublocation.clone()),
             true,
         ),
         row(
             "city",
             crate::tr!("City"),
-            shared_of(&|m| m.place.city.clone()),
+            shared_of(&|m| m.city.clone()),
             true,
         ),
         row(
             "state",
             crate::tr!("State / Province"),
-            shared_of(&|m| m.place.state.clone()),
+            shared_of(&|m| m.state.clone()),
             true,
         ),
         row(
             "country",
             crate::tr!("Country"),
-            shared_of(&|m| m.place.country.clone()),
+            shared_of(&|m| m.country.clone()),
             true,
         ),
     ];
@@ -214,7 +214,9 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
         if app.get_title_dirty() {
             let text = app.get_title_text().to_string();
             if !was.is_empty() && !(words.shown_mixed && text.trim().is_empty()) {
-                words.pending.push((was.clone(), Change::Title(text)));
+                words
+                    .pending
+                    .push((was.clone(), Change::Text(Text::Title, text)));
             }
         }
         for (key, text) in std::mem::take(&mut words.typed) {
@@ -341,7 +343,7 @@ pub(crate) fn send_title(state: &Rc<Shared>, app: &App) {
         app.set_title_dirty(false);
         let text = app.get_title_text().to_string();
         if let Some(keys) = shown_keys(&state.borrow(), &text) {
-            sends.push((keys, Change::Title(text)));
+            sends.push((keys, Change::Text(Text::Title, text)));
         }
     }
     let typed = std::mem::take(&mut state.borrow().views.words.borrow_mut().typed);
@@ -398,7 +400,7 @@ fn title_to_shown(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, text: Stri
     let Some(keys) = shown_keys(&state.borrow(), &text) else {
         return;
     };
-    meta_on_keys(state, app, worker, keys, Change::Title(text));
+    meta_on_keys(state, app, worker, keys, Change::Text(Text::Title, text));
 }
 
 /// Whether `a` and `b` name the same frames, in whatever order: a
@@ -980,7 +982,7 @@ mod tests {
         assert_eq!(harbor, Some(2));
 
         // The index's rows, once the saves are in.
-        wait(&|t| matches!(t, Told::FilesIndexed(_)));
+        wait(&|t| matches!(t, Told::FilesIndexed(..)));
         let reader = greycard_library::Library::open_read_only(&db).unwrap();
         let deadline = std::time::Instant::now() + Duration::from_secs(20);
         while !reader
@@ -992,7 +994,7 @@ mod tests {
                 std::time::Instant::now() < deadline,
                 "the rows never had it"
             );
-            wait(&|t| matches!(t, Told::FilesIndexed(_)));
+            wait(&|t| matches!(t, Told::FilesIndexed(..)));
         }
         assert!(
             reader

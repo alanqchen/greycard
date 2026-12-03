@@ -7,6 +7,13 @@ the reasoning lives in `docs/notes.md`.
 
 ## Bugs
 
+- [ ] Homebrew's cask (homebrew-cask, `greycard`) reads each release:
+      the DMGs' names, the app's name, and the minimum macOS are its
+      contract, and a raised minimum needs the cask edited by hand.
+      See that its bot bumps it at 0.14.0
+- [ ] The text fix (§773, issue 271) seen on a Windows machine, then
+      `GREYCARD_TEXT_SNAP` removed; the fix reported to Slint, and the
+      copy under `vendor/` dropped when a release carries it
 - [ ] The editor's window stops drawing on GNOME Wayland after
       sitting covered on another monitor, while clicks go on being
       handled, and comes back minutes later: winit 0.30 waits on a
@@ -40,8 +47,9 @@ the reasoning lives in `docs/notes.md`.
 - [ ] A slow GPU, integrated or a 2 GB card, runs the learned models at
       a minute or more a frame and stalls the desktop, at any tile
       (§431): time the first tiles and finish on the CPU below a floor
-      (issue 181, discussion 168). First a variable that keeps the
-      learned models on the CPU, for a tester's timing
+      (issue 181, discussion 168, issue 341). `GREYCARD_MODELS_CPU`
+      keeps the learned models on the CPU meanwhile, for a tester's
+      timing
 - [ ] On unified memory the models' guards see no free figure and let
       every model run; count a capped share (issue 181)
 - [ ] No frame is drawn while minimized (issue 195): tried on X11
@@ -225,9 +233,28 @@ the reasoning lives in `docs/notes.md`.
       monitor profile is the lead
 - [ ] "Finding people" ran forever and the masks broke after, on
       Windows (issue 44): waits on the reporter's log
-- [ ] An 8-bit export is not dithered, which may band a smooth
-      gradient where Lightroom's does not (discussion 59, 2026-11-22);
-      unverified, waits on the tester's raw and both exports
+- [ ] Grain rebuilt to be the best there is (the owner, 2026-11-29,
+      who saw light and dark dots, not crystals, at a high Amount and
+      Size). Measured against flat-field scans of four stocks: ours
+      is a sparse field of round signed bumps, a few to a cell,
+      added to the encoded value: excess kurtosis 1.8 to 5.8 where
+      film's is 0.1 to 0.6, channels correlated at 0.93 to 0.99
+      where film's are at 0.17 to 0.64, a tone weight that floors at
+      55% where film falls to 20 to 40%, and, apart from the look,
+      point-sampled below 1:1, so at 25% it keeps 2.8 times the
+      strength averaging gives and turns to pixel noise. No editor
+      has it right at every scale: darktable's and RawTherapee's are
+      one simplex noise through a paper curve, Spektrafilm has the
+      variance law and no texture. The design: a multi-scale
+      Gaussian field with a closed-form pixel-footprint filter,
+      through a mean-preserving level cut in a virtual negative's
+      coverage, three partly correlated layers; staged as field and
+      footprint, tone, color, controls, then a core shared with
+      Spektrafilm. Every edit with grain changes, so a process
+      step. Roughness keeps its field and gets a new meaning.
+      Wants a step-wedge scan or bracketed grey-card scans for the
+      tone curve and the Amount's scale. Report, figures, and
+      scripts in the captures of 2026-11-29, grain-research
 - [ ] Grain in an export made larger than the frame: check that it is
       drawn at the export's size and not scaled with the picture (a
       pixls tester, 2026-11-22); unverified
@@ -243,6 +270,16 @@ the reasoning lives in `docs/notes.md`.
       picture toward the click, on Windows at 1:1 (issue 179); the
       right press's release may never reach the viewport. Unverified
       here
+- [ ] The start again on a refused device (§781, issue 288) seen on
+      the tester's Intel HD 520: real WARP and DX12 were never run.
+      And its cost there: a refused start or two at every launch,
+      since nothing is remembered; a memory that cannot strand a
+      healthy machine is the open design. A rung that kills the
+      process outright still shows no window
+- [ ] On a Mac, the first click in the export sheet opened from the
+      picture's menu goes to the picture and zooms it (issue 281);
+      the panel's Export button is right. Perhaps the same lost
+      release; wants the Mac
 - [ ] A right-click while a menu is open does not close it, on
       Windows (issue 179); unverified here
 - [ ] The native context menu on Windows opens away from the pointer
@@ -424,10 +461,9 @@ licenses, never bundled; a `greycard-ai` crate that core never sees.
       hair alone
 - [ ] People: the solid fill Whole person has, for Top, Hair and the
       other whole-picture parts (§263)
-- [ ] Face recognition to find the same person across outfits and
-      days. Waits on a license search (the strong face-embedding
-      models are mostly non-commercial) and on whether a sidecar may
-      hold a face embedding, which is biometric data (§253)
+- [ ] A People mask's person found across outfits and days by face,
+      from the people confirmed in a shoot (issue 351's third step);
+      the embedding in the index, never a sidecar (§253)
 - [ ] The fill's level match past §447 and §448: the picture's own
       texture read past the window's 32 px margin so a pattern with a
       30 to 45 px period cannot move a correct fill; a contact shadow
@@ -486,13 +522,35 @@ A camera's own profile and look are a picker away, and a chart shot
 makes a new one. This and the library can swap order on what testers
 ask for first.
 
-- [ ] The rest of a phone's DNG (§474, §513): the file's
+- [ ] A Fujifilm DR frame's lift, what §775 left: the masks' models
+      see the frame unlifted; a merge's output and the command line's
+      linear DNG do not carry it; the camera match develops without
+      it, and its pairs at these settings register poorly (discussion
+      247); Reset to Original reads the RAF's head at each history
+      refresh for a frame whose history was trimmed; D-Range Priority
+      and the other makers' modes wait on a file that says by how
+      much
+- [ ] The DR lift measured on real frames (2026-11-30): 18 DR400
+      frames of a GFX 100S II sit 0.06 stops under their camera JPEGs
+      (sd 0.07), flat from shadow to highlight, and the camera's own
+      lift reads 2.0 stops, so the lift stands. Left: DR400 highlights
+      keep their detail but at about 0.8 of the JPEG's local contrast,
+      a steeper top shoulder to try; and that body at ISO 80 to 100
+      (where it writes black 64, not 1024) opens 0.4 stops over its
+      JPEG, cause unknown. No DR200 frame was measured
+- [ ] The rest of a phone's DNG (§474, §513; issue 284): the file's
       `BaselineExposure` applied as our neutral plus its value, once
       the neutral is measured from one Adobe-converted DNG of a
       reference body; the 3 MB ProfileGainTableMap, the phone's local
       tone mapping, most of the gap left to its own picture;
       `WarpFisheye` and `FixVignetteRadial`. Test set: three Pixel 9
-      DNGs
+      DNGs, and one iPhone 12 Pro ProRAW (2026-11-29): since 0.13.0's
+      linearization table it opens 0.45 EV over its preview where
+      0.12.0 opened it 6 EV under; its gain table map (a 6x8 grid of
+      257 levels, lifting shadows one to two stops) and the sky are
+      what is left. A 48 MP ProRAW and a JPEG XL one are unseen:
+      rawler decodes JPEG XL tiles, and asserts where a stream's size
+      and its tile disagree
 - [ ] A DNG's forward matrix dropped when it contradicts its color
       matrix and the file has no profile tables, in place of naming
       CHDK (issue 201); waits on Adobe-converted DNGs to calibrate
@@ -769,6 +827,13 @@ comes across with its ratings and collections.
 - [ ] The RawTherapee sheet: a menu entry back into it for a folder
       already answered, and its frame list laid out lazily rather than
       capped at 200 (§340)
+- [ ] A capture zone from a maker note, what is left (issue 326): a
+      Canon's TimeInfo (0x0035), whose TimeZone seemed to hold the
+      daylight hour already on one R6 II file, so it waits on more
+      files; a Nikon JPEG or HEIF, which takes another path; and a
+      file with OffsetTimeDigitized alone, whose Original should be
+      that and not World Time. A shifted capture time keeps the
+      zone, as below
 - [ ] A time zone shift beside the capture time shift: a "Time zone"
       choice in the sheet that moves the local time and the EXIF
       offset (OffsetTimeOriginal, OffsetTimeDigitized, the XMP date's
@@ -787,7 +852,7 @@ comes across with its ratings and collections.
 - [ ] Lightroom catalog import follow-ups (§337): a catalog row for a
       camera's JPEG beside its raw mapped onto the raw's frame (wants a
       catalog made with JPEGs as separate photos; none held has one); a
-      Flip and the Upright transforms carried, not counted; a camera
+      Flip carried, not counted (the Upright transforms are, §789); a camera
       rule passing some cameras carried once the filter has a union of
       terms; a root guessed from a folder holding part of a shoot
 - [ ] The survey's ends for NEF, ARW, RW2 and DNG (§324): the IFD
@@ -827,6 +892,12 @@ the user.
       selection side by side, the better kept and the next brought in
       against it, until one is left; the winner flagged or rated, the
       rest untouched unless asked
+- [ ] A justified layout, each row's pictures scaled to fill the
+      width, tried in the lightbox first: it shows a chosen few to
+      compare, has no folder tiles and no column for the arrow keys to
+      keep, and wastes the most on a portrait among landscapes. The
+      grid keeps its fixed cells for the reasons §417 gives until the
+      lightbox says whether it is worth their cost (issue 243)
 - [ ] From the lightbox straight to Develop on one of its frames, and
       back to the same lightbox: an outlier seen there adjusted and
       compared again
@@ -839,13 +910,22 @@ the user.
       ranked against them
 - [ ] Suggested keywords from the same embeddings, kept apart from the
       user's own until accepted into the meta section
-- [ ] People: faces found and grouped by a clean-license model, a group
-      named once, a Person facet in the filter bar and a `person:`
-      term, the names written as keywords so other tools see them.
-      Waits on the face-recognition license search (AuraFace's
-      recognizer and SFace the candidates, their training data
-      unasked) and on whether the index may hold a face embedding,
-      which is biometric data; never a sidecar (§253)
+- [ ] People across a shoot (issue 351, a contributor's design and
+      prototype): faces and figures grouped, a review view (cards,
+      suggested duplicates, merge, split, "different", a name), a
+      confirmed name written as a keyword so other tools see it, a
+      Person facet and a `person:` term, and coverage: who has no
+      frame at or above N stars. A model suggests and nothing is
+      written until the user confirms. Face embeddings may be kept in
+      the library index and nowhere else, never a sidecar or XMP
+      (§253): off until turned on for a library, with a Forget faces
+      that deletes them. Merges, splits, and "different" marks are a
+      file a shoot beside the collections, keyed by content hash and
+      box, holding no embedding. First the review view and the
+      decisions on figures and the color signature, with AuraFace's
+      recognizer and SFace measured beside it, not after. The indexer
+      pass and the figure crops' embedding are shared with Search by
+      phrase
 - [ ] A status line and a cancel while Stack bursts reads a big
       root's previews, a minute a card and longer for Fuji
 
@@ -891,6 +971,13 @@ brackets and the panorama to shoot for testing are in
 - [ ] A focus stack's placing tried on real frames at one exposure:
       a tripod, fifteen frames or more, a flat textured target at an
       angle, shot both ways (§746; issue 134)
+- [ ] A focus stack shot on a rail placed by a shift alone: with a
+      fixed objective and the camera moved, every plane is taken at
+      one magnification, so the scale we fit for a breathing lens has
+      nothing to find and can only mislead on frames that are mostly
+      blur. Told from the frames or chosen; waits on a tester's
+      reference stack of 400 to 500 frames with Helicon's results
+      (email, 2026-11-29)
 - [ ] A focus stack of two to five frames, or of coarse steps, placed
       blind to blur: the guard turns most of their links away, and a
       stack that is mostly blur stays 10 px out (§746)
@@ -916,6 +1003,10 @@ brackets and the panorama to shoot for testing are in
       4σ test against the demosaic's correlated chroma noise
 - [ ] A bracket finder: a burst whose EXIF exposures step marked as a
       bracket, so the merge can be asked of a whole card (§523)
+- [ ] A bracketed panorama in one step: the selection's frames
+      grouped into brackets by their exposure steps, each bracket
+      merged, and the results stitched; today each bracket is merged
+      by hand first (issue 246)
 - [ ] A Compress slider in the Light section: the guide plane of §85
       pulled toward mid grey by a strength, so bright regions come down
       and dark ones up together and the texture inside each rides on
@@ -1072,7 +1163,10 @@ clears or a tester asks for it.
       own font collection (§727)
 - [ ] The draft catalogs (de, es, it, ja, ko, nl, pl, pt_BR, zh_CN,
       zh_TW) read by native speakers; each has its glossary and the
-      choices most in doubt listed for the reader
+      choices most in doubt listed for the reader. Spanish first in
+      doubt: "sección" for a section of the develop panel, where a
+      reader expected "herramienta" (a tester, 2026-12-02); changed
+      across the catalog or not at all
 - [ ] Failures as a dialog queue, not a status line: a failed outcome
       today becomes "failed: {message}" in the status bar
       (deliver.rs); a queue of typed errors with a kind, the frame it
@@ -1080,6 +1174,19 @@ clears or a tester asks for it.
       one at a time and never lost under the next status. A sidecar
       that could not be written gets its own recovery sheet (an
       outside review against CalibRaw, 2026-11-02)
+- [ ] The AppImage offering to install its desktop file and icon, as
+      the tarball's `install.sh` does: without one GNOME has nothing
+      to match the window to, shows no icon, and may group it under
+      another program (issue 294)
+- [ ] The learned tools on a glibc older than 2.38: the bundled GPU
+      runtime's `libwebgpu_dawn.so` needs 2.38 where the CPU-only
+      runtime needs 2.27, so Ubuntu 22.04 (2.35) may have no learned
+      tools at all. Fall back to the CPU-only runtime where the
+      bundled one will not load. Reported on 20.04 (issue 294); not
+      tried on 22.04
+- [ ] The hardware greycard needs, said plainly on the install page:
+      the GPU it wants, and what a machine without one gets (issue
+      288)
 - [ ] A Flatpak on Flathub: the AppImage's contents under the
       freedesktop runtime, the GPU, the roots and the model cache as
       portals or holes, the ort dylib and the models fetched into the
@@ -1098,6 +1205,17 @@ clears or a tester asks for it.
       beyond it: a section hidden outright, named layouts of sections
       for a kind of work, and the header's metadata and histogram
       folded as a section is
+- [ ] Sections switched off in Settings: a list of the Develop
+      panel's sections, each shown or hidden, so the panel stays short
+      as more are added (a tone equalizer, a color harmonizer). A
+      hidden section's values still apply to a frame that has them,
+      and the panel says so
+- [ ] Compare on the developed picture and on chosen frames: today
+      it is the camera JPEG's alone and takes the frames that follow
+      the open one; a tester wants the selected frames side by side
+      as edited (email)
+- [ ] A slideshow of the grid's frames with a plain cross-fade (a
+      tester, email)
 - [ ] A click that zooms to 1:1 in Cull's loupe and compare, as it
       does in Develop (asked by a tester); in compare a click chooses
       the frame today, so the zoom needs a gesture of its own there
@@ -1112,7 +1230,7 @@ clears or a tester asks for it.
       toggle shows its difference at once under the wipe instead of
       after the whole chain runs again; two snapshots side by side
       asked for too (pixls, 2026-11-01; issue 107, 2026-11-09; issue
-      100, 2026-11-13)
+      100, 2026-11-13; issue 339)
 - [ ] The curve's backdrop in two corners left by the fix for the
       weighing and the Original: a histogram dispatched under the
       Original can land just after it goes off, and a history row's
@@ -1125,7 +1243,25 @@ clears or a tester asks for it.
       the curve can be set
 - [ ] The crop's overlays: the grid's line count and spacing chosen
       so a line can sit near a horizon; the golden spiral's squares
-      drawn, and a turn of its own for the spiral and the triangles
+      drawn, and a turn of its own for the spiral and the triangles;
+      a color and a weight for the lines, thin and white today and
+      hard to see on a bright picture (a tester, 2026-12-02), the
+      perspective guide's and the level's with them, thin on a dense
+      screen (issue 307)
+- [ ] Other overlays filled only as a frame draws, as the guide's
+      kept line was (issue 307): a mask's picks and boxes when another
+      component row is chosen, and the person boxes when the parts
+      chooser is escaped, may show one event late where no develop
+      follows. Unconfirmed; fill them at the event if so
+- [ ] The perspective guide's two lines kept on the picture with
+      ends to drag, the correction following them, until Done: a
+      line a little off is nudged, not drawn again (issue 307)
+- [ ] Delete on the frame menu, for the frames selected: the Delete
+      key and **Delete selection...** do it today, and a right click
+      is where it was looked for (pixls, 2026-12-02)
+- [ ] The metering mode and the exposure compensation beside a
+      frame's other capture data, and that data in a tooltip over a
+      frame in the Library (a tester, 2026-12-02)
 - [ ] History grouped by tool: a run of steps on one tool folded into
       one line that opens, so the timeline reads clean and nothing is
       lost
@@ -1139,7 +1275,7 @@ clears or a tester asks for it.
       over it, as darktable advises. Waits on a read of the code's and
       the data's licenses, on darktable's module shipping, and on a
       port decision: GPU, and at what cost per frame. Asked 2026-10-18,
-      and again as a user request
+      and again as a user request (issue 255)
 - [ ] The work-area fit (§500) tried on the Mac with a large and a
       side Dock and on Windows with a task bar at the top and two
       monitors of different scale; built from the sources, not run
@@ -1151,13 +1287,6 @@ clears or a tester asks for it.
 - [ ] "Write the XMP, then the sidecar" is written four times:
       `write_file`, culling's unreject, the batch save, and sync
       (§720)
-- [ ] A cancel token through the develop: the worker drops a stale
-      result by generation but never interrupts the develop making
-      it, so a big frame or an export batch runs to the end after
-      the user has moved on. Core's develop takes a stop flag checked
-      between stages, the worker sets it when a newer request
-      supersedes, and the export queue's cancel sets it too. An
-      outside review asked 2026-10-19
 - [ ] A size report in CI: the files and functions over a line count,
       printed on every run and compared with master's, as a report
       and not a gate, so growth is seen when it happens; the five
@@ -1181,12 +1310,8 @@ clears or a tester asks for it.
       turns hue with one; the op in AgX's place takes about 5% of
       chroma from saturated colors with no look at all. Left as it is
       until a frame of the owner's clips under a look
-- [ ] Export to an ICC profile the user loads, matrix or table
-      (discussion 193)
-- [ ] ProPhoto as an export color space, beside sRGB, Display P3,
-      Rec.2020, and Adobe RGB (§20; a pixls tester, 2026-10-22;
-      discussion 193); the
-      viewport shows the chosen one since §42
+- [ ] Export to a table (LUT) ICC profile the user loads; a matrix
+      profile is in (discussion 193)
   - ProPhoto as a working space: no (§84). It stays an output space and
     an intermediate inside the operations defined in it
 - [ ] A scene mode for the R, G and B curves: the color curves on
@@ -1225,9 +1350,12 @@ clears or a tester asks for it.
       developed preview the thumbnails keep so it costs no second
       develop; a frame menu entry and a key to pin the current frame,
       the compare's split, replaced by pinning another, cleared by the
-      key again, kept across frame changes and not across runs. The
-      full version, the reference redeveloped at the viewport's size
-      and following a proof, waits for someone to ask
+      key again, kept across frame changes and not across runs; the
+      frame's own Original as the reference too, for a before and
+      after side by side. Asked for to match color and exposure
+      across frames (issue 339; pixls, 2026-12-02). The full version,
+      the reference redeveloped at the viewport's size and following
+      a proof, waits for someone to ask
 - [ ] The UI scale changed live, without a restart: the scale-changed
       event dispatched on the open window, then every cached size
       checked (the window fit, the strip's row heights, the viewport
@@ -1253,6 +1381,23 @@ clears or a tester asks for it.
       to move the shape off the frame's middle, as darktable has and
       Lightroom has not; the center kept as fractions of the frame so
       it sits on the crop
+- [ ] Report a bug's order on a Mac, unverified: the log's folder now
+      opens first and the form last (issue 301), but Finder may still
+      come forward after the browser; one click on a Mac tells
+- [ ] The CPU-only ONNX Runtime's download cut from 139 MB to the
+      one library: the NuGet package's entries fetched by range, which
+      wants a second path through the store's resume and budget (§778)
+- [ ] `onnxruntime-intel-mac.yml` clones microsoft/onnxruntime, gone
+      from GitHub since 2026-11: the Intel Mac library attached to our
+      release still serves, but it cannot be made again until the
+      source has a home
+- [ ] The white balance's Auto button showing the preset last chosen
+      from its menu: a tester took the menu for a drop-down and saw
+      it "restore to Auto" (pixls)
+- [ ] A Fast fill losing the device on an integrated Radeon (RADV
+      Renoir, 27 GiB unified): lost 4.5 s into the UNet's run, the
+      fill left unmade; whether a tiled decoder or a UNet not kept
+      open avoids it is not known (pixls, a tester's log)
 - [ ] Report a problem fills in the CPU on Windows on ARM and on ARM
       Linux, where it is left empty (the registry; no model name in
       `/proc/cpuinfo`)
@@ -1426,8 +1571,12 @@ clears or a tester asks for it.
       becomes what a develop waits on
 - [ ] The noise estimate on a frame of texture with no flat area, on
       any mosaic (§331)
-- [ ] The capture sharpen's radius measured from an X-Trans mosaic
-      (§322)
+- [ ] The X-Trans demosaic blended with a plain one where the picture
+      is flat, as the Bayer dual does: flat noise reads axis-aligned
+      on X-Trans (0.72 to 1.09 against Bayer's 1.5 to 1.8), a faint
+      maze. Measured in an experiment: the anisotropy gone, 0.2 to
+      0.85 s a develop, edges 1 to 4% softer. Deferred: it is not what
+      testers see in texture, which is the sharpen (discussion 264)
 - [ ] The X-Trans denoiser, what is left (§731): fp16 copies for Core
       ML, and a tier's fetch taking only the network a library needs
 - [ ] A merge of X-Trans frames under the learned denoiser tried on a
@@ -1436,7 +1585,16 @@ clears or a tester asks for it.
 - [ ] A GPU X-Trans demosaic, if the CPU's 0.6 s on 40 MP becomes what
       a develop waits on (§322)
 - [ ] Per-camera hot pixel defect map. Waits on a place for per-camera
-      data and a way to take dark frames in (§13s)
+      data and a way to take dark frames in (§13s). It is the only
+      sound cure for defects that come in pairs, a site and the one
+      above or below it of another color: about 170 pairs on a 45 MP
+      frame at ISO 6400 reach the learned denoiser and leave colored
+      specks (issue 269). In one frame a pair cannot be told from a
+      sharp star split between two sites; a rule that repaired pairs
+      was built and taken back for that, and
+      `a_sharp_point_split_between_two_sites_stays` holds the line.
+      A map could also be built with no dark frame, from sites that
+      stand out in the same place across a shoot's frames
 - [ ] A per-photo switch for the hot pixel repair in the edit schema,
       since a misfire (a colored point light one site across on busy
       texture) has no escape in the editor; only the CLI turns it off
@@ -1462,7 +1620,13 @@ clears or a tester asks for it.
       machine for the converter
 - [ ] Nikon High Efficiency in the published builds: the JPEG XS
       patent pool charges per copy and exempts nothing (§176); the
-      macOS system decoder is the one way around it
+      macOS system decoder is the one way around it, and a slim one:
+      Nikon's stream departs from the standard (vendor bytes in its
+      capabilities, a longer picture header, three bytes a component)
+      so a conforming decoder should refuse it, and would return the
+      four components, not the mosaic; Apple's RAW engine, if it
+      opens the file, gives a developed picture with no mosaic. A
+      probe to run on a Mac is kept in the captures of 2026-11-29
 - [ ] Canon Dual Pixel RAW's second image read for highlights: it is
       one half of each pixel, a stop darker, so the first stop over
       the clip is measured where the summed image clipped. rawler
@@ -1473,6 +1637,16 @@ clears or a tester asks for it.
       and eased where the picture is out of focus (parallax). CR2
       ignores the index. Wants frames with blown highlights; RawDB
       has R7 dual files (discussion 59, 2026-11-14)
+- [ ] The learned denoiser on a camera-merged raw (an Olympus or OM
+      System High Res Shot, marked by maker-note tag 0x0804): the
+      merge leaves noise correlated across neighboring sites of a
+      color (0.3 to 0.5 at one step), which the model was never
+      trained on and keeps as texture, removing 12 to 60% where an
+      ordinary frame loses 75 to 85%; our noise measure also reads
+      two to three times low on it, a symptom of the same. Denoising
+      a 2x2-binned mosaic and bringing it back removed over 90% in a
+      trial; the other way is weights trained on correlated noise.
+      The profiled denoise copes better meanwhile (issue 278)
 - [ ] The profiled denoise on a picture (a JPEG, a TIFF): it works on
       RGB where the learned tier wants a mosaic, so a picture could
       have it, luma and chroma both; the section says "raw only"
@@ -1491,8 +1665,6 @@ clears or a tester asks for it.
       Windows SDK's; the notices say whose it is and no more (§660)
 - [ ] cargo-about from a pinned prebuilt binary where one exists, in
       place of a build from source behind a cache (§660)
-- [ ] cargo-deny over the tree: advisories and bans beside the
-      licenses cargo-about checks (review, 2026-11-11)
 - [ ] Split symbols kept for each release, so a stripped build's
       backtrace can be named (review, 2026-11-11; the read-only tokens
       and SHA256SUMS are §657)
@@ -1504,14 +1676,40 @@ clears or a tester asks for it.
       into the sidecar; an Immich in a container over a copied shoot
       (§195)
 - [ ] A post-export command in an export preset, run with the exported
-      paths, so `immich upload` (or any other tool) takes the developed
-      picture; the destination folder for a watched library is the
+      paths, so `immich upload` (or any other tool, a Flickr uploader
+      among them: issue 265) takes the developed picture; the destination folder for a watched library is the
       pool's naming-and-destination item. Waits on the XMP check (§195)
-- [ ] Edit in, the rest of it (§499, §577): a raw-first tool (PureRAW,
-      Photo AI) given the raw and its DNG offered in place; the edited
-      TIFF's watch kept while the file is listed rather than an hour.
-      Try the Mac and Windows launches on the machines first.
-      Asked for again with DxO PureRAW as the case (issue 208)
+- [ ] Edit in, the rest of it (§499, §577): a raw-first tool's DNG
+      taken back and offered in place (PR 323; the raw's hand-over
+      landed as PR 322); the edited TIFF's watch kept while the file
+      is listed rather than an hour. Try the Mac launch on the machine
+      first: nobody has run PR 322 there, and an app already running
+      gets none of the arguments (issue 208)
+- [ ] Edit in on the picture itself, for a TIFF, PSD, JPEG, or PNG:
+      a second entry an app, chosen at each send and never a
+      setting, that hands over the file and no copy, so layers stay
+      and a print makes no file (discussion 324, issues 345 and 346;
+      Lightroom's Edit Original). The other app writes, we never do;
+      its save shows through the watch Edit in has. Never for a raw.
+      Our edit is not in what the app sees and still lies over what
+      it saves, which the entry must say; the words are the user's
+- [ ] Defringe's Radius, and the manual capture sharpen's, counted in
+      the sensor's own pixels on a camera's High Res merge: the merge
+      holds each photosite in 1.57 pixels a side, so a fringe is that
+      much wider and Radius 2 reaches less of it (measured: 71% of
+      the purple left against the single frame's 53%, and 53% at
+      2 x 1.57). The radius times the merge's pixels a photosite; no
+      other frame changes, a merge already edited gets stronger
+      (issue 355). Apart from it, a fringe wider than Radius 5
+      reaches, as that frame's lens makes on either file
+- [ ] A DNG from a raw pre-processor that has corrected the lens,
+      corrected again by our profile: PureRAW 6 warps for distortion
+      (0.5% at the corners of six M11 frames) and says so nowhere in
+      the file, only who wrote it (Software) and that it is linear.
+      Start such a frame with the Lens section off, the choice still
+      the user's; waits on a frame converted with the tool's optical
+      corrections off beside one with them on, to see whether anything
+      tells the two apart
 - [ ] A plugin protocol, after 1.0 and only on demand: an executable
       given a rendered file or a mask over JSON on stdin and stdout, a
       process boundary rather than in-process code, so a plugin's
@@ -1521,11 +1719,27 @@ clears or a tester asks for it.
 
 #### Nice-to-have
 
+- [ ] A loupe over the picture, as Aperture had: a round glass that
+      follows the pointer over the fitted picture or a tile, at a
+      magnification the user picks, for checking focus and noise
+      without zooming the whole view (pixls, 2026-11-29)
+- [ ] What a tile says under its picture chosen by the user: the
+      size in pixels, shutter, aperture, ISO, lens, as Lightroom's
+      grid view options have them (pixls, 2026-11-29)
+- [ ] Sample points kept on the picture: a click pins a point, one or
+      several, and its values follow every edit, in a unit the user
+      picks (percent, 8-bit sRGB, lightness), as RawTherapee's
+      lockable color picker has them. The histogram's readout follows
+      the pointer only today. Asked for to set a grey wall to a known
+      value when photographing artwork (issue 277)
 - [ ] Flexible dual monitor support; color management per display.
       Testers' first version (discussion 235, 2026-11-28): a second
       window with the open picture alone, its own zoom and pan, the
       crop's handles on the main window and the result on the second;
       later the grid, the lightbox, or a reference photo there
+- [ ] The Navigator shows the cropped result while the crop frame is
+      dragged, a second size to judge it by, as Lightroom does (issue
+      275, 2026-11-29)
 - [ ] The crop frame easier to take hold of: an edge is grabbed along
       its whole length today, but a tester found only the corners
       (reddit, 2026-11-14); measure the edges' reach, widen it, and
@@ -1560,9 +1774,43 @@ clears or a tester asks for it.
       2.9 GB file) runs on the CPU in 5 to 10 GB of RAM, 37 dB from
       fp32, minutes a fill, and on a 6 GB card at full speed inside
       both parity floors; 4-bit fails them. A CPU branch in `Remove`
-      with a RAM check, and the file in the registry (issue 153)
-- [ ] A crop copied to other frames, and the crop's numbers shown so
-      one can be typed (discussion 59, 2026-11-12; issue 221)
+      with a RAM check, and the file in the registry (issue 153;
+      asked for again on a 4 GB card, issue 316)
+- [ ] The window's loan (§786), what is left: an export from the
+      window lending as a removal does; the loan kept over a slider
+      move or a stroke where it now goes back and out again; and the
+      figures from a real 8 GB card. Waits on the reporter of issue
+      310
+- [ ] The crop's numbers shown so one can be typed (discussion 59,
+      2026-11-12; issue 221). And what §782 left: a frame whose crop
+      was not laid named in the status line, which waits on its words
+- [ ] A Lightroom Classic 16 catalog read: its schema is not one of
+      the two we take, so the import's button stays off (issue 268);
+      wants the schema number from a log and a small catalog made by
+      16 to compare against 15.5's
+- [ ] The window told from another app's by GNOME: one tester's
+      shows Remmina's icon and is grouped with it (issue 294, Ubuntu
+      20.04 on Wayland); how it was installed and started not yet
+      known
+- [ ] An export's "If it exists" gains Overwrite if changed, skipping
+      a frame not changed since its last export, as darktable has it
+      (issue 293, PR 338). With the Name's folders (§792) the Name
+      wants the date's parts as tokens, `{yyyy}`, `{mm}`, and `{dd}`
+      as the import has them, for a year and month tree (issue 297)
+- [ ] A new frame read off the card once at import: its probe maps
+      and reads the whole ORF or NEF, then the copy reads it again; a
+      TIFF-directory head for the probe, or the probe taken from the
+      landed copy (found with issue 317)
+- [ ] A touchpad's pinch zooming the picture, and its sideways scroll
+      panning it, on GNOME Wayland: one tester's pinch does nothing
+      and the scroll pans up and down only (issue 296, Ubuntu 20.04);
+      Ctrl with the scroll zooms. Unverified here
+- [ ] A radial mask's outline drawn where it acts under a keystone:
+      it assumes square axes, so its far side is off at a strong
+      tilt; wants the ellipse mapped through the perspective (found
+      at issue 291)
+- [ ] A mask renamed by a double-click on its row in the list; today
+      only by the name field of its section (issue 285)
 - [ ] A crop's History row says its size, "Crop (2400 x 1799)", so
       one crop step is told from another (issue 221, 2026-11-28)
 - [ ] A question to answer: what a middle click's sync should do
@@ -1627,13 +1875,20 @@ clears or a tester asks for it.
       (§751)
 - [ ] Dot Gain 20% as a grey export space, once its curve is compared
       with the profile it is named after (§751)
-- [ ] A Depth mask: a feathered range, with the Luminance mask's
-      controls, over a depth map a model estimates, and a phone's
-      embedded depth where the file carries one (issue 217). The map
-      is what a depth blur needs too
+- [ ] A Depth mask: built over a depth map a model estimates
+      (Near, Far, and their fades), and hidden until its model is
+      hosted: the registry's two URLs want their commit and DEPTH
+      moves from UNLISTED to MODELS. Waits on where the weights
+      live. Still to build: a phone's embedded depth where the file
+      carries one (issue 217). The map is what a depth blur needs too
+- [ ] A plain blur: a Gaussian blur slider in a mask and in Develop,
+      for softening a background by hand (a tester, email)
 - [ ] Lens blur: a blur by depth with a chosen focus distance and
       aperture, highlights opening into the lens's discs, over the
-      Depth mask's map
+      Depth mask's map; asked for by a tester for portraits, in
+      Develop or under a mask (email, 2026-11-29)
+- [ ] A panorama from pictures (JPEGs, TIFFs), not raws alone, for a
+      set whose raws are gone (a tester's email, 2026-11-29)
 - [ ] Maybe: a Fill painted but not generated kept in the sidecar, as
       a row in the list marked not made, so its strokes survive a quit;
       build it if strokes lost at quit are missed
@@ -1733,7 +1988,7 @@ clears or a tester asks for it.
       inversion a stage of its own before the tone tools, so Highlights
       still lightens the highlights of the positive; swapping the
       black and white points, as C1 and Lightroom make one do, turns
-      every slider round (reddit, 2026-10-31)
+      every slider round (reddit, 2026-10-31; issue 244)
 - [ ] The Finder's reopen of a running greycard (a Dock click with
       the app open) brought to the running window; it comes as an
       Apple event winit does not deliver (§504)
@@ -1815,13 +2070,18 @@ clears or a tester asks for it.
       leaving the color; kin to the master curve on a norm
       (discussion 59, 2026-11-09). Asked for again as the stand-in
       for darktable's tone equalizer, with more bands than Light's
-      three (reddit, 2026-11-23)
+      three (reddit, 2026-11-23); a per-band equalizer preferred to
+      the curve (discussion 59, 2026-11-30)
 - [ ] A learned denoiser's answer the same fresh and from its disk
       cache: the cache's 16-bit store rounds it, so a first develop
       and a later one differ by up to 6 levels of 255 in the shadows;
       the fresh answer through the same rounding, or floats in the
       cache. Changes one path's pixels: the owner's call (§761's
       timing, 2026-11-28)
+- [ ] Every cache cleared from Settings, as the thumbnails' is: the
+      denoiser's kept results (linear DNGs, up to 8 GB), saved masks,
+      and fills, each with what it holds and a Clear; a tester asked
+      for the denoiser's to go after an export (pixls)
 - [ ] The denoiser's disk cache sized for a shoot: 8 GB holds about
       70 frames at 45 MP, so an export of 300 runs the network again;
       and its write off the export's path
@@ -1842,19 +2102,27 @@ clears or a tester asks for it.
 - [ ] The IPTC fields kept per frame in the sidecar and written into
       exports, GPS with them (issue 106, 2026-11-09; the author and
       the copyright for every export are §652 and §658). The fields
-      asked for: title, headline, caption, copyright, usage terms,
-      copyright URL, creator, and the creator's address, email, and
-      web address; and by a second tester the location (city,
-      country, sublocation), the model's name and age, and the model
-      and property releases (2026-11-15). Open: the whole IPTC Photo
-      Metadata Standard, or a chosen set
+      asked for and not yet in (the caption and the location are):
+      headline, usage terms, copyright URL, creator, and the
+      creator's address, email, and web address; and by a second
+      tester the model's name and age, and the model and property
+      releases (2026-11-15). Open: the whole IPTC Photo Metadata
+      Standard, or a chosen set
 - [ ] Keywords written into exports (`dc:subject`), and a `{title}`
       token in the export's Name; open: what the token is for a frame
       with no title (discussion 147, 2026-11-28)
-- [ ] The time of day in a name: `%H`, `%M`, and `%S` in
-      `{date:FMT}`, for the import's Name and the export's, so files
-      from several cameras sort by time in a file manager (issue 223,
-      2026-11-28)
+- [ ] The camera's rating taken again on request, for frames that
+      already have a sidecar: one action over a selection, which a
+      photographer who rates in camera after a first look asked for;
+      and a camera's rating read from a JPEG as from a raw
+      (issue 276, 2026-11-30)
+- [ ] The camera's stars, what §776 left: with sidecars off and a
+      library from before, a row that a sidecar or XMP rates has its
+      raw's head read at every listing, which a pass reading every
+      empty row once would end; a frame with neither row nor sidecar
+      has its head read twice, for the stars and for a lift (§775),
+      which one read in core could serve; a load that read the stars
+      does not hand them to the index
 - [ ] An XMP greycard has not read, meeting a rating given here: it
       is laid over the rating whatever was set (§124); fill only what
       was never set here, by the stamps and no clock. And a frame
@@ -1870,14 +2138,24 @@ clears or a tester asks for it.
 - [ ] A Monochrome look fitted before 0.12.0 is a color table and is
       never offered a refit: flagged in the Camera match sheet where
       its group now reads as monochrome (issue 232)
-- [ ] A first pass over a share with Lightroom XMPs beside its raws
-      takes about a second a frame: the take is serial after a
-      parallel read, and reads the XMP four or five times and probes
-      the raw twice; take inside the read-ahead (issue 231)
-- [ ] A bare mount point told by its device (a network root whose
-      device is its parent's), not by an empty folder: a watcher's
-      or the window's folder pass under one still marks its frames
-      missing (issue 231)
+- [ ] A root on a bare mount point dimmed in the window: its look
+      has no connection to the library's recorded mount points
+      (§771, issue 231)
+- [ ] The frame count a run's first two minutes log every ten
+      seconds taken out again, or kept to the first span. Waits on
+      issue 328
+- [ ] A root looked at again (§787), what is left: a read that
+      never returns, a root offline at launch, files failing one by
+      one, and a disk that drops while nothing reads it. The log
+      from issue 329 showed none of these (§788)
+- [ ] The parts masks kept by a file's content hash alone: a save
+      from another app that leaves the hash as it was (the same
+      length, a change past the hashed head) finds the old masks,
+      as the edit's pictures did before 0.14.0
+- [ ] The window's status kept as the root it is for, not as text,
+      so two roots of one name do not take each other's words back;
+      and the window's own folder pass set aside told as a root's
+      is (§788)
 - [ ] **Read again**, in a root's menu, asks for a pass over it; a
       slow share said in softer words than "isn't reachable"; a
       second look before a root's tiles are dimmed (issue 231; the
@@ -1894,26 +2172,25 @@ clears or a tester asks for it.
       only once it is chosen in the list; and the source set by a
       second click after the repair is placed, as a tester asked
       (issue 233)
-- [ ] A mark on a grid or strip tile whose picture is behind its
-      edit, from queued until the new picture shows, and another
-      where making it failed (issue 239); with it, which picture a
-      tile shows: the camera's preview, the develop, or the
-      companion JPEG (issue 240). Check first that pasted frames
-      near the screen are remade without being opened (§452): a
-      tester's recording shows them waiting
-- [ ] A changed Scale said when Done takes it: the note under Scale
-      shows only while the sheet is open, and Done closes it
-      (issue 241); the live change above ends the need
 - [ ] The pick, reject, and unflag keys rebindable in Settings >
       Keys, their Shift forms following (discussion 59, 2026-11-28)
-- [ ] A running export shown in one place in every view, with a bar
-      and its count: the grid has a small line near the top and the
-      loupe a bar elsewhere, and a tester lost it switching views;
-      the same place for other long jobs (issue 242)
+- [ ] Other long jobs shown where a running export's card is
+      (issue 242)
+- [ ] An export's History record matched by the state's id, not by
+      the edit as shown: a frame turned after it was queued gets no
+      record today (history-step-back's reviews)
 - [ ] A relight: directional light placed over the Depth mask's map
       (pixls 61420, 2026-11-28)
 - [ ] The Sony ILX-LR1 opened: not in rawler's camera table, the
       sensor the a7R V's; upstream (issue 230, 2026-11-28)
+- [ ] Point color, as Lightroom's Color Mixer has it: a color picked
+      from the picture with a dropper, then its hue, saturation, and
+      luminance shifted, with the range it reaches set on each of the
+      three (how wide a hue, how saturated, how bright) and shown as
+      a mask while it is set; several points on one frame. Finer
+      than the mixer's eight bands: one skin tone or one sky without
+      its neighbors. A color-range mask does the picking already
+      (the owner, 2026-11-29)
 - [ ] A color harmonizer: hues pulled toward a chosen harmony, as
       darktable's (discussion 147, 2026-11-28)
 - [ ] The guide as a PDF with each release (discussion 59,
@@ -1959,9 +2236,6 @@ clears or a tester asks for it.
       the width of F's mat a setting (discussion 59, 2026-11-10)
 - [ ] White balance presets from the camera's own, where a maker
       note carries them (Canon, Nikon), under the fixed six (§636)
-- [ ] Remove from a collection in any view: the frame menu lists the
-      collections the frame is in, not only the open one (discussion
-      59, 2026-11-15)
 - [ ] A saved filter switched on and off from the left pane for
       whatever is open, without the filter bar showing; today a smart
       collection opens the place it was saved from. Covers "raws
@@ -1974,8 +2248,14 @@ clears or a tester asks for it.
       (discussion 59, 2026-11-23)
 - [ ] A panorama's alignment adjusted by hand where the fit is
       slightly off (discussion 59, 2026-11-23)
-- [ ] Printing: layout, margins, and the printer's ICC profile
-      (discussion 59, 2026-11-23)
+- [ ] A Print module, asked for often: a page with its paper size
+      and margins, one picture or a grid of them (a contact sheet)
+      with cells and gutters, each fitted or filled; the printer's ICC
+      profile and rendering intent, with a soft proof of the result on
+      screen and its out-of-gamut colors marked; sharpening for the
+      print's size and paper; saved layouts; sent to the system's
+      print dialog, or written as a PDF or a JPEG at the printer's
+      resolution for a lab (discussion 59, 2026-11-23, and since)
 - [ ] A large generative fill beside film grain: scaled into the
       1024 window and back, it comes out softer than the scan around
       it (discussion 59, 2026-11-23)
@@ -2024,27 +2304,33 @@ clears or a tester asks for it.
 - [ ] Clear history, what is left (§760): on every selected frame;
       and a copy that synced between a clear and its Undo keeps the
       steps cleared (discussion 167)
-- [ ] More grain: a higher ceiling than Amount's 100%, and a
-      roughness control (issue 169)
 - [ ] Detail by scale, as RawTherapee's Wavelet Levels and ART's
       Local Contrast curve have it: contrast per detail size past
       Texture, Clarity, and Structure's three fixed bands
       (discussions 45 and 161)
-- [ ] Straight strokes for the repair brushes, and a click then a
-      Shift+click joined by a line; Shift on a drag pans today, so
-      the two share the key (issue 177)
 - [ ] Past 1:1 a block straddling a turned or perspective source's
       edge shows part canvas and part the clamped edge color, where
       the export has nothing (found reviewing issue 180)
-- [ ] A look named by its file, not the .cube's TITLE, and the looks
-      folder read with its subfolders, shown as a tree (pixls,
+- [ ] A look named by its file, not the .cube's TITLE (pixls,
       2026-11-18; issue 224)
+- [ ] The walk of the looks folder off the window's thread: it runs
+      at each open of LOOK (§790)
+- [ ] A looks folder holding a `Fitted` of the user's own, on a file
+      system that ignores case (Windows, macOS): the shared folder
+      check compares names by case, so every fit is refused with
+      "permission denied" (found reviewing §793). The check should
+      compare as the file system does
 - [ ] A relative sync: the change, not the value, applied across the
       selected frames (issue 106)
 - [ ] Canon headroom (§716) on more bodies and ISOs: the 850D at ISO
       100 holds 0.45 stops and waits on a bracket to show that band
       linear; any other CR3 body needs a frame blown in every channel
       a shutter and ISO
+- [ ] What §777 left of the rawler pin: a 12-bit NX1 SRW takes the
+      14-bit white and opens two stops dark (upstream has the 12-bit
+      mode for the NX500 alone; no sample); a Fujifilm Super CCD raw
+      is refused, its staggered layout not handled; tungsten frames
+      on the bodies with new matrices unmeasured
 - [ ] Light above the declared white on other makers, small and
       unproven (survey, 2026-11-20): Sony A7R V 0.10 stops at ISO 640,
       Nikon Z6III 0.05 (lossy HE frames only), OM-5 0.04; each waits
@@ -2052,13 +2338,18 @@ clears or a tester asks for it.
       0.011 stops under its white (the format's maximum, rawler has no
       entry): the clip flag still catches them, by 0.27% at the
       closest; a measured white upstream would make the margin honest
-- [ ] Leica in camera match: the film style read from an M's DNG
-      (`Maker::Leica`; the maker note's tags are unnamed until frames
-      in each style say which is which), fitted against its JPEG or
-      the full-size preview the DNG carries. Six M11 frames in one
-      style laid 0.4 to 0.5 stops under our default, the color
-      already close. Waits on a frame or two in each style, to
-      name the tags (2026-11-19)
+- [ ] A camera match's registration, what §783 left: a scale outside
+      the search (a copy cropped 12% passes on a third of frames; a
+      panorama's frames register 1% off), which a wider scale range
+      would cure; no pair rejected by the fit itself; the
+      point-sampled resize in the search aliases a 40 MP JPEG
+- [ ] Leica in camera match, the rest: other bodies than the M11
+      (an M11-P, M11-D, SL3, or Q3 frame in two styles would say
+      whether their notes read the same), and a film style's Contrast
+      and Saturation, which the file gives only as lower or higher:
+      Saturation scaled chroma by about 13% a step and Contrast was an
+      S-curve on one scene, so both could ride on one fitted look
+      (§774)
 - [ ] DNG previews, what is left: JPEG XL, tiled, and 9 to 16 bit
       previews are passed over for the next one; a preview is read
       with the whole file in memory (65 MB at 60 MP), where the IFD
@@ -2118,6 +2409,13 @@ release when the wait clears.
 
 #### Upstream
 
+- [ ] Slint's plugin for coding assistants tried once it ships in a
+      release (slint-ui/ai-plugins, announced 2026-11-30, its docs
+      still unreleased): a skill for `.slint`, and a server inside
+      the running window that reports the accessibility tree and
+      takes input, which our snapshot and key runs cannot. Waits on
+      the Slint version it needs; the server behind a cargo feature,
+      off in a release, and only ever on a private session bus
 - [ ] A merged DNG's embedded preview past 1024 px: rawler's
       `DngWriter::preview` shrinks anything wider to fit 1024x768, by
       nearest neighbor; wants a size in dnglab's writer, then a pin

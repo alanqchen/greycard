@@ -444,6 +444,10 @@ msgid "Show filmstrip"
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
+msgid "Cancel"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
 msgid "Search apps"
 msgstr ""
 
@@ -499,10 +503,6 @@ msgstr ""
 
 #: crates/greycard-slint/ui/kit/tray.slint
 msgid "excluded"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/archive-rejects-sheet.slint
-msgid "Cancel"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/archive-sheet.slint
@@ -1249,6 +1249,10 @@ msgid "TIFF 16-bit"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/deliver.slint
+msgid "TIFF 8-bit"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Quality"
 msgstr ""
 
@@ -1295,6 +1299,10 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Overridden by Output sharpen when enabled on a photo."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+msgid "From a file..."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -1628,6 +1636,10 @@ msgid "GRAIN"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
+msgid "Roughness"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
 msgid "Type"
 msgstr ""
 
@@ -1833,6 +1845,10 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Remove from queue..."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Go to folder"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
@@ -2103,13 +2119,11 @@ msgstr ""
 msgid "Vignetting"
 msgstr ""
 
-#. Lens section: the switch for the chromatic aberration measured on the raw
 #. and corrected automatically
 #: crates/greycard-slint/ui/panel/lens.slint
 msgid "Auto chromatic aberration"
 msgstr ""
 
-#. Lens section: the automatic chromatic aberration switch's hover text
 #: crates/greycard-slint/ui/panel/lens.slint
 msgid "Measured on the raw. While on, the profile's stands down."
 msgstr ""
@@ -2245,6 +2259,10 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "People"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Depth"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -2438,6 +2456,10 @@ msgstr ""
 msgid "More"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "This mask could not be made. Click to try again."
+msgstr ""
+
 #. Brush: what a stroke does
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Add"
@@ -2474,6 +2496,24 @@ msgstr ""
 #. Luminance range: the fade at the light end
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "High fade"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Near"
+msgstr ""
+
+#. Depth range: the fade on the near side
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Near fade"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Far"
+msgstr ""
+
+#. Depth range: the fade on the far side
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Far fade"
 msgstr ""
 
 #. Color range: the button that reads a color off the picture
@@ -2861,6 +2901,18 @@ msgstr ""
 #. Retouch section: makes the Fill's painted strokes
 #: crates/greycard-slint/ui/panel/retouch.slint
 msgid "Generate"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/retouch.slint
+msgid "This fill could not be made. Click to try again."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/retouch.slint
+msgid "This fill waits for its model. Click to fetch it."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/retouch.slint
+msgid "This fill cannot be made on this machine."
 msgstr ""
 
 #. Fill: another variation of the fill
@@ -3296,7 +3348,6 @@ msgstr ""
 msgid "Auto chromatic aberration on new edits"
 msgstr ""
 
-#. Settings, Editing: the hover text of the switch for a new edit's
 #. automatic chromatic aberration correction
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid ""
@@ -3327,6 +3378,38 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "EXPORT"
+msgstr ""
+
+#. Edit in: the name an app goes by, blank for its own
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Name for {}"
+msgstr ""
+
+#. Edit in: what an app is handed, a rendered TIFF or the raw itself
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Raw"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Hand the app the frame rendered with its edit, as a 16-bit TIFF"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Hand the app the raw itself, for a tool that develops raws, such as PureRAW"
+msgstr ""
+
+#. Edit in: the arguments an app is started with; {file} stands for the files
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Arguments for {}"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "A desktop entry takes no arguments"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Arguments; {{file}} for the files, else they come last"
 msgstr ""
 
 #. Export presets: the button that adds one
@@ -3440,8 +3523,8 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
 msgid ""
-"Crop and retouch are never copied. Camera profiles only apply to the same "
-"camera model. Individual settings leave the rest of their section unchanged."
+"Retouch is never copied. Camera profiles only apply to the same camera "
+"model. Individual settings leave the rest of their section unchanged."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
@@ -3655,6 +3738,26 @@ msgstr ""
 #. Spoken by a screen reader for a thumbnail: its label
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 msgid "purple"
+msgstr ""
+
+#. A thumbnail's tip: the picture is made from the frame's edit
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "Showing the edit"
+msgstr ""
+
+#. A thumbnail's tip: the picture is the camera's own preview
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "Showing the camera preview"
+msgstr ""
+
+#. A thumbnail's tip and badge: making the picture from the edit failed
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "The edit's picture could not be made"
+msgstr ""
+
+#. A thumbnail's tip and badge: the picture from the edit is on its way
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "The edit's picture is being made"
 msgstr ""
 
 #. Spoken by a screen reader: a thumbnail's badge
@@ -4010,11 +4113,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
 msgid "unflagged"
-msgstr ""
-
-#. Filter bar: the kind chip for raws
-#: crates/greycard-ui/src/filter.rs
-msgid "Raw"
 msgstr ""
 
 #: crates/greycard-ui/src/filter.rs
@@ -4628,6 +4726,11 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Keyboard shortcuts"
+msgstr ""
+
+#. Not on a Mac (`NOT_MAC`).
+#: crates/greycard-ui/src/keys.rs
+msgid "Quit"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -6250,6 +6353,12 @@ msgid ""
 "Smart collections can only be saved from a folder view, not a collection."
 msgstr ""
 
+#: crates/greycard-ui/src/panel/collections/tests.rs
+msgid "Remove {n} frame from {}"
+msgid_plural "Remove {n} frames from {}"
+msgstr[0] ""
+msgstr[1] ""
+
 #. Two lines that say nothing: the same line twice, or a
 #. pair crossing at the center. Keep the tool in hand
 #. rather than setting a wrong angle silently.
@@ -6537,6 +6646,10 @@ msgid "learned: not on this graphics card"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
+msgid "learned: failed to run"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/deliver.rs
 msgid "{bits}-bit {kind} read as {space}; already rendered"
 msgstr ""
 
@@ -6567,6 +6680,7 @@ msgstr[1] ""
 msgid "{name} skipped (AI removal requires a GPU)"
 msgstr ""
 
+#. WORDING PENDING the user's approval. Why is the log's.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} skipped (AI Fill failed: {why})"
 msgstr ""
@@ -6591,7 +6705,7 @@ msgstr ""
 msgid "{name} found on {provider} in {seconds} s"
 msgstr ""
 
-#: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/deliver.rs crates/greycard-ui/src/panel/mask.rs
 msgid "mask: {message}"
 msgstr ""
 
@@ -6738,6 +6852,7 @@ msgid "nothing is exported"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/edit_in.rs
 msgid "not exported: {why}"
 msgstr ""
 
@@ -6756,6 +6871,10 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "not exported: {why}; {failed}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/deliver/tests.rs
+msgid "Stopping..."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/edit.rs
@@ -6777,6 +6896,38 @@ msgstr ""
 #. The adjustments list: the whole-picture row above the masks
 #: crates/greycard-ui/src/panel/edit.rs
 msgid "Global"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/edit_in.rs crates/greycard-ui/src/rows.rs
+msgid "it was not sent"
+msgid_plural "they were not sent"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/edit_in.rs
+msgid "not sent: {app} takes a camera raw"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/edit_in.rs
+msgid "{n} raw sent to {app}"
+msgid_plural "{n} raws sent to {app}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/edit_in.rs
+msgid "{app} would not start"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/edit_in.rs
+msgid "{n} raw sent to {app}; it would not start for the rest"
+msgid_plural "{n} raws sent to {app}; it would not start for the rest"
+msgstr[0] ""
+msgstr[1] ""
+
+#. A profile file the export cannot use
+#: crates/greycard-ui/src/panel/export_profiles.rs
+#: crates/greycard-ui/src/panel/export_profiles/tests.rs
+msgid "not loaded: {file} is not a profile an export can use"
 msgstr ""
 
 #. An export queue's set's place in the queue's run
@@ -6825,6 +6976,19 @@ msgid "nothing queued"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/export_queue.rs
+msgid "the queue is done"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/export_queue.rs
+msgid "{left} left in the queue"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/export_queue.rs
+msgid "{line}{behind}; {left}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/export_queue.rs
+#: crates/greycard-ui/src/panel/export_queue/tests.rs
 msgid "looking for the queued files..."
 msgstr ""
 
@@ -6858,14 +7022,6 @@ msgstr[1] ""
 
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "nothing left in the queue"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/export_queue.rs
-msgid "{left} left in the queue"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/export_queue.rs
-msgid "{line}{behind}; {left}"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/export_queue.rs
@@ -6993,6 +7149,11 @@ msgstr ""
 msgid "deleted the saved filter {name}"
 msgstr ""
 
+#. History: the raw handed to another app by Edit in
+#: crates/greycard-ui/src/panel/history.rs
+msgid "Sent to {app}"
+msgstr ""
+
 #. History: the first step kept once earlier ones were dropped
 #: crates/greycard-ui/src/panel/history.rs
 msgid "Earliest kept"
@@ -7030,6 +7191,12 @@ msgstr ""
 msgid ""
 "{file}, exported {when}{preset}; click to go back to the state it was "
 "exported from"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/history.rs
+msgid ""
+"the raw, sent to {app} {when}; click to go back to the state it was sent "
+"under"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/history.rs
@@ -8090,6 +8257,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/greycard-ui/src/panel/prefs.rs
+msgid "the new scale applies at the next start"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/prefs.rs
 msgid "Moving the sidecars..."
 msgstr ""
 
@@ -8191,6 +8362,13 @@ msgstr ""
 #. memory, whole or free now, in GiB to a tenth.
 #: crates/greycard-ui/src/panel/retouch.rs
 msgid "Needs {need} GiB VRAM, {have} available. Use Patch."
+msgstr ""
+
+#. A card short of the generative remove by what greycard's own
+#. memory holds, even with other programs closed: its need and the
+#. card's free memory, in GiB to a tenth; Patch still works.
+#: crates/greycard-ui/src/panel/retouch.rs
+msgid "Needs {need} GiB VRAM, {have} free; greycard holds the rest. Use Patch."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/sort.rs
@@ -9142,6 +9320,10 @@ msgid "the title"
 msgstr ""
 
 #: crates/greycard-ui/src/rows.rs
+msgid "the metadata"
+msgstr ""
+
+#: crates/greycard-ui/src/rows.rs
 msgid "the time shift"
 msgstr ""
 
@@ -9216,6 +9398,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/greycard-ui/src/rows.rs
+msgid "{n} metadata change"
+msgid_plural "{n} metadata changes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/rows.rs
 msgid "{n} time shift"
 msgid_plural "{n} time shifts"
 msgstr[0] ""
@@ -9230,6 +9418,13 @@ msgstr[1] ""
 #: crates/greycard-ui/src/rows.rs
 msgid "{n} export"
 msgid_plural "{n} exports"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Raws Edit in was to hand to the app {app}, with no export
+#: crates/greycard-ui/src/rows.rs
+msgid "{n} raw for {app}"
+msgid_plural "{n} raws for {app}"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -9307,6 +9502,12 @@ msgstr[1] ""
 #: crates/greycard-ui/src/rows.rs
 msgid "the title was not applied to it"
 msgid_plural "the title was not applied to them"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/rows.rs
+msgid "the metadata was not applied to it"
+msgid_plural "the metadata was not applied to them"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -9587,14 +9788,6 @@ msgid "No keyword {word}"
 msgstr ""
 
 #: crates/greycard-ui/src/tags.rs
-msgid "No title"
-msgstr ""
-
-#: crates/greycard-ui/src/tags.rs
-msgid "Titled"
-msgstr ""
-
-#: crates/greycard-ui/src/tags.rs
 msgid "Capture time {}"
 msgstr ""
 
@@ -9604,6 +9797,31 @@ msgstr ""
 
 #: crates/greycard-ui/src/tags.rs
 msgid "Metadata preset"
+msgstr ""
+
+#: crates/greycard-ui/src/tags.rs
+msgid "No title"
+msgstr ""
+
+#: crates/greycard-ui/src/tags.rs
+msgid "Titled"
+msgstr ""
+
+#: crates/greycard-ui/src/tags.rs
+msgid "No caption"
+msgstr ""
+
+#: crates/greycard-ui/src/tags.rs
+msgid "Captioned"
+msgstr ""
+
+#. Any of the location's four, set or cleared.
+#: crates/greycard-ui/src/tags.rs
+msgid "No location"
+msgstr ""
+
+#: crates/greycard-ui/src/tags.rs
+msgid "Location set"
 msgstr ""
 
 #. In 'N frames rated 3 and hidden by the filter'

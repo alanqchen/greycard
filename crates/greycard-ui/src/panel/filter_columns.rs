@@ -90,6 +90,7 @@ pub(crate) fn column(st: &State, facet: Facet, rows: &[FacetRow], total: usize) 
         code,
         chips: ModelRc::new(VecModel::from(chips)),
         tree,
+        inert: false,
     }
 }
 
@@ -298,6 +299,7 @@ pub(crate) fn show(st: &State, app: &App, rows: &[FacetRow], total: usize) {
                 code: filter::facet_slot(*f) as i32,
                 chips: ModelRc::default(),
                 tree: false,
+                inert: false,
             })
             .collect();
         store.set_facet_kinds(ModelRc::new(VecModel::from(kinds)));

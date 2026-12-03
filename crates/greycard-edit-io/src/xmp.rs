@@ -9,7 +9,9 @@
 //! **The fields.** `xmp:Rating` (0 to 5), `xmp:Label` (the color's
 //! English name, capitalized, as Lightroom writes it), `dc:subject`
 //! (the keywords, an `rdf:Bag`), `dc:title` and `dc:description`
-//! (`rdf:Alt` with an `x-default`). The pick flag has no standard
+//! (`rdf:Alt` with an `x-default`), and the location in words, IPTC's
+//! `Iptc4xmpCore:Location` (the sublocation) and `photoshop:City`,
+//! `photoshop:State` and `photoshop:Country`. The pick flag has no standard
 //! field — Adobe never gave the pick one, and Lightroom does not
 //! export a pick to XMP at all — so it goes under greycard's own
 //! namespace as `greycard:Flag`, which every other tool will ignore
@@ -115,8 +117,9 @@ const EXIF: &str = "http://ns.adobe.com/exif/1.0/";
 const PHOTOSHOP: &str = "http://ns.adobe.com/photoshop/1.0/";
 /// The XMP rights namespace: `xmpRights:Marked`, `xmpRights:WebStatement`.
 const XMP_RIGHTS: &str = "http://ns.adobe.com/xap/1.0/rights/";
-/// IPTC Core: `Iptc4xmpCore:Location` and the creator's contact.
-const IPTC: &str = "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/";
+/// IPTC Core's, for the sublocation, `Iptc4xmpCore:Location`, and the
+/// creator's contact.
+const IPTC_CORE: &str = "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/";
 const HIERARCHICAL: &str = "hierarchicalSubject";
 /// Greycard's own, shared with the packet an export carries (§51).
 /// The pick flag lives here because standard XMP has nowhere for it.
@@ -141,17 +144,19 @@ enum Prop {
     DateTimeOriginal,
     CreateDate,
     DateCreated,
-    /// The credit and the place (§763). Written only while the meta
-    /// says something under them, and otherwise left as the file has
-    /// them: a Lightroom copyright this build never took in is not
-    /// this build's to take out. One the meta held when it was last
-    /// read or saved and holds no more was cleared here, and goes.
+    /// The credit (§763). Written only while the meta says something
+    /// under it, and otherwise left as the file has it: a Lightroom
+    /// copyright this build never took in is not this build's to take
+    /// out. One the meta held when it was last read or saved and holds
+    /// no more was cleared here, and goes.
     Creator,
     Rights,
     Marked,
     WebStatement,
     Contact,
-    Location,
+    /// The location's four, each a text: `Iptc4xmpCore:Location`, and
+    /// Photoshop's `City`, `State` and `Country`.
+    Sublocation,
     City,
     State,
     Country,
@@ -175,11 +180,14 @@ impl Prop {
         Prop::Marked,
         Prop::WebStatement,
         Prop::Contact,
-        Prop::Location,
+        Prop::Sublocation,
         Prop::City,
         Prop::State,
         Prop::Country,
     ];
+
+    /// The location's four.
+    const PLACE: [Prop; 4] = [Prop::Sublocation, Prop::City, Prop::State, Prop::Country];
 
     fn ns(self) -> &'static str {
         match self {
@@ -188,9 +196,9 @@ impl Prop {
             Prop::Orientation => TIFF,
             Prop::DateTimeOriginal => EXIF,
             Prop::DateCreated | Prop::City | Prop::State | Prop::Country => PHOTOSHOP,
+            Prop::Sublocation | Prop::Contact => IPTC_CORE,
             Prop::Subject | Prop::Title | Prop::Description | Prop::Creator | Prop::Rights => DC,
             Prop::Marked | Prop::WebStatement => XMP_RIGHTS,
-            Prop::Contact | Prop::Location => IPTC,
         }
     }
 
@@ -203,7 +211,7 @@ impl Prop {
             EXIF => "exif",
             PHOTOSHOP => "photoshop",
             XMP_RIGHTS => "xmpRights",
-            IPTC => "Iptc4xmpCore",
+            IPTC_CORE => "Iptc4xmpCore",
             _ => "dc",
         }
     }
@@ -226,11 +234,23 @@ impl Prop {
             Prop::Marked => "Marked",
             Prop::WebStatement => "WebStatement",
             Prop::Contact => "CreatorContactInfo",
-            Prop::Location => "Location",
+            Prop::Sublocation => "Location",
             Prop::City => "City",
             Prop::State => "State",
             Prop::Country => "Country",
         }
+    }
+
+    /// The meta's field a location property is, when it is one.
+    fn place(self) -> Option<greycard_edit::meta::Text> {
+        use greycard_edit::meta::Text;
+        Some(match self {
+            Prop::Sublocation => Text::Sublocation,
+            Prop::City => Text::City,
+            Prop::State => Text::State,
+            Prop::Country => Text::Country,
+            _ => return None,
+        })
     }
 
     /// Whether the value is one word, so it can sit in an attribute.
@@ -247,37 +267,25 @@ impl Prop {
         )
     }
 
-    /// One of the credit's and the place's (§763): written only while
-    /// the meta has a value for it.
+    /// One of the credit's (§763): written only while the meta has a
+    /// value for it.
     fn is_credit(self) -> bool {
         matches!(
             self,
-            Prop::Creator
-                | Prop::Rights
-                | Prop::Marked
-                | Prop::WebStatement
-                | Prop::Contact
-                | Prop::Location
-                | Prop::City
-                | Prop::State
-                | Prop::Country
+            Prop::Creator | Prop::Rights | Prop::Marked | Prop::WebStatement | Prop::Contact
         )
     }
 
     /// Whether `meta` has a value under this property, for the
-    /// credit's and the place's: one it has not is left alone.
+    /// credit's: one it has not is left alone.
     fn said(self, meta: &Meta) -> bool {
-        let (c, p) = (&meta.credit, &meta.place);
+        let c = &meta.credit;
         match self {
             Prop::Creator => !c.creator.is_empty(),
             Prop::Rights => !c.copyright.is_empty(),
             Prop::Marked => c.status != CopyrightStatus::Unknown,
             Prop::WebStatement => !c.rights_url.is_empty(),
             Prop::Contact => !c.email.is_empty() || !c.website.is_empty(),
-            Prop::Location => !p.sublocation.is_empty(),
-            Prop::City => !p.city.is_empty(),
-            Prop::State => !p.state.is_empty(),
-            Prop::Country => !p.country.is_empty(),
             _ => true,
         }
     }
@@ -363,6 +371,11 @@ fn scalar_value(prop: Prop, meta: &Meta, turn: Option<Turn>, when: Option<&str>)
             (stars, _) => Some(stars.to_string()),
         },
         Prop::Label => (meta.label != Label::None).then(|| meta.label.name().to_string()),
+        Prop::Sublocation | Prop::City | Prop::State | Prop::Country => prop
+            .place()
+            .map(|t| meta.text(t))
+            .filter(|t| !t.is_empty())
+            .map(str::to_string),
         Prop::Flag => match meta.flag {
             Flag::None => None,
             Flag::Pick => Some("pick".into()),
@@ -374,10 +387,6 @@ fn scalar_value(prop: Prop, meta: &Meta, turn: Option<Turn>, when: Option<&str>)
             CopyrightStatus::PublicDomain => Some("False".into()),
         },
         Prop::WebStatement => Some(meta.credit.rights_url.clone()).filter(|s| !s.is_empty()),
-        Prop::Location => Some(meta.place.sublocation.clone()).filter(|s| !s.is_empty()),
-        Prop::City => Some(meta.place.city.clone()).filter(|s| !s.is_empty()),
-        Prop::State => Some(meta.place.state.clone()).filter(|s| !s.is_empty()),
-        Prop::Country => Some(meta.place.country.clone()).filter(|s| !s.is_empty()),
         _ => None,
     }
 }
@@ -399,6 +408,9 @@ pub struct Packet {
     /// [`Packet::turn_over`] takes the turn back out of it.
     orientation: Orientation,
     present: u32,
+    /// The number `xmp:Rating` gave, rounded and before it was held to
+    /// the stars or read as a reject, when it gave one.
+    rating_said: Option<i64>,
     /// Lightroom's keyword paths (`lr:hierarchicalSubject`), slashed
     /// as the meta keeps a path, when the packet has them.
     paths: Option<Vec<String>>,
@@ -445,6 +457,18 @@ impl Packet {
         self.present != 0
     }
 
+    /// The stars `xmp:Rating` gave as a camera means them: 1 to 5, and
+    /// none for 0, for a reject's -1, and for a number past five, which
+    /// is no rating a camera gives. None when the packet gave none.
+    fn camera_stars(&self) -> Option<Option<u8>> {
+        self.rating_said.map(stars_of)
+    }
+
+    /// Whether the packet carried `xmp:Rating` at all, 0 included.
+    pub(crate) fn rates(&self) -> bool {
+        self.has(Prop::Rating)
+    }
+
     /// This packet's word laid over `base`: the fields it carried
     /// replace `base`'s, and the ones it was silent about keep
     /// theirs.
@@ -471,8 +495,8 @@ impl Packet {
         if self.has(Prop::TimeShift) {
             out.time_shift = self.meta.time_shift;
         }
-        // The credit's and the place's, each as the packet said it.
-        let (c, p) = (&self.meta.credit, &self.meta.place);
+        // The credit's, each as the packet said it.
+        let c = &self.meta.credit;
         if self.has(Prop::Creator) {
             out.credit.creator.clone_from(&c.creator);
         }
@@ -489,20 +513,35 @@ impl Packet {
             out.credit.email.clone_from(&c.email);
             out.credit.website.clone_from(&c.website);
         }
-        if self.has(Prop::Location) {
-            out.place.sublocation.clone_from(&p.sublocation);
-        }
-        if self.has(Prop::City) {
-            out.place.city.clone_from(&p.city);
-        }
-        if self.has(Prop::State) {
-            out.place.state.clone_from(&p.state);
-        }
-        if self.has(Prop::Country) {
-            out.place.country.clone_from(&p.country);
+        for prop in Prop::PLACE {
+            if self.has(prop)
+                && let Some(field) = prop.place()
+            {
+                out.put_text(field, self.meta.text(field));
+            }
         }
         out
     }
+}
+
+/// 1 to 5 as stars, and anything else as none.
+fn stars_of(n: i64) -> Option<u8> {
+    (1..=i64::from(STARS)).contains(&n).then_some(n as u8)
+}
+
+/// The stars a camera wrote into its raw ([`greycard_core::decode::CameraRating`]):
+/// the embedded packet's `xmp:Rating` when it gives one, and the EXIF
+/// `Rating` tag when it does not, each as [`Packet::camera_stars`] reads
+/// it, so 1 to 5 and nothing else. A packet that will not parse gives
+/// nothing, and the tag stands.
+pub fn camera_stars(found: &greycard_core::decode::CameraRating) -> Option<u8> {
+    let said = found.packet.as_deref().and_then(|bytes| {
+        let text = String::from_utf8_lossy(bytes);
+        read(text.trim_end_matches(['\0', ' ', '\t', '\r', '\n']))
+            .ok()?
+            .camera_stars()
+    });
+    said.unwrap_or_else(|| found.tag.and_then(|t| stars_of(i64::from(t))))
 }
 
 /// The meta an XMP packet holds. Every field falls back to its
@@ -599,6 +638,8 @@ fn put(packet: &mut Packet, prop: Prop, value: &str, flag_is_ours: &mut bool) {
                 } else {
                     meta.set_rating(n.min(STARS as f64) as u8);
                 }
+                // Saturating: a rating of 1e30 is past five all the same.
+                packet.rating_said = Some(n as i64);
                 packet.mark(Prop::Rating);
             }
         }
@@ -656,6 +697,13 @@ fn put(packet: &mut Packet, prop: Prop, value: &str, flag_is_ours: &mut bool) {
         // back and taken against the camera's would shift the frame a
         // second time over.
         Prop::DateTimeOriginal | Prop::CreateDate | Prop::DateCreated => {}
+        // Text, trimmed as the `.gcd`'s is.
+        Prop::Sublocation | Prop::City | Prop::State | Prop::Country => {
+            if let Some(field) = prop.place() {
+                meta.put_text(field, value);
+                packet.mark(prop);
+            }
+        }
         Prop::Rights => {
             meta.credit.copyright = trimmed.to_string();
             packet.mark(prop);
@@ -675,22 +723,6 @@ fn put(packet: &mut Packet, prop: Prop, value: &str, flag_is_ours: &mut bool) {
         }
         Prop::WebStatement => {
             meta.credit.rights_url = trimmed.to_string();
-            packet.mark(prop);
-        }
-        Prop::Location => {
-            meta.place.sublocation = trimmed.to_string();
-            packet.mark(prop);
-        }
-        Prop::City => {
-            meta.place.city = trimmed.to_string();
-            packet.mark(prop);
-        }
-        Prop::State => {
-            meta.place.state = trimmed.to_string();
-            packet.mark(prop);
-        }
-        Prop::Country => {
-            meta.place.country = trimmed.to_string();
             packet.mark(prop);
         }
         // A list and a struct, read from their elements; as bare text,
@@ -723,12 +755,12 @@ fn contact(node: &roxmltree::Node<'_, '_>) -> (String, String) {
             && n.tag_name().name() == "Description"
     }));
     for h in holders {
-        for a in h.attributes().filter(|a| a.namespace() == Some(IPTC)) {
+        for a in h.attributes().filter(|a| a.namespace() == Some(IPTC_CORE)) {
             take(a.name(), a.value());
         }
         for c in h
             .children()
-            .filter(|c| c.is_element() && c.tag_name().namespace() == Some(IPTC))
+            .filter(|c| c.is_element() && c.tag_name().namespace() == Some(IPTC_CORE))
         {
             take(c.tag_name().name(), c.text().unwrap_or_default());
         }
@@ -757,12 +789,12 @@ fn contact_rest(node: &roxmltree::Node<'_, '_>) -> Vec<(String, String)> {
             && n.tag_name().name() == "Description"
     }));
     for h in holders {
-        for a in h.attributes().filter(|a| a.namespace() == Some(IPTC)) {
+        for a in h.attributes().filter(|a| a.namespace() == Some(IPTC_CORE)) {
             take(a.name(), a.value());
         }
         for c in h
             .children()
-            .filter(|c| c.is_element() && c.tag_name().namespace() == Some(IPTC))
+            .filter(|c| c.is_element() && c.tag_name().namespace() == Some(IPTC_CORE))
         {
             take(c.tag_name().name(), c.text().unwrap_or_default());
         }
@@ -888,7 +920,7 @@ fn with_tail(prop: Prop, value: String, existing: &str) -> String {
 
 /// [`write`] knowing what the meta said before and when the frame was
 /// taken. `was` is the meta as the sidecar was last read or saved: a
-/// credit's or a place's property it has a value for and `meta` has
+/// credit's property it has a value for and `meta` has
 /// not was cleared here, and is taken out of the file, where one
 /// neither has is left as the file has it (§763). `taken` gives the
 /// camera's own time, in EXIF's form or the index's, asked only when
@@ -940,7 +972,7 @@ pub fn write_dated(
             done[prop.index()] = true;
         }
     }
-    // Nor, with nothing under a credit's or a place's property, about
+    // Nor, with nothing under a credit's property, about
     // it (§763): the file's stays, unless it was cleared here.
     let cleared = |p: Prop| p.is_credit() && p.said(was) && !p.said(meta);
     for prop in Prop::ALL
@@ -1183,7 +1215,7 @@ fn element(
         }
         let name = format!("{}:{}", bind(prop.ns(), prop.prefix()), prop.name());
         let rdf = bind(RDF, "rdf");
-        let iptc = bind(IPTC, "Iptc4xmpCore");
+        let iptc = bind(IPTC_CORE, "Iptc4xmpCore");
         let mut fields = String::new();
         let ours = [
             ("CiEmailWork", c.email.as_str()),
@@ -1412,13 +1444,17 @@ pub const BESIDE_MOST: usize = 64 << 20;
 /// The bytes of the XMP at `path`, the one place an XMP beside a frame
 /// is read: no further than a byte past [`BESIDE_MOST`], and a larger
 /// one is an error of kind `FileTooLarge`, whatever its size says, so
-/// a caller treats it as it treats a file it cannot read.
+/// a caller treats it as it treats a file it cannot read. Read once
+/// while the reads of a look at the frame are kept
+/// ([`greycard_core::kept`]).
 pub fn bytes_of(path: &Path) -> std::io::Result<Vec<u8>> {
-    crate::preset::bytes_at_most(path, BESIDE_MOST)?.ok_or_else(|| {
-        std::io::Error::new(
-            std::io::ErrorKind::FileTooLarge,
-            format!("larger than {} MB, not read", BESIDE_MOST >> 20),
-        )
+    greycard_core::kept::bytes_kept(path, |path| {
+        crate::preset::bytes_at_most(path, BESIDE_MOST)?.ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::FileTooLarge,
+                format!("larger than {} MB, not read", BESIDE_MOST >> 20),
+            )
+        })
     })
 }
 
@@ -1738,11 +1774,10 @@ fn stem_sharers(frame: &Path) -> Option<Vec<PathBuf>> {
     };
     let stem = stem.to_string_lossy().to_lowercase();
     // The stem's pictures, the frame's own name among them.
-    let mut same: Vec<PathBuf> = std::fs::read_dir(dir)
+    let mut same: Vec<PathBuf> = greycard_core::kept::names_in(dir)
         .into_iter()
         .flatten()
-        .flatten()
-        .map(|e| PathBuf::from(e.file_name()))
+        .map(PathBuf::from)
         .filter(|entry| {
             (entry.as_os_str() == name || shares_short_xmp(entry))
                 && entry
@@ -1774,6 +1809,10 @@ pub struct Adoption {
     /// top of what the sidecar already had, when it asked for any and
     /// the frame was turned.
     pub turned: Option<i32>,
+    /// A packet read now said a rating (a reject's -1 among them),
+    /// whether or not the meta moved for it: a weaker word on the
+    /// rating, the camera's, is not laid under it ([`camera_under`]).
+    pub rated: bool,
     /// `tiff:Orientation` asked for a turn and nothing could measure the
     /// frame (the sidecar's shape, its file's header), so it was not
     /// turned ([`greycard_edit::Sidecar::turn_by`]), and is owed
@@ -1869,6 +1908,7 @@ fn adopt_beside_said(
 ) -> Adoption {
     let mut took = adopt_own(found.own.as_deref(), sidecar, camera, shape, say);
     if let Some(shared) = &found.shared {
+        took.rated |= shared.packet.has(Prop::Rating);
         let now = shared.culled();
         let was = sidecar.xmp_shared.take();
         let meta = taken_over(&sidecar.meta, &shared.packet, &now, was.as_ref());
@@ -1928,6 +1968,54 @@ fn taken_over(meta: &Meta, said: &Packet, now: &Culled, was: Option<&Culled>) ->
     out
 }
 
+/// The location a packet an earlier build took carries, put into the
+/// parts of it the frame has never set; true when any moved. That build
+/// took the packet under the mark it still has, so it is not read again
+/// whole, and it read no location: without this the location would
+/// never reach the frame, and the next write of the XMP, which takes
+/// out a property of ours the meta does not say, would take it out of
+/// the file. Asked once a mark ([`Adopted::place`]), and parsed only
+/// when the bytes name one of the four by its qualified name.
+fn place_caught_up(bytes: &[u8], sidecar: &mut greycard_edit::Sidecar) -> bool {
+    let open: Vec<Prop> = Prop::PLACE
+        .into_iter()
+        .filter_map(|p| Some((p, p.place()?)))
+        .filter(|&(_, f)| sidecar.meta.text(f).is_empty() && sidecar.meta_at.text(f).is_unset())
+        .map(|(p, _)| p)
+        .collect();
+    // `:City` and the rest as whole local names, as an element or an
+    // attribute: `Iptc4xmpCore:CiAdrCity` or `LocationCreated` are not
+    // them.
+    let named = |p: &Prop| {
+        let name = format!(":{}", p.name());
+        let name = name.as_bytes();
+        bytes.windows(name.len() + 1).any(|w| {
+            w.starts_with(name)
+                && matches!(
+                    w[name.len()],
+                    b'>' | b'=' | b' ' | b'/' | b'\t' | b'\r' | b'\n'
+                )
+        })
+    };
+    if !open.iter().any(named) {
+        return false;
+    }
+    let Ok(packet) = read(&String::from_utf8_lossy(bytes)) else {
+        return false;
+    };
+    let mut moved = false;
+    for prop in open {
+        if packet.has(prop)
+            && let Some(field) = prop.place()
+            && !packet.meta.text(field).is_empty()
+        {
+            sidecar.meta.put_text(field, packet.meta.text(field));
+            moved = true;
+        }
+    }
+    moved
+}
+
 fn adopt_own(
     path: Option<&Path>,
     sidecar: &mut greycard_edit::Sidecar,
@@ -1962,7 +2050,13 @@ fn adopt_own(
         }
     };
     let mark = Adopted::of(path, &bytes);
-    if sidecar.xmp.as_ref() == Some(&mark) {
+    if sidecar.xmp.as_ref().is_some_and(|m| m.same_file(&mark)) {
+        // Taken before by a build that read no location: its location,
+        // once, and the mark is this build's from then on.
+        if sidecar.xmp.as_ref().is_some_and(|m| !m.place) {
+            took.meta |= place_caught_up(&bytes, sidecar);
+            sidecar.xmp = Some(mark);
+        }
         return took;
     }
     let packet = match read(&String::from_utf8_lossy(&bytes)) {
@@ -2012,12 +2106,34 @@ fn adopt_own(
         }
     }
     sidecar.xmp = Some(mark);
+    took.rated = packet.has(Prop::Rating);
     let merged = packet.over(&sidecar.meta);
     if merged != sidecar.meta {
         sidecar.meta = merged;
         took.meta = true;
     }
     took
+}
+
+/// The camera's stars (`stars`, asked only when they can matter) laid
+/// on a frame nothing of ours was written for, where the packets beside
+/// it (`took`) said nothing of the rating: an XMP beside the frame is the
+/// stronger word, and a `.gcd`'s rating, none included, was set here, so
+/// the caller asks only for a frame with no `.gcd`. Nothing is written:
+/// the stars ride in memory to the frame's next real save, as a packet's
+/// meta does, and as read rather than set
+/// ([`greycard_edit::Sidecar::rating_as_read`]), so a rating set on
+/// another copy meanwhile is not taken for older than they are.
+pub fn camera_under(
+    sidecar: &mut greycard_edit::Sidecar,
+    took: Adoption,
+    stars: impl FnOnce() -> Option<u8>,
+) {
+    if !took.rated
+        && let Some(stars) = stars()
+    {
+        sidecar.rating_as_read(stars);
+    }
 }
 
 /// Put `meta` into the XMP beside `frame`, making one if there is
@@ -2132,6 +2248,61 @@ mod tests {
 
     fn meta_of(xml: &str) -> Meta {
         read(xml).unwrap().meta
+    }
+
+    /// The stars a camera's packet or tag gives: 1 to 5 as written,
+    /// element or attribute, padded as a camera pads its box; a packet's
+    /// word over the tag's, its 0 included; and none for 0, a reject, a
+    /// rating past five, or a packet that will not parse, whose tag then
+    /// stands.
+    #[test]
+    fn a_camera_s_stars_are_one_to_five_and_nothing_else() {
+        use greycard_core::decode::CameraRating;
+        let element = |r: &str| {
+            let mut p = format!(
+                "<?xpacket begin='\u{feff}' id='W5M0MpCehiHzreSzNTczkc9d'?><x:xmpmeta \
+                 xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"{RDF}\"><rdf:Description \
+                 rdf:about=\"\" xmlns:xmp=\"{XMP}\"><xmp:Rating>{r}</xmp:Rating>\
+                 </rdf:Description></rdf:RDF></x:xmpmeta>"
+            )
+            .into_bytes();
+            p.extend([b' '; 64]);
+            p.push(0);
+            p
+        };
+        let attribute = |r: &str| {
+            format!(
+                "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"{RDF}\">\
+                 <rdf:Description xmlns:xmp=\"{XMP}\" xmp:Rating=\"{r}\"/></rdf:RDF></x:xmpmeta>"
+            )
+            .into_bytes()
+        };
+        let stars =
+            |packet: Option<Vec<u8>>, tag: Option<u16>| camera_stars(&CameraRating { packet, tag });
+        for (r, want) in [
+            ("1", Some(1)),
+            ("3", Some(3)),
+            ("5", Some(5)),
+            ("3.0", Some(3)),
+        ] {
+            assert_eq!(stars(Some(element(r)), None), want, "{r}");
+            assert_eq!(stars(Some(attribute(r)), None), want, "{r}");
+        }
+        for r in ["0", "-1", "6", "9", "1e30", "three", ""] {
+            assert_eq!(stars(Some(element(r)), None), None, "{r}");
+        }
+        assert_eq!(stars(Some(element("0")), Some(4)), None, "the packet's 0");
+        assert_eq!(stars(Some(element("2")), Some(4)), Some(2));
+        assert_eq!(
+            stars(Some(b"<x:xmpmeta><rdf:RDF>".to_vec()), Some(4)),
+            Some(4)
+        );
+        assert_eq!(stars(Some(attribute("1")[..40].to_vec()), None), None);
+        assert_eq!(stars(None, Some(4)), Some(4));
+        for tag in [0, 6, 99, u16::MAX] {
+            assert_eq!(stars(None, Some(tag)), None, "{tag}");
+        }
+        assert_eq!(stars(None, None), None);
     }
 
     /// Found by fuzzing: a carriage return read from a reference was
@@ -3679,14 +3850,14 @@ mod tests {
         m.credit.rights_url = "https://example.com/rights".into();
         m.credit.email = "a@example.com".into();
         m.credit.website = "https://example.com".into();
-        m.place.sublocation = "Alfama".into();
-        m.place.city = "Lisbon".into();
-        m.place.state = "Lisboa".into();
-        m.place.country = "Portugal".into();
+        m.sublocation = "Alfama".into();
+        m.city = "Lisbon".into();
+        m.state = "Lisboa".into();
+        m.country = "Portugal".into();
         m
     }
 
-    /// The credit and the place (§763) are written under their
+    /// The credit (§763) and the location are written under their
     /// standard names and read back whole: the creators in order, the
     /// status as `xmpRights:Marked`, the contact as a struct.
     #[test]
@@ -3709,7 +3880,15 @@ mod tests {
         }
         let back = read(&xml).unwrap().over(&Meta::default());
         assert_eq!(back.credit, meta.credit);
-        assert_eq!(back.place, meta.place);
+        assert_eq!(
+            (back.sublocation, back.city, back.state, back.country),
+            (
+                meta.sublocation.clone(),
+                meta.city.clone(),
+                meta.state.clone(),
+                meta.country.clone()
+            )
+        );
         // Written again over itself: nothing moves.
         assert_eq!(write(&xml, &meta, None).unwrap(), xml);
     }
@@ -3717,7 +3896,7 @@ mod tests {
     /// A Lightroom sidecar's copyright and contact are read in, the
     /// contact written as attributes; and a meta that says nothing of
     /// them leaves them in the file as they are, with its own rating
-    /// written beside.
+    /// written beside. The city is upstream's location, read in too.
     #[test]
     fn another_tools_credit_is_read_and_kept() {
         let xml = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
@@ -3752,7 +3931,7 @@ mod tests {
         assert_eq!(read_in.credit.status, CopyrightStatus::PublicDomain);
         assert_eq!(read_in.credit.email, "c@example.org");
         assert_eq!(read_in.credit.website, "https://example.org");
-        assert_eq!(read_in.place.city, "Porto");
+        assert_eq!(read_in.city, "Porto");
         let rated = Meta {
             rating: 4,
             ..Meta::default()
@@ -3764,15 +3943,14 @@ mod tests {
             again.credit, read_in.credit,
             "the file's credit kept:\n{out}"
         );
-        assert_eq!(again.place, read_in.place);
         // Ours laid over it: the copyright and the city move.
         let mut ours = read_in.clone();
         ours.credit.copyright = "© 2026 C. Someone".into();
-        ours.place.city = "Braga".into();
+        ours.city = "Braga".into();
         let out = write(xml, &ours, None).unwrap();
         let again = read(&out).unwrap().over(&Meta::default());
         assert_eq!(again.credit.copyright, "© 2026 C. Someone");
-        assert_eq!(again.place.city, "Braga");
+        assert_eq!(again.city, "Braga");
         assert_eq!(again.credit.email, "c@example.org");
     }
 
@@ -3818,12 +3996,12 @@ mod tests {
         let mut set = Meta::default();
         set.credit.creator = vec!["A. Someone".into()];
         set.credit.copyright = "© A".into();
-        set.place.city = "Porto".into();
+        set.city = "Porto".into();
         let xml = fresh(&set, None);
         assert!(xml.contains("© A") && xml.contains("Porto"), "{xml}");
         let mut cleared = set.clone();
         cleared.credit.copyright.clear();
-        cleared.place.city.clear();
+        cleared.city.clear();
         let out = write_dated(&xml, &cleared, &set, None, || None).unwrap();
         assert!(!out.contains("© A"), "the copyright gone:\n{out}");
         assert!(!out.contains("Porto"), "the city gone:\n{out}");
@@ -3872,5 +4050,176 @@ mod tests {
             out.contains("<Iptc4xmpCore:CiAdrCity>Porto</Iptc4xmpCore:CiAdrCity>"),
             "{out}"
         );
+    }
+
+    /// The location's four round trip through a fresh packet and a
+    /// rewrite, in IPTC's and Photoshop's places, escaped; a part taken
+    /// off is taken out of the file.
+    #[test]
+    fn the_location_round_trips_where_other_tools_look_for_it() {
+        use greycard_edit::meta::Text;
+        let mut meta = full();
+        meta.set_text(Text::Sublocation, "Bryggen & <quay>");
+        meta.set_text(Text::City, "Bergen");
+        meta.set_text(Text::State, "Vestland");
+        meta.set_text(Text::Country, "Norge \"NO\" 日本");
+        let xml = fresh(&meta, None);
+        assert_eq!(meta_of(&xml), meta, "{xml}");
+        assert!(
+            xml.contains(
+                "<Iptc4xmpCore:Location>Bryggen &amp; &lt;quay&gt;</Iptc4xmpCore:Location>"
+            ),
+            "{xml}"
+        );
+        assert!(
+            xml.contains("<photoshop:City>Bergen</photoshop:City>"),
+            "{xml}"
+        );
+        assert!(
+            xml.contains("<photoshop:State>Vestland</photoshop:State>"),
+            "{xml}"
+        );
+        assert!(
+            xml.contains(&format!("xmlns:Iptc4xmpCore=\"{IPTC_CORE}\"")),
+            "{xml}"
+        );
+        assert_eq!(write(&xml, &meta, None).unwrap(), xml, "unchanged");
+        meta.set_text(Text::City, "");
+        let written = write(&xml, &meta, None).unwrap();
+        assert!(!written.contains("City"), "{written}");
+        assert_eq!(meta_of(&written), meta);
+    }
+
+    /// A packet another tool wrote, its location in attributes and with
+    /// its own prefixes, is read; and taken over a frame, the location
+    /// fills only what it says.
+    #[test]
+    fn another_tools_location_is_read_and_taken_over_the_frame() {
+        let xml = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:ps="http://ns.adobe.com/photoshop/1.0/" xmlns:Iptc4xmpCore="http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/" ps:City=" Kyoto " ps:Country="Japan"><Iptc4xmpCore:Location>Gion</Iptc4xmpCore:Location></rdf:Description></rdf:RDF></x:xmpmeta>"#;
+        let packet = read(xml).unwrap();
+        let mine = Meta {
+            state: "Kansai".into(),
+            title: "Lanterns".into(),
+            ..Meta::default()
+        };
+        let over = packet.over(&mine);
+        assert_eq!(
+            (
+                over.sublocation.as_str(),
+                over.city.as_str(),
+                over.state.as_str(),
+                over.country.as_str()
+            ),
+            ("Gion", "Kyoto", "Kansai", "Japan")
+        );
+        assert_eq!(over.title, "Lanterns");
+        // Rewritten, the attributes keep their form.
+        let written = write(xml, &over, None).unwrap();
+        assert!(written.contains(r#"ps:City="Kyoto""#), "{written}");
+        assert_eq!(read(&written).unwrap().over(&Meta::default()), over);
+    }
+
+    /// An XMP an older build took, under the mark it still has, whose
+    /// location that build never read: the location reaches the frame
+    /// all the same, into the parts it has never set, and the next
+    /// write keeps it in the file. A part set here, then cleared, is
+    /// not put back.
+    #[test]
+    fn a_location_under_an_old_mark_still_reaches_the_frame() {
+        let dir = tempdir("place-mark");
+        let frame = dir.join("IMG_0200.CR3");
+        std::fs::write(&frame, b"raw").unwrap();
+        let theirs = Meta {
+            rating: 2,
+            city: "Bergen".into(),
+            country: "Norway".into(),
+            ..Meta::default()
+        };
+        let text = fresh(&theirs, None);
+        std::fs::write(short_path(&frame), &text).unwrap();
+        // As the older build left it: the rating taken and marked, the
+        // country cleared here once, the city never seen.
+        let mut sidecar = greycard_edit::Sidecar {
+            xmp: Some(Adopted {
+                place: false,
+                ..Adopted::of(&short_path(&frame), text.as_bytes())
+            }),
+            ..greycard_edit::Sidecar::default()
+        };
+        sidecar.meta.set_rating(2);
+        sidecar.meta_at.country = greycard_edit::meta::Set {
+            at: 5,
+            rev: "aa".into(),
+            was: String::new(),
+        };
+        assert!(adopt(&frame, &mut sidecar, || None).moved());
+        assert_eq!(sidecar.meta.city, "Bergen");
+        assert_eq!(sidecar.meta.country, "", "cleared here, not put back");
+        assert!(!adopt(&frame, &mut sidecar, || None).moved(), "once");
+        assert!(sidecar.xmp.as_ref().is_some_and(|m| m.place), "ours now");
+        save(&frame, &sidecar.meta, None).unwrap();
+        let back = read(&std::fs::read_to_string(short_path(&frame)).unwrap()).unwrap();
+        assert_eq!(back.meta.city, "Bergen");
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// Another tool's XMP names a city and a title; taken on open, then
+    /// both cleared here and the sidecar saved, with XMP writing off:
+    /// the next open puts neither back. The mark this build took says it
+    /// read the location, so there is nothing to catch up.
+    #[test]
+    fn a_location_cleared_here_stays_cleared_like_the_title() {
+        use greycard_edit::meta::Text;
+        let dir = tempdir("place-cleared");
+        let frame = dir.join("IMG_0300.CR3");
+        std::fs::write(&frame, b"raw").unwrap();
+        let mut s = greycard_edit::Sidecar::default();
+        s.meta.set_rating(1);
+        s.save(&frame).unwrap();
+        let theirs = Meta {
+            rating: 1,
+            title: "Their title".into(),
+            city: "Bergen".into(),
+            ..Meta::default()
+        };
+        std::fs::write(short_path(&frame), fresh(&theirs, None)).unwrap();
+        let mut s = greycard_edit::Sidecar::load_as_file(&frame)
+            .unwrap()
+            .unwrap();
+        assert!(adopt(&frame, &mut s, || None).moved());
+        assert_eq!(
+            (s.meta.city.as_str(), s.meta.title.as_str()),
+            ("Bergen", "Their title")
+        );
+        s.meta.set_text(Text::City, "");
+        s.meta.set_text(Text::Title, "");
+        s.save(&frame).unwrap();
+        for _ in 0..2 {
+            let mut s = greycard_edit::Sidecar::load_as_file(&frame)
+                .unwrap()
+                .unwrap();
+            assert!(!adopt(&frame, &mut s, || None).moved());
+            assert_eq!((s.meta.city.as_str(), s.meta.title.as_str()), ("", ""));
+            s.save(&frame).unwrap();
+        }
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// The location's names only as whole local names: a packet that
+    /// holds `Iptc4xmpCore:CiAdrCity` and `Iptc4xmpExt:LocationCreated`
+    /// and none of the four is not parsed for them, and a frame under an
+    /// earlier build's mark takes nothing from it.
+    #[test]
+    fn only_the_four_names_ask_for_a_parse() {
+        let xml = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:Iptc4xmpCore="http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/"><Iptc4xmpCore:CreatorContactInfo Iptc4xmpCore:CiAdrCity="Bergen"/><Iptc4xmpExt:LocationCreated>Oslo</Iptc4xmpExt:LocationCreated></rdf:Description></rdf:RDF></x:xmpmeta>"#;
+        let mut sidecar = greycard_edit::Sidecar::default();
+        assert!(!place_caught_up(xml.as_bytes(), &mut sidecar));
+        assert!(sidecar.meta.is_empty());
+        let named = xml.replace(
+            r#"<rdf:Description rdf:about="""#,
+            r#"<rdf:Description rdf:about="" xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/" photoshop:City="Bergen""#,
+        );
+        assert!(place_caught_up(named.as_bytes(), &mut sidecar));
+        assert_eq!(sidecar.meta.city, "Bergen");
     }
 }

@@ -680,15 +680,16 @@ pub(crate) fn lens_makers(
 /// label, the lens its file names (its choice is the file's path).
 fn lens_listed(o: &greycard_engine::lens::LensOption, filter: &str) -> bool {
     use greycard_edit::LensChoice;
+    let aliases = o.aliases.join(" ");
     if !o.off_mount {
-        return lens_matches(&format!("{} {}", o.label, o.maker), filter);
+        return lens_matches(&format!("{} {} {aliases}", o.label, o.maker), filter);
     }
     let name = match &o.choice {
         LensChoice::Database(name) => name.as_str(),
         LensChoice::Lcp(_) => o.label.as_str(),
         LensChoice::FromFile => return false,
     };
-    !filter.trim().is_empty() && lens_matches(&format!("{name} {}", o.maker), filter)
+    !filter.trim().is_empty() && lens_matches(&format!("{name} {} {aliases}", o.maker), filter)
 }
 
 /// Whether a row's `label` holds every word of `filter`, case aside.
@@ -807,13 +808,31 @@ fn shown_maker(app: &App) -> Option<String> {
 
 /// Put the Lens row's rows on the panel for the Maker row and the
 /// filter as they stand, `chosen` among them; its label.
+///
+/// When `Find a lens` has words and the chosen `Maker` matches none
+/// while `All` does, widen `Maker` to `All` so a previous maker pick
+/// does not silently hide search results. Also populate the live
+/// search matches list (`lens_match_labels` / `lens_match_keys`)
+/// while `Find a lens` is non-empty.
 pub(crate) fn show_lens_rows(
     options: &[greycard_engine::lens::LensOption],
     chosen: &greycard_edit::LensChoice,
     app: &App,
 ) -> String {
-    let maker = shown_maker(app);
-    let rows = lens_rows(options, chosen, maker.as_deref(), &app.get_lens_filter());
+    let filter = app.get_lens_filter();
+    let filtering = !filter.trim().is_empty();
+    let mut maker = shown_maker(app);
+    if filtering
+        && let Some(m) = maker.as_deref()
+        && !options
+            .iter()
+            .any(|o| o.maker == m && lens_listed(o, &filter))
+        && options.iter().any(|o| lens_listed(o, &filter))
+    {
+        app.set_lens_maker_index(0);
+        maker = None;
+    }
+    let rows = lens_rows(options, chosen, maker.as_deref(), &filter);
     let label = rows.labels[rows.index].clone();
     let model = |v: Vec<String>| {
         ModelRc::new(VecModel::from(
@@ -825,6 +844,17 @@ pub(crate) fn show_lens_rows(
     app.set_lens_choice_keys(model(rows.keys));
     app.set_lens_choice_labels(model(rows.labels));
     app.set_lens_choice_index(rows.index as i32);
+    let (match_keys, match_labels): (Vec<String>, Vec<String>) = if filtering {
+        options
+            .iter()
+            .filter(|o| maker.as_deref().is_none_or(|m| m == o.maker) && lens_listed(o, &filter))
+            .map(|o| (o.choice.key(), o.label.clone()))
+            .unzip()
+    } else {
+        (Vec::new(), Vec::new())
+    };
+    app.set_lens_match_keys(model(match_keys));
+    app.set_lens_match_labels(model(match_labels));
     label
 }
 
@@ -1494,8 +1524,12 @@ pub(crate) fn warm_profiles(app: &App) -> bool {
     let spawned = std::thread::Builder::new()
         .name("profiles".into())
         .spawn(move || {
-            let _over = over;
-            greycard_edit_io::profiles::warm();
+            {
+                let _over = over;
+                greycard_edit_io::profiles::warm();
+            }
+            // And the looks' headers, for the panel's first listing.
+            greycard_edit_io::looks::warm();
         });
     if let Err(e) = spawned {
         tracing::warn!("camera profiles not read ahead: {e}");
@@ -1590,6 +1624,7 @@ pub(crate) fn show_looks(st: &State, chosen: &greycard_edit::look::LookLut, app:
                 count,
                 folded,
                 own,
+                depth,
                 ..
             } => LookRow {
                 heading: true,
@@ -1599,14 +1634,14 @@ pub(crate) fn show_looks(st: &State, chosen: &greycard_edit::look::LookLut, app:
                 off: false,
                 folded,
                 own,
-                indented: false,
+                depth: depth_of(depth),
             },
             greycard_edit::look::Row::Look {
                 name,
                 label,
                 curves,
                 off,
-                indented,
+                depth,
             } => LookRow {
                 heading: false,
                 off: off
@@ -1625,7 +1660,7 @@ pub(crate) fn show_looks(st: &State, chosen: &greycard_edit::look::LookLut, app:
                 note: curves.into(),
                 folded: false,
                 own: false,
-                indented,
+                depth: depth_of(depth),
             },
         })
         .collect();
@@ -1688,6 +1723,11 @@ pub(crate) fn show_looks(st: &State, chosen: &greycard_edit::look::LookLut, app:
     app.set_look_fitted(fitted_note(st, shown).into());
 }
 
+/// A row's depth in the look list as the panel draws it.
+fn depth_of(depth: usize) -> i32 {
+    i32::try_from(depth).unwrap_or(i32::MAX)
+}
+
 /// "fitted on" a body when the chosen look was fitted by the camera
 /// match on another body than the open frame's; nothing when it was
 /// fitted on this one, names no body, or no frame is open. The look
@@ -1721,6 +1761,7 @@ pub(crate) fn preset_checks(edit: &Edit) -> crate::carry::Checks {
             true
         }
     })
+    .for_presets()
 }
 
 /// Put the save sheet's checks on the sheet.

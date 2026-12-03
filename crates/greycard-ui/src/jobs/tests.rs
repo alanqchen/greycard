@@ -14,6 +14,7 @@ fn frame(name: &str) -> queue::Frame {
         seed_blend: false,
         out: PathBuf::from(format!("/out/{name}.jpg")),
         moved_from: None,
+        said: Default::default(),
     }
 }
 

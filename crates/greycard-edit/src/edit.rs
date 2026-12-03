@@ -41,6 +41,9 @@ pub struct Edit {
     /// Local contrast, Texture, Clarity, and Structure, on the
     /// developed picture after the retouch and before the sharpen.
     pub detail: Detail,
+    /// Left out, its iterations are twenty
+    /// ([`Sharpen::ITERATIONS_LEFT_OUT`]).
+    #[serde(default = "Sharpen::left_out")]
     pub sharpen: Sharpen,
     /// The unsharp mask on the finished picture, after the tone curve,
     /// the curves, and the look table. Left out of a sidecar at its
@@ -99,6 +102,24 @@ pub struct Edit {
     /// Spots and strokes healed or cloned, on the developed picture
     /// before its look.
     pub retouch: retouch::Retouch,
+    /// The stops the frame's capture put its meant brightness over its
+    /// samples ([`crate::baseline::lift`]: a Fujifilm DR200 or DR400
+    /// frame's one or two), added to the zero the Exposure rests at, so
+    /// the frame opens at the brightness its camera meant, the display
+    /// white following so the range the camera kept is the Highlights'.
+    /// A fact of the frame, not of the look: in no section or part, so
+    /// no preset, paste, sync, or style carries it from frame to frame,
+    /// and no default check counts it ([`Edit::develops_as`]). Given
+    /// to a frame's start by its reader (`on_disk::fresh_sidecar`), so
+    /// every state made from it keeps it; an edit made before it, with
+    /// none, renders as it always did. Left out of a sidecar at none,
+    /// and held by its level in a file (`levels.rs`).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "lift_read"
+    )]
+    pub lift: Option<f32>,
     /// The frame's turn ([`crate::Sidecar::turn`]) this edit's
     /// positions were placed under: the crop, the keystone, a held
     /// aspect, the masks and the repair patches are in the frame that
@@ -302,16 +323,22 @@ impl Edit {
     /// corrections on, which is what `for_picture` was before they
     /// started off. A sidecar an older build wrote for a picture only
     /// rated holds the second; it develops as it says, but nobody
-    /// edited it. The one rule for the edited mark and the history's
-    /// Original row; the schema migration takes the second alone, the
-    /// only one a sidecar from before it can hold.
-    pub fn picture_defaults() -> [Self; 2] {
+    /// edited it. Each also at the sharpen's iterations a state that
+    /// leaves them out has ([`Edit::with_iterations_left_out`]), the
+    /// default an older build started from. The one rule for the edited
+    /// mark and the history's Original row; the schema migration takes
+    /// the fourth alone, the only one a sidecar from before it can hold.
+    pub fn picture_defaults() -> [Self; 4] {
+        let now = Self::for_picture();
+        let lens_on = Self {
+            lens: Lens::default(),
+            ..Self::for_picture()
+        };
         [
-            Self::for_picture(),
-            Self {
-                lens: Lens::default(),
-                ..Self::for_picture()
-            },
+            now.clone(),
+            lens_on.clone(),
+            now.with_iterations_left_out(),
+            lens_on.with_iterations_left_out(),
         ]
     }
 
@@ -321,14 +348,19 @@ impl Edit {
     /// automatic aberration correction on or off; the default is the
     /// one with both on. The one rule for the edited mark, the
     /// history's Original row, and a learned blend still waiting for
-    /// its ISO, as [`Edit::picture_defaults`] is for a picture.
-    pub fn raw_defaults() -> [Self; 4] {
-        [
+    /// its ISO, as [`Edit::picture_defaults`] is for a picture. Each
+    /// also at the iterations a state that leaves them out has.
+    pub fn raw_defaults() -> [Self; 8] {
+        let now = [
             Self::default(),
             Self::raw_without_lens(),
             Self::raw_starting(true, false),
             Self::raw_starting(false, false),
-        ]
+        ];
+        let left_out = now.clone().map(Self::with_iterations_left_out);
+        let [a, b, c, d] = now;
+        let [e, f, g, h] = left_out;
+        [a, b, c, d, e, f, g, h]
     }
 
     /// A raw's fresh edit as the editor's settings start one: the
@@ -354,16 +386,28 @@ impl Edit {
         Self::raw_starting(true, false)
     }
 
+    /// `self` with the capture sharpen's iterations at what a state that
+    /// leaves them out reads as ([`Sharpen::ITERATIONS_LEFT_OUT`]): a
+    /// default as a build that started a new edit at that count had it.
+    pub fn with_iterations_left_out(mut self) -> Self {
+        self.sharpen.iterations = Sharpen::ITERATIONS_LEFT_OUT;
+        self
+    }
+
     /// Whether this is `other` but for the process each was made under
-    /// ([`Edit::process`]): what a state develops, not the rendering it
+    /// ([`Edit::process`]) and the lift its frame's capture gave it
+    /// ([`Edit::lift`]): what a state develops, not the rendering it
     /// was made for. The rule for a default: a state an earlier process
     /// made at the defaults is still no develop.
     pub fn develops_as(&self, other: &Edit) -> bool {
-        if self.process == other.process {
+        if self.process == other.process && self.lift == other.lift {
             return self == other;
         }
+        // Nor the lift the frame's capture gives its start: a fact of
+        // the frame, not a develop ([`Edit::lift`]).
         let mut same = self.clone();
         same.process = other.process;
+        same.lift = other.lift;
         same == *other
     }
 
@@ -626,6 +670,16 @@ impl Edit {
     }
 }
 
+/// [`Edit::lift`] as a file holds it, by [`crate::baseline::lift`]'s
+/// rule: zero, under, or not a number is none, so such a file is not
+/// held at the lift's level; past the bound is the bound.
+fn lift_read<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Option<f32>, D::Error> {
+    let read = Option::<serde_json::Value>::deserialize(d)?;
+    Ok(crate::baseline::lift(
+        read.and_then(|v| v.as_f64()).map(|v| v as f32),
+    ))
+}
+
 impl Default for Edit {
     fn default() -> Self {
         Self {
@@ -655,6 +709,7 @@ impl Default for Edit {
             highlight_fill: None,
             camera: Camera::default(),
             retouch: retouch::Retouch::default(),
+            lift: None,
             placed_under: 0,
             unturned: false,
         }
@@ -705,14 +760,22 @@ impl Edit {
     /// ([`DevelopSettings::look_baseline`]): what this edit's default
     /// develop brightens a frame from this make and model by, the
     /// baseline it was made against else the body's
-    /// ([`crate::baseline`]), and a merge's `headroom` on top
+    /// ([`crate::baseline`]), its frame's lift ([`Edit::lift`]), and a
+    /// merge's `headroom` on top
     /// ([`crate::baseline::headroom`]), as the render's own baseline
     /// has it.
     pub fn look_baseline(&self, make: &str, model: &str, headroom: f32) -> f32 {
         self.light
             .baseline
             .unwrap_or_else(|| crate::baseline::for_make_model(make, model))
+            + self.lift_stops()
             + headroom
+    }
+
+    /// [`Edit::lift`] in stops, as the render adds it to the zero: held
+    /// by [`crate::baseline::lift`], 0 for none.
+    pub fn lift_stops(&self) -> f32 {
+        crate::baseline::lift(self.lift).unwrap_or(0.0)
     }
 
     /// This edit for a frame turned `quarters` quarter turns
@@ -830,6 +893,9 @@ pub fn overlay_changes(before: &Edit, touched: &Edit, onto: &Edit) -> Result<Edi
     overlay(&before, &touched, &mut result);
     Edit::from_json(&serde_json::to_string(&result)?)
 }
+
+#[cfg(test)]
+mod iterations_tests;
 
 #[cfg(test)]
 mod process_tests;
@@ -1495,12 +1561,13 @@ mod tests {
         assert!(json.contains("\"output_sharpen\""), "{json}");
         assert_eq!(Edit::from_json(&json).unwrap(), sharpened);
         // An empty document is the default edit, made under the first
-        // process; unknown fields are ignored.
+        // process, at the sharpen's twenty iterations an edit that
+        // leaves them out has; unknown fields are ignored.
         assert_eq!(
             Edit::from_json("{}").unwrap(),
             Edit {
                 process: 1,
-                ..Edit::default()
+                ..Edit::default().with_iterations_left_out()
             }
         );
         let partial = r#"{"light": {"exposure": -1}, "future_field": 3}"#;

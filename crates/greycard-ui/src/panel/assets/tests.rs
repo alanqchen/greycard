@@ -127,8 +127,8 @@ fn the_cpu_runtime_is_offered_with_its_license_and_not_now_keeps_the_line() {
         "This processor (Intel(R) Core(TM) i5-3450 CPU @ 3.10GHz) has no AVX2, BMI2 or FMA",
         "AI features are disabled",
         "You can run them on the CPU instead (slower) with ONNX Runtime 1.28.0 by Microsoft",
-        "9 MB download (25 MB on disk) from github.com",
-        "License: MIT (https://github.com/microsoft/onnxruntime/blob/v1.28.0/LICENSE)",
+        "139 MB download (25 MB on disk) from api.nuget.org",
+        "License: MIT (https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.28.0/License)",
         "Saved to: ",
     ] {
         assert!(text.contains(said), "{said:?} not in {text:?}");
@@ -207,7 +207,7 @@ fn a_platform_with_no_runtime_of_ours_is_offered_microsofts() {
     for said in [
         "No ONNX Runtime of greycard's own is made for this platform, so AI features are disabled.",
         "You can run them on the CPU instead (slower) with ONNX Runtime 1.28.0 by Microsoft",
-        "80 MB download (16 MB on disk) from github.com",
+        "139 MB download (16 MB on disk) from api.nuget.org",
         "License: MIT",
     ] {
         assert!(text.contains(said), "{said:?} not in {text:?}");
@@ -2765,4 +2765,58 @@ fn the_no_look_row_says_none_in_the_window_language() {
     press(NONE);
     assert_eq!(app.get_look_name(), NONE);
     assert_eq!(state.borrow().develop.edit.look_lut.lut, LutChoice::None);
+}
+
+#[test]
+fn find_a_lens_matches_aliases_widens_maker_and_fills_live_matches() {
+    use greycard_edit::LensChoice;
+    use greycard_engine::lens::{Carries, LensOption};
+    let app = crate::testing::window(1);
+    let (state, _worker) = crate::testing::retouch_state(&app);
+    let options = vec![
+        LensOption::new(
+            LensChoice::Database("XF 35mm f/2 R WR".into()),
+            "XF 35mm f/2 R WR".into(),
+            "Fujifilm".into(),
+            false,
+            Carries::ALL,
+        ),
+        LensOption::new(
+            LensChoice::Database("AF 27mm f/1.2 XF".into()),
+            "AF 27mm f/1.2 XF".into(),
+            "Viltrox".into(),
+            false,
+            Carries::ALL,
+        )
+        .with_aliases(vec!["Viltrox AF 27mm F1.2 PRO".into()]),
+    ];
+    state.borrow_mut().develop.lens_options = options.clone();
+    let strings = |m: slint::ModelRc<slint::SharedString>| -> Vec<String> {
+        m.iter().map(|s| s.to_string()).collect()
+    };
+    let report = LensReport::NoLensName;
+    show_lens_opened(&report, &options, &LensChoice::FromFile, &app, true);
+    assert!(strings(app.get_lens_match_labels()).is_empty());
+
+    // Narrow Maker to Fujifilm, then search for "viltrox 27 pro"
+    // (which only matches via the Viltrox alias): Maker widens to All
+    // and the live matches list shows AF 27mm f/1.2 XF.
+    let fuji = strings(app.get_lens_makers())
+        .iter()
+        .position(|m| m == "Fujifilm")
+        .unwrap();
+    app.set_lens_maker_index(fuji as i32);
+    app.set_lens_filter("viltrox 27 pro".into());
+    app.invoke_lens_rows_changed();
+    assert_eq!(app.get_lens_maker_index(), 0, "widened to All");
+    assert_eq!(strings(app.get_lens_match_labels()), ["AF 27mm f/1.2 XF"]);
+    assert_eq!(
+        strings(app.get_lens_match_keys()),
+        ["database:AF 27mm f/1.2 XF"]
+    );
+
+    // Clearing the filter empties the live matches list.
+    app.set_lens_filter("".into());
+    app.invoke_lens_rows_changed();
+    assert!(strings(app.get_lens_match_labels()).is_empty());
 }

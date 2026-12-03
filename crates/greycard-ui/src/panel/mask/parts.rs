@@ -98,7 +98,9 @@ fn place_of(st: &State, id: u64, c: usize, shape: &Shape) -> Option<(f32, f32)> 
             .iter()
             .find_map(|s| s.points.first())
             .map(|p| (p[0], p[1])),
-        Shape::Luminance { .. } | Shape::Color { .. } | Shape::Unknown => None,
+        Shape::Luminance { .. } | Shape::Color { .. } | Shape::Depth { .. } | Shape::Unknown => {
+            None
+        }
         Shape::Subject {}
         | Shape::Background {}
         | Shape::Sky { .. }

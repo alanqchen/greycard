@@ -769,7 +769,7 @@ fn the_masks_finish_timed() {
     for (name, mut edit) in cases {
         // The picture's own look does what the masks' do.
         edit.light.tone.contrast = 1.1;
-        developed.input.rasters = edit
+        developed.input.rasters.rasters = edit
             .adjustments
             .iter()
             .flat_map(|a| {

@@ -100,7 +100,7 @@ fn the_shaders_midtones_bell_is_the_cpus() {
 }
 
 /// A local with `shapes` joined in order and nothing to its look.
-fn local_of(shapes: Vec<(Shape, Mode)>) -> Local {
+pub(super) fn local_of(shapes: Vec<(Shape, Mode)>) -> Local {
     Local {
         baked: Baked::of(&Look::default()),
         mask: Mask {
@@ -118,6 +118,7 @@ fn local_of(shapes: Vec<(Shape, Mode)>) -> Local {
         enabled: true,
         rasters: Vec::new(),
         refined: None,
+        depth: None,
         opacity: 1.0,
     }
 }
@@ -287,7 +288,7 @@ fn range_locals() -> Vec<Local> {
 
 /// A field that runs every hue across and every lightness down,
 /// with a little noise so the local mean has something to do.
-fn field() -> WorkingImage {
+pub(super) fn field() -> WorkingImage {
     let (w, h) = (360usize, 240usize);
     let ok = greycard_core::color::Oklab::for_working_space();
     let from_lms = greycard_core::color::invert3(ok.to_lms).unwrap();
@@ -1079,7 +1080,8 @@ fn a_brushs_cut_is_the_cpus() {
     let locals = vec![with(Mode::Add), with(Mode::Intersect)];
     let packed = super::locals::locals_gpu(&locals, 8192, None);
     assert_eq!(packed.rasters.len(), 3, "two layers and one");
-    assert!(packed.rasters[1].cut && !packed.rasters[2].cut);
+    let is_cut = |l: &super::locals::Layer| matches!(l.plane, super::locals::Plane::Cut(_));
+    assert!(is_cut(&packed.rasters[1]) && !is_cut(&packed.rasters[2]));
     // The cut takes the mask away where the gradient gave it.
     let cut = locals[0].weight_sampled(0.4, 0.3, None);
     assert!(cut < 0.05, "{cut}");
@@ -2496,6 +2498,129 @@ fn a_masks_output_sharpen_on_the_gpu_is_the_cpus() {
     }
 }
 
+/// The picture's grain on the GPU is the CPU's across the Roughness and
+/// up to 200%: both kinds, a fine and a coarse Size, Roughness 0, the
+/// default, and 1, at 100% and 200%, at 1:1 over the whole frame; every
+/// pixel within a level, and what the grain changes within 1% in slope.
+#[test]
+fn the_grains_roughness_and_200_on_the_gpu_are_the_cpus() {
+    use greycard_render::finish::{finish_reaching, grain_drawn};
+    let Some((device, queue)) = device("the grain's roughness") else {
+        return;
+    };
+    let (w, h) = (160usize, 96usize);
+    let mut image = WorkingImage::new(w, h);
+    for y in 0..h {
+        for x in 0..w {
+            let (u, v) = (x as f32 / w as f32, y as f32 / h as f32);
+            let i = (y * w + x) * 3;
+            image.data[i..i + 3].copy_from_slice(&[
+                0.12 + 0.1 * u,
+                0.15 + 0.06 * v,
+                0.2 - 0.08 * u,
+            ]);
+        }
+    }
+    let seen: Vec<f32> = image
+        .data
+        .iter()
+        .map(|v| half::f16::from_f32(*v).to_f32())
+        .collect();
+    let full = WorkingImage {
+        width: w,
+        height: h,
+        data: seen,
+    };
+    let mut renderer = Renderer::new(&device, &queue);
+    renderer.upload(&Halves::from_image(&image, None));
+    let to_out = greycard_render::export::Space::Srgb.matrix();
+    let draw = |renderer: &mut Renderer, edit: &greycard_edit::Edit| {
+        let view = View {
+            zoom: 1.0,
+            center: (w as f32 / 2.0, h as f32 / 2.0),
+            plane: (w as f32, h as f32),
+            frame_size: (w as f32, h as f32),
+            source: Source::SCENE,
+            ..View::with_look(edit)
+        };
+        let target = renderer.render(w as u32, h as u32, &view).0;
+        renderer.read_back(&target).expect("read back")
+    };
+    let cpu = |edit: &greycard_edit::Edit| {
+        let global = Baked::global(edit, Source::SCENE);
+        let grain = grain_drawn(&edit.grain, &[]).map(|(g, _)| g);
+        let (iw, ih) = (w as f32, h as f32);
+        finish_reaching(
+            &full,
+            1.0,
+            None,
+            &global,
+            &[],
+            |x, y| ((x as f32 + 0.5) / iw, (y as f32 + 0.5) / iw),
+            |x, y| {
+                let (u, v) = ((x as f32 + 0.5) / iw, (y as f32 + 0.5) / ih);
+                (0.0, grain.map(|g| g.at(u, v, iw / ih)))
+            },
+            None,
+            None,
+            None,
+            &to_out,
+            |v: f32| v,
+        )
+    };
+    let edit_of = |amount: f32, size: f32, roughness: f32, kind: greycard_edit::grain::Kind| {
+        let mut edit = greycard_edit::Edit::default();
+        edit.light.exposure = 0.4;
+        edit.grain = greycard_edit::Grain {
+            amount,
+            size,
+            roughness,
+            kind,
+            ..Default::default()
+        };
+        edit
+    };
+    let plain = edit_of(0.0, 1.0, 0.5, Default::default());
+    let (before, made_plain) = (draw(&mut renderer, &plain), cpu(&plain));
+    for kind in greycard_edit::grain::Kind::ALL {
+        for size in [0.6f32, 1.8] {
+            for roughness in [0.0f32, 0.5, 1.0] {
+                for amount in [1.0f32, 2.0] {
+                    let edit = edit_of(amount, size, roughness, kind);
+                    let shown = draw(&mut renderer, &edit);
+                    let made = cpu(&edit);
+                    let (mut worst, mut gc, mut cc) = (0.0f32, 0.0f64, 0.0f64);
+                    for y in 0..h {
+                        for x in 0..w {
+                            let g = shown.get_pixel(x as u32, y as u32);
+                            let b = before.get_pixel(x as u32, y as u32);
+                            for k in 0..3 {
+                                let i = (y * w + x) * 3 + k;
+                                worst = worst.max((made[i] - f32::from(g[k]) / 255.0).abs());
+                                let by_cpu = f64::from(made[i] - made_plain[i]) * 255.0;
+                                let by_gpu = f64::from(g[k]) - f64::from(b[k]);
+                                gc += by_gpu * by_cpu;
+                                cc += by_cpu * by_cpu;
+                            }
+                        }
+                    }
+                    let slope = gc / cc;
+                    eprintln!(
+                        "{kind:?} size {size} roughness {roughness} amount {amount}: \
+                         worst {:.2} levels, slope {slope:.4}",
+                        worst * 255.0
+                    );
+                    assert!(worst < 1.0 / 255.0, "{kind:?} {size} {roughness} {amount}");
+                    assert!(
+                        (slope - 1.0).abs() < 0.01,
+                        "{kind:?} {size} {roughness} {amount}"
+                    );
+                }
+            }
+        }
+    }
+}
+
 /// A mask's Grain on the GPU is the CPU's: at 1:1 over the whole
 /// frame, at 1:1 panned so the view is a part of the frame across the
 /// mask's feather (the frame's pixels the export makes there), and at
@@ -3859,8 +3984,9 @@ fn saturated_frame() -> WorkingImage {
 /// hand it, those outside the working cube among them, which the
 /// display stage makes only by curves and masks: the shader under test
 /// takes the source's pixel straight into the op, so each pixel is one
-/// color. Into sRGB, P3, and Adobe RGB, for a scene and a picture
-/// already rendered; read back in eight bits.
+/// color. Into sRGB, P3, Adobe RGB, and ProPhoto RGB (whose white is
+/// D50), for a scene and a picture already rendered; read back in
+/// eight bits.
 #[test]
 fn the_gamut_op_on_the_gpu_is_the_cpus_on_any_color() {
     let Some((device, queue)) = device("the gamut op's check") else {
@@ -3916,7 +4042,12 @@ fn the_gamut_op_on_the_gpu_is_the_cpus_on_any_color() {
         .map(|v| half::f16::from_f32(*v).to_f32())
         .collect();
     use greycard_render::export::Space;
-    for space in [Space::Srgb, Space::DisplayP3, Space::AdobeRgb] {
+    for space in [
+        Space::Srgb,
+        Space::DisplayP3,
+        Space::AdobeRgb,
+        Space::ProPhotoRgb,
+    ] {
         let to_out = space.matrix();
         renderer.set_output(to_out);
         for source in [Source::SCENE, Source::Display] {
@@ -3957,12 +4088,13 @@ fn the_gamut_op_on_the_gpu_is_the_cpus_on_any_color() {
 }
 
 /// The gamut op in the finish on the GPU is the CPU's: over saturated
-/// lights at three exposures, into sRGB, P3, and Rec.2020, for a scene
-/// and for a picture already rendered, with and without a look table
-/// and a camera profile's curve, under each display curve (AgX's rail
-/// with the table clipped at its entry, as before the op). Read back in eight bits, so half a
-/// level is the floor; the largest difference is held under one, so
-/// the bound's onset moved by 0.05 shows (by six levels; review L6).
+/// lights at three exposures, into sRGB, P3, Rec.2020, and ProPhoto
+/// RGB, for a scene and for a picture already rendered, with and
+/// without a look table and a camera profile's curve, under each
+/// display curve (AgX's rail with the table clipped at its entry, as
+/// before the op). Read back in eight bits, so half a level is the
+/// floor; the largest difference is held under one, so the bound's
+/// onset moved by 0.05 shows (by six levels; review L6).
 #[test]
 fn the_gamut_finish_on_the_gpu_is_the_cpus() {
     let Some((device, queue)) = device("the gamut finish's check") else {
@@ -3983,7 +4115,12 @@ fn the_gamut_finish_on_the_gpu_is_the_cpus() {
     use greycard_render::export::Space;
     {
         let mut worst = (0.0f32, [0.0f32; 3], [0.0f32; 3], [0.0f32; 3], String::new());
-        for space in [Space::Srgb, Space::DisplayP3, Space::Rec2020] {
+        for space in [
+            Space::Srgb,
+            Space::DisplayP3,
+            Space::Rec2020,
+            Space::ProPhotoRgb,
+        ] {
             let to_out = space.matrix();
             renderer.set_output(to_out);
             for source in [Source::SCENE, Source::Display] {
@@ -4152,6 +4289,95 @@ fn a_grey_look_on_the_gpu_gives_no_color() {
     );
 }
 
+/// The viewport in a profile loaded from a file is its export: the
+/// finish into a wide one (D50) and a narrow one (inside sRGB) on the
+/// GPU is the CPU's that the export writes from, the gamut op bringing
+/// the saturated lights into the profile's own gamut, at three
+/// exposures under each display curve, for a scene and a picture
+/// already rendered. Read back in eight bits, under one level.
+#[test]
+fn the_finish_into_a_loaded_profile_on_the_gpu_is_the_exports() {
+    let Some((device, queue)) = device("the loaded profile's check") else {
+        return;
+    };
+    let image = saturated_frame();
+    let (w, h) = (image.width, image.height);
+    let mut renderer = Renderer::new(&device, &queue);
+    renderer.upload(&Halves::from_image(&image, None));
+    let seen: Vec<f32> = image
+        .data
+        .iter()
+        .map(|v| half::f16::from_f32(*v).to_f32())
+        .collect();
+    use greycard_render::export::{FileProfile, Space};
+    let mut worst = (0.0f32, [0.0f32; 3], [0.0f32; 3], [0.0f32; 3], String::new());
+    for wide in [true, false] {
+        let icc = greycard_render::testing::matrix_profile(wide, "Loaded");
+        let p = FileProfile::from_bytes(std::path::Path::new("/t.icc"), icc).unwrap();
+        let to_out = p.matrix();
+        // Not a space of ours: the test means something only if the
+        // matrix is the profile's own.
+        assert!(to_out != Space::Srgb.matrix() && to_out != Space::Rec2020.matrix());
+        renderer.set_output(to_out);
+        for source in [Source::SCENE, Source::Display] {
+            for (stops, curve) in [-2.0f32, 0.0, 2.0]
+                .into_iter()
+                .flat_map(|s| greycard_edit::DisplayCurve::ALL.map(|c| (s, c)))
+            {
+                let mut edit = greycard_edit::Edit {
+                    display_curve: curve,
+                    ..Default::default()
+                };
+                edit.light.exposure = stops;
+                let view = View {
+                    center: (w as f32 / 2.0, h as f32 / 2.0),
+                    plane: (w as f32, h as f32),
+                    frame_size: (w as f32, h as f32),
+                    source,
+                    ..View::with_look(&edit)
+                };
+                let target = renderer.render(w as u32, h as u32, &view).0;
+                let shown = renderer.read_back(&target).expect("read back");
+                let global = Baked::global(&edit, source);
+                for y in 0..h {
+                    for x in 0..w {
+                        let i = (y * w + x) * 3;
+                        let px = [seen[i], seen[i + 1], seen[i + 2]];
+                        let cpu = greycard_render::finish::finish_pixel_with(
+                            px,
+                            &global,
+                            &[],
+                            0.0,
+                            None,
+                            None,
+                            None,
+                            None,
+                            None,
+                            &to_out,
+                        );
+                        let gpu = shown.get_pixel(x as u32, y as u32);
+                        let gpu = [0, 1, 2].map(|k| f32::from(gpu[k]) / 255.0);
+                        for k in 0..3 {
+                            let d = (cpu[k] - gpu[k]).abs();
+                            if d > worst.0 {
+                                worst = (
+                                    d,
+                                    px,
+                                    cpu,
+                                    gpu,
+                                    format!("wide {wide} {source:?} {stops} {curve:?}"),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    eprintln!("the finish into a loaded profile, GPU against CPU: {worst:?}");
+    assert!(worst.0 < 1.0 / 255.0, "{worst:?}");
+}
+
 /// The whites down, the white point and its roll over display white
 /// (issue 132): on the GPU it is the CPU's, at the slider's steps and
 /// past its limit as a picture's and its masks' add, under both display
@@ -4262,9 +4488,16 @@ fn display_curve_parity(
         ..Default::default()
     };
     // At the default baseline and at a body's own, whose display white
-    // and AgX's fit reach the shader through its uniforms.
+    // and AgX's fit reach the shader through its uniforms; and with a
+    // DR400 frame's lift (`Edit::lift`), two stops on the body's zero,
+    // which reaches it through the source the edit lifts.
     let (make, model) = greycard_render::testing::GFX;
-    for source in [Source::SCENE, Source::raw(make, model)] {
+    for (source, zero) in [
+        (Source::SCENE, None),
+        (Source::raw(make, model), None),
+        (Source::raw(make, model), Some(2.0)),
+    ] {
+        edit.lift = zero;
         let mut worst = (0.0f32, [0.0f32; 3], [0.0f32; 3], [0.0f32; 3], 0.0f32);
         // The signed difference's mean and its root mean square over
         // the channels not at either end, in levels: the GPU is read
@@ -4279,7 +4512,7 @@ fn display_curve_parity(
                 center: (w as f32 / 2.0, h as f32 / 2.0),
                 plane: (w as f32, h as f32),
                 frame_size: (w as f32, h as f32),
-                source,
+                source: source.lifted(&edit),
                 profile_tone: profile_tone.clone(),
                 ..View::with_look(&edit)
             };
@@ -4309,11 +4542,11 @@ fn display_curve_parity(
             }
         }
         eprintln!(
-            "{what} from {source:?}, GPU against CPU: {worst:?}; over {n} channels mean {:+.4} levels, rms {:.3}",
+            "{what} from {source:?} at {zero:?}, GPU against CPU: {worst:?}; over {n} channels mean {:+.4} levels, rms {:.3}",
             sum / n as f64,
             (sq / n as f64).sqrt()
         );
-        assert!(worst.0 < 1.5 / 255.0, "{source:?}: {worst:?}");
+        assert!(worst.0 < 1.5 / 255.0, "{source:?} at {zero:?}: {worst:?}");
     }
 }
 
@@ -5257,11 +5490,13 @@ fn random_case(
     if has("vignette") {
         edit.vignette = vignette;
     }
-    // The grain: amount 0 to 1, size 0.1 to 2, either kind.
+    // The grain: amount 0 to 2, size 0.1 to 2, roughness 0 to 1, either
+    // kind.
     let grain = Grain {
         enabled: !rng.chance(0.1),
-        amount: rng.slider(0.4, 0.0, 1.0, 0.0),
+        amount: rng.slider(0.4, 0.0, 2.0, 0.0),
         size: rng.moved(0.1, 2.0),
+        roughness: rng.slider(0.5, 0.0, 1.0, 0.5),
         kind: Kind::ALL[rng.below(Kind::ALL.len())],
     };
     if has("grain") {
@@ -5462,7 +5697,7 @@ fn random_case(
 /// varying pixel to pixel, so a plane read at the wrong texel shows;
 /// the airlight warm, and the clip at one, where the frame has
 /// highlights past.
-fn parity_planes(w: usize, h: usize) -> greycard_render::detail::DetailPlanes {
+pub(super) fn parity_planes(w: usize, h: usize) -> greycard_render::detail::DetailPlanes {
     let mut rng = Rng::new(7, u64::MAX - 1);
     let data: Vec<half::f16> = (0..w * h)
         .flat_map(|_| {
@@ -7232,6 +7467,10 @@ fn case_fields(case: &Case, seen: &mut Moved) {
         adjustments,
         // The develop's, before the finish.
         retouch: _,
+        // Reaches the finish through the source the edit lifts
+        // (`Source::lifted`), as the window's view and the export both
+        // take it; covered by `display_curve_parity`.
+        lift: _,
         // Where a state as written was placed; a copy shown has none.
         placed_under: _,
         // A mark on a copy that waits on the frame's shape, never
@@ -7300,9 +7539,18 @@ fn case_fields(case: &Case, seen: &mut Moved) {
         enabled,
         amount,
         size,
+        roughness,
         kind,
     } = grain;
-    mark_off!(seen, "grain", Grain::default(), enabled, amount, size);
+    mark_off!(
+        seen,
+        "grain",
+        Grain::default(),
+        enabled,
+        amount,
+        size,
+        roughness
+    );
     for k in greycard_edit::grain::Kind::ALL {
         seen.mark(format!("grain kind {k:?}"), *kind == k);
     }
@@ -7363,6 +7611,7 @@ fn case_fields(case: &Case, seen: &mut Moved) {
                 Shape::Subject {} => "subject",
                 Shape::Luminance { .. } => "luminance",
                 Shape::Color { .. } => "color",
+                Shape::Depth { .. } => "depth",
                 // Rasters read as Subject's is, not drawn.
                 Shape::Background {}
                 | Shape::Sky { .. }
@@ -9430,4 +9679,95 @@ fn a_checkerboard_at_a_quarter_is_its_flat_mean_from_the_levels() {
         worst_inside(&one, &none, w / 4) > 4,
         "one tap of the plane is its mean too"
     );
+}
+
+/// A depth map over `image`'s shape at the rasters' width: the top
+/// sixth the sky at exactly 1, the bottom tenth the nearest at 0, and
+/// between a smooth field of every depth with fine detail in it, so a
+/// window's fades fall on texels between two levels.
+fn depth_map_for(image: &WorkingImage) -> Arc<greycard_edit::brush::Raster16> {
+    let aspect = image.height as f32 / image.width as f32;
+    let w = greycard_edit::brush::RASTER_WIDTH;
+    let h = greycard_edit::brush::raster_height(w, aspect);
+    let data = (0..w * h)
+        .map(|i| {
+            let (x, y) = ((i % w) as f32 / w as f32, (i / w) as f32 / h as f32);
+            let v = if y < 1.0 / 6.0 {
+                1.0
+            } else if y > 0.9 {
+                0.0
+            } else {
+                0.5 + 0.45 * (x * 9.0 + y * 4.0).sin() * (y * 7.0).cos()
+            };
+            (v * 65535.0).round() as u16
+        })
+        .collect();
+    Arc::new(greycard_edit::brush::Raster16::from_data(aspect, w, data))
+}
+
+fn depth(near: f32, far: f32, near_feather: f32, far_feather: f32) -> Shape {
+    Shape::Depth {
+        near,
+        far,
+        near_feather,
+        far_feather,
+    }
+}
+
+/// The depth masks the check runs, each holding `map`: a window from
+/// the nearest, one to the sky, a band intersected with a gradient, a
+/// band inverted and subtracted from a disc, and two windows joined in
+/// one mask, the second written far before near.
+fn depth_locals(map: &Arc<greycard_edit::brush::Raster16>) -> Vec<Local> {
+    let disc = Shape::Radial {
+        center: [0.5, 0.33],
+        radius: [0.3, 0.2],
+        angle: 0.0,
+        feather: 0.5,
+    };
+    let line = Shape::Linear {
+        from: [0.2, 0.0],
+        to: [0.8, 0.0],
+    };
+    let mut inverted = local_of(vec![
+        (disc, Mode::Add),
+        (depth(0.4, 0.6, 0.1, 0.1), Mode::Subtract),
+    ]);
+    inverted.mask.components[1].invert = true;
+    [
+        local_of(vec![(depth(0.0, 0.3, 0.0, 0.1), Mode::Add)]),
+        local_of(vec![(depth(0.9, 1.0, 0.05, 0.0), Mode::Add)]),
+        local_of(vec![
+            (line, Mode::Add),
+            (depth(0.35, 0.55, 0.08, 0.02), Mode::Intersect),
+        ]),
+        inverted,
+        local_of(vec![
+            (depth(0.1, 0.2, 0.05, 0.05), Mode::Add),
+            (depth(0.8, 0.7, 0.03, 0.0), Mode::Add),
+        ]),
+    ]
+    .into_iter()
+    .map(|l| l.with_depth(Some(map)))
+    .collect()
+}
+
+/// The depth window on the GPU is the CPU's (`Local::weight_sampled`
+/// over `Raster16::at`): the map split into two eight-bit layers and
+/// put together again in the shader, read at every pixel of the field
+/// for every mask above, each of which takes in part of the picture.
+#[test]
+fn the_shaders_depth_masks_are_the_cpus() {
+    let image = field();
+    let map = depth_map_for(&image);
+    let locals = depth_locals(&map);
+    let packed = super::locals::locals_gpu(&locals, 8192, None);
+    assert_eq!(packed.rasters.len(), 2, "one map, two layers, shared");
+    let Some((device, queue)) = device("the depth masks' GPU check") else {
+        return;
+    };
+    let (worst, mean) = gpu_against_cpu(&device, &queue, &image, &locals, 0.0, true);
+    eprintln!("depth masks, GPU against CPU: max {worst:.4}, mean {mean:.5}");
+    assert!(worst <= 1.5 / 255.0, "max {worst}");
+    assert!(mean <= 0.5 / 255.0, "mean {mean}");
 }

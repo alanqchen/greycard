@@ -15,6 +15,9 @@ export component MasksFloat inherits Rectangle {
     callback masks-placed();
     /// Back into the panel, by the list's own button.
     callback docked();
+    in property <bool> depth-offered;
+    in property <[bool]> shape-failed;
+    callback retry-shape(int);
 
     in-out property <[string]> adjustment-names;
     in-out property <int> target;
@@ -130,6 +133,9 @@ export component MasksFloat inherits Rectangle {
             tool-clicked => { root.docked(); }
             menu-done => { root.menu-done(); }
             menu-shown => { return root.menu-shown(); }
+            depth-offered: root.depth-offered;
+            shape-failed: root.shape-failed;
+            retry-shape(c) => { root.retry-shape(c); }
             component-names <=> root.component-names;
             component-on <=> root.component-on;
             shape-invert <=> root.shape-invert;

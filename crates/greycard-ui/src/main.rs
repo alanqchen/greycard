@@ -18,6 +18,7 @@
 #![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
 
 mod adapter;
+mod backend_env;
 mod capture;
 mod carry;
 mod cells;
@@ -51,6 +52,7 @@ mod settings;
 mod shared;
 mod sidebars;
 mod sidecars;
+mod software_start;
 #[cfg(test)]
 mod spoken_names;
 mod stacks;
@@ -445,7 +447,8 @@ struct Cli {
     #[arg(long, value_name = "KEYS")]
     keys: Option<String>,
     /// Put this Crop-tab tool in hand once the picture is up, for a
-    /// snapshot: crop, level or guide
+    /// snapshot: crop, level or guide; or retouch, the Retouch tab
+    /// with no tool in hand
     #[arg(long, value_name = "NAME", value_parser = capture::Shown::tool)]
     tool: Option<capture::Shown>,
     /// Choose this part from the masks panel's People menu (its label,
@@ -858,7 +861,7 @@ impl State {
                 lenses_declined: false,
                 lenses_asked: false,
                 models: Default::default(),
-                preset_checks: carry::Checks::new(Vec::new(), |_| false),
+                preset_checks: carry::Checks::new(Vec::new(), |_| false).for_presets(),
                 preset_rows: carry::Shown::default(),
                 sync_checks: carry::Checks::new(Vec::new(), |_| false),
                 sync_rows: carry::Shown::default(),
@@ -872,10 +875,13 @@ impl State {
             work: owners::Work {
                 jobs: Default::default(),
                 exporting: None,
+                export_held: Vec::new(),
+                export_gathered: Vec::new(),
                 export_choosing: false,
                 export_checks: 0,
                 export_looking: None,
                 export_one_line: None,
+                export_said: None,
                 export_pending: None,
                 export_queue: Vec::new(),
                 export_queue_file: None,
@@ -884,6 +890,7 @@ impl State {
                 queue_busy: None,
                 export_presets: Vec::new(),
                 export_last_folder: None,
+                export_profiles: Vec::new(),
                 edit_in: Default::default(),
                 merge_relist: false,
                 merge_edits: HashMap::new(),
@@ -967,12 +974,16 @@ impl State {
                 view_generation: 0,
                 loads: rows::Loads::default(),
                 pick_pending: None,
+                go_to: None,
                 reading_line: None,
                 panel_stand_in: None,
                 thumb_base: vec![None; count],
                 thumb_shown: vec![None; count],
                 thumb_made: vec![0; count],
                 thumb_failed: vec![false; count],
+                pictures: Default::default(),
+                saved_since: Default::default(),
+                asked_again: Default::default(),
                 thumb_asked: vec![worker::THUMB_WIDTH; count],
                 thumb_want: worker::THUMB_WIDTH,
                 reframed: Default::default(),
@@ -1064,9 +1075,11 @@ impl State {
                 refined: HashMap::new(),
                 retouching: None,
                 patch_stroke: None,
+                straight: None,
                 painted: Default::default(),
                 fill_resized: false,
                 fill_engines: HashMap::new(),
+                fills_missed: Default::default(),
                 patch_drag: None,
                 patch_handles: Rc::new(VecModel::default()),
                 patch_shape: None,
@@ -1079,6 +1092,8 @@ impl State {
                 guide_kept: Rc::new(VecModel::default()),
                 stances: HashMap::new(),
                 learned: HashMap::new(),
+                depth: None,
+                depth_in_store: false,
                 asked: HashMap::new(),
                 tried: HashMap::new(),
                 masks_failed: HashMap::new(),
@@ -1088,6 +1103,8 @@ impl State {
                 learned_version: None,
                 reasks: Default::default(),
                 quiet: Default::default(),
+                opened_shapes: HashMap::new(),
+                sought: Default::default(),
                 store: None,
                 lens: LensReport::NoDatabase,
                 lens_options: Vec::new(),
@@ -1107,6 +1124,7 @@ impl State {
                 look_hover: Default::default(),
                 white_profile: None,
                 mask_handles: Rc::new(VecModel::default()),
+                mask_line_angles: Rc::new(VecModel::default()),
                 mask_boxes: Rc::new(VecModel::default()),
                 mask_picks: Rc::new(VecModel::default()),
                 person_boxes: Rc::new(VecModel::default()),
@@ -1167,6 +1185,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     sidebars::show(app);
     keys::install_sheet(app, &state);
     window_fit::full_screen::install(app);
+    window_fit::install_quit(app);
     panel::cull::install(app, &state, &worker);
     panel::filter_columns::install(app, &state);
     panel::filter_presets::install(app, &state);
@@ -1178,6 +1197,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     panel::archive::install(app, &state, &worker);
     sync::install(app, &state);
     panel::mask::install(app, &state, &worker);
+    panel::straight::install(app, &state);
     panel::parts::install(app, &state);
     panel::parts_all::install(app, &state, &worker);
     panel::landscape::install(app, &state);
@@ -1187,6 +1207,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     panel::viewport::install(app, &state, &worker);
     toast::install(app, &state);
     panel::deliver::install(app, &state, &worker);
+    panel::export_profiles::install(app, &state);
     panel::export_queue::install(app, &state, &worker);
     panel::queue_view::install(app, &state, &worker);
     panel::edit::install(app, &state, &worker);

@@ -17,12 +17,15 @@ use greycard_edit::{
     BlackWhite, Color, CurveLut, Grain, Light, Mixer, OutputSharpen, Tint, Vignette,
 };
 use greycard_gpu::wgpu as gpu;
-use greycard_render::finish::{Local, MAX_LOCALS, RasterRef, Source};
+use greycard_render::finish::{DepthRef, Local, MAX_LOCALS, RasterRef, Source};
 
 #[cfg(test)]
 mod dab_tests;
 mod draw;
 mod inputs;
+mod lend;
+#[cfg(test)]
+mod lend_tests;
 pub mod levels;
 mod locals;
 #[cfg(test)]
@@ -34,6 +37,7 @@ mod mask_speed_tests;
 mod masks_was;
 pub(crate) mod minify;
 mod osharp;
+pub use lend::STAND_IN_SIDE;
 mod peaking;
 #[cfg(test)]
 mod plain_speed_tests;
@@ -388,6 +392,10 @@ pub struct Renderer {
     osharp: osharp::OutputSharpen,
     /// The picture's reduced levels, behind their switch.
     levels: levels::Held,
+    /// The developed picture in memory while its texture is lent to the
+    /// card for a model's run, a stand-in drawn meanwhile
+    /// ([`Renderer::lend`]).
+    lent: Option<lend::Lent>,
 }
 
 /// The scopes: the whole image drawn small through the same shader,
@@ -758,6 +766,7 @@ impl Renderer {
             keeps_color: true,
             osharp,
             levels: levels::Held::new(device),
+            lent: None,
             device: device.clone(),
             queue: queue.clone(),
             pipeline,

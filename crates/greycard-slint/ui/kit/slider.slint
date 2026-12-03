@@ -2,6 +2,7 @@
 
 import { Theme, LabelColumn } from "../theme.slint";
 import { AltView, SliderKeys, Typing, TypedNumber } from "globals.slint";
+import { NameTip } from "tip.slint";
 
 // A reading that a click turns into a text field. Enter hands the
 // typed text to `committed`, unless it is the reading's own number
@@ -492,6 +493,20 @@ export component EditSlider inherits Rectangle {
         overflow: elide;
         height: 100%;
     }
+    // Cut short, the whole label at the pointer over it.
+    property <int> downs;
+    NameTip {
+        x: 0;
+        width: label-words.width;
+        height: 100%;
+        name: root.label;
+        cut: label-words.preferred-width > label-words.width;
+        row-hover: ta.has-hover;
+        hover: ta.has-hover && ta.mouse-x < label-words.width;
+        pointer-x: ta.mouse-x;
+        pointer-y: ta.mouse-y;
+        downs: root.downs;
+    }
     track := Rectangle {
         x: track-left;
         width: track-width;
@@ -599,6 +614,7 @@ export component EditSlider inherits Rectangle {
             // Shift as of this event, read by `moved` straight after a
             // move's.
             root.fine-held = e.modifiers.shift;
+            if (e.kind == PointerEventKind.down) { root.downs += 1; }
             // Alt held through the drag shows what this slider moves
             // on the picture; either let go, it goes.
             if (root.alt-shows != "") {

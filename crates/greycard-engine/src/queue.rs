@@ -12,11 +12,11 @@
 
 use crate::naming::safe;
 use greycard_core::output::Resolved;
+use greycard_core::stop::Stop;
 use greycard_edit::Edit;
 use greycard_render::export::{Format, OnExists, Settings};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 /// One frame of a set: the file, the edit it is written under, and
 /// where it goes.
@@ -34,6 +34,11 @@ pub struct Frame {
     /// the export's EXIF and XMP dates are moved by, so the picture says
     /// when it was taken rather than what a wrong clock said.
     pub time_shift: i64,
+    /// The frame's own title, caption, and location from its meta
+    /// (`export::said_of`), written into the export over the sheet's
+    /// author and copyright, under the sheet's Metadata. Boxed: a set's
+    /// job carries its frame, and most frames say nothing.
+    pub said: Box<greycard_render::export::Rights>,
     /// A raw with no sidecar yet: its learned-denoiser blend is seeded
     /// from its ISO, as its first open would.
     pub seed_blend: bool,
@@ -106,7 +111,7 @@ pub struct Set {
     /// frame's history; none when the sheet was not one as saved.
     pub preset: Option<String>,
     pub started: std::time::Instant,
-    canceled: AtomicBool,
+    canceled: Stop,
     tally: Mutex<Tally>,
 }
 
@@ -125,7 +130,7 @@ impl Set {
             on_exists,
             preset: None,
             started: std::time::Instant::now(),
-            canceled: AtomicBool::new(false),
+            canceled: Stop::new(),
             tally: Mutex::new(Tally::default()),
         }
     }
@@ -147,14 +152,19 @@ impl Set {
         place(self.folder.as_deref(), self.sub.as_deref())
     }
 
-    /// Stop after the frame in hand: every frame not yet begun is
-    /// passed over.
+    /// Stop: the frame in hand at its next stage, nothing of it
+    /// written, and every frame not yet begun passed over.
     pub fn cancel(&self) {
-        self.canceled.store(true, Ordering::SeqCst);
+        self.canceled.stop();
     }
 
     pub fn is_canceled(&self) -> bool {
-        self.canceled.load(Ordering::SeqCst)
+        self.canceled.is_stopped()
+    }
+
+    /// The flag [`Set::cancel`] sets, for the walk of the frame in hand.
+    pub fn stop(&self) -> &Stop {
+        &self.canceled
     }
 
     /// Count what came of the frame named `name` ([`label`]), and say
@@ -345,39 +355,54 @@ pub fn named_as(
     // A folder chosen that is a frame's own is beside it all the same:
     // the camera's `X.JPG` there is never offered to be written over by
     // the raw's `X.jpg`. Asked once a folder of the set, not a frame,
-    // since the file system is asked.
-    let mut own_chosen: std::collections::HashMap<PathBuf, bool> = Default::default();
+    // since the file system is asked: keyed by the frame's folder and
+    // the one it goes into.
+    let mut own_chosen: std::collections::HashMap<(PathBuf, PathBuf), bool> = Default::default();
+    let mut is_own = |own: PathBuf, into: &Path| {
+        *own_chosen
+            .entry((own, into.to_path_buf()))
+            .or_insert_with_key(|(own, into)| same_file(into, own))
+    };
     sources
         .iter()
         .enumerate()
         .map(|(position, (source, version))| {
-            let stem = stems.get(position).cloned().unwrap_or_else(|| {
+            let raw_stem = stems.get(position).cloned().unwrap_or_else(|| {
                 source
                     .file_stem()
                     .map(|s| s.to_string_lossy().into_owned())
                     .unwrap_or_else(|| "export".into())
             });
+            let (rel_dirs, file_stem) = match raw_stem.rsplit_once('/') {
+                Some((dirs, name)) => (dirs, name.to_string()),
+                None => ("", raw_stem),
+            };
             // Virtual copies part 4: a version's name joins the stem
             // here, before the infix and the numbering below.
-            let stem = match version {
-                Some(name) => version_stem(&stem, name, position),
-                None => stem,
+            let file_stem = match version {
+                Some(name) => version_stem(&file_stem, name, position),
+                None => file_stem,
             };
             let ext = format.extension();
             let own = || source.parent().map(Path::to_path_buf).unwrap_or_default();
-            let (folder, beside) = match (folder, sub) {
-                (Some(f), _) => {
-                    let mine = *own_chosen
-                        .entry(own())
-                        .or_insert_with_key(|own| same_file(f, own));
-                    (f.to_path_buf(), mine)
-                }
+            let (mut folder, beside) = match (folder, sub) {
+                (Some(f), _) => (f.to_path_buf(), is_own(own(), f)),
                 (None, Some(sub)) => (own().join(sub), false),
                 (None, None) => (own(), true),
             };
-            let mut path = folder.join(format!("{stem}.{ext}"));
+            // The pattern's folders go under the destination; where they
+            // lead back into a frame's own folder (a library sorted as
+            // the pattern sorts), the frame is beside its camera JPEG
+            // all the same.
+            let beside = if rel_dirs.is_empty() {
+                beside
+            } else {
+                folder.extend(rel_dirs.split('/'));
+                is_own(own(), &folder)
+            };
+            let mut path = folder.join(format!("{file_stem}.{ext}"));
             if beside || same_file(&path, source) {
-                path = folder.join(format!("{stem}.greycard.{ext}"));
+                path = folder.join(format!("{file_stem}.greycard.{ext}"));
             }
             let base = path.clone();
             let mut n = 1;
@@ -886,6 +911,7 @@ mod tests {
             edit: Edit::default(),
             turn: 0,
             time_shift: 0,
+            said: Default::default(),
             seed_blend: false,
             out: dir.join("X-1.jpg"),
             moved_from: Some(dir.join("X.jpg")),
@@ -1023,5 +1049,75 @@ mod tests {
             name: "Warm".into(),
         };
         assert_eq!(label_of(&source, Some(&warm)), "IMG_0001 (Warm)");
+    }
+
+    #[test]
+    fn a_stem_with_subdirectories_places_each_frame_in_its_folder() {
+        let dir = Path::new("/out");
+        let sources = [
+            (PathBuf::from("/shoot/IMG_0001.CR3"), None),
+            (PathBuf::from("/shoot/IMG_0001.CR3"), Some("Warm".into())),
+        ];
+        let stems = [
+            "2026/Canon EOS R5/IMG_0001".to_string(),
+            "2026/Canon EOS R5/IMG_0001".to_string(),
+        ];
+        let got: Vec<PathBuf> = named_as(
+            &sources,
+            &stems,
+            Some(dir),
+            None,
+            Format::Jpeg,
+            OnExists::Overwrite,
+        )
+        .into_iter()
+        .map(|(p, _)| p)
+        .collect();
+        assert_eq!(
+            got,
+            vec![
+                dir.join("2026").join("Canon EOS R5").join("IMG_0001.jpg"),
+                dir.join("2026")
+                    .join("Canon EOS R5")
+                    .join("IMG_0001-Warm.jpg"),
+            ]
+        );
+        // Exporting beside the source with a pattern subdirectory writes into
+        // the subdirectory without adding `.greycard.`.
+        let beside_got: Vec<PathBuf> = named_as(
+            &sources[..1],
+            &stems[..1],
+            None,
+            None,
+            Format::Jpeg,
+            OnExists::Overwrite,
+        )
+        .into_iter()
+        .map(|(p, _)| p)
+        .collect();
+        assert_eq!(
+            beside_got,
+            vec![
+                Path::new("/shoot")
+                    .join("2026")
+                    .join("Canon EOS R5")
+                    .join("IMG_0001.jpg")
+            ]
+        );
+        // A pattern that leads back into the frame's own folder is
+        // beside its camera JPEG, which the raw's export never takes.
+        let sorted = [(PathBuf::from("/out/2026/Canon EOS R5/IMG_0001.CR3"), None)];
+        let into_own = named_as(
+            &sorted,
+            &stems[..1],
+            Some(Path::new("/out")),
+            None,
+            Format::Jpeg,
+            OnExists::Overwrite,
+        );
+        assert_eq!(
+            into_own[0].0,
+            Path::new("/out/2026/Canon EOS R5/IMG_0001.greycard.jpg")
+        );
     }
 }

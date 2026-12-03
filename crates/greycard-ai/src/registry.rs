@@ -330,6 +330,55 @@ pub const SKY: Model = Model {
     }],
 };
 
+/// Depth Anything 3's license, as the `depth-anything-3` package
+/// (0.1.1, from https://github.com/ByteDance-Seed/Depth-Anything-3)
+/// carries it, which Apache-2.0 wants with every copy of what is made
+/// from it, after the copyright line the model code's files carry.
+const DA3_LICENSE: &str = concat!(
+    "Copyright (c) 2025 ByteDance Ltd. and/or its affiliates\n\n",
+    include_str!("da3_license.txt"),
+);
+
+/// The commit a file not yet published names: forty zeros, which the
+/// store refuses to fetch ([`published`]), so an entry can carry its
+/// real name, size, and hash before its host is chosen.
+pub const UNPUBLISHED: &str = "0000000000000000000000000000000000000000";
+
+/// Whether `file` is on its host: its URL names a commit other than
+/// [`UNPUBLISHED`].
+pub fn published(file: &File) -> bool {
+    !file.url.contains(&format!("/resolve/{UNPUBLISHED}/"))
+}
+
+/// Depth Anything 3 Metric Large (ByteDance Seed): how far each pixel
+/// is, for the Depth mask. greycard's ONNX export of the published
+/// weights with a free height and width, made by
+/// `tools/ai/da3_export.py`, which gives these exact bytes with the
+/// versions it names. Its fp16 copy is the file Core ML opens
+/// ([`core_ml_file`]). See `depth`. Not yet on its host, so in
+/// [`UNLISTED`].
+pub const DEPTH: Model = Model {
+    id: "da3-metric-large-1",
+    name: "Depth Anything 3 Metric Large (ByteDance Seed), ONNX export by greycard",
+    purpose: "the Depth mask: how far each part of the picture is",
+    source: "https://github.com/ByteDance-Seed/Depth-Anything-3 and https://huggingface.co/depth-anything/DA3METRIC-LARGE (revision 4010e39), exported by https://github.com/jessolmstead/greycard (tools/ai/da3_export.py)",
+    license: License {
+        name: "Apache-2.0",
+        url: "https://github.com/ByteDance-Seed/Depth-Anything-3/blob/main/LICENSE",
+    },
+    modified: Some(Modified {
+        what: "an ONNX export (opset 17, fp32) of the published weights with a free height and width: DINOv2's positional-embedding interpolation and the head's last upsample take their sizes from the image in the graph, as the model code does in Python; and an fp16 copy for Core ML. The weights are otherwise untouched.",
+        notice: DA3_LICENSE,
+    }),
+    beside: None,
+    files: &[File {
+        name: "da3-metric-large.onnx",
+        url: "https://huggingface.co/jessolmstead/greycard-depth/resolve/0000000000000000000000000000000000000000/da3-metric-large.onnx",
+        bytes: 1_337_142_875,
+        sha256: "485e34396e86e6ae8d3e655695234bb83c0e393694638a1ae2295add44ca4ba7",
+    }],
+};
+
 /// LaMa's license, as its repository gives it
 /// (https://github.com/advimman/lama/blob/main/LICENSE), which
 /// Apache-2.0 wants with every copy of what is made from it.
@@ -678,6 +727,17 @@ const CORE_ML_FILES: &[(&str, File)] = &[
             sha256: "bf9f584ba6a30114dd9df74854cadf0125ce760e39251d30835312a4c81f4dd7",
         },
     ),
+    // Depth's fp16 copy, made by `tools/ai/da3_export.py` with the
+    // fp32 file: within 2e-3 of torch's depth (fp32 within 1e-5).
+    (
+        DEPTH.id,
+        File {
+            name: "da3-metric-large-fp16.onnx",
+            url: "https://huggingface.co/jessolmstead/greycard-depth/resolve/0000000000000000000000000000000000000000/da3-metric-large-fp16.onnx",
+            bytes: 668_991_570,
+            sha256: "4fd4ca1ddc9f28f553dfc9787845e98d7b4b60e4029c0bbe8d76bf561b43bb4b",
+        },
+    ),
 ];
 
 /// The file Core ML opens in place of `model`'s own, where it has one:
@@ -756,48 +816,45 @@ pub fn takes_xtrans(model: &Model) -> bool {
 
 /// The registered model with this id, if there is one.
 pub fn model(id: &str) -> Option<&'static Model> {
-    MODELS.iter().find(|m| m.id == id)
+    MODELS.iter().chain(UNLISTED).find(|m| m.id == id)
 }
+
+/// Models found by [`model`] but not in [`MODELS`], so not in a
+/// listing or in what `greycard models --fetch all` brings: [`DEPTH`],
+/// until its files are on their host and a mask uses it. Its store
+/// directory is found as any model's, so a store it was put in by
+/// hand (`GREYCARD_MODELS` for the model tests) loads it.
+pub const UNLISTED: &[Model] = &[DEPTH];
 
 /// ONNX Runtime as Microsoft publishes it, for a processor the one
 /// greycard ships cannot run on, or a platform greycard ships none
-/// for: an archive fetched on first use, as a model is, from which the
-/// store keeps the library and the files that go with it. CPU only
-/// (Microsoft's releases carry no WebGPU), with the faster kernels
-/// chosen at run time, so the x86-64 builds run on any 64-bit Intel or
-/// AMD processor. The version is the one `ort` binds and greycard's
-/// own library is made from (pyke's `ms@1.28.0`), so either answers
-/// the same API.
+/// for: Microsoft's NuGet package, fetched on first use as a model is,
+/// from which the store keeps this platform's library and the files
+/// that go with it. CPU only (Microsoft's builds carry no WebGPU), with
+/// the faster kernels chosen at run time, so the x86-64 builds run on
+/// any 64-bit Intel or AMD processor. The version is the one `ort`
+/// binds and greycard's own library is made from (pyke's `ms@1.28.0`),
+/// so either answers the same API.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Runtime {
-    /// Stable, also the store directory: changes when the files do.
+    /// Stable, also the store directory: changes when the library does.
     pub id: &'static str,
     pub name: &'static str,
     /// What it is for, for a listing and the note beside the files:
     /// "the models on ...".
     pub purpose: &'static str,
-    /// The release the archive is from.
+    /// The package the archive is.
     pub source: &'static str,
     pub license: License,
     /// The license's text as the archive carries it, for the note.
     pub notice: &'static str,
-    /// The archive as published: its name, URL, size and hash.
+    /// The archive as published, a zip: its name, URL, size and hash.
     pub archive: File,
-    pub packing: Packing,
     /// The library, kept as [`crate::runtime::LIBRARY`] is named.
     pub library: Member,
     /// The files kept beside it: the license and the third-party
     /// notices, which go with every copy of the library.
     pub kept: &'static [Member],
-}
-
-/// How a runtime's archive is packed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Packing {
-    /// A gzipped tar, as the Linux release is.
-    Tgz,
-    /// A zip of deflated members, as the Windows releases are.
-    Zip,
 }
 
 /// One file inside a runtime's archive that the store keeps: its path
@@ -851,8 +908,8 @@ impl Runtime {
     }
 }
 
-/// ONNX Runtime's license, as Microsoft's archives carry it (`LICENSE`
-/// at the top of each; the Windows one has CRLF line ends).
+/// ONNX Runtime's license, as Microsoft's package carries it (`LICENSE`
+/// at its top, with CRLF line ends, which its pinned hash is of).
 const ONNXRUNTIME_LICENSE: &str = "MIT License
 
 Copyright (c) Microsoft Corporation
@@ -876,17 +933,49 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ";
 
-const ONNXRUNTIME_SOURCE: &str = "https://github.com/microsoft/onnxruntime/releases/tag/v1.28.0";
-const ONNXRUNTIME_MIT: License = License {
-    name: "MIT",
-    url: "https://github.com/microsoft/onnxruntime/blob/v1.28.0/LICENSE",
+/// Microsoft's NuGet package of ONNX Runtime 1.28.0, a zip holding the
+/// library for every platform: the one archive all three runtimes are
+/// taken from. Its libraries are byte for byte those of Microsoft's
+/// per-platform release archives, which the GitHub repository they
+/// were published in no longer serves. It is larger than any one of
+/// them (139 MB against 9 MB for Linux and 79 MB for Windows), but
+/// only this platform's library, the license, and the notices are
+/// kept, and the archive is removed once they are out.
+const ONNXRUNTIME_NUPKG: File = File {
+    name: "microsoft.ml.onnxruntime.1.28.0.nupkg",
+    url: "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.28.0/microsoft.ml.onnxruntime.1.28.0.nupkg",
+    bytes: 139_145_017,
+    sha256: "769d1d3ea8ab6cd69f737c9dd4d4462aa4ad0ccfa106eaf506efc40d7bead5db",
 };
 
+const ONNXRUNTIME_SOURCE: &str = "https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.28.0";
+const ONNXRUNTIME_MIT: License = License {
+    name: "MIT",
+    url: "https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.28.0/License",
+};
+
+/// The license and the third-party notices, at the package's top, the
+/// same for every platform.
+const ONNXRUNTIME_KEPT: &[Member] = &[
+    Member {
+        path: "LICENSE",
+        name: "LICENSE",
+        bytes: 1_094,
+        sha256: "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674",
+    },
+    Member {
+        path: "ThirdPartyNotices.txt",
+        name: "ThirdPartyNotices.txt",
+        bytes: 331_175,
+        sha256: "fb0af774b4d7cffc5b9d046f2aaeade2f37df2f80abf8033c95dfffcc77a8866",
+    },
+];
+
 /// Microsoft's ONNX Runtime 1.28.0 for Linux on x86-64, glibc 2.27 or
-/// later. The library is `libonnxruntime.so.1.28.0` (the `.so` and
-/// `.so.1` beside it in the archive are links to it). Nothing else in
-/// the archive is wanted: the providers' shared library is for the
-/// CUDA and TensorRT plugins, which this build does not use.
+/// later. Nothing else in the package's `linux-x64` is wanted: the
+/// providers' shared library is for the CUDA and TensorRT plugins,
+/// which this build does not use. The id is the one it had when it came
+/// from the release's tgz, as the library is the same.
 pub const ONNXRUNTIME_CPU_LINUX_X64: Runtime = Runtime {
     id: "onnxruntime-1.28.0-cpu-linux-x64",
     name: "ONNX Runtime 1.28.0 by Microsoft, for the CPU",
@@ -894,39 +983,19 @@ pub const ONNXRUNTIME_CPU_LINUX_X64: Runtime = Runtime {
     source: ONNXRUNTIME_SOURCE,
     license: ONNXRUNTIME_MIT,
     notice: ONNXRUNTIME_LICENSE,
-    archive: File {
-        name: "onnxruntime-linux-x64-1.28.0.tgz",
-        url: "https://github.com/microsoft/onnxruntime/releases/download/v1.28.0/onnxruntime-linux-x64-1.28.0.tgz",
-        bytes: 9_125_960,
-        sha256: "a3e1b79d7bb1bf09696ce675f49e4064e6c81f6202b8225624fff0e93f8d6407",
-    },
-    packing: Packing::Tgz,
+    archive: ONNXRUNTIME_NUPKG,
     library: Member {
-        path: "onnxruntime-linux-x64-1.28.0/lib/libonnxruntime.so.1.28.0",
+        path: "runtimes/linux-x64/native/libonnxruntime.so",
         name: "libonnxruntime.so",
         bytes: 24_268_848,
         sha256: "1461ef7cc3d9e49982591721683cc3e3a55580aeca9a5254e7aac47b75ee4bab",
     },
-    kept: &[
-        Member {
-            path: "onnxruntime-linux-x64-1.28.0/LICENSE",
-            name: "LICENSE",
-            bytes: 1_073,
-            sha256: "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
-        },
-        Member {
-            path: "onnxruntime-linux-x64-1.28.0/ThirdPartyNotices.txt",
-            name: "ThirdPartyNotices.txt",
-            bytes: 325_054,
-            sha256: "0e07b95f3a8d6230037707c5c4a2b554d12c4cb67369669ac255635528ffcee2",
-        },
-    ],
+    kept: ONNXRUNTIME_KEPT,
 };
 
-/// The same for Windows on x86-64. The zip is mostly the library's
-/// debug symbols (`onnxruntime.pdb`, 408 MB unpacked), which are left
-/// in it; `onnxruntime.dll` needs nothing but the system's own DLLs
-/// and the C++ runtime greycard's package already ships.
+/// The same for Windows on x86-64. `onnxruntime.dll` needs nothing but
+/// the system's own DLLs and the C++ runtime greycard's package
+/// already ships.
 pub const ONNXRUNTIME_CPU_WINDOWS_X64: Runtime = Runtime {
     id: "onnxruntime-1.28.0-cpu-windows-x64",
     name: "ONNX Runtime 1.28.0 by Microsoft, for the CPU",
@@ -934,42 +1003,21 @@ pub const ONNXRUNTIME_CPU_WINDOWS_X64: Runtime = Runtime {
     source: ONNXRUNTIME_SOURCE,
     license: ONNXRUNTIME_MIT,
     notice: ONNXRUNTIME_LICENSE,
-    archive: File {
-        name: "onnxruntime-win-x64-1.28.0.zip",
-        url: "https://github.com/microsoft/onnxruntime/releases/download/v1.28.0/onnxruntime-win-x64-1.28.0.zip",
-        bytes: 78_796_801,
-        sha256: "abef733dacbe2f571547a7150b479b5cb9cc0df22f96c24983a42cadb1b4f8bc",
-    },
-    packing: Packing::Zip,
+    archive: ONNXRUNTIME_NUPKG,
     library: Member {
-        path: "onnxruntime-win-x64-1.28.0/lib/onnxruntime.dll",
+        path: "runtimes/win-x64/native/onnxruntime.dll",
         name: "onnxruntime.dll",
         bytes: 15_809_848,
         sha256: "18370c375f07357fa5874344a9d9ac17e6b6fe1eb18b1dd209d79483b4470257",
     },
-    kept: &[
-        Member {
-            path: "onnxruntime-win-x64-1.28.0/LICENSE",
-            name: "LICENSE",
-            bytes: 1_094,
-            sha256: "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674",
-        },
-        Member {
-            path: "onnxruntime-win-x64-1.28.0/ThirdPartyNotices.txt",
-            name: "ThirdPartyNotices.txt",
-            bytes: 331_175,
-            sha256: "fb0af774b4d7cffc5b9d046f2aaeade2f37df2f80abf8033c95dfffcc77a8866",
-        },
-    ],
+    kept: ONNXRUNTIME_KEPT,
 };
 
 /// The same for Windows on ARM64, where greycard ships no ONNX
 /// Runtime at all: pyke's one build for that target carries DirectML,
 /// which greycard does not use, and none carries WebGPU, so there is
 /// nothing to make greycard's own from, and this is the only one the
-/// models run on there. The zip is laid out as the x86-64 one is,
-/// debug symbols and all, and its license and notices are the same
-/// files byte for byte.
+/// models run on there.
 pub const ONNXRUNTIME_CPU_WINDOWS_ARM64: Runtime = Runtime {
     id: "onnxruntime-1.28.0-cpu-windows-arm64",
     name: "ONNX Runtime 1.28.0 by Microsoft, for the CPU",
@@ -977,33 +1025,14 @@ pub const ONNXRUNTIME_CPU_WINDOWS_ARM64: Runtime = Runtime {
     source: ONNXRUNTIME_SOURCE,
     license: ONNXRUNTIME_MIT,
     notice: ONNXRUNTIME_LICENSE,
-    archive: File {
-        name: "onnxruntime-win-arm64-1.28.0.zip",
-        url: "https://github.com/microsoft/onnxruntime/releases/download/v1.28.0/onnxruntime-win-arm64-1.28.0.zip",
-        bytes: 79_812_663,
-        sha256: "cbe4547463ece092b505c3581376ed5896d22b5429f39d5e645e425ecdd369ad",
-    },
-    packing: Packing::Zip,
+    archive: ONNXRUNTIME_NUPKG,
     library: Member {
-        path: "onnxruntime-win-arm64-1.28.0/lib/onnxruntime.dll",
+        path: "runtimes/win-arm64/native/onnxruntime.dll",
         name: "onnxruntime.dll",
         bytes: 15_895_904,
         sha256: "102342326311ad62879b808840b4e3fd1372c41d8c871b59536d89a3c64d53f2",
     },
-    kept: &[
-        Member {
-            path: "onnxruntime-win-arm64-1.28.0/LICENSE",
-            name: "LICENSE",
-            bytes: 1_094,
-            sha256: "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674",
-        },
-        Member {
-            path: "onnxruntime-win-arm64-1.28.0/ThirdPartyNotices.txt",
-            name: "ThirdPartyNotices.txt",
-            bytes: 331_175,
-            sha256: "fb0af774b4d7cffc5b9d046f2aaeade2f37df2f80abf8033c95dfffcc77a8866",
-        },
-    ],
+    kept: ONNXRUNTIME_KEPT,
 };
 
 /// Every CPU-only runtime the registry knows, whatever this build is.
@@ -1057,7 +1086,7 @@ mod tests {
     #[test]
     fn the_registry_is_well_formed() {
         let mut ids = std::collections::HashSet::new();
-        for m in MODELS {
+        for m in MODELS.iter().chain(UNLISTED) {
             assert!(ids.insert(m.id), "duplicate id {}", m.id);
             assert!(!m.files.is_empty());
             for f in m.files {
@@ -1102,6 +1131,7 @@ mod tests {
     fn every_hugging_face_url_names_a_commit() {
         let files = MODELS
             .iter()
+            .chain(UNLISTED)
             .flat_map(|m| m.files.iter())
             .chain(CORE_ML_FILES.iter().map(|(_, f)| f))
             .chain(RETIRED.iter().map(|r| &r.file));
@@ -1203,8 +1233,9 @@ mod tests {
         }
         let others = MODELS
             .iter()
-            .filter(|m| tier_of(m).is_none() && core_ml_file(m).is_some());
-        assert_eq!(others.count(), 0, "only the denoisers have one");
+            .chain(UNLISTED)
+            .filter(|m| tier_of(m).is_none() && m.id != DEPTH.id && core_ml_file(m).is_some());
+        assert_eq!(others.count(), 0, "only the denoisers and Depth have one");
     }
 
     #[test]
@@ -1291,6 +1322,32 @@ mod tests {
         assert!(MODELS.iter().any(|m| m.id == REMOVE.id));
     }
 
+    /// Depth carries Apache-2.0 with its text and copyright line, says
+    /// what greycard changed, and names both files; it is found by its
+    /// id but not listed, and the store will not fetch its files until
+    /// they name a commit of their host.
+    #[test]
+    fn depth_is_found_but_unlisted_until_published() {
+        let note = DEPTH.license_note();
+        assert!(note.contains("License: Apache-2.0"));
+        assert!(note.contains("Copyright 2025 The Depth Anything 3 Team"));
+        assert!(note.contains("Copyright (c) 2025 ByteDance Ltd. and/or its affiliates"));
+        assert!(note.contains("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION"));
+        assert!(note.contains("DA3METRIC-LARGE (revision 4010e39)"));
+        assert!(note.contains("free height and width"));
+        let fp16 = core_ml_file(&DEPTH).expect("Depth's fp16 file");
+        for f in DEPTH.files.iter().chain([fp16]) {
+            assert!(note.contains(f.sha256), "{}", f.name);
+            assert!(!published(f), "{} is not on its host yet", f.name);
+        }
+        assert!(fp16.bytes < DEPTH.files[0].bytes);
+        assert_eq!(model(DEPTH.id), Some(&DEPTH));
+        assert!(MODELS.iter().all(|m| m.id != DEPTH.id));
+        for f in MODELS.iter().flat_map(|m| m.files) {
+            assert!(published(f), "{} is listed but not published", f.name);
+        }
+    }
+
     /// The four-step remove sits in the remove's directory, since its
     /// graphs name `unet.onnx_data`, with a license note of its own
     /// there, and is listed.
@@ -1332,32 +1389,38 @@ mod tests {
     /// that goes with it.
     #[test]
     fn the_runtimes_are_microsofts_and_keep_the_library_and_its_license() {
-        let release = "https://github.com/microsoft/onnxruntime/releases/download/v1.28.0/";
+        let package = "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.28.0/";
         let mut ids = std::collections::HashSet::new();
+        let mut libraries = std::collections::HashSet::new();
         for r in RUNTIMES {
             assert!(ids.insert(r.id), "duplicate id {}", r.id);
             assert!(model(r.id).is_none(), "{} is also a model's id", r.id);
             assert_eq!(runtime(r.id), Some(r));
-            assert!(r.archive.url.starts_with(release), "{}", r.archive.url);
+            assert!(r.archive.url.starts_with(package), "{}", r.archive.url);
             assert!(r.archive.url.ends_with(r.archive.name));
+            assert!(r.archive.name.ends_with(".nupkg"));
             assert!(r.archive.bytes > 0);
             assert!(r.name.contains("1.28.0") && r.id.contains("1.28.0"));
             assert_eq!(r.license.name, "MIT");
-            assert!(r.license.url.contains("microsoft/onnxruntime"));
+            assert!(r.license.url.contains("Microsoft.ML.OnnxRuntime/1.28.0"));
+            assert!(r.source.contains("Microsoft.ML.OnnxRuntime/1.28.0"));
+            // One package for all: each takes its own platform's library.
+            assert!(libraries.insert(r.library.path), "{}", r.library.path);
+            assert!(r.library.path.starts_with("runtimes/"));
             assert!(r.notice.contains("Copyright (c) Microsoft Corporation"));
             assert!(
                 r.notice
                     .contains("The above copyright notice and this permission notice")
             );
-            match r.packing {
-                Packing::Tgz => assert!(r.archive.name.ends_with(".tgz")),
-                Packing::Zip => assert!(r.archive.name.ends_with(".zip")),
-            }
-            let top = r.archive.name.rsplit_once('.').unwrap().0;
             let mut names = std::collections::HashSet::new();
             for m in r.members() {
                 assert!(names.insert(m.name), "{} kept twice", m.name);
-                assert!(m.path.starts_with(&format!("{top}/")), "{}", m.path);
+                assert!(
+                    !m.path.starts_with('/')
+                        && !m.path.split('/').any(|p| p == ".." || p.is_empty()),
+                    "{}",
+                    m.path
+                );
                 assert!(!m.name.contains('/') && !m.name.contains('\\'));
                 assert!(m.bytes > 0);
                 assert_eq!(m.sha256.len(), 64);

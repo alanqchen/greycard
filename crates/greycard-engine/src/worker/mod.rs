@@ -47,6 +47,9 @@ mod seen_tests;
 mod settle_tests;
 mod shelf;
 #[cfg(test)]
+mod stop_tests;
+mod supersede;
+#[cfg(test)]
 mod tests;
 mod thumbs;
 mod writer;
@@ -354,10 +357,20 @@ pub struct FillReport {
     pub engines: Vec<(u64, crate::ai::Engine)>,
     /// Patches left as they were, and why: the model could not run.
     pub failed: Vec<(String, String)>,
+    /// Of those, the ones no try again can help on this machine: no
+    /// ONNX Runtime and none to fetch, a card whose whole memory is
+    /// under the remove's need, or one whose shaders take no 16-bit
+    /// floats ([`crate::ai::Ai::never_here`]). The window offers a try
+    /// again for the others.
+    pub never: Vec<String>,
     /// Of those, the removals refused for the card's memory: the name,
     /// the need, and the card's free memory, bytes, for the window's
     /// word on them; the reason in `failed` is the log's.
     pub short: Vec<(String, u64, u64)>,
+    /// Of those, the names of the ones short of memory greycard itself
+    /// held, not another program's nor the card's size: the window says
+    /// so rather than blame another program.
+    pub short_ours: Vec<String>,
     /// Fill patches left as they were for now, by id: the picture is
     /// delivered first, and the worker makes these after it, one a
     /// develop of the same generation.
@@ -562,7 +575,10 @@ pub enum Outcome {
     /// to tell a picture it has outgrown from one it has not.
     /// `cached` when it came from the thumbnail cache, and `seconds`
     /// what the worker spent on it, for the folder's account in the
-    /// log.
+    /// log. `picture` is what it is of, the camera's or the edit's, and
+    /// whether the edit's are on their way or failed: the tile's marks.
+    /// `began` is when the worker took the job up, so the window tells
+    /// an answer to its latest ask from one to an ask before it.
     Thumbnail {
         index: usize,
         frame: Frame,
@@ -572,12 +588,15 @@ pub enum Outcome {
         rgb: Vec<u8>,
         cached: bool,
         seconds: f64,
+        began: std::time::Instant,
+        picture: crate::edited_pictures::Picture,
     },
     /// A frame no thumbnail could be made of, so the folder's count
-    /// still closes.
+    /// still closes. `began` as a `Thumbnail`'s.
     NoThumbnail {
         index: usize,
         frame: Frame,
+        began: std::time::Instant,
     },
     /// Thumbnails and `NoThumbnail`s waiting in the pool's outbox, for
     /// a worker made with [`Worker::batched`]: one of these for as
@@ -632,6 +651,20 @@ pub enum Outcome {
     MaskFailed {
         key: Key,
         message: String,
+    },
+    /// The frame's depth map made (or found made), asked for by the
+    /// Depth shape at `key`, on `file`, the picture open when it was
+    /// made: every Depth shape on the frame reads it.
+    Depth {
+        key: Key,
+        file: Option<PathBuf>,
+        map: Arc<greycard_edit::brush::Raster16>,
+        /// What of the edit it was made for: the window draws it only on
+        /// a copy that wants the same.
+        made_for: crate::ai::DepthFor,
+        /// The provider that ran it; none when it was cached.
+        provider: Option<&'static str>,
+        seconds: f64,
     },
     /// A learned mask of `file`, the picture open, runs on the CPU, the
     /// card short of it once the engine let go of what it could: the
@@ -711,7 +744,8 @@ pub enum Outcome {
     },
     /// The pictures `frame` shows in the strip, the grid and the loupe
     /// may have changed: its edit's were kept, or its edit was reset or
-    /// left without them. Its cell asks for its picture again.
+    /// left without them, or they were found not to be made. Its cell
+    /// asks for its picture again.
     EditedKept {
         frame: Frame,
     },
@@ -800,6 +834,10 @@ struct Queue {
     /// them, for the engine's GPU ops to run on: the picture they
     /// leave is then the viewport's without a copy.
     gpu: Option<(greycard_gpu::wgpu::Device, greycard_gpu::wgpu::Queue)>,
+    /// The window's side of the card, handed over once, for a removal
+    /// still short once the engine let go of what it can
+    /// (`Worker::set_window_card`).
+    window_card: Option<Arc<dyn crate::ai::WindowCard>>,
     /// A context built by whoever holds the device (the command line's
     /// export, on a device of its own), taken as it is.
     context: Option<greycard_gpu::Context>,
@@ -826,8 +864,13 @@ struct Queue {
     /// Masks wanted, the newest shape for a key replacing an older,
     /// with the model chosen for a learned shape that needs one
     /// picked (Subject; `None` for a shape whose model is not in
-    /// question, Object among them, which always wants SAM).
-    masks: std::collections::VecDeque<(Key, Shape, Option<&'static greycard_ai::Model>)>,
+    /// question, Object among them, which always wants SAM), and the
+    /// file each is of: an ask of a frame since left is let go, never
+    /// made on the frame opened after it.
+    masks: std::collections::VecDeque<masks::Wanted>,
+    /// The file of the last open the window sent: the frame a mask it
+    /// asks for after it is of.
+    opening: Option<PathBuf>,
     /// The masks a develop's new base asks for, moved to `masks` once
     /// the develops have been quiet a while (`masks::Settling`).
     settling: Option<masks::Settling>,
@@ -855,6 +898,11 @@ struct Queue {
     /// so the next Subject mask picks up the new file rather than the
     /// one already running.
     forget_subject: bool,
+    /// Fill patches, by id, whose failure is let go, so the next develop
+    /// asks their model again: the window's try again from a row, with
+    /// the file it was pressed on, so one of a frame since left is let
+    /// go rather than let go of a failure of the frame opened after.
+    fills_again: Vec<(u64, Option<PathBuf>)>,
     /// A model arrived in the store: the learned masks whose second run
     /// failed are asked for again (`Ai::retry_fallbacks`).
     models_arrived: bool,
@@ -893,6 +941,13 @@ struct Queue {
     /// the window would send one while the round runs.
     #[cfg(test)]
     develop_on_fill_ask: Option<Job>,
+    /// A request a test sends as a window's first round asks its hold
+    /// at the stage named, as the window would send one while it runs.
+    #[cfg(test)]
+    newer_at_by_test: Option<(&'static str, Job)>,
+    /// The stages a window's first round gave way at, for a test.
+    #[cfg(test)]
+    gave_way_by_test: Vec<&'static str>,
     /// What the window shows, as a test has it moved when the settle
     /// asks its hold first.
     #[cfg(test)]
@@ -901,6 +956,9 @@ struct Queue {
     /// dropped, as a test has them (`Ai::free_memory_by_test`).
     #[cfg(test)]
     free_by_test: Option<(u64, u64)>,
+    /// Bytes of the card a test's window holds (`Ai::held_by_test`).
+    #[cfg(test)]
+    held_by_test: Option<Arc<std::sync::atomic::AtomicU64>>,
     /// The machine's free memory as an export's hand-off reads it, as a
     /// test has it (`writer::room_beside`): none to read the machine's.
     #[cfg(test)]
@@ -1077,6 +1135,9 @@ impl ShownTexture {
 /// can be made from.
 struct InHand<'a> {
     opened: Option<&'a std::path::Path>,
+    /// The open file as it was before its decode, which the base in
+    /// hand was made from.
+    file: Option<&'a shelf::FileKey>,
     shown: Option<&'a ShownTexture>,
     base: Option<&'a mut FrameKept>,
     gpu: Option<&'a greycard_gpu::Context>,
@@ -1156,6 +1217,7 @@ impl FrameDevelop {
                 clip_level: f32::INFINITY,
                 kind: Default::default(),
                 camera: None,
+                eight_bit: false,
             },
             left_out: Vec::new(),
         }

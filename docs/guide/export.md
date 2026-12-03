@@ -169,6 +169,7 @@ pattern, text with these tokens in it:
 | `{seq:101}` | the same from 101; `{seq:0001}` is at least four digits wide |
 | `{date}` | the day it was taken, as `2026-10-31`; with no capture date, the day the file was last written, and with no file, today |
 | `{date:%Y%m%d}` | the day by `%Y`, `%y`, `%m`, and `%d` (`%%` for a `%`): `20261031` |
+| `{date:%Y%m%d-%H%M%S}` | the time it was taken too, by `%H`, `%M`, and `%S`: `20261031-143005`, so frames from several cameras sort by time; midnight when only the day is known |
 | `{camera}` | the camera's make and model, as the import shows it, or "Unknown camera" |
 
 So `Trip {date} {seq}` names a set of twelve `Trip 2026-10-31 01.jpg`
@@ -179,6 +180,13 @@ pattern with an unknown token, an unclosed `{`, or nothing left in it
 names each frame as `{name}` would; the line shows that name in
 yellow, and the log says why. The pattern is kept in a preset and
 for **Ctrl+E**.
+
+A `/` in the pattern makes a folder under the destination:
+`{date:%Y}/{camera}/{name}` writes `2026/Canon EOS R5/IMG_0001.jpg`,
+and the line under the field shows the path. The folders are made as
+the files are written. Only a `/` you type makes one: a `/` inside
+what a token becomes, as in `{date:%Y/%m}`, is written `_`. A pattern
+cannot lead out of the destination.
 
 Two frames of one name, such as a raw and its camera JPEG, or two the
 pattern names alike, are told apart with `-1` on the second
@@ -376,6 +384,23 @@ stack. Saving to a file of its own instead, such as Affinity Photo's
 `.afphoto` or Evoto's own export, leaves the TIFF as greycard wrote
 it. In a folder under a watched root, the TIFF is listed as soon as
 it is written and joins the stack at the app's first save.
+
+### A raw-first tool
+
+A tool that develops raws itself, such as DxO PureRAW, wants the raw
+and not a TIFF. On its row under **Settings > Editing > Export > Edit
+in**, choose **Raw** in place of **TIFF**. **Edit in** then exports
+nothing: it starts the app with the raw's own path, and the frame's
+**HISTORY** gets a line, "Sent to" and the app's name, once the app
+has started. A raw app is greyed in the menu for a JPEG, a TIFF, or a
+DNG that is no camera raw.
+
+Each row also takes a name, shown in the menu in place of the
+program's own, and arguments to start it with. Arguments are words as
+typed, with a pair of double quotes around one that holds spaces;
+`{file}` stands for the files, and without it they come last. No
+shell reads them. A desktop entry on Linux takes none. On a Mac, an
+app that is already running gets the files but none of the arguments.
 
 ## An export in History
 

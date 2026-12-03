@@ -3411,11 +3411,11 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     // an index pass. Opening a section counts
     // (`filter_columns::install`). The note beside the tabs says how
     // the index is getting on, or, with the columns up, why there are
-    // none.
+    // none; a row shown disabled (one kind) is none.
     let rows = crate::panel::filter_columns::shown(app).then(|| {
         let rows = crate::library::facet_rows(st);
         crate::panel::filter_columns::show(st, app, &rows, counts.total);
-        !rows.is_empty()
+        rows.iter().any(|r| !r.inert)
     });
     crate::panel::filter_columns::show_in_force(st, app);
     let note = crate::library::facet_note(st, rows.unwrap_or(true));

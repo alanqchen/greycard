@@ -159,6 +159,7 @@ fn a_dab_to_the_picture_timed() {
             enabled: true,
             rasters: vec![Some(RasterRef(raster.clone()))],
             refined: None,
+            depth: None,
             opacity: 1.0,
         }
     };

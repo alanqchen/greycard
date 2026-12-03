@@ -102,7 +102,7 @@ fn a_preset_is_saved_offered_and_laid_on_the_selection() {
     let meta = |st: &crate::State| st.sidecars[0].meta.clone();
     let laid = meta(&state.borrow());
     assert_eq!(laid.credit.copyright, "© 2026 A");
-    assert_eq!(laid.place.city, "Lisbon");
+    assert_eq!(laid.city, "Lisbon");
     assert!(app.get_status().contains("Studio"), "{}", app.get_status());
     // The METADATA section's rows say them (§768).
     crate::panel::words::show_frame_words(&state.borrow(), &app);
@@ -119,12 +119,15 @@ fn a_preset_is_saved_offered_and_laid_on_the_selection() {
     // what is typed, then the field is done with.
     app.invoke_meta_field_typed("country".into(), " Portugal ".into());
     app.invoke_meta_field_edited("country".into(), " Portugal ".into());
-    assert_eq!(meta(&state.borrow()).place.country, "Portugal");
-    assert_eq!(meta(&state.borrow()).place.city, "Lisbon", "the rest kept");
+    assert_eq!(meta(&state.borrow()).country, "Portugal");
+    assert_eq!(meta(&state.borrow()).city, "Lisbon", "the rest kept");
     app.invoke_undo();
     app.invoke_undo();
     let back = meta(&state.borrow());
-    assert!(back.credit.is_empty() && back.place.is_empty(), "{back:?}");
+    assert!(
+        back.credit.is_empty() && back.city.is_empty() && back.country.is_empty(),
+        "{back:?}"
+    );
 
     // Deleted: the menus no longer offer it.
     app.global::<crate::MetaPresetState>()

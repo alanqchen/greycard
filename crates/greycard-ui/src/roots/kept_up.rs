@@ -67,16 +67,18 @@ pub(crate) fn follow_current(st: &mut State, seen: &OnScreen) -> bool {
     true
 }
 
-/// The frames still without a picture, to be asked for: after a list
-/// is renumbered, every job queued names a file by a number that now
-/// means another, and is thrown away when it arrives.
+/// The frames still without a picture, and those asked for theirs
+/// again since the one they show (`rows::ask_shown`), to be asked
+/// for: after a list is renumbered, every job queued names a file by a
+/// number that now means another, and is thrown away when it arrives.
 pub(crate) fn owed_thumbnails(st: &State) -> Vec<(usize, crate::versions::Key)> {
     (0..st.cells.len())
-        .filter(|&c| {
-            st.views.thumb_base.get(c).is_some_and(Option::is_none)
-                && !st.views.thumb_failed.get(c).copied().unwrap_or(false)
-        })
         .filter_map(|c| Some((c, st.key_of(c)?)))
+        .filter(|(c, frame)| {
+            (st.views.thumb_base.get(*c).is_some_and(Option::is_none)
+                && !st.views.thumb_failed.get(*c).copied().unwrap_or(false))
+                || st.views.asked_again.contains_key(frame)
+        })
         .collect()
 }
 
@@ -260,6 +262,8 @@ pub(crate) fn merge(
     // An edit not saved goes with its frame when the frame left.
     crate::sidecars::listed(st);
     crate::panel::merge::held(st);
+    // A read out when the lens setting for new edits flipped.
+    crate::rows::follow_fresh(st);
     // The cells by the new files, each that stays with its picture and
     // its place in the selection; a cell gone (its file, or a version
     // the read found taken out) takes nothing with it. The numbering
@@ -301,6 +305,12 @@ pub(crate) fn merge(
     (next, true)
 }
 
+/// Whether a pass's report changed which files are where: rows added,
+/// moved, back, or missing, which move a root's count and its tree.
+pub(crate) fn placed(report: &greycard_library::Report) -> bool {
+    report.added + report.moved + report.missing + report.returned > 0
+}
+
 /// What the indexer said of a pass in the background, on the UI
 /// thread: the roots' counts again, the launch pass counted down, the
 /// pictures of files the pass found changed asked for again, and the
@@ -335,11 +345,18 @@ pub(crate) fn background_done(
                 done = true;
             }
         }
-        recount(&mut st);
-        // The open root's tree built again when the pass changed which
-        // files are where under it: a folder added, emptied or moved. A
-        // sidecar's change (a rating) moves no count.
-        if report.added + report.moved + report.missing + report.returned > 0 {
+        // The roots counted again, and the open root's tree built again,
+        // when the pass changed which files are where under it: a folder
+        // added, emptied or moved. A sidecar's change (a rating) moves
+        // neither, and a count is a query a root. A pass's last word is
+        // counted by its caller whatever it says (`library::told`); a
+        // pass that failed partway may have placed rows its report does
+        // not name, so its tree is built again too.
+        let placed = placed(report);
+        if placed {
+            recount(&mut st);
+        }
+        if placed || failed {
             crate::tree::passed(&mut st, path);
         }
         crate::tree::want(&mut st, app);
@@ -354,7 +371,7 @@ pub(crate) fn background_done(
         {
             for file in again {
                 for c in st.cells_of_file(file) {
-                    worker.send(rows::thumb_job(&st, c));
+                    rows::ask_shown(&mut st, &worker, c);
                 }
             }
         }

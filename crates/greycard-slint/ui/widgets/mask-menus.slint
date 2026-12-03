@@ -46,6 +46,8 @@ export component PeopleMenuPopup inherits Rectangle {
 /// Programmatic popup menu listing all mask shapes (AI subjects, People
 /// submenu, manual brushes/gradients, tonal/color ranges).
 export component ShapePickerMenu inherits Rectangle {
+    /// The Depth shape's model is in the store or can be had.
+    in property <bool> depth-offered;
     callback shape-picked(string);
     callback part-picked(string);
     callback landscape-picked();
@@ -66,6 +68,7 @@ export component ShapePickerMenu inherits Rectangle {
             MenuItem { title: @tr("Background"); activated => { root.shape-picked("Background"); } }
             MenuItem { title: @tr("Landscape"); activated => { root.landscape-picked(); } }
             MenuItem { title: @tr("Object"); activated => { root.shape-picked("Object"); } }
+            if root.depth-offered: MenuItem { title: @tr("Depth"); activated => { root.shape-picked("Depth"); } }
             Menu {
                 title: @tr("People");
                 MenuItem { title: @tr("Whole person"); activated => { root.part-picked("Whole person"); } }

@@ -1056,10 +1056,13 @@ fn display(
     let settings = greycard_render::export::Settings {
         format: greycard_render::export::Format::Jpeg,
         long_edge,
-        space: greycard_render::export::Space::Srgb,
+        space: greycard_render::export::Space::Srgb.into(),
         // The models see the picture as it is, not sharpened for a
         // screen.
         sharpen: greycard_render::export::Sharpen::Off,
+        // Nor dithered: a region rendered alone is the whole picture's
+        // pixels to the byte, which a dither drawn by place is not.
+        dither: false,
         ..Default::default()
     };
     let source = (image.width as u32, image.height as u32);
@@ -1072,7 +1075,7 @@ fn display(
         &greycard_edit_io::Stores::user(),
         source,
         &settings,
-        &HashMap::new(),
+        &greycard_render::finish::Learned::new(),
         f32::INFINITY,
         None,
         kind,
@@ -1186,7 +1189,7 @@ pub(super) const BASES_A_SLOT: usize = 3;
 /// the slot's raster from before rasters were kept by their base
 /// (`<slot>.png`), which no print names: the folder keeps a few a slot
 /// however often a white balance or a lens moves the base.
-fn evict_other_bases(path: &Path) {
+pub(super) fn evict_other_bases(path: &Path) {
     let (Some(dir), Some(name)) = (path.parent(), path.file_name().and_then(|n| n.to_str())) else {
         return;
     };

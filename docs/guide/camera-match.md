@@ -31,11 +31,14 @@ a slider, you get the camera's rendering of the changed picture.
 ## What frames it needs
 
 - **Canon `.CR3`, Fujifilm `.RAF`, Nikon `.NEF`, Sony `.ARW`,
-  Panasonic `.RW2`, Olympus and OM System `.ORF` and `.ORI`, or
-  Hasselblad `.3FR` raws.** greycard reads the picture style from
-  these. A Hasselblad has none, only the camera's own rendering, so
-  its frames whose JPEG is sRGB group by the body alone. Other
-  makers' raws, and Canon's older `.CR2`, are not fitted yet. A library
+  Panasonic `.RW2`, Olympus and OM System `.ORF` and `.ORI`,
+  Hasselblad `.3FR`, or Leica M11 `.DNG` raws.** greycard reads the
+  picture style, or a Leica's film style, from these. A Hasselblad has
+  none, only the camera's own rendering, so its frames whose JPEG is
+  sRGB group by the body alone. A Leica is read only from an M11's own
+  DNG; another Leica, or a DNG another program wrote, is not fitted
+  yet. Other makers' raws, and Canon's older `.CR2`, are not fitted
+  yet. A library
   indexed before a maker was read reads that maker's frames again on
   its next pass.
 - **About 20 frames or more** of one body and one style. A group is
@@ -132,10 +135,11 @@ folder.
 ### Replacing looks you already have
 
 By default a run leaves an existing look alone when it would be worse
-to replace it: a look you added yourself under the same name, a body's
-own look that a borrow would replace, or a look fitted from more frames.
-The group's line says so. Turn on **Replace existing looks** to replace
-them anyway.
+to replace it: a look you put in the `fitted` folder under the same name
+([Where looks are kept](#where-looks-are-kept)), a body's own look that
+a borrow would replace, or a look fitted from more frames. The group's
+line says so. Turn on **Replace existing looks** to replace them
+anyway.
 
 ### How long it takes
 
@@ -226,14 +230,22 @@ look back.
 
 In a `greycard/looks` folder under your data folder: `~/.local/share`
 on Linux, `~/Library/Application Support` on a Mac, `%APPDATA%` on
-Windows. A fitted look is a `.cube` file, and a table for AgX sits
-beside it with `.agx` before the extension. Copy them along with the
-look to use it on another machine.
+Windows. New fitted looks go in the folder `fitted` inside it, apart
+from the LUTs you put there yourself. A fitted look is a `.cube` file,
+and a table for AgX sits beside it with `.agx` before the extension.
+Copy them along with the look, in the same folder, to use it on another
+machine.
+
+A look fitted by an earlier version is at the top of `looks`. It is
+still read there, and fitting it again replaces it in place. You can
+leave it where it is: moving it into `fitted` makes edits that use it
+show it as missing.
 
 ## Limits
 
 - Picture styles are read from Canon CR3, Fujifilm RAF, Nikon NEF, Sony
-  ARW, Panasonic RW2, and Olympus and OM System ORF and ORI. A
+  ARW, Panasonic RW2, and Olympus and OM System ORF and ORI, and
+  film styles from a Leica M11's own DNG. A
   Hasselblad has one rendering, the camera's own: a 3FR whose JPEG is
   sRGB is fitted under the body's name, one in another color space is
   not fitted.
@@ -241,8 +253,9 @@ look to use it on another machine.
   Fujifilm's Color, Color Chrome and Clarity, a Nikon Picture Control's
   sharpening, contrast, saturation and hue steps, Sony's contrast,
   saturation and Creative Look settings, a Panasonic Photo Style's
-  own adjustments, and an Olympus Picture Mode's saturation, contrast,
-  and sharpness are not read, so a group may mix frames shot with
+  own adjustments, an Olympus Picture Mode's saturation, contrast,
+  and sharpness, and a Leica film style's Contrast and Saturation are
+  not read, so a group may mix frames shot with
   different settings.
 - Panasonic writes the same code for Standard and for its custom
   styles, so they share one group, "Standard or Custom", and a fit may

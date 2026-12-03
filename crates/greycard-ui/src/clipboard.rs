@@ -35,12 +35,21 @@ pub(crate) struct Clipboard {
     /// the file's, or a version's stem and name, "IMG_0001 (Warm)". Kept
     /// from the copy, since a version's name may change after.
     name: String,
+    /// The copied frame's own turn at the copy, which with how its
+    /// file stands says where the copied crop stood
+    /// (`panel::sync::stood_of`).
+    pub(crate) turn: u8,
 }
 
 impl Clipboard {
     /// `edit` copied from the frame `from`, whole, named `name`.
     pub(crate) fn copy(edit: Edit, from: crate::versions::Key, name: String) -> Self {
-        Self { edit, from, name }
+        Self {
+            edit,
+            from,
+            name,
+            turn: 0,
+        }
     }
 
     /// [`Clipboard::copy`] from a file's own frame, named for the file.
@@ -243,13 +252,24 @@ mod tests {
         assert_eq!(out.geometry.angle, -4.0);
         assert!(clip.learned_from(&light).is_none());
         assert_eq!(out.noise.learned, onto.noise.learned);
-        // Everything a sync offers: still no geometry, and Noise
-        // brings the learned denoiser as a sync's does.
-        let all: Vec<Section> = Section::ALL.to_vec();
+        // Everything a sync offers but the crop: still no geometry,
+        // and Noise brings the learned denoiser as a sync's does.
+        let all: Vec<Section> = Section::ALL
+            .iter()
+            .copied()
+            .filter(|s| *s != Section::Crop)
+            .collect();
         let every = clip.preset(&Choice::whole(&all));
         let out = clip.applied(&every, &onto);
         assert_eq!(out.color.saturation, -0.3);
         assert_eq!(out.geometry.angle, -4.0);
+        // The crop ticked: its angle comes, the frame's turns stay.
+        let mut turned = onto.clone();
+        turned.geometry.turns = 1;
+        let crop = clip.preset(&Choice::whole(&[Section::Crop]));
+        let cropped = clip.applied(&crop, &turned);
+        assert_eq!(cropped.geometry.angle, clip.edit.geometry.angle);
+        assert_eq!(cropped.geometry.turns, 1);
         assert_eq!(out.noise.learned, Learned::Balanced);
         assert_eq!(out.noise.learned_strength, 0.6);
         assert_eq!(out.noise.learned_chroma_strength, 0.2);

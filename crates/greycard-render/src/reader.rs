@@ -347,6 +347,7 @@ mod tests {
             opacity: 1.0,
             rasters,
             refined: None,
+            depth: None,
         }
     }
 

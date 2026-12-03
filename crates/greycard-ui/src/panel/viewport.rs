@@ -75,7 +75,7 @@ pub(crate) fn picture_up(develop: &mut owners::Develop, landed: &crate::panel::d
         return;
     };
     match &landed.image {
-        Developed::Halves(halves) => renderer.upload(halves),
+        Developed::Halves(halves) => renderer.upload_shared(halves),
         Developed::Texture(texture) => match landed.full {
             Some(full) => renderer.set_source_sized(texture.clone(), full),
             None => renderer.set_source(texture.clone()),
@@ -720,6 +720,7 @@ pub(crate) fn auto_light(st: &mut State, app: &App, worker: &Worker) {
         return;
     };
     let edit = read_edit(app, &st.develop.edit, st.develop.target);
+    let kind = kind.lifted(&edit);
     let baseline = kind.baseline(&edit.light);
     let headroom = kind.auto_headroom(&st.develop.drawn_guide);
     let histogram = greycard_edit::auto::Histogram::of_pixels(&grid);
@@ -1011,6 +1012,32 @@ impl ViewMap {
             ((r.0 - self.origin.0 - self.center.0) * self.zoom + self.view.0 / 2.0) / self.scale,
             ((r.1 - self.origin.1 - self.center.1) * self.zoom + self.view.1 / 2.0) / self.scale,
         )
+    }
+
+    /// A direction `d` at `at`, both in the masks' units, as the view
+    /// shows it there: its length only up to a positive factor. A
+    /// keystone turns directions differently from place to place.
+    pub(crate) fn direction_on_view(&self, at: (f32, f32), d: (f32, f32)) -> (f32, f32) {
+        let (sw, sh) = self.source;
+        let j = self.geometry.plane_jacobian((at.0 * sw, at.1 * sw), sw, sh);
+        (j[0][0] * d.0 + j[0][1] * d.1, j[1][0] * d.0 + j[1][1] * d.1)
+    }
+
+    /// The direction at `at`, in the masks' units, that the view shows
+    /// as `d`: [`Self::direction_on_view`] undone, up to a positive
+    /// factor. None where the map folds the plane flat.
+    pub(crate) fn direction_in_source(&self, at: (f32, f32), d: (f32, f32)) -> Option<(f32, f32)> {
+        let (sw, sh) = self.source;
+        let j = self.geometry.plane_jacobian((at.0 * sw, at.1 * sw), sw, sh);
+        let det = j[0][0] * j[1][1] - j[0][1] * j[1][0];
+        if det == 0.0 || !det.is_finite() {
+            return None;
+        }
+        let s = det.signum();
+        Some((
+            s * (j[1][1] * d.0 - j[0][1] * d.1),
+            s * (j[0][0] * d.1 - j[1][0] * d.0),
+        ))
     }
 }
 
@@ -1360,7 +1387,7 @@ fn pick_through(
         &edit.bw,
         &edit.tint,
         &edit.curves.bake_with(&edit.grading),
-        drawn_kind(st),
+        drawn_kind(st).lifted(edit),
         edit.display_curve,
         crate::panel::startup::profile_tone(st, edit).as_ref(),
         st.develop.drawn_guide.frame_range(),
@@ -1567,11 +1594,47 @@ pub(crate) fn view_cell(st: &State, vw: u32, vh: u32) -> (u32, u32) {
     zoom::cell(vw, vh, compared(st))
 }
 
+/// The output the export sheet's color space `key` names, for the
+/// viewport: read again only when the key changes, since the display is
+/// synced every frame and a profile file is looked at on disk. A key
+/// naming no space or a file that does not serve is shown in sRGB, and
+/// the log says so once.
+fn shown_output(key: &str) -> export::Output {
+    thread_local! {
+        static LAST: std::cell::RefCell<Option<(String, export::Output)>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    LAST.with(|last| {
+        let mut last = last.borrow_mut();
+        if let Some((k, output)) = last.as_ref()
+            && k == key
+        {
+            return output.clone();
+        }
+        let output = match export::Output::from_key(key) {
+            Some(export::Output::Unusable { path, why }) => {
+                tracing::warn!(
+                    "the viewport shows sRGB: the export profile {} does not serve: {why}",
+                    path.display()
+                );
+                export::Space::Srgb.into()
+            }
+            Some(output) => output,
+            None => {
+                tracing::warn!("the viewport shows sRGB: no color space is called {key:?}");
+                export::Space::Srgb.into()
+            }
+        };
+        *last = Some((key.to_string(), output.clone()));
+        output
+    })
+}
+
 /// The monitor's table on the renderer, for the panel's output
 /// space, its proof and its monitor, rebuilt when any of them moved.
 pub(crate) fn sync_display(
     lut_for: &mut Option<(
-        export::Space,
+        export::Output,
         Option<display::Proof>,
         display::MonitorProfile,
     )>,
@@ -1585,26 +1648,26 @@ pub(crate) fn sync_display(
     // monitor's profile is the panel's.
     // A grey space is shown in color, in the sRGB its picture is
     // finished in before it is taken to one channel.
-    let space = export::Space::from_name(app.get_export_space().as_str())
-        .unwrap_or(export::Space::Srgb)
-        .in_color();
+    // A profile loaded from a file is shown as it exports: its matrix,
+    // and its colorants under the finish's curve in the table.
+    let space = shown_output(app.get_export_space().as_str()).in_color();
     renderer.set_output(space.matrix());
     let proof = app.get_proofing().then(|| proof_settings(app)).flatten();
     let (monitor, from) = monitor_settings(app, monitors);
-    let key = (space, proof.clone(), monitor.clone());
+    let key = (space.clone(), proof.clone(), monitor.clone());
     if lut_for.as_ref() != Some(&key) {
         if lut_for.as_ref().map(|k| &k.2) != Some(&monitor) {
             app.set_display_note(monitor_note(&monitor, &from).into());
         }
         let srgb = display::MonitorProfile::Srgb;
-        let lut = display::Lut3d::build(space, &monitor, proof.as_ref())
+        let lut = display::Lut3d::build(space.clone(), &monitor, proof.as_ref())
             .or_else(|e| {
                 tracing::warn!("proof: {e:#}");
-                display::Lut3d::build(space, &monitor, None)
+                display::Lut3d::build(space.clone(), &monitor, None)
             })
             .or_else(|e| {
                 tracing::warn!("monitor profile: {e:#}");
-                display::Lut3d::build(space, &srgb, None)
+                display::Lut3d::build(space.clone(), &srgb, None)
             })
             .unwrap_or_else(|e| {
                 tracing::warn!("display table: {e:#}");
