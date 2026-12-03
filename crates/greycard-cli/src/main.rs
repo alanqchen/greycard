@@ -18,6 +18,7 @@ mod library;
 mod log;
 mod merge;
 mod models;
+mod position;
 mod presets;
 mod rawtherapee;
 mod register;
@@ -84,6 +85,22 @@ enum Command {
         db: Option<PathBuf>,
         #[command(subcommand)]
         action: library::LibraryAction,
+    },
+    /// A frame's position by hand (where it was taken), as the map
+    /// gives one: set, removed (the camera's GPS too), or the camera's
+    /// again; with none of those, each file's said
+    Position {
+        files: Vec<PathBuf>,
+        /// The point: "47.6553, -122.3035", "47 39 19 N, 122 18 13 W",
+        /// an altitude in metres after a third comma
+        #[arg(long, value_name = "LAT,LON[,ALT]", conflicts_with_all = ["remove", "camera"])]
+        set: Option<String>,
+        /// No position, whatever the camera wrote; an export carries none
+        #[arg(long, conflicts_with = "camera")]
+        remove: bool,
+        /// The camera's GPS again, in place of one set or removed by hand
+        #[arg(long)]
+        camera: bool,
     },
     /// The presets: list them; import Lightroom (.xmp, .lrtemplate) or
     /// greycard (.gcp) preset files; lay one over files' edits
@@ -298,6 +315,20 @@ fn run() -> Result<u8> {
             apply,
             dir,
         } => presets::presets(&files, &import, replace, apply.as_deref(), dir),
+        Command::Position {
+            files,
+            set,
+            remove,
+            camera,
+        } => (|| {
+            let asked = match (set, remove, camera) {
+                (Some(text), ..) => position::Asked::Set(position::parse_set(&text)?),
+                (None, true, _) => position::Asked::Remove,
+                (None, false, true) => position::Asked::Camera,
+                (None, false, false) => position::Asked::Show,
+            };
+            position::run(&files, asked)
+        })(),
         Command::Develop(args) => develop::run(args),
     };
     ran.map(|()| 0)
