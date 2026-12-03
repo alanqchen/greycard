@@ -51,6 +51,7 @@ pub mod probe;
 mod sharpen;
 mod working;
 
+pub use demosaic::Kernels as DemosaicKernels;
 pub use sharpen::{BACKGROUND_BUDGET, Batching, SUBMIT_BUDGET, SharpenWatch};
 pub use working::{DeviceDemosaic, IntoWorking};
 
@@ -340,7 +341,7 @@ pub struct Context {
     /// Whether the demosaic runs its kernels as they were before they
     /// were made faster
     /// ([`Context::use_unoptimized_demosaic_kernels`]).
-    demosaic_unoptimized: std::sync::atomic::AtomicBool,
+    demosaic_kernels: std::sync::atomic::AtomicU8,
     /// Whether the sharpen runs its iterations as they were before
     /// they were made faster
     /// ([`Context::use_unoptimized_sharpen_kernels`]).
@@ -452,7 +453,7 @@ impl Context {
             working: OnceLock::new(),
             demosaic_rows: std::sync::atomic::AtomicUsize::new(0),
             demosaic_frame_rows: std::sync::atomic::AtomicUsize::new(0),
-            demosaic_unoptimized: std::sync::atomic::AtomicBool::new(false),
+            demosaic_kernels: std::sync::atomic::AtomicU8::new(0),
             sharpen_unoptimized: std::sync::atomic::AtomicBool::new(false),
             shaders_unoptimized: std::sync::atomic::AtomicBool::new(false),
             amaze_dual_tile_rows: std::sync::atomic::AtomicUsize::new(0),

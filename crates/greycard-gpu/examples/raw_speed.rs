@@ -2026,17 +2026,26 @@ fn cpu_demosaic(prepared: &Prepared, s: &DevelopSettings) -> Vec<f32> {
 }
 
 /// Each demosaic on the device over the whole mosaic, read back: its
-/// time with the kernels as they were (`before`) and as they are
-/// (`after`), a run of each in turn `GREYCARD_RUNS` times over (5), and
-/// how far apart the two pictures are. With the probe on, the split of
-/// each over its runs.
+/// time with the kernels as first written (`first`), as the first pass
+/// over their speed left them (`one`) and as they are (`now`), a run of
+/// each in turn `GREYCARD_RUNS` times over (5), and how far the
+/// picture now is from each of the others. With the probe on, the
+/// split of each over its runs; with `GREYCARD_ONLY`, the one method
+/// of that name; with `GREYCARD_SKIP_FIRST`, the last two alone.
 fn demosaics(ctx: &Context, path: &Path) {
     use greycard_core::DemosaicMethod as M;
+    use greycard_gpu::DemosaicKernels as K;
     let s = settings();
     let runs: usize = std::env::var("GREYCARD_RUNS")
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(5);
+    let only = std::env::var("GREYCARD_ONLY").ok();
+    let levels: &[(K, &str)] = if std::env::var_os("GREYCARD_SKIP_FIRST").is_some() {
+        &[(K::PassOne, "one"), (K::Now, "now")]
+    } else {
+        &[(K::First, "first"), (K::PassOne, "one"), (K::Now, "now")]
+    };
     let frame = greycard_core::decode::decode_path(path).expect("decoding");
     let mut prepared = dev::prepare_before_ca(&frame, &s, false).expect("preparing");
     prepared.ca_reference = None;
@@ -2045,18 +2054,27 @@ fn demosaics(ctx: &Context, path: &Path) {
         prepared.width, prepared.height
     );
     for method in [M::Rcd, M::Vng4, M::Amaze, M::RcdVng4, M::AmazeVng4] {
+        if only.as_deref().is_some_and(|o| o != method.name()) {
+            continue;
+        }
         prepared.demosaic = method;
         let _ = probe::take();
-        let mut times = [Vec::new(), Vec::new()];
-        let mut splits: [Split; 2] = Default::default();
-        let mut pictures = [Vec::new(), Vec::new()];
+        let mut times = vec![Vec::new(); levels.len()];
+        let mut splits: Vec<Split> = vec![Default::default(); levels.len()];
+        let mut pictures = vec![Vec::new(); levels.len()];
+        let mut peaks = vec![0u64; levels.len()];
         for _ in 0..runs {
-            for (k, unoptimized) in [true, false].into_iter().enumerate() {
-                ctx.use_unoptimized_demosaic_kernels(unoptimized);
+            for (k, (level, _)) in levels.iter().enumerate() {
+                ctx.use_demosaic_kernels(*level);
                 pictures[k] = Vec::new();
-                let started = Instant::now();
-                pictures[k] = demosaic_on_device(ctx, &prepared, &s);
-                times[k].push(started.elapsed().as_secs_f64());
+                let ((picture, seconds), peak) = peak_during(|| {
+                    let started = Instant::now();
+                    let picture = demosaic_on_device(ctx, &prepared, &s);
+                    (picture, started.elapsed().as_secs_f64())
+                });
+                times[k].push(seconds);
+                pictures[k] = picture;
+                peaks[k] = peaks[k].max(peak);
                 for (kind, e) in probe::take() {
                     match splits[k].iter_mut().find(|(name, _)| *name == kind) {
                         Some((_, sum)) => sum.seconds += e.seconds,
@@ -2065,30 +2083,39 @@ fn demosaics(ctx: &Context, path: &Path) {
                 }
             }
         }
-        ctx.use_unoptimized_demosaic_kernels(false);
+        ctx.use_demosaic_kernels(K::Now);
         for t in &mut times {
             t.sort_by(f64::total_cmp);
         }
-        println!(
-            "{:<12} before {:6.3} ({:6.3})  after {:6.3} ({:6.3})  x{:4.2}  {}",
-            method.name(),
-            times[0][0],
-            times[0][runs / 2],
-            times[1][0],
-            times[1][runs / 2],
-            times[0][0] / times[1][0],
-            bits_apart(&pictures[0], &pictures[1])
-        );
+        let now = levels.len() - 1;
+        print!("{:<11}", method.name());
+        for (k, (_, name)) in levels.iter().enumerate() {
+            print!(" {name} {:6.3} ({:6.3})", times[k][0], times[k][runs / 2]);
+        }
+        println!("  sum {:016x}", checksum(&pictures[now]));
+        for (k, (_, name)) in levels.iter().enumerate().take(now) {
+            println!(
+                "    against {name:<5} x{:4.2}  {}",
+                times[k][0] / times[now][0],
+                bits_apart(&pictures[k], &pictures[now])
+            );
+        }
+        print!("    peak footprint, GB:");
+        for (k, (_, name)) in levels.iter().enumerate() {
+            print!(" {name} {:.2}", gb(peaks[k]));
+        }
+        println!();
         if std::env::var_os("GREYCARD_CPU").is_some() {
             let cpu = cpu_demosaic(&prepared, &s);
-            for (name, picture) in ["before", "after"].iter().zip(&pictures) {
+            for ((_, name), picture) in levels.iter().zip(&pictures) {
                 println!(
-                    "    {name:<7} against the CPU: {}",
-                    bits_apart(&cpu, picture)
+                    "    {name:<7} against the CPU: {}; {}",
+                    bits_apart(&cpu, picture),
+                    from_reference(&cpu, picture)
                 );
             }
         }
-        for (name, split) in ["before", "after"].iter().zip(&splits) {
+        for ((_, name), split) in levels.iter().zip(&splits) {
             for (kind, e) in split {
                 println!("    {name:<7} {kind:<36} {:7.3} s", e.seconds / runs as f64);
             }
@@ -2311,7 +2338,12 @@ fn main() {
     let ctx = Context::own().expect("a device");
     // The demosaic's kernels as they were before they were made
     // faster, for every experiment but `demosaics`, which runs both.
+    // `GREYCARD_KERNELS=one`: as the first pass over their speed left
+    // them.
     ctx.use_unoptimized_demosaic_kernels(std::env::var_os("GREYCARD_UNOPTIMIZED").is_some());
+    if std::env::var("GREYCARD_KERNELS").as_deref() == Ok("one") {
+        ctx.use_demosaic_kernels(greycard_gpu::DemosaicKernels::PassOne);
+    }
     println!(
         "{} on {}; probe {}; footprint {:.2} GB",
         which,

@@ -63,7 +63,10 @@ const CELLS: u64 = (TS * TS) as u64;
 const STEP: usize = TS - 2 * MARGIN;
 
 /// The kernels in the order they run, and the shape of their dispatch.
-const KERNELS: [(&str, Shape); 19] = [
+const KERNELS: [(&str, Shape); 19] = KERNELS_OF_PASS_ONE;
+
+/// The same as the first pass over their speed left them.
+const KERNELS_OF_PASS_ONE: [(&str, Shape); 19] = [
     ("init", Shape::Cells),
     ("gradients", Shape::Cells),
     ("differences", Shape::Cells),
@@ -100,15 +103,35 @@ enum Shape {
 /// The op's pipelines, built once per device.
 pub(crate) struct Pipelines {
     layout: wgpu::BindGroupLayout,
-    kernels: Vec<(wgpu::ComputePipeline, Shape)>,
+    pipeline_layout: wgpu::PipelineLayout,
+    kernels: Vec<Kernel>,
+    /// The kernels as the first pass over their speed left them
+    /// (`pass_one/amaze.wgsl`), built when first asked for.
+    pass_one: std::sync::OnceLock<Vec<Kernel>>,
+}
+
+/// A kernel: its name, for the probe, its pipeline, and its dispatch.
+type Kernel = (&'static str, wgpu::ComputePipeline, Shape);
+
+fn kernels(
+    device: &wgpu::Device,
+    layout: &wgpu::PipelineLayout,
+    label: &str,
+    source: &str,
+    names: &[(&'static str, Shape)],
+) -> Vec<Kernel> {
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some(label),
+        source: wgpu::ShaderSource::Wgsl(source.into()),
+    });
+    names
+        .iter()
+        .map(|&(entry, shape)| (entry, pipeline(device, &module, layout, entry), shape))
+        .collect()
 }
 
 impl Pipelines {
     pub(crate) fn new(device: &wgpu::Device) -> Self {
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("amaze"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("amaze.wgsl").into()),
-        });
         let layout = layout(
             device,
             "amaze",
@@ -129,11 +152,29 @@ impl Pipelines {
             bind_group_layouts: &[Some(&layout)],
             ..Default::default()
         });
-        let kernels = KERNELS
-            .iter()
-            .map(|&(entry, shape)| (pipeline(device, &module, &pl, entry), shape))
-            .collect();
-        Self { layout, kernels }
+        Self {
+            kernels: kernels(device, &pl, "amaze", include_str!("amaze.wgsl"), &KERNELS),
+            pass_one: std::sync::OnceLock::new(),
+            layout,
+            pipeline_layout: pl,
+        }
+    }
+
+    /// The kernels of a pass over their speed: the first's are these
+    /// under `P.before`.
+    fn set(&self, device: &wgpu::Device, of: crate::DemosaicKernels) -> &[Kernel] {
+        match of {
+            crate::DemosaicKernels::Now => &self.kernels,
+            _ => self.pass_one.get_or_init(|| {
+                kernels(
+                    device,
+                    &self.pipeline_layout,
+                    "amaze, pass one",
+                    include_str!("pass_one/amaze.wgsl"),
+                    &KERNELS_OF_PASS_ONE,
+                )
+            }),
+        }
     }
 }
 
@@ -304,6 +345,8 @@ impl Context {
         read_back: bool,
     ) -> Result<Option<Vec<f32>>> {
         let pipelines = self.amaze_pipelines()?;
+        let level = self.demosaic_kernels();
+        let kernels = pipelines.set(&self.device, level);
         let [w, h] = params.size;
         let (width, height) = (w as usize, h as usize);
         let across = params.tiles_across as u64;
@@ -480,7 +523,7 @@ impl Context {
                 // A kernel a submission, each waited for, so the probe
                 // has every kernel's own time.
                 let _ = self.wait();
-                for ((kernel, shape), (name, _)) in pipelines.kernels.iter().zip(&KERNELS) {
+                for (name, kernel, shape) in kernels {
                     let mut one = self.encoder("amaze");
                     {
                         let mut pass = one.begin_compute_pass(&Default::default());
@@ -496,7 +539,7 @@ impl Context {
             } else {
                 let mut pass = encoder.begin_compute_pass(&Default::default());
                 pass.set_bind_group(0, &bind, &[slot]);
-                for (kernel, shape) in &pipelines.kernels {
+                for (_, kernel, shape) in kernels {
                     pass.set_pipeline(kernel);
                     dispatch(&mut pass, *shape);
                 }

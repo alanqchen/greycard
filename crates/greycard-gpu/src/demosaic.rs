@@ -129,6 +129,22 @@ const _: () = assert!(std::mem::size_of::<Term>() == 32);
 /// Taps of the mask's blur, the center first.
 const KERNEL_TAPS: usize = 7;
 
+/// The demosaic's kernels as a pass over their speed left them, for
+/// timing one against another in one process and comparing their
+/// pictures.
+#[doc(hidden)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Kernels {
+    /// As they are.
+    Now = 0,
+    /// As the first pass left them (`pass_one/`): VNG4's green written
+    /// out, AMaZE's planes zeroed by their first writers, two bands on
+    /// the queue.
+    PassOne = 1,
+    /// As first written.
+    First = 2,
+}
+
 /// What a run makes.
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
@@ -150,14 +166,25 @@ impl Mode {
 /// The op's pipelines, built once per device.
 pub(crate) struct Pipelines {
     layout: wgpu::BindGroupLayout,
-    rcd: [wgpu::ComputePipeline; 6],
-    mask: [wgpu::ComputePipeline; 4],
-    vng4: [wgpu::ComputePipeline; 2],
+    pipeline_layout: wgpu::PipelineLayout,
+    now: Set,
+    /// The kernels as the first pass left them, built when first asked
+    /// for ([`Kernels::PassOne`]).
+    pass_one: std::sync::OnceLock<Set>,
     /// VNG4 as first written, for [`Context::use_unoptimized_demosaic_kernels`].
-    vng4_before: [wgpu::ComputePipeline; 3],
+    vng4_before: Vec<Kernel>,
 }
 
+/// A kernel: its name, for the probe, and its pipeline.
+type Kernel = (&'static str, wgpu::ComputePipeline);
+
 /// The kernels of each algorithm, in the order they run.
+struct Set {
+    rcd: Vec<Kernel>,
+    mask: Vec<Kernel>,
+    vng4: Vec<Kernel>,
+}
+
 const RCD_KERNELS: [&str; 6] = [
     "rcd_vh",
     "rcd_lpf",
@@ -183,6 +210,17 @@ fn source() -> String {
         &include_str!("vng4.wgsl").replace("//#vng_gradients", &vng_gradients()),
         include_str!("vng4_before.wgsl"),
         include_str!("dual.wgsl"),
+    ]
+    .join("\n")
+}
+
+/// The module as the first pass left it.
+fn source_of_pass_one() -> String {
+    [
+        include_str!("pass_one/demosaic.wgsl"),
+        include_str!("pass_one/rcd.wgsl"),
+        &include_str!("pass_one/vng4.wgsl").replace("//#vng_gradients", &vng_gradients()),
+        include_str!("pass_one/dual.wgsl"),
     ]
     .join("\n")
 }
@@ -255,15 +293,51 @@ impl Pipelines {
             bind_group_layouts: &[Some(&layout)],
             ..Default::default()
         });
-        let make = |entry: &str| pipeline(device, &module, &pl, entry);
+        let make = |names: &[&'static str]| kernels(device, &module, &pl, names);
         Self {
-            rcd: RCD_KERNELS.map(make),
-            mask: MASK_KERNELS.map(make),
-            vng4: VNG4_KERNELS.map(make),
-            vng4_before: VNG4_KERNELS_BEFORE.map(make),
+            now: Set {
+                rcd: make(&RCD_KERNELS),
+                mask: make(&MASK_KERNELS),
+                vng4: make(&VNG4_KERNELS),
+            },
+            pass_one: std::sync::OnceLock::new(),
+            vng4_before: make(&VNG4_KERNELS_BEFORE),
             layout,
+            pipeline_layout: pl,
         }
     }
+
+    /// The kernels of a pass over their speed.
+    fn set(&self, device: &wgpu::Device, of: Kernels) -> &Set {
+        if of != Kernels::PassOne {
+            return &self.now;
+        }
+        self.pass_one.get_or_init(|| {
+            let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("demosaic, pass one"),
+                source: wgpu::ShaderSource::Wgsl(source_of_pass_one().into()),
+            });
+            let make =
+                |names: &[&'static str]| kernels(device, &module, &self.pipeline_layout, names);
+            Set {
+                rcd: make(&RCD_KERNELS),
+                mask: make(&MASK_KERNELS),
+                vng4: make(&VNG4_KERNELS),
+            }
+        })
+    }
+}
+
+fn kernels(
+    device: &wgpu::Device,
+    module: &wgpu::ShaderModule,
+    layout: &wgpu::PipelineLayout,
+    names: &[&'static str],
+) -> Vec<Kernel> {
+    names
+        .iter()
+        .map(|&name| (name, pipeline(device, module, layout, name)))
+        .collect()
 }
 
 impl Context {
@@ -284,13 +358,31 @@ impl Context {
     /// every plane of a tile up front (`P.before` in `amaze.wgsl`).
     #[doc(hidden)]
     pub fn use_unoptimized_demosaic_kernels(&self, on: bool) {
-        self.demosaic_unoptimized
-            .store(on, std::sync::atomic::Ordering::Relaxed);
+        self.use_demosaic_kernels(if on { Kernels::First } else { Kernels::Now });
+    }
+
+    /// The demosaic's kernels of a given pass over their speed
+    /// ([`Kernels`]), as [`Context::use_unoptimized_demosaic_kernels`]
+    /// chooses the first.
+    #[doc(hidden)]
+    pub fn use_demosaic_kernels(&self, kernels: Kernels) {
+        self.demosaic_kernels
+            .store(kernels as u8, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub(crate) fn demosaic_kernels(&self) -> Kernels {
+        match self
+            .demosaic_kernels
+            .load(std::sync::atomic::Ordering::Relaxed)
+        {
+            0 => Kernels::Now,
+            1 => Kernels::PassOne,
+            _ => Kernels::First,
+        }
     }
 
     pub(crate) fn demosaic_unoptimized(&self) -> bool {
-        self.demosaic_unoptimized
-            .load(std::sync::atomic::Ordering::Relaxed)
+        self.demosaic_kernels() == Kernels::First
     }
 
     /// Buffers of at most `rows` rows for a detail result kept on the
@@ -670,6 +762,7 @@ impl Context {
                 .expect("a Bayer pattern is RGB") as u32
         };
         let unoptimized = self.demosaic_unoptimized();
+        let set = p.set(&self.device, self.demosaic_kernels());
         // `vng_green` has the terms written out, the same for every
         // phase; a pattern whose terms were not those would be the
         // CPU's.
@@ -827,17 +920,17 @@ impl Context {
             if let Some(start) = start {
                 start.copy_out(&mut encoder, top, bottom, &rgb, 0);
             }
-            let mut kernels: Vec<(&'static str, &wgpu::ComputePipeline)> = Vec::new();
+            let mut kernels: Vec<&Kernel> = Vec::new();
             if mode != Mode::Vng4 && start.is_none() {
-                kernels.extend(RCD_KERNELS.iter().copied().zip(&p.rcd));
+                kernels.extend(&set.rcd);
             }
             if mode == Mode::Dual {
-                kernels.extend(MASK_KERNELS.iter().copied().zip(&p.mask));
+                kernels.extend(&set.mask);
             }
             if mode != Mode::Rcd && unoptimized {
-                kernels.extend(VNG4_KERNELS_BEFORE.iter().copied().zip(&p.vng4_before));
+                kernels.extend(&p.vng4_before);
             } else if mode != Mode::Rcd {
-                kernels.extend(VNG4_KERNELS.iter().copied().zip(&p.vng4));
+                kernels.extend(&set.vng4);
             }
             let (gx, gy) = (groups(width as u32, 16), groups(band as u32, 16));
             if crate::probe::on() {
@@ -846,7 +939,7 @@ impl Context {
                 let before = std::mem::replace(&mut encoder, self.encoder("demosaic"));
                 self.queue.submit(Some(before.finish()));
                 let _ = self.wait();
-                for (name, kernel) in &kernels {
+                for (name, kernel) in kernels {
                     let mut one = self.encoder("demosaic");
                     {
                         let mut pass = one.begin_compute_pass(&Default::default());
@@ -862,7 +955,7 @@ impl Context {
             } else {
                 let mut pass = encoder.begin_compute_pass(&Default::default());
                 pass.set_bind_group(0, &bind, &[]);
-                for (_, kernel) in &kernels {
+                for (_, kernel) in kernels {
                     pass.set_pipeline(kernel);
                     pass.dispatch_workgroups(gx, gy, 1);
                 }
