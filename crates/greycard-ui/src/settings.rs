@@ -1615,6 +1615,7 @@ mod tests {
                 locked: true,
                 provider: "maptiler".into(),
                 camera: Some([47.6, -122.3, 11.5]),
+                cache_mb: 256,
             },
             match_unchecked: vec![MatchChoice {
                 scope: "/home/x/Pictures/shoot".into(),

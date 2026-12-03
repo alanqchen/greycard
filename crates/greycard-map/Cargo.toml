@@ -39,6 +39,7 @@ windows-native-keyring-store = "1"
 zbus-secret-service-keyring-store = { version = "1", features = ["rt-async-io-crypto-rust"] }
 
 [dev-dependencies]
+greycard-core = { path = "../greycard-core", features = ["testing"] }
 pollster.workspace = true
 serde_json.workspace = true
 

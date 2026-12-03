@@ -20,6 +20,12 @@ export global MapSettings {
     in property <string> key-note;
     /// A check is out: Check waits for its answer.
     in property <bool> checking;
+    /// The tile cache's limit in megabytes as typed, taken on Enter
+    /// or as the field is left; and what it holds now, in words.
+    in-out property <string> cache-mb;
+    in property <string> cache-used;
+    callback cache-mb-changed();
+    callback cache-cleared();
     callback online-changed(bool);
     callback provider-chosen(string);
     callback key-saved(string);

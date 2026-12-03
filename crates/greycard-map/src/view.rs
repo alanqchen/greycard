@@ -55,7 +55,7 @@ pub struct MapView {
     held: Option<AcquiredFrame>,
     session: RenderSession,
     map: Map,
-    _runtime: Runtime,
+    runtime: Runtime,
     gpu: Gpu,
     textures: Vec<wgpu::Texture>,
     /// The map has changed since the last frame asked for.
@@ -80,7 +80,7 @@ impl MapView {
         wake: Wake,
     ) -> Result<MapView> {
         let (width, height) = (width.max(1), height.max(1));
-        let runtime = net.runtime()?;
+        let runtime = net.runtime_cached()?;
         let mut options = MapOptions::default();
         options.map.size = Size::new(width, height);
         options.map.pixel_ratio = pixel_ratio;
@@ -122,7 +122,7 @@ impl MapView {
             held: None,
             session,
             map,
-            _runtime: runtime,
+            runtime,
             gpu,
             textures,
             wanted,
@@ -233,6 +233,24 @@ impl MapView {
             lon: wrapped(now.center.longitude()),
             zoom: now.zoom,
         })
+    }
+
+    /// The tile cache's limit, in bytes.
+    pub fn set_cache_limit(&self, most: u64) -> Result<()> {
+        self.runtime.set_maximum_ambient_cache_size(most)?.wait()?;
+        Ok(())
+    }
+
+    /// The tiles kept let go of, and the file's space given back.
+    pub fn clear_cache(&self) -> Result<()> {
+        use mln_rs::CacheDatabaseOperation as Op;
+        self.runtime
+            .run_cache_database_operation(Op::Clear)?
+            .wait()?;
+        self.runtime
+            .run_cache_database_operation(Op::Pack)?
+            .wait()?;
+        Ok(())
     }
 
     /// Drags the map's content `dx`, `dy` logical pixels. The map never

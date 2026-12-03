@@ -14,6 +14,47 @@ use crate::{App, MapSettings, tr};
 pub(super) fn install(app: &App) {
     let g = app.global::<MapSettings>();
     let weak = app.as_weak();
+    g.on_cache_mb_changed(move || {
+        let Some(app) = weak.upgrade() else {
+            return;
+        };
+        let g = app.global::<MapSettings>();
+        let typed = g.get_cache_mb();
+        // A whole number of megabytes, 16 at the least.
+        let Some(mb) = typed.trim().parse::<u32>().ok().map(|mb| mb.max(16)) else {
+            g.set_cache_mb(LIVE.with(|l| l.borrow().kept.cache_mb).to_string().into());
+            return;
+        };
+        LIVE.with(|l| l.borrow_mut().kept.cache_mb = mb);
+        Settings::change(|s| s.map.cache_mb = mb);
+        LIVE.with(|l| {
+            if let Some(view) = &l.borrow().view
+                && let Err(e) = view.set_cache_limit(bytes(mb))
+            {
+                tracing::warn!("map cache: {e}");
+            }
+        });
+        apply(&app);
+    });
+    let weak = app.as_weak();
+    g.on_cache_cleared(move || {
+        let Some(app) = weak.upgrade() else {
+            return;
+        };
+        let open = LIVE.with(|l| l.borrow().view.as_ref().map(|v| v.clear_cache()));
+        match open {
+            Some(Err(e)) => tracing::warn!("map cache: {e}"),
+            Some(Ok(())) => {}
+            // No map this run holds the file: it goes.
+            None => {
+                if let Some(path) = cache_path() {
+                    let _ = std::fs::remove_file(path);
+                }
+            }
+        }
+        show_cache(&app);
+    });
+    let weak = app.as_weak();
     g.on_online_changed(move |on| {
         let Some(app) = weak.upgrade() else {
             return;
@@ -111,6 +152,48 @@ pub(super) fn install(app: &App) {
     });
 }
 
+/// Where the live map keeps its tiles: the cache folder's `greycard`,
+/// beside the thumbnails; none in a test.
+fn cache_path() -> Option<std::path::PathBuf> {
+    if cfg!(test) {
+        return None;
+    }
+    std::env::var_os("XDG_CACHE_HOME")
+        .map(std::path::PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(dirs::cache_dir)
+        .map(|c| c.join("greycard").join("map-tiles.db"))
+}
+
+fn bytes(mb: u32) -> u64 {
+    u64::from(mb) * 1024 * 1024
+}
+
+/// The cache's limit and how much it holds, in Settings.
+fn show_cache(app: &App) {
+    let g = app.global::<MapSettings>();
+    let mb = LIVE.with(|l| l.borrow().kept.cache_mb);
+    if !g
+        .get_cache_mb()
+        .trim()
+        .parse::<u32>()
+        .is_ok_and(|v| v == mb)
+    {
+        g.set_cache_mb(mb.to_string().into());
+    }
+    let used = cache_path()
+        .and_then(|p| std::fs::metadata(p).ok())
+        .map_or(0, |m| m.len());
+    g.set_cache_used(
+        // Settings › Map: how much of the disk the map's tiles take now
+        tr!(
+            "{mb} MB in use",
+            mb = format!("{:.0}", used as f64 / 1_048_576.0)
+        )
+        .into(),
+    );
+}
+
 /// What Settings says of a check.
 fn checked_words(checked: &Checked, name: &str) -> String {
     match checked {
@@ -135,6 +218,8 @@ pub(crate) fn apply(app: &App) {
         l.net.set_hosts(if free { &hosts[..] } else { &[] });
         l.net.set_online(free);
         l.net.use_key(&l.keys, &provider);
+        l.net
+            .use_cache(cache_path().map(|p| (p, bytes(l.kept.cache_mb))));
         if l.provider != provider || l.key_ready != ready {
             // Another provider's style, or the same one's with or
             // without its key: loaded afresh.
@@ -156,6 +241,7 @@ pub(crate) fn apply(app: &App) {
     g.set_key_kept(kept.into());
     let _ = ready;
     app.set_map_free_hosts(provider.name.clone().into());
+    show_cache(app);
     super::restyle(app);
     if let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) {
         super::show_pins(&state.borrow(), app);
@@ -208,6 +294,33 @@ mod tests {
         assert!(LIVE.with(|l| l.borrow().net.online()));
         g.invoke_online_changed(false);
         assert!(!LIVE.with(|l| l.borrow().net.online()));
+    }
+
+    #[test]
+    fn the_tile_cache_s_limit_is_a_whole_number_of_megabytes() {
+        let app = window(1);
+        let (_state, _worker) = state_for(&app, folder(1));
+        let g = app.global::<MapSettings>();
+        let kept = || LIVE.with(|l| l.borrow().kept.cache_mb);
+        assert_eq!(
+            g.get_cache_mb(),
+            crate::panel::map::DEFAULT_CACHE_MB.to_string()
+        );
+        g.set_cache_mb(" 300 ".into());
+        g.invoke_cache_mb_changed();
+        assert_eq!(kept(), 300);
+        g.set_cache_mb("4".into());
+        g.invoke_cache_mb_changed();
+        assert_eq!(
+            (kept(), g.get_cache_mb().to_string()),
+            (16, "16".to_string())
+        );
+        g.set_cache_mb("lots".into());
+        g.invoke_cache_mb_changed();
+        assert_eq!(
+            (kept(), g.get_cache_mb().to_string()),
+            (16, "16".to_string())
+        );
     }
 
     #[test]

@@ -1377,6 +1377,34 @@ export component SettingsSheet inherits Rectangle {
                                 picks: false;
                                 selected(v) => { MapSettings.provider-chosen(v); }
                             }
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                map-cache-words := Text {
+                                    // Settings › Map: how much of the map's tiles is kept on disk, in MB
+                                    text: @tr("Tile cache (MB)");
+                                    font-size: Theme.font-sm;
+                                    color: Theme.text;
+                                    vertical-alignment: center;
+                                }
+                                map-cache-field := TextField {
+                                    width: 80px;
+                                    text <=> MapSettings.cache-mb;
+                                    accessible-name: map-cache-words.text;
+                                    committed => { MapSettings.cache-mb-changed(); }
+                                }
+                                PanelButton {
+                                    // Settings › Map: let go of the map's tiles kept on disk
+                                    text: @tr("Clear");
+                                    clicked => { MapSettings.cache-cleared(); }
+                                }
+                                Text {
+                                    text: MapSettings.cache-used;
+                                    font-size: Theme.font-xs;
+                                    color: Theme.text-muted;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+                            }
                             if MapSettings.needs-key: VerticalLayout {
                                 spacing: Theme.space-2;
                                 Text {

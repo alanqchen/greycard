@@ -57,6 +57,8 @@ pub(crate) struct Kept {
     /// Where the map last looked, `[lat, lon, zoom]`: where it opens
     /// next run, while any of the photos shown is in view there.
     pub(crate) camera: Option<[f64; 3]>,
+    /// The tile cache's limit, in megabytes.
+    pub(crate) cache_mb: u32,
 }
 
 impl Default for Kept {
@@ -67,6 +69,7 @@ impl Default for Kept {
             locked: false,
             provider: "free".into(),
             camera: None,
+            cache_mb: DEFAULT_CACHE_MB,
         }
     }
 }
@@ -177,6 +180,9 @@ pub(crate) fn shut() {
     drop(gpu);
     mini::shut();
 }
+
+/// The tile cache's limit unless the user sets one, in megabytes.
+pub(crate) const DEFAULT_CACHE_MB: u32 = 512;
 
 /// The filter's term for the frames with no position.
 const UNPLACED: &str = "has!=gps";
