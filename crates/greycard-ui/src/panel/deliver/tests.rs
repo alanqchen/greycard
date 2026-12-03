@@ -3804,7 +3804,11 @@ fn a_mask_asked_again_from_its_row_that_fails_is_flagged_at_once() {
         app.get_shape_failed().iter().collect::<Vec<_>>()
     };
     assert_eq!(rows(&state), vec![false, true], "only the failed row");
-    crate::testing::click_id(&app, "AdjustmentsList::retry-button");
+    // Pressed through its accessible action: in the test's window this
+    // fork's pinned masks list is shorter than its rows, and a second
+    // shape's row hangs past its foot, under the panel's view.
+    crate::testing::all_by_id(&app, "AdjustmentsList::retry-button")[0]
+        .invoke_accessible_default_action();
     assert_eq!(rows(&state), vec![false, false], "the warning gone");
     {
         let mut st = state.borrow_mut();

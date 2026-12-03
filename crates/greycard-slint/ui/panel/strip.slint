@@ -301,10 +301,31 @@ export component Filmstrip inherits Rectangle {
                     glyph: 8px;
                     most: max(0px, photo-w - 4px - (marks.visible ? marks.width + 3px : 0px));
                 }
+                // The pointer over the marks, which say their own words.
+                property <bool> over-marks: marks.visible
+                    && tt.mouse-x >= marks.x && tt.mouse-x < marks.x + marks.width
+                    && tt.mouse-y >= marks.y && tt.mouse-y < marks.y + marks.height;
+                if marks.visible: NameTip {
+                    x: marks.x;
+                    y: marks.y;
+                    width: marks.width;
+                    height: marks.height;
+                    name: marks.tip;
+                    cut: true;
+                    row-hover: tt.has-hover;
+                    shape: root.shape;
+                    hover: tt.has-hover && cell.over-marks;
+                    pointer-x: tt.mouse-x;
+                    pointer-y: tt.mouse-y;
+                    downs: tt.downs;
+                    scroll: strip.content-x;
+                    quiet: root.menu-shown();
+                }
                 // Hovering a strip cell shows its file name and capture
-                // time in a tooltip above the cell. Asked only of the cell
-                // under the pointer: the tip watches its name, so a name
-                // bound outright would be asked of every cell made.
+                // time in a tooltip above the cell, but over its marks.
+                // Asked only of the cell under the pointer: the tip
+                // watches its name, so a name bound outright would be
+                // asked of every cell made.
                 NameTip {
                     y: -52px;
                     width: parent.width;
@@ -313,7 +334,7 @@ export component Filmstrip inherits Rectangle {
                     cut: true;
                     row-hover: tt.has-hover;
                     shape: root.shape;
-                    hover: tt.has-hover;
+                    hover: tt.has-hover && !cell.over-marks;
                     pointer-x: tt.mouse-x;
                     pointer-y: tt.mouse-y;
                     downs: tt.downs;
