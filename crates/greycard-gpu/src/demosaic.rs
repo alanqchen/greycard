@@ -63,7 +63,11 @@
 //! sums are exact on both (each term an absolute difference times a
 //! power of two, added in the same order), so the directions it
 //! chooses are the reference's; its green divides by the number of
-//! them, which can round apart. The mask's cube root is the power's
+//! them, which can round apart. Its sums are written out in the
+//! shader, and a compiler that may reassociate what it can see
+//! (Metal's, with its fast math) would sum them in another order and
+//! choose another direction where two gradients tie, so each addition
+//! there is pinned (`pinned` in `vng4.wgsl`). The mask's cube root is the power's
 //! with a Newton step, within an ULP or two of the CPU's `cbrt`, and a
 //! lightness that sits on a half unit of L* can round to the
 //! neighboring entry of the threshold table, a step in the mask the
@@ -203,21 +207,23 @@ fn vng_gradients() -> String {
     for (k, t) in terms.iter().enumerate() {
         let diff = format!("abs({} - {})", sample(t.d1), sample(t.d2));
         if t.weight == 1.0 {
-            writeln!(out, "    let t{k} = {diff};")
+            writeln!(out, "    let t{k} = pinned({diff});")
         } else {
-            writeln!(out, "    let t{k} = {diff} * {:?};", t.weight)
+            writeln!(out, "    let t{k} = pinned({diff} * {:?});", t.weight)
         }
         .expect("writing to a string");
     }
     out.push_str("    let gval = array<f32, 8>(\n");
     for g in 0..8 {
-        let sum: Vec<String> = terms
+        // Each addition pinned, so the sum is the reference's order.
+        let sum = terms
             .iter()
             .enumerate()
             .filter(|(_, t)| (t.grads >> g) & 1 != 0)
             .map(|(k, _)| format!("t{k}"))
-            .collect();
-        writeln!(out, "        {},", sum.join(" + ")).expect("writing to a string");
+            .reduce(|sum, t| format!("pinned({sum} + {t})"))
+            .expect("every direction has a term");
+        writeln!(out, "        {sum},").expect("writing to a string");
     }
     out.push_str("    );");
     out

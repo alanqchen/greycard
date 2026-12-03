@@ -13,12 +13,23 @@ fn fc4(x: i32, y: i32) -> u32 {
     return params.fc4[phase(x, y)];
 }
 
+// A value as it is, through a step no compiler can see across: its
+// bits and a zero that only the uniform tells (a band is never 2^31
+// across). A sum of several terms written out in one expression is
+// free to be reassociated where the compiler takes that freedom
+// (Metal's fast math), and a gradient a bit apart chooses another
+// direction where two tie; with this after each addition the sum is
+// the reference's, term by term.
+fn pinned(v: f32) -> f32 {
+    return bitcast<f32>(bitcast<u32>(v) ^ (params.size.x >> 31u));
+}
+
 fn vng_pair(a: f32, b: f32) -> f32 {
-    return (2.0 * a + 2.0 * b) / 4.0;
+    return pinned(pinned(2.0 * a + 2.0 * b) / 4.0);
 }
 
 fn vng_quad(a: f32, b: f32, c: f32, d: f32) -> f32 {
-    return (a + b + c + d) / 4.0;
+    return pinned(pinned(pinned(pinned(a + b) + c) + d) / 4.0);
 }
 
 // The VNG green at an interior site, from the 25 samples around it
@@ -93,14 +104,14 @@ fn vng_green_at(x: i32, y: i32) -> f32 {
         );
     } else {
         near = array<f32, 8>(
-            vng_pair(s10, s12) + vng_pair(s01, s21),
-            s21 + vng_quad(s10, s30, s12, s32),
-            vng_pair(s30, s32) + vng_pair(s21, s41),
-            s32 + vng_quad(s21, s41, s23, s43),
-            vng_pair(s32, s34) + vng_pair(s23, s43),
-            s23 + vng_quad(s12, s32, s14, s34),
-            vng_pair(s12, s14) + vng_pair(s03, s23),
-            s12 + vng_quad(s01, s21, s03, s23),
+            pinned(vng_pair(s10, s12) + vng_pair(s01, s21)),
+            pinned(s21 + vng_quad(s10, s30, s12, s32)),
+            pinned(vng_pair(s30, s32) + vng_pair(s21, s41)),
+            pinned(s32 + vng_quad(s21, s41, s23, s43)),
+            pinned(vng_pair(s32, s34) + vng_pair(s23, s43)),
+            pinned(s23 + vng_quad(s12, s32, s14, s34)),
+            pinned(vng_pair(s12, s14) + vng_pair(s03, s23)),
+            pinned(s12 + vng_quad(s01, s21, s03, s23)),
         );
     }
     var sum0 = 0.0;
@@ -110,8 +121,8 @@ fn vng_green_at(x: i32, y: i32) -> f32 {
         if gval[g] > thold {
             continue;
         }
-        sum0 += own + two[g];
-        sum1 += near[g];
+        sum0 = pinned(sum0 + pinned(own + two[g]));
+        sum1 = pinned(sum1 + near[g]);
         num++;
     }
     if green {

@@ -2104,6 +2104,9 @@ fn main() {
     };
     let path = Path::new(&path);
     let ctx = Context::own().expect("a device");
+    // The demosaic's kernels as they were before they were made
+    // faster, for every experiment but `demosaics`, which runs both.
+    ctx.use_unoptimized_demosaic_kernels(std::env::var_os("GREYCARD_UNOPTIMIZED").is_some());
     println!(
         "{} on {}; probe {}; footprint {:.2} GB",
         which,

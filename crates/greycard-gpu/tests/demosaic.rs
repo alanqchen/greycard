@@ -193,8 +193,9 @@ fn vng4_matches_the_reference_on_every_layout() {
 
 /// VNG4's green written out from its 25 samples is the kernel it
 /// replaced (the table of terms and the planes of interpolated green)
-/// to rounding: the same sums in the same order, which a compiler free
-/// to reassociate them (Metal's) can round an ULP or two apart.
+/// to rounding: the same sums in the same order, which Metal's
+/// compiler was free to reassociate in the kernel before and is not
+/// in this one, so the two can round an ULP or two apart.
 #[test]
 fn vng4_is_what_its_first_kernels_made() {
     let Some(ctx) = context() else {
