@@ -234,6 +234,33 @@ pub fn framed_by_camera(uncropped: bool, by_ratio: bool, camera: Option<Crop>) -
     uncropped && camera.is_some_and(|c| !(by_ratio && camera_centered(c)))
 }
 
+/// A geometry's way from the leveled plane to a source of one size
+/// ([`Geometry::source_map`]): the plane's size, the source's, the
+/// matrix and the perspective's row.
+#[derive(Debug, Clone, Copy)]
+pub struct SourceMap {
+    plane: (f32, f32),
+    source: (f32, f32),
+    m: [[f32; 2]; 2],
+    k: [f32; 2],
+}
+
+impl SourceMap {
+    /// The source point under the plane's point `r`, as
+    /// [`Geometry::to_source`] has it, to the bit.
+    #[inline]
+    pub fn at(&self, r: (f32, f32)) -> (f32, f32) {
+        let ((pw, ph), (w, h), m, k) = (self.plane, self.source, self.m, self.k);
+        let (dx, dy) = (r.0 - pw / 2.0, r.1 - ph / 2.0);
+        let d = (1.0 + k[0] * dx + k[1] * dy).max(HORIZON);
+        let (dx, dy) = (dx / d, dy / d);
+        (
+            w / 2.0 + m[0][0] * dx + m[0][1] * dy,
+            h / 2.0 + m[1][0] * dx + m[1][1] * dy,
+        )
+    }
+}
+
 impl Geometry {
     /// Whether the geometry leaves a source `w` by `h` as it is: no
     /// turn, mirror, angle, keystone, or crop, and no aspect that fits
@@ -350,6 +377,19 @@ impl Geometry {
             w / 2.0 + m[0][0] * dx + m[0][1] * dy,
             h / 2.0 + m[1][0] * dx + m[1][1] * dy,
         )
+    }
+
+    /// [`Self::to_source`] for a source `w` by `h`, with what it makes
+    /// of the geometry made once: for a caller with a frame of points
+    /// to take through.
+    pub fn source_map(&self, w: f32, h: f32) -> SourceMap {
+        let (pw, ph) = self.plane_size(w, h);
+        SourceMap {
+            plane: (pw, ph),
+            source: (w, h),
+            m: self.matrix(),
+            k: self.perspective(w, h),
+        }
     }
 
     /// Whether a point of the leveled plane is on the near side of
@@ -1686,6 +1726,44 @@ mod tests {
         assert_eq!(turned.turns, 2);
         assert_eq!(turned.shown_turns(1), (3, true));
         assert_eq!(g.shown_turns(0), (0, true));
+    }
+
+    /// A source map takes every point where `to_source` takes it, to
+    /// the bit: turned, mirrored, straightened and in perspective.
+    #[test]
+    fn a_source_map_is_to_source_made_once() {
+        for g in [
+            Geometry::default(),
+            Geometry {
+                turns: 1,
+                flip: true,
+                ..Default::default()
+            },
+            Geometry {
+                turns: 3,
+                angle: 3.7,
+                horizontal: 6.0,
+                vertical: -4.0,
+                ..Default::default()
+            },
+            Geometry {
+                angle: -11.0,
+                vertical: 20.0,
+                ..Default::default()
+            },
+        ] {
+            let map = g.source_map(W, H);
+            for j in -3..40 {
+                for i in -3..40 {
+                    let r = (i as f32 * W / 31.0 + 0.5, j as f32 * H / 29.0 + 0.5);
+                    let (a, b) = (map.at(r), g.to_source(r, W, H));
+                    assert_eq!(
+                        (a.0.to_bits(), a.1.to_bits()),
+                        (b.0.to_bits(), b.1.to_bits())
+                    );
+                }
+            }
+        }
     }
 
     #[test]

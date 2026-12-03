@@ -22,6 +22,24 @@ use greycard_edit::{
 };
 use rayon::prelude::*;
 
+/// Whether the masks are read as they were before their speed-ups:
+/// the measurements' switch, as `Context::use_unoptimized_sharpen_kernels`
+/// is the sharpen's.
+static UNOPTIMIZED_MASKS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Read the masks as they were before their speed-ups (`true`), or as
+/// they are: for a measurement to time one against the other in one
+/// process, and to compare their pictures.
+pub fn unoptimized_masks(was: bool) {
+    UNOPTIMIZED_MASKS.store(was, std::sync::atomic::Ordering::Relaxed);
+    greycard_edit::brush::unoptimized(was);
+}
+
+/// Whether the masks are read as they were ([`unoptimized_masks`]).
+pub(crate) fn masks_as_they_were() -> bool {
+    UNOPTIMIZED_MASKS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// A look baked for the finish: its light, its mixer, its global
 /// color, the black and white conversion, its tint and its tables.
 #[derive(Debug, Clone, PartialEq)]
@@ -2483,6 +2501,14 @@ fn finish_in_bands<'l, T: Copy + Default + Send, const N: usize>(
     // reads each pixel's factor from the masks' weights there
     // ([`grain_share`]): the rule the frame's field is drawn by.
     let grain_shared = masks_act_on_grain(global.grain, locals);
+    // Each drawn local's mask made ready for the frame's reads
+    // ([`crate::reader`]); none where the masks are read as they were.
+    let as_they_were = masks_as_they_were();
+    let readers: Vec<(crate::reader::Reader<'l>, &'l Local)> = locals
+        .iter()
+        .filter(|l| l.enabled && !as_they_were)
+        .map(|l| (crate::reader::Reader::of(l), l))
+        .collect();
     // A pixel up to the look table, display-referred in the working
     // space; the grain to lay over it at the output, as drawn; and its
     // factor on that grain, one where no mask acts on it.
@@ -2506,12 +2532,21 @@ fn finish_in_bands<'l, T: Copy + Default + Send, const N: usize>(
                 };
                 sample(px, mean_ab, exposure)
             });
-            for local in locals.iter().filter(|l| l.enabled) {
-                // Scaled by its Opacity: a mask at half puts its look on
-                // as its feather's half-way does.
-                let w = local.weight_sampled(u, v, s) * local.opacity;
-                if w > 0.0 {
-                    on.push((&local.baked, w));
+            // Scaled by its Opacity: a mask at half puts its look on
+            // as its feather's half-way does.
+            if as_they_were {
+                for local in locals.iter().filter(|l| l.enabled) {
+                    let w = local.weight_sampled(u, v, s) * local.opacity;
+                    if w > 0.0 {
+                        on.push((&local.baked, w));
+                    }
+                }
+            } else {
+                for (reader, local) in &readers {
+                    let w = reader.weight(u, v, s) * local.opacity;
+                    if w > 0.0 {
+                        on.push((&local.baked, w));
+                    }
                 }
             }
             g = guide.map(|(plane, sw)| (plane.at(u * sw, v * sw), plane.range));

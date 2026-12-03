@@ -20,6 +20,7 @@ pub mod halves;
 pub mod lanczos;
 pub mod output_sharpen;
 pub mod profile_tone;
+mod reader;
 pub mod reduce;
 pub mod refine;
 pub mod watermark;

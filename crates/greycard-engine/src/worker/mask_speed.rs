@@ -618,3 +618,282 @@ fn a_retouch_s_copies_measured() {
         load()
     );
 }
+
+/// The kinds of mask the finish is timed under.
+const FINISH_KINDS: [&str; 8] = [
+    "radial",
+    "linear",
+    "brush-few",
+    "brush-many",
+    "learned",
+    "luminance",
+    "color",
+    "joined",
+];
+
+/// The `k`th adjustment of `kind` on a frame `aspect` tall, a look of
+/// the light alone. A learned shape's raster is the caller's to give.
+fn finish_adjustment(kind: &str, k: usize, aspect: f32) -> greycard_edit::Adjustment {
+    use greycard_edit::mask::Mode;
+    let t = k as f32 / 8.0;
+    let radial = Shape::Radial {
+        center: [
+            0.2 + 0.6 * t,
+            (0.3 + 0.4 * ((k * 3) % 8) as f32 / 8.0) * aspect,
+        ],
+        radius: [0.25, 0.2],
+        angle: 20.0 * k as f32,
+        feather: 0.5,
+    };
+    let luminance = Shape::Luminance {
+        low: 0.2 + 0.05 * t,
+        high: 0.7,
+        low_feather: 0.1,
+        high_feather: 0.1,
+    };
+    let one = |shape: Shape| Component {
+        shape,
+        ..Default::default()
+    };
+    let brush = |strokes: usize, dabs: usize| {
+        let b = brushed(strokes, dabs, aspect, false);
+        b.mask.components[0].shape.clone()
+    };
+    let components = match kind {
+        "radial" => vec![one(radial)],
+        "linear" => vec![one(Shape::Linear {
+            from: [0.1 + 0.5 * t, 0.1 * aspect],
+            to: [0.4 + 0.5 * t, 0.9 * aspect],
+        })],
+        "brush-few" => vec![one(brush(0, 10))],
+        "brush-many" => vec![one(brush(20, 300))],
+        "learned" => vec![one(Shape::Subject {})],
+        "luminance" => vec![one(luminance)],
+        "color" => vec![one(Shape::color_at(45.0 * k as f32))],
+        _ => vec![
+            one(Shape::Subject {}),
+            Component {
+                shape: radial,
+                mode: Mode::Subtract,
+                ..Default::default()
+            },
+            one(brush(12, 0)),
+            Component {
+                shape: luminance,
+                mode: Mode::Intersect,
+                ..Default::default()
+            },
+        ],
+    };
+    let mut a = greycard_edit::Adjustment {
+        id: 100 + k as u64,
+        name: format!("{kind} {k}"),
+        ..Default::default()
+    };
+    a.mask.components = components;
+    a.look.light.exposure = 0.3 + 0.05 * t;
+    a.look.light.tone.contrast = 1.1;
+    a
+}
+
+/// A raster standing in for a model's: blobs across the frame.
+fn blobs(aspect: f32) -> Arc<Raster> {
+    let w = greycard_edit::brush::RASTER_WIDTH;
+    let h = greycard_edit::brush::raster_height(w, aspect);
+    let data: Vec<u8> = (0..h)
+        .flat_map(|y| {
+            (0..w).map(move |x| {
+                let (u, v) = (x as f32 / w as f32, y as f32 / h as f32);
+                (255.0 * (0.5 + 0.5 * ((u * 9.0).sin() * (v * 7.0).cos()))).round() as u8
+            })
+        })
+        .collect();
+    Arc::new(Raster::from_data(aspect, w, data))
+}
+
+/// What the masks cost an export: the frame developed once on the CPU
+/// under the plain edit, then finished (sixteen bits, no resize, no
+/// output sharpen) under no mask and under one, four and eight of each
+/// kind (`GREYCARD_MASK_KIND` for one kind alone, `GREYCARD_MASK_COUNTS`
+/// for other counts). Each finish as it is and, with
+/// [`greycard_render::finish::unoptimized_masks`] set, as it was,
+/// alternated; the least of each, their ratio, and the two pictures
+/// compared.
+#[test]
+#[ignore = "needs GREYCARD_MASK_FRAME; a measurement, and gigabytes"]
+fn the_masks_finish_timed() {
+    use rayon::prelude::*;
+    let Some(path) = frame() else { return };
+    let settings = greycard_render::export::Settings {
+        format: greycard_render::export::Format::Tiff,
+        sharpen: greycard_render::export::Sharpen::Off,
+        metadata: greycard_render::export::Metadata::None,
+        ..Default::default()
+    };
+    let sixteen = |r: greycard_render::export::Rendered| match r.pixels {
+        greycard_render::export::Pixels::Sixteen(p) => p,
+        greycard_render::export::Pixels::Eight(_) => unreachable!(),
+    };
+    let started = Instant::now();
+    let mut developed = FrameDevelop::develop(&path, &plain(), None).expect("developed");
+    let develop_s = started.elapsed().as_secs_f64();
+    let (w, h) = (developed.image.width, developed.image.height);
+    let aspect = h as f32 / w as f32;
+    let only = std::env::var("GREYCARD_MASK_KIND").ok();
+    let counts: Vec<usize> = std::env::var("GREYCARD_MASK_COUNTS")
+        .ok()
+        .map(|s| s.split(',').filter_map(|n| n.parse().ok()).collect())
+        .unwrap_or_else(|| vec![1, 4, 8]);
+    let runs: usize = std::env::var("GREYCARD_MASK_RUNS")
+        .ok()
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(3);
+    eprintln!(
+        "MASKFINISH {w}x{h} ({:.1} MP): the develop {develop_s:.2} s; seconds a finish, least of \
+         {runs}; load {}",
+        (w * h) as f64 / 1e6,
+        load()
+    );
+    let learned = blobs(aspect);
+    let mut cases: Vec<(String, Edit)> = vec![("none x0".into(), plain())];
+    for kind in FINISH_KINDS {
+        if only.as_ref().is_some_and(|o| o != kind) {
+            continue;
+        }
+        for &n in &counts {
+            let mut edit = plain();
+            edit.adjustments = (0..n).map(|k| finish_adjustment(kind, k, aspect)).collect();
+            cases.push((format!("{kind} x{n}"), edit));
+        }
+    }
+    for (name, mut edit) in cases {
+        // The picture's own look does what the masks' do.
+        edit.light.tone.contrast = 1.1;
+        developed.input.rasters = edit
+            .adjustments
+            .iter()
+            .flat_map(|a| {
+                a.mask
+                    .components
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, c)| c.shape.is_learned())
+                    .map(|(i, _)| ((a.id, i), learned.clone()))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        let mut times = [f64::INFINITY; 2];
+        let mut pictures: [Option<Vec<u16>>; 2] = [None, None];
+        for run in 0..runs {
+            for (i, was) in [false, true].into_iter().enumerate() {
+                greycard_render::finish::unoptimized_masks(was);
+                let started = Instant::now();
+                let rendered = developed.finish(&edit, &settings).expect("finished");
+                times[i] = times[i].min(started.elapsed().as_secs_f64());
+                if run == 0 {
+                    pictures[i] = Some(sixteen(rendered));
+                }
+            }
+        }
+        greycard_render::finish::unoptimized_masks(false);
+        let (now, was) = (pictures[0].take().unwrap(), pictures[1].take().unwrap());
+        let (most, differ) = now
+            .par_iter()
+            .zip(was.par_iter())
+            .map(|(a, b)| (a.abs_diff(*b), usize::from(a != b)))
+            .reduce(|| (0, 0), |a, b| (a.0.max(b.0), a.1 + b.1));
+        eprintln!(
+            "MASKFINISH {w}x{h} {name:<14} was {:6.3}  now {:6.3}  x{:.2}  differ {differ} of {} \
+             samples, most {most} of 65535",
+            times[1],
+            times[0],
+            times[1] / times[0],
+            now.len(),
+        );
+    }
+    eprintln!("MASKFINISH {w}x{h} done; load {}", load());
+}
+
+/// The least and the median of `times`, milliseconds.
+fn least_median_ms(times: &[f64]) -> String {
+    let mut v = times.to_vec();
+    v.sort_by(f64::total_cmp);
+    format!("{:8.2}/{:8.2}", v[0] * 1e3, v[v.len() / 2] * 1e3)
+}
+
+/// A brush's raster painted from nothing, as an open, an export, a
+/// save and an undone stroke paint it, and one dab more on it: as it
+/// is and as it was ([`greycard_edit::brush::unoptimized`]), alternated,
+/// least and median of seven, and the texels that differ. For the
+/// rasters of a 24 MP and a 102 MP frame; no frame is read.
+#[test]
+#[ignore = "a measurement"]
+fn a_brush_painted_timed() {
+    use greycard_edit::brush::{Op, Stroke, unoptimized};
+    let strokes_of = |a: &greycard_edit::Adjustment| match &a.mask.components[0].shape {
+        Shape::Brush { strokes } => strokes.clone(),
+        _ => unreachable!(),
+    };
+    for (w, h) in [(6048usize, 4032usize), (11656, 8742)] {
+        let aspect = h as f32 / w as f32;
+        let mut wide = Stroke::new(Op::Add, 0.15, 0.8, 0.5);
+        wide.points = (0..30)
+            .map(|i| [0.1 + 0.8 * i as f32 / 29.0, 0.5 * aspect])
+            .collect();
+        let cases = [
+            ("10 dabs", strokes_of(&brushed(0, 10, aspect, false))),
+            ("20 strokes", strokes_of(&brushed(20, 0, aspect, false))),
+            (
+                "20 strokes, 300 dabs",
+                strokes_of(&brushed(20, 300, aspect, false)),
+            ),
+            ("1 wide soft stroke", vec![wide]),
+        ];
+        eprintln!(
+            "MASKPAINT the raster of a {w}x{h} frame; ms, least/median of 7; load {}",
+            load()
+        );
+        for (name, strokes) in cases {
+            let mut times = [Vec::new(), Vec::new()];
+            let mut dabs = [Vec::new(), Vec::new()];
+            let mut painted = [None, None];
+            for _ in 0..7 {
+                for (i, was) in [false, true].into_iter().enumerate() {
+                    unoptimized(was);
+                    let started = Instant::now();
+                    let mut r = Raster::of(&strokes, aspect);
+                    times[i].push(started.elapsed().as_secs_f64());
+                    // A dab more, in place.
+                    let mut more = strokes.clone();
+                    let mut dab = Stroke::new(Op::Add, 0.03, 0.5, 1.0);
+                    dab.points = vec![[0.33, 0.4 * aspect]];
+                    more.push(dab);
+                    let started = Instant::now();
+                    r.update(&more);
+                    dabs[i].push(started.elapsed().as_secs_f64());
+                    painted[i] = Some(r);
+                }
+            }
+            unoptimized(false);
+            let (now, was) = (painted[0].take().unwrap(), painted[1].take().unwrap());
+            let differ = now
+                .data()
+                .iter()
+                .zip(was.data())
+                .filter(|(a, b)| a != b)
+                .count()
+                + usize::from(now.cut() != was.cut());
+            eprintln!(
+                "MASKPAINT {w}x{h} {name:<22} from nothing: was {}  now {}  x{:.1};  a dab more:                  was {}  now {}  x{:.1};  differ {differ} texels",
+                least_median_ms(&times[1]),
+                least_median_ms(&times[0]),
+                times[1].iter().copied().fold(f64::INFINITY, f64::min)
+                    / times[0].iter().copied().fold(f64::INFINITY, f64::min),
+                least_median_ms(&dabs[1]),
+                least_median_ms(&dabs[0]),
+                dabs[1].iter().copied().fold(f64::INFINITY, f64::min)
+                    / dabs[0].iter().copied().fold(f64::INFINITY, f64::min),
+            );
+        }
+    }
+}

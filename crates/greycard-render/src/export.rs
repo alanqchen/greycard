@@ -881,12 +881,20 @@ fn finish_framed<T: Copy + Default + Send, const N: usize>(
     let frame = edit.geometry.frame(sw, sh, None);
     let scale = framed / image.width as f32;
     let reach = image.width as f32 / full_framed;
+    // The geometry's matrix and perspective made once, not at every
+    // pixel; a point at a time where the masks are read as they were.
+    let to_source = edit.geometry.source_map(sw, sh);
+    let as_they_were = finish::masks_as_they_were();
     let position = |x: usize, y: usize| {
         let r = (
             frame.origin.0 + (x as f32 + 0.5) * scale,
             frame.origin.1 + (y as f32 + 0.5) * scale,
         );
-        let s = edit.geometry.to_source(r, sw, sh);
+        let s = if as_they_were {
+            edit.geometry.to_source(r, sw, sh)
+        } else {
+            to_source.at(r)
+        };
         (s.0 / sw, s.1 / sw)
     };
     // The vignette over the frame as written, whatever its size.
