@@ -416,7 +416,12 @@ impl Renderer {
                     Through::Monitor | Through::Encoded => 0.0,
                 },
             ],
-            clip: [v.warn.bits() as f32, 0.0, 0.0, 0.0],
+            clip: [
+                v.warn.bits() as f32,
+                if self.gamut_marks { 1.0 } else { 0.0 },
+                0.0,
+                0.0,
+            ],
             zoom: v.zoom,
             exposure: v.source.baseline(&v.light) + v.light.exposure,
             // The shape, then 0 the display curve per channel, 1 a

@@ -4,7 +4,13 @@
 //! each part of `viewport.wgsl` that changed, and what stood there.
 
 /// Each part as it is and as it was, in the shader's order.
-const PARTS: [(&str, &str); 3] = [
+const PARTS: [(&str, &str); 9] = [
+    (
+        r#"    // Its y: whether the display table marks any color the soft proof
+    // cannot hold, in its alpha.
+"#,
+        r#""#,
+    ),
     (
         r#"// The output sharpen's first pass under no mask, at the target's size
 // and a margin past each side: the luminance in red and, in the other
@@ -26,6 +32,85 @@ const PARTS: [(&str, &str); 3] = [
 "#,
         r#"        let by_mean = look.mixer || look.bw;
 "#,
+    ),
+    (
+        r#"    // Under no mask through the picture's own table alone: the masks'
+    // weights are an array handed down by value, which a draw with
+    // none of them paid for as one with sixteen.
+    var curved: vec3<f32>;
+    if (count == 0u) {
+        curved = curve_alone(curves_in);
+    } else {
+        curved = curve(curves_in, count, weights);
+    }
+"#,
+        r#"    let curved = curve(curves_in, count, weights);
+"#,
+    ),
+    (
+        r#"    }
+    var s = vec3<f32>(dot(p.m0.xyz, c), dot(p.m1.xyz, c), dot(p.m2.xyz, c));
+"#,
+        r#"    }
+    // The proof's gamut mark is looked up at the working-space color,
+    // before the gamut op brings it into the output: the mark is where
+    // the proof's profile cannot hold the color the edit made, which is
+    // where the op moves it, so an sRGB output proofed for sRGB still
+    // warns.
+    let wide = encode(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)));
+    var s = vec3<f32>(dot(p.m0.xyz, c), dot(p.m1.xyz, c), dot(p.m2.xyz, c));
+"#,
+    ),
+    (
+        r#"        // hold it. The mark is looked up at the color before the gamut
+        // op brings it into the output: it is where the proof's profile
+        // cannot hold the color the edit made, which is where the op
+        // moves it, so an sRGB output proofed for sRGB still warns.
+        // Only under a table that marks anything (`clip.y`): no other
+        // has an alpha over nothing, and the lookup and its encoding
+        // were a part of every draw.
+        if (p.clip.y > 0.5) {
+            let wide = encode(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)));
+            let mark = textureSampleLevel(lut, lut_samp, wide * (n - 1.0) / n + 0.5 / n, 0.0);
+            if (mark.a > 0.5 && !bare) {
+                d = vec3<f32>(0.5, 0.5, 0.5);
+                overlaid = true;
+            }
+"#,
+        r#"        // hold it.
+        let mark = textureSampleLevel(lut, lut_samp, wide * (n - 1.0) / n + 0.5 / n, 0.0);
+        if (mark.a > 0.5 && !bare) {
+            d = vec3<f32>(0.5, 0.5, 0.5);
+            overlaid = true;
+"#,
+    ),
+    (
+        r#"    if (whites == 0.0) {
+        return c;
+    }
+    let y = dot(LUMA, c);
+    let u = log2(max(y, 1e-12) / MID_GREY) - pivot;
+    if (u <= 0.0) {
+"#,
+        r#"    let y = dot(LUMA, c);
+    let u = log2(max(y, 1e-12) / MID_GREY) - pivot;
+    if (whites == 0.0 || u <= 0.0) {
+"#,
+    ),
+    (
+        r#"// `curve` under no local: held to 0 to 1 as `locals_curved` leaves
+// it, then through the global table.
+fn curve_alone(e: vec3<f32>) -> vec3<f32> {
+    let v = clamp(e, vec3<f32>(0.0), vec3<f32>(1.0)) * 255.0;
+    let i = min(vec3<u32>(v), vec3<u32>(254u));
+    let f = v - vec3<f32>(i);
+    let a = vec3<f32>(curves[i.x].x, curves[i.y].y, curves[i.z].z);
+    let b = vec3<f32>(curves[i.x + 1u].x, curves[i.y + 1u].y, curves[i.z + 1u].z);
+    return a + f * (b - a);
+}
+
+"#,
+        r#""#,
     ),
     (
         r#"// A channel's least and most over a to b: its ends and where it turns

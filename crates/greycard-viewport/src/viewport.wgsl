@@ -49,6 +49,8 @@ struct Params {
     // stops where the curves take the picture in, 2 before every
     // curve, 3 after the locals' curves and before the global one, 4
     // after every point curve and before the color curves (`Tap`).)
+    // Its y: whether the display table marks any color the soft proof
+    // cannot hold, in its alpha.
     clip: vec4<f32>,
     zoom: f32,
     // Stops.
@@ -878,7 +880,15 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     if (p.cubic.w > 1.5 && p.cubic.w < 2.5) {
         return vec4<f32>(curves_in, scope_weight(count, weights));
     }
-    let curved = curve(curves_in, count, weights);
+    // Under no mask through the picture's own table alone: the masks'
+    // weights are an array handed down by value, which a draw with
+    // none of them paid for as one with sixteen.
+    var curved: vec3<f32>;
+    if (count == 0u) {
+        curved = curve_alone(curves_in);
+    } else {
+        curved = curve(curves_in, count, weights);
+    }
     // Tapped past every point curve: what the color curves read their
     // lightness from.
     if (p.cubic.w > 3.5) {
@@ -958,12 +968,6 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             }
         }
     }
-    // The proof's gamut mark is looked up at the working-space color,
-    // before the gamut op brings it into the output: the mark is where
-    // the proof's profile cannot hold the color the edit made, which is
-    // where the op moves it, so an sRGB output proofed for sRGB still
-    // warns.
-    let wide = encode(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)));
     var s = vec3<f32>(dot(p.m0.xyz, c), dot(p.m1.xyz, c), dot(p.m2.xyz, c));
     // Under AgX the output's guard rail in place of the clip's zeroing,
     // its luminance weights in the output rows' fourth lane, as
@@ -1005,11 +1009,20 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         d = shown.rgb;
         // The soft proof's gamut warning, from the table's alpha at the
         // working-space color: grey where the proof's profile cannot
-        // hold it.
-        let mark = textureSampleLevel(lut, lut_samp, wide * (n - 1.0) / n + 0.5 / n, 0.0);
-        if (mark.a > 0.5 && !bare) {
-            d = vec3<f32>(0.5, 0.5, 0.5);
-            overlaid = true;
+        // hold it. The mark is looked up at the color before the gamut
+        // op brings it into the output: it is where the proof's profile
+        // cannot hold the color the edit made, which is where the op
+        // moves it, so an sRGB output proofed for sRGB still warns.
+        // Only under a table that marks anything (`clip.y`): no other
+        // has an alpha over nothing, and the lookup and its encoding
+        // were a part of every draw.
+        if (p.clip.y > 0.5) {
+            let wide = encode(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)));
+            let mark = textureSampleLevel(lut, lut_samp, wide * (n - 1.0) / n + 0.5 / n, 0.0);
+            if (mark.a > 0.5 && !bare) {
+                d = vec3<f32>(0.5, 0.5, 0.5);
+                overlaid = true;
+            }
         }
     }
     // A mask on show: red over the picture where it acts.
@@ -1518,9 +1531,12 @@ const WHITES_PIVOT: vec2<f32> = vec2<f32>(-2.5, 0.0);
 // white; nothing at or under the pivot. A gain on all three
 // channels, so hue holds.
 fn white_point(c: vec3<f32>, whites: f32, pivot: f32) -> vec3<f32> {
+    if (whites == 0.0) {
+        return c;
+    }
     let y = dot(LUMA, c);
     let u = log2(max(y, 1e-12) / MID_GREY) - pivot;
-    if (whites == 0.0 || u <= 0.0) {
+    if (u <= 0.0) {
         return c;
     }
     let w = clamp(whites, WHITES_RANGE.x, WHITES_RANGE.y);
@@ -2175,6 +2191,17 @@ fn locals_curved(e: vec3<f32>, count: u32, weights: array<f32, 16>) -> vec3<f32>
         x = x + w * (a + f * (b - a) - e);
     }
     return clamp(x, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
+// `curve` under no local: held to 0 to 1 as `locals_curved` leaves
+// it, then through the global table.
+fn curve_alone(e: vec3<f32>) -> vec3<f32> {
+    let v = clamp(e, vec3<f32>(0.0), vec3<f32>(1.0)) * 255.0;
+    let i = min(vec3<u32>(v), vec3<u32>(254u));
+    let f = v - vec3<f32>(i);
+    let a = vec3<f32>(curves[i.x].x, curves[i.y].y, curves[i.z].z);
+    let b = vec3<f32>(curves[i.x + 1u].x, curves[i.y + 1u].y, curves[i.z + 1u].z);
+    return a + f * (b - a);
 }
 
 // Each channel through the locals' tables (`locals_curved`), then

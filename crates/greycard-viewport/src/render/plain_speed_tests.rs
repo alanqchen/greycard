@@ -620,8 +620,9 @@ fn the_plain_draws_timed() {
 /// The plain draw as it is gives the bytes of the plain draw as it
 /// was: under the defaults, each global tool, and several together,
 /// through a look table and the output sharpen, below 1:1 at each
-/// count of taps, at 1:1, magnified, in blocks, resampled, and under
-/// the warnings and focus peaking. The picture has
+/// count of taps, at 1:1, magnified, in blocks, resampled, under the
+/// warnings and focus peaking, and through a soft proof's table with
+/// its gamut marks. The picture has
 /// colors out of the output's gamut, light over white and black, so
 /// the gamut op's every path is drawn.
 #[test]
@@ -663,11 +664,35 @@ fn the_plain_draw_is_the_draw_it_was() {
         ("with warnings", 0.6, With::Warnings),
         ("with peaking", 1.0, With::Peaking),
     ];
+    // Every case through the monitor's own table, then the edited ones
+    // again through a soft proof's, which marks what it cannot hold.
+    let proof = {
+        use crate::display;
+        use greycard_render::export::Space;
+        display::Lut3d::build(
+            Space::Srgb,
+            &display::MonitorProfile::AdobeRgb,
+            Some(&display::Proof {
+                profile: display::ProofProfile::Space(Space::Srgb),
+                intent: display::ProofIntent::Relative,
+                warn: true,
+            }),
+        )
+        .expect("a proof's table")
+    };
+    assert!(proof.warn.iter().any(|&m| m), "the proof marks nothing");
+    let proofed = cases()
+        .into_iter()
+        .filter(|c| c.name.starts_with("edited"))
+        .map(|c| (c, true));
     let mut drawn = 0;
     let mut apart = Vec::new();
-    for case in cases() {
+    for (case, marks) in cases().into_iter().map(|c| (c, false)).chain(proofed) {
         for (_, r) in &mut renderers {
             r.set_look(case.table.then_some(&look));
+            if marks {
+                r.set_display_lut(&proof);
+            }
         }
         for (name, zoom, with) in views {
             let mut view = view_of(&case, (w, h), zoom, 3);
@@ -695,8 +720,9 @@ fn the_plain_draw_is_the_draw_it_was() {
             let (differ, most) = differing(&pictures[0], &pictures[1]);
             if differ > 0 {
                 apart.push(format!(
-                    "{} at {name}: {differ} bytes differ, the most by {most}",
-                    case.name
+                    "{}{} at {name}: {differ} bytes differ, the most by {most}",
+                    case.name,
+                    if marks { ", proofed" } else { "" }
                 ));
             }
             // Not a blank target: the picture is on it.
@@ -710,7 +736,7 @@ fn the_plain_draw_is_the_draw_it_was() {
             drawn += 1;
         }
     }
-    assert_eq!(drawn, cases().len() * views.len());
+    assert!(drawn > cases().len() * views.len());
     assert!(apart.is_empty(), "{}", apart.join("\n"));
 }
 
