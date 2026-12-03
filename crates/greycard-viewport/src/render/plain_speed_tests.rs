@@ -205,6 +205,8 @@ pub(super) struct Case {
     pub name: &'static str,
     pub edit: Edit,
     pub table: bool,
+    /// Turned a little, as a picture leveled is: read between pixels.
+    pub leveled: bool,
 }
 
 fn case(name: &'static str, with: impl FnOnce(&mut Edit)) -> Case {
@@ -217,6 +219,7 @@ fn case(name: &'static str, with: impl FnOnce(&mut Edit)) -> Case {
         name,
         edit,
         table: false,
+        leveled: false,
     }
 }
 
@@ -279,6 +282,7 @@ pub(super) fn cases() -> Vec<Case> {
             name: "default",
             edit: Edit::default(),
             table: false,
+            leveled: false,
         },
         case("no out sharpen", |_| {}),
         case("light", light),
@@ -318,6 +322,14 @@ pub(super) fn cases() -> Vec<Case> {
         e.output_sharpen.amount = 0.5;
     };
     all.push(case("out sharpen", sharpen));
+    all.push(Case {
+        leveled: true,
+        ..case("leveled", |_| {})
+    });
+    all.push(Case {
+        leveled: true,
+        ..case("edited, leveled", edited)
+    });
     let mut sharpened = case("edited, out sharpen", edited);
     sharpen(&mut sharpened.edit);
     all.push(sharpened.clone());
@@ -385,6 +397,9 @@ pub(super) fn view_of(case: &Case, (w, h): (u32, u32), zoom: f32, k: usize) -> V
     view.center = (w as f32 / 2.0 + 0.01 * k as f32, h as f32 / 2.0);
     view.plane = (w as f32, h as f32);
     view.frame_size = (w as f32, h as f32);
+    if case.leveled {
+        level(&mut view);
+    }
     view.locals = case
         .edit
         .adjustments
@@ -392,6 +407,15 @@ pub(super) fn view_of(case: &Case, (w, h): (u32, u32), zoom: f32, k: usize) -> V
         .map(|a| Local::of(a, vec![None], None))
         .collect();
     view
+}
+
+/// A small turn and a perspective on a view, which then reads its
+/// picture between pixels.
+fn level(view: &mut View) {
+    let (s, c) = 0.03f32.sin_cos();
+    view.matrix = [[c, -s], [s, c]];
+    view.persp = [2e-5, -1e-5];
+    view.cubic = true;
 }
 
 /// The zooms a `w` by `h` picture is drawn at: fitted in the view, and
@@ -730,12 +754,7 @@ fn the_plain_draw_is_the_draw_it_was() {
             let mut view = view_of(&case, (w, h), zoom, 3);
             match with {
                 With::Nothing => {}
-                With::Turn => {
-                    let (s, c) = 0.03f32.sin_cos();
-                    view.matrix = [[c, -s], [s, c]];
-                    view.persp = [2e-5, -1e-5];
-                    view.cubic = true;
-                }
+                With::Turn => level(&mut view),
                 With::Blocks => view.blocks = true,
                 With::Warnings | With::Peaking => {
                     view.warn = Warn {

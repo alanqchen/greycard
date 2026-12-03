@@ -2062,7 +2062,11 @@ fn detail_at(c_in: vec3<f32>, bands: vec4<f32>, k: vec4<f32>) -> vec3<f32> {
     return c;
 }
 
-// A texture at a position, pixel centers at halves, edges clamped.
+// A texture at a position, pixel centers at halves, edges clamped. A
+// row's four taps are written out, each addition pinned in the loop's
+// order with its multiply inside, the compiler's to fuse as it does in
+// a loop: a loop is guarded each time around and never unrolled, and
+// the sixteen taps were a fifth of a leveled picture's draw at 1:1.
 fn sample_cubic(tex: texture_2d<f32>, s: vec2<f32>) -> vec4<f32> {
     let f = floor(s - 0.5);
     let wx = cubic_weights(s.x - 0.5 - f.x);
@@ -2071,10 +2075,10 @@ fn sample_cubic(tex: texture_2d<f32>, s: vec2<f32>) -> vec4<f32> {
     var out = vec4<f32>(0.0);
     for (var j = 0; j < 4; j = j + 1) {
         let sy = clamp(i32(f.y) + j - 1, 0, limit.y);
-        for (var i = 0; i < 4; i = i + 1) {
-            let sx = clamp(i32(f.x) + i - 1, 0, limit.x);
-            out = out + wx[i] * wy[j] * textureLoad(tex, vec2<i32>(sx, sy), 0);
-        }
+        out = pinned4(out + wx[0] * wy[j] * textureLoad(tex, vec2<i32>(clamp(i32(f.x) - 1, 0, limit.x), sy), 0));
+        out = pinned4(out + wx[1] * wy[j] * textureLoad(tex, vec2<i32>(clamp(i32(f.x), 0, limit.x), sy), 0));
+        out = pinned4(out + wx[2] * wy[j] * textureLoad(tex, vec2<i32>(clamp(i32(f.x) + 1, 0, limit.x), sy), 0));
+        out = pinned4(out + wx[3] * wy[j] * textureLoad(tex, vec2<i32>(clamp(i32(f.x) + 2, 0, limit.x), sy), 0));
     }
     return out;
 }

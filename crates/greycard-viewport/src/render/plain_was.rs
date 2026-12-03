@@ -4,7 +4,7 @@
 //! each part of `viewport.wgsl` that changed, and what stood there.
 
 /// Each part as it is and as it was, in the shader's order.
-const PARTS: [(&str, &str); 14] = [
+const PARTS: [(&str, &str); 16] = [
     (
         r#"    // Its y: whether the display table marks any color the soft proof
     // cannot hold, in its alpha.
@@ -218,6 +218,28 @@ fn pinned2(v: vec2<f32>) -> vec2<f32> {
     }
     let n = f32(2 * MEAN_RADIUS + 1);
     return acc / (n * n);
+"#,
+    ),
+    (
+        r#"// A texture at a position, pixel centers at halves, edges clamped. A
+// row's four taps are written out, each addition pinned in the loop's
+// order with its multiply inside, the compiler's to fuse as it does in
+// a loop: a loop is guarded each time around and never unrolled, and
+// the sixteen taps were a fifth of a leveled picture's draw at 1:1.
+"#,
+        r#"// A texture at a position, pixel centers at halves, edges clamped.
+"#,
+    ),
+    (
+        r#"        out = pinned4(out + wx[0] * wy[j] * textureLoad(tex, vec2<i32>(clamp(i32(f.x) - 1, 0, limit.x), sy), 0));
+        out = pinned4(out + wx[1] * wy[j] * textureLoad(tex, vec2<i32>(clamp(i32(f.x), 0, limit.x), sy), 0));
+        out = pinned4(out + wx[2] * wy[j] * textureLoad(tex, vec2<i32>(clamp(i32(f.x) + 1, 0, limit.x), sy), 0));
+        out = pinned4(out + wx[3] * wy[j] * textureLoad(tex, vec2<i32>(clamp(i32(f.x) + 2, 0, limit.x), sy), 0));
+"#,
+        r#"        for (var i = 0; i < 4; i = i + 1) {
+            let sx = clamp(i32(f.x) + i - 1, 0, limit.x);
+            out = out + wx[i] * wy[j] * textureLoad(tex, vec2<i32>(sx, sy), 0);
+        }
 "#,
     ),
     (
