@@ -161,6 +161,10 @@ impl Pipelines {
 /// The bytes a band of output is drawn in, about.
 const BAND_BYTES: u32 = 64 << 20;
 
+/// What the pacing learns the correction's speed under: seconds a
+/// pixel drawn.
+const PIXEL: &str = "lens: a pixel";
+
 impl Context {
     /// [`greycard_core::develop::lens::correct`] on the GPU: the same
     /// signature and contract, the picture uploaded, corrected and read
@@ -214,7 +218,19 @@ impl Context {
     ) -> Result<Vec<f32>> {
         let input = self.upload_unscoped(image, w, h)?;
         let row = (w * 16).div_ceil(256) * 256;
-        let band = band_rows.unwrap_or(BAND_BYTES / row).clamp(1, h);
+        // Under the pacing a band is the rows its budget holds at the
+        // rate the context last saw, a sixty-fourth of the picture
+        // before it has seen one. Each band is waited for before the
+        // next is sent either way.
+        let pacer = self.pacer();
+        let paced = pacer.budget().map(|budget| {
+            let rate = pacer.rate(PIXEL).map(|r| r * f64::from(w));
+            crate::pace::piece_rows(h, h, rate, budget)
+        });
+        let band = band_rows
+            .or(paced.map(|rows| rows.min(BAND_BYTES / row)))
+            .unwrap_or(BAND_BYTES / row)
+            .clamp(1, h);
         let bands = h.div_ceil(band);
         let target = self.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("lens band"),
@@ -308,9 +324,15 @@ impl Context {
                 });
             rx
         };
+        let mut sent_at = std::time::Instant::now();
         let mut pending = submit(0);
         for i in 0..bands {
             self.wait()?;
+            if paced.is_some() {
+                let rows = band.min(h - i * band);
+                pacer.learn(PIXEL, sent_at.elapsed(), f64::from(rows) * f64::from(w));
+                sent_at = std::time::Instant::now();
+            }
             pending
                 .recv()
                 .map_err(|_| Error::ReadBack("the map callback never came".into()))?

@@ -98,6 +98,16 @@ const FLOATS_A_SITE: u64 = 8;
 /// The smallest side worked here; a smaller frame is the CPU's.
 const MIN_SIDE: usize = 16;
 
+/// The fewest rows a band holds under the pacing, its halo with it:
+/// under this the halo, computed and thrown away, is most of the band.
+const PACED_ROWS: u64 = 8 * HALO as u64;
+
+/// What the pacing learns the bands' speed under: seconds a pixel of a
+/// band, the run's kernels over it. One rate for every mode: a run of
+/// another mode than the last sizes its first bands by the last's, and
+/// its own after.
+const BAND: &str = "demosaic: a band's pixel";
+
 /// The shader's uniform, laid out as WGSL lays it out.
 #[repr(C)]
 #[derive(Clone, Copy, Default, bytemuck::Pod, bytemuck::Zeroable)]
@@ -608,8 +618,10 @@ impl Context {
         }
         let rows = self.checked_rows(samples, width, height, pattern)?;
         self.scoped("demosaicing", || {
+            crate::probe::mark("demosaic: AMaZE");
             let frame = self.demosaic_frame(width, height);
             let detail = self.amaze_into_frame(samples, width, height, pattern, &frame, reads)?;
+            crate::probe::mark("demosaic: the dual's threshold");
             let threshold = match fixed {
                 Some(t) => t,
                 None => {
@@ -624,6 +636,7 @@ impl Context {
                 }
                 return Ok(detail.expect("only the search finds no threshold"));
             }
+            crate::probe::mark("demosaic: the dual's bands");
             self.demosaic_bands_unscoped(
                 &Bands {
                     samples,
@@ -658,9 +671,27 @@ impl Context {
             r if r >= 2 * HALO + 2 => r as u64,
             _ => u64::MAX,
         };
+        // Under the pacing a band is the rows its budget holds at the
+        // rate the context last saw of these kernels, and before it has
+        // seen one the fewest: no fewer than [`PACED_ROWS`], whose halo
+        // is a quarter of them.
+        let pacer = self.pacer();
+        let paced = match (pacer.budget(), pacer.rate(BAND)) {
+            (None, _) => u64::MAX,
+            (Some(_), None) => PACED_ROWS,
+            (Some(budget), Some(rate)) => {
+                let rows = (budget.as_secs_f64() / rate.max(f64::MIN_POSITIVE) / w as f64).floor();
+                if rows.is_finite() {
+                    (rows.max(0.0) as u64).max(PACED_ROWS)
+                } else {
+                    u64::MAX
+                }
+            }
+        };
         let rows = (binding / (w * 12))
             .min(BAND_BYTES / (w * 4 * FLOATS_A_SITE))
             .min(most)
+            .min(paced)
             .min(height as u64) as usize;
         let rows = if rows == height { rows } else { rows & !1 };
         if rows < height && rows < 2 * HALO + 2 {
@@ -895,6 +926,18 @@ impl Context {
             })
             .collect();
         let moved = working.map(|target| target.bind(self, &rgb, bands.len()));
+        // The pixels of a band sent under the pacing: what the rate is
+        // learned from when the band is back, by the time since it was
+        // sent.
+        let pacer = self.pacer();
+        let paced_from_the_start = pacer.budget().is_some();
+        let band_px = std::cell::Cell::new(0.0f64);
+        let learn = |since: std::time::Instant| {
+            let px = band_px.replace(0.0);
+            if px > 0.0 {
+                pacer.learn(BAND, since.elapsed(), px);
+            }
+        };
         let mut up = 0u64;
         let mut submit = |k: usize| {
             let (y0, y1) = bands[k];
@@ -965,6 +1008,31 @@ impl Context {
                         let _ = self.wait_for(sent);
                     });
                 }
+            } else if let Some(budget) = pacer.budget() {
+                // The kernels in as many submissions as the budget
+                // takes, each but the last waited for here: they run
+                // one after another over the same band either way.
+                let px = (band * width) as f64;
+                let whole = pacer.rate(BAND).map(|r| r * px);
+                let ends = crate::pace::kernel_groups(kernels.len(), whole, budget);
+                let mut from = 0;
+                for (g, &to) in ends.iter().enumerate() {
+                    {
+                        let mut pass = encoder.begin_compute_pass(&Default::default());
+                        pass.set_bind_group(0, &bind, &[]);
+                        for (_, kernel) in &kernels[from..to] {
+                            pass.set_pipeline(kernel);
+                            pass.dispatch_workgroups(gx, gy, 1);
+                        }
+                    }
+                    from = to;
+                    if g + 1 < ends.len() {
+                        let held = std::mem::replace(&mut encoder, self.encoder("demosaic"));
+                        let sent = self.queue.submit(Some(held.finish()));
+                        let _ = self.wait_for(sent);
+                    }
+                }
+                band_px.set(px);
             } else {
                 let mut pass = encoder.begin_compute_pass(&Default::default());
                 pass.set_bind_group(0, &bind, &[]);
@@ -998,8 +1066,16 @@ impl Context {
             // A band is sent up and submitted while the one before it
             // runs, and waited for one behind, so the queue never holds
             // more than two bands' mosaic.
+            let mut sent_at = std::time::Instant::now();
             let mut last = submit(0).0;
             for k in 1..bands.len() {
+                // Under the pacing a band is back before the next is
+                // sent, so nothing is queued behind it.
+                if paced_from_the_start {
+                    self.wait_for(last.clone())?;
+                    learn(sent_at);
+                    sent_at = std::time::Instant::now();
+                }
                 let next = submit(k).0;
                 crate::probe::time("wait: compute, nothing read back", 0, || {
                     self.wait_for(last)
@@ -1024,12 +1100,15 @@ impl Context {
         // unpacked and free for it. The probe, whose waits are each for
         // one thing, and the kernels as they were keep one band on the
         // queue, each submitted after the one before it has come back.
-        let ahead = if crate::probe::on() || unoptimized {
+        // And one under the pacing, so that no more than a budget's
+        // work is ever ahead of the window's frames.
+        let ahead = if crate::probe::on() || unoptimized || paced_from_the_start {
             1
         } else {
             2
         };
         let mut pending = std::collections::VecDeque::new();
+        let mut sent_at = std::time::Instant::now();
         for k in 0..ahead.min(bands.len()) {
             pending.push_back(submit(k));
         }
@@ -1039,6 +1118,10 @@ impl Context {
             crate::probe::time("wait: compute and copy to staging", 0, || {
                 self.wait_for(submitted)
             })?;
+            if ahead == 1 {
+                learn(sent_at);
+                sent_at = std::time::Instant::now();
+            }
             let mapped = loop {
                 match landed.try_recv() {
                     Ok(mapped) => break mapped,

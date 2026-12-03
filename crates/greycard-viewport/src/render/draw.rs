@@ -1009,6 +1009,7 @@ impl Renderer {
             self.peak(&mut encoder, &target, &rects, color);
         }
         self.queue.submit(Some(encoder.finish()));
+        greycard_gpu::pace::frame_drawn();
         target
     }
 
@@ -1211,6 +1212,9 @@ impl Renderer {
             self.draw(&mut encoder, &target, v, true);
         }
         self.queue.submit(Some(encoder.finish()));
+        // The develop's stages keep their submissions short while the
+        // window draws on the queue they share.
+        greycard_gpu::pace::frame_drawn();
         (target, true)
     }
 

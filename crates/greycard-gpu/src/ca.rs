@@ -62,6 +62,7 @@ use greycard_core::develop::ca::{
 };
 use greycard_core::raw::{CfaColor, CfaPattern};
 
+use crate::pace::Pacer;
 use crate::plumbing::{
     SAMPLED, STORAGE_BUFFER, STORAGE_BUFFER_READ, Uniforms, groups, layout_at, pipeline,
     storage_texture, uniform,
@@ -81,7 +82,8 @@ struct Params {
     plane: u32,
     from_tmp: u32,
     axis: u32,
-    _pad: u32,
+    /// The first row a dispatch works, the shader's `row0`.
+    row0: u32,
 }
 
 const _: () = assert!(std::mem::size_of::<Params>() == 64);
@@ -321,7 +323,9 @@ fn plane_texture(
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         format: wgpu::TextureFormat::R32Float,
-        usage,
+        // Each takes a copy, for its fill under the pacing
+        // ([`Context::prime`]).
+        usage: crate::plumbing::cleared_by_pass(usage | wgpu::TextureUsages::COPY_DST),
         view_formats: &[],
     })
 }
@@ -351,6 +355,14 @@ impl Follower {
 }
 
 impl Work {
+    /// Every texture of the set.
+    fn textures(&self) -> Vec<&wgpu::Texture> {
+        let mut all = vec![&self.original, &self.green, &self.tmp];
+        all.extend(&self.planes);
+        all.extend(&self.factor);
+        all
+    }
+
     fn new(device: &wgpu::Device, width: u32, height: u32) -> Self {
         let plane = |label: &str, w: u32, h: u32, usage: wgpu::TextureUsages| {
             plane_texture(device, label, w, h, usage)
@@ -458,7 +470,60 @@ impl<F: FnMut()> Drop for Deferred<F> {
     }
 }
 
+/// A kernel's dispatch as rows of workgroups, for the pacing: its
+/// name (the probe's, and the one its speed is learned under), the
+/// rows, what a row is of its work (pixels, tiles), and what a row of
+/// workgroups is in the shader's `row0` (a workgroup's side).
+#[derive(Clone, Copy)]
+struct Rows {
+    name: &'static str,
+    rows: u32,
+    per_row: f64,
+    scale: u32,
+}
+
+/// The uniform slots a run of `kernels` dispatches writes: one each,
+/// or under the pacing one for each piece a kernel may be cut into.
+fn ca_slots(pacer: &Pacer<'_>, kernels: u64) -> u64 {
+    if pacer.armed() {
+        kernels * u64::from(crate::pace::MOST_PIECES)
+    } else {
+        kernels
+    }
+}
+
 impl Context {
+    /// One kernel's dispatches over its rows of workgroups, as
+    /// [`Context::kernel`] records them and under the probe submits
+    /// them; under the pacing in pieces of rows, each a submission
+    /// waited for ([`Pacer::rows`]). `record` is given the pass, the
+    /// slot of `params` at the piece's first row, and the piece's rows
+    /// of workgroups.
+    fn kernel_rows(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        pacer: &Pacer<'_>,
+        uniforms: &Uniforms,
+        params: &Params,
+        of: Rows,
+        record: &dyn Fn(&mut wgpu::ComputePass<'_>, u32, u32),
+    ) -> Result<()> {
+        if crate::probe::on() {
+            let slot = uniforms.push(&self.queue, params);
+            return self.kernel(encoder, of.name, |pass| record(pass, slot, of.rows));
+        }
+        pacer.rows(encoder, of.name, of.rows, of.per_row, &|pass, row0, n| {
+            let slot = uniforms.push(
+                &self.queue,
+                &Params {
+                    row0: row0 * of.scale,
+                    ..*params
+                },
+            );
+            record(pass, slot, n);
+        })
+    }
+
     /// The CA correction's, the local contrast's, the dehaze's and the
     /// lens correction's kernels as they were before they were made
     /// faster, for timing the two in one process and comparing their
@@ -477,7 +542,7 @@ impl Context {
     /// One kernel's dispatches, a compute pass of their own in
     /// `encoder`; under the probe a submission of their own too, the
     /// wait for it timed under `name`, so the probe's split names the
-    /// kernels.
+    /// kernels; and under the pacing ([`crate::pace`]) one too.
     pub(crate) fn kernel(
         &self,
         encoder: &mut wgpu::CommandEncoder,
@@ -492,6 +557,15 @@ impl Context {
             let held = std::mem::replace(encoder, self.encoder("a kernel alone"));
             self.queue.submit(Some(held.finish()));
             crate::probe::time(name, 0, || self.wait())?;
+        } else if self.pace.budget().is_some() {
+            // Under the pacing a kernel is a submission of its own,
+            // waited for: the local contrast's and the dehaze's run one
+            // after another either way, so the planes are the same,
+            // and no more than one is ever ahead of the window's
+            // frames. A kernel over the whole picture is not cut.
+            let held = std::mem::replace(encoder, self.encoder("a kernel alone"));
+            let sent = self.queue.submit(Some(held.finish()));
+            self.wait_for(sent)?;
         }
         Ok(())
     }
@@ -615,10 +689,11 @@ impl Context {
         self.scoped("measuring chromatic aberration", || {
             let work = Work::new(&self.device, w, h);
             self.upload_mosaic(&work.original, samples, w, h);
-            let uniforms = Uniforms::new(&self.device, "ca params", 1);
+            let pacer = self.pacer();
+            let uniforms = Uniforms::new(&self.device, "ca params", ca_slots(&pacer, 2));
             let base = self.ca_params(&work, pattern);
             let bind = self.ca_pass_group(&work, &uniforms, &work.original, &work.planes[0]);
-            self.measure_sums(&work, &bind, &uniforms, &base)
+            self.measure_sums(&work, &bind, &uniforms, &base, &pacer)
         })
     }
 
@@ -695,9 +770,10 @@ impl Context {
         bind: &wgpu::BindGroup,
         uniforms: &Uniforms,
         base: &Params,
+        pacer: &Pacer<'_>,
     ) -> Result<Vec<BlockVote>> {
         Ok(self
-            .measure_sums(work, bind, uniforms, base)?
+            .measure_sums(work, bind, uniforms, base, pacer)?
             .into_iter()
             .map(reference::vote_of)
             .collect())
@@ -711,27 +787,54 @@ impl Context {
         bind: &wgpu::BindGroup,
         uniforms: &Uniforms,
         base: &Params,
+        pacer: &Pacer<'_>,
     ) -> Result<Vec<Coefficients>> {
         let (w, h) = (work.width, work.height);
         let tiles = work.tiles;
         let n_tiles = (tiles[0] * tiles[1]) as usize;
         let mut encoder = self.encoder("ca");
-        let slot = uniforms.push(&self.queue, base);
         self.probe_settle("ca: wait for the upload")?;
-        self.kernel(&mut encoder, "ca: interpolate_green", |pass| {
-            pass.set_bind_group(0, bind, &[slot]);
-            pass.set_pipeline(&self.ca.interpolate_green);
-            pass.dispatch_workgroups(groups(w + 2 * BORDER, 16), groups(h + 2 * BORDER, 16), 1);
-        })?;
-        self.kernel(&mut encoder, "ca: vote", |pass| {
-            pass.set_bind_group(0, bind, &[slot]);
-            pass.set_pipeline(if self.shaders_unoptimized() {
-                &self.ca.vote_before
-            } else {
-                &self.ca.vote
-            });
-            pass.dispatch_workgroups(tiles[0], tiles[1], 1);
-        })?;
+        let px = f64::from(w);
+        let green = Rows {
+            name: "ca: interpolate_green",
+            rows: groups(h + 2 * BORDER, 16),
+            per_row: px * 16.0,
+            scale: 16,
+        };
+        self.kernel_rows(
+            &mut encoder,
+            pacer,
+            uniforms,
+            base,
+            green,
+            &|pass, slot, n| {
+                pass.set_bind_group(0, bind, &[slot]);
+                pass.set_pipeline(&self.ca.interpolate_green);
+                pass.dispatch_workgroups(groups(w + 2 * BORDER, 16), n, 1);
+            },
+        )?;
+        let vote = Rows {
+            name: "ca: vote",
+            rows: tiles[1],
+            per_row: f64::from(tiles[0]),
+            scale: 1,
+        };
+        self.kernel_rows(
+            &mut encoder,
+            pacer,
+            uniforms,
+            base,
+            vote,
+            &|pass, slot, n| {
+                pass.set_bind_group(0, bind, &[slot]);
+                pass.set_pipeline(if self.shaders_unoptimized() {
+                    &self.ca.vote_before
+                } else {
+                    &self.ca.vote
+                });
+                pass.dispatch_workgroups(tiles[0], n, 1);
+            },
+        )?;
         self.queue.submit(Some(encoder.finish()));
         let sums = self.read_buffer(&work.sums, 0, (n_tiles * 12 * 4) as u64)?;
         let sums: &[f32] = bytemuck::cast_slice(&sums);
@@ -756,19 +859,32 @@ impl Context {
         options: &CaOptions,
     ) -> Result<(Vec<f32>, CaStats)> {
         let p = &self.ca;
+        let pacer = &self.pacer();
+        crate::probe::mark("CA: the upload");
         let work = &Work::new(&self.device, w, h);
+        self.prime(pacer, &work.textures())?;
         self.upload_mosaic(&work.original, samples, w, h);
         // The follower's upload and its two planes, alternating with
         // the measured mosaic's.
-        let follower = follow.map(|f| {
-            let fw = Follower::new(&self.device, w, h);
-            self.upload_mosaic(&fw.original, f, w, h);
-            fw
-        });
+        let follower = match follow {
+            Some(f) => {
+                let fw = Follower::new(&self.device, w, h);
+                self.prime(pacer, &[&fw.original, &fw.planes[0], &fw.planes[1]])?;
+                self.upload_mosaic(&fw.original, f, w, h);
+                Some(fw)
+            }
+            None => None,
+        };
 
         let base = self.ca_params(work, pattern);
         let iterations = options.iterations.max(1);
-        let uniforms = Uniforms::new(&self.device, "ca params", 16 + 2 * iterations as u64);
+        // A slot a dispatch: the passes' five kernels each, and the
+        // guard's fourteen.
+        let uniforms = Uniforms::new(
+            &self.device,
+            "ca params",
+            ca_slots(pacer, 14 + 5 * iterations as u64),
+        );
         let view = |t: &wgpu::Texture| t.create_view(&Default::default());
         // The guard's bindings: the upload, the corrected plane it
         // multiplies in place, the factors and their scratch.
@@ -807,7 +923,9 @@ impl Context {
             let cur = current.map_or(&work.original, |i| &work.planes[i]);
             let next_i = current.map_or(0, |i| 1 - i);
             let bind = self.ca_pass_group(work, &uniforms, cur, &work.planes[next_i]);
-            let votes = self.measure(work, &bind, &uniforms, &base)?;
+            crate::probe::mark("CA: measure");
+            let votes = self.measure(work, &bind, &uniforms, &base, pacer)?;
+            crate::probe::mark("CA: correct");
             let fit = match reference::fit_votes(&votes, tiles[1] as usize, tiles[0] as usize) {
                 Ok(fit) => fit,
                 Err(no) => {
@@ -832,27 +950,56 @@ impl Context {
                 self.ca_pass_group(work, &uniforms, cur, &f.planes[next_i])
             });
             let mut encoder = self.encoder("ca");
-            let slot = uniforms.push(&self.queue, &base);
-            self.kernel(&mut encoder, "ca: correct", |pass| {
-                pass.set_bind_group(0, &bind, &[slot]);
-                pass.set_pipeline(&p.correct);
-                pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
-            })?;
-            if let Some(follow_bind) = &follow_bind {
-                self.kernel(&mut encoder, "ca: interpolate_green", |pass| {
-                    pass.set_bind_group(0, follow_bind, &[slot]);
-                    pass.set_pipeline(&p.interpolate_green);
-                    pass.dispatch_workgroups(
-                        groups(w + 2 * BORDER, 16),
-                        groups(h + 2 * BORDER, 16),
-                        1,
-                    );
-                })?;
-                self.kernel(&mut encoder, "ca: correct", |pass| {
-                    pass.set_bind_group(0, follow_bind, &[slot]);
+            let px = f64::from(w) * 16.0;
+            let correct = Rows {
+                name: "ca: correct",
+                rows: groups(h, 16),
+                per_row: px,
+                scale: 16,
+            };
+            self.kernel_rows(
+                &mut encoder,
+                pacer,
+                &uniforms,
+                &base,
+                correct,
+                &|pass, slot, n| {
+                    pass.set_bind_group(0, &bind, &[slot]);
                     pass.set_pipeline(&p.correct);
-                    pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
-                })?;
+                    pass.dispatch_workgroups(groups(w, 16), n, 1);
+                },
+            )?;
+            if let Some(follow_bind) = &follow_bind {
+                let green = Rows {
+                    name: "ca: interpolate_green",
+                    rows: groups(h + 2 * BORDER, 16),
+                    per_row: px,
+                    scale: 16,
+                };
+                self.kernel_rows(
+                    &mut encoder,
+                    pacer,
+                    &uniforms,
+                    &base,
+                    green,
+                    &|pass, slot, n| {
+                        pass.set_bind_group(0, follow_bind, &[slot]);
+                        pass.set_pipeline(&p.interpolate_green);
+                        pass.dispatch_workgroups(groups(w + 2 * BORDER, 16), n, 1);
+                    },
+                )?;
+                self.kernel_rows(
+                    &mut encoder,
+                    pacer,
+                    &uniforms,
+                    &base,
+                    correct,
+                    &|pass, slot, n| {
+                        pass.set_bind_group(0, follow_bind, &[slot]);
+                        pass.set_pipeline(&p.correct);
+                        pass.dispatch_workgroups(groups(w, 16), n, 1);
+                    },
+                )?;
             }
             self.queue.submit(Some(encoder.finish()));
             if it == 0 {
@@ -871,16 +1018,29 @@ impl Context {
 
         if options.avoid_color_shift && stats.corrected {
             // The corrected plane is multiplied in place.
+            crate::probe::mark("CA: the color guard");
             let bind = guard_group(&work.planes[cur_i]);
             let [hw, hh] = base.half;
             let mut encoder = self.encoder("ca");
-            let slot = uniforms.push(&self.queue, &base);
             let unoptimized = self.shaders_unoptimized();
-            self.kernel(&mut encoder, "ca: factors", |pass| {
-                pass.set_bind_group(0, &bind, &[slot]);
-                pass.set_pipeline(&p.factors);
-                pass.dispatch_workgroups(groups(hw, 16), groups(hh, 16), 1);
-            })?;
+            let factors = Rows {
+                name: "ca: factors",
+                rows: groups(hh, 16),
+                per_row: f64::from(hw) * 16.0,
+                scale: 16,
+            };
+            self.kernel_rows(
+                &mut encoder,
+                pacer,
+                &uniforms,
+                &base,
+                factors,
+                &|pass, slot, n| {
+                    pass.set_bind_group(0, &bind, &[slot]);
+                    pass.set_pipeline(&p.factors);
+                    pass.dispatch_workgroups(groups(hw, 16), n, 1);
+                },
+            )?;
             // Three passes along the rows, then three down the
             // columns, the reference's order: plane to scratch,
             // scratch to plane, plane to scratch, and again with
@@ -905,48 +1065,71 @@ impl Context {
                 let factor = &work.factor[plane as usize];
                 let ways = [blur_group(factor, &work.tmp), blur_group(&work.tmp, factor)];
                 for (axis, from_tmp) in [(0, 0), (0, 1), (0, 0), (1, 1), (1, 0), (1, 1)] {
-                    let lines = if axis == 0 { hh } else { hw };
-                    let slot = uniforms.push(
-                        &self.queue,
-                        &Params {
-                            plane,
-                            from_tmp,
-                            axis,
-                            ..base
-                        },
-                    );
-                    let name = if axis == 0 {
-                        "ca: blur_lines, rows"
-                    } else {
-                        "ca: blur_lines, columns"
+                    let (lines, along) = if axis == 0 { (hh, hw) } else { (hw, hh) };
+                    let params = Params {
+                        plane,
+                        from_tmp,
+                        axis,
+                        ..base
                     };
-                    self.kernel(&mut encoder, name, |pass| {
-                        if unoptimized {
-                            pass.set_pipeline(&p.blur_lines_before);
-                            pass.set_bind_group(0, &bind, &[slot]);
+                    let blur = Rows {
+                        name: if axis == 0 {
+                            "ca: blur_lines, rows"
                         } else {
-                            pass.set_pipeline(&p.blur_lines);
-                            pass.set_bind_group(0, &ways[from_tmp as usize], &[slot]);
-                        }
-                        pass.dispatch_workgroups(groups(lines, 64), 1, 1);
-                    })?;
+                            "ca: blur_lines, columns"
+                        },
+                        rows: groups(lines, 64),
+                        per_row: f64::from(along) * 64.0,
+                        scale: 64,
+                    };
+                    self.kernel_rows(
+                        &mut encoder,
+                        pacer,
+                        &uniforms,
+                        &params,
+                        blur,
+                        &|pass, slot, n| {
+                            if unoptimized {
+                                pass.set_pipeline(&p.blur_lines_before);
+                                pass.set_bind_group(0, &bind, &[slot]);
+                            } else {
+                                pass.set_pipeline(&p.blur_lines);
+                                pass.set_bind_group(0, &ways[from_tmp as usize], &[slot]);
+                            }
+                            pass.dispatch_workgroups(n, 1, 1);
+                        },
+                    )?;
                 }
             }
             // The factors multiply the follower when there is one:
             // the measured mosaic's corrected plane is not read back.
             let follow_guard = follower.as_ref().map(|f| guard_group(&f.planes[cur_i]));
             let apply = follow_guard.as_ref().unwrap_or(&bind);
-            self.kernel(&mut encoder, "ca: apply_factors", |pass| {
-                pass.set_bind_group(0, apply, &[slot]);
-                pass.set_pipeline(&p.apply_factors);
-                pass.dispatch_workgroups(groups(w, 16), groups(h, 16), 1);
-            })?;
+            let apply_factors = Rows {
+                name: "ca: apply_factors",
+                rows: groups(h, 16),
+                per_row: f64::from(w) * 16.0,
+                scale: 16,
+            };
+            self.kernel_rows(
+                &mut encoder,
+                pacer,
+                &uniforms,
+                &base,
+                apply_factors,
+                &|pass, slot, n| {
+                    pass.set_bind_group(0, apply, &[slot]);
+                    pass.set_pipeline(&p.apply_factors);
+                    pass.dispatch_workgroups(groups(w, 16), n, 1);
+                },
+            )?;
             self.queue.submit(Some(encoder.finish()));
         }
 
         let out = follower
             .as_ref()
             .map_or(&work.planes[cur_i], |f| &f.planes[cur_i]);
+        crate::probe::mark("CA: the read back");
         let bytes = self.read_texture(out, 0, 0, w, h, 4)?;
         Ok((bytemuck::cast_slice(&bytes).to_vec(), stats))
     }
@@ -968,7 +1151,8 @@ impl Context {
         from: usize,
         to: usize,
     ) {
-        let band = ((32usize << 20) / (w as usize * 4)).max(1);
+        let pacer = self.pacer();
+        let row_bytes = w as usize * 4;
         let probe_started = std::time::Instant::now();
         let _probe = Deferred(move || {
             crate::probe::add(
@@ -977,8 +1161,15 @@ impl Context {
                 u64::from(w) * (to - from) as u64 * 4,
             );
         });
-        for y0 in (from..to).step_by(band) {
+        let mut y0 = from;
+        while y0 < to {
+            // A band of 32 MB, or under the pacing what its budget
+            // holds, waited for, so the copies do not queue ahead of
+            // the window's frames.
+            let paced = pacer.budget().is_some();
+            let band = (pacer.bytes("upload", 32 << 20) as usize / row_bytes).max(1);
             let rows = band.min(to - y0);
+            let started = std::time::Instant::now();
             self.queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
                     texture,
@@ -1002,7 +1193,11 @@ impl Context {
                     depth_or_array_layers: 1,
                 },
             );
-            self.queue.submit([]);
+            let sent = self.queue.submit([]);
+            if paced && self.wait_for(sent).is_ok() {
+                pacer.learn("upload", started.elapsed(), (rows * row_bytes) as f64);
+            }
+            y0 += rows;
         }
     }
 }

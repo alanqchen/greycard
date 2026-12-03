@@ -154,6 +154,10 @@ pub(crate) struct Pace {
     /// blocks had all stopped early, which skip the blurs) cannot
     /// oversize it by more than that.
     last: Mutex<Option<f64>>,
+    /// The rate the last run under the stages' budget
+    /// ([`crate::pace`]) showed at its quickest, for a context that has
+    /// no `rate` yet.
+    paced: Mutex<Option<f64>>,
     /// The last run's submissions of its iterations.
     submits: AtomicU32,
     /// The atlas's bytes a plane, [`ATLAS_BUDGET`] but for a test that
@@ -167,6 +171,7 @@ impl Default for Pace {
             batching: Mutex::default(),
             rate: Mutex::default(),
             last: Mutex::default(),
+            paced: Mutex::default(),
             submits: AtomicU32::default(),
             atlas: Mutex::new(ATLAS_BUDGET),
         }
@@ -724,10 +729,12 @@ impl Work {
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
                 format: wgpu::TextureFormat::R32Float,
-                usage: wgpu::TextureUsages::STORAGE_BINDING
-                    | wgpu::TextureUsages::TEXTURE_BINDING
-                    | wgpu::TextureUsages::COPY_SRC
-                    | wgpu::TextureUsages::COPY_DST,
+                usage: crate::plumbing::cleared_by_pass(
+                    wgpu::TextureUsages::STORAGE_BINDING
+                        | wgpu::TextureUsages::TEXTURE_BINDING
+                        | wgpu::TextureUsages::COPY_SRC
+                        | wgpu::TextureUsages::COPY_DST,
+                ),
                 view_formats: &[],
             })
         };
@@ -1445,6 +1452,13 @@ impl Context {
         (budget, give_way): (Duration, &dyn Fn() -> bool),
     ) -> Result<SharpenStats> {
         let p = &self.sharpen;
+        // The stages' budget where it is the shorter: a develop the
+        // window draws through sharpens as the settle does.
+        let asked = budget;
+        let budget = match self.pace.budget() {
+            Some(paced) if !crate::probe::on() => budget.min(paced),
+            _ => budget,
+        };
         let (w, h) = (image.width, image.height);
         if let Some(g) = guide
             && (g.width, g.height) != (w, h)
@@ -1465,17 +1479,43 @@ impl Context {
         // discrete GPU for good, else until the picture rests
         // ([`Context::at_rest`]). A set of another size goes before
         // this one is made, so two are never held at once.
+        crate::probe::mark("sharpen: the working set");
         let atlas = *p.pace.atlas.lock().unwrap_or_else(|e| e.into_inner());
         let mut guard = p.work.lock().unwrap_or_else(|e| e.into_inner());
+        let mut made = false;
         match guard.as_ref() {
             Some(work) if work.width == w && work.height == h => {}
             _ => {
                 *guard = None;
                 *guard = Some(Work::new(&self.device, self.max_dimension, w, h, atlas));
                 p.made.fetch_add(1, Ordering::Relaxed);
+                made = true;
             }
         }
         let work: &Work = guard.as_ref().expect("made, or kept");
+        // A set just made, and the textures the result goes to, filled
+        // one by one under the pacing.
+        let pacer = self.pacer();
+        if made {
+            let planes = [
+                &work.lum,
+                &work.lstar,
+                &work.blend,
+                &work.tmp,
+                &work.estimate,
+                &work.ratio,
+            ];
+            self.prime(&pacer, &planes)?;
+        }
+        match &out {
+            Output::Half(t) => self.prime(&pacer, &[t])?,
+            Output::Full { rgb, mask } => self.prime(&pacer, &[rgb, mask])?,
+            Output::Nothing => {}
+        }
+        if let Some(delta) = also.delta {
+            self.prime(&pacer, &[delta])?;
+        }
+        drop(pacer);
 
         // The deconvolution's tiling, the reference's.
         let kernel = reference::kernel(radius);
@@ -1500,6 +1540,14 @@ impl Context {
         let batching = *p.pace.batching.lock().unwrap_or_else(|e| e.into_inner());
         let mut rate = *p.pace.rate.lock().unwrap_or_else(|e| e.into_inner());
         let mut last = *p.pace.last.lock().unwrap_or_else(|e| e.into_inner());
+        // A context that has sharpened only under the stages' budget
+        // has no rate of the default's: what such a run measured, kept
+        // apart, sizes the next of its kind.
+        let paced = budget < asked;
+        if paced && rate.is_none() {
+            rate = *p.pace.paced.lock().unwrap_or_else(|e| e.into_inner());
+        }
+        let mut quickest: Option<f64> = None;
         let px = f64::from(full) * f64::from(full);
         // The atlas's batches; under the background budget no more
         // tiles than one iteration of fits it at the rate last measured,
@@ -1620,6 +1668,7 @@ impl Context {
         // Phase one: luminance, L* and the clip mask, and the clip
         // mask's row sums; the guide's L* over the picture's, so the
         // threshold and the blend read what is flat from it.
+        crate::probe::mark("sharpen: luminance and clip mask");
         let mut encoder = self.encoder("sharpen");
         let guide_group =
             guide.map(|guide| planes_group_of(&guide.texture, &work.blend, &work.tmp));
@@ -1651,6 +1700,7 @@ impl Context {
 
         // The contrast threshold: fixed, remembered, or searched for;
         // remembered with the picture it was read from.
+        crate::probe::mark("sharpen: the threshold");
         let decides = guide.unwrap_or(image);
         let threshold = match options.contrast {
             Threshold::Fixed(t) => t.max(0.0),
@@ -1816,6 +1866,7 @@ impl Context {
             })
         };
 
+        crate::probe::mark("sharpen: the blend mask");
         let mut encoder = self.encoder("sharpen");
         // The clip mask's zeros widened, into `tmp`; with a threshold,
         // the blend before its blur and the blur, else the dilated clip
@@ -1907,6 +1958,7 @@ impl Context {
         // The iterations, batch by batch of tiles, in submissions of a
         // bounded length (see `SUBMIT_BUDGET`): each submission is
         // waited for and timed, and the time sizes the next.
+        crate::probe::mark("sharpen: the iterations");
         let mut submits = 1u32;
         let mut longest = std::time::Duration::ZERO;
         let iterations = options.iterations as u32;
@@ -2022,6 +2074,10 @@ impl Context {
                     longest = longest.max(took);
                     submits += 1;
                     rate = Some(rate_of(took, queued));
+                    quickest = Some(
+                        quickest
+                            .map_or(rate_of(took, queued), |q: f64| q.min(rate_of(took, queued))),
+                    );
                     last = Some(queued);
                     queued = 0.0;
                 }
@@ -2037,6 +2093,7 @@ impl Context {
             (Output::Full { .. }, false) => Some(&p.keep_full),
             (Output::Nothing, _) => None,
         };
+        crate::probe::mark("sharpen: the apply");
         let mut last_passes = Vec::new();
         if let Some(pipeline) = apply {
             last_passes.push(PlanePass::Pixels(
@@ -2087,6 +2144,12 @@ impl Context {
                 *p.pace.rate.lock().unwrap_or_else(|e| e.into_inner()) = rate;
                 *p.pace.last.lock().unwrap_or_else(|e| e.into_inner()) = last;
             }
+        }
+        // The quickest a submission ran under the stages' budget: its
+        // waits hold the window's frames, so the least is the nearest
+        // to the sharpen's own.
+        if let (true, Some(q)) = (paced, quickest) {
+            *p.pace.paced.lock().unwrap_or_else(|e| e.into_inner()) = Some(q);
         }
         if submits > 1 {
             log::debug!(

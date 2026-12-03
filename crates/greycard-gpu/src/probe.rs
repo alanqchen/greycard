@@ -59,3 +59,34 @@ pub fn take() -> Vec<(&'static str, Entry)> {
     let mut t = table().lock().unwrap_or_else(|e| e.into_inner());
     std::mem::take(&mut *t).into_iter().collect()
 }
+
+/// Whether marks are kept ([`record_marks`]): off unless a harness
+/// asks, and apart from `GREYCARD_PROBE`, which changes how the ops
+/// submit.
+static MARKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn marks() -> &'static Mutex<Vec<(Instant, &'static str)>> {
+    static MARKS: OnceLock<Mutex<Vec<(Instant, &'static str)>>> = OnceLock::new();
+    MARKS.get_or_init(|| Mutex::new(Vec::new()))
+}
+
+/// Keep the marks from now on, or stop: for a harness that asks which
+/// stage of a develop a frame of the window fell in.
+pub fn record_marks(on: bool) {
+    MARKING.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// A stage begins now. Nothing unless marks are kept.
+pub fn mark(name: &'static str) {
+    if MARKING.load(std::sync::atomic::Ordering::Relaxed) {
+        marks()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push((Instant::now(), name));
+    }
+}
+
+/// The marks since the last take, in order, emptied.
+pub fn take_marks() -> Vec<(Instant, &'static str)> {
+    std::mem::take(&mut *marks().lock().unwrap_or_else(|e| e.into_inner()))
+}

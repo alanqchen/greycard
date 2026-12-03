@@ -303,6 +303,10 @@ fn walk_blocks(cells: usize) -> String {
 /// of tiles always, more while they fit.
 const BATCH_BINDING_BYTES: u64 = 48 << 20;
 
+/// What the pacing learns AMaZE's speed under: seconds a tile, every
+/// kernel over it.
+const TILE: &str = "amaze: a tile";
+
 impl Context {
     /// [`greycard_core::develop::amaze::demosaic_amaze`] on the GPU:
     /// the same signature and contract, the mosaic uploaded, demosaiced
@@ -499,9 +503,26 @@ impl Context {
                 binding_max >> 20
             )));
         }
-        let per_batch = tile_rows
-            .unwrap_or((BATCH_BINDING_BYTES.min(binding_max) / (across * tile_bytes)) as usize)
-            .clamp(1, down);
+        // Under the pacing a batch is the rows of tiles its budget
+        // holds at the rate the context last saw, a row before it has
+        // seen one; a tile is worked alike in any batch.
+        let pacer = self.pacer();
+        let paced_from_the_start = pacer.budget().is_some();
+        let most = ((BATCH_BINDING_BYTES.min(binding_max) / (across * tile_bytes)) as usize).max(1);
+        let fit = match (pacer.budget(), pacer.rate(TILE)) {
+            (None, _) => most,
+            (Some(_), None) => 1,
+            (Some(budget), Some(rate)) => {
+                let tiles = budget.as_secs_f64() / rate.max(f64::MIN_POSITIVE);
+                let rows = (tiles / across as f64).floor();
+                if rows.is_finite() {
+                    rows.clamp(1.0, most as f64) as usize
+                } else {
+                    most
+                }
+            }
+        };
+        let per_batch = tile_rows.unwrap_or(fit).clamp(1, down);
         let batches = down.div_ceil(per_batch);
         let max_tiles = across * per_batch as u64;
 
@@ -516,13 +537,16 @@ impl Context {
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::R32Float,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            usage: crate::plumbing::cleared_by_pass(
+                wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            ),
             view_formats: &[],
         });
         // The mosaic goes up ahead of the batch that first reads each
         // of its rows (`submit`), so the first batch runs while the
         // rest is on its way; all of it here for the kernels as they
         // were.
+        self.prime(&pacer, &[&mosaic])?;
         let uploaded = std::cell::Cell::new(0usize);
         if level == crate::DemosaicKernels::First {
             self.upload_mosaic(&mosaic, samples, w, h);
@@ -615,6 +639,16 @@ impl Context {
         });
 
         let moved = working.map(|target| target.bind(self, &band, batches));
+        // The tiles of a batch sent under the pacing: what the rate is
+        // learned from when its last submission is back, by the time
+        // since its first was sent.
+        let batch_tiles = std::cell::Cell::new(0.0f64);
+        let learn = |since: std::time::Instant| {
+            let tiles = batch_tiles.replace(0.0);
+            if tiles > 0.0 {
+                pacer.learn(TILE, since.elapsed(), tiles);
+            }
+        };
         let rows_of = |b: usize| {
             let y0 = b * per_batch * STEP;
             (y0, (per_batch * STEP).min(height - y0))
@@ -679,6 +713,30 @@ impl Context {
                         let _ = self.wait_for(sent);
                     });
                 }
+            } else if let Some(budget) = pacer.budget() {
+                // The kernels in as many submissions as the budget
+                // takes, each but the last waited for here: they run
+                // one after another over the same tiles either way.
+                let whole = pacer.rate(TILE).map(|r| r * f64::from(tiles));
+                let ends = crate::pace::kernel_groups(kernels.len(), whole, budget);
+                let mut from = 0;
+                for (g, &to) in ends.iter().enumerate() {
+                    {
+                        let mut pass = encoder.begin_compute_pass(&Default::default());
+                        pass.set_bind_group(0, &bind, &[slot]);
+                        for (_, kernel, shape) in &kernels[from..to] {
+                            pass.set_pipeline(kernel);
+                            dispatch(&mut pass, *shape);
+                        }
+                    }
+                    from = to;
+                    if g + 1 < ends.len() {
+                        let held = std::mem::replace(&mut encoder, self.encoder("amaze"));
+                        let sent = self.queue.submit(Some(held.finish()));
+                        let _ = self.wait_for(sent);
+                    }
+                }
+                batch_tiles.set(f64::from(tiles));
             } else {
                 let mut pass = encoder.begin_compute_pass(&Default::default());
                 pass.set_bind_group(0, &bind, &[slot]);
@@ -712,7 +770,13 @@ impl Context {
             // The result stays on the device; what comes after is
             // ordered behind these on the queue.
             for b in 0..batches {
+                let started = std::time::Instant::now();
                 submit(b);
+                // Under the pacing nothing is queued behind a batch.
+                if pacer.budget().is_some() {
+                    self.wait()?;
+                    learn(started);
+                }
             }
             // Waited for, so that AMaZE's buffers, dropped on return,
             // are let go before the blend makes its own: else they
@@ -727,12 +791,17 @@ impl Context {
         // it: the next is submitted before this one is waited for, and
         // the one after as soon as this one's staging buffer is free.
         // One under the probe and for the kernels as they were.
-        let ahead = if crate::probe::on() || level == crate::DemosaicKernels::First {
-            1
-        } else {
-            2
-        };
+        // And one under the pacing, so that no more than a budget's
+        // work is ever ahead of the window's frames.
+        let ahead =
+            if crate::probe::on() || level == crate::DemosaicKernels::First || paced_from_the_start
+            {
+                1
+            } else {
+                2
+            };
         let mut pending = std::collections::VecDeque::new();
+        let mut sent_at = std::time::Instant::now();
         for b in 0..ahead.min(batches) {
             pending.push_back(submit(b).expect("read back"));
         }
@@ -741,6 +810,10 @@ impl Context {
             crate::probe::time("wait: compute and copy to staging", 0, || {
                 self.wait_for(submitted)
             })?;
+            if ahead == 1 {
+                learn(sent_at);
+                sent_at = std::time::Instant::now();
+            }
             let mapped = loop {
                 match landed.try_recv() {
                     Ok(mapped) => break mapped,

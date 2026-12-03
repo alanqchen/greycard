@@ -58,9 +58,43 @@ pub(crate) fn picture_texture(
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         format: wgpu::TextureFormat::R32Float,
-        usage,
+        usage: cleared_by_pass(usage),
         view_formats: &[],
     })
+}
+
+/// The variable that keeps the ops' large textures as they were made
+/// before [`cleared_by_pass`], for timing the two.
+pub const CLEAR_BY_COPIES: &str = "GREYCARD_CLEAR_BY_COPIES";
+
+/// Whether the ops' large textures are made render targets
+/// ([`cleared_by_pass`]): set when a context is built on a backend
+/// known to take it.
+static CLEAR_BY_PASS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// A context was built on `backend`: on Metal, where a single-channel
+/// float and a half-float texture are always render targets, the ops'
+/// large textures are made ones from now on, unless
+/// [`CLEAR_BY_COPIES`] is set.
+pub(crate) fn note_backend(backend: wgpu::Backend) {
+    if backend == wgpu::Backend::Metal && std::env::var_os(CLEAR_BY_COPIES).is_none() {
+        CLEAR_BY_PASS.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// `usage` for one of the ops' large textures, and a render target's
+/// where the backend takes it. wgpu fills a new texture with zeros
+/// before its first use, the whole of it in the submission that first
+/// touches it: one that is no render target by copies from a 512 KB
+/// buffer of zeros, eight hundred of them for a plane of a 102 MP
+/// frame, and a render target by a pass that clears it, which took a
+/// third of the time on an M1 Pro. Nothing ever draws to one.
+pub(crate) fn cleared_by_pass(usage: wgpu::TextureUsages) -> wgpu::TextureUsages {
+    if CLEAR_BY_PASS.load(std::sync::atomic::Ordering::Relaxed) {
+        usage | wgpu::TextureUsages::RENDER_ATTACHMENT
+    } else {
+        usage
+    }
 }
 
 /// A view of a picture's texture as the ops bind it, its three planes.

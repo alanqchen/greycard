@@ -46,12 +46,14 @@ mod demosaic;
 mod lens;
 pub mod levels;
 mod local_contrast;
+pub mod pace;
 mod plumbing;
 pub mod probe;
 mod sharpen;
 mod working;
 
 pub use demosaic::Kernels as DemosaicKernels;
+pub use pace::{Pacing, StagePace};
 pub use sharpen::{BACKGROUND_BUDGET, Batching, SUBMIT_BUDGET, SharpenWatch};
 pub use working::{DeviceDemosaic, IntoWorking};
 
@@ -358,6 +360,11 @@ pub struct Context {
     /// [`Context::take_demosaic_traffic`] last took them: for the
     /// ignored timing test.
     demosaic_traffic: [std::sync::atomic::AtomicU64; 2],
+    /// How long a stage's submissions may run ([`pace`]).
+    pace: StagePace,
+    /// The waits for the device made on this context, for the tests:
+    /// a paced run makes more of them than the same run unpaced.
+    waits: std::sync::atomic::AtomicU64,
     /// Set once the device is found lost: by a wait that panicked, an
     /// error naming the loss, or the device's lost callback on a device
     /// of our own.
@@ -413,6 +420,7 @@ impl Context {
     }
 
     fn build(device: wgpu::Device, queue: wgpu::Queue, info: wgpu::AdapterInfo) -> Result<Self> {
+        plumbing::note_backend(info.backend);
         let name = info.name;
         let max_dimension = device.limits().max_texture_dimension_2d;
         // A discrete GPU's memory is its own, so the sharpen's and the
@@ -458,6 +466,8 @@ impl Context {
             shaders_unoptimized: std::sync::atomic::AtomicBool::new(false),
             amaze_dual_tile_rows: std::sync::atomic::AtomicUsize::new(0),
             demosaic_traffic: Default::default(),
+            pace: StagePace::default(),
+            waits: std::sync::atomic::AtomicU64::new(0),
             lost: Arc::new(AtomicBool::new(false)),
         })
     }
@@ -520,6 +530,12 @@ impl Context {
     /// Count bytes sent up (`back` false) or read back by a demosaic.
     fn count_demosaic_traffic(&self, back: bool, bytes: u64) {
         self.demosaic_traffic[usize::from(back)].fetch_add(bytes, Ordering::Relaxed);
+    }
+
+    /// A hold of the context's stage pacing ([`pace`]), which outlives
+    /// a context handed to a worker.
+    pub fn stage_pace(&self) -> StagePace {
+        self.pace.clone()
     }
 
     /// Whether the device has been found lost. Every op on a lost
@@ -672,6 +688,59 @@ impl Context {
         })
     }
 
+    /// Under the pacing, each of `textures` filled with its zeros now,
+    /// a layer a submission, waited for: wgpu fills a new texture
+    /// before its first use, in the submission that first touches it,
+    /// and an op's first submission touches several, a frame of the
+    /// window waiting behind all of their fills at once (55 ms for the
+    /// sharpen's four planes of a 102 MP frame). A texel of zeros is
+    /// written to each, which is what the fill leaves there, so the
+    /// texture is as it would have been. One that takes no copy is left
+    /// to its first use.
+    pub(crate) fn prime(&self, pacer: &pace::Pacer<'_>, textures: &[&wgpu::Texture]) -> Result<()> {
+        if pacer.budget().is_none() {
+            return Ok(());
+        }
+        let zeros = [0u8; 16];
+        for texture in textures {
+            let bytes = texture.format().block_copy_size(None).unwrap_or(0);
+            if !texture.usage().contains(wgpu::TextureUsages::COPY_DST)
+                || bytes == 0
+                || bytes as usize > zeros.len()
+            {
+                continue;
+            }
+            for layer in 0..texture.depth_or_array_layers() {
+                self.queue.write_texture(
+                    wgpu::TexelCopyTextureInfo {
+                        texture,
+                        mip_level: 0,
+                        origin: wgpu::Origin3d {
+                            x: 0,
+                            y: 0,
+                            z: layer,
+                        },
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    &zeros[..bytes as usize],
+                    wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(bytes),
+                        rows_per_image: Some(1),
+                    },
+                    wgpu::Extent3d {
+                        width: 1,
+                        height: 1,
+                        depth_or_array_layers: 1,
+                    },
+                );
+                let sent = self.queue.submit([]);
+                self.wait_for(sent)?;
+            }
+        }
+        Ok(())
+    }
+
     fn upload_unscoped(&self, image: &WorkingImage, w: u32, h: u32) -> Result<Image> {
         use rayon::prelude::*;
         // Read back as it is when nothing after the upload changed it.
@@ -689,10 +758,23 @@ impl Context {
         // until the next submit, so without the submits a 45 MP frame
         // would hold another 540 MB on the CPU and as much again in
         // staging while the copy waits.
-        let band = (32usize << 20).div_ceil(image.width * 4).max(1);
-        let mut plane = vec![0f32; image.width * band];
-        for y0 in (0..image.height).step_by(band) {
-            let rows = band.min(image.height - y0);
+        let most = (32usize << 20).div_ceil(image.width * 4).max(1);
+        let mut plane = vec![0f32; image.width * most];
+        let pacer = self.pacer();
+        self.prime(&pacer, &[&texture])?;
+        let mut y0 = 0;
+        while y0 < image.height {
+            // Under the pacing a band's three planes are what its
+            // budget holds, and waited for, so the copies do not queue
+            // ahead of the window's frames.
+            let paced = pacer.budget().is_some();
+            let band = match paced {
+                true => (pacer.bytes("upload", 96 << 20) as usize / (image.width * 12)).max(1),
+                false => most,
+            };
+            let rows = band.min(most).min(image.height - y0);
+            let started = std::time::Instant::now();
+            let mut sent = None;
             let src = &image.data[y0 * image.width * 3..(y0 + rows) * image.width * 3];
             for layer in 0..PICTURE_LAYERS {
                 let c = layer as usize;
@@ -728,8 +810,17 @@ impl Context {
                         depth_or_array_layers: 1,
                     },
                 );
-                self.queue.submit([]);
+                sent = Some(self.queue.submit([]));
             }
+            if let (true, Some(sent)) = (paced, sent) {
+                self.wait_for(sent)?;
+                pacer.learn(
+                    "upload",
+                    started.elapsed(),
+                    (rows * image.width * 12) as f64,
+                );
+            }
+            y0 += rows;
         }
         Ok(Image {
             texture,
@@ -798,10 +889,12 @@ impl Context {
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::Rgba16Float,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING
-                | wgpu::TextureUsages::STORAGE_BINDING
-                | wgpu::TextureUsages::COPY_SRC
-                | wgpu::TextureUsages::COPY_DST,
+            usage: plumbing::cleared_by_pass(
+                wgpu::TextureUsages::TEXTURE_BINDING
+                    | wgpu::TextureUsages::STORAGE_BINDING
+                    | wgpu::TextureUsages::COPY_SRC
+                    | wgpu::TextureUsages::COPY_DST,
+            ),
             view_formats: &[],
         })
     }
@@ -813,12 +906,21 @@ impl Context {
 
     /// Wait for everything submitted so far.
     fn wait(&self) -> Result<()> {
+        self.waits.fetch_add(1, Ordering::Relaxed);
         wait_on(&self.device, &self.lost)
     }
 
     /// Wait for one submission and those before it.
     fn wait_for(&self, submission: wgpu::SubmissionIndex) -> Result<()> {
+        self.waits.fetch_add(1, Ordering::Relaxed);
         wait_on_until(&self.device, &self.lost, Some(submission))
+    }
+
+    /// The waits for the device made on this context so far: for the
+    /// tests of the pacing, which makes more of them.
+    #[doc(hidden)]
+    pub fn waits(&self) -> u64 {
+        self.waits.load(Ordering::Relaxed)
     }
 
     /// [`scoped`] on this context's device: a lost device is

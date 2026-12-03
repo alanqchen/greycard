@@ -43,7 +43,10 @@ struct Params {
     plane: u32,
     from_tmp: u32,
     axis: u32,
-    pad0: u32,
+    // The first row this dispatch works: zero for a kernel run whole,
+    // a piece's first when its rows are cut into submissions (pixel
+    // rows, a vote's rows of tiles, a blur's lines).
+    row0: u32,
 }
 
 // One tile's resample parameters, per color (red, blue): the
@@ -145,7 +148,8 @@ fn intp(a: f32, b: f32, c: f32) -> f32 {
 // green, else the reference's directionally weighted interpolation of
 // the four green neighbors.
 @compute @workgroup_size(16, 16, 1)
-fn interpolate_green(@builtin(global_invocation_id) gid: vec3<u32>) {
+fn interpolate_green(@builtin(global_invocation_id) id: vec3<u32>) {
+    let gid = vec3<u32>(id.x, id.y + p.row0, id.z);
     let w = width();
     let h = height();
     if i32(gid.x) >= w + 2 * BORDER || i32(gid.y) >= h + 2 * BORDER {
@@ -250,7 +254,8 @@ var<workgroup> contrib: array<f32, 1344>;
 // rounding is the reference's: the terms are rounded to single before
 // the add, as they are there, and the adds run in sequence.
 @compute @workgroup_size(256, 1, 1)
-fn vote(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+fn vote(@builtin(workgroup_id) id: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+    let wid = vec3<u32>(id.x, id.y + p.row0, id.z);
     let tile = wid.y * p.tiles.x + wid.x;
     let top = i32(wid.y) * STEP - BORDER;
     let left = i32(wid.x) * STEP - BORDER;
@@ -394,7 +399,8 @@ fn site_terms(s: u32, r0: i32, top: i32, left: i32, rows_end: i32, cols_end: i32
 // guarded each time around and not unrolled, and pinned, so that
 // written out they stay in their order.
 @compute @workgroup_size(256, 1, 1)
-fn vote_split(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+fn vote_split(@builtin(workgroup_id) id: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+    let wid = vec3<u32>(id.x, id.y + p.row0, id.z);
     let tile = wid.y * p.tiles.x + wid.x;
     let top = i32(wid.y) * STEP - BORDER;
     let left = i32(wid.x) * STEP - BORDER;
@@ -442,7 +448,8 @@ fn gint(y: i32, x: i32, r: TileResample, c: u32) -> f32 {
 // by their tile's fitted shift with the reference's guards, green
 // carried, everything kept at or above zero.
 @compute @workgroup_size(16, 16, 1)
-fn correct(@builtin(global_invocation_id) gid: vec3<u32>) {
+fn correct(@builtin(global_invocation_id) id: vec3<u32>) {
+    let gid = vec3<u32>(id.x, id.y + p.row0, id.z);
     if gid.x >= p.size.x || gid.y >= p.size.y {
         return;
     }
@@ -512,7 +519,8 @@ fn shift_factor(old: f32, now: f32) -> f32 {
 // has one red and one blue site, and a site off the picture (an odd
 // width or height) leaves the reference's initial one.
 @compute @workgroup_size(16, 16, 1)
-fn factors(@builtin(global_invocation_id) gid: vec3<u32>) {
+fn factors(@builtin(global_invocation_id) id: vec3<u32>) {
+    let gid = vec3<u32>(id.x, id.y + p.row0, id.z);
     if gid.x >= p.half.x || gid.y >= p.half.y {
         return;
     }
@@ -586,7 +594,8 @@ fn blur_store(line: i32, i: i32, v: f32) {
 // sample in and a sample out per step. The same adds in the same
 // order as the reference's `box_blur_line`, so the rounding is its.
 @compute @workgroup_size(64, 1, 1)
-fn blur_lines(@builtin(global_invocation_id) gid: vec3<u32>) {
+fn blur_lines(@builtin(global_invocation_id) id: vec3<u32>) {
+    let gid = vec3<u32>(id.x + p.row0, id.y, id.z);
     var lines: i32;
     var n: i32;
     if p.axis == 0u {
@@ -631,7 +640,8 @@ fn blur_lines(@builtin(global_invocation_id) gid: vec3<u32>) {
 // that, so on Metal the two differ, by up to 1e-5 in the corrected
 // mosaic at half its samples.
 @compute @workgroup_size(64, 1, 1)
-fn blur_lines_written_out(@builtin(global_invocation_id) gid: vec3<u32>) {
+fn blur_lines_written_out(@builtin(global_invocation_id) id: vec3<u32>) {
+    let gid = vec3<u32>(id.x + p.row0, id.y, id.z);
     var lines = i32(p.half.y);
     var n = i32(p.half.x);
     // A step along the line, and the line's first sample.
@@ -675,7 +685,8 @@ fn blur_lines_written_out(@builtin(global_invocation_id) gid: vec3<u32>) {
 // The corrected mosaic's red and blue sites multiplied by their
 // blurred factors.
 @compute @workgroup_size(16, 16, 1)
-fn apply_factors(@builtin(global_invocation_id) gid: vec3<u32>) {
+fn apply_factors(@builtin(global_invocation_id) id: vec3<u32>) {
+    let gid = vec3<u32>(id.x, id.y + p.row0, id.z);
     if gid.x >= p.size.x || gid.y >= p.size.y {
         return;
     }
