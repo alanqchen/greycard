@@ -2572,8 +2572,10 @@ version = "0.13.0"
 dependencies = [
  "greycard-core",
  "mln-rs",
+ "pollster 0.4.0",
  "serde_json",
  "tracing",
+ "wgpu",
 ]
 
 [[package]]

@@ -38,7 +38,7 @@ impl From<mln_rs::Error> for StillError {
     }
 }
 
-type Result<T> = std::result::Result<T, StillError>;
+pub(crate) type Result<T> = std::result::Result<T, StillError>;
 
 /// A drawn map: `width` by `height` pixels, RGBA, premultiplied by
 /// alpha, row by row.
@@ -138,20 +138,7 @@ impl Still {
 
     /// Looks at `camera`, north up and flat.
     pub fn jump(&self, camera: Camera) -> Result<()> {
-        let center = LatLng::new(camera.lat, camera.lon)?;
-        let update = CameraUpdate {
-            mode: CameraUpdateMode::Jump,
-            camera: CameraOptions {
-                center: Some(center),
-                zoom: Some(camera.zoom),
-                bearing: Some(0.0),
-                pitch: Some(0.0),
-                ..CameraOptions::default()
-            },
-            ..CameraUpdate::default()
-        };
-        self.map.update_camera(update)?.wait()?;
-        Ok(())
+        jump(&self.map, camera)
     }
 
     /// Draws the map once everything it shows has loaded.
@@ -168,34 +155,52 @@ impl Still {
     /// What the last picture drew at `x`, `y` (logical pixels from its
     /// top left): the topmost pin or cluster there.
     pub fn hit(&self, x: f64, y: f64) -> Result<Hit> {
-        let point = RenderedQueryGeometry::Point(mln_rs::geometry::Point::new(x, y));
-        let options =
-            RenderedQueryOptions::new(Some(vec![PINS.to_string(), CLUSTERS.to_string()]), None);
-        let features = self
-            .session
-            .query_rendered_features(point, options)?
-            .wait()?;
-        let Some(top) = features.first() else {
-            return Ok(Hit::Nothing);
-        };
-        if let Some(cluster) = top.properties.get("cluster_id").and_then(number) {
-            let leaves = self
-                .session
-                .cluster_leaves(FRAMES, cluster as u32, u32::MAX, 0)?
-                .wait()?;
-            let mut ids: Vec<i64> = leaves
-                .iter()
-                .filter_map(|f| f.properties.get("id").and_then(number))
-                .collect();
-            ids.sort_unstable();
-            return Ok(Hit::Cluster(ids));
-        }
-        Ok(top
-            .properties
-            .get("id")
-            .and_then(number)
-            .map_or(Hit::Nothing, Hit::Pin))
+        hit(&self.session, x, y)
     }
+}
+
+/// Moves `map` to look at `camera`, north up and flat, at once.
+pub(crate) fn jump(map: &Map, camera: Camera) -> Result<()> {
+    let update = CameraUpdate {
+        mode: CameraUpdateMode::Jump,
+        camera: CameraOptions {
+            center: Some(LatLng::new(camera.lat, camera.lon)?),
+            zoom: Some(camera.zoom),
+            bearing: Some(0.0),
+            pitch: Some(0.0),
+            ..CameraOptions::default()
+        },
+        ..CameraUpdate::default()
+    };
+    map.update_camera(update)?.wait()?;
+    Ok(())
+}
+
+/// What `session`'s last frame drew at `x`, `y`.
+pub(crate) fn hit(session: &RenderSession, x: f64, y: f64) -> Result<Hit> {
+    let point = RenderedQueryGeometry::Point(mln_rs::geometry::Point::new(x, y));
+    let options =
+        RenderedQueryOptions::new(Some(vec![PINS.to_string(), CLUSTERS.to_string()]), None);
+    let features = session.query_rendered_features(point, options)?.wait()?;
+    let Some(top) = features.first() else {
+        return Ok(Hit::Nothing);
+    };
+    if let Some(cluster) = top.properties.get("cluster_id").and_then(number) {
+        let leaves = session
+            .cluster_leaves(FRAMES, cluster as u32, u32::MAX, 0)?
+            .wait()?;
+        let mut ids: Vec<i64> = leaves
+            .iter()
+            .filter_map(|f| f.properties.get("id").and_then(number))
+            .collect();
+        ids.sort_unstable();
+        return Ok(Hit::Cluster(ids));
+    }
+    Ok(top
+        .properties
+        .get("id")
+        .and_then(number)
+        .map_or(Hit::Nothing, Hit::Pin))
 }
 
 fn number(v: &Value) -> Option<i64> {

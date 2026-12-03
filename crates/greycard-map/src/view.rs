@@ -1,0 +1,345 @@
+//! The map module's map: a continuous mln-rs map drawing into textures
+//! of the window's own wgpu device, which the window shows as images.
+//!
+//! The session renders on a thread of its own. It draws into a ring of
+//! [`RING`] textures this crate makes on the window's device and hands
+//! to it, so a frame never leaves the GPU. Two wakes tell the window
+//! there is something to do, from that thread: the map has changed and
+//! wants a frame, or a frame has finished. Either way the window calls
+//! [`MapView::pump`] on its own thread, which asks for the frame and
+//! takes the newest finished one, as a texture to show.
+//!
+//! The window keeps showing a frame's texture until the next one comes,
+//! so the frame stays held (no frame draws into its texture) until then,
+//! and is given back when the next is taken: by then the window's draws
+//! of it are on the queue, which the session's next frame into it waits
+//! behind.
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use mln_rs::mln_engine::camera::CameraDelta;
+use mln_rs::mln_engine::map::MapMode;
+use mln_rs::mln_engine::storage::network_status::{NetworkStatus, Status};
+use mln_rs::mln_style::geo::{LatLng, WrapMode};
+use mln_rs::mln_style::size::Size;
+use mln_rs::{
+    AcquiredFrame, AttachOptions, BorrowedRing, ConsumerSync, DemandMode, Device, FrameDemand,
+    GpuSync, Map, MapOptions, RenderSession, RenderTarget, Runtime, RuntimeOptions, SyncKind,
+    SyncKinds,
+};
+
+use crate::still::{Result, hit, jump};
+use crate::style::{FRAMES, pins_geojson};
+use crate::{Camera, Gps, Hit, Pin};
+
+/// Textures in the ring: one the window shows, one a frame draws into,
+/// and one finished and waiting to be taken.
+pub const RING: usize = 3;
+
+/// What the window wakes for: called on the map's thread, it must only
+/// schedule [`MapView::pump`] on the window's.
+pub type Wake = Arc<dyn Fn() + Send + Sync>;
+
+/// The window's wgpu device, which the map draws on.
+#[derive(Clone)]
+pub struct Gpu {
+    pub instance: wgpu::Instance,
+    pub device: wgpu::Device,
+    pub queue: wgpu::Queue,
+}
+
+/// A live map on the window's device.
+pub struct MapView {
+    // Dropped in this order: the frame the window holds, the session,
+    // the map, the runtime.
+    held: Option<AcquiredFrame>,
+    session: RenderSession,
+    map: Map,
+    _runtime: Runtime,
+    network: Arc<NetworkStatus>,
+    gpu: Gpu,
+    textures: Vec<wgpu::Texture>,
+    /// The map has changed since the last frame asked for.
+    wanted: Arc<AtomicBool>,
+    width: u32,
+    height: u32,
+    pixel_ratio: f32,
+}
+
+impl MapView {
+    /// A map of `width` by `height` logical pixels at `pixel_ratio` on
+    /// `gpu`, drawing `style`. `wake` is called, on the map's thread,
+    /// whenever [`pump`](Self::pump) has something to do. Offline
+    /// (`online` false) the map asks the network for nothing.
+    pub fn new(
+        gpu: Gpu,
+        width: u32,
+        height: u32,
+        pixel_ratio: f32,
+        style: &str,
+        online: bool,
+        wake: Wake,
+    ) -> Result<MapView> {
+        let (width, height) = (width.max(1), height.max(1));
+        let network = Arc::new(NetworkStatus::new());
+        network.set(status(online));
+        let runtime = Runtime::new(&RuntimeOptions {
+            network_status: Some(Arc::clone(&network)),
+            ..RuntimeOptions::default()
+        })?;
+        let mut options = MapOptions::default();
+        options.map.size = Size::new(width, height);
+        options.map.pixel_ratio = pixel_ratio;
+        options.map.map_mode = MapMode::Continuous;
+        let (map, created) = runtime.create_map(options)?;
+        created.wait()?;
+        map.set_style_json(style)?.wait()?;
+
+        let textures = ring(&gpu.device, width, height, pixel_ratio);
+        let device = Device::webgpu(
+            gpu.instance.clone(),
+            gpu.device.clone(),
+            gpu.queue.clone(),
+            wgpu::TextureFormat::Rgba8Unorm,
+        );
+        let target = RenderTarget::Borrowed {
+            size: Size::new(width, height),
+            ring: borrowed(&textures),
+            device,
+        };
+        let wanted = Arc::new(AtomicBool::new(true));
+        let redraw = {
+            let wanted = Arc::clone(&wanted);
+            let wake = Arc::clone(&wake);
+            Arc::new(move || {
+                wanted.store(true, Ordering::SeqCst);
+                wake();
+            }) as Wake
+        };
+        let attach = AttachOptions {
+            frame_wake: Some(wake),
+            redraw_wake: Some(redraw),
+            producer_sync_kinds: SyncKinds::of(&[SyncKind::QueueOrder]),
+            ..AttachOptions::default()
+        };
+        let (session, attached) = map.attach(target, attach)?;
+        attached.wait()?;
+        Ok(MapView {
+            held: None,
+            session,
+            map,
+            _runtime: runtime,
+            network,
+            gpu,
+            textures,
+            wanted,
+            width,
+            height,
+            pixel_ratio,
+        })
+    }
+
+    /// Asks for a frame if the map has changed, and takes the newest
+    /// finished one: its texture, to show in place of the last, or
+    /// `None` where none has finished since.
+    pub fn pump(&mut self) -> Result<Option<wgpu::Texture>> {
+        if self.wanted.swap(false, Ordering::SeqCst) {
+            self.session
+                .demand_frame(FrameDemand::new(DemandMode::IfChanged, 0))?;
+        }
+        // Their outcomes say nothing the frame itself does not; taking
+        // them lets the next wake come.
+        self.session.drain_frame_results()?;
+        let Some(frame) = self.session.acquire_frame()? else {
+            return Ok(None);
+        };
+        let texture = self.textures[frame.slot()].clone();
+        self.give_back();
+        self.held = Some(frame);
+        Ok(Some(texture))
+    }
+
+    /// Gives the frame the window showed back to the session.
+    fn give_back(&mut self) {
+        if let Some(old) = self.held.take()
+            && let Err((old, _, e)) =
+                old.release(ConsumerSync::of(GpuSync::of(SyncKind::QueueOrder)))
+        {
+            tracing::warn!("map: a frame given back by waiting for it: {e}");
+            drop(old);
+        }
+    }
+
+    /// The size the map is drawn at, in logical pixels.
+    pub fn size(&self) -> (u32, u32) {
+        (self.width, self.height)
+    }
+
+    /// Draws the map at a new size: a new ring of textures for it. The
+    /// texture the window shows stays whole until the next frame.
+    pub fn resize(&mut self, width: u32, height: u32, pixel_ratio: f32) -> Result<()> {
+        let (width, height) = (width.max(1), height.max(1));
+        if (width, height, pixel_ratio) == (self.width, self.height, self.pixel_ratio) {
+            return Ok(());
+        }
+        // A ring is not replaced while the window holds one of its frames.
+        self.give_back();
+        let textures = ring(&self.gpu.device, width, height, pixel_ratio);
+        self.session
+            .set_ring(Size::new(width, height), borrowed(&textures))?
+            .wait()?;
+        self.textures = textures;
+        (self.width, self.height, self.pixel_ratio) = (width, height, pixel_ratio);
+        self.wanted.store(true, Ordering::SeqCst);
+        Ok(())
+    }
+
+    /// Whether the map may ask the network for tiles.
+    pub fn set_online(&self, online: bool) {
+        self.network.set(status(online));
+    }
+
+    /// Draws `style` in place of the map's style. The frames' source is
+    /// the style's, so [`set_pins`](Self::set_pins) them again after.
+    pub fn set_style(&self, style: &str) -> Result<()> {
+        self.map.set_style_json(style)?.wait()?;
+        Ok(())
+    }
+
+    /// The frames the map shows, replacing those it showed.
+    pub fn set_pins(&self, pins: &[Pin]) -> Result<()> {
+        self.map
+            .set_geojson_source_data(FRAMES, pins_geojson(pins).to_string())?
+            .wait()?;
+        Ok(())
+    }
+
+    /// Looks at `camera`, north up and flat, at once.
+    pub fn jump(&self, camera: Camera) -> Result<()> {
+        jump(&self.map, camera)
+    }
+
+    /// Where the map looks now.
+    pub fn camera(&self) -> Result<Camera> {
+        let now = self.map.camera()?.wait()?.camera;
+        Ok(Camera {
+            lat: now.center.latitude(),
+            lon: wrapped(now.center.longitude()),
+            zoom: now.zoom,
+        })
+    }
+
+    /// Drags the map's content `dx`, `dy` logical pixels. The map never
+    /// turns or tilts, so only a drag and a zoom move it.
+    pub fn pan(&self, dx: f64, dy: f64) -> Result<()> {
+        self.map
+            .apply_camera_delta(CameraDelta {
+                offset: Some(mln_rs::geometry::Point::new(dx, dy)),
+                ..CameraDelta::default()
+            })?
+            .wait()?;
+        Ok(())
+    }
+
+    /// Zooms in `levels` (out where negative) keeping the place under
+    /// `x`, `y` where it is: a scroll's or a pinch's zoom.
+    pub fn zoom_at(&self, x: f64, y: f64, levels: f64) -> Result<()> {
+        self.map
+            .apply_camera_delta(CameraDelta {
+                scale: Some(2f64.powf(levels)),
+                anchor: Some(mln_rs::geometry::Point::new(x, y)),
+                ..CameraDelta::default()
+            })?
+            .wait()?;
+        Ok(())
+    }
+
+    /// The place under `x`, `y` (logical pixels from the map's top left)
+    /// as the last frame drew it: where a drop puts a photo.
+    pub fn position_at(&self, x: f64, y: f64) -> Result<Option<Gps>> {
+        let projection = self.map.projection(None)?;
+        let at =
+            projection.lat_lng_for_pixel(&mln_rs::geometry::Point::new(x, y), WrapMode::Wrapped)?;
+        Ok(Gps::new(at.latitude(), at.longitude(), None))
+    }
+
+    /// Where `at` is drawn, in logical pixels from the map's top left: a
+    /// lasso's test of a pin.
+    pub fn point_of(&self, at: Gps) -> Result<(f64, f64)> {
+        let projection = self.map.projection(None)?;
+        let p = projection.pixel_for_lat_lng(&LatLng::new(at.lat, at.lon)?);
+        Ok((p.x, p.y))
+    }
+
+    /// The topmost pin or cluster the last frame drew at `x`, `y`.
+    pub fn hit(&self, x: f64, y: f64) -> Result<Hit> {
+        hit(&self.session, x, y)
+    }
+}
+
+fn status(online: bool) -> Status {
+    if online {
+        Status::Online
+    } else {
+        Status::Offline
+    }
+}
+
+/// A longitude brought back into -180 to 180: the camera keeps the copy
+/// of the world a drag took it to.
+fn wrapped(lon: f64) -> f64 {
+    (lon + 180.0).rem_euclid(360.0) - 180.0
+}
+
+/// The ring's textures, in pixels, which the window can show as images.
+fn ring(device: &wgpu::Device, width: u32, height: u32, pixel_ratio: f32) -> Vec<wgpu::Texture> {
+    let size = wgpu::Extent3d {
+        width: physical(width, pixel_ratio),
+        height: physical(height, pixel_ratio),
+        depth_or_array_layers: 1,
+    };
+    (0..RING)
+        .map(|_| {
+            device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("map frame"),
+                size,
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                    | wgpu::TextureUsages::TEXTURE_BINDING
+                    | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+            })
+        })
+        .collect()
+}
+
+fn physical(logical: u32, pixel_ratio: f32) -> u32 {
+    ((logical as f32 * pixel_ratio).round() as u32).max(1)
+}
+
+fn borrowed(textures: &[wgpu::Texture]) -> BorrowedRing {
+    let size = textures[0].size();
+    BorrowedRing::webgpu(mln_rs::mln_webgpu::BorrowedTextures {
+        textures: textures.to_vec(),
+        size: mln_rs::mln_gfx::Size::new(size.width, size.height),
+        depth_textures: Vec::new(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_longitude_past_the_antimeridian_comes_back() {
+        assert_eq!(wrapped(190.0), -170.0);
+        assert_eq!(wrapped(-190.0), 170.0);
+        assert_eq!(wrapped(-122.5), -122.5);
+        assert_eq!(physical(300, 2.0), 600);
+        assert_eq!(physical(0, 2.0), 1);
+    }
+}

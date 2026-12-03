@@ -10,13 +10,17 @@
 //!   needs no network, and the frames' source and layers over it.
 //! - [`Still`]: a map drawn once into a picture on its own device, for
 //!   the Metadata panel's small map and for tests.
+//! - [`MapView`]: the module's live map, drawing on the window's device
+//!   into textures the window shows.
 
 pub mod geo;
 mod still;
 pub mod style;
+mod view;
 
 pub use greycard_core::geo::Gps;
 pub use still::{Hit, Picture, Still, StillError};
+pub use view::{Gpu, MapView, RING, Wake};
 
 /// A frame on the map: the library's id for it, where it was taken, and
 /// whether it is chosen.

@@ -18,6 +18,11 @@ greycard-core = { path = "../greycard-core" }
 mln-rs = { version = "=0.0.21", default-features = false, features = ["webgpu"] }
 serde_json.workspace = true
 tracing.workspace = true
+# The window's device, shared with the map: the version Slint's is.
+wgpu.workspace = true
+
+[dev-dependencies]
+pollster.workspace = true
 
 [lints]
 workspace = true
