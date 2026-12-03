@@ -234,3 +234,102 @@ fn correct(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     textureStore(dst, vec2(id.x, id.y), vec4(px, 1.0));
 }
+
+// ---- The same with the loops written out: the sixteen taps of the
+// resample a statement each, and a channel's resample reading its own
+// plane alone. The translation to a device's language guards every
+// turn of a loop, and a guarded loop is not unrolled; and where each
+// channel reads at its own place, `sample_cubic` read all three
+// planes for the one it kept. `lens::source` writes the taps at the
+// marks.
+
+// A value as it is, through a step no compiler can see across: its
+// bits and a zero that only the uniform tells (a picture is never
+// 2^31 across). Sixteen additions written out are free to be
+// reassociated where the compiler takes that freedom (Metal's fast
+// math); with this after each the sum is added in the loop's order.
+fn pinned(v: f32) -> f32 {
+    return bitcast<f32>(bitcast<u32>(v) ^ (p.size.x >> 31u));
+}
+
+fn pinned3(v: vec3<f32>) -> vec3<f32> {
+    return bitcast<vec3<f32>>(bitcast<vec3<u32>>(v) ^ vec3<u32>(p.size.x >> 31u));
+}
+
+// `sample_cubic`, its taps written out.
+fn sample_cubic_written_out(x: f32, y: f32) -> vec3<f32> {
+    let w = i32(p.size.x);
+    let h = i32(p.size.y);
+    let fx = floor(x - 0.5);
+    let fy = floor(y - 0.5);
+    let wx = weights(x - 0.5 - fx);
+    let wy = weights(y - 0.5 - fy);
+    let ix = i32(fx);
+    let iy = i32(fy);
+    let sx = clamp(vec4<i32>(ix - 1, ix, ix + 1, ix + 2), vec4<i32>(0), vec4<i32>(w - 1));
+    let sy = clamp(vec4<i32>(iy - 1, iy, iy + 1, iy + 2), vec4<i32>(0), vec4<i32>(h - 1));
+    var out = pinned3(vec3<f32>(0.0));
+/*@taps@*/
+    return out;
+}
+
+// One channel of `sample_cubic`, from that channel's plane alone.
+fn sample_cubic_channel(c: u32, x: f32, y: f32) -> f32 {
+    let w = i32(p.size.x);
+    let h = i32(p.size.y);
+    let fx = floor(x - 0.5);
+    let fy = floor(y - 0.5);
+    let wx = weights(x - 0.5 - fx);
+    let wy = weights(y - 0.5 - fy);
+    let ix = i32(fx);
+    let iy = i32(fy);
+    let sx = clamp(vec4<i32>(ix - 1, ix, ix + 1, ix + 2), vec4<i32>(0), vec4<i32>(w - 1));
+    let sy = clamp(vec4<i32>(iy - 1, iy, iy + 1, iy + 2), vec4<i32>(0), vec4<i32>(h - 1));
+    var out = pinned(0.0);
+/*@channel taps@*/
+    return out;
+}
+
+// A channel resampled at its own place, zero where that is off the
+// picture.
+fn channel_at(c: u32, ox: f32, oy: f32) -> f32 {
+    let s = source_of(c, ox, oy);
+    var v = 0.0;
+    if inside(s) {
+        v = sample_cubic_channel(c, s.x, s.y);
+        if p.vignetting != 0u {
+            v *= gain_at(s.x, s.y);
+        }
+    }
+    return v;
+}
+
+@compute @workgroup_size(16, 16)
+fn correct_written_out(@builtin(global_invocation_id) id: vec3<u32>) {
+    let rows = textureDimensions(dst).y;
+    let y = id.y + p.y0;
+    if id.x >= p.size.x || id.y >= rows || y >= p.size.y {
+        return;
+    }
+    let ox = f32(id.x) + 0.5;
+    let oy = f32(y) + 0.5;
+    var px: vec3<f32>;
+    if p.moves == 0u {
+        px = pixel(vec2<i32>(i32(id.x), i32(y)));
+        if p.vignetting != 0u {
+            px *= gain_at(ox, oy);
+        }
+    } else if p.ca == 0u {
+        // Every channel reads at the green's place.
+        let s = source_of(1u, ox, oy);
+        if inside(s) {
+            px = sample_cubic_written_out(s.x, s.y);
+            if p.vignetting != 0u {
+                px *= gain_at(s.x, s.y);
+            }
+        }
+    } else {
+        px = vec3<f32>(channel_at(0u, ox, oy), channel_at(1u, ox, oy), channel_at(2u, ox, oy));
+    }
+    textureStore(dst, vec2(id.x, id.y), vec4(px, 1.0));
+}

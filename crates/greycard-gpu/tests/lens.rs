@@ -273,6 +273,52 @@ fn the_identity_gives_the_picture_back() {
     }
 }
 
+/// The kernel as it was before it was made faster
+/// ([`Context::use_unoptimized_shader_kernels`]), its resample a loop
+/// over the taps and all three planes read for each channel, against
+/// the taps written out and a channel reading its own plane: the same
+/// taps in the same order, so the same picture to the bit or to what
+/// a device's compiler makes of a loop and of the same loop written
+/// out. With a CA model, where each channel reads at its own place,
+/// and without; corners left empty by a fixed scale.
+#[test]
+fn the_kernel_as_it_was_gives_the_same_picture() {
+    let Some(ctx) = context() else { return };
+    let image = scene(301, 203);
+    let distortion = Some(Distortion::Ptlens {
+        a: 0.012,
+        b: -0.035,
+        c: 0.01,
+    });
+    for correction in [
+        LensCorrection {
+            distortion,
+            vignetting: Some(VIGNETTING),
+            ..Default::default()
+        },
+        LensCorrection {
+            distortion,
+            chromatic_aberration: Some(CA),
+            vignetting: Some(VIGNETTING),
+            scale: Scale::Fixed(1.0),
+            ..Default::default()
+        },
+    ] {
+        ctx.use_unoptimized_shader_kernels(true);
+        let (before, before_stats) = ctx.correct_lens(&image, &correction).expect("corrects");
+        ctx.use_unoptimized_shader_kernels(false);
+        let (after, after_stats) = ctx.correct_lens(&image, &correction).expect("corrects");
+        assert_eq!(before_stats, after_stats);
+        let most = before
+            .data
+            .iter()
+            .zip(&after.data)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0f32, f32::max);
+        assert!(most <= 1e-5, "{correction:?}: the pictures {most:e} apart");
+    }
+}
+
 #[test]
 fn the_bands_meet_without_a_seam() {
     let Some(ctx) = context() else { return };
