@@ -12,6 +12,7 @@ use crate::{App, SidebarEntry, tr};
 /// One module or tool: the id the window knows it by, its name's
 /// words, its action's default key (as the keys table spells it, ""
 /// for none; the tip says the key it is bound to now) and its icon.
+#[derive(Clone, Copy)]
 pub(crate) struct Entry {
     pub(crate) id: &'static str,
     pub(crate) name: fn() -> String,
@@ -105,6 +106,19 @@ pub(crate) const LIBRARY_TOOLS: &[Entry] = &[Entry {
     icon: icon!("info.svg"),
 }];
 
+/// Map's tools (§759): LOCATION over Library's sidebar, and Library's
+/// own.
+pub(crate) const MAP_TOOLS: &[Entry] = &[
+    Entry {
+        id: "location",
+        // The tool strip: Map's position and place of the chosen photos
+        name: || tr!("Location"),
+        key: "Ctrl+L",
+        icon: icon!("map-pin.svg"),
+    },
+    LIBRARY_TOOLS[0],
+];
+
 /// Develop's tool strip foot: INFO and METADATA at the bottom of the
 /// right toolbar, mirroring Settings at the bottom of the left.
 pub(crate) const DEVELOP_TOOL_FOOT: &[Entry] = LIBRARY_TOOLS;
@@ -179,6 +193,7 @@ pub(crate) fn show(app: &App) {
     app.set_develop_tools(model(DEVELOP_TOOLS));
     app.set_develop_tool_foot(model(DEVELOP_TOOL_FOOT));
     app.set_library_tools(model(LIBRARY_TOOLS));
+    app.set_map_tools(model(MAP_TOOLS));
 }
 
 #[cfg(test)]

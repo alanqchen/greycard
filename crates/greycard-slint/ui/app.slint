@@ -71,7 +71,7 @@ import { FolderName, RecentMenu } from "panel/recent.slint";
 import { FoldersSection } from "panel/folders.slint";
 import { RootsSection } from "panel/roots.slint";
 import { CollectionsSection } from "panel/collections.slint";
-import { MetaSection, InfoSection } from "panel/meta.slint";
+import { MetaSection, InfoSection, LocationSection } from "panel/meta.slint";
 import { CollectionSheet } from "panel/collection-sheet.slint";
 import { CollectionPickerSheet } from "panel/collection-picker-sheet.slint";
 import { ChoiceSheet } from "panel/choice-sheet.slint";
@@ -920,6 +920,8 @@ export component App inherits Window {
     callback map-clicked(length, length, bool, bool);
     callback map-view-picked(string);
     callback map-fit-asked();
+    /// + or − over the map: a level in or out about its middle.
+    callback map-zoom-key(float);
     callback map-consent-free();
     callback map-consent-own();
     callback map-consent-offline();
@@ -3563,6 +3565,11 @@ export component App inherits Window {
     in property <[SidebarEntry]> module-entries;
     in property <[SidebarEntry]> module-foot;
     in property <[SidebarEntry]> library-tools;
+    in property <[SidebarEntry]> map-tools;
+    /// Map's tool lit (§759): "location", its LOCATION over Library's
+    /// sidebar, or "info", Library's sidebar alone.
+    in-out property <string> map-tool: "location";
+    in-out property <bool> collapsed-location: false;
     in property <[SidebarEntry]> develop-tools;
     in property <[SidebarEntry]> develop-tool-foot;
     /// Which of Develop's tools hold a change from the frame's
@@ -3575,7 +3582,7 @@ export component App inherits Window {
             ? (root.panel-tab == "Crop" ? "crop" : root.panel-tab == "Masks" ? "masks"
                 : root.panel-tab == "Retouch" ? "remove"
                 : root.panel-tab == "Info" ? "info" : "edit")
-            : "info";
+            : root.workspace == "map" ? root.map-tool : "info";
     /// A tool's icon or key: its panel, or, the lit one's, the right
     /// sidebar shut.
     function tool-chosen(id: string) {
@@ -3588,6 +3595,7 @@ export component App inherits Window {
             root.right-hidden = false;
             root.panes-by-hand(false, true, false);
         }
+        if (root.workspace == "map") { root.map-tool = id; }
         if (root.workspace == "develop") {
             root.tab-chosen(id == "crop" ? "Crop" : id == "masks" ? "Masks"
                 : id == "remove" ? "Retouch" : id == "info" ? "Info" : "Develop");
@@ -4305,6 +4313,27 @@ export component App inherits Window {
                     return EventResult.accept;
                 }
             }
+            // The map over the grid takes its keys first (§759): the
+            // arrows pan it, + and − zoom it, F fits every pin in view.
+            // Return and the rest go on to the grid under it.
+            if (root.map-open && !root.sheet-open() && !root.map-consent-asked) {
+                if (chord == "Left") { root.map-dragged(120px, 0); return EventResult.accept; }
+                if (chord == "Right") { root.map-dragged(-120px, 0); return EventResult.accept; }
+                if (chord == "Up") { root.map-dragged(0, 120px); return EventResult.accept; }
+                if (chord == "Down") { root.map-dragged(0, -120px); return EventResult.accept; }
+                if (chord == "+" || chord == "=" || chord == "Ctrl++" || chord == "Ctrl+=") {
+                    root.map-zoom-key(1);
+                    return EventResult.accept;
+                }
+                if (chord == "-" || chord == "_" || chord == "Ctrl+-" || chord == "Ctrl+_") {
+                    root.map-zoom-key(-1);
+                    return EventResult.accept;
+                }
+                if (chord == "F") {
+                    if (!repeat) { root.map-fit-asked(); }
+                    return EventResult.accept;
+                }
+            }
             // The grid takes the window: its own arrows, its own
             // zoom, and three ways back to the loupe.
             if (root.grid-open && !root.sheet-open()) {
@@ -4445,8 +4474,16 @@ export component App inherits Window {
             }
             // Ctrl+1–3 (Cmd on a Mac): the workspaces by their place
             // in the tabs, as Resolve numbers its pages (§756).
+            // Ctrl+Alt+1–3 reach these as alternates, as Lightroom
+            // Classic numbers its modules (§759).
             if ((chord == "Ctrl+1" || chord == "Ctrl+2" || chord == "Ctrl+3") && !root.sheet-open()) {
                 root.workspace-asked(chord == "Ctrl+1" ? "library" : chord == "Ctrl+2" ? "develop" : "map");
+                return EventResult.accept;
+            }
+            // Ctrl+L: Map's LOCATION tool, or the right sidebar shut
+            // from it, as the other tools' keys.
+            if (chord == "Ctrl+L" && root.workspace == "map" && !root.sheet-open()) {
+                root.tool-chosen("location");
                 return EventResult.accept;
             }
             // I: the Info tool's panel, in either module, or the right
@@ -6635,6 +6672,14 @@ export component App inherits Window {
                 padding: Theme.space-1;
                 padding-right: ScrollBars.lane;
                 spacing: Theme.space-2;
+                if root.workspace == "map" && root.map-tool == "location": LocationSection {
+                    meta-fields: root.meta-fields;
+                    frame-meta-on: root.frame-meta-on;
+                    collapsed-location <=> root.collapsed-location;
+                    meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
+                    meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
+                    focus-keys => { keys.focus(); }
+                }
                 library-info := InfoSection {
                     file-name: root.file-name;
                     shot-camera: root.shot-camera;
@@ -7273,7 +7318,8 @@ export component App inherits Window {
         right: true;
         // The tool strip, to a screen reader
         label: @tr("Tools");
-        entries: root.workspace == "develop" ? root.develop-tools : root.library-tools;
+        entries: root.workspace == "develop" ? root.develop-tools
+            : root.workspace == "map" ? root.map-tools : root.library-tools;
         foot: root.workspace == "develop" ? root.develop-tool-foot : [];
         dots: root.workspace == "develop" ? root.develop-tool-dots : [];
         lit: root.tool-lit;

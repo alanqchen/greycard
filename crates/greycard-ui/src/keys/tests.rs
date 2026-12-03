@@ -1076,7 +1076,8 @@ fn the_actions_are_the_tables_lines() {
         .collect();
     let held: usize = actions().iter().map(|a| 1 + a.alternates.len()).sum();
     assert_eq!(defaults.len(), held, "two actions, one default");
-    // Redo, Crop (C or R), and Retouch (H or Q) have a second default.
+    // The modules, Redo, Crop (C or R), and Retouch (H or Q) have a
+    // second default.
     let alternated: Vec<_> = actions()
         .iter()
         .filter(|a| !a.alternates.is_empty())
@@ -1085,6 +1086,10 @@ fn the_actions_are_the_tables_lines() {
     assert_eq!(
         alternated,
         [
+            // The modules, as Lightroom Classic numbers them too (§759).
+            ("workspace-library", "Ctrl+1", &["Ctrl+Alt+1"][..]),
+            ("workspace-develop", "Ctrl+2", &["Ctrl+Alt+2"][..]),
+            ("workspace-map", "Ctrl+3", &["Ctrl+Alt+3"][..]),
             ("redo", "Ctrl+Shift+Z", &["Ctrl+Y"][..]),
             ("crop", "C", &["R"][..]),
             ("remove", "H", &["Q"][..]),
@@ -1249,7 +1254,17 @@ fn redo_moved_lets_go_of_both_defaults_and_reset_brings_them_back() {
             .map(|r| r.id.to_string())
             .collect::<Vec<_>>()
     };
-    assert_eq!(wide(&map), ["redo", "crop", "remove"]);
+    assert_eq!(
+        wide(&map),
+        [
+            "workspace-library",
+            "workspace-develop",
+            "workspace-map",
+            "redo",
+            "crop",
+            "remove"
+        ]
+    );
 
     assert!(map.set("redo", "Ctrl+U"));
     assert_eq!(map.resolve("Ctrl+U", false, LOUPE), "Ctrl+Shift+Z");
@@ -1258,7 +1273,16 @@ fn redo_moved_lets_go_of_both_defaults_and_reset_brings_them_back() {
     }
     assert_eq!(redo_keys(&map, false), ("Ctrl+U".into(), "Ctrl+U".into()));
     assert_eq!(redo_keys(&map, true), ("Cmd+U".into(), "Cmd+U".into()));
-    assert_eq!(wide(&map), ["crop", "remove"]);
+    assert_eq!(
+        wide(&map),
+        [
+            "workspace-library",
+            "workspace-develop",
+            "workspace-map",
+            "crop",
+            "remove"
+        ]
+    );
     assert!(map.conflicts(false).is_empty());
     // Either default, now free, is another action's without a word.
     assert!(map.set("crop", "Ctrl+Y"));

@@ -176,6 +176,15 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
         });
     }
     {
+        // A key's zoom: about the map's middle.
+        app.on_map_zoom_key(move |by| {
+            with_view(|v| {
+                let (w, h) = v.size();
+                v.zoom_at(f64::from(w) / 2.0, f64::from(h) / 2.0, f64::from(by))
+            });
+        });
+    }
+    {
         app.on_map_zoomed(move |x, y, by| {
             with_view(|v| v.zoom_at(f64::from(x), f64::from(y), f64::from(by)));
         });
@@ -554,7 +563,8 @@ fn fit(st: &State, app: &App) {
 }
 
 /// A click on the map: a pin's row clicked as the grid's would be, a
-/// cluster's rows chosen with the first of them open.
+/// cluster's rows chosen with the first of them open, the bare map the
+/// set let go of.
 fn clicked(state: &Rc<Shared>, app: &App, x: f64, y: f64, ctrl: bool, shift: bool) {
     let hit = LIVE.with(|l| l.borrow().view.as_ref().map(|v| v.hit(x, y)));
     match hit {
@@ -579,7 +589,14 @@ fn clicked(state: &Rc<Shared>, app: &App, x: f64, y: f64, ctrl: bool, shift: boo
             st.views.picked = cells;
             show_set(&mut st, app);
         }
-        Some(Ok(Hit::Nothing)) | None => {}
+        // The bare map: a set back to the frame on screen, as Escape
+        // has it over the grid.
+        Some(Ok(Hit::Nothing)) => {
+            if !ctrl && !shift && app.get_set_count() > 1 {
+                app.invoke_set_collapsed();
+            }
+        }
+        None => {}
         Some(Err(e)) => tracing::warn!("map: hit: {e}"),
     }
 }

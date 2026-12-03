@@ -493,10 +493,41 @@ export component MetaSection inherits Section {
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
-    }    // Where the camera's GPS says it was taken: read only here.
+    }
+    // Where the camera's GPS says it was taken: read only here.
     if root.location-open && root.meta-fields.length > 9: MetaRow {
         field: root.meta-fields[9];
         enabled: root.frame-meta-on;
+        focus-keys => { root.focus-keys(); }
+    }
+}
+
+// The Map module's LOCATION tool (§759): where the chosen frames were
+// taken, then the place they name, the same rows METADATA's Location
+// group shows, read from and written to the same fields.
+export component LocationSection inherits Section {
+    in property <[MetaField]> meta-fields;
+    in property <bool> frame-meta-on;
+    in-out property <bool> collapsed-location;
+    callback meta-field-typed(string, string);
+    callback meta-field-edited(string, string);
+    callback focus-keys();
+
+    title: @tr("LOCATION");
+    icon: @image-url("../icons/map-pin.svg");
+    collapsed <=> root.collapsed-location;
+    body-spacing: Theme.space-2;
+
+    if root.meta-fields.length > 9: MetaRow {
+        field: root.meta-fields[9];
+        enabled: root.frame-meta-on;
+        focus-keys => { root.focus-keys(); }
+    }
+    for i in [5, 6, 7, 8]: MetaRow {
+        field: root.meta-fields[i];
+        enabled: root.frame-meta-on;
+        typed(k, v) => { root.meta-field-typed(k, v); }
+        edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
 }
