@@ -10,7 +10,8 @@
 //!
 //! - `the_plain_draw_s_stages_timed`: the shader stopped after each
 //!   stage in turn, every stop drawn alternately in one run; a stage's
-//!   cost is its stop's time less the one before.
+//!   cost is its stop's time less the one before. Of the shader as it
+//!   was (`plain_was`) with `GREYCARD_PLAIN_WAS` set.
 //! - `the_plain_draws_timed`: the shader as it is and as it was,
 //!   alternated, under each global tool and several together.
 //! - `variants_timed`: every `.wgsl` in the folder
@@ -425,9 +426,8 @@ fn zooms(w: u32, h: u32) -> [(&'static str, f32); 2] {
     [("fit", fit), ("1:1", 1.0)]
 }
 
-/// The shader stopped before `anchor`, `value` going out in its place.
-fn stopped(anchor: &str, value: &str) -> String {
-    let wgsl = include_str!("../viewport.wgsl");
+/// `wgsl` stopped before `anchor`, `value` going out in its place.
+fn stopped(wgsl: &str, anchor: &str, value: &str) -> String {
     assert_eq!(wgsl.matches(anchor).count(), 1, "the stop at {anchor:?}");
     // Behind a uniform no draw sets, so what follows is still valid
     // and never runs.
@@ -502,16 +502,30 @@ fn the_plain_draw_s_stages_timed() {
         let _ = device.poll(gpu::PollType::wait_indefinitely());
     };
     let look = a_look();
+    // The shader as it is, or with `GREYCARD_PLAIN_WAS` as it was.
+    let was = std::env::var_os("GREYCARD_PLAIN_WAS").is_some();
+    let wgsl = if was {
+        super::plain_was::shader()
+    } else {
+        include_str!("../viewport.wgsl").to_string()
+    };
     let mut renderers: Vec<(&str, Renderer)> = STOPS
         .iter()
         .map(|(name, anchor, value)| {
             (
                 *name,
-                Renderer::with_shader(&device, &queue, &stopped(anchor, value)),
+                Renderer::with_shader(&device, &queue, &stopped(&wgsl, anchor, value)),
             )
         })
         .collect();
-    renderers.push(("tables and overlays", Renderer::new(&device, &queue)));
+    renderers.push((
+        "tables and overlays",
+        if was {
+            super::plain_was::renderer(&device, &queue)
+        } else {
+            Renderer::new(&device, &queue)
+        },
+    ));
     for frame in frames() {
         let (w, h) = (frame.halves.width, frame.halves.height);
         let texture = texture_of(&device, &queue, &frame.halves);
