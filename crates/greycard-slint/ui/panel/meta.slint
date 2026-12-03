@@ -494,10 +494,12 @@ export component MetaSection inherits Section {
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
-    // Where the camera's GPS says it was taken: read only here.
+    // Where it was taken: the camera's GPS, or a position typed over it.
     if root.location-open && root.meta-fields.length > 9: MetaRow {
         field: root.meta-fields[9];
         enabled: root.frame-meta-on;
+        typed(k, v) => { root.meta-field-typed(k, v); }
+        edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
 }
@@ -509,9 +511,20 @@ export component LocationSection inherits Section {
     in property <[MetaField]> meta-fields;
     in property <bool> frame-meta-on;
     in-out property <bool> collapsed-location;
+    /// Some chosen frame has a position put on it by hand, set or
+    /// removed, which the camera's can take the place of again.
+    in property <bool> position-by-hand;
+    /// More than one frame chosen, so the current one's position can
+    /// go on the rest.
+    in property <bool> several-chosen;
     callback meta-field-typed(string, string);
     callback meta-field-edited(string, string);
     callback focus-keys();
+    /// The chosen frames' position: none, the camera's again, or the
+    /// current frame's on every one of them.
+    callback position-removed();
+    callback position-camera();
+    callback position-copied();
 
     title: @tr("LOCATION");
     icon: @image-url("../icons/map-pin.svg");
@@ -521,7 +534,31 @@ export component LocationSection inherits Section {
     if root.meta-fields.length > 9: MetaRow {
         field: root.meta-fields[9];
         enabled: root.frame-meta-on;
+        typed(k, v) => { root.meta-field-typed(k, v); }
+        edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
+    }
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: start;
+        PanelButton {
+            // LOCATION: put the current photo's position on every chosen one
+            text: @tr("Copy to selected");
+            enabled: root.frame-meta-on && root.several-chosen && root.meta-fields.length > 9 && root.meta-fields[9].value != "";
+            clicked => { root.position-copied(); }
+        }
+        PanelButton {
+            // LOCATION: no position for the chosen photos, whatever the camera wrote
+            text: @tr("Remove");
+            enabled: root.frame-meta-on && root.meta-fields.length > 9 && (root.meta-fields[9].value != "" || root.meta-fields[9].mixed);
+            clicked => { root.position-removed(); }
+        }
+        PanelButton {
+            // LOCATION: the camera's own GPS again, in place of one put by hand
+            text: @tr("Camera's");
+            enabled: root.frame-meta-on && root.position-by-hand;
+            clicked => { root.position-camera(); }
+        }
     }
     for i in [5, 6, 7, 8]: MetaRow {
         field: root.meta-fields[i];

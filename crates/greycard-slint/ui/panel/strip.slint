@@ -22,6 +22,12 @@ export component Filmstrip inherits Rectangle {
     callback frame-double-clicked(int);
     /// A middle click on a frame: its sync onto the rest of the set.
     callback frame-middle-clicked(int);
+    /// A press on a cell may be dragged up out of the strip, carrying
+    /// its frames elsewhere: onto the map (§759).
+    in property <bool> frame-drag-on;
+    /// A frame's drag: its row, the pointer in the window, and how far
+    /// it has got: 0 begun, 1 moved, 2 let go, 3 the press lost.
+    callback frame-drag(int, length, length, int);
     /// A right-click on a frame (or, on a Mac, a Control+click): the
     /// row and where, in the window's logical pixels.
     callback frame-menu(int, length, length);
@@ -366,10 +372,43 @@ export component Filmstrip inherits Rectangle {
                     property <bool> middle;
                     /// Presses of any button, for the name's tip.
                     property <int> downs;
-                    mouse-cursor: MouseCursor.pointer;
+                    /// Where the left press went down, and whether it
+                    /// has gone up out of the strip as a frame's drag,
+                    /// which is then no click.
+                    property <length> down-x;
+                    property <length> down-y;
+                    property <bool> dragging;
+                    property <bool> dragged;
+                    mouse-cursor: self.dragging ? MouseCursor.grabbing : MouseCursor.pointer;
+                    moved => {
+                        if (!root.frame-drag-on || self.menu || !self.pressed) { return; }
+                        // Up and out of the cell, more up than along:
+                        // along is the strip's own scroll.
+                        if (!self.dragging && self.down-y - self.mouse-y > 6px
+                                && self.down-y - self.mouse-y > abs(self.mouse-x - self.down-x)) {
+                            self.dragging = true;
+                            root.frame-drag(i, self.absolute-position.x + self.mouse-x,
+                                self.absolute-position.y + self.mouse-y, 0);
+                        }
+                        if (self.dragging) {
+                            root.frame-drag(i, self.absolute-position.x + self.mouse-x,
+                                self.absolute-position.y + self.mouse-y, 1);
+                        }
+                    }
                     pointer-event(e) => {
                         if (e.kind == PointerEventKind.cancel) {
                             self.middle = false;
+                            if (self.dragging) {
+                                self.dragging = false;
+                                root.frame-drag(i, 0, 0, 3);
+                            }
+                        }
+                        if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && self.dragging) {
+                            self.dragging = false;
+                            self.dragged = true;
+                            root.frame-drag(i, self.absolute-position.x + self.mouse-x,
+                                self.absolute-position.y + self.mouse-y, 2);
+                            return;
                         }
                         if (e.button == PointerEventButton.middle) {
                             if (e.kind == PointerEventKind.down) {
@@ -402,10 +441,16 @@ export component Filmstrip inherits Rectangle {
                             }
                             self.ctrl = e.modifiers.control;
                             self.shift = e.modifiers.shift;
+                            if (e.button == PointerEventButton.left) {
+                                self.down-x = self.mouse-x;
+                                self.down-y = self.mouse-y;
+                                self.dragging = false;
+                                self.dragged = false;
+                            }
                         }
                     }
                     clicked => {
-                        if (self.menu) { return; }
+                        if (self.menu || self.dragged) { return; }
                         root.focus-keys();
                         root.frame-clicked(i, self.ctrl, self.shift);
                     }

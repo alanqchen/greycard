@@ -3747,6 +3747,7 @@ pub(crate) fn meta_on_keys(
             crate::rows::Request::TimeShift
         }
         meta::Change::Preset(_) => crate::rows::Request::MetaPreset,
+        meta::Change::Position(_) => crate::rows::Request::Position,
     };
     // The meta is the file's: a key on a version's cell whose line a
     // read just found gone still rates the file.

@@ -1316,6 +1316,9 @@ pub enum Change {
     ClearTimeShift,
     /// A metadata preset's ticked fields (§763).
     Preset(Box<Preset>),
+    /// A position by hand, set or removed, or the camera's again
+    /// (§759): a drop on the map, the Location tool's fields.
+    Position(Position),
 }
 
 impl Change {
@@ -1416,6 +1419,7 @@ impl Change {
             }
             Change::ClearTimeShift => std::mem::take(&mut meta.time_shift) != 0,
             Change::Preset(p) => p.apply(meta),
+            Change::Position(at) => std::mem::replace(&mut meta.position, *at) != *at,
         }
     }
 

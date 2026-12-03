@@ -41,6 +41,8 @@ pub struct Tags {
     /// What a metadata preset writes besides (§763), so its undo puts
     /// it back too.
     pub credit: greycard_edit::meta::Credit,
+    /// A position set or removed by hand (§759).
+    pub position: greycard_edit::meta::Position,
 }
 
 impl Tags {
@@ -53,6 +55,7 @@ impl Tags {
             texts: Text::ALL.map(|t| meta.text(t).to_string()),
             time_shift: meta.time_shift,
             credit: meta.credit.clone(),
+            position: meta.position,
         }
     }
 
@@ -66,6 +69,7 @@ impl Tags {
         }
         meta.set_time_shift(self.time_shift);
         meta.credit = self.credit;
+        meta.position = self.position;
     }
 }
 
@@ -93,6 +97,10 @@ pub fn notice(change: &Change) -> String {
         Change::TimeShift(by) => tr!("Capture time {}", signed(*by)),
         Change::ClearTimeShift => tr!("Capture time as the camera set it"),
         Change::Preset(_) => tr!("Metadata preset"),
+        // The undo list's name for a position put on frames by hand
+        Change::Position(greycard_edit::meta::Position::Set(_)) => tr!("Position"),
+        Change::Position(greycard_edit::meta::Position::Removed) => tr!("No position"),
+        Change::Position(greycard_edit::meta::Position::Camera) => tr!("Camera's position"),
     }
 }
 
@@ -153,6 +161,8 @@ pub fn hidden_by_filter(change: &Change, who: &str, many: bool, filter: &str) ->
         Change::TimeShift(_) | Change::ClearTimeShift => tr!("moved in time"),
         // In 'N frames given a metadata preset and hidden by the filter'
         Change::Preset(_) => tr!("given a metadata preset"),
+        // In 'N frames placed and hidden by the filter'
+        Change::Position(_) => tr!("placed"),
     };
     if many {
         tr!(
@@ -551,6 +561,7 @@ mod tests {
             texts: Default::default(),
             time_shift: 0,
             credit: Default::default(),
+            position: Default::default(),
         }
     }
 

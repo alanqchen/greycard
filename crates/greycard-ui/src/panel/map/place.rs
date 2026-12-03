@@ -1,0 +1,285 @@
+//! Positions put on frames by hand (§759): the LOCATION tool's
+//! buttons, and a drop of frames on the map. Each is one change to the
+//! chosen (or dropped) frames' meta, written down the path a rating
+//! takes, so one undo takes it back for all of them.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use greycard_edit::meta::{Change, Position};
+use greycard_map::Gps;
+use slint::ComponentHandle;
+
+use super::LIVE;
+use crate::panel::browser::{chosen_frames, meta_on_keys, meta_on_selection};
+use crate::panel::words::gps_words;
+use crate::versions::Key;
+use crate::worker::Worker;
+use crate::{App, Shared, State};
+
+thread_local! {
+    /// The frames a drag from the strip carries, from its start.
+    static CARRIED: RefCell<Vec<Key>> = const { RefCell::new(Vec::new()) };
+}
+
+pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
+    let on = |position: fn(&State) -> Option<Position>| {
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
+        move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let Some(at) = position(&state.borrow()) else {
+                return;
+            };
+            meta_on_selection(&state, &app, &worker, Change::Position(at));
+        }
+    };
+    app.on_position_removed(on(|_| Some(Position::Removed)));
+    app.on_position_camera(on(|_| Some(Position::Camera)));
+    app.on_position_copied(on(|st| {
+        let file = st.cells.get(st.current?)?.file;
+        position_of(st, file).map(Position::Set)
+    }));
+    let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
+    app.on_map_frame_drag(move |row, x, y, over, phase| {
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        let at = over
+            .then(|| map_position(f64::from(x), f64::from(y)))
+            .flatten();
+        match phase {
+            0 => {
+                let keys = carried(&state.borrow(), row as usize);
+                app.set_frame_drag_count(keys.len() as i32);
+                CARRIED.with(|c| *c.borrow_mut() = keys);
+            }
+            1 => {}
+            2 => {
+                dropped(&state, &app, &worker, at);
+            }
+            _ => CARRIED.with(|c| c.borrow_mut().clear()),
+        }
+        let words = at.filter(|_| phase == 1 || phase == 0).map(gps_words);
+        app.set_frame_drag_readout(words.unwrap_or_default().into());
+    });
+}
+
+/// The drag let go of, over the map at `at` or elsewhere (None): the
+/// frames it carries placed there, in one change and one undo step.
+fn dropped(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, at: Option<Gps>) {
+    let keys = CARRIED.with(|c| std::mem::take(&mut *c.borrow_mut()));
+    if let Some(at) = at {
+        meta_on_keys(
+            state,
+            app,
+            worker,
+            keys,
+            Change::Position(Position::Set(at)),
+        );
+    }
+}
+
+/// The frames a drag from `row` carries: the chosen ones when the row
+/// is one of them, else the row's alone, as a drag in a file manager
+/// takes its selection.
+fn carried(st: &State, row: usize) -> Vec<Key> {
+    let Some(&cell) = st.views.shown.get(row) else {
+        return Vec::new();
+    };
+    let chosen = chosen_frames(st);
+    let cells = if chosen.contains(&cell) {
+        chosen
+    } else {
+        vec![cell]
+    };
+    cells.into_iter().filter_map(|c| st.key_of(c)).collect()
+}
+
+/// The point on the earth at `x`, `y` on the map, if it is drawn.
+fn map_position(x: f64, y: f64) -> Option<Gps> {
+    LIVE.with(|l| {
+        let l = l.borrow();
+        l.view.as_ref()?.position_at(x, y).ok().flatten()
+    })
+}
+
+/// Where `file` was taken, as the frame has it now: a position put on
+/// it by hand, else the camera's, from the index or the file itself.
+pub(crate) fn position_of(st: &State, file: usize) -> Option<Gps> {
+    let hand = st
+        .sidecars
+        .get(file)
+        .map_or(Position::Camera, |s| s.meta.position);
+    let camera = || {
+        let indexed = st
+            .views
+            .index_reader
+            .as_ref()
+            .zip(st.views.index_ids.get(file).copied().flatten())
+            .and_then(|(lib, id)| lib.gps_of(&[id]).ok()?.get(&id).copied());
+        indexed.or_else(|| greycard_library::gps_of_path(st.files.get(file)?))
+    };
+    match hand {
+        Position::Set(at) => Some(at),
+        Position::Removed => None,
+        Position::Camera => camera(),
+    }
+}
+
+/// Whether any of `files` has a position put on it by hand, set or
+/// removed: what the LOCATION tool's Camera's button undoes.
+pub(crate) fn any_by_hand(st: &State, files: &[usize]) -> bool {
+    files.iter().any(|&f| {
+        st.sidecars
+            .get(f)
+            .is_some_and(|s| !s.meta.position.is_camera())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::panel::browser::show_set;
+    use crate::testing::{folder, press, settle, state_for, window};
+    use slint::platform::Key as Pressed;
+
+    /// Frames `0..n` of `folder(n)` open, the first on screen and the
+    /// first `chosen` of them chosen.
+    fn open(n: usize, chosen: usize) -> (App, Rc<Shared>, Rc<Worker>) {
+        let app = window(n);
+        let (state, worker) = state_for(&app, folder(n));
+        app.invoke_select(0);
+        {
+            let mut st = state.borrow_mut();
+            st.views.picked = (0..chosen).collect();
+            show_set(&mut st, &app);
+        }
+        (app, state, worker)
+    }
+
+    fn positions(state: &Rc<Shared>, n: usize) -> Vec<Position> {
+        let st = state.borrow();
+        (0..n).map(|i| st.sidecars[i].meta.position).collect()
+    }
+
+    fn here() -> Gps {
+        Gps::new(47.6553, -122.3035, None).unwrap()
+    }
+
+    #[test]
+    fn a_drop_places_every_frame_carried_and_one_undo_takes_them_back() {
+        let (app, state, worker) = open(3, 2);
+        // A chosen frame carries the chosen ones.
+        app.invoke_map_frame_drag(0, 0.0, 0.0, false, 0);
+        assert_eq!(app.get_frame_drag_count(), 2);
+        dropped(&state, &app, &worker, Some(here()));
+        assert_eq!(
+            positions(&state, 3),
+            [
+                Position::Set(here()),
+                Position::Set(here()),
+                Position::Camera
+            ]
+        );
+        app.invoke_undo();
+        assert_eq!(positions(&state, 3), [Position::Camera; 3]);
+        // One not chosen carries itself alone.
+        app.invoke_map_frame_drag(2, 0.0, 0.0, false, 0);
+        assert_eq!(app.get_frame_drag_count(), 1);
+        dropped(&state, &app, &worker, Some(here()));
+        assert_eq!(
+            positions(&state, 3),
+            [Position::Camera, Position::Camera, Position::Set(here())]
+        );
+    }
+
+    /// A press on a strip cell dragged up out of the strip is a frame's
+    /// drag, not the strip's scroll nor a click; dragged along, it is
+    /// no drag of a frame. Only with the map open.
+    #[test]
+    fn a_cell_dragged_up_out_of_the_strip_carries_its_frame() {
+        let (app, _state, _worker) = open(3, 1);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        app.set_map_open(true);
+        settle(&app);
+        // Answered already: the card is not up.
+        app.set_map_consent_asked(false);
+        settle(&app);
+        let told = Rc::new(RefCell::new(Vec::new()));
+        {
+            let told = told.clone();
+            app.on_map_frame_drag(move |row, _, _, _, phase| told.borrow_mut().push((row, phase)));
+        }
+        let strip =
+            i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "Filmstrip")
+                .next()
+                .expect("the strip");
+        let (at, size) = (strip.absolute_position(), strip.size());
+        let (x, y) = (at.x + 40.0, at.y + size.height / 2.0);
+        crate::testing::drag(
+            &app,
+            &[
+                (x, y),
+                (x, y - 4.0),
+                (x + 2.0, y - 30.0),
+                (x + 50.0, y - 300.0),
+            ],
+        );
+        settle(&app);
+        let said = std::mem::take(&mut *told.borrow_mut());
+        assert_eq!(said.first(), Some(&(0, 0)), "{said:?}");
+        assert_eq!(said.last(), Some(&(0, 2)), "{said:?}");
+        assert!(!app.get_frame_drag());
+        // Along the strip: its scroll, no frame carried.
+        crate::testing::drag(&app, &[(x, y), (x + 30.0, y - 2.0), (x + 200.0, y - 5.0)]);
+        settle(&app);
+        assert_eq!(*told.borrow(), [], "along the strip");
+    }
+
+    #[test]
+    fn a_drag_called_off_or_let_go_off_the_map_writes_nothing() {
+        let (app, state, worker) = open(2, 2);
+        app.invoke_map_frame_drag(0, 0.0, 0.0, false, 0);
+        dropped(&state, &app, &worker, None);
+        assert_eq!(positions(&state, 2), [Position::Camera; 2]);
+        // Esc, the press still held: the release after is nothing.
+        app.set_frame_drag(true);
+        app.invoke_map_frame_drag(0, 0.0, 0.0, false, 0);
+        settle(&app);
+        press(&app, Pressed::Escape);
+        assert!(!app.get_frame_drag());
+        dropped(&state, &app, &worker, Some(here()));
+        assert_eq!(positions(&state, 2), [Position::Camera; 2]);
+    }
+
+    #[test]
+    fn the_location_tool_removes_copies_and_gives_back_the_cameras() {
+        let (app, state, _worker) = open(3, 3);
+        // Typed into the GPS row, in either form, onto every chosen frame.
+        app.invoke_meta_field_typed("gps".into(), "47 39 19 N, 122 18 13 W".into());
+        app.invoke_meta_field_edited("gps".into(), "47 39 19 N, 122 18 13 W".into());
+        let set = positions(&state, 3);
+        assert!(
+            set.iter()
+                .all(|p| matches!(p, Position::Set(g) if (g.lat - 47.6553).abs() < 1e-3)),
+            "{set:?}"
+        );
+        assert!(app.get_position_by_hand());
+        app.invoke_position_removed();
+        assert_eq!(positions(&state, 3), [Position::Removed; 3]);
+        app.invoke_position_camera();
+        assert_eq!(positions(&state, 3), [Position::Camera; 3]);
+        assert!(!app.get_position_by_hand());
+        // The current frame's position onto the rest.
+        state.borrow_mut().sidecars[0].meta.position = Position::Set(here());
+        app.invoke_position_copied();
+        assert_eq!(positions(&state, 3), [Position::Set(here()); 3]);
+        // Text that is no position leaves them be.
+        app.invoke_meta_field_typed("gps".into(), "somewhere".into());
+        app.invoke_meta_field_edited("gps".into(), "somewhere".into());
+        assert_eq!(positions(&state, 3), [Position::Set(here()); 3]);
+    }
+}

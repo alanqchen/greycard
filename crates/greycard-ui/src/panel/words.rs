@@ -117,6 +117,26 @@ fn gps_shared(st: &State, files: &[usize]) -> (String, bool) {
     (said.unwrap_or_default(), false)
 }
 
+/// The GPS row's text as the position it puts on the frames: none
+/// when it is emptied, else the point typed in any of the forms
+/// `geo::parse` reads, with the altitude after a `·` as the row shows
+/// it (`47.6553° N, 122.3035° W · 56 m`). None for text that is no
+/// position, which leaves the frames as they were.
+fn typed_position(text: &str) -> Option<meta::Position> {
+    if text.is_empty() {
+        return Some(meta::Position::Removed);
+    }
+    let (point, alt) = match text.split_once('·') {
+        Some((point, alt)) => {
+            let alt = alt.trim().trim_end_matches('m').trim();
+            (point, Some(alt.parse::<f64>().ok()?))
+        }
+        None => (text, None),
+    };
+    let at = greycard_core::geo::parse(point)?;
+    greycard_core::geo::Gps::new(at.lat, at.lon, alt).map(meta::Position::Set)
+}
+
 /// A position in the words METADATA shows it in: degrees to four
 /// places (about 10 m) with the hemisphere, and the altitude when
 /// there is one, `47.6553° N, 122.3035° W · 56 m`.
@@ -152,6 +172,10 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
     let cells = chosen_frames(st);
     let keys: Vec<Key> = cells.iter().filter_map(|&c| st.key_of(c)).collect();
     let files = st.files_of(&cells);
+    let by_hand = crate::panel::map::any_by_hand(st, &files);
+    if app.get_position_by_hand() != by_hand {
+        app.set_position_by_hand(by_hand);
+    }
     let metas = |read_only: bool| {
         files
             .iter()
@@ -251,8 +275,9 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
             shared_of(&|m| m.country.clone()),
             true,
         ),
-        // METADATA: where the camera's GPS says the photo was taken
-        row("gps", crate::tr!("GPS"), gps_shared(st, &files), false),
+        // METADATA: where the photo was taken, the camera's GPS or a
+        // position put on it by hand
+        row("gps", crate::tr!("GPS"), gps_shared(st, &files), true),
     ];
     let mixed_rows: HashSet<String> = fields
         .iter()
@@ -368,6 +393,9 @@ fn send_pending(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
 /// is not typed in (the file's name, when it was taken).
 fn row_change(key: &str, text: String) -> Option<Change> {
     let text = text.trim().to_string();
+    if key == "gps" {
+        return typed_position(&text).map(Change::Position);
+    }
     let mut p = meta::Preset::default();
     match key {
         "caption" => p.caption = Some(text),
@@ -758,6 +786,20 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_typed_position_reads_back_as_shown() {
+        use greycard_core::geo::Gps;
+        use greycard_edit::meta::Position;
+        let at = Gps::new(47.6553, -122.3035, Some(56.0)).unwrap();
+        assert_eq!(typed_position(&gps_words(at)), Some(Position::Set(at)));
+        assert_eq!(typed_position(""), Some(Position::Removed));
+        assert_eq!(typed_position("somewhere"), None);
+        assert_eq!(
+            typed_position("47 39 19 N, 122 18 13 W").map(|p| p.over(None).is_some()),
+            Some(true)
+        );
+    }
 
     #[test]
     fn a_position_in_words() {

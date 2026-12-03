@@ -35,6 +35,9 @@ use crate::settings::Settings;
 use crate::{App, Shared, State, tr};
 use greycard_gpu::wgpu;
 
+mod place;
+pub(crate) use place::any_by_hand;
+
 /// What the map keeps across runs, in the settings file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -134,7 +137,8 @@ const FIT_PAD: f64 = 48.0;
 /// No closer than a street when fitted to one frame.
 const FIT_MOST: f64 = 15.0;
 
-pub(crate) fn install(app: &App, state: &Rc<Shared>) {
+pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::Worker>) {
+    place::install(app, state, worker);
     let kept = Settings::load_untouched().map;
     LIVE.with(|l| {
         let mut l = l.borrow_mut();

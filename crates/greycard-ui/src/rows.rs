@@ -484,6 +484,8 @@ pub(crate) enum Request {
     Preset,
     /// A metadata preset laid on the frames (§763).
     MetaPreset,
+    /// A position put on frames, or taken off (§759).
+    Position,
     Paste,
     Sync,
     Undo,
@@ -509,6 +511,7 @@ impl Request {
             Request::Reset => "reset".into(),
             Request::Preset => "preset".into(),
             Request::MetaPreset => "metadata preset".into(),
+            Request::Position => "position".into(),
             Request::Paste => "paste".into(),
             Request::Sync => "sync".into(),
             Request::Undo => "undo".into(),
@@ -535,6 +538,7 @@ impl Request {
             Request::Reset => tr!("the reset"),
             Request::Preset => tr!("the preset"),
             Request::MetaPreset => tr!("the metadata preset"),
+            Request::Position => tr!("the position"),
             Request::Paste => tr!("the paste"),
             Request::Sync => tr!("the sync"),
             Request::Undo => tr!("the undo"),
@@ -566,6 +570,7 @@ impl Request {
             Request::MetaPreset => {
                 tr!("{n} metadata preset" | "{n} metadata presets" % n)
             }
+            Request::Position => tr!("{n} position" | "{n} positions" % n),
             Request::Paste => tr!("{n} paste" | "{n} pastes" % n),
             Request::Sync => tr!("{n} sync" | "{n} syncs" % n),
             Request::Undo => tr!("{n} undo" | "{n} undos" % n),
@@ -620,6 +625,10 @@ impl Request {
             Request::MetaPreset => {
                 tr!("the metadata preset was not applied to it"
                     | "the metadata preset was not applied to them" % n)
+            }
+            Request::Position => {
+                tr!("the position was not applied to it"
+                    | "the position was not applied to them" % n)
             }
             Request::Paste => {
                 tr!("the paste was not applied to it" | "the paste was not applied to them" % n)

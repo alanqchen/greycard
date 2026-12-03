@@ -925,6 +925,61 @@ export component App inherits Window {
     callback map-consent-free();
     callback map-consent-own();
     callback map-consent-offline();
+    /// Where the map sits in the window, as `MapSheet` is placed.
+    property <length> map-left: root.edge-l + root.left-w;
+    property <length> map-top: root.top-h;
+    property <length> map-w: root.width - root.edge-l - root.edge-r - root.left-w - (root.library-right ? root.right-w : 0px);
+    property <length> map-h: root.height - root.top-h - root.strip-room - root.edge-b;
+    /// A frame dragged from the strip toward the map (§759): under way,
+    /// the row pressed, the pointer in the window, how many frames go
+    /// and the position under the pointer while it is over the map.
+    in-out property <bool> frame-drag;
+    property <int> frame-drag-row: -1;
+    property <length> frame-drag-x;
+    property <length> frame-drag-y;
+    in property <int> frame-drag-count: 1;
+    in property <string> frame-drag-readout;
+    property <bool> frame-drag-over-map: root.map-open
+        && root.frame-drag-x >= root.map-left && root.frame-drag-x < root.map-left + root.map-w
+        && root.frame-drag-y >= root.map-top && root.frame-drag-y < root.map-top + root.map-h;
+    /// The drag told to the map: the row, the pointer in the map, whether
+    /// it is over it, and how far it has got (0 begun, 1 moved, 2 let
+    /// go, 3 called off).
+    callback map-frame-drag(int, length, length, bool, int);
+    function frame-drag-told(phase: int) {
+        root.map-frame-drag(root.frame-drag-row, root.frame-drag-x - root.map-left,
+            root.frame-drag-y - root.map-top, root.frame-drag-over-map, phase);
+    }
+    /// Esc, or anything else that takes the drag away: nothing written.
+    public function frame-drag-cancel() {
+        if (root.frame-drag) {
+            root.frame-drag = false;
+            root.frame-drag-told(3);
+        }
+    }
+    // The map moves under a drag held near its edge, toward that edge.
+    property <length> frame-drag-edge: 32px;
+    property <length> frame-drag-pan-x: !root.frame-drag-over-map ? 0
+        : root.frame-drag-x < root.map-left + root.frame-drag-edge ? 8px
+        : root.frame-drag-x > root.map-left + root.map-w - root.frame-drag-edge ? -8px : 0;
+    property <length> frame-drag-pan-y: !root.frame-drag-over-map ? 0
+        : root.frame-drag-y < root.map-top + root.frame-drag-edge ? 8px
+        : root.frame-drag-y > root.map-top + root.map-h - root.frame-drag-edge ? -8px : 0;
+    Timer {
+        interval: 30ms;
+        running: root.frame-drag && (root.frame-drag-pan-x != 0 || root.frame-drag-pan-y != 0);
+        triggered => {
+            root.map-dragged(root.frame-drag-pan-x, root.frame-drag-pan-y);
+            root.frame-drag-told(1);
+        }
+    }
+    /// The LOCATION tool's buttons (§759): the chosen frames' position
+    /// removed, the camera's again, or the current frame's on them all.
+    callback position-removed();
+    callback position-camera();
+    callback position-copied();
+    /// Some chosen frame has a position put on it by hand.
+    in property <bool> position-by-hand;
     /// Library's view: "grid", or "loupe" for its loupe (§762).
     out property <string> library-view: root.grid-open ? "grid" : "loupe";
     /// Each workspace's sidebars as put away (§756): the left pane and
@@ -4173,6 +4228,11 @@ export component App inherits Window {
                 if (!repeat) { root.quit-asked(); }
                 return EventResult.accept;
             }
+            // A frame on its way to the map called off (§759).
+            if (chord == "Esc" && root.frame-drag) {
+                root.frame-drag-cancel();
+                return EventResult.accept;
+            }
             // A section's header in hand put back where it was.
             if (chord == "Esc" && SectionDrag.active) {
                 SectionDrag.active = false;
@@ -6342,6 +6402,21 @@ export component App inherits Window {
             frame-middle-clicked(r) => {
                 if (!root.sheet-open()) { root.frame-sync-asked(r); }
             }
+            frame-drag-on: root.map-open && !root.map-consent-asked && !root.sheet-open();
+            frame-drag(r, x, y, phase) => {
+                if (phase == 0) {
+                    root.frame-drag = true;
+                    root.frame-drag-row = r;
+                }
+                // Called off with Esc: the rest of the press is nothing.
+                if (!root.frame-drag) { return; }
+                if (phase != 3) {
+                    root.frame-drag-x = x;
+                    root.frame-drag-y = y;
+                }
+                if (phase >= 2) { root.frame-drag = false; }
+                root.frame-drag-told(phase);
+            }
             frame-menu(r, x, y) => { root.frame-menu-at(r, x, y); }
             stack-clicked(r) => { root.stack-badge(r); }
             cell-meta(r, k, v) => { root.cell-meta(r, k, v); }
@@ -6617,10 +6692,10 @@ export component App inherits Window {
     }
     // The map, over the grid it leaves open under it (§759).
     if root.map-open: MapSheet {
-        x: root.edge-l + root.left-w;
-        y: root.top-h;
-        width: root.width - root.edge-l - root.edge-r - root.left-w - (root.library-right ? root.right-w : 0px);
-        height: root.height - root.top-h - root.strip-room - root.edge-b;
+        x: root.map-left;
+        y: root.map-top;
+        width: root.map-w;
+        height: root.map-h;
         picture: root.map-picture;
         view: root.map-view;
         credit: root.map-credit;
@@ -6678,9 +6753,14 @@ export component App inherits Window {
                     meta-fields: root.meta-fields;
                     frame-meta-on: root.frame-meta-on;
                     collapsed-location <=> root.collapsed-location;
+                    position-by-hand: root.position-by-hand;
+                    several-chosen: root.set-count > 1;
                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                     meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                     focus-keys => { keys.focus(); }
+                    position-removed => { root.position-removed(); }
+                    position-camera => { root.position-camera(); }
+                    position-copied => { root.position-copied(); }
                 }
                 library-info := InfoSection {
                     file-name: root.file-name;
@@ -8034,6 +8114,77 @@ export component App inherits Window {
         y: 0;
         folders: root.recent-folders;
         chosen(p) => { root.recent-chosen(p); root.menu-done(); }
+    }
+
+    // A frame on its way to the map: its picture above the pointer with
+    // a pin's tip at it, how many go when it carries a set, and under
+    // the pointer, while over the map, the position it would land at.
+    if root.frame-drag: Rectangle {
+        x: root.frame-drag-x - self.width / 2;
+        y: root.frame-drag-y - self.height;
+        width: 64px;
+        height: 64px + 8px;
+        drag-plate := Rectangle {
+            width: 64px;
+            height: 64px;
+            border-radius: Theme.radius-md;
+            background: Theme.raised;
+            border-color: #ffffff;
+            border-width: 2px;
+            clip: true;
+            drop-shadow-blur: 8px;
+            drop-shadow-color: Theme.shadow-md;
+            opacity: 0.9;
+            Image {
+                x: 2px;
+                y: 2px;
+                width: parent.width - 4px;
+                height: parent.height - 4px;
+                source: root.frame-drag-row >= 0 && root.frame-drag-row < root.thumbs.length
+                    ? root.thumbs[root.frame-drag-row].image : @image-url("");
+                image-fit: cover;
+            }
+        }
+        // The pin's tip, at the pointer.
+        Path {
+            x: (parent.width - 12px) / 2;
+            y: 64px;
+            width: 12px;
+            height: 8px;
+            commands: "M 0 0 L 12 0 L 6 8 Z";
+            fill: #ffffff;
+        }
+        if root.frame-drag-count > 1: Rectangle {
+            x: parent.width - self.width / 2 - 4px;
+            y: -self.height / 2 + 4px;
+            width: max(self.height, drag-count.preferred-width + 2 * Theme.space-1);
+            height: 18px;
+            border-radius: 9px;
+            background: Theme.accent;
+            drag-count := Text {
+                text: root.frame-drag-count;
+                color: #ffffff;
+                font-size: Theme.font-xs;
+                font-weight: 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+    if root.frame-drag && root.frame-drag-over-map && root.frame-drag-readout != "": Rectangle {
+        x: max(0px, min(root.frame-drag-x - self.width / 2, root.width - self.width));
+        y: root.frame-drag-y + Theme.space-3;
+        width: drag-readout.preferred-width + 2 * Theme.space-2;
+        height: drag-readout.preferred-height + 2 * Theme.space-1;
+        border-radius: Theme.radius-sm;
+        background: Theme.over-plate-dense;
+        drag-readout := Text {
+            x: Theme.space-2;
+            y: Theme.space-1;
+            text: root.frame-drag-readout;
+            color: #ffffff;
+            font-size: Theme.font-xs;
+        }
     }
 
     // The hover text, over everything and kept inside the window (a
