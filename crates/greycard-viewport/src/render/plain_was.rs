@@ -4,8 +4,21 @@
 //! each part of `viewport.wgsl` that changed, and what stood there.
 
 /// Each part as it is and as it was, in the shader's order.
-const PARTS: [(&str, &str); 1] = [(
-    r#"// A channel's least and most over a to b: its ends and where it turns
+const PARTS: [(&str, &str); 2] = [
+    (
+        r#"        // Only where a band is moved: the mixer's switch is on by
+        // default, and with every band at nothing the bands' shares are
+        // nothing at any hue, the mean's or the pixel's own. A color
+        // slider or a tint alone then paid for the mean's twenty-five
+        // taps and their cube roots, most of its pass, to read a hue
+        // that chose between nothing and nothing.
+        let by_mean = mixer_acts || look.bw;
+"#,
+        r#"        let by_mean = look.mixer || look.bw;
+"#,
+    ),
+    (
+        r#"// A channel's least and most over a to b: its ends and where it turns
 // between them, in `gamut::depth`'s order. The turns are two at most
 // (`gamut_turns`), read one by one and not in a loop.
 fn gamut_span(h: vec4<f32>, t: Turns, a: f32, b: f32) -> vec2<f32> {
@@ -50,7 +63,7 @@ fn gamut_depth(c: Chans, t0: f32, e: f32) -> f32 {
     d = max(d, select(-s1.y, -s1.x, past));
     d = max(d, select(-s2.y, -s2.x, past));
 "#,
-    r#"fn gamut_depth(c: Chans, t0: f32, e: f32) -> f32 {
+        r#"fn gamut_depth(c: Chans, t0: f32, e: f32) -> f32 {
     let a = min(t0, e);
     let b = max(t0, e);
     var d = -1e30;
@@ -72,7 +85,8 @@ fn gamut_depth(c: Chans, t0: f32, e: f32) -> f32 {
         d = max(d, select(-high, -low, e >= t0));
     }
 "#,
-)];
+    ),
+];
 
 /// `viewport.wgsl` with each part put back as it was.
 pub(super) fn shader() -> String {

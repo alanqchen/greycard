@@ -797,7 +797,13 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         // source's mean a and b about this pixel, brought to this
         // exposure: Oklab's a and b scale with the cube root of a gain.
         var ab = vec2<f32>(0.0);
-        let by_mean = look.mixer || look.bw;
+        // Only where a band is moved: the mixer's switch is on by
+        // default, and with every band at nothing the bands' shares are
+        // nothing at any hue, the mean's or the pixel's own. A color
+        // slider or a tint alone then paid for the mean's twenty-five
+        // taps and their cube roots, most of its pass, to read a hue
+        // that chose between nothing and nothing.
+        let by_mean = mixer_acts || look.bw;
         if (by_mean) {
             if (!have_mean) {
                 mean = local_ab(tex_at);
