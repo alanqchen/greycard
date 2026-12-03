@@ -18,6 +18,24 @@
 use serde::{Deserialize, Serialize};
 
 use crate::mask::{Pos, smoothstep};
+use rayon::prelude::*;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Whether a raster is painted as it was before its speed-ups: the
+/// measurements' switch.
+static UNOPTIMIZED: AtomicBool = AtomicBool::new(false);
+
+/// Paint rasters as they were before their speed-ups (`true`), or as
+/// they are: for a measurement to time one against the other in one
+/// process, and to compare what they paint. A raster may be painted
+/// under either from one stroke to the next.
+pub fn unoptimized(was: bool) {
+    UNOPTIMIZED.store(was, Ordering::Relaxed);
+}
+
+/// The fewest stamps of a stroke that are painted a row a thread:
+/// under it the threads' start is more than the stamps.
+const ROWS_APART_FROM: usize = 4;
 
 /// The raster's width, texels; its height follows the picture.
 pub const RASTER_WIDTH: usize = 2048;
@@ -188,10 +206,17 @@ pub struct Raster {
     pub aspect: f32,
     /// What is shown, 0 to 255.
     data: Vec<u8>,
-    /// The finished strokes alone.
+    /// The finished strokes alone. Empty for a raster made elsewhere
+    /// until a stroke lands on it ([`Self::planes`]).
     base: Vec<u8>,
     /// The coverage of the stroke under way, 0 where there is none.
+    /// Empty with `base`.
     cover: Vec<u8>,
+    /// The texels the stroke under way has reached, columns then rows,
+    /// from and to: outside it `base` is `data`, `cut_base` is `cut`
+    /// and `cover` is nothing, so a stroke finished or painted again
+    /// copies those alone and not the planes whole.
+    touched: Option<[usize; 4]>,
     /// What is cut, 0 to 255; empty while nothing is.
     cut: Vec<u8>,
     /// The finished strokes' cut alone; empty with `cut`.
@@ -229,6 +254,7 @@ impl Raster {
             data: vec![0; width * height],
             base: vec![0; width * height],
             cover: vec![0; width * height],
+            touched: None,
             cut: Vec::new(),
             cut_base: Vec::new(),
             done: Vec::new(),
@@ -246,8 +272,11 @@ impl Raster {
             width,
             height,
             aspect,
-            base: data.clone(),
-            cover: vec![0; width * height],
+            // A model's mask is read and never painted on: the planes
+            // a stroke needs are made when one lands.
+            base: Vec::new(),
+            cover: Vec::new(),
+            touched: None,
             cut: Vec::new(),
             cut_base: Vec::new(),
             data,
@@ -304,17 +333,13 @@ impl Raster {
             && self.done[..n - 1] == strokes[..n - 1]
             && !self.done[n - 1].continues(&strokes[n - 1]);
         if redone {
-            self.data.copy_from_slice(&self.base);
-            if self.cut.len() == self.cut_base.len() {
-                self.cut.copy_from_slice(&self.cut_base);
-            }
+            self.unpaint();
             // The cut made by the stroke's old self alone, and the new
             // one makes none: no cut, as painting from nothing gives.
             if strokes[n - 1].op != Op::Subtract && self.cut_base.iter().all(|&t| t == 0) {
                 self.cut.clear();
                 self.cut_base.clear();
             }
-            self.cover.fill(0);
             self.carry = 0.0;
             if !strokes[n - 1].points.is_empty() {
                 self.stamp_from(&strokes[n - 1], 0);
@@ -330,6 +355,7 @@ impl Raster {
             self.data.fill(0);
             self.base.fill(0);
             self.cover.fill(0);
+            self.touched = None;
             self.cut.clear();
             self.cut_base.clear();
             self.done.clear();
@@ -347,9 +373,7 @@ impl Raster {
         }
         for stroke in &strokes[n..] {
             // The stroke before it is finished.
-            self.base.copy_from_slice(&self.data);
-            self.cut_base.copy_from_slice(&self.cut);
-            self.cover.fill(0);
+            self.finish();
             self.carry = 0.0;
             if !stroke.points.is_empty() {
                 self.stamp_from(stroke, 0);
@@ -363,9 +387,73 @@ impl Raster {
         changed
     }
 
+    /// The planes a stroke is painted with, made for a raster that came
+    /// without them ([`Self::from_data`]): the finished strokes are what
+    /// it shows, and nothing is under way.
+    fn planes(&mut self) {
+        if self.base.len() != self.data.len() {
+            self.base = self.data.clone();
+            self.cover = vec![0; self.data.len()];
+            self.touched = None;
+        }
+    }
+
+    /// Each row of the texels the stroke under way reached, as a range
+    /// of the planes.
+    fn touched_rows(&self) -> impl Iterator<Item = std::ops::Range<usize>> + use<> {
+        let w = self.width;
+        let [x0, y0, x1, y1] = self.touched.unwrap_or([0; 4]);
+        (y0..y1).map(move |y| y * w + x0..y * w + x1)
+    }
+
+    /// The stroke under way is finished: what is shown is the finished
+    /// strokes, and nothing is under way.
+    fn finish(&mut self) {
+        if UNOPTIMIZED.load(Ordering::Relaxed) {
+            if self.base.len() == self.data.len() {
+                self.base.copy_from_slice(&self.data);
+                self.cover.fill(0);
+            }
+            self.cut_base.copy_from_slice(&self.cut);
+        } else {
+            for row in self.touched_rows() {
+                self.base[row.clone()].copy_from_slice(&self.data[row.clone()]);
+                self.cover[row.clone()].fill(0);
+                if !self.cut.is_empty() {
+                    self.cut_base[row.clone()].copy_from_slice(&self.cut[row]);
+                }
+            }
+        }
+        self.touched = None;
+    }
+
+    /// The stroke under way is taken off again: what is shown is the
+    /// finished strokes, and nothing is under way.
+    fn unpaint(&mut self) {
+        if UNOPTIMIZED.load(Ordering::Relaxed) {
+            if self.base.len() == self.data.len() {
+                self.data.copy_from_slice(&self.base);
+                self.cover.fill(0);
+            }
+            if self.cut.len() == self.cut_base.len() {
+                self.cut.copy_from_slice(&self.cut_base);
+            }
+        } else {
+            for row in self.touched_rows() {
+                self.data[row.clone()].copy_from_slice(&self.base[row.clone()]);
+                self.cover[row.clone()].fill(0);
+                if !self.cut.is_empty() {
+                    self.cut[row.clone()].copy_from_slice(&self.cut_base[row]);
+                }
+            }
+        }
+        self.touched = None;
+    }
+
     /// Stamp the stroke's points from index `from`, along its line at
     /// a sixth of the radius, carrying the spacing across the points.
     fn stamp_from(&mut self, stroke: &Stroke, from: usize) {
+        self.planes();
         // The first cut makes the plane; only a Subtract adds to it.
         if stroke.op == Op::Subtract && self.cut.is_empty() {
             self.cut = vec![0; self.data.len()];
@@ -376,8 +464,10 @@ impl Raster {
         let (w, h, aspect) = (self.width as f32, self.height as f32, self.aspect);
         let px = move |p: Pos| (p[0] * w, p[1] / aspect * h);
         let p = &stroke.points;
+        // Where each disc goes, in the stroke's order.
+        let mut discs = Vec::new();
         if from == 0 {
-            self.stamp(px(p[0]), radius, stroke);
+            discs.push(px(p[0]));
             self.carry = spacing;
         }
         for j in from.max(1)..p.len() {
@@ -386,10 +476,117 @@ impl Raster {
             let len = (dx * dx + dy * dy).sqrt();
             let mut t = self.carry;
             while t <= len {
-                self.stamp((a.0 + dx * t / len, a.1 + dy * t / len), radius, stroke);
+                discs.push((a.0 + dx * t / len, a.1 + dy * t / len));
                 t += spacing;
             }
             self.carry = t - len;
+        }
+        for &c in &discs {
+            let [x0, y0, x1, y1] = self.reach(c, radius);
+            if x0 < x1 && y0 < y1 {
+                let t = self.touched.unwrap_or([x0, y0, x1, y1]);
+                self.touched = Some([t[0].min(x0), t[1].min(y0), t[2].max(x1), t[3].max(y1)]);
+            }
+        }
+        if discs.len() < ROWS_APART_FROM || UNOPTIMIZED.load(Ordering::Relaxed) {
+            for c in discs {
+                self.stamp(c, radius, stroke);
+            }
+        } else {
+            self.stamp_rows(&discs, radius, stroke);
+        }
+    }
+
+    /// The texels a disc of `radius` at `c` can reach: columns then
+    /// rows, from and to.
+    fn reach(&self, c: (f32, f32), radius: f32) -> [usize; 4] {
+        [
+            ((c.0 - radius).floor().max(0.0)) as usize,
+            ((c.1 - radius).floor().max(0.0)) as usize,
+            ((c.0 + radius).ceil().max(0.0) as usize).min(self.width),
+            ((c.1 + radius).ceil().max(0.0) as usize).min(self.height),
+        ]
+    }
+
+    /// The stroke's `discs` stamped as [`Self::stamp`] stamps each, a
+    /// row of the raster a thread: a texel's coverage is the most any
+    /// disc gave it and what it shows is made from that, so the discs
+    /// of a row are that row's own business, each texel taking them in
+    /// the stroke's order as it did. On a row, a disc is tried only
+    /// along the chord it can reach there, a texel to spare each side.
+    fn stamp_rows(&mut self, discs: &[(f32, f32)], radius: f32, stroke: &Stroke) {
+        let op = stroke.op;
+        let (feather, flow) = match op {
+            Op::Erase => (0.0, 1.0),
+            _ => (stroke.feather.clamp(0.0, 1.0), stroke.flow.clamp(0.0, 1.0)),
+        };
+        let reaches: Vec<[usize; 4]> = discs.iter().map(|&c| self.reach(c, radius)).collect();
+        let from = reaches.iter().map(|r| r[1]).min().unwrap_or(0);
+        let to = reaches.iter().map(|r| r[3]).max().unwrap_or(0);
+        if from >= to {
+            return;
+        }
+        let w = self.width;
+        let rows = from * w..to * w;
+        let row = |y: usize,
+                   data: &mut [u8],
+                   cover: &mut [u8],
+                   base: &[u8],
+                   mut cut: Option<(&mut [u8], &[u8])>| {
+            let fy = y as f32 + 0.5;
+            for (c, r) in discs.iter().zip(&reaches) {
+                if y < r[1] || y >= r[3] {
+                    continue;
+                }
+                let dy = fy - c.1;
+                // Past this the disc is more than a texel away: `d`
+                // below is over one there, and the texel is left.
+                let half = (radius * radius - dy * dy).max(0.0).sqrt() + 1.5;
+                let x0 = ((c.0 - half).floor().max(0.0) as usize).max(r[0]);
+                let x1 = ((c.0 + half).ceil().max(0.0) as usize).min(r[2]);
+                for x in x0..x1 {
+                    let dx = x as f32 + 0.5 - c.0;
+                    let d = (dx * dx + dy * dy).sqrt() / radius;
+                    let s = 1.0 - smoothstep(1.0 - feather, 1.0, d);
+                    if s <= 0.0 {
+                        continue;
+                    }
+                    let s = (s * 255.0).round() as u8;
+                    if s <= cover[x] {
+                        continue;
+                    }
+                    cover[x] = s;
+                    let (b, k) = (base[x] as f32 / 255.0, s as f32 / 255.0 * flow);
+                    let shown = match op {
+                        Op::Add => b + k * (1.0 - b),
+                        Op::Subtract | Op::Erase | Op::Lift => b * (1.0 - k),
+                    };
+                    data[x] = (shown * 255.0).round() as u8;
+                    if let Some((cut, cut_base)) = cut.as_mut() {
+                        let was = cut_base[x] as f32 / 255.0;
+                        let now = match op {
+                            Op::Subtract => was + k * (1.0 - was),
+                            Op::Add | Op::Erase | Op::Lift => was * (1.0 - k),
+                        };
+                        cut[x] = (now * 255.0).round() as u8;
+                    }
+                }
+            }
+        };
+        let planes = self.data[rows.clone()]
+            .par_chunks_mut(w)
+            .zip(self.cover[rows.clone()].par_chunks_mut(w))
+            .zip(self.base[rows.clone()].par_chunks(w))
+            .enumerate();
+        if self.cut.is_empty() {
+            planes.for_each(|(i, ((data, cover), base))| row(from + i, data, cover, base, None));
+        } else {
+            planes
+                .zip(self.cut[rows.clone()].par_chunks_mut(w))
+                .zip(self.cut_base[rows].par_chunks(w))
+                .for_each(|(((i, ((data, cover), base)), cut), cut_base)| {
+                    row(from + i, data, cover, base, Some((cut, cut_base)))
+                });
         }
     }
 
@@ -405,10 +602,7 @@ impl Raster {
             Op::Erase => (0.0, 1.0),
             _ => (stroke.feather.clamp(0.0, 1.0), stroke.flow.clamp(0.0, 1.0)),
         };
-        let x0 = ((c.0 - radius).floor().max(0.0)) as usize;
-        let y0 = ((c.1 - radius).floor().max(0.0)) as usize;
-        let x1 = ((c.0 + radius).ceil().max(0.0) as usize).min(self.width);
-        let y1 = ((c.1 + radius).ceil().max(0.0) as usize).min(self.height);
+        let [x0, y0, x1, y1] = self.reach(c, radius);
         for y in y0..y1 {
             let dy = y as f32 + 0.5 - c.1;
             for x in x0..x1 {
@@ -807,5 +1001,103 @@ mod tests {
         assert!(step.update(&[a.clone(), line([0.4, 0.2])]));
         let whole = Raster::of(&[a.clone(), line([0.4, 0.2])], aspect);
         assert_eq!(step.data(), whole.data());
+    }
+
+    /// Strokes of every kind crossing one another, long enough to be
+    /// painted a row a thread.
+    fn crossing() -> Vec<Stroke> {
+        let line = |op: Op, radius: f32, feather: f32, flow: f32, k: usize| {
+            let mut s = Stroke::new(op, radius, feather, flow);
+            s.points = (0..24)
+                .map(|i| {
+                    let t = i as f32 / 23.0;
+                    let v = 0.1 + 0.07 * k as f32 + 0.05 * (t * 9.0 + k as f32).sin();
+                    // Off the raster at both ends, and past its foot.
+                    [-0.05 + 1.1 * t, v]
+                })
+                .collect();
+            s
+        };
+        vec![
+            line(Op::Add, 0.03, 0.5, 1.0, 0),
+            line(Op::Add, 0.06, 0.2, 0.4, 3),
+            line(Op::Subtract, 0.04, 0.7, 0.8, 1),
+            line(Op::Add, 0.002, 1.0, 0.3, 2),
+            line(Op::Erase, 0.03, 0.5, 0.5, 4),
+            line(Op::Lift, 0.05, 0.3, 0.6, 5),
+            dab([0.5, 0.3], 0.1, 0.0, 1.0, Op::Subtract),
+            line(Op::Add, 0.08, 1.0, 0.9, 9),
+        ]
+    }
+
+    /// What a raster holds, every plane of it.
+    fn planes_of(r: &Raster) -> (&[u8], Option<&[u8]>) {
+        (r.data(), r.cut())
+    }
+
+    /// A raster painted a row a thread, its strokes finished over the
+    /// texels they reached alone, is the raster painted a disc at a
+    /// time with its planes copied whole: at once, a point at a time,
+    /// a stroke replaced, and a stroke undone.
+    #[test]
+    fn rows_apart_paint_what_a_disc_at_a_time_painted() {
+        let aspect = 0.6;
+        let strokes = crossing();
+        let paint = |was: bool| {
+            unoptimized(was);
+            let whole = Raster::of(&strokes, aspect);
+            // A point at a time, then the last stroke moved and one undone.
+            let mut step = Raster::new(aspect);
+            for n in 1..=strokes.len() {
+                for points in 1..=strokes[n - 1].points.len() {
+                    let mut so_far = strokes[..n].to_vec();
+                    so_far[n - 1].points.truncate(points);
+                    step.update(&so_far);
+                }
+            }
+            let mut moved = strokes.clone();
+            moved.last_mut().unwrap().points[5] = [0.4, 0.5];
+            let mut again = whole.clone();
+            again.update(&moved);
+            let mut undone = again.clone();
+            undone.update(&moved[..moved.len() - 1]);
+            unoptimized(false);
+            (whole, step, again, undone)
+        };
+        let (now, was) = (paint(false), paint(true));
+        assert_eq!(planes_of(&now.0), planes_of(&was.0), "at once");
+        assert_eq!(planes_of(&now.1), planes_of(&was.1), "a point at a time");
+        assert_eq!(planes_of(&now.2), planes_of(&was.2), "a stroke replaced");
+        assert_eq!(planes_of(&now.3), planes_of(&was.3), "a stroke undone");
+        assert_eq!(planes_of(&now.0), planes_of(&now.1), "at once and in steps");
+        assert!(now.0.cut().is_some());
+        assert!(now.0.data().iter().any(|&t| t > 0));
+    }
+
+    /// A raster made elsewhere takes a stroke as one that held its
+    /// planes from the start did: they are made when the stroke lands.
+    #[test]
+    fn a_raster_from_data_takes_a_stroke() {
+        let aspect = 0.5;
+        let h = raster_height(RASTER_WIDTH, aspect);
+        let data: Vec<u8> = (0..RASTER_WIDTH * h).map(|i| (i % 251) as u8).collect();
+        let mut r = Raster::from_data(aspect, RASTER_WIDTH, data.clone());
+        assert_eq!(r.at(0.3, 0.2), {
+            let mut held = Raster::new(aspect);
+            held.data = data.clone();
+            held.at(0.3, 0.2)
+        });
+        let strokes = crossing();
+        r.update(&strokes[..2]);
+        // The strokes over the data: an Add's own map on each texel.
+        let alone = Raster::of(&strokes[..2], aspect);
+        assert!(r.data().iter().zip(&data).all(|(now, was)| now >= was));
+        assert!(
+            r.data()
+                .iter()
+                .zip(alone.data())
+                .zip(&data)
+                .all(|((now, paint), was)| *paint > 0 || now == was)
+        );
     }
 }
