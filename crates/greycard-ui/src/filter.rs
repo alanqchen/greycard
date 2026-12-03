@@ -306,6 +306,8 @@ pub fn facet_caption(facet: Facet) -> &'static str {
         Facet::Date => marked::tr!("Date"),
         // Filter bar: a facet's chip
         Facet::Keyword => marked::tr!("Keyword"),
+        // Filter bar: a facet's chip, whether the photo has a GPS position
+        Facet::Location => marked::tr!("Location"),
     }
 }
 
@@ -348,6 +350,10 @@ pub fn facet_chip_text(facet: Facet, label: &str) -> String {
         // Filter bar: the kind chip for raws
         Facet::Kind if label == greycard_library::filter::RAW => tr!("Raw"),
         Facet::Kind => label.to_uppercase(),
+        // Filter bar: the Location chip for photos with a GPS position
+        Facet::Location if label == "yes" => tr!("Has position"),
+        // Filter bar: the Location chip for photos without one
+        Facet::Location => tr!("No position"),
         _ => label.to_string(),
     }
 }
@@ -1012,6 +1018,11 @@ impl Filter {
                 Facet::Focal => format!("{said} mm"),
                 Facet::Date => tr!("taken {}", said),
                 Facet::Keyword => tr!("keyword {}", said),
+                Facet::Location => join(
+                    values
+                        .iter()
+                        .map(|v| facet_chip_text(Facet::Location, v).to_lowercase()),
+                ),
             };
             parts.push(if not { tr!("not {}", asked) } else { asked });
         }

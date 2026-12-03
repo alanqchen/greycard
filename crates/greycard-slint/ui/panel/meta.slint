@@ -458,7 +458,8 @@ export component MetaSection inherits Section {
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
-    // Collapsible Location sub-group (Location, City, State / Province, Country).
+    // Collapsible Location sub-group (Location, City, State / Province,
+    // Country, GPS).
     Rectangle { height: 1px; background: Theme.border; }
     DisclosureHeader {
         label: @tr("Location");
@@ -491,6 +492,11 @@ export component MetaSection inherits Section {
         enabled: root.frame-meta-on;
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
+        focus-keys => { root.focus-keys(); }
+    }    // Where the camera's GPS says it was taken: read only here.
+    if root.location-open && root.meta-fields.length > 9: MetaRow {
+        field: root.meta-fields[9];
+        enabled: root.frame-meta-on;
         focus-keys => { root.focus-keys(); }
     }
 }

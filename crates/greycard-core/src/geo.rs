@@ -1,0 +1,188 @@
+//! Where a frame was taken: the position a camera's GPS wrote into its
+//! EXIF, in signed decimal degrees (WGS 84, as EXIF's GPS directory
+//! has it), with the altitude when it said one.
+
+use rawler::exif::ExifGPS;
+use rawler::formats::tiff::Rational;
+
+/// A position on the earth: latitude north positive, longitude east
+/// positive, altitude in metres above sea level.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Gps {
+    pub lat: f64,
+    pub lon: f64,
+    pub alt: Option<f64>,
+}
+
+impl Gps {
+    /// A position, if `lat` and `lon` are on the earth.
+    pub fn new(lat: f64, lon: f64, alt: Option<f64>) -> Option<Gps> {
+        let on_earth = lat.is_finite()
+            && lon.is_finite()
+            && (-90.0..=90.0).contains(&lat)
+            && (-180.0..=180.0).contains(&lon);
+        on_earth.then(|| Gps {
+            lat,
+            lon,
+            alt: alt.filter(|a| a.is_finite()),
+        })
+    }
+
+    /// The position a file's GPS directory gives, or `None` when it
+    /// gives none worth keeping.
+    ///
+    /// A directory marked void (`GPSStatus` "V", a receiver with no
+    /// fix that still wrote its last numbers) gives none, and so does
+    /// one at exactly 0° 0′ 0″ both ways: bodies with GPS switched off
+    /// fill the directory with zeros, and nobody's photos are from the
+    /// middle of the Gulf of Guinea. A missing reference reads as
+    /// north or east, as exiftool reads it.
+    pub fn from_exif(gps: &ExifGPS) -> Option<Gps> {
+        if gps.gps_status.as_deref().map(str::trim) == Some("V") {
+            return None;
+        }
+        let lat = degrees(gps.gps_latitude.as_ref()?)?;
+        let lon = degrees(gps.gps_longitude.as_ref()?)?;
+        if lat == 0.0 && lon == 0.0 {
+            return None;
+        }
+        let lat = if is_ref(&gps.gps_latitude_ref, 'S') {
+            -lat
+        } else {
+            lat
+        };
+        let lon = if is_ref(&gps.gps_longitude_ref, 'W') {
+            -lon
+        } else {
+            lon
+        };
+        let alt = gps.gps_altitude.as_ref().and_then(ratio).map(|a| {
+            // Reference 1 is below sea level; anything else above.
+            if gps.gps_altitude_ref == Some(1) {
+                -a
+            } else {
+                a
+            }
+        });
+        Gps::new(lat, lon, alt)
+    }
+}
+
+/// Degrees, minutes and seconds as EXIF writes them, three rationals,
+/// as decimal degrees. A part written as 0/0 (some bodies' way of
+/// leaving the seconds out) counts as zero; any other zero
+/// denominator, or minutes or seconds of 60 or more, makes it none.
+fn degrees(dms: &[Rational; 3]) -> Option<f64> {
+    let part = |r: &Rational| match (r.n, r.d) {
+        (0, 0) => Some(0.0),
+        _ => ratio(r),
+    };
+    let (d, m, s) = (part(&dms[0])?, part(&dms[1])?, part(&dms[2])?);
+    if m >= 60.0 || s >= 60.0 {
+        return None;
+    }
+    Some(d + m / 60.0 + s / 3600.0)
+}
+
+fn ratio(r: &Rational) -> Option<f64> {
+    (r.d != 0).then(|| f64::from(r.n) / f64::from(r.d))
+}
+
+fn is_ref(r: &Option<String>, letter: char) -> bool {
+    r.as_deref()
+        .and_then(|s| s.trim().chars().next())
+        .is_some_and(|c| c.eq_ignore_ascii_case(&letter))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn r(n: u32, d: u32) -> Rational {
+        Rational::new(n, d)
+    }
+
+    fn seattle() -> ExifGPS {
+        ExifGPS {
+            gps_latitude_ref: Some("N".into()),
+            gps_latitude: Some([r(47, 1), r(39, 1), r(1908, 100)]),
+            gps_longitude_ref: Some("W".into()),
+            gps_longitude: Some([r(122, 1), r(18, 1), r(1260, 100)]),
+            gps_altitude_ref: Some(0),
+            gps_altitude: Some(r(56, 1)),
+            ..ExifGPS::default()
+        }
+    }
+
+    #[test]
+    fn degrees_minutes_seconds_become_signed_degrees() {
+        let g = Gps::from_exif(&seattle()).unwrap();
+        assert!((g.lat - 47.6553).abs() < 1e-6, "{}", g.lat);
+        assert!((g.lon + 122.3035).abs() < 1e-6, "{}", g.lon);
+        assert_eq!(g.alt, Some(56.0));
+    }
+
+    #[test]
+    fn south_west_and_below_sea_level_are_negative() {
+        let mut e = seattle();
+        e.gps_latitude_ref = Some("S".into());
+        e.gps_longitude_ref = Some("e".into());
+        e.gps_altitude_ref = Some(1);
+        let g = Gps::from_exif(&e).unwrap();
+        assert!(g.lat < 0.0 && g.lon > 0.0);
+        assert_eq!(g.alt, Some(-56.0));
+    }
+
+    #[test]
+    fn a_missing_reference_reads_as_north_and_east() {
+        let mut e = seattle();
+        e.gps_latitude_ref = None;
+        e.gps_longitude_ref = Some(String::new());
+        let g = Gps::from_exif(&e).unwrap();
+        assert!(g.lat > 0.0 && g.lon > 0.0);
+    }
+
+    #[test]
+    fn decimal_minutes_with_seconds_left_out() {
+        let mut e = seattle();
+        // 47° 39.318′, seconds 0/0.
+        e.gps_latitude = Some([r(47, 1), r(39318, 1000), r(0, 0)]);
+        let g = Gps::from_exif(&e).unwrap();
+        assert!((g.lat - 47.6553).abs() < 1e-6, "{}", g.lat);
+    }
+
+    #[test]
+    fn zeros_void_and_nonsense_are_no_position() {
+        let mut zeros = seattle();
+        zeros.gps_latitude = Some([r(0, 1), r(0, 1), r(0, 1)]);
+        zeros.gps_longitude = Some([r(0, 1), r(0, 1), r(0, 1)]);
+        assert_eq!(Gps::from_exif(&zeros), None);
+
+        let mut void = seattle();
+        void.gps_status = Some("V".into());
+        assert_eq!(Gps::from_exif(&void), None);
+
+        let mut cut = seattle();
+        cut.gps_longitude = None;
+        assert_eq!(Gps::from_exif(&cut), None);
+
+        let mut bad = seattle();
+        bad.gps_latitude = Some([r(47, 1), r(39, 0), r(0, 1)]);
+        assert_eq!(Gps::from_exif(&bad), None);
+
+        let mut over = seattle();
+        over.gps_latitude = Some([r(91, 1), r(0, 1), r(0, 1)]);
+        assert_eq!(Gps::from_exif(&over), None);
+
+        let mut minutes = seattle();
+        minutes.gps_latitude = Some([r(47, 1), r(60, 1), r(0, 1)]);
+        assert_eq!(Gps::from_exif(&minutes), None);
+    }
+
+    #[test]
+    fn an_altitude_with_no_denominator_is_left_out() {
+        let mut e = seattle();
+        e.gps_altitude = Some(r(56, 0));
+        assert_eq!(Gps::from_exif(&e).unwrap().alt, None);
+    }
+}

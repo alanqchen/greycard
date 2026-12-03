@@ -77,6 +77,56 @@ struct Word {
     count: usize,
 }
 
+/// The chosen files' position as METADATA's GPS row says it: their
+/// one position, Mixed when they differ (some with none among them),
+/// and nothing when none has one or the index could not be asked.
+fn gps_shared(st: &State, files: &[usize]) -> (String, bool) {
+    let ids: Vec<Option<i64>> = files
+        .iter()
+        .map(|&f| st.views.index_ids.get(f).copied().flatten())
+        .collect();
+    let known: Vec<i64> = ids.iter().flatten().copied().collect();
+    let Some(found) = st
+        .views
+        .index_reader
+        .as_ref()
+        .filter(|_| !known.is_empty())
+        .and_then(|r| r.gps_of(&known).ok())
+    else {
+        return (String::new(), false);
+    };
+    let mut said: Option<String> = None;
+    for id in &ids {
+        let words = id
+            .and_then(|id| found.get(&id))
+            .map(|g| gps_words(*g))
+            .unwrap_or_default();
+        match &said {
+            None => said = Some(words),
+            Some(s) if *s != words => return (String::new(), true),
+            Some(_) => {}
+        }
+    }
+    (said.unwrap_or_default(), false)
+}
+
+/// A position in the words METADATA shows it in: degrees to four
+/// places (about 10 m) with the hemisphere, and the altitude when
+/// there is one, `47.6553° N, 122.3035° W · 56 m`.
+pub(crate) fn gps_words(g: greycard_core::geo::Gps) -> String {
+    let hemi = |v: f64, pos: &str, neg: &str| {
+        // Rounded first, so -0.00001 is 0.0000° N and not S.
+        let r = (v * 1e4).round() / 1e4;
+        let side = if r < 0.0 { neg } else { pos };
+        format!("{:.4}° {side}", r.abs())
+    };
+    let mut words = format!("{}, {}", hemi(g.lat, "N", "S"), hemi(g.lon, "E", "W"));
+    if let Some(alt) = g.alt {
+        words.push_str(&format!(" · {} m", alt.round() as i64));
+    }
+    words
+}
+
 /// Put the selection's title and keywords on the window, for the
 /// METADATA section. The keywords are every frame's, read or standing
 /// in, since a row carries them; the title is only the frames' whose
@@ -192,6 +242,8 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
             shared_of(&|m| m.country.clone()),
             true,
         ),
+        // METADATA: where the camera's GPS says the photo was taken
+        row("gps", crate::tr!("GPS"), gps_shared(st, &files), false),
     ];
     let mixed_rows: HashSet<String> = fields
         .iter()
@@ -697,6 +749,19 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_position_in_words() {
+        use greycard_core::geo::Gps;
+        let g = |lat, lon, alt| gps_words(Gps::new(lat, lon, alt).unwrap());
+        assert_eq!(
+            g(47.65530001, -122.3035, Some(55.6)),
+            "47.6553° N, 122.3035° W · 56 m"
+        );
+        assert_eq!(g(-33.85, 151.2, None), "33.8500° S, 151.2000° E");
+        assert_eq!(g(-0.00001, 0.00004, None), "0.0000° N, 0.0000° E");
+        assert_eq!(g(10.0, 20.0, Some(-12.4)), "10.0000° N, 20.0000° E · -12 m");
+    }
     use crate::panel::browser::show_set;
     use crate::testing::{self, folder, press, state_for, type_text, window};
     use slint::platform::Key;
