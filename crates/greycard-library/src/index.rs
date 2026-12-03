@@ -3582,6 +3582,14 @@ fn read_mosaic(path: &Path) -> Option<FileMosaic> {
 /// alone (a raw's head and tail, a picture's EXIF block); `None` for a
 /// file that says none or would not read, which is then not read
 /// again until it changes.
+/// A file's position, read from its EXIF (a raw's ends, or a
+/// picture's): for a file the index has no row for, such as one in a
+/// folder opened outside the library's roots. `None` for none, or a
+/// file that will not read.
+pub fn gps_of_path(path: &Path) -> Option<Gps> {
+    read_gps(path)
+}
+
 fn read_gps(path: &Path) -> Option<Gps> {
     disk_call();
     let probed = std::panic::catch_unwind(|| {

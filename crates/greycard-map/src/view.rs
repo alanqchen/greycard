@@ -198,6 +198,20 @@ impl MapView {
         load(&self.map, style, palette, mix)
     }
 
+    /// [`set_style`](Self::set_style) on a thread of its own, since a
+    /// host's style document is fetched first: `done` is called there
+    /// with how it went.
+    pub fn load_style(
+        &self,
+        style: Style,
+        palette: Palette,
+        mix: bool,
+        done: impl FnOnce(Result<()>) + Send + 'static,
+    ) {
+        let map = self.map.clone();
+        std::thread::spawn(move || done(load(&map, &style, &palette, mix)));
+    }
+
     /// The frames the map shows, replacing those it showed.
     pub fn set_pins(&self, pins: &[Pin]) -> Result<()> {
         self.map

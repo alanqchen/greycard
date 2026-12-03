@@ -408,29 +408,14 @@ fn over_imagery(mut layer: Value) -> Value {
     layer
 }
 
-/// `style` (a host's, as loaded) with the base under its layers where
-/// the provider allows mixing, and the frames over them.
+/// `style` (a host's, as loaded) with the frames over its layers. The
+/// base is not added under it: the host draws its own land, and the
+/// base's 1:110m coast would show through theirs where the two differ.
+/// `mix` is whether another's layers may sit with the host's at all;
+/// the frames are ours and not a map, so they always do.
 pub fn with_ours(style: &Value, palette: &Palette, mix: bool) -> Value {
+    let _ = mix;
     let mut style = style.clone();
-    if mix {
-        if let Some(sources) = style.get_mut("sources").and_then(Value::as_object_mut) {
-            for (k, v) in base_sources() {
-                sources.entry(k).or_insert(v);
-            }
-        }
-        if let Some(layers) = style.get_mut("layers").and_then(Value::as_array_mut) {
-            // Over the host's background, under everything else.
-            let at = layers
-                .iter()
-                .position(|l| l.get("type").and_then(Value::as_str) != Some("background"))
-                .unwrap_or(layers.len());
-            let base: Vec<Value> = base_layers(palette)
-                .into_iter()
-                .filter(|l| l.get("type").and_then(Value::as_str) != Some("background"))
-                .collect();
-            layers.splice(at..at, base);
-        }
-    }
     crate::style::with_frames(&mut style, palette, &[]);
     style
 }
@@ -556,7 +541,7 @@ mod tests {
     }
 
     #[test]
-    fn ours_go_over_a_hosts_background_and_the_frames_on_top() {
+    fn only_the_frames_go_over_a_hosts_style() {
         let host = json!({
             "version": 8,
             "sources": {},
@@ -565,13 +550,8 @@ mod tests {
                 { "id": "water", "type": "fill", "source": "x" },
             ],
         });
-        let mixed = with_ours(&host, &Palette::DARK, true);
-        let mixed_ids = ids(&mixed);
-        assert_eq!(mixed_ids.first().unwrap(), "background");
-        assert_eq!(mixed_ids.last().unwrap(), PINS);
-        assert!(mixed_ids.iter().any(|i| i == "gc-land"));
-        // Not with a host that forbids another map beside its own.
-        let alone = with_ours(&host, &Palette::DARK, false);
-        assert_eq!(ids(&alone), ["background", "water", CLUSTERS, PINS]);
+        let ours = with_ours(&host, &Palette::DARK, true);
+        assert_eq!(ids(&ours), ["background", "water", CLUSTERS, PINS]);
+        assert!(ours["sources"]["gc-land"].is_null());
     }
 }
