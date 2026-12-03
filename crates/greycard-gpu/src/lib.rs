@@ -341,6 +341,10 @@ pub struct Context {
     /// were made faster
     /// ([`Context::use_unoptimized_demosaic_kernels`]).
     demosaic_unoptimized: std::sync::atomic::AtomicBool,
+    /// Whether the sharpen runs its iterations as they were before
+    /// they were made faster
+    /// ([`Context::use_unoptimized_sharpen_kernels`]).
+    sharpen_unoptimized: std::sync::atomic::AtomicBool,
     /// At most this many rows of tiles an AMaZE batch for the dual,
     /// where not zero: for the tests
     /// ([`Context::limit_amaze_dual_batches`]).
@@ -445,6 +449,7 @@ impl Context {
             demosaic_rows: std::sync::atomic::AtomicUsize::new(0),
             demosaic_frame_rows: std::sync::atomic::AtomicUsize::new(0),
             demosaic_unoptimized: std::sync::atomic::AtomicBool::new(false),
+            sharpen_unoptimized: std::sync::atomic::AtomicBool::new(false),
             amaze_dual_tile_rows: std::sync::atomic::AtomicUsize::new(0),
             demosaic_traffic: Default::default(),
             lost: Arc::new(AtomicBool::new(false)),

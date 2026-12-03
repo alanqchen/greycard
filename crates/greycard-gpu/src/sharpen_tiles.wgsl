@@ -261,19 +261,12 @@ fn stop_floor(l: f32, b: f32) -> f32 {
 
 // After an iteration: a block whose estimate has dropped under its
 // floor anywhere stops here, its estimate committed as it is; a
-// workgroup a block.
-@compute @workgroup_size(32, 8, 1)
-fn check(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+// workgroup a block, which `wg_flag` says is still going.
+fn check_block(wid: vec3<u32>, lid: vec3<u32>) {
     let t = wid.z;
     let bps = blocks_per_side();
     let b = t * bps * bps + wid.y * bps + wid.x;
     let li = lid.y * 32u + lid.x;
-    if li == 0u {
-        wg_flag = settled[b];
-    }
-    if workgroupUniformLoad(&wg_flag) != 0u {
-        return;
-    }
     let tile = tile_of(t);
     let tx = wid.x * BLOCK + lid.x;
     var worst = bitcast<f32>(0x7f800000u);
@@ -310,6 +303,40 @@ fn check(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) li
         settled[b] = 1u;
         atomicSub(&left[t], 1u);
     }
+}
+
+@compute @workgroup_size(32, 8, 1)
+fn check(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+    let bps = blocks_per_side();
+    let b = wid.z * bps * bps + wid.y * bps + wid.x;
+    if lid.x == 0u && lid.y == 0u {
+        wg_flag = settled[b];
+    }
+    if workgroupUniformLoad(&wg_flag) != 0u {
+        return;
+    }
+    check_block(wid, lid);
+}
+
+// `check` for the one-pass iteration (`sharpen_iterate.wgsl`), which
+// marks in the second half of `settled` the blocks an estimate of may
+// be under its floor: only those are looked at, and they are decided
+// as `check` decides them. The marks are of the estimate an iteration
+// reads, so this follows the iteration after the one it checks, which
+// has left that estimate as it was.
+@compute @workgroup_size(32, 8, 1)
+fn check_marked(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+    let bps = blocks_per_side();
+    let b = wid.z * bps * bps + wid.y * bps + wid.x;
+    if lid.x == 0u && lid.y == 0u {
+        let mark = arrayLength(&settled) / 2u + b;
+        wg_flag = select(1u, 0u, settled[b] == 0u && settled[mark] != 0u);
+        settled[mark] = 0u;
+    }
+    if workgroupUniformLoad(&wg_flag) != 0u {
+        return;
+    }
+    check_block(wid, lid);
 }
 
 // After the last iteration: every block still going is committed.
