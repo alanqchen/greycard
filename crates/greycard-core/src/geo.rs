@@ -66,6 +66,36 @@ impl Gps {
         });
         Gps::new(lat, lon, alt)
     }
+
+    /// The GPS directory an export writes for this point: version
+    /// 2.2, degrees and minutes whole and seconds to a ten-thousandth
+    /// (about 3 mm), the altitude to the millimetre. Nothing else of a
+    /// camera's directory (its time, its heading) belongs to a point
+    /// set by hand.
+    pub fn to_exif(self) -> ExifGPS {
+        let dms = |v: f64| {
+            let tenths = (v.abs() * 3600.0 * 10_000.0).round() as u64;
+            let (d, rest) = (tenths / 36_000_000, tenths % 36_000_000);
+            let (m, s) = (rest / 600_000, rest % 600_000);
+            [
+                Rational::new(d as u32, 1),
+                Rational::new(m as u32, 1),
+                Rational::new(s as u32, 10_000),
+            ]
+        };
+        ExifGPS {
+            gps_version_id: Some([2, 2, 0, 0]),
+            gps_latitude_ref: Some(if self.lat < 0.0 { "S" } else { "N" }.into()),
+            gps_latitude: Some(dms(self.lat)),
+            gps_longitude_ref: Some(if self.lon < 0.0 { "W" } else { "E" }.into()),
+            gps_longitude: Some(dms(self.lon)),
+            gps_altitude_ref: self.alt.map(|a| u8::from(a < 0.0)),
+            gps_altitude: self
+                .alt
+                .map(|a| Rational::new((a.abs() * 1000.0).round() as u32, 1000)),
+            ..ExifGPS::default()
+        }
+    }
 }
 
 /// Degrees, minutes and seconds as EXIF writes them, three rationals,
@@ -97,6 +127,21 @@ fn is_ref(r: &Option<String>, letter: char) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_point_written_as_exif_reads_back_as_itself() {
+        for at in [
+            Gps::new(47.6553, -122.3035, Some(56.0)).unwrap(),
+            Gps::new(-33.85, 151.2, Some(-12.5)).unwrap(),
+            Gps::new(0.0001, -0.0001, None).unwrap(),
+        ] {
+            let exif = at.to_exif();
+            let back = Gps::from_exif(&exif).unwrap();
+            assert!((back.lat - at.lat).abs() < 1e-7, "{at:?} {back:?}");
+            assert!((back.lon - at.lon).abs() < 1e-7, "{at:?} {back:?}");
+            assert_eq!(back.alt, at.alt);
+        }
+    }
 
     fn r(n: u32, d: u32) -> Rational {
         Rational::new(n, d)

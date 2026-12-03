@@ -2959,6 +2959,7 @@ mod tests {
             output: None,
             edit: None,
             rights: &NO_RIGHTS,
+            position: None,
         };
         let mut tiff = std::io::Cursor::new(Vec::new());
         crate::exif::write_rgb8_tiff_tagged(
@@ -3103,6 +3104,7 @@ mod tests {
             output: None,
             edit: None,
             rights: &NO_RIGHTS,
+            position: None,
         };
         let text = |ifd: &IFD, tag: ExifTag| {
             ifd.get_entry(tag)

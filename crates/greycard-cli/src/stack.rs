@@ -271,6 +271,7 @@ fn write_tiff(
         output: None,
         edit: None,
         rights: &greycard_core::exif::NO_RIGHTS,
+        position: None,
     };
     write_linear_tiff(&working, out_path, &provenance)
 }

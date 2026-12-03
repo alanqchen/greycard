@@ -3043,6 +3043,7 @@ export component App inherits Window {
     in-out property <bool> export-output-sharpened: false;
     /// What the file says of where it came from: All, No edit, None.
     in-out property <string> export-metadata: "All";
+    in-out property <bool> export-remove-location: false;
     /// The watermark: Off, Text or Image, and its settings; the size
     /// and the margin are percent of the export's long edge.
     in-out property <string> export-mark: "Off";
@@ -3087,6 +3088,7 @@ export component App inherits Window {
     changed export-subfolder => { root.export-sheet-changed(); }
     changed export-name => { root.export-sheet-changed(); }
     changed export-metadata => { root.export-sheet-changed(); }
+    changed export-remove-location => { root.export-sheet-changed(); }
     changed export-mark => { root.export-sheet-changed(); }
     changed export-mark-text => { root.export-sheet-changed(); }
     changed export-mark-image => { root.export-sheet-changed(); }
@@ -7694,6 +7696,7 @@ export component App inherits Window {
         sheet-opened => { root.export-sheet-opened(); }
         output-sharpened: root.export-output-sharpened;
         export-metadata <=> root.export-metadata;
+        export-remove-location <=> root.export-remove-location;
         export-mark <=> root.export-mark;
         export-mark-text <=> root.export-mark-text;
         export-mark-image-name <=> root.export-mark-image-name;

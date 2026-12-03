@@ -54,6 +54,7 @@ fn source(path: &Path) {
             output: None,
             edit: None,
             rights: &theirs,
+            position: None,
         }),
     )
     .unwrap();

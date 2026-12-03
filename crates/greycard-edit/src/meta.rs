@@ -272,6 +272,17 @@ impl Position {
         *self == Position::Camera
     }
 
+    /// This over the camera's GPS as an export takes it
+    /// (`greycard_core::exif::Provenance::position`): `None` the
+    /// camera's, `Some(None)` none, `Some(Some(at))` this point.
+    pub fn as_override(self) -> Option<Option<Gps>> {
+        match self {
+            Position::Camera => None,
+            Position::Set(at) => Some(Some(at)),
+            Position::Removed => Some(None),
+        }
+    }
+
     /// The position the frame has: this one's, else the camera's.
     pub fn over(self, camera: Option<Gps>) -> Option<Gps> {
         match self {

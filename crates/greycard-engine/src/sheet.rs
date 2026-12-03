@@ -54,6 +54,10 @@ pub struct Sheet {
     /// All, No edit or None.
     #[serde(rename = "export_metadata")]
     pub metadata: String,
+    /// The Metadata fold's Remove location (§759): no GPS in the file,
+    /// the camera's or one set by hand. Off unless asked.
+    #[serde(rename = "export_remove_location")]
+    pub remove_location: bool,
     /// Off, Text or Image.
     #[serde(rename = "export_mark")]
     pub mark: String,
@@ -102,6 +106,7 @@ impl Default for Sheet {
             subfolder: String::new(),
             name: NAME.into(),
             metadata: Metadata::default().name().into(),
+            remove_location: false,
             mark: MARK_OFF.into(),
             mark_text: String::new(),
             mark_image: String::new(),
@@ -152,6 +157,7 @@ impl Sheet {
             rights: export::Rights::default(),
             // Nor the sheet's: a file to look at is dithered.
             dither: defaults.dither,
+            remove_location: self.remove_location,
         }
     }
 

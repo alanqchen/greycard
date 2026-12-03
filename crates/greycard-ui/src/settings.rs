@@ -1474,6 +1474,7 @@ mod tests {
             border: true,
             border_width: 2.5,
             border_color: "Match".into(),
+            remove_location: false,
         };
         let mine = Settings {
             shared: Shared {

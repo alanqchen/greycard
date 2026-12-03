@@ -427,6 +427,7 @@ fn an_export_from_a_version_is_named_for_it() {
         seed_blend: false,
         out: named[1].0.clone(),
         moved_from: None,
+        position: Default::default(),
     };
     assert_eq!(crate::queue::label(&frame), "IMG_0000 (Warm)");
 }

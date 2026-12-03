@@ -84,6 +84,7 @@ pub fn write_frame_gps(
             output: None,
             edit: None,
             rights: &greycard_core::exif::NO_RIGHTS,
+            position: None,
         }),
     )
     .unwrap();

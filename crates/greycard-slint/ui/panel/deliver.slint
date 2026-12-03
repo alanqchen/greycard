@@ -174,6 +174,8 @@ export component ExportSheet inherits Rectangle {
     init => { root.sheet-opened(); }
     property <string> name-example: root.export-name-example(root.export-name, root.export-subfolder, root.export-format, root.file-name, root.frame-index, root.set-count, root.export-folder-turn);
     in-out property <string> export-metadata;
+    /// No GPS in the file, the camera's or one set by hand (§759).
+    in-out property <bool> export-remove-location;
     in-out property <string> export-mark;
     in-out property <string> export-mark-text;
     in-out property <string> export-mark-image-name;
@@ -482,6 +484,13 @@ export component ExportSheet inherits Rectangle {
                             metadata-words := Text { accessible-role: none; text: @tr("Metadata"); width: root.label-column; overflow: elide; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
                             // Export metadata: all, all but greycard's edit record, or none
                             Segmented { name: metadata-words.text; options: ["All", "No edit", "None"]; labels: [@tr("metadata" => "All"), @tr("No edit"), @tr("metadata" => "None")]; current <=> root.export-metadata; }
+                        }
+                        // Under None there is no location to leave out.
+                        Toggle {
+                            // Export metadata: leave out where the photo was taken
+                            label: @tr("Remove location");
+                            enabled: root.export-metadata != "None";
+                            checked <=> root.export-remove-location;
                         }
                         // Typed, every export goes into it beside each frame
                         // with no chooser; left empty, the chooser asks.
