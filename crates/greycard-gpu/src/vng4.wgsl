@@ -76,59 +76,50 @@ fn vng_green_at(x: i32, y: i32) -> f32 {
     let s34 = s(x + 1, y + 2);
     let s44 = s(x + 2, y + 2);
 //#vng_gradients
-    var lo = gval[0];
-    var hi = gval[0];
-    for (var g = 1u; g < 8u; g++) {
-        lo = min(lo, gval[g]);
-        hi = max(hi, gval[g]);
-    }
+    // The least and the greatest, a direction at a time: a loop over
+    // the eight is one the device's compiler will not write out.
+    let lo = min(min(min(g0, g1), min(g2, g3)), min(min(g4, g5), min(g6, g7)));
+    let hi = max(max(max(g0, g1), max(g2, g3)), max(max(g4, g5), max(g6, g7)));
     let thold = lo + hi * 0.5;
     let own = s22;
     let green = (fc4(x, y) & 1u) == 1u;
-    // Two steps on in each direction, in `CHOOD`'s order: the site's
-    // own color.
-    let two = array<f32, 8>(s00, s20, s40, s42, s44, s24, s04, s02);
-    // The green the reference reads at each neighbor: at a green site
-    // the other green, at a red or blue one the sum of the two.
-    var near: array<f32, 8>;
+    // What each direction adds where its gradient is under the
+    // threshold, in `CHOOD`'s order: the site's own color two steps on
+    // and the green the reference reads at the neighbor, which at a
+    // green site is the other green and at a red or blue one the sum
+    // of the two.
+    var acc = vec3<f32>(0.0);
     if green {
-        near = array<f32, 8>(
-            s11,
-            vng_pair(s11, s31),
-            s31,
-            vng_pair(s31, s33),
-            s33,
-            vng_pair(s13, s33),
-            s13,
-            vng_pair(s11, s13),
-        );
+        acc = vng_add(acc, g0 <= thold, own, s00, s11);
+        acc = vng_add(acc, g1 <= thold, own, s20, vng_pair(s11, s31));
+        acc = vng_add(acc, g2 <= thold, own, s40, s31);
+        acc = vng_add(acc, g3 <= thold, own, s42, vng_pair(s31, s33));
+        acc = vng_add(acc, g4 <= thold, own, s44, s33);
+        acc = vng_add(acc, g5 <= thold, own, s24, vng_pair(s13, s33));
+        acc = vng_add(acc, g6 <= thold, own, s04, s13);
+        acc = vng_add(acc, g7 <= thold, own, s02, vng_pair(s11, s13));
+        acc.x *= 0.5;
     } else {
-        near = array<f32, 8>(
-            pinned(vng_pair(s10, s12) + vng_pair(s01, s21)),
-            pinned(s21 + vng_quad(s10, s30, s12, s32)),
-            pinned(vng_pair(s30, s32) + vng_pair(s21, s41)),
-            pinned(s32 + vng_quad(s21, s41, s23, s43)),
-            pinned(vng_pair(s32, s34) + vng_pair(s23, s43)),
-            pinned(s23 + vng_quad(s12, s32, s14, s34)),
-            pinned(vng_pair(s12, s14) + vng_pair(s03, s23)),
-            pinned(s12 + vng_quad(s01, s21, s03, s23)),
-        );
+        acc = vng_add(acc, g0 <= thold, own, s00, pinned(vng_pair(s10, s12) + vng_pair(s01, s21)));
+        acc = vng_add(acc, g1 <= thold, own, s20, pinned(s21 + vng_quad(s10, s30, s12, s32)));
+        acc = vng_add(acc, g2 <= thold, own, s40, pinned(vng_pair(s30, s32) + vng_pair(s21, s41)));
+        acc = vng_add(acc, g3 <= thold, own, s42, pinned(s32 + vng_quad(s21, s41, s23, s43)));
+        acc = vng_add(acc, g4 <= thold, own, s44, pinned(vng_pair(s32, s34) + vng_pair(s23, s43)));
+        acc = vng_add(acc, g5 <= thold, own, s24, pinned(s23 + vng_quad(s12, s32, s14, s34)));
+        acc = vng_add(acc, g6 <= thold, own, s04, pinned(vng_pair(s12, s14) + vng_pair(s03, s23)));
+        acc = vng_add(acc, g7 <= thold, own, s02, pinned(s12 + vng_quad(s01, s21, s03, s23)));
     }
-    var sum0 = 0.0;
-    var sum1 = 0.0;
-    var num = 0u;
-    for (var g = 0u; g < 8u; g++) {
-        if gval[g] > thold {
-            continue;
-        }
-        sum0 = pinned(sum0 + pinned(own + two[g]));
-        sum1 = pinned(sum1 + near[g]);
-        num++;
+    return max(own + (acc.y - acc.x) / (2.0 * acc.z), 0.0);
+}
+
+// A direction's share of the sums where it is kept: the site's color
+// (`own` and the sample two steps on) into x, the green at the neighbor
+// into y, and one more direction into z.
+fn vng_add(acc: vec3<f32>, keep: bool, own: f32, two: f32, near: f32) -> vec3<f32> {
+    if !keep {
+        return acc;
     }
-    if green {
-        sum0 *= 0.5;
-    }
-    return max(own + (sum1 - sum0) / f32(2u * num), 0.0);
+    return vec3<f32>(pinned(acc.x + pinned(own + two)), pinned(acc.y + near), acc.z + 1.0);
 }
 
 // The green at every site, into `plane_c`: the gradients' where they

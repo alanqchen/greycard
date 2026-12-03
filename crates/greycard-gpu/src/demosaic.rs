@@ -207,7 +207,7 @@ fn source() -> String {
     [
         include_str!("demosaic.wgsl"),
         include_str!("rcd.wgsl"),
-        &include_str!("vng4.wgsl").replace("//#vng_gradients", &vng_gradients()),
+        &include_str!("vng4.wgsl").replace("//#vng_gradients", &vng_gradients(false)),
         include_str!("vng4_before.wgsl"),
         include_str!("dual.wgsl"),
     ]
@@ -219,7 +219,7 @@ fn source_of_pass_one() -> String {
     [
         include_str!("pass_one/demosaic.wgsl"),
         include_str!("pass_one/rcd.wgsl"),
-        &include_str!("pass_one/vng4.wgsl").replace("//#vng_gradients", &vng_gradients()),
+        &include_str!("pass_one/vng4.wgsl").replace("//#vng_gradients", &vng_gradients(true)),
         include_str!("pass_one/dual.wgsl"),
     ]
     .join("\n")
@@ -236,8 +236,9 @@ fn written_terms() -> Vec<vng4::GradientTerm> {
 
 /// VNG4's eight gradients as WGSL, for `vng_green_at`: a line a term
 /// over that kernel's samples, then each direction's sum of its terms
-/// in the reference's order.
-fn vng_gradients() -> String {
+/// in the reference's order, `g0` to `g7` (an array of them for the
+/// kernels of the first pass).
+fn vng_gradients(array: bool) -> String {
     use std::fmt::Write;
     let terms = written_terms();
     let sample = |(dy, dx): (i32, i32)| format!("s{}{}", dx + 2, dy + 2);
@@ -251,7 +252,9 @@ fn vng_gradients() -> String {
         }
         .expect("writing to a string");
     }
-    out.push_str("    let gval = array<f32, 8>(\n");
+    if array {
+        out.push_str("    let gval = array<f32, 8>(\n");
+    }
     for g in 0..8 {
         // Each addition pinned, so the sum is the reference's order.
         let sum = terms
@@ -261,9 +264,16 @@ fn vng_gradients() -> String {
             .map(|(k, _)| format!("t{k}"))
             .reduce(|sum, t| format!("pinned({sum} + {t})"))
             .expect("every direction has a term");
-        writeln!(out, "        {sum},").expect("writing to a string");
+        if array {
+            writeln!(out, "        {sum},")
+        } else {
+            writeln!(out, "    let g{g} = {sum};")
+        }
+        .expect("writing to a string");
     }
-    out.push_str("    );");
+    if array {
+        out.push_str("    );");
+    }
     out
 }
 

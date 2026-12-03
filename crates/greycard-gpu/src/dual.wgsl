@@ -6,7 +6,6 @@
 
 const L_SCALE: f32 = 327.68;
 const CONTRAST_SCALE: f32 = 0.0625 / 327.68;
-const BLUR_RADIUS: i32 = 6;
 
 // The cube root to the last bit or so: the power's estimate and a
 // Newton step.
@@ -82,8 +81,17 @@ fn dual_mask(@builtin(global_invocation_id) id: vec3<u32>) {
     plane_b[at(i32(id.x), i32(id.y))] = b;
 }
 
+// A tap's share of the mask's blur: the pair `k` either side, weighted,
+// onto the sum so far. Pinned, so that the sum is taken tap by tap in
+// the order written, as the loop it was took it.
+fn tap(acc: f32, k: u32, l: f32, r: f32) -> f32 {
+    return pinned(acc + consts[k] * (l + r));
+}
+
 // The mask's blur along the rows, `plane_b` into `plane_d`, the taps
-// clamped at the edges, in the reference's order.
+// clamped at the edges, in the reference's order: written out, a tap a
+// line, since a loop over them is one the device's compiler will not
+// write out.
 @compute @workgroup_size(16, 16)
 fn dual_blur_rows(@builtin(global_invocation_id) id: vec3<u32>) {
     if !inside(id) {
@@ -93,10 +101,12 @@ fn dual_blur_rows(@builtin(global_invocation_id) id: vec3<u32>) {
     let y = i32(id.y);
     let last = band_w() - 1;
     var acc = consts[0] * plane_b[at(x, y)];
-    for (var k = 1; k <= BLUR_RADIUS; k++) {
-        acc += consts[k] * (plane_b[at(clamp(x - k, 0, last), y)]
-            + plane_b[at(clamp(x + k, 0, last), y)]);
-    }
+    acc = tap(acc, 1u, plane_b[at(clamp(x - 1, 0, last), y)], plane_b[at(clamp(x + 1, 0, last), y)]);
+    acc = tap(acc, 2u, plane_b[at(clamp(x - 2, 0, last), y)], plane_b[at(clamp(x + 2, 0, last), y)]);
+    acc = tap(acc, 3u, plane_b[at(clamp(x - 3, 0, last), y)], plane_b[at(clamp(x + 3, 0, last), y)]);
+    acc = tap(acc, 4u, plane_b[at(clamp(x - 4, 0, last), y)], plane_b[at(clamp(x + 4, 0, last), y)]);
+    acc = tap(acc, 5u, plane_b[at(clamp(x - 5, 0, last), y)], plane_b[at(clamp(x + 5, 0, last), y)]);
+    acc = tap(acc, 6u, plane_b[at(clamp(x - 6, 0, last), y)], plane_b[at(clamp(x + 6, 0, last), y)]);
     plane_d[at(x, y)] = acc;
 }
 
@@ -110,9 +120,11 @@ fn dual_blur_columns(@builtin(global_invocation_id) id: vec3<u32>) {
     let y = i32(id.y);
     let last = band_h() - 1;
     var acc = consts[0] * plane_d[at(x, y)];
-    for (var k = 1; k <= BLUR_RADIUS; k++) {
-        acc += consts[k] * (plane_d[at(x, clamp(y - k, 0, last))]
-            + plane_d[at(x, clamp(y + k, 0, last))]);
-    }
+    acc = tap(acc, 1u, plane_d[at(x, clamp(y - 1, 0, last))], plane_d[at(x, clamp(y + 1, 0, last))]);
+    acc = tap(acc, 2u, plane_d[at(x, clamp(y - 2, 0, last))], plane_d[at(x, clamp(y + 2, 0, last))]);
+    acc = tap(acc, 3u, plane_d[at(x, clamp(y - 3, 0, last))], plane_d[at(x, clamp(y + 3, 0, last))]);
+    acc = tap(acc, 4u, plane_d[at(x, clamp(y - 4, 0, last))], plane_d[at(x, clamp(y + 4, 0, last))]);
+    acc = tap(acc, 5u, plane_d[at(x, clamp(y - 5, 0, last))], plane_d[at(x, clamp(y + 5, 0, last))]);
+    acc = tap(acc, 6u, plane_d[at(x, clamp(y - 6, 0, last))], plane_d[at(x, clamp(y + 6, 0, last))]);
     plane_b[at(x, y)] = acc;
 }
