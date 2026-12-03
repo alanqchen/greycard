@@ -248,15 +248,19 @@ fn the_detail_section_paced_is_itself() {
         clarity: 0.5,
         structure: 0.3,
     };
-    let out = paced_and_not(&ctx, "the local contrast", || {
-        let mut out = image.clone();
-        let stats = ctx
-            .local_contrast_image(&mut out, &options, 2.0)
-            .expect("runs");
-        (bits(&out.data), format!("{stats:?}"))
-    });
-    for paced in &out[1..] {
-        assert!(*paced == out[0], "the local contrast");
+    // The second wide enough for Clarity's and Structure's grids.
+    for wide in [&image, &picture(3101, 517)] {
+        let what = format!("the local contrast at {}x{}", wide.width, wide.height);
+        let out = paced_and_not(&ctx, &what, || {
+            let mut out = wide.clone();
+            let stats = ctx
+                .local_contrast_image(&mut out, &options, 2.0)
+                .expect("runs");
+            (bits(&out.data), format!("{stats:?}"))
+        });
+        for paced in &out[1..] {
+            assert!(*paced == out[0], "{what}");
+        }
     }
     let out = paced_and_not(&ctx, "the dehaze", || {
         let mut out = image.clone();
