@@ -19,7 +19,7 @@ Start here, in this order:
 
 ## 1. The crates and the layer rule
 
-Eighteen crates under `crates/`, and the fuzz targets in `fuzz/`.
+Nineteen crates under `crates/`, and the fuzz targets in `fuzz/`.
 "Depends on" is the crate's normal dependencies among our own crates,
 as its `Cargo.toml` has them; test-only dependencies are left out.
 
@@ -32,6 +32,7 @@ as its `Cargo.toml` has them; test-only dependencies are left out.
 | `greycard-gpu` | The device versions of core's ops (CA, demosaic, lens, local contrast, dehaze, sharpen), each held to its reference, and the `Context` a device's owner lends the engine | core |
 | `greycard-ai` | ONNX Runtime, the model store and registry, the learned masks, the learned denoiser, and the fill | core |
 | `greycard-match` | The camera match's fit: the maker's look from the JPEG a raw carries | core |
+| `greycard-map` | The map (§759): mln-rs's MapLibre Native behind `MapView` (drawn on a device it is lent) and `Still` (offscreen), the tile providers and their styles, the offline base, the pins' layers, and the network guard that asks no host the user has not agreed to | core |
 | `greycard-render` | A developed frame made into a picture or a file: the CPU finish the shader is held to, AgX, the profile tone curve, the output sharpen, the masks' detail bands, geometry, the border, the watermark, and the export (JPEG, PNG, 16-bit TIFF, and lossless WebP) | core, edit |
 | `greycard-library` | The SQLite index, the roots, the thumbnail cache, collections, stacks and their carried copies, the catalog import, and a sidecar held or noted from disk | core, edit, edit-io |
 | `greycard-viewport` | The viewport's shader and its renderer, the scopes' binning, the monitor's display table, and the device's loss flag; no Slint type | core, edit, gpu, render |
@@ -39,7 +40,7 @@ as its `Cargo.toml` has them; test-only dependencies are left out.
 | `greycard-slint` | The `.slint` files compiled to Rust, a crate of its own so a change to the editor's code does not recompile them | none |
 | `greycard-version` | The build's version and its label, the commit stamped by the build script, a crate of its own so a new commit recompiles only the two binaries' crates | none |
 | `greycard-i18n-probe` | A test of the window's translation mechanism on a catalog of its own: one `.slint` component, one French `.po`, select and read; never shipped (`publish = false`) | none |
-| `greycard-ui` | The editor: the window, its `State`, the panels and sheets; a library target of its windowless modules beside the `greycard-ui` binary | core, edit, edit-io, lens, gpu, render, ai, library, match, engine, viewport, slint, version |
+| `greycard-ui` | The editor: the window, its `State`, the panels and sheets; a library target of its windowless modules beside the `greycard-ui` binary | core, edit, edit-io, lens, gpu, render, ai, library, match, map, engine, viewport, slint, version |
 | `greycard-cli` | The `greycard` binary: `develop`, `export`, `merge`, `library`, `models`, `lenses`, and the rest | core, edit, edit-io, lens, gpu, ai, library, engine, version |
 | `greycard-bench` | The demosaic benchmark and the denoiser's training data | core, ai |
 | `ort-dylib` | A build tool: makes the ONNX Runtime shared library `scripts/ort-dylib.sh` installs | none |
@@ -52,7 +53,7 @@ The layers, each crate naming only crates on rows below its own:
 4   greycard-viewport                         greycard-engine
 3                       greycard-library
 2   greycard-render     greycard-edit-io
-1   greycard-edit   greycard-gpu   greycard-ai   greycard-lens   greycard-match
+1   greycard-edit   greycard-gpu   greycard-ai   greycard-lens   greycard-match   greycard-map
 0   greycard-core   (rawler, rawcolor)        greycard-slint (Slint)   greycard-version
 
     tools: greycard-bench (core, ai), ort-dylib, greycard-i18n-probe,
@@ -68,7 +69,7 @@ The rules, in prose:
 - **Core knows nothing.** No UI toolkit, no tone-mapping choice, no
   edit schema (CLAUDE.md's rule); and no wgpu, no ONNX Runtime, no
   SQLite. rawler is its decoder and DNG writer, never its developer.
-- **Edit, lens, gpu, ai, and match stand on core alone.** None knows
+- **Edit, lens, gpu, ai, match, and map stand on core alone.** None knows
   of another; a consumer joins them.
 - **Render sits between the edit and the window**: an edit and a
   developed frame in, a picture or a file out, with no device (§361).
