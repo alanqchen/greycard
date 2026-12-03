@@ -37,6 +37,7 @@ use greycard_gpu::wgpu;
 
 mod mini;
 mod place;
+mod settings;
 pub(crate) use mini::show as show_mini;
 pub(crate) use place::any_by_hand;
 
@@ -50,6 +51,10 @@ pub(crate) struct Kept {
     pub(crate) view: String,
     /// The pins stay put: a press on one does not drag it (Ctrl+K).
     pub(crate) locked: bool,
+    /// Whose tiles: "free", or a provider that takes the user's key
+    /// ("maptiler", "stadia"), whose key is in the credential store
+    /// and never here.
+    pub(crate) provider: String,
 }
 
 impl Default for Kept {
@@ -58,6 +63,7 @@ impl Default for Kept {
             free: false,
             view: "street".into(),
             locked: false,
+            provider: "free".into(),
         }
     }
 }
@@ -103,6 +109,11 @@ struct Live {
     lifted: Option<i64>,
     /// The lasso's points so far, in the map's logical pixels.
     lasso: Vec<(f64, f64)>,
+    /// The user's own provider keys: the platform's credential store, or
+    /// in a test one of the process's own.
+    keys: greycard_map::Keys,
+    /// The provider chosen has what it needs: no key wanted, or one kept.
+    key_ready: bool,
     /// The index's positions for the list's files, by row id, read when
     /// the list is built and after a pass: what the thumbnails' pin
     /// marks are read from, the map open or not.
@@ -126,6 +137,12 @@ thread_local! {
         centre: false,
         lifted: None,
         lasso: Vec::new(),
+        keys: if cfg!(test) {
+            greycard_map::Keys::in_memory()
+        } else {
+            greycard_map::Keys::system()
+        },
+        key_ready: true,
         indexed: HashMap::new(),
     });
 }
@@ -167,16 +184,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
     let kept = Settings::load_untouched().map;
     LIVE.with(|l| {
         let mut l = l.borrow_mut();
-        l.net.set_online(kept.free);
-        if kept.free {
-            let hosts: Vec<String> = l.provider.hosts.iter().map(|h| h.host.clone()).collect();
-            l.net.set_hosts(&hosts);
-        }
         l.kept = kept;
         l.state = Rc::downgrade(state);
     });
     app.set_map_view(LIVE.with(|l| l.borrow().kept.view.clone()).into());
     app.set_map_locked(LIVE.with(|l| l.borrow().kept.locked));
+    settings::install(app);
+    settings::apply(app);
     app.set_map_free_hosts(LIVE.with(|l| l.borrow().provider.name.clone()).into());
 
     {
@@ -307,16 +321,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            LIVE.with(|l| {
-                let mut l = l.borrow_mut();
-                l.kept.free = true;
-                let hosts: Vec<String> = l.provider.hosts.iter().map(|h| h.host.clone()).collect();
-                l.net.set_hosts(&hosts);
-                l.net.set_online(true);
-            });
+            LIVE.with(|l| l.borrow_mut().kept.free = true);
             Settings::change(|s| s.map.free = true);
             app.set_map_consent_asked(false);
-            restyle(&app);
+            settings::apply(&app);
             // METADATA's small map, from its placeholder.
             if let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) {
                 show_mini(&state.borrow(), &app);
@@ -334,12 +342,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
         });
     }
     {
-        // Settings › Map comes with the user's own keys (§7, PR 6); until
-        // then the card offers no other way.
+        // A key of the user's own: Settings, at Map.
         let app_weak = app.as_weak();
         app.on_map_consent_own(move || {
             if let Some(app) = app_weak.upgrade() {
                 app.set_map_consent_asked(false);
+                app.set_settings_category("Map".into());
+                app.invoke_settings_asked();
             }
         });
     }
@@ -436,6 +445,21 @@ fn palette() -> Palette {
     Palette::DARK
 }
 
+/// Online, and the provider chosen without its key: what the map says
+/// over the base it draws instead.
+fn key_note() -> Option<String> {
+    LIVE.with(|l| {
+        let l = l.borrow();
+        (l.net.online() && !l.key_ready).then(|| {
+            // Over the map: a provider chosen in Settings has no key kept
+            tr!(
+                "{name} needs your key: add it in Settings › Map",
+                name = l.provider.name
+            )
+        })
+    })
+}
+
 /// The style for the view chosen: the provider's while online, the
 /// base alone otherwise. A host's style loads on a thread of its own,
 /// and the pins go back on once it has.
@@ -443,7 +467,7 @@ fn restyle(app: &App) {
     let wanted = LIVE.with(|l| {
         let l = l.borrow();
         let view = view_of(&l.kept.view);
-        let online = l.net.online();
+        let online = l.net.online() && l.key_ready;
         (l.styled != Some((view, online))).then_some((view, online))
     });
     let Some((view, online)) = wanted else {
@@ -466,6 +490,7 @@ fn restyle(app: &App) {
             ),
         }
     });
+    let wants_key = key_note();
     let app_weak = app.as_weak();
     LIVE.with(|l| {
         let mut l = l.borrow_mut();
@@ -477,9 +502,10 @@ fn restyle(app: &App) {
                 match done {
                     Ok(()) => {
                         app.set_map_credit(credit.into());
-                        app.set_map_note("".into());
+                        app.set_map_note(wants_key.unwrap_or_default().into());
                     }
                     Err(e) => {
+                        let e = greycard_map::redact(&e.to_string());
                         tracing::warn!("map: the style did not load: {e}");
                         // The map's tiles: a host could not be reached
                         app.set_map_note(slint::format!(
@@ -728,14 +754,14 @@ pub(crate) fn show_pins(st: &State, app: &App) {
         first
     });
     let reading = LIVE.with(|l| l.borrow().reading);
-    app.set_map_note(
-        if pins.is_empty() && !st.views.shown.is_empty() && !reading {
+    app.set_map_note(match key_note() {
+        Some(note) => note.into(),
+        None if pins.is_empty() && !st.views.shown.is_empty() && !reading => {
             // Over the map: no photo in the folder or collection has a position
             tr!("None of these photos has a position").into()
-        } else {
-            "".into()
-        },
-    );
+        }
+        None => "".into(),
+    });
     // Show on map: the chosen frames' pins in view, in place of the
     // first fit to them all. None of them placed: the map as it was,
     // the frames chosen for a drag from the strip.

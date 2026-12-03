@@ -1512,6 +1512,12 @@ fn the_settings_categories_step_by_the_keys() {
         1
     );
     press(&app, Key::DownArrow);
+    assert_eq!(app.get_settings_category(), "Map");
+    assert_eq!(
+        crate::testing::count_id(&app, "SettingsSheet::map-heading"),
+        1
+    );
+    press(&app, Key::DownArrow);
     assert_eq!(app.get_settings_category(), "Keys");
     assert_eq!(
         crate::testing::count_id(&app, "SettingsSheet::keys-heading"),
@@ -1871,7 +1877,7 @@ fn a_click_on_the_card_keeps_the_listening() {
     // Tab from the column into the rows, then Ctrl+Shift+Tab.
     press(&app, Key::Tab);
     ctrl(Key::Tab, true);
-    assert_eq!(app.get_settings_category(), "Models");
+    assert_eq!(app.get_settings_category(), "Map");
     // The focus left the hidden row for the column: the keys go on.
     ctrl(Key::Tab, false);
     assert_eq!(app.get_settings_category(), "Keys");

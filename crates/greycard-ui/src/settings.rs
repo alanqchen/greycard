@@ -388,8 +388,15 @@ pub(crate) struct Settings {
 
 /// The Settings sheet's categories, top to bottom, by the names the
 /// sheet shows.
-pub(crate) const CATEGORIES: [&str; 6] =
-    ["Interface", "Library", "Editing", "Models", "Keys", "About"];
+pub(crate) const CATEGORIES: [&str; 7] = [
+    "Interface",
+    "Library",
+    "Editing",
+    "Models",
+    "Map",
+    "Keys",
+    "About",
+];
 
 /// The category `name` names, or the first for a name that is none.
 pub(crate) fn category_named(name: &str) -> &'static str {
@@ -1606,6 +1613,7 @@ mod tests {
                 free: true,
                 view: "hybrid".into(),
                 locked: true,
+                provider: "maptiler".into(),
             },
             match_unchecked: vec![MatchChoice {
                 scope: "/home/x/Pictures/shoot".into(),

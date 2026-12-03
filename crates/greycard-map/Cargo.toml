@@ -18,8 +18,25 @@ greycard-core = { path = "../greycard-core" }
 mln-rs = { version = "=0.0.21", default-features = false, features = ["webgpu"] }
 serde_json.workspace = true
 tracing.workspace = true
+# A key's check against its provider, off the map's own network.
+ureq.workspace = true
 # The window's device, shared with the map: the version Slint's is.
 wgpu.workspace = true
+# The user's own provider keys (§799): kept in the platform's credential
+# store through keyring-core and one store crate a platform, so the
+# build carries only its own; the Linux one speaks D-Bus in Rust, with
+# no libdbus to link. A key in memory is wiped as it is let go.
+keyring-core = "1"
+zeroize = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+apple-native-keyring-store = { version = "1", features = ["keychain"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-native-keyring-store = "1"
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+zbus-secret-service-keyring-store = { version = "1", features = ["rt-async-io-crypto-rust"] }
 
 [dev-dependencies]
 pollster.workspace = true

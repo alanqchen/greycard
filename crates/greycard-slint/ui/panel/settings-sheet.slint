@@ -27,6 +27,8 @@ import { Theme } from "../theme.slint";
 import { BindRow, ModelLine } from "../structs.slint";
 import { Toggle, PanelButton, Segmented, ScrollPane } from "../controls.slint";
 import { ComboBox, LineEdit } from "std-widgets.slint";
+import { MapSettings } from "../stores/map.slint";
+import { TextField } from "../kit/input.slint";
 
 // The Language row's first choice, in the window's language: the Rust
 // side reads it to build the row's list, which also holds each
@@ -312,11 +314,11 @@ export component SettingsSheet inherits Rectangle {
     /// A folder clicked, by its row (0 settings, 1 library, 2 caches,
     /// 3 log): the host opens it in the file manager.
     callback dir-clicked(int);
-    property <[string]> categories: ["Interface", "Library", "Editing", "Models", "Keys", "About"];
+    property <[string]> categories: ["Interface", "Library", "Editing", "Models", "Map", "Keys", "About"];
     /// The categories in words, by index: the names above are what is
     /// kept and compared.
     // Settings: the category names on the sheet's left
-    property <[string]> category-words: [@tr("Interface"), @tr("Library"), @tr("Editing"), @tr("Models"), @tr("Keys"), @tr("About")];
+    property <[string]> category-words: [@tr("Interface"), @tr("Library"), @tr("Editing"), @tr("Models"), @tr("Map"), @tr("Keys"), @tr("About")];
     property <length> column-w: 132px;
     property <length> pane-w: 440px;
     /// The focus goes to the column: a row left focused in the category
@@ -335,8 +337,9 @@ export component SettingsSheet inherits Rectangle {
         let at = root.category == "Library" ? 1
             : root.category == "Editing" ? 2
             : root.category == "Models" ? 3
-            : root.category == "Keys" ? 4
-            : root.category == "About" ? 5
+            : root.category == "Map" ? 4
+            : root.category == "Keys" ? 5
+            : root.category == "About" ? 6
             : 0;
         let next = wrap ? Math.mod(at + by + n, n) : Math.clamp(at + by, 0, n - 1);
         root.choose(root.categories[next]);
@@ -355,7 +358,7 @@ export component SettingsSheet inherits Rectangle {
         // bottom edge only and the column stays under the pointer.
         property <length> tallest: min(
             max(column.preferred-height, interface.preferred-height, library.preferred-height,
-                editing.preferred-height, models.preferred-height, keys.preferred-height,
+                editing.preferred-height, models.preferred-height, map.preferred-height, keys.preferred-height,
                 about.preferred-height)
                 + done-row.preferred-height,
             root.height - 2 * Theme.space-5);
@@ -363,6 +366,7 @@ export component SettingsSheet inherits Rectangle {
             max(column.preferred-height, root.category == "Library" ? library.preferred-height
                 : root.category == "Editing" ? editing.preferred-height
                 : root.category == "Models" ? models.preferred-height
+                : root.category == "Map" ? map.preferred-height
                 : root.category == "Keys" ? keys.preferred-height
                 : root.category == "About" ? about.preferred-height
                 : interface.preferred-height)
@@ -514,6 +518,8 @@ export component SettingsSheet inherits Rectangle {
                         content-height: root.category == "Library" ? library.preferred-height
                             : root.category == "Editing" ? editing.preferred-height
                             : root.category == "Models" ? models.preferred-height
+                            : root.category == "Map" ? map.preferred-height
+                : root.category == "Map" ? map.preferred-height
                             : root.category == "Keys" ? keys.preferred-height
                             : root.category == "About" ? about.preferred-height
                             : interface.preferred-height;
@@ -1326,6 +1332,109 @@ export component SettingsSheet inherits Rectangle {
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;
+                            }
+                        }
+                        map := VerticalLayout {
+                            visible: root.category == "Map";
+                            x: 0;
+                            y: 0;
+                            width: root.pane-w;
+                            height: self.preferred-height;
+                            padding: Theme.space-5;
+                            padding-right: Theme.space-5 + Theme.scrollbar-band;
+                            padding-bottom: Theme.space-2;
+                            spacing: Theme.space-3;
+                            map-heading := Text {
+                                text: @tr("MAP");
+                                font-size: Theme.font-xs;
+                                font-weight: Theme.weight-medium;
+                                color: Theme.text-secondary;
+                            }
+                            map-online-toggle := Toggle {
+                                // Settings › Map: tiles from the network, under the photos' pins
+                                label: @tr("Show online maps");
+                                checked <=> MapSettings.online;
+                                toggled => { MapSettings.online-changed(MapSettings.online); }
+                            }
+                            Text {
+                                // Settings › Map: what turning online maps on sends, and to whom
+                                text: @tr("The tile provider sees the areas you look at, which can say where your photos were taken. Off, the map draws the land and your pins without the network.");
+                                font-size: Theme.font-xs;
+                                color: Theme.text-muted;
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                // Settings › Map: the heading over the choice of tile provider
+                                text: @tr("Tiles from");
+                                font-size: Theme.font-sm;
+                                color: Theme.text;
+                            }
+                            map-provider := Segmented {
+                                // Settings › Map: the tile providers
+                                options: ["free", "maptiler", "stadia"];
+                                labels: [@tr("Free (OpenFreeMap)"), "MapTiler", "Stadia Maps"];
+                                current: MapSettings.provider;
+                                picks: false;
+                                selected(v) => { MapSettings.provider-chosen(v); }
+                            }
+                            if MapSettings.needs-key: VerticalLayout {
+                                spacing: Theme.space-2;
+                                Text {
+                                    text: MapSettings.key-kept == "store"
+                                        // Settings › Map: a key is kept for the provider chosen
+                                        ? @tr("Your key is saved in the system's keychain.")
+                                        : MapSettings.key-kept == "session"
+                                        // Settings › Map: no keychain, so the key lasts until greycard closes
+                                        ? @tr("Your key is kept until greycard closes: this system has no keychain to save it in.")
+                                        // Settings › Map: the provider chosen needs a key and has none
+                                        : @tr("This provider needs a key from your account with it.");
+                                    font-size: Theme.font-sm;
+                                    color: Theme.text-secondary;
+                                    wrap: word-wrap;
+                                }
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    map-key-field := TextField {
+                                        horizontal-stretch: 1;
+                                        input-type: InputType.password;
+                                        text <=> MapSettings.key-typed;
+                                        // Settings › Map: the key field, empty while a key is kept
+                                        placeholder: MapSettings.key-kept != "" ? @tr("Replace the key") : @tr("Paste your key");
+                                        // Settings › Map: the key field, to a screen reader
+                                        accessible-name: @tr("API key");
+                                        accepted => {
+                                            if (MapSettings.key-typed != "") { MapSettings.key-saved(MapSettings.key-typed); }
+                                        }
+                                    }
+                                    PanelButton {
+                                        // Settings › Map: keep the key typed
+                                        text: @tr("Save");
+                                        enabled: MapSettings.key-typed != "";
+                                        clicked => { MapSettings.key-saved(MapSettings.key-typed); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    alignment: start;
+                                    PanelButton {
+                                        // Settings › Map: ask the provider whether it takes the key kept
+                                        text: MapSettings.checking ? @tr("Checking…") : @tr("Check key");
+                                        enabled: MapSettings.key-kept != "" && !MapSettings.checking;
+                                        clicked => { MapSettings.key-checked(); }
+                                    }
+                                    PanelButton {
+                                        // Settings › Map: take the key out of the keychain
+                                        text: @tr("Forget key");
+                                        enabled: MapSettings.key-kept != "";
+                                        clicked => { MapSettings.key-forgotten(); }
+                                    }
+                                }
+                                if MapSettings.key-note != "": Text {
+                                    text: MapSettings.key-note;
+                                    font-size: Theme.font-sm;
+                                    color: Theme.text;
+                                    wrap: word-wrap;
+                                }
                             }
                         }
                         keys := VerticalLayout {

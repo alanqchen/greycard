@@ -120,6 +120,10 @@ pub struct Provider {
 #[derive(Debug, Clone, PartialEq)]
 enum Kind {
     Free,
+    /// MapTiler's own styles, with the user's key.
+    MapTiler,
+    /// Stadia Maps' Alidade styles, with the user's key.
+    Stadia,
     /// An XYZ template of raster tiles, or a style document's URL.
     Custom {
         url: String,
@@ -131,6 +135,8 @@ enum Kind {
 }
 
 const OPENFREEMAP: &str = "tiles.openfreemap.org";
+const MAPTILER: &str = "api.maptiler.com";
+const STADIA: &str = "tiles.stadiamaps.com";
 const EOX: &str = "tiles.maps.eox.at";
 
 /// EOX's Sentinel-2 cloudless mosaic of 2016: the one year under CC BY
@@ -175,6 +181,87 @@ impl Provider {
             auth: Auth::None,
             mix: true,
             kind: Kind::Free,
+        }
+    }
+
+    /// MapTiler, with the user's key: streets, satellite and hybrid, its
+    /// fonts and sprites from the same host.
+    pub fn maptiler() -> Provider {
+        Provider {
+            id: "maptiler",
+            name: "MapTiler".into(),
+            hosts: vec![Host {
+                host: MAPTILER.into(),
+                policy: Policy {
+                    checked: "2026-12-03",
+                    terms: "https://www.maptiler.com/terms/",
+                    cache: CachePolicy::RespectHeaders,
+                    offline_download: false,
+                    monthly_limit: None,
+                },
+                credit: "© MapTiler © OpenStreetMap contributors",
+                views: &[View::Street, View::Satellite, View::Hybrid],
+            }],
+            auth: Auth::Key { param: "key" },
+            mix: true,
+            kind: Kind::MapTiler,
+        }
+    }
+
+    /// Stadia Maps, with the user's key: Alidade Smooth for streets, and
+    /// Alidade Satellite, which has its labels on, as the hybrid. It has
+    /// no imagery without labels.
+    pub fn stadia() -> Provider {
+        Provider {
+            id: "stadia",
+            name: "Stadia Maps".into(),
+            hosts: vec![Host {
+                host: STADIA.into(),
+                policy: Policy {
+                    checked: "2026-12-03",
+                    terms: "https://stadiamaps.com/terms-of-service/",
+                    cache: CachePolicy::RespectHeaders,
+                    offline_download: false,
+                    monthly_limit: None,
+                },
+                credit: "© Stadia Maps © OpenMapTiles © OpenStreetMap contributors",
+                views: &[View::Street, View::Hybrid],
+            }],
+            auth: Auth::Key { param: "api_key" },
+            mix: true,
+            kind: Kind::Stadia,
+        }
+    }
+
+    /// The providers that take a key of the user's own, as Settings
+    /// offers them.
+    pub fn keyed() -> Vec<Provider> {
+        vec![Provider::maptiler(), Provider::stadia()]
+    }
+
+    /// The provider kept in settings by its id; `None` for one this
+    /// build doesn't know.
+    pub fn by_id(id: &str) -> Option<Provider> {
+        match id {
+            "free" => Some(Provider::free()),
+            "maptiler" => Some(Provider::maptiler()),
+            "stadia" => Some(Provider::stadia()),
+            _ => None,
+        }
+    }
+
+    /// Whether it asks for a key of the user's.
+    pub fn needs_key(&self) -> bool {
+        !matches!(self.auth, Auth::None)
+    }
+
+    /// A small document the provider serves only with a good key, its
+    /// key not yet on it: what [`crate::check_key`] asks for.
+    pub fn check_url(&self) -> Option<String> {
+        match self.kind {
+            Kind::MapTiler => Some(format!("https://{MAPTILER}/maps/streets-v2/style.json")),
+            Kind::Stadia => Some(format!("https://{STADIA}/styles/alidade_smooth.json")),
+            _ => None,
         }
     }
 
@@ -223,7 +310,8 @@ impl Provider {
     /// Whether it draws `view`.
     pub fn draws(&self, view: View) -> bool {
         match &self.kind {
-            Kind::Free => true,
+            Kind::Free | Kind::MapTiler => true,
+            Kind::Stadia => view != View::Satellite,
             Kind::Custom { .. } | Kind::Local { .. } => view != View::Hybrid,
         }
     }
@@ -269,6 +357,23 @@ impl Provider {
                     "maxzoom": 14,
                 }),
             },
+            (Kind::MapTiler, _) => {
+                let name = match (view, theme) {
+                    (View::Street, Theme::Dark) => "streets-v2-dark",
+                    (View::Street, Theme::Light) => "streets-v2",
+                    (View::Satellite, _) => "satellite",
+                    (View::Hybrid, _) => "hybrid",
+                };
+                Style::Url(format!("https://{MAPTILER}/maps/{name}/style.json"))
+            }
+            (Kind::Stadia, _) => {
+                let name = match (view, theme) {
+                    (View::Street, Theme::Dark) => "alidade_smooth_dark",
+                    (View::Street, Theme::Light) => "alidade_smooth",
+                    (_, _) => "alidade_satellite",
+                };
+                Style::Url(format!("https://{STADIA}/styles/{name}.json"))
+            }
             (Kind::Custom { url }, _) if is_template(url) => Style::Json(raster_style(
                 &palette,
                 &self.name,

@@ -22,6 +22,8 @@ export component TextField inherits Rectangle {
     in property <bool> enabled: true;
     /// Font weight of the input text.
     in property <int> font-weight: Theme.weight-regular;
+    /// `password` hides what is typed, for a key.
+    in property <InputType> input-type: InputType.text;
     /// Whether Escape restores the pre-focus text before emitting `escaped()`.
     in property <bool> revert-on-escape: true;
     /// True when the field has keyboard focus.
@@ -104,6 +106,7 @@ export component TextField inherits Rectangle {
         width: parent.width - 2 * Theme.space-2;
         height: parent.height;
         text <=> root.text;
+        input-type: root.input-type;
         read-only: !root.editable;
         enabled: root.editable;
         color: root.read-only ? Theme.text-secondary : Theme.text;

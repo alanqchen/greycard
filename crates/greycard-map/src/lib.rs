@@ -10,24 +10,34 @@
 //!   needs no network, and the frames' source and layers over it.
 //! - [`provider`]: where tiles come from, each view's style, and what
 //!   each host's terms allow.
-//! - [`Net`]: whether a map may ask the network, and which hosts.
+//! - [`Net`]: whether a map may ask the network, and which hosts, with
+//!   the user's key on a keyed host's requests.
+//! - [`Keys`]: the user's own provider keys, in the platform's
+//!   credential store; [`check_key`] asks the provider whether it
+//!   takes one.
 //! - [`Still`]: a map drawn once into a picture on its own device, for
 //!   the Metadata panel's small map and for tests.
 //! - [`MapView`]: the module's live map, drawing on the window's device
 //!   into textures the window shows.
 
+mod check;
 mod common;
 pub mod geo;
+mod keys;
 mod net;
 pub mod provider;
+mod secret;
 mod still;
 pub mod style;
 mod view;
 
+pub use check::{Checked, check_key};
 pub use common::{Error, Result};
 pub use greycard_core::geo::Gps;
-pub use net::{Net, host_of};
+pub use keys::{Kept, Keys};
+pub use net::{Net, host_of, redact};
 pub use provider::{Provider, Theme, View};
+pub use secret::Secret;
 pub use still::{Picture, Still};
 pub use view::{Gpu, MapView, RING, Wake};
 

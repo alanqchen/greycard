@@ -15,6 +15,9 @@ use mln_rs::mln_engine::storage::network_status::{NetworkStatus, Status};
 use mln_rs::mln_engine::storage::response::{Reason, ResourceError};
 
 use crate::common::Result;
+use crate::keys::Keys;
+use crate::provider::{Auth, Provider};
+use crate::secret::Secret;
 
 /// A map's network: whether it is online, the hosts it may ask, and the
 /// requests it refused.
@@ -23,6 +26,110 @@ pub struct Net {
     status: Arc<NetworkStatus>,
     hosts: Arc<RwLock<Vec<String>>>,
     refused: Arc<Mutex<Vec<String>>>,
+    keyed: Arc<RwLock<Vec<Keyed>>>,
+}
+
+/// A host whose requests carry the user's key, as the query parameter
+/// `param`.
+#[derive(Clone)]
+struct Keyed {
+    host: String,
+    param: &'static str,
+    key: Secret,
+}
+
+/// What the guard does with a request.
+#[derive(Debug, PartialEq, Eq)]
+enum Let {
+    /// Out, as this URL (the key on it where the host takes one).
+    Out(String),
+    /// Kept in: the host isn't agreed to, or a key would go in clear.
+    In,
+}
+
+/// The guard's rule, apart from the runtime so it can be tested: a URL
+/// goes out only to a host agreed to, and a keyed host's request goes
+/// out only over https, with its key added when the URL has none.
+fn guard(url: &str, hosts: &[String], keyed: &[Keyed]) -> Let {
+    let Some(host) = host_of(url) else {
+        return Let::In;
+    };
+    if !hosts.iter().any(|a| a.eq_ignore_ascii_case(host)) {
+        return Let::In;
+    }
+    let Some(k) = keyed.iter().find(|k| k.host.eq_ignore_ascii_case(host)) else {
+        return Let::Out(url.to_string());
+    };
+    if !url.starts_with("https://") {
+        return Let::In;
+    }
+    let (path, fragment) = match url.split_once('#') {
+        Some((p, f)) => (p, Some(f)),
+        None => (url, None),
+    };
+    let has = path
+        .split_once('?')
+        .is_some_and(|(_, q)| q.split('&').any(|kv| kv.split('=').next() == Some(k.param)));
+    let mut out = path.to_string();
+    if !has {
+        out.push(if path.contains('?') { '&' } else { '?' });
+        out.push_str(k.param);
+        out.push('=');
+        out.push_str(&encode_query(k.key.expose()));
+    }
+    if let Some(f) = fragment {
+        out.push('#');
+        out.push_str(f);
+    }
+    Let::Out(out)
+}
+
+/// `text` as a query value: everything but the unreserved characters
+/// percent-encoded.
+pub(crate) fn encode_query(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for b in text.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// `text` with whatever follows a key's name in a query (`key=`,
+/// `api_key=`, `token=`, `access_token=`) put out of sight: for a line
+/// of the log or a message shown, which can carry a URL a key was put
+/// on.
+pub fn redact(text: &str) -> String {
+    const NAMES: [&str; 4] = ["access_token=", "api_key=", "token=", "key="];
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    'outer: while !rest.is_empty() {
+        for name in NAMES {
+            if let Some(after) = rest.strip_prefix(name) {
+                let at_start =
+                    out.is_empty() || out.ends_with(['?', '&', ' ', '"', '\'', '(', ',', ';']);
+                if at_start {
+                    out.push_str(name);
+                    out.push('…');
+                    let end = after
+                        .find(|c: char| {
+                            matches!(c, '&' | ' ' | '"' | '\'' | ')' | '#' | ',' | ';')
+                                || c.is_whitespace()
+                        })
+                        .unwrap_or(after.len());
+                    rest = &after[end..];
+                    continue 'outer;
+                }
+            }
+        }
+        let c = rest.chars().next().expect("not empty");
+        out.push(c);
+        rest = &rest[c.len_utf8()..];
+    }
+    out
 }
 
 impl Net {
@@ -34,6 +141,7 @@ impl Net {
             status,
             hosts: Arc::default(),
             refused: Arc::default(),
+            keyed: Arc::default(),
         }
     }
 
@@ -45,29 +153,27 @@ impl Net {
         })?;
         let hosts = Arc::clone(&self.hosts);
         let refused = Arc::clone(&self.refused);
+        let keyed = Arc::clone(&self.keyed);
         runtime
             .set_resource_transform(move |_kind, url, done| {
-                let agreed = host_of(url).is_some_and(|h| {
-                    hosts
-                        .read()
-                        .map(|hosts| hosts.iter().any(|a| a.eq_ignore_ascii_case(h)))
-                        .unwrap_or(false)
-                });
-                if agreed {
-                    done(Ok(url.to_string()));
-                } else {
-                    // Only the host is kept: a URL can carry a key.
-                    let host = host_of(url).unwrap_or("?").to_string();
-                    tracing::debug!("map: refused a request to {host}");
-                    if let Ok(mut r) = refused.lock()
-                        && !r.contains(&host)
-                    {
-                        r.push(host);
+                let hosts = hosts.read().map(|h| h.clone()).unwrap_or_default();
+                let keyed = keyed.read().map(|k| k.clone()).unwrap_or_default();
+                match guard(url, &hosts, &keyed) {
+                    Let::Out(url) => done(Ok(url)),
+                    Let::In => {
+                        // Only the host is kept: a URL can carry a key.
+                        let host = host_of(url).unwrap_or("?").to_string();
+                        tracing::debug!("map: refused a request to {host}");
+                        if let Ok(mut r) = refused.lock()
+                            && !r.contains(&host)
+                        {
+                            r.push(host);
+                        }
+                        done(Err(ResourceError::new(
+                            Reason::Other,
+                            "a host the user has not agreed to, or a key over http",
+                        )));
                     }
-                    done(Err(ResourceError::new(
-                        Reason::Other,
-                        "a host the user has not agreed to",
-                    )));
                 }
             })?
             .wait()?;
@@ -91,6 +197,34 @@ impl Net {
     pub fn set_hosts<S: AsRef<str>>(&self, hosts: &[S]) {
         if let Ok(mut h) = self.hosts.write() {
             *h = hosts.iter().map(|s| s.as_ref().to_string()).collect();
+        }
+    }
+
+    /// `provider`'s key from `keys` put on the requests to its hosts, or
+    /// taken off them when there is none: a key never leaves this crate
+    /// but on a request.
+    pub fn use_key(&self, keys: &Keys, provider: &Provider) {
+        let param = match provider.auth {
+            Auth::Key { param } => Some(param),
+            _ => None,
+        };
+        let key = param.and_then(|_| keys.get(provider.id));
+        if let Ok(mut k) = self.keyed.write() {
+            k.retain(|k| {
+                !provider
+                    .hosts
+                    .iter()
+                    .any(|h| h.host.eq_ignore_ascii_case(&k.host))
+            });
+            if let (Some(param), Some(key)) = (param, key) {
+                for h in &provider.hosts {
+                    k.push(Keyed {
+                        host: h.host.clone(),
+                        param,
+                        key: key.clone(),
+                    });
+                }
+            }
         }
     }
 
@@ -124,6 +258,93 @@ pub fn host_of(url: &str) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn keyed(host: &str, param: &'static str) -> Vec<Keyed> {
+        vec![Keyed {
+            host: host.into(),
+            param,
+            key: Secret::new("s3cr t&").unwrap(),
+        }]
+    }
+
+    #[test]
+    fn a_key_goes_only_to_its_host_and_only_over_https() {
+        let hosts = vec![
+            "api.maptiler.com".to_string(),
+            "tiles.openfreemap.org".to_string(),
+        ];
+        let k = keyed("api.maptiler.com", "key");
+        assert_eq!(
+            guard("https://api.maptiler.com/maps/x/style.json", &hosts, &k),
+            Let::Out("https://api.maptiler.com/maps/x/style.json?key=s3cr%20t%26".into())
+        );
+        assert_eq!(
+            guard("https://api.maptiler.com/t/1/2/3.pbf?v=2#f", &hosts, &k),
+            Let::Out("https://api.maptiler.com/t/1/2/3.pbf?v=2&key=s3cr%20t%26#f".into())
+        );
+        // One the host wrote in already is kept as it is.
+        assert_eq!(
+            guard("https://api.maptiler.com/t?key=theirs", &hosts, &k),
+            Let::Out("https://api.maptiler.com/t?key=theirs".into())
+        );
+        // In clear: kept in.
+        assert_eq!(guard("http://api.maptiler.com/t", &hosts, &k), Let::In);
+        // Another host agreed to: out, and no key on it.
+        assert_eq!(
+            guard("https://tiles.openfreemap.org/x", &hosts, &k),
+            Let::Out("https://tiles.openfreemap.org/x".into())
+        );
+        // A host not agreed to: in, keyed or not.
+        assert_eq!(guard("https://evil.example/x", &hosts, &k), Let::In);
+        assert_eq!(guard("https://api.maptiler.com/x", &[], &k), Let::In);
+    }
+
+    #[test]
+    fn a_kept_key_goes_on_its_providers_hosts_and_comes_off() {
+        let net = Net::new();
+        let keys = Keys::in_memory();
+        let maptiler = Provider::maptiler();
+        let hosts = vec!["api.maptiler.com".to_string()];
+        let out = |net: &Net| {
+            let keyed = net.keyed.read().unwrap().clone();
+            guard("https://api.maptiler.com/s.json", &hosts, &keyed)
+        };
+        net.use_key(&keys, &maptiler);
+        assert_eq!(
+            out(&net),
+            Let::Out("https://api.maptiler.com/s.json".into())
+        );
+        keys.set("maptiler", &Secret::new("k1").unwrap()).unwrap();
+        net.use_key(&keys, &maptiler);
+        assert_eq!(
+            out(&net),
+            Let::Out("https://api.maptiler.com/s.json?key=k1".into())
+        );
+        // Another provider's key changes nothing here.
+        keys.set("stadia", &Secret::new("k2").unwrap()).unwrap();
+        net.use_key(&keys, &Provider::stadia());
+        assert_eq!(
+            out(&net),
+            Let::Out("https://api.maptiler.com/s.json?key=k1".into())
+        );
+        keys.forget("maptiler").unwrap();
+        net.use_key(&keys, &maptiler);
+        assert_eq!(
+            out(&net),
+            Let::Out("https://api.maptiler.com/s.json".into())
+        );
+    }
+
+    #[test]
+    fn a_line_of_the_log_says_no_key() {
+        assert_eq!(
+            redact("GET https://a.b/s.json?v=1&key=abc123&x=2 failed"),
+            "GET https://a.b/s.json?v=1&key=…&x=2 failed"
+        );
+        assert_eq!(redact("https://a.b/?api_key=zz"), "https://a.b/?api_key=…");
+        assert_eq!(redact("token=t0k; next"), "token=…; next");
+        assert_eq!(redact("monkey=1 donkey=2"), "monkey=1 donkey=2");
+    }
 
     #[test]
     fn the_host_of_a_url() {

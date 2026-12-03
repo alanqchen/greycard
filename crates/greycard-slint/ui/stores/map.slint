@@ -1,0 +1,28 @@
+// Settings › Map (§799): online maps on or off, whose tiles, and the
+// user's own key for a provider that takes one. The key is typed into
+// a field that hides it, handed to Rust once on Save, and cleared;
+// Rust keeps it in the platform's credential store and never hands it
+// back, so nothing here can show it again.
+
+export global MapSettings {
+    /// Online maps: the tile hosts agreed to.
+    in-out property <bool> online;
+    /// The provider: "free", "maptiler" or "stadia".
+    in-out property <string> provider: "free";
+    /// The key as typed, until Save takes it.
+    in-out property <string> key-typed;
+    /// The provider chosen takes a key.
+    in property <bool> needs-key;
+    /// Where its key is kept: "store" (the credential store), "session"
+    /// (this run only), or "" for none.
+    in property <string> key-kept;
+    /// What the last save, check or forget said.
+    in property <string> key-note;
+    /// A check is out: Check waits for its answer.
+    in property <bool> checking;
+    callback online-changed(bool);
+    callback provider-chosen(string);
+    callback key-saved(string);
+    callback key-checked();
+    callback key-forgotten();
+}
