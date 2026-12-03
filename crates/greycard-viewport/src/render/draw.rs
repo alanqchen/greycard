@@ -69,8 +69,10 @@ struct Params {
     /// The canvas outside the frame, encoded: the panel's choice, not
     /// the picture's, so it skips the display table.
     canvas: [f32; 4],
-    /// The black and white: its switch in x, then the eight bands'
-    /// weights. Global only, so no local carries one.
+    /// The black and white: its switch in x, its strength in y, then
+    /// the eight bands' weights. Global only, so no local carries one.
+    /// In z whether a local has a mixer of its own, in w whether one
+    /// has a white balance of its own.
     bw: [f32; 4],
     bw_w: [[f32; 4]; 2],
     /// The global look's tint as a vector, its amount in its hue's
@@ -480,8 +482,16 @@ impl Renderer {
             bw: [
                 if v.bw.enabled { 1.0 } else { 0.0 },
                 v.bw.strength,
-                0.0,
-                0.0,
+                if locals_shown.iter().any(|l| l.baked.mixer.enabled) {
+                    1.0
+                } else {
+                    0.0
+                },
+                if locals_shown.iter().any(|l| l.baked.white.is_some()) {
+                    1.0
+                } else {
+                    0.0
+                },
             ],
             bw_w: halves(&v.bw.weights),
             tint: {

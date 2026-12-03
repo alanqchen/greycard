@@ -28,6 +28,10 @@ mod locals;
 #[cfg(test)]
 mod magnified_tests;
 pub mod magnify;
+#[cfg(test)]
+mod mask_speed_tests;
+#[cfg(test)]
+mod masks_was;
 pub(crate) mod minify;
 mod osharp;
 mod peaking;

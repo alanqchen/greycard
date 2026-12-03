@@ -121,7 +121,9 @@ struct Params {
     canvas: vec4<f32>,
     // The black and white conversion: its switch in x, its strength
     // in y, and the eight bands' weights in two vec4s (`bw.rs`).
-    // Global only: a local adjustment carries none.
+    // Global only: a local adjustment carries none. In z whether a
+    // local has a mixer of its own, and in w whether one has a white
+    // balance of its own: the loops that sum those run only then.
     bw: vec4<f32>,
     bw_w0: vec4<f32>,
     bw_w1: vec4<f32>,
@@ -362,10 +364,18 @@ struct Look {
     // The tint as a vector: the global look's, each local's added by
     // its mask's weight.
     tint: vec2<f32>,
-    bw_w: array<f32, 8>,
-    hue: array<f32, 8>,
-    sat: array<f32, 8>,
-    lum: array<f32, 8>,
+    // The eight bands of each, four a vector as the uniforms hold
+    // them (`band_value`), and never an array written by an index: one
+    // written in the locals' loop kept the whole look out of registers,
+    // and a draw under eight masks took twice as long for it.
+    bw_w0: vec4<f32>,
+    bw_w1: vec4<f32>,
+    hue0: vec4<f32>,
+    hue1: vec4<f32>,
+    sat0: vec4<f32>,
+    sat1: vec4<f32>,
+    lum0: vec4<f32>,
+    lum1: vec4<f32>,
 };
 
 const MAX_LOCALS: u32 = 16u;
@@ -581,15 +591,18 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     look.vibrance = select(0.0, p.vibrance, look.color);
     look.bw = p.bw.x > 0.5;
     look.tint = p.tint.xy;
-    for (var b = 0u; b < 8u; b = b + 1u) {
-        // The strength is one scalar on the summed gain
-        // (`BlackWhite::stops`), and nothing but the picture's own
-        // section writes these, so it rides on the weights here.
-        look.bw_w[b] = select(0.0, band_value(p.bw_w0, p.bw_w1, b) * p.bw.y, look.bw);
-        look.hue[b] = select(0.0, band_value(p.mix_hue0, p.mix_hue1, b), look.mixer);
-        look.sat[b] = select(0.0, band_value(p.mix_sat0, p.mix_sat1, b), look.mixer);
-        look.lum[b] = select(0.0, band_value(p.mix_lum0, p.mix_lum1, b), look.mixer);
-    }
+    // The strength is one scalar on the summed gain
+    // (`BlackWhite::stops`), and nothing but the picture's own
+    // section writes these, so it rides on the weights here.
+    let none = vec4<f32>(0.0);
+    look.bw_w0 = select(none, p.bw_w0 * p.bw.y, look.bw);
+    look.bw_w1 = select(none, p.bw_w1 * p.bw.y, look.bw);
+    look.hue0 = select(none, p.mix_hue0, look.mixer);
+    look.hue1 = select(none, p.mix_hue1, look.mixer);
+    look.sat0 = select(none, p.mix_sat0, look.mixer);
+    look.sat1 = select(none, p.mix_sat1, look.mixer);
+    look.lum0 = select(none, p.mix_lum0, look.mixer);
+    look.lum1 = select(none, p.mix_lum1, look.mixer);
     let count = min(u32(p.locals), MAX_LOCALS);
     var weights: array<f32, 16>;
     let uv = at / p.image.x;
@@ -630,16 +643,6 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             sample = vec3<f32>(lab0.x, m * exp2(p.range.z / 3.0));
         }
     }
-    // The white balance here, rows: the preview's (the develop's own
-    // white until a new one lands), and each local's own blended in
-    // over it by its weight, as `white_at` in `finish.rs` blends them
-    // over the develop's. A local's says what the light is wherever
-    // the global's is, so it is blended against the preview's, not
-    // against nothing.
-    var wm0 = p.w0.xyz;
-    var wm1 = p.w1.xyz;
-    var wm2 = p.w2.xyz;
-    var whited = false;
     // The masks' Detail amounts here, summed by their weights, as
     // `detail::amounts` sums them.
     var detail_k = vec4<f32>(0.0);
@@ -652,11 +655,19 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     // The masks' grain Amounts here, summed by their weights, as
     // `finish::grain_share` sums them.
     var grain_k = 0.0;
+    // Each mask's weight first, in a loop of its own, and then a loop
+    // for each thing the weights are summed into, beside what reads
+    // the sum: every sum carried through the loop that evaluates the
+    // masks is a register every pixel holds through it, and with the
+    // mixer's bands and the white's rows among them a draw under eight
+    // masks took twice as long. The sums are the same sums, a local at
+    // a time in the locals' order.
+    for (var k = 0u; k < count; k = k + 1u) {
+        weights[k] = mask_at(locals[k], uv, sample);
+    }
     for (var k = 0u; k < count; k = k + 1u) {
         let l = locals[k];
-        let m = mask_at(l, uv, sample);
-        weights[k] = m;
-        let w = m * f32(l.enabled) * l.tone.y;
+        let w = weights[k] * f32(l.enabled) * l.tone.y;
         if (w <= 0.0) { continue; }
         if (any(l.detail != vec4<f32>(0.0))) {
             detail_k = detail_k + w * l.detail;
@@ -672,12 +683,6 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             let term = clamp(i32(l.tone.w + 0.5), 0, 3);
             osharp_add[term] = osharp_add[term] + osharp_share;
         }
-        if (l.white0.w > 0.5) {
-            wm0 = wm0 + w * (l.white0.xyz - p.w0.xyz);
-            wm1 = wm1 + w * (l.white1.xyz - p.w1.xyz);
-            wm2 = wm2 + w * (l.white2.xyz - p.w2.xyz);
-            whited = true;
-        }
         look.exposure = look.exposure + w * l.exposure;
         look.contrast = look.contrast + w * (l.contrast - 1.0);
         look.highlights = look.highlights + w * l.highlights;
@@ -685,14 +690,6 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         look.shadows = look.shadows + w * l.shadows;
         look.whites = look.whites + w * l.whites;
         look.blacks = look.blacks + w * l.blacks;
-        if (l.mixer > 0.5) {
-            look.mixer = true;
-            for (var b = 0u; b < 8u; b = b + 1u) {
-                look.hue[b] = look.hue[b] + w * band_value(l.mix_hue0, l.mix_hue1, b);
-                look.sat[b] = look.sat[b] + w * band_value(l.mix_sat0, l.mix_sat1, b);
-                look.lum[b] = look.lum[b] + w * band_value(l.mix_lum0, l.mix_lum1, b);
-            }
-        }
         if (l.color > 0.5) {
             look.color = true;
             look.saturation = look.saturation + w * l.saturation;
@@ -751,16 +748,49 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         }
         td = detail_at(td, bands, detail_k);
     }
-    var c = vec3<f32>(dot(wm0, td), dot(wm1, td), dot(wm2, td)) * exp2(look.exposure);
-    // The pass only where it would change something, as
-    // `oklab_pass_acts` in `finish.rs`: not for the switches alone.
-    var mixer_acts = false;
-    for (var b = 0u; b < 8u; b = b + 1u) {
-        if (look.hue[b] != 0.0 || look.sat[b] != 0.0 || look.lum[b] != 0.0) {
-            mixer_acts = true;
+    // The white balance here, rows: the preview's (the develop's own
+    // white until a new one lands), and each local's own blended in
+    // over it by its weight, as `white_at` in `finish.rs` blends them
+    // over the develop's. A local's says what the light is wherever
+    // the global's is, so it is blended against the preview's, not
+    // against nothing.
+    var wm0 = p.w0.xyz;
+    var wm1 = p.w1.xyz;
+    var wm2 = p.w2.xyz;
+    var whited = false;
+    if (p.bw.w > 0.5) {
+        for (var k = 0u; k < count; k = k + 1u) {
+            if (locals[k].white0.w < 0.5) { continue; }
+            let w = weights[k] * f32(locals[k].enabled) * locals[k].tone.y;
+            if (w <= 0.0) { continue; }
+            wm0 = wm0 + w * (locals[k].white0.xyz - p.w0.xyz);
+            wm1 = wm1 + w * (locals[k].white1.xyz - p.w1.xyz);
+            wm2 = wm2 + w * (locals[k].white2.xyz - p.w2.xyz);
+            whited = true;
         }
     }
-    mixer_acts = mixer_acts && look.mixer;
+    var c = vec3<f32>(dot(wm0, td), dot(wm1, td), dot(wm2, td)) * exp2(look.exposure);
+    // The masks' mixers, each band's sliders summed by the weights:
+    // here, where the pass reads them, and only when a mask has one.
+    if (p.bw.z > 0.5) {
+        for (var k = 0u; k < count; k = k + 1u) {
+            if (locals[k].mixer < 0.5) { continue; }
+            let w = weights[k] * f32(locals[k].enabled) * locals[k].tone.y;
+            if (w <= 0.0) { continue; }
+            look.mixer = true;
+            look.hue0 = look.hue0 + w * locals[k].mix_hue0;
+            look.hue1 = look.hue1 + w * locals[k].mix_hue1;
+            look.sat0 = look.sat0 + w * locals[k].mix_sat0;
+            look.sat1 = look.sat1 + w * locals[k].mix_sat1;
+            look.lum0 = look.lum0 + w * locals[k].mix_lum0;
+            look.lum1 = look.lum1 + w * locals[k].mix_lum1;
+        }
+    }
+    // The pass only where it would change something, as
+    // `oklab_pass_acts` in `finish.rs`: not for the switches alone.
+    let mixer_acts = look.mixer && (any(look.hue0 != none) || any(look.hue1 != none)
+        || any(look.sat0 != none) || any(look.sat1 != none)
+        || any(look.lum0 != none) || any(look.lum1 != none));
     let color_acts = look.color && (look.saturation != 0.0 || look.vibrance != 0.0);
     if (mixer_acts || color_acts || look.bw || length(look.tint) > 0.0) {
         // The mixer and the black and white read their hue from the
@@ -1582,6 +1612,11 @@ fn black_point(c: vec3<f32>, blacks: f32) -> vec3<f32> {
     return max(c, vec3<f32>(0.0)) * exp2(BLACKS_LIFT * blacks / BLACKS_TOP * fade);
 }
 
+// Eight bands held as two vectors, as an array.
+fn bands(v0: vec4<f32>, v1: vec4<f32>) -> array<f32, 8> {
+    return array<f32, 8>(v0.x, v0.y, v0.z, v0.w, v1.x, v1.y, v1.z, v1.w);
+}
+
 fn band_value(v0: vec4<f32>, v1: vec4<f32>, i: u32) -> f32 {
     if (i < 4u) { return v0[i]; }
     return v1[i - 4u];
@@ -1780,9 +1815,16 @@ fn mix_color(c: vec3<f32>, look: Look, ab: vec2<f32>, by_mean: bool) -> vec3<f32
     let below = (above + 7u) % 8u;
     let span = wrap360(BAND_CENTERS[above] - BAND_CENTERS[below]);
     let t = clamp(wrap360(seen - BAND_CENTERS[below]) / max(span, 1e-3), 0.0, 1.0);
-    let shift = trust * mix(look.hue[below], look.hue[above], t);
-    let sat = trust * mix(look.sat[below], look.sat[above], t);
-    let lum = trust * mix(look.lum[below], look.lum[above], t);
+    // Each band's value read from an array, as it was when the look
+    // held arrays: two lanes picked out of the vectors came out a
+    // rounding apart from that on Metal, a level in a few dozen bytes
+    // of a view.
+    var hue_of = bands(look.hue0, look.hue1);
+    var sat_of = bands(look.sat0, look.sat1);
+    var lum_of = bands(look.lum0, look.lum1);
+    let shift = trust * mix(hue_of[below], hue_of[above], t);
+    let sat = trust * mix(sat_of[below], sat_of[above], t);
+    let lum = trust * mix(lum_of[below], lum_of[above], t);
     let light = exp2(lum / 3.0);
     let chroma2 = chroma * max(1.0 + sat, 0.0) * light;
     let chroma3 = select(chroma2, chroma2 * color_scale(chroma2, hue + shift, look), look.color);
@@ -1806,7 +1848,8 @@ fn mix_color(c: vec3<f32>, look: Look, ab: vec2<f32>, by_mean: bool) -> vec3<f32
     }
     var lab2 = vec3<f32>(lab.x * light, ab2);
     if (look.bw) {
-        let bw = trust * mix(look.bw_w[below], look.bw_w[above], t) * BW_RANGE;
+        var bw_of = bands(look.bw_w0, look.bw_w1);
+        let bw = trust * mix(bw_of[below], bw_of[above], t) * BW_RANGE;
         lab2 = vec3<f32>(lab.x * light * exp2(bw / 3.0), 0.0, 0.0);
     }
     // The tint last, after the conversion and by addition, as
