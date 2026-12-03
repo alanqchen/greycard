@@ -1035,6 +1035,9 @@ fn picture(path: &Path) {
 #[test]
 fn the_name_line_is_the_first_frame_s_file_under_the_pattern() {
     let app = crate::testing::window(12);
+    // The sheet whole, its name line in view under Metadata's rows.
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
     let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(12));
     {
         let mut st = state.borrow_mut();
@@ -2558,7 +2561,7 @@ fn the_sheets_fields_and_sliders_hand_enter_back_to_the_sheet() {
     // the size, sharpening, both rows of color space choices, and the
     // button that loads a profile from a file to
     // the toggle, Space flips it, and Tab goes on past the metadata
-    // choice to Subfolder.
+    // choice and Remove location to Subfolder.
     app.set_export_open(true);
     let embed = app.get_export_embed();
     let (p, s) = quality();
@@ -2568,6 +2571,7 @@ fn the_sheets_fields_and_sliders_hand_enter_back_to_the_sheet() {
     }
     press(&app, " ");
     assert_eq!(app.get_export_embed(), !embed, "Space on the toggle");
+    press(&app, Key::Tab);
     press(&app, Key::Tab);
     press(&app, Key::Tab);
     type_text(&app, "web");
