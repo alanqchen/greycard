@@ -40,7 +40,9 @@ pub(super) fn timed_open(
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
+    greycard_gpu::probe::mark("read and decode");
     let result = open(path);
+    greycard_gpu::probe::mark("after the decode");
     match &result {
         Ok((Input::Raw(f), _)) => tracing::info!(
             "opened {name}: {} {} {}x{} in {:.2} s",

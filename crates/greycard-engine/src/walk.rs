@@ -1945,6 +1945,9 @@ fn attempt(
         {
             return Err(Retry::Stop(Stopped::GaveWay(stage.name())));
         }
+        if let Step::Op(stage) = step {
+            greycard_gpu::probe::mark(stage.name());
+        }
         #[cfg(test)]
         if let Some(name) = match step {
             Step::Op(s) => Some(s.name().to_string()),
@@ -2217,6 +2220,7 @@ fn attempt(
             }
         }
     }
+    greycard_gpu::probe::mark("after the walk");
     walked.unmade = st.retouch.as_ref().map(|a| a.unmade.clone());
     walked.buf = st.buf;
     walked.meta = st.meta;
@@ -2910,6 +2914,7 @@ fn device_run(
                 kept.uploaded = None;
                 kept.haze = None;
                 let started = Instant::now();
+                greycard_gpu::probe::mark("upload");
                 let image = Arc::new(ctx.upload(picture)?);
                 walked
                     .seconds
@@ -2935,6 +2940,9 @@ fn device_run(
     let mut written = None;
     let run_started = Instant::now();
     for j in i..end {
+        if let Step::Op(stage) = &steps.steps[j] {
+            greycard_gpu::probe::mark(stage.name());
+        }
         match &steps.steps[j] {
             Step::Keep(_) if written.is_some() || download => places.push(Place::Cpu),
             Step::Keep(keep) => {
