@@ -53,14 +53,21 @@ impl Pacing {
         }
     }
 
-    /// What a context starts with: the environment's, else none.
+    /// What a context starts with: the environment's, else
+    /// [`DEFAULT`].
     fn from_env() -> Pacing {
         std::env::var(STAGE_PACE)
             .ok()
             .and_then(|v| Pacing::named(&v))
-            .unwrap_or(Pacing::Off)
+            .unwrap_or(DEFAULT)
     }
 }
+
+/// The pacing of a context nothing names one for: half a frame at
+/// 60 Hz while the window draws. A panned open's worst frame is a
+/// tenth of what it was for a sixth more time, and an open the window
+/// rests through, or one with no window, is as it was.
+pub const DEFAULT: Pacing = Pacing::WhileDrawing(Duration::from_millis(8));
 
 /// How long after a frame the window counts as drawing: a few frames
 /// of a display at 60 Hz, so a pan's frames keep it up and a window at
