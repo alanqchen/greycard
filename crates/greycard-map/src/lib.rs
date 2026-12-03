@@ -8,18 +8,27 @@
 //! - [`geo`]: positions as text, both ways, and the lasso's test.
 //! - [`style`]: the style a map draws: the base under everything that
 //!   needs no network, and the frames' source and layers over it.
+//! - [`provider`]: where tiles come from, each view's style, and what
+//!   each host's terms allow.
+//! - [`Net`]: whether a map may ask the network, and which hosts.
 //! - [`Still`]: a map drawn once into a picture on its own device, for
 //!   the Metadata panel's small map and for tests.
 //! - [`MapView`]: the module's live map, drawing on the window's device
 //!   into textures the window shows.
 
+mod common;
 pub mod geo;
+mod net;
+pub mod provider;
 mod still;
 pub mod style;
 mod view;
 
+pub use common::{Error, Result};
 pub use greycard_core::geo::Gps;
-pub use still::{Hit, Picture, Still, StillError};
+pub use net::{Net, host_of};
+pub use provider::{Provider, Theme, View};
+pub use still::{Picture, Still};
 pub use view::{Gpu, MapView, RING, Wake};
 
 /// A frame on the map: the library's id for it, where it was taken, and
@@ -29,6 +38,16 @@ pub struct Pin {
     pub id: i64,
     pub at: Gps,
     pub selected: bool,
+}
+
+/// What is under a point of the map.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Hit {
+    Nothing,
+    /// A lone frame's pin: its id.
+    Pin(i64),
+    /// A cluster: every frame in it.
+    Cluster(Vec<i64>),
 }
 
 /// What the map looks at: its centre and zoom (0 the whole world,

@@ -1,0 +1,577 @@
+//! Where a map's tiles come from (§3.11): the providers, each as data
+//! (its hosts, the views it draws, how a request is let through, what it
+//! must say on the map, what its terms allow), and the style each view
+//! of it is.
+//!
+//! Nothing here asks the network for anything. A style names its hosts'
+//! URLs; whether a request to one goes out is [`crate::Net`]'s to say,
+//! and it lets through only the hosts the user has agreed to.
+
+use serde_json::{Value, json};
+
+use crate::style::{Palette, base_layers, base_sources};
+
+/// What the map shows under the frames.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum View {
+    Street,
+    Satellite,
+    /// Satellite under Street's roads, borders and labels.
+    Hybrid,
+}
+
+impl View {
+    pub const ALL: [View; 3] = [View::Street, View::Satellite, View::Hybrid];
+}
+
+/// The window's theme, which picks a street style to match it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Theme {
+    Dark,
+    Light,
+}
+
+impl Theme {
+    pub fn palette(self) -> Palette {
+        match self {
+            Theme::Dark => Palette::DARK,
+            Theme::Light => Palette::LIGHT,
+        }
+    }
+}
+
+/// How the host's requests are let through.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Auth {
+    /// Anyone may ask.
+    None,
+    /// The user's key, added to each request's query as `param` when it
+    /// goes out, never kept in a style or a setting.
+    Key { param: &'static str },
+    /// The user's key, sent in a header: `name: prefix key`.
+    Header {
+        name: &'static str,
+        prefix: &'static str,
+    },
+}
+
+/// What a host's terms let the map keep.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CachePolicy {
+    /// Tiles kept as long as the cache has room.
+    Ambient,
+    /// Kept only as long as the response's caching headers say.
+    RespectHeaders,
+}
+
+/// A host's terms as read on `checked`, from `terms`: written in code so
+/// the cache and a download obey them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Policy {
+    pub checked: &'static str,
+    pub terms: &'static str,
+    pub cache: CachePolicy,
+    /// Whether a region may be fetched ahead, to use offline.
+    pub offline_download: bool,
+    /// Tiles a month, where the host states a limit.
+    pub monthly_limit: Option<u64>,
+}
+
+/// A host a provider's tiles come from, its terms and the credit it
+/// must be given on the map while its tiles are shown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Host {
+    pub host: String,
+    pub policy: Policy,
+    pub credit: &'static str,
+    /// The views whose tiles come from it.
+    pub views: &'static [View],
+}
+
+/// Where a view's style comes from.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Style {
+    /// A MapLibre style document the host serves. The base and the
+    /// frames are added once it has loaded.
+    Url(String),
+    /// A style built here, with the base and frames in it.
+    Json(Value),
+    /// A host's street style, loaded first, turned into a hybrid over
+    /// `imagery` with [`hybrid`] once it has.
+    HybridOf { street: String, imagery: Value },
+}
+
+/// A tile provider.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Provider {
+    /// Stable, for settings: "free", "custom", "local", and later the
+    /// keyed ones' names.
+    pub id: &'static str,
+    /// As the consent card and Settings say it.
+    pub name: String,
+    pub hosts: Vec<Host>,
+    pub auth: Auth,
+    /// Whether another provider's layers (our offline base among them)
+    /// may sit with its tiles.
+    pub mix: bool,
+    kind: Kind,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum Kind {
+    Free,
+    /// An XYZ template of raster tiles, or a style document's URL.
+    Custom {
+        url: String,
+    },
+    /// A `.pmtiles` archive of raster tiles on this machine.
+    Local {
+        path: String,
+    },
+}
+
+const OPENFREEMAP: &str = "tiles.openfreemap.org";
+const EOX: &str = "tiles.maps.eox.at";
+
+/// EOX's Sentinel-2 cloudless mosaic of 2016: the one year under CC BY
+/// 4.0 (the later ones bar commercial use of the public endpoint). About
+/// 10 m a pixel, so drawn no deeper than zoom 14 and stretched past it.
+const EOX_2016: &str =
+    "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg";
+
+impl Provider {
+    /// The keyless default: OpenFreeMap's streets and EOX's imagery.
+    pub fn free() -> Provider {
+        Provider {
+            id: "free",
+            name: "OpenFreeMap and EOX".into(),
+            hosts: vec![
+                Host {
+                    host: OPENFREEMAP.into(),
+                    policy: Policy {
+                        checked: "2026-12-02",
+                        terms: "https://openfreemap.org/tos/",
+                        cache: CachePolicy::Ambient,
+                        offline_download: true,
+                        monthly_limit: None,
+                    },
+                    credit: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
+                    views: &[View::Street, View::Hybrid],
+                },
+                Host {
+                    host: EOX.into(),
+                    policy: Policy {
+                        checked: "2026-12-02",
+                        terms: "https://s2maps.eu/",
+                        cache: CachePolicy::Ambient,
+                        offline_download: false,
+                        monthly_limit: None,
+                    },
+                    credit: "Sentinel-2 cloudless by EOX IT Services GmbH \
+                             (Contains modified Copernicus Sentinel data 2016)",
+                    views: &[View::Satellite, View::Hybrid],
+                },
+            ],
+            auth: Auth::None,
+            mix: true,
+            kind: Kind::Free,
+        }
+    }
+
+    /// Tiles from a URL the user gives: an XYZ template of raster tiles
+    /// (`{z}`, `{x}`, `{y}`) or a MapLibre style document. `None` for a
+    /// URL that is neither, or not http(s).
+    pub fn custom(url: &str) -> Option<Provider> {
+        let url = url.trim();
+        let host = crate::net::host_of(url)?.to_string();
+        Some(Provider {
+            id: "custom",
+            name: host.clone(),
+            hosts: vec![Host {
+                host,
+                policy: Policy {
+                    checked: "",
+                    terms: "",
+                    cache: CachePolicy::RespectHeaders,
+                    offline_download: false,
+                    monthly_limit: None,
+                },
+                credit: "",
+                views: &[View::Street, View::Satellite],
+            }],
+            auth: Auth::None,
+            mix: true,
+            kind: Kind::Custom { url: url.into() },
+        })
+    }
+
+    /// Raster tiles from a `.pmtiles` archive at `path`: offline, and
+    /// private, so it needs no consent.
+    pub fn local(path: &str) -> Provider {
+        Provider {
+            id: "local",
+            name: std::path::Path::new(path)
+                .file_name()
+                .map_or_else(|| path.to_string(), |n| n.to_string_lossy().into_owned()),
+            hosts: Vec::new(),
+            auth: Auth::None,
+            mix: true,
+            kind: Kind::Local { path: path.into() },
+        }
+    }
+
+    /// Whether it draws `view`.
+    pub fn draws(&self, view: View) -> bool {
+        match &self.kind {
+            Kind::Free => true,
+            Kind::Custom { .. } | Kind::Local { .. } => view != View::Hybrid,
+        }
+    }
+
+    /// The hosts `view` asks: what the user agrees to for it.
+    pub fn hosts_for(&self, view: View) -> Vec<&str> {
+        self.hosts
+            .iter()
+            .filter(|h| h.views.contains(&view))
+            .map(|h| h.host.as_str())
+            .collect()
+    }
+
+    /// The credits to show on the map while `view` is shown.
+    pub fn credits(&self, view: View) -> Vec<&'static str> {
+        self.hosts
+            .iter()
+            .filter(|h| h.views.contains(&view) && !h.credit.is_empty())
+            .map(|h| h.credit)
+            .collect()
+    }
+
+    /// The style `view` draws in `theme`, or `None` where the provider
+    /// has no such view.
+    pub fn style(&self, view: View, theme: Theme) -> Option<Style> {
+        if !self.draws(view) {
+            return None;
+        }
+        let palette = theme.palette();
+        Some(match (&self.kind, view) {
+            (Kind::Free, View::Street) => Style::Url(free_street(theme)),
+            (Kind::Free, View::Satellite) => Style::Json(raster_style(
+                &palette,
+                "EOX Sentinel-2 cloudless 2016",
+                json!({ "tiles": [EOX_2016], "maxzoom": 14 }),
+            )),
+            (Kind::Free, View::Hybrid) => Style::HybridOf {
+                street: free_street(theme),
+                imagery: json!({
+                    "type": "raster",
+                    "tiles": [EOX_2016],
+                    "tileSize": 256,
+                    "maxzoom": 14,
+                }),
+            },
+            (Kind::Custom { url }, _) if is_template(url) => Style::Json(raster_style(
+                &palette,
+                &self.name,
+                json!({ "tiles": [url] }),
+            )),
+            (Kind::Custom { url }, _) => Style::Url(url.clone()),
+            (Kind::Local { path }, _) => Style::Json(raster_style(
+                &palette,
+                &self.name,
+                json!({ "url": format!("pmtiles://file://{path}") }),
+            )),
+        })
+    }
+}
+
+/// OpenFreeMap's style matching the window: Dark with the dark theme,
+/// Positron with the light.
+fn free_street(theme: Theme) -> String {
+    let name = match theme {
+        Theme::Dark => "dark",
+        Theme::Light => "positron",
+    };
+    format!("https://{OPENFREEMAP}/styles/{name}")
+}
+
+fn is_template(url: &str) -> bool {
+    url.contains("{z}") && url.contains("{x}") && url.contains("{y}")
+}
+
+/// A style of one raster source (`source`'s `tiles` or `url`) over the
+/// base, the frames added after.
+fn raster_style(palette: &Palette, name: &str, source: Value) -> Value {
+    let mut raster = json!({ "type": "raster", "tileSize": 256 });
+    if let (Some(r), Some(s)) = (raster.as_object_mut(), source.as_object()) {
+        r.extend(s.clone());
+    }
+    let mut sources = base_sources();
+    sources.insert("gc-imagery".into(), raster);
+    let mut layers = base_layers(palette);
+    layers.push(json!({ "id": "gc-imagery", "type": "raster", "source": "gc-imagery" }));
+    let mut style = json!({
+        "version": 8,
+        "name": name,
+        "sources": sources,
+        "layers": layers,
+    });
+    crate::style::with_frames(&mut style, palette, &[]);
+    style
+}
+
+/// The layers of a street style a hybrid keeps over imagery: roads,
+/// railways, borders, water lines and every label. Fills (land use,
+/// water, buildings, parks) would hide the imagery, and a road's casing
+/// doubles its line; paths and piers are clutter at a photo's scale.
+fn kept_in_hybrid(layer: &Value) -> bool {
+    let kind = layer.get("type").and_then(Value::as_str).unwrap_or("");
+    let id = layer.get("id").and_then(Value::as_str).unwrap_or("");
+    let source_layer = layer
+        .get("source-layer")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    match kind {
+        "symbol" => true,
+        "line" => {
+            !matches!(source_layer, "landcover" | "landuse" | "park" | "building")
+                && !["building", "casing", "path", "pier", "aeroway"]
+                    .iter()
+                    .any(|w| id.contains(w))
+        }
+        _ => false,
+    }
+}
+
+/// `street` (a loaded street style) turned into a hybrid: `imagery` (a
+/// raster source) at the bottom, then the street's lines and labels,
+/// restyled to read over imagery, then the frames.
+pub fn hybrid(street: &Value, imagery: Value, palette: &Palette) -> Value {
+    let mut style = street.clone();
+    let mut sources = style
+        .get("sources")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    sources.insert("gc-imagery".into(), imagery);
+    let mut layers = vec![json!({ "id": "gc-imagery", "type": "raster", "source": "gc-imagery" })];
+    for layer in style
+        .get("layers")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|l| kept_in_hybrid(l))
+    {
+        layers.push(over_imagery(layer.clone()));
+    }
+    style["sources"] = Value::Object(sources);
+    style["layers"] = Value::Array(layers);
+    crate::style::with_frames(&mut style, palette, &[]);
+    style
+}
+
+/// A street layer made legible over imagery: light lines (minor roads
+/// lighter still), labels white with a dark halo.
+fn over_imagery(mut layer: Value) -> Value {
+    let id = layer
+        .get("id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let kind = layer
+        .get("type")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let paint = layer
+        .as_object_mut()
+        .map(|l| l.entry("paint").or_insert_with(|| json!({})));
+    let Some(Value::Object(paint)) = paint else {
+        return layer;
+    };
+    match kind.as_str() {
+        "symbol" => {
+            paint.insert("text-color".into(), json!("#ffffff"));
+            paint.insert("text-halo-color".into(), json!("rgba(0,0,0,0.75)"));
+            paint.insert("text-halo-width".into(), json!(1.5));
+        }
+        "line" => {
+            let minor = id.contains("minor") || id.contains("service");
+            let color = if minor {
+                "rgba(255,255,255,0.2)"
+            } else {
+                "rgba(255,255,255,0.45)"
+            };
+            paint.insert("line-color".into(), json!(color));
+        }
+        _ => {}
+    }
+    layer
+}
+
+/// `style` (a host's, as loaded) with the base under its layers where
+/// the provider allows mixing, and the frames over them.
+pub fn with_ours(style: &Value, palette: &Palette, mix: bool) -> Value {
+    let mut style = style.clone();
+    if mix {
+        if let Some(sources) = style.get_mut("sources").and_then(Value::as_object_mut) {
+            for (k, v) in base_sources() {
+                sources.entry(k).or_insert(v);
+            }
+        }
+        if let Some(layers) = style.get_mut("layers").and_then(Value::as_array_mut) {
+            // Over the host's background, under everything else.
+            let at = layers
+                .iter()
+                .position(|l| l.get("type").and_then(Value::as_str) != Some("background"))
+                .unwrap_or(layers.len());
+            let base: Vec<Value> = base_layers(palette)
+                .into_iter()
+                .filter(|l| l.get("type").and_then(Value::as_str) != Some("background"))
+                .collect();
+            layers.splice(at..at, base);
+        }
+    }
+    crate::style::with_frames(&mut style, palette, &[]);
+    style
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::style::{CLUSTERS, PINS};
+
+    fn ids(style: &Value) -> Vec<String> {
+        style["layers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|l| l["id"].as_str().unwrap().to_string())
+            .collect()
+    }
+
+    #[test]
+    fn the_free_provider_draws_every_view_from_two_hosts() {
+        let free = Provider::free();
+        assert!(View::ALL.iter().all(|&v| free.draws(v)));
+        assert_eq!(free.hosts_for(View::Street), [OPENFREEMAP]);
+        assert_eq!(free.hosts_for(View::Satellite), [EOX]);
+        assert_eq!(free.hosts_for(View::Hybrid), [OPENFREEMAP, EOX]);
+        assert_eq!(
+            free.style(View::Street, Theme::Dark),
+            Some(Style::Url(
+                "https://tiles.openfreemap.org/styles/dark".into()
+            ))
+        );
+        assert_eq!(
+            free.style(View::Street, Theme::Light),
+            Some(Style::Url(
+                "https://tiles.openfreemap.org/styles/positron".into()
+            ))
+        );
+        let Some(Style::Json(sat)) = free.style(View::Satellite, Theme::Dark) else {
+            panic!("satellite is built here");
+        };
+        // Only the 2016 mosaic: the later ones are not for commercial use.
+        let tiles = sat["sources"]["gc-imagery"]["tiles"][0].as_str().unwrap();
+        assert!(tiles.contains("s2cloudless_3857"), "{tiles}");
+        assert_eq!(ids(&sat).last().unwrap(), PINS);
+        assert!(free.credits(View::Satellite)[0].contains("2016"));
+    }
+
+    #[test]
+    fn a_custom_url_is_a_template_or_a_style() {
+        let xyz = Provider::custom(" https://tile.example.org/{z}/{x}/{y}.png ").unwrap();
+        assert_eq!(xyz.hosts_for(View::Street), ["tile.example.org"]);
+        assert!(!xyz.draws(View::Hybrid));
+        let Some(Style::Json(s)) = xyz.style(View::Street, Theme::Dark) else {
+            panic!("a template is built into a style");
+        };
+        assert_eq!(
+            s["sources"]["gc-imagery"]["tiles"][0],
+            "https://tile.example.org/{z}/{x}/{y}.png"
+        );
+        let style = Provider::custom("https://example.org/style.json").unwrap();
+        assert_eq!(
+            style.style(View::Street, Theme::Dark),
+            Some(Style::Url("https://example.org/style.json".into()))
+        );
+        assert_eq!(Provider::custom("file:///etc/passwd"), None);
+        assert_eq!(Provider::custom("tiles"), None);
+    }
+
+    #[test]
+    fn a_local_file_asks_no_host() {
+        let local = Provider::local("/maps/world.pmtiles");
+        assert_eq!(local.name, "world.pmtiles");
+        assert!(local.hosts_for(View::Satellite).is_empty());
+        let Some(Style::Json(s)) = local.style(View::Satellite, Theme::Dark) else {
+            panic!("a local file is built into a style");
+        };
+        assert_eq!(
+            s["sources"]["gc-imagery"]["url"],
+            "pmtiles://file:///maps/world.pmtiles"
+        );
+    }
+
+    #[test]
+    fn a_hybrid_keeps_the_streets_lines_and_labels_over_the_imagery() {
+        let street = json!({
+            "version": 8,
+            "sources": { "openmaptiles": { "type": "vector", "url": "https://x/t.json" } },
+            "glyphs": "https://x/{fontstack}/{range}.pbf",
+            "layers": [
+                { "id": "background", "type": "background" },
+                { "id": "water", "type": "fill", "source": "openmaptiles", "source-layer": "water" },
+                { "id": "landuse-line", "type": "line", "source": "openmaptiles", "source-layer": "landuse" },
+                { "id": "road_casing", "type": "line", "source": "openmaptiles", "source-layer": "transportation" },
+                { "id": "road", "type": "line", "source": "openmaptiles", "source-layer": "transportation",
+                  "paint": { "line-color": "#333" } },
+                { "id": "road_minor", "type": "line", "source": "openmaptiles", "source-layer": "transportation" },
+                { "id": "building-3d", "type": "fill-extrusion", "source": "openmaptiles" },
+                { "id": "place", "type": "symbol", "source": "openmaptiles", "source-layer": "place" },
+            ],
+        });
+        let h = hybrid(
+            &street,
+            json!({ "type": "raster", "tiles": [EOX_2016] }),
+            &Palette::DARK,
+        );
+        assert_eq!(
+            ids(&h),
+            ["gc-imagery", "road", "road_minor", "place", CLUSTERS, PINS],
+            "fills and casings are gone"
+        );
+        assert_eq!(
+            h["layers"][1]["paint"]["line-color"],
+            "rgba(255,255,255,0.45)"
+        );
+        assert_eq!(
+            h["layers"][2]["paint"]["line-color"],
+            "rgba(255,255,255,0.2)"
+        );
+        assert_eq!(h["layers"][3]["paint"]["text-color"], "#ffffff");
+        // What the street needs to draw its labels stays.
+        assert!(h["glyphs"].is_string());
+        assert!(h["sources"]["openmaptiles"].is_object());
+    }
+
+    #[test]
+    fn ours_go_over_a_hosts_background_and_the_frames_on_top() {
+        let host = json!({
+            "version": 8,
+            "sources": {},
+            "layers": [
+                { "id": "background", "type": "background" },
+                { "id": "water", "type": "fill", "source": "x" },
+            ],
+        });
+        let mixed = with_ours(&host, &Palette::DARK, true);
+        let mixed_ids = ids(&mixed);
+        assert_eq!(mixed_ids.first().unwrap(), "background");
+        assert_eq!(mixed_ids.last().unwrap(), PINS);
+        assert!(mixed_ids.iter().any(|i| i == "gc-land"));
+        // Not with a host that forbids another map beside its own.
+        let alone = with_ours(&host, &Palette::DARK, false);
+        assert_eq!(ids(&alone), ["background", "water", CLUSTERS, PINS]);
+    }
+}

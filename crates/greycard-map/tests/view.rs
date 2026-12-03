@@ -6,7 +6,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use greycard_map::style::{Palette, offline};
-use greycard_map::{Camera, Gps, Gpu, Hit, MapView, Pin};
+use greycard_map::{Camera, Gps, Gpu, Hit, MapView, Net, Pin};
 
 /// A device as the window's, or `None` on a machine with none.
 fn gpu() -> Option<Gpu> {
@@ -35,7 +35,7 @@ fn view(gpu: &Gpu, width: u32, height: u32) -> (MapView, mpsc::Receiver<()>) {
         height,
         1.0,
         &offline(&Palette::DARK),
-        false,
+        &Net::new(),
         wake,
     )
     .expect("a live map");

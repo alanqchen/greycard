@@ -2,12 +2,13 @@
 //!
 //! Every view ends with the frames: a clustered GeoJSON source
 //! ([`FRAMES`]) and the layers that draw its clusters and pins. Under
-//! them is either a provider's basemap or, offline and before the user
-//! has agreed to one, [`offline`]'s: a plain ground and a graticule,
-//! drawn from nothing but this file, so the map works with no network
-//! and makes no request.
+//! them is a provider's basemap, over our base where the provider allows
+//! it, or, offline and before the user has agreed to one, the base
+//! alone ([`offline`]): the ground, Natural Earth's land (1:110m, public
+//! domain) and a graticule, built into the binary, so the map works with
+//! no network and makes no request.
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::Pin;
 
@@ -22,6 +23,7 @@ pub const PINS: &str = "gc-pins";
 #[derive(Debug, Clone, Copy)]
 pub struct Palette {
     pub ground: &'static str,
+    pub land: &'static str,
     pub graticule: &'static str,
     pub pin: &'static str,
     pub pin_ink: &'static str,
@@ -33,6 +35,7 @@ impl Palette {
     /// The window's dark theme's.
     pub const DARK: Palette = Palette {
         ground: "#16191c",
+        land: "#23282d",
         graticule: "#2c3238",
         pin: "#ececec",
         pin_ink: "#121212",
@@ -41,7 +44,8 @@ impl Palette {
     };
     /// The light theme's.
     pub const LIGHT: Palette = Palette {
-        ground: "#eef0f2",
+        ground: "#e3e7ea",
+        land: "#f7f8f9",
         graticule: "#d4d8dc",
         pin: "#2a2a2a",
         pin_ink: "#ffffff",
@@ -50,28 +54,52 @@ impl Palette {
     };
 }
 
-/// The style with no basemap: the ground, a graticule every ten
-/// degrees, and the frames.
+/// Natural Earth's land at 1:110m, coordinates rounded to 0.01°.
+const LAND: &str = include_str!("../assets/land-110m.geojson");
+
+/// The base's sources: the land and the graticule.
+pub fn base_sources() -> Map<String, Value> {
+    let land: Value = serde_json::from_str(LAND).expect("the land is GeoJSON");
+    let mut sources = Map::new();
+    sources.insert("gc-land".into(), json!({ "type": "geojson", "data": land }));
+    sources.insert(
+        "gc-graticule".into(),
+        json!({ "type": "geojson", "data": graticule(10.0) }),
+    );
+    sources
+}
+
+/// The base's layers, bottom first: the ground, the land, the
+/// graticule.
+pub fn base_layers(palette: &Palette) -> Vec<Value> {
+    vec![
+        json!({
+            "id": "gc-ground",
+            "type": "background",
+            "paint": { "background-color": palette.ground },
+        }),
+        json!({
+            "id": "gc-land",
+            "type": "fill",
+            "source": "gc-land",
+            "paint": { "fill-color": palette.land, "fill-antialias": true },
+        }),
+        json!({
+            "id": "gc-graticule",
+            "type": "line",
+            "source": "gc-graticule",
+            "paint": { "line-color": palette.graticule, "line-width": 1 },
+        }),
+    ]
+}
+
+/// The style with no basemap: the base and the frames.
 pub fn offline(palette: &Palette) -> String {
     let mut style = json!({
         "version": 8,
         "name": "greycard offline",
-        "sources": {
-            "gc-graticule": { "type": "geojson", "data": graticule(10.0) },
-        },
-        "layers": [
-            {
-                "id": "gc-ground",
-                "type": "background",
-                "paint": { "background-color": palette.ground },
-            },
-            {
-                "id": "gc-graticule",
-                "type": "line",
-                "source": "gc-graticule",
-                "paint": { "line-color": palette.graticule, "line-width": 1 },
-            },
-        ],
+        "sources": base_sources(),
+        "layers": base_layers(palette),
     });
     with_frames(&mut style, palette, &[]);
     style.to_string()
@@ -209,9 +237,13 @@ mod tests {
             .iter()
             .map(|l| l["id"].as_str().unwrap())
             .collect();
-        assert_eq!(ids, ["gc-ground", "gc-graticule", CLUSTERS, PINS]);
         assert_eq!(
-            style["layers"][3]["paint"]["circle-stroke-width"][3],
+            ids,
+            ["gc-ground", "gc-land", "gc-graticule", CLUSTERS, PINS]
+        );
+        assert!(style["sources"]["gc-land"]["data"]["features"][0].is_object());
+        assert_eq!(
+            style["layers"][4]["paint"]["circle-stroke-width"][3],
             json!(1.5)
         );
     }

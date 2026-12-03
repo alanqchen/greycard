@@ -20,18 +20,17 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use mln_rs::mln_engine::camera::CameraDelta;
 use mln_rs::mln_engine::map::MapMode;
-use mln_rs::mln_engine::storage::network_status::{NetworkStatus, Status};
 use mln_rs::mln_style::geo::{LatLng, WrapMode};
 use mln_rs::mln_style::size::Size;
 use mln_rs::{
     AcquiredFrame, AttachOptions, BorrowedRing, ConsumerSync, DemandMode, Device, FrameDemand,
-    GpuSync, Map, MapOptions, RenderSession, RenderTarget, Runtime, RuntimeOptions, SyncKind,
-    SyncKinds,
+    GpuSync, Map, MapOptions, RenderSession, RenderTarget, Runtime, SyncKind, SyncKinds,
 };
 
-use crate::still::{Result, hit, jump};
-use crate::style::{FRAMES, pins_geojson};
-use crate::{Camera, Gps, Hit, Pin};
+use crate::common::{Result, hit, jump, load};
+use crate::provider::Style;
+use crate::style::{FRAMES, Palette, pins_geojson};
+use crate::{Camera, Gps, Hit, Net, Pin};
 
 /// Textures in the ring: one the window shows, one a frame draws into,
 /// and one finished and waiting to be taken.
@@ -57,7 +56,6 @@ pub struct MapView {
     session: RenderSession,
     map: Map,
     _runtime: Runtime,
-    network: Arc<NetworkStatus>,
     gpu: Gpu,
     textures: Vec<wgpu::Texture>,
     /// The map has changed since the last frame asked for.
@@ -69,25 +67,20 @@ pub struct MapView {
 
 impl MapView {
     /// A map of `width` by `height` logical pixels at `pixel_ratio` on
-    /// `gpu`, drawing `style`. `wake` is called, on the map's thread,
-    /// whenever [`pump`](Self::pump) has something to do. Offline
-    /// (`online` false) the map asks the network for nothing.
+    /// `gpu`, drawing `style` (JSON), asking the network only as `net`
+    /// allows. `wake` is called, on the map's thread, whenever
+    /// [`pump`](Self::pump) has something to do.
     pub fn new(
         gpu: Gpu,
         width: u32,
         height: u32,
         pixel_ratio: f32,
         style: &str,
-        online: bool,
+        net: &Net,
         wake: Wake,
     ) -> Result<MapView> {
         let (width, height) = (width.max(1), height.max(1));
-        let network = Arc::new(NetworkStatus::new());
-        network.set(status(online));
-        let runtime = Runtime::new(&RuntimeOptions {
-            network_status: Some(Arc::clone(&network)),
-            ..RuntimeOptions::default()
-        })?;
+        let runtime = net.runtime()?;
         let mut options = MapOptions::default();
         options.map.size = Size::new(width, height);
         options.map.pixel_ratio = pixel_ratio;
@@ -130,7 +123,6 @@ impl MapView {
             session,
             map,
             _runtime: runtime,
-            network,
             gpu,
             textures,
             wanted,
@@ -195,16 +187,15 @@ impl MapView {
         Ok(())
     }
 
-    /// Whether the map may ask the network for tiles.
-    pub fn set_online(&self, online: bool) {
-        self.network.set(status(online));
-    }
-
-    /// Draws `style` in place of the map's style. The frames' source is
-    /// the style's, so [`set_pins`](Self::set_pins) them again after.
-    pub fn set_style(&self, style: &str) -> Result<()> {
-        self.map.set_style_json(style)?.wait()?;
-        Ok(())
+    /// Draws `style` (a provider's view, from
+    /// [`Provider::style`](crate::Provider::style)) in place of the
+    /// map's, with the base under it where `mix` allows and the frames
+    /// over it. The frames' source is new, so
+    /// [`set_pins`](Self::set_pins) them again after. On a failure (the
+    /// style's host unreachable or not agreed to) the map keeps what it
+    /// drew.
+    pub fn set_style(&self, style: &Style, palette: &Palette, mix: bool) -> Result<()> {
+        load(&self.map, style, palette, mix)
     }
 
     /// The frames the map shows, replacing those it showed.
@@ -275,14 +266,6 @@ impl MapView {
     /// The topmost pin or cluster the last frame drew at `x`, `y`.
     pub fn hit(&self, x: f64, y: f64) -> Result<Hit> {
         hit(&self.session, x, y)
-    }
-}
-
-fn status(online: bool) -> Status {
-    if online {
-        Status::Online
-    } else {
-        Status::Offline
     }
 }
 

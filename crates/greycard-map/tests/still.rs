@@ -2,13 +2,17 @@
 //! gathering them, and a click's hit.
 
 use greycard_map::style::{Palette, offline};
-use greycard_map::{Camera, Gps, Hit, Pin, Still};
+use greycard_map::{Camera, Gps, Hit, Net, Pin, Still};
 
 /// A still map of the offline style, or `None` on a machine with no
 /// GPU wgpu can draw with (a bare CI runner), where the test passes
 /// without drawing.
 fn still(width: u32, height: u32) -> Option<Still> {
-    match Still::new(width, height, 1.0, &offline(&Palette::DARK), false) {
+    still_on(width, height, &Net::new())
+}
+
+fn still_on(width: u32, height: u32, net: &Net) -> Option<Still> {
+    match Still::new(width, height, 1.0, &offline(&Palette::DARK), net) {
         Ok(s) => Some(s),
         Err(e) if e.0.contains("adapter") || e.0.contains("device") => {
             eprintln!("skipped: no device to draw on: {e}");
@@ -69,4 +73,107 @@ fn pins_close_together_gather_into_a_cluster_of_them_all() {
     .unwrap();
     map.render().unwrap();
     assert_eq!(map.hit(128.0, 128.0).unwrap(), Hit::Cluster(vec![1, 2, 3]));
+}
+
+/// A style that names hosts: tiles, glyphs and a sprite.
+fn style_naming_hosts() -> String {
+    let mut style: serde_json::Value = serde_json::from_str(&offline(&Palette::DARK)).unwrap();
+    style["sources"]["far"] = serde_json::json!({
+        "type": "raster",
+        "tiles": ["https://tiles.example.invalid/{z}/{x}/{y}.png"],
+        "tileSize": 256,
+    });
+    style["layers"].as_array_mut().unwrap().insert(
+        1,
+        serde_json::json!({ "id": "far", "type": "raster", "source": "far" }),
+    );
+    style.to_string()
+}
+
+#[test]
+fn offline_the_map_asks_the_network_for_nothing() {
+    let net = Net::new();
+    let Some(map) = still_on(128, 128, &net) else {
+        return;
+    };
+    map.set_style(
+        &greycard_map::provider::Style::Json(serde_json::from_str(&style_naming_hosts()).unwrap()),
+        &Palette::DARK,
+        true,
+    )
+    .unwrap();
+    // Even agreed to, a host is not asked while the map is offline: a
+    // still map that needs its tiles fails to draw rather than ask.
+    net.set_hosts(&["tiles.example.invalid"]);
+    let failed = map.render().unwrap_err();
+    assert!(
+        failed.0.contains("Online connectivity is disabled"),
+        "{failed}"
+    );
+    // No request reached the guard, which every one passes to go out.
+    assert!(net.refused().is_empty(), "{:?}", net.refused());
+    assert!(!net.online());
+}
+
+#[test]
+fn online_a_host_not_agreed_to_is_refused() {
+    let net = Net::new();
+    net.set_online(true);
+    net.set_hosts(&["tiles.openfreemap.org"]);
+    let Some(map) = still_on(128, 128, &net) else {
+        return;
+    };
+    map.set_style(
+        &greycard_map::provider::Style::Json(serde_json::from_str(&style_naming_hosts()).unwrap()),
+        &Palette::DARK,
+        true,
+    )
+    .unwrap();
+    // The tiles fail; the picture still comes, without them.
+    let _ = map.render();
+    assert_eq!(net.refused(), ["tiles.example.invalid"]);
+}
+
+/// The free provider's three views, drawn from its real hosts: run by
+/// hand (`--ignored`), since it goes online.
+#[test]
+#[ignore = "asks OpenFreeMap and EOX for tiles"]
+fn the_free_views_draw_online() {
+    use greycard_map::{Provider, Theme, View};
+    let free = Provider::free();
+    for view in View::ALL {
+        let net = Net::new();
+        net.set_online(true);
+        net.set_hosts(&free.hosts_for(view));
+        let Some(map) = still_on(256, 256, &net) else {
+            return;
+        };
+        let style = free.style(view, Theme::Dark).unwrap();
+        map.set_style(&style, &Palette::DARK, free.mix).unwrap();
+        map.jump(Camera {
+            lat: 47.6553,
+            lon: -122.3035,
+            zoom: 12.0,
+        })
+        .unwrap();
+        let picture = map.render().unwrap();
+        if let Some(dir) = std::env::var_os("GREYCARD_MAP_DUMP") {
+            let path = std::path::Path::new(&dir).join(format!("{view:?}.rgba"));
+            std::fs::write(path, &picture.rgba).unwrap();
+        }
+        // Tiles drew something other than a flat ground.
+        let mut seen = std::collections::HashSet::new();
+        for y in (0..256).step_by(8) {
+            for x in (0..256).step_by(8) {
+                seen.insert(picture.pixel(x, y));
+            }
+        }
+        eprintln!(
+            "{view:?}: {} colours, refused {:?}",
+            seen.len(),
+            net.refused()
+        );
+        assert!(seen.len() > 20, "{view:?} drew {} colours", seen.len());
+        assert!(net.refused().is_empty(), "{view:?}: {:?}", net.refused());
+    }
 }
