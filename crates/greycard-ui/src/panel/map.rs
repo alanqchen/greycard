@@ -25,7 +25,6 @@ use std::sync::Arc;
 
 use greycard_edit::meta::Position;
 use greycard_map::provider::Style;
-use greycard_map::style::Palette;
 use greycard_map::{Camera, Gps, Gpu, Hit, MapView, Net, Pin, Provider, Theme, View};
 use serde::{Deserialize, Serialize};
 use slint::{ComponentHandle, Model};
@@ -93,7 +92,9 @@ struct Live {
     /// Whether the map has been fitted to its pins since it was made.
     fitted: bool,
     /// The style the map draws, as (view, online) it was loaded for.
-    styled: Option<(View, bool)>,
+    styled: Option<(View, bool, Theme)>,
+    /// The window's theme, light or dark, which the map's styles follow.
+    theme: Theme,
     /// The window's state, for what a wake or a loaded style does.
     state: std::rc::Weak<Shared>,
     /// Positions read from files with no row in the index, by path:
@@ -131,6 +132,7 @@ thread_local! {
         pins_hash: None,
         fitted: false,
         styled: None,
+        theme: Theme::Dark,
         state: std::rc::Weak::new(),
         read: HashMap::new(),
         reading: false,
@@ -189,6 +191,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
     });
     app.set_map_view(LIVE.with(|l| l.borrow().kept.view.clone()).into());
     app.set_map_locked(LIVE.with(|l| l.borrow().kept.locked));
+    set_theme(app, &app.get_theme());
     settings::install(app);
     settings::apply(app);
     app.set_map_free_hosts(LIVE.with(|l| l.borrow().provider.name.clone()).into());
@@ -390,7 +393,7 @@ fn resized(app: &App, w: f32, h: f32) {
         let Some(gpu) = l.gpu.clone() else {
             return false;
         };
-        let style = greycard_map::style::offline(&palette());
+        let style = greycard_map::style::offline(&l.theme.palette());
         let wake = waker(app);
         match MapView::new(gpu, w, h, ratio, &style, &l.net, wake) {
             Ok(view) => {
@@ -398,7 +401,7 @@ fn resized(app: &App, w: f32, h: f32) {
                     tracing::warn!("map: {e}");
                 }
                 l.view = Some(view);
-                l.styled = Some((View::Street, false));
+                l.styled = Some((View::Street, false, l.theme));
                 true
             }
             Err(e) => {
@@ -441,9 +444,23 @@ fn pump(app: &App) {
     }
 }
 
-fn palette() -> Palette {
-    Palette::DARK
+/// The window's theme by its name ("Light", or one of the dark ones):
+/// the map's styles drawn again to match.
+pub(crate) fn set_theme(app: &App, name: &str) {
+    let theme = if name == "Light" {
+        Theme::Light
+    } else {
+        Theme::Dark
+    };
+    let moved = LIVE.with(|l| std::mem::replace(&mut l.borrow_mut().theme, theme) != theme);
+    if moved {
+        restyle(app);
+        if let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) {
+            show_mini(&state.borrow(), app);
+        }
+    }
 }
+
 
 /// Online, and the provider chosen without its key: what the map says
 /// over the base it draws instead.
@@ -468,21 +485,18 @@ fn restyle(app: &App) {
         let l = l.borrow();
         let view = view_of(&l.kept.view);
         let online = l.net.online() && l.key_ready;
-        (l.styled != Some((view, online))).then_some((view, online))
+        (l.styled != Some((view, online, l.theme))).then_some((view, online, l.theme))
     });
-    let Some((view, online)) = wanted else {
+    let Some((view, online, theme)) = wanted else {
         return;
     };
     let (style, credit, mix) = LIVE.with(|l| {
         let l = l.borrow();
-        match online
-            .then(|| l.provider.style(view, Theme::Dark))
-            .flatten()
-        {
+        match online.then(|| l.provider.style(view, theme)).flatten() {
             Some(style) => (style, l.provider.credits(view).join(" · "), l.provider.mix),
             None => (
                 Style::Json(
-                    serde_json::from_str(&greycard_map::style::offline(&palette()))
+                    serde_json::from_str(&greycard_map::style::offline(&theme.palette()))
                         .expect("the base is JSON"),
                 ),
                 String::new(),
@@ -497,7 +511,7 @@ fn restyle(app: &App) {
         let Some(map) = &l.view else {
             return;
         };
-        map.load_style(style, palette(), mix, move |done| {
+        map.load_style(style, theme.palette(), mix, move |done| {
             let _ = app_weak.upgrade_in_event_loop(move |app| {
                 match done {
                     Ok(()) => {
@@ -525,7 +539,7 @@ fn restyle(app: &App) {
                 }
             });
         });
-        l.styled = Some((view, online));
+        l.styled = Some((view, online, theme));
     });
 }
 
@@ -887,5 +901,25 @@ fn clicked(state: &Rc<Shared>, app: &App, x: f64, y: f64, ctrl: bool, shift: boo
         }
         None => {}
         Some(Err(e)) => tracing::warn!("map: hit: {e}"),
+    }
+}
+
+#[cfg(test)]
+mod theme_tests {
+    use super::*;
+    use greycard_map::style::Palette;
+
+    #[test]
+    fn the_map_follows_the_window_s_theme() {
+        let app = crate::testing::window(1);
+        let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+        set_theme(&app, "Light");
+        assert_eq!(LIVE.with(|l| l.borrow().theme), Theme::Light);
+        assert_eq!(
+            LIVE.with(|l| l.borrow().theme.palette()).ground,
+            Palette::LIGHT.ground
+        );
+        set_theme(&app, "Lambda");
+        assert_eq!(LIVE.with(|l| l.borrow().theme), Theme::Dark);
     }
 }

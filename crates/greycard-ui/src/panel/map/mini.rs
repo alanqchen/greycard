@@ -33,6 +33,7 @@ struct Ask {
     ratio: f32,
     style: Style,
     styled: u64,
+    palette: Palette,
     mix: bool,
     pins: Vec<Pin>,
     camera: Camera,
@@ -68,15 +69,16 @@ pub(crate) fn show(st: &State, app: &App) {
             })
         })
         .collect();
-    let (online, net, style, mix, view) = LIVE.with(|l| {
+    let (online, net, style, mix, view, theme) = LIVE.with(|l| {
         let l = l.borrow();
         let view = super::view_of(&l.kept.view);
         (
             l.kept.free && l.net.online() && l.key_ready,
             l.net.clone(),
-            l.provider.style(view, greycard_map::Theme::Dark),
+            l.provider.style(view, l.theme),
             l.provider.mix,
             l.kept.view.clone(),
+            l.theme,
         )
     });
     let shown = if chosen.is_empty() || side < 32 {
@@ -95,7 +97,7 @@ pub(crate) fn show(st: &State, app: &App) {
     };
     let ratio = app.window().scale_factor();
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    view.hash(&mut h);
+    (view, theme).hash(&mut h);
     let styled = h.finish();
     (side, ratio.to_bits(), styled).hash(&mut h);
     for p in &chosen {
@@ -130,6 +132,7 @@ pub(crate) fn show(st: &State, app: &App) {
         ratio,
         style,
         styled,
+        palette: theme.palette(),
         mix,
         pins: chosen,
         camera,
@@ -159,7 +162,7 @@ fn draw(rx: Receiver<Ask>, net: Net, app: slint::Weak<App>) {
                 .as_ref()
                 .is_some_and(|(_, side, ratio, _)| *side == ask.side && *ratio == ask.ratio);
             if !same {
-                let base = greycard_map::style::offline(&Palette::DARK);
+                let base = greycard_map::style::offline(&ask.palette);
                 still = Some((
                     Still::new(ask.side, ask.side, ask.ratio, &base, &net)?,
                     ask.side,
@@ -169,7 +172,7 @@ fn draw(rx: Receiver<Ask>, net: Net, app: slint::Weak<App>) {
             }
             let (map, _, _, styled) = still.as_mut().expect("made above");
             if *styled != ask.styled {
-                map.set_style(&ask.style, &Palette::DARK, ask.mix)?;
+                map.set_style(&ask.style, &ask.palette, ask.mix)?;
                 *styled = ask.styled;
             }
             map.set_pins(&ask.pins)?;
