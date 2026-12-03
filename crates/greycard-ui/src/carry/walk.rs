@@ -775,8 +775,9 @@ fn a_choice_with_no_option_found_rings_the_row_and_takes_no_arrow() {
 
 /// The files whose choices are the panel's, off the walk, and those
 /// whose choices are a sheet's, on it.
-const PANEL_FILES: [&str; 9] = [
+const PANEL_FILES: [&str; 10] = [
     "app.slint",
+    "panel/map.slint",
     "panel/scopes.slint",
     "panel/curve.slint",
     "panel/retouch.slint",
@@ -864,7 +865,7 @@ fn every_panel_choice_is_off_the_walk_in_the_source() {
             panic!("a choice in {file}, on neither list: {body}");
         }
     }
-    assert_eq!(panel, 12, "the panel's choices");
+    assert_eq!(panel, 13, "the panel's choices");
     assert!(uses.len() > panel + 20, "{} choices in all", uses.len());
 }
 

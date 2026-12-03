@@ -2633,6 +2633,7 @@ dependencies = [
  "greycard-gpu",
  "greycard-lens",
  "greycard-library",
+ "greycard-map",
  "greycard-match",
  "greycard-render",
  "greycard-slint",

@@ -670,11 +670,14 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         || cli.move_rejects;
     let file_named = cli.path.as_ref().is_some_and(|p| p.is_file());
     app.set_grid_open(settings::opens_on_library(
-        cli.grid,
+        cli.grid || cli.map,
         remembered.last_grid,
         file_named,
         flags_own,
     ));
+    if cli.map {
+        app.set_map_open(true);
+    }
     // `--hide-panels` puts all three away for this run, whatever the
     // last one left.
     crate::panes::show_folds(&app, &remembered, cli.hide_panels);
@@ -1164,7 +1167,15 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     // fails is a driver refusing the device
                     // (`software_start`).
                     crate::software_start::setup_begun();
-                    if let slint::GraphicsAPI::WGPU30 { device, queue, .. } = api {
+                    if let slint::GraphicsAPI::WGPU30 {
+                        instance,
+                        device,
+                        queue,
+                        ..
+                    } = api
+                    {
+                        // The map draws on the window's device too.
+                        crate::panel::map::device_ready(instance, device, queue);
                         // Once per renderer, on its first frame drawn
                         // (a surface texture acquired): the line a "black
                         // viewport" report needs.
@@ -1959,6 +1970,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     crate::gpu_lost::leaving();
     // The worker's asks of the window answer at once from here.
     crate::panel::card_loan::leaving();
+    crate::panel::map::shut();
     // If the loop's exit did not already.
     crate::panel::handed::leave();
     // The window's device refused before the rendering setup began: the
@@ -2598,6 +2610,7 @@ pub(crate) fn exiting() {
     if let Some(hook) = AT_EXIT.with(|h| h.borrow_mut().take()) {
         hook();
     }
+    crate::panel::map::shut();
 }
 
 /// The choices the panel and the state own, as the file keeps them.
@@ -2666,6 +2679,7 @@ fn merged(
         network_poll_minutes,
         import,
         update,
+        map,
         match_unchecked,
         crop_start,
         crop_last,
@@ -2752,6 +2766,7 @@ fn merged(
     settings.network_poll_minutes = network_poll_minutes;
     settings.import = import;
     settings.update = update;
+    settings.map = map;
     settings.match_unchecked = match_unchecked;
     settings.crop_start = crop_start;
     settings.crop_last = crop_last;
@@ -3094,6 +3109,8 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         sort: crate::sort::Kept::default(),
         // Written as the check answers and as the switch flips.
         update: crate::update::Kept::default(),
+        // Written as the map's card is answered and its view picked.
+        map: crate::panel::map::Kept::default(),
         // Written as the match sheet's boxes are ticked.
         match_unchecked: Vec::new(),
         sync_shift: settings::SyncShift {

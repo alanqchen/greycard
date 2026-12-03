@@ -29,7 +29,7 @@ macro_rules! icon {
     };
 }
 
-/// The modules, top first. Map joins them once it is built (§759).
+/// The modules, top first.
 pub(crate) const MODULES: &[Entry] = &[
     Entry {
         id: "library",
@@ -44,6 +44,13 @@ pub(crate) const MODULES: &[Entry] = &[
         name: || tr!("Develop"),
         key: "D",
         icon: icon!("color-rings.svg"),
+    },
+    Entry {
+        id: "map",
+        // The module strip: the photos' places on a map
+        name: || tr!("Map"),
+        key: "Ctrl+3",
+        icon: icon!("map.svg"),
     },
 ];
 

@@ -300,6 +300,9 @@ pub(crate) struct Settings {
     /// GitHub and what it found, and a release the pane was told not
     /// to offer. Written as each changes, not gathered at the close.
     pub(crate) update: crate::update::Kept,
+    /// The Map module's: whether the free tiles are agreed to, and the
+    /// view last shown (§759).
+    pub(crate) map: crate::panel::map::Kept,
     /// The groups the camera match's sheet was left with unchecked,
     /// by the scope it was opened on, the most recent scope first.
     /// Written as a box is ticked. A group not named here, seen for
@@ -930,6 +933,7 @@ impl Default for Settings {
             filter: crate::filter::Saved::default(),
             sort: crate::sort::Kept::default(),
             update: crate::update::Kept::default(),
+            map: crate::panel::map::Kept::default(),
             match_unchecked: Vec::new(),
             sync_shift: SyncShift::default(),
             crop_start: "Original".into(),
@@ -1596,6 +1600,10 @@ mod tests {
                 tag: "v0.1.4".into(),
                 url: "https://github.com/jessolmstead/greycard/releases/tag/v0.1.4".into(),
                 dismissed: "v0.1.3".into(),
+            },
+            map: crate::panel::map::Kept {
+                free: true,
+                view: "hybrid".into(),
             },
             match_unchecked: vec![MatchChoice {
                 scope: "/home/x/Pictures/shoot".into(),

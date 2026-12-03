@@ -1,0 +1,256 @@
+// The Map module's map (§759): the frames' positions as pins over a
+// basemap, drawn by greycard-map on the window's device into an image
+// this shows. A drag moves it, the wheel zooms about the pointer, and a
+// click on a pin or a cluster chooses its frames. The map never turns
+// or tilts. Over it: the view switcher, the zoom and fit buttons, the
+// tile hosts' credit, and, until the user has agreed to a tile host,
+// the consent card.
+
+import { Theme } from "../theme.slint";
+import { PanelButton, Segmented } from "../controls.slint";
+import { IconButton } from "../kit/button.slint";
+
+export component MapSheet inherits Rectangle {
+    /// The map as last drawn.
+    in property <image> picture;
+    /// The view shown: "street", "satellite" or "hybrid".
+    in property <string> view: "street";
+    /// The tile hosts' credit for the view shown, which their terms ask
+    /// to be on the map while their tiles are.
+    in property <string> credit;
+    /// The card asking which tiles to use, over the map.
+    in property <bool> consent-asked;
+    /// The hosts the free maps come from, as the card names them.
+    in property <string> free-hosts: "OpenFreeMap and EOX";
+    /// A line over the map when there is something to say: no frame
+    /// with a position, or the tiles failing.
+    in property <string> note;
+
+    /// The map's size, as laid out: it is drawn at this size.
+    callback resized(length, length);
+    /// A drag moved the map's content this far.
+    callback dragged(length, length);
+    /// The wheel or a pinch at a point: levels to zoom in, out where
+    /// negative.
+    callback zoomed(length, length, float);
+    /// A click that was no drag, at a point, with Ctrl (Cmd on a Mac)
+    /// or Shift held.
+    callback clicked(length, length, bool, bool);
+    callback view-picked(string);
+    /// Every frame with a position in view.
+    callback fit-asked();
+    callback consent-free();
+    callback consent-own();
+    callback consent-offline();
+
+    background: Theme.surface;
+    clip: true;
+
+    changed width => { root.resized(self.width, self.height); }
+    changed height => { root.resized(self.width, self.height); }
+    init => { root.resized(self.width, self.height); }
+
+    Image {
+        width: 100%;
+        height: 100%;
+        source: root.picture;
+        image-fit: fill;
+        accessible-role: image;
+        // The map, to a screen reader
+        accessible-label: @tr("Map");
+    }
+
+    area := TouchArea {
+        // Where the last move left the pointer, and whether this press
+        // has gone far enough to be a drag and not a click.
+        property <length> last-x;
+        property <length> last-y;
+        property <bool> drag;
+        property <bool> ctrl;
+        property <bool> shift;
+        mouse-cursor: self.pressed && self.drag ? grabbing : grab;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                self.last-x = self.mouse-x;
+                self.last-y = self.mouse-y;
+                self.drag = false;
+                self.ctrl = e.modifiers.control || e.modifiers.meta;
+                self.shift = e.modifiers.shift;
+            }
+        }
+        moved => {
+            if (!self.pressed) { return; }
+            root.dragged(self.mouse-x - self.last-x, self.mouse-y - self.last-y);
+            self.last-x = self.mouse-x;
+            self.last-y = self.mouse-y;
+            if (abs(self.mouse-x - self.pressed-x) + abs(self.mouse-y - self.pressed-y) > 4px) {
+                self.drag = true;
+            }
+        }
+        clicked => {
+            if (!self.drag) { root.clicked(self.mouse-x, self.mouse-y, self.ctrl, self.shift); }
+        }
+        // A notch of a wheel is a half level; a touchpad's swipe its
+        // share of one.
+        scroll-event(e) => {
+            root.zoomed(self.mouse-x, self.mouse-y, e.delta-y / 240px);
+            return accept;
+        }
+    }
+
+    // The view switcher, top right.
+    Rectangle {
+        x: parent.width - self.width - Theme.space-3;
+        y: Theme.space-3;
+        width: 240px;
+        height: Theme.control-height;
+        border-radius: Theme.radius-md;
+        background: Theme.raised;
+        drop-shadow-blur: 8px;
+        drop-shadow-color: Theme.shadow-md;
+        views := Segmented {
+            width: 100%;
+            height: 100%;
+            // The map's views
+            name: @tr("Map view");
+            options: ["street", "satellite", "hybrid"];
+            // The map's views: roads and places, imagery, imagery with roads
+            labels: [@tr("Street"), @tr("Satellite"), @tr("Hybrid")];
+            current: root.view;
+            picks: false;
+            tab-stop: false;
+            selected(v) => { root.view-picked(v); }
+        }
+    }
+
+    // Zoom and fit: a plate floating bottom right, clear of the edge and
+    // of the credit under it.
+    Rectangle {
+        width: Theme.control-height-sm + 2 * Theme.space-1;
+        height: 3 * Theme.control-height-sm + 2 * Theme.space-1;
+        x: parent.width - self.width - Theme.space-3;
+        y: parent.height - self.height - Theme.space-3 - 20px;
+        border-radius: Theme.radius-md;
+        background: Theme.raised;
+        drop-shadow-blur: 8px;
+        drop-shadow-color: Theme.shadow-md;
+        VerticalLayout {
+            padding: Theme.space-1;
+            IconButton {
+                icon: @image-url("../icons/plus.svg");
+                // The map: zoom in a level
+                label: @tr("Zoom in");
+                clicked => { root.zoomed(root.width / 2, root.height / 2, 1); }
+            }
+            IconButton {
+                icon: @image-url("../icons/minus.svg");
+                // The map: zoom out a level
+                label: @tr("Zoom out");
+                clicked => { root.zoomed(root.width / 2, root.height / 2, -1); }
+            }
+            IconButton {
+                icon: @image-url("../icons/scan.svg");
+                // The map: every photo with a position in view (F)
+                label: @tr("Fit all");
+                clicked => { root.fit-asked(); }
+            }
+        }
+    }
+
+    // The credit the tile hosts' terms ask for, bottom right.
+    if root.credit != "": Rectangle {
+        x: parent.width - self.width;
+        y: parent.height - self.height;
+        width: min(credit-words.preferred-width + 2 * Theme.space-1, root.width);
+        height: credit-words.preferred-height + 2px;
+        background: #00000080;
+        credit-words := Text {
+            x: Theme.space-1;
+            width: parent.width - 2 * Theme.space-1;
+            text: root.credit;
+            font-size: 10px;
+            color: #ffffffd9;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+    }
+
+    // What there is to say, top centre; not under the card.
+    if root.note != "" && !root.consent-asked: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: Theme.space-3;
+        width: min(note-words.preferred-width + 2 * Theme.space-3, root.width - 2 * Theme.space-3);
+        height: note-words.preferred-height + 2 * Theme.space-2;
+        border-radius: Theme.radius-md;
+        background: Theme.over-plate-dense;
+        note-words := Text {
+            x: Theme.space-3;
+            width: parent.width - 2 * Theme.space-3;
+            y: Theme.space-2;
+            text: root.note;
+            font-size: Theme.font-sm;
+            color: #ffffff;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+    }
+
+    // Which tiles to use, until the user has said (§3.6): asked each
+    // time the module opens without an answer kept.
+    if root.consent-asked: Rectangle {
+        background: #00000066;
+        // The map under the card takes no clicks or wheel.
+        TouchArea {
+            scroll-event(e) => { return accept; }
+        }
+        card := Rectangle {
+            width: min(420px, root.width - 2 * Theme.space-4);
+            height: card-words.preferred-height + 2 * Theme.space-4;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: Theme.radius-lg;
+            background: Theme.raised;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: Theme.shadow-lg;
+            card-words := VerticalLayout {
+                padding: Theme.space-4;
+                spacing: Theme.space-3;
+                Text {
+                    // The map's consent card: its title
+                    text: @tr("Show a map under your photos?");
+                    font-size: Theme.font-md;
+                    font-weight: 600;
+                    color: Theme.text-strong;
+                    wrap: word-wrap;
+                }
+                Text {
+                    // The map's consent card: who the tiles come from and what they learn
+                    text: @tr("Map tiles come from {}. They see the areas you look at, which can say where your photos were taken. Nothing is sent until you choose.", root.free-hosts);
+                    font-size: Theme.font-sm;
+                    color: Theme.text-secondary;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: end;
+                    PanelButton {
+                        // The map's consent card: keep the map offline for now
+                        text: @tr("Stay offline");
+                        clicked => { root.consent-offline(); }
+                    }
+                    PanelButton {
+                        // The map's consent card: a key, a URL or a file of the user's own
+                        text: @tr("Use my own...");
+                        clicked => { root.consent-own(); }
+                    }
+                    PanelButton {
+                        primary: true;
+                        // The map's consent card: the keyless default tiles
+                        text: @tr("Use free maps");
+                        clicked => { root.consent-free(); }
+                    }
+                }
+            }
+        }
+    }
+}

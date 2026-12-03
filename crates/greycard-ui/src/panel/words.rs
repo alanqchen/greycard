@@ -140,6 +140,8 @@ pub(crate) fn gps_words(g: greycard_core::geo::Gps) -> String {
 /// fields start again on the new frames: the title theirs, the
 /// keyword half typed dropped.
 pub(crate) fn show_frame_words(st: &State, app: &App) {
+    // The map's pins show the selection too.
+    crate::panel::map::show_pins(st, app);
     let cells = chosen_frames(st);
     let keys: Vec<Key> = cells.iter().filter_map(|&c| st.key_of(c)).collect();
     let files = st.files_of(&cells);

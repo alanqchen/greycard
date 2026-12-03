@@ -236,6 +236,7 @@ pub(crate) const TABLE: &[Group] = &[
                 &["Ctrl+2"],
                 marked::tr!("Develop workspace"),
             ),
+            act("workspace-map", &["Ctrl+3"], marked::tr!("Map workspace")),
             act(
                 "info",
                 &["I"],
