@@ -144,8 +144,15 @@ impl Tint {
         if !self.enabled {
             return [0.0, 0.0];
         }
-        let (s, c) = self.hue.to_radians().sin_cos();
         let a = self.amount.clamp(0.0, 1.0);
+        // No amount is no vector whatever the hue, and a tint switched
+        // on at none is what every look holds (`Self::OFF`): the finish
+        // asks at every pixel, of the picture's and of each mask's, and
+        // a sine and a cosine there were found to be multiplied by zero.
+        if a == 0.0 {
+            return [0.0, 0.0];
+        }
+        let (s, c) = self.hue.to_radians().sin_cos();
         [a * c, a * s]
     }
 
