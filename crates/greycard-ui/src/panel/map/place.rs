@@ -56,7 +56,7 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             app.set_map_locked(locked);
         }
     });
-    app.on_map_pin_at(|x, y| pin_at(x, y));
+    app.on_map_pin_at(pin_at);
     app.on_map_hovered({
         let app_weak = app.as_weak();
         move |x, y| {

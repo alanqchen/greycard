@@ -46,6 +46,13 @@ export component MapSheet inherits Rectangle {
     /// The pointer resting over the map, not pressed: Rust answers with
     /// the row of the pin under it in `hover-row`, -1 for none.
     callback hovered(length, length);
+    /// The lasso: on, a press draws round pins to choose their photos
+    /// in place of moving the map. Its points go to Rust as drawn (0
+    /// begun, 1 on, 2 closed, with Ctrl or Shift held to add), which
+    /// answers with the path to draw.
+    in-out property <bool> lasso;
+    callback lassoed(length, length, int, bool);
+    in property <string> lasso-path;
     in property <int> hover-row: -1;
     /// The hovered pin's picture and its words: name and when taken.
     in property <image> hover-picture;
@@ -96,7 +103,7 @@ export component MapSheet inherits Rectangle {
         /// The pin pressed, when the pins may move: the press drags it
         /// and not the map.
         property <int> pin: -1;
-        mouse-cursor: self.pressed && self.drag ? grabbing : root.hover-row >= 0 && !self.pressed ? pointer : grab;
+        mouse-cursor: root.lasso ? crosshair : self.pressed && self.drag ? grabbing : root.hover-row >= 0 && !self.pressed ? pointer : grab;
         changed has-hover => {
             if (!self.has-hover) { root.hovered(-1px, -1px); }
         }
@@ -110,7 +117,11 @@ export component MapSheet inherits Rectangle {
                 self.drag = false;
                 self.ctrl = e.modifiers.control || e.modifiers.meta;
                 self.shift = e.modifiers.shift;
-                self.pin = root.locked || self.ctrl || self.shift ? -1 : root.pin-at(self.mouse-x, self.mouse-y);
+                self.pin = root.lasso || root.locked || self.ctrl || self.shift ? -1 : root.pin-at(self.mouse-x, self.mouse-y);
+            }
+            if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && root.lasso && self.drag) {
+                root.lassoed(self.mouse-x, self.mouse-y, 2, self.ctrl || self.shift);
+                return;
             }
             if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && self.pin >= 0 && self.drag) {
                 if (root.pin-dragging) {
@@ -122,6 +133,11 @@ export component MapSheet inherits Rectangle {
         }
         moved => {
             if (!self.pressed) { return; }
+            if (root.lasso) {
+                root.lassoed(self.mouse-x, self.mouse-y, self.drag ? 1 : 0, false);
+                self.drag = true;
+                return;
+            }
             let far = abs(self.mouse-x - self.pressed-x) + abs(self.mouse-y - self.pressed-y) > 4px;
             if (self.pin >= 0) {
                 if (far && !self.drag) {
@@ -150,6 +166,18 @@ export component MapSheet inherits Rectangle {
             root.zoomed(self.mouse-x, self.mouse-y, e.delta-y / 240px);
             return accept;
         }
+    }
+
+    // The lasso as drawn, in the map's own pixels.
+    if root.lasso-path != "": Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.width / 1px;
+        viewbox-height: root.height / 1px;
+        commands: root.lasso-path;
+        stroke: Theme.accent;
+        stroke-width: 1.5px;
+        fill: Theme.accent.transparentize(0.85);
     }
 
     // The pin under the pointer: its photo, name and when it was taken,
@@ -242,7 +270,7 @@ export component MapSheet inherits Rectangle {
     // of the credit under it.
     Rectangle {
         width: Theme.control-height-sm + 2 * Theme.space-1;
-        height: 4 * Theme.control-height-sm + 2 * Theme.space-1;
+        height: 5 * Theme.control-height-sm + 2 * Theme.space-1;
         x: parent.width - self.width - Theme.space-3;
         y: parent.height - self.height - Theme.space-3 - 20px;
         border-radius: Theme.radius-md;
@@ -268,6 +296,13 @@ export component MapSheet inherits Rectangle {
                 // The map: every photo with a position in view (F)
                 label: @tr("Fit all");
                 clicked => { root.fit-asked(); }
+            }
+            IconButton {
+                icon: @image-url("../icons/lasso.svg");
+                // The map: draw round pins to choose their photos
+                label: root.lasso ? @tr("Stop choosing with the lasso") : @tr("Choose with a lasso");
+                quiet: !root.lasso;
+                clicked => { root.lasso = !root.lasso; }
             }
             IconButton {
                 icon: root.locked ? @image-url("../icons/lock.svg") : @image-url("../icons/lock-open.svg");

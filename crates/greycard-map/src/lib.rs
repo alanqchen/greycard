@@ -112,8 +112,47 @@ fn unmercator(x: f64, y: f64) -> (f64, f64) {
     (n.sinh().atan().to_degrees(), lon)
 }
 
+/// Whether `point` is inside the closed path `around` (an even-odd
+/// test, the last point joined back to the first): a lasso's catch.
+pub fn inside(around: &[(f64, f64)], point: (f64, f64)) -> bool {
+    let (x, y) = point;
+    let mut inside = false;
+    let mut j = around.len().wrapping_sub(1);
+    for (i, &(xi, yi)) in around.iter().enumerate() {
+        let (xj, yj) = around[j];
+        if (yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi {
+            inside = !inside;
+        }
+        j = i;
+    }
+    inside
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_lasso_catches_what_it_goes_round() {
+        use super::inside;
+        let square = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)];
+        assert!(inside(&square, (5.0, 5.0)));
+        assert!(!inside(&square, (15.0, 5.0)));
+        // A U: its notch is outside.
+        let u = [
+            (0.0, 0.0),
+            (3.0, 0.0),
+            (3.0, 7.0),
+            (7.0, 7.0),
+            (7.0, 0.0),
+            (10.0, 0.0),
+            (10.0, 10.0),
+            (0.0, 10.0),
+        ];
+        assert!(!inside(&u, (5.0, 3.0)));
+        assert!(inside(&u, (5.0, 9.0)));
+        assert!(!inside(&[], (0.0, 0.0)));
+        assert!(!inside(&[(1.0, 1.0)], (1.0, 1.0)));
+    }
+
     use super::*;
 
     fn at(lat: f64, lon: f64) -> Gps {

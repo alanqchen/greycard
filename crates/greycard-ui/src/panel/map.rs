@@ -99,6 +99,8 @@ struct Live {
     /// The row whose pin is being dragged, left off the map's pins
     /// while it is drawn at the pointer.
     lifted: Option<i64>,
+    /// The lasso's points so far, in the map's logical pixels.
+    lasso: Vec<(f64, f64)>,
 }
 
 thread_local! {
@@ -117,6 +119,7 @@ thread_local! {
         reading: false,
         centre: false,
         lifted: None,
+        lasso: Vec::new(),
     });
 }
 
@@ -232,6 +235,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_map_lassoed({
+            let (state, app_weak) = (state.clone(), app.as_weak());
+            move |x, y, phase, adding| {
+                if let Some(app) = app_weak.upgrade() {
+                    lassoed(&state, &app, f64::from(x), f64::from(y), phase, adding);
+                }
+            }
+        });
         app.on_map_centre_asked({
             let (state, app_weak) = (state.clone(), app.as_weak());
             move || {
@@ -669,6 +680,81 @@ fn fit_to(points: &[Gps]) {
     }
 }
 
+/// `rows` chosen, the first of them open; `adding` to the chosen ones
+/// already, as Ctrl or Shift has a click.
+fn choose_rows(state: &Rc<Shared>, app: &App, rows: &[i64], adding: bool) {
+    let Some(&first) = rows.first() else {
+        return;
+    };
+    if !adding {
+        app.invoke_frame_clicked(first as i32, false, false);
+    }
+    let mut st = state.borrow_mut();
+    let mut cells: Vec<usize> = rows
+        .iter()
+        .filter_map(|&r| st.views.shown.get(r as usize).copied())
+        .collect();
+    if adding {
+        cells.extend(chosen_frames(&st));
+    }
+    cells.sort_unstable();
+    cells.dedup();
+    st.views.picked = cells;
+    show_set(&mut st, app);
+}
+
+/// A lasso drawn on the map, `x`, `y` its newest point: begun (0),
+/// drawn on (1), or closed (2), when every pin inside it is chosen.
+fn lassoed(state: &Rc<Shared>, app: &App, x: f64, y: f64, phase: i32, adding: bool) {
+    let points = LIVE.with(|l| {
+        let mut l = l.borrow_mut();
+        if phase == 0 {
+            l.lasso.clear();
+        }
+        l.lasso.push((x, y));
+        if phase == 2 {
+            std::mem::take(&mut l.lasso)
+        } else {
+            l.lasso.clone()
+        }
+    });
+    if phase != 2 {
+        let mut path = String::new();
+        for (i, (x, y)) in points.iter().enumerate() {
+            path.push_str(&format!(
+                "{} {x:.1} {y:.1} ",
+                if i == 0 { 'M' } else { 'L' }
+            ));
+        }
+        if points.len() > 2 {
+            path.push('Z');
+        }
+        app.set_map_lasso_path(path.into());
+        return;
+    }
+    app.set_map_lasso_path("".into());
+    let caught: Vec<i64> = {
+        let st = state.borrow();
+        let pins = pins(&st, app);
+        LIVE.with(|l| {
+            let l = l.borrow();
+            let Some(view) = &l.view else {
+                return Vec::new();
+            };
+            pins.iter()
+                .filter(|p| {
+                    view.point_of(p.at)
+                        .is_ok_and(|at| greycard_map::inside(&points, at))
+                })
+                .map(|p| p.id)
+                .collect()
+        })
+    };
+    if !caught.is_empty() {
+        choose_rows(state, app, &caught, adding);
+    }
+}
+
 /// A click on the map: a pin's row clicked as the grid's would be, a
 /// cluster's rows chosen with the first of them open, the bare map the
 /// set let go of.
@@ -676,26 +762,7 @@ fn clicked(state: &Rc<Shared>, app: &App, x: f64, y: f64, ctrl: bool, shift: boo
     let hit = LIVE.with(|l| l.borrow().view.as_ref().map(|v| v.hit(x, y)));
     match hit {
         Some(Ok(Hit::Pin(row))) => app.invoke_frame_clicked(row as i32, ctrl, shift),
-        Some(Ok(Hit::Cluster(rows))) => {
-            let Some(&first) = rows.first() else {
-                return;
-            };
-            if !ctrl && !shift {
-                app.invoke_frame_clicked(first as i32, false, false);
-            }
-            let mut st = state.borrow_mut();
-            let mut cells: Vec<usize> = rows
-                .iter()
-                .filter_map(|&r| st.views.shown.get(r as usize).copied())
-                .collect();
-            if ctrl || shift {
-                cells.extend(chosen_frames(&st));
-            }
-            cells.sort_unstable();
-            cells.dedup();
-            st.views.picked = cells;
-            show_set(&mut st, app);
-        }
+        Some(Ok(Hit::Cluster(rows))) => choose_rows(state, app, &rows, ctrl || shift),
         // The bare map: a set back to the frame on screen, as Escape
         // has it over the grid.
         Some(Ok(Hit::Nothing)) => {
