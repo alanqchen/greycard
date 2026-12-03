@@ -10,6 +10,9 @@ design note behind it.
 - The crop's **Aspect** list has 7:5 and 16:10, and the **Portrait** switch shows the ratio
   it holds and says what a click makes it. Thanks to @christianheussy (PR 356, issue 280,
   [§794](https://github.com/jessolmstead/greycard/blob/master/docs/notes/794-crop-aspects-7-5-and-16-10.md))!
+- **Find a lens** lists its matches as you type, best first, and finds a lens by
+  its maker or another name. Thanks to @fmontagut (PR 347,
+  [§795](https://github.com/jessolmstead/greycard/blob/master/docs/notes/795-find-a-lens-shows-its-matches.md))!
 - Capture sharpening starts at 10 iterations, not 20, so fine texture
   such as wool or foliage is less crunchy; photos already developed keep 20
   ([§784](https://github.com/jessolmstead/greycard/blob/master/docs/notes/784-the-sharpen-starts-at-ten.md)).
@@ -158,6 +161,14 @@ design note behind it.
 
 ### Fixes
 
+- A Panasonic or Olympus raw naming its lens only in the maker note now gets its correction
+  and its export's lens; existing edits of such frames gain the correction
+  ([§798](https://github.com/jessolmstead/greycard/blob/master/docs/notes/798-a-lens-named-only-in-the-maker-note.md), issue 343).
+- A dropper left on (Curves, White balance, the mixer) no longer takes the click meant for a
+  brush, a mask shape, or a repair tool; taking up any tool puts the last one down (issue 363).
+- **Defringe**'s Radius and a fixed capture sharpen radius reach as far on an OM System or
+  Olympus High Res Shot as on a single frame (issue 355,
+  [§796](https://github.com/jessolmstead/greycard/blob/master/docs/notes/796-a-radius-in-the-sensors-pixels.md)).
 - A tile no longer keeps its old picture after another app's save, an edit, or a finished
   copy when the list regroups before the new one arrives.
 - On Linux under Wayland, `WGPU_BACKEND=gl` in the environment no longer stops the window

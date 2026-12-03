@@ -37,7 +37,7 @@ struct Params {
     offset: u32,
     floor_pedestal: f32,
     level_scale: f32,
-    kernel: array<vec4<f32>, 4>,
+    kernel: array<vec4<f32>, 7>,
 }
 
 @group(0) @binding(0) var<uniform> p: Params;

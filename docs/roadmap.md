@@ -72,6 +72,15 @@ the reasoning lives in `docs/notes.md`.
       sharpen, and making the working set, each one submission still;
       and the shown picture held through a settle after the window let
       it go (about 0.8 GB at 102 MP)
+- [ ] A library's rows of Panasonic and Olympus bodies read again for
+      their lens (§798): a column to mark them, set by maker in the
+      migration, read as the lift is
+- [ ] The maker note's lens name upstream to rawler (§798), then our
+      reader removed
+- [ ] The CA measure on Metal and AMD: which operation parts from the
+      reference by a thousandth of a pixel (§797; the lead is the green
+      interpolation's weights on a clipped plateau); waits on a
+      tester's full log
 - [ ] §753 on Metal: the pan after a Detail move at 102 MP, and what
       making the sharpen's planes costs per adjustment there
 - [ ] The shelf on the laptop it was sized for (§755): rest and peak
@@ -1693,15 +1702,12 @@ clears or a tester asks for it.
       its save shows through the watch Edit in has. Never for a raw.
       Our edit is not in what the app sees and still lies over what
       it saves, which the entry must say; the words are the user's
-- [ ] Defringe's Radius, and the manual capture sharpen's, counted in
-      the sensor's own pixels on a camera's High Res merge: the merge
-      holds each photosite in 1.57 pixels a side, so a fringe is that
-      much wider and Radius 2 reaches less of it (measured: 71% of
-      the purple left against the single frame's 53%, and 53% at
-      2 x 1.57). The radius times the merge's pixels a photosite; no
-      other frame changes, a merge already edited gets stronger
-      (issue 355). Apart from it, a fringe wider than Radius 5
-      reaches, as that frame's lens makes on either file
+- [ ] A radius in the sensor's pixels (§796) for the merges it leaves
+      at 1: an HDR or panorama we make from High Res frames, and
+      Panasonic, Sony, and Fujifilm pixel-shift files, which wait on
+      the decoder telling them apart
+- [ ] A fringe wider than Defringe's Radius 5 reaches, as one tester's
+      lens makes on a single frame and its merge alike (issue 355)
 - [ ] A DNG from a raw pre-processor that has corrected the lens,
       corrected again by our profile: PureRAW 6 warps for distortion
       (0.5% at the corners of six M11 frames) and says so nowhere in
@@ -2293,6 +2299,12 @@ clears or a tester asks for it.
 - [ ] Presets given more room on the left: a tab of its own or a
       list dragged taller, judged after the left pane's rework (issue
       133, 2026-11-12)
+- [ ] Find a lens ranks a body's native mount ahead of adapted ones
+      (RF before EF on an RF body), which waits on the mount carried
+      in the picker's options (§795)
+- [ ] A part's "pick a person" ask surviving into a new mask: making
+      a mask clears the tool in hand but not the ask (found reviewing
+      issue 363)
 - [ ] The lens picker's list held back while its popup is open, which
       waits on Slint's ComboBox saying so; and "made under" hashing
       the profile folder's subfolders (§725)

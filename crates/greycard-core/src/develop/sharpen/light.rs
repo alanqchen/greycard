@@ -188,7 +188,10 @@ pub(super) fn lighten(
             ..*options
         };
         let plain = Acceleration::default();
-        let mut out = deconvolve(luminance, blend, w, h, sigma, &few, &plain);
+        // The kernel a sharpen at `sigma` takes: a merge's fixed
+        // radius's too (`SharpenOptions::kernel`).
+        let k = options.kernel(Some(sigma));
+        let mut out = deconvolve(luminance, blend, w, h, &k, sigma, &few, &plain);
         out.par_iter_mut()
             .zip(luminance.par_iter())
             .zip(blend.par_iter())

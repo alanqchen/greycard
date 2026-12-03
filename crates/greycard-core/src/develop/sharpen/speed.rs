@@ -229,6 +229,7 @@ impl Crop {
             &self.blend,
             w,
             h,
+            &options.kernel(Some(self.sigma)),
             self.sigma,
             options,
             tile,

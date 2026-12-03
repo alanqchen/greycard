@@ -1789,8 +1789,24 @@ fn panasonic_scene_mode(code: i64) -> Option<bool> {
 /// The settings from the maker note in the EXIF of the JPEG an RW2
 /// embeds.
 fn panasonic_from_jpeg<R: Read + Seek>(tiff: &mut Tiff<R>, ifd0: &[Field]) -> Result<CameraStyle> {
+    match panasonic_jpeg_note(tiff, ifd0)? {
+        Some((mut inner, note)) => panasonic_from_note(&mut inner, &note),
+        None => Ok(CameraStyle::bare(Maker::Panasonic)),
+    }
+}
+
+/// The EXIF of a JPEG read as a TIFF of its own, and the maker note in
+/// it.
+type JpegNote = (Tiff<Cursor<Vec<u8>>>, Field);
+
+/// The EXIF of the JPEG an RW2 embeds, and the maker note in it; `None`
+/// for an RW2 with no JPEG, or one whose JPEG has no EXIF or no note.
+fn panasonic_jpeg_note<R: Read + Seek>(
+    tiff: &mut Tiff<R>,
+    ifd0: &[Field],
+) -> Result<Option<JpegNote>> {
     let Some(jpeg) = find(ifd0, PANASONIC_JPG_FROM_RAW) else {
-        return Ok(CameraStyle::bare(Maker::Panasonic));
+        return Ok(None);
     };
     let n = (jpeg.count as u64).min(JPEG_HEAD);
     if jpeg.at.checked_add(n).is_none_or(|end| end > tiff.len) {
@@ -1801,14 +1817,11 @@ fn panasonic_from_jpeg<R: Read + Seek>(tiff: &mut Tiff<R>, ifd0: &[Field]) -> Re
     }
     let head = jpeg_head(&mut tiff.r, jpeg.at, n)?;
     let Some(exif) = jpeg_exif(&head) else {
-        return Ok(CameraStyle::bare(Maker::Panasonic));
+        return Ok(None);
     };
-    let mut inner = Tiff::new(Cursor::new(exif))?;
+    let mut inner = Tiff::new(Cursor::new(exif.to_vec()))?;
     let (ifd0, endian) = tiff_ifd0(&mut inner)?;
-    match maker_note(&mut inner, &ifd0, endian)? {
-        Some(note) => panasonic_from_note(&mut inner, &note),
-        None => Ok(CameraStyle::bare(Maker::Panasonic)),
-    }
+    Ok(maker_note(&mut inner, &ifd0, endian)?.map(|note| (inner, note)))
 }
 
 fn panasonic_from_note<R: Read + Seek>(tiff: &mut Tiff<R>, note: &Field) -> Result<CameraStyle> {
@@ -2032,6 +2045,89 @@ pub(super) fn olympus_sub<R: Read + Seek>(
         _ => return Ok(None),
     };
     Ok(Some(tiff.ifd(at, *base, *endian)?))
+}
+
+// The lens a maker note names. A Panasonic body before the RW2's
+// Camera IFD, and an Olympus or OM System body, may name its lens only
+// there: Panasonic's LensType (ASCII, 0x0051, in the main note), and
+// Olympus's LensModel (ASCII, 0x0203, in the note's Equipment sub-IFD,
+// 0x2010). Tag numbers are exiv2's (its Panasonic and OlympusEq
+// groups).
+
+const PANASONIC_LENS_TYPE: u16 = 0x0051;
+const OLYMPUS_EQUIPMENT: u16 = 0x2010;
+const OLYMPUS_LENS_MODEL: u16 = 0x0203;
+/// TIFF's ASCII, the type both lens names are written as.
+const TYPE_ASCII: u16 = 2;
+
+/// The lens a Panasonic RW2's or an Olympus or OM System ORF's maker
+/// note names, as the camera wrote it; `None` for another maker's
+/// file, a DNG (whose note, if it came along, counts its offsets from
+/// a file that is gone), a note that names none, or a name that is not
+/// one ([`a_lens_name`]). Read with the style's bounded walk, no
+/// decode. An error is a TIFF or a note that is damaged.
+pub(crate) fn maker_note_lens_stream(file: impl Read + Seek) -> Result<Option<String>> {
+    let mut tiff = Tiff::new(file)?;
+    let head = tiff.read_at(0, 2.min(tiff.len))?;
+    if head != b"II" && head != b"MM" {
+        return Ok(None);
+    }
+    let (ifd0, endian) = tiff_ifd0(&mut tiff)?;
+    if find(&ifd0, TAG_DNG_VERSION).is_some() {
+        return Ok(None);
+    }
+    let make = find(&ifd0, TAG_MAKE)
+        .and_then(|f| tiff.ascii(&f))
+        .unwrap_or_default();
+    let name = match Maker::from_make(&make) {
+        Maker::Panasonic => match maker_note(&mut tiff, &ifd0, endian)? {
+            Some(note) => panasonic_lens(&mut tiff, &note)?,
+            None => match panasonic_jpeg_note(&mut tiff, &ifd0)? {
+                Some((mut inner, note)) => panasonic_lens(&mut inner, &note)?,
+                None => None,
+            },
+        },
+        Maker::Olympus | Maker::OmDigital => match maker_note(&mut tiff, &ifd0, endian)? {
+            Some(note) => olympus_lens(&mut tiff, &note)?,
+            None => None,
+        },
+        _ => None,
+    };
+    Ok(name.filter(|n| a_lens_name(n)))
+}
+
+fn panasonic_lens<R: Read + Seek>(tiff: &mut Tiff<R>, note: &Field) -> Result<Option<String>> {
+    let head = tiff.read_at(note.at, 12.min(note.count as u64))?;
+    if !head.starts_with(b"Panasonic\0") {
+        return Ok(None);
+    }
+    let ifd = tiff.ifd(note.at + 12, 0, note.endian)?;
+    Ok(find(&ifd, PANASONIC_LENS_TYPE)
+        .filter(|f| f.typ == TYPE_ASCII)
+        .and_then(|f| tiff.ascii(&f)))
+}
+
+fn olympus_lens<R: Read + Seek>(tiff: &mut Tiff<R>, note: &Field) -> Result<Option<String>> {
+    let Some(main) = olympus_note(tiff, note)? else {
+        return Ok(None);
+    };
+    let Some(eq) = olympus_sub(tiff, &main, OLYMPUS_EQUIPMENT)? else {
+        return Ok(None);
+    };
+    Ok(find(&eq, OLYMPUS_LENS_MODEL)
+        .filter(|f| f.typ == TYPE_ASCII)
+        .and_then(|f| tiff.ascii(&f)))
+}
+
+/// Whether a maker note's text is a lens's name: printable ASCII with
+/// a letter and a digit (every lens's name gives its focal length).
+/// A body with no lens that speaks to it writes nothing, spaces, or a
+/// word ("None"), and a damaged note writes bytes; none of these is a
+/// name for the lens database to look up or an export to carry.
+fn a_lens_name(s: &str) -> bool {
+    s.bytes().all(|b| b == b' ' || b.is_ascii_graphic())
+        && s.bytes().any(|b| b.is_ascii_alphabetic())
+        && s.bytes().any(|b| b.is_ascii_digit())
 }
 
 fn olympus_from_note<R: Read + Seek>(
@@ -2262,6 +2358,81 @@ pub(crate) fn frame_stream(mut file: impl Read + Seek) -> Result<Option<CameraFr
             orientation,
         }),
     )
+}
+
+// The sensor behind a merged frame. A High Res Shot is a frame the
+// camera merged from several shifted exposures into more pixels than
+// the sensor has photosites; its note says it is a stacked image (the
+// Camera Settings' StackedImage, "0 0" on a single frame, "11 12" on
+// a hand-held High Res Shot), and its valid area says how large, but
+// nothing in it says how many photosites the sensor has: the merge's
+// CropWidth is the merge's. So the sensor's size is the body's, from
+// this table, which holds the bodies with the mode: each one's single
+// frame, as its own CropWidth and CropHeight give it (the ORI beside
+// a High Res Shot, or any ordinary frame). A body not here, and any
+// other maker, is taken at its pixels.
+
+/// The photosites of a single frame, by the body's IFD0 Model.
+const OLYMPUS_HIGH_RES_SENSORS: [(&str, usize, usize); 11] = [
+    ("E-M5MarkII", 4608, 3456),
+    ("PEN-F", 5184, 3888),
+    ("E-M1MarkII", 5184, 3888),
+    ("E-M1X", 5184, 3888),
+    ("E-M1MarkIII", 5184, 3888),
+    ("E-M5MarkIII", 5184, 3888),
+    ("OM-1", 5184, 3888),
+    ("OM-1MarkII", 5184, 3888),
+    ("OM-5", 5184, 3888),
+    ("OM-5MarkII", 5184, 3888),
+    ("OM-3", 5184, 3888),
+];
+
+/// The photosites (across, down) of the sensor behind a frame the
+/// camera merged, read from `file`: `None` for a single frame (its
+/// StackedImage "0 0" or absent), a DNG, a maker other than Olympus or
+/// OM System, and a body not in the table. Whether the merge is one
+/// with more pixels than this (a High Res Shot, not a Live ND or an
+/// HDR) is the frame's size's to say ([`crate::raw::merged_pixels_per_site`]).
+pub(crate) fn merged_sensor_stream(mut file: impl Read + Seek) -> Result<Option<(usize, usize)>> {
+    file.seek(SeekFrom::Start(0))?;
+    let mut head = [0u8; 2];
+    if read_up_to(&mut file, &mut head)? < 2 || !(head == *b"II" || head == *b"MM") {
+        return Ok(None);
+    }
+    file.seek(SeekFrom::Start(0))?;
+    let mut tiff = Tiff::new(file)?;
+    let (ifd0, endian) = tiff_ifd0(&mut tiff)?;
+    if find(&ifd0, TAG_DNG_VERSION).is_some() {
+        return Ok(None);
+    }
+    let make = find(&ifd0, TAG_MAKE)
+        .and_then(|f| tiff.ascii(&f))
+        .unwrap_or_default();
+    if !matches!(Maker::from_make(&make), Maker::Olympus | Maker::OmDigital) {
+        return Ok(None);
+    }
+    let model = find(&ifd0, TAG_MODEL)
+        .and_then(|f| tiff.ascii(&f))
+        .unwrap_or_default();
+    let Some(&(_, across, down)) = OLYMPUS_HIGH_RES_SENSORS
+        .iter()
+        .find(|(m, ..)| *m == model.trim())
+    else {
+        return Ok(None);
+    };
+    let Some(note) = maker_note(&mut tiff, &ifd0, endian)? else {
+        return Ok(None);
+    };
+    let Some(main) = olympus_note(&mut tiff, &note)? else {
+        return Ok(None);
+    };
+    let Some(cs) = olympus_sub(&mut tiff, &main, OLYMPUS_CAMERA_SETTINGS)? else {
+        return Ok(None);
+    };
+    let stacked = find(&cs, OLYMPUS_STACKED_IMAGE)
+        .and_then(|f| tiff.ints(&f))
+        .is_some_and(|v| v.len() == 2 && v != [0, 0]);
+    Ok(stacked.then_some((across, down)))
 }
 
 /// An AspectFrame (inclusive corners) inside the valid `area` (left,
@@ -4202,6 +4373,11 @@ pub(crate) mod tests {
     /// An RW2: IFD0 with the Make and the camera's JPEG, whose EXIF
     /// holds the Panasonic maker note with these tags.
     fn rw2(entries: &[(u16, u16, u32, Vec<u8>)]) -> CameraStyle {
+        read_bytes(rw2_bytes(entries)).unwrap().unwrap()
+    }
+
+    /// The bytes of [`rw2`]'s file.
+    fn rw2_bytes(entries: &[(u16, u16, u32, Vec<u8>)]) -> Vec<u8> {
         let entries = entries.to_vec();
         let exif = raw_file("Panasonic", move |at| {
             let mut note = b"Panasonic\0\0\0".to_vec();
@@ -4223,7 +4399,7 @@ pub(crate) mod tests {
                 ascii(TAG_MAKE, "Panasonic"),
             ],
         ));
-        read_bytes(out).unwrap().unwrap()
+        out
     }
 
     fn panasonic_base() -> Vec<(u16, u16, u32, Vec<u8>)> {
@@ -4855,6 +5031,98 @@ pub(crate) mod tests {
         }
     }
 
+    /// A lens name as a maker note's ASCII entry: the bytes as given,
+    /// a NUL after them.
+    fn lens_entry(tag: u16, name: &[u8]) -> (u16, u16, u32, Vec<u8>) {
+        let mut bytes = name.to_vec();
+        bytes.push(0);
+        (tag, TYPE_ASCII, bytes.len() as u32, bytes)
+    }
+
+    /// An RW2 whose embedded JPEG's maker note names its lens `name`
+    /// in LensType, as a body before the Camera IFD writes it.
+    pub(crate) fn rw2_lensed(name: &[u8]) -> Vec<u8> {
+        let mut entries = panasonic_base();
+        entries.push(lens_entry(PANASONIC_LENS_TYPE, name));
+        rw2_bytes(&entries)
+    }
+
+    /// An ORF of `make` whose maker note's Equipment names its lens
+    /// `name` in LensModel.
+    pub(crate) fn orf_lensed(make: &str, name: &[u8]) -> Vec<u8> {
+        let entry = lens_entry(OLYMPUS_LENS_MODEL, name);
+        raw_file(make, move |_| {
+            let main_at = OM_SYSTEM.len();
+            let eq_at = main_at + 18;
+            let mut note = OM_SYSTEM.to_vec();
+            note.extend(ifd_bytes(main_at, &[long(OLYMPUS_EQUIPMENT, eq_at as u32)]));
+            note.extend(ifd_bytes(eq_at, std::slice::from_ref(&entry)));
+            note
+        })
+    }
+
+    fn lens_of(bytes: Vec<u8>) -> Option<String> {
+        maker_note_lens_stream(Cursor::new(bytes)).unwrap()
+    }
+
+    /// A Panasonic's LensType is read from the note in its JPEG's EXIF,
+    /// or from one in the file's own Exif IFD, and an Olympus's or an
+    /// OM System's LensModel from its note's Equipment, trailing spaces
+    /// trimmed.
+    #[test]
+    fn a_maker_notes_lens_is_read_where_each_maker_writes_it() {
+        let m17 = Some("OLYMPUS M.17mm F2.8".to_string());
+        assert_eq!(lens_of(rw2_lensed(b"OLYMPUS M.17mm F2.8")), m17);
+        let sigma = b"24-70mm F2.8 DG DN | Art 019          ";
+        assert_eq!(
+            lens_of(rw2_lensed(sigma)).as_deref(),
+            Some("24-70mm F2.8 DG DN | Art 019")
+        );
+        let own = raw_file("Panasonic", |at| {
+            let mut note = b"Panasonic\0\0\0".to_vec();
+            note.extend(ifd_bytes(
+                at + 12,
+                &[lens_entry(PANASONIC_LENS_TYPE, b"LUMIX G 20/F1.7 II")],
+            ));
+            note
+        });
+        assert_eq!(lens_of(own).as_deref(), Some("LUMIX G 20/F1.7 II"));
+        for make in ["OM Digital Solutions", "OLYMPUS CORPORATION"] {
+            let orf = orf_lensed(make, b"OLYMPUS M.17mm F2.8");
+            assert_eq!(lens_of(orf), m17, "{make}");
+        }
+    }
+
+    /// An empty name, spaces, a word, and bytes that are no text name
+    /// no lens; another maker's file, and a note of another header,
+    /// are not read for one.
+    #[test]
+    fn a_maker_note_that_names_no_lens_gives_none() {
+        for junk in [
+            &b""[..],
+            b"    ",
+            b"None",
+            b"-----",
+            b"\xff\xfe17mm\x01",
+            b"\x07\x0812",
+        ] {
+            assert_eq!(lens_of(rw2_lensed(junk)), None, "{junk:?}");
+            let orf = orf_lensed("OM Digital Solutions", junk);
+            assert_eq!(lens_of(orf), None, "{junk:?}");
+        }
+        assert_eq!(lens_of(orf_lensed("Canon", b"RF50mm F1.8 STM")), None);
+        let other = raw_file("Panasonic", |at| {
+            let mut note = b"Leica\0\0\0\0\0\0\0".to_vec();
+            note.extend(ifd_bytes(
+                at + 12,
+                &[lens_entry(PANASONIC_LENS_TYPE, b"LUMIX G 20/F1.7 II")],
+            ));
+            note
+        });
+        assert_eq!(lens_of(other), None);
+        assert_eq!(lens_of(b"not a raw".to_vec()), None);
+    }
+
     /// An ORF whose note's Image Processing holds the valid area at
     /// (8, 8), 5184 by 3888, the aspect, and `frame` as its
     /// AspectFrame (none left out), under `header`, little-endian.
@@ -4987,6 +5255,67 @@ pub(crate) mod tests {
         });
         assert_eq!(frame_of(dng), None);
         assert_eq!(frame_of(b"\0\0\0\x0cftypcrx ".to_vec()), None);
+    }
+
+    /// An ORF from `model` whose Camera Settings say `stacked`, or say
+    /// nothing of it for none.
+    pub(crate) fn orf_stacked(make: &str, model: &str, stacked: Option<[i32; 2]>) -> Vec<u8> {
+        let cs: Vec<_> = stacked
+            .map(|v| (OLYMPUS_STACKED_IMAGE, LONG, 2, i32s(&v)))
+            .into_iter()
+            .collect();
+        raw_file_with(make, &[ascii(TAG_MODEL, model)], move |_| {
+            let cs_at = OM_SYSTEM.len() + 18;
+            let mut note = OM_SYSTEM.to_vec();
+            note.extend(ifd_bytes(
+                OM_SYSTEM.len(),
+                &[long(OLYMPUS_CAMERA_SETTINGS, cs_at as u32)],
+            ));
+            note.extend(ifd_bytes(cs_at, &cs));
+            note
+        })
+    }
+
+    /// A High Res Shot's note says it is stacked, and the body's table
+    /// says the sensor's photosites; a single frame, a body not in the
+    /// table, another maker, and a DNG have none.
+    #[test]
+    fn a_merges_sensor_is_its_bodys() {
+        let om = "OM Digital Solutions";
+        let read = |bytes: Vec<u8>| merged_sensor_stream(Cursor::new(bytes)).unwrap();
+        assert_eq!(
+            read(orf_stacked(om, "OM-3", Some([11, 12]))),
+            Some((5184, 3888))
+        );
+        assert_eq!(
+            read(orf_stacked(
+                "OLYMPUS IMAGING CORP.  ",
+                "E-M5MarkII      ",
+                Some([8, 8])
+            )),
+            Some((4608, 3456))
+        );
+        assert_eq!(read(orf_stacked(om, "OM-3", Some([0, 0]))), None);
+        assert_eq!(read(orf_stacked(om, "OM-3", None)), None);
+        assert_eq!(read(orf_stacked(om, "TG-7", Some([11, 12]))), None);
+        assert_eq!(
+            read(orf_stacked("Panasonic", "DC-G9", Some([11, 12]))),
+            None
+        );
+        let dng = raw_file_with(
+            om,
+            &[
+                ascii(TAG_MODEL, "OM-3"),
+                (TAG_DNG_VERSION, 1, 4, vec![1, 6, 0, 0]),
+            ],
+            |at| {
+                let mut note = OM_SYSTEM.to_vec();
+                note.extend(ifd_bytes(at + OM_SYSTEM.len(), &[]));
+                note
+            },
+        );
+        assert_eq!(read(dng), None);
+        assert_eq!(read(b"\0\0\0\x0cftypcrx ".to_vec()), None);
     }
 
     /// With `GREYCARD_FRAME_FILE` a raw: its camera frame, printed, for
