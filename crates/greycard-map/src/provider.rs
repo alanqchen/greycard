@@ -528,7 +528,7 @@ pub fn with_ours(style: &Value, palette: &Palette, mix: bool) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::style::{CLUSTERS, PINS};
+    use crate::style::{CLUSTERS, COUNTS, PINS};
 
     fn ids(style: &Value) -> Vec<String> {
         style["layers"]
@@ -628,7 +628,15 @@ mod tests {
         );
         assert_eq!(
             ids(&h),
-            ["gc-imagery", "road", "road_minor", "place", CLUSTERS, PINS],
+            [
+                "gc-imagery",
+                "road",
+                "road_minor",
+                "place",
+                CLUSTERS,
+                COUNTS,
+                PINS
+            ],
             "fills and casings are gone"
         );
         assert_eq!(
@@ -656,7 +664,7 @@ mod tests {
             ],
         });
         let ours = with_ours(&host, &Palette::DARK, true);
-        assert_eq!(ids(&ours), ["background", "water", CLUSTERS, PINS]);
+        assert_eq!(ids(&ours), ["background", "water", CLUSTERS, COUNTS, PINS]);
         assert!(ours["sources"]["gc-land"].is_null());
     }
 }

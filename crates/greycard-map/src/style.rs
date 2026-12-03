@@ -18,6 +18,8 @@ pub const FRAMES: &str = "gc-frames";
 /// lone frame's pin: what a click is tested against.
 pub const CLUSTERS: &str = "gc-clusters";
 pub const PINS: &str = "gc-pins";
+/// The layer that writes a cluster's count on its disc.
+pub const COUNTS: &str = "gc-counts";
 
 /// The colours of the map's own layers.
 #[derive(Debug, Clone, Copy)]
@@ -126,8 +128,9 @@ pub fn with_frames(style: &mut Value, palette: &Palette, pins: &[Pin]) {
         layers.retain(|l| {
             !l.get("id")
                 .and_then(Value::as_str)
-                .is_some_and(|id| id == CLUSTERS || id == PINS)
+                .is_some_and(|id| id == CLUSTERS || id == PINS || id == COUNTS)
         });
+        let font = count_font(layers);
         // One value for a cluster or pin with a frame chosen, another
         // for the rest.
         let chosen =
@@ -144,6 +147,25 @@ pub fn with_frames(style: &mut Value, palette: &Palette, pins: &[Pin]) {
                 "circle-stroke-width": chosen(json!(2), json!(1.5)),
             },
         }));
+        // The count on the disc: in the font the style's own labels use,
+        // which its glyph host has; with none, the system's, which a style
+        // with no glyph host is drawn from.
+        layers.push(json!({
+            "id": COUNTS,
+            "type": "symbol",
+            "source": FRAMES,
+            "filter": ["has", "point_count"],
+            "layout": {
+                "text-field": ["get", "point_count_abbreviated"],
+                "text-font": font,
+                "text-size": 11,
+                "text-allow-overlap": true,
+                "text-ignore-placement": true,
+            },
+            "paint": {
+                "text-color": chosen(json!(palette.chosen_ring), json!(palette.pin_ink)),
+            },
+        }));
         layers.push(json!({
             "id": PINS,
             "type": "circle",
@@ -157,6 +179,35 @@ pub fn with_frames(style: &mut Value, palette: &Palette, pins: &[Pin]) {
             },
         }));
     }
+}
+
+/// The font stack a cluster's count is written in: the first one a layer
+/// of the style names as a list, the font its glyph host serves; else a
+/// common sans, which the system's fonts stand in for.
+fn count_font(layers: &[Value]) -> Value {
+    layers
+        .iter()
+        .filter_map(|l| l.get("layout")?.get("text-font"))
+        // A list of names, not an expression (`["get", ..]`, `["step", ..]`).
+        .find(|f| {
+            const OPERATORS: [&str; 8] = [
+                "get",
+                "literal",
+                "case",
+                "match",
+                "coalesce",
+                "step",
+                "interpolate",
+                "concat",
+            ];
+            f.as_array().is_some_and(|a| {
+                !a.is_empty()
+                    && a.iter().all(Value::is_string)
+                    && !a[0].as_str().is_some_and(|w| OPERATORS.contains(&w))
+            })
+        })
+        .cloned()
+        .unwrap_or_else(|| json!(["Noto Sans Regular"]))
 }
 
 /// The frames as the GeoJSON their source holds: one point a frame,
@@ -226,6 +277,40 @@ mod tests {
     }
 
     #[test]
+    fn a_cluster_wears_its_count_in_the_style_s_own_font() {
+        let mut host = json!({
+            "version": 8,
+            "glyphs": "https://example.org/fonts/{fontstack}/{range}.pbf",
+            "sources": {},
+            "layers": [
+                { "id": "a", "type": "symbol", "layout": { "text-font": ["get", "f"] } },
+                { "id": "b", "type": "symbol", "layout": { "text-font": ["Noto Sans Bold"] } },
+            ],
+        });
+        with_frames(&mut host, &Palette::DARK, &[]);
+        let counts = host["layers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|l| l["id"] == COUNTS)
+            .unwrap();
+        assert_eq!(counts["layout"]["text-font"], json!(["Noto Sans Bold"]));
+        let offline: Value = serde_json::from_str(&offline(&Palette::DARK)).unwrap();
+        let ids: Vec<&str> = offline["layers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|l| l["id"].as_str())
+            .collect();
+        // Over the disc it counts, under the lone pins.
+        let at = |id| ids.iter().position(|&i| i == id).unwrap();
+        assert!(
+            at(CLUSTERS) < at(COUNTS) && at(COUNTS) < at(PINS),
+            "{ids:?}"
+        );
+    }
+
+    #[test]
     fn the_offline_style_makes_no_request() {
         let style: Value = serde_json::from_str(&offline(&Palette::DARK)).unwrap();
         let text = style.to_string();
@@ -239,11 +324,18 @@ mod tests {
             .collect();
         assert_eq!(
             ids,
-            ["gc-ground", "gc-land", "gc-graticule", CLUSTERS, PINS]
+            [
+                "gc-ground",
+                "gc-land",
+                "gc-graticule",
+                CLUSTERS,
+                COUNTS,
+                PINS
+            ]
         );
         assert!(style["sources"]["gc-land"]["data"]["features"][0].is_object());
         assert_eq!(
-            style["layers"][4]["paint"]["circle-stroke-width"][3],
+            style["layers"][5]["paint"]["circle-stroke-width"][3],
             json!(1.5)
         );
     }
