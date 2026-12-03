@@ -90,7 +90,10 @@ fn write_xmp(st: &mut State, file: usize) {
 pub(crate) fn write_files(st: &mut State, files: &[usize]) {
     match files {
         [] => {}
-        [file] if st.window.batch => write_file(st, *file),
+        // On the window's thread while a batch holds it, as upstream
+        // saves every single file: the write takes it back and the
+        // batch's check joins what it finds.
+        [file] if st.window.batch || crate::panel::saves::held(st, *file) => write_file(st, *file),
         _ => crate::panel::saves::save(st, files),
     }
 }

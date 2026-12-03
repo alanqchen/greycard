@@ -190,6 +190,15 @@ impl Claims {
         });
     }
 
+    /// Whether a batch holds `path`, to commit or committing it.
+    fn held(&self, path: &Path) -> bool {
+        let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        state
+            .entries
+            .get(path)
+            .is_some_and(|c| c.owner.is_some() || c.committing)
+    }
+
     /// Take `path` back from any batch that holds it, waiting only if a
     /// commit of `path` itself is currently in flight.
     fn take_back(&self, path: &Path) {
@@ -230,6 +239,9 @@ struct Out {
     /// What the batch is, for a caller that has the landing say what
     /// reached the disk ([`save_for`]); none says only the failures.
     what: Option<&'static str>,
+    /// The files it writes, until it lands: a single save of one of
+    /// them goes on the window's thread ([`held`]).
+    files: Vec<PathBuf>,
 }
 
 /// One file's save, as the window made it.
@@ -350,6 +362,7 @@ fn send_batch(
     let started = Instant::now();
     let (id, items) = prepare(st, files, with_xmp)?;
     let count = items.len();
+    let paths: Vec<PathBuf> = items.iter().map(|i| i.raw.clone()).collect();
     let saves = &mut st.work.saves;
     let done = Arc::new(Mutex::new(None));
     let moved = Arc::new(AtomicUsize::new(0));
@@ -400,6 +413,7 @@ fn send_batch(
             moved,
             sent: Instant::now(),
             what,
+            files: paths,
         },
     );
     if inline {
@@ -897,6 +911,16 @@ fn land(st: &mut State, id: u64) {
             tracing::warn!("{what}: not written: {}", not_written.join(", "));
         }
     }
+}
+
+/// Whether a batch not yet landed writes file `file`: a save of it then
+/// goes on the window's thread, taking it back, so it is never queued
+/// behind the batch's own write of what the file was.
+pub(crate) fn held(st: &State, file: usize) -> bool {
+    st.files.get(file).is_some_and(|path| {
+        st.work.saves.claims.held(path)
+            || st.work.saves.out.values().any(|o| o.files.contains(path))
+    })
 }
 
 /// Take file `file` back from the batch that holds it, before the
