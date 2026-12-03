@@ -25,6 +25,10 @@ export component MapSheet inherits Rectangle {
     /// A line over the map when there is something to say: no frame
     /// with a position, or the tiles failing.
     in property <string> note;
+    /// How many of the frames shown have no position, for the button
+    /// that filters to them.
+    in property <int> unplaced-count;
+    callback unplaced-asked();
 
     /// The map's size, as laid out: it is drawn at this size.
     callback resized(length, length);
@@ -154,6 +158,34 @@ export component MapSheet inherits Rectangle {
                 label: @tr("Fit all");
                 clicked => { root.fit-asked(); }
             }
+        }
+    }
+
+    // The frames with no position, bottom left: a button that filters
+    // the strip to them, to drag onto the map.
+    if root.unplaced-count > 0 && !root.consent-asked: Rectangle {
+        x: Theme.space-3;
+        y: parent.height - self.height - Theme.space-3;
+        width: unplaced-words.preferred-width + 2 * Theme.space-3;
+        height: Theme.control-height-sm;
+        border-radius: Theme.radius-md;
+        background: unplaced-touch.has-hover ? Theme.hover : Theme.raised;
+        drop-shadow-blur: 8px;
+        drop-shadow-color: Theme.shadow-md;
+        accessible-role: button;
+        accessible-label: unplaced-words.text;
+        accessible-action-default => { root.unplaced-asked(); }
+        unplaced-words := Text {
+            x: Theme.space-3;
+            // The map's button: show only the photos that have no position yet
+            text: @tr("{n} with no position" | "{n} with no position" % root.unplaced-count);
+            font-size: Theme.font-sm;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+        unplaced-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.unplaced-asked(); }
         }
     }
 

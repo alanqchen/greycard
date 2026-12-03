@@ -6,6 +6,7 @@ import { Theme } from "../theme.slint";
 import { KeywordChip, MetaField } from "../structs.slint";
 import { Section, Typing, PanelButton } from "../controls.slint";
 import { TextField, DisclosureHeader } from "../kit/mod.slint";
+import { IconButton } from "../kit/button.slint";
 
 // A keyword on the selection: the word, and a cross that takes it off
 // every frame. One that only some of the frames carry is dimmed, and
@@ -142,6 +143,8 @@ export component MetaSection inherits Section {
     in property <[MetaField]> meta-fields;
     callback meta-field-edited(string, string);
     callback meta-field-typed(string, string);
+    /// Map, on the chosen frames and where they were taken.
+    callback show-on-map();
     in property <[string]> presets;
     callback preset-applied(string);
     callback presets-edit();
@@ -494,13 +497,31 @@ export component MetaSection inherits Section {
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
-    // Where it was taken: the camera's GPS, or a position typed over it.
-    if root.location-open && root.meta-fields.length > 9: MetaRow {
-        field: root.meta-fields[9];
-        enabled: root.frame-meta-on;
-        typed(k, v) => { root.meta-field-typed(k, v); }
-        edited(k, v) => { root.meta-field-edited(k, v); }
-        focus-keys => { root.focus-keys(); }
+    // Where it was taken, to read and copy: typed into in Map's
+    // LOCATION tool, which the arrow beside it opens (§759).
+    if root.location-open && root.meta-fields.length > 9: HorizontalLayout {
+        spacing: Theme.space-1;
+        MetaRow {
+            field: {
+                key: root.meta-fields[9].key,
+                label: root.meta-fields[9].label,
+                value: root.meta-fields[9].value,
+                mixed: root.meta-fields[9].mixed,
+                editable: false,
+            };
+            enabled: root.frame-meta-on;
+            focus-keys => { root.focus-keys(); }
+        }
+        VerticalLayout {
+            alignment: end;
+            IconButton {
+                icon: @image-url("../icons/chevron-right.svg");
+                // METADATA: open Map on the chosen photos, centred on where they were taken
+                label: @tr("Show on map");
+                enabled: root.frame-meta-on;
+                clicked => { root.show-on-map(); }
+            }
+        }
     }
 }
 

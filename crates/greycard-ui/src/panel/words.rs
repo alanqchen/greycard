@@ -105,7 +105,9 @@ fn gps_shared(st: &State, files: &[usize]) -> (String, bool) {
         let at = match hand {
             Position::Set(g) => Some(g),
             Position::Removed => None,
-            Position::Camera => id.and_then(|id| found.get(&id).copied()),
+            Position::Camera => id
+                .and_then(|id| found.get(&id).copied())
+                .or_else(|| crate::panel::map::read_position(st.files.get(file)?)),
         };
         let words = at.map(gps_words).unwrap_or_default();
         match &said {

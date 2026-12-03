@@ -978,6 +978,18 @@ export component App inherits Window {
     callback position-removed();
     callback position-camera();
     callback position-copied();
+    /// METADATA's arrow beside GPS: Map, with the chosen frames' pins
+    /// in view (`map-centre-asked` before the map opens).
+    callback map-centre-asked();
+    /// By row, the frames known to have no position, and how many.
+    in property <[bool]> map-unplaced;
+    in property <int> map-unplaced-count;
+    /// The map's "N with no position": the filter to those frames.
+    callback map-unplaced-asked();
+    function show-on-map() {
+        root.map-centre-asked();
+        root.workspace-asked("map");
+    }
     /// Some chosen frame has a position put on it by hand.
     in property <bool> position-by-hand;
     /// Library's view: "grid", or "loupe" for its loupe (§762).
@@ -5398,6 +5410,7 @@ export component App inherits Window {
                                 // them.
                                 if section == "metadata": MetaSection {
                                     meta-fields: root.meta-fields;
+                                    show-on-map => { root.show-on-map(); }
                                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                                     meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                                     presets: MetaPresetState.names;
@@ -6331,6 +6344,7 @@ export component App inherits Window {
                             }
                             develop-meta := MetaSection {
                                 meta-fields: root.meta-fields;
+                                show-on-map => { root.show-on-map(); }
                                 meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                                 meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                                 presets: MetaPresetState.names;
@@ -6403,6 +6417,7 @@ export component App inherits Window {
                 if (!root.sheet-open()) { root.frame-sync-asked(r); }
             }
             frame-drag-on: root.map-open && !root.map-consent-asked && !root.sheet-open();
+            unplaced: root.map-open ? root.map-unplaced : [];
             frame-drag(r, x, y, phase) => {
                 if (phase == 0) {
                     root.frame-drag = true;
@@ -6702,6 +6717,8 @@ export component App inherits Window {
         consent-asked: root.map-consent-asked;
         free-hosts: root.map-free-hosts;
         note: root.map-note;
+        unplaced-count: root.map-unplaced-count;
+        unplaced-asked => { root.map-unplaced-asked(); keys.focus(); }
         resized(w, h) => { root.map-resized(w, h); }
         dragged(x, y) => { root.map-dragged(x, y); }
         zoomed(x, y, by) => { root.map-zoomed(x, y, by); }
@@ -6772,6 +6789,7 @@ export component App inherits Window {
                 }
                 library-meta := MetaSection {
                     meta-fields: root.meta-fields;
+                    show-on-map => { root.show-on-map(); }
                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                     meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                     presets: MetaPresetState.names;

@@ -28,6 +28,9 @@ export component Filmstrip inherits Rectangle {
     /// A frame's drag: its row, the pointer in the window, and how far
     /// it has got: 0 begun, 1 moved, 2 let go, 3 the press lost.
     callback frame-drag(int, length, length, int);
+    /// By row, the frames known to have no position: a quiet dot on
+    /// their pictures while the map is open (§759).
+    in property <[bool]> unplaced;
     /// A right-click on a frame (or, on a Mac, a Control+click): the
     /// row and where, in the window's logical pixels.
     callback frame-menu(int, length, length);
@@ -299,6 +302,19 @@ export component Filmstrip inherits Rectangle {
                     unmade: t.unmade;
                     shows: t.shows;
                     glyph: 8px;
+                }
+                // No position: a dot at the picture's bottom left.
+                if root.unplaced.length > i && root.unplaced[i]: Rectangle {
+                    x: cell.pic-x + 3px;
+                    y: cell.pic-y + photo-h - self.height - 3px;
+                    width: 6px;
+                    height: 6px;
+                    border-radius: 3px;
+                    background: Theme.text-muted;
+                    border-width: 1px;
+                    border-color: #00000080;
+                    // To a screen reader, part of the cell: said on the map's button
+                    accessible-role: none;
                 }
                 if t.version != "": ThumbTag {
                     x: cell.pic-x + 2px;

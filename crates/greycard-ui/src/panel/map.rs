@@ -28,7 +28,7 @@ use greycard_map::provider::Style;
 use greycard_map::style::Palette;
 use greycard_map::{Camera, Gps, Gpu, Hit, MapView, Net, Pin, Provider, Theme, View};
 use serde::{Deserialize, Serialize};
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 
 use crate::panel::browser::{chosen_frames, show_set};
 use crate::settings::Settings;
@@ -90,6 +90,9 @@ struct Live {
     read: HashMap<PathBuf, Option<Gps>>,
     /// A read of files' positions is out.
     reading: bool,
+    /// METADATA's Show on map asked for the chosen frames in view, done
+    /// once the map has its pins.
+    centre: bool,
 }
 
 thread_local! {
@@ -106,6 +109,7 @@ thread_local! {
         state: std::rc::Weak::new(),
         read: HashMap::new(),
         reading: false,
+        centre: false,
     });
 }
 
@@ -131,6 +135,9 @@ pub(crate) fn shut() {
     drop(view);
     drop(gpu);
 }
+
+/// The filter's term for the frames with no position.
+const UNPLACED: &str = "has!=gps";
 
 /// The pins a few pixels in from the map's edge when it is fitted.
 const FIT_PAD: f64 = 48.0;
@@ -217,6 +224,34 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_map_centre_asked({
+            let (state, app_weak) = (state.clone(), app.as_weak());
+            move || {
+                LIVE.with(|l| l.borrow_mut().centre = true);
+                // Open already: no showing to wait for.
+                if let Some(app) = app_weak.upgrade()
+                    && app.get_map_open()
+                {
+                    show_pins(&state.borrow(), &app);
+                }
+            }
+        });
+        app.on_map_unplaced_asked({
+            let state = state.clone();
+            let app_weak = app.as_weak();
+            move || {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                let text = state.borrow().views.filter.text.clone();
+                let text = if text.split_whitespace().any(|t| t == UNPLACED) {
+                    text
+                } else {
+                    format!("{} {UNPLACED}", text.trim()).trim().to_string()
+                };
+                crate::panel::cull::set_filter_text(&state, &app, text, true);
+            }
+        });
         app.on_map_fit_asked(move || {
             let Some(app) = app_weak.upgrade() else {
                 return;
@@ -426,6 +461,13 @@ fn restyle(app: &App) {
 /// id the row, chosen as the row is. Files neither in the index nor
 /// read yet are sent to be read, and come in a later call.
 fn pins(st: &State, app: &App) -> Vec<Pin> {
+    placed(st, app).0
+}
+
+/// [`pins`], and for each row of the list whether it is known to have
+/// no position (a file still being read is not).
+fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
+    let mut unplaced = vec![false; st.views.shown.len()];
     let files: Vec<(usize, usize)> = st
         .views
         .shown
@@ -472,11 +514,15 @@ fn pins(st: &State, app: &App) -> Vec<Pin> {
                             Some(at) => *at,
                             None => {
                                 unread.push(path.clone());
-                                None
+                                return None;
                             }
                         }
                     }
-                }?;
+                };
+                let Some(at) = at else {
+                    unplaced[row] = true;
+                    return None;
+                };
                 Some(Pin {
                     id: row as i64,
                     at,
@@ -488,7 +534,13 @@ fn pins(st: &State, app: &App) -> Vec<Pin> {
     if !unread.is_empty() {
         read_later(app, unread);
     }
-    pins
+    (pins, unplaced)
+}
+
+/// The position read from the file at `path` for the map, when the
+/// map has read it: for a file the index has no row for yet.
+pub(crate) fn read_position(path: &std::path::Path) -> Option<Gps> {
+    LIVE.with(|l| l.borrow().read.get(path).copied().flatten())
 }
 
 /// Reads `paths`' positions on a thread of its own, then shows the pins
@@ -516,8 +568,10 @@ fn read_later(app: &App, mut paths: Vec<PathBuf>) {
                 l.read.extend(read);
                 l.state.upgrade()
             });
+            // The rows' GPS too, which read these when the index
+            // has not.
             if let Some(state) = state {
-                show_pins(&state.borrow(), &app);
+                crate::panel::words::show_frame_words(&state.borrow(), &app);
             }
         });
     });
@@ -538,7 +592,15 @@ pub(crate) fn show_pins(st: &State, app: &App) {
     if !app.get_map_open() || LIVE.with(|l| l.borrow().view.is_none()) {
         return;
     }
-    let pins = pins(st, app);
+    let (pins, unplaced) = placed(st, app);
+    let count = unplaced.iter().filter(|&&u| u).count() as i32;
+    if app.get_map_unplaced_count() != count {
+        app.set_map_unplaced_count(count);
+    }
+    let now = app.get_map_unplaced();
+    if now.row_count() != unplaced.len() || now.iter().zip(&unplaced).any(|(a, &b)| a != b) {
+        app.set_map_unplaced(slint::ModelRc::new(slint::VecModel::from(unplaced)));
+    }
     let hash = hash_of(&pins);
     let fit_now = LIVE.with(|l| {
         let mut l = l.borrow_mut();
@@ -564,6 +626,20 @@ pub(crate) fn show_pins(st: &State, app: &App) {
             "".into()
         },
     );
+    // Show on map: the chosen frames' pins in view, in place of the
+    // first fit to them all. None of them placed: the map as it was,
+    // the frames chosen for a drag from the strip.
+    // Positions still being read wait for them.
+    if LIVE.with(|l| l.borrow().centre) {
+        let chosen: Vec<_> = pins.iter().filter(|p| p.selected).map(|p| p.at).collect();
+        if !chosen.is_empty() || !reading {
+            LIVE.with(|l| l.borrow_mut().centre = false);
+        }
+        if !chosen.is_empty() {
+            fit_to(&chosen);
+            return;
+        }
+    }
     if fit_now {
         fit(st, app);
     }
@@ -572,8 +648,13 @@ pub(crate) fn show_pins(st: &State, app: &App) {
 /// Every pin in view.
 fn fit(st: &State, app: &App) {
     let points: Vec<_> = pins(st, app).iter().map(|p| p.at).collect();
+    fit_to(&points);
+}
+
+/// `points` in view.
+fn fit_to(points: &[Gps]) {
     let (w, h) = LIVE.with(|l| l.borrow().view.as_ref().map_or((0, 0), MapView::size));
-    if let Some(camera) = Camera::fitting(&points, f64::from(w), f64::from(h), FIT_PAD, FIT_MOST) {
+    if let Some(camera) = Camera::fitting(points, f64::from(w), f64::from(h), FIT_PAD, FIT_MOST) {
         with_view(|v| v.jump(camera));
     }
 }
