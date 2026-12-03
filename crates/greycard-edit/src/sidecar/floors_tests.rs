@@ -702,3 +702,35 @@ fn a_look_at_the_top_keeps_the_file_as_it_was() {
     assert!(text.contains(r#""lut": "Neon""#), "{text}");
     assert_eq!(read(&text).unwrap().to_json(), text);
 }
+
+/// A position set or removed by hand raises the write floor to this
+/// fork's level for it (§759), past a credit's, so a build that knows
+/// the credit but not the position reads the file and does not write
+/// it. Back to the camera's, the floor falls to what the rest of the
+/// file holds.
+#[test]
+fn a_hand_position_raises_the_write_floor_past_a_credit() {
+    use crate::levels::{CREDIT, POSITION};
+    use crate::meta::Position;
+    use greycard_core::geo::Gps;
+    let floor = |s: &Sidecar| {
+        let v: serde_json::Value = serde_json::from_str(&s.to_json()).unwrap();
+        v["floors"]["write"].clone()
+    };
+    let mut s = Sidecar::default();
+    s.meta.credit.copyright = "© A".into();
+    assert_eq!(floor(&s), serde_json::json!(CREDIT));
+    let at = Gps::new(47.6553, -122.3035, Some(56.0)).unwrap();
+    s.meta.position = Position::Set(at);
+    assert_eq!(floor(&s), serde_json::json!(POSITION));
+    let back = read(&s.to_json()).unwrap();
+    assert!(!back.read_only());
+    assert_eq!(back.meta.position, Position::Set(at));
+    s.meta.position = Position::Removed;
+    assert_eq!(floor(&s), serde_json::json!(POSITION));
+    assert_eq!(read(&s.to_json()).unwrap().meta.position, Position::Removed);
+    s.meta.position = Position::Camera;
+    assert_eq!(floor(&s), serde_json::json!(CREDIT));
+    s.meta.credit = Default::default();
+    assert_eq!(floor(&s), serde_json::json!(VERSION));
+}

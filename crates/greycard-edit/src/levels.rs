@@ -136,8 +136,16 @@ pub const FORK_LEVELS: &[Level] = &[
     },
 ];
 
+/// A position set or removed by hand on the meta (§759). Not a
+/// state's, so not in [`FORK_LEVELS`], whose next level skips it:
+/// [`fork_floor`] reads it off the meta, as [`CREDIT`].
+pub const POSITION: u32 = FORK_BASE + 3;
+
 /// The highest of this fork's levels.
-pub const FORK_KNOWN: u32 = FORK_BASE + FORK_LEVELS.len() as u32;
+pub const FORK_KNOWN: u32 = {
+    let states = FORK_BASE + FORK_LEVELS.len() as u32;
+    if states > POSITION { states } else { POSITION }
+};
 
 /// Whether this build knows a file's write floor: upstream's levels up
 /// to [`KNOWN`], and this fork's from [`FORK_BASE`] to [`FORK_KNOWN`].
@@ -149,10 +157,12 @@ pub const fn knows(floor: u32) -> bool {
 /// and whose written states are `edits`: the highest fork level either
 /// holds, else [`VERSION`].
 pub fn fork_floor<'a>(meta: &crate::meta::Meta, edits: impl IntoIterator<Item = &'a Edit>) -> u32 {
-    let mut floor = if meta.credit.is_empty() {
-        VERSION
-    } else {
+    let mut floor = if !meta.position.is_camera() {
+        POSITION
+    } else if !meta.credit.is_empty() {
         CREDIT
+    } else {
+        VERSION
     };
     for e in edits {
         for l in FORK_LEVELS.iter().rev() {
@@ -254,7 +264,11 @@ mod tests {
     fn the_fork_s_levels_sit_apart_from_upstream_s() {
         const { assert!(FORK_BASE > KNOWN) };
         for (i, l) in FORK_LEVELS.iter().enumerate() {
-            assert_eq!(l.level, CREDIT + 1 + i as u32, "{}", l.name);
+            // The meta's position holds its number: a state's level
+            // after it skips it.
+            let n = CREDIT + 1 + i as u32;
+            let n = if n >= POSITION { n + 1 } else { n };
+            assert_eq!(l.level, n, "{}", l.name);
         }
         let meta = crate::meta::Meta::default();
         assert_eq!(fork_floor(&meta, [&Edit::default()]), VERSION);
@@ -267,7 +281,13 @@ mod tests {
         assert_eq!(fork_floor(&credited, [&amount]), FORK_BASE + 1);
         let mut ca_off = Edit::default();
         ca_off.lens.measured_ca = false;
-        assert_eq!(fork_floor(&meta, [&amount, &ca_off]), FORK_KNOWN);
+        assert_eq!(fork_floor(&meta, [&amount, &ca_off]), FORK_BASE + 2);
+        let placed = crate::meta::Meta {
+            position: crate::meta::Position::Removed,
+            ..Default::default()
+        };
+        assert_eq!(fork_floor(&placed, [&amount, &ca_off]), POSITION);
+        assert_eq!(POSITION, FORK_KNOWN);
         assert_eq!(write_floor([&ca_off]), VERSION, "not upstream's");
         assert!(knows(KNOWN) && knows(FORK_KNOWN) && knows(CREDIT));
         assert!(!knows(KNOWN + 1) && !knows(FORK_KNOWN + 1));

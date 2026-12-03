@@ -31,6 +31,7 @@
 //! over one misspelled word would open the frame as a fresh one and
 //! let the next slider write over a year of work.
 
+use greycard_core::geo::Gps;
 use serde::{Deserialize, Deserializer, Serialize};
 
 /// The most stars a frame can carry.
@@ -235,6 +236,93 @@ pub struct Meta {
     /// location's four above, which a metadata preset writes too.
     #[serde(deserialize_with = "loose", skip_serializing_if = "Credit::is_empty")]
     pub credit: Credit,
+    /// Where it was made, as a point (§759): the camera's GPS unless
+    /// set or removed by hand. Left out while the camera's; a file
+    /// holding it is written with this fork's write floor for it
+    /// ([`crate::levels::POSITION`]).
+    #[serde(
+        deserialize_with = "loose",
+        skip_serializing_if = "Position::is_camera"
+    )]
+    pub position: Position,
+}
+
+/// A frame's position as the user has it (§759). "Removed" has to beat
+/// the camera's EXIF, so it is a state of its own rather than an empty
+/// value.
+///
+/// In the sidecar: absent for `Camera`, `"removed"`, or
+/// `{"lat": .., "lon": .., "alt": ..}` (`alt` only when known). A value
+/// that is neither, or a point off the earth, reads as `Camera`.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum Position {
+    /// Whatever the file's EXIF says, if anything.
+    #[default]
+    Camera,
+    Set(Gps),
+    /// None, whatever the EXIF says.
+    Removed,
+}
+
+// A `Gps` is only made on the earth, so never NaN.
+impl Eq for Position {}
+
+impl Position {
+    pub fn is_camera(&self) -> bool {
+        *self == Position::Camera
+    }
+
+    /// The position the frame has: this one's, else the camera's.
+    pub fn over(self, camera: Option<Gps>) -> Option<Gps> {
+        match self {
+            Position::Camera => camera,
+            Position::Set(at) => Some(at),
+            Position::Removed => None,
+        }
+    }
+}
+
+const REMOVED: &str = "removed";
+
+#[derive(Serialize, Deserialize)]
+struct Point {
+    lat: f64,
+    lon: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    alt: Option<f64>,
+}
+
+impl Serialize for Position {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Position::Camera => s.serialize_none(),
+            Position::Removed => s.serialize_str(REMOVED),
+            Position::Set(g) => Point {
+                lat: g.lat,
+                lon: g.lon,
+                alt: g.alt,
+            }
+            .serialize(s),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Position {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Either {
+            Word(String),
+            Point(Point),
+        }
+        Ok(match Either::deserialize(d)? {
+            Either::Word(w) if w == REMOVED => Position::Removed,
+            Either::Word(_) => Position::Camera,
+            Either::Point(p) => {
+                Gps::new(p.lat, p.lon, p.alt).map_or(Position::Camera, Position::Set)
+            }
+        })
+    }
 }
 
 /// A copyright's status, as Lightroom offers it and `xmpRights:Marked`
@@ -878,6 +966,8 @@ pub struct Times {
     pub time_shift: Set,
     #[serde(deserialize_with = "loose", skip_serializing_if = "Set::is_unset")]
     pub credit: Set,
+    #[serde(deserialize_with = "loose", skip_serializing_if = "Set::is_unset")]
+    pub position: Set,
 }
 
 /// The fields of the facts, in one place, so that stamping, pinning
@@ -903,10 +993,12 @@ pub enum Field {
     /// The credit (§763), one field: the group is one choice in a
     /// join.
     Credit,
+    /// The position (§759): one choice in a join, as the credit is.
+    Position,
 }
 
 impl Field {
-    pub const ALL: [Field; 13] = [
+    pub const ALL: [Field; 14] = [
         Field::Rating,
         Field::Flag,
         Field::Label,
@@ -920,6 +1012,7 @@ impl Field {
         Field::Turn,
         Field::TimeShift,
         Field::Credit,
+        Field::Position,
     ];
 
     /// Whether `a` and `b` say the same for this field.
@@ -938,6 +1031,7 @@ impl Field {
             Field::Turn => a.turn == b.turn,
             Field::TimeShift => a.meta.time_shift == b.meta.time_shift,
             Field::Credit => a.meta.credit == b.meta.credit,
+            Field::Position => a.meta.position == b.meta.position,
         }
     }
 
@@ -962,6 +1056,7 @@ impl Field {
             Field::Turn => into.turn = from.turn,
             Field::TimeShift => into.meta.time_shift = from.meta.time_shift,
             Field::Credit => into.meta.credit = from.meta.credit.clone(),
+            Field::Position => into.meta.position = from.meta.position,
         }
     }
 
@@ -986,6 +1081,7 @@ impl Field {
             Field::Turn => serde_json::to_string(&(facts.turn % 4)),
             Field::TimeShift => serde_json::to_string(&facts.meta.time_shift),
             Field::Credit => serde_json::to_string(&facts.meta.credit),
+            Field::Position => serde_json::to_string(&facts.meta.position),
         }
         .expect("a value serializes");
         blake3::hash(json.as_bytes()).to_hex()[..8].to_string()
@@ -1006,6 +1102,7 @@ impl Field {
             Field::Turn => &times.turn,
             Field::TimeShift => &times.time_shift,
             Field::Credit => &times.credit,
+            Field::Position => &times.position,
         }
     }
 
@@ -1024,6 +1121,7 @@ impl Field {
             Field::Turn => &mut times.turn,
             Field::TimeShift => &mut times.time_shift,
             Field::Credit => &mut times.credit,
+            Field::Position => &mut times.position,
         }
     }
 }
@@ -1388,6 +1486,41 @@ pub fn fold(word: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_position_is_the_cameras_set_or_removed() {
+        let at = Gps::new(47.6553, -122.3035, None).unwrap();
+        let json = |p: Position| {
+            let m = Meta {
+                position: p,
+                ..Meta::default()
+            };
+            serde_json::to_value(&m).unwrap()
+        };
+        assert!(json(Position::Camera).get("position").is_none());
+        assert_eq!(json(Position::Removed)["position"], "removed");
+        assert_eq!(
+            json(Position::Set(at))["position"],
+            serde_json::json!({"lat": 47.6553, "lon": -122.3035})
+        );
+        let read = |text: &str| serde_json::from_str::<Meta>(text).unwrap().position;
+        assert_eq!(read(r#"{"position": "removed"}"#), Position::Removed);
+        assert_eq!(
+            read(r#"{"position": {"lat": 47.6553, "lon": -122.3035, "alt": 56}}"#),
+            Position::Set(Gps::new(47.6553, -122.3035, Some(56.0)).unwrap())
+        );
+        // Anything else, or a point off the earth, is the camera's.
+        for text in [
+            r#"{}"#,
+            r#"{"position": "somewhere"}"#,
+            r#"{"position": {"lat": 91, "lon": 0}}"#,
+            r#"{"position": 4}"#,
+        ] {
+            assert_eq!(read(text), Position::Camera, "{text}");
+        }
+        assert_eq!(Position::Removed.over(Some(at)), None);
+        assert_eq!(Position::Camera.over(Some(at)), Some(at));
+    }
 
     /// The browser's badges are drawn from these numbers in
     /// `app.slint`, so they are part of the meta's contract and not
