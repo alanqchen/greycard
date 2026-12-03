@@ -12,7 +12,7 @@
 //! tile, a row of tiles at a time (more when the picture is narrow),
 //! and the batch's interior comes back as a band of whole picture rows.
 //! The planes are spread over four storage bindings so none passes the
-//! default 128 MB a binding: 2.8 MB a tile in all, 130 MB a row of
+//! default 128 MB a binding: 2.5 MB a tile in all, 115 MB a row of
 //! tiles at 6000 pixels across. The ceiling, the outer ring of three
 //! pixels (bilinear, as the reference's), and frames too small for a
 //! tile are the reference's own functions on the CPU; the ring goes up

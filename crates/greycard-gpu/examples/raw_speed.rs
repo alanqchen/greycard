@@ -2123,6 +2123,85 @@ fn demosaics(ctx: &Context, path: &Path) {
     }
 }
 
+/// Each demosaic into the working space on the device, nothing read
+/// back until it is done: its time with the kernels as the first pass
+/// over their speed left them (`one`) and as they are (`now`), a run
+/// of each in turn `GREYCARD_RUNS` times over (5), and how far apart
+/// the two pictures are, read back after the timing.
+fn demosaics_kept(ctx: &Context, path: &Path) {
+    use greycard_core::DemosaicMethod as M;
+    use greycard_gpu::DemosaicKernels as K;
+    let s = DevelopSettings {
+        chromatic_aberration: None,
+        ..settings()
+    };
+    let runs: usize = std::env::var("GREYCARD_RUNS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(5);
+    let only = std::env::var("GREYCARD_ONLY").ok();
+    let frame = greycard_core::decode::decode_path(path).expect("decoding");
+    let mut prepared = dev::prepare_before_ca(&frame, &s, false).expect("preparing");
+    prepared.ca_reference = None;
+    drop(frame);
+    let pattern = prepared.pattern.clone().expect("a mosaic");
+    let (w, h) = (prepared.width, prepared.height);
+    let to = IntoWorking {
+        matrix: prepared.white_balance.matrix_f32(),
+        orientation: prepared.orientation,
+    };
+    println!("{w} x {h}, {runs} runs of each in turn; seconds, least (median)");
+    let levels = [(K::PassOne, "one"), (K::Now, "now")];
+    for method in [M::Rcd, M::Vng4, M::Amaze, M::RcdVng4, M::AmazeVng4] {
+        if only.as_deref().is_some_and(|o| o != method.name()) {
+            continue;
+        }
+        prepared.demosaic = method;
+        let device = device_method(&prepared, &s);
+        let mut times = [Vec::new(), Vec::new()];
+        let mut peaks = [0u64; 2];
+        let mut pictures = [Vec::new(), Vec::new()];
+        for run in 0..=runs {
+            for (k, (level, _)) in levels.iter().enumerate() {
+                ctx.use_demosaic_kernels(*level);
+                let ((image, seconds), peak) = peak_during(|| {
+                    let started = Instant::now();
+                    let image = ctx
+                        .demosaic_into_working(&prepared.samples, w, h, &pattern, device, &to)
+                        .expect("the demosaic into the working space");
+                    (image, started.elapsed().as_secs_f64())
+                });
+                // The first run of each builds its pipelines.
+                if run > 0 {
+                    times[k].push(seconds);
+                    peaks[k] = peaks[k].max(peak);
+                }
+                if run == runs {
+                    pictures[k] = ctx.download(&image).expect("reading back").data;
+                }
+                drop(image);
+                settled(ctx);
+            }
+        }
+        ctx.use_demosaic_kernels(K::Now);
+        for t in &mut times {
+            t.sort_by(f64::total_cmp);
+        }
+        println!(
+            "{:<11} one {:6.3} ({:6.3}) now {:6.3} ({:6.3})  x{:4.2}  {}; peak footprint, GB: one {:.2} now {:.2}",
+            method.name(),
+            times[0][0],
+            times[0][runs / 2],
+            times[1][0],
+            times[1][runs / 2],
+            times[0][0] / times[1][0],
+            bits_apart(&pictures[0], &pictures[1]),
+            gb(peaks[0]),
+            gb(peaks[1]),
+        );
+    }
+}
+
 /// A sum of a picture's bits (FNV-1a), to tell one build's picture
 /// from another's.
 fn checksum(picture: &[f32]) -> u64 {
@@ -2330,7 +2409,7 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let (Some(path), Some(which)) = (args.next(), args.next()) else {
         eprintln!(
-            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance|prepare|view|mips|device|demosaics|sharpens"
+            "usage: raw_speed <frame> baseline|transfer|placeholder|sharpen|region|reduced|cache|flat|settle|balance|prepare|view|mips|device|demosaics|demosaics-kept|sharpens"
         );
         std::process::exit(2);
     };
@@ -2364,6 +2443,7 @@ fn main() {
         "prepare" => prepare(path),
         "view" => view(&ctx, path),
         "demosaics" => demosaics(&ctx, path),
+        "demosaics-kept" => demosaics_kept(&ctx, path),
         "sharpens" => sharpens(&ctx, path),
         "balance" => balance(&ctx, path),
         "mips" => mips(&ctx, path),
