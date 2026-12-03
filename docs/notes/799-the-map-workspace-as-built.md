@@ -58,8 +58,21 @@ LOCATION's GPS row takes a typed position: decimal degrees, or degrees,
 minutes and seconds with the hemispheres. METADATA's row is for
 reading, with an arrow that opens Map on the chosen photos.
 
+**A key of one's own.** MapTiler and Stadia Maps take the user's key,
+typed in Settings › Map into a field that hides it. Save hands it to
+the platform's credential store (the macOS keychain, Windows'
+Credential Manager, the Secret Service on Linux, through keyring-core
+and a store crate a platform) and clears the field; nothing hands it
+back to the window. The map's guard adds it to a request only when
+the request is for that provider's own hosts and over https, and
+anything that could carry it into the log (a URL in an error) has it
+cut out. With no credential store, a key lasts the run, and Settings
+says so. Tests never touch the user's store or a provider: they use an
+in-memory store, and a provider stand-in listening on this machine for
+Check key.
+
 **Changed from §759.** Tiles aren't a PMTiles file we host. They're
 the keyless providers above, a provider being data (hosts, views,
 credit, terms), so a key of the user's own is one more entry and not a
-second path. Search a place, track logs, and keys of one's own
-(MapTiler, Stadia, Esri, Google) come later.
+second path. Search a place, track logs, and Esri's and Google's
+tiles come later.

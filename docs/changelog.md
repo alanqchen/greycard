@@ -22,6 +22,13 @@ design note behind it.
   METADATA shows the position with a small map, and its arrow opens
   Map on the chosen photos
   ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
+- **Settings › Map** turns online maps on or off and takes your own
+  MapTiler or Stadia Maps key, kept in the system's keychain; **Check
+  key** asks the provider whether it takes it
+  ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
+- Thumbnails in the grid and the filmstrip wear a map pin when the
+  photo has a location
+  ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
 - An export writes the position you gave a photo in place of the
   camera's, and the export sheet's **Remove location** leaves it out
   ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
