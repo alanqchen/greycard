@@ -134,6 +134,9 @@ export component MaskEmptyPicker inherits VerticalLayout {
 // has its menu, and a shape's its own; a shape's row dragged up or
 // down the list moves it.
 export component AdjustmentsList inherits Section {
+    // No section follows it in its own stack: the block round it in
+    // the panel has its own room under it, and the float has none.
+    gap: 0px;
     in-out property <[string]> adjustment-names;
     in-out property <int> target;
     in-out property <[bool]> adjustment-on;
