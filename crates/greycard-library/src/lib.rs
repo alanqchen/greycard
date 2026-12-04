@@ -59,7 +59,7 @@ pub mod thumbs;
 
 pub use far::{NetworkReads, READ_LIMIT, READS_AT_ONCE, nothing_mounted, reads_out};
 pub use filter::{Facet, Filter, ParseError};
-pub use hash::{hash_bytes, hash_file};
+pub use hash::{hash_bytes, hash_file, hash_open};
 pub use index::{
     GIVE_UP_AFTER, Progress, Rehash, Report, TreeWalk, gps_of_path, is_indexed_path, read_meta,
 };
@@ -119,7 +119,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// [`MIGRATIONS`] holds those, and a library they reach is brought up
 /// in place, its rows marked for the next pass to fill. A newer one
 /// is refused.
-pub const SCHEMA_VERSION: i32 = 24;
+pub const SCHEMA_VERSION: i32 = 25;
 
 /// The frame's position, a coordinate at a time: the one set by hand,
 /// none when removed by hand, else the camera's (§759).
@@ -246,16 +246,28 @@ macro_rules! taken_at {
 /// rating (a `.gcd`'s or an XMP's may stand over them); NULL until
 /// read, so every row before it is, and a later pass over its folder
 /// reads the raw's head once for a frame nothing else rates. Schema 24
-/// adds where the camera's GPS says the frame was taken (`gps_lat`,
-/// `gps_lon`, `gps_alt`, NULL for none) and whether it has been read
-/// (`gps_read`); a schema 23 row comes up unread, and the next pass
-/// over its folder reads the file's EXIF for it and nothing else, as
-/// the mosaic's step did. Beside them, the sidecar's position set by
-/// hand (`hand_lat`, `hand_lon`, `hand_alt`) or removed (`hand_gone`),
-/// and the frame's position, which is that over the camera's
-/// (`pos_lat`, `pos_lon`, `pos_alt`, generated): what the filter, the
-/// map and the panel read (§759). No sidecar held one before, so no row
-/// needs reading again for it.
+/// adds `style_failed`: the version of the build whose read of the
+/// maker's tags completed and found none it could take (NULL for none),
+/// so a row it names is not read again until the file changes (which
+/// clears it) or a build of another version reads it, once. Every row
+/// before it comes up NULL, and nothing is read for the step. It adds
+/// `exif_unread` too: 1 for a row whose EXIF is to be read again with
+/// the file unchanged, a new file's probe an I/O error cut short (the
+/// row is written all the same, so the frame shows), NULL otherwise.
+/// The step marks the Panasonic and Olympus or OM rows with no lens,
+/// whose lens names a later reader finds, so each is read once.
+/// Schema 25, this fork's, adds where the camera's GPS says the frame
+/// was taken (`gps_lat`, `gps_lon`, `gps_alt`, NULL for none) and
+/// whether it has been read (`gps_read`); a row from before it comes up
+/// unread, and the next pass over its folder reads the file's EXIF for
+/// it and nothing else, as the mosaic's step did. Beside them, the
+/// sidecar's position set by hand (`hand_lat`, `hand_lon`, `hand_alt`)
+/// or removed (`hand_gone`), and the frame's position, which is that
+/// over the camera's (`pos_lat`, `pos_lon`, `pos_alt`, generated): what
+/// the filter, the map and the panel read (§759). No sidecar held one
+/// before, so no row needs reading again for it. A library this fork
+/// wrote at 24 before upstream's 24 came in holds these and lacks
+/// upstream's: the step adds whichever it lacks.
 const MIGRATIONS: &[(i32, &str)] = &[
     (
         2,
@@ -364,9 +376,26 @@ const MIGRATIONS: &[(i32, &str)] = &[
     // NULL (`COLUMNS_ADDED`), so each is read once more by a later pass
     // over its folder that needs them, and no row is written here.
     (22, ""),
-    // The camera's GPS: its columns come in (`COLUMNS_ADDED`) unread,
-    // and the next pass reads them.
-    (23, ""),
+    // `style_failed` comes in NULL (`COLUMNS_ADDED`): no row failed
+    // yet. The Panasonic and Olympus or OM rows with no lens are marked
+    // to have their EXIF read once more, for the lens names their
+    // makers' tags give, nothing else of them touched.
+    (
+        23,
+        "UPDATE files SET exif_unread = 1 WHERE (lens IS NULL OR lens = '')
+             AND (make LIKE 'Panasonic%' OR make LIKE 'OLYMPUS%' OR make LIKE 'OM Digital%');",
+    ),
+    // This fork's step: the camera's GPS, its columns come in
+    // (`COLUMNS_ADDED`) unread, and the next pass reads them. A library
+    // this fork wrote at 24 had them and not upstream's 24, whose
+    // columns come in here too, and its lens rows are marked as
+    // upstream's step marks them: on one that took upstream's step,
+    // a lens-less Panasonic or OM row read once more.
+    (
+        24,
+        "UPDATE files SET exif_unread = 1 WHERE (lens IS NULL OR lens = '')
+             AND (make LIKE 'Panasonic%' OR make LIKE 'OLYMPUS%' OR make LIKE 'OM Digital%');",
+    ),
 ];
 
 /// The columns a step adds, by the version it steps from: added before
@@ -378,26 +407,30 @@ const COLUMNS_ADDED: &[(i32, &str, &str)] = &[
     (16, "camera_frame", "TEXT"),
     (21, "lift", "REAL"),
     (22, "camera_stars", "INTEGER"),
-    (23, "gps_lat", "REAL"),
-    (23, "gps_lon", "REAL"),
-    (23, "gps_alt", "REAL"),
-    (23, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
-    (23, "hand_lat", "REAL"),
-    (23, "hand_lon", "REAL"),
-    (23, "hand_alt", "REAL"),
-    (23, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
+    (23, "style_failed", "TEXT"),
+    (23, "exif_unread", "INTEGER"),
+    (24, "style_failed", "TEXT"),
+    (24, "exif_unread", "INTEGER"),
+    (24, "gps_lat", "REAL"),
+    (24, "gps_lon", "REAL"),
+    (24, "gps_alt", "REAL"),
+    (24, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
+    (24, "hand_lat", "REAL"),
+    (24, "hand_lon", "REAL"),
+    (24, "hand_alt", "REAL"),
+    (24, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
     (
-        23,
+        24,
         "pos_lat",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lat), ") VIRTUAL"),
     ),
     (
-        23,
+        24,
         "pos_lon",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lon), ") VIRTUAL"),
     ),
     (
-        23,
+        24,
         "pos_alt",
         concat!("REAL GENERATED ALWAYS AS (", pos!(alt), ") VIRTUAL"),
     ),
@@ -565,6 +598,8 @@ CREATE TABLE IF NOT EXISTS files (
     camera_frame  TEXT,
     lift          REAL,
     camera_stars  INTEGER,
+    style_failed  TEXT,
+    exif_unread   INTEGER,
     gps_lat       REAL,
     gps_lon       REAL,
     gps_alt       REAL,
@@ -2730,9 +2765,16 @@ impl Library {
 
     /// How many raws, under `roots` or in the whole library, have not
     /// had their maker's tags read yet: rows from before the tags were
-    /// indexed, which the next pass over their folders fills.
+    /// indexed, which the next pass over their folders fills. A row
+    /// whose read this build made and found wanting is not one.
     pub fn styles_unread(&self, roots: Option<&[PathBuf]>) -> Result<usize> {
-        self.count_raws("style_read = 0", roots)
+        self.count_raws(
+            &format!(
+                "style_read = 0 AND style_failed IS NOT '{}'",
+                env!("CARGO_PKG_VERSION")
+            ),
+            roots,
+        )
     }
 
     /// How many raws, under `roots` or in the whole library, had their

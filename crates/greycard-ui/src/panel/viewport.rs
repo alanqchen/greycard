@@ -1859,6 +1859,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             crate::panel::original::off(&mut st, &app, false);
             crate::panel::history::peek_ends(&mut st);
             crate::panel::sync::clear_active_preset(&mut st, &app);
+            // A look control drawn by the shader alone (Exposure, the
+            // tone sliders, the output sharpen, a mask's look): the
+            // preview is redrawn on the card at every move, and the
+            // worker's background work stands aside for it.
+            crate::panel::edit::moving(&worker);
             crate::panel::mask::look_edited(&mut st, &app);
             crate::panel::look_preview::panel_moved(&st, &app);
             // A mask's Detail that needs a plane the develop has not
@@ -2228,11 +2233,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         });
     }
     {
-        let (state, app_weak) = (state.clone(), app.as_weak());
+        let (state, app_weak, worker) = (state.clone(), app.as_weak(), worker.clone());
         app.on_pick_dragged(move |x, y| {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            crate::panel::edit::drawing(&worker);
             let st = state.borrow();
             match st.develop.picking {
                 Some(Picking::Curve {
@@ -2295,7 +2301,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
     // Zoom about the cursor.
     {
-        let (state, app_weak) = (state.clone(), app.as_weak());
+        let (state, app_weak, worker) = (state.clone(), app.as_weak(), worker.clone());
         app.on_zoom(move |factor, x, y| {
             // No change at all (Ctrl and a sideways scroll, a gesture
             // that only rotates) keeps a fit a fit rather than pinning
@@ -2306,6 +2312,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            crate::panel::edit::drawing(&worker);
             let mut st = state.borrow_mut();
             let scale = app.window().scale_factor();
             let (vw, vh) = (
@@ -2633,11 +2640,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
     // Drag to pan.
     {
-        let (state, app_weak) = (state.clone(), app.as_weak());
+        let (state, app_weak, worker) = (state.clone(), app.as_weak(), worker.clone());
         app.on_pan(move |dx, dy| {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            crate::panel::edit::drawing(&worker);
             let mut st = state.borrow_mut();
             let scale = app.window().scale_factor();
             let (vw, vh) = (

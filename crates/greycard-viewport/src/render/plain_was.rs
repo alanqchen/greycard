@@ -49,9 +49,11 @@ const PARTS: [(&str, &str); 17] = [
     ),
     (
         r#"    }
+    // #endif
     var s = vec3<f32>(dot(p.m0.xyz, c), dot(p.m1.xyz, c), dot(p.m2.xyz, c));
 "#,
         r#"    }
+    // #endif
     // The proof's gamut mark is looked up at the working-space color,
     // before the gamut op brings it into the output: the mark is where
     // the proof's profile cannot hold the color the edit made, which is
@@ -176,20 +178,22 @@ fn pinned4(v: vec4<f32>) -> vec4<f32> {
 "#,
     ),
     (
-        r#"// `local_ab` of another texture of the source's size. A row's five
-// taps are written out (`MEAN_RADIUS` each way), each addition pinned
-// in the loop's order: a loop is guarded each time around and never
-// unrolled, and the taps are most of the mixer's pass.
+        r#"// `local_ab_of` about the texel `center`, its taps held to `lo` and
+// `hi`. A row's five taps are written out (`MEAN_RADIUS` each way),
+// each addition pinned in the loop's order: a loop is guarded each
+// time around and never unrolled, and the taps are most of the
+// mixer's pass.
 "#,
-        r#"// `local_ab` of another texture of the source's size.
+        r#"// `local_ab_of` about the texel `center`, its taps held to `lo` and
+// `hi`.
 "#,
     ),
     (
-        r#"        acc = pinned2(acc + ab_tap(tex, clamp(center.x - 2, 0, limit.x), sy));
-        acc = pinned2(acc + ab_tap(tex, clamp(center.x - 1, 0, limit.x), sy));
-        acc = pinned2(acc + ab_tap(tex, clamp(center.x, 0, limit.x), sy));
-        acc = pinned2(acc + ab_tap(tex, clamp(center.x + 1, 0, limit.x), sy));
-        acc = pinned2(acc + ab_tap(tex, clamp(center.x + 2, 0, limit.x), sy));
+        r#"        acc = pinned2(acc + ab_tap(tex, clamp(center.x - 2, lo.x, hi.x), sy));
+        acc = pinned2(acc + ab_tap(tex, clamp(center.x - 1, lo.x, hi.x), sy));
+        acc = pinned2(acc + ab_tap(tex, clamp(center.x, lo.x, hi.x), sy));
+        acc = pinned2(acc + ab_tap(tex, clamp(center.x + 1, lo.x, hi.x), sy));
+        acc = pinned2(acc + ab_tap(tex, clamp(center.x + 2, lo.x, hi.x), sy));
     }
     let n = f32(2 * MEAN_RADIUS + 1);
     return acc / (n * n);
@@ -209,7 +213,7 @@ fn pinned2(v: vec2<f32>) -> vec2<f32> {
     return bitcast<vec2<f32>>(bitcast<vec2<u32>>(v) ^ vec2<u32>(bitcast<u32>(p.view.x) >> 31u));
 "#,
         r#"        for (var i = -MEAN_RADIUS; i <= MEAN_RADIUS; i = i + 1) {
-            let sx = clamp(center.x + i, 0, limit.x);
+            let sx = clamp(center.x + i, lo.x, hi.x);
             let t = textureLoad(tex, vec2<i32>(sx, sy), 0).rgb;
             let c = vec3<f32>(dot(p.w0.xyz, t), dot(p.w1.xyz, t), dot(p.w2.xyz, t));
             let lms = signed_cbrt(vec3<f32>(dot(p.ok_in0.xyz, c), dot(p.ok_in1.xyz, c), dot(p.ok_in2.xyz, c)));

@@ -140,6 +140,34 @@ pub(crate) fn highlight_fill_takes(frame: Option<&greycard_core::raw::RawFrame>)
     why.is_none()
 }
 
+/// What the status line says while the fill model makes `name`, the
+/// `made`th of `of`, from the click on Generate until the fill is made
+/// or refused; `lesser` where LaMa makes a removal too large for the
+/// remove ([`Outcome::Filling`]).
+pub(crate) fn filling_words(name: &str, made: usize, of: usize, lesser: bool) -> String {
+    if lesser {
+        // Status line: a Best or Fast fill whose window is past the
+        // remove's largest, made by Patch's model instead.
+        // WORDING PENDING the user's approval.
+        tr!(
+            "developing... {name} is too large for the remove, so Patch is at work on it",
+            name = name
+        )
+    } else if of > 1 {
+        tr!(
+            "developing... the fill model is at work on {name}, {at} of {of}",
+            name = name,
+            at = made + 1,
+            of = of
+        )
+    } else {
+        tr!(
+            "developing... the fill model is at work on {name}",
+            name = name
+        )
+    }
+}
+
 /// The status line's words while the highlight fill is to come.
 pub(crate) fn fill_pending_words() -> String {
     // Status line: the highlight fill's picture to come
@@ -1086,7 +1114,9 @@ fn take(app: &App, outcome: Outcome) {
             // Short of what greycard itself holds, said so, not as a
             // card too small or another program's.
             let card_short = fills.short.first().map(|(name, need, free)| {
-                if fills.short_ours.contains(name) {
+                if fills.too_large.contains(name) {
+                    crate::panel::retouch::card_too_large()
+                } else if fills.short_ours.contains(name) {
                     crate::panel::retouch::card_short_ours(*need, *free)
                 } else {
                     crate::panel::retouch::card_short(*need, *free)
@@ -1136,6 +1166,17 @@ fn take(app: &App, outcome: Outcome) {
                 // waits for the editor, and the words come back with it.
                 let left = app.get_grid_open() || st.culling.lightbox.is_some();
                 let filling = (st.develop.highlight_pending && !left).then(fill_pending_words);
+                // The Fills the worker makes after this picture, said
+                // from its landing on: the round's walk comes to the
+                // first of them before the model says it is at work
+                // (issue 310), and the line is not to stand empty
+                // while the bar waits.
+                let fills_next = fills
+                    .pending
+                    .first()
+                    .filter(|_| !left && !original)
+                    .and_then(|id| st.develop.edit.retouch.patches.iter().find(|p| p.id == *id))
+                    .map(|p| filling_words(&p.name(), 0, fills.pending.len(), false));
                 // A frame whose masks wait on a shape nothing has
                 // measured yet is read-only, and says so first (§724).
                 let read_only = st
@@ -1149,6 +1190,7 @@ fn take(app: &App, outcome: Outcome) {
                     .chain(said)
                     .chain(start)
                     .chain(without)
+                    .chain(fills_next)
                     .chain(filling)
                     .collect();
                 let status = status.join("; ");
@@ -1249,26 +1291,14 @@ fn take(app: &App, outcome: Outcome) {
             name,
             made,
             of,
+            lesser,
         } => {
             // The outline on the viewport says where; this says why
             // the picture has not moved yet, and how much of the wait
             // is left when more than one fill is ahead.
             if generation == state.borrow().develop.generation {
                 app.set_fill_fraction(0.0);
-                let status = if of > 1 {
-                    tr!(
-                        "developing... the fill model is at work on {name}, {at} of {of}",
-                        name = name,
-                        at = made + 1,
-                        of = of
-                    )
-                } else {
-                    tr!(
-                        "developing... the fill model is at work on {name}",
-                        name = name
-                    )
-                };
-                app.set_status(status.into());
+                app.set_status(filling_words(&name, made, of, lesser).into());
             }
         }
         // The bar under way with the fill: how many of its steps are
@@ -2280,11 +2310,12 @@ fn time_shift_of(st: &State, source: &Path) -> i64 {
     }
 }
 
-/// The title, caption, and location of the file at `source`, as an
-/// export carries them (`export::said_of`): the meta the window holds
-/// for a file it lists and has read, and otherwise the sidecar beside
-/// it, since a row standing in for an unread sidecar carries no title,
-/// caption, or location. Taken as the set starts, as the shift is.
+/// The title, caption, location, stars, and label of the file at
+/// `source`, as an export carries them (`export::said_of`): the meta
+/// the window holds for a file it lists and has read, and otherwise the
+/// sidecar beside it, since a row standing in for an unread sidecar
+/// carries no title, caption, or location. Taken as the set starts, as
+/// the shift is.
 fn said_of(st: &State, source: &Path) -> greycard_render::export::Rights {
     let read = |f: usize| st.from_row.get(f).is_none_or(|r| r.read);
     match st.file_by_path(source) {

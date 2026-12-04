@@ -797,7 +797,7 @@ pub(crate) fn set_para_amount(p: &mut Parametric, region: usize, value: f32) {
 /// split handles live (in curve units 0..=1, y up).
 const SPLIT_HANDLE_Y: f32 = 0.14;
 
-pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
+pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     // The curve editor: press selects or adds a point, drag moves it,
     // release records the edit, a double-click removes a point. On
     // the parametric curve pressing a split handle near the foot drags
@@ -869,11 +869,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, _worker: &Rc<Worker>) {
         });
     }
     {
-        let (state, app_weak) = (state.clone(), app.as_weak());
+        let (state, app_weak, worker) = (state.clone(), app.as_weak(), worker.clone());
         app.on_curve_move(move |x, y| {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            crate::panel::edit::drawing(&worker);
             if parametric_mode(&app) {
                 if let Some((region, start_y, start_amount)) = state.borrow().develop.para_drag {
                     let mut p = panel_parametric(&app);
