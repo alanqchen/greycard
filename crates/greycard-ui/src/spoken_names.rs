@@ -578,13 +578,21 @@ fn a_chip_held_out_says_excluded() {
     // The Attribute section open (§765).
     app.set_filter_attribute_open(true);
     settle(&app);
-    let held = found(&app, AccessibleRole::Button, out);
+    // The filter's chips: the strip bar's marks of the selection
+    // (§800) carry the flags' names too, and set rather than filter.
+    let chips = |label: &str| -> Vec<ElementHandle> {
+        found(&app, AccessibleRole::Button, label)
+            .into_iter()
+            .filter(|e| e.type_name().as_deref() != Some("MarkFlag"))
+            .collect()
+    };
+    let held = chips(out);
     assert!(!held.is_empty(), "the held-out chip {out:?}");
     for chip in held {
         assert_eq!(chip.accessible_description().as_deref(), Some("excluded"));
         assert_eq!(chip.accessible_checkable(), Some(false), "{out:?}");
     }
-    let ticked = found(&app, AccessibleRole::Button, on);
+    let ticked = chips(on);
     assert!(!ticked.is_empty(), "the chip {on:?}");
     for chip in ticked {
         assert_eq!(chip.accessible_description().as_deref(), Some(""));

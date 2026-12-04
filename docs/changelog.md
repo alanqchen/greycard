@@ -148,6 +148,13 @@ design note behind it.
 - The frame menu's **Remove from** lists every collection a frame is
   in, in any view; filter chips that match nothing show disabled, and
   a label cut short shows whole at the pointer (discussion 59).
+- The filmstrip's bar shows the marks of the photos selected in its
+  middle while the pointer is over the filmstrip, and a click on a
+  flag, a star or a label sets it on all of them (on a narrow bar, one
+  button with a menu of them); the filter at its right end becomes a
+  pill saying what it asks, or the saved filter's name, with a × that
+  clears it
+  ([§800](https://github.com/jessolmstead/greycard/blob/master/docs/notes/800-the-strip-bar-sets-marks-and-pills-the-filter.md)).
 - **Clear history**, in the frame's menu, keeps the Original, the
   current state, and the snapshots, and shrinks the sidecar
   (discussion 167,

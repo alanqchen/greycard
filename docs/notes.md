@@ -830,3 +830,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§797. A bound that scales with the fit](notes/797-a-bound-that-scales-with-the-fit.md) (2026-12-03)
 - [§798. A lens named only in the maker note](notes/798-a-lens-named-only-in-the-maker-note.md) (2026-12-03)
 - [§799. The Map workspace, as built](notes/799-the-map-workspace-as-built.md) (2026-12-03)
+- [§800. The strip bar sets marks and pills the filter](notes/800-the-strip-bar-sets-marks-and-pills-the-filter.md) (2026-12-03)

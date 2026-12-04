@@ -102,6 +102,10 @@ export component Eye inherits Rectangle {
     in property <bool> toggle-on-click: true;
     /// Whether this eye participates in keyboard Tab focus.
     in property <bool> focusable: true;
+    /// Its fill under the pointer and pressed: a section header's
+    /// eye takes the band's control fills, which show on the lit band.
+    in property <color> hover-fill: Theme.hover;
+    in property <color> pressed-fill: Theme.pressed;
     callback toggled();
     /// Fired when pointer hover enters or leaves the eye hit box.
     callback hovered(bool);
@@ -132,7 +136,7 @@ export component Eye inherits Rectangle {
     }
     border-radius: Theme.radius-sm;
     background: !root.enabled ? transparent
-        : ta.pressed ? Theme.pressed : ta.has-hover ? Theme.hover : transparent;
+        : ta.pressed ? root.pressed-fill : ta.has-hover ? root.hover-fill : transparent;
     border-width: fs.has-focus ? 2px : 0;
     border-color: Theme.focus-ring;
     animate background { duration: Theme.quick; }

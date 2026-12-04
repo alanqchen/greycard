@@ -38,6 +38,8 @@
 ":"
 "★"
 "\u{2030}"
+"\u{2026}"
+"\u{2013}"
 # Numbers, sizes, and examples of values.
 "6%"
 "12%"

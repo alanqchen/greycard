@@ -343,6 +343,16 @@ export struct FilterChip {
     code: int,
 }
 
+/// One item of the strip's filter pill's summary (§800), drawn as an
+/// icon: "pick", "unflagged" or "reject"; "stars" (`value` stars or
+/// more) or "stars-exact" (exactly `value`); "no-label"; "label" (the
+/// label whose code is `value`); "text", "facets"; "dot" between
+/// groups and "more" past the last one shown.
+export struct FilterMark {
+    kind: string,
+    value: int,
+}
+
 /// A keyword on the selection, in the METADATA section: the word, and
 /// whether every frame chosen carries it (one on only some is dimmed).
 export struct KeywordChip {

@@ -4935,10 +4935,12 @@ fn the_navigator_keeps_one_height_whatever_the_frame() {
             (held.height - held.width / 1.5).abs() < 0.5,
             "the box at 3:2: {held:?}"
         );
-        // Inside the section's box: 8 px of padding under it.
+        // Inside the section's box: 8 px of padding under it, and
+        // the section's 8 px gap under the box.
         assert!(
             held_at.y > section_at.y
-                && (held_at.y + held.height + 8.0 - section_at.y - section.height).abs() < 0.5,
+                && (held_at.y + held.height + 8.0 + 8.0 - section_at.y - section.height).abs()
+                    < 0.5,
             "the header, then the box: {held_at:?} {held:?} in {section_at:?} {section:?}"
         );
         let (at, shown) = find("NavigatorSection::shown");

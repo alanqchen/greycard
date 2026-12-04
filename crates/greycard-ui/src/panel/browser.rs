@@ -649,6 +649,7 @@ pub(crate) fn show_set(st: &mut State, app: &App) {
         }
     }
     app.set_set_count(chosen_set.len().max(1) as i32);
+    crate::panel::strip_bar::show_marks(st, app);
     crate::panel::cull::show_back(st, app);
     crate::panel::words::show_frame_words(st, app);
 }
@@ -696,6 +697,10 @@ pub(crate) fn show_badges(st: &State, app: &App, c: usize) {
     }
     if Some(c) == st.current {
         show_frame_tags(st, app);
+    }
+    // A mark of a photo selected changed: what the selection shares.
+    if Some(c) == st.current || st.views.picked.contains(&c) {
+        crate::panel::strip_bar::show_marks(st, app);
     }
 }
 
