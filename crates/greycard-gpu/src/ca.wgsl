@@ -37,13 +37,11 @@ struct Params {
     // The color at each parity (row & 1, col & 1), in the order
     // (0,0) (0,1) (1,0) (1,1): 0 red, 1 green, 2 blue.
     colors: vec4<u32>,
-    // A blur pass: the plane (0 red, 1 blue), whether it reads the
-    // scratch and writes the plane (else the other way), and its
-    // axis (0 along the rows, 1 down the columns).
-    plane: u32,
-    from_tmp: u32,
+    // Blur pass axis: 0 along rows, 1 down columns.
     axis: u32,
     pad0: u32,
+    pad1: u32,
+    pad2: u32,
 }
 
 // One tile's resample parameters, per color (red, blue): the
@@ -68,10 +66,9 @@ struct TileResample {
 @group(0) @binding(3) var next: texture_storage_2d<r32float, read_write>;
 // Green at every site, padded by the border on every side.
 @group(0) @binding(4) var green: texture_storage_2d<r32float, read_write>;
-// The color-shift factors, red and blue, and the blur's scratch.
+// The color-shift factors, red and blue.
 @group(0) @binding(5) var factor_r: texture_storage_2d<r32float, read_write>;
 @group(0) @binding(6) var factor_b: texture_storage_2d<r32float, read_write>;
-@group(0) @binding(7) var tmp: texture_storage_2d<r32float, read_write>;
 // Per tile, the twelve sums: [direction][term][color].
 @group(0) @binding(8) var<storage, read_write> sums: array<f32>;
 // Per tile, its resample parameters.
@@ -243,6 +240,9 @@ fn pinned(v: f32) -> f32 {
 // injected by `ca::source` for `SPLIT_ROWS`.
 /*@split constants@*/
 
+// Floats per tile-interior row in `split_terms`: 56 non-green sites * 6 terms.
+const ROW_STRIDE: u32 = 56u * 6u;
+
 // Computes the 6 quadratic-fit vote terms for one red/blue site in the current
 // chunk and stores them into `split_terms`. Out-of-bounds sites write zeros so
 // the unrolled reduction loop needs no bounds checks.
@@ -304,7 +304,7 @@ fn vote(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid
     let y0 = top + BORDER;
     let x0 = left + BORDER + select(0, 1, is_green(y0, left + BORDER));
     let odd_rows = color_index(y0, x0) != (t % 2u);
-    let at = select(0u, 336u, odd_rows) + term;
+    let at = select(0u, ROW_STRIDE, odd_rows) + term;
     var acc = 0.0;
     for (var r0 = BORDER; r0 < rows_end; r0 += SPLIT_ROWS) {
 /*@split terms@*/
@@ -437,71 +437,53 @@ fn factors(@builtin(global_invocation_id) gid: vec3<u32>) {
     textureStore(factor_b, at, vec4<f32>(fb, 0.0, 0.0, 0.0));
 }
 
-// A blur pass's source at the `i`th sample of line `line`, clamped to
-// the line.
-fn blur_src(line: i32, i: i32, n: i32) -> f32 {
-    let k = clamp(i, 0, n - 1);
-    var at: vec2<i32>;
-    if p.axis == 0u {
-        at = vec2<i32>(k, line);
-    } else {
-        at = vec2<i32>(line, k);
-    }
-    if p.from_tmp != 0u {
-        return textureLoad(tmp, at).r;
-    }
-    if p.plane == 0u {
-        return textureLoad(factor_r, at).r;
-    }
-    return textureLoad(factor_b, at).r;
-}
+// Direct source/destination plane bindings for `blur_lines` (avoids per-tap
+// uniform branching between `factor_r`, `factor_b`, and `tmp`).
+@group(0) @binding(10) var blur_in: texture_2d<f32>;
+@group(0) @binding(11) var blur_out: texture_storage_2d<r32float, write>;
 
-fn blur_store(line: i32, i: i32, v: f32) {
-    var at: vec2<i32>;
-    if p.axis == 0u {
-        at = vec2<i32>(i, line);
-    } else {
-        at = vec2<i32>(line, i);
-    }
-    let value = vec4<f32>(v, 0.0, 0.0, 0.0);
-    if p.from_tmp != 0u {
-        if p.plane == 0u {
-            textureStore(factor_r, at, value);
-        } else {
-            textureStore(factor_b, at, value);
-        }
-    } else {
-        textureStore(tmp, at, value);
-    }
-}
-
-// One box blur pass over every line of a factor plane, a thread a
-// line, by the reference's running sum: the window's sum once, then a
-// sample in and a sample out per step. The same adds in the same
-// order as the reference's `box_blur_line`, so the rounding is its.
+// Box-blur pass over every row or column of a color-shift factor plane.
+// Unrolls the interior 8 pixels per loop iteration (no edge clamping needed in
+// the interior) to avoid Naga's per-iteration loop guards, while keeping the
+// leading and trailing edges exact. Each running-sum step pins `(in - out)`
+// before adding to `sum`, matching the CPU reference's rounding order.
 @compute @workgroup_size(64, 1, 1)
 fn blur_lines(@builtin(global_invocation_id) gid: vec3<u32>) {
-    var lines: i32;
-    var n: i32;
-    if p.axis == 0u {
-        lines = i32(p.half.y);
-        n = i32(p.half.x);
-    } else {
+    var lines = i32(p.half.y);
+    var n = i32(p.half.x);
+    var along = vec2<i32>(1, 0);
+    var start = vec2<i32>(0, i32(gid.x));
+    if p.axis != 0u {
         lines = i32(p.half.x);
         n = i32(p.half.y);
+        along = vec2<i32>(0, 1);
+        start = vec2<i32>(i32(gid.x), 0);
     }
-    let line = i32(gid.x);
-    if line >= lines {
+    if i32(gid.x) >= lines {
         return;
     }
     let radius = i32(p.radius);
+    let norm = p.norm;
     var sum = 0.0;
     for (var k = -radius; k <= radius; k++) {
-        sum += blur_src(line, k, n);
+        sum += textureLoad(blur_in, start + along * clamp(k, 0, n - 1), 0).r;
     }
-    for (var i = 0; i < n; i++) {
-        blur_store(line, i, sum * p.norm);
-        sum += blur_src(line, i + radius + 1, n) - blur_src(line, i - radius, n);
+    var i = 0;
+    for (; i < min(radius, n); i++) {
+        textureStore(blur_out, start + along * i, vec4<f32>(sum * norm, 0.0, 0.0, 0.0));
+        sum = pinned(sum + pinned(textureLoad(blur_in, start + along * min(i + radius + 1, n - 1), 0).r
+            - textureLoad(blur_in, start + along * max(i - radius, 0), 0).r));
+    }
+    var tap_in = start + along * (i + radius + 1);
+    var tap_out = start + along * (i - radius);
+    var to = start + along * i;
+    for (; i + radius + 8 < n; i += 8) {
+/*@blur steps@*/
+    }
+    for (; i < n; i++) {
+        textureStore(blur_out, start + along * i, vec4<f32>(sum * norm, 0.0, 0.0, 0.0));
+        sum = pinned(sum + pinned(textureLoad(blur_in, start + along * min(i + radius + 1, n - 1), 0).r
+            - textureLoad(blur_in, start + along * max(i - radius, 0), 0).r));
     }
 }
 
