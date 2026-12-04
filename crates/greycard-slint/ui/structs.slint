@@ -193,6 +193,8 @@ export struct Thumb {
     denoised: bool,
     /// The picture is in a collection: a third mark beside those two.
     collected: bool,
+    /// The frame has a position (§759): a pin mark on its corner.
+    located: bool,
     /// The camera's JPEG of the frame is beside its raw, and goes where
     /// it goes: a fourth mark. Only on the file's own cell.
     paired: bool,

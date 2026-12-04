@@ -1053,6 +1053,7 @@ pub(super) fn run(
                                     metadata: metadata.clone(),
                                     time_shift: frame.time_shift,
                                     said: (*frame.said).clone(),
+                                    position: frame.position,
                                 },
                             )
                         } else {

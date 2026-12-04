@@ -2959,6 +2959,7 @@ mod tests {
             output: None,
             edit: None,
             rights: &NO_RIGHTS,
+            position: None,
         };
         let mut tiff = std::io::Cursor::new(Vec::new());
         crate::exif::write_rgb8_tiff_tagged(
@@ -3103,6 +3104,7 @@ mod tests {
             output: None,
             edit: None,
             rights: &NO_RIGHTS,
+            position: None,
         };
         let text = |ifd: &IFD, tag: ExifTag| {
             ifd.get_entry(tag)
@@ -5672,6 +5674,9 @@ pub struct Probe {
     /// camera's rendering, where the file says; see
     /// [`Shot::exposure_lift`].
     pub exposure_lift: Option<f32>,
+    /// Where it was taken, from the EXIF's GPS directory; `None` when
+    /// it has none worth keeping ([`crate::geo::Gps::from_exif`]).
+    pub gps: Option<crate::geo::Gps>,
 }
 
 impl Probe {
@@ -5711,6 +5716,7 @@ impl Probe {
                 .and_then(Orientation::from_exif)
                 .unwrap_or_default(),
             exposure_lift: None,
+            gps: exif.gps.as_ref().and_then(crate::geo::Gps::from_exif),
         }
     }
 

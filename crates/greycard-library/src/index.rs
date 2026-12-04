@@ -66,7 +66,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use greycard_edit::meta::Meta;
+use greycard_core::geo::Gps;
+use greycard_edit::meta::{Meta, Position};
 use greycard_edit::{Placement, Sidecar};
 use rusqlite::{Connection, Transaction, TransactionBehavior, params};
 
@@ -434,6 +435,8 @@ struct Row {
     /// The camera's own stars as the raw's head gave them, 0 for none;
     /// `None` until read (a row from a build before them, schema 23).
     camera_stars: Option<u8>,
+    /// Whether the camera's GPS has been read into the row.
+    gps_read: bool,
     /// The row says its sidecar holds a develop.
     edited: bool,
     /// The develop key of its edit, as last read; `None` until a pass
@@ -1576,13 +1579,15 @@ fn row_from(r: &rusqlite::Row<'_>, from: usize) -> rusqlite::Result<Row> {
         camera_stars: r
             .get::<_, Option<i64>>(from + 12)?
             .map(|v| v.clamp(0, 5) as u8),
+        gps_read: r.get::<_, i64>(from + 13)? != 0,
     })
 }
 
 fn rows_in_folder(conn: &Connection, folder: &[u8]) -> Result<HashMap<Vec<u8>, Row>> {
     let mut stmt = conn.prepare_cached(
         "SELECT path, id, size, mtime, sidecar, sidecar_hash, missing_since, style_read, \
-         edited, develop_key, hash, mosaic IS NOT NULL, lift IS NOT NULL, camera_stars \
+         edited, develop_key, hash, mosaic IS NOT NULL, lift IS NOT NULL, camera_stars, \
+         gps_read \
          FROM files WHERE folder = ?",
     )?;
     let rows = stmt.query_map(params![folder], |r| {
@@ -1596,7 +1601,8 @@ fn row_at(conn: &Connection, path: &[u8]) -> Result<Option<Row>> {
     Ok(conn
         .prepare_cached(
             "SELECT id, size, mtime, sidecar, sidecar_hash, missing_since, style_read, \
-             edited, develop_key, hash, mosaic IS NOT NULL, lift IS NOT NULL, camera_stars \
+             edited, develop_key, hash, mosaic IS NOT NULL, lift IS NOT NULL, camera_stars, \
+             gps_read \
              FROM files WHERE path = ?",
         )?
         .query_row(params![path], |r| row_from(r, 0))
@@ -1926,14 +1932,16 @@ fn begin(conn: &mut Connection) -> Result<Transaction<'_>> {
 /// write.
 enum Plan {
     /// The row's size and mtime match the file's; with the maker's
-    /// tags when the row had not had them read, and its kind of mosaic
+    /// tags when the row had not had them read, its kind of mosaic
     /// when the row had not had that read (the inner `None`: the file
-    /// would not say), and the lift when the row had not had that read.
+    /// would not say), the lift when the row had not had that read,
+    /// and its position likewise.
     Same(
         Row,
         Option<StyleTags>,
         Option<Option<FileMosaic>>,
         Option<Option<f32>>,
+        Option<Option<Gps>>,
     ),
     /// The file changed on disk: hashed and probed again.
     Changed { row: Row, hash: String, exif: Exif },
@@ -2016,6 +2024,7 @@ struct Ahead {
     mosaic: Option<Option<FileMosaic>>,
     /// The lift read ahead, for a row that had not had it read.
     lift: Option<Option<f32>>,
+    gps: Option<Option<Gps>>,
     sidecar: Option<SidecarNow>,
     summary: Summary,
     /// What the reads ahead read of a raw with an XMP beside it, for
@@ -2049,6 +2058,7 @@ fn read_ahead_kept(path: &Path, hint: Option<Row>, looks: bool) -> Ahead {
         style: None,
         mosaic: None,
         lift: None,
+        gps: None,
         sidecar: None,
         summary: Summary::default(),
         kept: None,
@@ -2063,6 +2073,7 @@ fn read_ahead_kept(path: &Path, hint: Option<Row>, looks: bool) -> Ahead {
             ahead.style = (!h.style_read).then(|| read_style(path));
             ahead.mosaic = (!h.mosaic_read).then(|| read_mosaic(path));
             ahead.lift = (!h.lift_read).then(|| read_lift(path));
+            ahead.gps = (!h.gps_read).then(|| read_gps(path));
         }
         None => {
             let hash = hash::hash_file(path).map_err(|e| e.to_string());
@@ -2266,8 +2277,12 @@ fn index_paths(
                     Some(lift) => Some(lift),
                     None => (!row.lift_read).then(|| read_lift(path)),
                 };
+                let gps = match early.as_mut().and_then(|a| a.gps.take()) {
+                    Some(gps) => Some(gps),
+                    None => (!row.gps_read).then(|| read_gps(path)),
+                };
                 stars = Stars::Unchanged(row.clone());
-                Plan::Same(row, style, mosaic, lift)
+                Plan::Same(row, style, mosaic, lift, gps)
             }
             Some(row) => {
                 let Some(hash) = hashed(&mut report, &mut early) else {
@@ -2709,7 +2724,7 @@ fn write_looked(
             summary: &summary,
         };
         match plan {
-            Plan::Same(row, style, mosaic, lift) => {
+            Plan::Same(row, style, mosaic, lift, gps) => {
                 let snapshot = row.clone();
                 let row = current(tx, &key, row)?;
                 let mut reframed = false;
@@ -2724,6 +2739,9 @@ fn write_looked(
                 if let Some(lift) = lift.filter(|_| !row.lift_read) {
                     tx.prepare_cached("UPDATE files SET lift = ? WHERE id = ?")?
                         .execute(params![lift_column(lift), row.id])?;
+                }
+                if let Some(gps) = gps.filter(|_| !row.gps_read) {
+                    write_gps(tx, row.id, gps)?;
                 }
                 // A camera's frame read anew changes the key of an edit
                 // with no crop: the row's keys are written again.
@@ -2816,8 +2834,9 @@ fn write_looked(
                         "INSERT INTO files (path, folder, folder_text, name, size, mtime, hash, \
                          make, model, camera, lens, iso, focal, aperture, shutter, taken, \
                          maker, style, style_fixed, peripheral, style_read, mosaic, \
-                         camera_frame, lift) \
-                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
+                         camera_frame, lift, gps_lat, gps_lon, gps_alt, gps_read) \
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, \
+                         ?, ?, ?, 1)",
                     )?
                     .execute(params![
                         key,
@@ -2843,6 +2862,9 @@ fn write_looked(
                         FileMosaic::text(exif.mosaic),
                         exif.style.camera_frame_text(),
                         lift_column(exif.lift),
+                        exif.gps.map(|g| g.lat),
+                        exif.gps.map(|g| g.lon),
+                        exif.gps.and_then(|g| g.alt),
                     ])?;
                     let id = tx.last_insert_rowid();
                     write_meta(tx, id, seen)?;
@@ -2931,7 +2953,7 @@ fn update_file(
          camera = ?, lens = ?, iso = ?, focal = ?, aperture = ?, shutter = ?, \
          taken = ?, maker = ?, style = ?, style_fixed = ?, peripheral = ?, style_read = 1, \
          camera_frame = ?, mosaic = ?, lift = ?, focus = NULL, missing_since = NULL, \
-         whole_hash = NULL WHERE id = ?",
+         whole_hash = NULL, gps_lat = ?, gps_lon = ?, gps_alt = ?, gps_read = 1 WHERE id = ?",
     )?
     .execute(params![
         size as i64,
@@ -2953,6 +2975,9 @@ fn update_file(
         exif.style.camera_frame_text(),
         FileMosaic::text(exif.mosaic),
         lift_column(exif.lift),
+        exif.gps.map(|g| g.lat),
+        exif.gps.map(|g| g.lon),
+        exif.gps.and_then(|g| g.alt),
         id
     ])?;
     Ok(())
@@ -3553,6 +3578,54 @@ fn read_mosaic(path: &Path) -> Option<FileMosaic> {
     }
 }
 
+/// Where the camera's GPS says the file was taken, read from its EXIF
+/// alone (a raw's head and tail, a picture's EXIF block); `None` for a
+/// file that says none or would not read, which is then not read
+/// again until it changes.
+/// A file's position, read from its EXIF (a raw's ends, or a
+/// picture's): for a file the index has no row for, such as one in a
+/// folder opened outside the library's roots. `None` for none, or a
+/// file that will not read.
+pub fn gps_of_path(path: &Path) -> Option<Gps> {
+    read_gps(path)
+}
+
+fn read_gps(path: &Path) -> Option<Gps> {
+    disk_call();
+    let probed = std::panic::catch_unwind(|| {
+        if greycard_core::picture::is_picture_path(path) {
+            greycard_core::picture::probe_path(path)
+        } else {
+            greycard_core::decode::probe_ends_path(path)
+        }
+    });
+    match probed {
+        Ok(Ok(p)) => p.gps,
+        Ok(Err(e)) => {
+            log::warn!("{}: its GPS: {e}", path.display());
+            None
+        }
+        Err(_) => {
+            log::warn!("{}: its GPS: the decoder panicked", path.display());
+            None
+        }
+    }
+}
+
+/// A position read into a row that had not had it read.
+fn write_gps(tx: &Transaction<'_>, id: i64, gps: Option<Gps>) -> Result<()> {
+    tx.prepare_cached(
+        "UPDATE files SET gps_lat = ?, gps_lon = ?, gps_alt = ?, gps_read = 1 WHERE id = ?",
+    )?
+    .execute(params![
+        gps.map(|g| g.lat),
+        gps.map(|g| g.lon),
+        gps.and_then(|g| g.alt),
+        id
+    ])?;
+    Ok(())
+}
+
 /// The sidecar's meta section and nothing else of it: the edit and
 /// its history are not read, and a sidecar whose edit this build
 /// cannot read still gives up its stars.
@@ -4071,6 +4144,11 @@ pub(crate) fn summary_from_json(json: &[u8], sidecar: &Path, raw: Option<&Path>)
 fn write_meta(tx: &Transaction<'_>, id: i64, seen: Seen<'_>) -> Result<()> {
     let (sidecar, summary) = (seen.sidecar, seen.summary);
     let meta = &summary.meta;
+    // The position set by hand, if it is (§759).
+    let hand = match meta.position {
+        Position::Set(g) => Some(g),
+        _ => None,
+    };
     let (iso, camera): (Option<u32>, _) = tx.query_row(
         "SELECT iso, camera_frame FROM files WHERE id = ?",
         params![id],
@@ -4095,7 +4173,8 @@ fn write_meta(tx: &Transaction<'_>, id: i64, seen: Seen<'_>) -> Result<()> {
     tx.prepare_cached(
         "UPDATE files SET sidecar = ?, sidecar_hash = ?, sidecar_mtime = ?, rating = ?, \
          flag = ?, label = ?, keywords = ?, edited = ?, turns = ?, exported = ?, \
-         develop_key = ?, shift = ?, camera_stars = COALESCE(?, camera_stars) WHERE id = ?",
+         develop_key = ?, shift = ?, camera_stars = COALESCE(?, camera_stars), \
+         hand_lat = ?, hand_lon = ?, hand_alt = ?, hand_gone = ? WHERE id = ?",
     )?
     .execute(params![
         sidecar.and_then(|s| s.path.as_deref().map(path_bytes)),
@@ -4111,6 +4190,10 @@ fn write_meta(tx: &Transaction<'_>, id: i64, seen: Seen<'_>) -> Result<()> {
         develop_key,
         meta.time_shift,
         summary.camera_stars.map(i64::from),
+        hand.map(|g| g.lat),
+        hand.map(|g| g.lon),
+        hand.and_then(|g| g.alt),
+        i64::from(meta.position == Position::Removed),
         id
     ])?;
     tx.prepare_cached("DELETE FROM keywords WHERE file = ?")?
@@ -7066,10 +7149,17 @@ pub(crate) mod tests {
         {
             let mut lib = Library::open(&db).unwrap();
             lib.index_folder(&shoot_dir, &mut quiet()).unwrap();
-            // As a schema 21 build left them: neither column.
+            // As a schema 21 build left them: neither column, nor the
+            // GPS's after them.
             lib.conn
                 .execute_batch(
-                    "ALTER TABLE files DROP COLUMN camera_stars; ALTER TABLE files DROP COLUMN lift; \
+                    "ALTER TABLE files DROP COLUMN pos_lat; ALTER TABLE files DROP COLUMN pos_lon; \
+                     ALTER TABLE files DROP COLUMN pos_alt; ALTER TABLE files DROP COLUMN hand_lat; \
+                     ALTER TABLE files DROP COLUMN hand_lon; ALTER TABLE files DROP COLUMN hand_alt; \
+                     ALTER TABLE files DROP COLUMN hand_gone; \
+                     ALTER TABLE files DROP COLUMN gps_lat; ALTER TABLE files DROP COLUMN gps_lon; \
+                     ALTER TABLE files DROP COLUMN gps_alt; ALTER TABLE files DROP COLUMN gps_read; \
+                     ALTER TABLE files DROP COLUMN camera_stars; ALTER TABLE files DROP COLUMN lift; \
                      PRAGMA user_version = 21;",
                 )
                 .unwrap();
@@ -7302,6 +7392,7 @@ pub(crate) mod tests {
             mosaic_read: true,
             lift_read: true,
             camera_stars: Some(0),
+            gps_read: true,
             edited: false,
             develop_key: None,
             hash: String::new(),
@@ -7656,6 +7747,143 @@ pub(crate) mod tests {
         assert_eq!(unread(&lib), 10, "a batch read, the rest left for later");
         lib.index_folder(&dir, &mut quiet()).unwrap();
         assert_eq!(unread(&lib), 0);
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// The camera's GPS, from a frame's EXIF into its row and back out
+    /// in its entry; a frame with none has none.
+    #[test]
+    fn a_frames_gps_is_indexed() {
+        use crate::filter::{Facet, Term};
+        use crate::fixture::{R5, write_frame_gps, write_frame_of};
+        use rawler::exif::ExifGPS;
+        use rawler::formats::tiff::Rational;
+        let dir = scratch("gps");
+        let (with, without) = (dir.join("with.tif"), dir.join("without.tif"));
+        let r = Rational::new;
+        let gps = ExifGPS {
+            gps_version_id: Some([2, 3, 0, 0]),
+            gps_latitude_ref: Some("N".into()),
+            gps_latitude: Some([r(47, 1), r(39, 1), r(1908, 100)]),
+            gps_longitude_ref: Some("W".into()),
+            gps_longitude: Some([r(122, 1), r(18, 1), r(1260, 100)]),
+            gps_altitude_ref: Some(0),
+            gps_altitude: Some(r(56, 1)),
+            ..ExifGPS::default()
+        };
+        let data = vec![0u16; 4 * 3 * 3];
+        write_frame_gps(&with, &R5, 4, 3, &data, Some(gps));
+        write_frame_of(&without, &R5, 4, 3, &data);
+        let mut lib = Library::open_in_memory().unwrap();
+        let report = lib.index_folder(&dir, &mut quiet()).unwrap();
+        assert_eq!(report.added, 2, "{report:?}");
+        let g = lib.by_path(&with).unwrap().unwrap().exif.gps.unwrap();
+        assert!((g.lat - 47.6553).abs() < 1e-6, "{g:?}");
+        assert!((g.lon + 122.3035).abs() < 1e-6, "{g:?}");
+        assert_eq!(g.alt, Some(56.0));
+        assert_eq!(lib.by_path(&without).unwrap().unwrap().exif.gps, None);
+        let read: i64 = lib
+            .conn
+            .query_row("SELECT min(gps_read) FROM files", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(read, 1, "a new row's GPS is read with its EXIF");
+        let (a, b) = (
+            lib.by_path(&with).unwrap().unwrap().id,
+            lib.by_path(&without).unwrap().unwrap().id,
+        );
+        let found = lib.gps_of(&[a, b, 9999]).unwrap();
+        assert_eq!(found.keys().copied().collect::<Vec<_>>(), vec![a]);
+        assert_eq!(found[&a], g);
+        // The Location chips: one with a position, one without, and each
+        // chip lists its own; the text form agrees.
+        let counts: Vec<(String, usize)> = lib
+            .facet_counts(Facet::Location, None, &Filter::default())
+            .unwrap()
+            .into_iter()
+            .map(|c| (c.value, c.count))
+            .collect();
+        assert_eq!(counts, [("yes".to_string(), 1), ("no".to_string(), 1)]);
+        let passing = |f: Filter| lib.ids_passing(&[a, b], &f).unwrap();
+        let chip = |v: &str| Filter {
+            terms: vec![Term::Facet {
+                facet: Facet::Location,
+                values: vec![v.to_string()],
+            }],
+        };
+        assert_eq!(passing(chip("yes")), HashSet::from([a]));
+        assert_eq!(passing(chip("no")), HashSet::from([b]));
+        assert_eq!(
+            passing(Filter::parse("has:gps").unwrap()),
+            HashSet::from([a])
+        );
+        assert_eq!(
+            passing(Filter::parse("has!=gps").unwrap()),
+            HashSet::from([b])
+        );
+
+        // By hand (§759): a point put on the frame with none, and the
+        // camera's taken off the other. The camera's columns keep what
+        // the file says; the frame's position is the hand's.
+        let put = Gps::new(-33.85, 151.2, None).unwrap();
+        let mut s = Sidecar::default();
+        s.meta.position = Position::Set(put);
+        s.save(&without).unwrap();
+        let mut s = Sidecar::default();
+        s.meta.position = Position::Removed;
+        s.save(&with).unwrap();
+        lib.index_folder(&dir, &mut quiet()).unwrap();
+        let found = lib.gps_of(&[a, b]).unwrap();
+        assert_eq!(found.keys().copied().collect::<Vec<_>>(), vec![b]);
+        assert_eq!(found[&b], put);
+        assert_eq!(lib.by_path(&with).unwrap().unwrap().exif.gps, Some(g));
+        let passing = |f: Filter| lib.ids_passing(&[a, b], &f).unwrap();
+        assert_eq!(
+            passing(Filter::parse("has:gps").unwrap()),
+            HashSet::from([b])
+        );
+        assert_eq!(passing(chip("no")), HashSet::from([a]));
+        // Back to the camera's: the file's again.
+        Sidecar::default().save(&with).unwrap();
+        lib.index_folder(&dir, &mut quiet()).unwrap();
+        assert_eq!(lib.gps_of(&[a]).unwrap()[&a], g);
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A row from before the GPS columns comes up unread, and the next
+    /// pass reads its GPS without counting the file as changed.
+    #[test]
+    fn the_upgrades_gps_reads_fill_old_rows() {
+        use crate::fixture::{R5, write_frame_gps};
+        use rawler::exif::ExifGPS;
+        use rawler::formats::tiff::Rational;
+        let dir = scratch("gps-upgrade");
+        let r = Rational::new;
+        let gps = ExifGPS {
+            gps_latitude_ref: Some("S".into()),
+            gps_latitude: Some([r(33, 1), r(51, 1), r(0, 1)]),
+            gps_longitude_ref: Some("E".into()),
+            gps_longitude: Some([r(151, 1), r(12, 1), r(0, 1)]),
+            ..ExifGPS::default()
+        };
+        let path = dir.join("sydney.tif");
+        write_frame_gps(&path, &R5, 4, 3, &[0u16; 36], Some(gps));
+        let mut lib = Library::open_in_memory().unwrap();
+        lib.index_folder(&dir, &mut quiet()).unwrap();
+        lib.conn
+            .execute(
+                "UPDATE files SET gps_lat = NULL, gps_lon = NULL, gps_alt = NULL, gps_read = 0",
+                [],
+            )
+            .unwrap();
+        assert_eq!(lib.by_path(&path).unwrap().unwrap().exif.gps, None);
+        let report = lib.index_folder(&dir, &mut quiet()).unwrap();
+        assert_eq!(report.added + report.changed, 0, "{report:?}");
+        let g = lib.by_path(&path).unwrap().unwrap().exif.gps.unwrap();
+        assert!(
+            (g.lat + 33.85).abs() < 1e-9 && (g.lon - 151.2).abs() < 1e-9,
+            "{g:?}"
+        );
+        assert_eq!(g.alt, None);
         greycard_core::testing::remove_dir_retry(&dir);
     }
 

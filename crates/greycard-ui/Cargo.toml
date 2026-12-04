@@ -29,6 +29,7 @@ greycard-lens = { path = "../greycard-lens" }
 greycard-gpu = { path = "../greycard-gpu" }
 # The thumbnail cache, keyed by the index's content hash.
 greycard-library = { path = "../greycard-library" }
+greycard-map = { path = "../greycard-map" }
 # The camera match's fit version, which a look's table is checked
 # against for the Look section's refit.
 greycard-match = { path = "../greycard-match" }

@@ -29,6 +29,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use greycard_core::decode::Probe;
+use greycard_core::geo::Gps;
 use greycard_core::raw::{Shot, camera_name};
 use greycard_edit::meta::Meta;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
@@ -59,7 +60,9 @@ pub mod thumbs;
 pub use far::{NetworkReads, READ_LIMIT, READS_AT_ONCE, nothing_mounted, reads_out};
 pub use filter::{Facet, Filter, ParseError};
 pub use hash::{hash_bytes, hash_file};
-pub use index::{GIVE_UP_AFTER, Progress, Rehash, Report, TreeWalk, is_indexed_path, read_meta};
+pub use index::{
+    GIVE_UP_AFTER, Progress, Rehash, Report, TreeWalk, gps_of_path, is_indexed_path, read_meta,
+};
 pub use order::{Order, SortBy, SortKey};
 pub use roots::{BackupDefault, Change, Pairing, Roots, Watcher};
 pub use thumbs::{Thumb, Thumbs};
@@ -116,7 +119,21 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// [`MIGRATIONS`] holds those, and a library they reach is brought up
 /// in place, its rows marked for the next pass to fill. A newer one
 /// is refused.
-pub const SCHEMA_VERSION: i32 = 23;
+pub const SCHEMA_VERSION: i32 = 24;
+
+/// The frame's position, a coordinate at a time: the one set by hand,
+/// none when removed by hand, else the camera's (§759).
+macro_rules! pos {
+    (lat) => {
+        "CASE WHEN hand_gone <> 0 THEN NULL WHEN hand_lat IS NOT NULL THEN hand_lat ELSE gps_lat END"
+    };
+    (lon) => {
+        "CASE WHEN hand_gone <> 0 THEN NULL WHEN hand_lat IS NOT NULL THEN hand_lon ELSE gps_lon END"
+    };
+    (alt) => {
+        "CASE WHEN hand_gone <> 0 THEN NULL WHEN hand_lat IS NOT NULL THEN hand_alt ELSE gps_alt END"
+    };
+}
 
 /// `taken_at`'s expression, one text for [`SCHEMA`] and the step from
 /// schema 11 both: `taken` moved by `shift` seconds, worked out by
@@ -228,7 +245,17 @@ macro_rules! taken_at {
 /// stars the raw's own head gives, 0 for none, apart from the frame's
 /// rating (a `.gcd`'s or an XMP's may stand over them); NULL until
 /// read, so every row before it is, and a later pass over its folder
-/// reads the raw's head once for a frame nothing else rates.
+/// reads the raw's head once for a frame nothing else rates. Schema 24
+/// adds where the camera's GPS says the frame was taken (`gps_lat`,
+/// `gps_lon`, `gps_alt`, NULL for none) and whether it has been read
+/// (`gps_read`); a schema 23 row comes up unread, and the next pass
+/// over its folder reads the file's EXIF for it and nothing else, as
+/// the mosaic's step did. Beside them, the sidecar's position set by
+/// hand (`hand_lat`, `hand_lon`, `hand_alt`) or removed (`hand_gone`),
+/// and the frame's position, which is that over the camera's
+/// (`pos_lat`, `pos_lon`, `pos_alt`, generated): what the filter, the
+/// map and the panel read (§759). No sidecar held one before, so no row
+/// needs reading again for it.
 const MIGRATIONS: &[(i32, &str)] = &[
     (
         2,
@@ -337,6 +364,9 @@ const MIGRATIONS: &[(i32, &str)] = &[
     // NULL (`COLUMNS_ADDED`), so each is read once more by a later pass
     // over its folder that needs them, and no row is written here.
     (22, ""),
+    // The camera's GPS: its columns come in (`COLUMNS_ADDED`) unread,
+    // and the next pass reads them.
+    (23, ""),
 ];
 
 /// The columns a step adds, by the version it steps from: added before
@@ -348,14 +378,38 @@ const COLUMNS_ADDED: &[(i32, &str, &str)] = &[
     (16, "camera_frame", "TEXT"),
     (21, "lift", "REAL"),
     (22, "camera_stars", "INTEGER"),
+    (23, "gps_lat", "REAL"),
+    (23, "gps_lon", "REAL"),
+    (23, "gps_alt", "REAL"),
+    (23, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
+    (23, "hand_lat", "REAL"),
+    (23, "hand_lon", "REAL"),
+    (23, "hand_alt", "REAL"),
+    (23, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
+    (
+        23,
+        "pos_lat",
+        concat!("REAL GENERATED ALWAYS AS (", pos!(lat), ") VIRTUAL"),
+    ),
+    (
+        23,
+        "pos_lon",
+        concat!("REAL GENERATED ALWAYS AS (", pos!(lon), ") VIRTUAL"),
+    ),
+    (
+        23,
+        "pos_alt",
+        concat!("REAL GENERATED ALWAYS AS (", pos!(alt), ") VIRTUAL"),
+    ),
 ];
 
 /// [`COLUMNS_ADDED`]'s for the step from `from`, each where `files`
-/// lacks it.
+/// lacks it. Asked of `table_xinfo`, which lists the generated columns
+/// that `table_info` leaves out.
 fn add_columns(tx: &rusqlite::Transaction<'_>, from: i32) -> rusqlite::Result<()> {
     for (_, name, kind) in COLUMNS_ADDED.iter().filter(|(v, ..)| *v == from) {
         let there: bool = tx.query_row(
-            "SELECT EXISTS (SELECT 1 FROM pragma_table_info('files') WHERE name = ?)",
+            "SELECT EXISTS (SELECT 1 FROM pragma_table_xinfo('files') WHERE name = ?)",
             [name],
             |r| r.get(0),
         )?;
@@ -510,7 +564,24 @@ CREATE TABLE IF NOT EXISTS files (
     focus         REAL,
     camera_frame  TEXT,
     lift          REAL,
-    camera_stars  INTEGER
+    camera_stars  INTEGER,
+    gps_lat       REAL,
+    gps_lon       REAL,
+    gps_alt       REAL,
+    gps_read      INTEGER NOT NULL DEFAULT 0,
+    hand_lat      REAL,
+    hand_lon      REAL,
+    hand_alt      REAL,
+    hand_gone     INTEGER NOT NULL DEFAULT 0,
+    pos_lat       REAL GENERATED ALWAYS AS (",
+    pos!(lat),
+    ") VIRTUAL,
+    pos_lon       REAL GENERATED ALWAYS AS (",
+    pos!(lon),
+    ") VIRTUAL,
+    pos_alt       REAL GENERATED ALWAYS AS (",
+    pos!(alt),
+    ") VIRTUAL
 );
 CREATE INDEX IF NOT EXISTS files_folder ON files(folder);
 CREATE INDEX IF NOT EXISTS files_hash ON files(hash);
@@ -605,7 +676,7 @@ const COLUMNS: &str = "files.id, files.path, files.size, files.mtime, files.hash
     files.rating, files.flag, files.label, files.keywords, files.missing_since, \
     files.maker, files.style, files.style_fixed, files.peripheral, files.edited, \
     files.turns, files.exported, files.mosaic, files.taken_at, files.shift, files.focus, \
-    files.camera_frame, files.lift";
+    files.camera_frame, files.lift, files.gps_lat, files.gps_lon, files.gps_alt";
 
 /// The columns [`RowMeta`] is read from, in the order `row_meta`
 /// reads them, after the path.
@@ -754,6 +825,9 @@ pub struct Exif {
     /// The lift the frame's capture gives a new edit of it, in stops
     /// (`Probe::exposure_lift`), read with the EXIF; `None` for none.
     pub lift: Option<f32>,
+    /// Where the camera's GPS says it was taken; `None` for a file
+    /// with no position worth keeping (`greycard_core::geo`).
+    pub gps: Option<Gps>,
 }
 
 /// A row's focus score in SQL, over a `files` row: nought to one, the
@@ -883,6 +957,7 @@ impl Exif {
             mosaic: None,
             focus: None,
             lift: greycard_edit::baseline::lift(probe.exposure_lift),
+            gps: probe.gps,
         }
     }
 
@@ -1958,6 +2033,8 @@ impl Library {
                 "2 DESC, 1"
             }
             Facet::Iso | Facet::Focal | Facet::Date => "1",
+            // `yes` before `no`.
+            Facet::Location => "1 DESC",
         };
         let sql = format!(
             "SELECT {key}, {count}, {label} FROM {from} \
@@ -2346,6 +2423,28 @@ impl Library {
             .prepare_cached(&sql)?
             .query_row(params![id], entry)
             .optional()?)
+    }
+
+    /// Where each of these rows was taken, by id: its position set by
+    /// hand, else the camera's, none when removed by hand (§759); a row
+    /// with no position, or not held, is left out. One query however
+    /// many, for a selection's METADATA and the map.
+    pub fn gps_of(&self, ids: &[i64]) -> Result<HashMap<i64, Gps>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT id, pos_lat, pos_lon, pos_alt FROM files \
+             WHERE id IN (SELECT value FROM json_each(?)) AND pos_lat IS NOT NULL",
+        )?;
+        let rows = stmt.query_map(params![ids_json(ids)], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })?;
+        let mut out = HashMap::new();
+        for row in rows {
+            let (id, lat, lon, alt) = row?;
+            if let Some(g) = gps_of_columns(lat, lon, alt) {
+                out.insert(id, g);
+            }
+        }
+        Ok(out)
     }
 
     /// The folders the index holds files in, sorted.
@@ -3137,6 +3236,7 @@ fn entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<Entry> {
                 .and_then(FileMosaic::from_text),
             focus: focus_of_column(row.get(31)?),
             lift: greycard_edit::baseline::lift(row.get::<_, Option<f64>>(33)?.map(|v| v as f32)),
+            gps: gps_of_columns(row.get(34)?, row.get(35)?, row.get(36)?),
         },
         meta,
         sidecar: row
@@ -3148,6 +3248,12 @@ fn entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<Entry> {
         turns: (row.get::<_, i64>(26)?.clamp(0, 7)) as u8,
         exported: row.get::<_, i64>(27)? != 0,
     })
+}
+
+/// A position from its three columns: none unless both degrees are
+/// there and on the earth.
+pub(crate) fn gps_of_columns(lat: Option<f64>, lon: Option<f64>, alt: Option<f64>) -> Option<Gps> {
+    Gps::new(lat?, lon?, alt)
 }
 
 /// A [`RowMeta`] from a row of [`META_COLUMNS`] starting at `from`.

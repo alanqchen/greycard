@@ -136,6 +136,7 @@ export component ThumbMarks inherits HorizontalLayout {
     in property <bool> unmade;
     /// As `Thumb.shows`: 1 the camera preview, 2 the edit, 0 nothing.
     in property <int> shows;
+    in property <bool> located;
     in property <length> glyph: 9px;
     // Under the pointer: the picture shown, then what it waits on.
     property <string> showing: root.shows == 2
@@ -152,7 +153,7 @@ export component ThumbMarks inherits HorizontalLayout {
         ? root.showing + "\n" + root.waiting
         : root.showing + root.waiting;
     out property <bool> any: root.edited || root.cropped || root.denoised
-        || root.collected || root.behind || root.unmade;
+        || root.collected || root.behind || root.unmade || root.located;
     visible: root.any;
     width: self.preferred-width;
     height: self.preferred-height;
@@ -192,6 +193,12 @@ export component ThumbMarks inherits HorizontalLayout {
         glyph: root.glyph;
         // Spoken by a screen reader: a thumbnail's badge
         label: @tr("In a collection");
+    }
+    if root.located: located-mark := ThumbMark {
+        icon: @image-url("../icons/map-pin.svg");
+        glyph: root.glyph;
+        // Spoken by a screen reader: a thumbnail's badge, the photo has a position
+        label: @tr("Has a location");
     }
 }
 

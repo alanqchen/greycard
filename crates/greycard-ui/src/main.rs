@@ -188,6 +188,9 @@ struct Cli {
     /// Open on the grid of the folder rather than on the picture
     #[arg(long)]
     grid: bool,
+    /// Open on the Map module, over the folder's grid
+    #[arg(long)]
+    map: bool,
     /// Open with the panels, the strip and the status plate put away,
     /// as Tab does, for a snapshot of the picture alone; not kept for
     /// the next run
@@ -1206,6 +1209,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     panel::landscape::install(app, &state);
     panel::browser::install(app, &state, &worker);
     panel::words::install(app, &state, &worker);
+    panel::map::install(app, &state, &worker);
     panel::color::install(app, &state, &worker);
     panel::viewport::install(app, &state, &worker);
     toast::install(app, &state);

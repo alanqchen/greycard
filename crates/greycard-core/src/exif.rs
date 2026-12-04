@@ -66,6 +66,11 @@ pub struct Provenance<'a> {
     pub edit: Option<&'a str>,
     /// The user's author and copyright, over the camera's.
     pub rights: &'a Rights,
+    /// The frame's position over the camera's GPS (§759): `None` the
+    /// camera's as it is, `Some(None)` none at all (removed by hand, or
+    /// the export asked to leave the location out), `Some(Some(at))` a
+    /// point set by hand in place of the camera's.
+    pub position: Option<Option<crate::geo::Gps>>,
 }
 
 /// Who made a picture and who holds its rights, as the user says
@@ -809,14 +814,25 @@ fn write_strips_lzw8<W: Write + Seek>(
 }
 
 /// The source's tags into the directories, then the export's own over
-/// them. rawler writes the GPS directory itself, into `tiff`.
+/// them. rawler writes the GPS directory itself, into `tiff`, from the
+/// metadata's: the frame's position, where it is not the camera's, is
+/// put in a copy of it first.
 fn fill<W: Write + Seek>(
     tiff: &mut TiffWriter<W>,
     root: &mut DirectoryWriter,
     exif: &mut DirectoryWriter,
     provenance: &Provenance<'_>,
 ) -> Result<()> {
-    let metadata = provenance.metadata;
+    let placed;
+    let metadata = match provenance.position {
+        None => provenance.metadata,
+        Some(at) => {
+            let mut m = provenance.metadata.clone();
+            m.exif.gps = at.map(crate::geo::Gps::to_exif);
+            placed = m;
+            &placed
+        }
+    };
     metadata.write_exif_tags(tiff, root, exif).map_err(encode)?;
 
     // rawler copies these even when the source left them blank.
@@ -1122,6 +1138,7 @@ mod tests {
             output: None,
             edit: None,
             rights: &NO_RIGHTS,
+            position: None,
         })
         .unwrap();
         let (root, exif) = read(&bytes);
@@ -1182,6 +1199,66 @@ mod tests {
         }
     }
 
+    /// The GPS directory as an export writes it (§759): the camera's
+    /// carried over, a point set by hand in its place, and none at all
+    /// for a position removed by hand or left out by the export.
+    #[test]
+    fn the_gps_is_the_cameras_the_hands_or_none() {
+        use crate::geo::Gps;
+        use rawler::tags::ExifGpsTag;
+        let mut m = metadata();
+        let camera = Gps::new(47.6553, -122.3035, Some(56.0)).unwrap();
+        m.exif.gps = Some(camera.to_exif());
+        let written = |position: Option<Option<Gps>>| {
+            let bytes = payload(&Provenance {
+                metadata: &m,
+                software: "greycard test",
+                width: 64,
+                height: 48,
+                srgb: true,
+                written: None,
+                source_name: None,
+                output: None,
+                edit: None,
+                rights: &NO_RIGHTS,
+                position,
+            })
+            .unwrap();
+            let (root, _) = read(&bytes);
+            let gps = root.get_sub_ifd(ExifTag::GPSInfo).cloned()?;
+            let dms = |tag: ExifGpsTag| match &gps.get_entry(tag as u16)?.value {
+                Value::Rational(r) => Some(
+                    r[0].n as f64 / r[0].d as f64
+                        + r[1].n as f64 / r[1].d as f64 / 60.0
+                        + r[2].n as f64 / r[2].d as f64 / 3600.0,
+                ),
+                _ => None,
+            };
+            let sign = |tag: ExifGpsTag, neg: &str| {
+                if text(&gps, tag as u16).as_deref() == Some(neg) {
+                    -1.0
+                } else {
+                    1.0
+                }
+            };
+            Some((
+                dms(ExifGpsTag::GPSLatitude)? * sign(ExifGpsTag::GPSLatitudeRef, "S"),
+                dms(ExifGpsTag::GPSLongitude)? * sign(ExifGpsTag::GPSLongitudeRef, "W"),
+            ))
+        };
+        let near = |got: Option<(f64, f64)>, want: Gps| {
+            let (lat, lon) = got.expect("a GPS directory");
+            assert!(
+                (lat - want.lat).abs() < 1e-6 && (lon - want.lon).abs() < 1e-6,
+                "{lat},{lon}"
+            );
+        };
+        near(written(None), camera);
+        let hand = Gps::new(-33.85, 151.2, None).unwrap();
+        near(written(Some(Some(hand))), hand);
+        assert_eq!(written(Some(None)), None, "no GPS directory");
+    }
+
     /// A source that names no lens is given the lens named: in the
     /// payload (a JPEG's, a PNG's, a WebP's) and in a TIFF, `LensModel`
     /// and `LensMake`. A source's own is never written over.
@@ -1202,6 +1279,7 @@ mod tests {
             output: None,
             edit: None,
             rights: &NO_RIGHTS,
+            position: None,
         };
         let lens_of = |exif: &IFD| {
             (
@@ -1270,6 +1348,7 @@ mod tests {
             output: None,
             edit: None,
             rights: &NO_RIGHTS,
+            position: None,
         })
         .unwrap();
         let (root, exif) = read(&bytes);
@@ -1305,6 +1384,7 @@ mod tests {
                 output: Some("TIFF 16-bit, Rec.2020"),
                 edit: Some("{\"version\": 2}"),
                 rights: &NO_RIGHTS,
+                position: None,
             }),
         )
         .unwrap();
@@ -1374,6 +1454,7 @@ mod tests {
             output: Some("TIFF, ProPhoto RGB"),
             edit: Some("{\"version\": 2}"),
             rights: &rights,
+            position: None,
         };
         let tags = Tags::Provenance(&provenance);
         // Offsets differ with the strips' sizes, and so where each value
@@ -1451,6 +1532,7 @@ mod tests {
             output: None,
             edit: None,
             rights: &NO_RIGHTS,
+            position: None,
         };
         let tags = Tags::Provenance(&provenance);
         write_grey16_tiff_tagged(&mut file, w, h, &data, Some(&icc), tags).unwrap();
@@ -1498,6 +1580,7 @@ mod tests {
             output: Some("JPEG quality 88"),
             edit,
             rights: &NO_RIGHTS,
+            position: None,
         }
     }
 
@@ -1647,6 +1730,7 @@ mod tests {
             output: None,
             edit: None,
             rights: &NO_RIGHTS,
+            position: None,
         })
         .unwrap();
         let (_, exif) = read(&bytes);

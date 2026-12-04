@@ -39,6 +39,9 @@ pub struct Frame {
     /// author and copyright, under the sheet's Metadata. Boxed: a set's
     /// job carries its frame, and most frames say nothing.
     pub said: Box<greycard_render::export::Rights>,
+    /// The frame's position as its meta has it (`Meta::position`): what
+    /// the export's GPS says, the camera's unless set or removed by hand.
+    pub position: greycard_edit::meta::Position,
     /// A raw with no sidecar yet: its learned-denoiser blend is seeded
     /// from its ISO, as its first open would.
     pub seed_blend: bool,
@@ -921,6 +924,7 @@ mod tests {
             seed_blend: false,
             out: dir.join("X-1.jpg"),
             moved_from: Some(dir.join("X.jpg")),
+            position: Default::default(),
         };
         let told = resolve(&set, &frame);
         assert_eq!(

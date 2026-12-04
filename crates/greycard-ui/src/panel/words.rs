@@ -77,6 +77,85 @@ struct Word {
     count: usize,
 }
 
+/// The chosen files' position as METADATA's GPS row says it: their
+/// one position, Mixed when they differ (some with none among them),
+/// and nothing when none has one or the index could not be asked.
+fn gps_shared(st: &State, files: &[usize]) -> (String, bool) {
+    use greycard_edit::meta::Position;
+    let ids: Vec<Option<i64>> = files
+        .iter()
+        .map(|&f| st.views.index_ids.get(f).copied().flatten())
+        .collect();
+    let known: Vec<i64> = ids.iter().flatten().copied().collect();
+    let found = st
+        .views
+        .index_reader
+        .as_ref()
+        .filter(|_| !known.is_empty())
+        .and_then(|r| r.gps_of(&known).ok())
+        .unwrap_or_default();
+    let mut said: Option<String> = None;
+    for (&file, id) in files.iter().zip(&ids) {
+        // The sidecar in hand first (§759): a position set or removed
+        // there is the frame's, whatever the index has caught up with.
+        let hand = st
+            .sidecars
+            .get(file)
+            .map_or(Position::Camera, |s| s.meta.position);
+        let at = match hand {
+            Position::Set(g) => Some(g),
+            Position::Removed => None,
+            Position::Camera => id
+                .and_then(|id| found.get(&id).copied())
+                .or_else(|| crate::panel::map::read_position(st.files.get(file)?)),
+        };
+        let words = at.map(gps_words).unwrap_or_default();
+        match &said {
+            None => said = Some(words),
+            Some(s) if *s != words => return (String::new(), true),
+            Some(_) => {}
+        }
+    }
+    (said.unwrap_or_default(), false)
+}
+
+/// The GPS row's text as the position it puts on the frames: none
+/// when it is emptied, else the point typed in any of the forms
+/// `geo::parse` reads, with the altitude after a `·` as the row shows
+/// it (`47.6553° N, 122.3035° W · 56 m`). None for text that is no
+/// position, which leaves the frames as they were.
+fn typed_position(text: &str) -> Option<meta::Position> {
+    if text.is_empty() {
+        return Some(meta::Position::Removed);
+    }
+    let (point, alt) = match text.split_once('·') {
+        Some((point, alt)) => {
+            let alt = alt.trim().trim_end_matches('m').trim();
+            (point, Some(alt.parse::<f64>().ok()?))
+        }
+        None => (text, None),
+    };
+    let at = greycard_core::geo::parse(point)?;
+    greycard_core::geo::Gps::new(at.lat, at.lon, alt).map(meta::Position::Set)
+}
+
+/// A position in the words METADATA shows it in: degrees to four
+/// places (about 10 m) with the hemisphere, and the altitude when
+/// there is one, `47.6553° N, 122.3035° W · 56 m`.
+pub(crate) fn gps_words(g: greycard_core::geo::Gps) -> String {
+    let hemi = |v: f64, pos: &str, neg: &str| {
+        // Rounded first, so -0.00001 is 0.0000° N and not S.
+        let r = (v * 1e4).round() / 1e4;
+        let side = if r < 0.0 { neg } else { pos };
+        format!("{:.4}° {side}", r.abs())
+    };
+    let mut words = format!("{}, {}", hemi(g.lat, "N", "S"), hemi(g.lon, "E", "W"));
+    if let Some(alt) = g.alt {
+        words.push_str(&format!(" · {} m", alt.round() as i64));
+    }
+    words
+}
+
 /// Put the selection's title and keywords on the window, for the
 /// METADATA section. The keywords are every frame's, read or standing
 /// in, since a row carries them; the title is only the frames' whose
@@ -90,9 +169,16 @@ struct Word {
 /// fields start again on the new frames: the title theirs, the
 /// keyword half typed dropped.
 pub(crate) fn show_frame_words(st: &State, app: &App) {
+    // The map's pins show the selection too, and METADATA's small map.
+    crate::panel::map::show_pins(st, app);
+    crate::panel::map::show_mini(st, app);
     let cells = chosen_frames(st);
     let keys: Vec<Key> = cells.iter().filter_map(|&c| st.key_of(c)).collect();
     let files = st.files_of(&cells);
+    let by_hand = crate::panel::map::any_by_hand(st, &files);
+    if app.get_position_by_hand() != by_hand {
+        app.set_position_by_hand(by_hand);
+    }
     let metas = |read_only: bool| {
         files
             .iter()
@@ -192,6 +278,9 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
             shared_of(&|m| m.country.clone()),
             true,
         ),
+        // METADATA: where the photo was taken, the camera's GPS or a
+        // position put on it by hand
+        row("gps", crate::tr!("GPS"), gps_shared(st, &files), true),
     ];
     let mixed_rows: HashSet<String> = fields
         .iter()
@@ -307,6 +396,9 @@ fn send_pending(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
 /// is not typed in (the file's name, when it was taken).
 fn row_change(key: &str, text: String) -> Option<Change> {
     let text = text.trim().to_string();
+    if key == "gps" {
+        return typed_position(&text).map(Change::Position);
+    }
     let mut p = meta::Preset::default();
     match key {
         "caption" => p.caption = Some(text),
@@ -697,6 +789,33 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_typed_position_reads_back_as_shown() {
+        use greycard_core::geo::Gps;
+        use greycard_edit::meta::Position;
+        let at = Gps::new(47.6553, -122.3035, Some(56.0)).unwrap();
+        assert_eq!(typed_position(&gps_words(at)), Some(Position::Set(at)));
+        assert_eq!(typed_position(""), Some(Position::Removed));
+        assert_eq!(typed_position("somewhere"), None);
+        assert_eq!(
+            typed_position("47 39 19 N, 122 18 13 W").map(|p| p.over(None).is_some()),
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn a_position_in_words() {
+        use greycard_core::geo::Gps;
+        let g = |lat, lon, alt| gps_words(Gps::new(lat, lon, alt).unwrap());
+        assert_eq!(
+            g(47.65530001, -122.3035, Some(55.6)),
+            "47.6553° N, 122.3035° W · 56 m"
+        );
+        assert_eq!(g(-33.85, 151.2, None), "33.8500° S, 151.2000° E");
+        assert_eq!(g(-0.00001, 0.00004, None), "0.0000° N, 0.0000° E");
+        assert_eq!(g(10.0, 20.0, Some(-12.4)), "10.0000° N, 20.0000° E · -12 m");
+    }
     use crate::panel::browser::show_set;
     use crate::testing::{self, folder, press, state_for, type_text, window};
     use slint::platform::Key;

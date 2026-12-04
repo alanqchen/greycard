@@ -115,6 +115,8 @@ pub(super) struct Written {
     pub metadata: Option<Arc<greycard_core::decode::RawMetadata>>,
     pub time_shift: i64,
     pub said: greycard_render::export::Rights,
+    /// The frame's position, over the source's GPS.
+    pub position: greycard_edit::meta::Position,
 }
 
 /// A frame's file, its pixels finished and not yet written: all of it
@@ -258,6 +260,7 @@ pub(super) fn export_other(
             metadata: Some(Arc::new(metadata)),
             time_shift: frame.time_shift,
             said: (*frame.said).clone(),
+            position: frame.position,
         },
         lens,
         developed,
@@ -481,6 +484,7 @@ fn write_rendered(
             .map(|n| n.to_string_lossy().into_owned()),
         edit: Some(edit.to_json()),
         said: written.said.clone(),
+        position: written.position.as_override(),
     };
     let started = Instant::now();
     greycard_render::export::write(
@@ -530,6 +534,7 @@ mod tests {
                 metadata: None,
                 time_shift: 0,
                 said: Default::default(),
+                position: Default::default(),
             },
             lens: None,
             developed: 61_000_000,
@@ -597,6 +602,7 @@ mod tests {
                     metadata: Some(Arc::new(metadata)),
                     time_shift: 0,
                     said: Default::default(),
+                    position: Default::default(),
                 },
                 Some(picked.clone()),
             )

@@ -226,15 +226,33 @@ pub(crate) const TABLE: &[Group] = &[
                 marked::tr!("Library: single-photo loupe; Develop: Edit tool"),
             ),
             act("develop", &["D"], marked::tr!("Switch to Develop")),
-            act(
+            acts(
                 "workspace-library",
-                &["Ctrl+1"],
+                &["Ctrl+1", "Ctrl+Alt+1"],
+                "Ctrl+1 or Ctrl+Alt+1",
                 marked::tr!("Library workspace"),
             ),
-            act(
+            acts(
                 "workspace-develop",
-                &["Ctrl+2"],
+                &["Ctrl+2", "Ctrl+Alt+2"],
+                "Ctrl+2 or Ctrl+Alt+2",
                 marked::tr!("Develop workspace"),
+            ),
+            acts(
+                "workspace-map",
+                &["Ctrl+3", "Ctrl+Alt+3"],
+                "Ctrl+3 or Ctrl+Alt+3",
+                marked::tr!("Map workspace"),
+            ),
+            act(
+                "map-location",
+                &["Ctrl+L"],
+                marked::tr!("Map: toggle the Location tool"),
+            ),
+            act(
+                "map-lock",
+                &["Ctrl+K"],
+                marked::tr!("Map: lock or unlock the pins"),
             ),
             act(
                 "info",

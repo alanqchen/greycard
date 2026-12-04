@@ -853,6 +853,9 @@ pub struct Settings {
     /// comes out as it went in); and for a picture kept as a JPEG
     /// thumbnail under the threshold. Not the sheet's.
     pub dither: bool,
+    /// Leave the frame's position out, the camera's GPS too (§759):
+    /// for a picture to share where it was taken is nobody's business.
+    pub remove_location: bool,
 }
 
 impl Default for Settings {
@@ -869,6 +872,7 @@ impl Default for Settings {
             watermark: None,
             rights: Rights::default(),
             dither: true,
+            remove_location: false,
         }
     }
 }
@@ -1556,6 +1560,10 @@ pub struct Origin {
     /// The frame's title, caption, and location ([`said_of`]), each
     /// over the settings' [`Settings::rights`] where it is said.
     pub said: Rights,
+    /// The frame's position over the camera's GPS, as
+    /// [`greycard_core::exif::Provenance::position`] takes it: `None`
+    /// the camera's, `Some(None)` removed by hand, `Some(Some(at))` set.
+    pub position: Option<Option<greycard_core::geo::Gps>>,
 }
 
 /// What a frame's meta says for its exports: its title, its caption,
@@ -1699,6 +1707,11 @@ pub fn write(
         output: Some(&output),
         edit,
         rights: &rights,
+        position: if settings.remove_location {
+            Some(None)
+        } else {
+            origin.position
+        },
     });
     // With no source's tags to carry, the user's rights and words alone,
     // when said; under Metadata None nothing, theirs included.
@@ -3684,6 +3697,7 @@ mod tests {
             source_name: Some("IMG_0001.CR3".into()),
             edit: Some(edit.to_json()),
             said: said.clone(),
+            position: None,
         };
         let escaped = caption
             .replace('&', "&amp;")

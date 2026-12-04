@@ -25,6 +25,7 @@ export {
     PresetReportState, RootSheetState
 } from "stores/sheets.slint";
 export { ToastItem, ToastState } from "stores/toast.slint";
+export { MapSettings } from "stores/map.slint";
 export { MaskPin, MasksState } from "stores/masks.slint";
 export { FilterPresetState, FilterState } from "stores/filters.slint";
 export { MenuOption } from "kit/dropdown.slint";
@@ -61,6 +62,7 @@ import { ImportSheet } from "panel/import-sheet.slint";
 import { SettingsSheet } from "panel/settings-sheet.slint";
 export { LanguageWords } from "panel/settings-sheet.slint";
 import { GridSheet } from "panel/grid.slint";
+import { MapSheet } from "panel/map.slint";
 import { LoadingCard } from "panel/loading.slint";
 import { Filmstrip } from "panel/strip.slint";
 import { SidebarStrip } from "panel/sidebars.slint";
@@ -70,7 +72,7 @@ import { FolderName, RecentMenu } from "panel/recent.slint";
 import { FoldersSection } from "panel/folders.slint";
 import { RootsSection } from "panel/roots.slint";
 import { CollectionsSection } from "panel/collections.slint";
-import { MetaSection, InfoSection } from "panel/meta.slint";
+import { MetaSection, InfoSection, LocationSection } from "panel/meta.slint";
 import { CollectionSheet } from "panel/collection-sheet.slint";
 import { CollectionPickerSheet } from "panel/collection-picker-sheet.slint";
 import { ChoiceSheet } from "panel/choice-sheet.slint";
@@ -572,6 +574,8 @@ export component App inherits Window {
     /// the same queue ordering the strip's range drives.
     callback grid-range(length, length, int, length);
     changed grid-open => {
+        // Anything that leaves the grid leaves the map over it.
+        if (!root.grid-open) { root.map-open = false; }
         // A field or a slider in the panel lets go of the keys: the
         // grid takes the window.
         Typing.close-all();
@@ -630,7 +634,11 @@ export component App inherits Window {
     in-out property <bool> lightbox: false;
     // The lightbox puts the panel away: a field or a slider in it lets
     // go of the keys.
-    changed lightbox => { Typing.close-all(); }
+    changed lightbox => {
+        Typing.close-all();
+        // The lightbox is the grid's; it leaves the map.
+        if (root.lightbox) { root.map-open = false; }
+    }
     /// In the loupe from the lightbox: the grid closed under it, to
     /// come back to.
     in-out property <bool> lightbox-loupe: false;
@@ -891,7 +899,119 @@ export component App inherits Window {
     /// "develop". Read from the views' own flags, which stay the truth
     /// until each guard reads this; the lightbox is drawn over the
     /// Loupe's workspace and is not one.
-    out property <string> workspace: root.grid-open || root.cull-mode ? "library" : "develop";
+    out property <string> workspace: root.map-open ? "map"
+        : root.grid-open || root.cull-mode ? "library" : "develop";
+    /// The Map module (§759): its sheet over Library's grid, which stays
+    /// open under it, so Library's left panel and right sidebar are
+    /// Map's too, and leaving the map for the grid is only this flag.
+    in-out property <bool> map-open: false;
+    /// The map as greycard-map last drew it, and what goes over it
+    /// (`panel/map.rs`).
+    in property <image> map-picture;
+    in property <string> map-view: "street";
+    in property <string> map-credit;
+    in property <bool> map-consent-asked;
+    in property <string> map-free-hosts: "OpenFreeMap and EOX";
+    in property <string> map-note;
+    callback map-shown(bool);
+    changed map-open => { root.map-shown(root.map-open); }
+    callback map-resized(length, length);
+    callback map-dragged(length, length);
+    callback map-zoomed(length, length, float);
+    callback map-clicked(length, length, bool, bool);
+    callback map-view-picked(string);
+    callback map-fit-asked();
+    /// + or − over the map: a level in or out about its middle.
+    callback map-zoom-key(float);
+    callback map-consent-free();
+    callback map-consent-own();
+    callback map-consent-offline();
+    /// Where the map sits in the window, as `MapSheet` is placed.
+    property <length> map-left: root.edge-l + root.left-w;
+    property <length> map-top: root.top-h;
+    property <length> map-w: root.width - root.edge-l - root.edge-r - root.left-w - (root.library-right ? root.right-w : 0px);
+    property <length> map-h: root.height - root.top-h - root.strip-room - root.edge-b;
+    /// A frame dragged from the strip toward the map (§759): under way,
+    /// the row pressed, the pointer in the window, how many frames go
+    /// and the position under the pointer while it is over the map.
+    in-out property <bool> frame-drag;
+    property <int> frame-drag-row: -1;
+    property <length> frame-drag-x;
+    property <length> frame-drag-y;
+    in property <int> frame-drag-count: 1;
+    in property <string> frame-drag-readout;
+    property <bool> frame-drag-over-map: root.map-open
+        && root.frame-drag-x >= root.map-left && root.frame-drag-x < root.map-left + root.map-w
+        && root.frame-drag-y >= root.map-top && root.frame-drag-y < root.map-top + root.map-h;
+    /// The drag told to the map: the row, the pointer in the map, whether
+    /// it is over it, and how far it has got (0 begun, 1 moved, 2 let
+    /// go, 3 called off).
+    callback map-frame-drag(int, length, length, bool, int);
+    function frame-drag-told(phase: int) {
+        root.map-frame-drag(root.frame-drag-row, root.frame-drag-x - root.map-left,
+            root.frame-drag-y - root.map-top, root.frame-drag-over-map, phase);
+    }
+    /// Esc, or anything else that takes the drag away: nothing written.
+    public function frame-drag-cancel() {
+        if (root.frame-drag) {
+            root.frame-drag = false;
+            root.frame-drag-told(3);
+        }
+    }
+    // The map moves under a drag held near its edge, toward that edge.
+    property <length> frame-drag-edge: 32px;
+    property <length> frame-drag-pan-x: !root.frame-drag-over-map ? 0
+        : root.frame-drag-x < root.map-left + root.frame-drag-edge ? 8px
+        : root.frame-drag-x > root.map-left + root.map-w - root.frame-drag-edge ? -8px : 0;
+    property <length> frame-drag-pan-y: !root.frame-drag-over-map ? 0
+        : root.frame-drag-y < root.map-top + root.frame-drag-edge ? 8px
+        : root.frame-drag-y > root.map-top + root.map-h - root.frame-drag-edge ? -8px : 0;
+    Timer {
+        interval: 30ms;
+        running: root.frame-drag && (root.frame-drag-pan-x != 0 || root.frame-drag-pan-y != 0);
+        triggered => {
+            root.map-dragged(root.frame-drag-pan-x, root.frame-drag-pan-y);
+            root.frame-drag-told(1);
+        }
+    }
+    /// The LOCATION tool's buttons (§759): the chosen frames' position
+    /// removed, the camera's again, or the current frame's on them all.
+    callback position-removed();
+    callback position-camera();
+    callback position-copied();
+    /// METADATA's arrow beside GPS: Map, with the chosen frames' pins
+    /// in view (`map-centre-asked` before the map opens).
+    callback map-centre-asked();
+    /// By row, the frames known to have no position, and how many.
+    in property <[bool]> map-unplaced;
+    in property <int> map-unplaced-count;
+    /// The map's "N with no position": the filter to those frames.
+    callback map-unplaced-asked();
+    /// The pins' lock and a pin's drag, as `MapSheet` has them.
+    in property <bool> map-locked;
+    callback map-lock-toggled();
+    pure callback map-pin-at(length, length) -> int;
+    callback map-pin-dragged(int, length, length, int);
+    in-out property <bool> map-pin-dragging;
+    in property <string> map-pin-readout;
+    /// The pin under the pointer, by row, -1 for none.
+    callback map-hovered(length, length);
+    in property <int> map-hover-row: -1;
+    /// The map's lasso, on, and its path as drawn.
+    in-out property <bool> map-lasso;
+    callback map-lassoed(length, length, int, bool);
+    in property <string> map-lasso-path;
+    /// METADATA's small map, as `panel/map/mini.rs` draws it.
+    in property <image> mini-map;
+    in property <string> mini-map-shown;
+    in-out property <length> mini-map-width;
+    callback mini-map-resized(length);
+    function show-on-map() {
+        root.map-centre-asked();
+        root.workspace-asked("map");
+    }
+    /// Some chosen frame has a position put on it by hand.
+    in property <bool> position-by-hand;
     /// Library's view: "grid", or "loupe" for its loupe (§762).
     out property <string> library-view: root.grid-open ? "grid" : "loupe";
     /// Each workspace's sidebars as put away (§756): the left pane and
@@ -909,8 +1029,10 @@ export component App inherits Window {
     // The sidebars handed from the workspace left to the one shown.
     // Not while the lightbox is up: it puts the panes away itself and
     // flips the views under it, and hands back on leaving.
+    // Map's sidebars are Library's: the same panels, beside the same grid.
+    property <string> folds-of: root.workspace == "develop" ? "develop" : "library";
     function swap-folds() {
-        if (root.lightbox || root.workspace == root.folds-for) { return; }
+        if (root.lightbox || root.folds-of == root.folds-for) { return; }
         if (root.folds-for == "library") {
             root.library-left-away = root.left-hidden;
             root.library-right-away = root.right-hidden;
@@ -920,7 +1042,7 @@ export component App inherits Window {
             root.develop-right-away = root.right-hidden;
             root.develop-tab-kept = root.tab-kept;
         }
-        if (root.workspace == "library") {
+        if (root.folds-of == "library") {
             root.left-hidden = root.library-left-away;
             root.right-hidden = root.library-right-away;
             root.tab-kept = root.library-tab-kept;
@@ -929,7 +1051,7 @@ export component App inherits Window {
             root.right-hidden = root.develop-right-away;
             root.tab-kept = root.develop-tab-kept;
         }
-        root.folds-for = root.workspace;
+        root.folds-for = root.folds-of;
     }
     // The keys back to the window on a change of workspace (§756): a
     // control that held them may have gone with its panel, which
@@ -950,12 +1072,21 @@ export component App inherits Window {
         // before it (`queue-leave`).
         if (root.queue-view-on) {
             root.lightbox-leave();
-            if (w == "library") { root.grid-open = true; }
-            root.queue-leave(w != "library");
+            if (w == "library" || w == "map") { root.grid-open = true; }
+            root.queue-leave(w == "develop");
+            root.map-open = w == "map";
+            return;
+        }
+        if (w == "map") {
+            root.lightbox-leave();
+            root.cull-leave();
+            root.grid-open = true;
+            root.map-open = true;
             return;
         }
         // Library's tab over its loupe is the grid, as G (§762).
         if (w == root.workspace && !root.lightbox && !(w == "library" && !root.grid-open)) { return; }
+        root.map-open = false;
         if (w == "library") {
             root.lightbox-leave();
             root.grid-open = true;
@@ -2999,6 +3130,7 @@ export component App inherits Window {
     in-out property <bool> export-output-sharpened: false;
     /// What the file says of where it came from: All, No edit, None.
     in-out property <string> export-metadata: "All";
+    in-out property <bool> export-remove-location: false;
     /// The watermark: Off, Text or Image, and its settings; the size
     /// and the margin are percent of the export's long edge.
     in-out property <string> export-mark: "Off";
@@ -3043,6 +3175,7 @@ export component App inherits Window {
     changed export-subfolder => { root.export-sheet-changed(); }
     changed export-name => { root.export-sheet-changed(); }
     changed export-metadata => { root.export-sheet-changed(); }
+    changed export-remove-location => { root.export-sheet-changed(); }
     changed export-mark => { root.export-sheet-changed(); }
     changed export-mark-text => { root.export-sheet-changed(); }
     changed export-mark-image => { root.export-sheet-changed(); }
@@ -3521,6 +3654,11 @@ export component App inherits Window {
     in property <[SidebarEntry]> module-entries;
     in property <[SidebarEntry]> module-foot;
     in property <[SidebarEntry]> library-tools;
+    in property <[SidebarEntry]> map-tools;
+    /// Map's tool lit (§759): "location", its LOCATION over Library's
+    /// sidebar, or "info", Library's sidebar alone.
+    in-out property <string> map-tool: "location";
+    in-out property <bool> collapsed-location: false;
     in property <[SidebarEntry]> develop-tools;
     in property <[SidebarEntry]> develop-tool-foot;
     /// Which of Develop's tools hold a change from the frame's
@@ -3533,7 +3671,7 @@ export component App inherits Window {
             ? (root.panel-tab == "Crop" ? "crop" : root.panel-tab == "Masks" ? "masks"
                 : root.panel-tab == "Retouch" ? "remove"
                 : root.panel-tab == "Info" ? "info" : "edit")
-            : "info";
+            : root.workspace == "map" ? root.map-tool : "info";
     /// A tool's icon or key: its panel, or, the lit one's, the right
     /// sidebar shut.
     function tool-chosen(id: string) {
@@ -3546,6 +3684,7 @@ export component App inherits Window {
             root.right-hidden = false;
             root.panes-by-hand(false, true, false);
         }
+        if (root.workspace == "map") { root.map-tool = id; }
         if (root.workspace == "develop") {
             root.tab-chosen(id == "crop" ? "Crop" : id == "masks" ? "Masks"
                 : id == "remove" ? "Retouch" : id == "info" ? "Info" : "Develop");
@@ -4121,6 +4260,20 @@ export component App inherits Window {
                 if (!repeat) { root.quit-asked(); }
                 return EventResult.accept;
             }
+            // A frame on its way to the map called off (§759).
+            if (chord == "Esc" && root.frame-drag) {
+                root.frame-drag-cancel();
+                return EventResult.accept;
+            }
+            if (chord == "Esc" && root.map-open && root.map-lasso) {
+                root.map-lasso = false;
+                return EventResult.accept;
+            }
+            if (chord == "Esc" && root.map-pin-dragging) {
+                root.map-pin-dragging = false;
+                root.map-pin-dragged(-1, 0, 0, 3);
+                return EventResult.accept;
+            }
             // A section's header in hand put back where it was.
             if (chord == "Esc" && SectionDrag.active) {
                 SectionDrag.active = false;
@@ -4263,6 +4416,27 @@ export component App inherits Window {
                     return EventResult.accept;
                 }
             }
+            // The map over the grid takes its keys first (§759): the
+            // arrows pan it, + and − zoom it, F fits every pin in view.
+            // Return and the rest go on to the grid under it.
+            if (root.map-open && !root.sheet-open() && !root.map-consent-asked) {
+                if (chord == "Left") { root.map-dragged(120px, 0); return EventResult.accept; }
+                if (chord == "Right") { root.map-dragged(-120px, 0); return EventResult.accept; }
+                if (chord == "Up") { root.map-dragged(0, 120px); return EventResult.accept; }
+                if (chord == "Down") { root.map-dragged(0, -120px); return EventResult.accept; }
+                if (chord == "+" || chord == "=" || chord == "Ctrl++" || chord == "Ctrl+=") {
+                    root.map-zoom-key(1);
+                    return EventResult.accept;
+                }
+                if (chord == "-" || chord == "_" || chord == "Ctrl+-" || chord == "Ctrl+_") {
+                    root.map-zoom-key(-1);
+                    return EventResult.accept;
+                }
+                if (chord == "F") {
+                    if (!repeat) { root.map-fit-asked(); }
+                    return EventResult.accept;
+                }
+            }
             // The grid takes the window: its own arrows, its own
             // zoom, and three ways back to the loupe.
             if (root.grid-open && !root.sheet-open()) {
@@ -4377,7 +4551,9 @@ export component App inherits Window {
             // loupe (§762). D: Develop from anywhere, the Loupe with
             // the edit panel, as Lightroom has D for its Develop.
             if (chord == "G" && !root.sheet-open()) {
-                if (root.grid-open) {
+                if (root.map-open) {
+                    root.map-open = false;
+                } else if (root.grid-open) {
                     root.show-loupe();
                 } else {
                     root.grid-open = true;
@@ -4401,8 +4577,22 @@ export component App inherits Window {
             }
             // Ctrl+1–3 (Cmd on a Mac): the workspaces by their place
             // in the tabs, as Resolve numbers its pages (§756).
-            if ((chord == "Ctrl+1" || chord == "Ctrl+2") && !root.sheet-open()) {
-                root.workspace-asked(chord == "Ctrl+1" ? "library" : "develop");
+            // Ctrl+Alt+1–3 reach these as alternates, as Lightroom
+            // Classic numbers its modules (§759).
+            if ((chord == "Ctrl+1" || chord == "Ctrl+2" || chord == "Ctrl+3") && !root.sheet-open()) {
+                root.workspace-asked(chord == "Ctrl+1" ? "library" : chord == "Ctrl+2" ? "develop" : "map");
+                return EventResult.accept;
+            }
+            // Ctrl+L: Map's LOCATION tool, or the right sidebar shut
+            // from it, as the other tools' keys.
+            if (chord == "Ctrl+L" && root.workspace == "map" && !root.sheet-open()) {
+                root.tool-chosen("location");
+                return EventResult.accept;
+            }
+            // Ctrl+K: the map's pins locked or let move, as Lightroom's
+            // Lock Markers.
+            if (chord == "Ctrl+K" && root.workspace == "map" && !root.sheet-open()) {
+                if (!repeat) { root.map-lock-toggled(); }
                 return EventResult.accept;
             }
             // I: the Info tool's panel, in either module, or the right
@@ -5255,6 +5445,10 @@ export component App inherits Window {
                                 // them.
                                 if section == "metadata": MetaSection {
                                     meta-fields: root.meta-fields;
+                                    show-on-map => { root.show-on-map(); }
+                                    mini-map: root.mini-map;
+                                    mini-map-shown: root.mini-map-shown;
+                                    mini-map-resized(w) => { root.mini-map-resized(w); }
                                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                                     meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                                     presets: MetaPresetState.names;
@@ -6188,6 +6382,10 @@ export component App inherits Window {
                             }
                             develop-meta := MetaSection {
                                 meta-fields: root.meta-fields;
+                                show-on-map => { root.show-on-map(); }
+                                mini-map: root.mini-map;
+                                mini-map-shown: root.mini-map-shown;
+                                mini-map-resized(w) => { root.mini-map-resized(w); }
                                 meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                                 meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                                 presets: MetaPresetState.names;
@@ -6258,6 +6456,22 @@ export component App inherits Window {
             }
             frame-middle-clicked(r) => {
                 if (!root.sheet-open()) { root.frame-sync-asked(r); }
+            }
+            frame-drag-on: root.map-open && !root.map-consent-asked && !root.sheet-open();
+            unplaced: root.map-open ? root.map-unplaced : [];
+            frame-drag(r, x, y, phase) => {
+                if (phase == 0) {
+                    root.frame-drag = true;
+                    root.frame-drag-row = r;
+                }
+                // Called off with Esc: the rest of the press is nothing.
+                if (!root.frame-drag) { return; }
+                if (phase != 3) {
+                    root.frame-drag-x = x;
+                    root.frame-drag-y = y;
+                }
+                if (phase >= 2) { root.frame-drag = false; }
+                root.frame-drag-told(phase);
             }
             frame-menu(r, x, y) => { root.frame-menu-at(r, x, y); }
             stack-clicked(r) => { root.stack-badge(r); }
@@ -6532,6 +6746,44 @@ export component App inherits Window {
         archive-all => { root.choice-sheet-ask("archive-header", @tr("{} to", root.archive-header-verb)); }
         archive-rejects-all(title) => { root.choice-sheet-ask("archive-rejects", title); }
     }
+    // The map, over the grid it leaves open under it (§759).
+    if root.map-open: MapSheet {
+        x: root.map-left;
+        y: root.map-top;
+        width: root.map-w;
+        height: root.map-h;
+        picture: root.map-picture;
+        view: root.map-view;
+        credit: root.map-credit;
+        consent-asked: root.map-consent-asked;
+        free-hosts: root.map-free-hosts;
+        note: root.map-note;
+        unplaced-count: root.map-unplaced-count;
+        locked: root.map-locked;
+        lock-toggled => { root.map-lock-toggled(); keys.focus(); }
+        pin-at(x, y) => { return root.map-pin-at(x, y); }
+        pin-dragged(r, x, y, phase) => { root.map-pin-dragged(r, x, y, phase); }
+        pin-dragging <=> root.map-pin-dragging;
+        pin-readout: root.map-pin-readout;
+        hovered(x, y) => { root.map-hovered(x, y); }
+        lasso <=> root.map-lasso;
+        lassoed(x, y, phase, adding) => { root.map-lassoed(x, y, phase, adding); }
+        lasso-path: root.map-lasso-path;
+        hover-row: root.map-hover-row;
+        hover-picture: root.map-hover-row >= 0 && root.map-hover-row < root.thumbs.length
+            ? root.thumbs[root.map-hover-row].image : @image-url("");
+        hover-words: root.map-hover-row >= 0 ? root.strip-cell-info(root.map-hover-row) : "";
+        unplaced-asked => { root.map-unplaced-asked(); keys.focus(); }
+        resized(w, h) => { root.map-resized(w, h); }
+        dragged(x, y) => { root.map-dragged(x, y); }
+        zoomed(x, y, by) => { root.map-zoomed(x, y, by); }
+        clicked(x, y, c, sh) => { root.map-clicked(x, y, c, sh); keys.focus(); }
+        view-picked(v) => { root.map-view-picked(v); keys.focus(); }
+        fit-asked => { root.map-fit-asked(); keys.focus(); }
+        consent-free => { root.map-consent-free(); keys.focus(); }
+        consent-own => { root.map-consent-own(); }
+        consent-offline => { root.map-consent-offline(); keys.focus(); }
+    }
 
     // The left pane: the navigator, then the folder open and Recently
     // opened and the open root's folders, then the presets, the
@@ -6569,6 +6821,19 @@ export component App inherits Window {
                 padding: Theme.space-1;
                 padding-right: ScrollBars.lane;
                 spacing: Theme.space-2;
+                if root.workspace == "map" && root.map-tool == "location": LocationSection {
+                    meta-fields: root.meta-fields;
+                    frame-meta-on: root.frame-meta-on;
+                    collapsed-location <=> root.collapsed-location;
+                    position-by-hand: root.position-by-hand;
+                    several-chosen: root.set-count > 1;
+                    meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
+                    meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
+                    focus-keys => { keys.focus(); }
+                    position-removed => { root.position-removed(); }
+                    position-camera => { root.position-camera(); }
+                    position-copied => { root.position-copied(); }
+                }
                 library-info := InfoSection {
                     file-name: root.file-name;
                     shot-camera: root.shot-camera;
@@ -6579,6 +6844,10 @@ export component App inherits Window {
                 }
                 library-meta := MetaSection {
                     meta-fields: root.meta-fields;
+                    show-on-map => { root.show-on-map(); }
+                    mini-map: root.mini-map;
+                    mini-map-shown: root.mini-map-shown;
+                    mini-map-resized(w) => { root.mini-map-resized(w); }
                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                     meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                     presets: MetaPresetState.names;
@@ -6624,9 +6893,9 @@ export component App inherits Window {
         // The panel's head (§769, §770): the module's name and, last,
         // the button that shuts the panel.
         SideHead {
-            title: root.workspace == "develop" ? @tr("DEVELOP") : @tr("LIBRARY");
+            title: root.workspace == "develop" ? @tr("DEVELOP") : root.workspace == "map" ? @tr("MAP") : @tr("LIBRARY");
             // Library's way to a folder (§770), left of the collapse.
-            if root.workspace == "library": left-open := PanelButton {
+            if root.workspace != "develop": left-open := PanelButton {
                 quiet: true;
                 // File menu
                 words: @tr("Open folder...");
@@ -7207,7 +7476,8 @@ export component App inherits Window {
         right: true;
         // The tool strip, to a screen reader
         label: @tr("Tools");
-        entries: root.workspace == "develop" ? root.develop-tools : root.library-tools;
+        entries: root.workspace == "develop" ? root.develop-tools
+            : root.workspace == "map" ? root.map-tools : root.library-tools;
         foot: root.workspace == "develop" ? root.develop-tool-foot : [];
         dots: root.workspace == "develop" ? root.develop-tool-dots : [];
         lit: root.tool-lit;
@@ -7582,6 +7852,7 @@ export component App inherits Window {
         sheet-opened => { root.export-sheet-opened(); }
         output-sharpened: root.export-output-sharpened;
         export-metadata <=> root.export-metadata;
+        export-remove-location <=> root.export-remove-location;
         export-mark <=> root.export-mark;
         export-mark-text <=> root.export-mark-text;
         export-mark-image-name <=> root.export-mark-image-name;
@@ -7919,6 +8190,77 @@ export component App inherits Window {
         y: 0;
         folders: root.recent-folders;
         chosen(p) => { root.recent-chosen(p); root.menu-done(); }
+    }
+
+    // A frame on its way to the map: its picture above the pointer with
+    // a pin's tip at it, how many go when it carries a set, and under
+    // the pointer, while over the map, the position it would land at.
+    if root.frame-drag: Rectangle {
+        x: root.frame-drag-x - self.width / 2;
+        y: root.frame-drag-y - self.height;
+        width: 64px;
+        height: 64px + 8px;
+        drag-plate := Rectangle {
+            width: 64px;
+            height: 64px;
+            border-radius: Theme.radius-md;
+            background: Theme.raised;
+            border-color: #ffffff;
+            border-width: 2px;
+            clip: true;
+            drop-shadow-blur: 8px;
+            drop-shadow-color: Theme.shadow-md;
+            opacity: 0.9;
+            Image {
+                x: 2px;
+                y: 2px;
+                width: parent.width - 4px;
+                height: parent.height - 4px;
+                source: root.frame-drag-row >= 0 && root.frame-drag-row < root.thumbs.length
+                    ? root.thumbs[root.frame-drag-row].image : @image-url("");
+                image-fit: cover;
+            }
+        }
+        // The pin's tip, at the pointer.
+        Path {
+            x: (parent.width - 12px) / 2;
+            y: 64px;
+            width: 12px;
+            height: 8px;
+            commands: "M 0 0 L 12 0 L 6 8 Z";
+            fill: #ffffff;
+        }
+        if root.frame-drag-count > 1: Rectangle {
+            x: parent.width - self.width / 2 - 4px;
+            y: -self.height / 2 + 4px;
+            width: max(self.height, drag-count.preferred-width + 2 * Theme.space-1);
+            height: 18px;
+            border-radius: 9px;
+            background: Theme.accent;
+            drag-count := Text {
+                text: root.frame-drag-count;
+                color: #ffffff;
+                font-size: Theme.font-xs;
+                font-weight: 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+    if root.frame-drag && root.frame-drag-over-map && root.frame-drag-readout != "": Rectangle {
+        x: max(0px, min(root.frame-drag-x - self.width / 2, root.width - self.width));
+        y: root.frame-drag-y + Theme.space-3;
+        width: drag-readout.preferred-width + 2 * Theme.space-2;
+        height: drag-readout.preferred-height + 2 * Theme.space-1;
+        border-radius: Theme.radius-sm;
+        background: Theme.over-plate-dense;
+        drag-readout := Text {
+            x: Theme.space-2;
+            y: Theme.space-1;
+            text: root.frame-drag-readout;
+            color: #ffffff;
+            font-size: Theme.font-xs;
+        }
     }
 
     // The hover text, over everything and kept inside the window (a

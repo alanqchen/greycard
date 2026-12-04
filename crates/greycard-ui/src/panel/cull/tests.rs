@@ -7163,9 +7163,15 @@ fn ctrl_and_a_number_reaches_each_workspace() {
     ctrl("2");
     assert!(!app.get_cull_mode());
     assert_eq!(app.get_workspace(), "develop");
-    // No third tab until the Map's (§759).
+    // The third is the Map's (§759), over Library's grid; Ctrl+1 from
+    // it is the grid, the map gone.
     ctrl("3");
-    assert_eq!(app.get_workspace(), "develop");
+    assert_eq!(app.get_workspace(), "map");
+    assert!(app.get_grid_open() && app.get_map_open());
+    ctrl("1");
+    assert_eq!(app.get_workspace(), "library");
+    assert!(!app.get_map_open());
+    ctrl("2");
 
     // Asked again for the one on screen: nothing moves.
     app.invoke_workspace_asked("develop".into());

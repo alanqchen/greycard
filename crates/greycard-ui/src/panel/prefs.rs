@@ -816,6 +816,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             let name = settings::theme_named(&app.get_theme());
             app.set_theme(name.into());
+            crate::panel::map::set_theme(&app, name);
             keep(&state.borrow(), |s| s.theme = name.into());
             // The curve is a picture drawn here, its chosen point in
             // the accent: drawn again in the new one.

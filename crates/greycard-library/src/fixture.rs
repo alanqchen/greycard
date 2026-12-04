@@ -36,6 +36,19 @@ pub fn write_frame(path: &Path, frame: &Frame<'_>, seed: u16) {
 /// [`write_frame`] with pixels of the caller's: `w` by `h`, sixteen
 /// bits a channel, row by row.
 pub fn write_frame_of(path: &Path, frame: &Frame<'_>, w: u32, h: u32, data: &[u16]) {
+    write_frame_gps(path, frame, w, h, data, None);
+}
+
+/// [`write_frame_of`] with a GPS directory: degrees, minutes and
+/// seconds and their references, as a camera writes them.
+pub fn write_frame_gps(
+    path: &Path,
+    frame: &Frame<'_>,
+    w: u32,
+    h: u32,
+    data: &[u16],
+    gps: Option<rawler::exif::ExifGPS>,
+) {
     let metadata = RawMetadata {
         exif: RawExif {
             exposure_time: Some(Rational::new(frame.shutter.0, frame.shutter.1)),
@@ -44,6 +57,7 @@ pub fn write_frame_of(path: &Path, frame: &Frame<'_>, w: u32, h: u32, data: &[u1
             date_time_original: Some(frame.taken.into()),
             focal_length: Some(Rational::new(frame.focal.0, frame.focal.1)),
             lens_model: Some(frame.lens.into()),
+            gps,
             ..RawExif::default()
         },
         model: frame.model.into(),
@@ -70,6 +84,7 @@ pub fn write_frame_of(path: &Path, frame: &Frame<'_>, w: u32, h: u32, data: &[u1
             output: None,
             edit: None,
             rights: &greycard_core::exif::NO_RIGHTS,
+            position: None,
         }),
     )
     .unwrap();

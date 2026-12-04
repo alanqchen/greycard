@@ -1358,6 +1358,7 @@ fn run_develop(
         output: None,
         edit: None,
         rights: &greycard_core::exif::NO_RIGHTS,
+        position: None,
     };
     if let Some(path) = &targets.tiff {
         let (w, h) = (developed.image.width as u32, developed.image.height as u32);
@@ -1459,6 +1460,7 @@ fn run_develop_picture(
         output: None,
         edit: None,
         rights: &greycard_core::exif::NO_RIGHTS,
+        position: None,
     };
     if let Some(path) = &targets.tiff {
         let (w, h) = (p.image.width as u32, p.image.height as u32);

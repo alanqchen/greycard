@@ -407,6 +407,7 @@ fn export_set(
                 turn: 0,
                 time_shift: 0,
                 said: Default::default(),
+                position: Default::default(),
                 seed_blend: false,
                 moved_from: None,
                 out: out.join(format!("{n}.jpg")),

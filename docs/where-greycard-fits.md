@@ -163,6 +163,11 @@ Built, as of 0.13.0:
   From the camera's JPEG, embedded or beside the raw, or a local
   preview when the drive is offline. Compare, versions side by side, stacks, a rejects folder
   with a way back, delete to the trash.
+- **Map.** Positions as pins on street, satellite or hybrid tiles,
+  fetched only once the user agrees to their hosts; photos dragged
+  from the strip to place them, pins dragged to move them, a lasso to
+  choose them, and the position written to the sidecar, XMP and the
+  export.
 - **Export.** Embedded profiles and EXIF, Adobe RGB beside sRGB,
   Display P3, Rec.2020, and a grey space, presets, watermark, border,
   a queue that survives a restart, a headless `--export`.

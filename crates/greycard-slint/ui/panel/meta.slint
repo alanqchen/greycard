@@ -6,6 +6,7 @@ import { Theme } from "../theme.slint";
 import { KeywordChip, MetaField } from "../structs.slint";
 import { Section, Typing, PanelButton } from "../controls.slint";
 import { TextField, DisclosureHeader } from "../kit/mod.slint";
+import { IconButton } from "../kit/button.slint";
 
 // A keyword on the selection: the word, and a cross that takes it off
 // every frame. One that only some of the frames carry is dimmed, and
@@ -142,6 +143,14 @@ export component MetaSection inherits Section {
     in property <[MetaField]> meta-fields;
     callback meta-field-edited(string, string);
     callback meta-field-typed(string, string);
+    /// Map, on the chosen frames and where they were taken.
+    callback show-on-map();
+    /// The small map at the Location group's foot (§3.10): "map" with
+    /// its picture, "off" for the placeholder while no map is agreed
+    /// to, "" for none (no position). Its width goes out as it moves.
+    in property <image> mini-map;
+    in property <string> mini-map-shown;
+    callback mini-map-resized(length);
     in property <[string]> presets;
     callback preset-applied(string);
     callback presets-edit();
@@ -458,7 +467,8 @@ export component MetaSection inherits Section {
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
-    // Collapsible Location sub-group (Location, City, State / Province, Country).
+    // Collapsible Location sub-group (Location, City, State / Province,
+    // Country, GPS).
     Rectangle { height: 1px; background: Theme.border; }
     DisclosureHeader {
         label: @tr("Location");
@@ -488,6 +498,148 @@ export component MetaSection inherits Section {
     }
     if root.location-open && root.meta-fields.length > 8: MetaRow {
         field: root.meta-fields[8];
+        enabled: root.frame-meta-on;
+        typed(k, v) => { root.meta-field-typed(k, v); }
+        edited(k, v) => { root.meta-field-edited(k, v); }
+        focus-keys => { root.focus-keys(); }
+    }
+    // Where it was taken, to read and copy: typed into in Map's
+    // LOCATION tool, which the arrow beside it opens (§759).
+    if root.location-open && root.meta-fields.length > 9: HorizontalLayout {
+        spacing: Theme.space-1;
+        // The small map under it is this wide.
+        changed width => { root.mini-map-resized(self.width); }
+        init => { root.mini-map-resized(self.width); }
+        MetaRow {
+            field: {
+                key: root.meta-fields[9].key,
+                label: root.meta-fields[9].label,
+                value: root.meta-fields[9].value,
+                mixed: root.meta-fields[9].mixed,
+                editable: false,
+            };
+            enabled: root.frame-meta-on;
+            focus-keys => { root.focus-keys(); }
+        }
+        VerticalLayout {
+            alignment: end;
+            IconButton {
+                icon: @image-url("../icons/chevron-right.svg");
+                // METADATA: open Map on the chosen photos, centred on where they were taken
+                label: @tr("Show on map");
+                enabled: root.frame-meta-on;
+                clicked => { root.show-on-map(); }
+            }
+        }
+    }
+    if root.location-open && root.mini-map-shown != "": Rectangle {
+        height: self.width;
+        border-radius: Theme.radius-md;
+        clip: true;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+        accessible-role: button;
+        // METADATA's small map: a click opens Map on the chosen photos
+        accessible-label: root.mini-map-shown == "map" ? @tr("Show on map") : @tr("Maps are off");
+        accessible-action-default => { root.show-on-map(); }
+        if root.mini-map-shown == "map": Image {
+            width: 100%;
+            height: 100%;
+            source: root.mini-map;
+            image-fit: fill;
+        }
+        if root.mini-map-shown == "off": VerticalLayout {
+            alignment: center;
+            padding: Theme.space-3;
+            spacing: Theme.space-1;
+            Image {
+                height: 20px;
+                source: @image-url("../icons/map-pin.svg");
+                colorize: Theme.text-muted;
+                image-fit: contain;
+            }
+            Text {
+                // METADATA's small map, while no online map is agreed to
+                text: @tr("Maps are off");
+                color: Theme.text-secondary;
+                font-size: Theme.font-sm;
+                horizontal-alignment: center;
+            }
+            Text {
+                // METADATA's small map: what a click on it does while maps are off
+                text: @tr("Turn on maps to see this place");
+                color: Theme.text-muted;
+                font-size: Theme.font-xs;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.show-on-map(); }
+        }
+    }
+}
+
+// The Map module's LOCATION tool (§759): where the chosen frames were
+// taken, then the place they name, the same rows METADATA's Location
+// group shows, read from and written to the same fields.
+export component LocationSection inherits Section {
+    in property <[MetaField]> meta-fields;
+    in property <bool> frame-meta-on;
+    in-out property <bool> collapsed-location;
+    /// Some chosen frame has a position put on it by hand, set or
+    /// removed, which the camera's can take the place of again.
+    in property <bool> position-by-hand;
+    /// More than one frame chosen, so the current one's position can
+    /// go on the rest.
+    in property <bool> several-chosen;
+    callback meta-field-typed(string, string);
+    callback meta-field-edited(string, string);
+    callback focus-keys();
+    /// The chosen frames' position: none, the camera's again, or the
+    /// current frame's on every one of them.
+    callback position-removed();
+    callback position-camera();
+    callback position-copied();
+
+    title: @tr("LOCATION");
+    icon: @image-url("../icons/map-pin.svg");
+    collapsed <=> root.collapsed-location;
+    body-spacing: Theme.space-2;
+
+    if root.meta-fields.length > 9: MetaRow {
+        field: root.meta-fields[9];
+        enabled: root.frame-meta-on;
+        typed(k, v) => { root.meta-field-typed(k, v); }
+        edited(k, v) => { root.meta-field-edited(k, v); }
+        focus-keys => { root.focus-keys(); }
+    }
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: start;
+        PanelButton {
+            // LOCATION: put the current photo's position on every chosen one
+            text: @tr("Copy to selected");
+            enabled: root.frame-meta-on && root.several-chosen && root.meta-fields.length > 9 && root.meta-fields[9].value != "";
+            clicked => { root.position-copied(); }
+        }
+        PanelButton {
+            // LOCATION: no position for the chosen photos, whatever the camera wrote
+            text: @tr("Remove");
+            enabled: root.frame-meta-on && root.meta-fields.length > 9 && (root.meta-fields[9].value != "" || root.meta-fields[9].mixed);
+            clicked => { root.position-removed(); }
+        }
+        PanelButton {
+            // LOCATION: the camera's own GPS again, in place of one put by hand
+            text: @tr("Camera's");
+            enabled: root.frame-meta-on && root.position-by-hand;
+            clicked => { root.position-camera(); }
+        }
+    }
+    for i in [5, 6, 7, 8]: MetaRow {
+        field: root.meta-fields[i];
         enabled: root.frame-meta-on;
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }

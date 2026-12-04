@@ -5,6 +5,41 @@ design note behind it.
 
 ## 0.14.0
 
+### Map
+
+- **Map** (Ctrl+3): your photos' positions as pins on a street,
+  satellite or hybrid map. Nothing is fetched until you agree to the
+  tile hosts it names, and without them the pins sit on a plain map of
+  the land (issue 30,
+  [§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
+- Drag photos up from the filmstrip onto the map to give them a
+  position, or drag a pin to move one; one undo takes a drop back.
+  Ctrl+K locks the pins. The filmstrip marks photos with no position,
+  and a button over the map filters to them
+  ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
+- LOCATION, Map's tool (Ctrl+L), takes a typed position, copies one
+  photo's to the selection, removes it, or gives back the camera's.
+  METADATA shows the position with a small map, and its arrow opens
+  Map on the chosen photos
+  ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
+- **Settings › Map** turns online maps on or off and takes your own
+  MapTiler or Stadia Maps key, kept in the system's keychain; **Check
+  key** asks the provider whether it takes it
+  ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
+- Thumbnails in the grid and the filmstrip wear a map pin when the
+  photo has a location
+  ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
+- A cluster of pins says how many photos it holds; the map follows the
+  Light theme; it opens where you left it; and its tiles are kept on
+  disk up to a size set in **Settings › Map**, with **Clear** beside it
+  ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
+- `greycard position FILES --set "lat, lon" | --remove | --camera` sets
+  a photo's position from the command line, as the Location tool does
+  ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
+- An export writes the position you gave a photo in place of the
+  camera's, and the export sheet's **Remove location** leaves it out
+  ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
+
 ### Develop
 
 - The crop's **Aspect** list has 7:5 and 16:10, and the **Portrait** switch shows the ratio

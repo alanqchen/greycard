@@ -3325,7 +3325,10 @@ pub(crate) fn facet_rows(st: &State) -> Vec<FacetRow> {
             } else {
                 chips_of(facet, &counts, on, out, &|v| v.to_string())
             };
-            let inert = facet == Facet::Kind && chips.len() == 1 && !chips[0].on && !chips[0].out;
+            let inert = matches!(facet, Facet::Kind | Facet::Location)
+                && chips.len() == 1
+                && !chips[0].on
+                && !chips[0].out;
             (!chips.is_empty()).then(|| FacetRow {
                 name: crate::i18n::text(filter::facet_caption(facet)).into(),
                 code: filter::facet_slot(facet) as i32,

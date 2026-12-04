@@ -394,6 +394,7 @@ pub fn plan(
             turn: sidecar.turn,
             time_shift: sidecar.meta.time_shift,
             said: Box::new(export::said_of(&sidecar.meta)),
+            position: sidecar.meta.position,
             seed_blend: seed,
             out: PathBuf::new(),
             moved_from: None,

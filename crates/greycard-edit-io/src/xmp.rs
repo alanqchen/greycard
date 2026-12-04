@@ -92,7 +92,8 @@ use std::path::{Path, PathBuf};
 
 use greycard_core::raw::Orientation;
 
-use greycard_edit::meta::{CopyrightStatus, Flag, Label, Meta, STARS};
+use greycard_core::geo::Gps;
+use greycard_edit::meta::{CopyrightStatus, Flag, Label, Meta, Position, STARS};
 pub use greycard_edit::xmp::{Adopted, Culled};
 use greycard_edit::{Error, Result};
 
@@ -160,10 +161,19 @@ enum Prop {
     City,
     State,
     Country,
+    /// The position set by hand (§759), as EXIF's GPS tags in XMP's
+    /// form. Written only while set; taken out once it was set here and
+    /// is no longer, or when it is removed by hand; the file's own
+    /// (the camera's, a Lightroom import's) left alone otherwise.
+    GpsVersion,
+    GpsLatitude,
+    GpsLongitude,
+    GpsAltitude,
+    GpsAltitudeRef,
 }
 
 impl Prop {
-    const ALL: [Prop; 20] = [
+    const ALL: [Prop; 25] = [
         Prop::Rating,
         Prop::Label,
         Prop::Flag,
@@ -184,6 +194,11 @@ impl Prop {
         Prop::City,
         Prop::State,
         Prop::Country,
+        Prop::GpsVersion,
+        Prop::GpsLatitude,
+        Prop::GpsLongitude,
+        Prop::GpsAltitude,
+        Prop::GpsAltitudeRef,
     ];
 
     /// The location's four.
@@ -194,7 +209,12 @@ impl Prop {
             Prop::Rating | Prop::Label | Prop::CreateDate => XMP,
             Prop::Flag | Prop::TimeShift => GREYCARD,
             Prop::Orientation => TIFF,
-            Prop::DateTimeOriginal => EXIF,
+            Prop::DateTimeOriginal
+            | Prop::GpsVersion
+            | Prop::GpsLatitude
+            | Prop::GpsLongitude
+            | Prop::GpsAltitude
+            | Prop::GpsAltitudeRef => EXIF,
             Prop::DateCreated | Prop::City | Prop::State | Prop::Country => PHOTOSHOP,
             Prop::Sublocation | Prop::Contact => IPTC_CORE,
             Prop::Subject | Prop::Title | Prop::Description | Prop::Creator | Prop::Rights => DC,
@@ -238,6 +258,11 @@ impl Prop {
             Prop::City => "City",
             Prop::State => "State",
             Prop::Country => "Country",
+            Prop::GpsVersion => "GPSVersionID",
+            Prop::GpsLatitude => "GPSLatitude",
+            Prop::GpsLongitude => "GPSLongitude",
+            Prop::GpsAltitude => "GPSAltitude",
+            Prop::GpsAltitudeRef => "GPSAltitudeRef",
         }
     }
 
@@ -273,7 +298,25 @@ impl Prop {
         matches!(
             self,
             Prop::Creator | Prop::Rights | Prop::Marked | Prop::WebStatement | Prop::Contact
+        ) || self.is_gps()
+    }
+
+    /// One of the position's (§759).
+    fn is_gps(self) -> bool {
+        matches!(
+            self,
+            Prop::GpsVersion
+                | Prop::GpsLatitude
+                | Prop::GpsLongitude
+                | Prop::GpsAltitude
+                | Prop::GpsAltitudeRef
         )
+    }
+
+    /// Taken out of the file whatever it said: the position's, with the
+    /// position removed by hand, which hides the camera's too.
+    fn dropped(self, meta: &Meta) -> bool {
+        self.is_gps() && meta.position == Position::Removed
     }
 
     /// Whether `meta` has a value under this property, for the
@@ -286,6 +329,12 @@ impl Prop {
             Prop::Marked => c.status != CopyrightStatus::Unknown,
             Prop::WebStatement => !c.rights_url.is_empty(),
             Prop::Contact => !c.email.is_empty() || !c.website.is_empty(),
+            Prop::GpsVersion | Prop::GpsLatitude | Prop::GpsLongitude => {
+                matches!(meta.position, Position::Set(_))
+            }
+            Prop::GpsAltitude | Prop::GpsAltitudeRef => {
+                matches!(meta.position, Position::Set(g) if g.alt.is_some())
+            }
             _ => true,
         }
     }
@@ -387,7 +436,68 @@ fn scalar_value(prop: Prop, meta: &Meta, turn: Option<Turn>, when: Option<&str>)
             CopyrightStatus::PublicDomain => Some("False".into()),
         },
         Prop::WebStatement => Some(meta.credit.rights_url.clone()).filter(|s| !s.is_empty()),
+        Prop::GpsVersion => set_at(meta).map(|_| "2.2.0.0".into()),
+        Prop::GpsLatitude => set_at(meta).map(|g| coordinate(g.lat, ['N', 'S'])),
+        Prop::GpsLongitude => set_at(meta).map(|g| coordinate(g.lon, ['E', 'W'])),
+        // Millimetres, as a rational; the sign in the reference.
+        Prop::GpsAltitude => set_at(meta)
+            .and_then(|g| g.alt)
+            .map(|a| format!("{}/1000", (a.abs() * 1000.0).round() as u64)),
+        Prop::GpsAltitudeRef => set_at(meta)
+            .and_then(|g| g.alt)
+            .map(|a| if a < 0.0 { "1" } else { "0" }.into()),
         _ => None,
+    }
+}
+
+/// The position set by hand, if it is.
+fn set_at(meta: &Meta) -> Option<Gps> {
+    match meta.position {
+        Position::Set(g) => Some(g),
+        _ => None,
+    }
+}
+
+/// A coordinate in XMP's GPS form, `DDD,MM.mmmmmmK`: whole degrees,
+/// then minutes to a millionth (about 2 mm), then the hemisphere.
+fn coordinate(degrees: f64, hemis: [char; 2]) -> String {
+    let h = if degrees < 0.0 { hemis[1] } else { hemis[0] };
+    let micro = (degrees.abs() * 60.0 * 1e6).round() as u64;
+    let (d, m) = (micro / 60_000_000, micro % 60_000_000);
+    format!("{d},{:02}.{:06}{h}", m / 1_000_000, m % 1_000_000)
+}
+
+/// A coordinate read from XMP's GPS form: `DDD,MM.mmK` or
+/// `DDD,MM,SSK`, signed by its hemisphere letter (`positive` its
+/// positive one).
+fn coordinate_of(text: &str, positive: char) -> Option<f64> {
+    let text = text.trim();
+    let h = text.chars().last()?.to_ascii_uppercase();
+    if !h.is_ascii_alphabetic() {
+        return None;
+    }
+    let parts: Vec<f64> = text[..text.len() - 1]
+        .split(',')
+        .map(|p| p.trim().parse::<f64>())
+        .collect::<std::result::Result<_, _>>()
+        .ok()?;
+    let value = match parts[..] {
+        [d, m] => d + m / 60.0,
+        [d, m, s] => d + m / 60.0 + s / 3600.0,
+        _ => return None,
+    };
+    Some(if h == positive { value } else { -value })
+}
+
+/// An EXIF rational, `n/d`, or a plain number.
+fn rational_of(text: &str) -> Option<f64> {
+    let text = text.trim();
+    match text.split_once('/') {
+        Some((n, d)) => {
+            let (n, d) = (n.trim().parse::<f64>().ok()?, d.trim().parse::<f64>().ok()?);
+            (d != 0.0).then(|| n / d)
+        }
+        None => text.parse().ok(),
     }
 }
 
@@ -414,7 +524,32 @@ pub struct Packet {
     /// Lightroom's keyword paths (`lr:hierarchicalSubject`), slashed
     /// as the meta keeps a path, when the packet has them.
     paths: Option<Vec<String>>,
+    /// The GPS tags as read: a position once both coordinates are
+    /// there ([`read_doc`]).
+    gps: GpsRead,
 }
+
+/// The GPS tags as read, one at a time: latitude, longitude, altitude,
+/// and whether the altitude is below sea level. Compared bit for bit,
+/// so the packet stays `Eq`.
+#[derive(Debug, Clone, Copy, Default)]
+struct GpsRead(Option<f64>, Option<f64>, Option<f64>, bool);
+
+impl PartialEq for GpsRead {
+    fn eq(&self, other: &Self) -> bool {
+        let bits = |g: &GpsRead| {
+            (
+                g.0.map(f64::to_bits),
+                g.1.map(f64::to_bits),
+                g.2.map(f64::to_bits),
+                g.3,
+            )
+        };
+        bits(self) == bits(other)
+    }
+}
+
+impl Eq for GpsRead {}
 
 impl Packet {
     fn has(&self, prop: Prop) -> bool {
@@ -520,6 +655,10 @@ impl Packet {
                 out.put_text(field, self.meta.text(field));
             }
         }
+        // A point, from both coordinates.
+        if self.has(Prop::GpsLatitude) && self.has(Prop::GpsLongitude) {
+            out.position = self.meta.position;
+        }
         out
     }
 }
@@ -610,6 +749,14 @@ fn read_doc(doc: &roxmltree::Document<'_>) -> Packet {
                 }
             }
         }
+    }
+    // The point, once both its coordinates were read and it is on the
+    // earth; else neither counts as said.
+    let GpsRead(lat, lon, alt, below) = packet.gps;
+    let alt = alt.map(|a| if below { -a } else { a });
+    match lat.zip(lon).and_then(|(lat, lon)| Gps::new(lat, lon, alt)) {
+        Some(at) => packet.meta.position = Position::Set(at),
+        None => packet.present &= !(Prop::GpsLatitude.bit() | Prop::GpsLongitude.bit()),
     }
     packet
 }
@@ -734,6 +881,29 @@ fn put(packet: &mut Packet, prop: Prop, value: &str, flag_is_ours: &mut bool) {
             packet.mark(prop);
         }
         Prop::Contact => {}
+        Prop::GpsVersion => {}
+        Prop::GpsLatitude => {
+            if let Some(v) = coordinate_of(trimmed, 'N') {
+                packet.gps.0 = Some(v);
+                packet.mark(prop);
+            }
+        }
+        Prop::GpsLongitude => {
+            if let Some(v) = coordinate_of(trimmed, 'E') {
+                packet.gps.1 = Some(v);
+                packet.mark(prop);
+            }
+        }
+        Prop::GpsAltitude => {
+            if let Some(v) = rational_of(trimmed) {
+                packet.gps.2 = Some(v);
+                packet.mark(prop);
+            }
+        }
+        Prop::GpsAltitudeRef => {
+            packet.gps.3 = trimmed == "1";
+            packet.mark(prop);
+        }
     }
 }
 
@@ -974,7 +1144,7 @@ pub fn write_dated(
     }
     // Nor, with nothing under a credit's property, about
     // it (§763): the file's stays, unless it was cleared here.
-    let cleared = |p: Prop| p.is_credit() && p.said(was) && !p.said(meta);
+    let cleared = |p: Prop| p.is_credit() && ((p.said(was) && !p.said(meta)) || p.dropped(meta));
     for prop in Prop::ALL
         .into_iter()
         .filter(|p| p.is_credit() && !p.said(meta) && !cleared(*p))
@@ -3986,6 +4156,93 @@ mod tests {
             read(&out).unwrap().over(&Meta::default()).credit.email,
             "d@example.org"
         );
+    }
+
+    /// A position set by hand goes in as EXIF's GPS tags in XMP's
+    /// form, and reads back as the same point.
+    #[test]
+    fn a_hand_position_round_trips_as_gps_tags() {
+        let at = Gps::new(47.6553, -122.3035, Some(56.0)).unwrap();
+        let set = Meta {
+            position: Position::Set(at),
+            ..Meta::default()
+        };
+        let xml = fresh(&set, None);
+        for tag in [
+            "<exif:GPSVersionID>2.2.0.0</exif:GPSVersionID>",
+            "<exif:GPSLatitude>47,39.318000N</exif:GPSLatitude>",
+            "<exif:GPSLongitude>122,18.210000W</exif:GPSLongitude>",
+            "<exif:GPSAltitude>56000/1000</exif:GPSAltitude>",
+            "<exif:GPSAltitudeRef>0</exif:GPSAltitudeRef>",
+        ] {
+            assert!(xml.contains(tag), "{tag} in:\n{xml}");
+        }
+        let back = read(&xml).unwrap().over(&Meta::default());
+        let Position::Set(g) = back.position else {
+            panic!("a point back: {back:?}");
+        };
+        assert!(
+            (g.lat - at.lat).abs() < 1e-7 && (g.lon - at.lon).abs() < 1e-7,
+            "{g:?}"
+        );
+        assert_eq!(g.alt, Some(56.0));
+    }
+
+    /// Another tool's GPS, in either of XMP's forms (minutes with a
+    /// fraction, or minutes and seconds), and below the sea.
+    #[test]
+    fn another_tools_gps_reads_in_either_form() {
+        let xml = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+            <rdf:Description rdf:about="" xmlns:exif="http://ns.adobe.com/exif/1.0/"
+            exif:GPSLatitude="33,51,0S" exif:GPSLongitude="151,12.5E"
+            exif:GPSAltitude="12/1" exif:GPSAltitudeRef="1"/></rdf:RDF></x:xmpmeta>"#;
+        let back = read(xml).unwrap().over(&Meta::default());
+        let Position::Set(g) = back.position else {
+            panic!("a point: {back:?}");
+        };
+        assert!(
+            (g.lat + 33.85).abs() < 1e-9 && (g.lon - 151.208_333_333).abs() < 1e-6,
+            "{g:?}"
+        );
+        assert_eq!(g.alt, Some(-12.0));
+        // One coordinate alone is no point, and says nothing.
+        let half = xml.replace(r#"exif:GPSLongitude="151,12.5E""#, "");
+        assert_eq!(
+            read(&half).unwrap().over(&Meta::default()).position,
+            Position::Camera
+        );
+    }
+
+    /// The camera's GPS in a file is left alone while the position is
+    /// the camera's; removed by hand, it goes, and one set here and
+    /// then put back to the camera's goes too.
+    #[test]
+    fn a_removed_position_takes_the_gps_out_and_the_cameras_is_left() {
+        let theirs = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+            <rdf:Description rdf:about="" xmlns:exif="http://ns.adobe.com/exif/1.0/"
+            xmlns:xmp="http://ns.adobe.com/xap/1.0/"
+            exif:GPSLatitude="47,39.318N" exif:GPSLongitude="122,18.21W" xmp:Rating="1"/></rdf:RDF></x:xmpmeta>"#;
+        let rated = Meta {
+            rating: 2,
+            ..Meta::default()
+        };
+        let kept = write_dated(theirs, &rated, &rated, None, || None).unwrap();
+        assert!(kept.contains("GPSLatitude=\"47,39.318N\""), "{kept}");
+        let removed = Meta {
+            position: Position::Removed,
+            ..rated.clone()
+        };
+        let out = write_dated(theirs, &removed, &rated, None, || None).unwrap();
+        assert!(!out.contains("GPS"), "the GPS gone:\n{out}");
+        assert!(out.contains("xmp:Rating=\"2\""), "{out}");
+        // Set here, then back to the camera's: ours leaves the file.
+        let set = Meta {
+            position: Position::Set(Gps::new(1.0, 2.0, None).unwrap()),
+            ..Meta::default()
+        };
+        let xml = fresh(&set, None);
+        let back = write_dated(&xml, &Meta::default(), &set, None, || None).unwrap();
+        assert!(!back.contains("GPS"), "{back}");
     }
 
     /// A copyright and a city set here, then cleared: both leave the

@@ -1,0 +1,965 @@
+//! The Map module (§759): the frames listed with a position, as pins on
+//! a map drawn on the window's own device.
+//!
+//! The map ([`greycard_map::MapView`]) is made the first time the
+//! module is shown, once the window has said which device it draws on
+//! ([`device_ready`]) and how big the map is. It draws on a thread of
+//! its own and wakes the window, which takes the newest frame as the
+//! sheet's picture ([`pump`]). The pins are the rows of the list (the
+//! folder or collection, the filter applied) whose files have a
+//! position, each pin's id its row, so a click on one is a click on
+//! that row. A position is the index's where the file has a row there,
+//! else read from the file itself on a thread of its own (a folder
+//! opened outside the library's roots has no rows) and kept by path.
+//!
+//! Nothing is asked of the network until the user agrees to a tile
+//! host on the card the sheet shows (§3.6); until then the map is the
+//! base built into the binary.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use greycard_edit::meta::Position;
+use greycard_map::provider::Style;
+use greycard_map::{Camera, Gps, Gpu, Hit, MapView, Net, Pin, Provider, Theme, View};
+use serde::{Deserialize, Serialize};
+use slint::{ComponentHandle, Model};
+
+use crate::panel::browser::{chosen_frames, show_set};
+use crate::settings::Settings;
+use crate::{App, Shared, State, tr};
+use greycard_gpu::wgpu;
+
+mod mini;
+mod place;
+mod settings;
+pub(crate) use mini::show as show_mini;
+pub(crate) use place::any_by_hand;
+
+/// What the map keeps across runs, in the settings file.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub(crate) struct Kept {
+    /// Whether the user agreed to the free tiles' hosts.
+    pub(crate) free: bool,
+    /// The view last shown: "street", "satellite" or "hybrid".
+    pub(crate) view: String,
+    /// The pins stay put: a press on one does not drag it (Ctrl+K).
+    pub(crate) locked: bool,
+    /// Whose tiles: "free", or a provider that takes the user's key
+    /// ("maptiler", "stadia"), whose key is in the credential store
+    /// and never here.
+    pub(crate) provider: String,
+    /// Where the map last looked, `[lat, lon, zoom]`: where it opens
+    /// next run, while any of the photos shown is in view there.
+    pub(crate) camera: Option<[f64; 3]>,
+    /// The tile cache's limit, in megabytes.
+    pub(crate) cache_mb: u32,
+}
+
+impl Default for Kept {
+    fn default() -> Self {
+        Kept {
+            free: false,
+            view: "street".into(),
+            locked: false,
+            provider: "free".into(),
+            camera: None,
+            cache_mb: DEFAULT_CACHE_MB,
+        }
+    }
+}
+
+fn view_of(name: &str) -> View {
+    match name {
+        "satellite" => View::Satellite,
+        "hybrid" => View::Hybrid,
+        _ => View::Street,
+    }
+}
+
+/// The map's part of the window, kept beside it on the UI thread: the
+/// map holds GPU textures and its wakes come here, so it is not in
+/// `State`, which is saved and tested without one.
+struct Live {
+    gpu: Option<Gpu>,
+    view: Option<MapView>,
+    net: Net,
+    provider: Provider,
+    kept: Kept,
+    /// The card was answered "Stay offline" in this run.
+    declined: bool,
+    /// The pins last given the map, hashed, so an unchanged list is not
+    /// sent again.
+    pins_hash: Option<u64>,
+    /// Whether the map has been fitted to its pins since it was made.
+    fitted: bool,
+    /// The style the map draws, as (view, online) it was loaded for.
+    styled: Option<(View, bool, Theme)>,
+    /// The window's theme, light or dark, which the map's styles follow.
+    theme: Theme,
+    /// The window's state, for what a wake or a loaded style does.
+    state: std::rc::Weak<Shared>,
+    /// Positions read from files with no row in the index, by path:
+    /// `None` for a file read and found to have none.
+    read: HashMap<PathBuf, Option<Gps>>,
+    /// A read of files' positions is out.
+    reading: bool,
+    /// METADATA's Show on map asked for the chosen frames in view, done
+    /// once the map has its pins.
+    centre: bool,
+    /// The row whose pin is being dragged, left off the map's pins
+    /// while it is drawn at the pointer.
+    lifted: Option<i64>,
+    /// The lasso's points so far, in the map's logical pixels.
+    lasso: Vec<(f64, f64)>,
+    /// The user's own provider keys: the platform's credential store, or
+    /// in a test one of the process's own.
+    keys: greycard_map::Keys,
+    /// The provider chosen has what it needs: no key wanted, or one kept.
+    key_ready: bool,
+    /// The index's positions for the list's files, by row id, read when
+    /// the list is built and after a pass: what the thumbnails' pin
+    /// marks are read from, the map open or not.
+    indexed: HashMap<i64, Gps>,
+}
+
+thread_local! {
+    static LIVE: RefCell<Live> = RefCell::new(Live {
+        gpu: None,
+        view: None,
+        net: Net::new(),
+        provider: Provider::free(),
+        kept: Kept::default(),
+        declined: false,
+        pins_hash: None,
+        fitted: false,
+        styled: None,
+        theme: Theme::Dark,
+        state: std::rc::Weak::new(),
+        read: HashMap::new(),
+        reading: false,
+        centre: false,
+        lifted: None,
+        lasso: Vec::new(),
+        keys: if cfg!(test) {
+            greycard_map::Keys::in_memory()
+        } else {
+            greycard_map::Keys::system()
+        },
+        key_ready: true,
+        indexed: HashMap::new(),
+    });
+}
+
+/// The window's device, from its first frame: what the map draws on.
+pub(crate) fn device_ready(instance: &wgpu::Instance, device: &wgpu::Device, queue: &wgpu::Queue) {
+    LIVE.with(|l| {
+        l.borrow_mut().gpu = Some(Gpu {
+            instance: instance.clone(),
+            device: device.clone(),
+            queue: queue.clone(),
+        });
+    });
+}
+
+/// The map and the device let go of while the window's thread still
+/// runs: mln-rs's session and wgpu's device each reach thread-locals as
+/// they drop, which are gone by the time this one's destructor runs.
+pub(crate) fn shut() {
+    keep_camera();
+    let (view, gpu) = LIVE.with(|l| {
+        let mut l = l.borrow_mut();
+        (l.view.take(), l.gpu.take())
+    });
+    drop(view);
+    drop(gpu);
+    mini::shut();
+}
+
+/// The tile cache's limit unless the user sets one, in megabytes.
+pub(crate) const DEFAULT_CACHE_MB: u32 = 512;
+
+/// The filter's term for the frames with no position.
+const UNPLACED: &str = "has!=gps";
+
+/// The pins a few pixels in from the map's edge when it is fitted.
+const FIT_PAD: f64 = 48.0;
+/// No closer than a street when fitted to one frame.
+const FIT_MOST: f64 = 15.0;
+
+pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::Worker>) {
+    place::install(app, state, worker);
+    let kept = Settings::load_untouched().map;
+    LIVE.with(|l| {
+        let mut l = l.borrow_mut();
+        l.kept = kept;
+        l.state = Rc::downgrade(state);
+    });
+    app.set_map_view(LIVE.with(|l| l.borrow().kept.view.clone()).into());
+    app.set_map_locked(LIVE.with(|l| l.borrow().kept.locked));
+    set_theme(app, &app.get_theme());
+    settings::install(app);
+    settings::apply(app);
+    app.set_map_free_hosts(LIVE.with(|l| l.borrow().provider.name.clone()).into());
+
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_map_shown(move |shown| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            if shown {
+                ask_consent(&app);
+                show_pins(&state.borrow(), &app);
+            } else {
+                keep_camera();
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_map_resized(move |w, h| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            resized(&app, w, h);
+            show_pins(&state.borrow(), &app);
+        });
+    }
+    {
+        app.on_map_dragged(move |dx, dy| {
+            with_view(|v| v.pan(f64::from(dx), f64::from(dy)));
+        });
+    }
+    {
+        // A key's zoom: about the map's middle.
+        app.on_map_zoom_key(move |by| {
+            with_view(|v| {
+                let (w, h) = v.size();
+                v.zoom_at(f64::from(w) / 2.0, f64::from(h) / 2.0, f64::from(by))
+            });
+        });
+    }
+    {
+        app.on_map_zoomed(move |x, y, by| {
+            with_view(|v| v.zoom_at(f64::from(x), f64::from(y), f64::from(by)));
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_map_clicked(move |x, y, ctrl, shift| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            clicked(&state, &app, f64::from(x), f64::from(y), ctrl, shift);
+        });
+    }
+    {
+        let app_weak = app.as_weak();
+        app.on_map_view_picked(move |v| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            LIVE.with(|l| l.borrow_mut().kept.view = v.to_string());
+            Settings::change(|s| s.map.view = v.to_string());
+            app.set_map_view(v);
+            restyle(&app);
+            if let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) {
+                show_mini(&state.borrow(), &app);
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_map_lassoed({
+            let (state, app_weak) = (state.clone(), app.as_weak());
+            move |x, y, phase, adding| {
+                if let Some(app) = app_weak.upgrade() {
+                    lassoed(&state, &app, f64::from(x), f64::from(y), phase, adding);
+                }
+            }
+        });
+        app.on_mini_map_resized({
+            let (state, app_weak) = (state.clone(), app.as_weak());
+            move |width| {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                if (app.get_mini_map_width() - width).abs() >= 1.0 {
+                    app.set_mini_map_width(width);
+                    show_mini(&state.borrow(), &app);
+                }
+            }
+        });
+        app.on_map_centre_asked({
+            let (state, app_weak) = (state.clone(), app.as_weak());
+            move || {
+                LIVE.with(|l| l.borrow_mut().centre = true);
+                // Open already: no showing to wait for.
+                if let Some(app) = app_weak.upgrade()
+                    && app.get_map_open()
+                {
+                    show_pins(&state.borrow(), &app);
+                }
+            }
+        });
+        app.on_map_unplaced_asked({
+            let state = state.clone();
+            let app_weak = app.as_weak();
+            move || {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                let text = state.borrow().views.filter.text.clone();
+                let text = if text.split_whitespace().any(|t| t == UNPLACED) {
+                    text
+                } else {
+                    format!("{} {UNPLACED}", text.trim()).trim().to_string()
+                };
+                crate::panel::cull::set_filter_text(&state, &app, text, true);
+            }
+        });
+        app.on_map_fit_asked(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            fit(&state.borrow(), &app);
+        });
+    }
+    {
+        let app_weak = app.as_weak();
+        app.on_map_consent_free(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            LIVE.with(|l| l.borrow_mut().kept.free = true);
+            Settings::change(|s| s.map.free = true);
+            app.set_map_consent_asked(false);
+            settings::apply(&app);
+            // METADATA's small map, from its placeholder.
+            if let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) {
+                show_mini(&state.borrow(), &app);
+            }
+        });
+    }
+    {
+        let app_weak = app.as_weak();
+        app.on_map_consent_offline(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            LIVE.with(|l| l.borrow_mut().declined = true);
+            app.set_map_consent_asked(false);
+        });
+    }
+    {
+        // A key of the user's own: Settings, at Map.
+        let app_weak = app.as_weak();
+        app.on_map_consent_own(move || {
+            if let Some(app) = app_weak.upgrade() {
+                app.set_map_consent_asked(false);
+                app.set_settings_category("Map".into());
+                app.invoke_settings_asked();
+            }
+        });
+    }
+}
+
+/// The card, when the module opens with no host agreed to and the user
+/// hasn't put it off in this run.
+fn ask_consent(app: &App) {
+    let ask = LIVE.with(|l| {
+        let l = l.borrow();
+        !l.kept.free && !l.declined
+    });
+    app.set_map_consent_asked(ask);
+}
+
+/// Runs `f` on the map, if there is one; a failure is logged.
+fn with_view(f: impl FnOnce(&MapView) -> greycard_map::Result<()>) {
+    LIVE.with(|l| {
+        if let Some(view) = &l.borrow().view
+            && let Err(e) = f(view)
+        {
+            tracing::warn!("map: {e}");
+        }
+    });
+}
+
+/// The map at the sheet's new size, made the first time.
+fn resized(app: &App, w: f32, h: f32) {
+    let ratio = app.window().scale_factor();
+    let (w, h) = (w.round().max(1.0) as u32, h.round().max(1.0) as u32);
+    let made = LIVE.with(|l| {
+        let mut l = l.borrow_mut();
+        if let Some(view) = &mut l.view {
+            if let Err(e) = view.resize(w, h, ratio) {
+                tracing::warn!("map: resize: {e}");
+            }
+            return false;
+        }
+        let Some(gpu) = l.gpu.clone() else {
+            return false;
+        };
+        let style = greycard_map::style::offline(&l.theme.palette());
+        let wake = waker(app);
+        match MapView::new(gpu, w, h, ratio, &style, &l.net, wake) {
+            Ok(view) => {
+                let opening = l
+                    .kept
+                    .camera
+                    .map_or(Camera::WORLD, |[lat, lon, zoom]| Camera { lat, lon, zoom });
+                if let Err(e) = view.jump(opening) {
+                    tracing::warn!("map: {e}");
+                }
+                l.view = Some(view);
+                l.styled = Some((View::Street, false, l.theme));
+                true
+            }
+            Err(e) => {
+                tracing::warn!("map: not made: {e}");
+                false
+            }
+        }
+    });
+    if made {
+        restyle(app);
+    }
+}
+
+/// What the map's wakes do: a pump on the window's thread.
+fn waker(app: &App) -> greycard_map::Wake {
+    let app_weak = app.as_weak();
+    Arc::new(move || {
+        let _ = app_weak.upgrade_in_event_loop(|app| pump(&app));
+    })
+}
+
+/// The newest frame the map finished, as the sheet's picture.
+fn pump(app: &App) {
+    let texture = LIVE.with(|l| {
+        let mut l = l.borrow_mut();
+        let view = l.view.as_mut()?;
+        match view.pump() {
+            Ok(t) => t,
+            Err(e) => {
+                tracing::warn!("map: {e}");
+                None
+            }
+        }
+    });
+    if let Some(texture) = texture {
+        match slint::Image::try_from(texture) {
+            Ok(image) => app.set_map_picture(image),
+            Err(e) => tracing::warn!("map: the frame was not taken: {e:?}"),
+        }
+    }
+}
+
+/// The window's theme by its name ("Light", or one of the dark ones):
+/// the map's styles drawn again to match.
+pub(crate) fn set_theme(app: &App, name: &str) {
+    let theme = if name == "Light" {
+        Theme::Light
+    } else {
+        Theme::Dark
+    };
+    let moved = LIVE.with(|l| std::mem::replace(&mut l.borrow_mut().theme, theme) != theme);
+    if moved {
+        restyle(app);
+        if let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) {
+            show_mini(&state.borrow(), app);
+        }
+    }
+}
+
+
+/// Online, and the provider chosen without its key: what the map says
+/// over the base it draws instead.
+fn key_note() -> Option<String> {
+    LIVE.with(|l| {
+        let l = l.borrow();
+        (l.net.online() && !l.key_ready).then(|| {
+            // Over the map: a provider chosen in Settings has no key kept
+            tr!(
+                "{name} needs your key: add it in Settings › Map",
+                name = l.provider.name
+            )
+        })
+    })
+}
+
+/// The style for the view chosen: the provider's while online, the
+/// base alone otherwise. A host's style loads on a thread of its own,
+/// and the pins go back on once it has.
+fn restyle(app: &App) {
+    let wanted = LIVE.with(|l| {
+        let l = l.borrow();
+        let view = view_of(&l.kept.view);
+        let online = l.net.online() && l.key_ready;
+        (l.styled != Some((view, online, l.theme))).then_some((view, online, l.theme))
+    });
+    let Some((view, online, theme)) = wanted else {
+        return;
+    };
+    let (style, credit, mix) = LIVE.with(|l| {
+        let l = l.borrow();
+        match online.then(|| l.provider.style(view, theme)).flatten() {
+            Some(style) => (style, l.provider.credits(view).join(" · "), l.provider.mix),
+            None => (
+                Style::Json(
+                    serde_json::from_str(&greycard_map::style::offline(&theme.palette()))
+                        .expect("the base is JSON"),
+                ),
+                String::new(),
+                true,
+            ),
+        }
+    });
+    let wants_key = key_note();
+    let app_weak = app.as_weak();
+    LIVE.with(|l| {
+        let mut l = l.borrow_mut();
+        let Some(map) = &l.view else {
+            return;
+        };
+        map.load_style(style, theme.palette(), mix, move |done| {
+            let _ = app_weak.upgrade_in_event_loop(move |app| {
+                match done {
+                    Ok(()) => {
+                        app.set_map_credit(credit.into());
+                        app.set_map_note(wants_key.unwrap_or_default().into());
+                    }
+                    Err(e) => {
+                        let e = greycard_map::redact(&e.to_string());
+                        tracing::warn!("map: the style did not load: {e}");
+                        // The map's tiles: a host could not be reached
+                        app.set_map_note(slint::format!(
+                            "{}",
+                            tr!("The map's tiles could not be loaded")
+                        ));
+                    }
+                }
+                // The style's frames source is new: the pins again.
+                let state = LIVE.with(|l| {
+                    let mut l = l.borrow_mut();
+                    l.pins_hash = None;
+                    l.state.upgrade()
+                });
+                if let Some(state) = state {
+                    show_pins(&state.borrow(), &app);
+                }
+            });
+        });
+        l.styled = Some((view, online, theme));
+    });
+}
+
+/// The index's positions for the files of the list, read again: at the
+/// list's build, and after a pass of the index's.
+pub(crate) fn refresh_positions(st: &State) {
+    let mut ids: Vec<i64> = st.views.index_ids.iter().flatten().copied().collect();
+    ids.sort_unstable();
+    ids.dedup();
+    let indexed = match &st.views.index_reader {
+        Some(lib) if !ids.is_empty() => lib.gps_of(&ids).unwrap_or_else(|e| {
+            tracing::warn!("map: positions: {e}");
+            HashMap::new()
+        }),
+        _ => HashMap::new(),
+    };
+    LIVE.with(|l| l.borrow_mut().indexed = indexed);
+}
+
+/// Whether cell `c`'s frame has a position, as far as is known: put on
+/// it by hand, else the camera's from the index or a read of the file.
+pub(crate) fn located(st: &State, c: usize) -> bool {
+    known_position(st, c).is_some()
+}
+
+/// Where cell `c`'s frame was taken, as far as is known without reading
+/// a file: put on it by hand, else the camera's from the index or a
+/// read the map already made.
+pub(crate) fn known_position(st: &State, c: usize) -> Option<Gps> {
+    let file = st.cells.get(c)?.file;
+    match st
+        .sidecars
+        .get(file)
+        .map_or(Position::Camera, |s| s.meta.position)
+    {
+        Position::Set(at) => Some(at),
+        Position::Removed => None,
+        Position::Camera => LIVE.with(|l| {
+            let l = l.borrow();
+            st.views
+                .index_ids
+                .get(file)
+                .copied()
+                .flatten()
+                .and_then(|id| l.indexed.get(&id).copied())
+                .or_else(|| l.read.get(st.files.get(file)?).copied().flatten())
+        }),
+    }
+}
+
+/// Every row's pin mark put out again, where it moved.
+pub(crate) fn show_located(st: &State, app: &App) {
+    let model = app.get_thumbs();
+    for (row, &c) in st.views.shown.iter().enumerate() {
+        let want = located(st, c);
+        if let Some(mut t) = model.row_data(row)
+            && t.located != want
+        {
+            t.located = want;
+            model.set_row_data(row, t);
+        }
+    }
+}
+
+/// The rows' pins: every row of the list whose file has a position, its
+/// id the row, chosen as the row is. Files neither in the index nor
+/// read yet are sent to be read, and come in a later call.
+fn pins(st: &State, app: &App) -> Vec<Pin> {
+    placed(st, app).0
+}
+
+/// [`pins`], and for each row of the list whether it is known to have
+/// no position (a file still being read is not).
+fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
+    let mut unplaced = vec![false; st.views.shown.len()];
+    let files: Vec<(usize, usize)> = st
+        .views
+        .shown
+        .iter()
+        .enumerate()
+        .filter_map(|(row, &c)| Some((row, st.cells.get(c)?.file)))
+        .collect();
+    let id_of = |file: usize| st.views.index_ids.get(file).copied().flatten();
+    let indexed: HashMap<i64, Gps> = match &st.views.index_reader {
+        Some(lib) => {
+            let mut ids: Vec<i64> = files.iter().filter_map(|&(_, f)| id_of(f)).collect();
+            ids.sort_unstable();
+            ids.dedup();
+            lib.gps_of(&ids).unwrap_or_else(|e| {
+                tracing::warn!("map: positions: {e}");
+                HashMap::new()
+            })
+        }
+        None => HashMap::new(),
+    };
+    let chosen = chosen_frames(st);
+    let mut unread = Vec::new();
+    let pins: Vec<Pin> = LIVE.with(|l| {
+        let l = l.borrow();
+        files
+            .iter()
+            .filter_map(|&(row, file)| {
+                // The sidecar in hand has the last word: a position set
+                // or removed by hand there, before the index has it.
+                let hand = st
+                    .sidecars
+                    .get(file)
+                    .map_or(Position::Camera, |s| s.meta.position);
+                let at = match (
+                    hand,
+                    id_of(file).filter(|_| st.views.index_reader.is_some()),
+                ) {
+                    (Position::Set(at), _) => Some(at),
+                    (Position::Removed, _) => None,
+                    (Position::Camera, Some(id)) => indexed.get(&id).copied(),
+                    (Position::Camera, None) => {
+                        let path = st.files.get(file)?;
+                        match l.read.get(path) {
+                            Some(at) => *at,
+                            None => {
+                                unread.push(path.clone());
+                                return None;
+                            }
+                        }
+                    }
+                };
+                let Some(at) = at else {
+                    unplaced[row] = true;
+                    return None;
+                };
+                Some(Pin {
+                    id: row as i64,
+                    at,
+                    selected: chosen.binary_search(&st.views.shown[row]).is_ok(),
+                })
+            })
+            .collect()
+    });
+    if !unread.is_empty() {
+        read_later(app, unread);
+    }
+    let lifted = LIVE.with(|l| l.borrow().lifted);
+    let pins: Vec<Pin> = pins.into_iter().filter(|p| Some(p.id) != lifted).collect();
+    (pins, unplaced)
+}
+
+/// The position read from the file at `path` for the map, when the
+/// map has read it: for a file the index has no row for yet.
+pub(crate) fn read_position(path: &std::path::Path) -> Option<Gps> {
+    LIVE.with(|l| l.borrow().read.get(path).copied().flatten())
+}
+
+/// Reads `paths`' positions on a thread of its own, then shows the pins
+/// again. One read at a time; what a later call finds unread waits for
+/// the next.
+fn read_later(app: &App, mut paths: Vec<PathBuf>) {
+    if LIVE.with(|l| std::mem::replace(&mut l.borrow_mut().reading, true)) {
+        return;
+    }
+    paths.sort();
+    paths.dedup();
+    let app_weak = app.as_weak();
+    std::thread::spawn(move || {
+        let read: Vec<(PathBuf, Option<Gps>)> = paths
+            .into_iter()
+            .map(|p| {
+                let at = greycard_library::gps_of_path(&p);
+                (p, at)
+            })
+            .collect();
+        let _ = app_weak.upgrade_in_event_loop(move |app| {
+            let state = LIVE.with(|l| {
+                let mut l = l.borrow_mut();
+                l.reading = false;
+                l.read.extend(read);
+                l.state.upgrade()
+            });
+            // The rows' GPS too, which read these when the index
+            // has not.
+            if let Some(state) = state {
+                crate::panel::words::show_frame_words(&state.borrow(), &app);
+                show_located(&state.borrow(), &app);
+            }
+        });
+    });
+}
+
+fn hash_of(pins: &[Pin]) -> u64 {
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    for p in pins {
+        (p.id, p.at.lat.to_bits(), p.at.lon.to_bits(), p.selected).hash(&mut h);
+    }
+    h.finish()
+}
+
+/// The list's pins on the map, while it is shown: after the list or the
+/// selection changes. The first time there are pins, the map is fitted
+/// to them.
+pub(crate) fn show_pins(st: &State, app: &App) {
+    if !app.get_map_open() || LIVE.with(|l| l.borrow().view.is_none()) {
+        return;
+    }
+    let (pins, unplaced) = placed(st, app);
+    let count = unplaced.iter().filter(|&&u| u).count() as i32;
+    if app.get_map_unplaced_count() != count {
+        app.set_map_unplaced_count(count);
+    }
+    let now = app.get_map_unplaced();
+    if now.row_count() != unplaced.len() || now.iter().zip(&unplaced).any(|(a, &b)| a != b) {
+        app.set_map_unplaced(slint::ModelRc::new(slint::VecModel::from(unplaced)));
+    }
+    let hash = hash_of(&pins);
+    let fit_now = LIVE.with(|l| {
+        let mut l = l.borrow_mut();
+        if l.pins_hash == Some(hash) {
+            return false;
+        }
+        l.pins_hash = Some(hash);
+        if let Some(view) = &l.view
+            && let Err(e) = view.set_pins(&pins)
+        {
+            tracing::warn!("map: pins: {e}");
+        }
+        let first = !l.fitted && !pins.is_empty();
+        l.fitted |= first;
+        // Where the last run left the map, while it shows any of these.
+        first
+            && !(l.kept.camera.is_some() && l.view.as_ref().is_some_and(|v| any_in_view(v, &pins)))
+    });
+    let reading = LIVE.with(|l| l.borrow().reading);
+    app.set_map_note(match key_note() {
+        Some(note) => note.into(),
+        None if pins.is_empty() && !st.views.shown.is_empty() && !reading => {
+            // Over the map: no photo in the folder or collection has a position
+            tr!("None of these photos has a position").into()
+        }
+        None => "".into(),
+    });
+    // Show on map: the chosen frames' pins in view, in place of the
+    // first fit to them all. None of them placed: the map as it was,
+    // the frames chosen for a drag from the strip.
+    // Positions still being read wait for them.
+    if LIVE.with(|l| l.borrow().centre) {
+        let chosen: Vec<_> = pins.iter().filter(|p| p.selected).map(|p| p.at).collect();
+        if !chosen.is_empty() || !reading {
+            LIVE.with(|l| l.borrow_mut().centre = false);
+        }
+        if !chosen.is_empty() {
+            fit_to(&chosen);
+            return;
+        }
+    }
+    if fit_now {
+        fit(st, app);
+    }
+}
+
+/// Whether any of `pins` is drawn inside `view`.
+fn any_in_view(view: &MapView, pins: &[Pin]) -> bool {
+    let (w, h) = view.size();
+    pins.iter().any(|p| {
+        view.point_of(p.at).is_ok_and(|(x, y)| {
+            (0.0..f64::from(w)).contains(&x) && (0.0..f64::from(h)).contains(&y)
+        })
+    })
+}
+
+/// Where the map looks now, kept for the next run.
+fn keep_camera() {
+    let camera = LIVE.with(|l| l.borrow().view.as_ref().and_then(|v| v.camera().ok()));
+    let Some(c) = camera else {
+        return;
+    };
+    let kept = Some([c.lat, c.lon, c.zoom]);
+    LIVE.with(|l| l.borrow_mut().kept.camera = kept);
+    Settings::change(|s| s.map.camera = kept);
+}
+
+/// Every pin in view.
+fn fit(st: &State, app: &App) {
+    let points: Vec<_> = pins(st, app).iter().map(|p| p.at).collect();
+    fit_to(&points);
+}
+
+/// `points` in view.
+fn fit_to(points: &[Gps]) {
+    let (w, h) = LIVE.with(|l| l.borrow().view.as_ref().map_or((0, 0), MapView::size));
+    if let Some(camera) = Camera::fitting(points, f64::from(w), f64::from(h), FIT_PAD, FIT_MOST) {
+        with_view(|v| v.jump(camera));
+    }
+}
+
+/// `rows` chosen, the first of them open; `adding` to the chosen ones
+/// already, as Ctrl or Shift has a click.
+fn choose_rows(state: &Rc<Shared>, app: &App, rows: &[i64], adding: bool) {
+    let Some(&first) = rows.first() else {
+        return;
+    };
+    if !adding {
+        app.invoke_frame_clicked(first as i32, false, false);
+    }
+    let mut st = state.borrow_mut();
+    let mut cells: Vec<usize> = rows
+        .iter()
+        .filter_map(|&r| st.views.shown.get(r as usize).copied())
+        .collect();
+    if adding {
+        cells.extend(chosen_frames(&st));
+    }
+    cells.sort_unstable();
+    cells.dedup();
+    st.views.picked = cells;
+    show_set(&mut st, app);
+}
+
+/// A lasso drawn on the map, `x`, `y` its newest point: begun (0),
+/// drawn on (1), or closed (2), when every pin inside it is chosen.
+fn lassoed(state: &Rc<Shared>, app: &App, x: f64, y: f64, phase: i32, adding: bool) {
+    let points = LIVE.with(|l| {
+        let mut l = l.borrow_mut();
+        if phase == 0 {
+            l.lasso.clear();
+        }
+        l.lasso.push((x, y));
+        if phase == 2 {
+            std::mem::take(&mut l.lasso)
+        } else {
+            l.lasso.clone()
+        }
+    });
+    if phase != 2 {
+        let mut path = String::new();
+        for (i, (x, y)) in points.iter().enumerate() {
+            path.push_str(&format!(
+                "{} {x:.1} {y:.1} ",
+                if i == 0 { 'M' } else { 'L' }
+            ));
+        }
+        if points.len() > 2 {
+            path.push('Z');
+        }
+        app.set_map_lasso_path(path.into());
+        return;
+    }
+    app.set_map_lasso_path("".into());
+    let caught: Vec<i64> = {
+        let st = state.borrow();
+        let pins = pins(&st, app);
+        LIVE.with(|l| {
+            let l = l.borrow();
+            let Some(view) = &l.view else {
+                return Vec::new();
+            };
+            pins.iter()
+                .filter(|p| {
+                    view.point_of(p.at)
+                        .is_ok_and(|at| greycard_map::inside(&points, at))
+                })
+                .map(|p| p.id)
+                .collect()
+        })
+    };
+    if !caught.is_empty() {
+        choose_rows(state, app, &caught, adding);
+    }
+}
+
+/// A click on the map: a pin's row clicked as the grid's would be, a
+/// cluster's rows chosen with the first of them open, the bare map the
+/// set let go of.
+fn clicked(state: &Rc<Shared>, app: &App, x: f64, y: f64, ctrl: bool, shift: bool) {
+    let hit = LIVE.with(|l| l.borrow().view.as_ref().map(|v| v.hit(x, y)));
+    match hit {
+        Some(Ok(Hit::Pin(row))) => app.invoke_frame_clicked(row as i32, ctrl, shift),
+        Some(Ok(Hit::Cluster(rows))) => choose_rows(state, app, &rows, ctrl || shift),
+        // The bare map: a set back to the frame on screen, as Escape
+        // has it over the grid.
+        Some(Ok(Hit::Nothing)) => {
+            if !ctrl && !shift && app.get_set_count() > 1 {
+                app.invoke_set_collapsed();
+            }
+        }
+        None => {}
+        Some(Err(e)) => tracing::warn!("map: hit: {e}"),
+    }
+}
+
+#[cfg(test)]
+mod theme_tests {
+    use super::*;
+    use greycard_map::style::Palette;
+
+    #[test]
+    fn the_map_follows_the_window_s_theme() {
+        let app = crate::testing::window(1);
+        let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+        set_theme(&app, "Light");
+        assert_eq!(LIVE.with(|l| l.borrow().theme), Theme::Light);
+        assert_eq!(
+            LIVE.with(|l| l.borrow().theme.palette()).ground,
+            Palette::LIGHT.ground
+        );
+        set_theme(&app, "Lambda");
+        assert_eq!(LIVE.with(|l| l.borrow().theme), Theme::Dark);
+    }
+}

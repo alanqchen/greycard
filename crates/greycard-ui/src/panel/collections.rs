@@ -410,6 +410,9 @@ pub(crate) fn members_changed(st: &mut State, app: &App) {
 /// added, moved, brought back or rewrote rows, which is when a row of a
 /// member's hash can have come or gone.
 pub(crate) fn report_landed(st: &mut State, app: &App, report: &greycard_library::Report) {
+    // The pin marks too: a pass may have read positions in.
+    crate::panel::map::refresh_positions(st);
+    crate::panel::map::show_located(st, app);
     if report.added + report.moved + report.returned + report.missing > 0
         || !report.rehashed.is_empty()
     {

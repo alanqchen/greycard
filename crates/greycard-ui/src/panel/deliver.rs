@@ -190,6 +190,7 @@ pub(crate) fn read_sheet(app: &App) -> Sheet {
         border: app.get_export_border(),
         border_width: app.get_export_border_width(),
         border_color: app.get_export_border_color().into(),
+        remove_location: app.get_export_remove_location(),
     }
 }
 
@@ -206,6 +207,7 @@ pub(crate) fn show_sheet(app: &App, s: &Sheet) {
     app.set_export_subfolder(s.subfolder.as_str().into());
     app.set_export_name(s.name.as_str().into());
     app.set_export_metadata(s.metadata.as_str().into());
+    app.set_export_remove_location(s.remove_location);
     app.set_export_mark(s.mark.as_str().into());
     app.set_export_mark_text(s.mark_text.as_str().into());
     app.set_export_mark_image(s.mark_image.as_str().into());
@@ -2295,6 +2297,18 @@ fn said_of(st: &State, source: &Path) -> greycard_render::export::Rights {
     }
 }
 
+/// The position of the file at `source`, as an export carries it, from
+/// the meta as [`time_shift_of`] takes it.
+fn position_of(st: &State, source: &Path) -> greycard_edit::meta::Position {
+    match st.file_by_path(source) {
+        Some(f) => st.sidecars[f].meta.position,
+        None => greycard_edit::Sidecar::load_as_file(source)
+            .ok()
+            .flatten()
+            .map_or_else(Default::default, |s| s.meta.position),
+    }
+}
+
 /// The version cell `c` is, as an export names it: none for the file's
 /// own.
 pub(crate) fn frame_version(st: &State, c: usize) -> Option<queue::Version> {
@@ -2516,6 +2530,7 @@ pub(crate) fn start_set(
             |((source, edit, turn, seed_blend, version), (out, moved_from))| queue::Frame {
                 time_shift: time_shift_of(st, &source),
                 said: Box::new(said_of(st, &source)),
+                position: position_of(st, &source),
                 source,
                 edit,
                 version,

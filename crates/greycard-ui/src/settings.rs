@@ -300,6 +300,9 @@ pub(crate) struct Settings {
     /// GitHub and what it found, and a release the pane was told not
     /// to offer. Written as each changes, not gathered at the close.
     pub(crate) update: crate::update::Kept,
+    /// The Map module's: whether the free tiles are agreed to, and the
+    /// view last shown (§759).
+    pub(crate) map: crate::panel::map::Kept,
     /// The groups the camera match's sheet was left with unchecked,
     /// by the scope it was opened on, the most recent scope first.
     /// Written as a box is ticked. A group not named here, seen for
@@ -385,8 +388,15 @@ pub(crate) struct Settings {
 
 /// The Settings sheet's categories, top to bottom, by the names the
 /// sheet shows.
-pub(crate) const CATEGORIES: [&str; 6] =
-    ["Interface", "Library", "Editing", "Models", "Keys", "About"];
+pub(crate) const CATEGORIES: [&str; 7] = [
+    "Interface",
+    "Library",
+    "Editing",
+    "Models",
+    "Map",
+    "Keys",
+    "About",
+];
 
 /// The category `name` names, or the first for a name that is none.
 pub(crate) fn category_named(name: &str) -> &'static str {
@@ -930,6 +940,7 @@ impl Default for Settings {
             filter: crate::filter::Saved::default(),
             sort: crate::sort::Kept::default(),
             update: crate::update::Kept::default(),
+            map: crate::panel::map::Kept::default(),
             match_unchecked: Vec::new(),
             sync_shift: SyncShift::default(),
             crop_start: "Original".into(),
@@ -1470,6 +1481,7 @@ mod tests {
             border: true,
             border_width: 2.5,
             border_color: "Match".into(),
+            remove_location: false,
         };
         let mine = Settings {
             shared: Shared {
@@ -1596,6 +1608,14 @@ mod tests {
                 tag: "v0.1.4".into(),
                 url: "https://github.com/jessolmstead/greycard/releases/tag/v0.1.4".into(),
                 dismissed: "v0.1.3".into(),
+            },
+            map: crate::panel::map::Kept {
+                free: true,
+                view: "hybrid".into(),
+                locked: true,
+                provider: "maptiler".into(),
+                camera: Some([47.6, -122.3, 11.5]),
+                cache_mb: 256,
             },
             match_unchecked: vec![MatchChoice {
                 scope: "/home/x/Pictures/shoot".into(),

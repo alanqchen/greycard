@@ -11,6 +11,7 @@
 //! camera:"R6"  lens:RF  iso>=3200  focal<=35  aperture:1.8  shutter<1/60
 //! date:2026-09  rating>=3  flag:pick  label!=red  keyword:wedding
 //! name:IMG_00  folder:/shoots/skye  missing:yes  kind:raw  focus>0.6
+//! has:versions  has:gps
 //! ```
 //!
 //! `:` on a text field is a case-insensitive substring, `=` the
@@ -25,7 +26,8 @@
 //! operator compares that much of the file's own date, so
 //! `date<=2026-09` is everything through September. A flag is
 //! `pick`, `reject` or `none`, a label one of Lightroom's five or
-//! `none`, `missing` is `yes` or `no`, and a kind is `raw` or a
+//! `none`, `missing` is `yes` or `no`, `has` is `versions` or `gps` (a
+//! position, the camera's), and a kind is `raw` or a
 //! picture's format, `jpeg`, `png` or `tiff` ([`kind_of`]). `!=` on
 //! any field leaves out a file that does not say: a JPEG with no EXIF
 //! is not "not ISO 100", it is unknown.
@@ -93,6 +95,9 @@ pub enum Term {
     /// Whether the file's sidecar keeps versions beside its own
     /// (`has:versions`).
     HasVersions(bool),
+    /// Whether the file has a position (`has:gps`): for now, the one
+    /// its camera's GPS wrote.
+    HasGps(bool),
     /// Whether the file is of this kind ([`kind_of`]), or with `is`
     /// false of another one.
     Kind {
@@ -137,13 +142,16 @@ pub enum Facet {
     Focal,
     Date,
     Keyword,
+    /// Whether the file has a position: `yes` or `no`, a value every
+    /// file has, as the kind.
+    Location,
 }
 
 impl Facet {
     /// Every facet, in the order the bar shows their rows. A place in
     /// it is a code on the window and nothing kept: the settings keep
     /// a facet by its field.
-    pub const ALL: [Facet; 8] = [
+    pub const ALL: [Facet; 9] = [
         Facet::Camera,
         Facet::Lens,
         Facet::Kind,
@@ -152,6 +160,7 @@ impl Facet {
         Facet::Focal,
         Facet::Date,
         Facet::Keyword,
+        Facet::Location,
     ];
 
     /// The field the filter language calls it.
@@ -165,6 +174,7 @@ impl Facet {
             Facet::Focal => "focal",
             Facet::Date => "date",
             Facet::Keyword => "keyword",
+            Facet::Location => "location",
         }
     }
 
@@ -180,6 +190,7 @@ impl Facet {
             "focal" | "mm" => Facet::Focal,
             "date" | "taken" => Facet::Date,
             "keyword" | "keywords" | "kw" => Facet::Keyword,
+            "location" | "gps" | "position" => Facet::Location,
             _ => return None,
         })
     }
@@ -198,6 +209,9 @@ impl Facet {
             Facet::Focal => "round(files.focal, 1)",
             Facet::Date => "substr(files.taken_at, 1, 10)",
             Facet::Keyword => "ulower(k.word)",
+            Facet::Location => {
+                "CASE WHEN files.pos_lat IS NULL OR files.pos_lon IS NULL THEN 'no' ELSE 'yes' END"
+            }
         }
     }
 
@@ -650,7 +664,10 @@ fn parse_term(token: &str) -> Result<Term, ParseError> {
             let is = yes_or_not(op, name, &err)?;
             match value.to_ascii_lowercase().as_str() {
                 "versions" | "version" => Ok(Term::HasVersions(is)),
-                _ => Err(err(format!("has is has:versions, not {value:?}"))),
+                "gps" | "position" | "location" => Ok(Term::HasGps(is)),
+                _ => Err(err(format!(
+                    "has is has:versions or has:gps, not {value:?}"
+                ))),
             }
         }
         "kind" => {
@@ -979,6 +996,12 @@ impl Term {
                 "{}EXISTS (SELECT 1 FROM versions WHERE versions.file = files.id)",
                 if *yes { "" } else { "NOT " }
             ),
+            Term::HasGps(yes) => if *yes {
+                "(files.pos_lat IS NOT NULL AND files.pos_lon IS NOT NULL)"
+            } else {
+                "(files.pos_lat IS NULL OR files.pos_lon IS NULL)"
+            }
+            .to_string(),
             // A file of no kind is NULL, and passes neither way, as
             // `on_meta` has it.
             Term::Kind { is, kind } => {
@@ -1421,6 +1444,8 @@ mod tests {
         assert_eq!(one("missing!=yes"), Term::Missing(false));
         assert_eq!(one("has:versions"), Term::HasVersions(true));
         assert_eq!(one("has!=versions"), Term::HasVersions(false));
+        assert_eq!(one("has:gps"), Term::HasGps(true));
+        assert_eq!(one("has!=location"), Term::HasGps(false));
         assert!(Filter::parse("missing:no").unwrap().mentions_missing());
         assert!(!Filter::parse("flag:pick").unwrap().mentions_missing());
         assert!(refused("flag:maybe").contains("pick, reject or none"));
@@ -1464,6 +1489,14 @@ mod tests {
             ("label!=red", "files.label <> ?"),
             ("missing:yes", "files.missing_since IS NOT NULL"),
             ("missing:no", "files.missing_since IS NULL"),
+            (
+                "has:gps",
+                "(files.pos_lat IS NOT NULL AND files.pos_lon IS NOT NULL)",
+            ),
+            (
+                "has!=gps",
+                "(files.pos_lat IS NULL OR files.pos_lon IS NULL)",
+            ),
             (
                 "keyword:wedding",
                 "EXISTS (SELECT 1 FROM keywords k WHERE k.file = files.id AND ulower(k.word) LIKE ? ESCAPE '\\')",
