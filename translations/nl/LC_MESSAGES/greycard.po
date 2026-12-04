@@ -5006,6 +5006,11 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
+msgid "Map: remove the selected photos' locations"
+msgstr "De geselecteerde foto's aan een verzameling toevoegen of eruit halen"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
 msgid "Toggle photo info and metadata"
 msgstr "De foto tonen zoals hij was, en terug"
 

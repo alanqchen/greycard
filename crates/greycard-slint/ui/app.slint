@@ -989,6 +989,9 @@ export component App inherits Window {
     callback map-unplaced-asked();
     /// The pins' lock and a pin's drag, as `MapSheet` has them.
     in property <bool> map-locked;
+    /// Whether any chosen photo has a pin on the map, for the button
+    /// that takes their positions off.
+    in property <bool> map-chosen-placed;
     callback map-lock-toggled();
     pure callback map-pin-at(length, length) -> int;
     callback map-pin-dragged(int, length, length, int);
@@ -4497,6 +4500,13 @@ export component App inherits Window {
                 }
                 return EventResult.accept;
             }
+            // On the map, Delete takes the chosen photos' positions off,
+            // never the files.
+            if ((chord == "Delete" || chord == "Backspace") && !repeat && !root.sheet-open()
+                && root.workspace == "map") {
+                root.position-removed();
+                return EventResult.accept;
+            }
             if ((chord == "Delete" || chord == "Backspace") && !repeat && !root.sheet-open()) {
                 root.delete-asked("selection");
                 return EventResult.accept;
@@ -6761,6 +6771,8 @@ export component App inherits Window {
         unplaced-count: root.map-unplaced-count;
         locked: root.map-locked;
         lock-toggled => { root.map-lock-toggled(); keys.focus(); }
+        chosen-placed: root.map-chosen-placed;
+        unplace-asked => { root.position-removed(); keys.focus(); }
         pin-at(x, y) => { return root.map-pin-at(x, y); }
         pin-dragged(r, x, y, phase) => { root.map-pin-dragged(r, x, y, phase); }
         pin-dragging <=> root.map-pin-dragging;

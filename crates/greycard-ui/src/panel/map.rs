@@ -759,6 +759,10 @@ pub(crate) fn show_pins(st: &State, app: &App) {
         return;
     }
     let (pins, unplaced) = placed(st, app);
+    let chosen_placed = pins.iter().any(|p| p.selected);
+    if app.get_map_chosen_placed() != chosen_placed {
+        app.set_map_chosen_placed(chosen_placed);
+    }
     let count = unplaced.iter().filter(|&&u| u).count() as i32;
     if app.get_map_unplaced_count() != count {
         app.set_map_unplaced_count(count);

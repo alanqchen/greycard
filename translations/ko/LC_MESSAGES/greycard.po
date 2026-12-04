@@ -4945,6 +4945,11 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
+msgid "Map: remove the selected photos' locations"
+msgstr "선택한 사진을 컬렉션에 추가하거나 빼기"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
 msgid "Toggle photo info and metadata"
 msgstr "편집 전 사진 표시, 다시 누르면 돌아가기"
 

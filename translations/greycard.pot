@@ -4764,6 +4764,10 @@ msgid "Map: lock or unlock the pins"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
+msgid "Map: remove the selected photos' locations"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
 msgid "Toggle photo info and metadata"
 msgstr ""
 

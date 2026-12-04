@@ -33,6 +33,10 @@ export component MapSheet inherits Rectangle {
     /// map's drag, never the pin's (Ctrl+K).
     in property <bool> locked;
     callback lock-toggled();
+    /// Whether any chosen photo is on the map, and the button that
+    /// takes the chosen photos' positions off (Delete).
+    in property <bool> chosen-placed;
+    callback unplace-asked();
     /// The row whose pin is drawn at a point, -1 for none: a press
     /// there drags the pin while the pins are not locked.
     pure callback pin-at(length, length) -> int;
@@ -270,7 +274,7 @@ export component MapSheet inherits Rectangle {
     // of the credit under it.
     Rectangle {
         width: Theme.control-height-sm + 2 * Theme.space-1;
-        height: 5 * Theme.control-height-sm + 2 * Theme.space-1;
+        height: 6 * Theme.control-height-sm + 2 * Theme.space-1;
         x: parent.width - self.width - Theme.space-3;
         y: parent.height - self.height - Theme.space-3 - 20px;
         border-radius: Theme.radius-md;
@@ -303,6 +307,13 @@ export component MapSheet inherits Rectangle {
                 label: root.lasso ? @tr("Stop choosing with the lasso") : @tr("Choose with a lasso");
                 quiet: !root.lasso;
                 clicked => { root.lasso = !root.lasso; }
+            }
+            IconButton {
+                icon: @image-url("../icons/map-pin-off.svg");
+                // The map: take the position off the chosen photos (Delete)
+                label: @tr("Remove location");
+                enabled: root.chosen-placed;
+                clicked => { root.unplace-asked(); }
             }
             IconButton {
                 icon: root.locked ? @image-url("../icons/lock.svg") : @image-url("../icons/lock-open.svg");

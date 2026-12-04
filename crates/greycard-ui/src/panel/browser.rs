@@ -3830,7 +3830,12 @@ fn meta_on(
             crate::toast::Kind::Warning,
         )
     };
-    if crate::panel::cull::cull_mode(&st) {
+    // A position put on or taken off shows on the map and the
+    // thumbnails' marks; a word says nothing more, unless the filter
+    // hid the frames.
+    let quiet = matches!(settled, greycard_edit::meta::Change::Position(_)) && hidden.is_empty();
+    if quiet {
+    } else if crate::panel::cull::cull_mode(&st) {
         say_notice(&mut st, app, word);
     } else {
         crate::toast::push(&mut st, app, toast_slot, toast_kind, word);
