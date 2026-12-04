@@ -57,9 +57,8 @@ const MARGIN: i32 = 16;
 // The step between tiles, their interior's side.
 const STEP: i32 = TS - 2 * MARGIN;
 const CELLS: u32 = u32(TS * TS);
-// The planes a tile, seven to a binding (the host's checked against
-// these by a unit test).
-const PLANES: u32 = 27u;
+// Planes per tile and maximum planes per binding (validated by unit tests).
+const PLANES: u32 = 24u;
 const PER_BINDING: u32 = 7u;
 
 const V1: i32 = 160;
@@ -90,8 +89,13 @@ const GAUSS_GRAD: array<f32, 6> = array<f32, 6>(
 const GAUSS_EVEN: array<f32, 2> = array<f32, 2>(0.13719494, 0.05640253);
 const G_QUINC: array<f32, 4> = array<f32, 4>(0.169917, 0.108947, 0.069855, 0.0287182);
 
-// The planes, seven to a binding.
+// Plane indices: `p / PER_BINDING` selects the storage buffer (`s0`..`s3`) and
+// `p % PER_BINDING` selects the slot within it. `choose` accesses `CFA`/`VCD`/
+// `HCD` directly in `s0` and `VCDALT`/`HCDALT` in `s1`. Planes keep their
+// original binding assignments (`HELD = [7, 7, 5, 5]`) so compiler load/store
+// alias analysis and floating-point rounding stay bit-identical.
 const CFA: u32 = 0u;
+// Interpolated green at red/blue sites (green sites read directly from `CFA`).
 const GREEN: u32 = 1u;
 const DELHVSQSUM: u32 = 2u;
 const DIRWTS0: u32 = 3u;
@@ -100,24 +104,21 @@ const VCD: u32 = 5u;
 const HCD: u32 = 6u;
 const VCDALT: u32 = 7u;
 const HCDALT: u32 = 8u;
-const CDDIFFSQ: u32 = 9u;
-const HVWT: u32 = 10u;
-const DGRB0: u32 = 11u;
-const DGRB1: u32 = 12u;
-const DGINTV: u32 = 13u;
-const DGINTH: u32 = 14u;
-const DGRB2H: u32 = 15u;
-const DGRB2V: u32 = 16u;
-const DELP: u32 = 17u;
-const DELM: u32 = 18u;
-const DGRBSQ1P: u32 = 19u;
-const DGRBSQ1M: u32 = 20u;
-const RBM: u32 = 21u;
-const RBP: u32 = 22u;
-const PMWT: u32 = 23u;
-const RBINT: u32 = 24u;
-const NYQUIST: u32 = 25u;
-const NYQUIST2: u32 = 26u;
+const HVWT: u32 = 9u;
+const DGRB0: u32 = 10u;
+const DGRB1: u32 = 11u;
+const DGINTV: u32 = 12u;
+const DGINTH: u32 = 13u;
+const DGRB2H: u32 = 14u;
+const DGRB2V: u32 = 15u;
+const DGRBSQ1P: u32 = 16u;
+const DGRBSQ1M: u32 = 17u;
+const RBM: u32 = 18u;
+const RBP: u32 = 21u;
+const PMWT: u32 = 22u;
+const RBINT: u32 = 23u;
+const NYQUIST: u32 = 24u;
+const NYQUIST2: u32 = 25u;
 
 // The tile in hand: its index in the batch, its origin in the picture
 // (margin included), and its extent (shorter at the far edges).
@@ -227,11 +228,16 @@ fn s(o: i32) -> f32 {
 }
 
 // Zeroes plane `p` at the current cell when skipped by its first writer pass.
-// Because tile buffers are reused across batches and later passes read border
-// or skipped cells expecting the CPU scratch's initial zero, each plane's first
-// writer clears untouched cells instead of zeroing all planes up front in `init`.
+// Keeping uniform zeroing across skipped cells avoids divergent partial writes
+// on half-populated planes (skipping zeroing slowed pass 7 on M1 Pro).
 fn clear(p: u32) {
     st(p, i, 0.0);
+}
+
+// Optimization barrier preserving exact float operation order against fast-math
+// reassociation (`P.size.x >> 31` is always 0 at runtime).
+fn pinned(v: f32) -> f32 {
+    return bitcast<f32>(bitcast<u32>(v) ^ (P.size.x >> 31u));
 }
 
 fn sq(x: f32) -> f32 {
@@ -274,9 +280,10 @@ fn in_box(box: vec4<i32>) -> bool {
     return rr >= box.x && rr < box.y && cc >= box.z && cc < box.w;
 }
 
-// Loads the tile with reflected margins, zeroes out-of-bounds cells, clears the
-// Nyquist bounding box, and zeroes only the planes first written by walk passes.
-// All other planes are cleared lazily by their first writer pass via `clear`.
+// Loads the tile with reflected margins, zeroes out-of-bounds cells, and clears
+// the Nyquist bounding box. Only `CFA` is written here: green sites read their
+// green directly from `CFA`, and every reader of `GREEN`/`DGRB0`/`RBINT` stays
+// within the region written by earlier walk passes.
 @compute @workgroup_size(16, 16)
 fn init(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
@@ -296,9 +303,6 @@ fn init(@builtin(global_invocation_id) id: vec3<u32>) {
         v = textureLoad(mosaic, vec2<i32>(x, y), 0).x;
     }
     st(CFA, i, v);
-    st(GREEN, i, v);
-    st(DGRB0, i, 0.0);
-    st(RBINT, i, 0.0);
 }
 
 // Pass 1: horizontal and vertical gradients.
@@ -396,12 +400,6 @@ fn differences(@builtin(global_invocation_id) id: vec3<u32>) {
     st(HCDALT, i, hcdalt);
     st(DGINTV, i, min(sq(guha - gdha), sq(guar - gdar)));
     st(DGINTH, i, min(sq(glha - grha), sq(glar - grar)));
-}
-
-// Optimization barrier preserving exact float operation order against fast-math
-// reassociation (`P.size.x >> 31` is always 0 at runtime).
-fn pinned(v: f32) -> f32 {
-    return bitcast<f32>(bitcast<u32>(v) ^ (P.size.x >> 31u));
 }
 
 // Clamps the chosen color difference `cd_in` in saturated regions along one
@@ -546,20 +544,17 @@ fn walk(cd: u32, alt: u32, cfa: u32, step: u32, n: i32) {
     }
 }
 
-// The end of pass 3: the squared disagreement at red and blue sites.
-@compute @workgroup_size(16, 16)
-fn disagreement(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !enter(id) {
-        return;
-    }
-    if !inside(4) || is_green() {
-        clear(CDDIFFSQ);
-        return;
-    }
-    st(CDDIFFSQ, i, sq(ld(VCD, i) - ld(HCD, i)));
+// Squared disagreement between vertical and horizontal color differences at
+// offset `o`, pinned to match the standalone `disagreement` pass.
+fn cddiffsq(o: i32) -> f32 {
+    let d = b(VCD, o) - b(HCD, o);
+    return pinned(d * d);
 }
 
-// Pass 4: vertical/horizontal weight at red and blue sites.
+// Passes 4 and 5 fused at red/blue sites: computes the vertical/horizontal
+// weight (`HVWT`) and runs the Nyquist texture test (`NYQUIST` + tile bounding
+// box), computing squared color-difference disagreements on the fly instead of
+// storing an intermediate `CDDIFFSQ` plane.
 @compute @workgroup_size(16, 16)
 fn weights(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
@@ -567,6 +562,7 @@ fn weights(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     if !inside(6) || is_green() {
         clear(HVWT);
+        clear(NYQUIST);
         return;
     }
     let uave = b(VCD, 0) + b(VCD, -V1) + b(VCD, -V2) + b(VCD, -V3);
@@ -604,23 +600,24 @@ fn weights(@builtin(global_invocation_id) id: vec3<u32>) {
         hvwt = varwt;
     }
     st(HVWT, i, hvwt);
-}
 
-// Pass 5: the Nyquist texture test at red and blue sites, and the box
-// of the marked sites.
-@compute @workgroup_size(16, 16)
-fn nyquist_test(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !enter(id) {
-        return;
-    }
-    if !inside(6) || is_green() {
-        clear(NYQUIST);
-        return;
-    }
-    let test = GAUSS_ODD[0] * b(CDDIFFSQ, 0)
-        + GAUSS_ODD[1] * (b(CDDIFFSQ, -M1) + b(CDDIFFSQ, P1) + b(CDDIFFSQ, -P1) + b(CDDIFFSQ, M1))
-        + GAUSS_ODD[2] * (b(CDDIFFSQ, -V2) + b(CDDIFFSQ, -2) + b(CDDIFFSQ, 2) + b(CDDIFFSQ, V2))
-        + GAUSS_ODD[3] * (b(CDDIFFSQ, -M2) + b(CDDIFFSQ, P2) + b(CDDIFFSQ, -P2) + b(CDDIFFSQ, M2))
+    let c0 = cddiffsq(0);
+    let c1 = cddiffsq(-M1);
+    let c2 = cddiffsq(P1);
+    let c3 = cddiffsq(-P1);
+    let c4 = cddiffsq(M1);
+    let c5 = cddiffsq(-V2);
+    let c6 = cddiffsq(-2);
+    let c7 = cddiffsq(2);
+    let c8 = cddiffsq(V2);
+    let c9 = cddiffsq(-M2);
+    let c10 = cddiffsq(P2);
+    let c11 = cddiffsq(-P2);
+    let c12 = cddiffsq(M2);
+    let test = GAUSS_ODD[0] * c0
+        + GAUSS_ODD[1] * (c1 + c2 + c3 + c4)
+        + GAUSS_ODD[2] * (c5 + c6 + c7 + c8)
+        + GAUSS_ODD[3] * (c9 + c10 + c11 + c12)
         - (GAUSS_GRAD[0] * b(DELHVSQSUM, 0)
             + GAUSS_GRAD[1] * (b(DELHVSQSUM, -V1) + b(DELHVSQSUM, 1) + b(DELHVSQSUM, -1)
                 + b(DELHVSQSUM, V1))
@@ -745,8 +742,9 @@ fn curvature(@builtin(global_invocation_id) id: vec3<u32>) {
         return;
     }
     let g0 = b(GREEN, 0);
-    st(DGRB2H, i, sq(g0 - 0.5 * (b(GREEN, -1) + b(GREEN, 1))));
-    st(DGRB2V, i, sq(g0 - 0.5 * (b(GREEN, -V1) + b(GREEN, V1))));
+    // Cardinal neighbors of a red/blue site are green sites, whose green is in `CFA`.
+    st(DGRB2H, i, sq(g0 - 0.5 * (s(-1) + s(1))));
+    st(DGRB2V, i, sq(g0 - 0.5 * (s(-V1) + s(V1))));
 }
 
 fn quinc(p: u32) -> f32 {
@@ -768,31 +766,40 @@ fn refine(@builtin(global_invocation_id) id: vec3<u32>) {
     st(GREEN, i, ld(CFA, i) + dgrb0);
 }
 
-// Pass 7: diagonal gradients at red and blue sites, squared diagonal
-// differences at green sites.
+// Pass 7: squared diagonal differences at green sites. Red/blue diagonal
+// gradients are computed inline in `chroma_diagonal` (`delp`/`delm`).
 @compute @workgroup_size(16, 16)
 fn diagonals(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
         return;
     }
-    if !inside(6) {
+    if !inside(6) || !is_green() {
         clear(DGRBSQ1P);
         clear(DGRBSQ1M);
-        clear(DELP);
-        clear(DELM);
         return;
     }
-    if is_green() {
-        st(DGRBSQ1P, i, sq(s(0) - s(-P1)) + sq(s(0) - s(P1)));
-        st(DGRBSQ1M, i, sq(s(0) - s(-M1)) + sq(s(0) - s(M1)));
-        clear(DELP);
-        clear(DELM);
-    } else {
-        st(DELP, i, abs(s(P1) - s(-P1)));
-        st(DELM, i, abs(s(M1) - s(-M1)));
-        clear(DGRBSQ1P);
-        clear(DGRBSQ1M);
-    }
+    st(DGRBSQ1P, i, sq(s(0) - s(-P1)) + sq(s(0) - s(P1)));
+    st(DGRBSQ1M, i, sq(s(0) - s(-M1)) + sq(s(0) - s(M1)));
+}
+
+// Diagonal gradients at the red/blue site at offset `o`.
+fn delp(o: i32) -> f32 {
+    return abs(s(o + P1) - s(o - P1));
+}
+
+fn delm(o: i32) -> f32 {
+    return abs(s(o + M1) - s(o - M1));
+}
+
+// Order-pinned diagonal weight sum matching the memory-loaded accumulation order.
+fn diagonal_wt(here: f32, one: f32, two: f32) -> f32 {
+    return pinned(pinned(pinned(EPS + here) + one) + two);
+}
+
+// Weighted blend `(w1 * r1 + w2 * r2) / (w1 + w2)` with plain products,
+// in the reference's order.
+fn across(w1: f32, r1: f32, w2: f32, r2: f32) -> f32 {
+    return (pinned(w1 * r1) + w2 * r2) / pinned(w1 + w2);
 }
 
 fn diag_est(cr: f32, near: f32, far: f32) -> f32 {
@@ -846,13 +853,15 @@ fn chroma_diagonal(@builtin(global_invocation_id) id: vec3<u32>) {
     let rbne = diag_est(crne, s(P1), s(P2));
     let rbsw = diag_est(crsw, s(-P1), s(-P2));
 
-    let wtse = EPS + b(DELM, 0) + b(DELM, M1) + b(DELM, M2);
-    let wtnw = EPS + b(DELM, 0) + b(DELM, -M1) + b(DELM, -M2);
-    let wtne = EPS + b(DELP, 0) + b(DELP, P1) + b(DELP, P2);
-    let wtsw = EPS + b(DELP, 0) + b(DELP, -P1) + b(DELP, -P2);
+    let delm0 = delm(0);
+    let delp0 = delp(0);
+    let wtse = diagonal_wt(delm0, delm(M1), delm(M2));
+    let wtnw = diagonal_wt(delm0, delm(-M1), delm(-M2));
+    let wtne = diagonal_wt(delp0, delp(P1), delp(P2));
+    let wtsw = diagonal_wt(delp0, delp(-P1), delp(-P2));
 
-    let rbm = (wtse * rbnw + wtnw * rbse) / (wtse + wtnw);
-    let rbp = (wtne * rbsw + wtsw * rbne) / (wtne + wtsw);
+    let rbm = across(wtse, rbnw, wtnw, rbse);
+    let rbp = across(wtne, rbsw, wtsw, rbne);
 
     let rbvarm = even(DGRBSQ1M);
     let rbvarp = even(DGRBSQ1P);
@@ -1000,17 +1009,49 @@ fn chroma_at_green(p: u32, g: f32, temp: f32) -> f32 {
         + (1.0 - b(HVWT, -1)) * b(p, -1) + b(HVWT, V1) * b(p, V1)) * temp;
 }
 
-// The tile's interior into the band: red and blue from green minus the
-// chrominance, weighted over the cardinal neighbors at green sites.
+const BORDER: u32 = 3u;
+
+// Returns the pixel's index in the host-computed outer border ring, or
+// `0xffffffff` for interior pixels.
+fn ring_at(x: u32, y: u32) -> u32 {
+    let w = P.size.x;
+    let h = P.size.y;
+    if y < BORDER {
+        return y * w + x;
+    } else if y >= h - BORDER {
+        return (y - (h - 2u * BORDER)) * w + x;
+    } else if x < BORDER {
+        return 2u * BORDER * w + (y - BORDER) * 2u * BORDER + x;
+    } else if x >= w - BORDER {
+        return 2u * BORDER * w + (y - BORDER) * 2u * BORDER + x - (w - 2u * BORDER);
+    }
+    return 0xffffffffu;
+}
+
+// Writes the tile interior into the output band, substituting the host-computed
+// outer border ring directly for pixels within `BORDER` of the image edge.
 @compute @workgroup_size(16, 16)
 fn output(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) || !inside(MARGIN) {
         return;
     }
-    let g = ld(GREEN, i);
+    let y = u32(top + rr);
+    let x = u32(left + cc);
+    let o = ((y - P.band_y0) * P.size.x + x) * 3u;
+    let k = ring_at(x, y);
+    if k != 0xffffffffu {
+        band[o] = ring[k * 3u];
+        band[o + 1u] = ring[k * 3u + 1u];
+        band[o + 2u] = ring[k * 3u + 2u];
+        return;
+    }
+    // Load green ahead of the neighbor weights (from `CFA` at green sites and
+    // `GREEN` at red/blue sites) to preserve floating-point rounding order.
+    let green = is_green();
+    let g = s0[slot(select(GREEN, CFA, green), i)];
     var r: f32;
     var bl: f32;
-    if is_green() {
+    if green {
         let temp = 1.0 / (b(HVWT, -V1) + 2.0 - b(HVWT, 1) - b(HVWT, -1) + b(HVWT, V1));
         r = chroma_at_green(DGRB0, g, temp);
         bl = chroma_at_green(DGRB1, g, temp);
@@ -1018,42 +1059,7 @@ fn output(@builtin(global_invocation_id) id: vec3<u32>) {
         r = g - ld(DGRB0, i);
         bl = g - ld(DGRB1, i);
     }
-    let y = u32(top + rr) - P.band_y0;
-    let x = u32(left + cc);
-    let o = (y * P.size.x + x) * 3u;
     band[o] = clamp(r, 0.0, P.ceiling);
     band[o + 1u] = clamp(g, 0.0, P.ceiling);
     band[o + 2u] = clamp(bl, 0.0, P.ceiling);
-}
-
-const BORDER: u32 = 3u;
-
-// The ring into the batch's band, over the output's values there: a
-// thread a pixel of the band, those off the ring returning at once.
-@compute @workgroup_size(16, 16)
-fn border(@builtin(global_invocation_id) id: vec3<u32>) {
-    let w = P.size.x;
-    let h = P.size.y;
-    let rows = min(P.count / P.tiles_across * u32(STEP), h - P.band_y0);
-    if id.x >= w || id.y >= rows {
-        return;
-    }
-    let x = id.x;
-    let y = P.band_y0 + id.y;
-    var k: u32;
-    if y < BORDER {
-        k = y * w + x;
-    } else if y >= h - BORDER {
-        k = (y - (h - 2u * BORDER)) * w + x;
-    } else if x < BORDER {
-        k = 2u * BORDER * w + (y - BORDER) * 2u * BORDER + x;
-    } else if x >= w - BORDER {
-        k = 2u * BORDER * w + (y - BORDER) * 2u * BORDER + x - (w - 2u * BORDER);
-    } else {
-        return;
-    }
-    let o = (id.y * w + x) * 3u;
-    band[o] = ring[k * 3u];
-    band[o + 1u] = ring[k * 3u + 1u];
-    band[o + 2u] = ring[k * 3u + 2u];
 }

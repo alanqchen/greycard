@@ -52,9 +52,13 @@ struct Params {
 const _: () = assert!(std::mem::size_of::<Params>() == 48);
 
 /// The planes the shader keeps a tile, and how many share a binding.
-const PLANES: u64 = 27;
+/// Scratch planes per tile, maximum planes per storage binding, and exact plane
+/// count allocated in each of the four storage bindings. Keeping each plane in
+/// its original binding preserves load/store scheduling and rounding order.
+const PLANES: u64 = 24;
 const PER_BINDING: u64 = 7;
-const BINDINGS: u64 = PLANES.div_ceil(PER_BINDING);
+const HELD: [u64; 4] = [7, 7, 5, 5];
+const _: () = assert!(HELD[0] + HELD[1] + HELD[2] + HELD[3] == PLANES);
 /// Floats a tile's plane.
 const CELLS: u64 = (TS * TS) as u64;
 /// The tile interior's side, the step between tiles.
@@ -64,14 +68,12 @@ const STEP: usize = TS - 2 * MARGIN;
 const WALKERS: u32 = 16;
 
 /// The kernels in the order they run, and the shape of their dispatch.
-const KERNELS: [(&str, Shape); 19] = [
+const KERNELS: [(&str, Shape); 16] = [
     ("init", Shape::Cells),
     ("gradients", Shape::Cells),
     ("differences", Shape::Cells),
     ("choose", Shape::Walks),
-    ("disagreement", Shape::Cells),
     ("weights", Shape::Cells),
-    ("nyquist_test", Shape::Cells),
     ("nyquist_majority", Shape::Cells),
     ("nyquist_area", Shape::Cells),
     ("green_at_chroma", Shape::Tiles),
@@ -83,7 +85,6 @@ const KERNELS: [(&str, Shape); 19] = [
     ("green_again", Shape::Cells),
     ("other_chroma", Shape::Cells),
     ("output", Shape::Cells),
-    ("border", Shape::Band),
 ];
 
 #[derive(Clone, Copy)]
@@ -95,8 +96,6 @@ enum Shape {
     Walks,
     /// A workgroup a tile.
     Tiles,
-    /// A thread a pixel of the batch's band, 16x16 groups.
-    Band,
 }
 
 /// The op's pipelines, built once per device.
@@ -417,10 +416,10 @@ impl Context {
                 mapped_at_creation: false,
             })
         };
-        // Each binding sized for the planes it holds: the last has six.
-        let planes: Vec<wgpu::Buffer> = (0..BINDINGS)
-            .map(|k| {
-                let held = (PLANES - k * PER_BINDING).min(PER_BINDING);
+        // Size each binding buffer for the exact number of planes it holds.
+        let planes: Vec<wgpu::Buffer> = HELD
+            .iter()
+            .map(|held| {
                 buffer(
                     "amaze planes",
                     max_tiles * held * CELLS * 4,
@@ -523,9 +522,6 @@ impl Context {
                             pass.dispatch_workgroups(2 * groups(TS as u32, WALKERS), tiles, 1)
                         }
                         Shape::Tiles => pass.dispatch_workgroups(tiles, 1, 1),
-                        Shape::Band => {
-                            pass.dispatch_workgroups(groups(w, 16), groups(rows as u32, 16), 1)
-                        }
                     }
                 }
             }
@@ -646,7 +642,6 @@ mod tests {
             "HCD",
             "VCDALT",
             "HCDALT",
-            "CDDIFFSQ",
             "HVWT",
             "DGRB0",
             "DGRB1",
@@ -654,8 +649,6 @@ mod tests {
             "DGINTH",
             "DGRB2H",
             "DGRB2V",
-            "DELP",
-            "DELM",
             "DGRBSQ1P",
             "DGRBSQ1M",
             "RBM",
@@ -669,12 +662,24 @@ mod tests {
         planes.sort_unstable();
         planes.dedup();
         assert_eq!(planes.len(), names.len(), "two planes share an index");
-        assert!(
-            planes.iter().all(|&p| (0..PLANES as i64).contains(&p)),
-            "a plane index past the {PLANES} the host makes room for: {planes:?}"
-        );
-        // Four bindings in the layout: the planes must fit them.
-        assert!(PLANES.div_ceil(PER_BINDING) <= 4);
+        assert_eq!(planes.len() as u64, PLANES);
+        assert_eq!(super::HELD.iter().sum::<u64>(), PLANES);
+        // Every plane index must fall within its binding's allocated plane count.
+        for &p in &planes {
+            let (binding, place) = (p as u64 / PER_BINDING, p as u64 % PER_BINDING);
+            assert!(
+                binding < 4 && place < super::HELD[binding as usize],
+                "plane {p} exceeds the {} planes allocated for binding {binding}",
+                super::HELD[binding as usize]
+            );
+        }
+        // `choose` binds `s0` directly for CFA/VCD/HCD and `s1` for VCDALT/HCDALT.
+        for name in ["CFA", "VCD", "HCD"] {
+            assert_eq!(at(name) / PER_BINDING as i64, 0, "{name}");
+        }
+        for name in ["VCDALT", "HCDALT"] {
+            assert_eq!(at(name) / PER_BINDING as i64, 1, "{name}");
+        }
     }
 
     /// The uniform sits where the WGSL puts it.
