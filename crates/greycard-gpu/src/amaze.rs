@@ -12,12 +12,12 @@
 //! tile, a row of tiles at a time (more when the picture is narrow),
 //! and the batch's interior comes back as a band of whole picture rows.
 //! The planes are spread over four storage bindings so none passes the
-//! default 128 MB a binding: 2.8 MB a tile in all, 130 MB a row of
-//! tiles at 6000 pixels across. The ceiling, the outer ring of three
-//! pixels (bilinear, as the reference's), and frames too small for a
+//! default 128 MB a binding: 24 planes per tile (~2.3 MiB a tile, ~115 MB
+//! per row of tiles at 6000 pixels across). The ceiling, the outer ring of
+//! three pixels (bilinear, as the reference's), and frames too small for a
 //! tile are the reference's own functions on the CPU; the ring goes up
-//! packed and a last pass writes it into each band, so the result on
-//! the device is whole and the AMaZE dual blends into it there.
+//! packed and `output` substitutes it directly as each band is written, so
+//! the result on the device is whole and the AMaZE dual blends into it there.
 //!
 //! Every buffer is made for a call and reused across its batches, as
 //! the other ops here do: about 400 MB on the device at 45 MP. A
@@ -51,7 +51,6 @@ struct Params {
 
 const _: () = assert!(std::mem::size_of::<Params>() == 48);
 
-/// The planes the shader keeps a tile, and how many share a binding.
 /// Scratch planes per tile, maximum planes per storage binding, and exact plane
 /// count allocated in each of the four storage bindings. Keeping each plane in
 /// its original binding preserves load/store scheduling and rounding order.
@@ -145,7 +144,10 @@ const WALK_BLOCK: usize = 8;
 
 /// Returns the AMaZE WGSL source with the unrolled `walk` block injected.
 fn source() -> String {
-    include_str!("amaze.wgsl").replace("//#walk_blocks", &walk_blocks(WALK_BLOCK))
+    let (head, tail) = include_str!("amaze.wgsl")
+        .split_once("//#walk_blocks")
+        .expect("amaze.wgsl missing //#walk_blocks placeholder");
+    format!("{head}{}{tail}", walk_blocks(WALK_BLOCK))
 }
 
 /// Generates an unrolled block loop body for `walk` processing `cells` steps
@@ -406,7 +408,9 @@ impl Context {
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
         });
-        self.upload_mosaic(&mosaic, samples, w, h);
+        // Upload mosaic rows incrementally ahead of the first batch that reads
+        // them so the GPU starts executing batch 0 while later rows upload.
+        let uploaded = std::cell::Cell::new(0usize);
         self.count_demosaic_traffic(false, (samples.len() * 4 + ring.len() * 4) as u64);
         let buffer = |label: &str, size: u64, usage: wgpu::BufferUsages| {
             self.device.create_buffer(&wgpu::BufferDescriptor {
@@ -500,6 +504,13 @@ impl Context {
         let submit = |b: usize| {
             let tiles = (per_batch.min(down - b * per_batch) as u64 * across) as u32;
             let (y0, rows) = rows_of(b);
+            // Each batch reads up to `MARGIN` rows past its interior (top/bottom
+            // reflections stay within rows already uploaded).
+            let reach = (y0 + rows + MARGIN).min(height);
+            if uploaded.get() < reach {
+                self.upload_mosaic_rows(&mosaic, samples, w, uploaded.get(), reach);
+                uploaded.set(reach);
+            }
             let slot = uniforms.push(
                 &self.queue,
                 &Params {
@@ -534,14 +545,14 @@ impl Context {
                 return None;
             }
             encoder.copy_buffer_to_buffer(&band, 0, &staging[b % 2], 0, bytes);
-            self.queue.submit(Some(encoder.finish()));
+            let submitted = self.queue.submit(Some(encoder.finish()));
             let (tx, rx) = std::sync::mpsc::channel();
             staging[b % 2]
                 .slice(..bytes)
                 .map_async(wgpu::MapMode::Read, move |r| {
                     let _ = tx.send(r);
                 });
-            Some(rx)
+            Some((submitted, rx))
         };
         if !read_back {
             // The result stays on the device; what comes after is
@@ -556,14 +567,30 @@ impl Context {
             return Ok(None);
         }
         let mut out = vec![0f32; width * height * 3];
-        let mut pending = submit(0).expect("read back");
+        // Keep two batches in flight so the next batch's mosaic upload and
+        // command encoding overlap with GPU execution of the current batch.
+        let mut pending = std::collections::VecDeque::with_capacity(2);
+        for b in 0..2.min(batches) {
+            pending.push_back(submit(b).expect("read back"));
+        }
         for b in 0..batches {
-            self.wait()?;
-            pending
-                .recv()
-                .map_err(|_| Error::ReadBack("the map callback never came".into()))?
-                .map_err(|e| Error::ReadBack(e.to_string()))?;
-            let next = (b + 1 < batches).then(|| submit(b + 1).expect("read back"));
+            let (submitted, landed) = pending.pop_front().expect("batch in flight");
+            self.wait_for(submitted)?;
+            let mapped = match landed.try_recv() {
+                Ok(mapped) => mapped,
+                // The submission finished, but its map callback has not been
+                // dispatched yet; one full drain poll delivers it.
+                Err(std::sync::mpsc::TryRecvError::Empty) => {
+                    self.wait()?;
+                    landed
+                        .try_recv()
+                        .map_err(|_| Error::ReadBack("the map callback never came".into()))?
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    return Err(Error::ReadBack("the map callback never came".into()));
+                }
+            };
+            mapped.map_err(|e| Error::ReadBack(e.to_string()))?;
             let (y0, rows) = rows_of(b);
             let bytes = rows as u64 * u64::from(w) * 12;
             let buffer = &staging[b % 2];
@@ -571,12 +598,14 @@ impl Context {
                 .slice(..bytes)
                 .get_mapped_range()
                 .map_err(|e| Error::ReadBack(e.to_string()))?;
-            out[y0 * width * 3..(y0 + rows) * width * 3]
-                .copy_from_slice(bytemuck::cast_slice(&data));
+            crate::demosaic::copy_back(
+                &mut out[y0 * width * 3..(y0 + rows) * width * 3],
+                bytemuck::cast_slice(&data),
+            );
             drop(data);
             buffer.unmap();
-            if let Some(rx) = next {
-                pending = rx;
+            if b + 2 < batches {
+                pending.push_back(submit(b + 2).expect("read back"));
             }
         }
         self.count_demosaic_traffic(true, (out.len() * 4) as u64);
@@ -673,8 +702,9 @@ mod tests {
                 super::HELD[binding as usize]
             );
         }
-        // `choose` binds `s0` directly for CFA/VCD/HCD and `s1` for VCDALT/HCDALT.
-        for name in ["CFA", "VCD", "HCD"] {
+        // `choose` and `output` bind `s0` directly for CFA/GREEN/VCD/HCD and
+        // `s1` for VCDALT/HCDALT.
+        for name in ["CFA", "GREEN", "VCD", "HCD"] {
             assert_eq!(at(name) / PER_BINDING as i64, 0, "{name}");
         }
         for name in ["VCDALT", "HCDALT"] {
