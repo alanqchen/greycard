@@ -60,12 +60,15 @@ const CELLS: u64 = (TS * TS) as u64;
 /// The tile interior's side, the step between tiles.
 const STEP: usize = TS - 2 * MARGIN;
 
+/// Number of threads per workgroup for `choose` (must match `WALKERS` in `amaze.wgsl`).
+const WALKERS: u32 = 16;
+
 /// The kernels in the order they run, and the shape of their dispatch.
 const KERNELS: [(&str, Shape); 19] = [
     ("init", Shape::Cells),
     ("gradients", Shape::Cells),
     ("differences", Shape::Cells),
-    ("choose", Shape::Lines),
+    ("choose", Shape::Walks),
     ("disagreement", Shape::Cells),
     ("weights", Shape::Cells),
     ("nyquist_test", Shape::Cells),
@@ -87,8 +90,9 @@ const KERNELS: [(&str, Shape); 19] = [
 enum Shape {
     /// A thread a cell, 16x16 groups, z the tile.
     Cells,
-    /// A thread a row (group x 0) or a column (group x 1), y the tile.
-    Lines,
+    /// Row/column walkers for `choose`, `WALKERS` threads per workgroup:
+    /// `wid.x` is `2 * group` for rows and `2 * group + 1` for columns; `wid.y` is the tile.
+    Walks,
     /// A workgroup a tile.
     Tiles,
     /// A thread a pixel of the batch's band, 16x16 groups.
@@ -103,9 +107,10 @@ pub(crate) struct Pipelines {
 
 impl Pipelines {
     pub(crate) fn new(device: &wgpu::Device) -> Self {
+        let source = source();
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("amaze"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("amaze.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(source.into()),
         });
         let layout = layout(
             device,
@@ -133,6 +138,93 @@ impl Pipelines {
             .collect();
         Self { layout, kernels }
     }
+}
+
+/// Cells processed per block in `choose`'s `walk` loop: preloaded together,
+/// evaluated sequentially in registers, and stored together to hide memory latency.
+const WALK_BLOCK: usize = 8;
+
+/// Returns the AMaZE WGSL source with the unrolled `walk` block injected.
+fn source() -> String {
+    include_str!("amaze.wgsl").replace("//#walk_blocks", &walk_blocks(WALK_BLOCK))
+}
+
+/// Generates an unrolled block loop body for `walk` processing `cells` steps
+/// at a time. Each step depends only on the rewritten value two steps back
+/// (kept in registers), so all lookahead loads can be issued before the compute
+/// chain and all writes after, cutting per-cell memory stalls to one per block.
+fn walk_blocks(cells: usize) -> String {
+    use std::fmt::Write;
+    assert!(
+        cells >= 2 && cells.is_multiple_of(2),
+        "walk block size must be even so CFA green parity alternates cleanly"
+    );
+    let mut out = String::new();
+    let mut line = |text: String| writeln!(out, "        {text}").expect("writing to a string");
+    let was = |t: usize| match t {
+        0 => "d_0".to_string(),
+        1 => "d_1".to_string(),
+        t => format!("d{t}"),
+    };
+    let alt = |t: isize| match t {
+        -2 => "a_m2".to_string(),
+        -1 => "a_m1".to_string(),
+        0 => "a_0".to_string(),
+        1 => "a_1".to_string(),
+        t => format!("a{t}"),
+    };
+    let cfa = |t: isize| match t {
+        -1 => "s_m1".to_string(),
+        0 => "s_0".to_string(),
+        t => format!("s{t}"),
+    };
+    let now = |t: isize| match t {
+        -2 => "d_m2".to_string(),
+        -1 => "d_m1".to_string(),
+        t => format!("out{t}"),
+    };
+    for t in 2..cells + 2 {
+        line(format!("let d{t} = s0[cd + o + {t}u * step];"));
+        line(format!("let a{t} = s1[alt + o + {t}u * step];"));
+    }
+    for t in 1..=cells {
+        line(format!("let s{t} = s0[cfa + o + {t}u * step];"));
+    }
+    for k in 0..cells as isize {
+        let green = if k % 2 == 0 { "green" } else { "!green" };
+        line(format!(
+            "let out{k} = chosen({}, {}, {}, {}, {}, {}, {green}, {}, {}, {});",
+            now(k - 2),
+            was(k as usize),
+            was(k as usize + 2),
+            alt(k - 2),
+            alt(k),
+            alt(k + 2),
+            cfa(k),
+            cfa(k - 1),
+            cfa(k + 1),
+        ));
+    }
+    for k in 0..cells {
+        line(format!("s0[cd + o + {k}u * step] = out{k};"));
+    }
+    let n = cells as isize;
+    for (name, value) in [
+        ("d_m2", now(n - 2)),
+        ("d_m1", now(n - 1)),
+        ("d_0", was(cells)),
+        ("d_1", was(cells + 1)),
+        ("a_m2", alt(n - 2)),
+        ("a_m1", alt(n - 1)),
+        ("a_0", alt(n)),
+        ("a_1", alt(n + 1)),
+        ("s_m1", cfa(n - 1)),
+        ("s_0", cfa(n)),
+    ] {
+        line(format!("{name} = {value};"));
+    }
+    line(format!("o += {cells}u * step;"));
+    format!("    for (; j + {cells} <= n; j += {cells}) {{\n{out}    }}")
 }
 
 /// The bytes of planes a binding may hold in a batch, about: one row
@@ -427,7 +519,9 @@ impl Context {
                     pass.set_pipeline(kernel);
                     match shape {
                         Shape::Cells => pass.dispatch_workgroups(cells, cells, tiles),
-                        Shape::Lines => pass.dispatch_workgroups(2, tiles, 1),
+                        Shape::Walks => {
+                            pass.dispatch_workgroups(2 * groups(TS as u32, WALKERS), tiles, 1)
+                        }
                         Shape::Tiles => pass.dispatch_workgroups(tiles, 1, 1),
                         Shape::Band => {
                             pass.dispatch_workgroups(groups(w, 16), groups(rows as u32, 16), 1)
@@ -499,9 +593,9 @@ mod tests {
     /// The shader parses and validates without a device.
     #[test]
     fn the_shader_parses_and_validates() {
-        let source = include_str!("amaze.wgsl");
-        let module = naga::front::wgsl::parse_str(source)
-            .unwrap_or_else(|e| panic!("amaze.wgsl:\n{}", e.emit_to_string(source)));
+        let source = super::source();
+        let module = naga::front::wgsl::parse_str(&source)
+            .unwrap_or_else(|e| panic!("amaze.wgsl:\n{}", e.emit_to_string(&source)));
         naga::valid::Validator::new(
             naga::valid::ValidationFlags::all(),
             naga::valid::Capabilities::all(),
@@ -532,8 +626,8 @@ mod tests {
     #[test]
     fn the_shader_lays_out_the_planes_as_the_host_sizes_them() {
         use super::{CELLS, MARGIN, PER_BINDING, PLANES, STEP, TS};
-        let source = include_str!("amaze.wgsl");
-        let module = naga::front::wgsl::parse_str(source).expect("amaze.wgsl parses");
+        let source = super::source();
+        let module = naga::front::wgsl::parse_str(&source).expect("amaze.wgsl parses");
         let at = |name| constant(&module, name);
         assert_eq!(at("TS"), TS as i64);
         assert_eq!(at("MARGIN"), MARGIN as i64);
@@ -541,6 +635,7 @@ mod tests {
         assert_eq!(at("CELLS"), CELLS as i64);
         assert_eq!(at("PLANES"), PLANES as i64);
         assert_eq!(at("PER_BINDING"), PER_BINDING as i64);
+        assert_eq!(at("WALKERS"), i64::from(super::WALKERS));
         let names = [
             "CFA",
             "GREEN",

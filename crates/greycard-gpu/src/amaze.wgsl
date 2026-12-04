@@ -402,11 +402,10 @@ fn var3(x: f32, y: f32, z: f32) -> f32 {
     return 3.0 * (sq(x) + sq(y) + sq(z)) - sq(x + y + z);
 }
 
-// The bound of pass 3 for one axis: `cd` the chosen difference, `n`
-// and `f` the cfa at the two neighbors along the axis.
-fn bound(cd_in: f32, green: bool, n: f32, f: f32) -> f32 {
+// Clamps the chosen color difference `cd_in` in saturated regions along one
+// axis, given the center CFA sample `s0v` and its two axial neighbors `n`, `f`.
+fn bound(cd_in: f32, green: bool, s0v: f32, n: f32, f: f32) -> f32 {
     var cd = cd_in;
-    let s0v = s(0);
     if green {
         let gint = -cd + s0v;
         if cd > 0.0 {
@@ -437,46 +436,96 @@ fn bound(cd_in: f32, green: bool, n: f32, f: f32) -> f32 {
     return cd;
 }
 
-// Pass 3: choose the smoother pair, bound in saturated regions. In the
-// reference's raster order the horizontal difference at a cell reads
-// the one two to its left already rewritten, and the vertical the one
-// two above: a thread walks a row (group x 0) or a column (group x 1)
-// of a tile (group y).
-@compute @workgroup_size(160)
+// Evaluates one cell of pass 3 along an axis: picks the lower-variance color
+// difference (`d0` vs `a0`) over the +-2 window and applies the saturation bound.
+fn chosen(
+    dm: f32,
+    d0: f32,
+    dp: f32,
+    am: f32,
+    a0: f32,
+    ap: f32,
+    green: bool,
+    s0v: f32,
+    n: f32,
+    f: f32,
+) -> f32 {
+    var cd = d0;
+    let cdvar = var3(dm, cd, dp);
+    let altvar = var3(am, a0, ap);
+    if altvar < cdvar {
+        cd = a0;
+    }
+    return bound(cd, green, s0v, n, f);
+}
+
+// Threads per workgroup for `choose`.
+const WALKERS: u32 = 16u;
+
+// Pass 3: choose the smoother color difference and apply saturation bounds.
+// Each thread walks one row (`(wid.x & 1) == 0`) or column (`(wid.x & 1) == 1`)
+// of tile `wid.y` in blocks of cells, keeping lookahead and recently written
+// values in registers.
+@compute @workgroup_size(WALKERS)
 fn choose(
     @builtin(local_invocation_id) lid: vec3<u32>,
     @builtin(workgroup_id) wid: vec3<u32>,
 ) {
     set_tile(wid.y);
-    let k = i32(lid.x);
-    if wid.x == 0u {
+    let k = i32((wid.x >> 1u) * WALKERS + lid.x);
+    if (wid.x & 1u) == 0u {
         if k < 4 || k >= rr1 - 4 {
             return;
         }
-        for (var c = 4; c < cc1 - 4; c++) {
-            set_cell(k, c);
-            var hcd = ld(HCD, i);
-            let hcdvar = var3(b(HCD, -2), hcd, b(HCD, 2));
-            let hcdaltvar = var3(b(HCDALT, -2), b(HCDALT, 0), b(HCDALT, 2));
-            if hcdaltvar < hcdvar {
-                hcd = ld(HCDALT, i);
-            }
-            st(HCD, i, bound(hcd, is_green(), s(-1), s(1)));
-        }
+        set_cell(k, 4);
+        walk(slot(HCD, i), slot(HCDALT, i), slot(CFA, i), 1u, cc1 - 8);
     } else {
         if k < 4 || k >= cc1 - 4 {
             return;
         }
-        for (var r = 4; r < rr1 - 4; r++) {
-            set_cell(r, k);
-            var vcd = ld(VCD, i);
-            let vcdvar = var3(b(VCD, -V2), vcd, b(VCD, V2));
-            let vcdaltvar = var3(b(VCDALT, -V2), b(VCDALT, 0), b(VCDALT, V2));
-            if vcdaltvar < vcdvar {
-                vcd = ld(VCDALT, i);
-            }
-            st(VCD, i, bound(vcd, is_green(), s(-V1), s(V1)));
-        }
+        set_cell(4, k);
+        walk(slot(VCD, i), slot(VCDALT, i), slot(CFA, i), u32(V1), rr1 - 8);
+    }
+}
+
+// Walks `n` cells spaced by `step` along a row or column. `cd` and `cfa` index
+// into `s0`; `alt` indexes into `s1`. `amaze.rs` injects the unrolled block
+// loop at the `walk_blocks` marker below so each block issues all loads up front,
+// runs the recurrence in registers, and stores results together; the trailing
+// loop handles any remainder cells.
+fn walk(cd: u32, alt: u32, cfa: u32, step: u32, n: i32) {
+    var green = is_green();
+    var d_m2 = s0[cd - 2u * step];
+    var d_m1 = s0[cd - step];
+    var d_0 = s0[cd];
+    var d_1 = s0[cd + step];
+    var a_m2 = s1[alt - 2u * step];
+    var a_m1 = s1[alt - step];
+    var a_0 = s1[alt];
+    var a_1 = s1[alt + step];
+    var s_m1 = s0[cfa - step];
+    var s_0 = s0[cfa];
+    var o = 0u;
+    var j = 0;
+//#walk_blocks
+    for (; j < n; j++) {
+        let d_2 = s0[cd + o + 2u * step];
+        let a_2 = s1[alt + o + 2u * step];
+        let s_1 = s0[cfa + o + step];
+        let out = chosen(d_m2, d_0, d_2, a_m2, a_0, a_2, green, s_0, s_m1, s_1);
+        s0[cd + o] = out;
+        d_m2 = d_m1;
+        d_m1 = out;
+        d_0 = d_1;
+        d_1 = d_2;
+        a_m2 = a_m1;
+        a_m1 = a_0;
+        a_0 = a_1;
+        a_1 = a_2;
+        s_m1 = s_0;
+        s_0 = s_1;
+        green = !green;
+        o += step;
     }
 }
 
