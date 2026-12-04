@@ -64,6 +64,7 @@ fn hold_outgoing(st: &mut State, outgoing: &Edit) {
         st.develop.zoom = 0.0;
     } else if st.develop.held.is_none() {
         st.develop.held = Some(shown.unwrap_or_else(|| outgoing.clone()));
+        crate::panel::mask::hold_learned(st);
     }
 }
 

@@ -435,6 +435,7 @@ pub(crate) fn leave_cull(st: &mut State, app: &App, worker: &Worker, with: Optio
         && drawn != c
     {
         st.develop.held = st.line(drawn).map(|l| l.current().clone());
+        crate::panel::mask::hold_learned(st);
     }
     st.develop.generation += 1;
     st.develop.stood_view = None;

@@ -794,6 +794,54 @@ pub(crate) fn picture_wanted(st: &State, edit: &Edit) -> bool {
         && st.develop.picture_asked != Some(st.develop.drawn_generation)
 }
 
+/// The adjustments of `edit`, the edit the viewport draws under,
+/// baked for it ([`bake_locals`]) with the depth map its masks read
+/// ([`depth_locals`]), and the learned shapes and the depth map to ask
+/// the worker for. A held picture is another file's than the one the
+/// worker has: it is drawn with the learned masks and the depth map it
+/// was left with, and none is asked for, since the ask would be made
+/// of the file opening.
+pub(crate) fn bake_shown(
+    st: &mut State,
+    edit: &Edit,
+    aspect: f32,
+    white: Option<&greycard_edit::WhiteShift>,
+) -> (Vec<Local>, Vec<(Key, Shape)>) {
+    if st.develop.held.is_none() {
+        st.develop.held_learned.clear();
+        st.develop.held_depth = None;
+        let (mut locals, mut wants) = bake_locals(
+            edit,
+            &mut st.develop.rasters,
+            &mut st.develop.learned,
+            aspect,
+            white,
+        );
+        let depth = depth_held(st);
+        wants.extend(depth_locals(edit, &mut locals, depth.as_ref()));
+        return (locals, wants);
+    }
+    let (mut locals, _) = bake_locals(
+        edit,
+        &mut st.develop.rasters,
+        &mut st.develop.held_learned,
+        aspect,
+        white,
+    );
+    let _ = depth_locals(edit, &mut locals, st.develop.held_depth.as_ref());
+    (locals, Vec::new())
+}
+
+/// The picture on the GPU is held under its own edit while another
+/// file opens (`Develop::held`): the learned rasters and the depth map
+/// it is drawn with are held with it, before [`learned_for`] lets them
+/// go as the last file's. Called where the edit is held, ahead of the
+/// open.
+pub(crate) fn hold_learned(st: &mut State) {
+    st.develop.held_learned = st.develop.learned.clone();
+    st.develop.held_depth = st.develop.depth.clone();
+}
+
 /// Frame `file` is sent to the worker to open: the learned rasters held
 /// and the asks still out are another picture's, unless it is the same
 /// file again. A raster is keyed by adjustment and component, and a
