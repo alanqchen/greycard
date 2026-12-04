@@ -46,8 +46,19 @@ wildcards = "allow"
 # ureq is on rustls. A native TLS would add a system library the
 # builds do not have: lcms2 is the one, and it builds from its
 # crate's source. CI installs no OpenSSL.
+#
+# One way in is let through. mln-rs, the map's renderer (§759), fetches
+# tiles with ureq of its own, and on Windows alone asks it for
+# native-tls, which there is SChannel, the system's TLS, and no OpenSSL;
+# no feature of mln-rs turns that off (0.0.21 and 0.0.22). The checked
+# graph merges the six targets, so ureq's native-tls looks on for Linux
+# too, and native-tls's Linux branch, OpenSSL, shows here, though no
+# Linux build turns it on (`cargo tree --target x86_64-unknown-linux-gnu
+# -i openssl-sys` prints nothing). The wrappers allow each only under
+# the crate that brings it that way; anything else naming one still
+# fails. Out again once mln-rs makes native-tls optional.
 deny = [
-    { crate = "openssl", reason = "ureq uses rustls; no OpenSSL in the tree" },
-    { crate = "openssl-sys", reason = "ureq uses rustls; no OpenSSL in the tree" },
-    { crate = "native-tls", reason = "ureq uses rustls; no platform TLS in the tree" },
+    { crate = "openssl", wrappers = ["native-tls"], reason = "ureq uses rustls; no OpenSSL in the tree" },
+    { crate = "openssl-sys", wrappers = ["native-tls", "openssl"], reason = "ureq uses rustls; no OpenSSL in the tree" },
+    { crate = "native-tls", wrappers = ["ureq"], reason = "ureq uses rustls; no platform TLS in the tree" },
 ]
