@@ -290,7 +290,9 @@ pub(crate) struct Pipelines {
     row_sum: wgpu::ComputePipeline,
     tile_index: wgpu::ComputePipeline,
     dilate: wgpu::ComputePipeline,
-    contrast_blend: wgpu::ComputePipeline,
+    clip_blend: wgpu::ComputePipeline,
+    blur_rows_six: wgpu::ComputePipeline,
+    blur_cols_six: wgpu::ComputePipeline,
     blur_rows: wgpu::ComputePipeline,
     blur_cols: wgpu::ComputePipeline,
     init_sharpened: wgpu::ComputePipeline,
@@ -409,7 +411,9 @@ impl Pipelines {
             row_sum: pipeline(device, &planes, &planes_pl, "row_sum"),
             tile_index: pipeline(device, &planes, &planes_pl, "tile_index"),
             dilate: pipeline(device, &planes, &planes_pl, "dilate"),
-            contrast_blend: pipeline(device, &planes, &planes_pl, "contrast_blend"),
+            clip_blend: pipeline(device, &planes, &planes_pl, "clip_blend"),
+            blur_rows_six: pipeline(device, &planes, &planes_pl, "blur_rows_six"),
+            blur_cols_six: pipeline(device, &planes, &planes_pl, "blur_cols_six"),
             blur_rows: pipeline(device, &planes, &planes_pl, "blur_rows"),
             blur_cols: pipeline(device, &planes, &planes_pl, "blur_cols"),
             init_sharpened: pipeline(device, &planes, &planes_pl, "init_sharpened"),
@@ -683,8 +687,6 @@ enum PlanePass<'a> {
     Pixels(&'a wgpu::ComputePipeline, Bind<'a>, Params),
     /// A row a workgroup.
     Rows(&'a wgpu::ComputePipeline, Bind<'a>, Params),
-    /// One plane copied onto another.
-    Copy(&'a wgpu::Texture, &'a wgpu::Texture),
 }
 
 /// Where the result goes: the viewport's half-float texture, or full
@@ -1168,28 +1170,6 @@ impl Context {
         let (band, give_way) = band;
         let record = |encoder: &mut wgpu::CommandEncoder, pass: &PlanePass<'_>, row0, rows| {
             let (pipeline, bind, params, by_rows) = match pass {
-                PlanePass::Copy(from, to) => {
-                    let at = |texture| wgpu::TexelCopyTextureInfo {
-                        texture,
-                        mip_level: 0,
-                        origin: wgpu::Origin3d {
-                            x: 0,
-                            y: row0,
-                            z: 0,
-                        },
-                        aspect: wgpu::TextureAspect::All,
-                    };
-                    encoder.copy_texture_to_texture(
-                        at(from),
-                        at(to),
-                        wgpu::Extent3d {
-                            width: w,
-                            height: rows,
-                            depth_or_array_layers: 1,
-                        },
-                    );
-                    return;
-                }
                 PlanePass::Pixels(pipeline, bind, params) => (pipeline, bind, params, false),
                 PlanePass::Rows(pipeline, bind, params) => (pipeline, bind, params, true),
             };
@@ -1375,87 +1355,61 @@ impl Context {
         };
 
         let view = |t: &wgpu::Texture| t.create_view(&Default::default());
-        let planes_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("sharpen planes"),
-            layout: &p.planes_layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: uniforms.binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&picture_view(&image.texture)),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::TextureView(&view(&work.lum)),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::TextureView(&view(&work.lstar)),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: wgpu::BindingResource::TextureView(&view(&work.blend)),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 5,
-                    resource: wgpu::BindingResource::TextureView(&view(&work.tmp)),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 6,
-                    resource: work.partials.as_entire_binding(),
-                },
-            ],
-        });
+        let planes_group_of =
+            |picture: &wgpu::Texture, blend: &wgpu::Texture, tmp: &wgpu::Texture| {
+                self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("sharpen planes"),
+                    layout: &p.planes_layout,
+                    entries: &[
+                        wgpu::BindGroupEntry {
+                            binding: 0,
+                            resource: uniforms.binding(),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 1,
+                            resource: wgpu::BindingResource::TextureView(&picture_view(picture)),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 2,
+                            resource: wgpu::BindingResource::TextureView(&view(&work.lum)),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 3,
+                            resource: wgpu::BindingResource::TextureView(&view(&work.lstar)),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 4,
+                            resource: wgpu::BindingResource::TextureView(&view(blend)),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 5,
+                            resource: wgpu::BindingResource::TextureView(&view(tmp)),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 6,
+                            resource: work.partials.as_entire_binding(),
+                        },
+                    ],
+                })
+            };
+        let planes_group = planes_group_of(&image.texture, &work.blend, &work.tmp);
+        // Bind `work.tmp` as slot 4 (`blend`) and `work.blend` as slot 5 (`tmp`)
+        // so `prepare` writes the raw clip mask into `work.tmp`. `clip_blend`
+        // (or `dilate` when threshold == 0) then reads from `work.tmp` and
+        // writes directly to `work.blend`, avoiding a separate dilation pass or copy.
+        let swapped_group = planes_group_of(&image.texture, &work.tmp, &work.blend);
 
         // Phase one: luminance, L* and the clip mask, and the clip
         // mask's row sums; the guide's L* over the picture's, so the
         // threshold and the blend read what is flat from it.
         let mut encoder = self.encoder("sharpen");
-        let guide_group = guide.map(|guide| {
-            self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("sharpen guide"),
-                layout: &p.planes_layout,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: uniforms.binding(),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::TextureView(&picture_view(&guide.texture)),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: wgpu::BindingResource::TextureView(&view(&work.lum)),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 3,
-                        resource: wgpu::BindingResource::TextureView(&view(&work.lstar)),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 4,
-                        resource: wgpu::BindingResource::TextureView(&view(&work.blend)),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 5,
-                        resource: wgpu::BindingResource::TextureView(&view(&work.tmp)),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 6,
-                        resource: work.partials.as_entire_binding(),
-                    },
-                ],
-            })
-        });
-        let planes = Bind::Dynamic(&planes_group);
+        let guide_group =
+            guide.map(|guide| planes_group_of(&guide.texture, &work.blend, &work.tmp));
         let mut first = vec![
-            PlanePass::Pixels(&p.prepare, Bind::Dynamic(&planes_group), base),
+            PlanePass::Pixels(&p.prepare, Bind::Dynamic(&swapped_group), base),
             PlanePass::Rows(
                 &p.row_sum,
-                Bind::Dynamic(&planes_group),
+                Bind::Dynamic(&swapped_group),
                 Params { offset: 0, ..base },
             ),
         ];
@@ -1582,15 +1536,15 @@ impl Context {
         };
 
         let mut encoder = self.encoder("sharpen");
-        // The clip mask's zeros widened, into `tmp`; with a threshold,
-        // the blend before its blur and the blur, else the dilated clip
-        // mask is the blend; the blend's row sums; and the sharpened
-        // luminance's start.
+        // Build the blend mask: when a contrast threshold is active, fuse clip
+        // dilation and contrast weighting into `clip_blend`, then blur with the
+        // unrolled 6-tap Gaussian passes. Otherwise dilate the clip mask from
+        // `work.tmp` directly into `work.blend`.
         let soft = threshold > 0.0 && w >= 5 && h >= 5;
-        let mut second = vec![PlanePass::Pixels(&p.dilate, planes, base)];
+        let mut second = Vec::new();
         if soft {
             second.push(PlanePass::Pixels(
-                &p.contrast_blend,
+                &p.clip_blend,
                 Bind::Dynamic(&planes_group),
                 Params { threshold, ..base },
             ));
@@ -1614,18 +1568,19 @@ impl Context {
                 kernel: taps,
                 ..base
             };
-            second.push(PlanePass::Pixels(
-                &p.blur_rows,
-                Bind::Dynamic(&planes_group),
-                blur,
-            ));
-            second.push(PlanePass::Pixels(
-                &p.blur_cols,
-                Bind::Dynamic(&planes_group),
-                blur,
-            ));
+            let (rows, cols) = if reach == 6 {
+                (&p.blur_rows_six, &p.blur_cols_six)
+            } else {
+                (&p.blur_rows, &p.blur_cols)
+            };
+            second.push(PlanePass::Pixels(rows, Bind::Dynamic(&planes_group), blur));
+            second.push(PlanePass::Pixels(cols, Bind::Dynamic(&planes_group), blur));
         } else {
-            second.push(PlanePass::Copy(&work.tmp, &work.blend));
+            second.push(PlanePass::Pixels(
+                &p.dilate,
+                Bind::Dynamic(&swapped_group),
+                base,
+            ));
         }
         second.push(PlanePass::Rows(
             &p.row_sum,
