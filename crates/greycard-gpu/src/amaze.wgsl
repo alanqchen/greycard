@@ -226,6 +226,14 @@ fn s(o: i32) -> f32 {
     return ld(CFA, i + o);
 }
 
+// Zeroes plane `p` at the current cell when skipped by its first writer pass.
+// Because tile buffers are reused across batches and later passes read border
+// or skipped cells expecting the CPU scratch's initial zero, each plane's first
+// writer clears untouched cells instead of zeroing all planes up front in `init`.
+fn clear(p: u32) {
+    st(p, i, 0.0);
+}
+
 fn sq(x: f32) -> f32 {
     return x * x;
 }
@@ -266,9 +274,9 @@ fn in_box(box: vec4<i32>) -> bool {
     return rr >= box.x && rr < box.y && cc >= box.z && cc < box.w;
 }
 
-// The tile from the picture with reflected margins, every other plane
-// zeroed as the reference's scratch is for each tile, and the Nyquist
-// box emptied. Only the batch's tiles are touched.
+// Loads the tile with reflected margins, zeroes out-of-bounds cells, clears the
+// Nyquist bounding box, and zeroes only the planes first written by walk passes.
+// All other planes are cleared lazily by their first writer pass via `clear`.
 @compute @workgroup_size(16, 16)
 fn init(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
@@ -281,22 +289,28 @@ fn init(@builtin(global_invocation_id) id: vec3<u32>) {
         atomicStore(&boxes[base + 2u], 0xffffffffu);
         atomicStore(&boxes[base + 3u], 0u);
     }
-    for (var p = 0u; p < PLANES; p++) {
-        st(p, i, 0.0);
-    }
+    var v = 0.0;
     if rr < rr1 && cc < cc1 {
         let y = reflect(top + rr, i32(P.size.y));
         let x = reflect(left + cc, i32(P.size.x));
-        let v = textureLoad(mosaic, vec2<i32>(x, y), 0).x;
-        st(CFA, i, v);
-        st(GREEN, i, v);
+        v = textureLoad(mosaic, vec2<i32>(x, y), 0).x;
     }
+    st(CFA, i, v);
+    st(GREEN, i, v);
+    st(DGRB0, i, 0.0);
+    st(RBINT, i, 0.0);
 }
 
 // Pass 1: horizontal and vertical gradients.
 @compute @workgroup_size(16, 16)
 fn gradients(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !enter(id) || !inside(2) {
+    if !enter(id) {
+        return;
+    }
+    if !inside(2) {
+        clear(DIRWTS0);
+        clear(DIRWTS1);
+        clear(DELHVSQSUM);
         return;
     }
     let delh = abs(s(1) - s(-1));
@@ -316,7 +330,16 @@ fn ar(cr: f32, ha: f32) -> f32 {
 // Pass 2: vertical and horizontal color differences.
 @compute @workgroup_size(16, 16)
 fn differences(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !enter(id) || !inside(4) {
+    if !enter(id) {
+        return;
+    }
+    if !inside(4) {
+        clear(VCD);
+        clear(HCD);
+        clear(VCDALT);
+        clear(HCDALT);
+        clear(DGINTV);
+        clear(DGINTH);
         return;
     }
     let cru = s(-V1) * (b(DIRWTS0, -V2) + b(DIRWTS0, 0))
@@ -460,7 +483,11 @@ fn choose(
 // The end of pass 3: the squared disagreement at red and blue sites.
 @compute @workgroup_size(16, 16)
 fn disagreement(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !enter(id) || !inside(4) || is_green() {
+    if !enter(id) {
+        return;
+    }
+    if !inside(4) || is_green() {
+        clear(CDDIFFSQ);
         return;
     }
     st(CDDIFFSQ, i, sq(ld(VCD, i) - ld(HCD, i)));
@@ -469,7 +496,11 @@ fn disagreement(@builtin(global_invocation_id) id: vec3<u32>) {
 // Pass 4: vertical/horizontal weight at red and blue sites.
 @compute @workgroup_size(16, 16)
 fn weights(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !enter(id) || !inside(6) || is_green() {
+    if !enter(id) {
+        return;
+    }
+    if !inside(6) || is_green() {
+        clear(HVWT);
         return;
     }
     let uave = b(VCD, 0) + b(VCD, -V1) + b(VCD, -V2) + b(VCD, -V3);
@@ -513,7 +544,11 @@ fn weights(@builtin(global_invocation_id) id: vec3<u32>) {
 // of the marked sites.
 @compute @workgroup_size(16, 16)
 fn nyquist_test(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !enter(id) || !inside(6) || is_green() {
+    if !enter(id) {
+        return;
+    }
+    if !inside(6) || is_green() {
+        clear(NYQUIST);
         return;
     }
     let test = GAUSS_ODD[0] * b(CDDIFFSQ, 0)
@@ -539,13 +574,19 @@ fn nyquist_test(@builtin(global_invocation_id) id: vec3<u32>) {
         atomicMax(&boxes[base + 1u], u32(rr));
         atomicMin(&boxes[base + 2u], u32(cc));
         atomicMax(&boxes[base + 3u], u32(cc));
+    } else {
+        clear(NYQUIST);
     }
 }
 
 // Pass 5: the majority filter over the eight same-class neighbors.
 @compute @workgroup_size(16, 16)
 fn nyquist_majority(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !enter(id) || is_green() || !in_box(nyquist_box()) {
+    if !enter(id) {
+        return;
+    }
+    if is_green() || !in_box(nyquist_box()) {
+        clear(NYQUIST2);
         return;
     }
     let count = b(NYQUIST, -V2) + b(NYQUIST, -M1) + b(NYQUIST, P1) + b(NYQUIST, -2)
@@ -629,7 +670,12 @@ fn green_at_chroma(
 // Pass 6: green curvature inside Nyquist regions.
 @compute @workgroup_size(16, 16)
 fn curvature(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !enter(id) || !inside(8) || is_green() || ld(NYQUIST2, i) == 0.0 {
+    if !enter(id) {
+        return;
+    }
+    if !inside(8) || is_green() || ld(NYQUIST2, i) == 0.0 {
+        clear(DGRB2H);
+        clear(DGRB2V);
         return;
     }
     let g0 = b(GREEN, 0);
@@ -660,15 +706,26 @@ fn refine(@builtin(global_invocation_id) id: vec3<u32>) {
 // differences at green sites.
 @compute @workgroup_size(16, 16)
 fn diagonals(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !enter(id) || !inside(6) {
+    if !enter(id) {
+        return;
+    }
+    if !inside(6) {
+        clear(DGRBSQ1P);
+        clear(DGRBSQ1M);
+        clear(DELP);
+        clear(DELM);
         return;
     }
     if is_green() {
         st(DGRBSQ1P, i, sq(s(0) - s(-P1)) + sq(s(0) - s(P1)));
         st(DGRBSQ1M, i, sq(s(0) - s(-M1)) + sq(s(0) - s(M1)));
+        clear(DELP);
+        clear(DELM);
     } else {
         st(DELP, i, abs(s(P1) - s(-P1)));
         st(DELM, i, abs(s(M1) - s(-M1)));
+        clear(DGRBSQ1P);
+        clear(DGRBSQ1M);
     }
 }
 
@@ -705,7 +762,13 @@ fn diag_bound(v_in: f32, n: f32, f: f32) -> f32 {
 // Pass 8: the other chroma at red and blue sites along diagonals.
 @compute @workgroup_size(16, 16)
 fn chroma_diagonal(@builtin(global_invocation_id) id: vec3<u32>) {
-    if !enter(id) || !inside(8) || is_green() {
+    if !enter(id) {
+        return;
+    }
+    if !inside(8) || is_green() {
+        clear(PMWT);
+        clear(RBP);
+        clear(RBM);
         return;
     }
     let crse = 2.0 * s(M1) / (EPS + s(0) + s(M2));
@@ -825,6 +888,8 @@ fn green_again(@builtin(global_invocation_id) id: vec3<u32>) {
     if inside(8) && color_at(rr, cc) == 2u {
         st(DGRB1, i, ld(DGRB0, i));
         st(DGRB0, i, 0.0);
+    } else {
+        clear(DGRB1);
     }
 }
 
