@@ -72,7 +72,7 @@ pub(crate) fn show_aspects(app: &App, saved: &[String]) {
     let mut keys: Vec<slint::SharedString> = vec!["Free".into(), "Original".into()];
 
     for (name, _) in geometry::PRESETS {
-        labels.push(preset_label(name).into());
+        labels.push(name.into());
         keys.push(name.into());
     }
 
@@ -85,18 +85,6 @@ pub(crate) fn show_aspects(app: &App, saved: &[String]) {
 
     app.set_aspect_labels(ModelRc::new(VecModel::from(labels)));
     app.set_aspect_keys(ModelRc::new(VecModel::from(keys)));
-}
-
-/// A preset's words in the list: the print sizes it is under, short
-/// side first, where its name alone would not say them.
-fn preset_label(name: &str) -> &str {
-    match name {
-        "5:4" => "4:5 / 8:10",
-        "11:8.5" => "8.5:11",
-        "7:5" => "5:7",
-        "3:2" => "2:3 / 4:6",
-        other => other,
-    }
 }
 
 /// The kept ratios as the list shows them: each as the box reads it,
