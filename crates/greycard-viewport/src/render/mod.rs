@@ -620,7 +620,7 @@ impl Renderer {
                 // The black and white's wide mean, full floats read by
                 // load.
                 gpu::BindGroupLayoutEntry {
-                    binding: 21,
+                    binding: 18,
                     visibility: gpu::ShaderStages::FRAGMENT,
                     ty: gpu::BindingType::Texture {
                         sample_type: gpu::TextureSampleType::Float { filterable: false },
@@ -735,7 +735,7 @@ impl Renderer {
                 // The source's reduced levels and the sharpen's
                 // delta's, a texel of nothing without them.
                 gpu::BindGroupLayoutEntry {
-                    binding: 18,
+                    binding: 21,
                     visibility: gpu::ShaderStages::FRAGMENT,
                     ty: gpu::BindingType::Texture {
                         sample_type: gpu::TextureSampleType::Float { filterable: true },

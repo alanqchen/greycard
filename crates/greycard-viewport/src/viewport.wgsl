@@ -480,14 +480,14 @@ const LUMA: vec3<f32> = vec3<f32>(0.2627, 0.6780, 0.0593);
 // The source's reduced levels (`greycard_gpu::levels`): the first half
 // the source's size, the rest its mips. A texel of nothing without
 // them (`Params::minify.w`).
-@group(0) @binding(18) var src_levels: texture_2d<f32>;
+@group(0) @binding(21) var src_levels: texture_2d<f32>;
 // The sharpen's delta's reduced levels, likewise
 // (`Params::range_sample.y`).
 @group(0) @binding(19) var sharpen_levels: texture_2d<f32>;
 // The black and white's wide mean at the source's size and the
 // preview's white, Oklab L, a, and b (`fs_wide`), read where
 // `p.wide_box` says; a texel of nothing while it holds no mean.
-@group(0) @binding(21) var wide_mean: texture_2d<f32>;
+@group(0) @binding(18) var wide_mean: texture_2d<f32>;
 
 @vertex
 fn vs_main(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {

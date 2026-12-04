@@ -880,10 +880,10 @@ impl Renderer {
                         binding: 17,
                         resource: profile_buffer.as_entire_binding(),
                     },
-                    texture(18, &levels_view),
+                    texture(18, &wide_mean_view),
                     texture(19, &delta_levels_view),
                     texture(20, &kept_view),
-                    texture(21, &wide_mean_view),
+                    texture(21, &levels_view),
                 ],
             });
             pass.set_pipeline(pipeline);
