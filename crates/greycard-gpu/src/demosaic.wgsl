@@ -104,3 +104,10 @@ fn get_rgb(i: u32) -> vec3<f32> {
 fn bilinear_rgb(x: i32, y: i32) -> vec3<f32> {
     return vec3<f32>(bilinear(x, y, 0u), bilinear(x, y, 1u), bilinear(x, y, 2u));
 }
+
+// Optimization barrier preserving exact float addition order against fast-math
+// reassociation (`params.size.x >> 31` is always 0 at runtime). Shared by
+// `vng4.wgsl` and `dual.wgsl`.
+fn pinned(v: f32) -> f32 {
+    return bitcast<f32>(bitcast<u32>(v) ^ (params.size.x >> 31u));
+}

@@ -173,10 +173,14 @@ fn vng_gradients() -> String {
 
 /// The module: the shared bindings, then each algorithm's kernels.
 fn source() -> String {
+    let (head, tail) = include_str!("vng4.wgsl")
+        .split_once("//#vng_gradients")
+        .expect("vng4.wgsl missing //#vng_gradients placeholder");
+    let vng4 = format!("{head}{}{tail}", vng_gradients());
     [
         include_str!("demosaic.wgsl"),
         include_str!("rcd.wgsl"),
-        &include_str!("vng4.wgsl").replace("//#vng_gradients", &vng_gradients()),
+        &vng4,
         include_str!("dual.wgsl"),
     ]
     .join("\n")
@@ -665,26 +669,43 @@ impl Context {
                 sink.copy_in(&mut encoder, &rgb, offset, y0, y1);
             }
             encoder.copy_buffer_to_buffer(&rgb, offset, &staging[k % 2], 0, bytes);
-            self.queue.submit(Some(encoder.finish()));
+            let submitted = self.queue.submit(Some(encoder.finish()));
             let (tx, rx) = std::sync::mpsc::channel();
             staging[k % 2]
                 .slice(..bytes)
                 .map_async(wgpu::MapMode::Read, move |r| {
                     let _ = tx.send(r);
                 });
-            rx
+            (submitted, rx)
         };
 
         let mut out = out.unwrap_or_else(|| vec![0.0f32; width * height * 3]);
         assert_eq!(out.len(), width * height * 3);
-        let mut pending = submit(0);
+        // Keep two bands in flight so the next band's mosaic upload and command
+        // encoding overlap with the GPU executing the current band. Band `k + 2`
+        // reuses `staging[k % 2]`, so it is submitted right after unmapping `k`.
+        let mut pending = std::collections::VecDeque::with_capacity(2);
+        for k in 0..2.min(bands.len()) {
+            pending.push_back(submit(k));
+        }
         for k in 0..bands.len() {
-            self.wait()?;
-            pending
-                .recv()
-                .map_err(|_| Error::ReadBack("the map callback never came".into()))?
-                .map_err(|e| Error::ReadBack(e.to_string()))?;
-            let next = (k + 1 < bands.len()).then(|| submit(k + 1));
+            let (submitted, landed) = pending.pop_front().expect("band in flight");
+            self.wait_for(submitted)?;
+            let mapped = match landed.try_recv() {
+                Ok(mapped) => mapped,
+                // The submission completed, but its map callback has not been
+                // dispatched yet; one full drain poll delivers it.
+                Err(std::sync::mpsc::TryRecvError::Empty) => {
+                    self.wait()?;
+                    landed
+                        .try_recv()
+                        .map_err(|_| Error::ReadBack("the map callback never came".into()))?
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    return Err(Error::ReadBack("the map callback never came".into()));
+                }
+            };
+            mapped.map_err(|e| Error::ReadBack(e.to_string()))?;
             let (y0, y1) = bands[k];
             let staged = &staging[k % 2];
             let bytes = (y1 - y0) as u64 * row_bytes;
@@ -692,11 +713,11 @@ impl Context {
                 .slice(..bytes)
                 .get_mapped_range()
                 .map_err(|e| Error::ReadBack(e.to_string()))?;
-            out[y0 * row..y1 * row].copy_from_slice(bytemuck::cast_slice(&data));
+            copy_back(&mut out[y0 * row..y1 * row], bytemuck::cast_slice(&data));
             drop(data);
             staged.unmap();
-            if let Some(rx) = next {
-                pending = rx;
+            if k + 2 < bands.len() {
+                pending.push_back(submit(k + 2));
             }
         }
         drop(submit);
@@ -704,6 +725,21 @@ impl Context {
         self.count_demosaic_traffic(true, (out.len() * 4) as u64);
         Ok(out)
     }
+}
+
+/// Copies a band's result out of its mapped staging buffer in parallel across
+/// cores to amortize page faults when writing into a freshly allocated output
+/// buffer.
+pub(crate) fn copy_back(to: &mut [f32], from: &[f32]) {
+    assert_eq!(to.len(), from.len());
+    const CHUNK: usize = 1 << 20;
+    if to.len() <= CHUNK {
+        to.copy_from_slice(from);
+        return;
+    }
+    to.par_chunks_mut(CHUNK)
+        .zip(from.par_chunks(CHUNK))
+        .for_each(|(to, from)| to.copy_from_slice(from));
 }
 
 /// One run of the bands.
@@ -848,10 +884,41 @@ mod tests {
         assert_eq!(offset_of!(Params, fc4), 32);
     }
 
-    /// The blur's taps are what the shader loops over.
+    /// The blur kernel length matches the unrolled 6-tap-per-side shader.
     #[test]
     fn the_mask_s_blur_has_the_shader_s_taps() {
         let kernel = super::blur_kernel(super::MASK_BLUR_SIGMA);
         assert_eq!(kernel.len(), super::KERNEL_TAPS);
+    }
+
+    /// All four standard Bayer patterns share the exact gradient term list
+    /// inlined into `vng4.wgsl`.
+    #[test]
+    fn written_terms_match_all_bayer_patterns() {
+        use greycard_core::develop::vng4;
+        use greycard_core::raw::CfaPattern;
+        let expected = super::written_terms();
+        let rggb = CfaPattern::rggb();
+        for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+            let pattern = rggb.shifted(dx, dy);
+            let (_, phase_terms) = vng4::gradient_terms(&pattern).expect("Bayer pattern");
+            assert!(
+                phase_terms.iter().flatten().all(|phase| phase == &expected),
+                "unexpected gradient terms for {pattern}"
+            );
+        }
+    }
+
+    /// `copy_back` copies exact contents across empty, single-chunk, exact
+    /// chunk boundary, and multi-chunk lengths.
+    #[test]
+    fn copy_back_handles_chunk_boundaries() {
+        const CHUNK: usize = 1 << 20;
+        for len in [0, 17, CHUNK, CHUNK + 1, 2 * CHUNK + 37] {
+            let src: Vec<f32> = (0..len).map(|i| (i & 0xffff) as f32).collect();
+            let mut dst = vec![-1.0f32; len];
+            super::copy_back(&mut dst, &src);
+            assert_eq!(dst, src, "len={len}");
+        }
     }
 }

@@ -11,14 +11,6 @@ fn fc4(x: i32, y: i32) -> u32 {
     return params.fc4[phase(x, y)];
 }
 
-// Optimization barrier preserving exact float addition order against fast-math
-// reassociation (`params.size.x >> 31` is always 0 at runtime). Pinning prevents
-// Metal's fast-math from reassociating gradient sums and flipping direction
-// tie-breakers.
-fn pinned(v: f32) -> f32 {
-    return bitcast<f32>(bitcast<u32>(v) ^ (params.size.x >> 31u));
-}
-
 fn vng_pair(a: f32, b: f32) -> f32 {
     return pinned(pinned(2.0 * a + 2.0 * b) / 4.0);
 }
