@@ -5848,17 +5848,18 @@ fn a_held_picture_keeps_its_learned_mask_and_asks_for_none() {
         16,
         vec![30000; 16 * 11],
     )));
-    let (locals, wants) = bake_shown(st, &edit, 1.5, None);
+    let (locals, wants) = bake_drawn(st, &edit, 1.5, None);
     assert!(locals[0].rasters[0].is_some() && locals[1].depth.is_some());
     assert!(wants.is_empty());
 
     // The next file, with no mask: the first is held as it is left.
     st.develop.held = Some(edit.clone());
-    hold_learned(st);
+    let file = st.path_at(0).cloned();
+    hold_masks(st, file.as_deref());
     let _ = crate::panel::browser::open_job(st, 1, Edit::default());
     assert!(st.develop.learned.is_empty(), "the next file's are its own");
     assert!(st.develop.depth.is_none());
-    let (locals, wants) = bake_shown(st, &edit, 1.5, None);
+    let (locals, wants) = bake_drawn(st, &edit, 1.5, None);
     assert!(locals[0].rasters[0].is_some(), "the held picture lost it");
     assert!(locals[1].depth.is_some(), "the held picture lost its depth");
     assert!(wants.is_empty(), "asked of the file opening");
@@ -5869,9 +5870,9 @@ fn a_held_picture_keeps_its_learned_mask_and_asks_for_none() {
     // Its develop landed, under an edit with a sky of its own at the
     // same key: asked for, and not drawn with the last file's.
     st.develop.held = None;
-    let (locals, wants) = bake_shown(st, &edit, 1.5, None);
+    let (locals, wants) = bake_drawn(st, &edit, 1.5, None);
     assert!(locals[0].rasters[0].is_none(), "the last file's sky");
     assert!(locals[1].depth.is_none(), "the last file's depth");
     assert_eq!(wants, vec![((1, 0), sky), ((2, 0), Shape::DEPTH)]);
-    assert!(st.develop.held_learned.is_empty() && st.develop.held_depth.is_none());
+    assert!(st.develop.held_masks.is_empty());
 }

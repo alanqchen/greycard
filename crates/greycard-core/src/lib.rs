@@ -49,6 +49,7 @@ pub mod dng;
 pub mod error;
 pub mod exif;
 pub mod fs;
+pub mod gain_table;
 pub mod geo;
 pub mod guided;
 pub mod horizon;

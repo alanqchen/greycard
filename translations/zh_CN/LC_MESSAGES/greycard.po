@@ -893,22 +893,6 @@ msgstr "绘制"
 msgid "Aspect"
 msgstr "长宽比"
 
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Custom"
-msgstr "自定"
-
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Free"
-msgstr "自由"
-
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgctxt "aspect"
-msgid "Original"
-msgstr "原始"
-
 #. Crop section: the Portrait switch's hover text under 1:1
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "A square is the same either way up."
@@ -937,6 +921,11 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Portrait"
 msgstr "竖向"
+
+#. Export size: the full size, with the pixel counts beside it
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Custom"
+msgstr "自定"
 
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Custom aspect"
@@ -3631,8 +3620,19 @@ msgstr ""
 
 #. Editing: the aspect a new crop opens at
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Free"
+msgstr "自由"
+
+#. Editing: the aspect a new crop opens at
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last used"
 msgstr "上次使用"
+
+#. Editing: the aspect a new crop opens at
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgctxt "aspect"
+msgid "Original"
+msgstr "原始"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "New crops start with the last used aspect ratio."
@@ -10534,13 +10534,6 @@ msgstr "正在检查..."
 msgid "Opened release page in your browser: {url}"
 msgstr "已在浏览器中打开发布页面：{url}"
 
-#~ msgid "Remove {n} frame from {}"
-#~ msgid_plural "Remove {n} frames from {}"
-#~ msgstr[0] "从 {} 移去 {n} 张照片"
-
-#~ msgid "Stopping..."
-#~ msgstr "正在停止..."
-
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr "已排入导出队列，按导出的样子显示。请到它所在的文件夹中编辑。"
 
@@ -10568,8 +10561,14 @@ msgstr "已在浏览器中打开发布页面：{url}"
 #~ msgid "Loupe"
 #~ msgstr "放大视图"
 
+#~ msgid "Loupe view"
+#~ msgstr "放大视图"
+
 #~ msgid "Stop import"
 #~ msgstr "停止导入"
+
+#~ msgid "Stopping..."
+#~ msgstr "正在停止..."
 
 #~ msgid "Importing the catalog..."
 #~ msgstr "正在导入目录..."
@@ -10709,6 +10708,10 @@ msgstr "已在浏览器中打开发布页面：{url}"
 #~ msgid_plural "Shift capture time of {n} frames..."
 #~ msgstr[0] "调整 {n} 张照片的拍摄时间..."
 
+#~ msgid "Remove {n} frame from {}"
+#~ msgid_plural "Remove {n} frames from {}"
+#~ msgstr[0] "从 {} 移去 {n} 张照片"
+
 #~ msgid "Export {n} frame..."
 #~ msgid_plural "Export {n} frames..."
 #~ msgstr[0] "导出 {n} 张照片..."
@@ -10756,6 +10759,9 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "No key does that."
 #~ msgstr "没有执行此操作的快捷键。"
+
+#~ msgid "Close the keys"
+#~ msgstr "关闭快捷键表"
 
 #~ msgid "None: the collections at the top"
 #~ msgstr "无：收藏夹位于顶层"
@@ -11237,6 +11243,9 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "Brush opacity, less and more"
 #~ msgstr "画笔不透明度，降低和提高"
+
+#~ msgid "Show the mask"
+#~ msgstr "显示蒙版"
 
 #~ msgid "In the crop, the next guide over it"
 #~ msgstr "裁剪时，切换到下一种参考线"

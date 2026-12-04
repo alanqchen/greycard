@@ -898,22 +898,6 @@ msgstr "Desenhar"
 msgid "Aspect"
 msgstr "Proporção"
 
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Custom"
-msgstr "Personalizada"
-
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Free"
-msgstr "Livre"
-
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgctxt "aspect"
-msgid "Original"
-msgstr "Original"
-
 #. Crop section: the Portrait switch's hover text under 1:1
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "A square is the same either way up."
@@ -942,6 +926,11 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Portrait"
 msgstr "Retrato"
+
+#. Export size: the full size, with the pixel counts beside it
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Custom"
+msgstr "Personalizada"
 
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Custom aspect"
@@ -3667,8 +3656,19 @@ msgstr ""
 
 #. Editing: the aspect a new crop opens at
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Free"
+msgstr "Livre"
+
+#. Editing: the aspect a new crop opens at
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last used"
 msgstr "Último usado"
+
+#. Editing: the aspect a new crop opens at
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgctxt "aspect"
+msgid "Original"
+msgstr "Original"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "New crops start with the last used aspect ratio."
@@ -10966,14 +10966,6 @@ msgstr "Verificando..."
 msgid "Opened release page in your browser: {url}"
 msgstr "a página da versão está aberta no navegador: {url}"
 
-#~ msgid "Remove {n} frame from {}"
-#~ msgid_plural "Remove {n} frames from {}"
-#~ msgstr[0] "Remover {n} foto de {}"
-#~ msgstr[1] "Remover {n} fotos de {}"
-
-#~ msgid "Stopping..."
-#~ msgstr "Parando..."
-
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "Na fila de exportação, mostrada como será exportada. Edite-a a partir da "
@@ -11003,8 +10995,14 @@ msgstr "a página da versão está aberta no navegador: {url}"
 #~ msgid "Loupe"
 #~ msgstr "Lupa"
 
+#~ msgid "Loupe view"
+#~ msgstr "Exibição Lupa"
+
 #~ msgid "Stop import"
 #~ msgstr "Parar importação"
+
+#~ msgid "Stopping..."
+#~ msgstr "Parando..."
 
 #~ msgid "Importing the catalog..."
 #~ msgstr "Importando o catálogo..."
@@ -11154,6 +11152,11 @@ msgstr "a página da versão está aberta no navegador: {url}"
 #~ msgstr[0] "Ajustar hora da captura de {n} foto..."
 #~ msgstr[1] "Ajustar hora da captura de {n} fotos..."
 
+#~ msgid "Remove {n} frame from {}"
+#~ msgid_plural "Remove {n} frames from {}"
+#~ msgstr[0] "Remover {n} foto de {}"
+#~ msgstr[1] "Remover {n} fotos de {}"
+
 #~ msgid "Export {n} frame..."
 #~ msgid_plural "Export {n} frames..."
 #~ msgstr[0] "Exportar {n} foto..."
@@ -11207,6 +11210,9 @@ msgstr "a página da versão está aberta no navegador: {url}"
 
 #~ msgid "No key does that."
 #~ msgstr "Nenhuma tecla faz isso."
+
+#~ msgid "Close the keys"
+#~ msgstr "Fechar os atalhos"
 
 #~ msgid "None: the collections at the top"
 #~ msgstr "Nenhum: as coleções no topo"
@@ -11729,6 +11735,9 @@ msgstr "a página da versão está aberta no navegador: {url}"
 
 #~ msgid "Brush opacity, less and more"
 #~ msgstr "Opacidade do pincel, menos e mais"
+
+#~ msgid "Show the mask"
+#~ msgstr "Mostrar a máscara"
 
 #~ msgid "In the crop, the next guide over it"
 #~ msgstr "No corte, a próxima guia sobre ele"

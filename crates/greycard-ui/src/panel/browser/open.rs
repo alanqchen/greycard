@@ -64,7 +64,9 @@ fn hold_outgoing(st: &mut State, outgoing: &Edit) {
         st.develop.zoom = 0.0;
     } else if st.develop.held.is_none() {
         st.develop.held = Some(shown.unwrap_or_else(|| outgoing.clone()));
-        crate::panel::mask::hold_learned(st);
+        // Its masks, drawn with it until it goes.
+        let file = st.current.and_then(|c| st.path_at(c)).cloned();
+        crate::panel::mask::hold_masks(st, file.as_deref());
     }
 }
 

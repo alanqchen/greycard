@@ -507,13 +507,10 @@ pub(crate) struct Develop {
     /// the new file's develop lands, rather than the new look over the
     /// old picture.
     pub(crate) held: Option<Edit>,
-    /// The learned masks' rasters of the picture `held` is the edit
-    /// of, as they stood when it was left: `learned` is the file's the
-    /// worker was last sent, which by then is another, and the held
-    /// picture is drawn with its own masks, none of them asked for.
-    pub(crate) held_learned: HashMap<Key, (Shape, Arc<Raster>)>,
-    /// And its depth map, for the same reason.
-    pub(crate) held_depth: Option<Arc<greycard_edit::brush::Raster16>>,
+    /// The masks `held` is drawn with: its frame's learned rasters and
+    /// depth map as they were when it was held, kept while it is and
+    /// let go with it (`panel::mask::held_let_go`).
+    pub(crate) held_masks: panel::mask::HeldMasks,
     pub(crate) status_kept: Option<slint::SharedString>,
     /// The view (the frame's size, the center, and the frame laid out)
     /// before a peek, put back after it: a hover over a row is not to

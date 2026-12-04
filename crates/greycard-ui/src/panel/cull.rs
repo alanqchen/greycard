@@ -294,7 +294,7 @@ pub(crate) fn enter_cull(st: &mut State, app: &App, compare: usize) {
     // is no longer the frame's.
     st.develop.save_timer.stop();
     st.develop.debounce.stop();
-    st.develop.held = None;
+    crate::panel::mask::held_let_go(st);
     st.develop.peek = None;
     st.develop.status_kept = None;
     st.develop.view_kept = None;
@@ -435,7 +435,8 @@ pub(crate) fn leave_cull(st: &mut State, app: &App, worker: &Worker, with: Optio
         && drawn != c
     {
         st.develop.held = st.line(drawn).map(|l| l.current().clone());
-        crate::panel::mask::hold_learned(st);
+        let file = st.path_at(drawn).cloned();
+        crate::panel::mask::hold_masks(st, file.as_deref());
     }
     st.develop.generation += 1;
     st.develop.stood_view = None;

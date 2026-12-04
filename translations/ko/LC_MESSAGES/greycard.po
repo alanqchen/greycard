@@ -895,22 +895,6 @@ msgstr "그리기"
 msgid "Aspect"
 msgstr "종횡비"
 
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Custom"
-msgstr "사용자 지정"
-
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Free"
-msgstr "자유"
-
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgctxt "aspect"
-msgid "Original"
-msgstr "원본"
-
 #. Crop section: the Portrait switch's hover text under 1:1
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "A square is the same either way up."
@@ -939,6 +923,11 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Portrait"
 msgstr "세로"
+
+#. Export size: the full size, with the pixel counts beside it
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Custom"
+msgstr "사용자 지정"
 
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Custom aspect"
@@ -3639,8 +3628,19 @@ msgstr ""
 
 #. Editing: the aspect a new crop opens at
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Free"
+msgstr "자유"
+
+#. Editing: the aspect a new crop opens at
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last used"
 msgstr "마지막 사용"
+
+#. Editing: the aspect a new crop opens at
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgctxt "aspect"
+msgid "Original"
+msgstr "원본"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "New crops start with the last used aspect ratio."
@@ -10678,13 +10678,6 @@ msgstr "확인 중..."
 msgid "Opened release page in your browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
-#~ msgid "Remove {n} frame from {}"
-#~ msgid_plural "Remove {n} frames from {}"
-#~ msgstr[0] "{}에서 사진 {n}장 제거"
-
-#~ msgid "Stopping..."
-#~ msgstr "중지하는 중..."
-
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "내보내기 대기 중이라 내보낼 모습으로 표시합니다. 편집은 해당 폴더에서 하십"
@@ -10714,8 +10707,14 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgid "Loupe"
 #~ msgstr "확대경"
 
+#~ msgid "Loupe view"
+#~ msgstr "확대경 보기"
+
 #~ msgid "Stop import"
 #~ msgstr "가져오기 중지"
+
+#~ msgid "Stopping..."
+#~ msgstr "중지하는 중..."
 
 #~ msgid "Importing the catalog..."
 #~ msgstr "카탈로그를 가져오는 중..."
@@ -10855,6 +10854,10 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgid_plural "Shift capture time of {n} frames..."
 #~ msgstr[0] "사진 {n}장의 촬영 시간 이동..."
 
+#~ msgid "Remove {n} frame from {}"
+#~ msgid_plural "Remove {n} frames from {}"
+#~ msgstr[0] "{}에서 사진 {n}장 제거"
+
 #~ msgid "Export {n} frame..."
 #~ msgid_plural "Export {n} frames..."
 #~ msgstr[0] "사진 {n}장 내보내기..."
@@ -10904,6 +10907,9 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "No key does that."
 #~ msgstr "해당하는 단축키가 없습니다."
+
+#~ msgid "Close the keys"
+#~ msgstr "단축키 닫기"
 
 #~ msgid "None: the collections at the top"
 #~ msgstr "없음: 컬렉션을 최상위에"
@@ -11400,6 +11406,9 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "Brush opacity, less and more"
 #~ msgstr "브러시 불투명도, 낮게 및 높게"
+
+#~ msgid "Show the mask"
+#~ msgstr "마스크 표시"
 
 #~ msgid "In the crop, the next guide over it"
 #~ msgstr "자르기에서 다음 안내선 표시"

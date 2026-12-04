@@ -895,22 +895,6 @@ msgstr "描画"
 msgid "Aspect"
 msgstr "縦横比"
 
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Custom"
-msgstr "カスタム"
-
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Free"
-msgstr "自由"
-
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgctxt "aspect"
-msgid "Original"
-msgstr "元画像"
-
 #. Crop section: the Portrait switch's hover text under 1:1
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "A square is the same either way up."
@@ -939,6 +923,11 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Portrait"
 msgstr "縦向き"
+
+#. Export size: the full size, with the pixel counts beside it
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Custom"
+msgstr "カスタム"
 
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Custom aspect"
@@ -3641,8 +3630,19 @@ msgstr ""
 
 #. Editing: the aspect a new crop opens at
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Free"
+msgstr "自由"
+
+#. Editing: the aspect a new crop opens at
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last used"
 msgstr "前回の設定"
+
+#. Editing: the aspect a new crop opens at
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgctxt "aspect"
+msgid "Original"
+msgstr "元画像"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "New crops start with the last used aspect ratio."
@@ -10684,13 +10684,6 @@ msgstr "確認中..."
 msgid "Opened release page in your browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
 
-#~ msgid "Remove {n} frame from {}"
-#~ msgid_plural "Remove {n} frames from {}"
-#~ msgstr[0] "{}から{n}枚を外す"
-
-#~ msgid "Stopping..."
-#~ msgstr "停止中..."
-
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "書き出し待ちのため、書き出される状態で表示しています。編集はそのフォルダー"
@@ -10720,8 +10713,14 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "Loupe"
 #~ msgstr "ルーペ"
 
+#~ msgid "Loupe view"
+#~ msgstr "ルーペ表示"
+
 #~ msgid "Stop import"
 #~ msgstr "読み込みを停止"
+
+#~ msgid "Stopping..."
+#~ msgstr "停止中..."
 
 #~ msgid "Importing the catalog..."
 #~ msgstr "カタログを読み込み中..."
@@ -10861,6 +10860,10 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid_plural "Shift capture time of {n} frames..."
 #~ msgstr[0] "{n}枚の撮影日時をずらす..."
 
+#~ msgid "Remove {n} frame from {}"
+#~ msgid_plural "Remove {n} frames from {}"
+#~ msgstr[0] "{}から{n}枚を外す"
+
 #~ msgid "Export {n} frame..."
 #~ msgid_plural "Export {n} frames..."
 #~ msgstr[0] "{n}枚を書き出し..."
@@ -10912,6 +10915,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "No key does that."
 #~ msgstr "該当するキー操作はありません。"
+
+#~ msgid "Close the keys"
+#~ msgstr "キー操作を閉じる"
 
 #~ msgid "None: the collections at the top"
 #~ msgstr "なし：コレクションを最上位に"
@@ -11414,6 +11420,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "Brush opacity, less and more"
 #~ msgstr "ブラシの不透明度（下げる・上げる）"
+
+#~ msgid "Show the mask"
+#~ msgstr "マスクを表示"
 
 #~ msgid "In the crop, the next guide over it"
 #~ msgstr "切り抜きで、次のガイドを重ねる"

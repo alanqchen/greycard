@@ -905,22 +905,6 @@ msgstr "Tekenen"
 msgid "Aspect"
 msgstr "Verhouding"
 
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Custom"
-msgstr "Aangepast"
-
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Free"
-msgstr "Vrij"
-
-#. Crop aspect choices
-#: crates/greycard-slint/ui/panel/crop.slint
-msgctxt "aspect"
-msgid "Original"
-msgstr "Origineel"
-
 #. Crop section: the Portrait switch's hover text under 1:1
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "A square is the same either way up."
@@ -949,6 +933,11 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Portrait"
 msgstr "Staand"
+
+#. Export size: the full size, with the pixel counts beside it
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Custom"
+msgstr "Aangepast"
 
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Custom aspect"
@@ -3675,8 +3664,19 @@ msgstr ""
 
 #. Editing: the aspect a new crop opens at
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Free"
+msgstr "Vrij"
+
+#. Editing: the aspect a new crop opens at
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last used"
 msgstr "Laatst gebruikt"
+
+#. Editing: the aspect a new crop opens at
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgctxt "aspect"
+msgid "Original"
+msgstr "Origineel"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "New crops start with the last used aspect ratio."
@@ -11032,14 +11032,6 @@ msgstr "Controleren..."
 msgid "Opened release page in your browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
 
-#~ msgid "Remove {n} frame from {}"
-#~ msgid_plural "Remove {n} frames from {}"
-#~ msgstr[0] "{n} foto uit {} verwijderen"
-#~ msgstr[1] "{n} foto's uit {} verwijderen"
-
-#~ msgid "Stopping..."
-#~ msgstr "Stoppen..."
-
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "In de wachtrij voor export. De weergave toont het exportresultaat. Bewerk "
@@ -11069,8 +11061,14 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Loupe"
 #~ msgstr "Loep"
 
+#~ msgid "Loupe view"
+#~ msgstr "Loepweergave"
+
 #~ msgid "Stop import"
 #~ msgstr "Import stoppen"
+
+#~ msgid "Stopping..."
+#~ msgstr "Stoppen..."
 
 #~ msgid "Importing the catalog..."
 #~ msgstr "De catalogus importeren..."
@@ -11223,6 +11221,11 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr[0] "Opnametijd van {n} foto verschuiven..."
 #~ msgstr[1] "Opnametijd van {n} foto's verschuiven..."
 
+#~ msgid "Remove {n} frame from {}"
+#~ msgid_plural "Remove {n} frames from {}"
+#~ msgstr[0] "{n} foto uit {} verwijderen"
+#~ msgstr[1] "{n} foto's uit {} verwijderen"
+
 #~ msgid "Export {n} frame..."
 #~ msgid_plural "Export {n} frames..."
 #~ msgstr[0] "{n} foto exporteren..."
@@ -11276,6 +11279,9 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "No key does that."
 #~ msgstr "Geen toets doet dat."
+
+#~ msgid "Close the keys"
+#~ msgstr "De sneltoetsen sluiten"
 
 #~ msgid "None: the collections at the top"
 #~ msgstr "Geen: de verzamelingen bovenaan"
@@ -11817,6 +11823,9 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "Brush opacity, less and more"
 #~ msgstr "Dekking van het penseel, minder en meer"
+
+#~ msgid "Show the mask"
+#~ msgstr "Het masker tonen"
 
 #~ msgid "In the crop, the next guide over it"
 #~ msgstr "In de uitsnede de volgende hulplijn erover"
