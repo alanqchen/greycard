@@ -422,6 +422,10 @@ msgstr ""
 msgid "LIBRARY"
 msgstr "BIBLIOTHEK"
 
+#: crates/greycard-slint/ui/app.slint
+msgid "MAP"
+msgstr ""
+
 #. The left panel's head: the button that shuts it
 #: crates/greycard-slint/ui/app.slint
 msgid "Hide panel"
@@ -910,6 +914,31 @@ msgctxt "aspect"
 msgid "Original"
 msgstr "Original"
 
+#. Crop section: the Portrait switch's hover text under 1:1
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "A square is the same either way up."
+msgstr ""
+
+#. Crop section: the Portrait switch's hover text under Free
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Pick a ratio to turn it upright."
+msgstr ""
+
+#. Crop section: the Portrait switch's hover text, no ratio named
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Stands the crop up, or lays it down."
+msgstr ""
+
+#. Crop section, Portrait on: tall ratio now, wide ratio after
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Lays {} down as {}."
+msgstr ""
+
+#. Crop section, Portrait off: wide ratio now, tall ratio after
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Stands {} up as {}."
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Portrait"
 msgstr "Hochformat"
@@ -1360,6 +1389,12 @@ msgctxt "metadata"
 msgid "None"
 msgstr "Keine"
 
+#. Export metadata: leave out where the photo was taken
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+msgid "Remove location"
+msgstr "Sammlung"
+
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Subfolder"
 msgstr "Unterordner"
@@ -1483,7 +1518,7 @@ msgid_plural "Clear {n} queued exports?"
 msgstr[0] "Warteschlange mit {n} Satz leeren?"
 msgstr[1] "Warteschlange mit {n} Sätzen leeren?"
 
-#. Export queue's list: empty it, after asking
+#. Settings › Map: let go of the map's tiles kept on disk
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Clear"
 msgstr "Leeren"
@@ -2286,6 +2321,107 @@ msgstr "Anhalten"
 msgid "Renaming..."
 msgstr "Wird umbenannt..."
 
+#. The map, to a screen reader
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Map"
+msgstr "Tag"
+
+#. The map's views
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Map view"
+msgstr "Lupenansicht"
+
+#. The map's views: roads and places, imagery, imagery with roads
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Hybrid"
+msgstr ""
+
+#. The map's views: roads and places, imagery, imagery with roads
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Satellite"
+msgstr ""
+
+#. The map's views: roads and places, imagery, imagery with roads
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Street"
+msgstr "Stärke"
+
+#. The map: zoom in a level
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Zoom in"
+msgstr ""
+
+#. The map: zoom out a level
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Zoom out"
+msgstr ""
+
+#. The map: every photo with a position in view (F)
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Fit all"
+msgstr "Alles zurücksetzen"
+
+#. The map: draw round pins to choose their photos
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Choose with a lasso"
+msgstr "wählen Sie, was übertragen wird"
+
+#. The map: draw round pins to choose their photos
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Stop choosing with the lasso"
+msgstr ""
+
+#. The map: whether the pins can be dragged to move their photos (Ctrl+K)
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Lock pins"
+msgstr ""
+
+#. The map: whether the pins can be dragged to move their photos (Ctrl+K)
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Unlock pins"
+msgstr ""
+
+#. The map's button: show only the photos that have no position yet
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "{n} with no position"
+msgid_plural "{n} with no position"
+msgstr[0] "{name} mit {n} Bild angelegt"
+msgstr[1] "{name} mit {n} Bildern angelegt"
+
+#. The map's consent card: its title
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Show a map under your photos?"
+msgstr ""
+
+#. The map's consent card: who the tiles come from and what they learn
+#: crates/greycard-slint/ui/panel/map.slint
+msgid ""
+"Map tiles come from {}. They see the areas you look at, which can say where "
+"your photos were taken. Nothing is sent until you choose."
+msgstr ""
+
+#. The map's consent card: keep the map offline for now
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Stay offline"
+msgstr "offline"
+
+#. The map's consent card: a key, a URL or a file of the user's own
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Use my own..."
+msgstr ""
+
+#. The map's consent card: the keyless default tiles
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Use free maps"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "New mask"
 msgstr "Neue Maske"
@@ -2802,6 +2938,39 @@ msgstr[1] ""
 #, fuzzy
 msgid "Location"
 msgstr "Auswahl"
+
+#. METADATA: open Map on the chosen photos, centred on where they were taken
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Show on map"
+msgstr "Maske zeigen"
+
+#. METADATA's small map: a click opens Map on the chosen photos
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Maps are off"
+msgstr ""
+
+#. METADATA's small map: what a click on it does while maps are off
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Turn on maps to see this place"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "LOCATION"
+msgstr "SAMMLUNGEN"
+
+#. LOCATION: put the current photo's position on every chosen one
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Copy to selected"
+msgstr "{n} Satz"
+
+#. LOCATION: the camera's own GPS again, in place of one put by hand
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Camera's"
+msgstr "Kamera"
 
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid "INFO"
@@ -3550,6 +3719,84 @@ msgstr "Autor"
 msgid "MODELS"
 msgstr "MODELLE"
 
+#. Settings › Map: tiles from the network, under the photos' pins
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Show online maps"
+msgstr "Die Maske zeigen"
+
+#. Settings › Map: what turning online maps on sends, and to whom
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"The tile provider sees the areas you look at, which can say where your "
+"photos were taken. Off, the map draws the land and your pins without the "
+"network."
+msgstr ""
+
+#. Settings › Map: the heading over the choice of tile provider
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Tiles from"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Free (OpenFreeMap)"
+msgstr ""
+
+#. Settings › Map: how much of the map's tiles is kept on disk, in MB
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Tile cache (MB)"
+msgstr ""
+
+#. Settings › Map: a key is kept for the provider chosen
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Your key is saved in the system's keychain."
+msgstr ""
+
+#. Settings › Map: no keychain, so the key lasts until greycard closes
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Your key is kept until greycard closes: this system has no keychain to save "
+"it in."
+msgstr ""
+
+#. Settings › Map: the provider chosen needs a key and has none
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "This provider needs a key from your account with it."
+msgstr ""
+
+#. Settings › Map: the key field, empty while a key is kept
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Paste your key"
+msgstr ""
+
+#. Settings › Map: the key field, empty while a key is kept
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Replace the key"
+msgstr "Tastenkürzel schließen"
+
+#. Settings › Map: the key field, to a screen reader
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "API key"
+msgstr ""
+
+#. Settings › Map: ask the provider whether it takes the key kept
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Check key"
+msgstr "Prüfen"
+
+#. Settings › Map: ask the provider whether it takes the key kept
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Checking…"
+msgstr "Wird geprüft..."
+
+#. Settings › Map: take the key out of the keychain
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Forget key"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "KEYS"
 msgstr "TASTENKÜRZEL"
@@ -3938,6 +4185,12 @@ msgstr "Entrauschen"
 msgid "In a collection"
 msgstr "In einer Sammlung"
 
+#. Spoken by a screen reader: a thumbnail's badge, the photo has a position
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+#, fuzzy
+msgid "Has a location"
+msgstr "Sammlung"
+
 #. Spoken by a screen reader: a thumbnail's badge
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 msgid "With the camera's JPEG"
@@ -4289,6 +4542,17 @@ msgstr "Stichwort"
 #: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
 msgid "unflagged"
 msgstr "unmarkiert"
+
+#. Filter bar: the Location chip for photos with a GPS position
+#: crates/greycard-ui/src/filter.rs
+#, fuzzy
+msgid "Has position"
+msgstr "Position"
+
+#: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "No position"
+msgstr "Keine Änderung"
 
 #: crates/greycard-ui/src/filter.rs
 msgid "{n} star or more"
@@ -4719,6 +4983,19 @@ msgstr "Bibliotheksansicht"
 #, fuzzy
 msgid "Develop workspace"
 msgstr "Entwickelte Bilder"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Map workspace"
+msgstr "Entwickelte Bilder"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Map: toggle the Location tool"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Map: lock or unlock the pins"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -6758,12 +7035,6 @@ msgstr ""
 "eine Smart-Sammlung wird aus der Ansicht eines Stammordners gespeichert, "
 "nicht aus der einer Sammlung"
 
-#: crates/greycard-ui/src/panel/collections/tests.rs
-msgid "Remove {n} frame from {}"
-msgid_plural "Remove {n} frames from {}"
-msgstr[0] "{n} Bild aus {} entfernen"
-msgstr[1] "{n} Bilder aus {} entfernen"
-
 #. Two lines that say nothing: the same line twice, or a
 #. pair crossing at the center. Keep the tool in hand
 #. rather than setting a wrong angle silently.
@@ -7317,10 +7588,6 @@ msgstr "{why}: wählen Sie einen anderen Ordner"
 msgid "not exported: {why}; {failed}"
 msgstr "nicht exportiert: {why}; {failed}"
 
-#: crates/greycard-ui/src/panel/deliver/tests.rs
-msgid "Stopping..."
-msgstr "Wird angehalten..."
-
 #: crates/greycard-ui/src/panel/edit.rs
 msgid "no demosaic for this mosaic"
 msgstr "kein Demosaicing für dieses Mosaik"
@@ -7438,7 +7705,6 @@ msgid "{line}{behind}; {left}"
 msgstr "{line}{behind}; {left}"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
-#: crates/greycard-ui/src/panel/export_queue/tests.rs
 msgid "looking for the queued files..."
 msgstr "Dateien der Warteschlange werden gesucht..."
 
@@ -8346,6 +8612,68 @@ msgstr "nicht umbenannt: die Bearbeitungen des Ordners wurden noch gelesen"
 #: crates/greycard-ui/src/panel/look_rename.rs
 msgid "Renaming: the edits are being read and written..."
 msgstr "Umbenennen: die Bearbeitungen werden gelesen und geschrieben..."
+
+#. Over the map: a provider chosen in Settings has no key kept
+#: crates/greycard-ui/src/panel/map.rs
+msgid "{name} needs your key: add it in Settings › Map"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/map.rs
+#, fuzzy
+msgid "The map's tiles could not be loaded"
+msgstr "ihr Anfang war nicht lesbar"
+
+#. Over the map: no photo in the folder or collection has a position
+#: crates/greycard-ui/src/panel/map.rs
+#, fuzzy
+msgid "None of these photos has a position"
+msgstr "Die gewählten Bilder nach einer Bestätigung löschen"
+
+#. Settings › Map: a key saved
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "Saved."
+msgstr "Speichern"
+
+#. Settings › Map: the key could not be kept
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "The key could not be saved: {why}"
+msgstr "{file} war nicht lesbar: {why}."
+
+#. Settings › Map: the key taken out of the keychain
+#: crates/greycard-ui/src/panel/map/settings.rs
+msgid "Forgotten."
+msgstr ""
+
+#. Settings › Map: the key could not be taken out
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "The key could not be forgotten: {why}"
+msgstr "; die Warteschlange ließ sich nicht schreiben: {e}"
+
+#. Settings › Map: how much of the disk the map's tiles take now
+#: crates/greycard-ui/src/panel/map/settings.rs
+msgid "{mb} MB in use"
+msgstr ""
+
+#. Settings › Map: the provider took the key
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "{name} accepted the key."
+msgstr "{name}: Aufnahmezeit verschoben"
+
+#. Settings › Map: the provider refused the key
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "{name} didn't accept the key."
+msgstr "{name} ist nicht in der Liste."
+
+#. Settings › Map: the check got no answer worth reading
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "The key could not be checked: {why}"
+msgstr "die Abgelehnten ließen sich nicht verschieben: {why}"
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "Adjustment {n}"
@@ -9676,6 +10004,12 @@ msgstr "Aufnahmereihenfolge"
 msgid "State / Province"
 msgstr ""
 
+#. METADATA: where the photo was taken, the camera's GPS or a
+#. position put on it by hand
+#: crates/greycard-ui/src/panel/words.rs
+msgid "GPS"
+msgstr ""
+
 #: crates/greycard-ui/src/placeholder.rs
 msgid "{word}: {what}, {at}; developing..."
 msgstr "{word}: {what}, {at}; wird entwickelt..."
@@ -10022,6 +10356,11 @@ msgid "the metadata preset"
 msgstr "das Preset"
 
 #: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the position"
+msgstr "Position"
+
+#: crates/greycard-ui/src/rows.rs
 msgid "the paste"
 msgstr "das Einfügen"
 
@@ -10117,6 +10456,13 @@ msgid "{n} metadata preset"
 msgid_plural "{n} metadata presets"
 msgstr[0] "{n} Preset"
 msgstr[1] "{n} Presets"
+
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "{n} position"
+msgid_plural "{n} positions"
+msgstr[0] "{n} Abschnitt"
+msgstr[1] "{n} Abschnitte"
 
 #: crates/greycard-ui/src/rows.rs
 msgid "{n} paste"
@@ -10226,6 +10572,13 @@ msgid "the metadata preset was not applied to it"
 msgid_plural "the metadata preset was not applied to them"
 msgstr[0] "das Preset wurde nicht darauf angewendet"
 msgstr[1] "das Preset wurde nicht auf sie angewendet"
+
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the position was not applied to it"
+msgid_plural "the position was not applied to them"
+msgstr[0] "das Einfügen wurde nicht darauf angewendet"
+msgstr[1] "das Einfügen wurde nicht auf sie angewendet"
 
 #: crates/greycard-ui/src/rows.rs
 msgid "the paste was not applied to it"
@@ -10487,6 +10840,11 @@ msgid "Metadata preset"
 msgstr "Metadaten"
 
 #: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "Camera's position"
+msgstr "Kameraprofil"
+
+#: crates/greycard-ui/src/tags.rs
 msgid "No title"
 msgstr "Kein Titel"
 
@@ -10560,6 +10918,12 @@ msgstr "zeitlich verschoben"
 msgid "given a metadata preset"
 msgstr ""
 
+#. In 'N frames placed and hidden by the filter'
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "placed"
+msgstr "Ersetzen"
+
 #: crates/greycard-ui/src/tags.rs
 msgid ""
 "{who} {done} and hidden by the filter ({filter}); Clear the filter to see "
@@ -10626,6 +10990,14 @@ msgstr "Wird geprüft..."
 msgid "Opened release page in your browser: {url}"
 msgstr "die Release-Seite ist im Browser geöffnet: {url}"
 
+#~ msgid "Remove {n} frame from {}"
+#~ msgid_plural "Remove {n} frames from {}"
+#~ msgstr[0] "{n} Bild aus {} entfernen"
+#~ msgstr[1] "{n} Bilder aus {} entfernen"
+
+#~ msgid "Stopping..."
+#~ msgstr "Wird angehalten..."
+
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "In der Exportwarteschlange, so gezeigt, wie es exportiert wird. "
@@ -10654,9 +11026,6 @@ msgstr "die Release-Seite ist im Browser geöffnet: {url}"
 
 #~ msgid "Loupe"
 #~ msgstr "Lupe"
-
-#~ msgid "Loupe view"
-#~ msgstr "Lupenansicht"
 
 #~ msgid "Stop import"
 #~ msgstr "Import anhalten"
@@ -10862,9 +11231,6 @@ msgstr "die Release-Seite ist im Browser geöffnet: {url}"
 
 #~ msgid "No key does that."
 #~ msgstr "Kein Tastenkürzel dafür."
-
-#~ msgid "Close the keys"
-#~ msgstr "Tastenkürzel schließen"
 
 #~ msgid "None: the collections at the top"
 #~ msgstr "Keiner: die Sammlungen oben"
@@ -11409,9 +11775,6 @@ msgstr "die Release-Seite ist im Browser geöffnet: {url}"
 
 #~ msgid "Brush opacity, less and more"
 #~ msgstr "Deckkraft des Pinsels, weniger und mehr"
-
-#~ msgid "Show the mask"
-#~ msgstr "Die Maske zeigen"
 
 #~ msgid "In the crop, the next guide over it"
 #~ msgstr "Beim Zuschneiden die nächste Hilfslinie darüber"
@@ -12855,9 +13218,6 @@ msgstr "die Release-Seite ist im Browser geöffnet: {url}"
 
 #~ msgid "New version of the photo"
 #~ msgstr "Neue Version des Bildes"
-
-#~ msgid "Delete the selected photos, after a confirmation"
-#~ msgstr "Die gewählten Bilder nach einer Bestätigung löschen"
 
 #~ msgid "Copy the open photo's settings"
 #~ msgstr "Die Einstellungen des geöffneten Bildes kopieren"

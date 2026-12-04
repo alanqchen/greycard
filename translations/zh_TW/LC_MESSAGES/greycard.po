@@ -419,6 +419,10 @@ msgstr ""
 msgid "LIBRARY"
 msgstr "圖庫"
 
+#: crates/greycard-slint/ui/app.slint
+msgid "MAP"
+msgstr ""
+
 #. The left panel's head: the button that shuts it
 #: crates/greycard-slint/ui/app.slint
 msgid "Hide panel"
@@ -905,6 +909,31 @@ msgctxt "aspect"
 msgid "Original"
 msgstr "原始"
 
+#. Crop section: the Portrait switch's hover text under 1:1
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "A square is the same either way up."
+msgstr ""
+
+#. Crop section: the Portrait switch's hover text under Free
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Pick a ratio to turn it upright."
+msgstr ""
+
+#. Crop section: the Portrait switch's hover text, no ratio named
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Stands the crop up, or lays it down."
+msgstr ""
+
+#. Crop section, Portrait on: tall ratio now, wide ratio after
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Lays {} down as {}."
+msgstr ""
+
+#. Crop section, Portrait off: wide ratio now, tall ratio after
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Stands {} up as {}."
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Portrait"
 msgstr "直向"
@@ -1351,6 +1380,12 @@ msgctxt "metadata"
 msgid "None"
 msgstr "無"
 
+#. Export metadata: leave out where the photo was taken
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+msgid "Remove location"
+msgstr "收藏集"
+
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Subfolder"
 msgstr "子資料夾"
@@ -1473,7 +1508,7 @@ msgid "Clear {n} queued export?"
 msgid_plural "Clear {n} queued exports?"
 msgstr[0] "清空佇列中的 {n} 組？"
 
-#. Export queue's list: empty it, after asking
+#. Settings › Map: let go of the map's tiles kept on disk
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Clear"
 msgstr "清空"
@@ -2262,6 +2297,106 @@ msgstr "停止"
 msgid "Renaming..."
 msgstr "正在重新命名..."
 
+#. The map, to a screen reader
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Map"
+msgstr "日期"
+
+#. The map's views
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Map view"
+msgstr "放大檢視"
+
+#. The map's views: roads and places, imagery, imagery with roads
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Hybrid"
+msgstr ""
+
+#. The map's views: roads and places, imagery, imagery with roads
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Satellite"
+msgstr ""
+
+#. The map's views: roads and places, imagery, imagery with roads
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Street"
+msgstr "強度"
+
+#. The map: zoom in a level
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Zoom in"
+msgstr ""
+
+#. The map: zoom out a level
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Zoom out"
+msgstr ""
+
+#. The map: every photo with a position in view (F)
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Fit all"
+msgstr "全部重設"
+
+#. The map: draw round pins to choose their photos
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Choose with a lasso"
+msgstr "請選擇要同步的內容"
+
+#. The map: draw round pins to choose their photos
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Stop choosing with the lasso"
+msgstr ""
+
+#. The map: whether the pins can be dragged to move their photos (Ctrl+K)
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Lock pins"
+msgstr ""
+
+#. The map: whether the pins can be dragged to move their photos (Ctrl+K)
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Unlock pins"
+msgstr ""
+
+#. The map's button: show only the photos that have no position yet
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "{n} with no position"
+msgid_plural "{n} with no position"
+msgstr[0] "已建立 {name}，包含 {n} 張相片"
+
+#. The map's consent card: its title
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Show a map under your photos?"
+msgstr ""
+
+#. The map's consent card: who the tiles come from and what they learn
+#: crates/greycard-slint/ui/panel/map.slint
+msgid ""
+"Map tiles come from {}. They see the areas you look at, which can say where "
+"your photos were taken. Nothing is sent until you choose."
+msgstr ""
+
+#. The map's consent card: keep the map offline for now
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Stay offline"
+msgstr "離線"
+
+#. The map's consent card: a key, a URL or a file of the user's own
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Use my own..."
+msgstr ""
+
+#. The map's consent card: the keyless default tiles
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Use free maps"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "New mask"
 msgstr "新增遮色片"
@@ -2776,6 +2911,39 @@ msgstr[0] ""
 #, fuzzy
 msgid "Location"
 msgstr "選取範圍"
+
+#. METADATA: open Map on the chosen photos, centred on where they were taken
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Show on map"
+msgstr "顯示遮色片"
+
+#. METADATA's small map: a click opens Map on the chosen photos
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Maps are off"
+msgstr ""
+
+#. METADATA's small map: what a click on it does while maps are off
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Turn on maps to see this place"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "LOCATION"
+msgstr "收藏集"
+
+#. LOCATION: put the current photo's position on every chosen one
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Copy to selected"
+msgstr "{n} 組"
+
+#. LOCATION: the camera's own GPS again, in place of one put by hand
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Camera's"
+msgstr "相機"
 
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid "INFO"
@@ -3516,6 +3684,84 @@ msgstr "作者"
 msgid "MODELS"
 msgstr "模型"
 
+#. Settings › Map: tiles from the network, under the photos' pins
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Show online maps"
+msgstr "顯示遮色片"
+
+#. Settings › Map: what turning online maps on sends, and to whom
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"The tile provider sees the areas you look at, which can say where your "
+"photos were taken. Off, the map draws the land and your pins without the "
+"network."
+msgstr ""
+
+#. Settings › Map: the heading over the choice of tile provider
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Tiles from"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Free (OpenFreeMap)"
+msgstr ""
+
+#. Settings › Map: how much of the map's tiles is kept on disk, in MB
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Tile cache (MB)"
+msgstr ""
+
+#. Settings › Map: a key is kept for the provider chosen
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Your key is saved in the system's keychain."
+msgstr ""
+
+#. Settings › Map: no keychain, so the key lasts until greycard closes
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Your key is kept until greycard closes: this system has no keychain to save "
+"it in."
+msgstr ""
+
+#. Settings › Map: the provider chosen needs a key and has none
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "This provider needs a key from your account with it."
+msgstr ""
+
+#. Settings › Map: the key field, empty while a key is kept
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Paste your key"
+msgstr ""
+
+#. Settings › Map: the key field, empty while a key is kept
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Replace the key"
+msgstr "關閉快速鍵表"
+
+#. Settings › Map: the key field, to a screen reader
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "API key"
+msgstr ""
+
+#. Settings › Map: ask the provider whether it takes the key kept
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Check key"
+msgstr "檢查"
+
+#. Settings › Map: ask the provider whether it takes the key kept
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Checking…"
+msgstr "正在檢查..."
+
+#. Settings › Map: take the key out of the keychain
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Forget key"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "KEYS"
 msgstr "快速鍵"
@@ -3901,6 +4147,12 @@ msgstr "降噪"
 msgid "In a collection"
 msgstr "在收藏集中"
 
+#. Spoken by a screen reader: a thumbnail's badge, the photo has a position
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+#, fuzzy
+msgid "Has a location"
+msgstr "收藏集"
+
 #. Spoken by a screen reader: a thumbnail's badge
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 msgid "With the camera's JPEG"
@@ -4239,6 +4491,17 @@ msgstr "關鍵字"
 #: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
 msgid "unflagged"
 msgstr "無旗標"
+
+#. Filter bar: the Location chip for photos with a GPS position
+#: crates/greycard-ui/src/filter.rs
+#, fuzzy
+msgid "Has position"
+msgstr "位置"
+
+#: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "No position"
+msgstr "無變更"
 
 #: crates/greycard-ui/src/filter.rs
 msgid "{n} star or more"
@@ -4655,6 +4918,19 @@ msgstr "圖庫檢視"
 #, fuzzy
 msgid "Develop workspace"
 msgstr "處理後的影像"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Map workspace"
+msgstr "處理後的影像"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Map: toggle the Location tool"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Map: lock or unlock the pins"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -6533,11 +6809,6 @@ msgid ""
 "Smart collections can only be saved from a folder view, not a collection."
 msgstr "智慧型收藏集只能從根資料夾的檢視儲存，不能從收藏集儲存"
 
-#: crates/greycard-ui/src/panel/collections/tests.rs
-msgid "Remove {n} frame from {}"
-msgid_plural "Remove {n} frames from {}"
-msgstr[0] "從 {} 移出 {n} 張相片"
-
 #. Two lines that say nothing: the same line twice, or a
 #. pair crossing at the center. Keep the tool in hand
 #. rather than setting a wrong angle silently.
@@ -7044,10 +7315,6 @@ msgstr "{why}：請選擇其他資料夾"
 msgid "not exported: {why}; {failed}"
 msgstr "未匯出：{why}；{failed}"
 
-#: crates/greycard-ui/src/panel/deliver/tests.rs
-msgid "Stopping..."
-msgstr "正在停止..."
-
 #: crates/greycard-ui/src/panel/edit.rs
 msgid "no demosaic for this mosaic"
 msgstr "沒有適用於此馬賽克的去馬賽克方法"
@@ -7159,7 +7426,6 @@ msgid "{line}{behind}; {left}"
 msgstr "{line}{behind}；{left}"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
-#: crates/greycard-ui/src/panel/export_queue/tests.rs
 msgid "looking for the queued files..."
 msgstr "正在尋找已排入佇列的檔案..."
 
@@ -7996,6 +8262,68 @@ msgstr "未重新命名：仍在讀取資料夾的編輯"
 #: crates/greycard-ui/src/panel/look_rename.rs
 msgid "Renaming: the edits are being read and written..."
 msgstr "正在重新命名：正在讀取和寫入編輯..."
+
+#. Over the map: a provider chosen in Settings has no key kept
+#: crates/greycard-ui/src/panel/map.rs
+msgid "{name} needs your key: add it in Settings › Map"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/map.rs
+#, fuzzy
+msgid "The map's tiles could not be loaded"
+msgstr "無法讀取其檔案頭"
+
+#. Over the map: no photo in the folder or collection has a position
+#: crates/greycard-ui/src/panel/map.rs
+#, fuzzy
+msgid "None of these photos has a position"
+msgstr "刪除所選相片（需確認）"
+
+#. Settings › Map: a key saved
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "Saved."
+msgstr "儲存"
+
+#. Settings › Map: the key could not be kept
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "The key could not be saved: {why}"
+msgstr "無法讀取 {file}：{why}。"
+
+#. Settings › Map: the key taken out of the keychain
+#: crates/greycard-ui/src/panel/map/settings.rs
+msgid "Forgotten."
+msgstr ""
+
+#. Settings › Map: the key could not be taken out
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "The key could not be forgotten: {why}"
+msgstr "；無法寫入佇列：{e}"
+
+#. Settings › Map: how much of the disk the map's tiles take now
+#: crates/greycard-ui/src/panel/map/settings.rs
+msgid "{mb} MB in use"
+msgstr ""
+
+#. Settings › Map: the provider took the key
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "{name} accepted the key."
+msgstr "{name}：拍攝時間已調整"
+
+#. Settings › Map: the provider refused the key
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "{name} didn't accept the key."
+msgstr "{name} 不在清單中。"
+
+#. Settings › Map: the check got no answer worth reading
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "The key could not be checked: {why}"
+msgstr "無法移動排除的相片：{why}"
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "Adjustment {n}"
@@ -9235,6 +9563,12 @@ msgstr "拍攝順序"
 msgid "State / Province"
 msgstr ""
 
+#. METADATA: where the photo was taken, the camera's GPS or a
+#. position put on it by hand
+#: crates/greycard-ui/src/panel/words.rs
+msgid "GPS"
+msgstr ""
+
 #: crates/greycard-ui/src/placeholder.rs
 msgid "{word}: {what}, {at}; developing..."
 msgstr "{word}：{what}，{at}；正在處理..."
@@ -9572,6 +9906,11 @@ msgid "the metadata preset"
 msgstr "預設集"
 
 #: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the position"
+msgstr "位置"
+
+#: crates/greycard-ui/src/rows.rs
 msgid "the paste"
 msgstr "貼上"
 
@@ -9654,6 +9993,12 @@ msgstr[0] "{n} 次重設"
 msgid "{n} metadata preset"
 msgid_plural "{n} metadata presets"
 msgstr[0] "{n} 個預設集"
+
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "{n} position"
+msgid_plural "{n} positions"
+msgstr[0] "{n} 個區段"
 
 #: crates/greycard-ui/src/rows.rs
 msgid "{n} paste"
@@ -9746,6 +10091,12 @@ msgstr[0] "未套用預設集"
 msgid "the metadata preset was not applied to it"
 msgid_plural "the metadata preset was not applied to them"
 msgstr[0] "未套用預設集"
+
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the position was not applied to it"
+msgid_plural "the position was not applied to them"
+msgstr[0] "未套用貼上"
 
 #: crates/greycard-ui/src/rows.rs
 msgid "the paste was not applied to it"
@@ -9983,6 +10334,11 @@ msgid "Metadata preset"
 msgstr "中繼資料"
 
 #: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "Camera's position"
+msgstr "相機描述檔"
+
+#: crates/greycard-ui/src/tags.rs
 msgid "No title"
 msgstr "無標題"
 
@@ -10056,6 +10412,12 @@ msgstr "拍攝時間已調整"
 msgid "given a metadata preset"
 msgstr ""
 
+#. In 'N frames placed and hidden by the filter'
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "placed"
+msgstr "取代"
+
 #: crates/greycard-ui/src/tags.rs
 msgid ""
 "{who} {done} and hidden by the filter ({filter}); Clear the filter to see "
@@ -10116,6 +10478,13 @@ msgstr "正在檢查..."
 msgid "Opened release page in your browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
+#~ msgid "Remove {n} frame from {}"
+#~ msgid_plural "Remove {n} frames from {}"
+#~ msgstr[0] "從 {} 移出 {n} 張相片"
+
+#~ msgid "Stopping..."
+#~ msgstr "正在停止..."
+
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr "已排入匯出佇列，顯示的是匯出後的樣子。請到它所在的資料夾中編輯。"
 
@@ -10141,9 +10510,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ msgstr "圖庫檢視"
 
 #~ msgid "Loupe"
-#~ msgstr "放大檢視"
-
-#~ msgid "Loupe view"
 #~ msgstr "放大檢視"
 
 #~ msgid "Stop import"
@@ -10333,9 +10699,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
 #~ msgid "No key does that."
 #~ msgstr "沒有執行此操作的快速鍵。"
-
-#~ msgid "Close the keys"
-#~ msgstr "關閉快速鍵表"
 
 #~ msgid "None: the collections at the top"
 #~ msgstr "無：收藏集位於頂層"
@@ -10818,9 +11181,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
 #~ msgid "Brush opacity, less and more"
 #~ msgstr "筆刷不透明度，降低和提高"
-
-#~ msgid "Show the mask"
-#~ msgstr "顯示遮色片"
 
 #~ msgid "In the crop, the next guide over it"
 #~ msgstr "裁切時，切換到下一種參考線"
@@ -12023,9 +12383,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
 #~ msgid "New version of the photo"
 #~ msgstr "為相片新增版本"
-
-#~ msgid "Delete the selected photos, after a confirmation"
-#~ msgstr "刪除所選相片（需確認）"
 
 #~ msgid "Copy the open photo's settings"
 #~ msgstr "拷貝所開啟相片的設定"

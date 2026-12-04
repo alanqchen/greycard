@@ -478,7 +478,6 @@ pub(crate) fn set_theme(app: &App, name: &str) {
     }
 }
 
-
 /// Online, and the provider chosen without its key: what the map says
 /// over the base it draws instead.
 fn key_note() -> Option<String> {

@@ -421,6 +421,10 @@ msgstr ""
 msgid "LIBRARY"
 msgstr "라이브러리"
 
+#: crates/greycard-slint/ui/app.slint
+msgid "MAP"
+msgstr ""
+
 #. The left panel's head: the button that shuts it
 #: crates/greycard-slint/ui/app.slint
 msgid "Hide panel"
@@ -907,6 +911,31 @@ msgctxt "aspect"
 msgid "Original"
 msgstr "원본"
 
+#. Crop section: the Portrait switch's hover text under 1:1
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "A square is the same either way up."
+msgstr ""
+
+#. Crop section: the Portrait switch's hover text under Free
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Pick a ratio to turn it upright."
+msgstr ""
+
+#. Crop section: the Portrait switch's hover text, no ratio named
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Stands the crop up, or lays it down."
+msgstr ""
+
+#. Crop section, Portrait on: tall ratio now, wide ratio after
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Lays {} down as {}."
+msgstr ""
+
+#. Crop section, Portrait off: wide ratio now, tall ratio after
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Stands {} up as {}."
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Portrait"
 msgstr "세로"
@@ -1353,6 +1382,12 @@ msgctxt "metadata"
 msgid "None"
 msgstr "없음"
 
+#. Export metadata: leave out where the photo was taken
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+msgid "Remove location"
+msgstr "컬렉션"
+
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Subfolder"
 msgstr "하위 폴더"
@@ -1475,7 +1510,7 @@ msgid "Clear {n} queued export?"
 msgid_plural "Clear {n} queued exports?"
 msgstr[0] "대기열의 세트 {n}개를 비우시겠습니까?"
 
-#. Export queue's list: empty it, after asking
+#. Settings › Map: let go of the map's tiles kept on disk
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Clear"
 msgstr "비우기"
@@ -2266,6 +2301,106 @@ msgstr "중지"
 msgid "Renaming..."
 msgstr "이름 바꾸는 중..."
 
+#. The map, to a screen reader
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Map"
+msgstr "촬영일"
+
+#. The map's views
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Map view"
+msgstr "확대경 보기"
+
+#. The map's views: roads and places, imagery, imagery with roads
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Hybrid"
+msgstr ""
+
+#. The map's views: roads and places, imagery, imagery with roads
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Satellite"
+msgstr ""
+
+#. The map's views: roads and places, imagery, imagery with roads
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Street"
+msgstr "강도"
+
+#. The map: zoom in a level
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Zoom in"
+msgstr ""
+
+#. The map: zoom out a level
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Zoom out"
+msgstr ""
+
+#. The map: every photo with a position in view (F)
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Fit all"
+msgstr "모두 재설정"
+
+#. The map: draw round pins to choose their photos
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Choose with a lasso"
+msgstr "적용할 항목을 선택하십시오"
+
+#. The map: draw round pins to choose their photos
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Stop choosing with the lasso"
+msgstr ""
+
+#. The map: whether the pins can be dragged to move their photos (Ctrl+K)
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Lock pins"
+msgstr ""
+
+#. The map: whether the pins can be dragged to move their photos (Ctrl+K)
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Unlock pins"
+msgstr ""
+
+#. The map's button: show only the photos that have no position yet
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "{n} with no position"
+msgid_plural "{n} with no position"
+msgstr[0] "사진 {n}장으로 {name}을(를) 만들었습니다"
+
+#. The map's consent card: its title
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Show a map under your photos?"
+msgstr ""
+
+#. The map's consent card: who the tiles come from and what they learn
+#: crates/greycard-slint/ui/panel/map.slint
+msgid ""
+"Map tiles come from {}. They see the areas you look at, which can say where "
+"your photos were taken. Nothing is sent until you choose."
+msgstr ""
+
+#. The map's consent card: keep the map offline for now
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Stay offline"
+msgstr "오프라인"
+
+#. The map's consent card: a key, a URL or a file of the user's own
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Use my own..."
+msgstr ""
+
+#. The map's consent card: the keyless default tiles
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Use free maps"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "New mask"
 msgstr "새 마스크"
@@ -2780,6 +2915,39 @@ msgstr[0] ""
 #, fuzzy
 msgid "Location"
 msgstr "선택 영역"
+
+#. METADATA: open Map on the chosen photos, centred on where they were taken
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Show on map"
+msgstr "마스크 표시"
+
+#. METADATA's small map: a click opens Map on the chosen photos
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Maps are off"
+msgstr ""
+
+#. METADATA's small map: what a click on it does while maps are off
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Turn on maps to see this place"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "LOCATION"
+msgstr "컬렉션"
+
+#. LOCATION: put the current photo's position on every chosen one
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Copy to selected"
+msgstr "{n}세트"
+
+#. LOCATION: the camera's own GPS again, in place of one put by hand
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Camera's"
+msgstr "카메라"
 
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid "INFO"
@@ -3524,6 +3692,84 @@ msgstr "작성자"
 msgid "MODELS"
 msgstr "모델"
 
+#. Settings › Map: tiles from the network, under the photos' pins
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Show online maps"
+msgstr "마스크 표시"
+
+#. Settings › Map: what turning online maps on sends, and to whom
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"The tile provider sees the areas you look at, which can say where your "
+"photos were taken. Off, the map draws the land and your pins without the "
+"network."
+msgstr ""
+
+#. Settings › Map: the heading over the choice of tile provider
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Tiles from"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Free (OpenFreeMap)"
+msgstr ""
+
+#. Settings › Map: how much of the map's tiles is kept on disk, in MB
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Tile cache (MB)"
+msgstr ""
+
+#. Settings › Map: a key is kept for the provider chosen
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Your key is saved in the system's keychain."
+msgstr ""
+
+#. Settings › Map: no keychain, so the key lasts until greycard closes
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Your key is kept until greycard closes: this system has no keychain to save "
+"it in."
+msgstr ""
+
+#. Settings › Map: the provider chosen needs a key and has none
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "This provider needs a key from your account with it."
+msgstr ""
+
+#. Settings › Map: the key field, empty while a key is kept
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Paste your key"
+msgstr ""
+
+#. Settings › Map: the key field, empty while a key is kept
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Replace the key"
+msgstr "단축키 닫기"
+
+#. Settings › Map: the key field, to a screen reader
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "API key"
+msgstr ""
+
+#. Settings › Map: ask the provider whether it takes the key kept
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Check key"
+msgstr "확인"
+
+#. Settings › Map: ask the provider whether it takes the key kept
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Checking…"
+msgstr "확인 중..."
+
+#. Settings › Map: take the key out of the keychain
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Forget key"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "KEYS"
 msgstr "단축키"
@@ -3909,6 +4155,12 @@ msgstr "노이즈 제거"
 msgid "In a collection"
 msgstr "컬렉션에 있음"
 
+#. Spoken by a screen reader: a thumbnail's badge, the photo has a position
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+#, fuzzy
+msgid "Has a location"
+msgstr "컬렉션"
+
 #. Spoken by a screen reader: a thumbnail's badge
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 msgid "With the camera's JPEG"
@@ -4249,6 +4501,17 @@ msgstr "키워드"
 #: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
 msgid "unflagged"
 msgstr "플래그 없음"
+
+#. Filter bar: the Location chip for photos with a GPS position
+#: crates/greycard-ui/src/filter.rs
+#, fuzzy
+msgid "Has position"
+msgstr "위치"
+
+#: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "No position"
+msgstr "변경 없음"
 
 #: crates/greycard-ui/src/filter.rs
 msgid "{n} star or more"
@@ -4666,6 +4929,19 @@ msgstr "라이브러리 보기"
 #, fuzzy
 msgid "Develop workspace"
 msgstr "현상한 이미지"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Map workspace"
+msgstr "현상한 이미지"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Map: toggle the Location tool"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Map: lock or unlock the pins"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -6602,11 +6878,6 @@ msgid ""
 "Smart collections can only be saved from a folder view, not a collection."
 msgstr "스마트 컬렉션은 컬렉션 보기가 아니라 루트 폴더 보기에서 저장합니다"
 
-#: crates/greycard-ui/src/panel/collections/tests.rs
-msgid "Remove {n} frame from {}"
-msgid_plural "Remove {n} frames from {}"
-msgstr[0] "{}에서 사진 {n}장 제거"
-
 #. Two lines that say nothing: the same line twice, or a
 #. pair crossing at the center. Keep the tool in hand
 #. rather than setting a wrong angle silently.
@@ -7126,10 +7397,6 @@ msgstr "{why}: 다른 폴더를 선택하십시오"
 msgid "not exported: {why}; {failed}"
 msgstr "내보내지 않았습니다: {why}; {failed}"
 
-#: crates/greycard-ui/src/panel/deliver/tests.rs
-msgid "Stopping..."
-msgstr "중지하는 중..."
-
 #: crates/greycard-ui/src/panel/edit.rs
 msgid "no demosaic for this mosaic"
 msgstr "이 모자이크에 맞는 디모자이크가 없습니다"
@@ -7241,7 +7508,6 @@ msgid "{line}{behind}; {left}"
 msgstr "{line}{behind}; {left}"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
-#: crates/greycard-ui/src/panel/export_queue/tests.rs
 msgid "looking for the queued files..."
 msgstr "대기열의 파일을 찾는 중..."
 
@@ -8102,6 +8368,68 @@ msgstr "이름을 바꾸지 않았습니다: 폴더의 편집을 아직 읽는 �
 #: crates/greycard-ui/src/panel/look_rename.rs
 msgid "Renaming: the edits are being read and written..."
 msgstr "이름 바꾸는 중: 편집을 읽고 쓰는 중..."
+
+#. Over the map: a provider chosen in Settings has no key kept
+#: crates/greycard-ui/src/panel/map.rs
+msgid "{name} needs your key: add it in Settings › Map"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/map.rs
+#, fuzzy
+msgid "The map's tiles could not be loaded"
+msgstr "앞부분을 읽을 수 없었습니다"
+
+#. Over the map: no photo in the folder or collection has a position
+#: crates/greycard-ui/src/panel/map.rs
+#, fuzzy
+msgid "None of these photos has a position"
+msgstr "확인 후 선택한 사진 삭제"
+
+#. Settings › Map: a key saved
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "Saved."
+msgstr "저장"
+
+#. Settings › Map: the key could not be kept
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "The key could not be saved: {why}"
+msgstr "{file}을(를) 읽을 수 없습니다: {why}."
+
+#. Settings › Map: the key taken out of the keychain
+#: crates/greycard-ui/src/panel/map/settings.rs
+msgid "Forgotten."
+msgstr ""
+
+#. Settings › Map: the key could not be taken out
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "The key could not be forgotten: {why}"
+msgstr "; 대기열을 쓸 수 없습니다: {e}"
+
+#. Settings › Map: how much of the disk the map's tiles take now
+#: crates/greycard-ui/src/panel/map/settings.rs
+msgid "{mb} MB in use"
+msgstr ""
+
+#. Settings › Map: the provider took the key
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "{name} accepted the key."
+msgstr "{name}: 촬영 시간을 이동했습니다"
+
+#. Settings › Map: the provider refused the key
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "{name} didn't accept the key."
+msgstr "{name}은(는) 목록에 없습니다."
+
+#. Settings › Map: the check got no answer worth reading
+#: crates/greycard-ui/src/panel/map/settings.rs
+#, fuzzy
+msgid "The key could not be checked: {why}"
+msgstr "제외한 사진을 이동할 수 없습니다: {why}"
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "Adjustment {n}"
@@ -9361,6 +9689,12 @@ msgstr "촬영 순서"
 msgid "State / Province"
 msgstr ""
 
+#. METADATA: where the photo was taken, the camera's GPS or a
+#. position put on it by hand
+#: crates/greycard-ui/src/panel/words.rs
+msgid "GPS"
+msgstr ""
+
 #: crates/greycard-ui/src/placeholder.rs
 msgid "{word}: {what}, {at}; developing..."
 msgstr "{word}: {what}, {at}; 현상 중..."
@@ -9702,6 +10036,11 @@ msgid "the metadata preset"
 msgstr "프리셋"
 
 #: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the position"
+msgstr "위치"
+
+#: crates/greycard-ui/src/rows.rs
 msgid "the paste"
 msgstr "붙여넣기"
 
@@ -9784,6 +10123,12 @@ msgstr[0] "재설정 {n}회"
 msgid "{n} metadata preset"
 msgid_plural "{n} metadata presets"
 msgstr[0] "프리셋 {n}개"
+
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "{n} position"
+msgid_plural "{n} positions"
+msgstr[0] "섹션 {n}개"
 
 #: crates/greycard-ui/src/rows.rs
 msgid "{n} paste"
@@ -9876,6 +10221,12 @@ msgstr[0] "프리셋이 적용되지 않았습니다"
 msgid "the metadata preset was not applied to it"
 msgid_plural "the metadata preset was not applied to them"
 msgstr[0] "프리셋이 적용되지 않았습니다"
+
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the position was not applied to it"
+msgid_plural "the position was not applied to them"
+msgstr[0] "붙여넣기가 적용되지 않았습니다"
 
 #: crates/greycard-ui/src/rows.rs
 msgid "the paste was not applied to it"
@@ -10120,6 +10471,11 @@ msgid "Metadata preset"
 msgstr "메타데이터"
 
 #: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "Camera's position"
+msgstr "카메라 프로필"
+
+#: crates/greycard-ui/src/tags.rs
 msgid "No title"
 msgstr "제목 없음"
 
@@ -10193,6 +10549,12 @@ msgstr "시간 이동"
 msgid "given a metadata preset"
 msgstr ""
 
+#. In 'N frames placed and hidden by the filter'
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "placed"
+msgstr "바꾸기"
+
 #: crates/greycard-ui/src/tags.rs
 msgid ""
 "{who} {done} and hidden by the filter ({filter}); Clear the filter to see "
@@ -10255,6 +10617,13 @@ msgstr "확인 중..."
 msgid "Opened release page in your browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
+#~ msgid "Remove {n} frame from {}"
+#~ msgid_plural "Remove {n} frames from {}"
+#~ msgstr[0] "{}에서 사진 {n}장 제거"
+
+#~ msgid "Stopping..."
+#~ msgstr "중지하는 중..."
+
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "내보내기 대기 중이라 내보낼 모습으로 표시합니다. 편집은 해당 폴더에서 하십"
@@ -10283,9 +10652,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "Loupe"
 #~ msgstr "확대경"
-
-#~ msgid "Loupe view"
-#~ msgstr "확대경 보기"
 
 #~ msgid "Stop import"
 #~ msgstr "가져오기 중지"
@@ -10477,9 +10843,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "No key does that."
 #~ msgstr "해당하는 단축키가 없습니다."
-
-#~ msgid "Close the keys"
-#~ msgstr "단축키 닫기"
 
 #~ msgid "None: the collections at the top"
 #~ msgstr "없음: 컬렉션을 최상위에"
@@ -10976,9 +11339,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "Brush opacity, less and more"
 #~ msgstr "브러시 불투명도, 낮게 및 높게"
-
-#~ msgid "Show the mask"
-#~ msgstr "마스크 표시"
 
 #~ msgid "In the crop, the next guide over it"
 #~ msgstr "자르기에서 다음 안내선 표시"
@@ -12259,9 +12619,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "New version of the photo"
 #~ msgstr "사진의 새 버전"
-
-#~ msgid "Delete the selected photos, after a confirmation"
-#~ msgstr "확인 후 선택한 사진 삭제"
 
 #~ msgid "Copy the open photo's settings"
 #~ msgstr "열린 사진의 설정 복사"
