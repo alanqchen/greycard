@@ -81,10 +81,6 @@ const TS: i32 = 128;
 const BORDER: i32 = 8;
 const STEP: i32 = 112;
 const EPS: f32 = 1.0e-5;
-// Rows of a tile's interior a vote chunk covers, and the red or blue
-// sites in them: 56 a row.
-const CHUNK_ROWS: i32 = 4;
-const CHUNK_SITES: u32 = 224u;
 
 fn width() -> i32 {
     return i32(p.size.x);
@@ -237,18 +233,62 @@ fn grblpfh(y: i32, x: i32) -> f32 {
     return 0.25 * (glpfh(y, x) + clpfh(y, x));
 }
 
-// A vote chunk's per-site terms, six a site: the vertical
-// direction's three, then the horizontal's.
-var<workgroup> contrib: array<f32, 1344>;
+// Optimization barrier that preserves float addition order against fast-math
+// reassociation. XORs with a runtime zero derived from `p.size.x` (always < 2^31).
+fn pinned(v: f32) -> f32 {
+    return bitcast<f32>(bitcast<u32>(v) ^ (p.size.x >> 31u));
+}
 
-// A tile's twelve sums, a workgroup a tile: the reference's
-// quadratic-fit coefficients of color-difference variance against
-// interpolation position, accumulated in single precision in the
-// reference's row-major order over the tile's interior, the greens
-// skipped. Each chunk of four interior rows has its sites' terms made
-// by the workgroup, then added by one thread in order, so the sum's
-// rounding is the reference's: the terms are rounded to single before
-// the add, as they are there, and the adds run in sequence.
+// Per-chunk constants and workgroup shared buffer for the 12-thread vote pass,
+// injected by `ca::source` for `SPLIT_ROWS`.
+/*@split constants@*/
+
+// Computes the 6 quadratic-fit vote terms for one red/blue site in the current
+// chunk and stores them into `split_terms`. Out-of-bounds sites write zeros so
+// the unrolled reduction loop needs no bounds checks.
+fn site_terms(s: u32, r0: i32, top: i32, left: i32, rows_end: i32, cols_end: i32) {
+    let rr = r0 + i32(s / 56u);
+    let y = top + rr;
+    // Skip green sites by aligning to the first non-green column in this row.
+    let q = select(0, 1, is_green(y, left + BORDER));
+    let cc = BORDER + q + 2 * i32(s % 56u);
+    let x = left + cc;
+    var terms: array<f32, 6>;
+    if rr < rows_end && cc < cols_end {
+        let deltgrb = cfa(y, x) - g(y, x);
+        let gdiff_v = (g(y + 1, x) - g(y - 1, x))
+            + 0.3 * (g(y + 1, x + 1) - g(y - 1, x + 1) + g(y + 1, x - 1) - g(y - 1, x - 1));
+        let gradwt_v = (rbhpfv(y, x) + 0.5 * (rbhpfv(y, x + 2) + rbhpfv(y, x - 2)))
+            * (grblpfv(y - 2, x) + grblpfv(y + 2, x))
+            / (EPS + 0.1 * (grblpfv(y - 2, x) + grblpfv(y + 2, x)) + rblpfv(y - 2, x) + rblpfv(y + 2, x));
+        terms[0] = gradwt_v * deltgrb * deltgrb;
+        terms[1] = gradwt_v * gdiff_v * deltgrb;
+        terms[2] = gradwt_v * gdiff_v * gdiff_v;
+        let gdiff_h = (g(y, x + 1) - g(y, x - 1))
+            + 0.3 * (g(y + 1, x + 1) - g(y + 1, x - 1) + g(y - 1, x + 1) - g(y - 1, x - 1));
+        let gradwt_h = (rbhpfh(y, x) + 0.5 * (rbhpfh(y + 2, x) + rbhpfh(y - 2, x)))
+            * (grblpfh(y, x - 2) + grblpfh(y, x + 2))
+            / (EPS + 0.1 * (grblpfh(y, x - 2) + grblpfh(y, x + 2)) + rblpfh(y, x - 2) + rblpfh(y, x + 2));
+        terms[3] = gradwt_h * deltgrb * deltgrb;
+        terms[4] = gradwt_h * gdiff_h * deltgrb;
+        terms[5] = gradwt_h * gdiff_h * gdiff_h;
+    } else {
+        terms = array<f32, 6>(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    }
+    split_terms[s * 6u] = terms[0];
+    split_terms[s * 6u + 1u] = terms[1];
+    split_terms[s * 6u + 2u] = terms[2];
+    split_terms[s * 6u + 3u] = terms[3];
+    split_terms[s * 6u + 4u] = terms[4];
+    split_terms[s * 6u + 5u] = terms[5];
+}
+
+// Accumulates the 12 per-tile quadratic-fit sums (`[direction][term][color]`)
+// across 12 workgroup threads (one thread per sum). Each color occupies every
+// other row of an even-height chunk, so each thread sums its own sites in
+// exact row-major order without contention. Both the per-site term generation
+// and the per-thread reduction are unrolled by `ca::source` and pinned to
+// preserve exact float addition order.
 @compute @workgroup_size(256, 1, 1)
 fn vote(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
     let tile = wid.y * p.tiles.x + wid.x;
@@ -258,73 +298,24 @@ fn vote(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid
     let cc1 = min(TS, width() + BORDER - left);
     let rows_end = rr1 - BORDER;
     let cols_end = cc1 - BORDER;
-    // [direction][term][color].
-    var acc: array<f32, 12>;
-    for (var i = 0u; i < 12u; i++) {
-        acc[i] = 0.0;
-    }
     let t = lid.x;
-    for (var r0 = BORDER; r0 < rows_end; r0 += CHUNK_ROWS) {
-        if t < CHUNK_SITES {
-            let rr = r0 + i32(t / 56u);
-            let y = top + rr;
-            // The row's red or blue sites: the parity that is not
-            // green, from the interior's first column.
-            let q = select(0, 1, is_green(y, left + BORDER));
-            let cc = BORDER + q + 2 * i32(t % 56u);
-            let x = left + cc;
-            var terms: array<f32, 6>;
-            if rr < rows_end && cc < cols_end {
-                let deltgrb = cfa(y, x) - g(y, x);
-                let gdiff_v = (g(y + 1, x) - g(y - 1, x))
-                    + 0.3 * (g(y + 1, x + 1) - g(y - 1, x + 1) + g(y + 1, x - 1) - g(y - 1, x - 1));
-                let gradwt_v = (rbhpfv(y, x) + 0.5 * (rbhpfv(y, x + 2) + rbhpfv(y, x - 2)))
-                    * (grblpfv(y - 2, x) + grblpfv(y + 2, x))
-                    / (EPS + 0.1 * (grblpfv(y - 2, x) + grblpfv(y + 2, x)) + rblpfv(y - 2, x) + rblpfv(y + 2, x));
-                terms[0] = gradwt_v * deltgrb * deltgrb;
-                terms[1] = gradwt_v * gdiff_v * deltgrb;
-                terms[2] = gradwt_v * gdiff_v * gdiff_v;
-                let gdiff_h = (g(y, x + 1) - g(y, x - 1))
-                    + 0.3 * (g(y + 1, x + 1) - g(y + 1, x - 1) + g(y - 1, x + 1) - g(y - 1, x - 1));
-                let gradwt_h = (rbhpfh(y, x) + 0.5 * (rbhpfh(y + 2, x) + rbhpfh(y - 2, x)))
-                    * (grblpfh(y, x - 2) + grblpfh(y, x + 2))
-                    / (EPS + 0.1 * (grblpfh(y, x - 2) + grblpfh(y, x + 2)) + rblpfh(y, x - 2) + rblpfh(y, x + 2));
-                terms[3] = gradwt_h * deltgrb * deltgrb;
-                terms[4] = gradwt_h * gdiff_h * deltgrb;
-                terms[5] = gradwt_h * gdiff_h * gdiff_h;
-            } else {
-                for (var i = 0u; i < 6u; i++) {
-                    terms[i] = 0.0;
-                }
-            }
-            for (var i = 0u; i < 6u; i++) {
-                contrib[t * 6u + i] = terms[i];
-            }
-        }
+    // Map thread `t` (0..12) to its `(term, color)` pair and row parity.
+    let term = t / 2u;
+    let y0 = top + BORDER;
+    let x0 = left + BORDER + select(0, 1, is_green(y0, left + BORDER));
+    let odd_rows = color_index(y0, x0) != (t % 2u);
+    let at = select(0u, 336u, odd_rows) + term;
+    var acc = 0.0;
+    for (var r0 = BORDER; r0 < rows_end; r0 += SPLIT_ROWS) {
+/*@split terms@*/
         workgroupBarrier();
-        if t == 0u {
-            for (var s = 0u; s < CHUNK_SITES; s++) {
-                let rr = r0 + i32(s / 56u);
-                let y = top + rr;
-                let q = select(0, 1, is_green(y, left + BORDER));
-                let cc = BORDER + q + 2 * i32(s % 56u);
-                if rr < rows_end && cc < cols_end {
-                    let k = color_index(y, left + cc);
-                    acc[0u + k] += contrib[s * 6u + 0u];
-                    acc[2u + k] += contrib[s * 6u + 1u];
-                    acc[4u + k] += contrib[s * 6u + 2u];
-                    acc[6u + k] += contrib[s * 6u + 3u];
-                    acc[8u + k] += contrib[s * 6u + 4u];
-                    acc[10u + k] += contrib[s * 6u + 5u];
-                }
-            }
+        if t < 12u {
+/*@split sums@*/
         }
         workgroupBarrier();
     }
-    if t == 0u {
-        for (var i = 0u; i < 12u; i++) {
-            sums[tile * 12u + i] = acc[i];
-        }
+    if t < 12u {
+        sums[tile * 12u + t] = acc;
     }
 }
 

@@ -112,6 +112,55 @@ impl From<Resample> for TileResample {
 
 const BORDER: u32 = reference::BORDER as u32;
 
+/// Number of tile-interior rows processed per vote chunk. Must be even so each
+/// color occupies fixed row parities across chunks. 12 rows * 56 sites * 6
+/// terms * 4 bytes = 16,128 bytes, fitting within the 16 KiB WebGPU default
+/// workgroup storage limit.
+const SPLIT_ROWS: usize = 12;
+
+const _: () = assert!(SPLIT_ROWS.is_multiple_of(2) && SPLIT_ROWS * 56 * 6 * 4 <= 16384);
+
+/// Expands `ca.wgsl` with unrolled per-site term generation and 12-thread
+/// row-major vote reductions for [`SPLIT_ROWS`].
+fn source() -> String {
+    use std::fmt::Write;
+    let sites = SPLIT_ROWS * 56;
+    let constants = format!(
+        "const SPLIT_ROWS: i32 = {SPLIT_ROWS};\n\
+         var<workgroup> split_terms: array<f32, {}>;",
+        sites * 6
+    );
+    let mut terms = String::new();
+    for from in (0..sites).step_by(256) {
+        let call = format!("site_terms(t + {from}u, r0, top, left, rows_end, cols_end);");
+        if from + 256 <= sites {
+            writeln!(terms, "        {call}")
+        } else {
+            writeln!(
+                terms,
+                "        if t < {}u {{\n            {call}\n        }}",
+                sites - from
+            )
+        }
+        .expect("writing to a string");
+    }
+    let mut sums = String::new();
+    for row in (0..SPLIT_ROWS).step_by(2) {
+        for site in 0..56 {
+            writeln!(
+                sums,
+                "            acc = pinned(acc + split_terms[at + {}u]);",
+                (row * 56 + site) * 6
+            )
+            .expect("writing to a string");
+        }
+    }
+    include_str!("ca.wgsl")
+        .replace("/*@split constants@*/", &constants)
+        .replace("/*@split terms@*/", terms.trim_end())
+        .replace("/*@split sums@*/", sums.trim_end())
+}
+
 /// The op's pipelines, built once per device.
 pub(crate) struct Pipelines {
     /// The measure and resample kernels' bindings, and the guard's:
@@ -131,7 +180,7 @@ impl Pipelines {
     pub(crate) fn new(device: &wgpu::Device) -> Self {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("ca"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("ca.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(source().into()),
         });
         let plane = storage_texture(
             wgpu::TextureFormat::R32Float,
@@ -778,7 +827,7 @@ mod tests {
     /// The shader parses and validates without a device.
     #[test]
     fn the_shader_parses_and_validates() {
-        let source = include_str!("ca.wgsl");
+        let source = &super::source();
         let module = naga::front::wgsl::parse_str(source)
             .unwrap_or_else(|e| panic!("ca.wgsl:\n{}", e.emit_to_string(source)));
         naga::valid::Validator::new(
