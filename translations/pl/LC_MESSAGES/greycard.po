@@ -1762,6 +1762,15 @@ msgstr ""
 msgid "Name, keyword, or camera:R6 iso>=3200"
 msgstr "Nazwa, słowo kluczowe lub camera:R6 iso>=3200"
 
+#. Spoken: the filter pill, how many groups the filter asks of
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "{n} criterion in use"
+msgid_plural "{n} criteria in use"
+msgstr[0] "nie wybrano wersji"
+msgstr[1] "nie wybrano wersji"
+msgstr[2] "nie wybrano wersji"
+
 #: crates/greycard-slint/ui/panel/folders.slint
 msgid "FOLDERS"
 msgstr "FOLDERY"
@@ -3768,6 +3777,12 @@ msgstr "Bez flagi"
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
 msgid "No label"
 msgstr "Bez etykiety"
+
+#. The strip bar's button for the marks of the photos selected, on a narrow bar
+#: crates/greycard-slint/ui/widgets/rating-controls.slint
+#, fuzzy
+msgid "Marks"
+msgstr "Ciemne tony"
 
 #. Spoken by a screen reader for a thumbnail: its flag
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint

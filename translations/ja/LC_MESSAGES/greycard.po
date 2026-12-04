@@ -1745,6 +1745,13 @@ msgstr ""
 msgid "Name, keyword, or camera:R6 iso>=3200"
 msgstr "名前、キーワード、または camera:R6 iso>=3200"
 
+#. Spoken: the filter pill, how many groups the filter asks of
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "{n} criterion in use"
+msgid_plural "{n} criteria in use"
+msgstr[0] "バージョンが選択されていません"
+
 #: crates/greycard-slint/ui/panel/folders.slint
 msgid "FOLDERS"
 msgstr "フォルダー"
@@ -3709,6 +3716,12 @@ msgstr "フラグなし"
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
 msgid "No label"
 msgstr "ラベルなし"
+
+#. The strip bar's button for the marks of the photos selected, on a narrow bar
+#: crates/greycard-slint/ui/widgets/rating-controls.slint
+#, fuzzy
+msgid "Marks"
+msgstr "ダーク"
 
 #. Spoken by a screen reader for a thumbnail: its flag
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint

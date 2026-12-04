@@ -130,6 +130,11 @@ pub(crate) enum Shown {
     Zoom,
     /// The white balance's presets, open off Auto's chevron.
     WhitePresets,
+    /// The strip bar's filter popover, open.
+    StripFilter,
+    /// The strip bar's centre group up, as the pointer over the
+    /// filmstrip shows it.
+    StripMarks,
 }
 
 /// Which step of the RawTherapee profiles' offer and sheet a capture
@@ -191,6 +196,8 @@ impl Shown {
             "help" => Ok(Self::Help),
             "zoom" => Ok(Self::Zoom),
             "wb-presets" => Ok(Self::WhitePresets),
+            "strip-filter" => Ok(Self::StripFilter),
+            "strip-marks" => Ok(Self::StripMarks),
             _ => Err(format!(
                 "want export, preset, fetch, lenses, settings, sync, synced, \
                  preset-onto-set, preset-remove, preset-report, paste, pasted, import, \
@@ -198,7 +205,8 @@ impl Shown {
                  time-shift, root-name, \
                  delete, archive, archive-rejects, parts, landscape, lightroom, \
                  lightroom-report, lightroom-written, rawtherapee-offer, rawtherapee, \
-                 rawtherapee-written, sort, keys, help, zoom, or wb-presets, not {name}"
+                 rawtherapee-written, sort, keys, help, zoom, wb-presets, strip-filter, \
+                 or strip-marks, not {name}"
             )),
         }
     }
@@ -423,6 +431,8 @@ impl Shown {
                 app.set_panel_tab("Develop".into());
                 app.set_wb_presets_shown(true);
             }
+            Self::StripFilter => app.global::<crate::FilterState>().set_popover_shown(true),
+            Self::StripMarks => app.global::<crate::StripMarks>().set_pointer_in(true),
         }
         app.window().request_redraw();
     }

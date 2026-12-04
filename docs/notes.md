@@ -799,3 +799,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§772. What the rework keeps of the window as it was](notes/772-what-the-rework-keeps.md) (2026-11-30)
 - [§773. The masks list popped out, by choice](notes/773-the-masks-list-popped-out.md) (2026-11-30)
 - [§774. A thumbnail in three lines](notes/774-a-thumbnail-in-three-lines.md) (2026-11-30)
+- [§800. The strip bar sets marks and pills the filter](notes/800-the-strip-bar-sets-marks-and-pills-the-filter.md) (2026-12-03)

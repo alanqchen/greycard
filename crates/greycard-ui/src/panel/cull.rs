@@ -3402,6 +3402,7 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     store.set_shown(counts.shown as i32);
     store.set_total(counts.total as i32);
     store.set_on(!st.views.filter.is_empty());
+    crate::panel::strip_bar::show_summary(st, app);
     // The facets, for the Metadata columns, which are all that shows
     // them: the EXIF's counted by the index, none until it has rows
     // for the folder; the keyword's and the kind's counted from the

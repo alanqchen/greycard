@@ -26,6 +26,7 @@ export {
 } from "stores/sheets.slint";
 export { ToastItem, ToastState } from "stores/toast.slint";
 export { MaskPin, MasksState } from "stores/masks.slint";
+export { StripMarks } from "stores/marks.slint";
 export { FilterPresetState, FilterState } from "stores/filters.slint";
 export { MenuOption } from "kit/dropdown.slint";
 import { ToastHost } from "kit/mod.slint";
@@ -112,6 +113,12 @@ export component App inherits Window {
     out property <length> view-top: view.absolute-position.y;
     out property <length> view-wide: view.width;
     out property <length> view-high: view.height;
+    /// The filmstrip in the window, its bar and its cells, in logical
+    /// pixels: the pointer over it shows the bar's centre group (§800).
+    out property <length> strip-area-left: strip.absolute-position.x;
+    out property <length> strip-area-top: strip.absolute-position.y - root.strip-head-h;
+    out property <length> strip-area-wide: strip.width;
+    out property <length> strip-area-high: root.strip-head-h + (root.strip-hidden ? 0px : strip.height);
     out property <int> view-width: view.width / 1phx;
     out property <int> view-height: view.height / 1phx;
     callback zoom(float, length, length);
@@ -6103,6 +6110,7 @@ export component App inherits Window {
                 set-count: root.set-count;
                 // The file under the pointer in the strip, else the open one.
                 file-name: root.strip-hovered != "" ? root.strip-hovered : root.file-name;
+                open-name: root.file-name;
                 library-root-picked(r) => { root.library-root-picked(r); }
                 collection-picked(id) => { root.collection-picked(id); }
                 recent-chosen(p) => { root.recent-chosen(p); }

@@ -362,11 +362,32 @@ and terms you type there show as the values picked. A photo with no
 ISO or focal length in its data, such as a scan, is hidden while a
 range is on.
 
+### The filmstrip's bar
+
+While the pointer is over the filmstrip, the middle of its bar shows
+the flags, the stars and the color labels of the photos selected. A
+mark they all share is lit; one they differ on is not. Click a flag, a
+star or a label to set it on every photo selected, as the keys do;
+click the rating they have to take it off, and a label they all have
+to take it off them all.
+
+On a narrow bar a single button stands in for them, showing the marks
+the photos share (a dash where they differ or have none). Click it for
+the same flags, stars and labels, with **No label**; it stays open so
+you can set several in a row.
+
 ### The filmstrip's filter
 
-The filmstrip's bar has a filter button at its right end, lit while a
-filter is on. Click it for **Rating** (with **≥** or **=**), **Flag**
-and **Color Label**, all of which you can set at once, and **Clear**.
+The filmstrip's bar has a filter button at its right end. Click it for
+**Rating** (with **≥** or **=**), **Flag** and **Color Label**, all of
+which you can set at once, and **Clear**.
+
+While a filter is on, the button becomes a pill that shows what it
+asks in icons: the flags, a star and the rating, the label colors (an
+empty box for No label), a magnifier for words and a column for the
+Metadata columns; a saved filter shows its name. On a narrow bar it
+shows how many of these it asks instead. Click the pill to change the filter, or the **×** at its end
+to clear it.
 
 It is the same filter as the grid's. What you set in the filmstrip
 shows in the grid's header, and the other way round.
