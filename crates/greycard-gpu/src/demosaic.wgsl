@@ -18,18 +18,6 @@ struct Params {
     // VNG4's four colors of each phase: red 0, green on red rows 1,
     // blue 2, green on blue rows 3.
     fc4: vec4<u32>,
-    // Each phase's run of gradient terms in `terms`.
-    term_start: vec4<u32>,
-    term_count: vec4<u32>,
-}
-
-struct Term {
-    d1: vec2<i32>,
-    d2: vec2<i32>,
-    weight: f32,
-    grads: u32,
-    pad0: u32,
-    pad1: u32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -42,7 +30,6 @@ struct Term {
 // The mask's blur kernel, seven taps from the center out, then the
 // threshold at each unit of L* from 0 to 100.
 @group(0) @binding(7) var<storage, read> consts: array<f32>;
-@group(0) @binding(8) var<storage, read> terms: array<Term>;
 
 const EPS: f32 = 1e-5;
 const EPS_SQ: f32 = 1e-10;

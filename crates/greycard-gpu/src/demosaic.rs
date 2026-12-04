@@ -100,24 +100,9 @@ struct Params {
     ceiling: f32,
     colors: [u32; 4],
     fc4: [u32; 4],
-    term_start: [u32; 4],
-    term_count: [u32; 4],
 }
 
-const _: () = assert!(std::mem::size_of::<Params>() == 80);
-
-/// A VNG4 gradient term as the shader reads it: offsets `(dy, dx)`.
-#[repr(C)]
-#[derive(Clone, Copy, Default, bytemuck::Pod, bytemuck::Zeroable)]
-struct Term {
-    d1: [i32; 2],
-    d2: [i32; 2],
-    weight: f32,
-    grads: u32,
-    pad: [u32; 2],
-}
-
-const _: () = assert!(std::mem::size_of::<Term>() == 32);
+const _: () = assert!(std::mem::size_of::<Params>() == 48);
 
 /// Taps of the mask's blur, the center first.
 const KERNEL_TAPS: usize = 7;
@@ -145,7 +130,45 @@ pub(crate) struct Pipelines {
     layout: wgpu::BindGroupLayout,
     rcd: [wgpu::ComputePipeline; 6],
     mask: [wgpu::ComputePipeline; 4],
-    vng4: [wgpu::ComputePipeline; 3],
+    vng4: [wgpu::ComputePipeline; 2],
+}
+
+/// The Bayer VNG4 gradient terms hard-coded into `vng4.wgsl`. Every phase of
+/// every 2x2 Bayer layout produces the exact same term list; each run verifies
+/// its pattern against this list.
+fn written_terms() -> Vec<vng4::GradientTerm> {
+    let (_, [[terms, _], _]) =
+        vng4::gradient_terms(&CfaPattern::rggb()).expect("RGGB is a Bayer pattern");
+    terms
+}
+
+/// Generates unrolled, addition-order-pinned WGSL for VNG4's eight directional
+/// gradients (`g0`..`g7`) from the CPU reference table.
+fn vng_gradients() -> String {
+    use std::fmt::Write;
+    let terms = written_terms();
+    let sample = |(dy, dx): (i32, i32)| format!("s{}{}", dx + 2, dy + 2);
+    let mut out = String::new();
+    for (k, t) in terms.iter().enumerate() {
+        let diff = format!("abs({} - {})", sample(t.d1), sample(t.d2));
+        if t.weight == 1.0 {
+            writeln!(out, "    let t{k} = pinned({diff});")
+        } else {
+            writeln!(out, "    let t{k} = pinned({diff} * {:?});", t.weight)
+        }
+        .expect("writing to a string");
+    }
+    for g in 0..8 {
+        let sum = terms
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| (t.grads >> g) & 1 != 0)
+            .map(|(k, _)| format!("t{k}"))
+            .reduce(|sum, t| format!("pinned({sum} + {t})"))
+            .expect("every direction has a term");
+        writeln!(out, "    let g{g} = {sum};").expect("writing to a string");
+    }
+    out
 }
 
 /// The module: the shared bindings, then each algorithm's kernels.
@@ -153,7 +176,7 @@ fn source() -> String {
     [
         include_str!("demosaic.wgsl"),
         include_str!("rcd.wgsl"),
-        include_str!("vng4.wgsl"),
+        &include_str!("vng4.wgsl").replace("//#vng_gradients", &vng_gradients()),
         include_str!("dual.wgsl"),
     ]
     .join("\n")
@@ -177,7 +200,6 @@ impl Pipelines {
                 (5, STORAGE_BUFFER),
                 (6, STORAGE_BUFFER),
                 (7, STORAGE_BUFFER_READ),
-                (8, STORAGE_BUFFER_READ),
             ],
         );
         let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -203,7 +225,7 @@ impl Pipelines {
                 "dual_blur_columns",
             ]
             .map(make),
-            vng4: ["vng_planes", "vng_green", "vng_rgb"].map(make),
+            vng4: ["vng_green", "vng_rgb"].map(make),
             layout,
         }
     }
@@ -489,28 +511,18 @@ impl Context {
         let p = self.demosaic_pipelines()?;
         let (fc4, phase_terms) =
             vng4::gradient_terms(pattern).map_err(|e| Error::Unsupported(e.to_string()))?;
+        let expected = written_terms();
+        if !phase_terms.iter().flatten().all(|phase| phase == &expected) {
+            return Err(Error::Unsupported(
+                "VNG4 GPU kernel expects standard Bayer gradient terms".into(),
+            ));
+        }
         let rgb_index = |y: usize, x: usize| {
             pattern
                 .color_at(y, x)
                 .rgb_index()
                 .expect("a Bayer pattern is RGB") as u32
         };
-        let mut terms: Vec<Term> = Vec::new();
-        let mut term_start = [0u32; 4];
-        let mut term_count = [0u32; 4];
-        for (phase, (start, count)) in term_start.iter_mut().zip(&mut term_count).enumerate() {
-            *start = terms.len() as u32;
-            for t in &phase_terms[phase >> 1][phase & 1] {
-                terms.push(Term {
-                    d1: [t.d1.0, t.d1.1],
-                    d2: [t.d2.0, t.d2.1],
-                    weight: t.weight,
-                    grads: u32::from(t.grads),
-                    pad: [0; 2],
-                });
-            }
-            *count = terms.len() as u32 - *start;
-        }
         let kernel = blur_kernel(MASK_BLUR_SIGMA);
         debug_assert_eq!(kernel.len(), KERNEL_TAPS);
         let table = threshold.map_or([0.0; 101], Threshold::table);
@@ -553,13 +565,6 @@ impl Context {
         );
         self.queue
             .write_buffer(&consts_buf, 0, bytemuck::cast_slice(&consts));
-        let terms_buf = buffer(
-            "demosaic terms",
-            (terms.len() * std::mem::size_of::<Term>()) as u64,
-            U::STORAGE | U::COPY_DST,
-        );
-        self.queue
-            .write_buffer(&terms_buf, 0, bytemuck::cast_slice(&terms));
         fn whole(binding: u32, b: &wgpu::Buffer) -> wgpu::BindGroupEntry<'_> {
             wgpu::BindGroupEntry {
                 binding,
@@ -578,7 +583,6 @@ impl Context {
                 whole(5, &planes[3]),
                 whole(6, &rgb),
                 whole(7, &consts_buf),
-                whole(8, &terms_buf),
             ],
         });
 
@@ -627,8 +631,6 @@ impl Context {
                         rgb_index(1, 1),
                     ],
                     fc4: [fc4[0][0], fc4[0][1], fc4[1][0], fc4[1][1]].map(|c| c as u32),
-                    term_start,
-                    term_count,
                 }),
             );
             let mut encoder = self.encoder("demosaic");
@@ -834,21 +836,16 @@ mod tests {
         .unwrap_or_else(|e| panic!("demosaic: {e:?}"));
     }
 
-    /// The uniform and the term sit where the WGSL puts them.
+    /// The uniform sits where the WGSL puts it.
     #[test]
     fn the_params_are_laid_out_as_the_shader_reads_them() {
-        use super::{Params, Term};
+        use super::Params;
         use std::mem::offset_of;
         assert_eq!(offset_of!(Params, size), 0);
         assert_eq!(offset_of!(Params, mode), 8);
         assert_eq!(offset_of!(Params, ceiling), 12);
         assert_eq!(offset_of!(Params, colors), 16);
         assert_eq!(offset_of!(Params, fc4), 32);
-        assert_eq!(offset_of!(Params, term_start), 48);
-        assert_eq!(offset_of!(Params, term_count), 64);
-        assert_eq!(offset_of!(Term, d2), 8);
-        assert_eq!(offset_of!(Term, weight), 16);
-        assert_eq!(offset_of!(Term, grads), 20);
     }
 
     /// The blur's taps are what the shader loops over.
