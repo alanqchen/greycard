@@ -2799,6 +2799,25 @@ msgstr ""
 msgid "Use unique names"
 msgstr "não está em {name}"
 
+#. Presets + menu: open the sync sheet for the current selection
+#: crates/greycard-slint/ui/panel/panel-foot.slint
+msgid "Sync..."
+msgstr "Sincronizar..."
+
+#: crates/greycard-slint/ui/panel/panel-foot.slint
+#, fuzzy
+msgid "Sync this photo's settings onto {n} other photo"
+msgid_plural "Sync this photo's settings onto {n} other photos"
+msgstr[0] "Empilhar as fotos selecionadas"
+msgstr[1] "Empilhar as fotos selecionadas"
+
+#: crates/greycard-slint/ui/panel/panel-foot.slint
+#, fuzzy
+msgid "Reset {n} photo to the Original"
+msgid_plural "Reset {n} photos to the Original"
+msgstr[0] "Voltar ao original"
+msgstr[1] "Voltar ao original"
+
 #: crates/greycard-slint/ui/panel/preset-sheet.slint
 msgid "Save preset"
 msgstr "Salvar predefinição"
@@ -2847,11 +2866,6 @@ msgstr "Importar predefinições"
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Save current settings as preset..."
 msgstr ""
-
-#. Presets + menu: open the sync sheet for the current selection
-#: crates/greycard-slint/ui/panel/presets.slint
-msgid "Sync..."
-msgstr "Sincronizar..."
 
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "PRESETS"
@@ -3002,16 +3016,6 @@ msgstr "Remover da biblioteca"
 #: crates/greycard-slint/ui/panel/roots.slint
 msgid "All roots"
 msgstr "Todas as raízes"
-
-#: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Sync {n} photo to this one..."
-msgid_plural "Sync {n} photos to this one..."
-msgstr[0] "Sincronizar {n} foto com esta..."
-msgstr[1] "Sincronizar {n} fotos com esta..."
-
-#: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Sync"
-msgstr "Sincronizar"
 
 #. paints the shadows' clipping over the picture
 #: crates/greycard-slint/ui/panel/scopes.slint
@@ -10272,6 +10276,26 @@ msgstr "Verificando..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "a página da versão está aberta no navegador: {url}"
+
+#, fuzzy
+#~ msgid "Sync {n} photo..."
+#~ msgid_plural "Sync {n} photos..."
+#~ msgstr[0] "Sincronizar {n} foto com {}..."
+#~ msgstr[1] "Sincronizar {n} fotos com {}..."
+
+#, fuzzy
+#~ msgid "Reset {n} photo"
+#~ msgid_plural "Reset {n} photos"
+#~ msgstr[0] "Excluir {n} foto?"
+#~ msgstr[1] "Excluir {n} fotos?"
+
+#~ msgid "Sync {n} photo to this one..."
+#~ msgid_plural "Sync {n} photos to this one..."
+#~ msgstr[0] "Sincronizar {n} foto com esta..."
+#~ msgstr[1] "Sincronizar {n} fotos com esta..."
+
+#~ msgid "Sync"
+#~ msgstr "Sincronizar"
 
 #~ msgid "Each under its own license, kept beside it in the store."
 #~ msgstr "Cada um sob sua própria licença, guardada ao lado no armazenamento."
