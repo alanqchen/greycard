@@ -10,7 +10,7 @@ use slint::ComponentHandle;
 
 #[cfg(test)]
 use super::tests;
-use super::{ROOT_WAIT, View, open_view, refresh_view, restart_poll, watch};
+use super::{ROOT_WAIT, View, open_view, refresh_view, restart_poll, watch, watch_then_walk};
 use crate::worker::Worker;
 use crate::{App, RootChip, Shared, State, tr};
 
@@ -399,11 +399,10 @@ fn add_checked(
         }
     };
     tracing::info!("library: added {}", new.display());
-    if let Some(indexer) = &st.views.index {
-        indexer.roots(vec![new.clone()]);
+    if st.views.index.is_some() {
         crate::jobs::index_root_begun(&mut st, app, &new);
     }
-    watch(&mut st, app);
+    watch_then_walk(&mut st, app, vec![new.clone()]);
     recount(&mut st);
     show(&st, app);
     let refresh = matches!(st.views.view, View::Roots(None));
@@ -441,10 +440,7 @@ pub(crate) fn taken_from_file(
         }
     }
     tracing::info!("library: {} roots added by the import", added.len());
-    if let Some(indexer) = &st.views.index {
-        indexer.roots(added);
-    }
-    watch(&mut st, app);
+    watch_then_walk(&mut st, app, added);
     recount(&mut st);
     show(&st, app);
     let refresh = matches!(st.views.view, View::Roots(None));
