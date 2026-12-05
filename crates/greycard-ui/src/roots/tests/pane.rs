@@ -287,7 +287,7 @@ fn the_panes_roots_hand_back_what_was_pressed() {
     seen.borrow_mut().clear();
     let six: Vec<RootChip> = (0..6)
         .map(|i| RootChip {
-            name: format!("a long shoot folder name that runs on {i}").into(),
+            name: format!("a long shoot folder name that runs on and on {i}").into(),
             path: format!("/x/r{i}").into(),
             count: 100,
             on: i == 5,
@@ -299,7 +299,7 @@ fn the_panes_roots_hand_back_what_was_pressed() {
     // A root whose drive is out says so in place of its count.
     assert_eq!(root_row(&app, "/x/r0").0, crate::i18n::text("offline"));
     assert_eq!(root_row(&app, "/x/r1").0, "100");
-    let last = "a long shoot folder name that runs on 5";
+    let last = "a long shoot folder name that runs on and on 5";
     let (_, lit, width) = root_row(&app, "/x/r5");
     assert!(lit, "the one open is lit");
     assert!(width <= 240.0, "{width}");

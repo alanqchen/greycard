@@ -7,7 +7,7 @@
 
 import { PopMenu, PopItem, PopLine, PopSub } from "kit/menu.slint";
 import { Palette } from "std-widgets.slint";
-import { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
+import { Theme, ScrollBars, LabelColumn, MenuFit, Motion } from "theme.slint";
 // The theme's name, the label column, and the menus' fit are read on
 // the Rust side's tests.
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
@@ -5347,6 +5347,16 @@ export component App inherits Window {
                 // The list's foot, so a section scrolled up under it
                 // reads as going under and not as round New mask.
                 if !root.masks-popped && root.shown-tab == "Masks" && root.adjustment-names.length > 1: list-foot := Rectangle { height: 1px; background: Theme.border; }
+                // Under the head, a rule that fades in once the sections
+                // scroll under it, so the scopes read as apart from them;
+                // at the top the head's margin alone. The masks list
+                // draws its own foot.
+                if root.shown-tab != "Info" && !root.culling && !(!root.masks-popped && root.shown-tab == "Masks" && root.adjustment-names.length > 1): head-rule := Rectangle {
+                    height: 1px;
+                    background: Theme.border;
+                    opacity: root.panel-scroll < 0 ? 1 : 0;
+                    animate opacity { duration: Motion.fade; }
+                }
                 // Named so the tests find the view's own edges.
                 panel-view := ScrollPane {
                     // Its bar in the lane the right panels keep for it
@@ -5446,7 +5456,8 @@ export component App inherits Window {
                     min-height: root.shown-tab == "Masks" ? 0px : 50px;
                     panel-sections := VerticalLayout {
                         alignment: start;
-                        padding: Theme.space-1;
+                        // The sections meet the panel's left side and
+                        // the head above; the right keeps the bar's lane.
                         padding-right: ScrollBars.lane;
                         if root.shown-tab == "Cull": cull-stack := SectionStack {
                             view: "cull";
@@ -6911,9 +6922,8 @@ export component App inherits Window {
             bar-track-inset: 2px;
             bar-thumb-inset: 2px;
             VerticalLayout {
-                padding: Theme.space-1;
+                // As Develop's: the bar's lane on the right alone.
                 padding-right: ScrollBars.lane;
-                // No spacing: each section carries its gap.
                 if root.workspace == "map" && root.map-tool == "location": LocationSection {
                     meta-fields: root.meta-fields;
                     frame-meta-on: root.frame-meta-on;
@@ -7007,8 +7017,6 @@ export component App inherits Window {
         // as Analysis does on the right. It is the Loupe's alone, a
         // header over a box as every section is.
         if !root.grid-open: VerticalLayout {
-            padding-left: Theme.space-1;
-            padding-right: Theme.space-1;
             navigator-section := NavigatorSection {
                 zoom-text: root.zoom-text;
                 collapsed-navigator <=> root.collapsed-navigator;
@@ -7048,25 +7056,22 @@ export component App inherits Window {
             // otherwise infer a wider content area from its children.
             content-width: self.visible-width;
             // It scrolls as a whole only once its sections pass its
-            // height, so its bar reserves no room: its presses take the
-            // margin and a section's side padding, past which a list's
-            // own bar and a row's count lie (the margin's are the resize
-            // edge's), and its track and thumb keep to the section's
-            // 6 px side padding at every size of bar.
-            band-width: Theme.space-1 + Theme.space-2 - 1px;
-            bar-track-inset: Theme.space-1 + 1px;
-            bar-thumb-inset: Theme.space-1 + 1px;
+            // height, so its bar reserves no room: it lies over the
+            // sections' right side padding, its presses taking that
+            // padding, past which a list's own bar and a row's count
+            // lie, and its track and thumb keep to the 6 px at every
+            // size of bar.
+            band-width: Theme.space-2 - 1px;
+            bar-track-inset: 1px;
+            bar-thumb-inset: 1px;
             bar-most: Theme.space-2 - 2px;
             VerticalLayout {
                 width: parent.width;
                 // Stretched, so the lists take the room; all else
                 // here keeps its height (a stretch of none), and the
                 // room the lists leave goes to the foot below them.
-                // One margin both sides, as the buttons above and below
-                // have; the bar lies over the right one (`band-width`).
-                padding-left: Theme.space-1;
-                padding-right: Theme.space-1;
-                padding-top: Theme.space-1;
+                // The sections meet the pane's sides and top (§822).
+                padding: 0;
                 // The spacing before the room at the foot is the gap
                 // at the bottom.
                 padding-bottom: 0;
