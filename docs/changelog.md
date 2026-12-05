@@ -192,6 +192,10 @@ design note behind it.
   grow with the thumbnail, so they read on a large monitor and a
   taller filmstrip
   ([§820](https://github.com/jessolmstead/greycard/blob/master/docs/notes/820-thumbnail-marks-sized-by-the-picture.md)).
+- The panels' sections are a header band over their controls with a
+  divider between sections, no longer a box with a title bar and a gap,
+  so more of Develop fits without scrolling
+  ([§822](https://github.com/jessolmstead/greycard/blob/master/docs/notes/822-section-headers-on-bands.md)).
 - **Clear history**, in the frame's menu, keeps the Original, the
   current state, and the snapshots, and shrinks the sidecar
   (discussion 167,

@@ -329,27 +329,15 @@ export component Section inherits VerticalLayout {
             root.show-opened();
         }
     }
-    // The header, in one look in both panes: chevron, icon, and title
-    // in `Theme.text` on a band a step above the body's box, lighter
-    // under the pointer, not the accent, which is what is chosen. It
-    // tops the box round the body, its rounded corners the box's top,
-    // and stays above the body as it folds away, rounded all round once
-    // the body is gone. The whole row takes the press.
+    // The header, in one look in both panes (§822): chevron, icon, and
+    // title in `Theme.text` on a band two steps above the panel, square
+    // and with no border, lighter under the pointer, not the accent,
+    // which is what is chosen. The whole row takes the press.
     Rectangle {
-        // The band, 1 px past the header's foot: open, its bottom
-        // edge lies under the box's top line, the one rule between
-        // them; folded, it is the line the section shuts to.
+        height: Theme.section-head;
         Rectangle {
-            y: 0;
-            height: parent.height + 1px;
             background: root.lit ? Theme.head-hover : Theme.head;
             animate background { duration: Theme.quick; }
-            border-color: Theme.border;
-            border-width: 1px;
-            border-top-left-radius: Theme.radius-sm;
-            border-top-right-radius: Theme.radius-sm;
-            border-bottom-left-radius: fold-box.line-only ? Theme.radius-sm : 0px;
-            border-bottom-right-radius: fold-box.line-only ? Theme.radius-sm : 0px;
         }
         row := TouchArea {
             // To a screen reader the fold: a button named by the
@@ -372,8 +360,6 @@ export component Section inherits VerticalLayout {
         }
         HorizontalLayout {
             spacing: Theme.space-3;
-            padding-top: Theme.space-2;
-            padding-bottom: Theme.space-2;
             padding-left: Theme.space-2 - 2px;
             padding-right: Theme.space-1;
             Rectangle {
@@ -603,19 +589,16 @@ export component Section inherits VerticalLayout {
         }
     }
     // The body, clipped to nothing when folded: it folds down to the
-    // 1 px the header's band draws its foot over.
+    // 1 px divider under the header.
     fold-box := Rectangle {
         width: 100%;
         clip: true;
         property <bool> shut-or-empty: root.collapsed || root.empty;
         property <bool> line-only: self.shut-or-empty && self.height <= 1px;
-        // A raised box round the body under the header (§670), for the
-        // depth the panes read by, its foot rounded as the band's top.
-        background: self.line-only ? transparent : Theme.raised;
-        border-color: Theme.border;
-        border-width: self.line-only ? 0px : 1px;
-        border-bottom-left-radius: Theme.radius-sm;
-        border-bottom-right-radius: Theme.radius-sm;
+        // Open, the body on a fill half a step over the panel, so the
+        // section reads as one raised region under its band, with no
+        // box drawn round it (§822).
+        background: self.line-only ? transparent : Theme.section-body;
         // Never under the line it folds to.
         property <length> least: 1px;
         property <length> full: self.shut-or-empty ? 0px : body.preferred-height;
@@ -676,6 +659,14 @@ export component Section inherits VerticalLayout {
             opacity: (root.switchable && !root.on) || root.superseded ? 0.45 : 1;
             animate opacity { duration: Theme.quick; }
             @children
+        }
+        // The divider under the section, open or folded: the line the
+        // body folds to, and the one over the next section's band, so
+        // two sections share one (§822).
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.section-divider;
         }
     }
 }
@@ -881,7 +872,7 @@ export component SectionStack inherits VerticalLayout {
 // spacing of its own: each section carries the gap under it
 // (`Section.gap`). Draws the drop's line, and in the left pane carries
 // the edge that moves room between its list and the one above
-// (`DragEdge`), over the gap under the box above.
+// (`DragEdge`), over the foot of the section above.
 export component SectionSlot inherits Rectangle {
     in property <int> index;
     in property <SectionDragState> drag: { index: -1, slot: -1, last: -1, revision: 0 };
@@ -920,10 +911,10 @@ export component SectionSlot inherits Rectangle {
             @children
         }
     }
-    // Over the gap under the box above (`Section.gap`): the owner
-    // gives `resize-a` only where the slot above ends in an open list's
-    // box, so the edge never lies over a row or a header, and the
-    // header below keeps the whole of its row for its fold.
+    // Over the foot of the section above, its body's bottom padding:
+    // the owner gives `resize-a` only where the slot above ends in an
+    // open list's box, so the edge never lies over a row or a header,
+    // and the header below keeps the whole of its row for its fold.
     if root.drag.index < 0 && root.shown && root.resize-a >= 0 && root.resize-b >= 0: DragEdge {
         y: -Theme.space-2;
         width: 100%;

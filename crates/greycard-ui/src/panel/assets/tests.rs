@@ -2994,7 +2994,7 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
     // bar, which runs under the panel too, and of the panel's foot
     // (§818), under the sections.
     app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 1100.0));
+        .set_size(slint::LogicalSize::new(1500.0, 1200.0));
     let row_at = |app: &App, i: usize| {
         let rows = crate::testing::all_by_id(app, "LensSection::match-row");
         let (at, size) = (rows[i].absolute_position(), rows[i].size());
