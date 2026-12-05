@@ -28,6 +28,7 @@ import { BindRow, ModelLine } from "../structs.slint";
 import { Toggle, PanelButton, Segmented, ScrollPane } from "../controls.slint";
 import { ComboBox, LineEdit } from "std-widgets.slint";
 import { MapSettings } from "../stores/map.slint";
+import { MapLink } from "map-consent.slint";
 import { TextField } from "../kit/input.slint";
 
 // The Language row's first choice, in the window's language: the Rust
@@ -1350,75 +1351,110 @@ export component SettingsSheet inherits Rectangle {
                                 font-weight: Theme.weight-medium;
                                 color: Theme.text-secondary;
                             }
-                            map-online-toggle := Toggle {
-                                // Settings › Map: tiles from the network, under the photos' pins
-                                label: @tr("Show online maps");
-                                checked <=> MapSettings.online;
-                                toggled => { MapSettings.online-changed(MapSettings.online); }
-                            }
                             Text {
-                                // Settings › Map: what turning online maps on sends, and to whom
-                                text: @tr("The tile provider sees the areas you look at, which can say where your photos were taken. Off, the map draws the land and your pins without the network.");
+                                // Settings › Map: what the choice below decides, and what an online one sends
+                                text: @tr("Choose where the map comes from. Online providers see the areas you view, which can reveal roughly where your photos were taken.");
                                 font-size: Theme.font-xs;
                                 color: Theme.text-muted;
                                 wrap: word-wrap;
                             }
-                            Text {
-                                // Settings › Map: the heading over the choice of tile provider
-                                text: @tr("Tiles from");
-                                font-size: Theme.font-sm;
-                                color: Theme.text;
-                            }
-                            map-provider := Segmented {
-                                // Settings › Map: the tile providers
-                                options: ["free", "maptiler", "stadia"];
-                                labels: [@tr("Free (OpenFreeMap)"), "MapTiler", "Stadia Maps"];
-                                current: MapSettings.provider;
-                                picks: false;
-                                selected(v) => { MapSettings.provider-chosen(v); }
-                            }
-                            HorizontalLayout {
+                            VerticalLayout {
                                 spacing: Theme.space-2;
-                                map-cache-words := Text {
-                                    // Settings › Map: how much of the map's tiles is kept on disk, in MB
-                                    text: @tr("Tile cache (MB)");
-                                    font-size: Theme.font-sm;
-                                    color: Theme.text;
-                                    vertical-alignment: center;
-                                }
-                                map-cache-field := TextField {
-                                    width: 80px;
-                                    text <=> MapSettings.cache-mb;
-                                    accessible-name: map-cache-words.text;
-                                    committed => { MapSettings.cache-mb-changed(); }
-                                }
-                                PanelButton {
-                                    // Settings › Map: let go of the map's tiles kept on disk
-                                    text: @tr("Clear");
-                                    clicked => { MapSettings.cache-cleared(); }
-                                }
-                                Text {
-                                    text: MapSettings.cache-used;
-                                    font-size: Theme.font-xs;
-                                    color: Theme.text-muted;
-                                    vertical-alignment: center;
-                                    horizontal-stretch: 1;
+                                accessible-role: list;
+                                // Settings › Map: the list of tile choices, to a screen reader
+                                accessible-label: @tr("Map tiles");
+                                for c in MapSettings.choices: choice := Rectangle {
+                                    property <bool> on: MapSettings.tiles == c.id;
+                                    height: choice-row.preferred-height;
+                                    border-radius: Theme.radius-md;
+                                    border-width: 1px;
+                                    border-color: self.on ? Theme.accent : choice-touch.has-hover ? Theme.border-strong : Theme.border;
+                                    background: Theme.base;
+                                    accessible-role: radio-button;
+                                    accessible-checked: self.on;
+                                    accessible-label: c.name;
+                                    accessible-description: c.about;
+                                    accessible-action-default => { MapSettings.tiles-chosen(c.id); }
+                                    choice-touch := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { MapSettings.tiles-chosen(c.id); }
+                                    }
+                                    choice-row := HorizontalLayout {
+                                        padding: Theme.space-2;
+                                        padding-left: Theme.space-3;
+                                        padding-right: Theme.space-3;
+                                        spacing: Theme.space-2;
+                                        Rectangle {
+                                            width: 14px;
+                                            height: 14px;
+                                            y: Theme.space-1;
+                                            border-radius: 7px;
+                                            border-width: choice.on ? 4px : 2px;
+                                            border-color: choice.on ? Theme.accent : Theme.border-strong;
+                                        }
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            spacing: 2px;
+                                            Text {
+                                                text: c.name;
+                                                font-size: Theme.font-sm;
+                                                font-weight: 500;
+                                                color: Theme.text;
+                                            }
+                                            Text {
+                                                text: c.about;
+                                                font-size: Theme.font-xs;
+                                                color: Theme.text-secondary;
+                                                wrap: word-wrap;
+                                            }
+                                            if c.hosts.length > 0: HorizontalLayout {
+                                                spacing: Theme.space-3;
+                                                alignment: start;
+                                                for h in c.hosts: MapLink {
+                                                    text: h.terms-label;
+                                                    url: h.terms;
+                                                    font-size: Theme.font-xs;
+                                                }
+                                            }
+                                        }
+                                        if c.tag != "": Rectangle {
+                                            y: Theme.space-1;
+                                            height: tag-words.preferred-height + 2px;
+                                            width: tag-words.preferred-width + 2 * Theme.space-2;
+                                            border-radius: self.height / 2;
+                                            border-width: 1px;
+                                            border-color: c.tag-tone == "ok" ? #3c5a43 : c.tag-tone == "bad" ? #6a3a35 : Theme.border-strong;
+                                            tag-words := Text {
+                                                text: c.tag;
+                                                font-size: Theme.font-xs;
+                                                color: c.tag-tone == "ok" ? #8fd19e : c.tag-tone == "bad" ? #f07a6e : Theme.text-secondary;
+                                            }
+                                        }
+                                    }
                                 }
                             }
                             if MapSettings.needs-key: VerticalLayout {
                                 spacing: Theme.space-2;
                                 Text {
-                                    text: MapSettings.key-kept == "store"
-                                        // Settings › Map: a key is kept for the provider chosen
-                                        ? @tr("Your key is saved in the system's keychain.")
+                                    text: MapSettings.key-refused
+                                        // Settings › Map: the provider turned the saved key down
+                                        ? @tr("{} didn't accept this API key.", MapSettings.key-provider)
+                                        : MapSettings.key-kept == "store"
+                                        // Settings › Map: a key is saved for the provider chosen
+                                        ? @tr("API key saved securely on this computer.")
                                         : MapSettings.key-kept == "session"
-                                        // Settings › Map: no keychain, so the key lasts until greycard closes
-                                        ? @tr("Your key is kept until greycard closes: this system has no keychain to save it in.")
+                                        // Settings › Map: no credential store, so the key lasts until greycard closes
+                                        ? @tr("API key kept until greycard closes: this computer has no secure place to save it.")
                                         // Settings › Map: the provider chosen needs a key and has none
-                                        : @tr("This provider needs a key from your account with it.");
+                                        : @tr("Paste your {} API key to load its maps.", MapSettings.key-provider);
                                     font-size: Theme.font-sm;
-                                    color: Theme.text-secondary;
+                                    color: MapSettings.key-refused ? #f07a6e : Theme.text-secondary;
                                     wrap: word-wrap;
+                                }
+                                if MapSettings.key-kept == "" && MapSettings.signup != "": MapLink {
+                                    // Settings › Map: the provider's page where the user makes a key
+                                    text: @tr("Get a key");
+                                    url: MapSettings.signup;
                                 }
                                 HorizontalLayout {
                                     spacing: Theme.space-2;
@@ -1427,7 +1463,7 @@ export component SettingsSheet inherits Rectangle {
                                         input-type: InputType.password;
                                         text <=> MapSettings.key-typed;
                                         // Settings › Map: the key field, empty while a key is kept
-                                        placeholder: MapSettings.key-kept != "" ? @tr("Replace the key") : @tr("Paste your key");
+                                        placeholder: MapSettings.key-kept != "" ? @tr("Replace API key") : @tr("Paste your {} API key", MapSettings.key-provider);
                                         // Settings › Map: the key field, to a screen reader
                                         accessible-name: @tr("API key");
                                         accepted => {
@@ -1441,19 +1477,18 @@ export component SettingsSheet inherits Rectangle {
                                         clicked => { MapSettings.key-saved(MapSettings.key-typed); }
                                     }
                                 }
-                                HorizontalLayout {
+                                if MapSettings.key-kept != "": HorizontalLayout {
                                     spacing: Theme.space-2;
                                     alignment: start;
                                     PanelButton {
                                         // Settings › Map: ask the provider whether it takes the key kept
                                         text: MapSettings.checking ? @tr("Checking…") : @tr("Check key");
-                                        enabled: MapSettings.key-kept != "" && !MapSettings.checking;
+                                        enabled: !MapSettings.checking;
                                         clicked => { MapSettings.key-checked(); }
                                     }
                                     PanelButton {
-                                        // Settings › Map: take the key out of the keychain
-                                        text: @tr("Forget key");
-                                        enabled: MapSettings.key-kept != "";
+                                        // Settings › Map: take the key off this computer
+                                        text: @tr("Remove key");
                                         clicked => { MapSettings.key-forgotten(); }
                                     }
                                 }
@@ -1463,6 +1498,42 @@ export component SettingsSheet inherits Rectangle {
                                     color: Theme.text;
                                     wrap: word-wrap;
                                 }
+                            }
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                map-cache-words := Text {
+                                    // Settings › Map: the most of the map's tiles kept on disk, in MB
+                                    text: @tr("Tile cache limit (MB)");
+                                    font-size: Theme.font-sm;
+                                    color: Theme.text;
+                                    vertical-alignment: center;
+                                }
+                                map-cache-field := TextField {
+                                    width: 80px;
+                                    text <=> MapSettings.cache-mb;
+                                    accessible-name: map-cache-words.text;
+                                    committed => { MapSettings.cache-mb-changed(); }
+                                }
+                                PanelButton {
+                                    // Settings › Map: delete the map's tiles cached on disk
+                                    text: @tr("Clear cached tiles");
+                                    enabled: !MapSettings.cache-empty;
+                                    clicked => { MapSettings.cache-cleared(); }
+                                }
+                                Text {
+                                    text: MapSettings.cache-used;
+                                    font-size: Theme.font-xs;
+                                    color: Theme.text-muted;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+                            }
+                            if MapSettings.tiles == "offline" && !MapSettings.cache-empty: Text {
+                                // Settings › Map: offline, the map draws only its own base, never the cache
+                                text: @tr("Cached tiles aren't shown while offline. Clear them to remove them from this computer.");
+                                font-size: Theme.font-xs;
+                                color: Theme.text-muted;
+                                wrap: word-wrap;
                             }
                         }
                         keys := VerticalLayout {

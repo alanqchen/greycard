@@ -9,6 +9,8 @@
 import { Theme } from "../theme.slint";
 import { PanelButton, Segmented } from "../controls.slint";
 import { IconButton } from "../kit/button.slint";
+import { MapSettings } from "../stores/map.slint";
+import { MapLink } from "map-consent.slint";
 
 export component MapSheet inherits Rectangle {
     /// The map as last drawn.
@@ -78,6 +80,15 @@ export component MapSheet inherits Rectangle {
     callback consent-free();
     callback consent-own();
     callback consent-offline();
+    /// What the map says of its tiles, top left, when they aren't the
+    /// online ones the user chose: the words, a second line's worth
+    /// after them, a tone ("", "warn" or "bad"), and the button's words
+    /// ("" for none), whose click Rust answers.
+    in property <string> chip-text;
+    in property <string> chip-sub;
+    in property <string> chip-tone;
+    in property <string> chip-button;
+    callback chip-clicked();
 
     background: Theme.surface;
     clip: true;
@@ -242,6 +253,55 @@ export component MapSheet inherits Rectangle {
             text: root.pin-readout;
             color: #ffffff;
             font-size: Theme.font-xs;
+        }
+    }
+
+    // What the map says of its tiles, top left: offline, a key wanted,
+    // the provider's terms changed, and the like, with a way to fix it.
+    if root.chip-text != "" && !root.consent-asked: Rectangle {
+        x: Theme.space-3;
+        y: Theme.space-3;
+        width: min(chip-row.preferred-width, root.width - 260px - 3 * Theme.space-3);
+        height: chip-row.preferred-height;
+        border-radius: Theme.radius-md;
+        background: Theme.raised;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-blur: 8px;
+        drop-shadow-color: Theme.shadow-md;
+        accessible-role: text;
+        accessible-label: root.chip-sub != "" ? root.chip-text + ". " + root.chip-sub : root.chip-text;
+        chip-row := HorizontalLayout {
+            padding: Theme.space-1;
+            padding-left: Theme.space-3;
+            spacing: Theme.space-2;
+            Rectangle {
+                width: 8px;
+                height: 8px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 4px;
+                background: root.chip-tone == "bad" ? #f07a6e : root.chip-tone == "warn" ? #e8b04a : Theme.text-muted;
+            }
+            Text {
+                text: root.chip-text;
+                font-size: Theme.font-sm;
+                font-weight: 500;
+                color: Theme.text;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.chip-sub != "": Text {
+                text: root.chip-sub;
+                font-size: Theme.font-sm;
+                color: Theme.text-secondary;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.chip-button != "": PanelButton {
+                text: root.chip-button;
+                clicked => { root.chip-clicked(); }
+            }
+            if root.chip-button == "": Rectangle { width: Theme.space-2; }
         }
     }
 
@@ -411,8 +471,8 @@ export component MapSheet inherits Rectangle {
                 padding: Theme.space-4;
                 spacing: Theme.space-3;
                 Text {
-                    // The map's consent card: its title
-                    text: @tr("Show a map under your photos?");
+                    // The map's consent card: its title; the offline map is drawn under it already
+                    text: @tr("Use online maps?");
                     font-size: Theme.font-md;
                     font-weight: 600;
                     color: Theme.text-strong;
@@ -420,10 +480,25 @@ export component MapSheet inherits Rectangle {
                 }
                 Text {
                     // The map's consent card: who the tiles come from and what they learn
-                    text: @tr("Map tiles come from {}. They see the areas you look at, which can say where your photos were taken. Nothing is sent until you choose.", root.free-hosts);
+                    text: @tr("Detailed street and satellite maps come from {}. They see the areas you view, which can reveal roughly where your photos were taken. Nothing is sent until you choose.", root.free-hosts);
                     font-size: Theme.font-sm;
                     color: Theme.text-secondary;
                     wrap: word-wrap;
+                }
+                Text {
+                    // The map's consent card: the free maps' button agrees to their hosts' terms
+                    text: @tr("Using free maps means agreeing to the terms of {}. You can change this any time in Settings › Map.", root.free-hosts);
+                    font-size: Theme.font-xs;
+                    color: Theme.text-muted;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    alignment: start;
+                    for h in MapSettings.free-hosts: MapLink {
+                        text: h.terms-label;
+                        url: h.terms;
+                    }
                 }
                 HorizontalLayout {
                     spacing: Theme.space-2;
@@ -434,8 +509,8 @@ export component MapSheet inherits Rectangle {
                         clicked => { root.consent-offline(); }
                     }
                     PanelButton {
-                        // The map's consent card: a key, a URL or a file of the user's own
-                        text: @tr("Use my own...");
+                        // The map's consent card: Settings › Map, for another provider
+                        text: @tr("Other providers…");
                         clicked => { root.consent-own(); }
                     }
                     PanelButton {

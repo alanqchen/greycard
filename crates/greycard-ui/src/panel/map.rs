@@ -34,6 +34,7 @@ use crate::settings::Settings;
 use crate::{App, Shared, State, tr};
 use greycard_gpu::wgpu;
 
+mod consent;
 mod mini;
 mod place;
 mod settings;
@@ -44,32 +45,59 @@ pub(crate) use place::any_by_hand;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct Kept {
-    /// Whether the user agreed to the free tiles' hosts.
-    pub(crate) free: bool,
+    /// Whose tiles the map draws: "" until the user has chosen,
+    /// "offline", or a provider's id ("free", "maptiler", "stadia"),
+    /// whose key, if it takes one, is in the credential store and never
+    /// here.
+    pub(crate) tiles: String,
+    /// Each provider agreed to, by id, and the revision of its terms
+    /// agreed to ([`Provider::terms_revised`]): a later one asks again.
+    pub(crate) agreed: std::collections::BTreeMap<String, String>,
     /// The view last shown: "street", "satellite" or "hybrid".
     pub(crate) view: String,
     /// The pins stay put: a press on one does not drag it (Ctrl+K).
     pub(crate) locked: bool,
-    /// Whose tiles: "free", or a provider that takes the user's key
-    /// ("maptiler", "stadia"), whose key is in the credential store
-    /// and never here.
-    pub(crate) provider: String,
     /// Where the map last looked, `[lat, lon, zoom]`: where it opens
     /// next run, while any of the photos shown is in view there.
     pub(crate) camera: Option<[f64; 3]>,
     /// The tile cache's limit, in megabytes.
     pub(crate) cache_mb: u32,
+    /// Before `tiles`: online maps on, and the provider chosen. Read
+    /// from an older settings file by [`Kept::settled`], never written.
+    #[serde(skip_serializing)]
+    pub(crate) free: bool,
+    #[serde(skip_serializing)]
+    pub(crate) provider: String,
+}
+
+impl Kept {
+    /// An older file's online switch as the choice it stood for: online
+    /// maps on were the provider chosen, agreed to on the card or in
+    /// Settings, so its terms as they are now.
+    pub(crate) fn settled(mut self) -> Self {
+        if self.tiles.is_empty() && self.free {
+            let p = Provider::by_id(&self.provider).unwrap_or_else(Provider::free);
+            self.agreed
+                .insert(p.id.to_string(), p.terms_revised().to_string());
+            self.tiles = p.id.to_string();
+        }
+        self.free = false;
+        self.provider.clear();
+        self
+    }
 }
 
 impl Default for Kept {
     fn default() -> Self {
         Kept {
-            free: false,
+            tiles: String::new(),
+            agreed: std::collections::BTreeMap::new(),
             view: "street".into(),
             locked: false,
-            provider: "free".into(),
             camera: None,
             cache_mb: DEFAULT_CACHE_MB,
+            free: false,
+            provider: String::new(),
         }
     }
 }
@@ -91,8 +119,18 @@ struct Live {
     net: Net,
     provider: Provider,
     kept: Kept,
-    /// The card was answered "Stay offline" in this run.
+    /// The card was put away without a choice in this run (Escape, or
+    /// Other providers…): asked again next run.
     declined: bool,
+    /// The provider the prompt asks about, and whether for its terms'
+    /// change.
+    asking: Option<(&'static str, bool)>,
+    /// Providers that turned the key kept for them down, this run.
+    refused: std::collections::HashSet<&'static str>,
+    /// What the chip's button does.
+    chip: consent::Act,
+    /// Why the chosen provider's maps aren't showing, when it's known.
+    trouble: Option<consent::Trouble>,
     /// The pins last given the map, hashed, so an unchanged list is not
     /// sent again.
     pins_hash: Option<u64>,
@@ -136,6 +174,10 @@ thread_local! {
         provider: Provider::free(),
         kept: Kept::default(),
         declined: false,
+        asking: None,
+        refused: std::collections::HashSet::new(),
+        chip: consent::Act::None,
+        trouble: None,
         pins_hash: None,
         fitted: false,
         styled: None,
@@ -194,7 +236,7 @@ const FIT_MOST: f64 = 15.0;
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::Worker>) {
     place::install(app, state, worker);
-    let kept = Settings::load_untouched().map;
+    let kept = Settings::load_untouched().map.settled();
     LIVE.with(|l| {
         let mut l = l.borrow_mut();
         l.kept = kept;
@@ -204,8 +246,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
     app.set_map_locked(LIVE.with(|l| l.borrow().kept.locked));
     set_theme(app, &app.get_theme());
     settings::install(app);
+    consent::install(app);
     settings::apply(app);
-    app.set_map_free_hosts(LIVE.with(|l| l.borrow().provider.name.clone()).into());
+    app.set_map_free_hosts(Provider::free().name.into());
 
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
@@ -214,7 +257,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
                 return;
             };
             if shown {
-                ask_consent(&app);
+                consent::ask_card(&app);
                 show_pins(&state.borrow(), &app);
             } else {
                 keep_camera();
@@ -331,53 +374,6 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
             fit(&state.borrow(), &app);
         });
     }
-    {
-        let app_weak = app.as_weak();
-        app.on_map_consent_free(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            LIVE.with(|l| l.borrow_mut().kept.free = true);
-            Settings::change(|s| s.map.free = true);
-            app.set_map_consent_asked(false);
-            settings::apply(&app);
-            // METADATA's small map, from its placeholder.
-            if let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) {
-                show_mini(&state.borrow(), &app);
-            }
-        });
-    }
-    {
-        let app_weak = app.as_weak();
-        app.on_map_consent_offline(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            LIVE.with(|l| l.borrow_mut().declined = true);
-            app.set_map_consent_asked(false);
-        });
-    }
-    {
-        // A key of the user's own: Settings, at Map.
-        let app_weak = app.as_weak();
-        app.on_map_consent_own(move || {
-            if let Some(app) = app_weak.upgrade() {
-                app.set_map_consent_asked(false);
-                app.set_settings_category("Map".into());
-                app.invoke_settings_asked();
-            }
-        });
-    }
-}
-
-/// The card, when the module opens with no host agreed to and the user
-/// hasn't put it off in this run.
-fn ask_consent(app: &App) {
-    let ask = LIVE.with(|l| {
-        let l = l.borrow();
-        !l.kept.free && !l.declined
-    });
-    app.set_map_consent_asked(ask);
 }
 
 /// Runs `f` on the map, if there is one; a failure is logged.
@@ -478,21 +474,6 @@ pub(crate) fn set_theme(app: &App, name: &str) {
     }
 }
 
-/// Online, and the provider chosen without its key: what the map says
-/// over the base it draws instead.
-fn key_note() -> Option<String> {
-    LIVE.with(|l| {
-        let l = l.borrow();
-        (l.net.online() && !l.key_ready).then(|| {
-            // Over the map: a provider chosen in Settings has no key kept
-            tr!(
-                "{name} needs your key: add it in Settings › Map",
-                name = l.provider.name
-            )
-        })
-    })
-}
-
 /// The style for the view chosen: the provider's while online, the
 /// base alone otherwise. A host's style loads on a thread of its own,
 /// and the pins go back on once it has.
@@ -520,7 +501,6 @@ fn restyle(app: &App) {
             ),
         }
     });
-    let wants_key = key_note();
     let app_weak = app.as_weak();
     LIVE.with(|l| {
         let mut l = l.borrow_mut();
@@ -532,16 +512,12 @@ fn restyle(app: &App) {
                 match done {
                     Ok(()) => {
                         app.set_map_credit(credit.into());
-                        app.set_map_note(wants_key.unwrap_or_default().into());
+                        consent::trouble(&app, None);
                     }
                     Err(e) => {
                         let e = greycard_map::redact(&e.to_string());
                         tracing::warn!("map: the style did not load: {e}");
-                        // The map's tiles: a host could not be reached
-                        app.set_map_note(slint::format!(
-                            "{}",
-                            tr!("The map's tiles could not be loaded")
-                        ));
+                        consent::trouble(&app, Some(consent::Trouble::Unreachable));
                     }
                 }
                 // The style's frames source is new: the pins again.
@@ -790,14 +766,14 @@ pub(crate) fn show_pins(st: &State, app: &App) {
             && !(l.kept.camera.is_some() && l.view.as_ref().is_some_and(|v| any_in_view(v, &pins)))
     });
     let reading = LIVE.with(|l| l.borrow().reading);
-    app.set_map_note(match key_note() {
-        Some(note) => note.into(),
-        None if pins.is_empty() && !st.views.shown.is_empty() && !reading => {
+    app.set_map_note(
+        if pins.is_empty() && !st.views.shown.is_empty() && !reading {
             // Over the map: no photo in the folder or collection has a position
             tr!("None of these photos has a position").into()
-        }
-        None => "".into(),
-    });
+        } else {
+            "".into()
+        },
+    );
     // Show on map: the chosen frames' pins in view, in place of the
     // first fit to them all. None of them placed: the map as it was,
     // the frames chosen for a drag from the strip.
