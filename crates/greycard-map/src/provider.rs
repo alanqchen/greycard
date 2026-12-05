@@ -69,6 +69,10 @@ pub enum CachePolicy {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Policy {
     pub checked: &'static str,
+    /// When the terms last changed in a way the user should agree to
+    /// again, as of `checked`: moved by hand when a reading finds them
+    /// changed, never by a reading that finds them the same.
+    pub revised: &'static str,
     pub terms: &'static str,
     pub cache: CachePolicy,
     /// Whether a region may be fetched ahead, to use offline.
@@ -111,6 +115,8 @@ pub struct Provider {
     pub name: String,
     pub hosts: Vec<Host>,
     pub auth: Auth,
+    /// Where the user gets a key, for a provider that takes one.
+    pub signup: Option<&'static str>,
     /// Whether another provider's layers (our offline base among them)
     /// may sit with its tiles.
     pub mix: bool,
@@ -156,6 +162,7 @@ impl Provider {
                     host: OPENFREEMAP.into(),
                     policy: Policy {
                         checked: "2026-12-02",
+                        revised: "2026-12-02",
                         terms: "https://openfreemap.org/tos/",
                         cache: CachePolicy::Ambient,
                         offline_download: true,
@@ -168,6 +175,7 @@ impl Provider {
                     host: EOX.into(),
                     policy: Policy {
                         checked: "2026-12-02",
+                        revised: "2026-12-02",
                         terms: "https://s2maps.eu/",
                         cache: CachePolicy::Ambient,
                         offline_download: false,
@@ -179,6 +187,7 @@ impl Provider {
                 },
             ],
             auth: Auth::None,
+            signup: None,
             mix: true,
             kind: Kind::Free,
         }
@@ -194,6 +203,7 @@ impl Provider {
                 host: MAPTILER.into(),
                 policy: Policy {
                     checked: "2026-12-03",
+                    revised: "2026-12-03",
                     terms: "https://www.maptiler.com/terms/",
                     cache: CachePolicy::RespectHeaders,
                     offline_download: false,
@@ -203,6 +213,7 @@ impl Provider {
                 views: &[View::Street, View::Satellite, View::Hybrid],
             }],
             auth: Auth::Key { param: "key" },
+            signup: Some("https://cloud.maptiler.com/account/keys/"),
             mix: true,
             kind: Kind::MapTiler,
         }
@@ -219,6 +230,7 @@ impl Provider {
                 host: STADIA.into(),
                 policy: Policy {
                     checked: "2026-12-03",
+                    revised: "2026-12-03",
                     terms: "https://stadiamaps.com/terms-of-service/",
                     cache: CachePolicy::RespectHeaders,
                     offline_download: false,
@@ -228,6 +240,7 @@ impl Provider {
                 views: &[View::Street, View::Hybrid],
             }],
             auth: Auth::Key { param: "api_key" },
+            signup: Some("https://client.stadiamaps.com/signup/"),
             mix: true,
             kind: Kind::Stadia,
         }
@@ -250,6 +263,21 @@ impl Provider {
         }
     }
 
+    /// When its hosts' terms last changed: what an agreement to the
+    /// provider is kept against, so a change asks the user again.
+    pub fn terms_revised(&self) -> &'static str {
+        self.hosts
+            .iter()
+            .map(|h| h.policy.revised)
+            .max()
+            .unwrap_or("")
+    }
+
+    /// The providers Settings offers, in its order.
+    pub fn listed() -> Vec<Provider> {
+        vec![Provider::free(), Provider::maptiler(), Provider::stadia()]
+    }
+
     /// Whether it asks for a key of the user's.
     pub fn needs_key(&self) -> bool {
         !matches!(self.auth, Auth::None)
@@ -262,6 +290,16 @@ impl Provider {
             Kind::MapTiler => Some(format!("https://{MAPTILER}/maps/streets-v2/style.json")),
             Kind::Stadia => Some(format!("https://{STADIA}/styles/alidade_smooth.json")),
             _ => None,
+        }
+    }
+
+    /// A small document the provider serves, with the key on it where it
+    /// takes one: what [`crate::probe`] asks for to learn why its tiles
+    /// fail. `None` for one with nothing to ask.
+    pub fn probe_url(&self) -> Option<String> {
+        match self.kind {
+            Kind::Free => Some(format!("https://{OPENFREEMAP}/styles/positron")),
+            _ => self.check_url(),
         }
     }
 
@@ -278,6 +316,7 @@ impl Provider {
                 host,
                 policy: Policy {
                     checked: "",
+                    revised: "",
                     terms: "",
                     cache: CachePolicy::RespectHeaders,
                     offline_download: false,
@@ -287,6 +326,7 @@ impl Provider {
                 views: &[View::Street, View::Satellite],
             }],
             auth: Auth::None,
+            signup: None,
             mix: true,
             kind: Kind::Custom { url: url.into() },
         })
@@ -302,6 +342,7 @@ impl Provider {
                 .map_or_else(|| path.to_string(), |n| n.to_string_lossy().into_owned()),
             hosts: Vec::new(),
             auth: Auth::None,
+            signup: None,
             mix: true,
             kind: Kind::Local { path: path.into() },
         }

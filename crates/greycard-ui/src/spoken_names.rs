@@ -93,7 +93,7 @@ const LEAST: [(&str, [usize; 3]); 36] = [
     ("the settings sheet, Interface", [91, 28, 16]),
     ("the settings sheet, Keys", [138, 26, 9]),
     ("the settings sheet, Library", [90, 31, 13]),
-    ("the settings sheet, Map", [91, 27, 10]),
+    ("the settings sheet, Map", [91, 26, 10]),
     ("the settings sheet, Models", [91, 26, 9]),
     ("the sync sheet", [93, 26, 9]),
     ("the time shift sheet", [92, 26, 10]),

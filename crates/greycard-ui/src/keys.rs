@@ -254,6 +254,10 @@ pub(crate) const TABLE: &[Group] = &[
                 &["Ctrl+K"],
                 marked::tr!("Map: lock or unlock the pins"),
             ),
+            line(
+                &["Delete", "Backspace"],
+                marked::tr!("Map: remove the selected photos' locations"),
+            ),
             act(
                 "info",
                 &["I"],

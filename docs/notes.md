@@ -846,3 +846,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§811. Sync and Reset at the panel's foot](notes/811-sync-and-reset-at-the-panels-foot.md) (2026-12-04)
 - [§812. Menus drawn in the window](notes/812-menus-drawn-in-the-window.md) (2026-12-04)
 - [§813. Thumbnail marks sized by the picture](notes/813-thumbnail-marks-sized-by-the-picture.md) (2026-12-04)
+- [§816. Map tiles asked for per provider](notes/816-map-tiles-asked-for-per-provider.md) (2026-12-05)

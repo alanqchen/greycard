@@ -31,7 +31,7 @@ mod still;
 pub mod style;
 mod view;
 
-pub use check::{Checked, check_key};
+pub use check::{Checked, Probe, check_key, probe};
 pub use common::{Error, Result};
 pub use greycard_core::geo::Gps;
 pub use keys::{Kept, Keys};
@@ -39,7 +39,7 @@ pub use net::{Net, host_of, redact};
 pub use provider::{Provider, Theme, View};
 pub use secret::Secret;
 pub use still::{Picture, Still};
-pub use view::{Gpu, MapView, RING, Wake};
+pub use view::{Gpu, MapView, OnTiles, RING, TileNews, Wake};
 
 /// A frame on the map: the library's id for it, where it was taken, and
 /// whether it is chosen.

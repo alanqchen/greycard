@@ -26,7 +26,9 @@ export {
     PresetReportState, RootSheetState
 } from "stores/sheets.slint";
 export { ToastItem, ToastState } from "stores/toast.slint";
-export { MapSettings } from "stores/map.slint";
+export { MapSettings, MapHost, MapChoice } from "stores/map.slint";
+import { MapSettings } from "stores/map.slint";
+import { MapConsent } from "panel/map-consent.slint";
 export { MaskPin, MasksState } from "stores/masks.slint";
 export { StripMarks } from "stores/marks.slint";
 export { MenuState } from "kit/menu.slint";
@@ -941,6 +943,14 @@ export component App inherits Window {
     callback map-consent-free();
     callback map-consent-own();
     callback map-consent-offline();
+    /// Escape on the card: offline for this run, asked again next run.
+    callback map-consent-dismissed();
+    /// What the map says of its tiles, top left (`MapSheet`'s chip).
+    in property <string> map-chip-text;
+    in property <string> map-chip-sub;
+    in property <string> map-chip-tone;
+    in property <string> map-chip-button;
+    callback map-chip-clicked();
     /// Where the map sits in the window, as `MapSheet` is placed.
     property <length> map-left: root.edge-l + root.left-w;
     property <length> map-top: root.top-h;
@@ -1004,6 +1014,9 @@ export component App inherits Window {
     callback map-unplaced-asked();
     /// The pins' lock and a pin's drag, as `MapSheet` has them.
     in property <bool> map-locked;
+    /// Whether any chosen photo has a pin on the map, for the button
+    /// that takes their positions off.
+    in property <bool> map-chosen-placed;
     callback map-lock-toggled();
     pure callback map-pin-at(length, length) -> int;
     callback map-pin-dragged(int, length, length, int);
@@ -3758,7 +3771,8 @@ export component App inherits Window {
             || root.delete-open || root.archive-open || root.archive-rejects-open
             || root.settings-open || root.sync-open || root.import-open
             || root.collection-picker-open || root.choice-sheet-open || root.collection-sheet-open
-            || root.preset-group-sheet-open || root.keys-open || root.hosted-sheet-open();
+            || root.preset-group-sheet-open || root.keys-open || root.hosted-sheet-open()
+            || MapSettings.asking != "";
     }
 
     /// A mouse's back (true) or forward button pressed anywhere over
@@ -4297,6 +4311,10 @@ export component App inherits Window {
                 root.frame-drag-cancel();
                 return EventResult.accept;
             }
+            if (chord == "Esc" && root.map-open && root.map-consent-asked && !root.sheet-open()) {
+                root.map-consent-dismissed();
+                return EventResult.accept;
+            }
             if (chord == "Esc" && root.map-open && root.map-lasso) {
                 root.map-lasso = false;
                 return EventResult.accept;
@@ -4527,6 +4545,13 @@ export component App inherits Window {
                 } else {
                     root.delete-adjustment();
                 }
+                return EventResult.accept;
+            }
+            // On the map, Delete takes the chosen photos' positions off,
+            // never the files.
+            if ((chord == "Delete" || chord == "Backspace") && !repeat && !root.sheet-open()
+                && root.workspace == "map") {
+                root.position-removed();
                 return EventResult.accept;
             }
             if ((chord == "Delete" || chord == "Backspace") && !repeat && !root.sheet-open()) {
@@ -6815,6 +6840,8 @@ export component App inherits Window {
         unplaced-count: root.map-unplaced-count;
         locked: root.map-locked;
         lock-toggled => { root.map-lock-toggled(); keys.focus(); }
+        chosen-placed: root.map-chosen-placed;
+        unplace-asked => { root.position-removed(); keys.focus(); }
         pin-at(x, y) => { return root.map-pin-at(x, y); }
         pin-dragged(r, x, y, phase) => { root.map-pin-dragged(r, x, y, phase); }
         pin-dragging <=> root.map-pin-dragging;
@@ -6837,6 +6864,11 @@ export component App inherits Window {
         consent-free => { root.map-consent-free(); keys.focus(); }
         consent-own => { root.map-consent-own(); }
         consent-offline => { root.map-consent-offline(); keys.focus(); }
+        chip-text: root.map-chip-text;
+        chip-sub: root.map-chip-sub;
+        chip-tone: root.map-chip-tone;
+        chip-button: root.map-chip-button;
+        chip-clicked => { root.map-chip-clicked(); }
     }
 
     // The left pane: the navigator, then the folder open and Recently
@@ -8081,6 +8113,10 @@ export component App inherits Window {
         keys-reset => { root.keys-reset(); }
         listening-done => { root.binding-held = true; }
     }
+
+    // A map provider's prompt (§799), over the settings sheet when it
+    // was chosen there, and over the map when its terms changed.
+    if MapSettings.asking != "": MapConsent { }
 
     // The keys sheet, over everything, until closed.
     if root.keys-open: KeysSheet {

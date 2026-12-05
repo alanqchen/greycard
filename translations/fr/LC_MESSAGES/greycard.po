@@ -1520,7 +1520,7 @@ msgid_plural "Clear {n} queued exports?"
 msgstr[0] "Vider la file de {n} ensemble ?"
 msgstr[1] "Vider la file de {n} ensembles ?"
 
-#. Settings › Map: let go of the map's tiles kept on disk
+#. Export queue's list: empty it, after asking
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Clear"
 msgstr "Effacer"
@@ -2331,6 +2331,16 @@ msgstr "Arrêter"
 msgid "Renaming..."
 msgstr "Renommage..."
 
+#. The map's provider prompt: a link to one host's terms of use
+#: crates/greycard-slint/ui/panel/map-consent.slint
+msgid "Terms"
+msgstr ""
+
+#. The map's provider prompt: agree to the terms shown and use the provider
+#: crates/greycard-slint/ui/panel/map-consent.slint
+msgid "Agree and continue"
+msgstr ""
+
 #. The map, to a screen reader
 #: crates/greycard-slint/ui/panel/map.slint
 #, fuzzy
@@ -2404,16 +2414,25 @@ msgid_plural "{n} with no position"
 msgstr[0] "{name} créé avec {n} photo"
 msgstr[1] "{name} créé avec {n} photos"
 
-#. The map's consent card: its title
+#. The map's consent card: its title; the offline map is drawn under it already
 #: crates/greycard-slint/ui/panel/map.slint
-msgid "Show a map under your photos?"
-msgstr ""
+#, fuzzy
+msgid "Use online maps?"
+msgstr "Afficher le masque"
 
 #. The map's consent card: who the tiles come from and what they learn
 #: crates/greycard-slint/ui/panel/map.slint
 msgid ""
-"Map tiles come from {}. They see the areas you look at, which can say where "
-"your photos were taken. Nothing is sent until you choose."
+"Detailed street and satellite maps come from {}. They see the areas you "
+"view, which can reveal roughly where your photos were taken. Nothing is sent "
+"until you choose."
+msgstr ""
+
+#. The map's consent card: the free maps' button agrees to their hosts' terms
+#: crates/greycard-slint/ui/panel/map.slint
+msgid ""
+"Using free maps means agreeing to the terms of {}. You can change this any "
+"time in Settings › Map."
 msgstr ""
 
 #. The map's consent card: keep the map offline for now
@@ -2422,10 +2441,11 @@ msgstr ""
 msgid "Stay offline"
 msgstr "hors ligne"
 
-#. The map's consent card: a key, a URL or a file of the user's own
+#. The map's consent card: Settings › Map, for another provider
 #: crates/greycard-slint/ui/panel/map.slint
-msgid "Use my own..."
-msgstr ""
+#, fuzzy
+msgid "Other providers…"
+msgstr "leurs dossiers"
 
 #. The map's consent card: the keyless default tiles
 #: crates/greycard-slint/ui/panel/map.slint
@@ -3800,55 +3820,57 @@ msgstr ""
 msgid "TILES"
 msgstr ""
 
-#. Settings › Map: tiles from the network, under the photos' pins
+#. Settings › Map: what the choice below decides, and what an online one sends
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Choose where the map comes from. Online providers see the areas you view, "
+"which can reveal roughly where your photos were taken."
+msgstr ""
+
+#. Settings › Map: the list of tile choices, to a screen reader
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
-msgid "Show online maps"
-msgstr "Afficher le masque"
+msgid "Map tiles"
+msgstr "Vue Loupe"
 
-#. Settings › Map: what turning online maps on sends, and to whom
+#. Settings › Map: the provider turned the saved key down
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "{} didn't accept this API key."
+msgstr "{name} ne figure pas dans la liste."
+
+#. Settings › Map: a key is saved for the provider chosen
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "API key saved securely on this computer."
+msgstr ""
+
+#. Settings › Map: no credential store, so the key lasts until greycard closes
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid ""
-"The tile provider sees the areas you look at, which can say where your "
-"photos were taken. Off, the map draws the land and your pins without the "
-"network."
-msgstr ""
-
-#. Settings › Map: the heading over the choice of tile provider
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Tiles from"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Free (OpenFreeMap)"
-msgstr ""
-
-#. Settings › Map: a key is kept for the provider chosen
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Your key is saved in the system's keychain."
-msgstr ""
-
-#. Settings › Map: no keychain, so the key lasts until greycard closes
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid ""
-"Your key is kept until greycard closes: this system has no keychain to save "
-"it in."
+"API key kept until greycard closes: this computer has no secure place to "
+"save it."
 msgstr ""
 
 #. Settings › Map: the provider chosen needs a key and has none
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "This provider needs a key from your account with it."
+msgid "Paste your {} API key to load its maps."
 msgstr ""
+
+#. Settings › Map: the provider's page where the user makes a key
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Get a key"
+msgstr "Appuyez sur une touche"
 
 #. Settings › Map: the key field, empty while a key is kept
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Paste your key"
+msgid "Paste your {} API key"
 msgstr ""
 
 #. Settings › Map: the key field, empty while a key is kept
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
-msgid "Replace the key"
+msgid "Replace API key"
 msgstr "Fermer les raccourcis"
 
 #. Settings › Map: the key field, to a screen reader
@@ -3868,19 +3890,33 @@ msgstr "Vérifier"
 msgid "Checking…"
 msgstr "Vérification..."
 
-#. Settings › Map: take the key out of the keychain
+#. Settings › Map: take the key off this computer
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Forget key"
-msgstr ""
+#, fuzzy
+msgid "Remove key"
+msgstr "Retirer"
 
 #. Settings › Map: the group of the tiles kept on disk
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CACHE"
 msgstr ""
 
-#. Settings › Map: how much of the map's tiles is kept on disk, in MB
+#. Settings › Map: the most of the map's tiles kept on disk, in MB
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Tile cache (MB)"
+msgid "Tile cache limit (MB)"
+msgstr ""
+
+#. Settings › Map: delete the map's tiles cached on disk
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Clear cached tiles"
+msgstr "Depuis le fichier"
+
+#. Settings › Map: offline, the map draws only its own base, never the cache
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Cached tiles aren't shown while offline. Clear them to remove them from this "
+"computer."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -5086,6 +5122,11 @@ msgstr ""
 #: crates/greycard-ui/src/keys.rs
 msgid "Map: lock or unlock the pins"
 msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Map: remove the selected photos' locations"
+msgstr "Ajouter les photos sélectionnées à une collection ou les en retirer"
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -8751,21 +8792,205 @@ msgstr ""
 msgid "Renaming: the edits are being read and written..."
 msgstr "Renommage : lecture et écriture des modifications..."
 
-#. Over the map: a provider chosen in Settings has no key kept
-#: crates/greycard-ui/src/panel/map.rs
-msgid "{name} needs your key: add it in Settings › Map"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/map.rs
-#, fuzzy
-msgid "The map's tiles could not be loaded"
-msgstr "impossible de lire le début du fichier"
-
 #. Over the map: no photo in the folder or collection has a position
 #: crates/greycard-ui/src/panel/map.rs
 #, fuzzy
 msgid "None of these photos has a position"
 msgstr "Supprimer les photos sélectionnées après confirmation"
+
+#. Over the map: the provider's terms changed since the user agreed
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "{name} updated its terms"
+msgstr "{name} : heure de prise de vue décalée"
+
+#. The map's provider prompt for the keyless default: its title
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Use free online maps?"
+msgstr "Afficher le masque"
+
+#. The map's provider prompt for one that takes a key: its title
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "Use {name} for maps?"
+msgstr ""
+
+#. The map's provider prompt, its terms changed: what is paused meanwhile
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid ""
+"Online maps are paused until you review the new terms. Until then the map is "
+"drawn offline."
+msgstr ""
+
+#. The map's provider prompt: what goes out, and what never does
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid ""
+"greycard will ask the services below for map tiles of the areas you view. "
+"This can reveal roughly where your photos were taken. Your photo files and "
+"exact positions stay on your computer."
+msgstr ""
+
+#. The map's provider prompt: a key comes next, and where it is kept
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid ""
+"Next, paste your API key. It's saved securely on this computer and sent only "
+"to {name}."
+msgstr ""
+
+#. The map's provider prompt: a key comes next, and this computer can't keep it
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid ""
+"Next, paste your API key. It's sent only to {name}, and kept only until "
+"greycard closes: this computer has no secure place to save it."
+msgstr ""
+
+#. The map's provider prompt: the way back
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "You can switch back to Offline at any time."
+msgstr ""
+
+#. The map's provider prompt: what a host serves
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Streets"
+msgstr "Intensité"
+
+#. The map's provider prompt: what a host serves (EOX's 2016 Sentinel-2 mosaic)
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "Satellite imagery (2016)"
+msgstr ""
+
+#. The map's provider prompt: what a host serves
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "Streets, satellite and hybrid"
+msgstr ""
+
+#. The map's provider prompt: what a host serves
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "Streets, and satellite with labels"
+msgstr ""
+
+#. A link to one host's terms of use
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "{name} terms"
+msgstr "{name} supprimé"
+
+#. Settings › Map: the choice of no online maps
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Offline"
+msgstr "hors ligne"
+
+#. Settings › Map: what the offline map draws
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "Built-in land, water and your pins. No network access."
+msgstr ""
+
+#. Settings › Map: a provider's tag, its key turned down
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "API key not accepted"
+msgstr ""
+
+#. Settings › Map: a provider's tag, a key kept for it
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "API key saved"
+msgstr ""
+
+#. Settings › Map: a provider's tag, no key kept for it
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "Needs an API key"
+msgstr ""
+
+#. Settings › Map: the keyless default's name
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Free maps"
+msgstr "Libre"
+
+#. Settings › Map: what the free maps are
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "OpenFreeMap streets and EOX satellite imagery. No API key needed."
+msgstr ""
+
+#. Settings › Map: what MapTiler draws
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "Streets, satellite and hybrid maps. Needs your own API key."
+msgstr ""
+
+#. Settings › Map: what Stadia Maps draws; it has no imagery without labels
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "Streets, and satellite with labels. Needs your own API key."
+msgstr ""
+
+#. Over the map: no online maps chosen
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Offline map"
+msgstr "hors ligne"
+
+#. Over the map: the button to Settings › Map, to choose online maps
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "Go online…"
+msgstr ""
+
+#. Over the map: what is drawn meanwhile
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Showing the offline map"
+msgstr "Afficher le masque"
+
+#. Over the map: the button to the provider's new terms
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "Review…"
+msgstr ""
+
+#. Over the map: the provider turned the key down
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "{name} didn't accept your API key"
+msgstr "{name} ne figure pas dans la liste."
+
+#. Over the map: the button to Settings › Map, to put another key in
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "Fix key…"
+msgstr ""
+
+#. Over the map: the provider chosen has no key kept
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "{name} needs an API key"
+msgstr "{name} : heure de prise de vue décalée"
+
+#. Over the map: the button to Settings › Map, to add a key
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Add key…"
+msgstr "Ajouter des mots-clés"
+
+#. Over the map: the key's allowance at the provider is spent
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "{name} limit reached"
+msgstr "{name} est prêt"
+
+#. Over the map: what is drawn meanwhile
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Showing cached tiles"
+msgstr "Afficher la barre de filtres"
+
+#. Over the map: the button to Settings › Map
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Settings…"
+msgstr "Paramètres"
+
+#. Over the map: the provider's hosts don't answer
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Can't reach {name}"
+msgstr " Inaccessible : {names}."
 
 #. Settings › Map: a key saved
 #: crates/greycard-ui/src/panel/map/settings.rs
@@ -8779,32 +9004,33 @@ msgstr "Enregistrer"
 msgid "The key could not be saved: {why}"
 msgstr "Impossible de lire {file} : {why}."
 
-#. Settings › Map: the key taken out of the keychain
-#: crates/greycard-ui/src/panel/map/settings.rs
-msgid "Forgotten."
-msgstr ""
-
-#. Settings › Map: the key could not be taken out
+#. Settings › Map: the key taken off this computer
 #: crates/greycard-ui/src/panel/map/settings.rs
 #, fuzzy
-msgid "The key could not be forgotten: {why}"
-msgstr "; impossible d'écrire la file d'attente : {e}"
+msgid "Removed."
+msgstr "Retirer"
 
-#. Settings › Map: how much of the disk the map's tiles take now
+#. Settings › Map: the key could not be taken off this computer
 #: crates/greycard-ui/src/panel/map/settings.rs
-msgid "{mb} MB in use"
+#, fuzzy
+msgid "The key could not be removed: {why}"
+msgstr "Impossible de lire {file} : {why}."
+
+#. Settings › Map: how much of the disk the map's cached tiles take now
+#: crates/greycard-ui/src/panel/map/settings.rs
+msgid "{mb} MB cached"
 msgstr ""
 
 #. Settings › Map: the provider took the key
 #: crates/greycard-ui/src/panel/map/settings.rs
 #, fuzzy
-msgid "{name} accepted the key."
+msgid "{name} accepted the API key."
 msgstr "{name} : heure de prise de vue décalée"
 
 #. Settings › Map: the provider refused the key
 #: crates/greycard-ui/src/panel/map/settings.rs
 #, fuzzy
-msgid "{name} didn't accept the key."
+msgid "{name} didn't accept the API key."
 msgstr "{name} ne figure pas dans la liste."
 
 #. Settings › Map: the check got no answer worth reading
@@ -11146,6 +11372,14 @@ msgstr "Vérification..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
+
+#, fuzzy
+#~ msgid "The map's tiles could not be loaded"
+#~ msgstr "impossible de lire le début du fichier"
+
+#, fuzzy
+#~ msgid "The key could not be forgotten: {why}"
+#~ msgstr "; impossible d'écrire la file d'attente : {e}"
 
 #~ msgid "Sync {n} photo to this one..."
 #~ msgid_plural "Sync {n} photos to this one..."

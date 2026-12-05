@@ -85,6 +85,12 @@ impl Keys {
     }
 
     /// Whether a key is kept for `provider`.
+    /// Whether a key saved now is there next run: the platform has a
+    /// credential store.
+    pub fn has_store(&self) -> bool {
+        self.store.is_some()
+    }
+
     pub fn has(&self, provider: &str) -> bool {
         self.get(provider).is_some()
     }

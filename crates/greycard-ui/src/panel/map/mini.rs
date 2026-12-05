@@ -73,7 +73,7 @@ pub(crate) fn show(st: &State, app: &App) {
         let l = l.borrow();
         let view = super::view_of(&l.kept.view);
         (
-            l.kept.free && l.net.online() && l.key_ready,
+            l.net.online() && l.key_ready,
             l.net.clone(),
             l.provider.style(view, l.theme),
             l.provider.mix,

@@ -299,11 +299,13 @@ mod tests {
     }
 
     /// A press on a strip cell dragged up out of the strip is a frame's
-    /// drag, not the strip's scroll nor a click; dragged along, it is
-    /// no drag of a frame. Only with the map open.
+    /// drag, not the strip's scroll nor a click, and stays one wherever
+    /// it wanders after; dragged along first, it is the strip's scroll.
+    /// Only with the map open.
     #[test]
     fn a_cell_dragged_up_out_of_the_strip_carries_its_frame() {
-        let (app, _state, _worker) = open(3, 1);
+        // Frames enough that the strip has somewhere to scroll.
+        let (app, _state, _worker) = open(60, 1);
         app.window()
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         app.set_map_open(true);
@@ -322,24 +324,65 @@ mod tests {
                 .expect("the strip");
         let (at, size) = (strip.absolute_position(), strip.size());
         let (x, y) = (at.x + 40.0, at.y + size.height / 2.0);
-        crate::testing::drag(
-            &app,
-            &[
-                (x, y),
-                (x, y - 4.0),
-                (x + 2.0, y - 30.0),
-                (x + 50.0, y - 300.0),
-            ],
-        );
-        settle(&app);
-        let said = std::mem::take(&mut *told.borrow_mut());
-        assert_eq!(said.first(), Some(&(0, 0)), "{said:?}");
-        assert_eq!(said.last(), Some(&(0, 2)), "{said:?}");
+        // A hand's drag: the strip holds the press back a moment to
+        // see whether it is its own scroll, then the moves come.
+        let drag = |path: &[(f32, f32)]| {
+            use slint::platform::{PointerEventButton, WindowEvent};
+            let at = |p: (f32, f32)| slint::LogicalPosition::new(p.0, p.1);
+            let send = |e| app.window().dispatch_event(e);
+            send(WindowEvent::PointerMoved {
+                position: at(path[0]),
+            });
+            send(WindowEvent::PointerPressed {
+                position: at(path[0]),
+                button: PointerEventButton::Left,
+            });
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(150));
+            for &p in &path[1..] {
+                send(WindowEvent::PointerMoved { position: at(p) });
+            }
+            send(WindowEvent::PointerReleased {
+                position: at(*path.last().unwrap()),
+                button: PointerEventButton::Left,
+            });
+            settle(&app);
+            std::mem::take(&mut *told.borrow_mut())
+        };
+        let carried = |said: &[(i32, i32)]| {
+            said.first() == Some(&(0, 0))
+                && said.last() == Some(&(0, 2))
+                && !said.iter().any(|&(_, p)| p == 3)
+        };
+        // Straight up and out.
+        let said = drag(&[
+            (x, y),
+            (x, y - 4.0),
+            (x + 2.0, y - 30.0),
+            (x + 50.0, y - 300.0),
+        ]);
+        assert!(carried(&said), "{said:?}");
         assert!(!app.get_frame_drag());
-        // Along the strip: its scroll, no frame carried.
-        crate::testing::drag(&app, &[(x, y), (x + 30.0, y - 2.0), (x + 200.0, y - 5.0)]);
-        settle(&app);
-        assert_eq!(*told.borrow(), [], "along the strip");
+        // Up and then along the strip and back on its way: still the
+        // frame's drag, never taken over as the strip's scroll.
+        let said = drag(&[
+            (x, y),
+            (x, y - 10.0),
+            (x + 200.0, y - 12.0),
+            (x - 100.0, y - 8.0),
+            (x + 20.0, y - 300.0),
+        ]);
+        assert!(carried(&said), "{said:?}");
+        // Off at a slant.
+        let said = drag(&[
+            (x, y),
+            (x + 6.0, y - 6.0),
+            (x + 60.0, y - 30.0),
+            (x, y - 300.0),
+        ]);
+        assert!(carried(&said), "{said:?}");
+        // Along the strip from the press: its scroll, no frame carried.
+        let said = drag(&[(x, y), (x + 30.0, y - 2.0), (x + 200.0, y - 5.0)]);
+        assert_eq!(said, [], "along the strip");
     }
 
     #[test]
@@ -365,6 +408,46 @@ mod tests {
         app.invoke_map_lock_toggled();
         assert_eq!(app.get_map_locked(), !was);
         app.invoke_map_lock_toggled();
+    }
+
+    /// A drop says nothing: the pins and the marks show it.
+    #[test]
+    fn a_drop_puts_up_no_toast() {
+        let (app, state, worker) = open(2, 1);
+        app.invoke_map_frame_drag(0, 0.0, 0.0, false, 0);
+        dropped(&state, &app, &worker, Some(here()));
+        assert_eq!(positions(&state, 2)[0], Position::Set(here()));
+        use slint::Model;
+        let toasts = app.global::<crate::ToastState>().get_items();
+        assert_eq!(toasts.row_count(), 0);
+    }
+
+    /// On the map, Delete (and a Mac's Backspace) takes the chosen
+    /// photos' positions off and never asks to delete the files.
+    #[test]
+    fn delete_on_the_map_removes_the_chosen_positions() {
+        let (app, state, _worker) = open(3, 2);
+        app.set_map_open(true);
+        app.set_map_consent_asked(false);
+        settle(&app);
+        let asked = Rc::new(RefCell::new(0));
+        {
+            let asked = asked.clone();
+            app.on_delete_asked(move |_| *asked.borrow_mut() += 1);
+        }
+        press(&app, Pressed::Delete);
+        assert_eq!(
+            positions(&state, 3),
+            [Position::Removed, Position::Removed, Position::Camera]
+        );
+        assert_eq!(*asked.borrow(), 0);
+        // Off the map, Delete is the files' again.
+        app.invoke_undo();
+        app.set_map_open(false);
+        settle(&app);
+        press(&app, Pressed::Delete);
+        assert_eq!(positions(&state, 3), [Position::Camera; 3]);
+        assert_eq!(*asked.borrow(), 1);
     }
 
     #[test]

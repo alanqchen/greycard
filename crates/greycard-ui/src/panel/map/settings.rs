@@ -1,13 +1,14 @@
-//! Settings › Map (§799): online maps on or off, the provider, and the
-//! user's own key for one that takes a key. [`apply`] makes the map's
-//! network, keys and style what the settings say, after any of them
-//! moves. A key goes from the field to the credential store once, on
+//! Settings › Map (§799): the tile cache, and the user's own key for a
+//! provider that takes one; the choice of tiles itself is
+//! [`super::consent`]'s. [`apply`] makes the map's network, keys and
+//! style what the settings say, after any of them moves. A key goes from the field to the credential store once, on
 //! Save; the field is cleared then, and nothing hands the key back.
 
 use greycard_map::{Checked, Kept as KeptIn, Provider, Secret};
 use slint::ComponentHandle;
 
 use super::LIVE;
+use super::consent::{Tiles, show_chip, show_choices, tiles};
 use crate::settings::Settings;
 use crate::{App, MapSettings, tr};
 
@@ -55,28 +56,6 @@ pub(super) fn install(app: &App) {
         show_cache(&app);
     });
     let weak = app.as_weak();
-    g.on_online_changed(move |on| {
-        let Some(app) = weak.upgrade() else {
-            return;
-        };
-        LIVE.with(|l| l.borrow_mut().kept.free = on);
-        Settings::change(|s| s.map.free = on);
-        apply(&app);
-    });
-    let weak = app.as_weak();
-    g.on_provider_chosen(move |id| {
-        let Some(app) = weak.upgrade() else {
-            return;
-        };
-        if Provider::by_id(&id).is_none() {
-            return;
-        }
-        LIVE.with(|l| l.borrow_mut().kept.provider = id.to_string());
-        Settings::change(|s| s.map.provider = id.to_string());
-        app.global::<MapSettings>().set_key_note("".into());
-        apply(&app);
-    });
-    let weak = app.as_weak();
     g.on_key_saved(move |typed| {
         let Some(app) = weak.upgrade() else {
             return;
@@ -90,6 +69,7 @@ pub(super) fn install(app: &App) {
         drop(typed);
         let id = LIVE.with(|l| l.borrow().provider.id);
         let kept = LIVE.with(|l| l.borrow().keys.set(id, &key));
+        LIVE.with(|l| l.borrow_mut().refused.remove(id));
         g.set_key_note(
             match kept {
                 // Settings › Map: a key saved
@@ -111,14 +91,15 @@ pub(super) fn install(app: &App) {
             return;
         };
         let id = LIVE.with(|l| l.borrow().provider.id);
+        LIVE.with(|l| l.borrow_mut().refused.remove(id));
         let note = match LIVE.with(|l| l.borrow().keys.forget(id)) {
-            // Settings › Map: the key taken out of the keychain
-            Ok(()) => tr!("Forgotten."),
+            // Settings › Map: the key taken off this computer
+            Ok(()) => tr!("Removed."),
             Err(e) => {
                 let e = greycard_map::redact(&e.to_string());
                 tracing::warn!("map keys: {e}");
-                // Settings › Map: the key could not be taken out
-                tr!("The key could not be forgotten: {why}", why = e)
+                // Settings › Map: the key could not be taken off this computer
+                tr!("The key could not be removed: {why}", why = e)
             }
         };
         app.global::<MapSettings>().set_key_note(note.into());
@@ -147,6 +128,19 @@ pub(super) fn install(app: &App) {
                 let g = app.global::<MapSettings>();
                 g.set_checking(false);
                 g.set_key_note(checked_words(&checked, &provider.name).into());
+                LIVE.with(|l| {
+                    let mut l = l.borrow_mut();
+                    match checked {
+                        Checked::Accepted => {
+                            l.refused.remove(provider.id);
+                        }
+                        Checked::Refused => {
+                            l.refused.insert(provider.id);
+                        }
+                        Checked::Failed(_) => {}
+                    }
+                });
+                apply(&app);
             });
         });
     });
@@ -185,22 +179,23 @@ fn show_cache(app: &App) {
         .and_then(|p| std::fs::metadata(p).ok())
         .map_or(0, |m| m.len());
     g.set_cache_used(
-        // Settings › Map: how much of the disk the map's tiles take now
+        // Settings › Map: how much of the disk the map's cached tiles take now
         tr!(
-            "{mb} MB in use",
+            "{mb} MB cached",
             mb = format!("{:.0}", used as f64 / 1_048_576.0)
         )
         .into(),
     );
+    g.set_cache_empty(used == 0);
 }
 
 /// What Settings says of a check.
 fn checked_words(checked: &Checked, name: &str) -> String {
     match checked {
         // Settings › Map: the provider took the key
-        Checked::Accepted => tr!("{name} accepted the key.", name = name),
+        Checked::Accepted => tr!("{name} accepted the API key.", name = name),
         // Settings › Map: the provider refused the key
-        Checked::Refused => tr!("{name} didn't accept the key.", name = name),
+        Checked::Refused => tr!("{name} didn't accept the API key.", name = name),
         // Settings › Map: the check got no answer worth reading
         Checked::Failed(why) => tr!("The key could not be checked: {why}", why = why),
     }
@@ -209,14 +204,18 @@ fn checked_words(checked: &Checked, name: &str) -> String {
 /// The map's network, keys and style as the settings say, and the
 /// Settings sheet's Map category with them.
 pub(crate) fn apply(app: &App) {
-    let (free, ready, provider) = LIVE.with(|l| {
+    let (tiles, provider) = LIVE.with(|l| {
         let mut l = l.borrow_mut();
-        let provider = Provider::by_id(&l.kept.provider).unwrap_or_else(Provider::free);
+        let tiles = tiles(&l.kept);
+        let (provider, online) = match &tiles {
+            Tiles::Online(p) => (p.clone(), true),
+            Tiles::Renew(p) => (p.clone(), false),
+            Tiles::Unchosen | Tiles::Offline => (Provider::free(), false),
+        };
         let ready = !provider.needs_key() || l.keys.has(provider.id);
         let hosts: Vec<String> = provider.hosts.iter().map(|h| h.host.clone()).collect();
-        let free = l.kept.free;
-        l.net.set_hosts(if free { &hosts[..] } else { &[] });
-        l.net.set_online(free);
+        l.net.set_hosts(if online { &hosts[..] } else { &[] });
+        l.net.set_online(online);
         l.net.use_key(&l.keys, &provider);
         l.net
             .use_cache(cache_path().map(|p| (p, bytes(l.kept.cache_mb))));
@@ -225,23 +224,32 @@ pub(crate) fn apply(app: &App) {
             // without its key: loaded afresh.
             l.styled = None;
         }
+        if !online {
+            l.trouble = None;
+        }
         l.provider = provider.clone();
         l.key_ready = ready;
-        (free, ready, provider)
+        (tiles, provider)
     });
     let g = app.global::<MapSettings>();
-    g.set_online(free);
-    g.set_provider(provider.id.into());
-    g.set_needs_key(provider.needs_key());
+    let chosen = match &tiles {
+        Tiles::Online(p) | Tiles::Renew(p) => Some(p),
+        Tiles::Unchosen | Tiles::Offline => None,
+    };
+    g.set_tiles(chosen.map_or("offline", |p| p.id).into());
+    g.set_needs_key(chosen.is_some_and(|p| p.needs_key()));
+    g.set_key_provider(provider.name.clone().into());
+    g.set_signup(provider.signup.unwrap_or("").into());
     let kept = match LIVE.with(|l| l.borrow().keys.kept_in(provider.id)) {
         Some(KeptIn::Store) => "store",
         Some(KeptIn::Session) => "session",
         None => "",
     };
     g.set_key_kept(kept.into());
-    let _ = ready;
-    app.set_map_free_hosts(provider.name.clone().into());
+    g.set_key_refused(!kept.is_empty() && LIVE.with(|l| l.borrow().refused.contains(provider.id)));
     show_cache(app);
+    show_choices(app);
+    show_chip(app);
     super::restyle(app);
     if let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) {
         super::show_pins(&state.borrow(), app);
@@ -254,46 +262,48 @@ mod tests {
     use super::*;
     use crate::testing::{folder, state_for, window};
 
+    /// A provider chosen and agreed to, its prompt answered, with no
+    /// thought for the prompt here: what the key's tests start from.
+    fn online_with(g: &MapSettings<'_>, id: &str) {
+        g.invoke_tiles_chosen(id.into());
+        if g.get_asking() != "" {
+            g.invoke_consent_agreed();
+        }
+        assert_eq!(g.get_tiles(), id);
+    }
+
     #[test]
     fn a_key_is_saved_from_the_field_and_the_field_let_go_of() {
         let app = window(1);
         let (_state, _worker) = state_for(&app, folder(1));
         let g = app.global::<MapSettings>();
-        g.invoke_provider_chosen("maptiler".into());
+        online_with(&g, "maptiler");
         assert!(g.get_needs_key());
         assert_eq!(g.get_key_kept(), "");
         assert!(!LIVE.with(|l| l.borrow().key_ready));
+        assert!(app.get_map_chip_text().contains("needs an API key"));
         g.set_key_typed("  my-key  ".into());
         g.invoke_key_saved(g.get_key_typed());
         assert_eq!(g.get_key_typed(), "", "the field cleared");
         assert_eq!(g.get_key_kept(), "store");
         assert!(LIVE.with(|l| l.borrow().key_ready));
+        assert_eq!(app.get_map_chip_text(), "");
         // Another provider has none of its own.
-        g.invoke_provider_chosen("stadia".into());
+        online_with(&g, "stadia");
         assert_eq!(g.get_key_kept(), "");
-        g.invoke_provider_chosen("maptiler".into());
+        online_with(&g, "maptiler");
         assert_eq!(g.get_key_kept(), "store");
         g.invoke_key_forgotten();
         assert_eq!(g.get_key_kept(), "");
         assert!(!LIVE.with(|l| l.borrow().key_ready));
         // The free maps want none.
-        g.invoke_provider_chosen("free".into());
+        online_with(&g, "free");
         assert!(!g.get_needs_key());
         assert!(LIVE.with(|l| l.borrow().key_ready));
         // Nothing this build doesn't know is taken.
-        g.invoke_provider_chosen("google".into());
-        assert_eq!(g.get_provider(), "free");
-    }
-
-    #[test]
-    fn online_maps_switch_with_their_setting() {
-        let app = window(1);
-        let (_state, _worker) = state_for(&app, folder(1));
-        let g = app.global::<MapSettings>();
-        g.invoke_online_changed(true);
-        assert!(LIVE.with(|l| l.borrow().net.online()));
-        g.invoke_online_changed(false);
-        assert!(!LIVE.with(|l| l.borrow().net.online()));
+        g.invoke_tiles_chosen("google".into());
+        assert_eq!(g.get_tiles(), "free");
+        assert_eq!(g.get_asking(), "");
     }
 
     #[test]

@@ -1618,12 +1618,15 @@ mod tests {
                 dismissed: "v0.1.3".into(),
             },
             map: crate::panel::map::Kept {
-                free: true,
+                tiles: "maptiler".into(),
+                agreed: [("maptiler".to_string(), "2026-12-03".to_string())]
+                    .into_iter()
+                    .collect(),
                 view: "hybrid".into(),
                 locked: true,
-                provider: "maptiler".into(),
                 camera: Some([47.6, -122.3, 11.5]),
                 cache_mb: 256,
+                ..Default::default()
             },
             match_unchecked: vec![MatchChoice {
                 scope: "/home/x/Pictures/shoot".into(),

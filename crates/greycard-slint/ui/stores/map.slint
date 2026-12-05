@@ -1,33 +1,83 @@
-// Settings › Map (§799): online maps on or off, whose tiles, and the
-// user's own key for a provider that takes one. The key is typed into
-// a field that hides it, handed to Rust once on Save, and cleared;
-// Rust keeps it in the platform's credential store and never hands it
-// back, so nothing here can show it again.
+// Settings › Map (§799): whose tiles the map draws (offline, or a
+// provider agreed to), and the user's own key for a provider that
+// takes one. The key is typed into a field that hides it, handed to
+// Rust once on Save, and cleared; Rust keeps it in the platform's
+// credential store and never hands it back, so nothing here can show
+// it again.
+//
+// A provider not yet agreed to, or whose terms changed since, is asked
+// about first (`asking`): the prompt names each host it would ask, what
+// it serves and where its terms are, and nothing goes out until the
+// user agrees.
+
+/// A host a provider's tiles come from, as the prompt and Settings
+/// list it: its name, its domain, what it serves, and its terms' page
+/// with the words of the link to it.
+export struct MapHost {
+    name: string,
+    domain: string,
+    serves: string,
+    terms: string,
+    terms-label: string,
+}
+
+/// One of Settings' choices of tiles: "offline" or a provider, what it
+/// is in a line, its hosts' terms, and for one that takes a key, the
+/// key's state in a tag ("" none; tone "", "ok" or "bad").
+export struct MapChoice {
+    id: string,
+    name: string,
+    about: string,
+    hosts: [MapHost],
+    tag: string,
+    tag-tone: string,
+}
 
 export global MapSettings {
-    /// Online maps: the tile hosts agreed to.
-    in-out property <bool> online;
-    /// The provider: "free", "maptiler" or "stadia".
-    in-out property <string> provider: "free";
+    /// The choices Settings offers, in its order.
+    in property <[MapChoice]> choices;
+    /// The choice made: "offline" (also before any), or a provider's id.
+    in property <string> tiles: "offline";
+    /// The free maps' hosts, for the map's first-run card.
+    in property <[MapHost]> free-hosts;
+    callback tiles-chosen(string);
+    /// A link's page opened in the browser.
+    callback link-opened(string);
+
+    /// The provider asked about, "" when no prompt is up; and the
+    /// prompt's words, its hosts and its buttons.
+    in property <string> asking;
+    in property <string> asking-title;
+    in property <string> asking-body;
+    in property <string> asking-hint;
+    in property <string> asking-cancel;
+    in property <[MapHost]> asking-hosts;
+    callback consent-agreed();
+    callback consent-cancelled();
+
     /// The key as typed, until Save takes it.
     in-out property <string> key-typed;
-    /// The provider chosen takes a key.
+    /// The provider chosen takes a key: its name, and where to get one.
     in property <bool> needs-key;
+    in property <string> key-provider;
+    in property <string> signup;
     /// Where its key is kept: "store" (the credential store), "session"
     /// (this run only), or "" for none.
     in property <string> key-kept;
-    /// What the last save, check or forget said.
+    /// The provider turned the key kept down.
+    in property <bool> key-refused;
+    /// What the last save, check or remove said.
     in property <string> key-note;
     /// A check is out: Check waits for its answer.
     in property <bool> checking;
     /// The tile cache's limit in megabytes as typed, taken on Enter
-    /// or as the field is left; and what it holds now, in words.
+    /// or as the field is left; what it holds now, in words; and
+    /// whether it holds nothing.
     in-out property <string> cache-mb;
     in property <string> cache-used;
+    in property <bool> cache-empty;
     callback cache-mb-changed();
     callback cache-cleared();
-    callback online-changed(bool);
-    callback provider-chosen(string);
     callback key-saved(string);
     callback key-checked();
     callback key-forgotten();

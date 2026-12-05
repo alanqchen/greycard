@@ -14,7 +14,8 @@ design note behind it.
   [§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
 - Drag photos up from the filmstrip onto the map to give them a
   position, or drag a pin to move one; one undo takes a drop back.
-  Ctrl+K locks the pins. The filmstrip marks photos with no position,
+  Ctrl+K locks the pins, and Delete removes the selected photos'
+  locations. The filmstrip marks photos with no position,
   and a button over the map filters to them
   ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
 - LOCATION, Map's tool (Ctrl+L), takes a typed position, copies one
@@ -22,16 +23,17 @@ design note behind it.
   METADATA shows the position with a small map, and its arrow opens
   Map on the chosen photos
   ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
-- **Settings › Map** turns online maps on or off and takes your own
-  MapTiler or Stadia Maps key, kept in the system's keychain; **Check
-  key** asks the provider whether it takes it
-  ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
+- **Settings › Map** chooses where map tiles come from: Offline, free
+  maps, or MapTiler or Stadia Maps with your own key, saved securely on
+  this computer. Each provider is asked about first, with links to its
+  terms, and the map says when and why it is offline
+  ([§816](https://github.com/jessolmstead/greycard/blob/master/docs/notes/816-map-tiles-asked-for-per-provider.md)).
 - Thumbnails in the grid and the filmstrip wear a map pin when the
   photo has a location
   ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
 - A cluster of pins says how many photos it holds; the map follows the
   Light theme; it opens where you left it; and its tiles are kept on
-  disk up to a size set in **Settings › Map**, with **Clear** beside it
+  disk up to a size set in **Settings › Map**, with **Clear cached tiles** beside it
   ([§799](https://github.com/jessolmstead/greycard/blob/master/docs/notes/799-the-map-workspace-as-built.md)).
 - `greycard position FILES --set "lat, lon" | --remove | --camera` sets
   a photo's position from the command line, as the Location tool does
