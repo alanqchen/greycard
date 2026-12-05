@@ -34,3 +34,17 @@ mockups compared.
 The two new tones are set per theme: Charcoal and Lambda `#232323`
 and `#121212`, Grey `#404040` and `#2a2a2a`, Light `#dcdcdc` and
 `#b4b4b4`.
+
+**The bands meet the panes' sides.** With the boxes gone, the 4 px
+margins round the sections were a strip of panel beside every band,
+so the sections stand edge to edge in both panes, and under the pane's
+head or the right panel's scopes with no margin above. The scroll bars
+keep their places: the right panels' lane (`ScrollBars.lane`) stays
+on the sections' right, and the left pane's bar, which takes no room,
+lies over the sections' 6 px side padding as it lay over the margin
+and that padding. The scopes and the photo card keep their own inset,
+as controls rather than sections, and a 4 px margin under them. Once
+the sections scroll under the scopes a rule in `Theme.border` fades
+in under that margin (`Motion.fade`), so the pinned head reads as
+apart from what passes beneath it; at the top it is not drawn. The
+masks list's foot already draws one.

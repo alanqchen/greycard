@@ -91,6 +91,8 @@ export component PanelHead inherits VerticalLayout {
     padding-left: 0px;
     padding-right: 0px;
     padding-top: 0px;
+    // The margin to the first section, which meets the head's foot.
+    padding-bottom: Theme.space-1;
     spacing: Theme.space-2;
     // The scopes read the develop; in culling
     // there is none, and they are not shown.
@@ -323,9 +325,6 @@ export component PanelHead inherits VerticalLayout {
     if !root.culling && (root.shot-exposure != "" || root.file-name != ""): HorizontalLayout {
         padding-left: Theme.space-1;
         padding-right: Theme.space-1;
-        // The section gap to the first section, whose scroll pads its
-        // top by `space-1`: that padding alone, the sections meeting.
-        padding-bottom: max(0px, Theme.section-gap - Theme.space-1);
         info-card := Rectangle {
             property <bool> file-hover: false;
             height: card-col.preferred-height;

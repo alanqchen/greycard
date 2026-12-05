@@ -4176,7 +4176,8 @@ fn nothing_is_synced_or_copied_from_a_frame_whose_masks_wait_on_its_shape() {
 
 /// The right panel's foot and its sections' gaps, drawn in software
 /// for the change's screenshots: with `GREYCARD_PANEL_CAPTURES` set to
-/// a folder, the panel with one photo, with three, and the Info tab.
+/// a folder, the panel with one photo, scrolled (the head's rule), with
+/// three, and the Info tab.
 #[test]
 #[ignore = "draws screenshots; run by hand"]
 fn capture_the_panel_foot() {
@@ -4215,6 +4216,8 @@ fn capture_the_panel_foot() {
     });
     assert_eq!(chosen_frames(&state.borrow()), vec![1, 3, 4]);
     shot("develop-three");
+    app.set_panel_scroll(-120.0);
+    shot("develop-scrolled");
     app.set_panel_tab("Info".into());
     shot("info-tab");
 }
