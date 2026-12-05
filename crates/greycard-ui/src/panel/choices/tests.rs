@@ -320,7 +320,7 @@ impl Archives {
 #[test]
 fn the_archive_menus_offer_all_archives_only_past_the_window() {
     // What the frame menu holds at this height (`MenuFit.rows(0)`).
-    const FIT: usize = 27;
+    const FIT: usize = 37;
     for n in [2, FIT, FIT + 1, 400] {
         let a = archives(&format!("menus-{n}"), n);
         let app = &a.app;

@@ -2725,7 +2725,7 @@ fn each_white_balance_preset_has_its_icon_beside_it() {
         };
         let shot = app.window().take_snapshot().expect("a drawing backend");
         let px = |x: f32, y: f32| shot.as_slice()[y as usize * shot.width() as usize + x as usize];
-        let mut entries: Vec<_> = ElementHandle::find_by_element_type_name(app, "MenuItemBase")
+        let mut entries: Vec<_> = ElementHandle::find_by_element_type_name(app, "PopItem")
             .map(|e| (e.absolute_position(), e.size()))
             .collect();
         entries.sort_by(|a, b| a.0.y.total_cmp(&b.0.y));
@@ -2736,7 +2736,8 @@ fn each_white_balance_preset_has_its_icon_beside_it() {
                 let ground = px(x0 + 3.0, y0 + size.height / 2.0);
                 let mut ink = 0;
                 for y in y0 as u32 + 2..(y0 + size.height) as u32 - 2 {
-                    for x in x0 as u32 + 11..x0 as u32 + 23 {
+                    // The icon's column, `PopItem`'s first, 14 px in from 4.
+                    for x in x0 as u32 + 5..x0 as u32 + 17 {
                         let p = px(x as f32, y as f32);
                         let far = |a: u8, b: u8| a.abs_diff(b) > 40;
                         if far(p.r, ground.r) || far(p.g, ground.g) || far(p.b, ground.b) {

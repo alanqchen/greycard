@@ -2,6 +2,7 @@
 // the window and written to every frame chosen, as a rating key
 // writes its stars (`panel/words.rs`).
 
+import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme } from "../theme.slint";
 import { KeywordChip, MetaField } from "../structs.slint";
 import { Section, Typing, PanelButton } from "../controls.slint";
@@ -158,26 +159,23 @@ export component MetaSection inherits Section {
     body-spacing: Theme.space-2;
     action: root.frame-meta-on ? @tr("Presets") : "";
     action-menu: true;
-    action-clicked => { header-presets-menu.show({ x: max(0px, root.width - 180px), y: 28px }); }
+    action-clicked => { header-presets-menu.open(max(0px, root.width - 180px), 28px); }
     /// Whether the Location sub-group (Location, City, State / Province,
     /// Country) is expanded.
     property <bool> location-open: false;
 
-    header-presets-menu := ContextMenuArea {
+    header-presets-menu := PopMenu {
         width: 0px;
         height: 0px;
-        enabled: false;
-        Menu {
-            for name in root.presets: MenuItem {
-                title: name;
+            for name in root.presets: PopItem {
+                text: name;
                 activated => { root.preset-applied(name); }
             }
-            if root.presets.length > 0: MenuSeparator { }
-            MenuItem {
-                title: @tr("Edit metadata presets...");
+            if root.presets.length > 0: PopLine { }
+            PopItem {
+                text: @tr("Edit metadata presets...");
                 activated => { root.presets-edit(); }
             }
-        }
     }
 
     function send-title() {

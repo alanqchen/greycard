@@ -37,6 +37,10 @@ design note behind it.
   when you select a second photo; the panel's sections are evenly
   spaced on every tab and take the controls' smaller corners
   ([§811](https://github.com/jessolmstead/greycard/blob/master/docs/notes/811-sync-and-reset-at-the-panels-foot.md)).
+- Every dropdown and right-click menu is drawn in the window in
+  greycard's own style, submenus and the arrow keys included, rather
+  than the system's; the menu bar stays the system's
+  ([§812](https://github.com/jessolmstead/greycard/blob/master/docs/notes/812-menus-drawn-in-the-window.md)).
 - **Clear history**, in the frame's menu, keeps the Original, the
   current state, and the snapshots, and shrinks the sidecar
   (discussion 167,

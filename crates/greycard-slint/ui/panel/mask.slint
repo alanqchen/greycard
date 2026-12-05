@@ -3,6 +3,7 @@
 // slider, and the chosen mask's own controls, its shapes, and the one
 // row that adds another to it, the first of those sections.
 
+import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { LineEdit } from "std-widgets.slint";
 import { Theme, LabelColumn } from "../theme.slint";
 import { Tips, TipArea, Eye, Section, EditSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane } from "../controls.slint";
@@ -210,7 +211,7 @@ export component AdjustmentsList inherits Section {
         // The menu's shape is the chosen one, as a mask's menu's is.
         if (si != root.component) { root.component-changed(si); }
         root.menu-shape = si;
-        shape-menu.show({ x: x - frame.absolute-position.x, y: y - frame.absolute-position.y });
+        shape-menu.open(x - frame.absolute-position.x, y - frame.absolute-position.y);
     }
     function open-menu(i: int, x: length, y: length) {
         if (i == 0) { return; }
@@ -221,7 +222,7 @@ export component AdjustmentsList inherits Section {
         // Brings the menu's words up to date (`empty-masks`).
         root.mask-action("menu", i - 1);
         root.menu-row = i;
-        menu.show({ x: x - frame.absolute-position.x, y: y - frame.absolute-position.y });
+        menu.open(x - frame.absolute-position.x, y - frame.absolute-position.y);
     }
 
     // The height between the panel's tab bar and its footer. How many
@@ -275,20 +276,17 @@ export component AdjustmentsList inherits Section {
             root.landscape-menu-shown = false;
             if (root.landscape-menu-wanted()) {
                 root.menu-opening();
-                float-landscape-menu.show({ x: Theme.space-2, y: 36px });
+                float-landscape-menu.open(Theme.space-2, 36px);
             }
         }
     }
-    float-landscape-menu := ContextMenuArea {
+    float-landscape-menu := PopMenu {
         width: 0px;
         height: 0px;
-        enabled: false;
-        Menu {
-            for offer[i] in root.landscape-offers: MenuItem {
-                title: offer;
+            for offer[i] in root.landscape-offers: PopItem {
+                text: offer;
                 activated => { root.add-landscape(root.landscape-kinds[i]); }
             }
-        }
     }
     new-shape-menu := ShapePickerMenu {
         shape-picked(s) => { root.create-with-shape(s); }
@@ -338,46 +336,44 @@ export component AdjustmentsList inherits Section {
         // The rows, and the chosen mask's parts under its row (up to
         // 180 px more), within what leaves the sections their view.
         height: min(rows.preferred-height, max(root.pitch, min(root.max-rows * root.pitch + 180px, root.room - root.chrome - root.sections-view))) + 2px;
-        menu := ContextMenuArea {
+        menu := PopMenu {
             x: 0;
             y: 0;
             width: 0px;
             height: 0px;
-            enabled: false;
             // A mask row's menu (its ⋯, or a right-click). Copying
             // masks to other photos is the photo's Copy and Paste
             // settings, whose sheet picks the masks.
-            Menu {
-                MenuItem {
+                PopItem {
                     // Masks list: a mask's menu
-                    title: @tr("Rename…");
+                    text: @tr("Rename…");
                     // The name field takes the keys: not `menu-done`,
                     // which gives them back to the window.
                     activated => { root.mask-action("rename", root.menu-row - 1); }
                 }
-                MenuSeparator { }
-                MenuItem {
+                PopLine { }
+                PopItem {
                     // Masks list: a mask's menu, checked while it is inverted
-                    title: @tr("Invert mask");
+                    text: @tr("Invert mask");
                     checked: root.menu-inverted;
                     activated => { root.mask-action("invert", root.menu-row - 1); root.menu-done(); }
                 }
-                MenuItem {
+                PopItem {
                     // Masks list: a mask's menu
-                    title: @tr("Duplicate and invert");
+                    text: @tr("Duplicate and invert");
                     activated => { root.mask-action("duplicate-invert", root.menu-row - 1); root.menu-done(); }
                 }
-                Menu {
+                PopSub {
                     // Masks list: a mask's menu; a shape kept only where the mask is
-                    title: @tr("Intersect with");
+                    text: @tr("Intersect with");
                     enabled: root.component-names.length > 0;
-                    MenuItem { title: @tr("Subject"); activated => { root.add-shape("Subject", "Intersect"); root.menu-done(); } }
-                    MenuItem { title: @tr("Sky"); activated => { root.add-shape("Sky", "Intersect"); root.menu-done(); } }
-                    MenuItem { title: @tr("Background"); activated => { root.add-shape("Background", "Intersect"); root.menu-done(); } }
-                    MenuItem { title: @tr("Landscape"); activated => { root.find-landscape("Intersect"); root.menu-done(); } }
-                    MenuItem { title: @tr("Object"); activated => { root.add-shape("Object", "Intersect"); root.menu-done(); } }
-                    Menu {
-                        title: @tr("People");
+                    PopItem { text: @tr("Subject"); activated => { root.add-shape("Subject", "Intersect"); root.menu-done(); } }
+                    PopItem { text: @tr("Sky"); activated => { root.add-shape("Sky", "Intersect"); root.menu-done(); } }
+                    PopItem { text: @tr("Background"); activated => { root.add-shape("Background", "Intersect"); root.menu-done(); } }
+                    PopItem { text: @tr("Landscape"); activated => { root.find-landscape("Intersect"); root.menu-done(); } }
+                    PopItem { text: @tr("Object"); activated => { root.add-shape("Object", "Intersect"); root.menu-done(); } }
+                    PopSub {
+                        text: @tr("People");
                         for part in [
                             { said: @tr("Whole person"), key: "Whole person" },
                             { said: @tr("Face"), key: "Face" },
@@ -394,121 +390,117 @@ export component AdjustmentsList inherits Section {
                             { said: @tr("Bottoms"), key: "Bottoms" },
                             { said: @tr("Shoes"), key: "Shoes" },
                             { said: @tr("All clothing"), key: "All clothing" },
-                        ]: MenuItem {
-                            title: part.said;
+                        ]: PopItem {
+                            text: part.said;
                             activated => { root.add-part(part.key, "Intersect"); root.menu-done(); }
                         }
                     }
-                    MenuSeparator { }
-                    MenuItem { title: @tr("Brush"); activated => { root.add-shape("Brush", "Intersect"); root.menu-done(); } }
-                    MenuItem { title: @tr("Linear"); activated => { root.add-shape("Linear", "Intersect"); root.menu-done(); } }
-                    MenuItem { title: @tr("Radial"); activated => { root.add-shape("Radial", "Intersect"); root.menu-done(); } }
-                    MenuSeparator { }
-                    MenuItem { title: @tr("Luminance"); activated => { root.add-shape("Luminance", "Intersect"); root.menu-done(); } }
-                    MenuItem { title: @tr("Color"); activated => { root.add-shape("Color", "Intersect"); root.menu-done(); } }
+                    PopLine { }
+                    PopItem { text: @tr("Brush"); activated => { root.add-shape("Brush", "Intersect"); root.menu-done(); } }
+                    PopItem { text: @tr("Linear"); activated => { root.add-shape("Linear", "Intersect"); root.menu-done(); } }
+                    PopItem { text: @tr("Radial"); activated => { root.add-shape("Radial", "Intersect"); root.menu-done(); } }
+                    PopLine { }
+                    PopItem { text: @tr("Luminance"); activated => { root.add-shape("Luminance", "Intersect"); root.menu-done(); } }
+                    PopItem { text: @tr("Color"); activated => { root.add-shape("Color", "Intersect"); root.menu-done(); } }
                 }
-                MenuSeparator { }
-                MenuItem {
-                    title: @tr("Duplicate mask");
+                PopLine { }
+                PopItem {
+                    text: @tr("Duplicate mask");
                     activated => { root.duplicate-mask(root.menu-row - 1); root.menu-done(); }
                 }
-                MenuItem {
+                PopItem {
                     // Masks list: a mask's menu; its eye, as words
-                    title: root.menu-row > 0 && root.adjustment-on[root.menu-row - 1] ? @tr("Hide mask") : @tr("Show mask");
+                    text: root.menu-row > 0 && root.adjustment-on[root.menu-row - 1] ? @tr("Hide mask") : @tr("Show mask");
                     activated => { root.mask-action("hide", root.menu-row - 1); root.menu-done(); }
                 }
-                MenuItem {
+                PopItem {
                     // Masks list: a mask's menu
-                    title: @tr("Delete mask");
+                    text: @tr("Delete mask");
                     activated => { root.mask-action("delete", root.menu-row - 1); root.menu-done(); }
                 }
-                MenuSeparator { }
-                MenuItem {
+                PopLine { }
+                PopItem {
                     // Masks list: a mask's menu; the mask, its shapes with it
-                    title: @tr("Copy mask");
+                    text: @tr("Copy mask");
                     activated => { root.mask-action("copy", root.menu-row - 1); root.menu-done(); }
                 }
-                MenuItem {
+                PopItem {
                     // Masks list: a mask's menu; what Copy took, a mask or a shape
-                    title: MasksState.clip == 2 ? @tr("Paste shape") : @tr("Paste mask");
+                    text: MasksState.clip == 2 ? @tr("Paste shape") : @tr("Paste mask");
                     enabled: MasksState.clip != 0;
                     activated => { root.mask-action("paste", root.menu-row - 1); root.menu-done(); }
                 }
-                MenuSeparator { }
-                MenuItem {
+                PopLine { }
+                PopItem {
                     // Masks list: a mask's menu, for masks with no shape
-                    title: @tr("Delete empty masks");
+                    text: @tr("Delete empty masks");
                     enabled: root.empty-masks > 0;
                     activated => { root.mask-action("delete-empty", root.menu-row - 1); root.menu-done(); }
                 }
-                MenuItem {
+                PopItem {
                     // Masks list: a mask's menu
-                    title: @tr("Delete all masks");
+                    text: @tr("Delete all masks");
                     activated => { root.mask-action("delete-all", root.menu-row - 1); root.menu-done(); }
                 }
-            }
         }
-        shape-menu := ContextMenuArea {
+        shape-menu := PopMenu {
             x: 0;
             y: 0;
             width: 0px;
             height: 0px;
-            enabled: false;
             // A shape row's menu (its ⋯, or a right-click).
-            Menu {
-                MenuItem {
+                PopItem {
                     // Masks list: a shape's menu; how it joins the shapes above it
-                    title: MasksState.modes[root.menu-shape] == "Add" ? @tr("Convert to subtract") : @tr("Convert to add");
+                    text: MasksState.modes[root.menu-shape] == "Add" ? @tr("Convert to subtract") : @tr("Convert to add");
                     activated => { MasksState.part-action("convert", root.menu-shape); root.menu-done(); }
                 }
-                MenuItem {
+                PopItem {
                     // Masks list: a shape's menu, checked while it is inverted
-                    title: @tr("Invert");
+                    text: @tr("Invert");
                     checked: root.shape-invert[root.menu-shape];
                     activated => { MasksState.part-action("invert", root.menu-shape); root.menu-done(); }
                 }
-                MenuSeparator { }
-                MenuItem {
+                PopLine { }
+                PopItem {
                     // Masks list: a shape's menu
-                    title: @tr("Duplicate");
+                    text: @tr("Duplicate");
                     activated => { MasksState.part-action("duplicate", root.menu-shape); root.menu-done(); }
                 }
-                MenuItem {
+                PopItem {
                     // Masks list: a shape's menu; its eye, as words
-                    title: root.component-on[root.menu-shape] ? @tr("Hide") : @tr("Show");
+                    text: root.component-on[root.menu-shape] ? @tr("Hide") : @tr("Show");
                     activated => { MasksState.part-action("hide", root.menu-shape); root.menu-done(); }
                 }
-                MenuItem {
+                PopItem {
                     // Masks list: a shape's menu
-                    title: @tr("Delete");
+                    text: @tr("Delete");
                     activated => { MasksState.part-action("delete", root.menu-shape); root.menu-done(); }
                 }
-                MenuSeparator { }
-                MenuItem {
+                PopLine { }
+                PopItem {
                     // Masks list: a shape's menu
-                    title: @tr("Copy");
+                    text: @tr("Copy");
                     activated => { MasksState.part-action("copy", root.menu-shape); root.menu-done(); }
                 }
-                MenuItem {
+                PopItem {
                     // Masks list: a shape's menu; the copied shape, under this one
-                    title: @tr("Paste");
+                    text: @tr("Paste");
                     enabled: MasksState.clip == 2;
                     activated => { MasksState.part-action("paste", root.menu-shape); root.menu-done(); }
                 }
-                MenuSeparator { }
-                MenuItem {
+                PopLine { }
+                PopItem {
                     // Masks list: a shape's menu
-                    title: @tr("Move up");
+                    text: @tr("Move up");
                     enabled: root.menu-shape > 0;
                     activated => { MasksState.part-action("up", root.menu-shape); root.menu-done(); }
                 }
-                MenuItem {
+                PopItem {
                     // Masks list: a shape's menu
-                    title: @tr("Move down");
+                    text: @tr("Move down");
                     enabled: root.menu-shape < root.component-names.length - 1;
                     activated => { MasksState.part-action("down", root.menu-shape); root.menu-done(); }
                 }
-            }
         }
         list := ScrollPane {
             // A row scrolled from under a resting pointer takes its word along.

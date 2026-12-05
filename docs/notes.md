@@ -801,3 +801,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§774. A thumbnail in three lines](notes/774-a-thumbnail-in-three-lines.md) (2026-11-30)
 - [§800. The strip bar sets marks and pills the filter](notes/800-the-strip-bar-sets-marks-and-pills-the-filter.md) (2026-12-03)
 - [§811. Sync and Reset at the panel's foot](notes/811-sync-and-reset-at-the-panels-foot.md) (2026-12-04)
+- [§812. Menus drawn in the window](notes/812-menus-drawn-in-the-window.md) (2026-12-04)

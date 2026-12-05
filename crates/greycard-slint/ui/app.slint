@@ -5,6 +5,7 @@
 // sections, bars and sheets are in panel/, one file a section, each
 // bound to the properties and callbacks below that it uses.
 
+import { PopMenu, PopItem, PopLine, PopSub } from "kit/menu.slint";
 import { Palette } from "std-widgets.slint";
 import { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 // The theme's name, the label column, and the menus' fit are read on
@@ -27,6 +28,8 @@ export {
 export { ToastItem, ToastState } from "stores/toast.slint";
 export { MaskPin, MasksState } from "stores/masks.slint";
 export { StripMarks } from "stores/marks.slint";
+export { MenuState } from "kit/menu.slint";
+import { MenuState } from "kit/menu.slint";
 export { FilterPresetState, FilterState } from "stores/filters.slint";
 export { MenuOption } from "kit/dropdown.slint";
 import { ToastHost } from "kit/mod.slint";
@@ -3250,15 +3253,12 @@ export component App inherits Window {
     /// parent, which lets that one go by; for the frame menu, a
     /// zero-sized corner, it reaches nothing. Its release goes to
     /// whatever is under the pointer, which ignores a release it had no
-    /// press for. Slint 1.19 does not say whether a ContextMenuArea's
-    /// menu is open, so it is read two ways. Off the keys: Slint's own
-    /// menu takes the focus from them while it is up and gives it back
+    /// press for. It is read two ways. Off the keys: a menu (`PopMenu`,
+    /// §812) takes the focus from them while it is up and gives it back
     /// when it closes, however it closes. And from Slint's own list of
     /// the window's popups, set before each of the window's events is
     /// dispatched (`panel::side_buttons`), for a menu opened while a
     /// text box or a slider had the focus, which the keys never lost.
-    /// A native menu (macOS, Windows) takes neither the focus nor the
-    /// click, and holds the event loop while it is up.
     in-out property <bool> menu-up: false;
     pure function menu-shown() -> bool {
         return root.menu-up;
@@ -3270,16 +3270,21 @@ export component App inherits Window {
     /// every press go by as the closing click, and the keys had no
     /// focus to take, so the window looked frozen until Escape.
     function menu-done() {
+        menu-refocus.opened = MenuState.opened;
         menu-refocus.running = true;
     }
     // After the pick's own turn: the activation runs before the
     // popups close, and their closing moves the focus once more, so
     // a focus given back in the handler itself is taken again.
     menu-refocus := Timer {
+        // The menus opened as of the pick: one opened since keeps the
+        // keys it took.
+        property <int> opened;
         interval: 1ms;
         running: false;
         triggered => {
             self.running = false;
+            if (MenuState.opened != self.opened) { return; }
             if (root.menu-up || !keys.has-focus) { keys.focus(); }
         }
     }
@@ -7018,39 +7023,34 @@ export component App inherits Window {
         changed asked => {
             if (self.asked) {
                 root.help-menu-shown = false;
-                help-menu.show({ x: 0, y: 0 });
+                help-menu.open(0, 0);
             }
         }
-        help-menu := ContextMenuArea {
-            width: 0px;
-            height: 0px;
-            enabled: false;
-            Menu {
+        help-menu := PopMenu {
                 // The sheet takes the focus itself: no `menu-done`,
                 // whose timer would take it back.
-                MenuItem {
+                PopItem {
                     // Help menu: the keys sheet, with the key that opens it
-                    title: @tr("Keys (?)");
+                    text: @tr("Keys (?)");
                     activated => { root.keys-open = true; }
                 }
-                MenuItem {
-                    title: @tr("User guide");
+                PopItem {
+                    text: @tr("User guide");
                     activated => { root.guide-asked(); root.menu-done(); }
                 }
-                MenuSeparator { }
-                MenuItem {
-                    title: @tr("Report a problem...");
+                PopLine { }
+                PopItem {
+                    text: @tr("Report a problem...");
                     activated => { root.report-asked(); root.menu-done(); }
                 }
-                MenuItem {
-                    title: @tr("Request a feature...");
+                PopItem {
+                    text: @tr("Request a feature...");
                     activated => { root.issue-form-asked("feature"); root.menu-done(); }
                 }
-                MenuItem {
-                    title: @tr("Camera or lens support...");
+                PopItem {
+                    text: @tr("Camera or lens support...");
                     activated => { root.issue-form-asked("camera"); root.menu-done(); }
                 }
-            }
         }
     }
     // The left panel shut: its handle, just right of the module strip

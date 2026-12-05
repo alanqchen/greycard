@@ -117,9 +117,9 @@ export global LabelColumn {
 // `window-height` as it changes.
 export global MenuFit {
     in-out property <length> window-height: 800px;
-    /// A row of the style's menus, fluent's; a separator (9 px) is
-    /// counted as one.
-    out property <length> row: 32px;
+    /// A row of the window's menus (`PopItem`, §812); a separator
+    /// (9 px) is counted as one.
+    out property <length> row: 24px;
     /// The names a menu shows beside `others` rows of its own: two
     /// rows' room kept for the frame's margins and its shadow, and one
     /// name at the least.
