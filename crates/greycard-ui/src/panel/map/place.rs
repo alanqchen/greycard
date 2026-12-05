@@ -300,8 +300,8 @@ mod tests {
 
     /// A press on a strip cell dragged up out of the strip is a frame's
     /// drag, not the strip's scroll nor a click, and stays one wherever
-    /// it wanders after; dragged along first, it is the strip's scroll.
-    /// Only with the map open.
+    /// it wanders after. Dragged along, it is nothing: a mouse never
+    /// pans the strip. Only with the map open.
     #[test]
     fn a_cell_dragged_up_out_of_the_strip_carries_its_frame() {
         // Frames enough that the strip has somewhere to scroll.
@@ -324,8 +324,7 @@ mod tests {
                 .expect("the strip");
         let (at, size) = (strip.absolute_position(), strip.size());
         let (x, y) = (at.x + 40.0, at.y + size.height / 2.0);
-        // A hand's drag: the strip holds the press back a moment to
-        // see whether it is its own scroll, then the moves come.
+        // A hand's drag: a press, a moment, then the moves.
         let drag = |path: &[(f32, f32)]| {
             use slint::platform::{PointerEventButton, WindowEvent};
             let at = |p: (f32, f32)| slint::LogicalPosition::new(p.0, p.1);
@@ -380,9 +379,12 @@ mod tests {
             (x, y - 300.0),
         ]);
         assert!(carried(&said), "{said:?}");
-        // Along the strip from the press: its scroll, no frame carried.
-        let said = drag(&[(x, y), (x + 30.0, y - 2.0), (x + 200.0, y - 5.0)]);
+        // Along the strip from the press: no frame carried, and the
+        // strip stays where it was.
+        let was = app.get_strip_scroll();
+        let said = drag(&[(x + 200.0, y), (x + 170.0, y - 2.0), (x, y - 5.0)]);
         assert_eq!(said, [], "along the strip");
+        assert_eq!(app.get_strip_scroll(), was, "the strip panned");
     }
 
     #[test]

@@ -28,8 +28,6 @@ export component Filmstrip inherits Rectangle {
     /// A frame's drag: its row, the pointer in the window, and how far
     /// it has got: 0 begun, 1 moved, 2 let go, 3 the press lost.
     callback frame-drag(int, length, length, int);
-    /// A frame's drag under way from one of the cells.
-    property <bool> carrying;
     /// By row, the frames known to have no position: a quiet dot on
     /// their pictures while the map is open (§759).
     in property <[bool]> unplaced;
@@ -144,11 +142,11 @@ export component Filmstrip inherits Rectangle {
             // pixels taller than the strip, and a wheel would
             // nudge the thumbnails up instead of along.
             content-height: self.height;
-            // A frame carried off a cell to the map: the mouse pans the
-            // strip no more until it is let go, or a drag that wandered
-            // along the strip on its way up would be taken over as a
-            // scroll and the frame dropped.
-            mouse-drag-pan-enabled: !root.carrying;
+            // The wheel, the trackpad and the scrollbar move the strip;
+            // a mouse dragged along it does not, so a press is always a
+            // cell's (a pick, or a frame carried to the map). A finger
+            // on a touch screen still pans it.
+            mouse-drag-pan-enabled: false;
             changed content-x => { root.strip-report(); }
             // The first layout, and a new width.
             changed width => { root.strip-relay(); }
@@ -408,12 +406,10 @@ export component Filmstrip inherits Rectangle {
                         if (!root.frame-drag-on || self.menu || !self.pressed) { return; }
                         // Up, or up at a slant: a frame's drag, and the
                         // frame's until let go, whichever way it goes then.
-                        // Along, the strip's own scroll, which takes the
-                        // press once it has gone 8px sideways.
+                        // Along, nothing.
                         if (!self.dragging && self.down-y - self.mouse-y > 4px
                                 && 2 * (self.down-y - self.mouse-y) >= abs(self.mouse-x - self.down-x)) {
                             self.dragging = true;
-                            root.carrying = true;
                             root.frame-drag(i, self.absolute-position.x + self.mouse-x,
                                 self.absolute-position.y + self.mouse-y, 0);
                         }
@@ -427,13 +423,11 @@ export component Filmstrip inherits Rectangle {
                             self.middle = false;
                             if (self.dragging) {
                                 self.dragging = false;
-                                root.carrying = false;
                                 root.frame-drag(i, 0, 0, 3);
                             }
                         }
                         if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && self.dragging) {
                             self.dragging = false;
-                            root.carrying = false;
                             self.dragged = true;
                             root.frame-drag(i, self.absolute-position.x + self.mouse-x,
                                 self.absolute-position.y + self.mouse-y, 2);
@@ -474,7 +468,6 @@ export component Filmstrip inherits Rectangle {
                                 self.down-x = self.mouse-x;
                                 self.down-y = self.mouse-y;
                                 self.dragging = false;
-                                root.carrying = false;
                                 self.dragged = false;
                             }
                         }
