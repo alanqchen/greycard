@@ -61,16 +61,24 @@ component NavCard inherits Rectangle {
 }
 
 // The ring of how far the work running has got: a full turn is all
-// of it. `share` below 0 is a ring that cannot say, drawn as a
-// quarter.
+// of it. `share` below 0 is work that cannot say how far it is (a
+// root's pass, which finds its folders as it walks them): a quarter
+// arc turning once a second.
 component Ring inherits Rectangle {
     in property <float> share;
     in property <color> ink;
     width: 16px;
     height: 16px;
-    property <float> s: root.share < 0 ? 0.25 : clamp(root.share, 0.001, 0.999);
-    property <float> end-x: 8 + 6 * sin(self.s * 360deg);
-    property <float> end-y: 8 - 6 * cos(self.s * 360deg);
+    property <bool> spins: root.share < 0;
+    property <float> s: root.spins ? 0.25 : clamp(root.share, 0.001, 0.999);
+    // Where the arc starts: the top, or while it spins, where the turn
+    // has got. The tick is read only while it spins, so a ring that
+    // can say asks for no frames.
+    property <angle> from: root.spins ? mod(animation-tick() / 1ms, 1000) / 1000 * 360deg : 0deg;
+    property <float> start-x: 8 + 6 * sin(self.from);
+    property <float> start-y: 8 - 6 * cos(self.from);
+    property <float> end-x: 8 + 6 * sin(self.from + self.s * 360deg);
+    property <float> end-y: 8 - 6 * cos(self.from + self.s * 360deg);
     Rectangle {
         border-radius: self.width / 2;
         border-width: 2px;
@@ -85,7 +93,7 @@ component Ring inherits Rectangle {
         stroke: root.ink;
         stroke-width: 2px;
         commands: root.share >= 0.999 ? "M 8 2 A 6 6 0 1 1 7.99 2"
-            : "M 8 2 A 6 6 0 " + (root.s > 0.5 ? "1" : "0") + " 1 " + root.end-x + " " + root.end-y;
+            : "M " + root.start-x + " " + root.start-y + " A 6 6 0 " + (root.s > 0.5 ? "1" : "0") + " 1 " + root.end-x + " " + root.end-y;
     }
 }
 
@@ -260,11 +268,22 @@ component JobLine inherits Rectangle {
                 height: 3px;
                 border-radius: 1.5px;
                 background: Theme.border;
-                Rectangle {
+                clip: true;
+                // How far it has got, when it can say.
+                if root.job.progress >= 0: Rectangle {
                     x: 0;
-                    width: parent.width * max(0, root.job.progress);
+                    width: parent.width * root.job.progress;
                     border-radius: 1.5px;
                     background: root.job.phase == "failed" ? Theme.warn-red : Theme.accent;
+                }
+                // Running and unable to say (a root's pass): a third of
+                // the track sliding across it, once every 1.4 s.
+                if root.job.progress < 0 && root.job.phase == "running" && !root.job.waiting: Rectangle {
+                    property <float> t: mod(animation-tick() / 1ms, 1400) / 1400;
+                    width: parent.width / 3;
+                    x: -self.width + (parent.width + self.width) * self.t;
+                    border-radius: 1.5px;
+                    background: Theme.accent;
                 }
             }
         }

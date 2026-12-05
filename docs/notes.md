@@ -804,3 +804,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§812. Menus drawn in the window](notes/812-menus-drawn-in-the-window.md) (2026-12-04)
 - [§813. Thumbnail marks sized by the picture](notes/813-thumbnail-marks-sized-by-the-picture.md) (2026-12-04)
 - [§822. Section headers on bands](notes/822-section-headers-on-bands.md) (2026-12-05)
+- [§823. Work that cannot say how far it is](notes/823-work-that-cannot-say-how-far.md) (2026-12-05)
