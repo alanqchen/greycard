@@ -11,6 +11,8 @@ import { PanelButton, Segmented } from "../controls.slint";
 import { IconButton } from "../kit/button.slint";
 import { MapSettings } from "../stores/map.slint";
 import { MapLink } from "map-consent.slint";
+import { MapDrop, MapPin, MapFrameCard } from "map-marks.slint";
+import { Thumb } from "../structs.slint";
 
 export component MapSheet inherits Rectangle {
     /// The map as last drawn.
@@ -42,8 +44,8 @@ export component MapSheet inherits Rectangle {
     /// The row whose pin is drawn at a point, -1 for none: a press
     /// there drags the pin while the pins are not locked.
     pure callback pin-at(length, length) -> int;
-    /// A pin's drag: its row, the pointer in the map, and how far it
-    /// has got: 0 begun, 1 moved, 2 let go. Under way while
+    /// A pin's drag: its row, its tip in the map (`MapDrop.lift` above
+    /// the pointer), and how far it has got: 0 begun, 1 moved, 2 let go. Under way while
     /// `pin-dragging`, which Esc clears to call it off.
     callback pin-dragged(int, length, length, int);
     in-out property <bool> pin-dragging;
@@ -60,9 +62,10 @@ export component MapSheet inherits Rectangle {
     callback lassoed(length, length, int, bool);
     in property <string> lasso-path;
     in property <int> hover-row: -1;
-    /// The hovered pin's picture and its words: name and when taken.
-    in property <image> hover-picture;
-    in property <string> hover-words;
+    /// The hovered pin's frame, as its strip cell has it, and when it
+    /// was taken.
+    in property <Thumb> hover-thumb;
+    in property <string> hover-when;
 
     /// The map's size, as laid out: it is drawn at this size.
     callback resized(length, length);
@@ -141,7 +144,7 @@ export component MapSheet inherits Rectangle {
             if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && self.pin >= 0 && self.drag) {
                 if (root.pin-dragging) {
                     root.pin-dragging = false;
-                    root.pin-dragged(self.pin, self.mouse-x, self.mouse-y, 2);
+                    root.pin-dragged(self.pin, self.mouse-x, self.mouse-y - MapDrop.lift, 2);
                 }
                 self.pin = -1;
             }
@@ -158,10 +161,10 @@ export component MapSheet inherits Rectangle {
                 if (far && !self.drag) {
                     self.drag = true;
                     root.pin-dragging = true;
-                    root.pin-dragged(self.pin, self.mouse-x, self.mouse-y, 0);
+                    root.pin-dragged(self.pin, self.mouse-x, self.mouse-y - MapDrop.lift, 0);
                 }
                 if (self.drag && root.pin-dragging) {
-                    root.pin-dragged(self.pin, self.mouse-x, self.mouse-y, 1);
+                    root.pin-dragged(self.pin, self.mouse-x, self.mouse-y - MapDrop.lift, 1);
                 }
                 return;
             }
@@ -195,50 +198,24 @@ export component MapSheet inherits Rectangle {
         fill: Theme.accent.transparentize(0.85);
     }
 
-    // The pin under the pointer: its photo, name and when it was taken,
-    // above the pointer and kept inside the map.
-    if root.hover-row >= 0 && !area.pressed && !root.pin-dragging && !root.consent-asked: Rectangle {
+    // The pin under the pointer: its frame's card, above the pointer,
+    // or under it near the map's head, and kept inside the map.
+    if root.hover-row >= 0 && !area.pressed && !root.pin-dragging && !root.consent-asked: MapFrameCard {
+        property <bool> room-above: area.mouse-y - self.height - 10px >= Theme.space-2;
         x: max(Theme.space-2, min(area.mouse-x - self.width / 2, root.width - self.width - Theme.space-2));
-        y: area.mouse-y - self.height - 14px < Theme.space-2 ? area.mouse-y + 18px : area.mouse-y - self.height - 14px;
-        width: 160px;
-        height: hover-layout.preferred-height;
-        border-radius: Theme.radius-md;
-        background: Theme.raised;
-        border-width: 1px;
-        border-color: Theme.border-strong;
-        drop-shadow-blur: 12px;
-        drop-shadow-color: Theme.shadow-lg;
-        hover-layout := VerticalLayout {
-            padding: Theme.space-1;
-            spacing: Theme.space-1;
-            Image {
-                height: 100px;
-                source: root.hover-picture;
-                image-fit: contain;
-            }
-            Text {
-                text: root.hover-words;
-                font-size: Theme.font-xs;
-                color: Theme.text;
-                wrap: word-wrap;
-                horizontal-alignment: center;
-            }
-        }
+        y: self.room-above ? area.mouse-y - self.height - 10px : area.mouse-y + 12px;
+        below: !self.room-above;
+        caret-x: area.mouse-x - self.x;
+        thumb: root.hover-thumb;
+        when: root.hover-when;
     }
 
-    // A pin on its way: drawn at the pointer as the map draws one, the
-    // map's own hidden meanwhile, with the position it would land at.
-    if root.pin-dragging: Rectangle {
+    // A pin on its way, the map's own hidden meanwhile: its tip, where
+    // it lands, above the pointer, and under the pointer the position
+    // it would land at.
+    if root.pin-dragging: MapPin {
         x: area.mouse-x - self.width / 2;
-        y: area.mouse-y - self.height / 2;
-        width: 16px;
-        height: 16px;
-        border-radius: 8px;
-        background: Theme.accent;
-        border-width: 2px;
-        border-color: #ffffff;
-        drop-shadow-blur: 6px;
-        drop-shadow-color: Theme.shadow-md;
+        y: area.mouse-y - MapDrop.lift - self.height;
     }
     if root.pin-dragging && root.pin-readout != "": Rectangle {
         x: max(0px, min(area.mouse-x - self.width / 2, root.width - self.width));
