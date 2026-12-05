@@ -1218,6 +1218,7 @@ msgctxt "watermark place"
 msgid "Bottom right"
 msgstr ""
 
+#. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Export"
 msgstr ""
@@ -3229,7 +3230,7 @@ msgid "Settings"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "INTERFACE"
+msgid "APPEARANCE"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3298,6 +3299,18 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "WORKSPACE"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Canvas"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Show actual pixels at 200% and above"
+msgstr ""
+
 #. Interface: the develop panel's sections
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "One section open at a time"
@@ -3306,6 +3319,36 @@ msgstr ""
 #. their first order, after dragging them
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Reset section order"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "COLOR MANAGEMENT"
+msgstr ""
+
+#. Editing: the monitor profile row
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Monitor"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "No profile chosen"
+msgstr ""
+
+#. Perceptual or Relative
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Intent"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Perceptual"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Relative"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "STARTUP"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3318,6 +3361,10 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last folder"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "GRID"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3419,16 +3466,25 @@ msgstr ""
 msgid "Saves ratings, labels, and keywords for Lightroom and darktable."
 msgstr ""
 
+#. Raw+JPEG: what the camera's JPEG beside a raw is
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Treat companion JPEGs as separate photos"
+msgid "JPEG beside a raw"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Shows IMG_0001.JPG as a separate photo with its own rating."
+msgid "One frame"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Separate frames"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Pairs IMG_0001.JPG with IMG_0001.CR3 as a single photo."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Shows IMG_0001.JPG as a separate photo with its own rating."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3457,6 +3513,16 @@ msgstr ""
 msgid "NETWORK FOLDERS"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Rescan network folders"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Network folders can't be watched for changes automatically, so they are "
+"rescanned periodically."
+msgstr ""
+
 #. Network folders: before the minutes field
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Rescan every"
@@ -3468,39 +3534,7 @@ msgid "minutes, 0 for never"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid ""
-"Network folders can't be watched for changes automatically, so they are "
-"rescanned periodically."
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Canvas"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Show actual pixels at 200% and above"
-msgstr ""
-
-#. Editing: the monitor profile row
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Monitor"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "No profile chosen"
-msgstr ""
-
-#. Perceptual or Relative
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Intent"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Perceptual"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Relative"
+msgid "NEW EDITS"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3547,11 +3581,15 @@ msgid "New crops start with the photo's original aspect ratio."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Retouch"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Restores removed built-in presets."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "EXPORT"
+msgid "DEFAULTS"
 msgstr ""
 
 #. Edit in: the name an app goes by, blank for its own
@@ -3602,7 +3640,12 @@ msgid "Author"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "MODELS"
+msgid "DOWNLOADS"
+msgstr ""
+
+#. Settings › Map: the group of the map's tiles, where they come from
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "TILES"
 msgstr ""
 
 #. Settings › Map: tiles from the network, under the photos' pins
@@ -3625,11 +3668,6 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Free (OpenFreeMap)"
-msgstr ""
-
-#. Settings › Map: how much of the map's tiles is kept on disk, in MB
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Tile cache (MB)"
 msgstr ""
 
 #. Settings › Map: a key is kept for the provider chosen
@@ -3679,21 +3717,27 @@ msgstr ""
 msgid "Forget key"
 msgstr ""
 
+#. Settings › Map: the group of the tiles kept on disk
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "KEYS"
+msgid "CACHE"
+msgstr ""
+
+#. Settings › Map: how much of the map's tiles is kept on disk, in MB
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Tile cache (MB)"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Reset to defaults"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "UPDATES"
+msgstr ""
+
 #. About: the version row
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Version"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "UPDATES"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -8589,23 +8633,23 @@ msgid_plural "Disabled ({n} cached items remaining, {mb} MB)."
 msgstr[0] ""
 msgstr[1] ""
 
+#. Cache: a kind's count and size, its cap now off
 #: crates/greycard-ui/src/panel/prefs.rs
-msgid "{n} cached thumbnail ({mb} MB of {cap} MB)."
-msgid_plural "{n} cached thumbnails ({mb} MB of {cap} MB)."
-msgstr[0] ""
-msgstr[1] ""
+msgid "{n} · {size}, from before"
+msgstr ""
+
+#. Cache: a kind's count, its size, its cap and how full
+#: crates/greycard-ui/src/panel/prefs.rs
+msgid "{n} · {size} of {cap} · {pct}%"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/prefs.rs
-msgid "{thumbs} {n} cached preview remaining ({mb} MB)."
-msgid_plural "{thumbs} {n} cached previews remaining ({mb} MB)."
-msgstr[0] ""
-msgstr[1] ""
+msgid "Thumbnails"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/prefs.rs
-msgid "{thumbs} {n} local preview ({mb} MB of {cap} MB)."
-msgid_plural "{thumbs} {n} local previews ({mb} MB of {cap} MB)."
-msgstr[0] ""
-msgstr[1] ""
+msgid "Local previews"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/prefs.rs
 msgid "the new scale applies at the next start"
@@ -9981,10 +10025,6 @@ msgstr ""
 msgid ""
 "{}'s sidecar was not found, though the library has an edit, an export or a "
 "version of it on record; nothing is written over it"
-msgstr ""
-
-#: crates/greycard-ui/src/sidebars.rs
-msgid "Retouch"
 msgstr ""
 
 #. The tool strip: Library's INFO and METADATA

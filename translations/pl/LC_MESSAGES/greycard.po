@@ -1251,6 +1251,7 @@ msgctxt "watermark place"
 msgid "Bottom right"
 msgstr "Prawy dolny"
 
+#. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Export"
 msgstr "Eksportuj"
@@ -3377,8 +3378,8 @@ msgid "Settings"
 msgstr "Ustawienia"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "INTERFACE"
-msgstr "INTERFEJS"
+msgid "APPEARANCE"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
@@ -3447,6 +3448,18 @@ msgstr "Szerokie"
 msgid "Language"
 msgstr "Język"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "WORKSPACE"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Canvas"
+msgstr "Tło"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Show actual pixels at 200% and above"
+msgstr "Pokazuj rzeczywiste piksele od 200%"
+
 #. Interface: the develop panel's sections
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "One section open at a time"
@@ -3456,6 +3469,37 @@ msgstr "Jedna otwarta sekcja naraz"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Reset section order"
 msgstr "Resetuj kolejność sekcji"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "COLOR MANAGEMENT"
+msgstr "GRADACJA KOLORÓW"
+
+#. Editing: the monitor profile row
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Monitor"
+msgstr "Monitor"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "No profile chosen"
+msgstr "Nie wybrano profilu"
+
+#. Perceptual or Relative
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Intent"
+msgstr "Metoda"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Perceptual"
+msgstr "Percepcyjna"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Relative"
+msgstr "Względna"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "STARTUP"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Start in"
@@ -3468,6 +3512,10 @@ msgstr "Wybrany folder"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last folder"
 msgstr "Ostatni folder"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "GRID"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Show the filter bar"
@@ -3581,21 +3629,32 @@ msgstr "Zapisuj pliki pomocnicze XMP"
 msgid "Saves ratings, labels, and keywords for Lightroom and darktable."
 msgstr "Ocena, etykieta i słowa kluczowe dla Lightrooma i darktable."
 
+#. Raw+JPEG: what the camera's JPEG beside a raw is
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
-msgid "Treat companion JPEGs as separate photos"
-msgstr "Traktuj JPEG obok pliku raw jako osobne zdjęcie"
+msgid "JPEG beside a raw"
+msgstr "obok plików raw"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
-msgid "Shows IMG_0001.JPG as a separate photo with its own rating."
-msgstr "IMG_0001.JPG jest osobnym zdjęciem z własną oceną."
+msgid "One frame"
+msgstr "{n} zdjęcie"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Separate frames"
+msgstr "wszystkie zdjęcia"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
 msgid "Pairs IMG_0001.JPG with IMG_0001.CR3 as a single photo."
 msgstr ""
 "IMG_0001.JPG idzie w parze z IMG_0001.CR3: jedno zdjęcie, oznaczone +JPEG."
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Shows IMG_0001.JPG as a separate photo with its own rating."
+msgstr "IMG_0001.JPG jest osobnym zdjęciem z własną oceną."
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "THUMBNAILS"
@@ -3625,6 +3684,16 @@ msgstr ""
 msgid "NETWORK FOLDERS"
 msgstr "FOLDERY SIECIOWE"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Rescan network folders"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Network folders can't be watched for changes automatically, so they are "
+"rescanned periodically."
+msgstr ""
+
 #. Network folders: before the minutes field
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Rescan every"
@@ -3636,40 +3705,8 @@ msgid "minutes, 0 for never"
 msgstr "minut, 0 oznacza nigdy"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid ""
-"Network folders can't be watched for changes automatically, so they are "
-"rescanned periodically."
+msgid "NEW EDITS"
 msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Canvas"
-msgstr "Tło"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Show actual pixels at 200% and above"
-msgstr "Pokazuj rzeczywiste piksele od 200%"
-
-#. Editing: the monitor profile row
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Monitor"
-msgstr "Monitor"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "No profile chosen"
-msgstr "Nie wybrano profilu"
-
-#. Perceptual or Relative
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Intent"
-msgstr "Metoda"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Perceptual"
-msgstr "Percepcyjna"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Relative"
-msgstr "Względna"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Lens corrections on new edits"
@@ -3716,12 +3753,16 @@ msgid "New crops start with the photo's original aspect ratio."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Retouch"
+msgstr "Retusz"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Restores removed built-in presets."
 msgstr "Przywraca usunięte wbudowane presety."
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "EXPORT"
-msgstr "EKSPORT"
+msgid "DEFAULTS"
+msgstr ""
 
 #. Edit in: the name an app goes by, blank for its own
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3773,8 +3814,13 @@ msgid "Author"
 msgstr "Autor"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "MODELS"
-msgstr "MODELE"
+msgid "DOWNLOADS"
+msgstr ""
+
+#. Settings › Map: the group of the map's tiles, where they come from
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "TILES"
+msgstr ""
 
 #. Settings › Map: tiles from the network, under the photos' pins
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3797,11 +3843,6 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Free (OpenFreeMap)"
-msgstr ""
-
-#. Settings › Map: how much of the map's tiles is kept on disk, in MB
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Tile cache (MB)"
 msgstr ""
 
 #. Settings › Map: a key is kept for the provider chosen
@@ -3854,22 +3895,28 @@ msgstr "Sprawdzanie..."
 msgid "Forget key"
 msgstr ""
 
+#. Settings › Map: the group of the tiles kept on disk
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "KEYS"
-msgstr "SKRÓTY"
+msgid "CACHE"
+msgstr ""
+
+#. Settings › Map: how much of the map's tiles is kept on disk, in MB
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Tile cache (MB)"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Reset to defaults"
 msgstr "Przywróć domyślne"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "UPDATES"
+msgstr "AKTUALIZACJE"
+
 #. About: the version row
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Version"
 msgstr "Wersja"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "UPDATES"
-msgstr "AKTUALIZACJE"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
@@ -9380,29 +9427,24 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
+#. Cache: a kind's count and size, its cap now off
 #: crates/greycard-ui/src/panel/prefs.rs
-#, fuzzy
-msgid "{n} cached thumbnail ({mb} MB of {cap} MB)."
-msgid_plural "{n} cached thumbnails ({mb} MB of {cap} MB)."
-msgstr[0] "{n} miniatura w pamięci, {mb} MB z {cap} MB."
-msgstr[1] "{n} miniatury w pamięci, {mb} MB z {cap} MB."
-msgstr[2] "{n} miniatur w pamięci, {mb} MB z {cap} MB."
+msgid "{n} · {size}, from before"
+msgstr ""
+
+#. Cache: a kind's count, its size, its cap and how full
+#: crates/greycard-ui/src/panel/prefs.rs
+msgid "{n} · {size} of {cap} · {pct}%"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/prefs.rs
+msgid "Thumbnails"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/prefs.rs
 #, fuzzy
-msgid "{thumbs} {n} cached preview remaining ({mb} MB)."
-msgid_plural "{thumbs} {n} cached previews remaining ({mb} MB)."
-msgstr[0] "{thumbs} {n} wcześniejszy podgląd, {mb} MB."
-msgstr[1] "{thumbs} {n} wcześniejsze podglądy, {mb} MB."
-msgstr[2] "{thumbs} {n} wcześniejszych podglądów, {mb} MB."
-
-#: crates/greycard-ui/src/panel/prefs.rs
-#, fuzzy
-msgid "{thumbs} {n} local preview ({mb} MB of {cap} MB)."
-msgid_plural "{thumbs} {n} local previews ({mb} MB of {cap} MB)."
-msgstr[0] "{thumbs} {n} lokalny podgląd, {mb} MB z {cap} MB."
-msgstr[1] "{thumbs} {n} lokalne podglądy, {mb} MB z {cap} MB."
-msgstr[2] "{thumbs} {n} lokalnych podglądów, {mb} MB z {cap} MB."
+msgid "Local previews"
+msgstr "podgląd z aparatu"
 
 #: crates/greycard-ui/src/panel/prefs.rs
 #, fuzzy
@@ -10920,10 +10962,6 @@ msgstr ""
 "nie znaleziono pliku pomocniczego {}, choć biblioteka ma zapisaną jego "
 "edycję, eksport lub wersję; nic nie zostanie nadpisane"
 
-#: crates/greycard-ui/src/sidebars.rs
-msgid "Retouch"
-msgstr "Retusz"
-
 #. The tool strip: Library's INFO and METADATA
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Info"
@@ -11737,15 +11775,12 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 #~ msgid "Rating, label and keywords, for Lightroom and darktable."
 #~ msgstr "Ocena, etykieta i słowa kluczowe dla Lightrooma i darktable."
 
-#~ msgid "Treat a JPEG beside its raw as a separate frame"
-#~ msgstr "Traktuj JPEG obok pliku raw jako osobne zdjęcie"
-
-#~ msgid "IMG_0001.JPG is a frame of its own, with its own rating."
-#~ msgstr "IMG_0001.JPG jest osobnym zdjęciem z własną oceną."
-
 #~ msgid "IMG_0001.JPG goes with IMG_0001.CR3: one frame, marked +JPEG."
 #~ msgstr ""
 #~ "IMG_0001.JPG idzie w parze z IMG_0001.CR3: jedno zdjęcie, oznaczone +JPEG."
+
+#~ msgid "IMG_0001.JPG is a frame of its own, with its own rating."
+#~ msgstr "IMG_0001.JPG jest osobnym zdjęciem z własną oceną."
 
 #~ msgid "Previews let you cull offline drives; about 0.5 MB a frame."
 #~ msgstr ""
@@ -13125,24 +13160,6 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 #~ msgstr[1] "Wyłączone. Zostało z wcześniej: {n}, {mb} MB."
 #~ msgstr[2] "Wyłączone. Zostało z wcześniej: {n}, {mb} MB."
 
-#~ msgid "{n} thumbnail kept, {mb} MB of {cap} MB."
-#~ msgid_plural "{n} thumbnails kept, {mb} MB of {cap} MB."
-#~ msgstr[0] "{n} miniatura w pamięci, {mb} MB z {cap} MB."
-#~ msgstr[1] "{n} miniatury w pamięci, {mb} MB z {cap} MB."
-#~ msgstr[2] "{n} miniatur w pamięci, {mb} MB z {cap} MB."
-
-#~ msgid "{thumbs} {n} preview from before, {mb} MB."
-#~ msgid_plural "{thumbs} {n} previews from before, {mb} MB."
-#~ msgstr[0] "{thumbs} {n} wcześniejszy podgląd, {mb} MB."
-#~ msgstr[1] "{thumbs} {n} wcześniejsze podglądy, {mb} MB."
-#~ msgstr[2] "{thumbs} {n} wcześniejszych podglądów, {mb} MB."
-
-#~ msgid "{thumbs} {n} local preview, {mb} MB of {cap} MB."
-#~ msgid_plural "{thumbs} {n} local previews, {mb} MB of {cap} MB."
-#~ msgstr[0] "{thumbs} {n} lokalny podgląd, {mb} MB z {cap} MB."
-#~ msgstr[1] "{thumbs} {n} lokalne podglądy, {mb} MB z {cap} MB."
-#~ msgstr[2] "{thumbs} {n} lokalnych podglądów, {mb} MB z {cap} MB."
-
 #~ msgid "RawTherapee profiles found beside {n} frame"
 #~ msgid_plural "RawTherapee profiles found beside {n} frames"
 #~ msgstr[0] "Znaleziono profile RawTherapee obok {n} zdjęcia"
@@ -13493,6 +13510,64 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 
 #~ msgid "the release page is open in the browser: {url}"
 #~ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
+
+#, fuzzy
+#~ msgid "Treat companion JPEGs as separate photos"
+#~ msgstr "Traktuj JPEG obok pliku raw jako osobne zdjęcie"
+
+#, fuzzy
+#~ msgid "{n} cached thumbnail ({mb} MB of {cap} MB)."
+#~ msgid_plural "{n} cached thumbnails ({mb} MB of {cap} MB)."
+#~ msgstr[0] "{n} miniatura w pamięci, {mb} MB z {cap} MB."
+#~ msgstr[1] "{n} miniatury w pamięci, {mb} MB z {cap} MB."
+#~ msgstr[2] "{n} miniatur w pamięci, {mb} MB z {cap} MB."
+
+#, fuzzy
+#~ msgid "{thumbs} {n} cached preview remaining ({mb} MB)."
+#~ msgid_plural "{thumbs} {n} cached previews remaining ({mb} MB)."
+#~ msgstr[0] "{thumbs} {n} wcześniejszy podgląd, {mb} MB."
+#~ msgstr[1] "{thumbs} {n} wcześniejsze podglądy, {mb} MB."
+#~ msgstr[2] "{thumbs} {n} wcześniejszych podglądów, {mb} MB."
+
+#, fuzzy
+#~ msgid "{thumbs} {n} local preview ({mb} MB of {cap} MB)."
+#~ msgid_plural "{thumbs} {n} local previews ({mb} MB of {cap} MB)."
+#~ msgstr[0] "{thumbs} {n} lokalny podgląd, {mb} MB z {cap} MB."
+#~ msgstr[1] "{thumbs} {n} lokalne podglądy, {mb} MB z {cap} MB."
+#~ msgstr[2] "{thumbs} {n} lokalnych podglądów, {mb} MB z {cap} MB."
+
+#~ msgid "INTERFACE"
+#~ msgstr "INTERFEJS"
+
+#~ msgid "Treat a JPEG beside its raw as a separate frame"
+#~ msgstr "Traktuj JPEG obok pliku raw jako osobne zdjęcie"
+
+#~ msgid "EXPORT"
+#~ msgstr "EKSPORT"
+
+#~ msgid "MODELS"
+#~ msgstr "MODELE"
+
+#~ msgid "KEYS"
+#~ msgstr "SKRÓTY"
+
+#~ msgid "{n} thumbnail kept, {mb} MB of {cap} MB."
+#~ msgid_plural "{n} thumbnails kept, {mb} MB of {cap} MB."
+#~ msgstr[0] "{n} miniatura w pamięci, {mb} MB z {cap} MB."
+#~ msgstr[1] "{n} miniatury w pamięci, {mb} MB z {cap} MB."
+#~ msgstr[2] "{n} miniatur w pamięci, {mb} MB z {cap} MB."
+
+#~ msgid "{thumbs} {n} preview from before, {mb} MB."
+#~ msgid_plural "{thumbs} {n} previews from before, {mb} MB."
+#~ msgstr[0] "{thumbs} {n} wcześniejszy podgląd, {mb} MB."
+#~ msgstr[1] "{thumbs} {n} wcześniejsze podglądy, {mb} MB."
+#~ msgstr[2] "{thumbs} {n} wcześniejszych podglądów, {mb} MB."
+
+#~ msgid "{thumbs} {n} local preview, {mb} MB of {cap} MB."
+#~ msgid_plural "{thumbs} {n} local previews, {mb} MB of {cap} MB."
+#~ msgstr[0] "{thumbs} {n} lokalny podgląd, {mb} MB z {cap} MB."
+#~ msgstr[1] "{thumbs} {n} lokalne podglądy, {mb} MB z {cap} MB."
+#~ msgstr[2] "{thumbs} {n} lokalnych podglądów, {mb} MB z {cap} MB."
 
 #~ msgid "the engine's denoise: the learned one failed ({message})"
 #~ msgstr "odszumianie silnika: wyuczone zawiodło ({message})"

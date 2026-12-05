@@ -13,7 +13,7 @@ export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, AltView, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys, Folds, AltView } from "controls.slint";
-import { GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
+import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState,
@@ -3354,6 +3354,7 @@ export component App inherits Window {
     in property <bool> thumb-cache-on: false;
     in property <int> thumb-cache-entries: 0;
     in property <string> thumb-cache-words: "";
+    in property <[CacheLine]> thumb-cache-lines: [];
     in-out property <string> thumb-cache-cap: "";
     callback thumb-cache-clear();
     callback thumb-cache-cap-changed();
@@ -3364,6 +3365,7 @@ export component App inherits Window {
     /// How often a root on a network mount is passed over, in minutes
     /// as the field has it, and its change.
     in-out property <string> network-poll-minutes: "";
+    in-out property <bool> network-poll-on: true;
     callback network-poll-changed();
     /// The shipped presets the store is without, as a count and in
     /// words, and the settings' Restore that puts them back.
@@ -8041,12 +8043,14 @@ export component App inherits Window {
         thumb-cache-on: root.thumb-cache-on;
         thumb-cache-entries: root.thumb-cache-entries;
         thumb-cache-words: root.thumb-cache-words;
+        thumb-cache-lines: root.thumb-cache-lines;
         thumb-cache-cap <=> root.thumb-cache-cap;
         thumb-cache-clear => { root.thumb-cache-clear(); }
         thumb-cache-cap-changed => { root.thumb-cache-cap-changed(); }
         preview-cache-cap <=> root.preview-cache-cap;
         preview-cache-cap-changed => { root.preview-cache-cap-changed(); }
         network-poll-minutes <=> root.network-poll-minutes;
+        network-poll-on <=> root.network-poll-on;
         network-poll-changed => { root.network-poll-changed(); }
         presets-missing: root.presets-missing;
         presets-missing-words: root.presets-missing-words;

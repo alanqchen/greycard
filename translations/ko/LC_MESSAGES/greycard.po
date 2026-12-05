@@ -1240,6 +1240,7 @@ msgctxt "watermark place"
 msgid "Bottom right"
 msgstr "오른쪽 아래"
 
+#. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Export"
 msgstr "내보내기"
@@ -3318,8 +3319,8 @@ msgid "Settings"
 msgstr "설정"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "INTERFACE"
-msgstr "인터페이스"
+msgid "APPEARANCE"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
@@ -3388,6 +3389,18 @@ msgstr "굵게"
 msgid "Language"
 msgstr "언어"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "WORKSPACE"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Canvas"
+msgstr "캔버스"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Show actual pixels at 200% and above"
+msgstr "200% 이상에서 실제 픽셀 표시"
+
 #. Interface: the develop panel's sections
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "One section open at a time"
@@ -3397,6 +3410,37 @@ msgstr "한 번에 한 섹션만 열기"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Reset section order"
 msgstr "섹션 순서 재설정"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "COLOR MANAGEMENT"
+msgstr "컬러 그레이딩"
+
+#. Editing: the monitor profile row
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Monitor"
+msgstr "모니터"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "No profile chosen"
+msgstr "선택한 프로필 없음"
+
+#. Perceptual or Relative
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Intent"
+msgstr "의도"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Perceptual"
+msgstr "지각"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Relative"
+msgstr "상대"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "STARTUP"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Start in"
@@ -3409,6 +3453,10 @@ msgstr "지정한 폴더"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Last folder"
 msgstr "마지막 폴더"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "GRID"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Show the filter bar"
@@ -3520,20 +3568,31 @@ msgstr "XMP 사이드카 쓰기"
 msgid "Saves ratings, labels, and keywords for Lightroom and darktable."
 msgstr "Lightroom과 darktable용 등급, 레이블, 키워드입니다."
 
+#. Raw+JPEG: what the camera's JPEG beside a raw is
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
-msgid "Treat companion JPEGs as separate photos"
-msgstr "RAW 옆의 JPEG를 별도의 사진으로 취급"
+msgid "JPEG beside a raw"
+msgstr "RAW 옆으로"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
-msgid "Shows IMG_0001.JPG as a separate photo with its own rating."
-msgstr "IMG_0001.JPG는 자체 등급을 가진 별도의 사진입니다."
+msgid "One frame"
+msgstr "사진 {n}장"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Separate frames"
+msgstr "모든 사진"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
 msgid "Pairs IMG_0001.JPG with IMG_0001.CR3 as a single photo."
 msgstr "IMG_0001.JPG는 IMG_0001.CR3과 한 장의 사진이 되며 +JPEG로 표시됩니다."
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Shows IMG_0001.JPG as a separate photo with its own rating."
+msgstr "IMG_0001.JPG는 자체 등급을 가진 별도의 사진입니다."
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "THUMBNAILS"
@@ -3564,6 +3623,16 @@ msgstr ""
 msgid "NETWORK FOLDERS"
 msgstr "네트워크 폴더"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Rescan network folders"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Network folders can't be watched for changes automatically, so they are "
+"rescanned periodically."
+msgstr ""
+
 #. Network folders: before the minutes field
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Rescan every"
@@ -3575,40 +3644,8 @@ msgid "minutes, 0 for never"
 msgstr "분, 0이면 안 함"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid ""
-"Network folders can't be watched for changes automatically, so they are "
-"rescanned periodically."
+msgid "NEW EDITS"
 msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Canvas"
-msgstr "캔버스"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Show actual pixels at 200% and above"
-msgstr "200% 이상에서 실제 픽셀 표시"
-
-#. Editing: the monitor profile row
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Monitor"
-msgstr "모니터"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "No profile chosen"
-msgstr "선택한 프로필 없음"
-
-#. Perceptual or Relative
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Intent"
-msgstr "의도"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Perceptual"
-msgstr "지각"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Relative"
-msgstr "상대"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Lens corrections on new edits"
@@ -3655,12 +3692,16 @@ msgid "New crops start with the photo's original aspect ratio."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Retouch"
+msgstr "리터치"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Restores removed built-in presets."
 msgstr "제거한 기본 제공 프리셋을 복원합니다."
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "EXPORT"
-msgstr "내보내기"
+msgid "DEFAULTS"
+msgstr ""
 
 #. Edit in: the name an app goes by, blank for its own
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3712,8 +3753,13 @@ msgid "Author"
 msgstr "작성자"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "MODELS"
-msgstr "모델"
+msgid "DOWNLOADS"
+msgstr ""
+
+#. Settings › Map: the group of the map's tiles, where they come from
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "TILES"
+msgstr ""
 
 #. Settings › Map: tiles from the network, under the photos' pins
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3736,11 +3782,6 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Free (OpenFreeMap)"
-msgstr ""
-
-#. Settings › Map: how much of the map's tiles is kept on disk, in MB
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Tile cache (MB)"
 msgstr ""
 
 #. Settings › Map: a key is kept for the provider chosen
@@ -3793,22 +3834,28 @@ msgstr "확인 중..."
 msgid "Forget key"
 msgstr ""
 
+#. Settings › Map: the group of the tiles kept on disk
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "KEYS"
-msgstr "단축키"
+msgid "CACHE"
+msgstr ""
+
+#. Settings › Map: how much of the map's tiles is kept on disk, in MB
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Tile cache (MB)"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Reset to defaults"
 msgstr "기본값으로 재설정"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "UPDATES"
+msgstr "업데이트"
+
 #. About: the version row
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Version"
 msgstr "버전"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "UPDATES"
-msgstr "업데이트"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
@@ -8929,23 +8976,24 @@ msgid "Disabled ({n} cached item remaining, {mb} MB)."
 msgid_plural "Disabled ({n} cached items remaining, {mb} MB)."
 msgstr[0] ""
 
+#. Cache: a kind's count and size, its cap now off
 #: crates/greycard-ui/src/panel/prefs.rs
-#, fuzzy
-msgid "{n} cached thumbnail ({mb} MB of {cap} MB)."
-msgid_plural "{n} cached thumbnails ({mb} MB of {cap} MB)."
-msgstr[0] "축소판 {n}장 보관, {cap} MB 중 {mb} MB."
+msgid "{n} · {size}, from before"
+msgstr ""
+
+#. Cache: a kind's count, its size, its cap and how full
+#: crates/greycard-ui/src/panel/prefs.rs
+msgid "{n} · {size} of {cap} · {pct}%"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/prefs.rs
+msgid "Thumbnails"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/prefs.rs
 #, fuzzy
-msgid "{thumbs} {n} cached preview remaining ({mb} MB)."
-msgid_plural "{thumbs} {n} cached previews remaining ({mb} MB)."
-msgstr[0] "{thumbs} 이전 미리 보기 {n}장, {mb} MB."
-
-#: crates/greycard-ui/src/panel/prefs.rs
-#, fuzzy
-msgid "{thumbs} {n} local preview ({mb} MB of {cap} MB)."
-msgid_plural "{thumbs} {n} local previews ({mb} MB of {cap} MB)."
-msgstr[0] "{thumbs} 로컬 미리 보기 {n}장, {cap} MB 중 {mb} MB."
+msgid "Local previews"
+msgstr "카메라 미리 보기"
 
 #: crates/greycard-ui/src/panel/prefs.rs
 #, fuzzy
@@ -10337,10 +10385,6 @@ msgstr ""
 "{}의 사이드카를 찾을 수 없지만 라이브러리에 편집, 내보내기 또는 버전 기록이 "
 "있습니다. 덮어쓰지 않습니다"
 
-#: crates/greycard-ui/src/sidebars.rs
-msgid "Retouch"
-msgstr "리터치"
-
 #. The tool strip: Library's INFO and METADATA
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Info"
@@ -11089,15 +11133,12 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgid "Rating, label and keywords, for Lightroom and darktable."
 #~ msgstr "Lightroom과 darktable용 등급, 레이블, 키워드입니다."
 
-#~ msgid "Treat a JPEG beside its raw as a separate frame"
-#~ msgstr "RAW 옆의 JPEG를 별도의 사진으로 취급"
-
-#~ msgid "IMG_0001.JPG is a frame of its own, with its own rating."
-#~ msgstr "IMG_0001.JPG는 자체 등급을 가진 별도의 사진입니다."
-
 #~ msgid "IMG_0001.JPG goes with IMG_0001.CR3: one frame, marked +JPEG."
 #~ msgstr ""
 #~ "IMG_0001.JPG는 IMG_0001.CR3과 한 장의 사진이 되며 +JPEG로 표시됩니다."
+
+#~ msgid "IMG_0001.JPG is a frame of its own, with its own rating."
+#~ msgstr "IMG_0001.JPG는 자체 등급을 가진 별도의 사진입니다."
 
 #~ msgid "Previews let you cull offline drives; about 0.5 MB a frame."
 #~ msgstr ""
@@ -12275,18 +12316,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgid_plural "Off. {n} pictures from before, {mb} MB."
 #~ msgstr[0] "끔. 이전 이미지 {n}장, {mb} MB."
 
-#~ msgid "{n} thumbnail kept, {mb} MB of {cap} MB."
-#~ msgid_plural "{n} thumbnails kept, {mb} MB of {cap} MB."
-#~ msgstr[0] "축소판 {n}장 보관, {cap} MB 중 {mb} MB."
-
-#~ msgid "{thumbs} {n} preview from before, {mb} MB."
-#~ msgid_plural "{thumbs} {n} previews from before, {mb} MB."
-#~ msgstr[0] "{thumbs} 이전 미리 보기 {n}장, {mb} MB."
-
-#~ msgid "{thumbs} {n} local preview, {mb} MB of {cap} MB."
-#~ msgid_plural "{thumbs} {n} local previews, {mb} MB of {cap} MB."
-#~ msgstr[0] "{thumbs} 로컬 미리 보기 {n}장, {cap} MB 중 {mb} MB."
-
 #~ msgid "RawTherapee profiles found beside {n} frame"
 #~ msgid_plural "RawTherapee profiles found beside {n} frames"
 #~ msgstr[0] "사진 {n}장 옆에서 RawTherapee 프로필을 찾았습니다"
@@ -12593,6 +12622,52 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "the release page is open in the browser: {url}"
 #~ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
+
+#, fuzzy
+#~ msgid "Treat companion JPEGs as separate photos"
+#~ msgstr "RAW 옆의 JPEG를 별도의 사진으로 취급"
+
+#, fuzzy
+#~ msgid "{n} cached thumbnail ({mb} MB of {cap} MB)."
+#~ msgid_plural "{n} cached thumbnails ({mb} MB of {cap} MB)."
+#~ msgstr[0] "축소판 {n}장 보관, {cap} MB 중 {mb} MB."
+
+#, fuzzy
+#~ msgid "{thumbs} {n} cached preview remaining ({mb} MB)."
+#~ msgid_plural "{thumbs} {n} cached previews remaining ({mb} MB)."
+#~ msgstr[0] "{thumbs} 이전 미리 보기 {n}장, {mb} MB."
+
+#, fuzzy
+#~ msgid "{thumbs} {n} local preview ({mb} MB of {cap} MB)."
+#~ msgid_plural "{thumbs} {n} local previews ({mb} MB of {cap} MB)."
+#~ msgstr[0] "{thumbs} 로컬 미리 보기 {n}장, {cap} MB 중 {mb} MB."
+
+#~ msgid "INTERFACE"
+#~ msgstr "인터페이스"
+
+#~ msgid "Treat a JPEG beside its raw as a separate frame"
+#~ msgstr "RAW 옆의 JPEG를 별도의 사진으로 취급"
+
+#~ msgid "EXPORT"
+#~ msgstr "내보내기"
+
+#~ msgid "MODELS"
+#~ msgstr "모델"
+
+#~ msgid "KEYS"
+#~ msgstr "단축키"
+
+#~ msgid "{n} thumbnail kept, {mb} MB of {cap} MB."
+#~ msgid_plural "{n} thumbnails kept, {mb} MB of {cap} MB."
+#~ msgstr[0] "축소판 {n}장 보관, {cap} MB 중 {mb} MB."
+
+#~ msgid "{thumbs} {n} preview from before, {mb} MB."
+#~ msgid_plural "{thumbs} {n} previews from before, {mb} MB."
+#~ msgstr[0] "{thumbs} 이전 미리 보기 {n}장, {mb} MB."
+
+#~ msgid "{thumbs} {n} local preview, {mb} MB of {cap} MB."
+#~ msgid_plural "{thumbs} {n} local previews, {mb} MB of {cap} MB."
+#~ msgstr[0] "{thumbs} 로컬 미리 보기 {n}장, {cap} MB 중 {mb} MB."
 
 #~ msgid "the engine's denoise: the learned one failed ({message})"
 #~ msgstr "엔진의 노이즈 제거: AI 노이즈 제거 실패({message})"

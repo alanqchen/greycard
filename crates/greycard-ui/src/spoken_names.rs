@@ -60,41 +60,43 @@ const COUNTED: [AccessibleRole; 3] = [
 /// switch, a row of choices' group) drops a count under its pin. Raise
 /// a pin when a place gains controls; lower one only for a control
 /// taken out on purpose.
-const LEAST: [(&str, [usize; 3]); 34] = [
-    ("Cull", [48, 25, 9]),
-    ("the Crop tab", [46, 1, 1]),
-    ("the Develop tab", [64, 25, 9]),
-    ("the Lightroom sheet", [66, 25, 9]),
-    ("the Masks tab", [74, 15, 4]),
-    ("the RawTherapee sheet", [66, 25, 9]),
-    ("the Retouch tab", [36, 1, 1]),
-    ("the archive rejects sheet", [65, 25, 9]),
-    ("the archive sheet", [66, 25, 9]),
-    ("the collection sheet", [66, 25, 9]),
-    ("the delete sheet", [66, 25, 9]),
-    ("the export sheet", [70, 26, 20]),
-    ("the grid", [60, 25, 9]),
-    ("the import sheet", [69, 26, 10]),
-    ("the keys sheet", [65, 25, 9]),
-    ("the lightbox", [50, 25, 9]),
-    ("the look remove sheet", [66, 25, 9]),
-    ("the look rename sheet", [66, 25, 9]),
-    ("the match sheet", [66, 26, 10]),
-    ("the model sheet", [66, 25, 9]),
-    ("the overwrite sheet", [67, 25, 9]),
-    ("the preset group sheet", [66, 25, 9]),
-    ("the preset report", [65, 25, 9]),
-    ("the preset sheet", [68, 25, 9]),
-    ("the rejects sheet", [66, 25, 9]),
-    ("the root sheet", [66, 25, 9]),
-    ("the settings sheet, About", [69, 26, 9]),
-    ("the settings sheet, Editing", [66, 26, 18]),
-    ("the settings sheet, Interface", [66, 26, 12]),
-    ("the settings sheet, Keys", [110, 25, 9]),
-    ("the settings sheet, Library", [65, 30, 11]),
-    ("the settings sheet, Models", [66, 25, 9]),
-    ("the sync sheet", [68, 25, 9]),
-    ("the time shift sheet", [67, 25, 10]),
+const LEAST: [(&str, [usize; 3]); 36] = [
+    ("Cull", [71, 26, 9]),
+    ("the Crop tab", [69, 1, 1]),
+    ("the Develop tab", [89, 26, 9]),
+    ("the Lightroom sheet", [91, 26, 9]),
+    ("the Masks tab", [87, 15, 4]),
+    ("the RawTherapee sheet", [91, 26, 9]),
+    ("the Retouch tab", [59, 1, 1]),
+    ("the archive rejects sheet", [90, 26, 9]),
+    ("the archive sheet", [91, 26, 9]),
+    ("the collection sheet", [91, 26, 9]),
+    ("the delete sheet", [91, 26, 9]),
+    ("the export sheet", [96, 28, 20]),
+    ("the grid", [84, 26, 9]),
+    ("the import sheet", [94, 27, 10]),
+    ("the keys sheet", [90, 26, 9]),
+    ("the lightbox", [72, 26, 9]),
+    ("the look remove sheet", [91, 26, 9]),
+    ("the look rename sheet", [91, 26, 9]),
+    ("the match sheet", [91, 27, 10]),
+    ("the model sheet", [91, 26, 9]),
+    ("the overwrite sheet", [93, 26, 9]),
+    ("the preset group sheet", [91, 26, 9]),
+    ("the preset report", [90, 26, 9]),
+    ("the preset sheet", [93, 26, 9]),
+    ("the rejects sheet", [91, 26, 9]),
+    ("the root sheet", [91, 26, 9]),
+    ("the settings sheet, About", [94, 27, 9]),
+    ("the settings sheet, Editing", [90, 28, 11]),
+    ("the settings sheet, Export", [91, 26, 12]),
+    ("the settings sheet, Interface", [91, 28, 16]),
+    ("the settings sheet, Keys", [138, 26, 9]),
+    ("the settings sheet, Library", [90, 31, 13]),
+    ("the settings sheet, Map", [91, 27, 10]),
+    ("the settings sheet, Models", [91, 26, 9]),
+    ("the sync sheet", [93, 26, 9]),
+    ("the time shift sheet", [92, 26, 10]),
 ];
 
 /// Controls left unnamed on purpose, by element id, each with why.
@@ -482,7 +484,7 @@ fn walk() -> Vec<(String, Survey)> {
     for (name, open) in sheets {
         open(&app, true);
         if name == "the settings sheet" {
-            for category in ["Interface", "Library", "Editing", "Models", "Keys", "About"] {
+            for category in crate::settings::CATEGORIES {
                 app.set_settings_category(category.into());
                 look(&format!("{name}, {category}"), &app);
             }

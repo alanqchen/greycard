@@ -33,7 +33,7 @@ pan and zoom straight away.
   click after the one that zoomed in only moves the view. **Full screen**
   (**F11**) is in the **View** menu. Past 100% the picture is magnified
   smoothly. To see each pixel as a crisp block, as an export writes it,
-  turn on **Settings > Editing > Show actual pixels at 200% and above**:
+  turn on **Settings > Interface > Show actual pixels at 200% and above**:
   the blocks show at whole zooms (200%, 300%, 400%, and so on), and
   zooms in between, such as 250%, stay smooth, since blocks there would
   come out uneven. While it is on, the mouse wheel and **+** and **−**
