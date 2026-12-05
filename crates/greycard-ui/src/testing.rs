@@ -635,7 +635,7 @@ pub(crate) fn spoken_bounds(
 }
 
 /// The entries of the menus up, top first: the rows of the window's
-/// menus (`PopItem`, `PopSub`, §812), each known by its words in the
+/// menus (`PopItem`, `PopSub`, §819), each known by its words in the
 /// window's language.
 pub(crate) fn menu_entries(app: &App) -> Vec<i_slint_backend_testing::ElementHandle> {
     use i_slint_backend_testing::ElementHandle;

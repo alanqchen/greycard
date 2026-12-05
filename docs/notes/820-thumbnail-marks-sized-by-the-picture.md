@@ -1,4 +1,4 @@
-# §813. Thumbnail marks sized by the picture (2026-12-04)
+# §820. Thumbnail marks sized by the picture (2026-12-04)
 
 A thumbnail's corner marks (edited, cropped, denoised, in a collection)
 and a version's name were drawn at a fixed size: an 8 px glyph on the

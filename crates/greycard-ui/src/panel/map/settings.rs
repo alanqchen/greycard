@@ -1,4 +1,4 @@
-//! Settings › Map (§799): the tile cache, and the user's own key for a
+//! Settings › Map (§816): the tile cache, and the user's own key for a
 //! provider that takes one; the choice of tiles itself is
 //! [`super::consent`]'s. [`apply`] makes the map's network, keys and
 //! style what the settings say, after any of them moves. A key goes from the field to the credential store once, on
