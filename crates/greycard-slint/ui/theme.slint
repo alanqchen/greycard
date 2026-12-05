@@ -369,6 +369,10 @@ export global Theme {
     out property <length> space-4: 16px;
     out property <length> space-5: 24px;
     out property <length> space-6: 32px;
+    /// The room between two of a panel's sections, open or folded:
+    /// each section carries it under itself (`Section.gap`), and what
+    /// stands over a stack of them leaves the same.
+    out property <length> section-gap: space-2;
     /// The title row over every workspace (§756): the name and the tabs.
     out property <length> title-row: 40px;
     /// The thin strips along the window's left, right and bottom edges
@@ -381,8 +385,12 @@ export global Theme {
     out property <length> edge-handle: 14px;
     /// The bar over the strip (§756).
     out property <length> strip-head: 24px;
+    /// The edit panel's foot (§811): a button's row, padded, a rule
+    /// over it.
+    out property <length> panel-foot: control-height-sm + 2 * (space-1 + 2px) + 1px;
 
-    // Radii and control sizes.
+    // Radii and control sizes. A section's box and the cards beside it
+    // take the controls' `radius-sm`, so the panel's corners are one.
     out property <length> radius-sm: 4px;
     out property <length> radius-md: 6px;
     out property <length> radius-lg: 10px;

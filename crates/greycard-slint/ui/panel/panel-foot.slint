@@ -1,0 +1,64 @@
+// The edit panel's foot (§811): Sync and Reset, under the sections and
+// never scrolled away with them.
+
+import { Theme } from "../theme.slint";
+import { PanelButton } from "../controls.slint";
+
+// Two buttons over the whole width, a rule over them. Always there on
+// the edit tabs, so the panel above never moves as the selection
+// grows or shrinks: Sync is dimmed with one photo, as there is none
+// to sync onto.
+export component PanelFoot inherits Rectangle {
+    /// How many photos are selected, the one on screen among them.
+    in property <int> set-count;
+    /// A queued export's preview: nothing here is this photo's to change.
+    in property <bool> frozen: false;
+    /// Sync's sheet, over the selection.
+    callback sync-asked();
+    /// A middle click on Sync: the sync at once, on the last sync's
+    /// choice of sections.
+    callback sync-now-asked();
+    /// Reset to Original, over the selection.
+    callback reset-asked();
+
+    vertical-stretch: 0;
+    height: Theme.panel-foot;
+    background: Theme.surface;
+    Rectangle { y: 0; height: 1px; background: Theme.border; }
+    HorizontalLayout {
+        y: 1px;
+        height: parent.height - 1px;
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        padding-top: Theme.space-1 + 2px;
+        padding-bottom: Theme.space-1 + 2px;
+        spacing: Theme.space-2;
+        // The words stay put as the selection changes; how many photos
+        // each reaches is in its tip and said to a screen reader.
+        sync-button := PanelButton {
+            horizontal-stretch: 1;
+            height: Theme.control-height-sm;
+            enabled: root.set-count > 1 && !root.frozen;
+            icon: @image-url("../icons/layers.svg");
+            text: @tr("Sync...");
+            // The photos the sync goes onto: the selection less the one
+            // on screen, whose settings they take.
+            words: root.set-count > 1
+                ? @tr("Sync this photo's settings onto {n} other photo" | "Sync this photo's settings onto {n} other photos" % (root.set-count - 1))
+                : "";
+            accessible-description: self.words;
+            clicked => { root.sync-asked(); }
+            middle-clicked => { if (self.enabled) { root.sync-now-asked(); } }
+        }
+        reset-button := PanelButton {
+            horizontal-stretch: 1;
+            height: Theme.control-height-sm;
+            enabled: !root.frozen;
+            icon: @image-url("../icons/rotate-ccw.svg");
+            text: @tr("Reset");
+            words: @tr("Reset {n} photo to the Original" | "Reset {n} photos to the Original" % max(1, root.set-count));
+            accessible-description: self.words;
+            clicked => { root.reset-asked(); }
+        }
+    }
+}

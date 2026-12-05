@@ -3510,8 +3510,9 @@ fn the_shift_choices_grey_out_with_their_section_and_hide_for_a_paste() {
     assert!(!app.get_sync_shift_shown());
 }
 
-/// The develop panel's head offers the sync sheet over the
-/// selection, with as many frames named as the sheet goes onto.
+/// The develop panel's foot offers the sync sheet over the
+/// selection, with as many frames named as the sheet goes onto; with
+/// one photo it is there and does nothing, so the panel never moves.
 #[test]
 fn the_panels_sync_button_opens_the_sheet_on_the_selection() {
     let app = window(6);
@@ -3520,11 +3521,10 @@ fn the_panels_sync_button_opens_the_sheet_on_the_selection() {
     let (state, _worker) = state_for(&app, folder(6));
     let (x, y) = strip_cell(&app, 1);
     click(&app, x, y);
-    assert_eq!(
-        crate::testing::count_id(&app, "PanelHead::sync-button"),
-        0,
-        "one photo, no button"
-    );
+    assert_eq!(crate::testing::count_id(&app, "PanelFoot::sync-button"), 1);
+    let (at, size) = crate::testing::by_id(&app, "PanelFoot::sync-button");
+    click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    assert!(!app.get_sync_open(), "one photo, nothing to sync onto");
     with_modifier(&app, Key::Control, || {
         let (x, y) = strip_cell(&app, 3);
         click(&app, x, y);
@@ -3532,13 +3532,13 @@ fn the_panels_sync_button_opens_the_sheet_on_the_selection() {
         click(&app, x, y);
     });
     assert_eq!(chosen_frames(&state.borrow()), vec![1, 3, 4]);
-    assert_eq!(crate::testing::count_id(&app, "PanelHead::sync-button"), 1);
-    let (at, size) = crate::testing::by_id(&app, "PanelHead::sync-button");
-    // In the panel's head, on the right.
+    let (at, size) = crate::testing::by_id(&app, "PanelFoot::sync-button");
+    // In the right panel, at its foot.
     assert!(
         at.x > 1500.0 - app.get_edge_r() - crate::panel::sizes::RIGHT,
         "{at:?}"
     );
+    assert!(at.y > 950.0 / 2.0, "{at:?}");
     click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     assert!(app.get_sync_open());
     assert!(!app.get_sync_paste());
@@ -3589,7 +3589,7 @@ fn a_middle_click_on_the_panels_sync_syncs_without_the_sheet() {
 
     app.set_exposure(-0.4);
     app.invoke_view_changed();
-    let (at, size) = crate::testing::by_id(&app, "PanelHead::sync-button");
+    let (at, size) = crate::testing::by_id(&app, "PanelFoot::sync-button");
     let (x, y) = (at.x + size.width / 2.0, at.y + size.height / 2.0);
     crate::testing::click_with(&app, PointerEventButton::Middle, x, y);
     assert!(!app.get_sync_open(), "no sheet");
@@ -4172,4 +4172,49 @@ fn nothing_is_synced_or_copied_from_a_frame_whose_masks_wait_on_its_shape() {
         st.sidecars[1].current().adjustments[0].mask.components,
         *shown
     );
+}
+
+/// The right panel's foot and its sections' gaps, drawn in software
+/// for the change's screenshots: with `GREYCARD_PANEL_CAPTURES` set to
+/// a folder, the panel with one photo, with three, and the Info tab.
+#[test]
+#[ignore = "draws screenshots; run by hand"]
+fn capture_the_panel_foot() {
+    let Some(dir) = std::env::var_os("GREYCARD_PANEL_CAPTURES") else {
+        return;
+    };
+    let dir = PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    crate::testing::drawing_backend();
+    let app = window(6);
+    app.window()
+        .set_size(slint::LogicalSize::new(1512.0, 945.0));
+    let (state, _worker) = state_for(&app, folder(6));
+    let shot = |name: &str| {
+        crate::testing::settle(&app);
+        for _ in 0..15 {
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
+            slint::platform::update_timers_and_animations();
+        }
+        let s = app.window().take_snapshot().expect("a drawing backend");
+        let img = image::RgbaImage::from_raw(s.width(), s.height(), s.as_bytes().to_vec()).unwrap();
+        let wide = 380.min(img.width());
+        image::imageops::crop_imm(&img, img.width() - wide, 0, wide, img.height())
+            .to_image()
+            .save(dir.join(format!("{name}.png")))
+            .unwrap();
+    };
+    let (x, y) = strip_cell(&app, 1);
+    click(&app, x, y);
+    shot("develop-one");
+    with_modifier(&app, Key::Control, || {
+        let (x, y) = strip_cell(&app, 3);
+        click(&app, x, y);
+        let (x, y) = strip_cell(&app, 4);
+        click(&app, x, y);
+    });
+    assert_eq!(chosen_frames(&state.borrow()), vec![1, 3, 4]);
+    shot("develop-three");
+    app.set_panel_tab("Info".into());
+    shot("info-tab");
 }

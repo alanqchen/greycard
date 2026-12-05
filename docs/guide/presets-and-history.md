@@ -365,15 +365,19 @@ frame on screen has the brighter outline.
 ### Sync settings
 
 Sync copies the open frame's edit onto the other selected frames.
+The develop panel's foot holds **Sync** and **Reset** on every edit
+tab, under the sections however far they scroll. With one photo Sync
+is dimmed; Reset puts the selected photos back to the Original, as
+**Reset to Original** in the frame menu does.
 
 1. Edit one frame.
 2. Ctrl+click or Shift+click the others.
-3. Press **Sync 4 frames to this one...** at the top of the develop
-   panel (it says how many), **Sync...** under PRESETS, or
+3. Press **Sync...** at the foot of the develop panel (its tip says
+   how many photos it goes onto), **Sync...** under PRESETS, or
    **Ctrl+Shift+S**.
 4. Check the sections to copy, and press **Apply**.
 
-A **middle click** on the Sync button at the top of the develop panel
+A **middle click** on the Sync button at the foot of the develop panel
 syncs straight away, without the sheet, on the sections your last sync
 or paste took (every section but Masks before there was one). It
 always sets, never shifts (see [Set or shift](#set-or-shift)), so a

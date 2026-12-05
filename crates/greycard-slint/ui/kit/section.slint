@@ -304,7 +304,7 @@ export component Section inherits VerticalLayout {
     // The room under the section, open or folded, before the next:
     // the stacks' slots have no spacing of their own (a slot holding
     // nothing must take none), so each section carries its gap.
-    in property <length> gap: Theme.space-2;
+    in property <length> gap: Theme.section-gap;
     padding-bottom: root.gap;
     // The width the body gives its rows, inside its padding.
     out property <length> body-width: body.width - body.padding-left - body.padding-right;
@@ -345,10 +345,10 @@ export component Section inherits VerticalLayout {
             animate background { duration: Theme.quick; }
             border-color: Theme.border;
             border-width: 1px;
-            border-top-left-radius: Theme.radius-md;
-            border-top-right-radius: Theme.radius-md;
-            border-bottom-left-radius: fold-box.line-only ? Theme.radius-md : 0px;
-            border-bottom-right-radius: fold-box.line-only ? Theme.radius-md : 0px;
+            border-top-left-radius: Theme.radius-sm;
+            border-top-right-radius: Theme.radius-sm;
+            border-bottom-left-radius: fold-box.line-only ? Theme.radius-sm : 0px;
+            border-bottom-right-radius: fold-box.line-only ? Theme.radius-sm : 0px;
         }
         row := TouchArea {
             // To a screen reader the fold: a button named by the
@@ -618,8 +618,8 @@ export component Section inherits VerticalLayout {
         background: self.line-only ? transparent : Theme.raised;
         border-color: Theme.border;
         border-width: self.line-only ? 0px : 1px;
-        border-bottom-left-radius: Theme.radius-md;
-        border-bottom-right-radius: Theme.radius-md;
+        border-bottom-left-radius: Theme.radius-sm;
+        border-bottom-right-radius: Theme.radius-sm;
         // Never under the line it folds to.
         property <length> least: 1px;
         property <length> full: self.shut-or-empty ? 0px : body.preferred-height;

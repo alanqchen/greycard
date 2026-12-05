@@ -63,7 +63,21 @@ fn wheel(app: &App, range: usize) -> (f32, f32) {
 /// The center of the name under the grading wheel of the range
 /// `range`, which enlarges it or shrinks it again.
 fn wheel_name(app: &App, range: usize) -> (f32, f32) {
+    into_view(app, "GradingSection::wheel-name", range);
     center_of(app, "GradingSection::wheel-name", range)
+}
+
+/// The panel scrolled until `id`'s element of `key` is in the middle
+/// of the sections' view, clear of its foot, where a click reaches it.
+fn into_view(app: &App, id: &str, key: usize) {
+    let (at, size) = crate::testing::by_key(app, id, key);
+    let view = i_slint_backend_testing::ElementHandle::find_by_element_id(app, "App::panel-view")
+        .next()
+        .expect("the panel's view");
+    let middle = view.absolute_position().y + view.size().height / 2.0;
+    let by = at.y + size.height / 2.0 - middle;
+    app.set_panel_scroll((app.get_panel_scroll() - by).min(0.0));
+    crate::testing::settle(app);
 }
 
 /// What the name under the wheel of `range` offers a screen reader.

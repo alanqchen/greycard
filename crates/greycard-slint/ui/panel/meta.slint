@@ -529,7 +529,7 @@ export component InfoSection inherits Section {
     // when EXIF exposure is present so PNG/JPEG files leave no empty box.
     if root.shot-exposure != "": Rectangle {
         height: exp-text.preferred-height + 2 * Theme.space-1 + 2px;
-        border-radius: Theme.radius-md;
+        border-radius: Theme.radius-sm;
         background: Theme.base;
         exp-text := Text {
             x: Theme.space-2;

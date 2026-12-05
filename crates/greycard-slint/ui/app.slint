@@ -48,6 +48,7 @@ import { RetouchSection } from "panel/retouch.slint";
 import { NavigatorSection } from "panel/navigator.slint";
 import { SnapshotsSection, HistorySection } from "panel/history.slint";
 import { PanelHead } from "panel/scopes.slint";
+import { PanelFoot } from "panel/panel-foot.slint";
 import { ModelSheet } from "panel/model-sheet.slint";
 import { RejectsSheet } from "panel/rejects-sheet.slint";
 import { DeleteSheet } from "panel/delete-sheet.slint";
@@ -4840,7 +4841,7 @@ export component App inherits Window {
                 width: root.right-w;
                 background: Theme.surface;
                 Rectangle { x: 0; width: 1px; height: 100%; background: Theme.border; }
-                // The sections scroll; the view and export buttons stay
+                // The sections scroll; the Sync and Reset buttons stay
                 // put under them, so a long tab never hides them.
                 VerticalLayout {
                 // The file, what it was shot at and the scopes stay
@@ -4890,11 +4891,6 @@ export component App inherits Window {
                     warn-shadows <=> root.warn-shadows;
                     warn-highlights <=> root.warn-highlights;
                     warn-changed => { root.warn-changed(); }
-                    set-count: root.set-count;
-                    sync-asked => { root.sync-open-asked(); }
-                    sync-now-asked => {
-                        if (!root.sheet-open()) { root.sync-quick-asked(); }
-                    }
                 }
                 // The panel in the order a photo is developed, until the
                 // user drags its sections into another, which moves
@@ -4939,7 +4935,7 @@ export component App inherits Window {
                         // panes are laid, not from a size the layout
                         // makes, which the list's own height would set.
                         room: root.window-h - root.top-h - root.strip-room - root.edge-b
-                            - root.panel-head-h - tabs.preferred-height;
+                            - root.panel-head-h - tabs.preferred-height - Theme.panel-foot;
                         adjustment-names <=> root.adjustment-names;
                         target <=> root.target;
                         adjustment-on <=> root.adjustment-on;
@@ -6055,8 +6051,8 @@ export component App inherits Window {
                                 }
                             }
                         }
+                        // No spacing: each section carries its gap.
                         if root.shown-tab == "Info": VerticalLayout {
-                            spacing: Theme.space-2;
                             develop-info := InfoSection {
                                 file-name: root.file-name;
                                 shot-camera: root.shot-camera;
@@ -6092,6 +6088,19 @@ export component App inherits Window {
                             }
                         }
                     }
+                }
+                // Sync and Reset (§811), held under the sections on
+                // the edit tabs as the head is held over them.
+                if root.shown-tab != "Info" && !root.culling: panel-foot := PanelFoot {
+                    set-count: root.set-count;
+                    frozen: root.frozen;
+                    sync-asked => {
+                        if (root.set-count > 1 && !root.sheet-open() && !root.tool-in-hand()) { root.sync-open-asked(); }
+                    }
+                    sync-now-asked => {
+                        if (!root.sheet-open()) { root.sync-quick-asked(); }
+                    }
+                    reset-asked => { root.menu-reset(); keys.focus(); }
                 }
                 }
             }
@@ -6445,7 +6454,7 @@ export component App inherits Window {
             VerticalLayout {
                 padding: Theme.space-1;
                 padding-right: ScrollBars.lane;
-                spacing: Theme.space-2;
+                // No spacing: each section carries its gap.
                 library-info := InfoSection {
                     file-name: root.file-name;
                     shot-camera: root.shot-camera;
