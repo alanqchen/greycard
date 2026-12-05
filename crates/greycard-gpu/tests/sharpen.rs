@@ -1380,18 +1380,12 @@ fn the_iterations_split_into_submissions_give_the_same_planes() {
     ctx.set_sharpen_atlas_budget(96 << 20);
 }
 
-/// The iterations as they were before they were made faster
-/// ([`Context::use_unoptimized_sharpen_kernels`]): still the
-/// reference's, and the picture the faster ones make, at every width
-/// of kernel, with and without the early stop and a threshold, the
-/// tiles in several batches and the iterations in several submissions
-/// (the faster check follows the iteration after the one it checks,
-/// which a submission may end between). The two take the same sums in
-/// the same order, so on a device they are the same to the bit or to
-/// what its compiler makes of a loop and of the same loop written out;
-/// a block stopped an iteration apart would be far outside this.
+/// Verifies the single-pass fused iteration against the CPU reference across
+/// all standard kernel widths, early-stop settings, thresholds, and submission
+/// batching modes (including splitting between an iteration and its delayed
+/// `check_marked` pass).
 #[test]
-fn the_iterations_as_they_were_give_the_same_picture() {
+fn fused_iterations_match_reference_across_widths_and_batchings() {
     let Some(ctx) = context() else {
         return;
     };
@@ -1401,6 +1395,8 @@ fn the_iterations_as_they_were_give_the_same_picture() {
         (0.5, 20, true, 0.02, Batching::Paced),
         (0.7, 20, true, 0.0, Batching::Every(3)),
         (1.0, 12, false, 0.02, Batching::Every(1)),
+        (1.0, 1, true, 0.02, Batching::Every(1)),
+        (1.0, 2, true, 0.02, Batching::Every(1)),
         (1.3, 31, true, 0.02, Batching::Every(2)),
         (1.8, 20, true, 0.5, Batching::Whole),
     ] {
@@ -1414,40 +1410,38 @@ fn the_iterations_as_they_were_give_the_same_picture() {
             pixels_per_site: 1.0,
         };
         ctx.set_sharpen_batching(batching);
-        let what = format!("radius {radius}, {iterations} iterations");
-        ctx.use_unoptimized_sharpen_kernels(true);
+        let what = format!("radius {radius}, {iterations} iterations, {batching:?}");
+        check(&ctx, &what, &image, &options, None, 2.0, TOLERANCE);
+    }
+    ctx.set_sharpen_batching(Batching::Paced);
+    ctx.set_sharpen_atlas_budget(96 << 20);
+    // Tiny dimensions exercise the `!soft` fallback (`< 5` pixels with
+    // threshold > 0) and the exact `5x5` soft-mask boundary.
+    let tiny_opts = SharpenOptions {
+        radius: Radius::Fixed(0.8),
+        iterations: 5,
+        contrast: Threshold::Fixed(0.02),
+        stop_early: true,
+        part: None,
+        level_scale: 1.0,
+        pixels_per_site: 1.0,
+    };
+    for (w, h) in [(3, 4), (5, 5)] {
+        let mut tiny = WorkingImage::new(w, h);
+        for (i, px) in tiny.data.as_chunks_mut::<3>().0.iter_mut().enumerate() {
+            let v = if i == 0 { 2.5 } else { 0.1 + 0.05 * i as f32 };
+            *px = [v, v * 0.9, v * 0.8];
+        }
         check(
             &ctx,
-            &format!("as they were, {what}"),
-            &image,
-            &options,
+            &format!("tiny {w}x{h}"),
+            &tiny,
+            &tiny_opts,
             None,
             2.0,
             TOLERANCE,
         );
-        let run = |unoptimized: bool| {
-            ctx.use_unoptimized_sharpen_kernels(unoptimized);
-            let mut out = image.clone();
-            let (stats, mask) = ctx
-                .sharpen_image(&mut out, &options, None, 2.0)
-                .expect("sharpens");
-            (out, mask, stats)
-        };
-        let (before, before_mask, before_stats) = run(true);
-        let (after, after_mask, after_stats) = run(false);
-        assert_eq!(before_stats, after_stats, "{what}");
-        let picture = apart_from(&image.data, &before.data, &after.data);
-        assert!(
-            picture.relative <= 1e-5,
-            "{what}: the pictures {} apart",
-            picture.relative
-        );
-        let mask = apart(&before_mask, &after_mask);
-        assert!(mask.max <= 1e-6, "{what}: the masks {} apart", mask.max);
     }
-    ctx.use_unoptimized_sharpen_kernels(false);
-    ctx.set_sharpen_batching(Batching::Paced);
-    ctx.set_sharpen_atlas_budget(96 << 20);
 }
 
 /// A part of the picture on the device: the tiles it touches are the

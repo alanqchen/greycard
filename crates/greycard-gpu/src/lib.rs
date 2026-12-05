@@ -127,8 +127,8 @@ fn wait_on(device: &wgpu::Device, lost: &AtomicBool) -> Result<()> {
     wait_on_until(device, lost, None)
 }
 
-/// [`wait_on`] for one submission and those before it (none: everything
-/// submitted so far).
+/// Waits for `submission` and all earlier submissions (or all submitted work
+/// when `submission` is `None`).
 fn wait_on_until(
     device: &wgpu::Device,
     lost: &AtomicBool,

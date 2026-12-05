@@ -251,30 +251,14 @@ fn dilate(@builtin(global_invocation_id) gid: vec3<u32>) {
     textureStore(tmp, at, vec4<f32>(m, 0.0, 0.0, 0.0));
 }
 
-// The blend mask before its blur: the dilated clip mask in `tmp`
-// times the sigmoid of the local contrast, into `blend`.
-@compute @workgroup_size(16, 16, 1)
-fn contrast_blend(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let row = gid.y + p.row0;
-    if gid.x >= p.size.x || row >= p.size.y {
-        return;
-    }
-    let at = vec2<i32>(i32(gid.x), i32(row));
-    let xx = clamp(at.x, 2, i32(p.size.x) - 3);
-    let yy = clamp(at.y, 2, i32(p.size.y) - 3);
-    let b = textureLoad(tmp, at).r * blend_factor(contrast(xx, yy), p.threshold);
-    textureStore(blend, at, vec4<f32>(b, 0.0, 0.0, 0.0));
-}
-
-// A value as it is, through a step no compiler can see across (see
-// `vng4.wgsl`): after each addition of a sum written out, so that the
-// sum is taken term by term in the order written.
+// Optimization barrier that preserves exact float addition order.
+// XORs with a runtime zero derived from `p.size.x` (always < 2^31) so
+// fast-math backends (such as Metal) cannot reassociate unrolled sums.
 fn pinned(v: f32) -> f32 {
     return bitcast<f32>(bitcast<u32>(v) ^ (p.size.x >> 31u));
 }
 
-// The least of five of the clip mask along a row, reads kept on the
-// picture.
+// Minimum of 5 horizontally adjacent clip-mask samples clamped to image bounds.
 fn clip_row(x: i32, y: i32, last: i32) -> f32 {
     let a = textureLoad(tmp, vec2<i32>(max(x - 2, 0), y)).r;
     let b = textureLoad(tmp, vec2<i32>(max(x - 1, 0), y)).r;
@@ -284,10 +268,10 @@ fn clip_row(x: i32, y: i32, last: i32) -> f32 {
     return min(min(min(a, b), c), min(d, e));
 }
 
-// `dilate` and `contrast_blend` in one pass and without a loop: the
-// clip mask in `tmp`, its zeros widened as it is read, times the
-// sigmoid of the local contrast, into `blend`. The mask is ones and
-// zeros, so the least of the twenty-five is `dilate`'s answer.
+// Fused 5x5 clip-mask dilation and local-contrast blend pass.
+// Reads the binary clip mask from `tmp` (0 = clipped, 1 = unclipped), dilates
+// zeros over a 5x5 window via `min`, multiplies by the local-contrast sigmoid,
+// and writes the unblurred blend mask to `blend`.
 @compute @workgroup_size(16, 16, 1)
 fn clip_blend(@builtin(global_invocation_id) gid: vec3<u32>) {
     let row = gid.y + p.row0;
@@ -309,8 +293,8 @@ fn clip_blend(@builtin(global_invocation_id) gid: vec3<u32>) {
     textureStore(blend, at, vec4<f32>(b, 0.0, 0.0, 0.0));
 }
 
-// `blur_rows` for a kernel of six taps each side, the blend blur's,
-// its sum written out in the loop's order.
+// Unrolled horizontal Gaussian blur for the fixed 6-tap-per-side blend kernel.
+// Avoids Naga loop-bound guards while preserving exact loop summation order.
 @compute @workgroup_size(16, 16, 1)
 fn blur_rows_six(@builtin(global_invocation_id) gid: vec3<u32>) {
     let row = gid.y + p.row0;
@@ -329,7 +313,7 @@ fn blur_rows_six(@builtin(global_invocation_id) gid: vec3<u32>) {
     textureStore(tmp, at, vec4<f32>(acc, 0.0, 0.0, 0.0));
 }
 
-// `blur_cols` likewise.
+// Unrolled vertical Gaussian blur for the fixed 6-tap-per-side blend kernel.
 @compute @workgroup_size(16, 16, 1)
 fn blur_cols_six(@builtin(global_invocation_id) gid: vec3<u32>) {
     let row = gid.y + p.row0;

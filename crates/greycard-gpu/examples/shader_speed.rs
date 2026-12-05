@@ -1,6 +1,8 @@
 //! The other shaders' kernels as they were and as they are, in turn:
 //! the automatic CA correction, the local contrast, the dehaze, and
-//! the lens correction, on a frame of this machine's.
+//! the lens correction, on a frame of this machine's. The CA's and the
+//! lens's kernels have one version now (upstream's, PRs 391 and 393),
+//! so their two sides run the same kernels.
 //!
 //! ```text
 //! GREYCARD_PROBE=1 cargo run --release -p greycard-gpu --example shader_speed -- \

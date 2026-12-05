@@ -10,14 +10,9 @@
 //! One shader, `ca.wgsl`, holds the data-parallel stages: the green
 //! interpolated at every red and blue site, the tiles' quadratic-fit
 //! sums (a workgroup a tile, the sums in the reference's sequential
-//! order, a thread a sum), the resample by the fitted shifts (a
-//! thread a pixel), and the guard's factors, its six box-blur passes
-//! (a thread a line, a running sum) and its multiply. The sums'
-//! additions and the blur's steps are written out and pinned in their
-//! order ([`source`]): a loop in the shader is guarded every time
-//! around when it is translated for the device and is not unrolled,
-//! and those two loops were most of the op's time. The kernels with
-//! the loops stay behind [`Context::use_unoptimized_shader_kernels`]. Between the sums
+//! order), the resample by the fitted shifts (a thread a pixel), and
+//! the guard's factors, its six box-blur passes (a thread a line,
+//! the reference's running sum) and its multiply. Between the sums
 //! and the resample the reference's own `fit_votes` runs on the CPU
 //! from a read back of twelve floats a tile: the 3x3 median, the
 //! variance gate, the polynomial fit in double and the solve, so the
@@ -45,12 +40,8 @@
 //! the GPU compiler's freedom to fuse a multiply and an add. The
 //! sums add their terms in the reference's order, each term rounded
 //! to single before the add as the reference rounds it. The blur is
-//! the reference's running sum with no multiply to fuse, a sample in
-//! and a sample out a step; its written-out step takes the difference
-//! of the two first and adds that to the sum, as the reference does,
-//! where Metal's compiler made the loop add the sample in before it
-//! took the sample out: a last bit of a factor near one. A last bit
-//! in a sum could move a tile across the variance
+//! the reference's running sum, in its order, with no multiply to
+//! fuse. A last bit in a sum could move a tile across the variance
 //! gate, and a last bit in a resampled value could flip one of the
 //! reference's per-pixel guards (which sample wins, whether the
 //! correction overshot), and there the difference is a step and not
@@ -79,9 +70,8 @@ struct Params {
     radius: u32,
     norm: f32,
     colors: [u32; 4],
-    plane: u32,
-    from_tmp: u32,
     axis: u32,
+    _pad: [u32; 2],
     /// The first row a dispatch works, the shader's `row0`.
     row0: u32,
 }
@@ -123,16 +113,17 @@ impl From<Resample> for TileResample {
 
 const BORDER: u32 = reference::BORDER as u32;
 
-/// Rows of a tile's interior a chunk of the split vote covers: an even
-/// count, so a color's rows are the same in every chunk. The terms of
-/// a chunk's sites, six a site and 56 sites a row, are in workgroup
-/// memory: twelve rows are 16128 bytes of a device's default 16384.
+/// Number of tile-interior rows processed per vote chunk. Must be even so each
+/// color occupies fixed row parities across chunks. 12 rows * 56 sites * 6
+/// terms * 4 bytes = 16,128 bytes, fitting within the 16 KiB WebGPU default
+/// workgroup storage limit.
 const SPLIT_ROWS: usize = 12;
 
-const _: () = assert!(SPLIT_ROWS.is_multiple_of(2) && SPLIT_ROWS * 56 * 6 * 4 <= 16384);
+const _: () =
+    assert!(SPLIT_ROWS > 0 && SPLIT_ROWS.is_multiple_of(2) && SPLIT_ROWS * 56 * 6 * 4 <= 16384);
 
-/// The shader, its split vote's constants and written-out stages made
-/// for [`SPLIT_ROWS`].
+/// Expands `ca.wgsl` with unrolled per-site term generation, 12-thread
+/// row-major vote reductions for [`SPLIT_ROWS`], and 8-pixel interior blur steps.
 fn source() -> String {
     use std::fmt::Write;
     let sites = SPLIT_ROWS * 56;
@@ -141,8 +132,6 @@ fn source() -> String {
          var<workgroup> split_terms: array<f32, {}>;",
         sites * 6
     );
-    // A thread's share of the chunk's sites: its own, and each 256th
-    // from it.
     let mut terms = String::new();
     for from in (0..sites).step_by(256) {
         let call = format!("site_terms(t + {from}u, r0, top, left, rows_end, cols_end);");
@@ -157,8 +146,6 @@ fn source() -> String {
         }
         .expect("writing to a string");
     }
-    // A sum's additions over a chunk: its color's rows, every other
-    // one, and each row's sites in order.
     let mut sums = String::new();
     for row in (0..SPLIT_ROWS).step_by(2) {
         for site in 0..56 {
@@ -170,40 +157,40 @@ fn source() -> String {
             .expect("writing to a string");
         }
     }
-    // Eight steps of a blur line's middle: a sample in and a sample out
-    // each, the sum pinned after it.
-    let step = "            textureStore(blur_out, to, vec4<f32>(sum * norm, 0.0, 0.0, 0.0));\n\
-                \x20           sum = pinned(sum + pinned(textureLoad(blur_in, tap_in, 0).r - textureLoad(blur_in, tap_out, 0).r));\n\
-                \x20           to += along;\n\
-                \x20           tap_in += along;\n\
-                \x20           tap_out += along;\n";
-    let steps = step.repeat(8);
-    include_str!("ca.wgsl")
-        .replace("/*@blur steps@*/", steps.trim_end())
-        .replace("/*@split constants@*/", &constants)
-        .replace("/*@split terms@*/", terms.trim_end())
-        .replace("/*@split sums@*/", sums.trim_end())
+    let step = concat!(
+        "        textureStore(blur_out, to, vec4<f32>(sum * norm, 0.0, 0.0, 0.0));\n",
+        "        sum = pinned(sum + pinned(textureLoad(blur_in, tap_in, 0).r - textureLoad(blur_in, tap_out, 0).r));\n",
+        "        to += along;\n",
+        "        tap_in += along;\n",
+        "        tap_out += along;\n",
+    );
+    let blur = step.repeat(8);
+    let mut out = include_str!("ca.wgsl").to_string();
+    for (marker, replacement) in [
+        ("/*@split constants@*/", constants.as_str()),
+        ("/*@split terms@*/", terms.trim_end()),
+        ("/*@split sums@*/", sums.trim_end()),
+        ("/*@blur steps@*/", blur.trim_end()),
+    ] {
+        assert!(out.contains(marker), "ca.wgsl missing placeholder {marker}");
+        out = out.replace(marker, replacement);
+    }
+    assert!(!out.contains("/*@"), "ca.wgsl has unexpanded placeholder");
+    out
 }
 
 /// The op's pipelines, built once per device.
 pub(crate) struct Pipelines {
-    /// The measure and resample kernels' bindings, and the guard's:
-    /// a device's default allows four storage textures a stage, and
-    /// the two sets together are five.
+    /// The measure and resample kernels' bindings, the guard's, and the
+    /// factor blur's direct source/destination layout.
     pass_layout: wgpu::BindGroupLayout,
     guard_layout: wgpu::BindGroupLayout,
-    /// A blur pass's uniform, source and result.
     blur_layout: wgpu::BindGroupLayout,
     interpolate_green: wgpu::ComputePipeline,
     vote: wgpu::ComputePipeline,
-    /// The vote as it was, one thread adding every sum:
-    /// [`Context::use_unoptimized_shader_kernels`].
-    vote_before: wgpu::ComputePipeline,
     correct: wgpu::ComputePipeline,
     factors: wgpu::ComputePipeline,
     blur_lines: wgpu::ComputePipeline,
-    /// The guard's blur as it was, a step a turn of its loop.
-    blur_lines_before: wgpu::ComputePipeline,
     apply_factors: wgpu::ComputePipeline,
 }
 
@@ -238,8 +225,16 @@ impl Pipelines {
                 (3, plane),
                 (5, plane),
                 (6, plane),
-                (7, plane),
             ],
+        );
+        let blur_out = storage_texture(
+            wgpu::TextureFormat::R32Float,
+            wgpu::StorageTextureAccess::WriteOnly,
+        );
+        let blur_layout = layout_at(
+            device,
+            "ca blur",
+            &[(0, uniform(true)), (10, SAMPLED), (11, blur_out)],
         );
         let pipeline_layout = |label: &str, l: &wgpu::BindGroupLayout| {
             device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -250,30 +245,13 @@ impl Pipelines {
         };
         let pass_pl = pipeline_layout("ca pass", &pass_layout);
         let guard_pl = pipeline_layout("ca guard", &guard_layout);
-        let blur_layout = layout_at(
-            device,
-            "ca blur",
-            &[
-                (0, uniform(true)),
-                (10, SAMPLED),
-                (
-                    11,
-                    storage_texture(
-                        wgpu::TextureFormat::R32Float,
-                        wgpu::StorageTextureAccess::WriteOnly,
-                    ),
-                ),
-            ],
-        );
         let blur_pl = pipeline_layout("ca blur", &blur_layout);
         Self {
             interpolate_green: pipeline(device, &module, &pass_pl, "interpolate_green"),
-            vote: pipeline(device, &module, &pass_pl, "vote_split"),
-            vote_before: pipeline(device, &module, &pass_pl, "vote"),
+            vote: pipeline(device, &module, &pass_pl, "vote"),
             correct: pipeline(device, &module, &pass_pl, "correct"),
             factors: pipeline(device, &module, &guard_pl, "factors"),
-            blur_lines: pipeline(device, &module, &blur_pl, "blur_lines_written_out"),
-            blur_lines_before: pipeline(device, &module, &guard_pl, "blur_lines"),
+            blur_lines: pipeline(device, &module, &blur_pl, "blur_lines"),
             apply_factors: pipeline(device, &module, &guard_pl, "apply_factors"),
             pass_layout,
             guard_layout,
@@ -524,10 +502,9 @@ impl Context {
         })
     }
 
-    /// The CA correction's, the local contrast's, the dehaze's and the
-    /// lens correction's kernels as they were before they were made
-    /// faster, for timing the two in one process and comparing their
-    /// results.
+    /// The local contrast's, the dehaze's and the lens correction's
+    /// kernels as they were before they were made faster, for timing
+    /// the two in one process and comparing their results.
     #[doc(hidden)]
     pub fn use_unoptimized_shader_kernels(&self, on: bool) {
         self.shaders_unoptimized
@@ -827,11 +804,7 @@ impl Context {
             vote,
             &|pass, slot, n| {
                 pass.set_bind_group(0, bind, &[slot]);
-                pass.set_pipeline(if self.shaders_unoptimized() {
-                    &self.ca.vote_before
-                } else {
-                    &self.ca.vote
-                });
+                pass.set_pipeline(&self.ca.vote);
                 pass.dispatch_workgroups(tiles[0], n, 1);
             },
         )?;
@@ -887,14 +860,13 @@ impl Context {
         );
         let view = |t: &wgpu::Texture| t.create_view(&Default::default());
         // The guard's bindings: the upload, the corrected plane it
-        // multiplies in place, the factors and their scratch.
+        // multiplies in place, and the two color-shift factor planes.
         let guard_group = |corrected: &wgpu::Texture| {
             let views = [
                 view(&work.original),
                 view(corrected),
                 view(&work.factor[0]),
                 view(&work.factor[1]),
-                view(&work.tmp),
             ];
             self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("ca guard"),
@@ -908,7 +880,6 @@ impl Context {
                     entry(3, &views[1]),
                     entry(5, &views[2]),
                     entry(6, &views[3]),
-                    entry(7, &views[4]),
                 ],
             })
         };
@@ -1022,7 +993,6 @@ impl Context {
             let bind = guard_group(&work.planes[cur_i]);
             let [hw, hh] = base.half;
             let mut encoder = self.encoder("ca");
-            let unoptimized = self.shaders_unoptimized();
             let factors = Rows {
                 name: "ca: factors",
                 rows: groups(hh, 16),
@@ -1045,33 +1015,26 @@ impl Context {
             // columns, the reference's order: plane to scratch,
             // scratch to plane, plane to scratch, and again with
             // the axes swapped, ending in the plane.
-            for plane in 0..2u32 {
-                // A pass's source and result, a bind group each way.
-                let blur_group = |from: &wgpu::Texture, to: &wgpu::Texture| {
-                    let views = [view(from), view(to)];
-                    self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                        label: Some("ca blur"),
-                        layout: &p.blur_layout,
-                        entries: &[
-                            wgpu::BindGroupEntry {
-                                binding: 0,
-                                resource: uniforms.binding(),
-                            },
-                            entry(10, &views[0]),
-                            entry(11, &views[1]),
-                        ],
-                    })
-                };
-                let factor = &work.factor[plane as usize];
+            let blur_group = |src: &wgpu::Texture, dst: &wgpu::Texture| {
+                let views = [view(src), view(dst)];
+                self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("ca blur"),
+                    layout: &p.blur_layout,
+                    entries: &[
+                        wgpu::BindGroupEntry {
+                            binding: 0,
+                            resource: uniforms.binding(),
+                        },
+                        entry(10, &views[0]),
+                        entry(11, &views[1]),
+                    ],
+                })
+            };
+            for factor in &work.factor {
                 let ways = [blur_group(factor, &work.tmp), blur_group(&work.tmp, factor)];
-                for (axis, from_tmp) in [(0, 0), (0, 1), (0, 0), (1, 1), (1, 0), (1, 1)] {
+                for (axis, from_tmp) in [(0u32, 0usize), (0, 1), (0, 0), (1, 1), (1, 0), (1, 1)] {
                     let (lines, along) = if axis == 0 { (hh, hw) } else { (hw, hh) };
-                    let params = Params {
-                        plane,
-                        from_tmp,
-                        axis,
-                        ..base
-                    };
+                    let params = Params { axis, ..base };
                     let blur = Rows {
                         name: if axis == 0 {
                             "ca: blur_lines, rows"
@@ -1089,13 +1052,8 @@ impl Context {
                         &params,
                         blur,
                         &|pass, slot, n| {
-                            if unoptimized {
-                                pass.set_pipeline(&p.blur_lines_before);
-                                pass.set_bind_group(0, &bind, &[slot]);
-                            } else {
-                                pass.set_pipeline(&p.blur_lines);
-                                pass.set_bind_group(0, &ways[from_tmp as usize], &[slot]);
-                            }
+                            pass.set_pipeline(&p.blur_lines);
+                            pass.set_bind_group(0, &ways[from_tmp], &[slot]);
                             pass.dispatch_workgroups(n, 1, 1);
                         },
                     )?;
@@ -1230,9 +1188,8 @@ mod tests {
         assert_eq!(offset_of!(Params, radius), 24);
         assert_eq!(offset_of!(Params, norm), 28);
         assert_eq!(offset_of!(Params, colors), 32);
-        assert_eq!(offset_of!(Params, plane), 48);
-        assert_eq!(offset_of!(Params, from_tmp), 52);
-        assert_eq!(offset_of!(Params, axis), 56);
+        assert_eq!(offset_of!(Params, axis), 48);
+        assert_eq!(offset_of!(Params, row0), 60);
         assert_eq!(std::mem::size_of::<Params>(), 64);
         assert_eq!(offset_of!(TileResample, vfloor), 0);
         assert_eq!(offset_of!(TileResample, vceil), 8);

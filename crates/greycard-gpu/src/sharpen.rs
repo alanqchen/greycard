@@ -5,16 +5,12 @@
 //! Four shaders: `sharpen_planes.wgsl` works the whole picture
 //! (luminance, L*, the clip mask, the tile statistics behind the
 //! automatic threshold, the blend mask and its blur); `sharpen_tiles.wgsl`
-//! sets up, checks and commits the Richardson–Lucy iterations in an
-//! atlas of padded tiles, a batch of them at a time;
-//! `sharpen_iterate.wgsl`, made for each width of kernel
-//! ([`iterate_source`]), is an iteration; `sharpen_apply.wgsl` scales
-//! the channels by the result. The tiles' shader still holds an
-//! iteration as it was first written, a pass for the ratio and a pass
-//! for the multiply with loops over the taps, which
-//! [`Context::use_unoptimized_sharpen_kernels`] runs in place of the
-//! one pass, for timing the two and comparing their pictures. What the
-//! reference decides on the CPU between its
+//! sets up, checks, and commits the Richardson–Lucy iterations in an
+//! atlas of padded tiles (and holds the two-pass fallback for kernels too
+//! wide for workgroup memory); `sharpen_iterate.wgsl`, specialized per
+//! kernel half-width ([`iterate_source`]), runs each iteration in a single
+//! fused pass; `sharpen_apply.wgsl` scales the channels by the result. What
+//! the reference decides on the CPU between its
 //! stages (which tile is flattest, and the threshold from it) is
 //! decided on the CPU here too, from small read backs, with the
 //! reference's own functions. With a guide, the picture before the
@@ -291,31 +287,38 @@ fn chunk(cap: f64, queued: f64, batch_px: f64, left: u32) -> u32 {
     room.min(left)
 }
 
-/// The floats a workgroup of the one-pass iteration holds, the
-/// shader's `mem`: with its two flags, just under the 16384 bytes of
-/// workgroup storage a device allows by default.
+/// Number of `f32` elements in `sharpen_iterate.wgsl`'s workgroup shared array
+/// `mem`.
 const PATCH_MEMORY: u32 = 4000;
 
-/// The threads of a workgroup of the one-pass iteration, the most a
-/// device allows by default: fewer were slower for the same patch.
+/// Workgroup storage bytes required by `sharpen_iterate.wgsl`: `mem` (16,000 B)
+/// plus the two 4-byte workgroup flags (`wg_flag`, `wg_under`), each rounded up
+/// to a 16-byte WebGPU workgroup-variable alignment multiple (16,032 B total,
+/// within the default 16 KiB WebGPU limit).
+const PATCH_STORAGE_BYTES: u32 = PATCH_MEMORY * 4 + 32;
+
+/// Minimum output patch side required to use the fused single-pass iteration.
+/// Below this (e.g., extra-wide multi-frame merge kernels with `half >= 7`),
+/// the halo-to-output ratio becomes unfavorable and the two-pass tile shader
+/// (`sharpen_tiles.wgsl`) is faster.
+const MIN_ONE_PASS_PATCH: u32 = 16;
+
+/// Threads per workgroup for the fused iteration pass (16x16, the WebGPU default
+/// maximum).
 const PATCH_THREADS: u32 = 256;
 
-/// Whether a patch of side `patch` fits a workgroup's memory for a
-/// kernel reaching `half`: the estimate `2 * half` around it, that
-/// blurred along its rows, and the ratio `half` around it.
+/// Returns whether a `patch x patch` output region and its `2 * half` estimate
+/// halo, horizontal-blur scratch, and `half` ratio halo fit in [`PATCH_MEMORY`].
 fn patch_fits(half: u32, patch: u32) -> bool {
     let (a, b) = (patch + 4 * half, patch + 2 * half);
     a * a + a * b + b * b <= PATCH_MEMORY
 }
 
-/// The side of the square of a padded tile of side `full` a workgroup
-/// of the one-pass iteration works, for a kernel reaching `half`: the
-/// widest that fits its memory, cut to the even pieces of the tile it
-/// takes that many of, so that as little as can be of the last piece is
-/// off the tile. No wider than a block, since a patch marks the two
-/// blocks each way it can lie on (`mark_block`). The wider the faster,
-/// measured: a workgroup's cost is by its threads' rounds more than by
-/// its pixels.
+/// Chooses the workgroup patch side for a padded tile of side `full` and kernel
+/// radius `half`: picks the widest patch (up to `BLOCK` = 32 so each patch
+/// overlaps at most 2x2 blocks for [`mark_block`]) that fits workgroup memory,
+/// then shrinks it evenly across the required patch count to minimize wasted
+/// edge overhang.
 fn patch_for(half: u32, full: u32) -> u32 {
     let widest = (1..=reference::BLOCK as u32)
         .rev()
@@ -325,19 +328,93 @@ fn patch_for(half: u32, full: u32) -> u32 {
     full.div_ceil(across).max(1)
 }
 
+/// Generates specialized WGSL for a single-pass Richardson-Lucy iteration at
+/// kernel radius `half` and workgroup tile side `patch`.
+///
+/// Unrolls both the per-thread work loops (`@each`) and the 1D convolution tap
+/// sums (`taps_along`, `taps_down`) so Naga does not emit per-iteration loop
+/// guards. Each addition is wrapped in `pinned(...)` so fast-math compilers
+/// preserve exact loop summation order while still fusing multiply-adds.
+fn iterate_source(half: u32, patch: u32) -> String {
+    let sum = |term: &dyn Fn(u32) -> String| {
+        let mut lines = String::new();
+        lines.push_str(&format!("    var acc = w.k[0] * mem[{}];\n", term(0)));
+        for k in 1..=2 * half {
+            lines.push_str(&format!(
+                "    acc = pinned(acc + w.k[{k}] * mem[{}], w.zero);\n",
+                term(k)
+            ));
+        }
+        lines.push_str("    return acc;\n");
+        lines
+    };
+    let threads = PATCH_THREADS;
+    let (sa, sb) = (patch + 4 * half, patch + 2 * half);
+    let mut body = String::new();
+    let mut saw_taps = false;
+    let mut each_count = 0usize;
+    for line in include_str!("sharpen_iterate.wgsl").lines() {
+        if line.trim() == "@taps" {
+            saw_taps = true;
+            for k in 0..=2 * half {
+                body.push_str(&format!("    w.k[{k}] = p.kernel[{}][{}];\n", k / 4, k % 4));
+            }
+            continue;
+        }
+        let Some((count, statement)) = line
+            .trim()
+            .strip_prefix("@each(")
+            .and_then(|rest| rest.split_once(") "))
+        else {
+            body.push_str(line);
+            body.push('\n');
+            continue;
+        };
+        each_count += 1;
+        let n = match count {
+            "SA * SA" => sa * sa,
+            "SA * SB" => sa * sb,
+            "SB * SB" => sb * sb,
+            "SB * PATCH" => sb * patch,
+            "PATCH * PATCH" => patch * patch,
+            other => unreachable!("no count {other} in sharpen_iterate.wgsl"),
+        };
+        for round in 0..n.div_ceil(threads) {
+            let i = format!("let i = li + {}u;", round * threads);
+            if (round + 1) * threads <= n {
+                body.push_str(&format!("    {{ {i} {statement} }}\n"));
+            } else {
+                body.push_str(&format!("    {{ {i} if i < {n}u {{ {statement} }} }}\n"));
+            }
+        }
+    }
+    assert!(saw_taps, "sharpen_iterate.wgsl missing @taps directive");
+    assert!(
+        each_count == 5,
+        "sharpen_iterate.wgsl expected 5 @each directives, found {each_count}"
+    );
+    format!(
+        "const HALF: u32 = {half}u;\nconst PATCH: u32 = {patch}u;\n{body}\n\
+         fn taps_along(at: u32, w: Place) -> f32 {{\n{}}}\n\n\
+         fn taps_down(at: u32, step: u32, w: Place) -> f32 {{\n{}}}\n",
+        sum(&|k| format!("at + {k}u")),
+        sum(&|k| format!("at + {k}u * step")),
+    )
+}
+
 /// The op's pipelines, built once per device, and the working
 /// textures kept between runs on a picture of the same size.
 pub(crate) struct Pipelines {
     planes_layout: wgpu::BindGroupLayout,
     tiles_layout: wgpu::BindGroupLayout,
     iterate_layout: wgpu::BindGroupLayout,
+    iterate_pl: wgpu::PipelineLayout,
     apply_layout: wgpu::BindGroupLayout,
     prepare: wgpu::ComputePipeline,
     guide_lstar: wgpu::ComputePipeline,
     row_sum: wgpu::ComputePipeline,
     tile_index: wgpu::ComputePipeline,
     dilate: wgpu::ComputePipeline,
-    contrast_blend: wgpu::ComputePipeline,
     clip_blend: wgpu::ComputePipeline,
     blur_rows_six: wgpu::ComputePipeline,
     blur_cols_six: wgpu::ComputePipeline,
@@ -348,7 +425,7 @@ pub(crate) struct Pipelines {
     fill_estimate: wgpu::ComputePipeline,
     blur_ratio: wgpu::ComputePipeline,
     blur_multiply: wgpu::ComputePipeline,
-    /// The one-pass iteration, a pipeline a kernel's width and patch.
+    /// Cached single-pass iteration pipelines keyed by `(half, patch)`.
     iterate: Mutex<Vec<((u32, u32), wgpu::ComputePipeline)>>,
     check: wgpu::ComputePipeline,
     check_marked: wgpu::ComputePipeline,
@@ -394,97 +471,29 @@ fn tiles_source() -> String {
     }
 }
 
-/// The one-pass iteration's shader for a kernel of `half` taps each
-/// side worked a `patch` at a time: `sharpen_iterate.wgsl` after its
-/// two constants, with each `@each(count) statement;` line written out
-/// once a round of the workgroup's threads and `@taps` as the kernel's
-/// reads, and before the kernel's two sums, written out tap by tap. A
-/// loop costs a guard an iteration that the translation to the device's
-/// language adds (it cannot know the loop ends), and holds the device's
-/// compiler back from more: over the taps and over a thread's share of
-/// a stage, the loops were most of the old kernels' time. Written out,
-/// each addition of a sum is pinned so that the order stays the
-/// loop's; the multiply stays inside the pin, the compiler's to fuse
-/// with the add as it does in the loop.
-fn iterate_source(half: u32, patch: u32) -> String {
-    let sum = |term: &dyn Fn(u32) -> String| {
-        let mut acc = String::new();
-        for k in 0..=2 * half {
-            let product = format!("w.k[{k}] * mem[{}]", term(k));
-            acc = match k {
-                0 => product,
-                _ => format!("pinned({acc} + {product}, w.zero)"),
-            };
-        }
-        acc
-    };
-    let threads = PATCH_THREADS;
-    let (sa, sb) = (patch + 4 * half, patch + 2 * half);
-    let mut body = String::new();
-    for line in include_str!("sharpen_iterate.wgsl").lines() {
-        if line.trim() == "@taps" {
-            for k in 0..=2 * half {
-                body.push_str(&format!("    w.k[{k}] = p.kernel[{}][{}];\n", k / 4, k % 4));
-            }
-            continue;
-        }
-        let Some((count, statement)) = line
-            .trim()
-            .strip_prefix("@each(")
-            .and_then(|rest| rest.split_once(") "))
-        else {
-            body.push_str(line);
-            body.push('\n');
-            continue;
-        };
-        let n = match count {
-            "SA * SA" => sa * sa,
-            "SA * SB" => sa * sb,
-            "SB * SB" => sb * sb,
-            "SB * PATCH" => sb * patch,
-            "PATCH * PATCH" => patch * patch,
-            other => unreachable!("no count {other} in sharpen_iterate.wgsl"),
-        };
-        // Every thread has the whole rounds; the last, part of one,
-        // only those under the count.
-        for round in 0..n.div_ceil(threads) {
-            let i = format!("let i = li + {}u;", round * threads);
-            if (round + 1) * threads <= n {
-                body.push_str(&format!("    {{ {i} {statement} }}\n"));
-            } else {
-                body.push_str(&format!("    {{ {i} if i < {n}u {{ {statement} }} }}\n"));
-            }
-        }
-    }
-    format!(
-        "const HALF: u32 = {half}u;\nconst PATCH: u32 = {patch}u;\n{body}\n\
-         fn taps_along(at: u32, w: Place) -> f32 {{\n    return {};\n}}\n\n\
-         fn taps_down(at: u32, step: u32, w: Place) -> f32 {{\n    return {};\n}}\n",
-        sum(&|k| format!("at + {k}u")),
-        sum(&|k| format!("at + {k}u * step")),
-    )
-}
-
 impl Pipelines {
-    /// The one-pass iteration's pipeline for a kernel and a patch,
-    /// made the first time one is asked for.
-    fn iterate(&self, device: &wgpu::Device, half: u32, patch: u32) -> wgpu::ComputePipeline {
+    /// Returns the cached single-pass iteration pipeline for `(half, patch)`,
+    /// compiling it inside an error scope on first use so a failed build is
+    /// never cached.
+    fn iterate(
+        &self,
+        device: &wgpu::Device,
+        half: u32,
+        patch: u32,
+    ) -> Result<wgpu::ComputePipeline> {
         let mut made = self.iterate.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((_, pipeline)) = made.iter().find(|(key, _)| *key == (half, patch)) {
-            return pipeline.clone();
+            return Ok(pipeline.clone());
         }
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("sharpen iterate"),
-            source: wgpu::ShaderSource::Wgsl(iterate_source(half, patch).into()),
-        });
-        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("sharpen iterate"),
-            bind_group_layouts: &[Some(&self.iterate_layout)],
-            ..Default::default()
-        });
-        let pipeline = pipeline(device, &module, &layout, "iterate");
-        made.push(((half, patch), pipeline.clone()));
-        pipeline
+        let built = crate::scoped(device, "building sharpen iterate pipeline", || {
+            let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("sharpen iterate"),
+                source: wgpu::ShaderSource::Wgsl(iterate_source(half, patch).into()),
+            });
+            Ok(pipeline(device, &module, &self.iterate_pl, "iterate"))
+        })?;
+        made.push(((half, patch), built.clone()));
+        Ok(built)
     }
 
     pub(crate) fn new(device: &wgpu::Device, keep: bool) -> Self {
@@ -526,8 +535,6 @@ impl Pipelines {
                 STORAGE_BUFFER,
             ],
         );
-        // The one-pass iteration's: the luminance, the estimate to
-        // read and the one to write, the blocks and the tiles.
         let iterate_layout = layout(
             device,
             "sharpen iterate",
@@ -564,6 +571,7 @@ impl Pipelines {
         };
         let planes_pl = pipeline_layout("sharpen planes", &planes_layout);
         let tiles_pl = pipeline_layout("sharpen tiles", &tiles_layout);
+        let iterate_pl = pipeline_layout("sharpen iterate", &iterate_layout);
         let apply_pl = pipeline_layout("sharpen apply", &apply_layout);
         let spare = |label: &str, format: wgpu::TextureFormat| {
             device.create_texture(&wgpu::TextureDescriptor {
@@ -587,7 +595,6 @@ impl Pipelines {
             row_sum: pipeline(device, &planes, &planes_pl, "row_sum"),
             tile_index: pipeline(device, &planes, &planes_pl, "tile_index"),
             dilate: pipeline(device, &planes, &planes_pl, "dilate"),
-            contrast_blend: pipeline(device, &planes, &planes_pl, "contrast_blend"),
             clip_blend: pipeline(device, &planes, &planes_pl, "clip_blend"),
             blur_rows_six: pipeline(device, &planes, &planes_pl, "blur_rows_six"),
             blur_cols_six: pipeline(device, &planes, &planes_pl, "blur_cols_six"),
@@ -619,6 +626,7 @@ impl Pipelines {
             planes_layout,
             tiles_layout,
             iterate_layout,
+            iterate_pl,
             apply_layout,
             work: Arc::new(Mutex::new(None)),
             keep: AtomicBool::new(keep),
@@ -714,8 +722,6 @@ struct Work {
     /// The blur's scratch, then the sharpened luminance.
     tmp: wgpu::Texture,
     estimate: wgpu::Texture,
-    /// The ratio of the two-pass iteration; of the one-pass, the
-    /// estimate every other iteration writes.
     ratio: wgpu::Texture,
     /// The atlas's capacity: padded tiles across and down.
     cap_cols: u32,
@@ -816,8 +822,9 @@ impl Work {
             ratio: plane("sharpen ratio", cap_cols * full_cap, cap_rows * full_cap),
             cap_cols,
             cap_rows,
-            // Per block whether it is settled, then per block the
-            // one-pass iteration's mark for the check after it.
+            // First half holds per-block settled flags; second half holds
+            // per-block candidate marks set by `sharpen_iterate.wgsl` for
+            // `check_marked` on the following iteration.
             settled: buffer(
                 "sharpen settled",
                 u64::from(cap_cols * cap_rows * blocks * blocks) * 8,
@@ -870,30 +877,9 @@ enum Bind<'a> {
 /// row sums), so a band of its rows is the whole pass's to the bit.
 enum PlanePass<'a> {
     /// A pixel an invocation, sixteen by sixteen a workgroup.
-    Pixels(&'static str, &'a wgpu::ComputePipeline, Bind<'a>, Params),
+    Pixels(&'a wgpu::ComputePipeline, Bind<'a>, Params),
     /// A row a workgroup.
-    Rows(&'static str, &'a wgpu::ComputePipeline, Bind<'a>, Params),
-    /// One plane copied onto another.
-    Copy(&'a wgpu::Texture, &'a wgpu::Texture),
-}
-
-/// A kernel of the iterations to dispatch: its name for the probe, its
-/// pipeline, and its workgroups.
-type Step<'a> = (
-    &'static str,
-    &'a wgpu::ComputePipeline,
-    &'a wgpu::BindGroup,
-    (u32, u32, u32),
-);
-
-impl PlanePass<'_> {
-    /// The pass's name, for the probe.
-    fn name(&self) -> &'static str {
-        match self {
-            Self::Pixels(name, ..) | Self::Rows(name, ..) => name,
-            Self::Copy(..) => "sharpen: copy",
-        }
-    }
+    Rows(&'a wgpu::ComputePipeline, Bind<'a>, Params),
 }
 
 /// Where the result goes: the viewport's half-float texture, or full
@@ -1108,11 +1094,9 @@ impl Context {
         })
     }
 
-    /// The sharpen's iterations as they were before they were made
-    /// faster, for timing the two in one process and comparing their
-    /// pictures: a pass for the ratio and a pass for the multiply
-    /// (`blur_ratio` and `blur_multiply`) in place of the one
-    /// (`iterate`).
+    /// The sharpen's iterations in the two-pass kernels of
+    /// `sharpen_tiles.wgsl` rather than the one-pass `iterate`, for
+    /// timing the two in one process and comparing their pictures.
     #[doc(hidden)]
     pub fn use_unoptimized_sharpen_kernels(&self, on: bool) {
         self.sharpen_unoptimized.store(on, Ordering::Relaxed);
@@ -1391,30 +1375,8 @@ impl Context {
         let (band, give_way) = band;
         let record = |encoder: &mut wgpu::CommandEncoder, pass: &PlanePass<'_>, row0, rows| {
             let (pipeline, bind, params, by_rows) = match pass {
-                PlanePass::Copy(from, to) => {
-                    let at = |texture| wgpu::TexelCopyTextureInfo {
-                        texture,
-                        mip_level: 0,
-                        origin: wgpu::Origin3d {
-                            x: 0,
-                            y: row0,
-                            z: 0,
-                        },
-                        aspect: wgpu::TextureAspect::All,
-                    };
-                    encoder.copy_texture_to_texture(
-                        at(from),
-                        at(to),
-                        wgpu::Extent3d {
-                            width: w,
-                            height: rows,
-                            depth_or_array_layers: 1,
-                        },
-                    );
-                    return;
-                }
-                PlanePass::Pixels(_, pipeline, bind, params) => (pipeline, bind, params, false),
-                PlanePass::Rows(_, pipeline, bind, params) => (pipeline, bind, params, true),
+                PlanePass::Pixels(pipeline, bind, params) => (pipeline, bind, params, false),
+                PlanePass::Rows(pipeline, bind, params) => (pipeline, bind, params, true),
             };
             let slot = uniforms.push(&self.queue, &Params { row0, ..*params });
             let made = match bind {
@@ -1436,18 +1398,7 @@ impl Context {
         };
         let Some(band) = band else {
             for pass in passes {
-                if crate::probe::on() {
-                    // A pass a submission, as the iterations' kernels.
-                    let held = std::mem::replace(encoder, self.encoder("sharpen"));
-                    self.queue.submit(Some(held.finish()));
-                    self.wait()?;
-                    record(encoder, pass, 0, h);
-                    let held = std::mem::replace(encoder, self.encoder("sharpen"));
-                    self.queue.submit(Some(held.finish()));
-                    crate::probe::time(pass.name(), 0, || self.wait())?;
-                } else {
-                    record(encoder, pass, 0, h);
-                }
+                record(encoder, pass, 0, h);
             }
             return Ok(());
         };
@@ -1502,6 +1453,10 @@ impl Context {
         let n = f64::from(w) * f64::from(h);
         let radius = options.sigma(measured);
 
+        // The working set for this size, kept from the last run: on a
+        // discrete GPU for good, else until the picture rests
+        // ([`Context::at_rest`]). A set of another size goes before
+        // this one is made, so two are never held at once.
         // The deconvolution's tiling, the reference's.
         let kernel = options.kernel(measured);
         let half = (kernel.len() / 2) as u32;
@@ -1558,7 +1513,14 @@ impl Context {
         drop(pacer);
         let tile = work.tile;
         let full = tile + 2 * border;
-        let patch = patch_for(half, full);
+        // Use the single-pass fused iteration when a sufficiently wide patch
+        // fits within the device's workgroup storage limit; extra-wide merge
+        // kernels (`half >= 7`) and constrained devices fall back to the
+        // two-pass `sharpen_tiles.wgsl` kernels.
+        let one_pass = !self.sharpen_unoptimized()
+            && patch_fits(half, MIN_ONE_PASS_PATCH)
+            && self.device.limits().max_compute_workgroup_storage_size >= PATCH_STORAGE_BYTES;
+        let patch = if one_pass { patch_for(half, full) } else { 1 };
         let tiles_across = w.div_ceil(tile);
         let bands = h.div_ceil(tile);
         let blocks = tile / reference::BLOCK as u32;
@@ -1647,12 +1609,10 @@ impl Context {
         };
 
         let view = |t: &wgpu::Texture| t.create_view(&Default::default());
-        // The planes' group over a picture, with the blend and the
-        // scratch as given.
         let planes_group_of =
-            |picture: &wgpu::Texture, blend: &wgpu::Texture, tmp: &wgpu::Texture| {
+            |label: &str, picture: &wgpu::Texture, blend: &wgpu::Texture, tmp: &wgpu::Texture| {
                 self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                    label: Some("sharpen planes"),
+                    label: Some(label),
                     layout: &p.planes_layout,
                     entries: &[
                         wgpu::BindGroupEntry {
@@ -1686,48 +1646,32 @@ impl Context {
                     ],
                 })
             };
-        let planes_group = planes_group_of(&image.texture, &work.blend, &work.tmp);
-        // The same with the blend and the scratch the other way round.
-        // The passes as they are now put the clip mask in the scratch,
-        // where the pass that widens it reads it and writes the blend
-        // (`clip_blend`, or `dilate` with no threshold), in place of a
-        // widening into the scratch and a pass or a copy back.
-        let swapped_group = planes_group_of(&image.texture, &work.tmp, &work.blend);
-        // The one-pass iteration holds a patch's padded square in a
-        // workgroup's memory: a merge's widest kernel has no patch that
-        // fits, and takes the passes the reference's tiles are worked in.
-        let one_pass = !self.sharpen_unoptimized() && patch_fits(half, 1);
-        let clip_group = if one_pass {
-            &swapped_group
-        } else {
-            &planes_group
-        };
+        let planes_group =
+            planes_group_of("sharpen planes", &image.texture, &work.blend, &work.tmp);
+        // Bind `work.tmp` as slot 4 (`blend`) and `work.blend` as slot 5 (`tmp`)
+        // so `prepare` writes the raw clip mask into `work.tmp`. `clip_blend`
+        // (or `dilate` when threshold == 0) then reads from `work.tmp` and
+        // writes directly to `work.blend`, avoiding a separate dilation pass or copy.
+        let swapped_group =
+            planes_group_of("sharpen planes", &image.texture, &work.tmp, &work.blend);
 
+        crate::probe::mark("sharpen: luminance and clip mask");
         // Phase one: luminance, L* and the clip mask, and the clip
         // mask's row sums; the guide's L* over the picture's, so the
         // threshold and the blend read what is flat from it.
-        crate::probe::mark("sharpen: luminance and clip mask");
         let mut encoder = self.encoder("sharpen");
-        let guide_group =
-            guide.map(|guide| planes_group_of(&guide.texture, &work.blend, &work.tmp));
-        let planes = Bind::Dynamic(&planes_group);
+        let guide_group = guide
+            .map(|guide| planes_group_of("sharpen guide", &guide.texture, &work.blend, &work.tmp));
         let mut first = vec![
-            PlanePass::Pixels(
-                "sharpen: prepare",
-                &p.prepare,
-                Bind::Dynamic(clip_group),
-                base,
-            ),
+            PlanePass::Pixels(&p.prepare, Bind::Dynamic(&swapped_group), base),
             PlanePass::Rows(
-                "sharpen: row_sum",
                 &p.row_sum,
-                Bind::Dynamic(clip_group),
+                Bind::Dynamic(&swapped_group),
                 Params { offset: 0, ..base },
             ),
         ];
         if let Some(group) = &guide_group {
             first.push(PlanePass::Pixels(
-                "sharpen: guide_lstar",
                 &p.guide_lstar,
                 Bind::Dynamic(group),
                 base,
@@ -1736,9 +1680,9 @@ impl Context {
         self.plane_passes(&mut encoder, &uniforms, (w, h), (band, give_way), &first)?;
         self.queue.submit(Some(encoder.finish()));
 
+        crate::probe::mark("sharpen: the threshold");
         // The contrast threshold: fixed, remembered, or searched for;
         // remembered with the picture it was read from.
-        crate::probe::mark("sharpen: the threshold");
         let decides = guide.unwrap_or(image);
         let threshold = match options.contrast {
             Threshold::Fixed(t) => t.max(0.0),
@@ -1755,9 +1699,10 @@ impl Context {
         // Phase two: the blend mask, its row sums, the sharpened
         // luminance's start, the iterations batch by batch, and the
         // result.
-        // The iterations' planes, and the same with the estimate and
-        // the ratio the other way round: the one-pass iteration reads
-        // one and writes the other, turn about.
+        // Ping-pong bind groups for `estimate` and `ratio`: the single-pass
+        // iteration reads one texture and writes the other on alternating
+        // iterations, so `check_marked` and `commit_rest` bind whichever
+        // texture holds the relevant estimate.
         let tiles_group_of = |estimate: &wgpu::Texture, ratio: &wgpu::Texture| {
             self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("sharpen tiles"),
@@ -1802,8 +1747,6 @@ impl Context {
             tiles_group_of(&work.estimate, &work.ratio),
             tiles_group_of(&work.ratio, &work.estimate),
         ];
-        // The one-pass iteration's own planes, the estimate read from
-        // one texture and written to the other.
         let iterate_group_of = |estimate: &wgpu::Texture, next: &wgpu::Texture| {
             self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("sharpen iterate"),
@@ -1836,17 +1779,17 @@ impl Context {
                 ],
             })
         };
-        let iterate_groups = [
-            iterate_group_of(&work.estimate, &work.ratio),
-            iterate_group_of(&work.ratio, &work.estimate),
-        ];
-        let iterate = one_pass.then(|| {
-            crate::probe::time("sharpen: iterate's pipeline", 0, || {
-                p.iterate(&self.device, half, patch)
-            })
+        let iterate_groups = one_pass.then(|| {
+            [
+                iterate_group_of(&work.estimate, &work.ratio),
+                iterate_group_of(&work.ratio, &work.estimate),
+            ]
         });
-        // The planes bound for what follows `after` iterations: the
-        // estimate where that iteration left it.
+        let iterate = if one_pass {
+            Some(p.iterate(&self.device, half, patch)?)
+        } else {
+            None
+        };
         let group_after = |after: u32| &tiles_groups[if one_pass { after as usize % 2 } else { 0 }];
         let (out_half, out_full, out_mask) = match out {
             Output::Half(t) => (t, &p.spare_full, &p.spare_mask),
@@ -1906,36 +1849,15 @@ impl Context {
 
         crate::probe::mark("sharpen: the blend mask");
         let mut encoder = self.encoder("sharpen");
-        // The clip mask's zeros widened, into `tmp`; with a threshold,
-        // the blend before its blur and the blur, else the dilated clip
-        // mask is the blend; the blend's row sums; and the sharpened
-        // luminance's start.
+        // Build the blend mask: when a contrast threshold is active, fuse clip
+        // dilation and contrast weighting into `clip_blend`, then blur with the
+        // unrolled 6-tap Gaussian passes. Otherwise dilate the clip mask from
+        // `work.tmp` directly into `work.blend`.
         let soft = threshold > 0.0 && w >= 5 && h >= 5;
         let mut second = Vec::new();
-        if !one_pass {
-            second.push(PlanePass::Pixels(
-                "sharpen: dilate",
-                &p.dilate,
-                planes,
-                base,
-            ));
-        } else if !soft {
-            second.push(PlanePass::Pixels(
-                "sharpen: dilate",
-                &p.dilate,
-                Bind::Dynamic(&swapped_group),
-                base,
-            ));
-        }
         if soft {
-            let (name, pipeline) = if one_pass {
-                ("sharpen: clip_blend", &p.clip_blend)
-            } else {
-                ("sharpen: contrast_blend", &p.contrast_blend)
-            };
             second.push(PlanePass::Pixels(
-                name,
-                pipeline,
+                &p.clip_blend,
                 Bind::Dynamic(&planes_group),
                 Params { threshold, ..base },
             ));
@@ -1959,35 +1881,26 @@ impl Context {
                 kernel: taps,
                 ..base
             };
-            // Written out for the six taps a side the blend's blur has.
-            let (rows, cols) = if one_pass && reach == 6 {
+            let (rows, cols) = if reach == 6 {
                 (&p.blur_rows_six, &p.blur_cols_six)
             } else {
                 (&p.blur_rows, &p.blur_cols)
             };
+            second.push(PlanePass::Pixels(rows, Bind::Dynamic(&planes_group), blur));
+            second.push(PlanePass::Pixels(cols, Bind::Dynamic(&planes_group), blur));
+        } else {
             second.push(PlanePass::Pixels(
-                "sharpen: blur_rows",
-                rows,
-                Bind::Dynamic(&planes_group),
-                blur,
+                &p.dilate,
+                Bind::Dynamic(&swapped_group),
+                base,
             ));
-            second.push(PlanePass::Pixels(
-                "sharpen: blur_cols",
-                cols,
-                Bind::Dynamic(&planes_group),
-                blur,
-            ));
-        } else if !one_pass {
-            second.push(PlanePass::Copy(&work.tmp, &work.blend));
         }
         second.push(PlanePass::Rows(
-            "sharpen: row_sum",
             &p.row_sum,
             Bind::Dynamic(&planes_group),
             Params { offset: h, ..base },
         ));
         second.push(PlanePass::Pixels(
-            "sharpen: init_sharpened",
             &p.init_sharpened,
             Bind::Dynamic(&planes_group),
             base,
@@ -2016,7 +1929,8 @@ impl Context {
                 },
             );
             encoder.clear_buffer(&work.left, 0, None);
-            // The marks, the second half; the first `setup_blocks` writes.
+            // Clear the candidate-mark half of `settled` (`setup_blocks` writes
+            // the settled-flag first half).
             encoder.clear_buffer(&work.settled, work.settled.size() / 2, None);
             let mut done = 0u32;
             loop {
@@ -2029,64 +1943,48 @@ impl Context {
                     Batching::Every(n) => n.max(1).min(iterations - done),
                     Batching::Whole => iterations - done,
                 };
-                let mut steps: Vec<Step<'_>> = Vec::new();
-                let padded = (groups(full, 16), groups(full, 16), tiles);
-                let patches = (groups(full, patch), groups(full, patch), tiles);
-                let per_block = (blocks, blocks, tiles);
-                if done == 0 {
-                    let group = group_after(0);
-                    steps.push(("sharpen: setup_blocks", &p.setup_blocks, group, per_block));
-                    steps.push(("sharpen: fill_estimate", &p.fill_estimate, group, padded));
-                }
-                for iteration in done..done + k {
-                    let group = group_after(iteration);
-                    if let Some(iterate) = &iterate {
-                        let planes = &iterate_groups[iteration as usize % 2];
-                        steps.push(("sharpen: iterate", iterate, planes, patches));
-                    } else {
-                        steps.push(("sharpen: blur_ratio", &p.blur_ratio, group, padded));
-                        steps.push(("sharpen: blur_multiply", &p.blur_multiply, group, padded));
-                    }
-                    if options.stop_early && iteration + 1 < iterations && !one_pass {
-                        let group = group_after(iteration + 1);
-                        steps.push(("sharpen: check", &p.check, group, per_block));
-                    }
-                    // The one pass marks the blocks the iteration
-                    // before it may have stopped, whose estimate is
-                    // the one it read and so still bound first.
-                    if options.stop_early && iteration > 0 && one_pass {
-                        steps.push(("sharpen: check", &p.check_marked, group, per_block));
-                    }
-                }
-                done += k;
-                if done == iterations {
-                    steps.push((
-                        "sharpen: commit_rest",
-                        &p.commit_rest,
-                        group_after(iterations),
-                        (tile / 16, tile / 16, tiles),
-                    ));
-                }
-                if crate::probe::on() {
-                    // A kernel a submission, each waited for, so the
-                    // probe's split says which kernel the time is in.
-                    for (name, pipeline, group, (x, y, z)) in steps {
-                        {
-                            let mut pass = encoder.begin_compute_pass(&Default::default());
-                            pass.set_bind_group(0, group, &[slot]);
-                            pass.set_pipeline(pipeline);
-                            pass.dispatch_workgroups(x, y, z);
-                        }
-                        let held = std::mem::replace(&mut encoder, self.encoder("sharpen"));
-                        self.queue.submit(Some(held.finish()));
-                        crate::probe::time(name, 0, || self.wait())?;
-                    }
-                } else {
+                {
                     let mut pass = encoder.begin_compute_pass(&Default::default());
-                    for (_, pipeline, group, (x, y, z)) in steps {
-                        pass.set_bind_group(0, group, &[slot]);
-                        pass.set_pipeline(pipeline);
-                        pass.dispatch_workgroups(x, y, z);
+                    let padded = (groups(full, 16), groups(full, 16), tiles);
+                    let patches = (groups(full, patch), groups(full, patch), tiles);
+                    if done == 0 {
+                        pass.set_bind_group(0, group_after(0), &[slot]);
+                        pass.set_pipeline(&p.setup_blocks);
+                        pass.dispatch_workgroups(blocks, blocks, tiles);
+                        pass.set_pipeline(&p.fill_estimate);
+                        pass.dispatch_workgroups(padded.0, padded.1, padded.2);
+                    }
+                    for iteration in done..done + k {
+                        if let (Some(iterate), Some(iterate_groups)) = (&iterate, &iterate_groups) {
+                            let planes = &iterate_groups[iteration as usize % 2];
+                            pass.set_bind_group(0, planes, &[slot]);
+                            pass.set_pipeline(iterate);
+                            pass.dispatch_workgroups(patches.0, patches.1, patches.2);
+                            // `iterate` flags blocks whose input estimate (from
+                            // `iteration - 1`) may have dipped below the floor.
+                            // That estimate is still intact in `group_after(iteration)`.
+                            if options.stop_early && iteration > 0 {
+                                pass.set_bind_group(0, group_after(iteration), &[slot]);
+                                pass.set_pipeline(&p.check_marked);
+                                pass.dispatch_workgroups(blocks, blocks, tiles);
+                            }
+                        } else {
+                            pass.set_bind_group(0, group_after(iteration), &[slot]);
+                            pass.set_pipeline(&p.blur_ratio);
+                            pass.dispatch_workgroups(padded.0, padded.1, padded.2);
+                            pass.set_pipeline(&p.blur_multiply);
+                            pass.dispatch_workgroups(padded.0, padded.1, padded.2);
+                            if options.stop_early && iteration + 1 < iterations {
+                                pass.set_pipeline(&p.check);
+                                pass.dispatch_workgroups(blocks, blocks, tiles);
+                            }
+                        }
+                    }
+                    done += k;
+                    if done == iterations {
+                        pass.set_bind_group(0, group_after(iterations), &[slot]);
+                        pass.set_pipeline(&p.commit_rest);
+                        pass.dispatch_workgroups(tile / 16, tile / 16, tiles);
                     }
                 }
                 queued += f64::from(k) * batch_px;
@@ -2134,20 +2032,10 @@ impl Context {
         crate::probe::mark("sharpen: the apply");
         let mut last_passes = Vec::new();
         if let Some(pipeline) = apply {
-            last_passes.push(PlanePass::Pixels(
-                "sharpen: apply",
-                pipeline,
-                Bind::Made(&apply_group),
-                base,
-            ));
+            last_passes.push(PlanePass::Pixels(pipeline, Bind::Made(&apply_group), base));
         }
         if also.delta.is_some() {
-            last_passes.push(PlanePass::Pixels(
-                "sharpen: delta",
-                &p.delta,
-                Bind::Made(&apply_group),
-                base,
-            ));
+            last_passes.push(PlanePass::Pixels(&p.delta, Bind::Made(&apply_group), base));
         }
         self.plane_passes(
             &mut encoder,
@@ -2359,11 +2247,10 @@ mod tests {
                 with_halves!("sharpen_apply.wgsl").to_string(),
             ),
         ];
-        // The one-pass iteration as made for every kernel and tile.
         for (half, full) in super::tests::kernels_and_tiles() {
             let patch = super::patch_for(half, full);
             sources.push((
-                format!("sharpen_iterate.wgsl for half {half}, patch {patch}"),
+                format!("sharpen_iterate.wgsl (half={half}, patch={patch})"),
                 super::iterate_source(half, patch),
             ));
         }
@@ -2379,23 +2266,34 @@ mod tests {
         }
     }
 
-    /// Every width of kernel the host's radii make with every padded
-    /// tile it can come with: the reference's tiles, and its border at
-    /// the default's iterations and past where it widens.
+    /// Collects all distinct `(half, full)` pairs eligible for the fused
+    /// single-pass iteration across standard and multi-frame merge kernels,
+    /// tile sizes, and iteration counts.
     fn kernels_and_tiles() -> Vec<(u32, u32)> {
         use greycard_core::develop::sharpen::{
-            BLOCK, MAX_RADIUS, MIN_RADIUS, border_for, kernel, tile_for,
+            BLOCK, MAX_RADIUS, MIN_RADIUS, Radius, SharpenOptions, border_for, tile_for,
         };
+        use greycard_core::raw::MOST_PIXELS_PER_SITE;
         let mut all = Vec::new();
         for i in 0..=160 {
             let radius = MIN_RADIUS + (MAX_RADIUS - MIN_RADIUS) * i as f32 / 160.0;
-            let half = kernel(radius).len() / 2;
-            for height in [1, 40 * BLOCK, 80 * BLOCK, 8000] {
-                for iterations in [20, 60] {
-                    let full = tile_for(height) + 2 * border_for(half, iterations);
-                    let pair = (half as u32, full as u32);
-                    if !all.contains(&pair) {
-                        all.push(pair);
+            for scale in [1.0, 1.25, 1.574, 1.8, MOST_PIXELS_PER_SITE] {
+                let options = SharpenOptions {
+                    radius: Radius::Fixed(radius),
+                    ..Default::default()
+                }
+                .at_pixels_per_site(scale);
+                let half = (options.kernel(None).len() / 2) as u32;
+                if !super::patch_fits(half, super::MIN_ONE_PASS_PATCH) {
+                    continue;
+                }
+                for height in [1, 40 * BLOCK, 80 * BLOCK, 8000] {
+                    for iterations in [20, 60] {
+                        let full = tile_for(height) + 2 * border_for(half as usize, iterations);
+                        let pair = (half, full as u32);
+                        if !all.contains(&pair) {
+                            all.push(pair);
+                        }
                     }
                 }
             }
@@ -2403,20 +2301,25 @@ mod tests {
         all
     }
 
-    /// A patch of the one-pass iteration fits its workgroup's memory,
-    /// which with the flags beside it is within what a device allows
-    /// by default; its pieces cover the padded tile; and it is no
-    /// wider than a block, as its marks take it to be.
+    /// Verifies that every eligible `(half, full)` patch fits within the
+    /// default 16 KiB WebGPU workgroup storage limit, stays <= 32 pixels wide
+    /// (matching `mark_block`'s 2x2 block assumption), and tiles `full`
+    /// completely.
     #[test]
     fn a_patch_fits_its_workgroup_and_covers_the_tile() {
-        use super::{PATCH_MEMORY, PATCH_THREADS, patch_fits, patch_for};
+        use super::{
+            MIN_ONE_PASS_PATCH, PATCH_MEMORY, PATCH_STORAGE_BYTES, PATCH_THREADS, patch_fits,
+            patch_for,
+        };
         let source = include_str!("sharpen_iterate.wgsl");
         assert!(source.contains(&format!("var<workgroup> mem: array<f32, {PATCH_MEMORY}>;")));
         assert!(source.contains("@compute @workgroup_size(16, 16, 1)"));
         assert_eq!(PATCH_THREADS, 16 * 16);
         let limits = wgpu::Limits::default();
-        assert!(PATCH_MEMORY * 4 + 8 <= limits.max_compute_workgroup_storage_size);
+        assert!(PATCH_STORAGE_BYTES <= limits.max_compute_workgroup_storage_size);
         assert!(PATCH_THREADS <= limits.max_compute_invocations_per_workgroup);
+        assert!(patch_fits(6, MIN_ONE_PASS_PATCH));
+        assert!(!patch_fits(7, MIN_ONE_PASS_PATCH));
         let all = kernels_and_tiles();
         assert!(all.iter().any(|&(half, _)| half == 6));
         for (half, full) in all {
@@ -2425,7 +2328,6 @@ mod tests {
             assert!(patch <= 32, "half {half}, tile {full}: {patch}");
             assert!(patch * full.div_ceil(patch) >= full);
         }
-        // The frame the work was measured on: five patches a side.
         assert_eq!(patch_for(2, 138), 28);
     }
 
