@@ -2999,6 +2999,100 @@ fn capture_the_strips_set() {
     }
 }
 
+/// The thumbnails' corner marks (edited, cropped, in a collection,
+/// a version's name) on the strip and the Library grid, at scale 1
+/// in a 2560 x 1440 window, the strip at its default height and
+/// dragged up. Run with `GREYCARD_MARK_CAPTURES=DIR` and `--ignored`.
+#[test]
+#[ignore]
+fn capture_the_thumbnail_marks() {
+    use crate::testing;
+    let Some(dir) = std::env::var_os("GREYCARD_MARK_CAPTURES") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    testing::drawing_backend();
+    let mut px = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(240, 160);
+    for (i, p) in px.make_mut_slice().iter_mut().enumerate() {
+        let v = 60 + ((i % 240) * 120 / 240) as u8;
+        *p = slint::Rgba8Pixel::new(v, v.saturating_sub(10), v / 2, 255);
+    }
+    let picture = slint::Image::from_rgba8(px);
+    for strip in [None, Some(200.0f32)] {
+        let app = testing::window(5);
+        let (w, h) = (2560.0, 1440.0);
+        app.window().set_size(slint::LogicalSize::new(w, h));
+        let thumbs = (0..5)
+            .map(|i| Thumb {
+                name: format!("f{i:02}.CR3").into(),
+                image: picture.clone(),
+                edited: i != 0,
+                cropped: i % 2 == 1,
+                collected: i == 3,
+                version: if i == 4 { "Warm".into() } else { "".into() },
+                ..Default::default()
+            })
+            .collect();
+        crate::cells::set_rows(&app, thumbs);
+        if let Some(s) = strip {
+            app.set_strip_size(s);
+        }
+        crate::cells::show(&app, crate::cells::View::Strip, 0, 5);
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+        let shot = app.window().take_snapshot().expect("a drawing backend");
+        let full =
+            image::RgbaImage::from_raw(shot.width(), shot.height(), shot.as_bytes().to_vec())
+                .unwrap();
+        let (left, width) = crate::cells::strip_layout(&app)
+            .place(4)
+            .expect("five cells");
+        let top = h - app.get_strip_h();
+        image::imageops::crop_imm(
+            &full,
+            0,
+            top as u32,
+            (left + width + crate::strip::PAD) as u32,
+            app.get_strip_h() as u32,
+        )
+        .to_image()
+        .save(dir.join(format!(
+            "strip-{}.png",
+            strip.map_or("default".to_string(), |s| format!("{s}"))
+        )))
+        .unwrap();
+        if strip.is_some() {
+            continue;
+        }
+        app.set_grid_open(true);
+        crate::cells::show(&app, crate::cells::View::Grid, 0, 5);
+        app.invoke_grid_range(0.0, 1000.0, 5, 0.0);
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+        let cells: Vec<_> =
+            i_slint_backend_testing::ElementHandle::find_by_element_id(&app, "GridSheet::ct")
+                .map(|c| testing::bounds_of(&c))
+                .collect();
+        let x0 = cells.iter().map(|b| b.0.x).fold(f32::MAX, f32::min) - 12.0;
+        let y0 = cells.iter().map(|b| b.0.y).fold(f32::MAX, f32::min) - 12.0;
+        let x1 = cells.iter().map(|b| b.0.x + b.1.width).fold(0.0, f32::max) + 12.0;
+        let y1 = cells.iter().map(|b| b.0.y + b.1.height).fold(0.0, f32::max) + 12.0;
+        let shot = app.window().take_snapshot().expect("a drawing backend");
+        let full =
+            image::RgbaImage::from_raw(shot.width(), shot.height(), shot.as_bytes().to_vec())
+                .unwrap();
+        image::imageops::crop_imm(
+            &full,
+            x0.max(0.0) as u32,
+            y0.max(0.0) as u32,
+            (x1 - x0) as u32,
+            (y1 - y0) as u32,
+        )
+        .to_image()
+        .save(dir.join("grid.png"))
+        .unwrap();
+    }
+}
+
 /// What the session learned of a file by its path follows the file
 /// when it moves, and goes when the file leaves the list: a frame
 /// decoded as monochrome stays so at its new path, an archive's copy

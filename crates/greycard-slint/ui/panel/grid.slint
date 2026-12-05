@@ -5,7 +5,7 @@
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme, MenuFit } from "../theme.slint";
 import { Thumb, ThumbCell, FilterChip, FacetRow, FolderTile, SortMenu, GridHead, GridPlace, CollectionChoice } from "../structs.slint";
-import { ButtonKeys, CellFit, CellFlag, CellStars, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, KindPill, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
+import { ButtonKeys, CellFit, CellFlag, CellStars, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, KindPill, MarkFit, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
 import { FilterBar, FilterRoom, FilterTab, SortButton } from "filter.slint";
 import { FilterPresets } from "../widgets/filter-presets.slint";
 import { FilterState } from "../stores/filters.slint";
@@ -1106,13 +1106,13 @@ export component GridSheet inherits Rectangle {
                         denoised: t.denoised;
                         exported: t.exported || t.queue-done;
                         collected: t.collected;
-                        glyph: min(cell.rail-glyph, 11px);
+                        glyph: MarkFit.glyph(root.grid-cell);
                     }
                     if !root.lightbox && t.version != "": ThumbTag {
                         x: cell.pic-x + 3px;
                         y: cell.pic-y + 3px;
                         name: t.version;
-                        glyph: 9px;
+                        glyph: MarkFit.glyph(root.grid-cell);
                         most: max(0px, cell.shown-w - 6px - (g-marks.visible ? g-marks.width + 4px : 0px));
                     }
                     // In the lightbox when asked, on-photo badges on its

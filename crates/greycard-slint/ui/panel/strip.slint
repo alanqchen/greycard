@@ -4,7 +4,7 @@
 
 import { Theme } from "../theme.slint";
 import { StripPlace, Thumb, ThumbCell } from "../structs.slint";
-import { CellFit, CellFlag, CellStars, KindPill, NameTip, ScrollBand, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
+import { CellFit, CellFlag, CellStars, KindPill, MarkFit, NameTip, ScrollBand, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
 
 export component Filmstrip inherits Rectangle {
     /// The name of the file under the pointer, for the strip's bar to
@@ -289,13 +289,13 @@ export component Filmstrip inherits Rectangle {
                     denoised: t.denoised;
                     exported: t.exported;
                     collected: t.collected;
-                    glyph: 8px;
+                    glyph: MarkFit.glyph(photo-h);
                 }
                 if t.version != "": ThumbTag {
                     x: cell.pic-x + 2px;
                     y: cell.pic-y + 2px;
                     name: t.version;
-                    glyph: 8px;
+                    glyph: MarkFit.glyph(photo-h);
                     most: max(0px, photo-w - 4px - (marks.visible ? marks.width + 3px : 0px));
                 }
                 // Hovering a strip cell shows its file name and capture

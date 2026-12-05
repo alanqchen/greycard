@@ -93,6 +93,18 @@ export component ThumbBadges inherits Rectangle {
 }
 
 
+// How large a thumbnail's corner marks are drawn, from its picture's
+// size: a fixed glyph read as a speck on the large cells a big screen
+// or a dragged-up strip gives, so it grows with the picture, never
+// under a size that still reads nor past one that would crowd it.
+export global MarkFit {
+    /// The glyph for a picture `size` tall (the strip) or wide (the
+    /// grid's cell).
+    public pure function glyph(size: length) -> length {
+        return clamp(size / 14, 10px, 16px);
+    }
+}
+
 // One of a thumbnail's marks: a glyph on a scrim of its own over a
 // picture, dense and the glyph white so it reads over a bright or busy
 // one.
@@ -100,8 +112,9 @@ component ThumbMark inherits Rectangle {
     in property <image> icon;
     in property <string> label;
     in property <length> glyph;
-    width: root.glyph + 6px;
-    height: root.glyph + 6px;
+    property <length> pad: max(3px, round(root.glyph / 3.5 / 1px) * 1px);
+    width: root.glyph + 2 * root.pad;
+    height: root.glyph + 2 * root.pad;
     border-radius: Theme.radius-sm;
     background: Theme.over-plate-dense;
     Image {
@@ -109,8 +122,8 @@ component ThumbMark inherits Rectangle {
         colorize: Theme.over-text;
         width: root.glyph;
         height: root.glyph;
-        x: 3px;
-        y: 3px;
+        x: root.pad;
+        y: root.pad;
         accessible-role: image;
         accessible-label: root.label;
     }
@@ -133,7 +146,7 @@ export component ThumbMarks inherits HorizontalLayout {
     visible: root.any;
     width: self.preferred-width;
     height: self.preferred-height;
-    spacing: 2px;
+    spacing: max(2px, root.glyph / 5);
     if root.edited: edited-mark := ThumbMark {
         icon: @image-url("../icons/sliders-horizontal.svg");
         glyph: root.glyph;
@@ -432,7 +445,8 @@ export component ThumbTag inherits Rectangle {
     in property <length> most: 100px;
     visible: root.name != "";
     width: root.name != "" ? max(0px, min(root.most, words.preferred-width + root.glyph * 2 / 3)) : 0px;
-    height: root.glyph + 6px;
+    /// As tall as the marks beside it.
+    height: root.glyph + 2 * max(3px, round(root.glyph / 3.5 / 1px) * 1px);
     border-radius: Theme.radius-sm;
     background: #00000080;
     accessible-role: text;
