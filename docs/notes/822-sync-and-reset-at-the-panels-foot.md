@@ -1,4 +1,4 @@
-# §818. Sync and Reset at the panel's foot (2026-12-04)
+# §822. Sync and Reset at the panel's foot (2026-12-04)
 
 The develop panel's Sync was a row of its own at the top of the panel,
 over the scopes, shown only while more than one photo was selected:

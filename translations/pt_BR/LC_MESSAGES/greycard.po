@@ -69,11 +69,6 @@ msgstr "Arquivo"
 
 #. The five canvas shades, in Settings and the View menu
 #: crates/greycard-slint/ui/app.slint
-msgid "Black"
-msgstr "Preto"
-
-#. The five canvas shades, in Settings and the View menu
-#: crates/greycard-slint/ui/app.slint
 msgid "Dark grey"
 msgstr "Grafite"
 
@@ -1245,6 +1240,10 @@ msgctxt "watermark place"
 msgid "Bottom right"
 msgstr "Inferior direito"
 
+#: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Black"
+msgstr "Preto"
+
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Export"
@@ -1421,6 +1420,16 @@ msgstr "Numerar"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Overwrite"
+msgstr "Sobrescrever"
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+msgid "If it exists, more options"
+msgstr "Se existir"
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+msgid "Overwrite if changed"
 msgstr "Sobrescrever"
 
 #. Files already there: leave them, export the rest
@@ -4012,9 +4021,7 @@ msgstr "Sincronizar configurações"
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
 #, fuzzy
-msgid ""
-"Retouch is never copied. Camera profiles only apply to the same camera "
-"model. Individual settings leave the rest of their section unchanged."
+msgid "Retouch never copies; camera profiles only to the same camera."
 msgstr ""
 "Corte e retoque nunca são copiados; perfis de câmera só para a mesma câmera. "
 "Uma parte copiada sozinha deixa o resto da seção como cada foto já tem."
@@ -4271,13 +4278,14 @@ msgstr "prévia da câmera"
 #. A thumbnail's tip and badge: making the picture from the edit failed
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 #, fuzzy
-msgid "The edit's picture could not be made"
-msgstr "o início dele não pôde ser lido"
+msgid "Couldn't render the edit"
+msgstr "Não foi possível acessar o GitHub"
 
 #. A thumbnail's tip and badge: the picture from the edit is on its way
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "The edit's picture is being made"
-msgstr ""
+#, fuzzy
+msgid "Updating to show the edit..."
+msgstr "Não faz parte da edição."
 
 #. Spoken by a screen reader: a thumbnail's badge
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
@@ -7424,10 +7432,8 @@ msgstr "{first} e {last}"
 
 #. Status line: a Best or Fast fill whose window is past the
 #. remove's largest, made by Patch's model instead.
-#. WORDING PENDING the user's approval.
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid ""
-"developing... {name} is too large for the remove, so Patch is at work on it"
+msgid "developing... {name} is too large for remove, using Patch instead"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -7488,7 +7494,7 @@ msgstr[1] ""
 msgid "{name} skipped (AI removal requires a GPU)"
 msgstr ""
 
-#. WORDING PENDING the user's approval. Why is the log's.
+#. Why is the log's.
 #: crates/greycard-ui/src/panel/deliver.rs
 #, fuzzy
 msgid "{name} skipped (AI Fill failed: {why})"
@@ -7705,8 +7711,8 @@ msgstr "Global"
 
 #: crates/greycard-ui/src/panel/edit_in.rs crates/greycard-ui/src/rows.rs
 #, fuzzy
-msgid "it was not sent"
-msgid_plural "they were not sent"
+msgid "not sent"
+msgid_plural "not sent"
 msgstr[0] " — não escolhido"
 msgstr[1] " — não escolhido"
 
@@ -7733,11 +7739,11 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/greycard-ui/src/panel/edit_in.rs
-msgid "what {app} writes is not watched: too many raws"
+msgid "{app} output not watched: too many raws"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/edit_in.rs
-msgid "what {app} writes is not watched: too many folders"
+msgid "{app} output not watched: too many folders"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/edit_in.rs
@@ -11237,22 +11243,6 @@ msgstr "Verificando..."
 msgid "Opened release page in your browser: {url}"
 msgstr "a página da versão está aberta no navegador: {url}"
 
-#, fuzzy
-#~ msgid "The map's tiles could not be loaded"
-#~ msgstr "o início dele não pôde ser lido"
-
-#, fuzzy
-#~ msgid "The key could not be forgotten: {why}"
-#~ msgstr "; não foi possível gravar a fila: {e}"
-
-#~ msgid "Sync {n} photo to this one..."
-#~ msgid_plural "Sync {n} photos to this one..."
-#~ msgstr[0] "Sincronizar {n} foto com esta..."
-#~ msgstr[1] "Sincronizar {n} fotos com esta..."
-
-#~ msgid "Sync"
-#~ msgstr "Sincronizar"
-
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "Na fila de exportação, mostrada como será exportada. Edite-a a partir da "
@@ -11626,6 +11616,9 @@ msgstr "a página da versão está aberta no navegador: {url}"
 #~ msgstr[0] "Sincronizar {n} foto com esta..."
 #~ msgstr[1] "Sincronizar {n} fotos com esta..."
 
+#~ msgid "Sync"
+#~ msgstr "Sincronizar"
+
 #~ msgid "Selection"
 #~ msgstr "Seleção"
 
@@ -11714,15 +11707,6 @@ msgstr "a página da versão está aberta no navegador: {url}"
 
 #~ msgid "Once a day; sends only the version number."
 #~ msgstr "Uma vez por dia; envia só o número da versão."
-
-#, fuzzy
-#~ msgid ""
-#~ "Retouch never copies; camera profiles only to the same camera. A part "
-#~ "copied alone leaves the rest of its section as each frame has it."
-#~ msgstr ""
-#~ "Corte e retoque nunca são copiados; perfis de câmera só para a mesma "
-#~ "câmera. Uma parte copiada sozinha deixa o resto da seção como cada foto "
-#~ "já tem."
 
 #~ msgid "Set this frame to"
 #~ msgstr "Definir esta foto para"
@@ -13298,26 +13282,23 @@ msgstr "a página da versão está aberta no navegador: {url}"
 #~ msgstr "a página da versão está aberta no navegador: {url}"
 
 #, fuzzy
-#~ msgid "Treat companion JPEGs as separate photos"
-#~ msgstr "Tratar um JPEG ao lado do raw como foto separada"
+#~ msgid ""
+#~ "Retouch is never copied. Camera profiles only apply to the same camera "
+#~ "model. Individual settings leave the rest of their section unchanged."
+#~ msgstr ""
+#~ "Corte e retoque nunca são copiados; perfis de câmera só para a mesma "
+#~ "câmera. Uma parte copiada sozinha deixa o resto da seção como cada foto "
+#~ "já tem."
 
 #, fuzzy
-#~ msgid "{n} cached thumbnail ({mb} MB of {cap} MB)."
-#~ msgid_plural "{n} cached thumbnails ({mb} MB of {cap} MB)."
-#~ msgstr[0] "{n} miniatura guardada, {mb} MB de {cap} MB."
-#~ msgstr[1] "{n} miniaturas guardadas, {mb} MB de {cap} MB."
+#~ msgid "it was not sent"
+#~ msgid_plural "they were not sent"
+#~ msgstr[0] " — não escolhido"
+#~ msgstr[1] " — não escolhido"
 
 #, fuzzy
-#~ msgid "{thumbs} {n} cached preview remaining ({mb} MB)."
-#~ msgid_plural "{thumbs} {n} cached previews remaining ({mb} MB)."
-#~ msgstr[0] "{thumbs} {n} prévia de antes, {mb} MB."
-#~ msgstr[1] "{thumbs} {n} prévias de antes, {mb} MB."
-
-#, fuzzy
-#~ msgid "{thumbs} {n} local preview ({mb} MB of {cap} MB)."
-#~ msgid_plural "{thumbs} {n} local previews ({mb} MB of {cap} MB)."
-#~ msgstr[0] "{thumbs} {n} prévia local, {mb} MB de {cap} MB."
-#~ msgstr[1] "{thumbs} {n} prévias locais, {mb} MB de {cap} MB."
+#~ msgid "The edit's picture could not be made"
+#~ msgstr "o início dele não pôde ser lido"
 
 #~ msgid "INTERFACE"
 #~ msgstr "INTERFACE"
@@ -13357,6 +13338,50 @@ msgstr "a página da versão está aberta no navegador: {url}"
 
 #~ msgid "learned: not on X-Trans yet"
 #~ msgstr "aprendido: ainda não em X-Trans"
+
+#, fuzzy
+#~ msgid "The map's tiles could not be loaded"
+#~ msgstr "o início dele não pôde ser lido"
+
+#, fuzzy
+#~ msgid "The key could not be forgotten: {why}"
+#~ msgstr "; não foi possível gravar a fila: {e}"
+
+#~ msgid "Sync {n} photo to this one..."
+#~ msgid_plural "Sync {n} photos to this one..."
+#~ msgstr[0] "Sincronizar {n} foto com esta..."
+#~ msgstr[1] "Sincronizar {n} fotos com esta..."
+
+#, fuzzy
+#~ msgid ""
+#~ "Retouch never copies; camera profiles only to the same camera. A part "
+#~ "copied alone leaves the rest of its section as each frame has it."
+#~ msgstr ""
+#~ "Corte e retoque nunca são copiados; perfis de câmera só para a mesma "
+#~ "câmera. Uma parte copiada sozinha deixa o resto da seção como cada foto "
+#~ "já tem."
+
+#, fuzzy
+#~ msgid "Treat companion JPEGs as separate photos"
+#~ msgstr "Tratar um JPEG ao lado do raw como foto separada"
+
+#, fuzzy
+#~ msgid "{n} cached thumbnail ({mb} MB of {cap} MB)."
+#~ msgid_plural "{n} cached thumbnails ({mb} MB of {cap} MB)."
+#~ msgstr[0] "{n} miniatura guardada, {mb} MB de {cap} MB."
+#~ msgstr[1] "{n} miniaturas guardadas, {mb} MB de {cap} MB."
+
+#, fuzzy
+#~ msgid "{thumbs} {n} cached preview remaining ({mb} MB)."
+#~ msgid_plural "{thumbs} {n} cached previews remaining ({mb} MB)."
+#~ msgstr[0] "{thumbs} {n} prévia de antes, {mb} MB."
+#~ msgstr[1] "{thumbs} {n} prévias de antes, {mb} MB."
+
+#, fuzzy
+#~ msgid "{thumbs} {n} local preview ({mb} MB of {cap} MB)."
+#~ msgid_plural "{thumbs} {n} local previews ({mb} MB of {cap} MB)."
+#~ msgstr[0] "{thumbs} {n} prévia local, {mb} MB de {cap} MB."
+#~ msgstr[1] "{thumbs} {n} prévias locais, {mb} MB de {cap} MB."
 
 #, fuzzy
 #~ msgid "Add to collection or take out"

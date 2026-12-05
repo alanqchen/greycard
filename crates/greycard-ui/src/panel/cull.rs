@@ -755,7 +755,13 @@ pub(crate) fn shot_text(st: &State, file: usize) -> Option<greycard_core::raw::S
 /// Nothing outside culling, where the develop writes them; and the
 /// lines already up stay when the index could not be asked.
 pub(crate) fn show_shot(st: &State, app: &App) {
-    let (Some(_), Some(file)) = (&st.culling.cull, st.current) else {
+    let (Some(_), Some(cell)) = (&st.culling.cull, st.current) else {
+        return;
+    };
+    // `current` is a cell, and a cell with a virtual version is not
+    // its file's place in `st.files`: the shot is read at the cell's
+    // own file.
+    let Some(file) = st.file_at(cell) else {
         return;
     };
     if let Some(shot) = shot_text(st, file) {
@@ -2258,7 +2264,7 @@ fn draw_cull(st: &mut State, app: &App, state: &Rc<Shared>) {
     // The Navigator's header, as the develop's frame says it.
     crate::panel::viewport::show_zoom_mode(st, app, vw, vh);
     let scale_factor = app.window().scale_factor();
-    let canvas = render::canvas_rgb(app.get_canvas_choice());
+    let canvas = crate::panel::startup::canvas_of(app);
     let Some(selected) = st.current else {
         return;
     };

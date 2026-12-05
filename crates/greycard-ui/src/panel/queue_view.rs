@@ -1138,6 +1138,7 @@ mod tests {
                 seconds: 1.0,
                 note: None,
                 left_out: Vec::new(),
+                proof: Default::default(),
             },
         );
         assert!(!marked(failed), "a failed photo is not marked exported");

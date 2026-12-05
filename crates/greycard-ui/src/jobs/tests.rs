@@ -16,6 +16,7 @@ fn frame(name: &str) -> queue::Frame {
         moved_from: None,
         said: Default::default(),
         position: Default::default(),
+        ours: None,
     }
 }
 

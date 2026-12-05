@@ -1,7 +1,7 @@
 use super::*;
 use crate::FilterState;
 use crate::worker::Outcome;
-use greycard_edit::Sidecar;
+use greycard_edit::{Exported, Sidecar};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -26,6 +26,7 @@ fn landed(source: &std::path::Path, edit: &Edit, path: PathBuf, preset: Option<S
             seconds: 1.0,
             note: None,
             left_out: Vec::new(),
+            proof: Default::default(),
         },
     }
 }
@@ -1187,6 +1188,9 @@ fn launched(
             file: "/out/earlier.jpg".into(),
             preset: None,
             at: 1,
+            fingerprint: None,
+            bytes: None,
+            hash: None,
         },
     );
     kept.save(&raws[0]).unwrap();
@@ -1373,6 +1377,7 @@ fn an_export_of_a_frame_never_opened_keeps_its_iso_seed() {
                     seconds: 1.0,
                     note: None,
                     left_out: Vec::new(),
+                    proof: Default::default(),
                 },
             },
         );
@@ -1429,6 +1434,7 @@ fn a_set_records_a_row_on_each_frame_it_wrote() {
             seconds: 1.0,
             note: None,
             left_out: Vec::new(),
+            proof: Default::default(),
         },
         crate::queue::Done::Failed {
             message: "no".into(),
@@ -1438,6 +1444,7 @@ fn a_set_records_a_row_on_each_frame_it_wrote() {
             seconds: 1.0,
             note: None,
             left_out: Vec::new(),
+            proof: Default::default(),
         },
     ]
     .into_iter()
@@ -2439,6 +2446,7 @@ fn a_flip_back_keeps_a_step_an_export_still_holds() {
                 seconds: 1.0,
                 note: None,
                 left_out: Vec::new(),
+                proof: Default::default(),
             },
         },
     );

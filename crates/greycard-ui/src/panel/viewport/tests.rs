@@ -4937,7 +4937,7 @@ fn the_navigator_keeps_one_height_whatever_the_frame() {
             "the box at 3:2: {held:?}"
         );
         // Inside the section's body: 8 px of padding under it, and
-        // no gap under the section, which meets the next (§822).
+        // no gap under the section, which meets the next (§826).
         assert!(
             held_at.y > section_at.y
                 && (held_at.y + held.height + 8.0 - section_at.y - section.height).abs() < 0.5,

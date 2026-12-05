@@ -64,11 +64,6 @@ msgstr ""
 
 #. The five canvas shades, in Settings and the View menu
 #: crates/greycard-slint/ui/app.slint
-msgid "Black"
-msgstr ""
-
-#. The five canvas shades, in Settings and the View menu
-#: crates/greycard-slint/ui/app.slint
 msgid "Dark grey"
 msgstr ""
 
@@ -1218,6 +1213,10 @@ msgctxt "watermark place"
 msgid "Bottom right"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Black"
+msgstr ""
+
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Export"
@@ -1388,6 +1387,14 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Overwrite"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+msgid "If it exists, more options"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Overwrite if changed"
 msgstr ""
 
 #. Files already there: leave them, export the rest
@@ -3851,9 +3858,7 @@ msgid "Sync settings"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
-msgid ""
-"Retouch is never copied. Camera profiles only apply to the same camera "
-"model. Individual settings leave the rest of their section unchanged."
+msgid "Retouch never copies; camera profiles only to the same camera."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
@@ -4086,12 +4091,12 @@ msgstr ""
 
 #. A thumbnail's tip and badge: making the picture from the edit failed
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "The edit's picture could not be made"
+msgid "Couldn't render the edit"
 msgstr ""
 
 #. A thumbnail's tip and badge: the picture from the edit is on its way
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "The edit's picture is being made"
+msgid "Updating to show the edit..."
 msgstr ""
 
 #. Spoken by a screen reader: a thumbnail's badge
@@ -6995,10 +7000,8 @@ msgstr ""
 
 #. Status line: a Best or Fast fill whose window is past the
 #. remove's largest, made by Patch's model instead.
-#. WORDING PENDING the user's approval.
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid ""
-"developing... {name} is too large for the remove, so Patch is at work on it"
+msgid "developing... {name} is too large for remove, using Patch instead"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -7054,7 +7057,7 @@ msgstr[1] ""
 msgid "{name} skipped (AI removal requires a GPU)"
 msgstr ""
 
-#. WORDING PENDING the user's approval. Why is the log's.
+#. Why is the log's.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} skipped (AI Fill failed: {why})"
 msgstr ""
@@ -7261,8 +7264,8 @@ msgid "Global"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/edit_in.rs crates/greycard-ui/src/rows.rs
-msgid "it was not sent"
-msgid_plural "they were not sent"
+msgid "not sent"
+msgid_plural "not sent"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -7287,11 +7290,11 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/greycard-ui/src/panel/edit_in.rs
-msgid "what {app} writes is not watched: too many raws"
+msgid "{app} output not watched: too many raws"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/edit_in.rs
-msgid "what {app} writes is not watched: too many folders"
+msgid "{app} output not watched: too many folders"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/edit_in.rs

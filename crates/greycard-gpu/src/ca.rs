@@ -1100,7 +1100,7 @@ impl Context {
     }
 
     /// Rows `from..to` of the mosaic into its texture, as
-    /// [`Context::upload_mosaic`] sends the whole of it.
+    /// [`Context::upload_mosaic`] uploads the whole of it.
     pub(crate) fn upload_mosaic_rows(
         &self,
         texture: &wgpu::Texture,

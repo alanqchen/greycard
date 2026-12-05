@@ -17,16 +17,6 @@
 // third (a thread walks a row for the horizontal difference and a
 // column for the vertical), the sixth and the ninth (a workgroup a
 // tile, a thread a column, the rows in order behind a barrier).
-//
-// Two values a pass stored for the next to read are worked by their
-// reader in place of a pass and a plane: the squared disagreement of
-// the two color differences (`weights`) and the diagonal gradients
-// (`chroma_diagonal`). The other such values are still a pass and
-// planes each. Worked inside the passes that read them, they are the
-// same values, but they come to hand in another order than values
-// read from memory do, the order decides how Metal associates and
-// fuses the sums they go into, and the picture moves with it: by up
-// to 1.5e-3 at a sample in six for the gradients of pass 1.
 
 struct Params {
     // The mosaic's size.
@@ -40,8 +30,7 @@ struct Params {
     band_y0: u32,
     // Outputs are clamped to 0..ceiling.
     ceiling: f32,
-    // Nothing these kernels read: the first pass's read a switch here.
-    unused: u32,
+    pad: u32,
     // The color at each parity (row & 1, col & 1), in the order
     // (0,0) (0,1) (1,0) (1,1): 0 red, 1 green, 2 blue.
     colors: vec4<u32>,
@@ -68,10 +57,9 @@ const MARGIN: i32 = 16;
 // The step between tiles, their interior's side.
 const STEP: i32 = TS - 2 * MARGIN;
 const CELLS: u32 = u32(TS * TS);
-// The planes a tile, and the most a binding holds (the host's checked
-// against these by a unit test).
+// Planes per tile and planes per storage binding (validated by unit tests).
 const PLANES: u32 = 24u;
-const PER_BINDING: u32 = 7u;
+const PER_BINDING: u32 = 6u;
 
 const V1: i32 = 160;
 const V2: i32 = 320;
@@ -101,23 +89,20 @@ const GAUSS_GRAD: array<f32, 6> = array<f32, 6>(
 const GAUSS_EVEN: array<f32, 2> = array<f32, 2>(0.13719494, 0.05640253);
 const G_QUINC: array<f32, 4> = array<f32, 4>(0.169917, 0.108947, 0.069855, 0.0287182);
 
-// The planes: a plane's number over `PER_BINDING` is its binding, and
-// the rest its place there. `choose` reads the first binding and the
-// second by name: the cfa and the two differences are in the first,
-// their alternatives in the second. A plane stays in the binding it
-// has: which buffer a pass stores to decides what the compiler reads
-// again after the store, and with that the order of the sums that
-// follow, to a last bit of the picture.
+// Plane indices: `p / PER_BINDING` selects the storage buffer (`s0`..`s3`,
+// 6 planes each) and `p % PER_BINDING` selects the slot within it. `choose`
+// and `output` access `CFA`/`GREEN`/`VCD`/`HCD` directly in `s0`, and `choose`
+// accesses `VCDALT`/`HCDALT` directly in `s1`.
 const CFA: u32 = 0u;
-// Green at red and blue sites; at a green site the cfa is the green.
+// Interpolated green at red/blue sites (green sites read directly from `CFA`).
 const GREEN: u32 = 1u;
 const DELHVSQSUM: u32 = 2u;
 const DIRWTS0: u32 = 3u;
-const DIRWTS1: u32 = 4u;
-const VCD: u32 = 5u;
-const HCD: u32 = 6u;
-const VCDALT: u32 = 7u;
-const HCDALT: u32 = 8u;
+const VCD: u32 = 4u;
+const HCD: u32 = 5u;
+const VCDALT: u32 = 6u;
+const HCDALT: u32 = 7u;
+const DIRWTS1: u32 = 8u;
 const HVWT: u32 = 9u;
 const DGRB0: u32 = 10u;
 const DGRB1: u32 = 11u;
@@ -128,11 +113,11 @@ const DGRB2V: u32 = 15u;
 const DGRBSQ1P: u32 = 16u;
 const DGRBSQ1M: u32 = 17u;
 const RBM: u32 = 18u;
-const RBP: u32 = 21u;
-const PMWT: u32 = 22u;
-const RBINT: u32 = 23u;
-const NYQUIST: u32 = 24u;
-const NYQUIST2: u32 = 25u;
+const RBP: u32 = 19u;
+const PMWT: u32 = 20u;
+const RBINT: u32 = 21u;
+const NYQUIST: u32 = 22u;
+const NYQUIST2: u32 = 23u;
 
 // The tile in hand: its index in the batch, its origin in the picture
 // (margin included), and its extent (shorter at the far edges).
@@ -241,20 +226,15 @@ fn s(o: i32) -> f32 {
     return ld(CFA, i + o);
 }
 
-// Zero at the cell in hand, from the pass that is first to write
-// plane `p`, for a cell it leaves: the reference's scratch is zeroed
-// for each tile and later passes read some such cells, and the buffers
-// hold the batch before's. A pass zeroes every cell it leaves of a
-// plane it writes, read or not: one that wrote only the cells it had
-// a value for (every other cell, for a plane of the red and blue
-// sites) was slower than one writing them all, by 0.02 s of a 102 MP
-// frame for pass 7.
+// Zeroes plane `p` at the current cell when skipped by its first writer pass.
+// Keeping uniform zeroing across skipped cells avoids divergent partial writes
+// on half-populated planes (skipping zeroing slowed pass 7 on M1 Pro).
 fn clear(p: u32) {
     st(p, i, 0.0);
 }
 
-// A value as it is, through a step no compiler can see across (see
-// `vng4.wgsl`): its bits and a zero only the uniform tells.
+// Optimization barrier preserving exact float operation order against fast-math
+// reassociation (`P.size.x >> 31` is always 0 at runtime).
 fn pinned(v: f32) -> f32 {
     return bitcast<f32>(bitcast<u32>(v) ^ (P.size.x >> 31u));
 }
@@ -299,13 +279,10 @@ fn in_box(box: vec4<i32>) -> bool {
     return rr >= box.x && rr < box.y && cc >= box.z && cc < box.w;
 }
 
-// The tile from the picture with reflected margins, zero past its
-// extent, and the Nyquist box emptied. Only the batch's tiles are
-// touched. Nothing else is zeroed here: no pass reads a cell of the
-// green, of the color differences or of the R+B estimate that the
-// walks which first write them leave (each reader's cells are within
-// its writer's, and of its sites), and the green at a green site is
-// read from the cfa.
+// Loads the tile with reflected margins, zeroes out-of-bounds cells, and clears
+// the Nyquist bounding box. Only `CFA` is written here: green sites read their
+// green directly from `CFA`, and every reader of `GREEN`/`DGRB0`/`RBINT` stays
+// within the region written by earlier walk passes.
 @compute @workgroup_size(16, 16)
 fn init(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
@@ -424,9 +401,12 @@ fn differences(@builtin(global_invocation_id) id: vec3<u32>) {
     st(DGINTH, i, min(sq(glha - grha), sq(glar - grar)));
 }
 
-// The bound of pass 3 for one axis: `cd` the chosen difference, `s0v`
-// the cfa at the cell, `n` and `f` the cfa at its two neighbors along
-// the axis.
+fn var3(x: f32, y: f32, z: f32) -> f32 {
+    return 3.0 * (sq(x) + sq(y) + sq(z)) - sq(x + y + z);
+}
+
+// Clamps the chosen color difference `cd_in` in saturated regions along one
+// axis, given the center CFA sample `s0v` and its two axial neighbors `n`, `f`.
 fn bound(cd_in: f32, green: bool, s0v: f32, n: f32, f: f32) -> f32 {
     var cd = cd_in;
     if green {
@@ -459,26 +439,8 @@ fn bound(cd_in: f32, green: bool, s0v: f32, n: f32, f: f32) -> f32 {
     return cd;
 }
 
-// `3 (a² + b² + c²) - (x + y + z)²`, the variance pass 3 compares,
-// with its fused multiplies written out and everything between them
-// pinned. The two variances are nearly equal wherever the picture is
-// smooth, and what is left of each is its rounding: fused another way
-// the comparison goes the other way at about a sample in two thousand,
-// by up to 5e-3. These are the ways Metal fused the walk as it was
-// first written (a cell loading its neighbors each time), found by
-// trying every order against that walk's picture: the squares summed
-// in the order given, which differs between the two variances.
-fn variance(a: f32, b: f32, c: f32, x: f32, y: f32, z: f32) -> f32 {
-    let squares = pinned(fma(c, c, fma(a, a, pinned(b * b))));
-    let sum = pinned(pinned(x + y) + z);
-    return fma(3.0, squares, -pinned(sum * sum));
-}
-
-// One cell of pass 3 along an axis: the difference (`d0`) or its
-// alternative (`a0`), whichever varies less over the cells two before
-// and two after, bound. Every value comes in pinned, so the two
-// variances are each worked from three values as they stand, whatever
-// the walk around them holds in hand.
+// Evaluates one cell of pass 3 along an axis: picks the lower-variance color
+// difference (`d0` vs `a0`) over the +-2 window and applies the saturation bound.
 fn chosen(
     dm: f32,
     d0: f32,
@@ -491,28 +453,22 @@ fn chosen(
     n: f32,
     f: f32,
 ) -> f32 {
-    var cd = pinned(d0);
-    let alt = pinned(a0);
-    let x = pinned(dm);
-    let z = pinned(dp);
-    let cdvar = variance(x, cd, z, x, cd, z);
-    let u = pinned(am);
-    let w = pinned(ap);
-    let altvar = variance(alt, u, w, u, alt, w);
+    var cd = d0;
+    let cdvar = var3(dm, cd, dp);
+    let altvar = var3(am, a0, ap);
     if altvar < cdvar {
-        cd = alt;
+        cd = a0;
     }
-    return bound(cd, green, pinned(s0v), pinned(n), pinned(f));
+    return bound(cd, green, s0v, n, f);
 }
 
-// Pass 3: choose the smoother pair, bound in saturated regions. In the
-// reference's raster order the horizontal difference at a cell reads
-// the one two to its left already rewritten, and the vertical the one
-// two above: a thread walks a row (group x 0) or a column (group x 1)
-// of a tile (group y), `WALKERS` threads a workgroup (group x: twice
-// the group along the rows or columns, and one more for columns). The
-// walk keeps what it has read and written in hand, and goes a block of
-// cells at a time (`walk`).
+// Threads per workgroup for `choose`.
+const WALKERS: u32 = 16u;
+
+// Pass 3: choose the smoother color difference and apply saturation bounds.
+// Each thread walks one row (`(wid.x & 1) == 0`) or column (`(wid.x & 1) == 1`)
+// of tile `wid.y` in blocks of cells, keeping lookahead and recently written
+// values in registers.
 @compute @workgroup_size(WALKERS)
 fn choose(
     @builtin(local_invocation_id) lid: vec3<u32>,
@@ -535,27 +491,13 @@ fn choose(
     }
 }
 
-// The threads of a workgroup of `choose`.
-const WALKERS: u32 = 16u;
-
-// A walk of `n` cells, `step` apart, from the cell in hand: `cd`,
-// `alt` and `cfa` are where that cell is in the difference's plane
-// (in `s0`, as the cfa's), and in the alternative's (in `s1`).
-//
-// A cell reads the difference two back as the walk rewrote it, and
-// everything else as it was, so the walk reads each cell's values once,
-// two cells ahead, and keeps them in hand. `amaze.rs` writes the walk
-// out in blocks of cells (`walk_blocks`): a block's reads together,
-// its cells worked in order from what is in hand, its writes together.
-// A thread waits on memory once a block where it waited once a cell,
-// and that wait was the walk's time; the loop below finishes a walk
-// whose length is not a whole number of blocks.
+// Walks `n` cells spaced by `step` along a row or column. `cd` and `cfa` index
+// into `s0`; `alt` indexes into `s1`. `amaze.rs` injects the unrolled block
+// loop at the `walk_blocks` marker below so each block issues all loads up front,
+// runs the recurrence in registers, and stores results together; the trailing
+// loop handles any remainder cells.
 fn walk(cd: u32, alt: u32, cfa: u32, step: u32, n: i32) {
-    // The first cell's place along the walk is even either way, so the
-    // color alternates from this one's.
     var green = is_green();
-    // The differences two back and one back (as rewritten), here and
-    // one on (as they were); the alternatives and the cfa the same.
     var d_m2 = s0[cd - 2u * step];
     var d_m1 = s0[cd - step];
     var d_0 = s0[cd];
@@ -590,19 +532,17 @@ fn walk(cd: u32, alt: u32, cfa: u32, step: u32, n: i32) {
     }
 }
 
-// The end of pass 3 at the cell `o` from the one in hand: the squared
-// disagreement of the two color differences, as the pass that stored
-// it had it.
+// Squared disagreement between vertical and horizontal color differences at
+// offset `o`, pinned to match the standalone `disagreement` pass.
 fn cddiffsq(o: i32) -> f32 {
     let d = b(VCD, o) - b(HCD, o);
     return pinned(d * d);
 }
 
-// Passes 4 and 5 at red and blue sites: the vertical/horizontal
-// weight, and the Nyquist texture test with the box of the sites it
-// marks. The test reads the squared disagreement around the cell,
-// which is worked here from the two differences, in place of a pass
-// and a plane for it.
+// Passes 4 and 5 fused at red/blue sites: computes the vertical/horizontal
+// weight (`HVWT`) and runs the Nyquist texture test (`NYQUIST` + tile bounding
+// box), computing squared color-difference disagreements on the fly instead of
+// storing an intermediate `CDDIFFSQ` plane.
 @compute @workgroup_size(16, 16)
 fn weights(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
@@ -778,8 +718,7 @@ fn green_at_chroma(
     }
 }
 
-// Pass 6: green curvature inside Nyquist regions. The green beside a
-// red or blue site is a green site's, which is its cfa.
+// Pass 6: green curvature inside Nyquist regions.
 @compute @workgroup_size(16, 16)
 fn curvature(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
@@ -791,6 +730,7 @@ fn curvature(@builtin(global_invocation_id) id: vec3<u32>) {
         return;
     }
     let g0 = b(GREEN, 0);
+    // Cardinal neighbors of a red/blue site are green sites, whose green is in `CFA`.
     st(DGRB2H, i, sq(g0 - 0.5 * (s(-1) + s(1))));
     st(DGRB2V, i, sq(g0 - 0.5 * (s(-V1) + s(V1))));
 }
@@ -814,9 +754,8 @@ fn refine(@builtin(global_invocation_id) id: vec3<u32>) {
     st(GREEN, i, ld(CFA, i) + dgrb0);
 }
 
-// Pass 7: the squared diagonal differences at green sites. Its other
-// half, the diagonal gradients at red and blue sites, is worked by the
-// pass that reads them (`delp`, `delm`).
+// Pass 7: squared diagonal differences at green sites. Red/blue diagonal
+// gradients are computed inline in `chroma_diagonal` (`delp`/`delm`).
 @compute @workgroup_size(16, 16)
 fn diagonals(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
@@ -831,8 +770,7 @@ fn diagonals(@builtin(global_invocation_id) id: vec3<u32>) {
     st(DGRBSQ1M, i, sq(s(0) - s(-M1)) + sq(s(0) - s(M1)));
 }
 
-// The gradient along each diagonal at the red or blue site `o` from
-// the cell in hand.
+// Diagonal gradients at the red/blue site at offset `o`.
 fn delp(o: i32) -> f32 {
     return abs(s(o + P1) - s(o - P1));
 }
@@ -841,17 +779,15 @@ fn delm(o: i32) -> f32 {
     return abs(s(o + M1) - s(o - M1));
 }
 
-// A diagonal's weight: the gradient at the cell and at the two sites
-// on along it, onto the floor in that order.
+// Order-pinned diagonal weight sum matching the memory-loaded accumulation order.
 fn diagonal_wt(here: f32, one: f32, two: f32) -> f32 {
     return pinned(pinned(pinned(EPS + here) + one) + two);
 }
 
-// The two estimates along a diagonal, each weighted by the gradient
-// towards the other: `w1 r1 + w2 r2` over `w1 + w2`, the second
-// product fused onto the first.
+// Weighted blend `(w1 * r1 + w2 * r2) / (w1 + w2)` with plain products,
+// in the reference's order.
 fn across(w1: f32, r1: f32, w2: f32, r2: f32) -> f32 {
-    return fma(w2, r2, pinned(w1 * r1)) / pinned(w1 + w2);
+    return (pinned(w1 * r1) + w2 * r2) / pinned(w1 + w2);
 }
 
 fn diag_est(cr: f32, near: f32, far: f32) -> f32 {
@@ -884,16 +820,7 @@ fn diag_bound(v_in: f32, n: f32, f: f32) -> f32 {
     return v;
 }
 
-// Pass 8: the other chroma at red and blue sites along diagonals. The
-// diagonal gradients it weighs the estimates by are worked here from
-// the cfa, where a pass stored them and this one read them back. The
-// sums they go into are written in the order Metal took them with the
-// gradients read from memory, pinned, and their multiplies fused as it
-// fused them: left to the compiler, values worked here come to hand in
-// another order than values read, and it sums them another way. The
-// squared differences at green sites are still pass 7's to store: the
-// sum over the twelve around a cell (`even`) could not be written out
-// to give the bits it has with them read.
+// Pass 8: the other chroma at red and blue sites along diagonals.
 @compute @workgroup_size(16, 16)
 fn chroma_diagonal(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) {
@@ -1072,8 +999,8 @@ fn chroma_at_green(p: u32, g: f32, temp: f32) -> f32 {
 
 const BORDER: u32 = 3u;
 
-// Where a pixel of the picture is in the ring, or past its end where
-// the pixel is not of the ring.
+// Returns the pixel's index in the host-computed outer border ring, or
+// `0xffffffff` for interior pixels.
 fn ring_at(x: u32, y: u32) -> u32 {
     let w = P.size.x;
     let h = P.size.y;
@@ -1089,10 +1016,8 @@ fn ring_at(x: u32, y: u32) -> u32 {
     return 0xffffffffu;
 }
 
-// The tile's interior into the band: red and blue from green minus the
-// chrominance, weighted over the cardinal neighbors at green sites; on
-// the picture's outer ring, the ring's pixel in place of that. The
-// tiles' interiors are the picture, each pixel once.
+// Writes the tile interior into the output band, substituting the host-computed
+// outer border ring directly for pixels within `BORDER` of the image edge.
 @compute @workgroup_size(16, 16)
 fn output(@builtin(global_invocation_id) id: vec3<u32>) {
     if !enter(id) || !inside(MARGIN) {
@@ -1108,10 +1033,8 @@ fn output(@builtin(global_invocation_id) id: vec3<u32>) {
         band[o + 2u] = ring[k * 3u + 2u];
         return;
     }
-    // The green: a green site's is its cfa. Read here, ahead of the
-    // weights, from whichever plane has it: read after them, it comes
-    // to hand in another order and Metal takes the sums below another
-    // way, a last bit apart at a few samples in a hundred.
+    // Load green ahead of the neighbor weights (from `CFA` at green sites and
+    // `GREEN` at red/blue sites) to preserve floating-point rounding order.
     let green = is_green();
     let g = s0[slot(select(GREEN, CFA, green), i)];
     var r: f32;

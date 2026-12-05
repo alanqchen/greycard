@@ -120,7 +120,7 @@ export global LabelColumn {
 // `window-height` as it changes.
 export global MenuFit {
     in-out property <length> window-height: 800px;
-    /// A row of the window's menus (`PopItem`, §819); a separator
+    /// A row of the window's menus (`PopItem`, §823); a separator
     /// (9 px) is counted as one.
     out property <length> row: 24px;
     /// The names a menu shows beside `others` rows of its own: two
@@ -226,18 +226,18 @@ export global Theme {
     // where `hover` itself (opaque) would hide it. Grid cells only.
     out property <color> hover-veil: now.hover-veil;
     out property <color> pressed: now.pressed;
-    // A section's header (§822): a band two steps above the panel, a
+    // A section's header (§826): a band two steps above the panel, a
     // step lighter again under the pointer, and the fills of the
     // buttons on it, which must show on the lit band too.
     out property <color> head: now.head;
     out property <color> head-hover: now.head-hover;
     out property <color> head-control: now.head-control;
     out property <color> head-control-pressed: now.head-control-pressed;
-    /// An open section's body (§822): half a step over the panel, under
+    /// An open section's body (§826): half a step over the panel, under
     /// its header's band, so the open section reads as one raised
     /// region with no box drawn round it.
     out property <color> section-body: now.section-body;
-    /// The line under every section, open or folded (§822): darker than
+    /// The line under every section, open or folded (§826): darker than
     /// the panel, a groove between the bands, not another edge.
     out property <color> section-divider: now.section-divider;
     out property <color> border: now.border;
@@ -389,9 +389,9 @@ export global Theme {
     /// The room between two of a panel's sections, open or folded:
     /// each section carries it under itself (`Section.gap`), and what
     /// stands over a stack of them leaves the same. None: the sections
-    /// meet, a divider between them (§822).
+    /// meet, a divider between them (§826).
     out property <length> section-gap: 0px;
-    /// A section's header band (§822).
+    /// A section's header band (§826).
     out property <length> section-head: 28px;
     /// The title row over every workspace (§756): the name and the tabs.
     out property <length> title-row: 40px;
@@ -405,7 +405,7 @@ export global Theme {
     out property <length> edge-handle: 14px;
     /// The bar over the strip (§756).
     out property <length> strip-head: 24px;
-    /// The edit panel's foot (§818): a button's row, padded, a rule
+    /// The edit panel's foot (§822): a button's row, padded, a rule
     /// over it.
     out property <length> panel-foot: control-height-sm + 2 * (space-1 + 2px) + 1px;
 

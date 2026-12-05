@@ -22,7 +22,7 @@ tracing.workspace = true
 ureq.workspace = true
 # The window's device, shared with the map: the version Slint's is.
 wgpu.workspace = true
-# The user's own provider keys (§816): kept in the platform's credential
+# The user's own provider keys (§820): kept in the platform's credential
 # store through keyring-core and one store crate a platform, so the
 # build carries only its own; the Linux one speaks D-Bus in Rust, with
 # no libdbus to link. A key in memory is wiped as it is let go.

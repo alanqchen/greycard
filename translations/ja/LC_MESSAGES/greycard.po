@@ -69,11 +69,6 @@ msgstr "ファイル"
 
 #. The five canvas shades, in Settings and the View menu
 #: crates/greycard-slint/ui/app.slint
-msgid "Black"
-msgstr "黒"
-
-#. The five canvas shades, in Settings and the View menu
-#: crates/greycard-slint/ui/app.slint
 msgid "Dark grey"
 msgstr "ダークグレー"
 
@@ -1240,6 +1235,10 @@ msgctxt "watermark place"
 msgid "Bottom right"
 msgstr "右下"
 
+#: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Black"
+msgstr "黒"
+
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Export"
@@ -1414,6 +1413,16 @@ msgstr "連番を付ける"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Overwrite"
+msgstr "上書き"
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+msgid "If it exists, more options"
+msgstr "既存の場合"
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+msgid "Overwrite if changed"
 msgstr "上書き"
 
 #. Files already there: leave them, export the rest
@@ -3984,9 +3993,7 @@ msgstr "設定を同期"
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
 #, fuzzy
-msgid ""
-"Retouch is never copied. Camera profiles only apply to the same camera "
-"model. Individual settings leave the rest of their section unchanged."
+msgid "Retouch never copies; camera profiles only to the same camera."
 msgstr ""
 "切り抜きとレタッチはコピーされません。カメラプロファイルは同じカメラにのみコ"
 "ピーされます。一部の項目だけをコピーすると、そのセクションの残りは各写真の設"
@@ -4243,13 +4250,14 @@ msgstr "カメラのプレビュー"
 #. A thumbnail's tip and badge: making the picture from the edit failed
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 #, fuzzy
-msgid "The edit's picture could not be made"
-msgstr "先頭部分を読み取れませんでした"
+msgid "Couldn't render the edit"
+msgstr "GitHubに接続できませんでした"
 
 #. A thumbnail's tip and badge: the picture from the edit is on its way
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "The edit's picture is being made"
-msgstr ""
+#, fuzzy
+msgid "Updating to show the edit..."
+msgstr "編集には含まれません。"
 
 #. Spoken by a screen reader: a thumbnail's badge
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
@@ -7276,10 +7284,8 @@ msgstr "{first}と{last}"
 
 #. Status line: a Best or Fast fill whose window is past the
 #. remove's largest, made by Patch's model instead.
-#. WORDING PENDING the user's approval.
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid ""
-"developing... {name} is too large for the remove, so Patch is at work on it"
+msgid "developing... {name} is too large for remove, using Patch instead"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -7337,7 +7343,7 @@ msgstr[0] "塗りつぶしモデルを取得するまで、{names}は元のま�
 msgid "{name} skipped (AI removal requires a GPU)"
 msgstr ""
 
-#. WORDING PENDING the user's approval. Why is the log's.
+#. Why is the log's.
 #: crates/greycard-ui/src/panel/deliver.rs
 #, fuzzy
 msgid "{name} skipped (AI Fill failed: {why})"
@@ -7551,8 +7557,8 @@ msgstr "全体"
 
 #: crates/greycard-ui/src/panel/edit_in.rs crates/greycard-ui/src/rows.rs
 #, fuzzy
-msgid "it was not sent"
-msgid_plural "they were not sent"
+msgid "not sent"
+msgid_plural "not sent"
 msgstr[0] " — 未選択"
 
 #: crates/greycard-ui/src/panel/edit_in.rs
@@ -7576,11 +7582,11 @@ msgid_plural "{n} raws sent to {app}; it would not start for the rest"
 msgstr[0] ""
 
 #: crates/greycard-ui/src/panel/edit_in.rs
-msgid "what {app} writes is not watched: too many raws"
+msgid "{app} output not watched: too many raws"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/edit_in.rs
-msgid "what {app} writes is not watched: too many folders"
+msgid "{app} output not watched: too many folders"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/edit_in.rs
@@ -10957,21 +10963,6 @@ msgstr "確認中..."
 msgid "Opened release page in your browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
 
-#, fuzzy
-#~ msgid "The map's tiles could not be loaded"
-#~ msgstr "先頭部分を読み取れませんでした"
-
-#, fuzzy
-#~ msgid "The key could not be forgotten: {why}"
-#~ msgstr "。キューを書き込めませんでした：{e}"
-
-#~ msgid "Sync {n} photo to this one..."
-#~ msgid_plural "Sync {n} photos to this one..."
-#~ msgstr[0] "{n}枚をこの写真と同期..."
-
-#~ msgid "Sync"
-#~ msgstr "同期"
-
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "書き出し待ちのため、書き出される状態で表示しています。編集はそのフォルダー"
@@ -11327,6 +11318,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid_plural "Sync {n} frames to this one..."
 #~ msgstr[0] "{n}枚をこの写真と同期..."
 
+#~ msgid "Sync"
+#~ msgstr "同期"
+
 #~ msgid "Selection"
 #~ msgstr "選択"
 
@@ -11415,15 +11409,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "Once a day; sends only the version number."
 #~ msgstr "1日1回。送信するのはバージョン番号のみです。"
-
-#, fuzzy
-#~ msgid ""
-#~ "Retouch never copies; camera profiles only to the same camera. A part "
-#~ "copied alone leaves the rest of its section as each frame has it."
-#~ msgstr ""
-#~ "切り抜きとレタッチはコピーされません。カメラプロファイルは同じカメラにのみ"
-#~ "コピーされます。一部の項目だけをコピーすると、そのセクションの残りは各写真"
-#~ "の設定のままになります。"
 
 #~ msgid "Set this frame to"
 #~ msgstr "この写真を次の日時に設定"
@@ -12876,23 +12861,22 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #, fuzzy
-#~ msgid "Treat companion JPEGs as separate photos"
-#~ msgstr "RAWと並ぶJPEGを別の写真として扱う"
+#~ msgid ""
+#~ "Retouch is never copied. Camera profiles only apply to the same camera "
+#~ "model. Individual settings leave the rest of their section unchanged."
+#~ msgstr ""
+#~ "切り抜きとレタッチはコピーされません。カメラプロファイルは同じカメラにのみ"
+#~ "コピーされます。一部の項目だけをコピーすると、そのセクションの残りは各写真"
+#~ "の設定のままになります。"
 
 #, fuzzy
-#~ msgid "{n} cached thumbnail ({mb} MB of {cap} MB)."
-#~ msgid_plural "{n} cached thumbnails ({mb} MB of {cap} MB)."
-#~ msgstr[0] "サムネイル{n}枚を保存中、{cap} MB中{mb} MB。"
+#~ msgid "it was not sent"
+#~ msgid_plural "they were not sent"
+#~ msgstr[0] " — 未選択"
 
 #, fuzzy
-#~ msgid "{thumbs} {n} cached preview remaining ({mb} MB)."
-#~ msgid_plural "{thumbs} {n} cached previews remaining ({mb} MB)."
-#~ msgstr[0] "{thumbs}以前のプレビュー{n}枚、{mb} MB。"
-
-#, fuzzy
-#~ msgid "{thumbs} {n} local preview ({mb} MB of {cap} MB)."
-#~ msgid_plural "{thumbs} {n} local previews ({mb} MB of {cap} MB)."
-#~ msgstr[0] "{thumbs}ローカルのプレビュー{n}枚、{cap} MB中{mb} MB。"
+#~ msgid "The edit's picture could not be made"
+#~ msgstr "先頭部分を読み取れませんでした"
 
 #~ msgid "INTERFACE"
 #~ msgstr "外観"
@@ -12929,6 +12913,46 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "learned: not on X-Trans yet"
 #~ msgstr "学習型：X-Transにはまだ非対応"
+
+#, fuzzy
+#~ msgid "The map's tiles could not be loaded"
+#~ msgstr "先頭部分を読み取れませんでした"
+
+#, fuzzy
+#~ msgid "The key could not be forgotten: {why}"
+#~ msgstr "。キューを書き込めませんでした：{e}"
+
+#~ msgid "Sync {n} photo to this one..."
+#~ msgid_plural "Sync {n} photos to this one..."
+#~ msgstr[0] "{n}枚をこの写真と同期..."
+
+#, fuzzy
+#~ msgid ""
+#~ "Retouch never copies; camera profiles only to the same camera. A part "
+#~ "copied alone leaves the rest of its section as each frame has it."
+#~ msgstr ""
+#~ "切り抜きとレタッチはコピーされません。カメラプロファイルは同じカメラにのみ"
+#~ "コピーされます。一部の項目だけをコピーすると、そのセクションの残りは各写真"
+#~ "の設定のままになります。"
+
+#, fuzzy
+#~ msgid "Treat companion JPEGs as separate photos"
+#~ msgstr "RAWと並ぶJPEGを別の写真として扱う"
+
+#, fuzzy
+#~ msgid "{n} cached thumbnail ({mb} MB of {cap} MB)."
+#~ msgid_plural "{n} cached thumbnails ({mb} MB of {cap} MB)."
+#~ msgstr[0] "サムネイル{n}枚を保存中、{cap} MB中{mb} MB。"
+
+#, fuzzy
+#~ msgid "{thumbs} {n} cached preview remaining ({mb} MB)."
+#~ msgid_plural "{thumbs} {n} cached previews remaining ({mb} MB)."
+#~ msgstr[0] "{thumbs}以前のプレビュー{n}枚、{mb} MB。"
+
+#, fuzzy
+#~ msgid "{thumbs} {n} local preview ({mb} MB of {cap} MB)."
+#~ msgid_plural "{thumbs} {n} local previews ({mb} MB of {cap} MB)."
+#~ msgstr[0] "{thumbs}ローカルのプレビュー{n}枚、{cap} MB中{mb} MB。"
 
 #, fuzzy
 #~ msgid "Add to collection or take out"

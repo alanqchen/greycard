@@ -425,6 +425,7 @@ fn an_export_from_a_version_is_named_for_it() {
         time_shift: 0,
         said: Default::default(),
         seed_blend: false,
+        ours: None,
         out: named[1].0.clone(),
         moved_from: None,
         position: Default::default(),
@@ -753,6 +754,7 @@ fn an_export_of_a_version_marks_its_cell_alone() {
                 seconds: 1.0,
                 note: None,
                 left_out: Vec::new(),
+                proof: Default::default(),
             },
         },
     );
