@@ -85,12 +85,6 @@ export component PanelHead inherits VerticalLayout {
     in-out property <bool> warn-shadows;
     in-out property <bool> warn-highlights;
     callback warn-changed();
-    /// How many frames are selected, the one on screen among them:
-    /// over one, the Sync button, Ctrl+Shift+S's sheet.
-    in property <int> set-count;
-    callback sync-asked();
-    /// A middle click on the Sync button: the sync at once.
-    callback sync-now-asked();
 
 
     // Flush to the panel's edges and top with no surrounding margin.
@@ -98,23 +92,6 @@ export component PanelHead inherits VerticalLayout {
     padding-right: 0px;
     padding-top: 0px;
     spacing: Theme.space-2;
-    // A batch edit, where a hand from Lightroom looks for it: with
-    // frames chosen beside this one, the sheet that lays this one's
-    // settings over them, which Ctrl+Shift+S and the frame menu open
-    // too, and whose words these are.
-    if root.set-count > 1: HorizontalLayout {
-        padding-left: Theme.space-1;
-        padding-right: Theme.space-1;
-            sync-button := PanelButton {
-            text: @tr("Sync {n} photo to this one..." | "Sync {n} photos to this one..." % (root.set-count - 1));
-            icon: @image-url("../icons/layers.svg");
-            accessible-role: button;
-            accessible-label: @tr("Sync");
-            accessible-action-default => { root.sync-asked(); }
-            clicked => { root.sync-asked(); }
-            middle-clicked => { root.sync-now-asked(); }
-        }
-    }
     // The scopes read the develop; in culling
     // there is none, and they are not shown.
     if !root.culling: VerticalLayout {
@@ -346,13 +323,15 @@ export component PanelHead inherits VerticalLayout {
     if !root.culling && (root.shot-exposure != "" || root.file-name != ""): HorizontalLayout {
         padding-left: Theme.space-1;
         padding-right: Theme.space-1;
-        padding-bottom: Theme.space-2;
+        // The section gap to the first section, whose scroll pads its
+        // top by `space-1`.
+        padding-bottom: Theme.section-gap - Theme.space-1;
         info-card := Rectangle {
             property <bool> file-hover: false;
             height: card-col.preferred-height;
             background: card-ta.has-hover || self.file-hover ? Theme.raised : Theme.base;
             animate background { duration: Theme.quick; }
-            border-radius: Theme.radius-md;
+            border-radius: Theme.radius-sm;
             card-ta := TouchArea {
                 mouse-cursor: MouseCursor.pointer;
                 clicked => {

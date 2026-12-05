@@ -3058,6 +3058,27 @@ msgstr ""
 msgid "Use unique names"
 msgstr "nie ma w {name}"
 
+#. Presets + menu: open the sync sheet for the current selection
+#: crates/greycard-slint/ui/panel/panel-foot.slint
+msgid "Sync..."
+msgstr "Synchronizuj..."
+
+#: crates/greycard-slint/ui/panel/panel-foot.slint
+#, fuzzy
+msgid "Sync this photo's settings onto {n} other photo"
+msgid_plural "Sync this photo's settings onto {n} other photos"
+msgstr[0] "Ułóż zaznaczone zdjęcia w stos"
+msgstr[1] "Ułóż zaznaczone zdjęcia w stos"
+msgstr[2] "Ułóż zaznaczone zdjęcia w stos"
+
+#: crates/greycard-slint/ui/panel/panel-foot.slint
+#, fuzzy
+msgid "Reset {n} photo to the Original"
+msgid_plural "Reset {n} photos to the Original"
+msgstr[0] "Przywróć oryginał"
+msgstr[1] "Przywróć oryginał"
+msgstr[2] "Przywróć oryginał"
+
 #: crates/greycard-slint/ui/panel/preset-sheet.slint
 msgid "Save preset"
 msgstr "Zapisz preset"
@@ -3106,11 +3127,6 @@ msgstr "Importuj presety"
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Save current settings as preset..."
 msgstr ""
-
-#. Presets + menu: open the sync sheet for the current selection
-#: crates/greycard-slint/ui/panel/presets.slint
-msgid "Sync..."
-msgstr "Synchronizuj..."
 
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "PRESETS"
@@ -3276,17 +3292,6 @@ msgstr "Usuń z biblioteki"
 #: crates/greycard-slint/ui/panel/roots.slint
 msgid "All roots"
 msgstr "Wszystkie foldery główne"
-
-#: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Sync {n} photo to this one..."
-msgid_plural "Sync {n} photos to this one..."
-msgstr[0] "Synchronizuj {n} zdjęcie z tym..."
-msgstr[1] "Synchronizuj {n} zdjęcia z tym..."
-msgstr[2] "Synchronizuj {n} zdjęć z tym..."
-
-#: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Sync"
-msgstr "Synchronizuj"
 
 #. paints the shadows' clipping over the picture
 #: crates/greycard-slint/ui/panel/scopes.slint
@@ -11315,6 +11320,15 @@ msgstr "Sprawdzanie..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "strona wydania jest otwarta w przeglądarce: {url}"
+
+#~ msgid "Sync {n} photo to this one..."
+#~ msgid_plural "Sync {n} photos to this one..."
+#~ msgstr[0] "Synchronizuj {n} zdjęcie z tym..."
+#~ msgstr[1] "Synchronizuj {n} zdjęcia z tym..."
+#~ msgstr[2] "Synchronizuj {n} zdjęć z tym..."
+
+#~ msgid "Sync"
+#~ msgstr "Synchronizuj"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

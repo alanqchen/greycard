@@ -2,9 +2,10 @@
 // with the filter, and the cells riding on one scrolled offset, under
 // a row of tiles for the folders in the folder open.
 
+import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme, MenuFit } from "../theme.slint";
 import { Thumb, ThumbCell, FilterChip, FacetRow, FolderTile, SortMenu, GridHead, GridPlace, CollectionChoice } from "../structs.slint";
-import { ButtonKeys, CellFit, CellFlag, CellStars, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, KindPill, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
+import { ButtonKeys, CellFit, CellFlag, CellStars, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, KindPill, MarkFit, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
 import { FilterBar, FilterRoom, FilterTab, SortButton } from "filter.slint";
 import { FilterPresets } from "../widgets/filter-presets.slint";
 import { FilterState } from "../stores/filters.slint";
@@ -287,7 +288,7 @@ export component GridSheet inherits Rectangle {
     function open-tile-menu(i: int, x: length, y: length) {
         root.focus-keys();
         root.menu-tile = i;
-        tile-menu.show({ x: x - tile-menu.absolute-position.x, y: y - tile-menu.absolute-position.y });
+        tile-menu.open(x - tile-menu.absolute-position.x, y - tile-menu.absolute-position.y);
     }
     callback grid-wheel(length, bool);
     callback grid-relay();
@@ -614,29 +615,24 @@ export component GridSheet inherits Rectangle {
                         clicked => {
                             root.focus-keys();
                             if (root.archive-choices.length > 1) {
-                                archive-menu.show({ x: 0, y: self.height });
+                                archive-menu.open(0, self.height);
                             } else {
                                 root.archive-pressed(0);
                             }
                         }
-                        archive-menu := ContextMenuArea {
-                            width: 0px;
-                            height: 0px;
-                            enabled: false;
-                            Menu {
+                        archive-menu := PopMenu {
                                 // Past what the window holds, as the
                                 // frame menu's archives are: the last
                                 // row is All archives..., the whole
                                 // list as a sheet.
-                                for i in root.archive-cut ? MenuFit.rows(1) : root.archive-choices.length: MenuItem {
-                                    title: root.archive-choices[i];
+                                for i in root.archive-cut ? MenuFit.rows(1) : root.archive-choices.length: PopItem {
+                                    text: root.archive-choices[i];
                                     activated => { root.archive-pressed(i); }
                                 }
-                                if root.archive-cut: MenuItem {
-                                    title: @tr("All archives...");
+                                if root.archive-cut: PopItem {
+                                    text: @tr("All archives...");
                                     activated => { root.archive-all(); }
                                 }
-                            }
                         }
                     }
                     // What CULLING offers for the folder's rejects, which
@@ -652,26 +648,22 @@ export component GridSheet inherits Rectangle {
                         icon: @image-url("../icons/ban.svg");
                         clicked => {
                             root.focus-keys();
-                            rejects-menu.show({ x: 0, y: self.height });
+                            rejects-menu.open(0, self.height);
                         }
-                        rejects-menu := ContextMenuArea {
-                            width: 0px;
-                            height: 0px;
-                            enabled: false;
-                            Menu {
-                                MenuItem {
-                                    title: root.reject-count == 0 ? @tr("No rejects to move")
+                        rejects-menu := PopMenu {
+                                PopItem {
+                                    text: root.reject-count == 0 ? @tr("No rejects to move")
                                         : @tr("Move {n} reject..." | "Move {n} rejects..." % root.reject-count);
                                     enabled: root.reject-count > 0;
                                     activated => { root.rejects-asked(); }
                                 }
-                                if root.back-count > 0: MenuItem {
-                                    title: root.back-count > 1
+                                if root.back-count > 0: PopItem {
+                                    text: root.back-count > 1
                                         ? @tr("Move {n} photo back to {}" | "Move {n} photos back to {}" % root.back-count, root.back-to)
                                         : @tr("Move back to {}", root.back-to);
                                     activated => { root.move-back(); root.menu-done(); }
                                 }
-                                MenuSeparator { }
+                                PopLine { }
                                 // These two, and Move rejects above,
                                 // open a sheet that takes the
                                 // focus itself, so no `menu-done`: its
@@ -680,24 +672,23 @@ export component GridSheet inherits Rectangle {
                                 // and Return on the sheet would answer
                                 // nothing. The timer is for a pick from
                                 // a sub-menu, and this menu has none.
-                                MenuItem {
-                                    title: @tr("Delete rejects folder...");
+                                PopItem {
+                                    text: @tr("Delete rejects folder...");
                                     enabled: !root.queue-view;
                                     activated => { root.delete-asked("rejects"); }
                                 }
-                                if root.archive-rejects-choices.length > 0: MenuSeparator { }
+                                if root.archive-rejects-choices.length > 0: PopLine { }
                                 // Beside the menu's five rows above; past
                                 // them, as the archive button's are,
                                 // All archives... last.
-                                for i in root.rejects-cut ? MenuFit.rows(6) : root.archive-rejects-choices.length: MenuItem {
-                                    title: root.archive-rejects-choices[i];
+                                for i in root.rejects-cut ? MenuFit.rows(6) : root.archive-rejects-choices.length: PopItem {
+                                    text: root.archive-rejects-choices[i];
                                     activated => { root.archive-rejects-asked(i); }
                                 }
-                                if root.rejects-cut: MenuItem {
-                                    title: @tr("All archives...");
+                                if root.rejects-cut: PopItem {
+                                    text: @tr("All archives...");
                                     activated => { root.archive-rejects-all(rejects-button.words); }
                                 }
-                            }
                         }
                     }
                     lightbox-button := PanelButton {
@@ -1119,7 +1110,7 @@ export component GridSheet inherits Rectangle {
                         unmade: t.unmade;
                         shows: t.shows;
                         located: t.located;
-                        glyph: min(cell.rail-glyph, 11px);
+                        glyph: MarkFit.glyph(root.grid-cell);
                     }
                     // Under the pointer, what the marks say of the
                     // picture: the cell's press reads the pointer, so
@@ -1146,7 +1137,7 @@ export component GridSheet inherits Rectangle {
                         x: cell.pic-x + 3px;
                         y: cell.pic-y + 3px;
                         name: t.version;
-                        glyph: 9px;
+                        glyph: MarkFit.glyph(root.grid-cell);
                         most: max(0px, cell.shown-w - 6px - (g-marks.visible ? g-marks.width + 4px : 0px));
                     }
                     // In the lightbox when asked, on-photo badges on its
@@ -1419,16 +1410,11 @@ export component GridSheet inherits Rectangle {
             // One menu for the tiles, placed where the right-click was,
             // as the frame menu is one for the window. Zero-sized and
             // never enabled itself, so it takes no click of its own.
-            tile-menu := ContextMenuArea {
-                width: 0px;
-                height: 0px;
-                enabled: false;
-                Menu {
-                    MenuItem {
-                        title: @tr("Reveal in file manager");
+            tile-menu := PopMenu {
+                    PopItem {
+                        text: @tr("Reveal in file manager");
                         activated => { root.tile-reveal(root.menu-tile); root.menu-done(); }
                     }
-                }
             }
             if root.loading-shown: LoadingCard {
                 width: 280px;

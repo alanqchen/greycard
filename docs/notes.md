@@ -843,3 +843,6 @@ in its section; the roadmap and the changelog only point at it.
 - [§810. The Settings sheet tidied](notes/810-the-settings-sheet-tidied.md) (2026-12-04)
 - [§799. The Map workspace, as built](notes/799-the-map-workspace-as-built.md) (2026-12-03)
 - [§800. The strip bar sets marks and pills the filter](notes/800-the-strip-bar-sets-marks-and-pills-the-filter.md) (2026-12-03)
+- [§811. Sync and Reset at the panel's foot](notes/811-sync-and-reset-at-the-panels-foot.md) (2026-12-04)
+- [§812. Menus drawn in the window](notes/812-menus-drawn-in-the-window.md) (2026-12-04)
+- [§813. Thumbnail marks sized by the picture](notes/813-thumbnail-marks-sized-by-the-picture.md) (2026-12-04)

@@ -653,10 +653,10 @@ mod tests {
     fn the_button_is_beside_sky_and_its_menu_is_what_was_found() {
         let slint = greycard_slint::MASK_SLINT;
         let menu = slint
-            .split("float-landscape-menu := ContextMenuArea {")
+            .split("float-landscape-menu := PopMenu {")
             .nth(1)
             .expect("the landscape menu");
-        assert!(menu.contains("for offer[i] in root.landscape-offers: MenuItem"));
+        assert!(menu.contains("for offer[i] in root.landscape-offers: PopItem"));
         assert!(menu.contains("root.add-landscape(root.landscape-kinds[i])"));
         assert!(slint.contains("text: @tr(\"Landscape\");"));
         assert!(slint.contains("mountain.svg"));

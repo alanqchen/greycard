@@ -217,6 +217,7 @@ mod tests {
     use super::*;
     use crate::panel::edit::read_edit;
     use crate::testing::{folder, state_for, window};
+    use slint::ComponentHandle;
 
     fn history_rows(app: &App) -> Vec<String> {
         let rows = app.get_history_rows();
@@ -374,5 +375,22 @@ mod tests {
         app.invoke_undo();
         assert_eq!(app.get_exposure(), 0.5);
         crate::testing::remove_dir_retry(&dir);
+    }
+
+    /// The panel's foot resets as the frame menu does: the open photo
+    /// back to the Original, the panel with it.
+    #[test]
+    fn the_panels_reset_button_resets_the_open_photo() {
+        let app = window(3);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        let (state, _worker) = state_for(&app, folder(3));
+        state.borrow_mut().sidecars[1].record(exposed(0.5));
+        app.invoke_select(1);
+        assert_eq!(app.get_exposure(), 0.5);
+        let (at, size) = crate::testing::by_id(&app, "PanelFoot::reset-button");
+        crate::testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+        assert_eq!(*state.borrow().sidecars[1].current(), Edit::default());
+        assert_eq!(app.get_exposure(), 0.0);
     }
 }

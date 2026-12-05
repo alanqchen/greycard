@@ -1345,13 +1345,20 @@ pub(crate) mod tests {
             menu.dedup();
             assert_eq!(menu.len(), PARTS.len());
             assert_eq!(menu[0], "Whole person");
-            let first = section.split("Menu {").last().unwrap();
-            let (top, rest) = first.split_once("MenuSeparator").unwrap();
-            assert_eq!(top.matches("MenuItem").count(), 1, "{label}: {top}");
+            // The People rows: the picker's submenu, or the popup's
+            // menu itself.
+            let first = if section.contains("PopSub {") {
+                section.split("PopSub {").last()
+            } else {
+                section.split("PopMenu {").last()
+            }
+            .unwrap();
+            let (top, rest) = first.split_once("PopLine").unwrap();
+            assert_eq!(top.matches("PopItem").count(), 1, "{label}: {top}");
             assert!(top.contains("part-picked(\"Whole person\""));
-            let group = rest.split("MenuItem").nth(1).unwrap();
+            let group = rest.split("PopItem").nth(1).unwrap();
             assert!(
-                group.contains("title: @tr(\"Face\"); enabled: false"),
+                group.contains("text: @tr(\"Face\"); enabled: false"),
                 "{label}: {group}"
             );
         }

@@ -3005,6 +3005,23 @@ msgstr ""
 msgid "Use unique names"
 msgstr "不在 {name} 中"
 
+#. Presets + menu: open the sync sheet for the current selection
+#: crates/greycard-slint/ui/panel/panel-foot.slint
+msgid "Sync..."
+msgstr "同步..."
+
+#: crates/greycard-slint/ui/panel/panel-foot.slint
+#, fuzzy
+msgid "Sync this photo's settings onto {n} other photo"
+msgid_plural "Sync this photo's settings onto {n} other photos"
+msgstr[0] "堆叠所选照片"
+
+#: crates/greycard-slint/ui/panel/panel-foot.slint
+#, fuzzy
+msgid "Reset {n} photo to the Original"
+msgid_plural "Reset {n} photos to the Original"
+msgstr[0] "复位到原始状态"
+
 #: crates/greycard-slint/ui/panel/preset-sheet.slint
 msgid "Save preset"
 msgstr "保存预设"
@@ -3053,11 +3070,6 @@ msgstr "导入预设"
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Save current settings as preset..."
 msgstr ""
-
-#. Presets + menu: open the sync sheet for the current selection
-#: crates/greycard-slint/ui/panel/presets.slint
-msgid "Sync..."
-msgstr "同步..."
 
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "PRESETS"
@@ -3219,15 +3231,6 @@ msgstr "从图库中移去"
 #: crates/greycard-slint/ui/panel/roots.slint
 msgid "All roots"
 msgstr "所有根文件夹"
-
-#: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Sync {n} photo to this one..."
-msgid_plural "Sync {n} photos to this one..."
-msgstr[0] "将 {n} 张照片同步到此照片..."
-
-#: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Sync"
-msgstr "同步"
 
 #. paints the shadows' clipping over the picture
 #: crates/greycard-slint/ui/panel/scopes.slint
@@ -10577,6 +10580,13 @@ msgstr "正在检查..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "已在浏览器中打开发布页面：{url}"
+
+#~ msgid "Sync {n} photo to this one..."
+#~ msgid_plural "Sync {n} photos to this one..."
+#~ msgstr[0] "将 {n} 张照片同步到此照片..."
+
+#~ msgid "Sync"
+#~ msgstr "同步"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr "已排入导出队列，按导出的样子显示。请到它所在的文件夹中编辑。"

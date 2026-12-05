@@ -2,6 +2,7 @@
 // marks of the photos selected in the middle (§800), and the filter and
 // the button that shuts the filmstrip on the right.
 
+import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme, MenuFit, Motion } from "../theme.slint";
 import { CollectionChip, FilterChip, RecentFolder } from "../structs.slint";
 import { IconButton } from "../kit/mod.slint";
@@ -62,12 +63,12 @@ export component StripBar inherits Rectangle {
             accessible-role: button;
             // The strip's bar: what the strip and the grid show
             accessible-label: @tr("Source: {}", root.open-folder-name);
-            accessible-action-default => { strip-source-menu.show({ x: 0, y: self.height }); }
+            accessible-action-default => { strip-source-menu.open(0, self.height); }
             min-width: source-words.preferred-width + 16px;
             horizontal-stretch: 0;
             source-touch := TouchArea {
                 mouse-cursor: pointer;
-                clicked => { strip-source-menu.show({ x: 0, y: parent.height }); }
+                clicked => { strip-source-menu.open(0, parent.height); }
             }
             HorizontalLayout {
                 spacing: Theme.space-1;
@@ -87,39 +88,36 @@ export component StripBar inherits Rectangle {
                     colorize: source-touch.has-hover ? Theme.text : Theme.text-muted;
                 }
             }
-            strip-source-menu := ContextMenuArea {
+            strip-source-menu := PopMenu {
                 x: 0;
                 y: parent.height;
                 width: 0px;
                 height: 0px;
-                enabled: false;
-                Menu {
-                    MenuItem {
+                    PopItem {
                         // The strip's source menu: every root's frames
-                        title: @tr("All photographs");
+                        text: @tr("All photographs");
                         activated => { root.library-root-picked(""); root.menu-done(); }
                     }
-                    if root.collections.length > 0: MenuSeparator { }
-                    for c in root.collections: MenuItem {
-                        title: c.name;
+                    if root.collections.length > 0: PopLine { }
+                    for c in root.collections: PopItem {
+                        text: c.name;
                         activated => { root.collection-picked(c.id); root.menu-done(); }
                     }
-                    if root.recent-folders.length > 0: MenuSeparator { }
+                    if root.recent-folders.length > 0: PopLine { }
                     // As many as the window holds beside the menu's own rows:
                     // a menu past the device's texture limit is never drawn.
                     for i in min(root.recent-folders.length,
                             MenuFit.rows(3 + min(root.collections.length, 1)
-                                + root.collections.length)): MenuItem {
-                        title: root.recent-folders[i].title;
+                                + root.collections.length)): PopItem {
+                        text: root.recent-folders[i].title;
                         checked: root.recent-folders[i].open;
                         activated => { root.recent-chosen(root.recent-folders[i].path); root.menu-done(); }
                     }
-                    if root.recent-folders.length > 0: MenuItem {
+                    if root.recent-folders.length > 0: PopItem {
                         // The strip's source menu
-                        title: @tr("Clear recent folders");
+                        text: @tr("Clear recent folders");
                         activated => { root.recent-cleared(); root.menu-done(); }
                     }
-                }
             }
         }
         summary := Text {
