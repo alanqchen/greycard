@@ -1383,13 +1383,17 @@ export component SettingsSheet inherits Rectangle {
                                     choice-row := HorizontalLayout {
                                         padding: Theme.space-3;
                                         spacing: Theme.space-2;
-                                        Rectangle {
-                                            width: 14px;
-                                            height: 14px;
-                                            y: Theme.space-1;
-                                            border-radius: 7px;
-                                            border-width: choice.on ? 4px : 2px;
-                                            border-color: choice.on ? Theme.accent : Theme.border-strong;
+                                        // The dot at the top, as far in from the
+                                        // box's head as from its side.
+                                        VerticalLayout {
+                                            alignment: start;
+                                            Rectangle {
+                                                width: 14px;
+                                                height: 14px;
+                                                border-radius: 7px;
+                                                border-width: choice.on ? 4px : 2px;
+                                                border-color: choice.on ? Theme.accent : Theme.border-strong;
+                                            }
                                         }
                                         VerticalLayout {
                                             horizontal-stretch: 1;
@@ -1419,17 +1423,19 @@ export component SettingsSheet inherits Rectangle {
                                                 }
                                             }
                                         }
-                                        if c.tag != "": Rectangle {
-                                            y: Theme.space-1;
-                                            height: tag-words.preferred-height + 2px;
-                                            width: tag-words.preferred-width + 2 * Theme.space-2;
-                                            border-radius: self.height / 2;
-                                            border-width: 1px;
-                                            border-color: c.tag-tone == "ok" ? #3c5a43 : c.tag-tone == "bad" ? #6a3a35 : Theme.border-strong;
-                                            tag-words := Text {
-                                                text: c.tag;
-                                                font-size: Theme.font-xs;
-                                                color: c.tag-tone == "ok" ? #8fd19e : c.tag-tone == "bad" ? #f07a6e : Theme.text-secondary;
+                                        if c.tag != "": VerticalLayout {
+                                            alignment: start;
+                                            Rectangle {
+                                                height: tag-words.preferred-height + 2px;
+                                                width: tag-words.preferred-width + 2 * Theme.space-2;
+                                                border-radius: self.height / 2;
+                                                border-width: 1px;
+                                                border-color: c.tag-tone == "ok" ? #3c5a43 : c.tag-tone == "bad" ? #6a3a35 : Theme.border-strong;
+                                                tag-words := Text {
+                                                    text: c.tag;
+                                                    font-size: Theme.font-xs;
+                                                    color: c.tag-tone == "ok" ? #8fd19e : c.tag-tone == "bad" ? #f07a6e : Theme.text-secondary;
+                                                }
                                             }
                                         }
                                     }
