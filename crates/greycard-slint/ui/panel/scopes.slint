@@ -324,8 +324,8 @@ export component PanelHead inherits VerticalLayout {
         padding-left: Theme.space-1;
         padding-right: Theme.space-1;
         // The section gap to the first section, whose scroll pads its
-        // top by `space-1`.
-        padding-bottom: Theme.section-gap - Theme.space-1;
+        // top by `space-1`: that padding alone, the sections meeting.
+        padding-bottom: max(0px, Theme.section-gap - Theme.space-1);
         info-card := Rectangle {
             property <bool> file-hover: false;
             height: card-col.preferred-height;

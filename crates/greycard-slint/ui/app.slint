@@ -6578,11 +6578,10 @@ export component App inherits Window {
             content-width: self.visible-width;
             // It scrolls as a whole only once its sections pass its
             // height, so its bar reserves no room: its presses take the
-            // margin and a box's border and side padding, past which a
-            // list's own bar and a row's count lie (the margin's are the
-            // resize edge's), and its track and thumb keep to the box's
-            // 6 px side padding, clear of the box's border, at every
-            // size of bar.
+            // margin and a section's side padding, past which a list's
+            // own bar and a row's count lie (the margin's are the resize
+            // edge's), and its track and thumb keep to the section's
+            // 6 px side padding at every size of bar.
             band-width: Theme.space-1 + Theme.space-2 - 1px;
             bar-track-inset: Theme.space-1 + 1px;
             bar-thumb-inset: Theme.space-1 + 1px;
