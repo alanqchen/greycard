@@ -1360,7 +1360,7 @@ export component SettingsSheet inherits Rectangle {
                             }
                             VerticalLayout {
                                 spacing: Theme.space-2;
-                                accessible-role: list;
+                                accessible-role: radio-group;
                                 // Settings › Map: the list of tile choices, to a screen reader
                                 accessible-label: @tr("Map tiles");
                                 for c in MapSettings.choices: choice := Rectangle {
@@ -1371,6 +1371,7 @@ export component SettingsSheet inherits Rectangle {
                                     border-color: self.on ? Theme.accent : choice-touch.has-hover ? Theme.border-strong : Theme.border;
                                     background: Theme.base;
                                     accessible-role: radio-button;
+                                    accessible-checkable: true;
                                     accessible-checked: self.on;
                                     accessible-label: c.name;
                                     accessible-description: c.about;
@@ -1395,13 +1396,16 @@ export component SettingsSheet inherits Rectangle {
                                         VerticalLayout {
                                             horizontal-stretch: 1;
                                             spacing: 2px;
+                                            // Said as the choice's name and description.
                                             Text {
+                                                accessible-role: none;
                                                 text: c.name;
                                                 font-size: Theme.font-sm;
                                                 font-weight: 500;
                                                 color: Theme.text;
                                             }
                                             Text {
+                                                accessible-role: none;
                                                 text: c.about;
                                                 font-size: Theme.font-xs;
                                                 color: Theme.text-secondary;
