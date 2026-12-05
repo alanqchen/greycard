@@ -131,6 +131,8 @@ struct Live {
     chip: consent::Act,
     /// Why the chosen provider's maps aren't showing, when it's known.
     trouble: Option<consent::Trouble>,
+    /// The provider is being asked why its tiles fail.
+    probing: bool,
     /// The pins last given the map, hashed, so an unchanged list is not
     /// sent again.
     pins_hash: Option<u64>,
@@ -178,6 +180,7 @@ thread_local! {
         refused: std::collections::HashSet::new(),
         chip: consent::Act::None,
         trouble: None,
+        probing: false,
         pins_hash: None,
         fitted: false,
         styled: None,
@@ -413,6 +416,14 @@ fn resized(app: &App, w: f32, h: f32) {
                 if let Err(e) = view.jump(opening) {
                     tracing::warn!("map: {e}");
                 }
+                let app_weak = app.as_weak();
+                let on: greycard_map::OnTiles = Arc::new(move |news| {
+                    let _ =
+                        app_weak.upgrade_in_event_loop(move |app| consent::tiles_news(&app, news));
+                });
+                if let Err(e) = view.watch_tiles(on) {
+                    tracing::warn!("map: tiles not watched: {e}");
+                }
                 l.view = Some(view);
                 l.styled = Some((View::Street, false, l.theme));
                 true
@@ -517,7 +528,7 @@ fn restyle(app: &App) {
                     Err(e) => {
                         let e = greycard_map::redact(&e.to_string());
                         tracing::warn!("map: the style did not load: {e}");
-                        consent::trouble(&app, Some(consent::Trouble::Unreachable));
+                        consent::tiles_news(&app, greycard_map::TileNews::Failed);
                     }
                 }
                 // The style's frames source is new: the pins again.

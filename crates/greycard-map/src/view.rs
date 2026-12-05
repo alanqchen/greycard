@@ -27,6 +27,10 @@ use mln_rs::{
     GpuSync, Map, MapOptions, RenderSession, RenderTarget, Runtime, SyncKind, SyncKinds,
 };
 
+use mln_rs::mln_engine::map::MapEvent;
+use mln_rs::mln_engine::tile_store::TileOperation;
+use mln_rs::{EventMask, EventType, RuntimeEventKind};
+
 use crate::common::{Result, hit, jump, load};
 use crate::provider::Style;
 use crate::style::{FRAMES, Palette, pins_geojson};
@@ -39,6 +43,19 @@ pub const RING: usize = 3;
 /// What the window wakes for: called on the map's thread, it must only
 /// schedule [`MapView::pump`] on the window's.
 pub type Wake = Arc<dyn Fn() + Send + Sync>;
+
+/// What the map's tiles have come to: some failed to load, or one came
+/// from the network again after a failure. Said once each way, not for
+/// every tile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TileNews {
+    Failed,
+    Loaded,
+}
+
+/// Told of [`TileNews`], on the map's thread: it must only schedule work
+/// on the window's.
+pub type OnTiles = Arc<dyn Fn(TileNews) + Send + Sync>;
 
 /// The window's wgpu device, which the map draws on.
 #[derive(Clone)]
@@ -130,6 +147,47 @@ impl MapView {
             height,
             pixel_ratio,
         })
+    }
+
+    /// `on` told when tiles start failing to load, and when they load
+    /// again. mln-rs says that a tile failed but not why: a 401 and a
+    /// dropped connection look the same here, so the window asks the
+    /// provider itself ([`crate::probe`]) to know which.
+    pub fn watch_tiles(&self, on: OnTiles) -> Result<()> {
+        self.map
+            .set_event_mask(
+                EventMask::NONE
+                    .with(EventType::MapTileAction)
+                    .with(EventType::MapLoadingFailed),
+            )?
+            .wait()?;
+        let failing = AtomicBool::new(false);
+        self.runtime
+            .set_event_handler(move |events| {
+                for e in events {
+                    let RuntimeEventKind::Map(event) = &e.kind else {
+                        continue;
+                    };
+                    let news = match event {
+                        MapEvent::LoadingFailed(_)
+                        | MapEvent::TileAction {
+                            op: TileOperation::Error,
+                            ..
+                        } => TileNews::Failed,
+                        MapEvent::TileAction {
+                            op: TileOperation::LoadFromNetwork,
+                            ..
+                        } => TileNews::Loaded,
+                        _ => continue,
+                    };
+                    let now = news == TileNews::Failed;
+                    if failing.swap(now, Ordering::SeqCst) != now {
+                        on(news);
+                    }
+                }
+            })?
+            .wait()?;
+        Ok(())
     }
 
     /// Asks for a frame if the map has changed, and takes the newest

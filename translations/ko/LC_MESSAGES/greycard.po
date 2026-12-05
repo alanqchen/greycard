@@ -8586,17 +8586,29 @@ msgstr "{name}: 촬영 시간을 이동했습니다"
 msgid "Add key…"
 msgstr "키워드 추가"
 
-#. Over the map: the provider's hosts don't answer
+#. Over the map: the key's allowance at the provider is spent
 #: crates/greycard-ui/src/panel/map/consent.rs
 #, fuzzy
-msgid "Can't reach {name}"
-msgstr " 연결할 수 없음: {names}."
+msgid "{name} limit reached"
+msgstr "{name}이(가) 준비되었습니다"
 
 #. Over the map: what is drawn meanwhile
 #: crates/greycard-ui/src/panel/map/consent.rs
 #, fuzzy
 msgid "Showing cached tiles"
 msgstr "필터 막대 표시"
+
+#. Over the map: the button to Settings › Map
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Settings…"
+msgstr "설정"
+
+#. Over the map: the provider's hosts don't answer
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Can't reach {name}"
+msgstr " 연결할 수 없음: {names}."
 
 #. Settings › Map: a key saved
 #: crates/greycard-ui/src/panel/map/settings.rs
@@ -10830,14 +10842,6 @@ msgstr "확인 중..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
-
-#, fuzzy
-#~ msgid "{name} limit reached"
-#~ msgstr "{name}이(가) 준비되었습니다"
-
-#, fuzzy
-#~ msgid "Settings…"
-#~ msgstr "설정"
 
 #, fuzzy
 #~ msgid "The map's tiles could not be loaded"

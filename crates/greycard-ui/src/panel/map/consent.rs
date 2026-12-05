@@ -9,7 +9,7 @@
 //! Settings a click away. Whatever keeps the chosen maps from showing
 //! is said top left on the map (the chip), with the way to fix it.
 
-use greycard_map::{Provider, provider::Host};
+use greycard_map::{Probe, Provider, TileNews, provider::Host};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use super::LIVE;
@@ -35,6 +35,58 @@ pub(crate) enum Trouble {
     Unreachable,
     /// It turned the key down.
     Refused,
+    /// The key's allowance is spent.
+    Limited,
+}
+
+/// What the provider's answer says of its tiles.
+pub(super) fn trouble_of(probe: Probe) -> Option<Trouble> {
+    match probe {
+        Probe::Fine => None,
+        Probe::Refused => Some(Trouble::Refused),
+        Probe::Limited => Some(Trouble::Limited),
+        Probe::Unreachable => Some(Trouble::Unreachable),
+    }
+}
+
+/// The map's tiles failing, or loading again: the first failure asks
+/// the provider why, once at a time; a load clears what was said.
+pub(crate) fn tiles_news(app: &App, news: TileNews) {
+    if news == TileNews::Loaded {
+        trouble(app, None);
+        return;
+    }
+    let asked = LIVE.with(|l| {
+        let mut l = l.borrow_mut();
+        let p = &l.provider;
+        // Offline there is nothing to ask, and a provider with no key
+        // kept is said to want one already.
+        let skip = !l.net.online() || l.probing || (p.needs_key() && !l.keys.has(p.id));
+        if skip {
+            return None;
+        }
+        l.probing = true;
+        let key = l.keys.get_for_check(l.provider.id);
+        Some((l.provider.clone(), key))
+    });
+    let Some((provider, key)) = asked else {
+        return;
+    };
+    let weak = app.as_weak();
+    std::thread::spawn(move || {
+        let said = greycard_map::probe(&provider, key.as_ref());
+        drop(key);
+        let _ = weak.upgrade_in_event_loop(move |app| {
+            let current = LIVE.with(|l| {
+                let mut l = l.borrow_mut();
+                l.probing = false;
+                l.provider.id == provider.id && l.net.online()
+            });
+            if current {
+                trouble(&app, trouble_of(said));
+            }
+        });
+    });
 }
 
 /// Where the choice stands.
@@ -404,15 +456,24 @@ pub(crate) fn trouble(app: &App, trouble: Option<Trouble>) {
         let mut l = l.borrow_mut();
         let changed = l.trouble != trouble;
         l.trouble = trouble;
-        if trouble == Some(Trouble::Refused) {
-            let id = l.provider.id;
-            l.refused.insert(id);
+        let id = l.provider.id;
+        match trouble {
+            Some(Trouble::Refused) => {
+                l.refused.insert(id);
+            }
+            // Tiles came, or the key's allowance is what ran out: the
+            // key, if any, is good.
+            None | Some(Trouble::Limited) => {
+                l.refused.remove(id);
+            }
+            // No answer says nothing of the key.
+            Some(Trouble::Unreachable) => {}
         }
         changed
     });
     if changed {
-        show_chip(app);
-        show_choices(app);
+        // Settings' key line and tag, and the chip, with it.
+        apply(app);
     }
 }
 
@@ -474,6 +535,16 @@ pub(super) fn show_chip(app: &App) {
             Act::Settings,
         ),
         Tiles::Online(p) => match trouble {
+            Some(Trouble::Limited) => (
+                // Over the map: the key's allowance at the provider is spent
+                tr!("{name} limit reached", name = p.name),
+                // Over the map: what is drawn meanwhile
+                tr!("Showing cached tiles"),
+                "warn",
+                // Over the map: the button to Settings › Map
+                tr!("Settings…"),
+                Act::Settings,
+            ),
             Some(Trouble::Unreachable) => (
                 // Over the map: the provider's hosts don't answer
                 tr!("Can't reach {name}", name = p.name),
@@ -627,6 +698,63 @@ mod tests {
             LIVE.with(|l| l.borrow().kept.agreed.get("free").cloned()),
             Some(free.terms_revised().to_string())
         );
+    }
+
+    #[test]
+    fn the_chip_says_why_the_tiles_fail_and_a_load_clears_it() {
+        let app = window(1);
+        let (_state, _worker) = state_for(&app, folder(1));
+        let g = app.global::<MapSettings>();
+        g.invoke_tiles_chosen("maptiler".into());
+        g.invoke_consent_agreed();
+        g.set_key_typed("k".into());
+        g.invoke_key_saved(g.get_key_typed());
+        assert_eq!(app.get_map_chip_text(), "");
+        let said = |probe| {
+            trouble(&app, trouble_of(probe));
+            (
+                app.get_map_chip_text().to_string(),
+                app.get_map_chip_sub().to_string(),
+                app.get_map_chip_button().to_string(),
+            )
+        };
+        assert_eq!(
+            said(Probe::Refused),
+            (
+                "MapTiler didn't accept your API key".into(),
+                "".into(),
+                "Fix key…".into()
+            )
+        );
+        assert!(g.get_key_refused(), "Settings says so too");
+        assert_eq!(
+            said(Probe::Limited),
+            (
+                "MapTiler limit reached".into(),
+                "Showing cached tiles".into(),
+                "Settings…".into()
+            )
+        );
+        assert_eq!(
+            said(Probe::Unreachable),
+            (
+                "Can't reach MapTiler".into(),
+                "Showing cached tiles".into(),
+                "".into()
+            )
+        );
+        assert_eq!(said(Probe::Fine).0, "");
+        // Refused, then tiles came after all: the key is good.
+        trouble(&app, Some(Trouble::Refused));
+        tiles_news(&app, TileNews::Loaded);
+        assert_eq!(app.get_map_chip_text(), "");
+        apply(&app);
+        assert!(!g.get_key_refused());
+        // Offline, a failure asks nobody and says nothing.
+        g.invoke_tiles_chosen("offline".into());
+        tiles_news(&app, TileNews::Failed);
+        assert!(!LIVE.with(|l| l.borrow().probing));
+        assert_eq!(app.get_map_chip_text(), "Offline map");
     }
 
     #[test]

@@ -293,6 +293,16 @@ impl Provider {
         }
     }
 
+    /// A small document the provider serves, with the key on it where it
+    /// takes one: what [`crate::probe`] asks for to learn why its tiles
+    /// fail. `None` for one with nothing to ask.
+    pub fn probe_url(&self) -> Option<String> {
+        match self.kind {
+            Kind::Free => Some(format!("https://{OPENFREEMAP}/styles/positron")),
+            _ => self.check_url(),
+        }
+    }
+
     /// Tiles from a URL the user gives: an XYZ template of raster tiles
     /// (`{z}`, `{x}`, `{y}`) or a MapLibre style document. `None` for a
     /// URL that is neither, or not http(s).

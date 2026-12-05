@@ -8989,17 +8989,29 @@ msgstr "{name}: przesunięto czas wykonania"
 msgid "Add key…"
 msgstr "Dodaj słowa kluczowe"
 
-#. Over the map: the provider's hosts don't answer
+#. Over the map: the key's allowance at the provider is spent
 #: crates/greycard-ui/src/panel/map/consent.rs
 #, fuzzy
-msgid "Can't reach {name}"
-msgstr " Niedostępne: {names}."
+msgid "{name} limit reached"
+msgstr "gotowe: {name}"
 
 #. Over the map: what is drawn meanwhile
 #: crates/greycard-ui/src/panel/map/consent.rs
 #, fuzzy
 msgid "Showing cached tiles"
 msgstr "Pokaż pasek filtrów"
+
+#. Over the map: the button to Settings › Map
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Settings…"
+msgstr "Ustawienia"
+
+#. Over the map: the provider's hosts don't answer
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Can't reach {name}"
+msgstr " Niedostępne: {names}."
 
 #. Settings › Map: a key saved
 #: crates/greycard-ui/src/panel/map/settings.rs
@@ -11428,14 +11440,6 @@ msgstr "Sprawdzanie..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "strona wydania jest otwarta w przeglądarce: {url}"
-
-#, fuzzy
-#~ msgid "{name} limit reached"
-#~ msgstr "gotowe: {name}"
-
-#, fuzzy
-#~ msgid "Settings…"
-#~ msgstr "Ustawienia"
 
 #, fuzzy
 #~ msgid "The map's tiles could not be loaded"

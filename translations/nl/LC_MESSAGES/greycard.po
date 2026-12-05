@@ -8829,17 +8829,29 @@ msgstr "{name}: opnametijd verschoven"
 msgid "Add key…"
 msgstr "Trefwoorden toevoegen"
 
-#. Over the map: the provider's hosts don't answer
+#. Over the map: the key's allowance at the provider is spent
 #: crates/greycard-ui/src/panel/map/consent.rs
 #, fuzzy
-msgid "Can't reach {name}"
-msgstr " Niet bereikbaar: {names}."
+msgid "{name} limit reached"
+msgstr "{name} is klaar"
 
 #. Over the map: what is drawn meanwhile
 #: crates/greycard-ui/src/panel/map/consent.rs
 #, fuzzy
 msgid "Showing cached tiles"
 msgstr "De filterbalk tonen"
+
+#. Over the map: the button to Settings › Map
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Settings…"
+msgstr "Instellingen"
+
+#. Over the map: the provider's hosts don't answer
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Can't reach {name}"
+msgstr " Niet bereikbaar: {names}."
 
 #. Settings › Map: a key saved
 #: crates/greycard-ui/src/panel/map/settings.rs
@@ -11181,14 +11193,6 @@ msgstr "Controleren..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
-
-#, fuzzy
-#~ msgid "{name} limit reached"
-#~ msgstr "{name} is klaar"
-
-#, fuzzy
-#~ msgid "Settings…"
-#~ msgstr "Instellingen"
 
 #, fuzzy
 #~ msgid "The map's tiles could not be loaded"

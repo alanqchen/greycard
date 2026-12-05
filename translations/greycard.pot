@@ -8264,14 +8264,24 @@ msgstr ""
 msgid "Add key…"
 msgstr ""
 
-#. Over the map: the provider's hosts don't answer
+#. Over the map: the key's allowance at the provider is spent
 #: crates/greycard-ui/src/panel/map/consent.rs
-msgid "Can't reach {name}"
+msgid "{name} limit reached"
 msgstr ""
 
 #. Over the map: what is drawn meanwhile
 #: crates/greycard-ui/src/panel/map/consent.rs
 msgid "Showing cached tiles"
+msgstr ""
+
+#. Over the map: the button to Settings › Map
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "Settings…"
+msgstr ""
+
+#. Over the map: the provider's hosts don't answer
+#: crates/greycard-ui/src/panel/map/consent.rs
+msgid "Can't reach {name}"
 msgstr ""
 
 #. Settings › Map: a key saved

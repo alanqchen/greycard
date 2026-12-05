@@ -8480,17 +8480,29 @@ msgstr "{name}：拍攝時間已調整"
 msgid "Add key…"
 msgstr "加入關鍵字"
 
-#. Over the map: the provider's hosts don't answer
+#. Over the map: the key's allowance at the provider is spent
 #: crates/greycard-ui/src/panel/map/consent.rs
 #, fuzzy
-msgid "Can't reach {name}"
-msgstr "無法存取：{names}。"
+msgid "{name} limit reached"
+msgstr "{name} 已就緒"
 
 #. Over the map: what is drawn meanwhile
 #: crates/greycard-ui/src/panel/map/consent.rs
 #, fuzzy
 msgid "Showing cached tiles"
 msgstr "顯示篩選列"
+
+#. Over the map: the button to Settings › Map
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Settings…"
+msgstr "設定"
+
+#. Over the map: the provider's hosts don't answer
+#: crates/greycard-ui/src/panel/map/consent.rs
+#, fuzzy
+msgid "Can't reach {name}"
+msgstr "無法存取：{names}。"
 
 #. Settings › Map: a key saved
 #: crates/greycard-ui/src/panel/map/settings.rs
@@ -10691,14 +10703,6 @@ msgstr "正在檢查..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
-
-#, fuzzy
-#~ msgid "{name} limit reached"
-#~ msgstr "{name} 已就緒"
-
-#, fuzzy
-#~ msgid "Settings…"
-#~ msgstr "設定"
 
 #, fuzzy
 #~ msgid "The map's tiles could not be loaded"
