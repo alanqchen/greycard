@@ -387,6 +387,64 @@ mod tests {
         assert_eq!(app.get_strip_scroll(), was, "the strip panned");
     }
 
+    /// A frame carried from the strip lands at its pin's tip, held
+    /// `MapDrop.lift` above the pointer so the hand does not hide it.
+    #[test]
+    fn a_frame_lands_at_its_pins_tip_above_the_pointer() {
+        let (app, _state, _worker) = open(3, 1);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        app.set_map_open(true);
+        settle(&app);
+        // Answered already: the card is not up.
+        app.set_map_consent_asked(false);
+        settle(&app);
+        let let_go = Rc::new(RefCell::new(None));
+        {
+            let let_go = let_go.clone();
+            app.on_map_frame_drag(move |_, x, y, over, phase| {
+                if phase == 2 {
+                    *let_go.borrow_mut() = Some((x, y, over));
+                }
+            });
+        }
+        let find = |name| {
+            i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, name)
+                .next()
+                .expect(name)
+        };
+        let (strip, map) = (find("Filmstrip"), find("MapSheet"));
+        let from = slint::LogicalPosition::new(
+            strip.absolute_position().x + 40.0,
+            strip.absolute_position().y + strip.size().height / 2.0,
+        );
+        let to = slint::LogicalPosition::new(
+            map.absolute_position().x + 300.0,
+            map.absolute_position().y + 200.0,
+        );
+        {
+            use slint::platform::{PointerEventButton, WindowEvent};
+            let send = |e| app.window().dispatch_event(e);
+            send(WindowEvent::PointerMoved { position: from });
+            send(WindowEvent::PointerPressed {
+                position: from,
+                button: PointerEventButton::Left,
+            });
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(150));
+            send(WindowEvent::PointerMoved {
+                position: slint::LogicalPosition::new(from.x, from.y - 30.0),
+            });
+            send(WindowEvent::PointerMoved { position: to });
+            send(WindowEvent::PointerReleased {
+                position: to,
+                button: PointerEventButton::Left,
+            });
+        }
+        let lift = app.global::<crate::MapDrop>().get_lift();
+        assert!(lift > 0.0);
+        assert_eq!(*let_go.borrow(), Some((300.0, 200.0 - lift, true)));
+    }
+
     #[test]
     fn a_pin_dragged_moves_its_frame_alone_and_esc_calls_it_off() {
         let (app, state, worker) = open(3, 3);

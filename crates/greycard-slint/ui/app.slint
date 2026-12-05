@@ -28,6 +28,8 @@ export { ToastItem, ToastState } from "stores/toast.slint";
 export { MapSettings, MapHost, MapChoice } from "stores/map.slint";
 import { MapSettings } from "stores/map.slint";
 import { MapConsent } from "panel/map-consent.slint";
+export { MapDrop } from "panel/map-marks.slint";
+import { MapDrop, MapPin } from "panel/map-marks.slint";
 export { MaskPin, MasksState } from "stores/masks.slint";
 export { FilterPresetState, FilterState } from "stores/filters.slint";
 export { MenuOption } from "kit/dropdown.slint";
@@ -950,16 +952,19 @@ export component App inherits Window {
     property <length> frame-drag-y;
     in property <int> frame-drag-count: 1;
     in property <string> frame-drag-readout;
+    /// Where it would land: the tip of the pin it carries, held
+    /// `MapDrop.lift` above the pointer so the hand does not hide it.
+    property <length> frame-drag-tip-y: root.frame-drag-y - MapDrop.lift;
     property <bool> frame-drag-over-map: root.map-open
         && root.frame-drag-x >= root.map-left && root.frame-drag-x < root.map-left + root.map-w
-        && root.frame-drag-y >= root.map-top && root.frame-drag-y < root.map-top + root.map-h;
-    /// The drag told to the map: the row, the pointer in the map, whether
+        && root.frame-drag-tip-y >= root.map-top && root.frame-drag-tip-y < root.map-top + root.map-h;
+    /// The drag told to the map: the row, the pin's tip in the map, whether
     /// it is over it, and how far it has got (0 begun, 1 moved, 2 let
     /// go, 3 called off).
     callback map-frame-drag(int, length, length, bool, int);
     function frame-drag-told(phase: int) {
         root.map-frame-drag(root.frame-drag-row, root.frame-drag-x - root.map-left,
-            root.frame-drag-y - root.map-top, root.frame-drag-over-map, phase);
+            root.frame-drag-tip-y - root.map-top, root.frame-drag-over-map, phase);
     }
     /// Esc, or anything else that takes the drag away: nothing written.
     public function frame-drag-cancel() {
@@ -1409,6 +1414,8 @@ export component App inherits Window {
     /// The words a rest on the strip's row `row` puts up: its file's
     /// name, when it was taken, its size where known.
     pure callback strip-cell-info(int) -> string;
+    /// When a row's frame was taken, as its hover says it; "" for none.
+    pure callback strip-cell-when(int) -> string;
     /// Middle-elides a thumbnail filename (keeping leading chars and
     /// extension) when its measured width exceeds the available slot.
     pure callback elide-name(string, length, length) -> string;
@@ -6797,9 +6804,9 @@ export component App inherits Window {
         lassoed(x, y, phase, adding) => { root.map-lassoed(x, y, phase, adding); }
         lasso-path: root.map-lasso-path;
         hover-row: root.map-hover-row;
-        hover-picture: root.map-hover-row >= 0 && root.map-hover-row < root.thumbs.length
-            ? root.thumbs[root.map-hover-row].image : @image-url("");
-        hover-words: root.map-hover-row >= 0 ? root.strip-cell-info(root.map-hover-row) : "";
+        hover-thumb: root.map-hover-row >= 0 && root.map-hover-row < root.thumbs.length
+            ? root.thumbs[root.map-hover-row] : {};
+        hover-when: root.map-hover-row >= 0 ? root.strip-cell-when(root.map-hover-row) : "";
         unplaced-asked => { root.map-unplaced-asked(); keys.focus(); }
         resized(w, h) => { root.map-resized(w, h); }
         dragged(x, y) => { root.map-dragged(x, y); }
@@ -8228,17 +8235,20 @@ export component App inherits Window {
         chosen(p) => { root.recent-chosen(p); root.menu-done(); }
     }
 
-    // A frame on its way to the map: its picture above the pointer with
-    // a pin's tip at it, how many go when it carries a set, and under
-    // the pointer, while over the map, the position it would land at.
+    // A frame on its way to the map: the pin it lands by, its tip
+    // above the pointer, and the frame's picture over the pin, with how
+    // many go when it carries a set; under the pointer, while over the
+    // map, the position it would land at.
     if root.frame-drag: Rectangle {
+        property <length> plate: 56px;
         x: root.frame-drag-x - self.width / 2;
-        y: root.frame-drag-y - self.height;
-        width: 64px;
-        height: 64px + 8px;
+        y: root.frame-drag-tip-y - self.height;
+        width: self.plate;
+        height: self.plate + 4px + MapDrop.pin-h;
         drag-plate := Rectangle {
-            width: 64px;
-            height: 64px;
+            y: 0;
+            width: parent.plate;
+            height: parent.plate;
             border-radius: Theme.radius-md;
             background: Theme.raised;
             border-color: #ffffff;
@@ -8246,7 +8256,6 @@ export component App inherits Window {
             clip: true;
             drop-shadow-blur: 8px;
             drop-shadow-color: Theme.shadow-md;
-            opacity: 0.9;
             Image {
                 x: 2px;
                 y: 2px;
@@ -8257,14 +8266,9 @@ export component App inherits Window {
                 image-fit: cover;
             }
         }
-        // The pin's tip, at the pointer.
-        Path {
-            x: (parent.width - 12px) / 2;
-            y: 64px;
-            width: 12px;
-            height: 8px;
-            commands: "M 0 0 L 12 0 L 6 8 Z";
-            fill: #ffffff;
+        drag-pin := MapPin {
+            x: (parent.width - self.width) / 2;
+            y: parent.height - self.height;
         }
         if root.frame-drag-count > 1: Rectangle {
             x: parent.width - self.width / 2 - 4px;

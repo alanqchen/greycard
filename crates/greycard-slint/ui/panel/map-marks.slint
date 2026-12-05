@@ -1,0 +1,135 @@
+// The marks a drag onto the map draws (§759): the pin a frame lands
+// by, held above the pointer so the hand does not hide where it will
+// land, and the frame's own card for a hover over its pin.
+import { Theme } from "../theme.slint";
+import { Thumb } from "../structs.slint";
+import { KindPill } from "../widgets/thumb-chrome.slint";
+
+export global MapDrop {
+    /// How far above the pointer a drag's pin tip is: the point the
+    /// frame lands at, clear of the grabbing hand.
+    out property <length> lift: 22px;
+    /// A pin's size, its tip at its foot.
+    out property <length> pin-w: 22px;
+    out property <length> pin-h: 30px;
+}
+
+// A map pin: a drop with a hole, its tip at its bottom centre, and a
+// shadow under the tip where it touches the map. Placed by its tip.
+export component MapPin inherits Rectangle {
+    in property <color> fill: Theme.accent;
+    width: MapDrop.pin-w;
+    height: MapDrop.pin-h;
+    // The ground under the tip.
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - self.height / 2;
+        width: 10px;
+        height: 4px;
+        border-radius: 2px;
+        background: #00000059;
+    }
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 22;
+        viewbox-height: 30;
+        commands: "M 11 1 C 5.48 1 1 5.48 1 11 C 1 18.5 11 29 11 29 C 11 29 21 18.5 21 11 C 21 5.48 16.52 1 11 1 Z";
+        fill: root.fill;
+        stroke: #ffffff;
+        stroke-width: 2px;
+    }
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 11px - self.height / 2;
+        width: 7px;
+        height: 7px;
+        border-radius: 3.5px;
+        background: #ffffff;
+    }
+}
+
+// A frame's card, for the pointer over its pin: its name and kind on
+// the top line, as a strip cell has them, its picture, and when it was
+// taken. `caret-x` is where along its edge the caret points at the
+// pin, on its foot or, `below`, its head.
+export component MapFrameCard inherits Rectangle {
+    in property <Thumb> thumb;
+    in property <string> when;
+    in property <bool> below;
+    in property <length> caret-x: self.width / 2;
+    property <length> pad: Theme.space-2;
+    property <length> rail-h: 16px;
+    property <length> photo-h: 112px;
+    width: 184px;
+    height: card.height + 6px;
+    card := Rectangle {
+        y: root.below ? 6px : 0;
+        width: parent.width;
+        height: lines.preferred-height;
+        border-radius: Theme.radius-md;
+        background: Theme.raised;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        drop-shadow-blur: 12px;
+        drop-shadow-color: Theme.shadow-lg;
+        lines := VerticalLayout {
+            padding: root.pad;
+            spacing: Theme.space-1;
+            HorizontalLayout {
+                height: root.rail-h;
+                spacing: 4px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.thumb.stem;
+                    color: Theme.text;
+                    font-size: Theme.font-xs;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if root.thumb.kind != "": VerticalLayout {
+                    alignment: center;
+                    KindPill {
+                        kind: root.thumb.kind;
+                        paired: root.thumb.paired;
+                        flat: true;
+                        lit: true;
+                        glyph: 9px;
+                    }
+                }
+            }
+            Rectangle {
+                height: root.photo-h;
+                border-radius: Theme.radius-sm;
+                background: Theme.base;
+                clip: true;
+                Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: root.thumb.image;
+                    image-fit: contain;
+                }
+            }
+            if root.when != "": Text {
+                text: root.when;
+                color: Theme.text-secondary;
+                font-size: Theme.font-xs;
+                overflow: elide;
+            }
+        }
+    }
+    // The caret at the pin: the card's own colour, its border on the
+    // two sides that stand out.
+    Path {
+        x: max(Theme.radius-md, min(root.caret-x, root.width - Theme.radius-md)) - 7px;
+        y: root.below ? 0 : card.height - 1px;
+        width: 14px;
+        height: 7px;
+        viewbox-width: 14;
+        viewbox-height: 7;
+        commands: root.below ? "M 0 7 L 7 0 L 14 7" : "M 0 0 L 7 7 L 14 0";
+        fill: Theme.raised;
+        stroke: Theme.border-strong;
+        stroke-width: 1px;
+    }
+}
