@@ -3516,7 +3516,13 @@ fn the_output_sharpen_comes_on_with_its_amount() {
     });
     let (passes, at_none) = draw(&mut renderer, &idle);
     assert!(passes, "the mask's share runs the passes");
-    assert!(at_none == none, "the passes at no amount are no passes");
+    // Within a level's rounding: on Metal the passes' resolve lands a
+    // level apart on a few bytes (`variants::assert_the_same_picture`).
+    variants::assert_the_same_picture(
+        at_none.as_raw(),
+        none.as_raw(),
+        "the passes at no amount against no passes",
+    );
     let worst = |a: &image::RgbaImage, b: &image::RgbaImage| {
         a.pixels()
             .zip(b.pixels())
