@@ -1411,6 +1411,11 @@ mod tests {
     #[test]
     fn the_loupe_button_leaves_the_queue_for_the_frame_before() {
         let s = setup("back", 3);
+        // Tall enough that the Light section's sliders are on screen
+        // under the panel's sections above it.
+        s.app
+            .window()
+            .set_size(slint::LogicalSize::new(1400.0, 1400.0));
         queue(&s, vec![entry(&s, &[0, 2], None, "JPEG")]);
         crate::roots::open_listing(
             &s.state,
