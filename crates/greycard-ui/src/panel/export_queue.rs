@@ -895,6 +895,33 @@ pub(crate) fn set_done(
     begin_at(st, app, next, run.left_behind, run.whole);
 }
 
+/// Stop the queue's run, all of it, from its own Stop (the queue's bar
+/// and its list): the set being written stops after the frame in hand
+/// and no entry after it begins; a run still looking for an entry's
+/// files lets the look go. Nothing is taken out of the queue. True when
+/// a set is being written, for the caller to stop it as Export's own
+/// Stop does.
+pub(crate) fn stop(st: &mut State, app: &App) -> bool {
+    let Some(run) = st.work.queue_run.as_mut() else {
+        return false;
+    };
+    // A set already stopped from its own job's row ends the run now.
+    run.go_on = false;
+    if run.set.is_some() {
+        return true;
+    }
+    st.work.queue_run = None;
+    show_queue(st, app);
+    app.set_status(
+        tr!(
+            "Export queue stopped; {left} left in the queue",
+            left = export_queue::count_line(&st.work.export_queue)
+        )
+        .into(),
+    );
+    false
+}
+
 /// Clear: every entry and the file. Not while an entry is being
 /// exported; while its files are still being looked for, the look is
 /// let go of.
@@ -988,6 +1015,18 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         app.on_export_queue_run(move || {
             if let Some(app) = app_weak.upgrade() {
                 run(&mut state.borrow_mut(), &app);
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_queue_stop(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let writing = stop(&mut state.borrow_mut(), &app);
+            if writing {
+                app.invoke_export_stop();
             }
         });
     }

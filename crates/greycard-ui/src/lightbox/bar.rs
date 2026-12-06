@@ -581,10 +581,6 @@ fn the_header_keeps_its_words_beside_the_slider_at_1366() {
             crate::testing::settle(app);
             let (sx, sw) = sheet_bounds(app);
             ElementHandle::find_by_element_type_name(app, "FilterTab")
-                .chain(ElementHandle::find_by_element_id(
-                    app,
-                    "GridSheet::queue-filter",
-                ))
                 .filter(|e| {
                     let p = e.absolute_position();
                     let top = crate::testing::TITLE_ROW;

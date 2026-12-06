@@ -2092,11 +2092,15 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
         st.views.index_passed = crate::library::index_pass(st);
     }
     // The filter is over files; a file that passes brings every cell
-    // of it, its own and its versions, in the list's order.
-    let passing = st.views.filter.apply(&filter_frames(st));
+    // of it, its own and its versions, in the list's order. Not over
+    // the export queue's view, which lists what will export, all of it.
     let mut passes = vec![false; st.files.len()];
-    for f in passing {
-        passes[f] = true;
+    if crate::panel::queue_view::frozen(st) {
+        passes.fill(true);
+    } else {
+        for f in st.views.filter.apply(&filter_frames(st)) {
+            passes[f] = true;
+        }
     }
     st.views.shown = (0..st.cells.len())
         .filter(|&c| passes[st.cells[c].file])

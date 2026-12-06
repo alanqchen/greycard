@@ -458,8 +458,14 @@ export component TitleRow inherits Rectangle {
     in property <float> queue-progress: -1;
     in property <[QueueRow]> queue-rows;
     in property <bool> queue-running;
+    /// A run is going (its files looked for, or a set being written),
+    /// and its Stop has been pressed: Stop in place of Export now,
+    /// which ends the whole run and leaves the rest queued.
+    in property <bool> queue-run-on;
+    in property <bool> queue-stopping;
     in property <bool> queue-can-run;
     callback queue-run();
+    callback queue-stop();
     callback queue-remove(int);
     callback queue-clear();
     /// Show in library: the queue's view, in Library.
@@ -883,13 +889,21 @@ export component TitleRow inherits Rectangle {
                         text: @tr("Show in library");
                         clicked => { root.queue-view(); queue-list.close(); }
                     }
-                    PanelButton {
+                    if !root.queue-run-on: PanelButton {
                         // Export queue's list: export every set in it, in order
                         text: @tr("Export now");
                         icon: @image-url("../icons/image-down.svg");
                         primary: true;
                         enabled: root.queue-can-run;
                         clicked => { root.queue-run(); queue-list.close(); }
+                    }
+                    if root.queue-run-on: queue-stop := PanelButton {
+                        // Export queue's list: end the run, what it has
+                        // not written left queued
+                        text: root.queue-stopping ? @tr("Stopping...") : @tr("Stop");
+                        icon: @image-url("../icons/square-stop.svg");
+                        enabled: !root.queue-stopping;
+                        clicked => { root.queue-stop(); }
                     }
                 }
                 if root.queue-rows.length > 0 && root.queue-confirm: HorizontalLayout {

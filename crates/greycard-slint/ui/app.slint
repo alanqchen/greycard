@@ -2793,6 +2793,9 @@ export component App inherits Window {
     in property <[QueueRow]> export-queue-rows;
     callback export-queue-add();
     callback export-queue-run();
+    /// The queue's own Stop: the whole run ends, what it had not
+    /// written left queued (a set's own Stop ends that set alone).
+    callback export-queue-stop();
     callback export-queue-clear();
     callback export-queue-remove(int);
     // Retouching: the tool in hand ("", "Heal" or "Clone"), the next
@@ -6360,20 +6363,18 @@ export component App inherits Window {
         grid-top: root.grid-top;
         grid-heads: root.lightbox ? [] : root.grid-heads;
         queue-busy: root.queue-busy;
-        queue-view: root.frozen;
-        queue-count: root.queue-view-count;
-        queue-toggled => {
-            if (root.queue-view-on) {
-                root.queue-leave(false);
-            } else {
-                root.commit-title();
-                root.queue-view-picked();
-            }
-        }
+        queue-view: root.queue-view-on;
+        queue-back => { root.queue-leave(false); }
+        queue-sets: root.export-queue-sets;
         queue-line: root.export-queue-line;
-        queue-running: root.export-queue-running;
+        queue-run-line: root.export-queue-run-line;
+        queue-progress: root.export-queue-progress;
+        queue-run-on: root.export-queue-busy;
+        queue-stopping: root.export-stopping;
         queue-can-run: root.export-queue-sets > 0 && !root.export-running && !root.export-queue-busy;
         queue-run => { root.export-queue-run(); }
+        queue-stop => { root.export-queue-stop(); }
+        queue-clear => { root.export-queue-clear(); }
         grid-head-rows: root.grid-head-at;
         grid-head-h: root.grid-head-h;
         grid-shape: root.grid-shape-at;
@@ -7148,8 +7149,11 @@ export component App inherits Window {
         queue-progress: root.export-queue-progress;
         queue-rows: root.export-queue-rows;
         queue-running: root.export-queue-running;
+        queue-run-on: root.export-queue-busy;
+        queue-stopping: root.export-stopping;
         queue-can-run: root.export-queue-sets > 0 && !root.export-running && !root.export-queue-busy;
         queue-run => { root.export-queue-run(); keys.focus(); }
+        queue-stop => { root.export-queue-stop(); keys.focus(); }
         queue-remove(i) => { root.export-queue-remove(i); }
         queue-clear => { root.export-queue-clear(); keys.focus(); }
         update-version: root.update-version;

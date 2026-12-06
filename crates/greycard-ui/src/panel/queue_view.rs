@@ -856,27 +856,27 @@ mod tests {
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         assert_eq!(s.state.borrow().views.view, View::Queue);
         assert_eq!(s.app.get_workspace(), "library");
-        // Library's clean single top bar has no redundant text, and its
-        // Export queue toggle reflects and controls the same queue view.
+        // Library's clean single top bar has no redundant text; in the
+        // queue's view it is the queue's bar, the filter's tabs gone,
+        // and its Back leaves the view.
         assert_eq!(
             crate::testing::count_id(&s.app, "GridSheet::chosen-name"),
             0
         );
         assert_eq!(crate::testing::count_id(&s.app, "GridSheet::count-line"), 0);
-        let toggle = crate::testing::all_by_id(&s.app, "GridSheet::queue-filter")
-            .into_iter()
-            .next()
-            .expect("the library Export queue filter toggle");
-        assert_eq!(toggle.accessible_checked(), Some(true));
-        toggle.invoke_accessible_default_action();
+        crate::testing::settle(&s.app);
+        assert_eq!(
+            i_slint_backend_testing::ElementHandle::find_by_element_type_name(&s.app, "FilterTab")
+                .count(),
+            0,
+            "no filter tabs over the queue"
+        );
+        crate::testing::click_id(&s.app, "GridSheet::queue-back");
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         assert_ne!(s.state.borrow().views.view, View::Queue);
         assert!(!s.app.get_queue_view_on());
-        crate::testing::all_by_id(&s.app, "GridSheet::queue-filter")[0]
-            .invoke_accessible_default_action();
-        crate::roots::land_sent(&s.state, &s.app, &s.worker);
-        assert_eq!(s.state.borrow().views.view, View::Queue);
-        assert!(s.app.get_queue_view_on());
+        crate::testing::settle(&s.app);
+        assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-back"), 0);
         teardown(s);
     }
 
@@ -1599,26 +1599,6 @@ mod tests {
         teardown(s);
     }
 
-    /// The Export queue filter pill sits in the grid header, so
-    /// COLLECTIONS folded (a fold the settings keep) still leaves the
-    /// one way into the queue's view on screen.
-    #[test]
-    fn the_queue_row_is_there_with_collections_folded() {
-        let s = setup("folded", 1);
-        queue(&s, vec![entry(&s, &[0], None, "JPEG")]);
-        s.app.set_collapsed_collections(true);
-        assert_eq!(
-            crate::testing::count_id(&s.app, "GridSheet::queue-filter"),
-            1,
-            "the queue toggle, once"
-        );
-        crate::testing::click_id(&s.app, "GridSheet::queue-filter");
-        crate::roots::land_sent(&s.state, &s.app, &s.worker);
-        assert_eq!(s.state.borrow().views.view, View::Queue);
-        assert!(s.app.get_queue_view_on());
-        teardown(s);
-    }
-
     /// The export queue starts its run from the title row's queue
     /// popover; while the run is under way the run button is off.
     #[test]
@@ -1657,6 +1637,35 @@ mod tests {
         }
         assert!(s.app.get_export_queue_busy());
         assert!(s.app.get_export_queue_running());
+        teardown(s);
+    }
+
+    /// The queue's bar runs the queue: Export now, then Stop in its
+    /// place while the run goes, Clear off; Stop stops the set being
+    /// written, the run with it.
+    #[test]
+    fn the_queue_bar_runs_and_stops_the_queue() {
+        let s = setup("bar-stop", 2);
+        queue(
+            &s,
+            vec![entry(&s, &[0], None, "JPEG"), entry(&s, &[1], None, "PNG")],
+        );
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        open(&s);
+        crate::testing::settle(&s.app);
+        assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-stop"), 0);
+        crate::testing::click_id(&s.app, "GridSheet::queue-run");
+        crate::testing::settle(&s.app);
+        assert!(s.state.borrow().work.queue_run.is_some(), "the run began");
+        assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-run"), 0);
+        let clear = &crate::testing::all_by_id(&s.app, "GridSheet::queue-clear")[0];
+        assert_eq!(clear.accessible_enabled(), Some(false), "no Clear mid-run");
+        crate::testing::click_id(&s.app, "GridSheet::queue-stop");
+        crate::testing::settle(&s.app);
+        let set = s.state.borrow().work.exporting.clone().expect("a set");
+        assert!(set.is_canceled());
+        assert!(!s.state.borrow().work.queue_run.as_ref().unwrap().go_on);
+        assert!(s.app.get_export_stopping());
         teardown(s);
     }
 
