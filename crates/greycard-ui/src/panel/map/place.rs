@@ -510,6 +510,28 @@ mod tests {
         assert_eq!(*asked.borrow(), 1);
     }
 
+    /// The map's controls stand in islands: the view's and the pins'
+    /// always, and the chosen photos' only while some are on the map.
+    #[test]
+    fn the_chosen_photos_island_is_up_while_they_are_on_the_map() {
+        let (app, _state, _worker) = open(3, 2);
+        app.set_map_open(true);
+        settle(&app);
+        app.set_map_consent_asked(false);
+        settle(&app);
+        let islands = || {
+            i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "MapIsland")
+                .count()
+        };
+        // `show_pins` says whether they are, with a map to draw them on.
+        app.set_map_chosen_placed(false);
+        settle(&app);
+        assert_eq!(islands(), 2);
+        app.set_map_chosen_placed(true);
+        settle(&app);
+        assert_eq!(islands(), 3);
+    }
+
     #[test]
     fn a_drag_called_off_or_let_go_off_the_map_writes_nothing() {
         let (app, state, worker) = open(2, 2);

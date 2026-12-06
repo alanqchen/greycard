@@ -6,13 +6,28 @@
 // tile hosts' credit, and, until the user has agreed to a tile host,
 // the consent card.
 
-import { Theme } from "../theme.slint";
+import { Theme, Motion } from "../theme.slint";
 import { PanelButton, Segmented } from "../controls.slint";
 import { IconButton } from "../kit/button.slint";
 import { MapSettings } from "../stores/map.slint";
 import { MapLink } from "map-consent.slint";
 import { MapDrop, MapPin, MapFrameCard } from "map-marks.slint";
 import { Thumb } from "../structs.slint";
+
+// One of the map's islands of controls: a raised plate, its buttons
+// in a column.
+component MapIsland inherits Rectangle {
+    width: Theme.control-height-sm + 2 * Theme.space-1;
+    height: column.preferred-height;
+    border-radius: Theme.radius-md;
+    background: Theme.raised;
+    drop-shadow-blur: 8px;
+    drop-shadow-color: Theme.shadow-md;
+    column := VerticalLayout {
+        padding: Theme.space-1;
+        @children
+    }
+}
 
 export component MapSheet inherits Rectangle {
     /// The map as last drawn.
@@ -310,57 +325,69 @@ export component MapSheet inherits Rectangle {
         }
     }
 
-    // Zoom, fit and the pins' lock: a plate floating bottom right, clear of the edge and
-    // of the credit under it.
-    Rectangle {
-        width: Theme.control-height-sm + 2 * Theme.space-1;
-        height: 6 * Theme.control-height-sm + 2 * Theme.space-1;
+    // The map's controls, bottom right, clear of the edge and of the
+    // credit under it, in islands by what they act on: the view (zoom,
+    // fit), the pins (the lasso, their lock), and, risen above those
+    // while chosen photos are on the map, the chosen ones.
+    view-island := MapIsland {
         x: parent.width - self.width - Theme.space-3;
         y: parent.height - self.height - Theme.space-3 - 20px;
-        border-radius: Theme.radius-md;
-        background: Theme.raised;
-        drop-shadow-blur: 8px;
-        drop-shadow-color: Theme.shadow-md;
-        VerticalLayout {
-            padding: Theme.space-1;
-            IconButton {
-                icon: @image-url("../icons/plus.svg");
-                // The map: zoom in a level
-                label: @tr("Zoom in");
-                clicked => { root.zoomed(root.width / 2, root.height / 2, 1); }
-            }
-            IconButton {
-                icon: @image-url("../icons/minus.svg");
-                // The map: zoom out a level
-                label: @tr("Zoom out");
-                clicked => { root.zoomed(root.width / 2, root.height / 2, -1); }
-            }
-            IconButton {
-                icon: @image-url("../icons/scan.svg");
-                // The map: every photo with a position in view (F)
-                label: @tr("Fit all");
-                clicked => { root.fit-asked(); }
-            }
-            IconButton {
-                icon: @image-url("../icons/lasso.svg");
-                // The map: draw round pins to choose their photos
-                label: root.lasso ? @tr("Stop choosing with the lasso") : @tr("Choose with a lasso");
-                quiet: !root.lasso;
-                clicked => { root.lasso = !root.lasso; }
-            }
-            IconButton {
-                icon: @image-url("../icons/map-pin-off.svg");
-                // The map: take the position off the chosen photos (Delete)
-                label: @tr("Remove location");
-                enabled: root.chosen-placed;
-                clicked => { root.unplace-asked(); }
-            }
-            IconButton {
-                icon: root.locked ? @image-url("../icons/lock.svg") : @image-url("../icons/lock-open.svg");
-                // The map: whether the pins can be dragged to move their photos (Ctrl+K)
-                label: root.locked ? @tr("Unlock pins") : @tr("Lock pins");
-                clicked => { root.lock-toggled(); }
-            }
+        IconButton {
+            icon: @image-url("../icons/plus.svg");
+            // The map: zoom in a level
+            label: @tr("Zoom in");
+            clicked => { root.zoomed(root.width / 2, root.height / 2, 1); }
+        }
+        IconButton {
+            icon: @image-url("../icons/minus.svg");
+            // The map: zoom out a level
+            label: @tr("Zoom out");
+            clicked => { root.zoomed(root.width / 2, root.height / 2, -1); }
+        }
+        IconButton {
+            icon: @image-url("../icons/scan.svg");
+            // The map: every photo with a position in view (F)
+            label: @tr("Fit all");
+            clicked => { root.fit-asked(); }
+        }
+    }
+    pins-island := MapIsland {
+        x: parent.width - self.width - Theme.space-3;
+        y: view-island.y - self.height - Theme.space-2;
+        IconButton {
+            icon: @image-url("../icons/lasso.svg");
+            // The map: draw round pins to choose their photos
+            label: root.lasso ? @tr("Stop choosing with the lasso") : @tr("Choose with a lasso");
+            quiet: !root.lasso;
+            clicked => { root.lasso = !root.lasso; }
+        }
+        IconButton {
+            icon: root.locked ? @image-url("../icons/lock.svg") : @image-url("../icons/lock-open.svg");
+            // The map: whether the pins can be dragged to move their photos (Ctrl+K)
+            label: root.locked ? @tr("Unlock pins") : @tr("Lock pins");
+            clicked => { root.lock-toggled(); }
+        }
+    }
+    if root.chosen-placed && !root.consent-asked: MapIsland {
+        // Coming into view: faded in and slid up into its place.
+        property <bool> up;
+        property <length> sink: self.up ? 0 : Motion.rise-by;
+        animate sink { duration: Motion.rise; easing: Motion.glide; }
+        // Set a moment after it is made, or it is drawn risen already.
+        Timer {
+            interval: 1ms;
+            running: !parent.up;
+            triggered => { parent.up = true; }
+        }
+        opacity: self.up ? 1 : 0;
+        animate opacity { duration: Motion.rise; easing: Motion.glide; }
+        x: parent.width - self.width - Theme.space-3;
+        y: pins-island.y - self.height - Theme.space-2 + self.sink;
+        IconButton {
+            icon: @image-url("../icons/map-pin-off.svg");
+            // The map: take the position off the chosen photos (Delete)
+            label: @tr("Remove location");
+            clicked => { root.unplace-asked(); }
         }
     }
 
