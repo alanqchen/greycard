@@ -2356,6 +2356,11 @@ msgstr ""
 msgid "Map"
 msgstr "Jour"
 
+#. The map's tiles chip, to a screen reader: its two lines
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "{}. {}"
+msgstr ""
+
 #. The map's views
 #: crates/greycard-slint/ui/panel/map.slint
 #, fuzzy
