@@ -990,7 +990,12 @@ mod tests {
             at.y >= 0.0 && at.y + size.height <= 768.0,
             "{at:?} {size:?}"
         );
-        crate::testing::keeps_its_last_line(&app, &note(), "SettingsSheet::pane", 2400.0);
+        crate::testing::keeps_its_last_line(
+            &app,
+            &crate::tr!("Each model has its own license, saved alongside the model files."),
+            "SettingsSheet::pane",
+            2400.0,
+        );
         // While the machine is probed, the lines say so and the button
         // waits.
         state.borrow_mut().sheets.models.here = None;

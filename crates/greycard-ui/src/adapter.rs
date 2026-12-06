@@ -442,7 +442,7 @@ mod tests {
             lines.clone(),
             "llvmpipe (Vulkan, Cpu)",
         );
-        let start = lines.unwrap().start;
+        let start = lines.unwrap().shown;
         assert_eq!(app.get_status(), start);
         app.set_status("developing...".into());
         assert_eq!(develop_line(&app, &state), start, "the first develop");
