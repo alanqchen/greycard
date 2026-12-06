@@ -321,18 +321,22 @@ component JobLine inherits Rectangle {
 // of sets waiting on it in a blue badge; a click lists them.
 component QueueButton inherits Rectangle {
     in property <int> sets;
+    /// The queue's view is open: lit, as a module in the rail is.
+    in property <bool> on;
     callback clicked();
     accessible-role: button;
     // Title row: the export queue's button, and how many sets wait
     accessible-label: @tr("Export queue: {n} set" | "Export queue: {n} sets" % root.sets);
     accessible-action-default => { root.clicked(); }
+    accessible-checkable: true;
+    accessible-checked: root.on;
     width: 32px;
     height: 32px;
     border-radius: Theme.radius-md;
-    background: touch.has-hover ? Theme.hover : transparent;
+    background: root.on ? Theme.selection : touch.has-hover ? Theme.hover : transparent;
     Image {
         source: @image-url("../icons/image-down.svg");
-        colorize: touch.has-hover ? Theme.text : Theme.text-secondary;
+        colorize: root.on ? Theme.text-strong : touch.has-hover ? Theme.text : Theme.text-secondary;
         width: 18px;
         height: 18px;
         x: (parent.width - self.width) / 2;
@@ -451,6 +455,8 @@ export component TitleRow inherits Rectangle {
     /// waiting, their count and line, whether one is running, whether
     /// Export now can start them.
     in property <int> queue-sets;
+    /// The queue's view is open: its button lit, and no Open queue.
+    in property <bool> queue-on;
     in property <string> queue-line;
     /// While the queue runs, how far it has got across its sets, and
     /// its share done (-1 for none): the head's line and bar then.
@@ -468,7 +474,7 @@ export component TitleRow inherits Rectangle {
     callback queue-stop();
     callback queue-remove(int);
     callback queue-clear();
-    /// Show in library: the queue's view, in Library.
+    /// Open queue: the queue's view.
     callback queue-view();
     property <bool> queue-confirm: false;
     /// A newer release found by the check (its number, "" for none,
@@ -527,6 +533,7 @@ export component TitleRow inherits Rectangle {
             queue-button := QueueButton {
                 y: (parent.height - self.height) / 2;
                 sets: root.queue-sets;
+                on: root.queue-on;
                 clicked => { root.queue-confirm = false; queue-list.show(); }
             }
         }
@@ -884,9 +891,9 @@ export component TitleRow inherits Rectangle {
                         clicked => { root.queue-confirm = true; }
                     }
                     Rectangle { horizontal-stretch: 1; }
-                    queue-view := PanelButton {
-                        // Export queue's list: show its photos in Library
-                        text: @tr("Show in library");
+                    if !root.queue-on: queue-view := PanelButton {
+                        // Export queue's list: open the queue's view
+                        text: @tr("Open queue");
                         clicked => { root.queue-view(); queue-list.close(); }
                     }
                     if !root.queue-run-on: PanelButton {

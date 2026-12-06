@@ -1026,14 +1026,18 @@ export component App inherits Window {
     in property <string> library-note: "";
     /// A root chosen by its path, or every root for an empty one.
     callback library-root-picked(string);
-    /// The export queue's row under the roots: how many frames it
-    /// holds, whether its view is open, and a press opening it.
+    /// The export queue's view: how many frames the queue holds,
+    /// whether its view is open, and a press opening it.
     in property <int> queue-view-count: 0;
     in property <bool> queue-view-on: false;
     callback queue-view-picked();
     /// The top's Library (false) or Loupe (true) pressed in the queue's
     /// view: out of it, to what was open before it.
     callback queue-leave(bool);
+    /// The queue's view was opened from a loupe (Develop's, or
+    /// Library's), not the grid: its Back and Escape go back there.
+    property <bool> queue-from-loupe: false;
+    function queue-back() { root.queue-leave(root.queue-from-loupe); }
     callback library-root-removed(string);
     callback library-root-add();
     callback library-root-add-open();
@@ -4176,6 +4180,11 @@ export component App inherits Window {
             if (root.grid-open && !root.sheet-open()) {
                 // Held, one step out and no further. Escape is not
                 // the grid's (§762): in the loupe it comes back here.
+                // Over the export queue's view it is the bar's Back.
+                if (chord == "Esc" && root.queue-view-on) {
+                    if (!repeat) { root.queue-back(); }
+                    return EventResult.accept;
+                }
                 if (chord == "Return") {
                     if (!repeat) { root.show-loupe(); }
                     return EventResult.accept;
@@ -6364,7 +6373,7 @@ export component App inherits Window {
         grid-heads: root.lightbox ? [] : root.grid-heads;
         queue-busy: root.queue-busy;
         queue-view: root.queue-view-on;
-        queue-back => { root.queue-leave(false); }
+        queue-back => { root.queue-back(); }
         queue-sets: root.export-queue-sets;
         queue-line: root.export-queue-line;
         queue-run-line: root.export-queue-run-line;
@@ -7084,7 +7093,9 @@ export component App inherits Window {
         label: @tr("Modules");
         entries: root.module-entries;
         foot: root.module-foot;
-        lit: root.workspace;
+        // In the export queue's view no module is: the title row's
+        // queue button is lit instead.
+        lit: root.queue-view-on ? "" : root.workspace;
         chosen(id) => {
             if (id == "settings") { root.settings-asked(); } else { root.workspace-asked(id); }
             keys.focus();
@@ -7144,6 +7155,7 @@ export component App inherits Window {
         job-removed(id) => { root.job-removed(id); }
         job-dismissed(id) => { root.job-dismissed(id); }
         queue-sets: root.export-queue-sets;
+        queue-on: root.queue-view-on;
         queue-line: root.export-queue-line;
         queue-run-line: root.export-queue-run-line;
         queue-progress: root.export-queue-progress;
@@ -7160,6 +7172,7 @@ export component App inherits Window {
         update-open => { root.update-open(); }
         update-dismissed => { root.update-dismissed(); }
         queue-view => {
+            if (!root.queue-view-on) { root.queue-from-loupe = !root.grid-open; }
             if (root.workspace != "library") {
                 if (root.queue-view-on) {
                     root.grid-open = true;

@@ -822,8 +822,9 @@ mod tests {
 
     /// With the sidebars (§770) the queue is the title row's: its
     /// button's badge counts the sets, its list has a row for each, a
-    /// row's x takes a set out, and Show in grid opens the queue's view
-    /// in Library, from Develop too. The left panel has no queue row.
+    /// row's x takes a set out, and Open queue opens the queue's view,
+    /// from Develop too, the button lit while it is open. Back goes
+    /// back to Develop. The left panel has no queue row.
     #[test]
     fn the_title_rows_queue_lists_the_sets_and_shows_them_in_the_grid() {
         let s = setup("button", 3);
@@ -848,17 +849,17 @@ mod tests {
         crate::testing::settle(&s.app);
         assert_eq!(s.state.borrow().work.export_queue.len(), 1);
         let view_btn = &crate::testing::all_by_id(&s.app, "TitleRow::queue-view")[0];
-        assert_eq!(
-            crate::testing::words_of(view_btn),
-            crate::tr!("Show in library")
-        );
+        assert_eq!(crate::testing::words_of(view_btn), crate::tr!("Open queue"));
         view_btn.invoke_accessible_default_action();
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         assert_eq!(s.state.borrow().views.view, View::Queue);
         assert_eq!(s.app.get_workspace(), "library");
+        let button = &crate::testing::all_by_id(&s.app, "TitleRow::queue-button")[0];
+        assert_eq!(button.accessible_checked(), Some(true), "lit in the view");
         // Library's clean single top bar has no redundant text; in the
         // queue's view it is the queue's bar, the filter's tabs gone,
-        // and its Back leaves the view.
+        // and its Back leaves the view, to the Develop it was opened
+        // from.
         assert_eq!(
             crate::testing::count_id(&s.app, "GridSheet::chosen-name"),
             0
@@ -875,8 +876,32 @@ mod tests {
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         assert_ne!(s.state.borrow().views.view, View::Queue);
         assert!(!s.app.get_queue_view_on());
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
         crate::testing::settle(&s.app);
+        assert_eq!(s.app.get_workspace(), "develop", "back where it was opened");
         assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-back"), 0);
+        let button = &crate::testing::all_by_id(&s.app, "TitleRow::queue-button")[0];
+        assert_eq!(button.accessible_checked(), Some(false));
+        teardown(s);
+    }
+
+    /// Escape over the queue's grid is its Back: opened from the grid,
+    /// out to the grid.
+    #[test]
+    fn escape_in_the_queue_s_grid_goes_back() {
+        let s = setup("escape", 2);
+        queue(&s, vec![entry(&s, &[0], None, "JPEG")]);
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        crate::testing::click_id(&s.app, "TitleRow::queue-button");
+        crate::testing::settle(&s.app);
+        crate::testing::all_by_id(&s.app, "TitleRow::queue-view")[0]
+            .invoke_accessible_default_action();
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        assert!(s.app.get_queue_view_on());
+        crate::testing::press(&s.app, slint::platform::Key::Escape);
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        assert!(!s.app.get_queue_view_on());
+        assert!(s.app.get_grid_open(), "the grid it was opened from");
         teardown(s);
     }
 

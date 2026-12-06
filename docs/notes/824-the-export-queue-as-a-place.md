@@ -32,3 +32,14 @@ entries. A set's own Stop in the jobs list still ends that set alone
 and lets the run go on to the next entry; the queue's Stop pressed
 after it ends the run there. Clear is off while a run is going, and
 is asked in the bar itself rather than in a sheet.
+
+**The queue's button is lit, not Library.** While the queue's view is
+open, no module in the rail is lit; the title row's queue button is,
+as a module is. Its list's button into the view reads Open queue, and
+is not there while the view is open.
+
+**Back goes back to where the queue was opened.** Opened from the
+grid, Back returns to the grid; opened from a loupe (Develop's, or
+Library's), to that loupe, on the frame open before. Escape over the
+queue's grid is Back. In the loupe of a queued frame, Escape returns
+to the queue's grid, as it does in any loupe.
