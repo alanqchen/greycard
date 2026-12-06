@@ -247,7 +247,10 @@ export component MapSheet inherits Rectangle {
         drop-shadow-blur: 8px;
         drop-shadow-color: Theme.shadow-md;
         accessible-role: text;
-        accessible-label: root.chip-sub != "" ? root.chip-text + ". " + root.chip-sub : root.chip-text;
+        accessible-label: root.chip-sub != ""
+            // The map's tiles chip, to a screen reader: its two lines
+            ? @tr("{}. {}", root.chip-text, root.chip-sub)
+            : root.chip-text;
         chip-row := HorizontalLayout {
             padding: Theme.space-1;
             padding-left: Theme.space-3;
