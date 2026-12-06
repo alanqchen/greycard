@@ -1,9 +1,10 @@
 //! What the still map and the live one share: the error, a camera jump,
 //! loading a view's style, and the hit test.
 
-use mln_rs::mln_engine::camera::{CameraOptions, CameraUpdate, CameraUpdateMode};
+use mln_rs::mln_engine::camera::{AnimationOptions, CameraOptions, CameraUpdate, CameraUpdateMode};
 use mln_rs::mln_style::feature::Value;
 use mln_rs::mln_style::geo::LatLng;
+use mln_rs::mln_style::unitbezier::UnitBezier;
 use mln_rs::{Map, RenderSession, RenderedQueryGeometry, RenderedQueryOptions};
 
 use crate::provider::{Style, hybrid, with_ours};
@@ -41,6 +42,45 @@ pub(crate) fn jump(map: &Map, camera: Camera) -> Result<()> {
             bearing: Some(0.0),
             pitch: Some(0.0),
             ..CameraOptions::default()
+        },
+        ..CameraUpdate::default()
+    };
+    map.update_camera(update)?.wait()?;
+    Ok(())
+}
+
+/// The window's glide curve (`Motion.glide`, Slint's `ease-out-quad`).
+const GLIDE: UnitBezier = UnitBezier::new(0.5, 1.0, 0.89, 1.0);
+
+/// Moves `map` to look at `camera`, north up and flat, over `time` on
+/// the glide curve: flying where it zooms from `from` (its zoom now),
+/// else easing.
+pub(crate) fn glide(
+    map: &Map,
+    camera: Camera,
+    time: std::time::Duration,
+    from: Option<f64>,
+) -> Result<()> {
+    let update = CameraUpdate {
+        mode: if from.is_some() {
+            CameraUpdateMode::Fly
+        } else {
+            CameraUpdateMode::Ease
+        },
+        camera: CameraOptions {
+            center: Some(LatLng::new(camera.lat, camera.lon)?),
+            zoom: Some(camera.zoom),
+            bearing: Some(0.0),
+            pitch: Some(0.0),
+            ..CameraOptions::default()
+        },
+        animation: AnimationOptions {
+            duration: Some(time),
+            easing: Some(GLIDE),
+            // A flight that never draws back out to see where it goes:
+            // its lowest zoom the one it starts at.
+            min_zoom: from,
+            ..AnimationOptions::default()
         },
         ..CameraUpdate::default()
     };

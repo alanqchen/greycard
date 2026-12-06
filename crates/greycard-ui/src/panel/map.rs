@@ -37,9 +37,11 @@ use greycard_gpu::wgpu;
 mod consent;
 mod mini;
 mod place;
+mod seek;
 mod settings;
 pub(crate) use mini::show as show_mini;
 pub(crate) use place::any_by_hand;
+pub(crate) use seek::go_to;
 
 /// What the map keeps across runs, in the settings file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -239,6 +241,7 @@ const FIT_MOST: f64 = 15.0;
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::Worker>) {
     place::install(app, state, worker);
+    seek::install(app, state);
     let kept = Settings::load_untouched().map.settled();
     LIVE.with(|l| {
         let mut l = l.borrow_mut();

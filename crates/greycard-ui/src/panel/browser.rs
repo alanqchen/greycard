@@ -3574,7 +3574,8 @@ pub(crate) fn beside(
 /// not the row already current. A plain arrow opens it as a click
 /// would and the set collapses to it, even at the end of the strip
 /// where nothing moved; with Shift the set keeps what it had and
-/// takes the frame landed on as well.
+/// takes the frame landed on as well. Over the map, a plain arrow
+/// shows the frame's pin as a click would.
 fn step_to(state: &Rc<Shared>, app: &App, worker: &Worker, row: i32, moves: bool, extend: bool) {
     match (moves, extend) {
         (true, false) => app.invoke_select(row),
@@ -3585,6 +3586,9 @@ fn step_to(state: &Rc<Shared>, app: &App, worker: &Worker, row: i32, moves: bool
             show_set(&mut st, app);
         }
         (false, true) => {}
+    }
+    if !extend && let Ok(row) = usize::try_from(row) {
+        crate::panel::map::go_to(&state.borrow(), app, row, false);
     }
 }
 
