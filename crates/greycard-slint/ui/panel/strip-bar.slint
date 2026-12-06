@@ -1,5 +1,5 @@
 // Filmstrip header bar: the source menu and the count on the left, the
-// marks of the photos selected in the middle (§821), and the filter and
+// marks of the photos selected in the middle (§828), and the filter and
 // the button that shuts the filmstrip on the right.
 
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
@@ -153,7 +153,7 @@ export component StripBar inherits Rectangle {
             clicked => { root.collapse-strip(); }
         }
     }
-    // The marks of the photos selected (§821), centred on the bar's
+    // The marks of the photos selected (§828), centred on the bar's
     // width: what they share shown, a click setting it on all of them.
     // Faded out it keeps its place and takes no clicks.
     marks := SelectionMarks {

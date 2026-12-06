@@ -67,6 +67,11 @@ msgstr "文件"
 
 #. The five canvas shades, in Settings and the View menu
 #: crates/greycard-slint/ui/app.slint
+msgid "Black"
+msgstr "黑色"
+
+#. The five canvas shades, in Settings and the View menu
+#: crates/greycard-slint/ui/app.slint
 msgid "Dark grey"
 msgstr "深灰色"
 
@@ -1232,10 +1237,6 @@ msgstr "下"
 msgctxt "watermark place"
 msgid "Bottom right"
 msgstr "右下"
-
-#: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Black"
-msgstr "黑色"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -7216,7 +7217,6 @@ msgstr "正在处理...填充模型正在处理 {name}"
 msgid "developing... the highlight fill is at work"
 msgstr "正在处理...高光填充正在进行"
 
-#. WORDING PENDING the user's approval.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "learned: not on this graphics card"
 msgstr "AI：此显卡不支持"

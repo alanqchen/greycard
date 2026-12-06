@@ -318,10 +318,16 @@ fn a_panic_in_a_job_is_the_failure_that_job_was_waited_on_for() {
 /// A Bayer frame of a textured scene with lateral CA in it, large
 /// enough for the correction to run, in sensor units.
 pub(super) fn aberrated_frame(width: usize, height: usize) -> RawFrame {
-    use greycard_core::raw::{
-        Calibration, CfaColor, CfaPattern, LevelPattern, Levels, Samples, SensorLayout,
-    };
-    let pattern = CfaPattern::rggb();
+    aberrated_frame_on(greycard_core::raw::CfaPattern::rggb(), width, height)
+}
+
+/// [`aberrated_frame`] on `pattern`.
+fn aberrated_frame_on(
+    pattern: greycard_core::raw::CfaPattern,
+    width: usize,
+    height: usize,
+) -> RawFrame {
+    use greycard_core::raw::{Calibration, CfaColor, LevelPattern, Levels, Samples, SensorLayout};
     let texture = |x: f32, y: f32| {
         let v = (x * 0.11).sin() * (y * 0.07).cos()
             + (x * 0.031 + y * 0.052).sin()
@@ -474,6 +480,91 @@ fn a_gpu_error_in_the_demosaic_falls_back_and_keeps_the_context() {
     )
     .unwrap();
     assert!(kept.picture(Keep::Base).unwrap().data == reference.picture(Keep::Base).unwrap().data);
+}
+
+/// A device error in the X-Trans CA (a card too small for its working
+/// set says so as an error of its own) falls back to the CPU's for
+/// that frame and keeps the context, as the demosaic's does; the Bayer
+/// CA's error still takes the session to the CPU, as the test of the
+/// CA above has it. A device allowed 20 workgroups a dimension cannot run a 400x320
+/// mosaic's 26 tiles.
+#[test]
+fn a_gpu_error_in_the_x_trans_ca_falls_back_and_keeps_the_context() {
+    use crate::stages::{Keep, Purpose, Stage, Step};
+    use greycard_gpu::wgpu::Limits;
+    let Some(ctx) = context_with(Limits {
+        max_compute_workgroups_per_dimension: 20,
+        ..Limits::default()
+    }) else {
+        skipped("the X-Trans CA fallback check");
+        return;
+    };
+    let frame = aberrated_frame_on(greycard_core::raw::CfaPattern::xtrans(), 400, 320);
+    let input = crate::walk::Input::Raw(Arc::new(frame));
+    let edit = Edit::default();
+    let mut steps = crate::stages::stages(&edit, &Purpose::Viewport, &input.facts(0), None);
+    let base_at = steps.at(Keep::Base).unwrap();
+    steps.steps.truncate(base_at + 1);
+    let ca = steps
+        .steps
+        .iter()
+        .position(|s| matches!(s, Step::Op(Stage::Ca(_))))
+        .expect("an X-Trans frame is corrected");
+    let places = crate::walk::plan(&steps, &Purpose::Viewport, true);
+    assert_eq!(places[ca], crate::walk::Place::Gpu);
+    let mut gpu = Some(ctx);
+    let mut kept = crate::walk::Kept::new();
+    let walked = crate::walk::walk(
+        &steps,
+        &places,
+        &input,
+        &mut kept,
+        &mut crate::walk::NoModels,
+        &mut gpu,
+        &crate::walk::NoHold,
+    )
+    .expect("the develop goes on");
+    assert_eq!(walked.places[ca], crate::walk::Place::Cpu);
+    assert!(gpu.is_some(), "the context is kept");
+    let mut reference = crate::walk::Kept::new();
+    crate::walk::walk(
+        &steps,
+        &crate::walk::plan(&steps, &Purpose::Viewport, false),
+        &input,
+        &mut reference,
+        &mut crate::walk::NoModels,
+        &mut None,
+        &crate::walk::NoHold,
+    )
+    .unwrap();
+    assert!(kept.picture(Keep::Base).unwrap().data == reference.picture(Keep::Base).unwrap().data);
+}
+
+/// The X-Trans CA on the device is counted under the figure for a base
+/// in the making ([`crate::memory::COST`]): what it holds at once, from
+/// the sizes of what it makes, is at most `ca_xtrans` a pixel, with its
+/// follower's planes too (a frame with headroom), at 20 MP and more;
+/// and the making counts the larger of that and its own, which a
+/// figure of ours past it moves.
+#[test]
+fn the_gpu_x_trans_ca_is_within_its_figure() {
+    use crate::memory::{COST, Cost, Gpu};
+    let Some(ctx) = greycard_gpu::Context::own().ok() else {
+        skipped("the X-Trans CA's memory check");
+        return;
+    };
+    let (w, h) = (5472u32, 3648);
+    let px = u64::from(w) * u64::from(h);
+    let held = ctx.ca_xtrans_held(w, h, true) as f64 / px as f64;
+    println!("the X-Trans CA holds {held:.2} B a pixel with its follower");
+    assert!(held <= COST.ca_xtrans as f64, "{held} a pixel");
+    assert_eq!(COST.making(px, Gpu::Unified), COST.making_unified * px);
+    let more = Cost {
+        ca_xtrans: 60,
+        ..COST
+    };
+    assert_eq!(more.making(px, Gpu::Unified), 60 * px);
+    assert_eq!(more.making(px, Gpu::Discrete), COST.making_memory * px);
 }
 
 /// `develop_job` on `frame` under `edit` at the frame's `turn`,
@@ -7291,6 +7382,195 @@ fn the_worker_gives_the_card_back_when_its_fills_are_done() {
     assert_eq!(worker.gave_back_by_test(), 1);
     worker.stop();
     crate::testing::remove_dir_retry(&dir);
+}
+
+/// On unified memory the worker keeps what a queue of removals left
+/// once it is over, unless the system is short; and on leaving the
+/// editor lets it go where it leaves the frame's work short, once. Never
+/// between a queue's fills. Off unified memory (a card with room) no
+/// removal is fitted and none is let go.
+#[test]
+fn on_unified_memory_the_removals_are_let_go_only_when_needed() {
+    const GIB: u64 = 1 << 30;
+    let removes = |path: &std::path::Path| {
+        let mut job = open_with_fills(path);
+        if let Job::Open { edit, .. } = &mut job {
+            for p in &mut edit.retouch.patches {
+                p.remove = true;
+            }
+        }
+        job
+    };
+    let mask = || Job::Mask {
+        key: (1, 0),
+        shape: Shape::Linear {
+            from: [0.2, 0.5],
+            to: [0.8, 0.5],
+        },
+        model: None,
+    };
+    use super::unified::Here;
+    let mac = |ram| {
+        Some(Here {
+            ram: Some(ram),
+            unified: Some(true),
+            apple: true,
+        })
+    };
+    // The machine (none for a card with room, as a test's worker reads
+    // none), what its system could give, what was let go once the queue
+    // was over, and after the editor was left.
+    type Case = (Option<Here>, u64, Vec<usize>, Vec<usize>);
+    let cases: [Case; 7] = [
+        (mac(4 * GIB), 64 * GIB, vec![], vec![3]),
+        (mac(4 * GIB), 0, vec![3], vec![3]),
+        // Short of the frame's work at the round's end, not of the
+        // margin: the frame that used the UNet keeps it.
+        (mac(4 * GIB), crate::ai::PRESSURE_MARGIN, vec![], vec![3]),
+        (mac(64 * GIB), 64 * GIB, vec![], vec![]),
+        (None, 0, vec![], vec![]),
+        // Unified memory not Apple's, and a discrete card as production
+        // reads it (its memory known): master's path, nothing let go.
+        (
+            Some(Here {
+                apple: false,
+                ..mac(4 * GIB).unwrap()
+            }),
+            0,
+            vec![],
+            vec![],
+        ),
+        (
+            Some(Here {
+                unified: Some(false),
+                ..mac(64 * GIB).unwrap()
+            }),
+            0,
+            vec![],
+            vec![],
+        ),
+    ];
+    for (here, available, over, left) in cases {
+        let (worker, dir, path, rx, go) = fill_worker("unified-give-back", 0.9);
+        let ram = here.and_then(|h| h.ram);
+        match here {
+            Some(here) => worker.machine_by_test(here),
+            None => worker.free_by_test(64 * GIB, 0, 0),
+        }
+        worker.available_by_test(available);
+        worker.unet_by_test(1024, 5 * GIB);
+        go.send(()).unwrap();
+        worker.send(removes(&path));
+        let wait = std::time::Duration::from_secs(60);
+        let next = || rx.recv_timeout(wait).expect("the worker says");
+        while next() != "developed 1: []" {}
+        // A job behind the queue's end is answered after its look.
+        worker.send(mask());
+        assert_eq!(next(), "mask");
+        assert_eq!(worker.ran_at_by_test().len(), 3);
+        let rooms = worker.rooms_by_test();
+        assert_eq!(rooms.len(), 3);
+        assert!(
+            rooms.iter().all(|r| r.is_some() == ram.is_some()),
+            "{rooms:?}"
+        );
+        assert_eq!(worker.unified_gave_by_test(), over, "{ram:?} {available}");
+        // The editor left: looked at once, before the next job.
+        worker.edited().set_open(None);
+        worker.send(mask());
+        assert_eq!(next(), "mask");
+        worker.send(mask());
+        assert_eq!(next(), "mask");
+        assert_eq!(worker.unified_gave_by_test(), left, "{ram:?} {available}");
+        // Not the card's give-back: there is no card's figure.
+        assert_eq!(worker.gave_back_by_test(), 0);
+        worker.stop();
+        crate::testing::remove_dir_retry(&dir);
+    }
+}
+
+/// On unified memory another frame opened after a queue of removals
+/// lets the remove's sessions go only on the system's real pressure, or
+/// where what they hold leaves its work short with the whole shelf let
+/// go; and before the other frame's develop begins, not after its
+/// picture is delivered, when the system would already be swapping.
+/// With room, a series of frames keeps them, as the machine's way does.
+#[test]
+fn on_unified_memory_a_frame_switch_lets_go_only_when_needed() {
+    const GIB: u64 = 1 << 30;
+    let (_other_dir, others) = dngs("unified-switch-other", &["other.dng"], 128, 96);
+    let removes = |path: &std::path::Path| {
+        let mut job = open_with_fills(path);
+        if let Job::Open { edit, .. } = &mut job {
+            for p in &mut edit.retouch.patches {
+                p.remove = true;
+            }
+        }
+        job
+    };
+    // The machine, what its system could give at the switch, and what
+    // was let go once the other frame was shown.
+    let cases = [
+        (4 * GIB, 64 * GIB, vec![3]),
+        (24 * GIB, 64 * GIB, vec![]),
+        (64 * GIB, 0, vec![3]),
+    ];
+    for (ram, available, gave) in cases {
+        let (worker, dir, path, rx, go) = fill_worker("unified-switch", 0.9);
+        worker.unified_by_test(ram);
+        worker.available_by_test(64 * GIB);
+        worker.unet_by_test(1024, 5 * GIB);
+        go.send(()).unwrap();
+        worker.send(removes(&path));
+        let wait = std::time::Duration::from_secs(60);
+        let next = || rx.recv_timeout(wait).expect("the worker says");
+        while next() != "developed 1: []" {}
+        // Over a round without pressure the sessions stay.
+        worker.send(Job::Mask {
+            key: (1, 0),
+            shape: Shape::Linear {
+                from: [0.2, 0.5],
+                to: [0.8, 0.5],
+            },
+            model: None,
+        });
+        assert_eq!(next(), "mask");
+        assert_eq!(worker.unified_gave_by_test(), Vec::<usize>::new());
+        worker.available_by_test(available);
+        worker.send(Job::Open {
+            path: others[0].clone(),
+            version: None,
+            edit: Edit::default(),
+            generation: 2,
+            seed_blend: false,
+            turn: 0,
+            stance_known: false,
+            learned: Vec::new(),
+        });
+        while !next().starts_with("developed 2") {}
+        worker.send(Job::Mask {
+            key: (1, 0),
+            shape: Shape::Linear {
+                from: [0.2, 0.5],
+                to: [0.8, 0.5],
+            },
+            model: None,
+        });
+        assert_eq!(next(), "mask");
+        assert_eq!(worker.unified_gave_by_test(), gave, "{} GiB", ram / GIB);
+        // Let go before the other frame (generation 2) landed.
+        assert!(
+            worker
+                .unified_gave_landed_by_test()
+                .iter()
+                .all(|g| *g != Some(2)),
+            "{:?}",
+            worker.unified_gave_landed_by_test()
+        );
+        worker.stop();
+        crate::testing::remove_dir_retry(&dir);
+    }
+    crate::testing::remove_dir_retry(&_other_dir);
 }
 
 /// An export whose fill the card stays short of fails its item, the

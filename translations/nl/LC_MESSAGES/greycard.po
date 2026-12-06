@@ -71,6 +71,11 @@ msgstr "Bestand"
 
 #. The five canvas shades, in Settings and the View menu
 #: crates/greycard-slint/ui/app.slint
+msgid "Black"
+msgstr "Zwart"
+
+#. The five canvas shades, in Settings and the View menu
+#: crates/greycard-slint/ui/app.slint
 msgid "Dark grey"
 msgstr "Donkergrijs"
 
@@ -1246,10 +1251,6 @@ msgstr "Onder"
 msgctxt "watermark place"
 msgid "Bottom right"
 msgstr "Rechtsonder"
-
-#: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Black"
-msgstr "Zwart"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -7497,7 +7498,6 @@ msgstr "ontwikkelen... het vulmodel werkt aan {name}"
 msgid "developing... the highlight fill is at work"
 msgstr "ontwikkelen... de hooglichtvulling is bezig"
 
-#. WORDING PENDING the user's approval.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "learned: not on this graphics card"
 msgstr "aangeleerd: niet op deze videokaart"

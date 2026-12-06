@@ -118,10 +118,23 @@ impl Held {
 /// The CA correction, the lens correction, and the defringe on the
 /// device make their working sets for a run inside the making and let
 /// them go before the next stage, as the demosaic does; none asks the
-/// card for room, and none has a figure of its own. The defringe holds
+/// card for room. The X-Trans CA's is the one with a figure of its own
+/// (`ca_xtrans`): the mosaic, two corrected planes, the green, the
+/// stand-in's padded green and the factors at a ninth, 21.3 a pixel,
+/// and 33.3 with the follower of a frame with headroom (its mosaic and
+/// two planes), and the reads and the rest: 34.75 measured at 20 MP,
+/// 0.7 GB there and 1.6 GB at 45 MP
+/// (`the_gpu_x_trans_ca_is_within_its_figure`). The making counts the
+/// larger of that and its own, which it is under. The defringe holds
 /// the picture's upload (12) and a fixed 236 MB of bands, and reads
 /// the picture back into memory (12): under 45 from 12 MP, and 12 in
 /// memory against 18 (`the_gpu_defringe_is_under_the_making_figure`).
+///
+/// The profiled denoise on the device, later in the making, holds its
+/// answer in memory (12) and on the device one picture (12), and the
+/// pyramid or its bands within 256 MiB: worked out, not measured, 27.5
+/// on the device at 24 MP and 18.4 at 61 MP, where it held 40 before it
+/// was banded. A discrete card is asked for it first (`ai::op_room`).
 ///
 /// On the CPU (lavapipe, no device lent): the open frame 23.6 at rest
 /// (the base and the developed picture, three f32 each, the viewport's
@@ -178,6 +191,10 @@ pub struct Cost {
     pub sharpen: (u64, u64),
     /// The local contrast's planes for a run, at most.
     pub local_contrast: u64,
+    /// The X-Trans CA's working set on the device, a pixel: made for
+    /// its run inside a base's making and let go before the
+    /// demosaic's.
+    pub ca_xtrans: u64,
     /// The picture before the sharpen kept on the device after the
     /// local contrast, and after the dehaze.
     pub after_local_contrast: u64,
@@ -200,6 +217,7 @@ pub const COST: Cost = Cost {
     making_cpu: 33,
     sharpen: (16, 2 * (96 << 20)),
     local_contrast: 24,
+    ca_xtrans: 35,
     after_local_contrast: 12,
     after_dehaze: 12,
     bands: Held {
@@ -296,7 +314,7 @@ impl Cost {
                 });
                 (
                     per(self.held_unified + memory + device),
-                    per(self.making_unified).max(sets),
+                    self.making(pixels, gpu).max(sets),
                 )
             }
             Gpu::Discrete => (per(self.held_memory + memory), per(self.making_memory)),
@@ -308,7 +326,10 @@ impl Cost {
     /// machine's memory counts it with `gpu`.
     pub fn making(&self, pixels: u64, gpu: Gpu) -> u64 {
         pixels.saturating_mul(match gpu {
-            Gpu::Unified => self.making_unified,
+            // The X-Trans CA's set, made and let go inside the making
+            // before the demosaic's, is the making's peak where it is
+            // the larger of the two.
+            Gpu::Unified => self.making_unified.max(self.ca_xtrans),
             Gpu::Discrete => self.making_memory,
             Gpu::None => self.making_cpu,
         })
@@ -364,11 +385,90 @@ impl Machine {
     }
 }
 
+/// What is free of the editor's allowance beside what it is known to
+/// hold, for a model run between develops: the machine's allowance
+/// ([`Machine`]) less the open frame at rest and the shelf of frames
+/// left. With it, what the open frame's work takes beside the run while
+/// it is in hand (`during`), and what that work wants back once the
+/// run is over (`need`). A fill is made inside a develop of the open
+/// frame, which sharpens the picture with the fill in while the
+/// remove's sessions are still open: on unified memory `during` is the
+/// sharpen's working set with the local contrast's planes where the
+/// edit runs it. A base's making is not in it: the worker makes no base
+/// while it fills, and a prefetch after asks for its own room. `need`
+/// is the larger of the two, as the shelf keeps it ([`Cost::charged`]).
+/// Off unified memory both are `need`. `shelf` is what of the shelf
+/// may be let go for the run (its bases but the open frame's file's).
+/// The run's own sessions are not
+/// counted: each is charged once, by whoever asks of `room`. What the
+/// system and the other programs take is the third outside the
+/// allowance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Beside {
+    pub room: u64,
+    pub during: u64,
+    pub need: u64,
+    pub shelf: u64,
+}
+
+impl Beside {
+    /// On a machine of `ram` bytes, an open frame of `pixels` under an
+    /// edit that `uses` so much, its develop where `gpu` says, and
+    /// `shelf` bytes of bases kept, `evictable` of them not the open
+    /// frame's file's.
+    pub fn of(ram: u64, pixels: u64, gpu: Gpu, uses: Uses, shelf: u64, evictable: u64) -> Self {
+        let (held, need) = COST.charged(pixels, gpu, uses);
+        let during = match gpu {
+            Gpu::Unified => COST.sharpen(pixels).saturating_add(if uses.local_contrast {
+                COST.local_contrast.saturating_mul(pixels)
+            } else {
+                0
+            }),
+            Gpu::Discrete | Gpu::None => need,
+        };
+        Self {
+            room: Machine::of(ram)
+                .allowance
+                .saturating_sub(held)
+                .saturating_sub(shelf),
+            during,
+            need,
+            shelf: evictable,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const G: u64 = 1 << 30;
+
+    /// What is free beside the editor is the allowance less the open
+    /// frame and the shelf, never under nothing; what the frame's work
+    /// wants back is its room beside it.
+    #[test]
+    fn what_is_free_beside_the_editor() {
+        let px = 100_000_000;
+        let beside = Beside::of(24 * G, px, Gpu::Unified, Uses::NONE, G, G);
+        let (held, need) = COST.charged(px, Gpu::Unified, Uses::NONE);
+        assert_eq!(beside.room, 14 * G - held - G);
+        assert_eq!(beside.need, need);
+        assert_eq!(beside.during, COST.sharpen(px));
+        assert!(beside.during <= beside.need);
+        let lc = Uses {
+            local_contrast: true,
+            ..Uses::NONE
+        };
+        let detail = Beside::of(24 * G, px, Gpu::Unified, lc, G, G);
+        assert_eq!(detail.during, COST.sharpen(px) + COST.local_contrast * px);
+        let card = Beside::of(24 * G, px, Gpu::Discrete, Uses::NONE, G, G);
+        assert_eq!(card.during, card.need);
+        assert_eq!(
+            Beside::of(8 * G, px, Gpu::Unified, Uses::NONE, G, G).room,
+            0
+        );
+    }
 
     /// The device's share counts against the machine only on unified
     /// memory.

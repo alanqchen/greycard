@@ -63,7 +63,7 @@ use crate::{Context, Error, Result};
 /// The shader's uniform, laid out as WGSL lays it out.
 #[repr(C)]
 #[derive(Clone, Copy, Default, bytemuck::Pod, bytemuck::Zeroable)]
-struct Params {
+pub(crate) struct Params {
     size: [u32; 2],
     half: [u32; 2],
     tiles: [u32; 2],
@@ -184,7 +184,7 @@ pub(crate) struct Pipelines {
     /// The measure and resample kernels' bindings, the guard's, and the
     /// factor blur's direct source/destination layout.
     pass_layout: wgpu::BindGroupLayout,
-    guard_layout: wgpu::BindGroupLayout,
+    pub(crate) guard_layout: wgpu::BindGroupLayout,
     blur_layout: wgpu::BindGroupLayout,
     interpolate_green: wgpu::ComputePipeline,
     vote: wgpu::ComputePipeline,
@@ -227,9 +227,12 @@ impl Pipelines {
                 (6, plane),
             ],
         );
+        // Bound `ReadWrite` even though `blur_lines` only writes it: `apply_factors`
+        // binds these planes as `ReadWrite` next, and wgpu's DX12 backend omits
+        // the UAV barrier after a `WriteOnly` storage texture (gfx-rs/wgpu#10632).
         let blur_out = storage_texture(
             wgpu::TextureFormat::R32Float,
-            wgpu::StorageTextureAccess::WriteOnly,
+            wgpu::StorageTextureAccess::ReadWrite,
         );
         let blur_layout = layout_at(
             device,
@@ -283,7 +286,7 @@ struct Work {
 }
 
 /// An `R32Float` plane.
-fn plane_texture(
+pub(crate) fn plane_texture(
     device: &wgpu::Device,
     label: &str,
     w: u32,
@@ -310,13 +313,13 @@ fn plane_texture(
 
 /// A mosaic that takes another's passes: its upload and its two
 /// corrected planes, alternating.
-struct Follower {
-    original: wgpu::Texture,
-    planes: [wgpu::Texture; 2],
+pub(crate) struct Follower {
+    pub(crate) original: wgpu::Texture,
+    pub(crate) planes: [wgpu::Texture; 2],
 }
 
 impl Follower {
-    fn new(device: &wgpu::Device, width: u32, height: u32) -> Self {
+    pub(crate) fn new(device: &wgpu::Device, width: u32, height: u32) -> Self {
         use wgpu::TextureUsages as U;
         let plane = |label: &str, usage: wgpu::TextureUsages| {
             plane_texture(device, label, width, height, usage)
@@ -439,15 +442,6 @@ fn coefficients_of(sums: &[f32]) -> Coefficients {
     coeff
 }
 
-/// Runs its closure when dropped: the probe's end of a timed scope.
-struct Deferred<F: FnMut()>(F);
-
-impl<F: FnMut()> Drop for Deferred<F> {
-    fn drop(&mut self) {
-        (self.0)();
-    }
-}
-
 /// A kernel's dispatch as rows of workgroups, for the pacing: its
 /// name (the probe's, and the one its speed is learned under), the
 /// rows, what a row is of its work (pixels, tiles), and what a row of
@@ -467,6 +461,40 @@ fn ca_slots(pacer: &Pacer<'_>, kernels: u64) -> u64 {
         kernels * u64::from(crate::pace::MOST_PIECES)
     } else {
         kernels
+    }
+}
+
+/// The uniform for a mosaic of `width` by `height` in `tiles`, with
+/// the pattern's 2x2 colors and the guard's blur on half size planes.
+pub(crate) fn bayer_params(
+    width: u32,
+    height: u32,
+    tiles: [u32; 2],
+    pattern: &CfaPattern,
+) -> Params {
+    let color = |r: usize, c: usize| match pattern.color_at(r, c) {
+        CfaColor::Red => 0u32,
+        CfaColor::Green => 1,
+        _ => 2,
+    };
+    let half = [width.div_ceil(2), height.div_ceil(2)];
+    Params {
+        size: [width, height],
+        tiles,
+        colors: [color(0, 0), color(0, 1), color(1, 0), color(1, 1)],
+        ..blur_params(half, reference::SHIFT_BLUR_SIGMA)
+    }
+}
+
+/// The uniform for the guard's blur of factor planes of `size`: a
+/// Gaussian of `sigma` as the reference's three box blurs.
+pub(crate) fn blur_params(size: [u32; 2], sigma: f32) -> Params {
+    let radius = reference::box_radius(sigma);
+    Params {
+        half: size,
+        radius: radius as u32,
+        norm: 1.0 / (2 * radius + 1) as f32,
+        ..Default::default()
     }
 }
 
@@ -560,7 +588,9 @@ impl Context {
     /// signature and contract, the mosaic uploaded, corrected and read
     /// back. The decisions (which tiles vote, the polynomial) are the
     /// reference's own functions on the sums read back; see the
-    /// module doc for what can differ.
+    /// module doc for what can differ. An X-Trans mosaic takes
+    /// `ca_xtrans.wgsl`'s stages, after the reference's
+    /// [`greycard_core::develop::ca_xtrans`].
     pub fn correct_ca(
         &self,
         samples: &[f32],
@@ -569,6 +599,9 @@ impl Context {
         pattern: &CfaPattern,
         options: &CaOptions,
     ) -> Result<(Vec<f32>, CaStats)> {
+        if pattern.is_xtrans() {
+            return self.correct_ca_xtrans(samples, None, (width, height), pattern, options);
+        }
         if !reference::is_bayer(pattern) {
             return Err(Error::Unsupported(format!(
                 "CA correction needs a 2x2 Bayer pattern, got {pattern}"
@@ -605,6 +638,10 @@ impl Context {
         pattern: &CfaPattern,
         options: &CaOptions,
     ) -> Result<(Vec<f32>, CaStats)> {
+        if pattern.is_xtrans() {
+            let size = (width, height);
+            return self.correct_ca_xtrans(measured, Some(samples), size, pattern, options);
+        }
         if !reference::is_bayer(pattern) {
             return Err(Error::Unsupported(format!(
                 "CA correction needs a 2x2 Bayer pattern, got {pattern}"
@@ -628,6 +665,7 @@ impl Context {
 
     /// The reference's `measure_votes` on the GPU: the first pass's
     /// votes, one a tile in row-major order, for a check tile by tile.
+    /// On X-Trans, the reference's `ca_xtrans::standin_votes`.
     pub fn ca_votes(
         &self,
         samples: &[f32],
@@ -635,6 +673,9 @@ impl Context {
         height: usize,
         pattern: &CfaPattern,
     ) -> Result<Vec<BlockVote>> {
+        if pattern.is_xtrans() {
+            return self.ca_votes_xtrans(samples, (width, height), pattern);
+        }
         Ok(self
             .ca_coefficients(samples, width, height, pattern)?
             .into_iter()
@@ -665,18 +706,26 @@ impl Context {
         let (w, h) = self.ca_fits(width, height)?;
         self.scoped("measuring chromatic aberration", || {
             let work = Work::new(&self.device, w, h);
-            self.upload_mosaic(&work.original, samples, w, h);
+            self.upload_mosaic(&work.original, samples, w, h)?;
             let pacer = self.pacer();
             let uniforms = Uniforms::new(&self.device, "ca params", ca_slots(&pacer, 2));
             let base = self.ca_params(&work, pattern);
             let bind = self.ca_pass_group(&work, &uniforms, &work.original, &work.planes[0]);
-            self.measure_sums(&work, &bind, &uniforms, &base, &pacer)
+            self.measure_sums_paced(
+                (w, h),
+                work.tiles,
+                &work.sums,
+                &bind,
+                &uniforms,
+                &base,
+                Some(&pacer),
+            )
         })
     }
 
     /// [`Context::fits`] for the mosaic and for its green plane, which
     /// is padded by the border on every side.
-    fn ca_fits(&self, width: usize, height: usize) -> Result<(u32, u32)> {
+    pub(crate) fn ca_fits(&self, width: usize, height: usize) -> Result<(u32, u32)> {
         let (w, h) = self.fits(width, height)?;
         self.fits(
             width + 2 * reference::BORDER,
@@ -688,21 +737,7 @@ impl Context {
     /// The uniform every kernel reads: the sizes, the tile grid, the
     /// blur and the pattern's colors.
     fn ca_params(&self, work: &Work, pattern: &CfaPattern) -> Params {
-        let radius = reference::box_radius(reference::SHIFT_BLUR_SIGMA);
-        let color = |r: usize, c: usize| match pattern.color_at(r, c) {
-            CfaColor::Red => 0u32,
-            CfaColor::Green => 1,
-            _ => 2,
-        };
-        Params {
-            size: [work.width, work.height],
-            half: [work.width.div_ceil(2), work.height.div_ceil(2)],
-            tiles: work.tiles,
-            radius: radius as u32,
-            norm: 1.0 / (2 * radius + 1) as f32,
-            colors: [color(0, 0), color(0, 1), color(1, 0), color(1, 1)],
-            ..Default::default()
-        }
+        bayer_params(work.width, work.height, work.tiles, pattern)
     }
 
     /// The measure and resample kernels' bindings: the mosaic a pass
@@ -714,8 +749,22 @@ impl Context {
         cur: &wgpu::Texture,
         next: &wgpu::Texture,
     ) -> wgpu::BindGroup {
+        let planes = [cur, next, &work.green];
+        self.pass_group(uniforms, planes, &work.sums, &work.resample)
+    }
+
+    /// The measure and resample kernels' bindings: the mosaic a pass
+    /// reads, the plane it writes and the padded green; the sums, and
+    /// the tiles' resample parameters.
+    pub(crate) fn pass_group(
+        &self,
+        uniforms: &Uniforms,
+        [cur, next, green]: [&wgpu::Texture; 3],
+        sums: &wgpu::Buffer,
+        resample: &wgpu::Buffer,
+    ) -> wgpu::BindGroup {
         let view = |t: &wgpu::Texture| t.create_view(&Default::default());
-        let views = [view(cur), view(next), view(&work.green)];
+        let views = [view(cur), view(next), view(green)];
         self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("ca pass"),
             layout: &self.ca.pass_layout,
@@ -729,11 +778,11 @@ impl Context {
                 entry(4, &views[2]),
                 wgpu::BindGroupEntry {
                     binding: 8,
-                    resource: work.sums.as_entire_binding(),
+                    resource: sums.as_entire_binding(),
                 },
                 wgpu::BindGroupEntry {
                     binding: 9,
-                    resource: work.resample.as_entire_binding(),
+                    resource: resample.as_entire_binding(),
                 },
             ],
         })
@@ -749,67 +798,101 @@ impl Context {
         base: &Params,
         pacer: &Pacer<'_>,
     ) -> Result<Vec<BlockVote>> {
+        let size = (work.width, work.height);
         Ok(self
-            .measure_sums(work, bind, uniforms, base, pacer)?
+            .measure_sums_paced(
+                size,
+                work.tiles,
+                &work.sums,
+                bind,
+                uniforms,
+                base,
+                Some(pacer),
+            )?
             .into_iter()
             .map(reference::vote_of)
             .collect())
     }
 
-    /// The green and the tiles' sums on the mosaic `bind` reads, read
-    /// back.
-    fn measure_sums(
+    /// The green and the tiles' sums on the `(w, h)` mosaic `bind`
+    /// reads, in `tiles`, read back from `sums`.
+    pub(crate) fn measure_sums(
         &self,
-        work: &Work,
+        size: (u32, u32),
+        tiles: [u32; 2],
+        sums: &wgpu::Buffer,
         bind: &wgpu::BindGroup,
         uniforms: &Uniforms,
         base: &Params,
-        pacer: &Pacer<'_>,
     ) -> Result<Vec<Coefficients>> {
-        let (w, h) = (work.width, work.height);
-        let tiles = work.tiles;
+        self.measure_sums_paced(size, tiles, sums, bind, uniforms, base, None)
+    }
+
+    /// [`Context::measure_sums`], under `pacer` when given: each kernel
+    /// cut into pieces of rows ([`Context::kernel_rows`]), a slot of
+    /// `uniforms` a piece ([`ca_slots`]). Without one the two kernels
+    /// are one pass, a slot between them.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn measure_sums_paced(
+        &self,
+        (w, h): (u32, u32),
+        tiles: [u32; 2],
+        sums: &wgpu::Buffer,
+        bind: &wgpu::BindGroup,
+        uniforms: &Uniforms,
+        base: &Params,
+        pacer: Option<&Pacer<'_>>,
+    ) -> Result<Vec<Coefficients>> {
         let n_tiles = (tiles[0] * tiles[1]) as usize;
         let mut encoder = self.encoder("ca");
-        self.probe_settle("ca: wait for the upload")?;
-        let px = f64::from(w);
-        let green = Rows {
-            name: "ca: interpolate_green",
-            rows: groups(h + 2 * BORDER, 16),
-            per_row: px * 16.0,
-            scale: 16,
-        };
-        self.kernel_rows(
-            &mut encoder,
-            pacer,
-            uniforms,
-            base,
-            green,
-            &|pass, slot, n| {
-                pass.set_bind_group(0, bind, &[slot]);
-                pass.set_pipeline(&self.ca.interpolate_green);
-                pass.dispatch_workgroups(groups(w + 2 * BORDER, 16), n, 1);
-            },
-        )?;
-        let vote = Rows {
-            name: "ca: vote",
-            rows: tiles[1],
-            per_row: f64::from(tiles[0]),
-            scale: 1,
-        };
-        self.kernel_rows(
-            &mut encoder,
-            pacer,
-            uniforms,
-            base,
-            vote,
-            &|pass, slot, n| {
-                pass.set_bind_group(0, bind, &[slot]);
-                pass.set_pipeline(&self.ca.vote);
-                pass.dispatch_workgroups(tiles[0], n, 1);
-            },
-        )?;
+        if let Some(pacer) = pacer {
+            self.probe_settle("ca: wait for the upload")?;
+            let green = Rows {
+                name: "ca: interpolate_green",
+                rows: groups(h + 2 * BORDER, 16),
+                per_row: f64::from(w) * 16.0,
+                scale: 16,
+            };
+            self.kernel_rows(
+                &mut encoder,
+                pacer,
+                uniforms,
+                base,
+                green,
+                &|pass, slot, n| {
+                    pass.set_bind_group(0, bind, &[slot]);
+                    pass.set_pipeline(&self.ca.interpolate_green);
+                    pass.dispatch_workgroups(groups(w + 2 * BORDER, 16), n, 1);
+                },
+            )?;
+            let vote = Rows {
+                name: "ca: vote",
+                rows: tiles[1],
+                per_row: f64::from(tiles[0]),
+                scale: 1,
+            };
+            self.kernel_rows(
+                &mut encoder,
+                pacer,
+                uniforms,
+                base,
+                vote,
+                &|pass, slot, n| {
+                    pass.set_bind_group(0, bind, &[slot]);
+                    pass.set_pipeline(&self.ca.vote);
+                    pass.dispatch_workgroups(tiles[0], n, 1);
+                },
+            )?;
+        } else {
+            let mut pass = encoder.begin_compute_pass(&Default::default());
+            pass.set_bind_group(0, bind, &[uniforms.push(&self.queue, base)]);
+            pass.set_pipeline(&self.ca.interpolate_green);
+            pass.dispatch_workgroups(groups(w + 2 * BORDER, 16), groups(h + 2 * BORDER, 16), 1);
+            pass.set_pipeline(&self.ca.vote);
+            pass.dispatch_workgroups(tiles[0], tiles[1], 1);
+        }
         self.queue.submit(Some(encoder.finish()));
-        let sums = self.read_buffer(&work.sums, 0, (n_tiles * 12 * 4) as u64)?;
+        let sums = self.read_buffer(sums, 0, (n_tiles * 12 * 4) as u64)?;
         let sums: &[f32] = bytemuck::cast_slice(&sums);
         Ok(sums
             .as_chunks::<12>()
@@ -836,14 +919,14 @@ impl Context {
         crate::probe::mark("CA: the upload");
         let work = &Work::new(&self.device, w, h);
         self.prime(pacer, &work.textures())?;
-        self.upload_mosaic(&work.original, samples, w, h);
+        self.upload_mosaic(&work.original, samples, w, h)?;
         // The follower's upload and its two planes, alternating with
         // the measured mosaic's.
         let follower = match follow {
             Some(f) => {
                 let fw = Follower::new(&self.device, w, h);
                 self.prime(pacer, &[&fw.original, &fw.planes[0], &fw.planes[1]])?;
-                self.upload_mosaic(&fw.original, f, w, h);
+                self.upload_mosaic(&fw.original, f, w, h)?;
                 Some(fw)
             }
             None => None,
@@ -862,26 +945,8 @@ impl Context {
         // The guard's bindings: the upload, the corrected plane it
         // multiplies in place, and the two color-shift factor planes.
         let guard_group = |corrected: &wgpu::Texture| {
-            let views = [
-                view(&work.original),
-                view(corrected),
-                view(&work.factor[0]),
-                view(&work.factor[1]),
-            ];
-            self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("ca guard"),
-                layout: &p.guard_layout,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: uniforms.binding(),
-                    },
-                    entry(1, &views[0]),
-                    entry(3, &views[1]),
-                    entry(5, &views[2]),
-                    entry(6, &views[3]),
-                ],
-            })
+            let [r, b] = &work.factor;
+            self.guard_group(&uniforms, [&work.original, corrected, r, b])
         };
         let tiles = work.tiles;
         let n_tiles = (tiles[0] * tiles[1]) as usize;
@@ -1088,15 +1153,95 @@ impl Context {
             .as_ref()
             .map_or(&work.planes[cur_i], |f| &f.planes[cur_i]);
         crate::probe::mark("CA: the read back");
-        let bytes = self.read_texture(out, 0, 0, w, h, 4)?;
-        Ok((bytemuck::cast_slice(&bytes).to_vec(), stats))
+        Ok((self.read_plane(out, (0, 0), (w, h))?, stats))
     }
 
-    /// The mosaic into its texture, a band of rows at a time and a
-    /// submit after each, so the queue's staging copies do not pile
-    /// up to the frame's whole size.
-    pub(crate) fn upload_mosaic(&self, texture: &wgpu::Texture, samples: &[f32], w: u32, h: u32) {
-        self.upload_mosaic_rows(texture, samples, w, 0, h as usize);
+    /// The guard's bindings: the upload, the corrected plane it
+    /// multiplies in place, and the two color-shift factor planes.
+    pub(crate) fn guard_group(
+        &self,
+        uniforms: &Uniforms,
+        [original, corrected, factor_r, factor_b]: [&wgpu::Texture; 4],
+    ) -> wgpu::BindGroup {
+        let view = |t: &wgpu::Texture| t.create_view(&Default::default());
+        let views = [
+            view(original),
+            view(corrected),
+            view(factor_r),
+            view(factor_b),
+        ];
+        self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("ca guard"),
+            layout: &self.ca.guard_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: uniforms.binding(),
+                },
+                entry(1, &views[0]),
+                entry(3, &views[1]),
+                entry(5, &views[2]),
+                entry(6, &views[3]),
+            ],
+        })
+    }
+
+    /// The guard's blur of both `factors` planes, `base.half` in size,
+    /// through the scratch plane `tmp`: three passes along the rows,
+    /// then three down the columns, the reference's order: plane to
+    /// scratch, scratch to plane, plane to scratch, and again with the
+    /// axes swapped, ending in the plane. Two uniform slots.
+    pub(crate) fn blur_factors(
+        &self,
+        pass: &mut wgpu::ComputePass<'_>,
+        uniforms: &Uniforms,
+        base: &Params,
+        factors: &[wgpu::Texture; 2],
+        tmp: &wgpu::Texture,
+    ) {
+        let view = |t: &wgpu::Texture| t.create_view(&Default::default());
+        let blur_group = |src: &wgpu::Texture, dst: &wgpu::Texture| {
+            let views = [view(src), view(dst)];
+            self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("ca blur"),
+                layout: &self.ca.blur_layout,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: uniforms.binding(),
+                    },
+                    entry(10, &views[0]),
+                    entry(11, &views[1]),
+                ],
+            })
+        };
+        let [hw, hh] = base.half;
+        pass.set_pipeline(&self.ca.blur_lines);
+        let axis_slots = [
+            uniforms.push(&self.queue, &Params { axis: 0, ..*base }),
+            uniforms.push(&self.queue, &Params { axis: 1, ..*base }),
+        ];
+        for factor in factors {
+            let ways = [blur_group(factor, tmp), blur_group(tmp, factor)];
+            for (axis, from_tmp) in [(0, 0), (0, 1), (0, 0), (1, 1), (1, 0), (1, 1)] {
+                let lines = if axis == 0 { hh } else { hw };
+                pass.set_bind_group(0, &ways[from_tmp], &[axis_slots[axis]]);
+                pass.dispatch_workgroups(groups(lines, 64), 1, 1);
+            }
+        }
+    }
+
+    /// The mosaic into its texture, a band of rows at a time through
+    /// two staging buffers in turn (the note
+    /// `docs/notes/the-copies-to-and-from-the-gpu-in-bands.md`).
+    pub(crate) fn upload_mosaic(
+        &self,
+        texture: &wgpu::Texture,
+        samples: &[f32],
+        w: u32,
+        h: u32,
+    ) -> Result<()> {
+        self.upload_mosaic_rows(texture, samples, w, 0, h as usize)
     }
 
     /// Rows `from..to` of the mosaic into its texture, as
@@ -1108,55 +1253,18 @@ impl Context {
         w: u32,
         from: usize,
         to: usize,
-    ) {
-        let pacer = self.pacer();
-        let row_bytes = w as usize * 4;
-        let probe_started = std::time::Instant::now();
-        let _probe = Deferred(move || {
-            crate::probe::add(
-                "upload write",
-                probe_started.elapsed().as_secs_f64(),
-                u64::from(w) * (to - from) as u64 * 4,
-            );
-        });
-        let mut y0 = from;
-        while y0 < to {
-            // A band of 32 MB, or under the pacing what its budget
-            // holds, waited for, so the copies do not queue ahead of
-            // the window's frames.
-            let paced = pacer.budget().is_some();
-            let band = (pacer.bytes("upload", 32 << 20) as usize / row_bytes).max(1);
-            let rows = band.min(to - y0);
-            let started = std::time::Instant::now();
-            self.queue.write_texture(
-                wgpu::TexelCopyTextureInfo {
-                    texture,
-                    mip_level: 0,
-                    origin: wgpu::Origin3d {
-                        x: 0,
-                        y: y0 as u32,
-                        z: 0,
-                    },
-                    aspect: wgpu::TextureAspect::All,
-                },
-                bytemuck::cast_slice(&samples[y0 * w as usize..(y0 + rows) * w as usize]),
-                wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(w * 4),
-                    rows_per_image: Some(rows as u32),
-                },
-                wgpu::Extent3d {
-                    width: w,
-                    height: rows as u32,
-                    depth_or_array_layers: 1,
-                },
-            );
-            let sent = self.queue.submit([]);
-            if paced && self.wait_for(sent).is_ok() {
-                pacer.learn("upload", started.elapsed(), (rows * row_bytes) as f64);
-            }
-            y0 += rows;
-        }
+    ) -> Result<()> {
+        let width = w as usize;
+        let region = crate::transfer::Region::rows(w, from as u32, (to - from) as u32, 1, 4);
+        self.write_region(
+            texture,
+            region,
+            &samples[from * width..to * width],
+            width,
+            |row, out| {
+                out.copy_from_slice(bytemuck::cast_slice(row));
+            },
+        )
     }
 }
 

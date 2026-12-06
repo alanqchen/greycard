@@ -1,4 +1,4 @@
-# §823. Menus drawn in the window (2026-12-04)
+# §830. Menus drawn in the window (2026-12-04)
 
 Every dropdown and right-click menu was Slint's `ContextMenuArea`,
 which on macOS and Windows is the system's own menu: a native NSMenu

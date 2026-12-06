@@ -830,6 +830,22 @@ pub fn webgpu_free_memory_if_probed() -> Option<(u64, &'static str)> {
     None
 }
 
+/// [`webgpu_unified`] only once the adapter has been asked for by
+/// something else, or on Apple silicon, where nothing is asked: `None`
+/// while it has not, so a worker's thread blocks on nothing.
+pub fn webgpu_unified_if_probed() -> Option<bool> {
+    if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        return Some(true);
+    }
+    #[cfg(webgpu_ep)]
+    {
+        ADAPTER.get()?;
+        return webgpu_unified();
+    }
+    #[allow(unreachable_code)]
+    None
+}
+
 /// [`webgpu_card_memory`] only once the adapter has been asked for by
 /// something else: `None` while it has not, so the window's thread
 /// blocks on nothing.
@@ -975,7 +991,7 @@ pub enum Error {
     Short(String),
     /// Not loaded: the card was lost while the model ran on it, and it
     /// is on record as off this card, driver, and build
-    /// ([`denoisers_off_here`]). WORDING PENDING the user's approval.
+    /// ([`denoisers_off_here`]).
     #[error("the learned denoiser is not on this graphics card")]
     OffCard,
     /// Stopped part way: the answer was no longer wanted. Not a failure.

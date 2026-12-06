@@ -596,7 +596,7 @@ impl Context {
             // reflect only into rows a batch before has sent.
             let reach = (y0 + rows + MARGIN).min(height);
             if uploaded.get() < reach {
-                self.upload_mosaic_rows(&mosaic, samples, w, uploaded.get(), reach);
+                self.upload_mosaic_rows(&mosaic, samples, w, uploaded.get(), reach)?;
                 uploaded.set(reach);
             }
             let slot = uniforms.push(
@@ -688,7 +688,7 @@ impl Context {
             let bytes = rows as u64 * u64::from(w) * 12;
             if !read_back {
                 self.queue.submit(Some(encoder.finish()));
-                return None;
+                return Ok(None);
             }
             encoder.copy_buffer_to_buffer(&band, 0, &staging[b % 2], 0, bytes);
             let submitted = self.queue.submit(Some(encoder.finish()));
@@ -698,14 +698,14 @@ impl Context {
                 .map_async(wgpu::MapMode::Read, move |r| {
                     let _ = tx.send(r);
                 });
-            Some((submitted, rx))
+            Ok(Some((submitted, rx)))
         };
         if !read_back {
             // The result stays on the device; what comes after is
             // ordered behind these on the queue.
             for b in 0..batches {
                 let started = std::time::Instant::now();
-                submit(b);
+                submit(b)?;
                 // Under the pacing nothing is queued behind a batch.
                 if pacer.budget().is_some() {
                     self.wait()?;
@@ -734,7 +734,7 @@ impl Context {
         let mut pending = std::collections::VecDeque::new();
         let mut sent_at = std::time::Instant::now();
         for b in 0..ahead.min(batches) {
-            pending.push_back(submit(b).expect("read back"));
+            pending.push_back(submit(b)?.expect("read back"));
         }
         for b in 0..batches {
             let (submitted, landed) = pending.pop_front().expect("a batch on the queue");
@@ -758,7 +758,7 @@ impl Context {
             };
             mapped.map_err(|e| Error::ReadBack(e.to_string()))?;
             if ahead == 1 && b + 1 < batches {
-                pending.push_back(submit(b + 1).expect("read back"));
+                pending.push_back(submit(b + 1)?.expect("read back"));
             }
             let (y0, rows) = rows_of(b);
             let bytes = rows as u64 * u64::from(w) * 12;
@@ -777,7 +777,7 @@ impl Context {
             drop(data);
             buffer.unmap();
             if ahead == 2 && b + 2 < batches {
-                pending.push_back(submit(b + 2).expect("read back"));
+                pending.push_back(submit(b + 2)?.expect("read back"));
             }
         }
         self.count_demosaic_traffic(true, (out.len() * 4) as u64);

@@ -581,7 +581,7 @@ fn a_chip_held_out_says_excluded() {
     app.set_filter_attribute_open(true);
     settle(&app);
     // The filter's chips: the strip bar's marks of the selection
-    // (§821) carry the flags' names too, and set rather than filter.
+    // (§828) carry the flags' names too, and set rather than filter.
     let chips = |label: &str| -> Vec<ElementHandle> {
         found(&app, AccessibleRole::Button, label)
             .into_iter()
@@ -714,7 +714,7 @@ fn center(e: &ElementHandle) -> (f32, f32) {
 /// has its name, as the walk asks of the window.
 ///
 /// Slint 1.19's `AccessibleRole` has no menu item, so a menu's rows
-/// are list items in a list (§823), a checked one said as checked.
+/// are list items in a list (§830), a checked one said as checked.
 #[test]
 fn every_menu_item_has_a_name() {
     use slint::platform::{Key, PointerEventButton};

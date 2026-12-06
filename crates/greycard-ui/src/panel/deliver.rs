@@ -564,7 +564,6 @@ pub(crate) fn take_thumbnails(
 /// tier's X-Trans network, as a Bayer raw takes its own.
 pub(crate) fn learned_unavailable(off_card: bool) -> String {
     if off_card {
-        // WORDING PENDING the user's approval.
         tr!("learned: not on this graphics card")
     } else {
         String::new()
@@ -2486,7 +2485,7 @@ fn shot_of(st: &State, file: Option<usize>, source: &Path) -> export_name::Shot 
 /// What the Name `pattern` needs of each of `sources`, in order: its
 /// shot when the pattern [`export_name::wants_shot`], and its capture
 /// time's shift when it [`export_name::wants_date`]. Nothing is looked
-/// up for a pattern without `{date}` or `{camera}`.
+/// up for a pattern without a date token or `{camera}`.
 fn name_frames(st: &State, sources: &[&Path], pattern: &str) -> Vec<export_name::Frame> {
     let (shots, date) = (
         export_name::wants_shot(pattern),

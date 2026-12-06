@@ -126,11 +126,18 @@ deep:
   own: **sliders** on a frame whose edit is not the default, a **crop**
   mark on one whose edit crops or straightens it, **sparkles** on one
   whose edit uses the learned denoiser, and a **bookmark** on one in a
-  collection (see [Collections](#collections)). A version's name sits
-  at its top left.
+  collection (see [Collections](#collections)), an **hourglass** while
+  the picture is behind the frame's edit, and a **warning triangle**
+  where making it from the edit failed. A version's name sits at its
+  top left.
 - **Below the picture,** the stars at the left, and at the right the
   flag and, on a stack, its button (see
   [Stacks](culling.md#stacks)).
+
+Hold the pointer on the marks and the tile says which picture it
+shows, "Showing the edit" or "Showing the camera preview", and why a
+picture is behind or failed: "Updating to show the edit..." or
+"Couldn't render the edit".
 
 A frame with a color label has its whole cell tinted that color.
 
@@ -345,7 +352,7 @@ greycard remembers the columns you chose.
 
 The columns fill in once greycard has indexed the folder. Keywords are
 added in the **METADATA** section (see
-[Keywords and a title](culling.md#keywords-and-a-title)) or brought
+[Keywords and a title](culling.md#keywords-a-title-and-a-place)) or brought
 in with a Lightroom catalog or an XMP.
 
 ### ISO and focal length
@@ -519,8 +526,9 @@ it; the grid, the filmstrip and the lightbox then show its frames.
   else to the last one you added to or made this session. When every
   selected frame is in it already, **B** takes them out. With no
   collection yet, it asks for a name for a new one.
-- While a collection is open, the frame menu has **Remove from**
-  *collection*. The frames themselves are not touched.
+- The frame menu has **Remove from** *collection* for every collection
+  the frame is in, in any view, not only while that collection is
+  open. The frames themselves are not touched.
 
 A name with slashes, such as `Clients/2026/Cover`, puts the
 collection in a set: the list sorts by set, and shows the set muted

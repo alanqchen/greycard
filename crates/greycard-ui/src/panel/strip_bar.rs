@@ -1,4 +1,4 @@
-//! The strip bar's middle and right (§821): the marks of the photos
+//! The strip bar's middle and right (§828): the marks of the photos
 //! selected, which a click sets on all of them, and the filter's pill,
 //! which says in icons what the filter asks.
 //!

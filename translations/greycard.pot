@@ -64,6 +64,11 @@ msgstr ""
 
 #. The five canvas shades, in Settings and the View menu
 #: crates/greycard-slint/ui/app.slint
+msgid "Black"
+msgstr ""
+
+#. The five canvas shades, in Settings and the View menu
+#: crates/greycard-slint/ui/app.slint
 msgid "Dark grey"
 msgstr ""
 
@@ -1211,10 +1216,6 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgctxt "watermark place"
 msgid "Bottom right"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Black"
 msgstr ""
 
 #. Settings: the category names on the sheet's left
@@ -7022,7 +7023,6 @@ msgstr ""
 msgid "developing... the highlight fill is at work"
 msgstr ""
 
-#. WORDING PENDING the user's approval.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "learned: not on this graphics card"
 msgstr ""

@@ -120,7 +120,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// [`MIGRATIONS`] holds those, and a library they reach is brought up
 /// in place, its rows marked for the next pass to fill. A newer one
 /// is refused.
-pub const SCHEMA_VERSION: i32 = 26;
+pub const SCHEMA_VERSION: i32 = 27;
 
 /// The frame's position, a coordinate at a time: the one set by hand,
 /// none when removed by hand, else the camera's (§759).
@@ -262,8 +262,11 @@ macro_rules! taken_at {
 /// with, 0 otherwise; read with the lift, whose NULL still says the
 /// frame's start is not read. The step marks every DNG row's start
 /// unread, and the next pass over its folder reads the file's IFDs
-/// for it, once.
-/// Schema 26, this fork's, adds where the camera's GPS says the frame
+/// for it, once. Schema 26 adds nothing: the reader learned Fujifilm's
+/// D-Range Priority lift and camera-match group, so every `.raf` row
+/// has its `lift` cleared and `style_read` zeroed, and the next pass
+/// over its folder re-reads the file's head.
+/// Schema 27, this fork's, adds where the camera's GPS says the frame
 /// was taken (`gps_lat`, `gps_lon`, `gps_alt`, NULL for none) and
 /// whether it has been read (`gps_read`); a row from before it comes up
 /// unread, and the next pass over its folder reads the file's EXIF for
@@ -273,9 +276,9 @@ macro_rules! taken_at {
 /// over the camera's (`pos_lat`, `pos_lon`, `pos_alt`, generated): what
 /// the filter, the map and the panel read (§759). No sidecar held one
 /// before, so no row needs reading again for it. A library this fork
-/// wrote at 24 or 25, before upstream's took those numbers, holds these
-/// and lacks upstream's: the step adds whichever it lacks, and marks
-/// what upstream's steps mark for reading again.
+/// wrote at 26, before upstream's took that number, holds these and
+/// missed upstream's step from 25: the step adds whichever columns it
+/// lacks, and marks the RAF rows as that step does.
 const MIGRATIONS: &[(i32, &str)] = &[
     (
         2,
@@ -397,17 +400,21 @@ const MIGRATIONS: &[(i32, &str)] = &[
         24,
         "UPDATE files SET lift = NULL WHERE lower(name) LIKE '%.dng';",
     ),
-    // This fork's step: the camera's GPS, its columns come in
-    // (`COLUMNS_ADDED`) unread, and the next pass reads them. A library
-    // this fork wrote at 24 or 25 had them and not upstream's 24 and
-    // 25, whose columns come in here too, and its rows are marked as
-    // upstream's steps mark them: on one that took upstream's steps, a
-    // lens-less Panasonic or OM row and a DNG's start read once more.
+    // Fujifilm D-Range Priority frames now carry a lift (+1/+2 stops)
+    // and their own camera-match group; mark every RAF's lift and style
+    // unread so the next pass over its folder re-reads the head.
     (
         25,
-        "UPDATE files SET exif_unread = 1 WHERE (lens IS NULL OR lens = '')
-             AND (make LIKE 'Panasonic%' OR make LIKE 'OLYMPUS%' OR make LIKE 'OM Digital%');
-         UPDATE files SET lift = NULL WHERE lower(name) LIKE '%.dng';",
+        "UPDATE files SET lift = NULL, style_read = 0 WHERE lower(name) LIKE '%.raf';",
+    ),
+    // This fork's step: the camera's GPS, its columns come in
+    // (`COLUMNS_ADDED`) unread, and the next pass reads them. A library
+    // this fork wrote at 26, before upstream's took that number, took
+    // its GPS then and not upstream's step from 25, whose RAF marks are
+    // made here too; on one that took upstream's, they are made already.
+    (
+        26,
+        "UPDATE files SET lift = NULL, style_read = 0 WHERE lower(name) LIKE '%.raf';",
     ),
 ];
 
@@ -423,29 +430,29 @@ const COLUMNS_ADDED: &[(i32, &str, &str)] = &[
     (23, "style_failed", "TEXT"),
     (23, "exif_unread", "INTEGER"),
     (24, "own_render", "INTEGER NOT NULL DEFAULT 0"),
-    (25, "style_failed", "TEXT"),
-    (25, "exif_unread", "INTEGER"),
-    (25, "own_render", "INTEGER NOT NULL DEFAULT 0"),
-    (25, "gps_lat", "REAL"),
-    (25, "gps_lon", "REAL"),
-    (25, "gps_alt", "REAL"),
-    (25, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
-    (25, "hand_lat", "REAL"),
-    (25, "hand_lon", "REAL"),
-    (25, "hand_alt", "REAL"),
-    (25, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
+    (26, "style_failed", "TEXT"),
+    (26, "exif_unread", "INTEGER"),
+    (26, "own_render", "INTEGER NOT NULL DEFAULT 0"),
+    (26, "gps_lat", "REAL"),
+    (26, "gps_lon", "REAL"),
+    (26, "gps_alt", "REAL"),
+    (26, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
+    (26, "hand_lat", "REAL"),
+    (26, "hand_lon", "REAL"),
+    (26, "hand_alt", "REAL"),
+    (26, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
     (
-        25,
+        26,
         "pos_lat",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lat), ") VIRTUAL"),
     ),
     (
-        25,
+        26,
         "pos_lon",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lon), ") VIRTUAL"),
     ),
     (
-        25,
+        26,
         "pos_alt",
         concat!("REAL GENERATED ALWAYS AS (", pos!(alt), ") VIRTUAL"),
     ),
@@ -2722,15 +2729,22 @@ impl Library {
     /// how many of its frames had every adaptive setting off and how
     /// many had one on. By camera, then style. A file last found
     /// missing is not counted.
+    ///
+    /// A body is one group however its make and model are cased: Sony
+    /// writes `SONY` in a JPEG and `Sony` in a raw (issue 225). The
+    /// group shows the spelling that sorts last, `Sony` over `SONY`,
+    /// the same one whichever frame was indexed first.
     pub fn style_groups(&self, roots: Option<&[PathBuf]>) -> Result<Vec<StyleGroup>> {
         let Some((clause, params)) = within_roots(roots) else {
             return Ok(Vec::new());
         };
         let sql = format!(
-            "SELECT coalesce(make, ''), coalesce(model, ''), coalesce(camera, ''), \
-             coalesce(maker, ''), style, sum(style_fixed), count(*) FROM files \
+            "SELECT max(coalesce(make, '')), max(coalesce(model, '')), \
+             max(coalesce(camera, '')), max(coalesce(maker, '')), style, \
+             sum(style_fixed), count(*) FROM files \
              WHERE style IS NOT NULL AND missing_since IS NULL{clause} \
-             GROUP BY make, model, style ORDER BY 3, 5"
+             GROUP BY lower(coalesce(make, '')), lower(coalesce(model, '')), style \
+             ORDER BY 3, 5"
         );
         let mut stmt = self.conn.prepare_cached(&sql)?;
         let rows = stmt.query_map(rusqlite::params_from_iter(params), |r| {
@@ -2761,7 +2775,8 @@ impl Library {
         };
         let sql = format!(
             "SELECT path, taken, lens, style_fixed, peripheral FROM files \
-             WHERE coalesce(make, '') = ? AND coalesce(model, '') = ? AND style = ? \
+             WHERE lower(coalesce(make, '')) = lower(?) \
+             AND lower(coalesce(model, '')) = lower(?) AND style = ? \
              AND missing_since IS NULL{clause} ORDER BY taken, path"
         );
         let mut all = vec![

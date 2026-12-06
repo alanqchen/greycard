@@ -130,6 +130,8 @@ its kind, such as "+ Radial".
   above it have made.
 - Deleting the last shape leaves the mask empty, as **New mask** makes
   it.
+- A warning sign on a row means a learned shape could not be made. Click
+  it to try again.
 
 Over the picture, each shape of the chosen mask has a round pin with
 its kind's icon: at a radial's center, the middle of a linear, where a
@@ -212,7 +214,10 @@ shape** for a new brush puts this row on **Subtract** until the brush
 is put down.
 
 Press the **middle button** during a stroke to make it a straight
-line from where it began to where you let go.
+line from where it began to where you let go. Or click once, then
+Shift+click: the brush draws a line between the two, and each further
+Shift+click goes on from the last end. A Shift drag still moves the
+picture.
 
 With the brush in hand, **[** and **]** make it smaller or bigger,
 **Shift+[** and **Shift+]** take the feather down or up by 0.05, and

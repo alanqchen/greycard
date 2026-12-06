@@ -70,6 +70,11 @@ msgstr "Plik"
 
 #. The five canvas shades, in Settings and the View menu
 #: crates/greycard-slint/ui/app.slint
+msgid "Black"
+msgstr "Czarny"
+
+#. The five canvas shades, in Settings and the View menu
+#: crates/greycard-slint/ui/app.slint
 msgid "Dark grey"
 msgstr "Ciemnoszary"
 
@@ -1245,10 +1250,6 @@ msgstr "Dolny"
 msgctxt "watermark place"
 msgid "Bottom right"
 msgstr "Prawy dolny"
-
-#: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Black"
-msgstr "Czarny"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -7629,7 +7630,6 @@ msgstr "wywoływanie... model wypełnienia pracuje nad {name}"
 msgid "developing... the highlight fill is at work"
 msgstr "wywoływanie... trwa wypełnianie świateł"
 
-#. WORDING PENDING the user's approval.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "learned: not on this graphics card"
 msgstr "wyuczone: nie na tej karcie graficznej"
