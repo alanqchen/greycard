@@ -623,8 +623,14 @@ export component App inherits Window {
                 root.lightbox-scroll = root.grid-scroll;
             }
             root.strip-relay();
+            // A view of one photo with none chosen (the bare map
+            // clicked): the first row opens.
+            if (root.selected < 0) { root.one-photo-shown(); }
         }
     }
+    /// A view of one photo is on screen with nothing chosen, maybe: the
+    /// first row opened if so.
+    callback one-photo-shown();
 
     // The lightbox (L): the grid with everything that gets in the way
     // of judging a set whole taken out, over the view the grid shows

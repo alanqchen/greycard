@@ -385,6 +385,61 @@ pub(crate) fn current_moved(st: &mut State) {
     }
 }
 
+/// Nothing chosen and no frame open, the list still shown: a click on
+/// the bare map. The frame left is saved as an open of another saves
+/// it, and whatever was on its way for it is let go; the Library's and
+/// the Map's panels empty, as for an empty folder. A single-photo view
+/// opens the first row again ([`open_first`]). Nothing in culling,
+/// whose panel is no frame's.
+pub(crate) fn deselect(st: &mut State, app: &App) {
+    if st.culling.cull.is_some() || st.current.is_none() {
+        return;
+    }
+    save_leaving(st, app);
+    // A save or a develop still on its timer would read the panel of
+    // a frame no longer open.
+    st.develop.save_timer.stop();
+    st.develop.debounce.stop();
+    crate::rows::pick_over(st, app);
+    end_flash(st, app);
+    crate::panel::look_preview::end(st, app);
+    st.current = None;
+    current_moved(st);
+    st.views.picked.clear();
+    st.views.menu_file = None;
+    panel_frame(st, None);
+    // A develop still out for the frame is not shown.
+    st.develop.generation += 1;
+    app.set_selected(-1);
+    show_file_name(st, app, None);
+    app.set_shot_camera("".into());
+    app.set_shot_exposure("".into());
+    app.set_shot_size("".into());
+    app.set_shot_time("".into());
+    app.set_status("".into());
+    app.set_busy(false);
+    show_history(st, app);
+    show_set(st, app);
+}
+
+/// Nothing open and rows shown: the first of them opened, for a view
+/// of one photo (Develop, the loupe, culling) asked for with nothing
+/// chosen. Not while the launch still owes its own first frame. True
+/// when it opened one.
+pub(crate) fn open_first(state: &Rc<Shared>, app: &App) -> bool {
+    let due = {
+        let st = state.borrow();
+        st.current.is_none()
+            && !st.views.shown.is_empty()
+            && st.launch.setup_ran
+            && st.launch.select_at_start.is_none()
+    };
+    if due {
+        app.invoke_select(0);
+    }
+    due
+}
+
 /// Open the frame on browser row `row`: decode and develop it on the
 /// worker, or in culling show its JPEG. It becomes the current frame;
 /// the set becomes that frame alone, or with `extend` (Shift and an

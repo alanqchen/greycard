@@ -27,8 +27,8 @@ use crate::{
 mod open;
 
 pub(crate) use open::{
-    current_moved, open_at_start, open_frame, open_job, open_loaded, open_row, opened_is_current,
-    release_thumbnails, reopen_moved, reread_open, save_leaving,
+    current_moved, deselect, open_at_start, open_first, open_frame, open_job, open_loaded,
+    open_row, opened_is_current, release_thumbnails, reopen_moved, reread_open, save_leaving,
 };
 
 /// A folder's first round of thumbnails as it comes back from the
@@ -4015,6 +4015,15 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             );
         });
     }
+    // A view of one photo with nothing chosen: its first row.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_one_photo_shown(move || {
+            if let Some(app) = app_weak.upgrade() {
+                open_first(&state, &app);
+            }
+        });
+    }
     // Selecting a file: decode and develop it on the worker.
     {
         let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
@@ -4044,16 +4053,28 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 });
                 (row, st.views.shown.len())
             };
-            let (Some(row), true) = (row, count > 0) else {
+            if count == 0 {
                 return;
+            }
+            // Nothing chosen (the bare map clicked): an arrow lands on
+            // the first row, or back on the last.
+            let next = match row {
+                Some(row) => (row as i64 + by as i64).clamp(0, count as i64 - 1) as usize,
+                None if state.borrow().current.is_none() => {
+                    if by < 0 {
+                        count - 1
+                    } else {
+                        0
+                    }
+                }
+                None => return,
             };
-            let next = (row as i64 + by as i64).clamp(0, count as i64 - 1) as usize;
             step_to(
                 &state,
                 &app,
                 &worker,
                 next as i32,
-                next != row || app.get_selected() < 0,
+                Some(next) != row || app.get_selected() < 0,
                 extend,
             );
         });
@@ -4255,7 +4276,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             let count = state.borrow().views.shown.len() as i32;
             let heads = grid_breaks(&state.borrow(), &app);
-            let next = grid::step_in(app.get_selected(), dx, dy, columns, count, &heads);
+            // Nothing chosen (the bare map clicked): an arrow lands on
+            // the first cell, or back on the last.
+            let next = if state.borrow().current.is_none() && count > 0 {
+                if dx < 0 || dy < 0 { count - 1 } else { 0 }
+            } else {
+                grid::step_in(app.get_selected(), dx, dy, columns, count, &heads)
+            };
             if next >= 0 {
                 step_to(
                     &state,
