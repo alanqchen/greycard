@@ -408,4 +408,8 @@ export global Motion {
     out property <easing> glide: ease-out-quad;
     /// How long something over the picture takes to fade in or out.
     out property <duration> fade: 300ms;
+    /// A small thing over the map coming into view: how long it takes
+    /// to fade in as it slides up by `rise-by` into its place.
+    out property <duration> rise: 180ms;
+    out property <length> rise-by: 6px;
 }

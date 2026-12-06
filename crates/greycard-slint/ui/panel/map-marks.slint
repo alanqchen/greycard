@@ -1,7 +1,7 @@
 // The marks a drag onto the map draws (§759): the pin a frame lands
 // by, held above the pointer so the hand does not hide where it will
 // land, and the frame's own card for a hover over its pin.
-import { Theme } from "../theme.slint";
+import { Theme, Motion } from "../theme.slint";
 import { Thumb } from "../structs.slint";
 import { KindPill } from "../widgets/thumb-chrome.slint";
 
@@ -61,10 +61,22 @@ export component MapFrameCard inherits Rectangle {
     property <length> pad: Theme.space-2;
     property <length> rail-h: 16px;
     property <length> photo-h: 112px;
+    // Coming into view: faded in and slid up into its place.
+    property <bool> up;
+    property <length> sink: self.up ? 0 : Motion.rise-by;
+    animate sink { duration: Motion.rise; easing: Motion.glide; }
+    // Set a moment after it is made, or it is drawn risen already.
+    Timer {
+        interval: 1ms;
+        running: !root.up;
+        triggered => { root.up = true; }
+    }
+    opacity: self.up ? 1 : 0;
+    animate opacity { duration: Motion.rise; easing: Motion.glide; }
     width: 184px;
     height: card.height + 6px;
     card := Rectangle {
-        y: root.below ? 6px : 0;
+        y: (root.below ? 6px : 0) + root.sink;
         width: parent.width;
         height: lines.preferred-height;
         border-radius: Theme.radius-md;
@@ -122,7 +134,7 @@ export component MapFrameCard inherits Rectangle {
     // two sides that stand out.
     Path {
         x: max(Theme.radius-md, min(root.caret-x, root.width - Theme.radius-md)) - 7px;
-        y: root.below ? 0 : card.height - 1px;
+        y: (root.below ? 0 : card.height - 1px) + root.sink;
         width: 14px;
         height: 7px;
         viewbox-width: 14;
