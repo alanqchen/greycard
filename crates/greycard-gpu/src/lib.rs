@@ -58,6 +58,7 @@ mod transfer;
 mod xtrans;
 
 pub use denoise::DenoiseTerms;
+pub use local_contrast::KernelBuild;
 pub use sharpen::{BACKGROUND_BUDGET, Batching, SUBMIT_BUDGET, SharpenWatch};
 
 #[derive(Debug, thiserror::Error)]

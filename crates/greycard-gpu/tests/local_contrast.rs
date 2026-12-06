@@ -18,11 +18,16 @@ use greycard_core::develop::local_contrast::{
 };
 use greycard_core::develop::sharpen::{SharpenOptions, Threshold, sharpen_with_mask};
 use greycard_core::image::WorkingImage;
-use greycard_gpu::{Context, wgpu};
+use greycard_gpu::{Context, KernelBuild, wgpu};
 
 fn context() -> Option<Context> {
     match Context::own() {
-        Ok(c) => Some(c),
+        Ok(c) => {
+            // Compile radius-specialized kernels synchronously so integration
+            // tests always exercise them directly.
+            c.set_local_contrast_kernels(KernelBuild::AtOnce);
+            Some(c)
+        }
         Err(e) => {
             require_gpu(&format!(
                 "the GPU local contrast has nothing to run on ({e})"
@@ -1182,17 +1187,58 @@ fn fused_boundary_radii_match_the_reference() {
         clarity: 0.35,
         structure: -0.3,
     };
-    // Clarity radius ~ long * 0.025 (so long = 120 -> r=3, 160 -> r=4,
-    // 320 -> r=8, 360 -> r=9); Texture radius = 3 at 5000..7000 and 8 at 16000.
-    for (w, h, what) in [
-        (120, 73, "clarity r=3"),
-        (160, 73, "clarity r=4"),
-        (320, 73, "clarity r=8 (fused)"),
-        (360, 73, "clarity r=9 (unfused)"),
-        (7000, 19, "texture r=4"),
-        (16000, 13, "texture r=8"),
-    ] {
+    for (w, h, what) in FUSED_BOUNDARY {
         let image = drawn_scene(Scene::Soft, 42, w, h);
         compare(&ctx, what, &image, &options, 2.0);
+    }
+}
+
+/// Image sizes around the fused-kernel radius cutoff (`FUSED_TO_RADIUS = 8`).
+/// Clarity radius is `round(long * 0.025).max(8)` (8 up to long edge 339, 9 at
+/// 340+); Texture radius is `round(long * 0.0005).max(2)` (4 at 7000, 8 at 16000).
+const FUSED_BOUNDARY: [(usize, usize, &str); 5] = [
+    (120, 73, "clarity r=8 (min, fused), texture r=2"),
+    (320, 73, "clarity r=8 (fused)"),
+    (360, 73, "clarity r=9 (separable)"),
+    (7000, 19, "texture r=4"),
+    (16000, 13, "texture r=8"),
+];
+
+/// Verifies that radius-specialized kernels and the generic dynamic fallback
+/// produce bit-identical output across fused radii, separable radii, and the
+/// coarse grid path.
+#[test]
+fn specialized_kernels_match_generic_fallback_to_the_bit() {
+    let Some(ctx) = context() else {
+        return;
+    };
+    let options = LocalContrastOptions {
+        texture: 0.4,
+        clarity: 0.35,
+        structure: -0.3,
+    };
+    let sizes = FUSED_BOUNDARY
+        .into_iter()
+        .chain([(2800, 61, "clarity coarse grid")]);
+    for (w, h, what) in sizes {
+        let image = drawn_scene(Scene::Soft, 42, w, h);
+        let run = |build: KernelBuild| {
+            ctx.set_local_contrast_kernels(build);
+            let mut out = image.clone();
+            let stats = ctx
+                .local_contrast_image(&mut out, &options, 2.0)
+                .expect("GPU local contrast runs");
+            (out, stats)
+        };
+        let (any, any_stats) = run(KernelBuild::Off);
+        let (own, own_stats) = run(KernelBuild::AtOnce);
+        assert_eq!(any_stats, own_stats, "{what}");
+        let differ = any
+            .data
+            .iter()
+            .zip(&own.data)
+            .filter(|(a, b)| a.to_bits() != b.to_bits())
+            .count();
+        assert_eq!(differ, 0, "{what}: {differ} samples differ");
     }
 }

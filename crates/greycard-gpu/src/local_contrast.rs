@@ -22,7 +22,12 @@
 //! summed-area table): radii up to `FUSED_TO_RADIUS` run in a single fused
 //! workgroup pass (`local_contrast_fused_box.wgsl` /
 //! `local_contrast_fused_moments.wgsl`), and larger radii use specialized
-//! separable row/column passes (`local_contrast_box.wgsl`). The result agrees
+//! separable row/column passes (`local_contrast_box.wgsl`). Because filter
+//! radii depend on the image's long edge, specialized pipelines are compiled
+//! on demand ([`KernelBuild`])—by default on a single background worker thread
+//! while runs fall back to the generic `box_rows`/`box_cols` passes in
+//! `local_contrast.wgsl`. Both paths evaluate the same arithmetic in the same
+//! order and produce bit-identical output. The result agrees
 //! with the reference to rounding and not to the bit: `log2` and `exp2` differ
 //! by device, and the reference's running sums drift in f32 where a window read
 //! whole does not. The tests hold the pictures to 5e-5 relative of
@@ -43,7 +48,7 @@
 //! the viewport's half-float texture when the sharpen is off.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Condvar, Mutex, OnceLock, mpsc};
 
 use greycard_core::develop::local_contrast::{
     self as reference, LocalContrastOptions, LocalContrastStats,
@@ -279,6 +284,119 @@ fn fused_moments_source(radius: u32) -> String {
     )
 }
 
+/// Controls when radius-specialized local-contrast box kernels are compiled
+/// ([`Context::set_local_contrast_kernels`]). Compiling specialized shaders
+/// for a new radius takes tens to hundreds of milliseconds, far more than
+/// they save on a single run, and radii vary with image dimensions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KernelBuild {
+    /// Never compile specialized kernels; always use the generic dynamic passes.
+    Off,
+    /// Compile specialized kernels on a single background worker thread on first
+    /// use while runs fall back to the generic passes (default).
+    Behind,
+    /// Compile specialized kernels synchronously on first use (used by tests).
+    AtOnce,
+}
+
+/// Radius-specialized kernel variant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum Kernel {
+    /// Separable `(box_rows, box_cols)` pair.
+    Box,
+    /// Single-pass `box_mean`.
+    FusedBox,
+    /// Single-pass guided-filter `moments` (intercept and slope).
+    FusedMoments,
+}
+
+enum Slot {
+    Pending,
+    Ready(Vec<wgpu::ComputePipeline>),
+    Failed,
+}
+
+type KernelMap = std::collections::HashMap<(Kernel, u32), Slot>;
+
+struct BuildJob {
+    device: wgpu::Device,
+    layout: wgpu::PipelineLayout,
+    kind: Kernel,
+    radius: u32,
+}
+
+/// Single lazily-spawned background worker that compiles specialized kernels
+/// sequentially. Dropping it closes the channel (skipping unstarted queued
+/// jobs) and joins the thread so no compilation outlives the device.
+struct KernelWorker {
+    tx: Option<mpsc::Sender<BuildJob>>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+impl Drop for KernelWorker {
+    fn drop(&mut self) {
+        self.tx.take();
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// Compiles the specialized pipeline(s) for `(kind, radius)`, logging and
+/// returning `None` if the device rejects the shader.
+fn build_kernel(
+    device: &wgpu::Device,
+    layout: &wgpu::PipelineLayout,
+    kind: Kernel,
+    radius: u32,
+) -> Option<Vec<wgpu::ComputePipeline>> {
+    let started = std::time::Instant::now();
+    let (label, source, entries): (_, _, &[&str]) = match kind {
+        Kernel::Box => (
+            "local contrast box",
+            box_source(radius),
+            &["box_rows", "box_cols"],
+        ),
+        Kernel::FusedBox => (
+            "local contrast fused box",
+            fused_box_source(radius),
+            &["box_mean"],
+        ),
+        Kernel::FusedMoments => (
+            "local contrast fused moments",
+            fused_moments_source(radius),
+            &["moments"],
+        ),
+    };
+    let built = crate::scoped(device, "building local contrast kernel", || {
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some(label),
+            source: wgpu::ShaderSource::Wgsl(source.into()),
+        });
+        Ok(entries
+            .iter()
+            .map(|entry| pipeline(device, &module, layout, entry))
+            .collect())
+    });
+    match built {
+        Ok(made) => {
+            log::debug!(
+                "greycard-gpu: built local contrast {kind:?} kernel for radius {radius} in \
+                 {:.0} ms",
+                started.elapsed().as_secs_f64() * 1e3
+            );
+            Some(made)
+        }
+        Err(e) => {
+            log::warn!(
+                "greycard-gpu: local contrast {kind:?} kernel for radius {radius} failed to \
+                 compile, falling back to generic box passes: {e}"
+            );
+            None
+        }
+    }
+}
+
 /// The op's pipelines, built once per device, and the working planes
 /// kept between runs on a picture of the same size when `keep` is
 /// set.
@@ -296,12 +414,15 @@ pub(crate) struct Pipelines {
     top_layout: wgpu::BindGroupLayout,
     apply_layout: wgpu::BindGroupLayout,
     log_lum: wgpu::ComputePipeline,
-    /// Radius-specialized separable `(box_rows, box_cols)` pairs compiled once per radius.
-    box_made: Mutex<std::collections::HashMap<u32, (wgpu::ComputePipeline, wgpu::ComputePipeline)>>,
-    /// Radius-specialized single-pass `box_mean` pipelines compiled on first use.
-    fused_box_made: Mutex<std::collections::HashMap<u32, wgpu::ComputePipeline>>,
-    /// Radius-specialized single-pass `moments` pipelines compiled on first use.
-    fused_moments_made: Mutex<std::collections::HashMap<u32, wgpu::ComputePipeline>>,
+    /// Generic separable box passes used before radius-specialized kernels are ready.
+    box_rows: wgpu::ComputePipeline,
+    box_cols: wgpu::ComputePipeline,
+    /// Policy controlling when radius-specialized kernels are compiled.
+    kernel_build: Mutex<KernelBuild>,
+    /// Single background compiler worker, spawned on first `Behind` cache miss.
+    kernel_worker: Mutex<Option<KernelWorker>>,
+    /// Cache of radius-specialized kernels and condition variable for `AtOnce` waits.
+    kernels: Arc<(Mutex<KernelMap>, Condvar)>,
     coefficients: wgpu::ComputePipeline,
     texture_gain: wgpu::ComputePipeline,
     block_sums: wgpu::ComputePipeline,
@@ -454,9 +575,11 @@ impl Pipelines {
         };
         Self {
             log_lum: pipeline(device, &module, &log_pl, "log_lum"),
-            box_made: Mutex::new(std::collections::HashMap::new()),
-            fused_box_made: Mutex::new(std::collections::HashMap::new()),
-            fused_moments_made: Mutex::new(std::collections::HashMap::new()),
+            box_rows: pipeline(device, &module, &plane_pl, "box_rows"),
+            box_cols: pipeline(device, &module, &plane_pl, "box_cols"),
+            kernel_build: Mutex::new(KernelBuild::Behind),
+            kernel_worker: Mutex::new(None),
+            kernels: Arc::new((Mutex::new(KernelMap::new()), Condvar::new())),
             coefficients: pipeline(device, &module, &coef_pl, "coefficients"),
             texture_gain: pipeline(device, &module, &gain_pl, "texture_gain"),
             block_sums: pipeline(device, &module, &blocks_pl, "block_sums"),
@@ -489,76 +612,131 @@ impl Pipelines {
         }
     }
 
-    /// Returns the cached separable `(box_rows, box_cols)` pipelines for
-    /// `radius`, compiling one shared shader module inside an error scope on
-    /// first use so a failed build is never cached.
-    fn box_pair(
+    /// Sets the policy controlling when radius-specialized box kernels are
+    /// compiled; see [`Context::set_local_contrast_kernels`].
+    pub(crate) fn set_kernel_build(&self, build: KernelBuild) {
+        *self.kernel_build.lock().unwrap_or_else(|e| e.into_inner()) = build;
+    }
+
+    /// Returns the compiled specialized pipeline(s) for `(kind, radius)` if
+    /// ready. On a cache miss under [`KernelBuild::Behind`], queues compilation
+    /// on the background worker thread and returns `None` so the caller can
+    /// fall back to the generic dynamic passes.
+    fn kernel(
         &self,
         device: &wgpu::Device,
+        kind: Kernel,
         radius: u32,
-    ) -> Result<(wgpu::ComputePipeline, wgpu::ComputePipeline)> {
-        let mut made = self.box_made.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(pair) = made.get(&radius) {
-            return Ok(pair.clone());
+    ) -> Option<Vec<wgpu::ComputePipeline>> {
+        let build = *self.kernel_build.lock().unwrap_or_else(|e| e.into_inner());
+        if build == KernelBuild::Off {
+            return None;
         }
-        let pair = crate::scoped(device, "building local contrast box pipelines", || {
-            let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some("local contrast box"),
-                source: wgpu::ShaderSource::Wgsl(box_source(radius).into()),
-            });
-            Ok((
-                pipeline(device, &module, &self.plane_pl, "box_rows"),
-                pipeline(device, &module, &self.plane_pl, "box_cols"),
-            ))
-        })?;
-        made.insert(radius, pair.clone());
-        Ok(pair)
+        let layout = match kind {
+            Kernel::Box | Kernel::FusedBox => &self.plane_pl,
+            Kernel::FusedMoments => &self.moments_pl,
+        };
+        let (lock, cvar) = &*self.kernels;
+        let key = (kind, radius);
+        {
+            let mut map = lock.lock().unwrap_or_else(|e| e.into_inner());
+            loop {
+                match map.get(&key) {
+                    Some(Slot::Ready(made)) => return Some(made.clone()),
+                    Some(Slot::Failed) => return None,
+                    Some(Slot::Pending) => {
+                        if build != KernelBuild::AtOnce {
+                            return None;
+                        }
+                        map = cvar.wait(map).unwrap_or_else(|e| e.into_inner());
+                    }
+                    None => {
+                        map.insert(key, Slot::Pending);
+                        break;
+                    }
+                }
+            }
+        }
+        if build == KernelBuild::AtOnce {
+            let made = build_kernel(device, layout, kind, radius);
+            let mut map = lock.lock().unwrap_or_else(|e| e.into_inner());
+            map.insert(key, made.clone().map_or(Slot::Failed, Slot::Ready));
+            cvar.notify_all();
+            return made;
+        }
+        let job = BuildJob {
+            device: device.clone(),
+            layout: layout.clone(),
+            kind,
+            radius,
+        };
+        let queued = self.enqueue_build(job);
+        if !queued {
+            let mut map = lock.lock().unwrap_or_else(|e| e.into_inner());
+            if matches!(map.get(&key), Some(Slot::Pending)) {
+                map.remove(&key);
+            }
+            cvar.notify_all();
+        }
+        None
     }
 
-    /// Returns the cached single-pass `box_mean` pipeline for `radius`,
-    /// compiling it inside an error scope on first use.
-    fn fused_box(&self, device: &wgpu::Device, radius: u32) -> Result<wgpu::ComputePipeline> {
-        let mut made = self
-            .fused_box_made
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        if let Some(built) = made.get(&radius) {
-            return Ok(built.clone());
-        }
-        let built = crate::scoped(device, "building local contrast fused box pipeline", || {
-            let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some("local contrast fused box"),
-                source: wgpu::ShaderSource::Wgsl(fused_box_source(radius).into()),
+    /// Sends a compile job to the single background worker, spawning it on
+    /// first use. Returns `false` if spawning or sending fails.
+    fn enqueue_build(&self, job: BuildJob) -> bool {
+        let mut slot = self.kernel_worker.lock().unwrap_or_else(|e| e.into_inner());
+        if slot.is_none() {
+            let (tx, rx) = mpsc::channel::<BuildJob>();
+            let kernels = Arc::clone(&self.kernels);
+            let Ok(thread) = std::thread::Builder::new()
+                .name("local-contrast-kernel".into())
+                .spawn(move || {
+                    while let Ok(job) = rx.recv() {
+                        let made = build_kernel(&job.device, &job.layout, job.kind, job.radius);
+                        let (lock, cvar) = &*kernels;
+                        let mut map = lock.lock().unwrap_or_else(|e| e.into_inner());
+                        map.insert(
+                            (job.kind, job.radius),
+                            made.map_or(Slot::Failed, Slot::Ready),
+                        );
+                        cvar.notify_all();
+                    }
+                })
+            else {
+                return false;
+            };
+            *slot = Some(KernelWorker {
+                tx: Some(tx),
+                thread: Some(thread),
             });
-            Ok(pipeline(device, &module, &self.plane_pl, "box_mean"))
-        })?;
-        made.insert(radius, built.clone());
-        Ok(built)
+        }
+        slot.as_ref()
+            .and_then(|w| w.tx.as_ref())
+            .is_some_and(|tx| tx.send(job).is_ok())
     }
 
-    /// Returns the cached single-pass `moments` pipeline for `radius`,
-    /// compiling it inside an error scope on first use.
-    fn fused_moments(&self, device: &wgpu::Device, radius: u32) -> Result<wgpu::ComputePipeline> {
-        let mut made = self
-            .fused_moments_made
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        if let Some(built) = made.get(&radius) {
-            return Ok(built.clone());
+    /// Returns whether `(kind, radius)` has finished compiling successfully.
+    #[cfg(test)]
+    fn holds(&self, kind: Kernel, radius: u32) -> bool {
+        let map = self.kernels.0.lock().unwrap_or_else(|e| e.into_inner());
+        matches!(map.get(&(kind, radius)), Some(Slot::Ready(_)))
+    }
+
+    /// Returns whether `(kind, radius)` was ever requested (pending, ready, or failed).
+    #[cfg(test)]
+    fn requested(&self, kind: Kernel, radius: u32) -> bool {
+        let map = self.kernels.0.lock().unwrap_or_else(|e| e.into_inner());
+        map.contains_key(&(kind, radius))
+    }
+
+    /// Blocks until all queued background kernel compilations finish.
+    #[cfg(test)]
+    fn wait_for_pending(&self) {
+        let (lock, cvar) = &*self.kernels;
+        let mut map = lock.lock().unwrap_or_else(|e| e.into_inner());
+        while map.values().any(|s| matches!(s, Slot::Pending)) {
+            map = cvar.wait(map).unwrap_or_else(|e| e.into_inner());
         }
-        let built = crate::scoped(
-            device,
-            "building local contrast fused moments pipeline",
-            || {
-                let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-                    label: Some("local contrast fused moments"),
-                    source: wgpu::ShaderSource::Wgsl(fused_moments_source(radius).into()),
-                });
-                Ok(pipeline(device, &module, &self.moments_pl, "moments"))
-            },
-        )?;
-        made.insert(radius, built.clone());
-        Ok(built)
     }
 
     /// Drop the working planes; see [`Context::release`].
@@ -832,8 +1010,11 @@ impl Passes<'_> {
             })
     }
 
-    /// The box mean of `src` into `dst` by way of `tmp`, on a plane
-    /// of `size`; `square` sums the squares.
+    /// Separable box mean of `src` into `dst` via `tmp` (`square` sums squared
+    /// values). When `specialize` is true, uses (or triggers background
+    /// compilation of) the radius-specialized separable pair; callers falling
+    /// back while fused small-radius kernels compile pass `false` so no unused
+    /// separable kernel is compiled for fused radii.
     fn box_mean(
         &self,
         pass: &mut wgpu::ComputePass<'_>,
@@ -841,7 +1022,8 @@ impl Passes<'_> {
         size: [u32; 2],
         radius: u32,
         square: bool,
-    ) -> Result<()> {
+        specialize: bool,
+    ) {
         let p = &self.ctx.local_contrast;
         let rows = self.uniforms.push(
             &self.ctx.queue,
@@ -861,24 +1043,31 @@ impl Passes<'_> {
                 ..self.base
             },
         );
-        let (box_rows, box_cols) = p.box_pair(&self.ctx.device, radius)?;
-        pass.set_pipeline(&box_rows);
+        let made = specialize
+            .then(|| p.kernel(&self.ctx.device, Kernel::Box, radius))
+            .flatten();
+        let (box_rows, box_cols) = match made.as_deref() {
+            Some([rows, cols]) => (rows, cols),
+            _ => (&p.box_rows, &p.box_cols),
+        };
+        pass.set_pipeline(box_rows);
         pass.set_bind_group(0, &self.group(src, tmp), &[rows]);
         pass.dispatch_workgroups(groups(size[0], ROW_TILE), size[1], 1);
-        pass.set_pipeline(&box_cols);
+        pass.set_pipeline(box_cols);
         pass.set_bind_group(0, &self.group(tmp, dst), &[cols]);
         pass.dispatch_workgroups(groups(size[0], COL_W), groups(size[1], COL_H), 1);
-        Ok(())
     }
 
-    /// Single-pass box mean of `src` into `dst` (for `radius <= FUSED_TO_RADIUS`).
+    /// Single-pass box mean of `src` into `dst` using the fused kernel compiled
+    /// for `radius` (`radius <= FUSED_TO_RADIUS`).
     fn box_mean_fused(
         &self,
         pass: &mut wgpu::ComputePass<'_>,
+        box_mean: &wgpu::ComputePipeline,
         (src, dst): (&wgpu::Texture, &wgpu::Texture),
         size: [u32; 2],
         radius: u32,
-    ) -> Result<()> {
+    ) {
         let slot = self.uniforms.push(
             &self.ctx.queue,
             &Params {
@@ -888,14 +1077,34 @@ impl Passes<'_> {
             },
         );
         let ((pw, ph), _) = fused_patches(radius);
-        let box_mean = self
-            .ctx
-            .local_contrast
-            .fused_box(&self.ctx.device, radius)?;
-        pass.set_pipeline(&box_mean);
+        pass.set_pipeline(box_mean);
         pass.set_bind_group(0, &self.group(src, dst), &[slot]);
         pass.dispatch_workgroups(groups(size[0], pw), groups(size[1], ph), 1);
-        Ok(())
+    }
+
+    /// Returns the single-pass `box_mean` pipeline for `radius` if
+    /// `radius <= FUSED_TO_RADIUS` and it is ready.
+    fn fused_box(&self, radius: u32) -> Option<wgpu::ComputePipeline> {
+        self.fused_kernel(Kernel::FusedBox, radius)
+    }
+
+    /// Returns `(moments, box_mean)` for `radius` if `radius <= FUSED_TO_RADIUS`
+    /// and both are ready, requesting both so they are queued together.
+    fn fused(&self, radius: u32) -> Option<(wgpu::ComputePipeline, wgpu::ComputePipeline)> {
+        let moments = self.fused_kernel(Kernel::FusedMoments, radius);
+        let box_mean = self.fused_kernel(Kernel::FusedBox, radius);
+        moments.zip(box_mean)
+    }
+
+    fn fused_kernel(&self, kind: Kernel, radius: u32) -> Option<wgpu::ComputePipeline> {
+        if radius > FUSED_TO_RADIUS {
+            return None;
+        }
+        let made = self
+            .ctx
+            .local_contrast
+            .kernel(&self.ctx.device, kind, radius)?;
+        made.into_iter().next()
     }
 
     /// The reference's `guided_filter` of `input` by itself at full
@@ -910,13 +1119,16 @@ impl Passes<'_> {
         size: [u32; 2],
         radius: u32,
         epsilon: f32,
-    ) -> Result<()> {
+    ) {
         let p = &self.ctx.local_contrast;
         let (a, b) = match (work.a.as_ref(), work.b.as_ref()) {
             (Some(a), Some(b)) => (a, b),
             _ => unreachable!("the run's needs made the slope and intercept"),
         };
-        if radius <= FUSED_TO_RADIUS {
+        // Use the single-pass fused kernels when ready; otherwise fall back to
+        // separable passes (without compiling a specialized separable kernel
+        // for fused radii).
+        if let Some((moments, box_mean)) = self.fused(radius) {
             // Compute per-window intercept (`work.tmp`) and slope (`a`) in one
             // pass, then average each over windows into `a` and `b`.
             let view = |t: &wgpu::Texture| t.create_view(&Default::default());
@@ -955,17 +1167,17 @@ impl Passes<'_> {
                 },
             );
             let (_, (pw, ph)) = fused_patches(radius);
-            let moments = p.fused_moments(&self.ctx.device, radius)?;
             pass.set_pipeline(&moments);
             pass.set_bind_group(0, &group, &[slot]);
             pass.dispatch_workgroups(groups(size[0], pw), groups(size[1], ph), 1);
-            self.box_mean_fused(pass, (a, b), size, radius)?;
-            self.box_mean_fused(pass, (&work.tmp, a), size, radius)?;
-            return Ok(());
+            self.box_mean_fused(pass, &box_mean, (a, b), size, radius);
+            self.box_mean_fused(pass, &box_mean, (&work.tmp, a), size, radius);
+            return;
         }
+        let specialize = radius > FUSED_TO_RADIUS;
         // a: the mean; b: the mean of the squares.
-        self.box_mean(pass, (input, &work.tmp, a), size, radius, false)?;
-        self.box_mean(pass, (input, &work.tmp, b), size, radius, true)?;
+        self.box_mean(pass, (input, &work.tmp, a), size, radius, false, specialize);
+        self.box_mean(pass, (input, &work.tmp, b), size, radius, true, specialize);
         // b: the slope; a: the intercept.
         let view = |t: &wgpu::Texture| t.create_view(&Default::default());
         let coef = self
@@ -1004,9 +1216,8 @@ impl Passes<'_> {
         );
         pass.dispatch_workgroups(groups(size[0], 16), groups(size[1], 16), 1);
         // Each averaged over the windows.
-        self.box_mean(pass, (b, &work.tmp, b), size, radius, false)?;
-        self.box_mean(pass, (a, &work.tmp, a), size, radius, false)?;
-        Ok(())
+        self.box_mean(pass, (b, &work.tmp, b), size, radius, false, specialize);
+        self.box_mean(pass, (a, &work.tmp, a), size, radius, false, specialize);
     }
 
     /// The reference's `coarse_guided_filter`'s stages on the grid:
@@ -1020,7 +1231,7 @@ impl Passes<'_> {
         grid: &Grid,
         full: [u32; 2],
         epsilon: f32,
-    ) -> Result<()> {
+    ) {
         let p = &self.ctx.local_contrast;
         let view = |t: &wgpu::Texture| t.create_view(&Default::default());
         let size = [grid.width, grid.height];
@@ -1071,9 +1282,23 @@ impl Passes<'_> {
         // A window's pixels as a share of its blocks, then the
         // filter's first stages on the grid.
         let r = grid.radius;
-        self.box_mean(pass, (&grid.share, &grid.tmp, &grid.held), size, r, false)?;
-        self.box_mean(pass, (&grid.mean, &grid.tmp, &grid.mean), size, r, false)?;
-        self.box_mean(pass, (&grid.sq, &grid.tmp, &grid.sq), size, r, false)?;
+        self.box_mean(
+            pass,
+            (&grid.share, &grid.tmp, &grid.held),
+            size,
+            r,
+            false,
+            true,
+        );
+        self.box_mean(
+            pass,
+            (&grid.mean, &grid.tmp, &grid.mean),
+            size,
+            r,
+            false,
+            true,
+        );
+        self.box_mean(pass, (&grid.sq, &grid.tmp, &grid.sq), size, r, false, true);
         let coef = self
             .ctx
             .device
@@ -1114,16 +1339,29 @@ impl Passes<'_> {
         pass.set_pipeline(&p.grid_coefficients);
         pass.set_bind_group(0, &coef, &[slot]);
         pass.dispatch_workgroups(groups(size[0], 16), groups(size[1], 16), 1);
-        self.box_mean(pass, (&grid.sq, &grid.tmp, &grid.sq), size, r, false)?;
-        self.box_mean(pass, (&grid.mean, &grid.tmp, &grid.mean), size, r, false)?;
+        self.box_mean(pass, (&grid.sq, &grid.tmp, &grid.sq), size, r, false, true);
+        self.box_mean(
+            pass,
+            (&grid.mean, &grid.tmp, &grid.mean),
+            size,
+            r,
+            false,
+            true,
+        );
         pass.set_pipeline(&p.grid_divide);
         pass.set_bind_group(0, &coef, &[slot]);
         pass.dispatch_workgroups(groups(size[0], 16), groups(size[1], 16), 1);
-        Ok(())
     }
 }
 
 impl Context {
+    /// Sets when radius-specialized local-contrast box kernels are compiled
+    /// ([`KernelBuild`], default [`KernelBuild::Behind`]). Already-compiled
+    /// kernels remain cached and are used whenever `build != KernelBuild::Off`.
+    pub fn set_local_contrast_kernels(&self, build: KernelBuild) {
+        self.local_contrast.set_kernel_build(build);
+    }
+
     /// [`greycard_core::develop::local_contrast::local_contrast`] on a
     /// picture already on the GPU: the result a new [`Image`] for the
     /// sharpen to read, in full floats, with its own threshold to find.
@@ -1334,7 +1572,7 @@ impl Context {
                     size,
                     texture_radius as u32,
                     reference::TEXTURE_EPSILON,
-                )?;
+                );
                 let gain = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: Some("local contrast gain"),
                     layout: &p.gain_layout,
@@ -1389,10 +1627,12 @@ impl Context {
                 // top of Clarity's band, and the guided filter of it
                 // the bottom.
                 let radius = texture_radius as u32;
-                if radius <= FUSED_TO_RADIUS {
-                    passes.box_mean_fused(&mut pass, (&work.log, &work.tmp), size, radius)?;
-                    passes.box_mean_fused(&mut pass, (&work.tmp, &work.log), size, radius)?;
+                if let Some(box_mean) = passes.fused_box(radius) {
+                    let (log, tmp) = (&work.log, &work.tmp);
+                    passes.box_mean_fused(&mut pass, &box_mean, (log, tmp), size, radius);
+                    passes.box_mean_fused(&mut pass, &box_mean, (tmp, log), size, radius);
                 } else {
+                    let specialize = radius > FUSED_TO_RADIUS;
                     for _ in 0..2 {
                         passes.box_mean(
                             &mut pass,
@@ -1400,7 +1640,8 @@ impl Context {
                             size,
                             radius,
                             false,
-                        )?;
+                            specialize,
+                        );
                     }
                 }
                 match work.grid.as_ref() {
@@ -1412,7 +1653,7 @@ impl Context {
                             grid,
                             size,
                             reference::CLARITY_EPSILON,
-                        )?;
+                        );
                     }
                     None => passes.guided_filter(
                         &mut pass,
@@ -1421,7 +1662,7 @@ impl Context {
                         size,
                         clarity_radius as u32,
                         reference::CLARITY_EPSILON,
-                    )?,
+                    ),
                 }
             }
             let top = work.top.as_ref();
@@ -1497,7 +1738,7 @@ impl Context {
                             grid,
                             size,
                             reference::STRUCTURE_EPSILON,
-                        )?;
+                        );
                     }
                     None => passes.guided_filter(
                         &mut pass,
@@ -1506,7 +1747,7 @@ impl Context {
                         size,
                         structure_radius as u32,
                         reference::STRUCTURE_EPSILON,
-                    )?,
+                    ),
                 }
             }
             // The gains onto the picture.
@@ -1708,14 +1949,17 @@ mod tests {
         }
     }
 
-    /// The specialized box shaders' workgroup memory fits within the 16 KiB
-    /// WebGPU default budget up to `MAX_RADIUS`.
+    /// Verifies that both the specialized shaders' workgroup storage (16 KiB
+    /// budget) and the generic `line`/`column` arrays in `local_contrast.wgsl`
+    /// hold windows up to `MAX_RADIUS`.
     #[test]
     fn the_tiles_hold_the_widest_window() {
         use super::{COL_H, COL_W, MAX_RADIUS, ROW_TILE, WORKGROUP_FLOATS};
         let r = MAX_RADIUS as u32;
         assert!(ROW_TILE + 2 * r <= WORKGROUP_FLOATS);
         assert!(COL_W * (COL_H + 2 * r) <= WORKGROUP_FLOATS);
+        assert!(ROW_TILE + 2 * r <= 512);
+        assert!(COL_W * (COL_H + 2 * r) <= 2304);
     }
 
     /// Validates radius-specialized box and fused shaders across representative
@@ -1748,6 +1992,75 @@ mod tests {
                 fused_moments_source(radius),
             );
         }
+    }
+
+    /// Verifies that the default `KernelBuild::Behind` policy queues specialized
+    /// fused kernels in the background without compiling unused separable `Box`
+    /// kernels for fused radii, and that the fallback and specialized runs
+    /// produce bit-identical output.
+    #[test]
+    fn background_kernel_build_matches_dynamic_fallback() {
+        use super::{Kernel, LocalContrastOptions, WorkingImage};
+        let ctx = match crate::Context::own() {
+            Ok(ctx) => ctx,
+            Err(e) => {
+                let why = format!("local contrast background build skipped ({e})");
+                assert!(
+                    std::env::var_os("GREYCARD_REQUIRE_GPU").is_none_or(|v| v.is_empty()),
+                    "{why} and GREYCARD_REQUIRE_GPU is set"
+                );
+                eprintln!("SKIPPED: {why}");
+                return;
+            }
+        };
+        // Minimum fused radii: Texture r = 2, Clarity r = 8.
+        let (w, h) = (96, 64);
+        let mut image = WorkingImage::new(w, h);
+        for (i, v) in image.data.iter_mut().enumerate() {
+            let (x, y) = ((i / 3 % w) as f32, (i / 3 / w) as f32);
+            *v = 0.3 + 0.2 * (x * 0.37).sin() * (y * 0.23).cos() + 0.01 * (i % 3) as f32;
+        }
+        let options = LocalContrastOptions {
+            texture: 0.4,
+            clarity: 0.35,
+            structure: 0.0,
+        };
+        let run = || {
+            let mut out = image.clone();
+            ctx.local_contrast_image(&mut out, &options, 2.0)
+                .expect("GPU local contrast runs");
+            out
+        };
+        let wanted = [
+            (Kernel::FusedMoments, 2),
+            (Kernel::FusedBox, 2),
+            (Kernel::FusedMoments, 8),
+            (Kernel::FusedBox, 8),
+        ];
+        let first = run();
+        ctx.local_contrast.wait_for_pending();
+        for (kind, radius) in wanted {
+            assert!(
+                ctx.local_contrast.holds(kind, radius),
+                "expected {kind:?} at radius {radius} to be compiled"
+            );
+        }
+        // Fallback for fused radii must use the generic passes directly rather
+        // than compiling unused specialized separable `Box` pipelines.
+        for radius in [2, 8] {
+            assert!(
+                !ctx.local_contrast.requested(Kernel::Box, radius),
+                "unexpected separable Box build requested for fused radius {radius}"
+            );
+        }
+        let later = run();
+        let differ = first
+            .data
+            .iter()
+            .zip(&later.data)
+            .filter(|(a, b)| a.to_bits() != b.to_bits())
+            .count();
+        assert_eq!(differ, 0, "{differ} samples differ");
     }
 
     /// Verifies fused workgroup patches fit within the 16 KiB shared-memory
