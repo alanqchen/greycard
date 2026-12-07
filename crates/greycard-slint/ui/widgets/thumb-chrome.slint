@@ -143,31 +143,35 @@ export component ThumbMarks inherits HorizontalLayout {
     in property <length> glyph: 9px;
     out property <bool> any: root.edited || root.cropped || root.denoised
         || root.collected;
+    // The marks grow with the picture less far than its text does: a
+    // mark is a glyph on a plate, and at the text's largest a row of
+    // them crowds a corner of the picture.
+    property <length> mark: min(root.glyph, 12px);
     visible: root.any;
     width: self.preferred-width;
     height: self.preferred-height;
-    spacing: max(2px, root.glyph / 5);
+    spacing: max(2px, root.mark / 5);
     if root.edited: edited-mark := ThumbMark {
         icon: @image-url("../icons/sliders-horizontal.svg");
-        glyph: root.glyph;
+        glyph: root.mark;
         // Spoken by a screen reader: a thumbnail's badge
         label: @tr("Edited");
     }
     if root.cropped: cropped-mark := ThumbMark {
         icon: @image-url("../icons/crop.svg");
-        glyph: root.glyph;
+        glyph: root.mark;
         // Spoken by a screen reader: a thumbnail's badge
         label: @tr("Cropped");
     }
     if root.denoised: denoised-mark := ThumbMark {
         icon: @image-url("../icons/sparkles.svg");
-        glyph: root.glyph;
+        glyph: root.mark;
         // Spoken by a screen reader: a thumbnail's badge, the learned denoiser on
         label: @tr("Denoised");
     }
     if root.collected: collected-mark := ThumbMark {
         icon: @image-url("../icons/bookmark.svg");
-        glyph: root.glyph;
+        glyph: root.mark;
         // Spoken by a screen reader: a thumbnail's badge
         label: @tr("In a collection");
     }
