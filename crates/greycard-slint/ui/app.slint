@@ -937,6 +937,12 @@ export component App inherits Window {
     /// to the middle, and with `closer` (a double-click) zoomed in when
     /// the map is far out.
     callback map-go-to-frame(int, bool);
+    /// The provider chosen names places (§837): LOCATION's Fill in from
+    /// position is offered.
+    in property <bool> map-places-on;
+    /// A Fill in from position is out.
+    in property <bool> map-places-busy;
+    callback map-places-asked();
     callback map-consent-free();
     callback map-consent-own();
     callback map-consent-offline();
@@ -6892,6 +6898,9 @@ export component App inherits Window {
                     position-removed => { root.position-removed(); }
                     position-camera => { root.position-camera(); }
                     position-copied => { root.position-copied(); }
+                    places-on: root.map-places-on;
+                    places-busy: root.map-places-busy;
+                    places-asked => { root.map-places-asked(); }
                 }
                 library-info := InfoSection {
                     file-name: root.file-name;

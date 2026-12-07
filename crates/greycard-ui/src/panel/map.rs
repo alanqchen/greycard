@@ -37,6 +37,7 @@ use greycard_gpu::wgpu;
 mod consent;
 mod mini;
 mod place;
+mod places;
 mod seek;
 mod settings;
 pub(crate) use mini::show as show_mini;
@@ -242,6 +243,7 @@ const FIT_MOST: f64 = 15.0;
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::Worker>) {
     place::install(app, state, worker);
     seek::install(app, state);
+    places::install(app, state);
     let kept = Settings::load_untouched().map.settled();
     LIVE.with(|l| {
         let mut l = l.borrow_mut();

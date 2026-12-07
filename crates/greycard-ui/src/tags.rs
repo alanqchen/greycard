@@ -297,6 +297,22 @@ impl History {
         }
     }
 
+    /// How many steps there are to undo: a mark for [`Self::join_since`].
+    pub fn undo_len(&self) -> usize {
+        self.undo.len()
+    }
+
+    /// The steps recorded since there were `len` to undo made one, as a
+    /// single change that wrote several frames each its own way (a
+    /// place looked up for each) is undone in one.
+    pub fn join_since(&mut self, len: usize) {
+        if self.undo.len() <= len + 1 {
+            return;
+        }
+        let joined: Step = self.undo.drain(len..).flat_map(|e| e.step).collect();
+        self.record(joined);
+    }
+
     /// A step just acted on: the one a carry would be by.
     fn acted(&mut self, id: u64) {
         self.last = Some(id);

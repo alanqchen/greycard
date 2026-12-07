@@ -2970,6 +2970,25 @@ msgstr "{n} 組"
 msgid "Camera's"
 msgstr "相機"
 
+#. LOCATION: empty place fields looked up from positions
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Fill in from position"
+msgstr "已建立 {name}，包含 {n} 張相片"
+
+#. LOCATION: empty place fields looked up from positions
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Looking up..."
+msgstr "正在檢視..."
+
+#. LOCATION: why place fields cannot be looked up
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid ""
+"To fill these in from the position, choose a map provider that looks up "
+"place names in Settings › Map."
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid "INFO"
 msgstr ""
@@ -3721,6 +3740,16 @@ msgstr ""
 #, fuzzy
 msgid "Map tiles"
 msgstr "放大檢視"
+
+#. Settings › Map: the provider fills LOCATION from positions
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Fills in place names from positions"
+msgstr ""
+
+#. Settings › Map: the provider cannot look up place names
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "No place-name lookup"
+msgstr ""
 
 #. Settings › Map: the provider turned the saved key down
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -8508,6 +8537,47 @@ msgstr "設定"
 #, fuzzy
 msgid "Can't reach {name}"
 msgstr "無法存取：{names}。"
+
+#. LOCATION: Fill in from position found every field filled already
+#: crates/greycard-ui/src/panel/map/places.rs
+msgid "Every place field is filled in already"
+msgstr ""
+
+#. LOCATION: the place names being asked of the provider, for {n} places
+#: crates/greycard-ui/src/panel/map/places.rs
+#, fuzzy
+msgid "Looking up {n} place..."
+msgid_plural "Looking up {n} places..."
+msgstr[0] "正在產生 {n} 張影像..."
+
+#. LOCATION: the provider turned the key down for a place lookup
+#: crates/greycard-ui/src/panel/map/places.rs
+#, fuzzy
+msgid "The map provider didn't accept the API key"
+msgstr "{name} 不在清單中。"
+
+#. LOCATION: the key's monthly allowance is spent, or the provider asks to slow down
+#: crates/greycard-ui/src/panel/map/places.rs
+msgid "The map provider's limit is reached: try again later"
+msgstr ""
+
+#. LOCATION: a place lookup got no answer; {why} says why
+#: crates/greycard-ui/src/panel/map/places.rs
+#, fuzzy
+msgid "Place names could not be looked up: {why}"
+msgstr "無法移動排除的相片：{why}"
+
+#. LOCATION: the provider has no place names at these positions
+#: crates/greycard-ui/src/panel/map/places.rs
+msgid "No place names found for these positions"
+msgstr ""
+
+#. LOCATION: place names written into {n} photos' empty fields
+#: crates/greycard-ui/src/panel/map/places.rs
+#, fuzzy
+msgid "Filled in the place for {n} photo"
+msgid_plural "Filled in the place for {n} photos"
+msgstr[0] "刪除排除資料夾中的 {n} 張相片？"
 
 #. Settings › Map: a key saved
 #: crates/greycard-ui/src/panel/map/settings.rs

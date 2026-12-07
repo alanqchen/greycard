@@ -1413,6 +1413,32 @@ export component SettingsSheet inherits Rectangle {
                                                 color: Theme.text-secondary;
                                                 wrap: word-wrap;
                                             }
+                                            // What it does for LOCATION's place fields,
+                                            // said for every choice so the one that can
+                                            // is plain to see.
+                                            HorizontalLayout {
+                                                spacing: 4px;
+                                                alignment: start;
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    Image {
+                                                        accessible-role: none;
+                                                        width: 12px;
+                                                        height: 12px;
+                                                        source: c.places ? @image-url("../icons/map-pin.svg") : @image-url("../icons/map-pin-off.svg");
+                                                        colorize: c.places ? #8fd19e : Theme.text-secondary;
+                                                    }
+                                                }
+                                                Text {
+                                                    text: c.places
+                                                        // Settings › Map: the provider fills LOCATION from positions
+                                                        ? @tr("Fills in place names from positions")
+                                                        // Settings › Map: the provider cannot look up place names
+                                                        : @tr("No place-name lookup");
+                                                    font-size: Theme.font-xs;
+                                                    color: c.places ? #8fd19e : Theme.text-secondary;
+                                                }
+                                            }
                                             if c.hosts.length > 0: HorizontalLayout {
                                                 spacing: Theme.space-3;
                                                 alignment: start;

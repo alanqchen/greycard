@@ -2996,6 +2996,25 @@ msgstr "{n} conjunto"
 msgid "Camera's"
 msgstr "Câmera"
 
+#. LOCATION: empty place fields looked up from positions
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Fill in from position"
+msgstr "{name} criada com {n} foto"
+
+#. LOCATION: empty place fields looked up from positions
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Looking up..."
+msgstr "Verificando..."
+
+#. LOCATION: why place fields cannot be looked up
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid ""
+"To fill these in from the position, choose a map provider that looks up "
+"place names in Settings › Map."
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid "INFO"
 msgstr ""
@@ -3756,6 +3775,16 @@ msgstr ""
 #, fuzzy
 msgid "Map tiles"
 msgstr "Exibição Lupa"
+
+#. Settings › Map: the provider fills LOCATION from positions
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Fills in place names from positions"
+msgstr ""
+
+#. Settings › Map: the provider cannot look up place names
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "No place-name lookup"
+msgstr ""
 
 #. Settings › Map: the provider turned the saved key down
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -8806,6 +8835,49 @@ msgstr "Configurações"
 #, fuzzy
 msgid "Can't reach {name}"
 msgstr " Inacessível: {names}."
+
+#. LOCATION: Fill in from position found every field filled already
+#: crates/greycard-ui/src/panel/map/places.rs
+msgid "Every place field is filled in already"
+msgstr ""
+
+#. LOCATION: the place names being asked of the provider, for {n} places
+#: crates/greycard-ui/src/panel/map/places.rs
+#, fuzzy
+msgid "Looking up {n} place..."
+msgid_plural "Looking up {n} places..."
+msgstr[0] "criando {n} imagem..."
+msgstr[1] "criando {n} imagens..."
+
+#. LOCATION: the provider turned the key down for a place lookup
+#: crates/greycard-ui/src/panel/map/places.rs
+#, fuzzy
+msgid "The map provider didn't accept the API key"
+msgstr "{name} não está na lista."
+
+#. LOCATION: the key's monthly allowance is spent, or the provider asks to slow down
+#: crates/greycard-ui/src/panel/map/places.rs
+msgid "The map provider's limit is reached: try again later"
+msgstr ""
+
+#. LOCATION: a place lookup got no answer; {why} says why
+#: crates/greycard-ui/src/panel/map/places.rs
+#, fuzzy
+msgid "Place names could not be looked up: {why}"
+msgstr "as rejeitadas não puderam ser movidas: {why}"
+
+#. LOCATION: the provider has no place names at these positions
+#: crates/greycard-ui/src/panel/map/places.rs
+msgid "No place names found for these positions"
+msgstr ""
+
+#. LOCATION: place names written into {n} photos' empty fields
+#: crates/greycard-ui/src/panel/map/places.rs
+#, fuzzy
+msgid "Filled in the place for {n} photo"
+msgid_plural "Filled in the place for {n} photos"
+msgstr[0] "Excluir a {n} foto da pasta de rejeitadas?"
+msgstr[1] "Excluir as {n} fotos da pasta de rejeitadas?"
 
 #. Settings › Map: a key saved
 #: crates/greycard-ui/src/panel/map/settings.rs

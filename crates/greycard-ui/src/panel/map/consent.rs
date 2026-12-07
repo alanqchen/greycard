@@ -403,6 +403,7 @@ pub(super) fn show_choices(app: &App) {
         hosts: ModelRc::default(),
         tag: "".into(),
         tag_tone: "".into(),
+        places: false,
     })
     .chain(Provider::listed().into_iter().map(|p| {
         let (tag, tone) = if !p.needs_key() {
@@ -442,6 +443,7 @@ pub(super) fn show_choices(app: &App) {
             hosts: hosts_model(&p),
             tag: tag.into(),
             tag_tone: tone.into(),
+            places: p.names_places(),
         }
     }))
     .collect();

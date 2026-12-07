@@ -831,3 +831,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§798. A lens named only in the maker note](notes/798-a-lens-named-only-in-the-maker-note.md) (2026-12-03)
 - [§799. The Map workspace, as built](notes/799-the-map-workspace-as-built.md) (2026-12-03)
 - [§816. Map tiles asked for per provider](notes/816-map-tiles-asked-for-per-provider.md) (2026-12-05)
+- [§837. Place names from MapTiler](notes/837-place-names-from-maptiler.md) (2026-12-06)

@@ -603,6 +603,13 @@ export component LocationSection inherits Section {
     callback position-removed();
     callback position-camera();
     callback position-copied();
+    /// The map provider chosen names places (§837), and a lookup of the
+    /// chosen frames' is out.
+    in property <bool> places-on;
+    in property <bool> places-busy;
+    /// The chosen frames' empty place fields filled from their
+    /// positions.
+    callback places-asked();
 
     title: @tr("LOCATION");
     icon: @image-url("../icons/map-pin.svg");
@@ -644,6 +651,22 @@ export component LocationSection inherits Section {
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
+    }
+    if root.places-on: HorizontalLayout {
+        alignment: start;
+        PanelButton {
+            // LOCATION: empty place fields looked up from positions
+            text: root.places-busy ? @tr("Looking up...") : @tr("Fill in from position");
+            enabled: root.frame-meta-on && !root.places-busy && root.meta-fields.length > 9 && (root.meta-fields[9].value != "" || root.meta-fields[9].mixed);
+            clicked => { root.places-asked(); }
+        }
+    }
+    if !root.places-on: Text {
+        // LOCATION: why place fields cannot be looked up
+        text: @tr("To fill these in from the position, choose a map provider that looks up place names in Settings › Map.");
+        font-size: Theme.font-xs;
+        color: Theme.text-secondary;
+        wrap: word-wrap;
     }
 }
 

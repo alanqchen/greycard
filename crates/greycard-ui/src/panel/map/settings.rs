@@ -204,6 +204,12 @@ fn checked_words(checked: &Checked, name: &str) -> String {
 /// The map's network, keys and style as the settings say, and the
 /// Settings sheet's Map category with them.
 pub(crate) fn apply(app: &App) {
+    apply_net(app);
+    super::places::show_ready(app);
+}
+
+/// [`apply`]'s network, keys and style.
+fn apply_net(app: &App) {
     let (tiles, provider) = LIVE.with(|l| {
         let mut l = l.borrow_mut();
         let tiles = tiles(&l.kept);
