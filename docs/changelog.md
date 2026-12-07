@@ -25,6 +25,9 @@ design note behind it.
 
 ### The window
 
+- A folder chosen from Recently opened that holds only folders (a
+  year of shoots under a library root) opens with the photos under
+  it, as its row in the folder tree does, instead of doing nothing.
 - The filmstrip's bar shows the marks of the photos selected in its
   middle while the pointer is over the filmstrip, and a click on a
   flag, a star or a label sets it on all of them (on a narrow bar, one
