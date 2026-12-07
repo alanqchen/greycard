@@ -2207,7 +2207,9 @@ mod tests {
         let old = Store::at(dir.join("old"));
         let (app, state) = window(cpu(), &old);
         let odd = dir.join(std::ffi::OsStr::from_bytes(b"models-\xff"));
-        std::fs::create_dir_all(&odd).unwrap();
+        // Made where the file system takes such a name; a Mac's refuses
+        // it, and the path is refused before the disk is asked anyway.
+        let _ = std::fs::create_dir_all(&odd);
         folder_picked(&mut state.borrow_mut(), &app, Some(odd));
         assert_eq!(
             state.borrow().develop.store.as_ref().unwrap().root(),
