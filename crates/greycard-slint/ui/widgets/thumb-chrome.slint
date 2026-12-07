@@ -103,6 +103,13 @@ export global MarkFit {
     public pure function glyph(size: length) -> length {
         return clamp(size / 14, 10px, 16px);
     }
+    /// The glyph for a tag's words over the picture (a version's name,
+    /// Edited since queued): a smaller step, so a line of words stays
+    /// near the file kind's size beside it and does not cover the
+    /// picture on a large cell.
+    public pure function words(size: length) -> length {
+        return clamp(size / 24, 9px, 10.5px);
+    }
 }
 
 // One of a thumbnail's marks: a glyph on a scrim of its own over a

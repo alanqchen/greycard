@@ -295,7 +295,7 @@ export component Filmstrip inherits Rectangle {
                     x: cell.pic-x + 2px;
                     y: cell.pic-y + 2px;
                     name: t.version;
-                    glyph: MarkFit.glyph(photo-h);
+                    glyph: MarkFit.words(photo-h);
                     most: max(0px, photo-w - 4px - (marks.visible ? marks.width + 3px : 0px));
                 }
                 // Hovering a strip cell shows its file name and capture

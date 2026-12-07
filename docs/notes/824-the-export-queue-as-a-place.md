@@ -10,7 +10,8 @@ controls where the filter's are: by the time a set is queued, its
 filtering is done.
 
 **The queue's view has its own bar.** In the queue's view the grid's
-header is the queue's: Back, "Export queue" and its count line (or,
+header is the queue's: the way out, named for where it goes (Library
+or Develop), "Export queue" and its count line (or,
 while it runs, how far the run has got), then Clear and Export now.
 The filter's tabs and their drawers, the saved filters, Clear the
 filter, sort, the archive button and the rejects menu are not there.
@@ -33,15 +34,16 @@ and lets the run go on to the next entry; the queue's Stop pressed
 after it ends the run there. Clear is off while a run is going, and
 is asked in the bar itself rather than in a sheet.
 
-**The queue's button is lit, not Library.** While the queue's view is
-open, no module in the rail is lit; the title row's queue button is,
-as a module is. Its list's button into the view reads Open queue, and
-is not there while the view is open.
+**The queue's button is lit, and Library with it.** The queue's view
+is Library's, under its pane, so Library stays lit in the rail; the
+title row's queue button is lit too, as the place within it. Its
+list's button into the view reads Open queue, and is not there while
+the view is open.
 
-**Back goes back to where the queue was opened.** Opened from the
-grid, Back returns to the grid; opened from a loupe (Develop's, or
-Library's), to that loupe, on the frame open before. Escape over the
-queue's grid is Back. In the loupe of a queued frame, Escape returns
+**The way out goes back to where the queue was opened, and says
+where.** Opened from the grid, it reads Library and returns to the
+grid; opened from Develop, it reads Develop and returns there, on the
+frame open before. Escape over the queue's grid does the same. In the loupe of a queued frame, Escape returns
 to the queue's grid, as it does in any loupe.
 
 **A queued frame is opened where it can be changed.** A queued frame
@@ -61,10 +63,16 @@ buttons under it, which the frame menu in the view carries too:
   left. In the note it is on only when the frame's file was edited
   since it was queued.
 
-**Edited since queued.** A tile whose file's edit or turn is no
-longer the queued one carries an "Edited since queued" tag at its
+**Edited since queued.** A tile whose file's edit makes another
+picture than the queued one, or whose turn is no longer the queued
+one, carries an "Edited since queued" tag at its
 picture's foot, so a queue left for a while tells which exports would
-differ from what the files show. A library's rows stand in for
+differ from what the files show. The edits are compared as the develop
+key compares them, less what reaches no pixel: a file read again can
+carry another schema version or process than the edit queued from it,
+and that is no edit. The tag's words, as a version's name on a tile,
+grow with the cell by a smaller step than the marks, near the file
+kind's size. A library's rows stand in for
 sidecars they hold no edit for, so the view reads the queued files'
 sidecars on the pool once, each file asked once (one under an
 offline root is not read); a tile is marked once its file is read.

@@ -6406,6 +6406,11 @@ export component App inherits Window {
         queue-busy: root.queue-busy;
         queue-view: root.queue-view-on;
         queue-back => { root.queue-back(); }
+        queue-back-to: root.queue-from-loupe && !root.cull-mode
+            // The export queue's bar: out of the queue's view, back to Develop
+            ? @tr("Develop")
+            // The export queue's bar: out of the queue's view, back to Library's grid
+            : @tr("Library");
         queue-sets: root.export-queue-sets;
         queue-line: root.export-queue-line;
         queue-run-line: root.export-queue-run-line;
@@ -7125,9 +7130,9 @@ export component App inherits Window {
         label: @tr("Modules");
         entries: root.module-entries;
         foot: root.module-foot;
-        // In the export queue's view no module is: the title row's
-        // queue button is lit instead.
-        lit: root.queue-view-on ? "" : root.workspace;
+        // The export queue's view is Library's: it stays lit, with
+        // the title row's queue button.
+        lit: root.workspace;
         chosen(id) => {
             if (id == "settings") { root.settings-asked(); } else { root.workspace-asked(id); }
             keys.focus();
