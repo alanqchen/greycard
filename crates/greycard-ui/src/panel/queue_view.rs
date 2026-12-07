@@ -579,8 +579,9 @@ fn current_of(st: &State, c: usize) -> Option<(greycard_edit::Edit, u8, bool)> {
 }
 
 /// Whether cell `c`'s queued frame has been edited since it was
-/// queued: its file's edit, or its turn, is not the queued one. False
-/// while the file's sidecar is not read.
+/// queued: its file's edit makes another picture than the queued one,
+/// or its turn is not the queued one. False while the file's sidecar
+/// is not read.
 #[cfg(test)]
 pub(crate) fn stale(st: &State, c: usize) -> bool {
     refs_of_cells(st)
@@ -600,7 +601,17 @@ fn stale_at(st: &State, c: usize, r: Ref) -> bool {
     let (Some(q), Some((edit, turn, _))) = (q, current_of(st, c)) else {
         return false;
     };
-    q.edit != edit || q.turn != turn
+    q.turn != turn || !same_picture(&q.edit, &edit)
+}
+
+/// Whether two edits make the same picture: equal, or apart only in
+/// what reaches no pixel (the schema version and process an edit was
+/// read or written at, a wait on the frame's shape, an adjustment's
+/// name), as the develop key has it. A file read again from its
+/// sidecar is the edit it was queued with, though its bookkeeping may
+/// not be.
+fn same_picture(a: &greycard_edit::Edit, b: &greycard_edit::Edit) -> bool {
+    a == b || a.develop_key_with(&[], None) == b.develop_key_with(&[], None)
 }
 
 /// The queue's view listed with frames whose sidecars are not read yet
@@ -1061,8 +1072,8 @@ mod tests {
     /// With the sidebars (§770) the queue is the title row's: its
     /// button's badge counts the sets, its list has a row for each, a
     /// row's x takes a set out, and Open queue opens the queue's view,
-    /// from Develop too, the button lit while it is open. Back goes
-    /// back to Develop. The left panel has no queue row.
+    /// from Develop too, the button lit while it is open. Its way out
+    /// reads Develop and goes back there. The left panel has no queue row.
     #[test]
     fn the_title_rows_queue_lists_the_sets_and_shows_them_in_the_grid() {
         let s = setup("button", 3);
@@ -1095,8 +1106,10 @@ mod tests {
         assert_eq!(button.accessible_checked(), Some(true), "lit in the view");
         // Library's clean single top bar has no redundant text; in the
         // queue's view it is the queue's bar, the filter's tabs gone,
-        // and its Back leaves the view, to the Develop it was opened
-        // from.
+        // and its way out leaves the view, to the Develop it was opened
+        // from, and says so.
+        let back = &crate::testing::all_by_id(&s.app, "GridSheet::queue-back")[0];
+        assert_eq!(crate::testing::words_of(back), crate::tr!("Develop"));
         assert_eq!(
             crate::testing::count_id(&s.app, "GridSheet::chosen-name"),
             0
@@ -1935,6 +1948,92 @@ mod tests {
         assert!(set.is_canceled());
         assert!(!s.state.borrow().work.queue_run.as_ref().unwrap().go_on);
         assert!(s.app.get_export_stopping());
+        teardown(s);
+    }
+
+    /// Frames never edited, queued as the export sheet queues them (the
+    /// one on screen from the panel), are not marked edited since they
+    /// were queued once their files are read.
+    #[test]
+    fn untouched_frames_queued_are_not_marked_edited() {
+        let s = setup("untouched", 3);
+        for (p, _) in sidecars_on_disk(&s.dir) {
+            std::fs::remove_file(p).unwrap();
+        }
+        crate::roots::open_listing(
+            &s.state,
+            &s.app,
+            &s.worker,
+            crate::roots::Listing::Files(s.files.clone()),
+            crate::roots::Select::Row(0),
+        );
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        s.app.invoke_select(0);
+        let frames = {
+            let mut st = s.state.borrow_mut();
+            crate::panel::deliver::set_frames_of(&mut st, &s.app, &[0, 1, 2])
+        };
+        let entry = Entry {
+            frames: frames
+                .into_iter()
+                .map(|(source, edit, turn, seed_blend, version)| QueuedFrame {
+                    source,
+                    edit,
+                    turn,
+                    seed_blend,
+                    version,
+                    id: export_queue::fresh_id(),
+                })
+                .collect(),
+            ..entry(&s, &[], None, "JPEG")
+        };
+        queue(&s, vec![entry]);
+        {
+            let mut st = s.state.borrow_mut();
+            st.work.export_queue =
+                export_queue::load(&s.dir.join("config").join(export_queue::FILE));
+        }
+        open(&s);
+        let mut st = s.state.borrow_mut();
+        let cells: Vec<usize> = (0..st.cells.len()).collect();
+        crate::rows::load_frames(&mut st, &s.app, &cells);
+        for c in cells {
+            assert!(current_of(&st, c).is_some(), "read");
+            let r = refs_of_cells(&st)[c].unwrap();
+            let q = &st.work.export_queue[r.entry].frames[r.frame];
+            let (edit, turn, _) = current_of(&st, c).unwrap();
+            assert_eq!(q.turn, turn, "turn of {c}");
+            assert_eq!(q.edit, edit, "edit of {c}");
+        }
+        drop(st);
+        teardown(s);
+    }
+
+    /// A queued edit apart from its file's only in what reaches no
+    /// pixel (the version it was written at, a wait on the frame's
+    /// shape) is not marked edited since it was queued.
+    #[test]
+    fn bookkeeping_alone_is_not_an_edit_since_queued() {
+        let s = setup("bookkeeping", 1);
+        let mut edit = Sidecar::load_as_file(&s.files[0])
+            .unwrap()
+            .unwrap()
+            .current()
+            .clone();
+        edit.version = 1;
+        edit.frame_pending = true;
+        let mut e = entry(&s, &[0], None, "JPEG");
+        e.frames[0].edit = edit;
+        e.frames[0].turn = 0;
+        queue(&s, vec![e]);
+        open(&s);
+        let mut st = s.state.borrow_mut();
+        crate::rows::load_frames(&mut st, &s.app, &[0]);
+        assert!(current_of(&st, 0).is_some(), "read");
+        assert!(!stale(&st, 0));
+        st.work.export_queue[0].frames[0].edit.light.exposure += 0.5;
+        assert!(stale(&st, 0), "a picture apart is");
+        drop(st);
         teardown(s);
     }
 

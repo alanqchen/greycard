@@ -103,6 +103,13 @@ export global MarkFit {
     public pure function glyph(size: length) -> length {
         return clamp(size / 14, 10px, 16px);
     }
+    /// The glyph for a tag's words over the picture (a version's name,
+    /// Edited since queued): a smaller step, so a line of words stays
+    /// near the file kind's size beside it and does not cover the
+    /// picture on a large cell.
+    public pure function words(size: length) -> length {
+        return clamp(size / 24, 9px, 10.5px);
+    }
 }
 
 // One of a thumbnail's marks: a glyph on a scrim of its own over a
@@ -167,49 +174,53 @@ export component ThumbMarks inherits HorizontalLayout {
         : root.showing + root.waiting;
     out property <bool> any: root.edited || root.cropped || root.denoised
         || root.collected || root.behind || root.unmade || root.located;
+    // The marks grow with the picture less far than its text does: a
+    // mark is a glyph on a plate, and at the text's largest a row of
+    // them crowds a corner of the picture.
+    property <length> mark: min(root.glyph, 12px);
     visible: root.any;
     width: self.preferred-width;
     height: self.preferred-height;
-    spacing: max(2px, root.glyph / 5);
+    spacing: max(2px, root.mark / 5);
     if root.unmade: unmade-mark := ThumbMark {
         icon: @image-url("../icons/triangle-alert.svg");
-        glyph: root.glyph;
+        glyph: root.mark;
         tint: Theme.over-warning;
         label: root.waiting;
     }
     if root.behind && !root.unmade: behind-mark := ThumbMark {
         icon: @image-url("../icons/hourglass.svg");
-        glyph: root.glyph;
+        glyph: root.mark;
         tint: Theme.over-text-secondary;
         label: root.waiting;
     }
     if root.edited: edited-mark := ThumbMark {
         icon: @image-url("../icons/sliders-horizontal.svg");
-        glyph: root.glyph;
+        glyph: root.mark;
         // Spoken by a screen reader: a thumbnail's badge
         label: @tr("Edited");
     }
     if root.cropped: cropped-mark := ThumbMark {
         icon: @image-url("../icons/crop.svg");
-        glyph: root.glyph;
+        glyph: root.mark;
         // Spoken by a screen reader: a thumbnail's badge
         label: @tr("Cropped");
     }
     if root.denoised: denoised-mark := ThumbMark {
         icon: @image-url("../icons/sparkles.svg");
-        glyph: root.glyph;
+        glyph: root.mark;
         // Spoken by a screen reader: a thumbnail's badge, the learned denoiser on
         label: @tr("Denoised");
     }
     if root.collected: collected-mark := ThumbMark {
         icon: @image-url("../icons/bookmark.svg");
-        glyph: root.glyph;
+        glyph: root.mark;
         // Spoken by a screen reader: a thumbnail's badge
         label: @tr("In a collection");
     }
     if root.located: located-mark := ThumbMark {
         icon: @image-url("../icons/map-pin.svg");
-        glyph: root.glyph;
+        glyph: root.mark;
         // Spoken by a screen reader: a thumbnail's badge, the photo has a position
         label: @tr("Has a location");
     }

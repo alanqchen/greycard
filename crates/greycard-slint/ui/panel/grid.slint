@@ -265,6 +265,8 @@ export component GridSheet inherits Rectangle {
     /// Stop while a run is going, which ends the whole run and leaves
     /// what it had not written queued.
     callback queue-back();
+    /// The queue's way out, named for the workspace it goes back to.
+    in property <string> queue-back-to;
     in property <int> queue-sets;
     in property <string> queue-line;
     in property <string> queue-run-line;
@@ -448,8 +450,7 @@ export component GridSheet inherits Rectangle {
                     // buttons on the right. The export queue's view has
                     // its own bar in place of the filter's.
                     if root.queue-view: queue-back := PanelButton {
-                        // The export queue's bar: out of the queue's view
-                        text: @tr("Back");
+                        text: root.queue-back-to;
                         icon: @image-url("../icons/chevron-left.svg");
                         quiet: true;
                         clicked => { root.focus-keys(); root.queue-back(); }
@@ -1155,7 +1156,7 @@ export component GridSheet inherits Rectangle {
                         x: cell.pic-x + 3px;
                         y: cell.pic-y + 3px;
                         name: t.version;
-                        glyph: MarkFit.glyph(root.grid-cell);
+                        glyph: MarkFit.words(root.grid-cell);
                         most: max(0px, cell.shown-w - 6px - (g-marks.visible ? g-marks.width + 4px : 0px));
                     }
                     // In the export queue's view: the frame's edit has
@@ -1166,7 +1167,7 @@ export component GridSheet inherits Rectangle {
                         // A queued tile's mark: its photo was edited after it was queued
                         name: @tr("Edited since queued");
                         spoken: self.name;
-                        glyph: MarkFit.glyph(root.grid-cell);
+                        glyph: MarkFit.words(root.grid-cell);
                         most: max(0px, cell.shown-w - 6px);
                     }
                     // In the lightbox when asked, on-photo badges on its
