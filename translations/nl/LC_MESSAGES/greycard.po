@@ -281,11 +281,12 @@ msgstr "Verwijderen..."
 msgid "View"
 msgstr "Weergaven"
 
-#. Settings: the category names on the sheet's left
+#. The export queue's bar: out of the queue's view, back to Library's grid
 #: crates/greycard-slint/ui/app.slint
 msgid "Library"
 msgstr "Bibliotheek"
 
+#. The export queue's bar: out of the queue's view, back to Develop
 #: crates/greycard-slint/ui/app.slint
 msgid "Develop"
 msgstr "Ontwikkelen"
@@ -1919,11 +1920,6 @@ msgstr "{} naar {}..."
 msgid "All archives..."
 msgstr "Alle archieven..."
 
-#. The export queue's bar: out of the queue's view
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Back"
-msgstr "Terug"
-
 #. The export queue's bar: its title
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Export queue"
@@ -2255,6 +2251,11 @@ msgid "Overwrite {n} photo that already has edits"
 msgid_plural "Overwrite {n} photos that already have edits"
 msgstr[0] "de {n} foto had deze al"
 msgstr[1] "de {n} foto's hadden deze al"
+
+#. Lightroom import sheet: the buttons
+#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
+msgid "Back"
+msgstr "Terug"
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
