@@ -270,7 +270,28 @@ fn checked(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, dir: &Path, there
         app.set_open_folder_note(said.into());
         return;
     }
-    open_folder(state, app, worker, dir);
+    reopen(state, app, worker, dir);
+}
+
+/// A folder of the list opened as its own way of opening it would: one
+/// under a root as its row in the tree opens it, the switch for the
+/// folders under it as it stands, so a folder holding only folders (a
+/// year, a trip of days) shows their frames, or says where they are,
+/// rather than having nothing of its own to list; one under no root as
+/// Open folder does.
+fn reopen(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, dir: &Path) {
+    let view = {
+        let st = state.borrow();
+        st.views
+            .library
+            .roots
+            .root_of(dir)
+            .map(|root| crate::tree::view_for(root, dir, st.views.tree.subfolders))
+    };
+    match view {
+        Some(view) => crate::roots::open_view(state, app, worker, view),
+        None => open_folder(state, app, worker, dir),
+    }
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
@@ -349,6 +370,53 @@ mod tests {
             .iter()
             .map(|r| (r.path.to_string(), r.open))
             .collect()
+    }
+
+    /// A folder under a root holding only folders (a year of shoots),
+    /// chosen from the list, opens as its row in the tree does, with
+    /// the frames under it, rather than listing nothing of its own and
+    /// leaving the list as it was.
+    #[test]
+    fn a_folder_of_folders_under_a_root_opens_with_their_frames() {
+        use greycard_library::fixture::{A7, R5, write_frame};
+        let dir = scratch("branch");
+        let root = dir.join("photos");
+        let year = root.join("2026");
+        let mut files = Vec::new();
+        for (i, day) in ["a", "b"].iter().enumerate() {
+            let d = year.join(day);
+            std::fs::create_dir_all(&d).unwrap();
+            let p = d.join("x.tif");
+            write_frame(&p, [&R5, &A7][i], i as u16 + 1);
+            files.push(p);
+        }
+        let other = shoot(&dir.join("elsewhere"));
+        let db = dir.join("index").join("library.sqlite");
+        let mut writer = greycard_library::Library::open(&db).unwrap();
+        writer.index_tree(&root, &mut |_| {}).unwrap();
+        drop(writer);
+        let app = window(0);
+        let (state, worker) = state_for(&app, Vec::new());
+        {
+            let mut st = state.borrow_mut();
+            st.launch.setup_ran = true;
+            st.views.index_reader = Some(greycard_library::Library::open_read_only(&db).unwrap());
+            st.views.library.roots.add(&root).unwrap();
+            st.views.tree.subfolders = true;
+        }
+        open_folder(&state, &app, &worker, &other);
+        chosen(&state, &app, &worker, &year.to_string_lossy());
+        let st = state.borrow();
+        assert_eq!(
+            st.views.view,
+            crate::tree::view_for(&root, &year, true),
+            "the year as the tree opens it"
+        );
+        let mut listed = st.files.clone();
+        listed.sort();
+        assert_eq!(listed, files, "the frames under it");
+        drop(st);
+        assert_eq!(app.get_open_folder_name(), "2026");
     }
 
     /// The strip's bar (§756) names the source and says the count; its

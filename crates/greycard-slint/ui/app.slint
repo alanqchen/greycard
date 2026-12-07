@@ -7107,7 +7107,6 @@ export component App inherits Window {
         TouchArea {
             scroll-event(e) => { return accept; }
         }
-        Rectangle { x: parent.width - 1px; width: 1px; height: 100%; background: Theme.border; }
         VerticalLayout {
         // The panel's head (§769, §770): the module's name and, last,
         // the button that shuts the panel.
@@ -7553,6 +7552,9 @@ export component App inherits Window {
             }
         }
         }
+        // The pane's right edge, over its sections, so it runs its
+        // whole height rather than only where a section leaves a gap.
+        Rectangle { x: parent.width - 1px; width: 1px; height: 100%; background: Theme.border; }
     }
 
     // The panes' inner edges and the strip's top edge: a drag sets the

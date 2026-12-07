@@ -34,6 +34,9 @@ design note behind it.
 
 ### Library
 
+- A folder chosen from Recently opened that holds only folders (a
+  year of shoots under a library root) opens with the photos under
+  it, as its row in the folder tree does, instead of doing nothing.
 - The filter bar wraps in a narrow window, so every color label stays in view beside the search field
   ([§834](https://github.com/jessolmstead/greycard/blob/master/docs/notes/834-the-grid-headers-filter-bar-wraps.md)).
 - A folder of HEIF files, a Fujifilm camera's `.HIF` among them, no longer hangs the window on a
