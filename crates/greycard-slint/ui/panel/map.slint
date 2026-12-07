@@ -32,8 +32,11 @@ component MapIsland inherits Rectangle {
 export component MapSheet inherits Rectangle {
     /// The map as last drawn.
     in property <image> picture;
-    /// The view shown: "street", "satellite" or "hybrid".
+    /// The view shown: "street", "satellite", "hybrid" or "terrain".
     in property <string> view: "street";
+    /// Why each view can't be chosen, in the switcher's order: the
+    /// provider chosen has no such map. Empty for one it has.
+    in property <[string]> views-why-not;
     /// The tile hosts' credit for the view shown, which their terms ask
     /// to be on the map while their tiles are.
     in property <string> credit;
@@ -304,7 +307,7 @@ export component MapSheet inherits Rectangle {
     Rectangle {
         x: parent.width - self.width - Theme.space-3;
         y: Theme.space-3;
-        width: 240px;
+        width: 320px;
         height: Theme.control-height;
         border-radius: Theme.radius-md;
         background: Theme.raised;
@@ -315,9 +318,10 @@ export component MapSheet inherits Rectangle {
             height: 100%;
             // The map's views
             name: @tr("Map view");
-            options: ["street", "satellite", "hybrid"];
-            // The map's views: roads and places, imagery, imagery with roads
-            labels: [@tr("Street"), @tr("Satellite"), @tr("Hybrid")];
+            options: ["street", "satellite", "hybrid", "terrain"];
+            // The map's views; Terrain: contours and paths
+            labels: [@tr("Street"), @tr("Satellite"), @tr("Hybrid"), @tr("Terrain")];
+            why-not: root.views-why-not;
             current: root.view;
             picks: false;
             tab-stop: false;

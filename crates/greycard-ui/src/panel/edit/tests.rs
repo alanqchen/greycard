@@ -1549,3 +1549,22 @@ fn crops_sections_fold_under_one_section_open() {
         assert_eq!(crop_open(&app), [open], "{header} opened alone");
     }
 }
+
+/// METADATA's Location group opens by default; folded, it stays folded
+/// from photo to photo and from run to run, until it is opened again.
+#[test]
+fn metadatas_location_group_stays_folded_until_opened() {
+    let app = window(2);
+    let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
+    assert!(!app.get_collapsed_meta_location(), "open at first");
+    app.invoke_select(0);
+    app.set_collapsed_meta_location(true);
+    app.invoke_select(1);
+    crate::testing::settle(&app);
+    assert!(app.get_collapsed_meta_location(), "the next photo too");
+    let kept = read_folds(&app);
+    assert!(kept.iter().any(|f| f == "metadata-location"), "{kept:?}");
+    let next = window(1);
+    show_folds(&next, &kept);
+    assert!(next.get_collapsed_meta_location(), "the next run too");
+}

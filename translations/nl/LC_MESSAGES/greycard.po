@@ -2406,21 +2406,27 @@ msgstr ""
 msgid "Map view"
 msgstr "Loepweergave"
 
-#. The map's views: roads and places, imagery, imagery with roads
+#. The map's views; Terrain: contours and paths
 #: crates/greycard-slint/ui/panel/map.slint
 msgid "Hybrid"
 msgstr ""
 
-#. The map's views: roads and places, imagery, imagery with roads
+#. The map's views; Terrain: contours and paths
 #: crates/greycard-slint/ui/panel/map.slint
 msgid "Satellite"
 msgstr ""
 
-#. The map's views: roads and places, imagery, imagery with roads
+#. The map's views; Terrain: contours and paths
 #: crates/greycard-slint/ui/panel/map.slint
 #, fuzzy
 msgid "Street"
 msgstr "Sterkte"
+
+#. The map's views; Terrain: contours and paths
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Terrain"
+msgstr "Korrel"
 
 #. The map: zoom in a level
 #: crates/greycard-slint/ui/panel/map.slint
@@ -3019,11 +3025,42 @@ msgstr[1] ""
 msgid "Location"
 msgstr "verzameling"
 
+#. METADATA on the Map: the place in one line; {} is where, or a dash
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Location: {}"
+msgstr "verzameling"
+
+#. METADATA on the Map: the place is edited in the LOCATION panel above
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "In LOCATION above"
+msgstr "VERZAMELINGEN"
+
 #. METADATA: open Map on the chosen photos, centred on where they were taken
 #: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
 msgid "Show on map"
 msgstr "Masker tonen"
+
+#. METADATA: empty place fields looked up from positions
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Fill in from position"
+msgstr "{name} gemaakt met {n} foto"
+
+#. METADATA: empty place fields looked up from positions
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Looking up..."
+msgstr "Kijken..."
+
+#. METADATA: why place fields cannot be looked up
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid ""
+"To fill these in from the position, choose a map provider that looks up "
+"place names in Settings › Map."
+msgstr ""
 
 #. METADATA's small map: a click opens Map on the chosen photos
 #: crates/greycard-slint/ui/panel/meta.slint
@@ -3050,25 +3087,6 @@ msgstr ""
 #, fuzzy
 msgid "Camera's"
 msgstr "Camera"
-
-#. LOCATION: empty place fields looked up from positions
-#: crates/greycard-slint/ui/panel/meta.slint
-#, fuzzy
-msgid "Fill in from position"
-msgstr "{name} gemaakt met {n} foto"
-
-#. LOCATION: empty place fields looked up from positions
-#: crates/greycard-slint/ui/panel/meta.slint
-#, fuzzy
-msgid "Looking up..."
-msgstr "Kijken..."
-
-#. LOCATION: why place fields cannot be looked up
-#: crates/greycard-slint/ui/panel/meta.slint
-msgid ""
-"To fill these in from the position, choose a map provider that looks up "
-"place names in Settings › Map."
-msgstr ""
 
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid "INFO"
@@ -8817,6 +8835,11 @@ msgstr "niet hernoemd: de bewerkingen van de map werden nog gelezen"
 #: crates/greycard-ui/src/panel/look_rename.rs
 msgid "Renaming: the edits are being read and written..."
 msgstr "Hernoemen: de bewerkingen worden gelezen en geschreven..."
+
+#. Map view switcher: a view the provider can't draw
+#: crates/greycard-ui/src/panel/map.rs
+msgid "{provider} has no map like this"
+msgstr ""
 
 #. Over the map: no photo in the folder or collection has a position
 #: crates/greycard-ui/src/panel/map.rs

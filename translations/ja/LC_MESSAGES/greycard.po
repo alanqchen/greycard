@@ -2374,21 +2374,27 @@ msgstr ""
 msgid "Map view"
 msgstr "ルーペ表示"
 
-#. The map's views: roads and places, imagery, imagery with roads
+#. The map's views; Terrain: contours and paths
 #: crates/greycard-slint/ui/panel/map.slint
 msgid "Hybrid"
 msgstr ""
 
-#. The map's views: roads and places, imagery, imagery with roads
+#. The map's views; Terrain: contours and paths
 #: crates/greycard-slint/ui/panel/map.slint
 msgid "Satellite"
 msgstr ""
 
-#. The map's views: roads and places, imagery, imagery with roads
+#. The map's views; Terrain: contours and paths
 #: crates/greycard-slint/ui/panel/map.slint
 #, fuzzy
 msgid "Street"
 msgstr "強さ"
+
+#. The map's views; Terrain: contours and paths
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Terrain"
+msgstr "粒子"
 
 #. The map: zoom in a level
 #: crates/greycard-slint/ui/panel/map.slint
@@ -2984,11 +2990,42 @@ msgstr[0] ""
 msgid "Location"
 msgstr "コレクション"
 
+#. METADATA on the Map: the place in one line; {} is where, or a dash
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Location: {}"
+msgstr "コレクション"
+
+#. METADATA on the Map: the place is edited in the LOCATION panel above
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "In LOCATION above"
+msgstr "コレクション"
+
 #. METADATA: open Map on the chosen photos, centred on where they were taken
 #: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
 msgid "Show on map"
 msgstr "マスクを表示"
+
+#. METADATA: empty place fields looked up from positions
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Fill in from position"
+msgstr "{n}枚で{name}を作成しました"
+
+#. METADATA: empty place fields looked up from positions
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "Looking up..."
+msgstr "確認中..."
+
+#. METADATA: why place fields cannot be looked up
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid ""
+"To fill these in from the position, choose a map provider that looks up "
+"place names in Settings › Map."
+msgstr ""
 
 #. METADATA's small map: a click opens Map on the chosen photos
 #: crates/greycard-slint/ui/panel/meta.slint
@@ -3015,25 +3052,6 @@ msgstr ""
 #, fuzzy
 msgid "Camera's"
 msgstr "カメラ"
-
-#. LOCATION: empty place fields looked up from positions
-#: crates/greycard-slint/ui/panel/meta.slint
-#, fuzzy
-msgid "Fill in from position"
-msgstr "{n}枚で{name}を作成しました"
-
-#. LOCATION: empty place fields looked up from positions
-#: crates/greycard-slint/ui/panel/meta.slint
-#, fuzzy
-msgid "Looking up..."
-msgstr "確認中..."
-
-#. LOCATION: why place fields cannot be looked up
-#: crates/greycard-slint/ui/panel/meta.slint
-msgid ""
-"To fill these in from the position, choose a map provider that looks up "
-"place names in Settings › Map."
-msgstr ""
 
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid "INFO"
@@ -8571,6 +8589,11 @@ msgstr "名前を変更しませんでした：フォルダーの編集をまだ
 #: crates/greycard-ui/src/panel/look_rename.rs
 msgid "Renaming: the edits are being read and written..."
 msgstr "名前を変更中：編集を読み書きしています..."
+
+#. Map view switcher: a view the provider can't draw
+#: crates/greycard-ui/src/panel/map.rs
+msgid "{provider} has no map like this"
+msgstr ""
 
 #. Over the map: no photo in the folder or collection has a position
 #: crates/greycard-ui/src/panel/map.rs
