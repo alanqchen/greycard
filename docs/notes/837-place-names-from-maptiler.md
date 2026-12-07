@@ -26,11 +26,22 @@ Nominatim allows one request a second for a whole application, summed
 over its users, and discourages lookups from apps, so it is no default
 either. A self-hosted Photon server is a later option.
 
-**Only when asked, and only empty fields.** LOCATION's "Fill in from
-position" looks up the chosen frames that have a position and an empty
-place field. It fills the empty fields and leaves what was typed or
-came with the file. A frame whose fields are all filled is not asked
-about. Nothing is looked up when a frame is placed or imported.
+**When a frame is placed, and only fields that are ours.** A frame
+given a position by hand (a drop on the map, a dragged pin, a typed or
+copied position, the camera's given back) has its place looked up for
+where it now is, while the provider chosen names places. A field is
+written where it is empty, or where it still reads the name looked up
+for where the frame was: a pin moved from Paris to Sydney trades
+Paris's names for Sydney's, and a field with no name at the new place
+is emptied. What was typed, or came with the file, stays. The names
+join the position's own undo step while it is the last one, so one
+undo takes back a drop and its names together; a step taken in the
+meantime leaves them a step of their own. An answer for a frame moved
+again before it came is dropped, for the later move's lookup to fill.
+Nothing is looked up at import, or for a frame whose position only
+came with the file. LOCATION's Fill in from position does the same
+for the chosen frames' empty fields, for frames placed before a key
+was given, or placed by the camera.
 
 **One request a place.** MapTiler's reverse lookup returns a feature
 for each kind of place at the point, each with the larger places
@@ -50,6 +61,8 @@ that of each other share one request.
 **Written together, undone together.** The lookups run one after
 another off the window's thread. The fields are written once every
 answer is in, and the writes are joined into one undo step, though
-each frame gets its own names. A refused key, a spent allowance or no
-answer stops the run; what came back before is still written, and the
-status line says which it was.
+each frame gets its own names; a frame in two joined steps goes back
+to where it was before the first. A refused key, a spent allowance or
+no answer stops the run; what came back before is still written, and
+the status line says which it was. A placement's lookup says nothing
+on the status line when it goes well, as a drop says nothing either.

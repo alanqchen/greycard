@@ -302,14 +302,28 @@ impl History {
         self.undo.len()
     }
 
+    /// The step on top of the undo side, by its id: a mark that a later
+    /// step can be joined to while nothing came after it.
+    pub fn last_id(&self) -> Option<u64> {
+        self.undo.last().map(|e| e.id)
+    }
+
     /// The steps recorded since there were `len` to undo made one, as a
     /// single change that wrote several frames each its own way (a
-    /// place looked up for each) is undone in one.
+    /// place looked up for each), or a frame twice (a position and then
+    /// its place's names), is undone in one. A frame in more than one
+    /// goes back to where it was before the first.
     pub fn join_since(&mut self, len: usize) {
         if self.undo.len() <= len + 1 {
             return;
         }
-        let joined: Step = self.undo.drain(len..).flat_map(|e| e.step).collect();
+        let mut joined: Step = Vec::new();
+        for moved in self.undo.drain(len..).flat_map(|e| e.step) {
+            match joined.iter_mut().find(|m| m.path == moved.path) {
+                Some(m) => m.after = moved.after,
+                None => joined.push(moved),
+            }
+        }
         self.record(joined);
     }
 

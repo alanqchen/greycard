@@ -38,6 +38,7 @@ mod consent;
 mod mini;
 mod place;
 mod places;
+pub(crate) use places::names_follow;
 mod seek;
 mod settings;
 pub(crate) use mini::show as show_mini;

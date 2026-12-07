@@ -20,9 +20,10 @@ design note behind it.
 - With Map open, a click on a photo in the filmstrip, or an arrow key, brings its pin into view;
   a double-click zooms in close. A click on the bare map clears the selection
   ([§828](https://github.com/jessolmstead/greycard/blob/master/docs/notes/828-the-map-workspace-as-built.md)).
-- With a MapTiler key, LOCATION's **Fill in from position** fills a photo's empty place fields
-  (location, city, state, country) from its position, as one undo. Settings › Map says which
-  providers can
+- With a MapTiler key, a photo dropped on the map, or its pin moved, gets its place names
+  (location, city, state, country) filled in, in the same undo as the move; names you typed
+  stay. LOCATION's **Fill in from position** fills photos placed before. Settings › Map says
+  which providers can
   ([§837](https://github.com/jessolmstead/greycard/blob/master/docs/notes/837-place-names-from-maptiler.md)).
 
 ### Masks

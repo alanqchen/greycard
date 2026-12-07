@@ -3844,7 +3844,21 @@ fn meta_on(
         return;
     }
     let was_shown: Vec<bool> = frames.iter().map(|&i| row_of(&st, i).is_some()).collect();
+    // A position given by hand: where each frame was, so its place
+    // names can follow it (§837).
+    let placing = matches!(change, meta::Change::Position(_)).then(|| {
+        let was: Vec<_> = frames
+            .iter()
+            .map(|&c| (c, crate::panel::map::known_position(&st, c)))
+            .collect();
+        (was, st.culling.tags.last_id())
+    });
     let (settled, next) = set_meta(&mut st, app, frames, change);
+    if let Some((was, before)) = placing {
+        // The position's own step, when it moved anything.
+        let step = st.culling.tags.last_id().filter(|&id| Some(id) != before);
+        crate::panel::map::names_follow(&st, app, &was, step);
+    }
     // The frames the key took out of the filtered list. Without a
     // word they are simply gone from the strip and the grid, and read
     // as lost.
