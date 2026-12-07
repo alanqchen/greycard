@@ -34,9 +34,10 @@ export component MapSheet inherits Rectangle {
     in property <image> picture;
     /// The view shown: "street", "satellite", "hybrid" or "terrain".
     in property <string> view: "street";
-    /// Why each view can't be chosen, in the switcher's order: the
-    /// provider chosen has no such map. Empty for one it has.
-    in property <[string]> views-why-not;
+    /// The views the provider chosen draws, in the switcher's order, and
+    /// their names on it. One view, or none, is no choice: no switcher.
+    in property <[string]> views: ["street"];
+    in property <[string]> view-labels;
     /// The tile hosts' credit for the view shown, which their terms ask
     /// to be on the map while their tiles are.
     in property <string> credit;
@@ -304,10 +305,10 @@ export component MapSheet inherits Rectangle {
     }
 
     // The view switcher, top right.
-    Rectangle {
+    if root.views.length > 1: Rectangle {
         x: parent.width - self.width - Theme.space-3;
         y: Theme.space-3;
-        width: 320px;
+        width: 80px * root.views.length;
         height: Theme.control-height;
         border-radius: Theme.radius-md;
         background: Theme.raised;
@@ -318,10 +319,8 @@ export component MapSheet inherits Rectangle {
             height: 100%;
             // The map's views
             name: @tr("Map view");
-            options: ["street", "satellite", "hybrid", "terrain"];
-            // The map's views; Terrain: contours and paths
-            labels: [@tr("Street"), @tr("Satellite"), @tr("Hybrid"), @tr("Terrain")];
-            why-not: root.views-why-not;
+            options: root.views;
+            labels: root.view-labels;
             current: root.view;
             picks: false;
             tab-stop: false;

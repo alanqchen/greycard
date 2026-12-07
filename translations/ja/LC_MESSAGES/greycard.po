@@ -2374,28 +2374,6 @@ msgstr ""
 msgid "Map view"
 msgstr "ルーペ表示"
 
-#. The map's views; Terrain: contours and paths
-#: crates/greycard-slint/ui/panel/map.slint
-msgid "Hybrid"
-msgstr ""
-
-#. The map's views; Terrain: contours and paths
-#: crates/greycard-slint/ui/panel/map.slint
-msgid "Satellite"
-msgstr ""
-
-#. The map's views; Terrain: contours and paths
-#: crates/greycard-slint/ui/panel/map.slint
-#, fuzzy
-msgid "Street"
-msgstr "強さ"
-
-#. The map's views; Terrain: contours and paths
-#: crates/greycard-slint/ui/panel/map.slint
-#, fuzzy
-msgid "Terrain"
-msgstr "粒子"
-
 #. The map: zoom in a level
 #: crates/greycard-slint/ui/panel/map.slint
 msgid "Zoom in"
@@ -8590,10 +8568,27 @@ msgstr "名前を変更しませんでした：フォルダーの編集をまだ
 msgid "Renaming: the edits are being read and written..."
 msgstr "名前を変更中：編集を読み書きしています..."
 
-#. Map view switcher: a view the provider can't draw
+#. The map's view: roads and places
 #: crates/greycard-ui/src/panel/map.rs
-msgid "{provider} has no map like this"
+#, fuzzy
+msgid "Street"
+msgstr "強さ"
+
+#. The map's view: aerial imagery
+#: crates/greycard-ui/src/panel/map.rs
+msgid "Satellite"
 msgstr ""
+
+#. The map's view: imagery with roads and labels
+#: crates/greycard-ui/src/panel/map.rs
+msgid "Hybrid"
+msgstr ""
+
+#. The map's view: contours, hill shading and trails
+#: crates/greycard-ui/src/panel/map.rs
+#, fuzzy
+msgid "Terrain"
+msgstr "粒子"
 
 #. Over the map: no photo in the folder or collection has a position
 #: crates/greycard-ui/src/panel/map.rs

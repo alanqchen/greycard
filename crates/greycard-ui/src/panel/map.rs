@@ -125,40 +125,56 @@ fn view_name(view: View) -> &'static str {
     }
 }
 
-/// The view drawn: the one chosen, or Street where the provider has no
-/// such map. The choice is kept, for a provider that has it.
+/// The view drawn: the one chosen, or the provider's first where it
+/// has no such map. The choice is kept, for a provider that has it.
 fn shown_view(l: &Live) -> View {
     let view = view_of(&l.kept.view);
     if l.provider.draws(view) {
         view
     } else {
-        View::Street
+        l.provider.views.first().copied().unwrap_or(View::Street)
     }
 }
 
-/// The view switcher: the view drawn, and each the provider has not
-/// greyed with why. Offline, every view draws the same plain map.
+/// The views the switcher offers: the provider's own list while its
+/// maps are on; offline, the one plain map, and so no switcher.
+fn offered(l: &Live) -> Vec<View> {
+    if l.net.online() {
+        l.provider.views.to_vec()
+    } else {
+        vec![View::Street]
+    }
+}
+
+/// A view's name on the switcher.
+fn view_label(view: View) -> String {
+    match view {
+        // The map's view: roads and places
+        View::Street => tr!("Street"),
+        // The map's view: aerial imagery
+        View::Satellite => tr!("Satellite"),
+        // The map's view: imagery with roads and labels
+        View::Hybrid => tr!("Hybrid"),
+        // The map's view: contours, hill shading and trails
+        View::Terrain => tr!("Terrain"),
+    }
+    .to_string()
+}
+
+/// The view switcher: the provider's views, and the one drawn.
 pub(super) fn show_views(app: &App) {
-    let (shown, why) = LIVE.with(|l| {
+    let (shown, offered) = LIVE.with(|l| {
         let l = l.borrow();
-        let why: Vec<slint::SharedString> = View::ALL
-            .iter()
-            .map(|&v| {
-                if !l.net.online() || l.provider.draws(v) {
-                    return slint::SharedString::new();
-                }
-                // Map view switcher: a view the provider can't draw
-                tr!(
-                    "{provider} has no map like this",
-                    provider = l.provider.name.as_str()
-                )
-                .into()
-            })
-            .collect();
-        (shown_view(&l), why)
+        (shown_view(&l), offered(&l))
     });
+    let model = |v: Vec<slint::SharedString>| slint::ModelRc::new(slint::VecModel::from(v));
+    app.set_map_views(model(
+        offered.iter().map(|&v| view_name(v).into()).collect(),
+    ));
+    app.set_map_view_labels(model(
+        offered.iter().map(|&v| view_label(v).into()).collect(),
+    ));
     app.set_map_view(view_name(shown).into());
-    app.set_map_views_why_not(slint::ModelRc::new(slint::VecModel::from(why)));
 }
 
 /// The map's part of the window, kept beside it on the UI thread: the
@@ -1020,18 +1036,16 @@ mod theme_tests {
         set_theme(&app, "Lambda");
         assert_eq!(LIVE.with(|l| l.borrow().theme), Theme::Dark);
     }
-    /// Stadia has no plain imagery and OpenFreeMap no outdoor map: the
-    /// switcher greys each, and a choice of one draws the streets while
-    /// it is kept for a provider that has it.
+    /// The switcher offers the provider's own views: Stadia's three,
+    /// the free maps' three, one offline (and so no switcher). A view
+    /// chosen that a provider has not draws its first, and is kept for
+    /// one that has it.
     #[test]
-    fn a_view_the_provider_has_not_is_greyed_and_drawn_as_streets() {
+    fn the_switcher_offers_the_providers_own_views() {
         let app = crate::testing::window(1);
         let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
-        let why = |app: &App| -> Vec<String> {
-            app.get_map_views_why_not()
-                .iter()
-                .map(|s| s.to_string())
-                .collect()
+        let views = |app: &App| -> Vec<String> {
+            app.get_map_views().iter().map(|s| s.to_string()).collect()
         };
         LIVE.with(|l| {
             let mut l = l.borrow_mut();
@@ -1040,18 +1054,17 @@ mod theme_tests {
             l.kept.view = "terrain".into();
         });
         show_views(&app);
+        assert_eq!(views(&app), ["street", "hybrid", "terrain"]);
+        assert_eq!(app.get_map_view_labels().row_count(), 3);
         assert_eq!(app.get_map_view(), "terrain");
-        let greyed = why(&app);
-        assert!(greyed[1].contains("Stadia"), "{greyed:?}");
-        assert!(greyed[0].is_empty() && greyed[2].is_empty() && greyed[3].is_empty());
         LIVE.with(|l| l.borrow_mut().provider = Provider::free());
         show_views(&app);
+        assert_eq!(views(&app), ["street", "satellite", "hybrid"]);
         assert_eq!(app.get_map_view(), "street");
-        assert!(why(&app)[3].contains("OpenFreeMap"));
         assert_eq!(LIVE.with(|l| l.borrow().kept.view.clone()), "terrain");
         LIVE.with(|l| l.borrow().net.set_online(false));
         show_views(&app);
-        assert!(why(&app).iter().all(String::is_empty), "offline, all alike");
+        assert_eq!(views(&app), ["street"], "offline: the one plain map");
     }
 }
 

@@ -960,8 +960,9 @@ export component App inherits Window {
     /// (`panel/map.rs`).
     in property <image> map-picture;
     in property <string> map-view: "street";
-    /// Why each map view can't be chosen (MapSheet's views-why-not).
-    in property <[string]> map-views-why-not;
+    /// The map views the provider draws, and their names (MapSheet's).
+    in property <[string]> map-views: ["street"];
+    in property <[string]> map-view-labels;
     in property <string> map-credit;
     in property <bool> map-consent-asked;
     in property <string> map-free-hosts: "OpenFreeMap and EOX";
@@ -6976,7 +6977,8 @@ export component App inherits Window {
         height: root.map-h;
         picture: root.map-picture;
         view: root.map-view;
-        views-why-not: root.map-views-why-not;
+        views: root.map-views;
+        view-labels: root.map-view-labels;
         credit: root.map-credit;
         consent-asked: root.map-consent-asked;
         free-hosts: root.map-free-hosts;
