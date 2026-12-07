@@ -4,7 +4,7 @@
 
 import { Theme } from "../theme.slint";
 import { StripPlace, Thumb, ThumbCell } from "../structs.slint";
-import { CellFit, CellFlag, CellStars, KindPill, NameTip, ScrollBand, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
+import { CellFit, CellFlag, CellStars, KindPill, MarkFit, NameTip, ScrollBand, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
 
 export component Filmstrip inherits Rectangle {
     /// The name of the file under the pointer, for the strip's bar to
@@ -307,7 +307,7 @@ export component Filmstrip inherits Rectangle {
                     unmade: t.unmade;
                     shows: t.shows;
                     located: t.located;
-                    glyph: 8px;
+                    glyph: MarkFit.glyph(photo-h);
                 }
                 // No position: a dot at the picture's bottom left.
                 if root.unplaced.length > i && root.unplaced[i]: Rectangle {
@@ -326,7 +326,7 @@ export component Filmstrip inherits Rectangle {
                     x: cell.pic-x + 2px;
                     y: cell.pic-y + 2px;
                     name: t.version;
-                    glyph: 8px;
+                    glyph: MarkFit.glyph(photo-h);
                     most: max(0px, photo-w - 4px - (marks.visible ? marks.width + 3px : 0px));
                 }
                 // The pointer over the marks, which say their own words.

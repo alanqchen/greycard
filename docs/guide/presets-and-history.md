@@ -369,15 +369,19 @@ frame on screen has the brighter outline.
 ### Sync settings
 
 Sync copies the open frame's edit onto the other selected frames.
+The develop panel's foot holds **Sync** and **Reset** on every edit
+tab, under the sections however far they scroll. With one photo Sync
+is dimmed; Reset puts the selected photos back to the Original, as
+**Reset to Original** in the frame menu does.
 
 1. Edit one frame.
 2. Ctrl+click or Shift+click the others.
-3. Press **Sync 4 frames to this one...** at the top of the develop
-   panel (it says how many), **Sync...** under PRESETS, or
+3. Press **Sync...** at the foot of the develop panel (its tip says
+   how many photos it goes onto), **Sync...** under PRESETS, or
    **Ctrl+Shift+S**.
 4. Check the sections to copy, and press **Apply**.
 
-A **middle click** on the Sync button at the top of the develop panel
+A **middle click** on the Sync button at the foot of the develop panel
 syncs straight away, without the sheet, on the sections your last sync
 or paste took (every section but Masks and Crop before there was
 one). It
@@ -487,11 +491,18 @@ menu. On a Mac, Control+click does the same.
 - **Lightbox**, or **Leave lightbox** (see
   [the lightbox](culling.md#the-lightbox))
 - **Rating**, **Pick**, **Reject**, **Unflag**, **Label**
-- **Add to collection**, and **Remove from** the collection that is
-  open (see [Collections](library.md#collections))
+- **Clear history**, greyed unless the history has a step between the
+  Original and the current state (see [History](#history))
+- **Add to collection**, and **Remove from** each collection the frame
+  is in, in any view (see [Collections](library.md#collections))
+- **Go to folder**, which shows the frame in its own folder, selected,
+  when you are looking at a collection, a search, or All roots
+  (it is left out when that folder is already shown)
 - **Reveal in file manager** (on Linux it opens the folder without
   selecting the file)
 - **Export...**, or **Export N frames...** over a selection
+- **Delete...**, last, which opens the delete sheet as the Delete key
+  does
 - **Move back to** a folder, for frames in a rejects folder (see
   [Culling](culling.md))
 - **Back up to** or **Bring back to**, for library roots with an

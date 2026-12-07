@@ -1,6 +1,6 @@
-# §816. Map tiles asked for per provider (2026-12-05)
+# §833. Map tiles asked for per provider (2026-12-05)
 
-§799 had one switch for online maps and, beside it, a choice of
+§828 had one switch for online maps and, beside it, a choice of
 provider. Turning the switch on, or picking another provider while it
 was on, sent requests with no word about who would get them. "Stay
 offline" on the first-run card lasted the run, so the card came back

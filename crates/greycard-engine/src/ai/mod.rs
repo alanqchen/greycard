@@ -48,6 +48,7 @@ mod parts;
 mod rasters;
 #[cfg(test)]
 mod test_support;
+mod unified;
 
 pub use card::*;
 pub use depth::*;
@@ -58,6 +59,7 @@ pub use memory::*;
 pub use models::*;
 pub use parts::*;
 pub use rasters::*;
+pub use unified::*;
 
 pub use crate::mask_base::{Base, Print};
 
@@ -94,6 +96,19 @@ pub struct Ai {
     /// More fills of the open picture are queued behind the next one:
     /// the remove keeps its UNet open across them ([`Ai::fills_queued`]).
     fills_queued: bool,
+    /// What is free of the machine's memory beside the editor for the
+    /// window's fills now, as the worker reckons it
+    /// ([`Ai::set_fill_room`]): on unified memory the remove's way is
+    /// fitted to it, and the shelf's bases let go for it. None outside a
+    /// round of the window's fills.
+    fill_room: Option<crate::memory::Beside>,
+    /// Lets the oldest bases of the shelf of frames left go, for so many
+    /// bytes at least: how many went and their bytes. The worker's, for
+    /// a round of the window's fills.
+    shelf_let_go: Option<ShelfLetGo>,
+    /// A removal ran since the remove's sessions were last let go
+    /// ([`give_back_unified`]): LaMa's fills and fills kept do not count.
+    removes_ran: bool,
     /// The learned denoiser loaded, by its model's id: one at a time,
     /// since each holds the GPU's memory.
     denoiser: Option<(&'static str, Denoiser)>,
@@ -144,6 +159,10 @@ pub struct Ai {
     fill_fallback: bool,
     /// The preview of base develop `stamp`, and its luma.
     preview: Option<(u64, Rgb8, Vec<f32>)>,
+    /// The open frame's own render's curve (`walk::Meta::own_curve`),
+    /// which the preview is finished under where the edit asks for the
+    /// file's own render, as the window finishes it ([`Ai::frame_curve`]).
+    own_curve: Option<Arc<greycard_core::tone_curve::ToneCurve>>,
     embedding: Option<(u64, Embedding)>,
     /// The People model and its phrase table, loaded on the first part.
     sam3: Option<Sam3>,
@@ -201,6 +220,10 @@ pub struct Ai {
     /// The depth model's session held while the thumbnails' masks are
     /// made frame after frame ([`Ai::keep_depth`]).
     depth_kept: bool,
+    /// The depth model's session was loaded for Core ML without its
+    /// fp16 file, which is fetched after the model: loaded again once
+    /// the file is here, as a denoiser tier is (`awaiting_fp16`).
+    depth_awaiting_fp16: bool,
     /// The key and fills of the map last given to the window
     /// ([`Ai::gave_depth`]): what a develop's map is stale against.
     depth_given: Option<(Print, Option<u64>)>,
@@ -284,6 +307,18 @@ pub struct Ai {
     /// ([`Ai::room_for_remove`]), a test's fill being made with no model.
     #[cfg(any(test, feature = "testing"))]
     pub(crate) ran_at_by_test: Vec<(String, usize)>,
+    /// The room each removal begun was fitted to ([`Ai::set_fill_room`]),
+    /// for a test.
+    #[cfg(any(test, feature = "testing"))]
+    pub(crate) rooms_by_test: Vec<Option<u64>>,
+    /// The way each removal begun was fitted to, where a remove was
+    /// loaded, for a test.
+    #[cfg(any(test, feature = "testing"))]
+    pub(crate) ways_by_test: Vec<greycard_ai::remove::Way>,
+    /// A session outside ONNX Runtime's WebGPU context (Core ML's, the
+    /// CPU's), as a test has it: held until every session is dropped.
+    #[cfg(any(test, feature = "testing"))]
+    pub core_ml_by_test: bool,
     /// A UNet held open for a queue, as a test has it: the side it runs
     /// at and the bytes it holds of the card, given back when it is let
     /// go ([`Ai::let_go_unet_by_test`]).
@@ -327,6 +362,14 @@ pub struct Ai {
     /// them after it was given back and the engine let go of what it
     /// could ([`Ai::mask_room`]). Cleared with the shorts.
     mask_cpu: bool,
+    /// A removal below its size for the card's memory, made or taken
+    /// from the fills kept, since this was last taken
+    /// ([`Ai::take_stepped_down`]). An export with one is recorded with
+    /// no fingerprint: a card with the room would make another file. The
+    /// learned denoiser at a smaller tile is not one: its answer is the
+    /// same (`DENOISE_SMALLER_TILES`); nor is a learned mask on the CPU,
+    /// the same model at the same size.
+    stepped_down: bool,
     /// Which of the learned masks' sessions were loaded on the CPU for
     /// the card's memory: dropped when the card has the room again, so
     /// the next load is the card's. Set at each load, cleared where the
@@ -406,6 +449,9 @@ impl Ai {
             fill: None,
             remove: None,
             fills_queued: false,
+            fill_room: None,
+            shelf_let_go: None,
+            removes_ran: false,
             denoiser: None,
             fills: HashMap::new(),
             failed: HashMap::new(),
@@ -416,6 +462,7 @@ impl Ai {
             due_at_512: HashMap::new(),
             fill_fallback: false,
             preview: None,
+            own_curve: None,
             embedding: None,
             sam3: None,
             presets: None,
@@ -436,6 +483,7 @@ impl Ai {
             depth_session: None,
             depth_lenses: None,
             depth_kept: false,
+            depth_awaiting_fp16: false,
             depth_given: None,
             #[cfg(any(test, feature = "testing"))]
             depth_test_loaded: false,
@@ -476,6 +524,12 @@ impl Ai {
             #[cfg(any(test, feature = "testing"))]
             ran_at_by_test: Vec::new(),
             #[cfg(any(test, feature = "testing"))]
+            rooms_by_test: Vec::new(),
+            #[cfg(any(test, feature = "testing"))]
+            ways_by_test: Vec::new(),
+            #[cfg(any(test, feature = "testing"))]
+            core_ml_by_test: false,
+            #[cfg(any(test, feature = "testing"))]
             unet_by_test: None,
             short: None,
             fills_ran: false,
@@ -484,6 +538,7 @@ impl Ai {
             card_release: None,
             on_cpu: None,
             mask_cpu: false,
+            stepped_down: false,
             cpu_chosen: CpuChosen::default(),
             cpu_fallback: false,
             patience: None,
@@ -522,6 +577,21 @@ impl Ai {
         crate::mask_base::print(self.file.as_deref(), edit, turn, size)
     }
 
+    /// The open frame's own render's curve, from the develop the masks
+    /// are made on (`walk::Meta::own_curve`): the models' preview is
+    /// finished under it where the edit asks for the file's own render,
+    /// so the models see the picture the window shows. A new curve makes
+    /// the preview again, and what was made on the one before goes.
+    pub fn frame_curve(&mut self, curve: Option<Arc<greycard_core::tone_curve::ToneCurve>>) {
+        if self.own_curve != curve {
+            self.own_curve = curve;
+            self.preview = None;
+            self.embedding = None;
+            self.encodings.clear();
+            self.people = None;
+        }
+    }
+
     /// The open file, which the frame's depth picture is read from.
     pub fn open_file(&self) -> Option<&Path> {
         self.file.as_deref()
@@ -545,6 +615,7 @@ impl Ai {
         self.short_at_1024.clear();
         self.due_at_512.clear();
         self.preview = None;
+        self.own_curve = None;
         self.embedding = None;
         self.scene = None;
         self.sky_cut = None;

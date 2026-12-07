@@ -48,6 +48,12 @@ pub(crate) struct Work {
     /// A set that would write over files that are there, held while
     /// the overwrite sheet asks; `export_choosing` is up meanwhile.
     pub(crate) export_pending: Option<crate::panel::deliver::Pending>,
+    /// The policy that opened the overwrite sheet (`Overwrite` or
+    /// `OverwriteIfChanged`), restored when the user confirms overwrite.
+    pub(crate) export_pending_policy: greycard_render::export::OnExists,
+    /// The files the overwrite sheet names, for a Keep both under
+    /// Overwrite if changed (`deliver::overwrite_answered`).
+    pub(crate) export_pending_there: Vec<std::path::PathBuf>,
     /// The sets waiting to be exported, oldest first, as
     /// `export-queue.json` keeps them.
     pub(crate) export_queue: Vec<export_queue::Entry>,
@@ -79,8 +85,9 @@ pub(crate) struct Work {
     pub(crate) merge_relist: bool,
     /// A merged file's edit, by its path, in a session that writes no
     /// sidecars: held in memory, as an edit made there is, and given
-    /// to the file's sidecar once the file is listed and read.
-    pub(crate) merge_edits: HashMap<PathBuf, greycard_edit::Edit>,
+    /// to the file's sidecar once the file is listed and read. A raw
+    /// tool's file's as well (Edit in).
+    pub(crate) merge_edits: HashMap<PathBuf, crate::panel::merge::HeldEdit>,
     /// The writes behind the saves to the archives' copies (§233):
     /// see [`sync`].
     pub(crate) sync: sync::Sync,

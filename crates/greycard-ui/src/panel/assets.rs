@@ -215,10 +215,27 @@ pub(crate) fn runtime_title() -> String {
 /// another sheet or a download in hand; false where there is no such
 /// runtime to fetch, and the caller goes on as without the runtime.
 pub(crate) fn runtime_first(st: &mut State, app: &App, next: AfterRuntime) -> bool {
+    #[cfg(test)]
+    if let Some(why) = RUNTIME_BY_TEST.with(std::cell::Cell::get) {
+        return runtime_first_for(st, app, why, next);
+    }
     match greycard_ai::runtime::status() {
         Err(why) => runtime_first_for(st, app, why, next),
         Ok(_) => false,
     }
+}
+
+#[cfg(test)]
+thread_local! {
+    static RUNTIME_BY_TEST: std::cell::Cell<Option<&'static greycard_ai::runtime::Unavailable>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// [`runtime_first`] on this thread as though ONNX Runtime were off
+/// for `why`; `None` asks the real status again. For a test.
+#[cfg(test)]
+pub(crate) fn set_runtime_by_test(why: Option<&'static greycard_ai::runtime::Unavailable>) {
+    RUNTIME_BY_TEST.with(|r| r.set(why));
 }
 
 /// [`runtime_first`] with why the AI features are off given.
@@ -1268,6 +1285,28 @@ fn chosen_lacks_curve(st: &State) -> bool {
         .any(|e| &e.name == name && !e.tone_curve)
 }
 
+/// What the tone curve's switch shows for `edit`: on the file's own
+/// profile, whether the edit asks for the frame's own render
+/// (`Edit::wants_own_render`); on a DCP, whether it asks for the DCP's
+/// curve.
+pub(crate) fn tone_switch(edit: &greycard_edit::Edit) -> bool {
+    if edit.camera.profile.is_embedded() {
+        edit.wants_own_render()
+    } else {
+        edit.camera.tone_curve
+    }
+}
+
+/// Whether the open frame carries its own render (`RawFrame::own_render`),
+/// which the tone curve's switch takes on the file's own profile
+/// ([`tone_switch`]).
+pub(crate) fn own_render_offered(st: &State) -> bool {
+    st.develop
+        .frame
+        .as_ref()
+        .is_some_and(|(f, _)| f.own_render())
+}
+
 /// What the CAMERA PROFILE section lists for the open file: the
 /// file's own calibrations first, then the profiles in the profile
 /// directory that were made for this camera, one row a profile however
@@ -1353,15 +1392,18 @@ pub(crate) fn show_profiles(st: &State, edit: &greycard_edit::camera::Camera, ap
     // and as the edit has it for a file not there, so a step of the
     // edit does not take the switch off (`read_edit` reads it only
     // where shown).
-    app.set_camera_profile_has_curve(
-        !embedded
-            && match st.develop.profiles.iter().find(|e| e.name == chosen) {
-                Some(e) => e.tone_curve,
-                // Not read yet: shown, so it does not hide once off.
-                None if pending => true,
-                None => edit.tone_curve,
-            },
-    );
+    // On the file's own profile, the switch is the file's own render,
+    // for a frame that carries one.
+    app.set_camera_profile_has_curve(if embedded {
+        own_render_offered(st)
+    } else {
+        match st.develop.profiles.iter().find(|e| e.name == chosen) {
+            Some(e) => e.tone_curve,
+            // Not read yet: shown, so it does not hide once off.
+            None if pending => true,
+            None => edit.tone_curve,
+        }
+    });
     app.set_camera_profile_note(
         match (st.develop.profiles.len(), hidden) {
             (0, _) if pending => String::new(),
@@ -1967,8 +2009,16 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
-            if st.sheets.fetch.is_none() && !st.sheets.fetching {
+            if st.sheets.fetch.is_none() && !st.sheets.fetching && !app.invoke_sheet_open() {
                 offer_lenses(&mut st, &app, false);
+            } else if st.sheets.fetch != Some(Fetch::Lenses) {
+                // Not lost: the offer opens when the sheet is free
+                // (`models::pump`, asked as each download lands and
+                // each question is answered, and by a timer while
+                // another sheet is up).
+                tracing::info!("lens profiles asked for while the sheet is busy: waiting");
+                st.sheets.lenses_wanted = true;
+                crate::panel::models::pump(&mut st, &app);
             }
         });
     }
@@ -2026,6 +2076,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(fetch) = st.sheets.fetch.take() else {
                 return;
             };
+            // Answered either way, the lens offer has had its say.
+            if fetch == Fetch::Lenses {
+                st.sheets.lenses_wanted = false;
+            }
             match (fetch, yes) {
                 (Fetch::Model(model) | Fetch::Edge(model), true) => {
                     crate::panel::models::sheet_fetch(&mut st, model);
@@ -2166,7 +2220,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 );
             }
             show_profiles(&st, &st.develop.edit.camera, &app);
-            app.set_camera_tone_curve(st.develop.edit.camera.tone_curve);
+            app.set_camera_tone_curve(tone_switch(&st.develop.edit));
             app.set_camera_profile_amount(st.develop.edit.camera.amount);
             develop_soon(&mut st, state.clone(), worker.clone(), app.as_weak());
             // The profile picked by its file, so a header rewritten in

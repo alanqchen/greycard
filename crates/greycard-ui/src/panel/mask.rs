@@ -27,6 +27,44 @@ use crate::{App, Pt, Shared, State, WORKER};
 // export with no window picks the same file.
 pub(crate) use greycard_engine::ai::{Step, edge_offer, step};
 
+/// The ellipse a round shape's two radii make as the view shows them:
+/// its turn in degrees, then its half axes, the first the one nearer
+/// the first radius. Square to each other on the view, as a turn
+/// leaves them, the radii are the axes. A stretch, a shear, or a
+/// keystone leans one into the other, and the axes are those of the
+/// ellipse the two are conjugate radii of, which runs through both
+/// handles.
+fn ellipse_of(a: (f32, f32), b: (f32, f32)) -> (f32, f32, f32) {
+    let (la, lb) = (a.0.hypot(a.1), b.0.hypot(b.1));
+    if (a.0 * b.0 + a.1 * b.1).abs() <= 1e-4 * la * lb {
+        return (a.1.atan2(a.0).to_degrees(), la, lb);
+    }
+    // The radii as a matrix's columns, times its transpose: the axes
+    // are that product's own directions, their lengths its values'
+    // roots.
+    let (xx, xy, yy) = (
+        a.0 * a.0 + b.0 * b.0,
+        a.0 * a.1 + b.0 * b.1,
+        a.1 * a.1 + b.1 * b.1,
+    );
+    let turn = 0.5 * (2.0 * xy).atan2(xx - yy);
+    let (mid, spread) = ((xx + yy) / 2.0, ((xx - yy) / 2.0).hypot(xy));
+    let (long, short) = ((mid + spread).sqrt(), (mid - spread).max(0.0).sqrt());
+    let (s, c) = turn.sin_cos();
+    let (along, across) = (a.0 * c + a.1 * s, a.1 * c - a.0 * s);
+    if along.abs() >= across.abs() {
+        let turn = if along < 0.0 {
+            turn + std::f32::consts::PI
+        } else {
+            turn
+        };
+        (turn.to_degrees(), long, short)
+    } else {
+        let quarter = std::f32::consts::FRAC_PI_2.copysign(across);
+        ((turn + quarter).to_degrees(), short, long)
+    }
+}
+
 /// The chosen shape's handles and outline on the view, at every frame.
 ///
 /// None until the open frame's size is known ([`source_known`]).
@@ -79,9 +117,7 @@ pub(crate) fn show_shape(st: &State, app: &App, edit: &Edit) {
             let (cx, cy) = (handles[0].x, handles[0].y);
             let (ax, ay) = (handles[1].x - cx, handles[1].y - cy);
             let (bx, by) = (handles[3].x - cx, handles[3].y - cy);
-            angle = ay.atan2(ax).to_degrees();
-            rx = (ax * ax + ay * ay).sqrt();
-            ry = (bx * bx + by * by).sqrt();
+            (angle, rx, ry) = ellipse_of((ax, ay), (bx, by));
         }
         Shape::Brush { .. }
         | Shape::Subject {}
@@ -592,6 +628,74 @@ pub(crate) fn bake_locals(
     (locals, wants)
 }
 
+/// The masks of an earlier frame's picture still drawn under its held
+/// edit (`develop.held`): its learned rasters and depth map, and the
+/// brushes' rasters made for it, apart from the open frame's own.
+#[derive(Default)]
+pub(crate) struct HeldMasks {
+    learned: HashMap<Key, (Shape, Arc<Raster>)>,
+    rasters: HashMap<(u64, usize), Arc<Raster>>,
+    depth: Option<Arc<greycard_edit::brush::Raster16>>,
+}
+
+#[cfg(test)]
+impl HeldMasks {
+    /// Whether nothing is kept.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.learned.is_empty() && self.rasters.is_empty() && self.depth.is_none()
+    }
+}
+
+/// The frame of `file` is held on screen under its edit: the masks
+/// made for it are kept with that edit, before another frame's open
+/// lets them go (`learned_for`). Another file's, or none, keep nothing.
+pub(crate) fn hold_masks(st: &mut State, file: Option<&Path>) {
+    let d = &mut st.develop;
+    d.held_masks = if file.is_some() && d.learned_of.as_deref() == file {
+        HeldMasks {
+            learned: d.learned.clone(),
+            rasters: HashMap::new(),
+            depth: d.depth.clone(),
+        }
+    } else {
+        HeldMasks::default()
+    };
+}
+
+/// The held edit goes: its masks with it.
+pub(crate) fn held_let_go(st: &mut State) {
+    st.develop.held = None;
+    st.develop.held_masks = HeldMasks::default();
+}
+
+/// The baked locals of `edit`, the edit the viewport draws under
+/// (`startup::view_edit`), and the learned shapes still wanting their
+/// raster. Under the held edit, an earlier frame's picture still drawn,
+/// they are baked from the rasters held with it and want nothing: the
+/// worker has another frame open, and the open frame's own rasters are
+/// not that edit's to drop.
+pub(crate) fn bake_drawn(
+    st: &mut State,
+    edit: &Edit,
+    aspect: f32,
+    white: Option<&greycard_edit::WhiteShift>,
+) -> (Vec<Local>, Vec<(Key, Shape)>) {
+    if st.develop.held.is_some() {
+        let held = &mut st.develop.held_masks;
+        let (mut locals, _) =
+            bake_locals(edit, &mut held.rasters, &mut held.learned, aspect, white);
+        depth_locals(edit, &mut locals, held.depth.as_ref());
+        return (locals, Vec::new());
+    }
+    // Nothing held: nor are its masks, however the hold went.
+    st.develop.held_masks = HeldMasks::default();
+    let depth = depth_held(st);
+    let d = &mut st.develop;
+    let (mut locals, mut wants) = bake_locals(edit, &mut d.rasters, &mut d.learned, aspect, white);
+    wants.extend(depth_locals(edit, &mut locals, depth.as_ref()));
+    (locals, wants)
+}
+
 /// Whether the Depth shape is offered, read again (the Masks tab shown,
 /// a model fetched): a model in the store since it was last looked for,
 /// fetched or placed by hand, lets the Depth shapes that failed for
@@ -794,54 +898,6 @@ pub(crate) fn picture_wanted(st: &State, edit: &Edit) -> bool {
         && st.develop.picture_asked != Some(st.develop.drawn_generation)
 }
 
-/// The adjustments of `edit`, the edit the viewport draws under,
-/// baked for it ([`bake_locals`]) with the depth map its masks read
-/// ([`depth_locals`]), and the learned shapes and the depth map to ask
-/// the worker for. A held picture is another file's than the one the
-/// worker has: it is drawn with the learned masks and the depth map it
-/// was left with, and none is asked for, since the ask would be made
-/// of the file opening.
-pub(crate) fn bake_shown(
-    st: &mut State,
-    edit: &Edit,
-    aspect: f32,
-    white: Option<&greycard_edit::WhiteShift>,
-) -> (Vec<Local>, Vec<(Key, Shape)>) {
-    if st.develop.held.is_none() {
-        st.develop.held_learned.clear();
-        st.develop.held_depth = None;
-        let (mut locals, mut wants) = bake_locals(
-            edit,
-            &mut st.develop.rasters,
-            &mut st.develop.learned,
-            aspect,
-            white,
-        );
-        let depth = depth_held(st);
-        wants.extend(depth_locals(edit, &mut locals, depth.as_ref()));
-        return (locals, wants);
-    }
-    let (mut locals, _) = bake_locals(
-        edit,
-        &mut st.develop.rasters,
-        &mut st.develop.held_learned,
-        aspect,
-        white,
-    );
-    let _ = depth_locals(edit, &mut locals, st.develop.held_depth.as_ref());
-    (locals, Vec::new())
-}
-
-/// The picture on the GPU is held under its own edit while another
-/// file opens (`Develop::held`): the learned rasters and the depth map
-/// it is drawn with are held with it, before [`learned_for`] lets them
-/// go as the last file's. Called where the edit is held, ahead of the
-/// open.
-pub(crate) fn hold_learned(st: &mut State) {
-    st.develop.held_learned = st.develop.learned.clone();
-    st.develop.held_depth = st.develop.depth.clone();
-}
-
 /// Frame `file` is sent to the worker to open: the learned rasters held
 /// and the asks still out are another picture's, unless it is the same
 /// file again. A raster is keyed by adjustment and component, and a
@@ -892,6 +948,24 @@ pub(crate) fn asked_as(shape: &Shape) -> Shape {
     } else {
         shape.clone()
     }
+}
+
+/// Whether an edit of the open frame holds `shape` at `key`, as its
+/// mask is asked of the worker (`asked_as`): the panel's, or that of a
+/// history or snapshot row of it under the pointer. Not the edit held
+/// while an earlier frame's picture is still drawn (`develop.held`):
+/// its shapes are that frame's, and a mask asked for them would be made
+/// on this frame's picture and taken for one of this frame's own.
+pub(crate) fn holds(st: &State, key: Key, shape: &Shape) -> bool {
+    std::iter::once(&st.develop.edit)
+        .chain(st.develop.peek.as_ref())
+        .any(|edit| {
+            edit.adjustments
+                .iter()
+                .find(|a| a.id == key.0)
+                .and_then(|a| a.mask.components.get(key.1))
+                .is_some_and(|c| asked_as(&c.shape) == *shape)
+        })
 }
 
 /// Whether the user asked for the mask of `shape` at `key` in this
@@ -1183,8 +1257,22 @@ pub(crate) fn asks_at_open(st: &State, edit: &Edit) -> Vec<(Key, &'static greyca
 }
 
 /// Ask the worker for the learned masks wanted and not yet asked for;
-/// where the model is not in the store, offer to fetch it.
+/// where the model is not in the store, offer to fetch it. Only those
+/// of the open frame's own edit ([`holds`]): just after another frame
+/// is chosen, the draw bakes the last frame's edit over its picture
+/// still on screen, and wants its masks, which the worker would make
+/// on the frame it has open now.
 pub(crate) fn ask_for(st: &mut State, app: &App, mut wants: Vec<(Key, Shape)>) {
+    wants.retain(|(key, shape)| {
+        let own = holds(st, *key, shape);
+        if !own {
+            tracing::debug!(
+                "mask: the drawn edit's {} at {key:?} is not the open frame's; not asked",
+                shape.name()
+            );
+        }
+        own
+    });
     for want in reasks_due(st) {
         if !wants.iter().any(|(k, _)| *k == want.0) {
             wants.push(want);
@@ -1203,37 +1291,6 @@ pub(crate) fn ask_for(st: &mut State, app: &App, mut wants: Vec<(Key, Shape)>) {
                 .is_some_and(crate::ai::subject_original_failed_on_webgpu)
         };
         let sheet_free = st.sheets.fetch.is_none() && !st.sheets.fetching;
-        // The frame's depth map: asked as it is, the model in the store
-        // or not. It cannot be fetched while it is unlisted, so the
-        // worker's answer without it is a failure, said once as any
-        // learned mask's is, and the wait for it ends.
-        if shape.is_depth() {
-            // Not in the store: failed here, said once, and not asked
-            // again (nor the frame decoded for it) until a model is
-            // fetched (`Outcome::Fetched` clears the failures).
-            if !store.as_ref().is_some_and(|s| s.have(&greycard_ai::DEPTH)) {
-                let message = format!("the {} model is not downloaded", greycard_ai::DEPTH.name);
-                tracing::error!("mask: {message}");
-                app.set_status(tr!("mask: {message}", message = message).into());
-                let file = st.develop.learned_of.clone();
-                st.develop.masks_failed.insert(key, (shape.clone(), file));
-                st.develop.mask_tries.insert(key, (MASK_TRIES, message));
-                st.develop.asked.insert(key, shape);
-                continue;
-            }
-            WORKER.with(|w| {
-                if let Some(w) = &*w.borrow() {
-                    w.send(Job::Mask {
-                        key,
-                        shape: shape.clone(),
-                        model: None,
-                    });
-                }
-            });
-            mask_sent(st, key, &shape);
-            st.develop.asked.insert(key, shape);
-            continue;
-        }
         let Some(next) = step_now(st, &shape) else {
             continue;
         };
@@ -2511,11 +2568,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         });
     }
     {
-        let (state, app_weak) = (state.clone(), app.as_weak());
+        let (state, app_weak, worker) = (state.clone(), app.as_weak(), worker.clone());
         app.on_place_dragged(move |x, y| {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            crate::panel::edit::drawing(&worker);
             let mut st = state.borrow_mut();
             let at = view_to_source(&st, &app, x, y);
             if crate::panel::painted::dragged(&mut st, at, MIN_STEP * 4.0) {
@@ -2817,11 +2875,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         });
     }
     {
-        let (state, app_weak) = (state.clone(), app.as_weak());
+        let (state, app_weak, worker) = (state.clone(), app.as_weak(), worker.clone());
         app.on_mask_dragged(move |_, dx, dy, alt, shift| {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            crate::panel::edit::drawing(&worker);
             let mut st = state.borrow_mut();
             // Shift as this move read it: a hold taken or let go in the
             // drag acts from here on, the press's read its start.

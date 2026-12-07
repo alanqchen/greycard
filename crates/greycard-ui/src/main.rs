@@ -32,6 +32,8 @@ mod gpu_lost;
 mod headless;
 mod jobs;
 mod keys;
+#[cfg(target_os = "macos")]
+mod layer_space;
 mod library;
 mod lightbox;
 #[cfg(test)]
@@ -74,7 +76,7 @@ mod window_fit;
 pub(crate) use greycard_ui::{
     archive, carried, collections, cull, delete, display, edit_in, export_name, export_queue,
     files, filter, focus_points, gpu_marker, grid, i18n, import, instance, log, naming, outline,
-    placeholder, preset_fit, scrolling, selection, sort, strip, tags, wheel, zoom,
+    placeholder, preset_fit, scrolling, selection, sort, strip, tags, tool_results, wheel, zoom,
 };
 
 // The window's words: `crate::tr!` here as in the library, and the
@@ -378,7 +380,8 @@ struct Cli {
     #[arg(long)]
     long_edge: Option<u32>,
     /// What an export does when a file of that name is there already:
-    /// increment, overwrite or skip; without it, the sheet's choice
+    /// increment, overwrite, overwrite-if-changed, or skip; without it,
+    /// the sheet's choice
     #[arg(long, value_name = "WHAT", value_parser = on_exists_named)]
     on_exists: Option<export::OnExists>,
     /// Paint this adjustment's mask over the picture (its index, from
@@ -430,8 +433,10 @@ struct Cli {
     /// writes it: point it at a scratch folder), sort (the grid's
     /// Sort menu, open; with --grid), keys (the keys sheet, as ?
     /// opens it), help (the Help menu, open), zoom (the Fit
-    /// button's menu of zooms, open), or wb-presets (the white
-    /// balance's presets, open off Auto)
+    /// button's menu of zooms, open), wb-presets (the white
+    /// balance's presets, open off Auto), strip-filter (the strip
+    /// bar's filter popover, open), or strip-marks (the strip bar's
+    /// marks of the selection, up as under the pointer)
     #[arg(long, value_name = "NAME", value_parser = capture::Shown::sheet, conflicts_with = "tool")]
     sheet: Option<capture::Shown>,
     /// Open the frame menu over this row of the strip (from 0), or of
@@ -863,6 +868,8 @@ impl State {
                 fetch_failed: Vec::new(),
                 lenses_declined: false,
                 lenses_asked: false,
+                lenses_wanted: false,
+                lenses_retry: slint::Timer::default(),
                 models: Default::default(),
                 preset_checks: carry::Checks::new(Vec::new(), |_| false).for_presets(),
                 preset_rows: carry::Shown::default(),
@@ -886,6 +893,8 @@ impl State {
                 export_one_line: None,
                 export_said: None,
                 export_pending: None,
+                export_pending_policy: export::OnExists::Overwrite,
+                export_pending_there: Vec::new(),
                 export_queue: Vec::new(),
                 export_queue_file: None,
                 queue_run: None,
@@ -939,6 +948,7 @@ impl State {
                 grid_heads: Vec::new(),
                 queued_open: None,
                 queue_relist_due: false,
+                queue_read_asked: Default::default(),
                 before_queue: None,
                 back_on_land: None,
                 queue_cell_ids: Vec::new(),
@@ -1146,8 +1156,7 @@ impl State {
                 eye_developed: false,
                 original: Default::default(),
                 held: None,
-                held_learned: HashMap::new(),
-                held_depth: None,
+                held_masks: Default::default(),
                 status_kept: None,
                 view_kept: None,
                 show_mask_kept: None,
@@ -1181,8 +1190,9 @@ fn root_mapping(text: &str) -> Result<(String, PathBuf), String> {
 
 /// A policy named on the command line.
 fn on_exists_named(name: &str) -> Result<export::OnExists, String> {
-    export::OnExists::from_name(name)
-        .ok_or_else(|| format!("want increment, overwrite or skip, not {name}"))
+    export::OnExists::from_name(name).ok_or_else(|| {
+        format!("want increment, overwrite, overwrite-if-changed, or skip, not {name}")
+    })
 }
 
 pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>) {
@@ -1231,6 +1241,8 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     panel::prefs::install(app, &state, &worker);
     panel::sync::install(app, &state, &worker);
     panel::menu::install(app, &state, &worker);
+    panel::strip_bar::install(app, &state, &worker);
+    panel::pop_menu::install(app);
     panel::edit_in::install(app, &state, &worker);
     panel::versions::install(app, &state, &worker);
     panel::import::install(app, &state, &worker);

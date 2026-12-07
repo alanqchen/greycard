@@ -1,6 +1,7 @@
 //! The window's own winit events, heard before Slint routes them: the
-//! mouse's side buttons and what goes with them (`side_buttons`), and
-//! no frame drawn while the window is minimized.
+//! mouse's side buttons and what goes with them (`side_buttons`), the
+//! pointer over the picture's view and over the filmstrip, and no frame
+//! drawn while the window is minimized.
 //!
 //! A minimized window shows nothing, but Slint draws whenever it is
 //! asked to: a develop landing, a scope's bins, a slider's timer. On
@@ -114,12 +115,28 @@ struct Pointer {
     down: bool,
 }
 
+/// Whether the pointer is over the picture's view and over the
+/// filmstrip (its bar and its cells), each none where it stays as it
+/// was.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Over {
+    view: Option<bool>,
+    strip: Option<bool>,
+}
+
 impl Pointer {
-    /// One event; whether the pointer is over the view now, none when
-    /// the event says nothing of it. A drag begun over the view stays
-    /// over it until its button is let go, wherever it goes: a handle
-    /// dragged past the edge does not fade under the hand.
-    fn event(&mut self, app: &App, window: &slint::Window, event: &WindowEvent) -> Option<bool> {
+    /// Whether the pointer is over `area` now, none while a press holds
+    /// it as it was: a drag begun over the area stays over it until its
+    /// button is let go, wherever it goes, so a handle dragged past the
+    /// edge does not fade under the hand.
+    fn over(&self, area: (f32, f32, f32, f32)) -> Option<bool> {
+        let over = over_view(self.at, area);
+        (over || !self.down).then_some(over)
+    }
+
+    /// One event; where the pointer is now, none when the event says
+    /// nothing of it.
+    fn event(&mut self, app: &App, window: &slint::Window, event: &WindowEvent) -> Option<Over> {
         use slint::winit_030::winit::event::ElementState;
         match event {
             WindowEvent::CursorMoved { position, .. } => {
@@ -138,14 +155,23 @@ impl Pointer {
             app.get_view_wide(),
             app.get_view_high(),
         );
-        let over = over_view(self.at, view);
-        (over || !self.down).then_some(over)
+        let strip = (
+            app.get_strip_area_left(),
+            app.get_strip_area_top(),
+            app.get_strip_area_wide(),
+            app.get_strip_area_high(),
+        );
+        Some(Over {
+            view: self.over(view),
+            strip: self.over(strip),
+        })
     }
 }
 
 /// The window's events heard from now on: the side buttons, the
-/// pointer over the picture's view, and its frames held while it is
-/// minimized. Nothing on a backend other than winit's.
+/// pointer over the picture's view and over the filmstrip, and its
+/// frames held while it is minimized. Nothing on a backend other than
+/// winit's.
 pub(crate) fn install(app: &App) {
     use slint::winit_030::WinitWindowAccessor;
     let weak = app.as_weak();
@@ -159,8 +185,16 @@ pub(crate) fn install(app: &App) {
             && let Some(over) = pointer.event(&app, window, event)
         {
             let masks = app.global::<crate::MasksState>();
-            if masks.get_pointer_in() != over {
+            if let Some(over) = over.view
+                && masks.get_pointer_in() != over
+            {
                 masks.set_pointer_in(over);
+            }
+            let marks = app.global::<crate::StripMarks>();
+            if let Some(over) = over.strip
+                && marks.get_pointer_in() != over
+            {
+                marks.set_pointer_in(over);
             }
         }
         let result = weak

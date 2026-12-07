@@ -1,10 +1,16 @@
-// Filmstrip header bar: source menu, photo/selection summary, adaptive StripFilter, and collapse button.
+// Filmstrip header bar: the source menu and the count on the left, the
+// marks of the photos selected in the middle (§829), and the filter and
+// the button that shuts the filmstrip on the right.
 
-import { Theme, MenuFit } from "../theme.slint";
+import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
+import { Theme, MenuFit, Motion } from "../theme.slint";
 import { CollectionChip, FilterChip, RecentFolder } from "../structs.slint";
 import { IconButton } from "../kit/mod.slint";
 import { StripFilter } from "filter.slint";
 import { FilterState } from "../stores/filters.slint";
+import { StripMarks } from "../stores/marks.slint";
+import { SelectionMarks, MarksButton, MarkFlags, MarkStars, MarkLabels } from "../widgets/rating-controls.slint";
+import { PopoverCard } from "../kit/mod.slint";
 
 export component StripBar inherits Rectangle {
     in property <string> open-folder-name;
@@ -13,6 +19,8 @@ export component StripBar inherits Rectangle {
     in property <int> thumb-count;
     in property <int> set-count;
     in property <string> file-name;
+    /// The photo open, for the marks' popover's head with one chosen.
+    in property <string> open-name;
 
     callback library-root-picked(string);
     callback collection-picked(string);
@@ -22,6 +30,27 @@ export component StripBar inherits Rectangle {
     callback collapse-strip();
 
     background: Theme.base;
+    /// The most of the left text (the source, the count and the file's
+    /// name) the centre group keeps room for on each side: past it the
+    /// text is cut short, and the group stays.
+    property <length> left-text-cap: 360px;
+    property <length> summary-x: Theme.space-2 + source-words.preferred-width + 16px
+        + Theme.space-3;
+    // The left text's width at full length, up to its cap.
+    property <length> left-text: min(root.left-text-cap,
+        source-words.preferred-width + 16px + Theme.space-3 + summary.preferred-width);
+    // The full group, or one marks button in its place: never a step
+    // between. The group wants its width and the left text's room on
+    // both sides of it.
+    property <bool> marks-full: root.width >= marks.preferred-width + 2 * root.left-text;
+    property <length> centre-w: root.marks-full ? marks.preferred-width : marks-button.natural-width;
+    property <length> centre-x: (root.width - root.centre-w) / 2;
+    // Shown while the pointer is over the filmstrip, a press on the
+    // group is held or one begun there is, or the button's popover is
+    // open.
+    property <bool> marks-shown: StripMarks.count > 0
+        && (StripMarks.pointer-in || marks.pressed || marks-button.pressed
+            || marks-pop.is-open);
     HorizontalLayout {
         x: 0px;
         y: 0px;
@@ -34,12 +63,12 @@ export component StripBar inherits Rectangle {
             accessible-role: button;
             // The strip's bar: what the strip and the grid show
             accessible-label: @tr("Source: {}", root.open-folder-name);
-            accessible-action-default => { strip-source-menu.show({ x: 0, y: self.height }); }
+            accessible-action-default => { strip-source-menu.open(0, self.height); }
             min-width: source-words.preferred-width + 16px;
             horizontal-stretch: 0;
             source-touch := TouchArea {
                 mouse-cursor: pointer;
-                clicked => { strip-source-menu.show({ x: 0, y: parent.height }); }
+                clicked => { strip-source-menu.open(0, parent.height); }
             }
             HorizontalLayout {
                 spacing: Theme.space-1;
@@ -59,39 +88,36 @@ export component StripBar inherits Rectangle {
                     colorize: source-touch.has-hover ? Theme.text : Theme.text-muted;
                 }
             }
-            strip-source-menu := ContextMenuArea {
+            strip-source-menu := PopMenu {
                 x: 0;
                 y: parent.height;
                 width: 0px;
                 height: 0px;
-                enabled: false;
-                Menu {
-                    MenuItem {
+                    PopItem {
                         // The strip's source menu: every root's frames
-                        title: @tr("All photographs");
+                        text: @tr("All photographs");
                         activated => { root.library-root-picked(""); root.menu-done(); }
                     }
-                    if root.collections.length > 0: MenuSeparator { }
-                    for c in root.collections: MenuItem {
-                        title: c.name;
+                    if root.collections.length > 0: PopLine { }
+                    for c in root.collections: PopItem {
+                        text: c.name;
                         activated => { root.collection-picked(c.id); root.menu-done(); }
                     }
-                    if root.recent-folders.length > 0: MenuSeparator { }
+                    if root.recent-folders.length > 0: PopLine { }
                     // As many as the window holds beside the menu's own rows:
                     // a menu past the device's texture limit is never drawn.
                     for i in min(root.recent-folders.length,
                             MenuFit.rows(3 + min(root.collections.length, 1)
-                                + root.collections.length)): MenuItem {
-                        title: root.recent-folders[i].title;
+                                + root.collections.length)): PopItem {
+                        text: root.recent-folders[i].title;
                         checked: root.recent-folders[i].open;
                         activated => { root.recent-chosen(root.recent-folders[i].path); root.menu-done(); }
                     }
-                    if root.recent-folders.length > 0: MenuItem {
+                    if root.recent-folders.length > 0: PopItem {
                         // The strip's source menu
-                        title: @tr("Clear recent folders");
+                        text: @tr("Clear recent folders");
                         activated => { root.recent-cleared(); root.menu-done(); }
                     }
-                }
             }
         }
         summary := Text {
@@ -104,9 +130,13 @@ export component StripBar inherits Rectangle {
             vertical-alignment: center;
             overflow: elide;
             horizontal-stretch: 1;
+            // Cut short of the centre group, which is laid over the bar.
+            max-width: max(0px, root.centre-x - Theme.space-3 - root.summary-x);
         }
+        // The middle is the centre group's; the filter keeps to the right.
+        Rectangle { horizontal-stretch: 1; }
         // The strip's filter (§765): adaptive inline controls + popover.
-        StripFilter {
+        strip-filter := StripFilter {
             y: (parent.height - self.height) / 2;
             bar-width: root.width;
         }
@@ -121,6 +151,119 @@ export component StripBar inherits Rectangle {
             label: @tr("Hide filmstrip");
             tip: @tr("Hide filmstrip");
             clicked => { root.collapse-strip(); }
+        }
+    }
+    // The marks of the photos selected (§829), centred on the bar's
+    // width: what they share shown, a click setting it on all of them.
+    // Faded out it keeps its place and takes no clicks.
+    marks := SelectionMarks {
+        x: root.centre-x;
+        y: 0;
+        height: root.height;
+        // No width while the button stands in for it.
+        width: root.marks-full ? self.preferred-width : 0px;
+        visible: root.marks-full;
+        rating: StripMarks.rating;
+        flag: StripMarks.flag;
+        label: StripMarks.label;
+        live: root.marks-shown && root.marks-full;
+        opacity: root.marks-shown ? 1 : 0;
+        animate opacity { duration: 200ms; easing: Motion.glide; }
+        rated(n) => { StripMarks.set("rating", n); }
+        flagged(f) => { StripMarks.set("flag", f); }
+        labelled(l) => { StripMarks.set("label", l); }
+    }
+    // On a bar too narrow for the group, one button in its place.
+    marks-button := MarksButton {
+        x: root.centre-x;
+        y: (root.height - self.height) / 2;
+        width: root.marks-full ? 0px : self.natural-width;
+        visible: !root.marks-full;
+        rating: StripMarks.rating;
+        flag: StripMarks.flag;
+        label: StripMarks.label;
+        live: root.marks-shown && !root.marks-full;
+        opacity: root.marks-shown ? 1 : 0;
+        animate opacity { duration: 200ms; easing: Motion.glide; }
+        clicked => { marks-pop.show(); }
+    }
+    property <length> pop-w: 260px;
+    property <length> pop-h: 132px;
+    // Above the bar, centred on the button; open while marks are set,
+    // so several go on in a row.
+    marks-pop := PopupWindow {
+        x: root.centre-x + marks-button.natural-width / 2 - root.pop-w / 2;
+        y: -root.pop-h - 4px;
+        width: root.pop-w;
+        height: root.pop-h;
+        close-policy: close-on-click-outside;
+        PopoverCard {
+            width: parent.width;
+            Text {
+                text: StripMarks.count > 1
+                    ? @tr("{n} selected" | "{n} selected" % StripMarks.count)
+                    : root.open-name;
+                color: Theme.text-muted;
+                font-size: Theme.font-xs;
+                font-weight: Theme.weight-semibold;
+                overflow: elide;
+                height: Theme.control-height - 8px;
+                vertical-alignment: center;
+            }
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                height: 24px;
+                Text {
+                    width: 48px;
+                    // The marks' popover: the flags' row
+                    text: @tr("Flag");
+                    color: Theme.text-muted;
+                    font-size: Theme.font-xs;
+                    vertical-alignment: center;
+                }
+                MarkFlags {
+                    y: (parent.height - self.height) / 2;
+                    flag: StripMarks.flag;
+                    flagged(f) => { StripMarks.set("flag", f); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                height: 24px;
+                Text {
+                    width: 48px;
+                    // The marks' popover: the stars' row
+                    text: @tr("Rating");
+                    color: Theme.text-muted;
+                    font-size: Theme.font-xs;
+                    vertical-alignment: center;
+                }
+                MarkStars {
+                    y: (parent.height - self.height) / 2;
+                    rating: StripMarks.rating;
+                    rated(n) => { StripMarks.set("rating", n); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                height: 24px;
+                Text {
+                    width: 48px;
+                    // The marks' popover: the labels' row
+                    text: @tr("Label");
+                    color: Theme.text-muted;
+                    font-size: Theme.font-xs;
+                    vertical-alignment: center;
+                }
+                MarkLabels {
+                    label: StripMarks.label;
+                    show-none: true;
+                    labelled(l) => { StripMarks.set("label", l); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
         }
     }
 }

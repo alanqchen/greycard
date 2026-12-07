@@ -144,9 +144,14 @@ pub(crate) fn written_value(edit: &Edit) -> Value {
     let mut v = full_value(edit);
     #[cfg(test)]
     if WHOLE.get() {
+        v.sort_all_objects();
         return v;
     }
     strip(&mut v, Some(&DEFAULTS.edit), &mut String::new());
+    // The file holds a state's keys in byte order, as [`canonical`]
+    // writes an id's text, whatever a dependency's `preserve_order`
+    // makes `serde_json`'s map keep.
+    v.sort_all_objects();
     v
 }
 

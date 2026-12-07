@@ -102,7 +102,7 @@ fn the_engine_is_chosen_by_the_store_the_providers_and_the_window() {
             NoFill::Missing(m) => m.id,
             NoFill::NoGpu => "no GPU",
             NoFill::Failed(why) => panic!("{why}"),
-            NoFill::Card { .. } => panic!("engine_for asks no card"),
+            NoFill::Card { .. } | NoFill::TooLarge { .. } => panic!("engine_for asks no card"),
             NoFill::Later => panic!("engine_for never defers"),
         })
     };
@@ -248,7 +248,7 @@ fn a_failed_fill_is_not_run_again() {
         &bigger_region,
         &image,
         bigger_window,
-        Engine::Lama,
+        (Engine::Lama, false),
         vec![0.5; bigger_region.width * bigger_region.height * 3],
     );
     let mut later = image.clone();

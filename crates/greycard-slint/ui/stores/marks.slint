@@ -1,0 +1,20 @@
+// The marks of the photos selected, for the strip bar's centre group
+// (§829): Rust fills them from the rows of the selection and sets a
+// mark through the path the keys and the frame menu take.
+
+export global StripMarks {
+    /// The selection's shared rating (0 to 5), flag code (0 none,
+    /// 1 pick, 2 reject) and label code (0 none, 1 to 5): -1 where the
+    /// photos chosen differ, or none is chosen.
+    in property <int> rating: -1;
+    in property <int> flag: -1;
+    in property <int> label: -1;
+    /// How many photos a mark set here goes on.
+    in property <int> count: 0;
+    /// Whether the pointer is over the filmstrip, its bar or its cells,
+    /// or a press begun there is still held: the group shows.
+    in property <bool> pointer-in: false;
+    /// A mark set on the selection: "rating", "flag" or "label", and
+    /// its value, as the frame menu sends it.
+    callback set(string, int);
+}

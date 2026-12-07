@@ -3142,7 +3142,7 @@ fn each_white_balance_preset_has_its_icon_beside_it() {
         };
         let shot = app.window().take_snapshot().expect("a drawing backend");
         let px = |x: f32, y: f32| shot.as_slice()[y as usize * shot.width() as usize + x as usize];
-        let mut entries: Vec<_> = ElementHandle::find_by_element_type_name(app, "MenuItemBase")
+        let mut entries: Vec<_> = ElementHandle::find_by_element_type_name(app, "PopItem")
             .map(|e| (e.absolute_position(), e.size()))
             .collect();
         entries.sort_by(|a, b| a.0.y.total_cmp(&b.0.y));
@@ -3153,7 +3153,8 @@ fn each_white_balance_preset_has_its_icon_beside_it() {
                 let ground = px(x0 + 3.0, y0 + size.height / 2.0);
                 let mut ink = 0;
                 for y in y0 as u32 + 2..(y0 + size.height) as u32 - 2 {
-                    for x in x0 as u32 + 11..x0 as u32 + 23 {
+                    // The icon's column, `PopItem`'s first, 14 px in from 4.
+                    for x in x0 as u32 + 5..x0 as u32 + 17 {
                         let p = px(x as f32, y as f32);
                         let far = |a: u8, b: u8| a.abs_diff(b) > 40;
                         if far(p.r, ground.r) || far(p.g, ground.g) || far(p.b, ground.b) {
@@ -4935,7 +4936,8 @@ fn the_navigator_keeps_one_height_whatever_the_frame() {
             (held.height - held.width / 1.5).abs() < 0.5,
             "the box at 3:2: {held:?}"
         );
-        // Inside the section's box: 8 px of padding under it.
+        // Inside the section's body: 8 px of padding under it, and
+        // no gap under the section, which meets the next (§834).
         assert!(
             held_at.y > section_at.y
                 && (held_at.y + held.height + 8.0 - section_at.y - section.height).abs() < 0.5,
@@ -5120,13 +5122,24 @@ fn a_one_and_a_half_ui_scale_at_100_is_not_past_1_to_1() {
 
 /// The source pixel under a point of the leveled plane, in f64 and
 /// written from the geometry's own description rather than its code:
-/// the keystone about the plane's center, then the fine turn, the
-/// quarter turns, and the mirror, about the source's center.
+/// the stretch and the shear about the plane's center, the keystone,
+/// then the fine turn, the quarter turns, and the mirror, about the
+/// source's center.
 fn plane_to_source(g: &Geometry, (w, h): (f64, f64), r: (f64, f64)) -> (f64, f64) {
     let (pw, ph) = if g.turns % 2 == 1 { (h, w) } else { (w, h) };
     let kh = f64::from(g.horizontal).to_radians().tan() / (pw / 2.0);
     let kv = -f64::from(g.vertical).to_radians().tan() / (ph / 2.0);
     let (dx, dy) = (r.0 - pw / 2.0, r.1 - ph / 2.0);
+    // The stretched axis reads that much less of the source; the
+    // shear is its tangent off the diagonal.
+    let stretch = f64::from(g.stretch) / 100.0;
+    let (ax, ay) = if stretch >= 0.0 {
+        (1.0 / (1.0 + stretch), 1.0)
+    } else {
+        (1.0, 1.0 / (1.0 - stretch))
+    };
+    let lean = f64::from(g.shear).to_radians().tan();
+    let (dx, dy) = (ax * dx + lean * dy, lean * dx + ay * dy);
     let d = 1.0 + kh * dx + kv * dy;
     let (x, y) = (dx / d, dy / d);
     let (s, c) = f64::from(g.angle).to_radians().sin_cos();
@@ -5142,7 +5155,8 @@ fn plane_to_source(g: &Geometry, (w, h): (f64, f64), r: (f64, f64)) -> (f64, f64
 }
 
 /// A view's center carried from one frame laid out to another, under
-/// random turns, mirrors, angles, keystones, and crops, shown cropped
+/// random turns, mirrors, angles, keystones, stretches, shears, and
+/// crops, shown cropped
 /// or whole: wherever the new frame holds it unclamped, it is over
 /// the same source pixel, measured by [`plane_to_source`].
 #[test]
@@ -5166,6 +5180,8 @@ fn a_carried_center_stays_over_the_same_source_pixel() {
             angle: rnd(-45.0, 45.0),
             vertical: rnd(-20.0, 20.0),
             horizontal: rnd(-20.0, 20.0),
+            stretch: rnd(-30.0, 30.0),
+            shear: rnd(-10.0, 10.0),
             crop: (rnd(0.0, 1.0) < 0.5).then(|| Crop {
                 x: rnd(0.0, 1.0 - w),
                 y: rnd(0.0, 1.0 - h),
@@ -5326,7 +5342,7 @@ fn the_actual_pixels_switch_draws_blocks_at_whole_zooms_only() {
         assert!(apart_at(1.25) > 50, "125% at {scale}, by default");
         assert!(apart_at(2.0) > 50, "200% at {scale}, by default");
         app.invoke_settings_asked();
-        app.set_settings_category("Editing".into());
+        app.set_settings_category("Interface".into());
         crate::testing::click_id(&app, "SettingsSheet::actual-pixels-toggle");
         assert!(app.get_actual_pixels(), "on at {scale}");
         assert_eq!(apart_at(2.0), 0, "200% at {scale}, on");

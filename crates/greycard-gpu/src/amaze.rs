@@ -12,12 +12,12 @@
 //! tile, a row of tiles at a time (more when the picture is narrow),
 //! and the batch's interior comes back as a band of whole picture rows.
 //! The planes are spread over four storage bindings so none passes the
-//! default 128 MB a binding: 2.5 MB a tile in all, 115 MB a row of
-//! tiles at 6000 pixels across. The ceiling, the outer ring of three
-//! pixels (bilinear, as the reference's), and frames too small for a
+//! default 128 MB a binding: 24 planes per tile (2.5 MB a tile in all,
+//! 116 MB a row of tiles at 6000 pixels across). The ceiling, the outer ring of
+//! three pixels (bilinear, as the reference's), and frames too small for a
 //! tile are the reference's own functions on the CPU; the ring goes up
-//! packed and a last pass writes it into each band, so the result on
-//! the device is whole and the AMaZE dual blends into it there.
+//! packed and `output` substitutes it directly as each band is written, so
+//! the result on the device is whole and the AMaZE dual blends into it there.
 //!
 //! Every buffer is made for a call and reused across its batches, as
 //! the other ops here do: about 400 MB on the device at 45 MP. A
@@ -46,23 +46,17 @@ struct Params {
     count: u32,
     band_y0: u32,
     ceiling: f32,
-    /// Not zero: the kernels as they were before they were made faster.
-    before: u32,
+    pad: u32,
     colors: [u32; 4],
 }
 
 const _: () = assert!(std::mem::size_of::<Params>() == 48);
 
-/// The planes the shader keeps a tile, the most that share a binding,
-/// and how many each binding holds.
+/// The planes the shader keeps a tile, and how many share a binding.
 const PLANES: u64 = 24;
-const PER_BINDING: u64 = 7;
-const HELD: [u64; 4] = [7, 7, 5, 5];
+const PER_BINDING: u64 = 6;
+const HELD: [u64; 4] = [6, 6, 6, 6];
 const _: () = assert!(HELD[0] + HELD[1] + HELD[2] + HELD[3] == PLANES);
-/// What each binding held for the kernels of the first pass over their
-/// speed, which kept a plane for each value a pass now works for
-/// itself.
-const HELD_BY_PASS_ONE: [u64; 4] = [7, 7, 7, 6];
 /// Floats a tile's plane.
 const CELLS: u64 = (TS * TS) as u64;
 /// The tile interior's side, the step between tiles.
@@ -91,52 +85,21 @@ const KERNELS: [(&str, Shape); 16] = [
 /// The threads of a workgroup of `choose` (the shader's `WALKERS`).
 const WALKERS: u32 = 16;
 
-/// The same as the first pass over their speed left them.
-const KERNELS_OF_PASS_ONE: [(&str, Shape); 19] = [
-    ("init", Shape::Cells),
-    ("gradients", Shape::Cells),
-    ("differences", Shape::Cells),
-    ("choose", Shape::Lines),
-    ("disagreement", Shape::Cells),
-    ("weights", Shape::Cells),
-    ("nyquist_test", Shape::Cells),
-    ("nyquist_majority", Shape::Cells),
-    ("nyquist_area", Shape::Cells),
-    ("green_at_chroma", Shape::Tiles),
-    ("curvature", Shape::Cells),
-    ("refine", Shape::Cells),
-    ("diagonals", Shape::Cells),
-    ("chroma_diagonal", Shape::Cells),
-    ("diagonal_weight", Shape::Tiles),
-    ("green_again", Shape::Cells),
-    ("other_chroma", Shape::Cells),
-    ("output", Shape::Cells),
-    ("border", Shape::Band),
-];
-
 #[derive(Clone, Copy)]
 enum Shape {
     /// A thread a cell, 16x16 groups, z the tile.
     Cells,
-    /// A thread a row (group x 0) or a column (group x 1), y the tile.
-    Lines,
     /// As `Lines`, [`WALKERS`] threads a group: the group's x is twice
     /// the group along the rows or columns, and one more for columns.
     Walks,
     /// A workgroup a tile.
     Tiles,
-    /// A thread a pixel of the batch's band, 16x16 groups.
-    Band,
 }
 
 /// The op's pipelines, built once per device.
 pub(crate) struct Pipelines {
     layout: wgpu::BindGroupLayout,
-    pipeline_layout: wgpu::PipelineLayout,
     kernels: Vec<Kernel>,
-    /// The kernels as the first pass over their speed left them
-    /// (`pass_one/amaze.wgsl`), built when first asked for.
-    pass_one: std::sync::OnceLock<Vec<Kernel>>,
 }
 
 /// A kernel: its name, for the probe, its pipeline, and its dispatch.
@@ -183,26 +146,7 @@ impl Pipelines {
         });
         Self {
             kernels: kernels(device, &pl, "amaze", &source(), &KERNELS),
-            pass_one: std::sync::OnceLock::new(),
             layout,
-            pipeline_layout: pl,
-        }
-    }
-
-    /// The kernels of a pass over their speed: the first's are these
-    /// under `P.before`.
-    fn set(&self, device: &wgpu::Device, of: crate::DemosaicKernels) -> &[Kernel] {
-        match of {
-            crate::DemosaicKernels::Now => &self.kernels,
-            _ => self.pass_one.get_or_init(|| {
-                kernels(
-                    device,
-                    &self.pipeline_layout,
-                    "amaze, pass one",
-                    include_str!("pass_one/amaze.wgsl"),
-                    &KERNELS_OF_PASS_ONE,
-                )
-            }),
         }
     }
 }
@@ -451,7 +395,6 @@ impl Context {
             size: [w, h],
             tiles_across: width.div_ceil(STEP) as u32,
             ceiling,
-            before: u32::from(self.demosaic_unoptimized()),
             colors: [color(0, 0), color(0, 1), color(1, 0), color(1, 1)],
             ..Default::default()
         };
@@ -473,15 +416,12 @@ impl Context {
     ) -> Result<Option<Vec<f32>>> {
         let pipelines = self.amaze_pipelines()?;
         let level = self.demosaic_kernels();
-        let kernels = pipelines.set(&self.device, level);
+        let kernels = &pipelines.kernels;
         let [w, h] = params.size;
         let (width, height) = (w as usize, h as usize);
         let across = params.tiles_across as u64;
         let down = height.div_ceil(STEP);
-        let held = match level {
-            crate::DemosaicKernels::Now => HELD,
-            _ => HELD_BY_PASS_ONE,
-        };
+        let held = HELD;
         let tile_bytes = PER_BINDING * CELLS * 4;
         let limits = self.device.limits();
         let binding_max = limits
@@ -548,10 +488,6 @@ impl Context {
         // were.
         self.prime(&pacer, &[&mosaic])?;
         let uploaded = std::cell::Cell::new(0usize);
-        if level == crate::DemosaicKernels::First {
-            self.upload_mosaic(&mosaic, samples, w, h);
-            uploaded.set(height);
-        }
         self.count_demosaic_traffic(false, (samples.len() * 4 + ring.len() * 4) as u64);
         let buffer = |label: &str, size: u64, usage: wgpu::BufferUsages| {
             self.device.create_buffer(&wgpu::BufferDescriptor {
@@ -660,7 +596,7 @@ impl Context {
             // reflect only into rows a batch before has sent.
             let reach = (y0 + rows + MARGIN).min(height);
             if uploaded.get() < reach {
-                self.upload_mosaic_rows(&mosaic, samples, w, uploaded.get(), reach);
+                self.upload_mosaic_rows(&mosaic, samples, w, uploaded.get(), reach)?;
                 uploaded.set(reach);
             }
             let slot = uniforms.push(
@@ -676,10 +612,8 @@ impl Context {
             let cells = groups(TS as u32, 16);
             let dispatch = |pass: &mut wgpu::ComputePass, shape: Shape| match shape {
                 Shape::Cells => pass.dispatch_workgroups(cells, cells, tiles),
-                Shape::Lines => pass.dispatch_workgroups(2, tiles, 1),
                 Shape::Walks => pass.dispatch_workgroups(2 * groups(TS as u32, WALKERS), tiles, 1),
                 Shape::Tiles => pass.dispatch_workgroups(tiles, 1, 1),
-                Shape::Band => pass.dispatch_workgroups(groups(w, 16), groups(rows as u32, 16), 1),
             };
             if crate::probe::on() {
                 // A kernel a submission, each waited for, so the probe
@@ -754,7 +688,7 @@ impl Context {
             let bytes = rows as u64 * u64::from(w) * 12;
             if !read_back {
                 self.queue.submit(Some(encoder.finish()));
-                return None;
+                return Ok(None);
             }
             encoder.copy_buffer_to_buffer(&band, 0, &staging[b % 2], 0, bytes);
             let submitted = self.queue.submit(Some(encoder.finish()));
@@ -764,14 +698,14 @@ impl Context {
                 .map_async(wgpu::MapMode::Read, move |r| {
                     let _ = tx.send(r);
                 });
-            Some((submitted, rx))
+            Ok(Some((submitted, rx)))
         };
         if !read_back {
             // The result stays on the device; what comes after is
             // ordered behind these on the queue.
             for b in 0..batches {
                 let started = std::time::Instant::now();
-                submit(b);
+                submit(b)?;
                 // Under the pacing nothing is queued behind a batch.
                 if pacer.budget().is_some() {
                     self.wait()?;
@@ -790,20 +724,17 @@ impl Context {
         // Two batches on the queue, as the bands of `demosaic.rs` have
         // it: the next is submitted before this one is waited for, and
         // the one after as soon as this one's staging buffer is free.
-        // One under the probe and for the kernels as they were.
-        // And one under the pacing, so that no more than a budget's
-        // work is ever ahead of the window's frames.
-        let ahead =
-            if crate::probe::on() || level == crate::DemosaicKernels::First || paced_from_the_start
-            {
-                1
-            } else {
-                2
-            };
+        // One under the probe, and one under the pacing, so that no
+        // more than a budget's work is ever ahead of the window's frames.
+        let ahead = if crate::probe::on() || paced_from_the_start {
+            1
+        } else {
+            2
+        };
         let mut pending = std::collections::VecDeque::new();
         let mut sent_at = std::time::Instant::now();
         for b in 0..ahead.min(batches) {
-            pending.push_back(submit(b).expect("read back"));
+            pending.push_back(submit(b)?.expect("read back"));
         }
         for b in 0..batches {
             let (submitted, landed) = pending.pop_front().expect("a batch on the queue");
@@ -827,7 +758,7 @@ impl Context {
             };
             mapped.map_err(|e| Error::ReadBack(e.to_string()))?;
             if ahead == 1 && b + 1 < batches {
-                pending.push_back(submit(b + 1).expect("read back"));
+                pending.push_back(submit(b + 1)?.expect("read back"));
             }
             let (y0, rows) = rows_of(b);
             let bytes = rows as u64 * u64::from(w) * 12;
@@ -846,7 +777,7 @@ impl Context {
             drop(data);
             buffer.unmap();
             if ahead == 2 && b + 2 < batches {
-                pending.push_back(submit(b + 2).expect("read back"));
+                pending.push_back(submit(b + 2)?.expect("read back"));
             }
         }
         self.count_demosaic_traffic(true, (out.len() * 4) as u64);
@@ -859,9 +790,9 @@ mod tests {
     /// The shader parses and validates without a device.
     #[test]
     fn the_shader_parses_and_validates() {
-        let source = &super::source();
-        let module = naga::front::wgsl::parse_str(source)
-            .unwrap_or_else(|e| panic!("amaze.wgsl:\n{}", e.emit_to_string(source)));
+        let source = super::source();
+        let module = naga::front::wgsl::parse_str(&source)
+            .unwrap_or_else(|e| panic!("amaze.wgsl:\n{}", e.emit_to_string(&source)));
         naga::valid::Validator::new(
             naga::valid::ValidationFlags::all(),
             naga::valid::Capabilities::all(),
@@ -892,8 +823,8 @@ mod tests {
     #[test]
     fn the_shader_lays_out_the_planes_as_the_host_sizes_them() {
         use super::{CELLS, MARGIN, PER_BINDING, PLANES, STEP, TS};
-        let source = &super::source();
-        let module = naga::front::wgsl::parse_str(source).expect("amaze.wgsl parses");
+        let source = super::source();
+        let module = naga::front::wgsl::parse_str(&source).expect("amaze.wgsl parses");
         let at = |name| constant(&module, name);
         assert_eq!(at("TS"), TS as i64);
         assert_eq!(at("MARGIN"), MARGIN as i64);
@@ -933,19 +864,15 @@ mod tests {
         planes.dedup();
         assert_eq!(planes.len(), names.len(), "two planes share an index");
         assert_eq!(planes.len() as u64, PLANES);
-        assert_eq!(super::HELD.iter().sum::<u64>(), PLANES);
-        // Every plane within what its binding holds: one past it would
-        // read the binding's end, clamped, in silence.
-        for &p in &planes {
-            let (binding, place) = (p as u64 / PER_BINDING, p as u64 % PER_BINDING);
-            assert!(
-                binding < 4 && place < super::HELD[binding as usize],
-                "plane {p} is past what binding {binding} holds"
-            );
-        }
-        // `choose` reads the first binding for the cfa and the two
-        // differences, and the second for their alternatives.
-        for name in ["CFA", "VCD", "HCD"] {
+        assert!(
+            planes.iter().all(|&p| (0..PLANES as i64).contains(&p)),
+            "a plane index past the {PLANES} the host makes room for: {planes:?}"
+        );
+        // Four bindings in the layout: the planes must fit them.
+        assert!(PLANES.div_ceil(PER_BINDING) <= 4);
+        // `choose` and `output` bind `s0` directly for CFA/GREEN/VCD/HCD and
+        // `s1` for VCDALT/HCDALT.
+        for name in ["CFA", "GREEN", "VCD", "HCD"] {
             assert_eq!(at(name) / PER_BINDING as i64, 0, "{name}");
         }
         for name in ["VCDALT", "HCDALT"] {

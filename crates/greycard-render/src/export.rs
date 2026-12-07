@@ -1557,8 +1557,9 @@ pub struct Origin {
     pub source_name: Option<String>,
     /// The edit, as the sidecar writes it.
     pub edit: Option<String>,
-    /// The frame's title, caption, and location ([`said_of`]), each
-    /// over the settings' [`Settings::rights`] where it is said.
+    /// The frame's title, caption, location, stars, and label
+    /// ([`said_of`]), each over the settings' [`Settings::rights`]
+    /// where it is said.
     pub said: Rights,
     /// The frame's position over the camera's GPS, as
     /// [`greycard_core::exif::Provenance::position`] takes it: `None`
@@ -1567,14 +1568,23 @@ pub struct Origin {
 }
 
 /// What a frame's meta says for its exports: its title, its caption,
-/// and its location, as [`Rights::with_frame`] reads them. The author
-/// and the copyright are the settings'.
+/// and its location, as [`Rights::with_frame`] reads them, and its
+/// stars and its label's name as the sidecar's XMP writes them
+/// ([`Rights::with_marks`]). A reject is not said, nor written as the
+/// sidecar's `-1`: as with Lightroom, a flag stays with the catalog.
+/// The author and the copyright are the settings'.
 pub fn said_of(meta: &greycard_edit::Meta) -> Rights {
-    Rights::default().with_frame(
-        &meta.title,
-        &meta.caption,
-        [&meta.sublocation, &meta.city, &meta.state, &meta.country],
-    )
+    let label = match meta.label {
+        greycard_edit::meta::Label::None => "",
+        l => l.name(),
+    };
+    Rights::default()
+        .with_frame(
+            &meta.title,
+            &meta.caption,
+            [&meta.sublocation, &meta.city, &meta.state, &meta.country],
+        )
+        .with_marks(meta.rating, label)
 }
 
 impl Settings {
@@ -1655,6 +1665,22 @@ pub fn write(
     path: &Path,
     source: Option<&RawMetadata>,
     origin: &Origin,
+) -> Result<()> {
+    write_seen(rendered, settings, path, source, origin, |_| {})
+}
+
+/// [`write`], `seen` given the file's bytes as they go to the disk:
+/// what an export's record knows the file by, with no second pass over
+/// it and no moment between the write and a read-back for another
+/// program to put its own in. Every format is encoded whole in memory
+/// before it is written, so `seen` has the whole file at once.
+pub fn write_seen(
+    rendered: &Rendered,
+    settings: &Settings,
+    path: &Path,
+    source: Option<&RawMetadata>,
+    origin: &Origin,
+    seen: impl FnOnce(&[u8]),
 ) -> Result<()> {
     use image::codecs::{jpeg::JpegEncoder, png::PngEncoder};
     use image::{ExtendedColorType, ImageEncoder};
@@ -1803,6 +1829,7 @@ pub fn write(
         bytes = exif::with_packet(bytes, |limit| packet(limit).unwrap_or_default());
     }
     std::fs::write(path, &bytes).with_context(|| format!("writing {}", path.display()))?;
+    seen(&bytes);
     Ok(())
 }
 
@@ -1811,7 +1838,7 @@ pub fn write(
 pub const WEBP_MAX_SIDE: u32 = 16383;
 
 /// The `Software` tag on what the editor writes.
-const SOFTWARE: &str = concat!("greycard ", env!("CARGO_PKG_VERSION"));
+pub const SOFTWARE: &str = concat!("greycard ", env!("CARGO_PKG_VERSION"));
 
 #[cfg(test)]
 mod tests {
@@ -3627,6 +3654,8 @@ mod tests {
                 "Bryggen",
                 "Vestland",
                 "Norge",
+                "Rating",
+                "Purple",
             ] {
                 assert!(!carries(&bytes, word), "{what}: {word}");
             }
@@ -3657,14 +3686,49 @@ mod tests {
     /// A frame's words as hard as they come: XML's specials, quotes,
     /// non-Latin text, and a long caption of several lines.
     fn framed() -> Rights {
-        Rights::default().with_frame(
-            "Fish & <chips> \"to go\"",
-            &format!(
-                "Boats & nets at <dusk>;\nline two: 港の夕暮れ, Ελλάδα\n{}",
-                "and the long tail of it. ".repeat(30)
-            ),
-            ["Bryggen & quay", "Bergen", "Vestland", "Norge \"NO\""],
-        )
+        Rights::default()
+            .with_frame(
+                "Fish & <chips> \"to go\"",
+                &format!(
+                    "Boats & nets at <dusk>;\nline two: 港の夕暮れ, Ελλάδα\n{}",
+                    "and the long tail of it. ".repeat(30)
+                ),
+                ["Bryggen & quay", "Bergen", "Vestland", "Norge \"NO\""],
+            )
+            .with_marks(4, "Purple")
+    }
+
+    /// A frame's stars and label as its meta holds them: the stars 1 to
+    /// 5 and the label by the sidecar's own name; none for an unrated or
+    /// unlabeled frame, and a reject not at all.
+    #[test]
+    fn a_frames_stars_and_label_are_said_as_the_sidecar_names_them() {
+        use greycard_edit::meta::{Flag, Label};
+        let of = |rating: u8, flag: Flag, label: Label| {
+            let said = said_of(&greycard_edit::Meta {
+                rating,
+                flag,
+                label,
+                ..Default::default()
+            });
+            (said.rating, said.label)
+        };
+        assert_eq!(of(4, Flag::None, Label::None), (Some(4), None));
+        assert_eq!(of(0, Flag::Pick, Label::None), (None, None));
+        assert_eq!(of(0, Flag::Reject, Label::None), (None, None));
+        assert_eq!(of(2, Flag::Reject, Label::None), (Some(2), None));
+        assert_eq!(of(0, Flag::None, Label::Blue), (None, Some("Blue".into())));
+        assert_eq!(
+            of(5, Flag::None, Label::Yellow),
+            (Some(5), Some("Yellow".into()))
+        );
+        for label in greycard_edit::meta::Label::ALL {
+            let said = of(0, Flag::None, label).1;
+            assert_eq!(said.is_none(), label == Label::None);
+            if let Some(name) = said {
+                assert_eq!(name, label.name());
+            }
+        }
     }
 
     /// A frame's title, caption, and location in every format, under
@@ -3744,6 +3808,8 @@ mod tests {
                 "xmlns:photoshop=\"http://ns.adobe.com/photoshop/1.0/\"",
                 "xmlns:Iptc4xmpCore=\"http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/\"",
                 "<rdf:li>Jo Doe</rdf:li>",
+                "<xmp:Rating>4</xmp:Rating>",
+                "<xmp:Label>Purple</xmp:Label>",
                 // The EXIF's `ImageDescription`, as written.
                 &caption,
             ] {
@@ -3778,6 +3844,58 @@ mod tests {
     #[test]
     fn a_webp_under_none_carries_no_author_or_copyright() {
         none_carries_no_rights(Format::WebP);
+    }
+
+    /// What `write_seen` is given is the file on the disk, byte for byte,
+    /// in every format, with its metadata in.
+    #[test]
+    fn what_is_seen_is_the_file_written() {
+        let (w, h) = (9u32, 5u32);
+        let eight: Vec<u8> = (0..w * h * 3).map(|i| (i * 7) as u8).collect();
+        let sixteen: Vec<u16> = (0..w * h * 3).map(|i| (i * 1_009) as u16).collect();
+        let metadata = RawMetadata {
+            exif: Default::default(),
+            model: "EOS R6m2".into(),
+            make: "Canon".into(),
+            lens: None,
+            unique_image_id: None,
+            rating: None,
+        };
+        let dir = scratch("seen");
+        for format in [
+            Format::Jpeg,
+            Format::Png,
+            Format::Tiff,
+            Format::Tiff8,
+            Format::WebP,
+        ] {
+            let pixels = match format {
+                Format::Tiff => Pixels::Sixteen(sixteen.clone()),
+                _ => Pixels::Eight(eight.clone()),
+            };
+            let rendered = Rendered {
+                width: w,
+                height: h,
+                pixels,
+            };
+            let settings = Settings {
+                format,
+                ..Settings::default()
+            };
+            let path = dir.join(format!("seen.{}", format.extension()));
+            let mut seen = Vec::new();
+            write_seen(
+                &rendered,
+                &settings,
+                &path,
+                Some(&metadata),
+                &Origin::default(),
+                |b| seen = b.to_vec(),
+            )
+            .unwrap();
+            assert!(!seen.is_empty(), "{}", format.name());
+            assert!(std::fs::read(&path).unwrap() == seen, "{}", format.name());
+        }
     }
 
     /// A WebP is lossless: every 8-bit value comes back as written,
@@ -4243,6 +4361,47 @@ mod tests {
                 .resolve(&dir.join("new.tif"))
                 .note()
                 .is_none()
+        );
+        crate::testing::remove_dir_retry(&dir);
+    }
+
+    #[test]
+    fn overwrite_if_changed_skips_unchanged_and_replaces_changed_or_missing() {
+        let dir = scratch("overwrite-if-changed");
+        let asked = dir.join("frame.jpg");
+        assert_eq!(
+            OnExists::from_name("overwrite if changed"),
+            Some(OnExists::OverwriteIfChanged)
+        );
+        assert_eq!(
+            OnExists::from_name("overwrite-if-changed"),
+            Some(OnExists::OverwriteIfChanged)
+        );
+        assert_eq!(
+            OnExists::ALL,
+            [
+                OnExists::Increment,
+                OnExists::Overwrite,
+                OnExists::OverwriteIfChanged,
+                OnExists::Skip,
+            ]
+        );
+        assert_eq!(
+            OnExists::OverwriteIfChanged.resolve_for(&asked, true),
+            Resolved::Free(asked.clone())
+        );
+        assert_eq!(
+            OnExists::OverwriteIfChanged.resolve_for(&asked, false),
+            Resolved::Free(asked.clone())
+        );
+        touch(&asked);
+        assert_eq!(
+            OnExists::OverwriteIfChanged.resolve_for(&asked, true),
+            Resolved::Skipped(asked.clone())
+        );
+        assert_eq!(
+            OnExists::OverwriteIfChanged.resolve_for(&asked, false),
+            Resolved::Replaced(asked.clone())
         );
         crate::testing::remove_dir_retry(&dir);
     }

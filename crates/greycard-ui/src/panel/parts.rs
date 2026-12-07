@@ -526,13 +526,22 @@ pub(crate) fn boxes(st: &State, app: &App) -> Vec<PersonBox> {
         .iter()
         .enumerate()
         .map(|(i, p)| {
-            let (x0, y0) = source_to_view(st, app, p.face[0], p.face[1]);
-            let (x1, y1) = source_to_view(st, app, p.face[2], p.face[3]);
+            // All four corners: a turn, a shear, or a keystone leaves
+            // the box's sides off the view's.
+            let [x0, y0, x1, y1] = p.face;
+            let corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+                .map(|(u, v)| source_to_view(st, app, u, v));
+            let low = corners
+                .iter()
+                .fold((f32::MAX, f32::MAX), |m, c| (m.0.min(c.0), m.1.min(c.1)));
+            let high = corners
+                .iter()
+                .fold((f32::MIN, f32::MIN), |m, c| (m.0.max(c.0), m.1.max(c.1)));
             PersonBox {
-                x: x0.min(x1),
-                y: y0.min(y1),
-                w: (x1 - x0).abs(),
-                h: (y1 - y0).abs(),
+                x: low.0,
+                y: low.1,
+                w: high.0 - low.0,
+                h: high.1 - low.1,
                 guess: choosing.ask.guess == Some(i),
             }
         })
@@ -1093,21 +1102,27 @@ pub(crate) mod tests {
             .mask
             .components
             .push(Component {
-                shape: Shape::Part {
-                    phrase: "lips".into(),
-                    route: Route::Mouth,
-                    person: Some(greycard_edit::mask::Person {
-                        signature: greycard_edit::mask::Signature {
-                            kind: "colors-1".into(),
-                            values: vec![7.0; 22],
-                        },
-                        at: [0.9, 0.9],
-                        picture: Some("her portrait".into()),
-                    }),
-                },
+                shape: her_lips(),
                 ..Default::default()
             });
         st.current = Some(0);
+    }
+
+    /// The lips shape [`made_for_her`] adds: what the worker is asked
+    /// for, and so the shape its answer carries.
+    fn her_lips() -> Shape {
+        Shape::Part {
+            phrase: "lips".into(),
+            route: Route::Mouth,
+            person: Some(greycard_edit::mask::Person {
+                signature: greycard_edit::mask::Signature {
+                    kind: "colors-1".into(),
+                    values: vec![7.0; 22],
+                },
+                at: [0.9, 0.9],
+                picture: Some("her portrait".into()),
+            }),
+        }
     }
 
     /// A part whose person is not on the open picture, as the worker
@@ -1120,7 +1135,7 @@ pub(crate) mod tests {
         };
         Outcome::Mask {
             key: (1, 0),
-            shape: Shape::of_kind("Part:lips"),
+            shape: her_lips(),
             file: Some(file),
             raster: Arc::new(Raster::from_data(1.0, 4, vec![0; 16])),
             provider: Some("CPU"),
@@ -1230,7 +1245,7 @@ pub(crate) mod tests {
             &app,
             Outcome::Mask {
                 key: (1, 0),
-                shape: Shape::of_kind("Part:lips"),
+                shape: her_lips(),
                 file: Some(open),
                 raster: Arc::new(Raster::from_data(1.0, 4, vec![0; 16])),
                 provider: Some("CPU"),
@@ -1330,13 +1345,20 @@ pub(crate) mod tests {
             menu.dedup();
             assert_eq!(menu.len(), PARTS.len());
             assert_eq!(menu[0], "Whole person");
-            let first = section.split("Menu {").last().unwrap();
-            let (top, rest) = first.split_once("MenuSeparator").unwrap();
-            assert_eq!(top.matches("MenuItem").count(), 1, "{label}: {top}");
+            // The People rows: the picker's submenu, or the popup's
+            // menu itself.
+            let first = if section.contains("PopSub {") {
+                section.split("PopSub {").last()
+            } else {
+                section.split("PopMenu {").last()
+            }
+            .unwrap();
+            let (top, rest) = first.split_once("PopLine").unwrap();
+            assert_eq!(top.matches("PopItem").count(), 1, "{label}: {top}");
             assert!(top.contains("part-picked(\"Whole person\""));
-            let group = rest.split("MenuItem").nth(1).unwrap();
+            let group = rest.split("PopItem").nth(1).unwrap();
             assert!(
-                group.contains("title: @tr(\"Face\"); enabled: false"),
+                group.contains("text: @tr(\"Face\"); enabled: false"),
                 "{label}: {group}"
             );
         }

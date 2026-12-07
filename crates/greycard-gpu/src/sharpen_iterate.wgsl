@@ -1,18 +1,19 @@
-// One Richardson–Lucy iteration of the capture sharpening in one pass,
-// made for one width of kernel. Not a shader as it stands:
-// `sharpen.rs` puts `HALF` (the kernel's taps each side) and `PATCH`
-// (the side of the square of a padded tile a workgroup works) before
-// this text, writes out its `@each` and `@taps` lines, and puts the
-// kernel's two sums, written out tap by tap, after it
-// (`iterate_source`).
+// Single-pass Richardson-Lucy iteration specialized per kernel half-width.
 //
-// A workgroup reads the estimate `2 * HALF` around its patch and makes
-// the ratio `HALF` around it in its own memory, where
-// `sharpen_tiles.wgsl` had a pass and a plane for the ratio; the next
-// estimate goes to a second plane, and the two change places each
-// iteration. The picture is that file's: the sums are its `blurred`'s
-// in its order, and a read past the padded tile's edge is the edge's,
-// of the estimate and of the ratio alike.
+// This file is a template expanded by `sharpen::iterate_source`, which:
+// 1. Prepends `const HALF: u32` (kernel taps per side) and `const PATCH: u32`
+//    (workgroup output tile side in pixels).
+// 2. Expands `@taps` into uniform kernel loads and `@each(N) <stmt>` into
+//    unrolled per-thread rounds (avoiding Naga loop-bound guards).
+// 3. Appends unrolled, addition-order-pinned `taps_along` and `taps_down`
+//    1D convolution helpers.
+//
+// Each workgroup loads the padded estimate region (`2 * HALF` halo) into
+// workgroup shared memory, computes the horizontal blur and ratio (`HALF`
+// halo) in shared memory, and writes the updated estimate directly into the
+// ping-pong output plane (`next`). This removes the separate `blur_ratio`
+// dispatch and global ratio texture traffic while matching `sharpen_tiles.wgsl`
+// bit-for-bit (including edge clamping of both the estimate and the ratio).
 
 struct Params {
     size: vec2<u32>,
@@ -42,20 +43,23 @@ struct Params {
 
 @group(0) @binding(0) var<uniform> p: Params;
 @group(0) @binding(1) var lum: texture_2d<f32>;
-// The estimate, and where the next is written: the two are bound the
-// other way round for the iteration after.
+// Ping-pong estimate planes: `estimate` is read and `next` is written, then
+// their bindings swap on the next iteration. `next` is `read_write` even
+// though this pass only writes it so wgpu's DX12 backend emits a UAV barrier
+// before `check_marked` / `commit_rest` read it via `read_write`
+// (gfx-rs/wgpu#10632).
 @group(0) @binding(2) var estimate: texture_2d<f32>;
-@group(0) @binding(3) var next: texture_storage_2d<r32float, write>;
-// Per block of the atlas, whether its iterations are over, which this
-// pass leaves alone; then, per block again, a mark on those the
-// iteration before may have taken under their floor (see
-// `make_ratio`).
+@group(0) @binding(3) var next: texture_storage_2d<r32float, read_write>;
+// First half: per-block settled flags (non-zero once a block has stopped).
+// Second half: per-block candidate marks written here when any pixel in the
+// read estimate may be below its early-stop floor, consumed by `check_marked`.
 @group(0) @binding(4) var<storage, read_write> blocks: array<atomic<u32>>;
 @group(0) @binding(5) var<storage, read_write> left: array<atomic<u32>>;
 
-// The estimate's square around a patch, the ratio's, and where each
-// stage sits in a workgroup's memory: the estimate, then its rows
-// blurred (and later the ratio's), then the ratio.
+// Shared-memory layout for one workgroup:
+// - `[0 .. SA*SA)`: input estimate with `2 * HALF` halo (`SA = PATCH + 4*HALF`)
+// - `[ROWS_AT .. RATIO_AT)`: horizontal blur scratch (`SA * SB`, reused for ratio)
+// - `[RATIO_AT ..)`: ratio with `HALF` halo (`SB = PATCH + 2*HALF`)
 const TAPS: u32 = 2u * HALF + 1u;
 const SA: u32 = PATCH + 4u * HALF;
 const SB: u32 = PATCH + 2u * HALF;
@@ -63,32 +67,28 @@ const ROWS_AT: u32 = SA * SA;
 const RATIO_AT: u32 = ROWS_AT + SA * SB;
 
 var<workgroup> mem: array<f32, 4000>;
-// Whether the tile has blocks still going.
+// Non-zero while this tile still has unsettled blocks.
 var<workgroup> wg_flag: u32;
-// Whether any estimate of the patch may be under its floor.
+// Set to 1 if any pixel in this patch's input estimate may be below its floor.
 var<workgroup> wg_under: atomic<u32>;
 
-// How far over the most its floor can be an estimate has to be for its
-// block to go unlooked at: the floor's own rounding is a few parts in
-// ten million, and a blend's over one no more.
+// Conservative safety factor above the maximum possible early-stop floor
+// (blend <= 1.0, plus small float rounding margin) so `check_marked` never
+// misses a block that `check` would have settled.
 const FLOOR_ROOM: f32 = 1.001;
 
-// A value as it is, through a step no compiler can see across (see
-// `vng4.wgsl`): after each addition of a sum written out, so that the
-// sum is taken term by term in the order written.
+// Optimization barrier preserving float addition order against fast-math
+// reassociation (`zero` is `p.size.x >> 31`, which is always 0 at runtime).
 fn pinned(v: f32, zero: u32) -> f32 {
     return bitcast<f32>(bitcast<u32>(v) ^ zero);
 }
 
-// What a workgroup's threads share of where they are: the tile's
-// origin on the picture less its border, its origin in the atlas, and
-// the patch's origin on the padded tile.
+// Per-workgroup tile coordinates and cached uniform values.
 struct Place {
     tile: u32,
     source: vec2<i32>,
     atlas: vec2<i32>,
     corner: vec2<i32>,
-    // What the stages read of the uniform, read once.
     full: i32,
     most: vec2<i32>,
     border: u32,
@@ -103,43 +103,40 @@ fn on_tile(at: vec2<i32>, w: Place) -> vec2<i32> {
     return clamp(at, vec2<i32>(0), vec2<i32>(w.full - 1));
 }
 
-// The estimate around the patch.
+// Load the input estimate (patch + 2*HALF halo) into shared memory.
 fn load_estimate(i: u32, w: Place) {
     let at = on_tile(w.corner - i32(2u * HALF) + vec2<i32>(i32(i % SA), i32(i / SA)), w);
     mem[i] = textureLoad(estimate, w.atlas + at, 0).r;
 }
 
-// The estimate blurred along its rows.
+// Horizontally blur the cached estimate into `mem[ROWS_AT..]`.
 fn blur_estimate(i: u32, w: Place) {
     mem[ROWS_AT + i] = taps_along((i / SB) * SA + i % SB, w);
 }
 
-// The ratio; past the tile's edge, the edge's, made the same way.
+// Vertically blur the estimate, compute `original / max(blurred, 1e-6)` into
+// `mem[RATIO_AT..]`, and return 1 if the read estimate at this pixel is inside
+// the tile interior and conservatively close to its early-stop floor.
 fn make_ratio(i: u32, w: Place) -> u32 {
     let at = on_tile(w.corner - i32(HALF) + vec2<i32>(i32(i % SB), i32(i / SB)), w);
     let rc = vec2<u32>(at - (w.corner - i32(HALF)));
-    // Read ahead of the rest and tested without a branch: either
-    // costs a third of the pass again on Metal.
+    // Load before the vertical blur and test branchlessly; branching here
+    // adds ~33% runtime on Metal.
     let e = mem[(rc.y + HALF) * SA + rc.x + HALF];
     let bl = taps_down(ROWS_AT + rc.y * SB + rc.x, SB, w);
     let original = textureLoad(lum, clamp(w.source + at, vec2<i32>(0), w.most), 0).r;
     mem[RATIO_AT + i] = original / max(bl, 1.0e-6);
-    // The early stop, for the iteration before this one: its floor is
-    // half the luminance and most of the pedestal, times a blend of
-    // one at most. An estimate over that with room to spare is over
-    // its floor whatever its blend, so only a block with one under it
-    // is marked for `check_marked` to look at, which decides as
-    // `check` does. The estimate it reads is the one read here, which
-    // this pass leaves as it is.
+    // Early-stop pre-filter for the previous iteration's estimate (`e`), which
+    // this pass leaves unmodified in `estimate`. Any block whose pixels all
+    // stay above the worst-case floor (blend = 1) can be skipped by
+    // `check_marked`; marked blocks are verified with the exact formula.
     let inner = vec2<u32>(at) - w.border;
     let over = e >= ((original - w.pedestal) * 0.5 + w.floor_pedestal) * FLOOR_ROOM;
     return u32(inner.x < w.side) & u32(inner.y < w.side) & u32(!over);
 }
 
-// One of the blocks this patch lies on marked: the block under its
-// first pixel inside the tile's border, or under its last, each way as
-// `corner` says. A patch is no wider than a block, so it lies on two
-// each way at most, and four threads mark them all.
+// Mark one of the up to four 32x32 blocks overlapped by this patch (since
+// `PATCH <= 32`, the clamped min/max corners cover every overlapped block).
 fn mark_block(corner: vec2<u32>, w: Place) {
     let lo = vec2<u32>(max(w.corner, vec2<i32>(i32(w.border)))) - w.border;
     let hi = vec2<u32>(min(w.corner + i32(PATCH), vec2<i32>(i32(w.border + w.side)))) - w.border - 1u;
@@ -148,12 +145,12 @@ fn mark_block(corner: vec2<u32>, w: Place) {
     atomicStore(&blocks[arrayLength(&blocks) / 2u + w.tile * side * side + at.y * side + at.x], 1u);
 }
 
-// The ratio blurred along its rows, over the estimate's.
+// Horizontally blur the ratio, reusing `mem[ROWS_AT..]`.
 fn blur_ratio(i: u32, w: Place) {
     mem[ROWS_AT + i] = taps_along(RATIO_AT + (i / PATCH) * SB + i % PATCH, w);
 }
 
-// The next estimate.
+// Vertically blur the ratio and multiply by the cached estimate to write `next`.
 fn multiply(i: u32, w: Place) {
     let rc = vec2<u32>(i % PATCH, i / PATCH);
     let at = w.corner + vec2<i32>(rc);
@@ -164,9 +161,8 @@ fn multiply(i: u32, w: Place) {
     }
 }
 
-// A thread takes every 256th of each stage's values from its own
-// index, each `@each` line below written out by `iterate_source` once
-// for every round that takes: a loop there costs its guard too.
+// Each thread strides by 256 across each stage. `@each` lines are unrolled by
+// `iterate_source` to avoid Naga's per-iteration loop guards.
 @compute @workgroup_size(16, 16, 1)
 fn iterate(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_index) li: u32) {
     let t = wid.z;
@@ -202,7 +198,7 @@ fn iterate(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_inde
         atomicStore(&wg_under, 1u);
     }
     workgroupBarrier();
-    // A patch wholly in the border lies on no block.
+    // Skip marking patches that lie entirely in the tile border.
     let inside = all(w.corner < vec2<i32>(i32(w.border + w.side))) && all(w.corner + i32(PATCH) > vec2<i32>(i32(w.border)));
     if li < 4u && inside && atomicLoad(&wg_under) != 0u {
         mark_block(vec2<u32>(li % 2u, li / 2u), w);

@@ -67,6 +67,7 @@ const PARTS: [(&str, &str); 5] = [
     // The masks' grain Amounts here, summed by their weights, as
     // `finish::grain_share` sums them.
     var grain_k = 0.0;
+    // #if MASKS
     // Each mask's weight first, in a loop of its own, and then a loop
     // for each thing the weights are summed into, beside what reads
     // the sum: every sum carried through the loop that evaluates the
@@ -110,6 +111,7 @@ const PARTS: [(&str, &str); 5] = [
         look.tint = look.tint + w * l.tint.xy;
         if (l.shaded > 0.5) { look.shaded = true; }
     }
+    // #endif
     // The summed contrast held at `MIN_CONTRAST`, as `finish_pixel_with`
     // holds it: two stacked flattenings cannot flatten past it, and
     // `pow` of zero to a power of zero or under is undefined here.
@@ -130,6 +132,7 @@ const PARTS: [(&str, &str); 5] = [
     var td = t;
     // The sharpen's delta first, the develop's last op undone or done
     // again, as `detail::apply` puts it on.
+    // #if MASKS
     if (p.detail_clip.w < 0.0) {
         detail_s = max(detail_s, 0.0);
     }
@@ -160,6 +163,7 @@ const PARTS: [(&str, &str); 5] = [
         }
         td = detail_at(td, bands, detail_k);
     }
+    // #endif
     // The white balance here, rows: the preview's (the develop's own
     // white until a new one lands), and each local's own blended in
     // over it by its weight, as `white_at` in `finish.rs` blends them
@@ -170,6 +174,7 @@ const PARTS: [(&str, &str); 5] = [
     var wm1 = p.w1.xyz;
     var wm2 = p.w2.xyz;
     var whited = false;
+    // #if MASKS
     if (p.bw.w > 0.5) {
         for (var k = 0u; k < count; k = k + 1u) {
             if (locals[k].white0.w < 0.5) { continue; }
@@ -181,9 +186,11 @@ const PARTS: [(&str, &str); 5] = [
             whited = true;
         }
     }
+    // #endif
     var c = vec3<f32>(dot(wm0, td), dot(wm1, td), dot(wm2, td)) * exp2(look.exposure);
     // The masks' mixers, each band's sliders summed by the weights:
     // here, where the pass reads them, and only when a mask has one.
+    // #if MASKS
     if (p.bw.z > 0.5) {
         for (var k = 0u; k < count; k = k + 1u) {
             if (locals[k].mixer < 0.5) { continue; }
@@ -198,11 +205,14 @@ const PARTS: [(&str, &str); 5] = [
             look.lum1 = look.lum1 + w * locals[k].mix_lum1;
         }
     }
+    // #endif
     // The pass only where it would change something, as
     // `oklab_pass_acts` in `finish.rs`: not for the switches alone.
-    let mixer_acts = look.mixer && (any(look.hue0 != none) || any(look.hue1 != none)
-        || any(look.sat0 != none) || any(look.sat1 != none)
-        || any(look.lum0 != none) || any(look.lum1 != none));
+    // #if OKLAB
+    let shifts = any(look.hue0 != none) || any(look.hue1 != none)
+        || any(look.sat0 != none) || any(look.sat1 != none);
+    let lum_moved = any(look.lum0 != none) || any(look.lum1 != none);
+    let mixer_acts = look.mixer && (shifts || lum_moved);
 "#,
         r#"    // The white balance here, rows: the preview's (the develop's own
     // white until a new one lands), and each local's own blended in
@@ -226,6 +236,7 @@ const PARTS: [(&str, &str); 5] = [
     // The masks' grain Amounts here, summed by their weights, as
     // `finish::grain_share` sums them.
     var grain_k = 0.0;
+    // #if MASKS
     for (var k = 0u; k < count; k = k + 1u) {
         let l = locals[k];
         let m = mask_at(l, uv, sample);
@@ -275,6 +286,7 @@ const PARTS: [(&str, &str); 5] = [
         look.tint = look.tint + w * l.tint.xy;
         if (l.shaded > 0.5) { look.shaded = true; }
     }
+    // #endif
     // The summed contrast held at `MIN_CONTRAST`, as `finish_pixel_with`
     // holds it: two stacked flattenings cannot flatten past it, and
     // `pow` of zero to a power of zero or under is undefined here.
@@ -295,6 +307,7 @@ const PARTS: [(&str, &str); 5] = [
     var td = t;
     // The sharpen's delta first, the develop's last op undone or done
     // again, as `detail::apply` puts it on.
+    // #if MASKS
     if (p.detail_clip.w < 0.0) {
         detail_s = max(detail_s, 0.0);
     }
@@ -325,40 +338,64 @@ const PARTS: [(&str, &str); 5] = [
         }
         td = detail_at(td, bands, detail_k);
     }
+    // #endif
     var c = vec3<f32>(dot(wm0, td), dot(wm1, td), dot(wm2, td)) * exp2(look.exposure);
     // The pass only where it would change something, as
     // `oklab_pass_acts` in `finish.rs`: not for the switches alone.
-    var mixer_acts = false;
+    // #if OKLAB
+    var lum_moved = false;
+    var shifts = false;
     for (var b = 0u; b < 8u; b = b + 1u) {
-        if (look.hue[b] != 0.0 || look.sat[b] != 0.0 || look.lum[b] != 0.0) {
-            mixer_acts = true;
+        if (look.hue[b] != 0.0 || look.sat[b] != 0.0) {
+            shifts = true;
+        }
+        if (look.lum[b] != 0.0) {
+            lum_moved = true;
         }
     }
-    mixer_acts = mixer_acts && look.mixer;
+    let mixer_acts = look.mixer && (shifts || lum_moved);
 "#,
     ),
     (
-        r#"    // Each band's value read from an array, as it was when the look
-    // held arrays: two lanes picked out of the vectors came out a
-    // rounding apart from that on Metal, a level in a few dozen bytes
-    // of a view.
-    var hue_of = bands(look.hue0, look.hue1);
-    var sat_of = bands(look.sat0, look.sat1);
-    var lum_of = bands(look.lum0, look.lum1);
-    let shift = trust * mix(hue_of[below], hue_of[above], t);
-    let sat = trust * mix(sat_of[below], sat_of[above], t);
-    let lum = trust * mix(lum_of[below], lum_of[above], t);
+        r#"        // Each band's value read from an array, as it was when the look
+        // held arrays: two lanes picked out of the vectors came out a
+        // rounding apart from that on Metal, a level in a few dozen
+        // bytes of a view.
+        var hue_by = bands(look.hue0, look.hue1);
+        var sat_by = bands(look.sat0, look.sat1);
+        var lum_by = bands(look.lum0, look.lum1);
+        shift = trust * mix(hue_by[below], hue_by[above], t);
+        sat = trust * mix(sat_by[below], sat_by[above], t);
+        lum = trust * mix(lum_by[below], lum_by[above], t);
 "#,
-        r#"    let shift = trust * mix(look.hue[below], look.hue[above], t);
-    let sat = trust * mix(look.sat[below], look.sat[above], t);
-    let lum = trust * mix(look.lum[below], look.lum[above], t);
+        r#"        shift = trust * mix(look.hue[below], look.hue[above], t);
+        sat = trust * mix(look.sat[below], look.sat[above], t);
+        lum = trust * mix(look.lum[below], look.lum[above], t);
 "#,
     ),
     (
-        r#"        var bw_of = bands(look.bw_w0, look.bw_w1);
-        let bw = trust * mix(bw_of[below], bw_of[above], t) * BW_RANGE;
+        r#"    var bw_by = bands(look.bw_w0, look.bw_w1);
+    var total = 0.0;
+    var part = 0.0;
+    for (var k = 0u; k < 8u; k = k + 1u) {
+        var next = BAND_CENTERS[0] + 360.0;
+        if (k + 1u < 8u) {
+            next = BAND_CENTERS[k + 1u];
+        }
+        let span = next - BAND_CENTERS[k];
+        let a = bw_by[k];
+        let b = bw_by[(k + 1u) % 8u];
 "#,
-        r#"        let bw = trust * mix(look.bw_w[below], look.bw_w[above], t) * BW_RANGE;
+        r#"    var total = 0.0;
+    var part = 0.0;
+    for (var k = 0u; k < 8u; k = k + 1u) {
+        var next = BAND_CENTERS[0] + 360.0;
+        if (k + 1u < 8u) {
+            next = BAND_CENTERS[k + 1u];
+        }
+        let span = next - BAND_CENTERS[k];
+        let a = look.bw_w[k];
+        let b = look.bw_w[(k + 1u) % 8u];
 "#,
     ),
 ];

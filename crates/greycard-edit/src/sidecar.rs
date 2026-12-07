@@ -413,13 +413,25 @@ impl Floors {
 impl Sidecar {
     /// The floors this file is written with: [`Floors::OURS`], its
     /// write floor raised to the highest feature level any state it
-    /// writes holds ([`crate::levels::write_floor`]). Only what is
-    /// written counts: a line nobody developed writes no state, so its
-    /// start (a seed, an import's or a preset's) raises nothing.
+    /// writes holds ([`crate::levels::write_floor`]), or any field
+    /// outside the states ([`crate::levels::file_floor`]: the meta's
+    /// location, for one). Only what is written counts: a line nobody
+    /// developed writes no state, so its start (a seed, an import's or
+    /// a preset's) raises nothing.
+    ///
+    /// The revision hash ([`sync::revision_hash`]) takes the meta's
+    /// times out before it serializes, so a file whose only location is
+    /// a time (a word set and cleared) hashes at floor 10 and is written
+    /// at 11. That is consistent: the times are out of the hash on
+    /// purpose, the floor they raise goes with them, and every hash is
+    /// made and compared by this same rule, never read off the file's
+    /// floors.
     pub fn floors(&self) -> Floors {
         let written = || self.lines().flat_map(Line::written_edits);
+        let states = crate::levels::write_floor(written());
         Floors {
-            write: crate::levels::write_floor(written())
+            write: states
+                .max(crate::levels::file_floor(self))
                 .max(crate::levels::fork_floor(&self.meta, written())),
             ..Floors::OURS
         }
@@ -458,9 +470,10 @@ const VERSION_KEYS_AT_NINE: &[&str] = &["id", "name", "made", "line"];
 
 /// Whether a build at schema 9 would lose any of the file `value` on a
 /// write: a key it does not know, or a write floor past the first,
-/// which says something it would read wrongly. Two it drops cost
-/// nothing: the floors (a file with none is judged by its states), and
-/// the copies set aside ([`Sidecar::set_aside`] says why).
+/// which says something it would lose or read wrongly (a key inside one
+/// it knows, as the meta's location). Two it drops cost nothing: the
+/// floors (a file with none is judged by its states), and the copies
+/// set aside ([`Sidecar::set_aside`] says why).
 fn lost_at_nine(value: &serde_json::Value) -> bool {
     let unknown = |v: &serde_json::Value, known: &[&[&str]], skip: &[&str]| {
         v.as_object().is_some_and(|o| {
@@ -470,7 +483,8 @@ fn lost_at_nine(value: &serde_json::Value) -> bool {
         })
     };
     let versions = value.get("versions").and_then(|v| v.as_array());
-    Floors::OURS.write > FLOORS_SINCE
+    let floors = value.get("floors").map(Floors::read).unwrap_or_default();
+    floors.write > FLOORS_SINCE
         || unknown(
             value,
             &[KEYS_AT_NINE, LINE_KEYS_AT_NINE],
@@ -503,6 +517,47 @@ impl Stop {
     };
 }
 
+/// The file as written: its keys, the census's (`sidecar/census.rs`)
+/// as well as the struct's.
+#[derive(Serialize)]
+struct SidecarOut<'a> {
+    floors: Floors,
+    #[serde(flatten)]
+    line: &'a Line,
+    // A line with no state writes no history of its own.
+    #[serde(rename = "history", skip_serializing_if = "Option::is_none")]
+    stop: Option<[Stop; 1]>,
+    #[serde(skip_serializing_if = "skip::meta")]
+    meta: &'a Meta,
+    #[serde(skip_serializing_if = "skip::times")]
+    meta_at: &'a meta::Times,
+    #[serde(skip_serializing_if = "skip::turn")]
+    turn: &'a u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shape: Option<Measured>,
+    #[serde(skip_serializing_if = "skip::none")]
+    xmp: &'a Option<xmp::Adopted>,
+    #[serde(skip_serializing_if = "skip::none")]
+    xmp_shared: &'a Option<xmp::Culled>,
+    #[serde(skip_serializing_if = "skip::none")]
+    turn_owed: &'a Option<u8>,
+    #[serde(skip_serializing_if = "skip::laid")]
+    lightroom: &'a meta::Laid,
+    saved: u64,
+    #[serde(skip_serializing_if = "skip::empty")]
+    revisions: &'a Vec<sync::Revision>,
+    #[serde(skip_serializing_if = "skip::empty")]
+    absorbed: &'a Vec<String>,
+    #[serde(skip_serializing_if = "skip::empty")]
+    set_aside: &'a Vec<String>,
+    #[serde(skip_serializing_if = "skip::empty")]
+    versions: &'a Vec<Version>,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    removed: &'a std::collections::BTreeMap<String, u64>,
+    #[serde(skip_serializing_if = "skip::zero")]
+    original_at: u64,
+}
+
 /// The file's keys, in the order they have always been written: the
 /// fields' own, and the shape where the file needs it
 /// ([`Sidecar::written_shape`]), which is no field's alone.
@@ -516,45 +571,7 @@ impl Serialize for Sidecar {
         &self,
         serializer: S,
     ) -> std::result::Result<S::Ok, S::Error> {
-        #[derive(Serialize)]
-        struct Out<'a> {
-            floors: Floors,
-            #[serde(flatten)]
-            line: &'a Line,
-            // A line with no state writes no history of its own.
-            #[serde(rename = "history", skip_serializing_if = "Option::is_none")]
-            stop: Option<[Stop; 1]>,
-            #[serde(skip_serializing_if = "skip::meta")]
-            meta: &'a Meta,
-            #[serde(skip_serializing_if = "skip::times")]
-            meta_at: &'a meta::Times,
-            #[serde(skip_serializing_if = "skip::turn")]
-            turn: &'a u8,
-            #[serde(skip_serializing_if = "Option::is_none")]
-            shape: Option<Measured>,
-            #[serde(skip_serializing_if = "skip::none")]
-            xmp: &'a Option<xmp::Adopted>,
-            #[serde(skip_serializing_if = "skip::none")]
-            xmp_shared: &'a Option<xmp::Culled>,
-            #[serde(skip_serializing_if = "skip::none")]
-            turn_owed: &'a Option<u8>,
-            #[serde(skip_serializing_if = "skip::laid")]
-            lightroom: &'a meta::Laid,
-            saved: u64,
-            #[serde(skip_serializing_if = "skip::empty")]
-            revisions: &'a Vec<sync::Revision>,
-            #[serde(skip_serializing_if = "skip::empty")]
-            absorbed: &'a Vec<String>,
-            #[serde(skip_serializing_if = "skip::empty")]
-            set_aside: &'a Vec<String>,
-            #[serde(skip_serializing_if = "skip::empty")]
-            versions: &'a Vec<Version>,
-            #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-            removed: &'a std::collections::BTreeMap<String, u64>,
-            #[serde(skip_serializing_if = "skip::zero")]
-            original_at: u64,
-        }
-        let mut out = Out {
+        let mut out = SidecarOut {
             floors: self.floors(),
             line: &self.line,
             stop: None,
@@ -966,6 +983,17 @@ impl Sidecar {
     /// [`Line::record_export`] on version 0.
     pub fn record_export(&mut self, edit: &Edit, exported: Exported) -> bool {
         self.line.record_export(edit, exported)
+    }
+
+    /// [`Line::exports_for_path`] on `version` (none for version 0).
+    pub fn exports_for<'a>(
+        &'a self,
+        version: Option<&str>,
+        path: &'a Path,
+    ) -> impl Iterator<Item = &'a Exported> + 'a {
+        self.line(version)
+            .into_iter()
+            .flat_map(move |line| line.exports_for_path(path))
     }
 
     /// [`Line::record_handed`] on version 0.
@@ -1936,6 +1964,8 @@ pub(crate) fn plain_value(value: serde_json::Value) -> serde_json::Result<Sideca
 }
 
 #[cfg(test)]
+mod census;
+#[cfg(test)]
 mod checked_matrix;
 #[cfg(test)]
 mod checked_tests;
@@ -1943,6 +1973,8 @@ mod checked_tests;
 mod floors_tests;
 #[cfg(test)]
 mod golden_tests;
+#[cfg(test)]
+mod location_tests;
 #[cfg(test)]
 mod nine_tests;
 #[cfg(test)]
@@ -2942,6 +2974,9 @@ mod before_versions {
                 file: "/shoot/IMG_0001.jpg".into(),
                 preset: Some("Web".into()),
                 at: 1_700_000_200,
+                fingerprint: None,
+                bytes: None,
+                hash: None,
             },
         );
         s.record_as(exposed(1.5), Some("Sync from IMG_0002.CR3".into()));
@@ -2951,6 +2986,9 @@ mod before_versions {
                 file: "/shoot/IMG_0001-1.jpg".into(),
                 preset: None,
                 at: 1_700_000_300,
+                fingerprint: None,
+                bytes: None,
+                hash: None,
             },
         );
         s.meta.rating = 3;

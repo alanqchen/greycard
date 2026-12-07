@@ -90,13 +90,13 @@ pub(crate) fn lift_standing_in(st: &mut State, file: usize) {
     let (Some(row), Some(path)) = (st.from_row.get(file), st.files.get(file)) else {
         return;
     };
-    if row.read || row.lift.is_some() {
+    if row.read || row.start.is_some() {
         return;
     }
-    let lift = greycard_edit_io::on_disk::frame_lift(path);
+    let start = greycard_edit_io::on_disk::frame_start(path);
     let path = path.clone();
-    st.from_row[file].lift = Some(lift);
-    greycard_edit_io::on_disk::lift_unrecorded(&path, &mut st.sidecars[file], Lift::Known(lift));
+    st.from_row[file].start = Some(start);
+    greycard_edit_io::on_disk::lift_unrecorded(&path, &mut st.sidecars[file], Lift::Known(start));
 }
 
 /// [`from_disk`] with what is known of the frame's capture lift and
@@ -129,7 +129,7 @@ pub(crate) fn held_start(st: &State, file: usize, sidecar: &mut Sidecar) {
     };
     let line = st.sidecars.get(file).map(|s| &s.line);
     let lift = match (line, st.from_row.get(file)) {
-        (Some(l), _) if !l.recorded() => Lift::Known(l.current().lift),
+        (Some(l), _) if !l.recorded() => greycard_edit_io::on_disk::start_of(l.current()),
         (_, Some(row)) => row.lift(),
         _ => Lift::Read,
     };
@@ -480,6 +480,10 @@ pub(crate) enum Request {
     /// A raw handed to the app by its name, with no export.
     Send(String),
     Queue,
+    /// The edits on queued frames' files, read to set them as the
+    /// queued ones (Use current edit), or to mark the frames edited
+    /// since they were queued.
+    Requeue,
     Reset,
     Preset,
     /// A metadata preset laid on the frames (§763).
@@ -508,6 +512,7 @@ impl Request {
             Request::Export => "export".into(),
             Request::Send(app) => format!("raw hand-over to {app}"),
             Request::Queue => "queue".into(),
+            Request::Requeue => "use current edit".into(),
             Request::Reset => "reset".into(),
             Request::Preset => "preset".into(),
             Request::MetaPreset => "metadata preset".into(),
@@ -535,6 +540,7 @@ impl Request {
             Request::Export => tr!("the export"),
             Request::Send(_) => self.counted(1),
             Request::Queue => tr!("the queue"),
+            Request::Requeue => tr!("the update of the queued edit"),
             Request::Reset => tr!("the reset"),
             Request::Preset => tr!("the preset"),
             Request::MetaPreset => tr!("the metadata preset"),
@@ -565,6 +571,9 @@ impl Request {
                 tr!("{n} raw for {app}" | "{n} raws for {app}" % n, app = app)
             }
             Request::Queue => tr!("{n} queue" | "{n} queues" % n),
+            Request::Requeue => {
+                tr!("{n} update of a queued edit" | "{n} updates of queued edits" % n)
+            }
             Request::Reset => tr!("{n} reset" | "{n} resets" % n),
             Request::Preset => tr!("{n} preset" | "{n} presets" % n),
             Request::MetaPreset => {
@@ -612,10 +621,12 @@ impl Request {
             Request::Export => {
                 tr!("the export was not applied to it" | "the export was not applied to them" % n)
             }
-            Request::Send(_) => tr!("it was not sent" | "they were not sent" % n),
+            Request::Send(_) => tr!("not sent" | "not sent" % n),
             Request::Queue => {
                 tr!("the queue was not applied to it" | "the queue was not applied to them" % n)
             }
+            Request::Requeue => tr!("the queued edit was not updated for it"
+                | "the queued edit was not updated for them" % n),
             Request::Reset => {
                 tr!("the reset was not applied to it" | "the reset was not applied to them" % n)
             }
@@ -991,7 +1002,7 @@ pub(crate) fn after_mosaics(
     let paths = if HOLD_MOSAICS.with(|h| h.get()) {
         paths
     } else {
-        let read = read_mosaics(paths);
+        let read = read_mosaics_here(paths);
         let mut st = state.borrow_mut();
         learn(&mut st, app, read);
         Vec::new()
@@ -1070,10 +1081,16 @@ pub(crate) fn after_mosaics(
                 ) else {
                     return;
                 };
-                mosaics_landed(&state, &app, &worker, id, read_mosaics(kept));
+                mosaics_landed(&state, &app, &worker, id, read_mosaics_here(kept));
             });
         }
     }
+}
+
+/// [`read_mosaics`] on the window's thread, which must never wait at
+/// the gate on the buffers a file's length.
+fn read_mosaics_here(paths: Vec<Wanted>) -> Vec<Found> {
+    greycard_core::decode::foreground(|| read_mosaics(paths))
 }
 
 /// Each of `paths` read: a mosaic from its image description
@@ -1949,15 +1966,15 @@ pub(crate) fn apply_row(st: &mut State, file: usize, row: &RowMeta) -> bool {
     // The capture's lift a pass read since (a row from before the
     // column), on the stand-in's lines; a row not read for it changes
     // nothing.
-    if let (Some(lift), Some(path)) = (row.lift, st.files.get(file)) {
+    if let (Some(start), Some(path)) = (row.start, st.files.get(file)) {
         let path = path.clone();
-        let was = st.sidecars[file].line.current().lift;
+        let was = st.sidecars[file].line.current().clone();
         greycard_edit_io::on_disk::lift_unrecorded(
             &path,
             &mut st.sidecars[file],
-            Lift::Known(lift),
+            Lift::Known(start),
         );
-        moved |= st.sidecars[file].line.current().lift != was;
+        moved |= *st.sidecars[file].line.current() != was;
     }
     // The versions as the row lists them now, on the stand-in: a name
     // changed shows on its cell, and one made or deleted elsewhere
@@ -3009,7 +3026,7 @@ mod unreadable {
             assert_eq!((row.camera_stars, row.meta.rating), (Some(3), 3));
             // The lift as a pass reads it into the row: this head is
             // too bare for the probe that gives a new row its own.
-            row.lift = Some(Some(2.0));
+            row.start = Some(greycard_edit::baseline::FrameStart::lifted(Some(2.0)));
         }
         let app = window(N);
         let (state, _worker) = state_for(&app, raws.clone());
@@ -3078,7 +3095,7 @@ mod camera_frames {
             edited_at: None,
             focus: None,
             camera_frame,
-            lift: None,
+            start: None,
             camera_stars: None,
         }
     }
@@ -3158,5 +3175,29 @@ mod camera_frames {
         drop(st);
         crate::edited_pictures::forget_camera(&raw);
         crate::testing::remove_scratch(state, &dir);
+    }
+}
+
+#[cfg(test)]
+mod gate {
+    use super::*;
+
+    /// The mosaics read on the window's thread go through a full gate
+    /// on the buffers a file's length: the window never waits there.
+    #[test]
+    fn the_window_s_mosaics_go_through_a_full_gate() {
+        let dir = crate::testing::scratch_dir("mosaics-full-gate");
+        let raw = dir.join("A.CR3");
+        std::fs::write(&raw, b"no mosaic in here").unwrap();
+        let held = greycard_core::decode::hold_budget();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let found = read_mosaics_here(vec![Wanted::Mosaic(raw)]);
+            let _ = tx.send(found.len());
+        });
+        let through = rx.recv_timeout(Duration::from_secs(5));
+        drop(held);
+        assert_eq!(through.ok(), Some(1), "waited at the gate");
+        crate::testing::remove_dir_retry(&dir);
     }
 }

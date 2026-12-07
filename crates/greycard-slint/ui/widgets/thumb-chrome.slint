@@ -93,6 +93,18 @@ export component ThumbBadges inherits Rectangle {
 }
 
 
+// How large a thumbnail's corner marks are drawn, from its picture's
+// size: a fixed glyph read as a speck on the large cells a big screen
+// or a dragged-up strip gives, so it grows with the picture, never
+// under a size that still reads nor past one that would crowd it.
+export global MarkFit {
+    /// The glyph for a picture `size` tall (the strip) or wide (the
+    /// grid's cell).
+    public pure function glyph(size: length) -> length {
+        return clamp(size / 14, 10px, 16px);
+    }
+}
+
 // One of a thumbnail's marks: a glyph on a scrim of its own over a
 // picture, dense and the glyph white so it reads over a bright or busy
 // one.
@@ -101,8 +113,9 @@ component ThumbMark inherits Rectangle {
     in property <string> label;
     in property <length> glyph;
     in property <color> tint: Theme.over-text;
-    width: root.glyph + 6px;
-    height: root.glyph + 6px;
+    property <length> pad: max(3px, round(root.glyph / 3.5 / 1px) * 1px);
+    width: root.glyph + 2 * root.pad;
+    height: root.glyph + 2 * root.pad;
     border-radius: Theme.radius-sm;
     background: Theme.over-plate-dense;
     Image {
@@ -110,8 +123,8 @@ component ThumbMark inherits Rectangle {
         colorize: root.tint;
         width: root.glyph;
         height: root.glyph;
-        x: 3px;
-        y: 3px;
+        x: root.pad;
+        y: root.pad;
         accessible-role: image;
         accessible-label: root.label;
     }
@@ -146,9 +159,9 @@ export component ThumbMarks inherits HorizontalLayout {
         : root.shows == 1 ? @tr("Showing the camera preview") : "";
     property <string> waiting: root.unmade
         // A thumbnail's tip and badge: making the picture from the edit failed
-        ? @tr("The edit's picture could not be made")
+        ? @tr("Couldn't render the edit")
         // A thumbnail's tip and badge: the picture from the edit is on its way
-        : root.behind ? @tr("The edit's picture is being made") : "";
+        : root.behind ? @tr("Updating to show the edit...") : "";
     out property <string> tip: root.showing != "" && root.waiting != ""
         ? root.showing + "\n" + root.waiting
         : root.showing + root.waiting;
@@ -157,7 +170,7 @@ export component ThumbMarks inherits HorizontalLayout {
     visible: root.any;
     width: self.preferred-width;
     height: self.preferred-height;
-    spacing: 2px;
+    spacing: max(2px, root.glyph / 5);
     if root.unmade: unmade-mark := ThumbMark {
         icon: @image-url("../icons/triangle-alert.svg");
         glyph: root.glyph;
@@ -472,14 +485,18 @@ export component ThumbTag inherits Rectangle {
     in property <length> glyph: 9px;
     /// The most it takes of the cell's width, the name elided past it.
     in property <length> most: 100px;
+    /// What a screen reader says of it: the version it names, unless
+    /// it says something else.
+    in property <string> spoken: @tr("Version {}", root.name);
     visible: root.name != "";
     width: root.name != "" ? max(0px, min(root.most, words.preferred-width + root.glyph * 2 / 3)) : 0px;
-    height: root.glyph + 6px;
+    /// As tall as the marks beside it.
+    height: root.glyph + 2 * max(3px, round(root.glyph / 3.5 / 1px) * 1px);
     border-radius: Theme.radius-sm;
     background: #00000080;
     accessible-role: text;
     // Spoken by a screen reader: a thumbnail's version badge
-    accessible-label: @tr("Version {}", root.name);
+    accessible-label: root.spoken;
     words := Text {
         x: root.glyph / 3;
         width: max(0px, parent.width - root.glyph * 2 / 3);

@@ -5,15 +5,16 @@
 // sections, bars and sheets are in panel/, one file a section, each
 // bound to the properties and callbacks below that it uses.
 
+import { PopMenu, PopItem, PopLine, PopSub } from "kit/menu.slint";
 import { Palette } from "std-widgets.slint";
-import { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
+import { Theme, ScrollBars, LabelColumn, MenuFit, Motion } from "theme.slint";
 // The theme's name, the label column, and the menus' fit are read on
 // the Rust side's tests.
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, AltView, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys, Folds, AltView } from "controls.slint";
-import { GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
+import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState,
@@ -31,6 +32,9 @@ import { MapConsent } from "panel/map-consent.slint";
 export { MapDrop } from "panel/map-marks.slint";
 import { MapDrop, MapPin } from "panel/map-marks.slint";
 export { MaskPin, MasksState } from "stores/masks.slint";
+export { StripMarks } from "stores/marks.slint";
+export { MenuState } from "kit/menu.slint";
+import { MenuState } from "kit/menu.slint";
 export { FilterPresetState, FilterState } from "stores/filters.slint";
 export { MenuOption } from "kit/dropdown.slint";
 import { ToastHost } from "kit/mod.slint";
@@ -52,6 +56,7 @@ import { RetouchSection } from "panel/retouch.slint";
 import { NavigatorSection } from "panel/navigator.slint";
 import { SnapshotsSection, HistorySection } from "panel/history.slint";
 import { PanelHead } from "panel/scopes.slint";
+import { PanelFoot } from "panel/panel-foot.slint";
 import { ModelSheet } from "panel/model-sheet.slint";
 import { RejectsSheet } from "panel/rejects-sheet.slint";
 import { DeleteSheet } from "panel/delete-sheet.slint";
@@ -119,6 +124,12 @@ export component App inherits Window {
     out property <length> view-top: view.absolute-position.y;
     out property <length> view-wide: view.width;
     out property <length> view-high: view.height;
+    /// The filmstrip in the window, its bar and its cells, in logical
+    /// pixels: the pointer over it shows the bar's centre group (§829).
+    out property <length> strip-area-left: strip.absolute-position.x;
+    out property <length> strip-area-top: strip.absolute-position.y - root.strip-head-h;
+    out property <length> strip-area-wide: strip.width;
+    out property <length> strip-area-high: root.strip-head-h + (root.strip-hidden ? 0px : strip.height);
     out property <int> view-width: view.width / 1phx;
     out property <int> view-height: view.height / 1phx;
     callback zoom(float, length, length);
@@ -279,6 +290,10 @@ export component App inherits Window {
     /// list written, as the sheet closes.
     callback edit-in-typing(int, bool, string);
     callback edit-in-keep();
+    /// Whether each raw app of the list corrects the lens, and the
+    /// list's switch of it.
+    in property <[bool]> edit-in-lens: [];
+    callback edit-in-lens-changed(int, bool);
     /// The Settings sheet's Author and Copyright, as typed; Rust takes
     /// them on `rights-changed` and ignores a pair that did not change.
     in-out property <string> settings-author: "";
@@ -1212,14 +1227,17 @@ export component App inherits Window {
     in property <string> library-note: "";
     /// A root chosen by its path, or every root for an empty one.
     callback library-root-picked(string);
-    /// The export queue's row under the roots: how many frames it
-    /// holds, whether its view is open, and a press opening it.
-    in property <int> queue-view-count: 0;
+    /// The export queue's view: whether it is open, and a press
+    /// opening it.
     in property <bool> queue-view-on: false;
     callback queue-view-picked();
     /// The top's Library (false) or Loupe (true) pressed in the queue's
     /// view: out of it, to what was open before it.
     callback queue-leave(bool);
+    /// The queue's view was opened from a loupe (Develop's, or
+    /// Library's), not the grid: its Back and Escape go back there.
+    property <bool> queue-from-loupe: false;
+    function queue-back() { root.queue-leave(root.queue-from-loupe); }
     callback library-root-removed(string);
     callback library-root-add();
     callback library-root-add-open();
@@ -1603,6 +1621,22 @@ export component App inherits Window {
     in property <bool> queue-busy: false;
     /// The frame menu's Remove from queue..., in the queue's view.
     callback queue-menu-remove();
+    /// In the queue's view, the frame on screen: edited since it was
+    /// queued, and of the set being written now (whose queued edits the
+    /// worker has already).
+    in property <bool> queue-stale-current: false;
+    in property <bool> queue-current-running: false;
+    /// Use current edit: the chosen queued frames take the edits on
+    /// their files now.
+    callback queue-use-current();
+    /// Open in Develop: out of the queue's view, the frame on screen
+    /// open in Develop under its own edit, where it can be changed.
+    callback queue-open-develop();
+    function queue-to-develop() {
+        root.lightbox-leave();
+        root.cull-leave();
+        root.queue-open-develop();
+    }
     /// The tab whose sections the panel shows: none of the develop
     /// tabs' over a frozen frame, Cull's and Info's as ever.
     out property <string> shown-tab: root.frozen && root.panel-tab != "Cull" && root.panel-tab != "Info" ? "" : root.panel-tab;
@@ -2301,8 +2335,8 @@ export component App inherits Window {
     in-out property <float> vignette-roundness: 0;
     in-out property <string> vignette-place: "Scene";
     in-out property <float> geo-angle: 0;
-    // The Angle slider being set, and the Vertical or the Horizontal
-    // one; either lays the viewport's grid on.
+    // The Angle slider being set, and one of the perspective's;
+    // either lays the viewport's grid on.
     in-out property <bool> angle-moving: false;
     in-out property <bool> perspective-moving: false;
     // Only a slider's own `changed moving` clears these, so a slider
@@ -2332,6 +2366,8 @@ export component App inherits Window {
     changed crop-order => { root.turn-sliders-gone(); }
     in-out property <float> geo-vertical: 0;
     in-out property <float> geo-horizontal: 0;
+    in-out property <float> geo-stretch: 0;
+    in-out property <float> geo-shear: 0;
     in-out property <int> geo-turns: 0;
     in-out property <bool> geo-flip: false;
     callback geometry-turned(int);
@@ -2343,6 +2379,10 @@ export component App inherits Window {
     in-out property <float> geo-crop-h: 1;
     in-out property <string> aspect-name: "Free";
     in-out property <string> aspect-custom: "65:24";
+    in-out property <[string]> aspect-labels: [];
+    in-out property <[string]> aspect-keys: [];
+    pure callback aspect-index-of(string) -> int;
+    callback custom-accepted();
     in-out property <bool> portrait: false;
     // The aspect the crop was last shown or fitted under, as
     // `panel::crop::aspect_key` writes it, so a pick from the list
@@ -2455,9 +2495,15 @@ export component App inherits Window {
     in-out property <float> grade-balance: 0;
     in-out property <[float]> grade-hues: [0, 0, 0];
     in-out property <[float]> grade-saturations: [0, 0, 0];
-    // The wheels' pictures, shadows, mid-tones, highlights; and which
-    // one is enlarged, none at -1.
+    // The wheels' backdrops, shadows, mid-tones, highlights; their
+    // vector markers in normalized 0..1 coordinates; their physical
+    // pixel widths from layout; and which wheel is enlarged, none at -1.
     in property <[image]> grade-images: [];
+    in property <[WheelPoint]> grade-markers: [{ x: 0.5, y: 0.5 }, { x: 0.5, y: 0.5 }, { x: 0.5, y: 0.5 }];
+    in-out property <float> grade-small-px: 0;
+    in-out property <float> grade-big-px: 0;
+    in-out property <float> tint-ring-px: 0;
+    callback wheel-resized();
     in-out property <int> grade-big: -1;
     // The last two, Shift and Ctrl (⌘ on a Mac) as they stand at the
     // press and at each move: Shift keeps the wheel's hue, Ctrl its
@@ -2485,6 +2531,7 @@ export component App inherits Window {
     // hue to a tenth of a degree, which the window formats because
     // Slint cannot hold a trailing zero.
     in property <image> tint-image;
+    in property <WheelPoint> tint-marker: { x: 0.5, y: 0.5 };
     in property <string> tint-hue-text: "0.0\u{00b0}";
     callback tint-press(float, float, bool, bool);
     callback tint-move(float, float, bool, bool);
@@ -3023,6 +3070,9 @@ export component App inherits Window {
     in property <[QueueRow]> export-queue-rows;
     callback export-queue-add();
     callback export-queue-run();
+    /// The queue's own Stop: the whole run ends, what it had not
+    /// written left queued (a set's own Stop ends that set alone).
+    callback export-queue-stop();
     callback export-queue-clear();
     callback export-queue-remove(int);
     // Retouching: the tool in hand ("", "Heal" or "Clone"), the next
@@ -3291,6 +3341,8 @@ export component App inherits Window {
     /// A folder of the About rows clicked, by its row: 0 the
     /// settings', 1 the library's, 2 the caches', 3 the log's.
     callback about-dir-clicked(int);
+    /// A web page of the About rows asked for, by its address.
+    callback about-link-clicked(string);
     // However the sheet is closed — Done, Escape, a click outside — a
     // cap typed and not yet entered is taken; Rust ignores one that
     // did not change.
@@ -3366,6 +3418,7 @@ export component App inherits Window {
     in property <bool> thumb-cache-on: false;
     in property <int> thumb-cache-entries: 0;
     in property <string> thumb-cache-words: "";
+    in property <[CacheLine]> thumb-cache-lines: [];
     in-out property <string> thumb-cache-cap: "";
     callback thumb-cache-clear();
     callback thumb-cache-cap-changed();
@@ -3376,6 +3429,7 @@ export component App inherits Window {
     /// How often a root on a network mount is passed over, in minutes
     /// as the field has it, and its change.
     in-out property <string> network-poll-minutes: "";
+    in-out property <bool> network-poll-on: true;
     callback network-poll-changed();
     /// The shipped presets the store is without, as a count and in
     /// words, and the settings' Restore that puts them back.
@@ -3510,15 +3564,12 @@ export component App inherits Window {
     /// parent, which lets that one go by; for the frame menu, a
     /// zero-sized corner, it reaches nothing. Its release goes to
     /// whatever is under the pointer, which ignores a release it had no
-    /// press for. Slint 1.19 does not say whether a ContextMenuArea's
-    /// menu is open, so it is read two ways. Off the keys: Slint's own
-    /// menu takes the focus from them while it is up and gives it back
+    /// press for. It is read two ways. Off the keys: a menu (`PopMenu`,
+    /// §831) takes the focus from them while it is up and gives it back
     /// when it closes, however it closes. And from Slint's own list of
     /// the window's popups, set before each of the window's events is
     /// dispatched (`panel::side_buttons`), for a menu opened while a
     /// text box or a slider had the focus, which the keys never lost.
-    /// A native menu (macOS, Windows) takes neither the focus nor the
-    /// click, and holds the event loop while it is up.
     in-out property <bool> menu-up: false;
     pure function menu-shown() -> bool {
         return root.menu-up;
@@ -3530,16 +3581,21 @@ export component App inherits Window {
     /// every press go by as the closing click, and the keys had no
     /// focus to take, so the window looked frozen until Escape.
     function menu-done() {
+        menu-refocus.opened = MenuState.opened;
         menu-refocus.running = true;
     }
     // After the pick's own turn: the activation runs before the
     // popups close, and their closing moves the focus once more, so
     // a focus given back in the handler itself is taken again.
     menu-refocus := Timer {
+        // The menus opened as of the pick: one opened since keeps the
+        // keys it took.
+        property <int> opened;
         interval: 1ms;
         running: false;
         triggered => {
             self.running = false;
+            if (MenuState.opened != self.opened) { return; }
             if (root.menu-up || !keys.has-focus) { keys.focus(); }
         }
     }
@@ -4483,6 +4539,11 @@ export component App inherits Window {
             if (root.grid-open && !root.sheet-open()) {
                 // Held, one step out and no further. Escape is not
                 // the grid's (§762): in the loupe it comes back here.
+                // Over the export queue's view it is the bar's Back.
+                if (chord == "Esc" && root.queue-view-on) {
+                    if (!repeat) { root.queue-back(); }
+                    return EventResult.accept;
+                }
                 if (chord == "Return") {
                     if (!repeat) { root.show-loupe(); }
                     return EventResult.accept;
@@ -5181,7 +5242,7 @@ export component App inherits Window {
                 width: root.right-w;
                 background: Theme.surface;
                 Rectangle { x: 0; width: 1px; height: 100%; background: Theme.border; }
-                // The sections scroll; the view and export buttons stay
+                // The sections scroll; the Sync and Reset buttons stay
                 // put under them, so a long tab never hides them.
                 VerticalLayout {
                 // The file, what it was shot at and the scopes stay
@@ -5231,11 +5292,6 @@ export component App inherits Window {
                     warn-shadows <=> root.warn-shadows;
                     warn-highlights <=> root.warn-highlights;
                     warn-changed => { root.warn-changed(); }
-                    set-count: root.set-count;
-                    sync-asked => { root.sync-open-asked(); }
-                    sync-now-asked => {
-                        if (!root.sheet-open()) { root.sync-quick-asked(); }
-                    }
                 }
                 // The panel in the order a photo is developed, until the
                 // user drags its sections into another, which moves
@@ -5254,11 +5310,28 @@ export component App inherits Window {
                     padding-right: ScrollBars.lane;
                     padding-top: root.frozen && root.selected >= 0 ? Theme.space-2 : 0;
                     spacing: Theme.space-2;
-                    if root.frozen && root.selected >= 0: frozen-note := Text {
-                        text: @tr("Previewing queued export. Open this photo from its folder to edit.");
-                        color: Theme.text-muted;
-                        font-size: Theme.font-xs;
-                        wrap: word-wrap;
+                    if root.frozen && root.selected >= 0: VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: Theme.space-2;
+                        frozen-note := Text {
+                            text: @tr("This is the edit as it was queued. To change it, edit the photo, then choose Use current edit.");
+                            color: Theme.text-muted;
+                            font-size: Theme.font-xs;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            frozen-develop := PanelButton {
+                                text: @tr("Open in Develop");
+                                clicked => { root.queue-to-develop(); }
+                            }
+                            frozen-use := PanelButton {
+                                text: @tr("Use current edit");
+                                enabled: root.queue-stale-current && !root.queue-current-running;
+                                clicked => { root.queue-use-current(); keys.focus(); }
+                            }
+                        }
                     }
                 }
                 // The Masks tab's list of what the panel edits, pinned
@@ -5280,7 +5353,7 @@ export component App inherits Window {
                         // panes are laid, not from a size the layout
                         // makes, which the list's own height would set.
                         room: root.window-h - root.top-h - root.strip-room - root.edge-b
-                            - root.panel-head-h - tabs.preferred-height;
+                            - root.panel-head-h - tabs.preferred-height - Theme.panel-foot;
                         adjustment-names <=> root.adjustment-names;
                         target <=> root.target;
                         adjustment-on <=> root.adjustment-on;
@@ -5336,6 +5409,16 @@ export component App inherits Window {
                 // The list's foot, so a section scrolled up under it
                 // reads as going under and not as round New mask.
                 if !root.masks-popped && root.shown-tab == "Masks" && root.adjustment-names.length > 1: list-foot := Rectangle { height: 1px; background: Theme.border; }
+                // Under the head, a rule that fades in once the sections
+                // scroll under it, so the scopes read as apart from them;
+                // at the top the head's margin alone. The masks list
+                // draws its own foot.
+                if root.shown-tab != "Info" && !root.culling && !(!root.masks-popped && root.shown-tab == "Masks" && root.adjustment-names.length > 1): head-rule := Rectangle {
+                    height: 1px;
+                    background: Theme.border;
+                    opacity: root.panel-scroll < 0 ? 1 : 0;
+                    animate opacity { duration: Motion.fade; }
+                }
                 // Named so the tests find the view's own edges.
                 panel-view := ScrollPane {
                     // Its bar in the lane the right panels keep for it
@@ -5435,7 +5518,8 @@ export component App inherits Window {
                     min-height: root.shown-tab == "Masks" ? 0px : 50px;
                     panel-sections := VerticalLayout {
                         alignment: start;
-                        padding: Theme.space-1;
+                        // The sections meet the panel's left side and
+                        // the head above; the right keeps the bar's lane.
                         padding-right: ScrollBars.lane;
                         if root.shown-tab == "Cull": cull-stack := SectionStack {
                             view: "cull";
@@ -5950,6 +6034,10 @@ export component App inherits Window {
                                     grade-saturation <=> root.grade-saturation;
                                     grade-balance <=> root.grade-balance;
                                     grade-images: root.grade-images;
+                                    grade-markers: root.grade-markers;
+                                    grade-small-px <=> root.grade-small-px;
+                                    grade-big-px <=> root.grade-big-px;
+                                    wheel-resized => { root.wheel-resized(); }
                                     grade-big <=> root.grade-big;
                                     wheel-hand: root.wheel-hand;
                                     wheel-guide: root.wheel-guide;
@@ -5986,6 +6074,9 @@ export component App inherits Window {
                                     tint-amount <=> root.tint-amount;
                                     tint-color: root.tint-color;
                                     tint-image: root.tint-image;
+                                    tint-marker: root.tint-marker;
+                                    tint-ring-px <=> root.tint-ring-px;
+                                    wheel-resized => { root.wheel-resized(); }
                                     tint-hue-text: root.tint-hue-text;
                                     in-hand: root.wheel-hand == 3;
                                     guide: root.wheel-hand == 3 ? root.wheel-guide : { kind: 0 };
@@ -6297,6 +6388,10 @@ export component App inherits Window {
                                     collapsed-crop <=> root.collapsed-crop;
                                     aspect-name <=> root.aspect-name;
                                     aspect-custom <=> root.aspect-custom;
+                                    aspect-labels <=> root.aspect-labels;
+                                    aspect-keys <=> root.aspect-keys;
+                                    aspect-index-of(name) => { return root.aspect-index-of(name); }
+                                    custom-accepted => { root.custom-accepted(); }
                                     aspect-typing <=> root.aspect-typing;
                                     geometry-settled => { root.geometry-settled(); }
                                     portrait <=> root.portrait;
@@ -6354,6 +6449,8 @@ export component App inherits Window {
                                     collapsed-perspective <=> root.collapsed-perspective;
                                     geo-vertical <=> root.geo-vertical;
                                     geo-horizontal <=> root.geo-horizontal;
+                                    geo-stretch <=> root.geo-stretch;
+                                    geo-shear <=> root.geo-shear;
                                     perspective-moving <=> root.perspective-moving;
                                     geometry-settled => { root.geometry-settled(); }
                                     crop-toggled => { root.crop-toggled(); }
@@ -6418,8 +6515,8 @@ export component App inherits Window {
                                 }
                             }
                         }
+                        // No spacing: each section carries its gap.
                         if root.shown-tab == "Info": VerticalLayout {
-                            spacing: Theme.space-2;
                             develop-info := InfoSection {
                                 file-name: root.file-name;
                                 shot-camera: root.shot-camera;
@@ -6460,6 +6557,19 @@ export component App inherits Window {
                         }
                     }
                 }
+                // Sync and Reset (§830), held under the sections on
+                // the edit tabs as the head is held over them.
+                if root.shown-tab != "Info" && !root.culling: panel-foot := PanelFoot {
+                    set-count: root.set-count;
+                    frozen: root.frozen;
+                    sync-asked => {
+                        if (root.set-count > 1 && !root.sheet-open() && !root.tool-in-hand()) { root.sync-open-asked(); }
+                    }
+                    sync-now-asked => {
+                        if (!root.sheet-open()) { root.sync-quick-asked(); }
+                    }
+                    reset-asked => { root.menu-reset(); keys.focus(); }
+                }
                 }
             }
         }
@@ -6477,6 +6587,7 @@ export component App inherits Window {
                 set-count: root.set-count;
                 // The file under the pointer in the strip, else the open one.
                 file-name: root.strip-hovered != "" ? root.strip-hovered : root.file-name;
+                open-name: root.file-name;
                 library-root-picked(r) => { root.library-root-picked(r); }
                 collection-picked(id) => { root.collection-picked(id); }
                 recent-chosen(p) => { root.recent-chosen(p); }
@@ -6730,20 +6841,18 @@ export component App inherits Window {
         grid-top: root.grid-top;
         grid-heads: root.lightbox ? [] : root.grid-heads;
         queue-busy: root.queue-busy;
-        queue-view: root.frozen;
-        queue-count: root.queue-view-count;
-        queue-toggled => {
-            if (root.queue-view-on) {
-                root.queue-leave(false);
-            } else {
-                root.commit-title();
-                root.queue-view-picked();
-            }
-        }
+        queue-view: root.queue-view-on;
+        queue-back => { root.queue-back(); }
+        queue-sets: root.export-queue-sets;
         queue-line: root.export-queue-line;
-        queue-running: root.export-queue-running;
+        queue-run-line: root.export-queue-run-line;
+        queue-progress: root.export-queue-progress;
+        queue-run-on: root.export-queue-busy;
+        queue-stopping: root.export-stopping;
         queue-can-run: root.export-queue-sets > 0 && !root.export-running && !root.export-queue-busy;
         queue-run => { root.export-queue-run(); }
+        queue-stop => { root.export-queue-stop(); }
+        queue-clear => { root.export-queue-clear(); }
         grid-head-rows: root.grid-head-at;
         grid-head-h: root.grid-head-h;
         grid-shape: root.grid-shape-at;
@@ -6883,9 +6992,8 @@ export component App inherits Window {
             bar-track-inset: 2px;
             bar-thumb-inset: 2px;
             VerticalLayout {
-                padding: Theme.space-1;
+                // As Develop's: the bar's lane on the right alone.
                 padding-right: ScrollBars.lane;
-                spacing: Theme.space-2;
                 if root.workspace == "map" && root.map-tool == "location": LocationSection {
                     meta-fields: root.meta-fields;
                     frame-meta-on: root.frame-meta-on;
@@ -6982,8 +7090,6 @@ export component App inherits Window {
         // as Analysis does on the right. It is the Loupe's alone, a
         // header over a box as every section is.
         if !root.grid-open: VerticalLayout {
-            padding-left: Theme.space-1;
-            padding-right: Theme.space-1;
             navigator-section := NavigatorSection {
                 zoom-text: root.zoom-text;
                 collapsed-navigator <=> root.collapsed-navigator;
@@ -7023,26 +7129,22 @@ export component App inherits Window {
             // otherwise infer a wider content area from its children.
             content-width: self.visible-width;
             // It scrolls as a whole only once its sections pass its
-            // height, so its bar reserves no room: its presses take the
-            // margin and a box's border and side padding, past which a
-            // list's own bar and a row's count lie (the margin's are the
-            // resize edge's), and its track and thumb keep to the box's
-            // 6 px side padding, clear of the box's border, at every
+            // height, so its bar reserves no room: it lies over the
+            // sections' right side padding, its presses taking that
+            // padding, past which a list's own bar and a row's count
+            // lie, and its track and thumb keep to the 6 px at every
             // size of bar.
-            band-width: Theme.space-1 + Theme.space-2 - 1px;
-            bar-track-inset: Theme.space-1 + 1px;
-            bar-thumb-inset: Theme.space-1 + 1px;
+            band-width: Theme.space-2 - 1px;
+            bar-track-inset: 1px;
+            bar-thumb-inset: 1px;
             bar-most: Theme.space-2 - 2px;
             VerticalLayout {
                 width: parent.width;
                 // Stretched, so the lists take the room; all else
                 // here keeps its height (a stretch of none), and the
                 // room the lists leave goes to the foot below them.
-                // One margin both sides, as the buttons above and below
-                // have; the bar lies over the right one (`band-width`).
-                padding-left: Theme.space-1;
-                padding-right: Theme.space-1;
-                padding-top: Theme.space-1;
+                // The sections meet the pane's sides and top (§834).
+                padding: 0;
                 // The spacing before the room at the foot is the gap
                 // at the bottom.
                 padding-bottom: 0;
@@ -7469,39 +7571,34 @@ export component App inherits Window {
         changed asked => {
             if (self.asked) {
                 root.help-menu-shown = false;
-                help-menu.show({ x: 0, y: 0 });
+                help-menu.open(0, 0);
             }
         }
-        help-menu := ContextMenuArea {
-            width: 0px;
-            height: 0px;
-            enabled: false;
-            Menu {
+        help-menu := PopMenu {
                 // The sheet takes the focus itself: no `menu-done`,
                 // whose timer would take it back.
-                MenuItem {
+                PopItem {
                     // Help menu: the keys sheet, with the key that opens it
-                    title: @tr("Keys (?)");
+                    text: @tr("Keys (?)");
                     activated => { root.keys-open = true; }
                 }
-                MenuItem {
-                    title: @tr("User guide");
+                PopItem {
+                    text: @tr("User guide");
                     activated => { root.guide-asked(); root.menu-done(); }
                 }
-                MenuSeparator { }
-                MenuItem {
-                    title: @tr("Report a problem...");
+                PopLine { }
+                PopItem {
+                    text: @tr("Report a problem...");
                     activated => { root.report-asked(); root.menu-done(); }
                 }
-                MenuItem {
-                    title: @tr("Request a feature...");
+                PopItem {
+                    text: @tr("Request a feature...");
                     activated => { root.issue-form-asked("feature"); root.menu-done(); }
                 }
-                MenuItem {
-                    title: @tr("Camera or lens support...");
+                PopItem {
+                    text: @tr("Camera or lens support...");
                     activated => { root.issue-form-asked("camera"); root.menu-done(); }
                 }
-            }
         }
     }
     // The left panel shut: its handle, just right of the module strip
@@ -7530,7 +7627,9 @@ export component App inherits Window {
         label: @tr("Modules");
         entries: root.module-entries;
         foot: root.module-foot;
-        lit: root.workspace;
+        // In the export queue's view no module is: the title row's
+        // queue button is lit instead.
+        lit: root.queue-view-on ? "" : root.workspace;
         chosen(id) => {
             if (id == "settings") { root.settings-asked(); } else { root.workspace-asked(id); }
             keys.focus();
@@ -7591,19 +7690,24 @@ export component App inherits Window {
         job-removed(id) => { root.job-removed(id); }
         job-dismissed(id) => { root.job-dismissed(id); }
         queue-sets: root.export-queue-sets;
+        queue-on: root.queue-view-on;
         queue-line: root.export-queue-line;
         queue-run-line: root.export-queue-run-line;
         queue-progress: root.export-queue-progress;
         queue-rows: root.export-queue-rows;
         queue-running: root.export-queue-running;
+        queue-run-on: root.export-queue-busy;
+        queue-stopping: root.export-stopping;
         queue-can-run: root.export-queue-sets > 0 && !root.export-running && !root.export-queue-busy;
         queue-run => { root.export-queue-run(); keys.focus(); }
+        queue-stop => { root.export-queue-stop(); keys.focus(); }
         queue-remove(i) => { root.export-queue-remove(i); }
         queue-clear => { root.export-queue-clear(); keys.focus(); }
         update-version: root.update-version;
         update-open => { root.update-open(); }
         update-dismissed => { root.update-dismissed(); }
         queue-view => {
+            if (!root.queue-view-on) { root.queue-from-loupe = !root.grid-open; }
             if (root.workspace != "library") {
                 if (root.queue-view-on) {
                     root.grid-open = true;
@@ -7983,6 +8087,7 @@ export component App inherits Window {
         caches-dir: root.about-caches-dir;
         log-dir: root.about-log-dir;
         dir-clicked(i) => { root.about-dir-clicked(i); }
+        link-clicked(url) => { root.about-link-clicked(url); }
         sidecar-placement <=> root.sidecar-placement;
         xmp-sidecars <=> root.xmp-sidecars;
         jpegs-apart <=> root.jpegs-apart;
@@ -8025,6 +8130,8 @@ export component App inherits Window {
         edit-in-label(i, text) => { root.edit-in-label(i, text); }
         edit-in-arguments(i, text) => { root.edit-in-arguments(i, text); }
         edit-in-typing(i, args, text) => { root.edit-in-typing(i, args, text); }
+        edit-in-lens: root.edit-in-lens;
+        edit-in-lens-changed(i, on) => { root.edit-in-lens-changed(i, on); }
         author <=> root.settings-author;
         copyright <=> root.settings-copyright;
         rights-changed => { root.rights-changed(); }
@@ -8069,12 +8176,14 @@ export component App inherits Window {
         thumb-cache-on: root.thumb-cache-on;
         thumb-cache-entries: root.thumb-cache-entries;
         thumb-cache-words: root.thumb-cache-words;
+        thumb-cache-lines: root.thumb-cache-lines;
         thumb-cache-cap <=> root.thumb-cache-cap;
         thumb-cache-clear => { root.thumb-cache-clear(); }
         thumb-cache-cap-changed => { root.thumb-cache-cap-changed(); }
         preview-cache-cap <=> root.preview-cache-cap;
         preview-cache-cap-changed => { root.preview-cache-cap-changed(); }
         network-poll-minutes <=> root.network-poll-minutes;
+        network-poll-on <=> root.network-poll-on;
         network-poll-changed => { root.network-poll-changed(); }
         presets-missing: root.presets-missing;
         presets-missing-words: root.presets-missing-words;
@@ -8097,7 +8206,7 @@ export component App inherits Window {
         listening-done => { root.binding-held = true; }
     }
 
-    // A map provider's prompt (§799), over the settings sheet when it
+    // A map provider's prompt (§828), over the settings sheet when it
     // was chosen there, and over the map when its terms changed.
     if MapSettings.asking != "": MapConsent { }
 
@@ -8223,6 +8332,9 @@ export component App inherits Window {
         can-version: root.selected >= 0 && !root.culling && !root.frozen;
         queue: root.frozen;
         queue-remove => { root.queue-menu-remove(); }
+        queue-stale: root.queue-stale-current && !root.queue-current-running;
+        queue-open-develop => { root.queue-to-develop(); }
+        queue-use-current => { root.queue-use-current(); }
         // A new version's name sheet takes the focus itself: no
         // `menu-done`, whose timer would take it back.
         new-version => { root.version-new-asked(false, true); }

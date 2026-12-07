@@ -29,6 +29,12 @@ struct Tones {
     hover: color,
     hover-veil: color,
     pressed: color,
+    head: color,
+    head-hover: color,
+    head-control: color,
+    head-control-pressed: color,
+    section-body: color,
+    section-divider: color,
     border: color,
     border-strong: color,
     sheet: color,
@@ -83,9 +89,10 @@ export global ScrollBars {
 // the tracks line up. `least` at a 320 px panel and under; as the panel
 // widens the column takes the extra first, up to `most`, and only then
 // do the tracks grow. The panel's default, 334 px, is the width where
-// no English label is cut. `most` holds the panel's
-// longest labels, English and French, at the panel's type. The window
-// sets `panel-width` as the panel's width changes. The sheets keep a
+// no English slider label is cut. `most` holds the panel's
+// longest slider labels, English and French, at the panel's type. A
+// switch on the column (`Toggle`'s `column`) has its label wrapped to
+// it, as some of those run longer. The window sets `panel-width` as the panel's width changes. The sheets keep a
 // column of their own (the export sheet's as wide as its labels). The
 // Masks tab's sections share one column of at least `masks-least`, its
 // longest English label's ("Output sharpen", a mask's Detail), so its
@@ -113,9 +120,9 @@ export global LabelColumn {
 // `window-height` as it changes.
 export global MenuFit {
     in-out property <length> window-height: 800px;
-    /// A row of the style's menus, fluent's; a separator (9 px) is
-    /// counted as one.
-    out property <length> row: 32px;
+    /// A row of the window's menus (`PopItem`, §831); a separator
+    /// (9 px) is counted as one.
+    out property <length> row: 24px;
     /// The names a menu shows beside `others` rows of its own: two
     /// rows' room kept for the frame's margins and its shadow, and one
     /// name at the least.
@@ -134,6 +141,8 @@ export global Theme {
     property <Tones> charcoal: {
         canvas: #0f0f0f, base: #171717, surface: #1e1e1e, raised: #262626,
         hover: #2e2e2e, hover-veil: #ffffff0d, pressed: #353535,
+        head: #2b2b2b, head-hover: #333333, head-control: #3d3d3d, head-control-pressed: #464646,
+        section-body: #232323, section-divider: #121212,
         border: #303030, border-strong: #3d3d3d, sheet: #232323,
         text: #ececec, text-secondary: #a9a9a9, text-muted: #737373,
         text-strong: #ffffff,
@@ -149,6 +158,8 @@ export global Theme {
     property <Tones> grey: {
         canvas: #2a2a2a, base: #333333, surface: #3b3b3b, raised: #444444,
         hover: #4c4c4c, hover-veil: #ffffff10, pressed: #555555,
+        head: #4a4a4a, head-hover: #525252, head-control: #5c5c5c, head-control-pressed: #656565,
+        section-body: #404040, section-divider: #2a2a2a,
         border: #4e4e4e, border-strong: #5c5c5c, sheet: #404040,
         text: #f2f2f2, text-secondary: #c2c2c2, text-muted: #909090,
         text-strong: #ffffff,
@@ -164,6 +175,8 @@ export global Theme {
     property <Tones> light-palette: {
         canvas: #b0b0b0, base: #c4c4c4, surface: #d4d4d4, raised: #e2e2e2,
         hover: #c8c8c8, hover-veil: #00000010, pressed: #bcbcbc,
+        head: #ececec, head-hover: #f5f5f5, head-control: #d4d4d4, head-control-pressed: #c6c6c6,
+        section-body: #dcdcdc, section-divider: #b4b4b4,
         border: #bababa, border-strong: #a4a4a4, sheet: #cbcbcb,
         text: #161616, text-secondary: #444444, text-muted: #666666,
         text-strong: #000000,
@@ -182,6 +195,8 @@ export global Theme {
     property <Tones> lambda: {
         canvas: #0f0f0f, base: #171717, surface: #1e1e1e, raised: #262626,
         hover: #2e2e2e, hover-veil: #ffffff0d, pressed: #353535,
+        head: #2b2b2b, head-hover: #333333, head-control: #3d3d3d, head-control-pressed: #464646,
+        section-body: #232323, section-divider: #121212,
         border: #303030, border-strong: #3d3d3d, sheet: #232323,
         text: #ececec, text-secondary: #a9a9a9, text-muted: #737373,
         text-strong: #ffffff,
@@ -211,6 +226,20 @@ export global Theme {
     // where `hover` itself (opaque) would hide it. Grid cells only.
     out property <color> hover-veil: now.hover-veil;
     out property <color> pressed: now.pressed;
+    // A section's header (§834): a band two steps above the panel, a
+    // step lighter again under the pointer, and the fills of the
+    // buttons on it, which must show on the lit band too.
+    out property <color> head: now.head;
+    out property <color> head-hover: now.head-hover;
+    out property <color> head-control: now.head-control;
+    out property <color> head-control-pressed: now.head-control-pressed;
+    /// An open section's body (§834): half a step over the panel, under
+    /// its header's band, so the open section reads as one raised
+    /// region with no box drawn round it.
+    out property <color> section-body: now.section-body;
+    /// The line under every section, open or folded (§834): darker than
+    /// the panel, a groove between the bands, not another edge.
+    out property <color> section-divider: now.section-divider;
     out property <color> border: now.border;
     out property <color> border-strong: now.border-strong;
     // The grid's sheet, behind the thumbnails: a grey between the
@@ -357,6 +386,13 @@ export global Theme {
     out property <length> space-4: 16px;
     out property <length> space-5: 24px;
     out property <length> space-6: 32px;
+    /// The room between two of a panel's sections, open or folded:
+    /// each section carries it under itself (`Section.gap`), and what
+    /// stands over a stack of them leaves the same. None: the sections
+    /// meet, a divider between them (§834).
+    out property <length> section-gap: 0px;
+    /// A section's header band (§834).
+    out property <length> section-head: 28px;
     /// The title row over every workspace (§756): the name and the tabs.
     out property <length> title-row: 40px;
     /// The thin strips along the window's left, right and bottom edges
@@ -369,8 +405,12 @@ export global Theme {
     out property <length> edge-handle: 14px;
     /// The bar over the strip (§756).
     out property <length> strip-head: 24px;
+    /// The edit panel's foot (§830): a button's row, padded, a rule
+    /// over it.
+    out property <length> panel-foot: control-height-sm + 2 * (space-1 + 2px) + 1px;
 
-    // Radii and control sizes.
+    // Radii and control sizes. The cards beside the sections take the
+    // controls' `radius-sm`, so the panel's corners are one.
     out property <length> radius-sm: 4px;
     out property <length> radius-md: 6px;
     out property <length> radius-lg: 10px;

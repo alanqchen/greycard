@@ -1,27 +1,20 @@
-// The dehaze's block sums made for one reduction factor, the block's
-// additions written out: `block_sums` of `dehaze.wgsl`, which loops
-// over a block's rows and columns. The translation to a device's
-// language guards every turn of a loop, and a guarded loop is not
-// unrolled; at a factor of eight the 64 turns were most of the pass.
-// Here each pixel of the block is a statement
-// (`dehaze::sums_source` writes them at the mark), its addition
-// pinned so the sum stays the reference's, along each row of the
-// block and the rows in order.
+// Reduction-factor-specialized dehaze block-sum kernel (`1..=MAX_UNROLLED_FACTOR`).
 //
-// A block cut short by the picture's edge adds zeros for what is
-// outside, which changes nothing in a sum that starts from zero and
-// so is never a negative zero.
+// Template expanded by `dehaze::sums_source(factor)` to unroll the `factor x
+// factor` pixel summation loop (e.g., 64 taps at 102 MP where factor = 8)
+// without Naga loop-bound guards. Out-of-bounds pixels at image edges return
+// 0.0, which is an exact additive identity on a sum initialized to +0.0.
+// Larger reduction factors fall back to `dehaze.wgsl`'s dynamic `block_sums`.
 
-// `dehaze.wgsl`'s uniform.
+// Mirrors the leading fields of `dehaze.rs::Params` (checked by unit test).
 struct Params {
     size: vec2<u32>,
     grid: vec2<u32>,
     factor: u32,
     strength: f32,
     min_transmission: f32,
+    // The first row of workgroups this dispatch works (`dehaze.wgsl`'s).
     row0: u32,
-    airlight: vec4<f32>,
-    luma: vec4<f32>,
 }
 
 @group(0) @binding(0) var<uniform> p: Params;
@@ -30,16 +23,16 @@ struct Params {
 
 /*@factor@*/
 
-// A value as it is, through a step no compiler can see across: its
-// bits and a zero that only the uniform tells (a picture is never
-// 2^31 across). A sum written out is free to be reassociated where
-// the compiler takes that freedom (Metal's fast math); with this
-// after each addition it is added in the order written.
+// Metal compiles with fast math, which may regroup a chain of additions
+// once it is written out. Each addition goes through `pinned`, which
+// XORs the bits with a zero the compiler cannot prove is zero (a
+// picture is never 2^31 pixels wide), so the sums keep the dynamic
+// loop's row-major order and stay bit-identical to it on every backend.
 fn pinned(v: vec3<f32>) -> vec3<f32> {
     return bitcast<vec3<f32>>(bitcast<vec3<u32>>(v) ^ vec3<u32>(p.size.x >> 31u));
 }
 
-// The picture at a position, zero outside it.
+// Loads RGB at `(x, y)`, returning zero outside image bounds.
 fn taken(x: u32, y: u32) -> vec3<f32> {
     if x >= p.size.x || y >= p.size.y {
         return vec3<f32>(0.0);

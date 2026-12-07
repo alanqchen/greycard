@@ -38,6 +38,7 @@ pub mod preset;
 pub mod retouch;
 pub mod sync;
 pub mod tint;
+pub mod tool_result;
 pub mod versions;
 pub mod vignette;
 pub mod white;
@@ -85,7 +86,7 @@ pub use line::{
     Exported, HISTORY, HandedOver, HeadAt, Line, Measured, Order, Row, Snapshot, Step, TOMBSTONES,
     Written,
 };
-pub use loader::{Loader, NoStores};
+pub use loader::{ForFrame, Loader, NoStores};
 pub use migration::migrate;
 pub use sections::{
     Demosaic, Detail, DisplayCurve, LEARNED_CHROMA, Learned, Light, Noise, STRUCTURE, Sharpen,
@@ -131,7 +132,17 @@ pub const VERSION: u32 = 10;
 /// 5: the capture sharpen measures its radius on an X-Trans mosaic, as
 /// on a Bayer one, where it took 0.75, 2026-11-30. A Bayer or
 /// monochrome file renders as at 4.
-pub const PROCESS: u32 = 5;
+///
+/// 6: the black and white reads its weights over a stretch of hue that
+/// widens as a color's saturation falls, from a wide, edge-kept mean of
+/// the picture's L, a, and b, so a weight on skin darkens it evenly
+/// (issue 369), 2026-12-03. An edit with the black and white off
+/// renders as at 5.
+///
+/// 7: the X-Trans chromatic aberration correction anchors its estimates
+/// and edge means on the first sample, so a flat field reads back
+/// exactly, 2026-12-05. A Bayer or monochrome file renders as at 6.
+pub const PROCESS: u32 = 7;
 
 /// The process a state the user makes now takes: [`PROCESS`], or in a
 /// test the one it sets for its thread.

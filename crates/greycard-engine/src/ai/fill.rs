@@ -17,6 +17,11 @@ pub enum NoFill {
     /// A removal on a card whose whole memory is under the remove's
     /// need ([`FillNotHere::Card`]): the need and the card, bytes.
     Card { need: u64, have: u64 },
+    /// A removal too large for this card at any size it may run at,
+    /// judged from its window before any develop
+    /// ([`Ai::too_large_for_card`]): the cold need and the card's
+    /// memory, bytes. Nothing freed would help.
+    TooLarge { need: u64, card: u64 },
     /// Its model was to run and the caller said not now: a develop
     /// shows its picture first and makes its fills after, one at a
     /// time.
@@ -25,9 +30,18 @@ pub enum NoFill {
 
 /// A fill made: the patch, window and engine it was made for, what
 /// the crop hid of the window ([`crate::shown::fingerprint`]), the
-/// print of the picture under the window ([`window_print`]), and the
+/// print of the picture under the window ([`window_print`]), whether
+/// it is a removal made below its size for the card's memory, and the
 /// region's values.
-pub(super) type FillMade = (Patch, Window, Option<u64>, WindowPrint, Engine, Vec<f32>);
+pub(super) type FillMade = (
+    Patch,
+    Window,
+    Option<u64>,
+    WindowPrint,
+    Engine,
+    bool,
+    Vec<f32>,
+);
 
 /// A fill that failed: the patch and window it was asked for, what the
 /// crop hid of the window ([`crate::shown::fingerprint`]), and why.
@@ -83,6 +97,19 @@ impl FillNotHere {
             }
         }
     }
+}
+
+/// What the log and an export's line say of a removal too large for
+/// this card ([`NoFill::TooLarge`]): `need` and the card's memory. In
+/// English, as [`FillNotHere::words`]; the window says it in the user's
+/// language, without the figures.
+pub fn too_large_words(need: u64, card: u64) -> String {
+    let gib = |b: u64| b as f64 / (1u64 << 30) as f64;
+    format!(
+        "Too large for this card: needs {:.1} GiB VRAM of its {:.1}. Use Patch.",
+        gib(need),
+        gib(card)
+    )
 }
 
 /// What an export's line says of a removal refused for memory greycard
@@ -505,6 +532,7 @@ impl Ai {
                             });
                     !in_memory
                         && self.never_on_card(p, window).is_none()
+                        && self.too_large_for_card(p, window).is_none()
                         && self.still_refused(p, window).is_none()
                         && !self.fill_kept(p, &region, image)
                         && self.failed_before(p, &region, image).is_none()
@@ -533,6 +561,9 @@ impl Ai {
         }
         if let Some((need, have)) = self.never_on_card(patch, window) {
             return Some(NoFill::Card { need, have });
+        }
+        if let Some((need, card, _)) = self.too_large_for_card(patch, window) {
+            return Some(NoFill::TooLarge { need, card });
         }
         if self.runtime_off()
             && let Err(why) = greycard_ai::runtime::status()
@@ -654,17 +685,17 @@ impl Ai {
         window: Window,
         size: (usize, usize),
         print: &[[u16; 3]],
-    ) -> Option<(Vec<f32>, Engine)> {
+    ) -> Option<(Vec<f32>, Engine, bool)> {
         let hidden = self.hidden_key(window, size);
         self.fills
             .get(&(patch.id, patch.seed))
-            .filter(|(p, w, k, pr, _, _)| {
+            .filter(|(p, w, k, pr, ..)| {
                 same_fill(p, patch)
                     && *w == window
                     && *k == hidden
                     && prints_agree(pr, print, PRINT_TOLERANCE, Compare::Every)
             })
-            .map(|(_, _, _, _, engine, data)| (data.clone(), *engine))
+            .map(|(_, _, _, _, engine, lesser, data)| (data.clone(), *engine, *lesser))
     }
 
     /// The fill in memory that stands in for the patch's while it is
@@ -683,7 +714,7 @@ impl Ai {
         let print = window_print(image, region, window);
         self.fills
             .get(&(patch.id, patch.seed))
-            .filter(|(p, w, k, pr, _, _)| {
+            .filter(|(p, w, k, pr, ..)| {
                 same_fill(p, patch)
                     && *w == window
                     && *k != hidden
@@ -789,13 +820,17 @@ impl Ai {
         let (window, depth) = self.window_of(patch, region, image);
         let print = window_print(image, region, window);
         let size = (image.width, image.height);
-        if let Some(kept) = self.fill_in_memory(patch, window, size, &print) {
-            return Ok(kept);
+        // A kept removal made below its size is a step-down for whatever
+        // takes it, as when it was made ([`Ai::take_stepped_down`]).
+        if let Some((data, engine, lesser)) = self.fill_in_memory(patch, window, size, &print) {
+            self.stepped_down |= lesser;
+            return Ok((data, engine));
         }
         if self.fill_from_disk(patch, region, size, window, &print)
-            && let Some(kept) = self.fill_in_memory(patch, window, size, &print)
+            && let Some((data, engine, lesser)) = self.fill_in_memory(patch, window, size, &print)
         {
-            return Ok(kept);
+            self.stepped_down |= lesser;
+            return Ok((data, engine));
         }
         if let Some(why) = self.failed_before(patch, region, image) {
             return Err(NoFill::Failed(why));
@@ -805,6 +840,19 @@ impl Ai {
         // not offered) and with nothing given back or let go.
         if let Some((need, have)) = self.never_on_card(patch, window) {
             return Err(NoFill::Card { need, have });
+        }
+        // Too large for this card at any size it may run at: refused
+        // from its window alone, before its model or the card is asked.
+        if let Some((need, card, size)) = self.too_large_for_card(patch, window) {
+            tracing::info!(
+                "fill {}: a window of {}x{} runs at {size} at the least, which needs {} GiB cold, past the card's {} GiB: too large for this card",
+                patch.name(),
+                window.width,
+                window.height,
+                gib_said(need),
+                gib_said(card)
+            );
+            return Err(NoFill::TooLarge { need, card });
         }
         if self.runtime_off() {
             greycard_ai::runtime::status().map_err(|why| NoFill::Failed(why.to_string()))?;
@@ -826,30 +874,78 @@ impl Ai {
             return Err(NoFill::Failed(why));
         }
         if !starting(engine) {
+            // A develop's first round leaves it for the round after: what
+            // that round will run, said once here, at the start.
+            let ran = match engine {
+                Engine::Remove => format!(
+                    "the remove at {} at most",
+                    greycard_ai::remove::run_size(window.width, window.height)
+                        .unwrap_or(greycard_ai::remove::MAX)
+                ),
+                Engine::Lama => {
+                    let scale = greycard_ai::fill::scale_for(depth);
+                    let lesser = if patch.remove {
+                        ", the window past the remove's largest"
+                    } else {
+                        ""
+                    };
+                    format!(
+                        "LaMa at {scale:.2} ({}x{}){lesser}",
+                        (window.width as f32 * scale).round(),
+                        (window.height as f32 * scale).round()
+                    )
+                }
+            };
+            tracing::info!(
+                "fill {}: a window of {}x{}, to be made by {ran}",
+                patch.name(),
+                window.width,
+                window.height
+            );
             return Err(NoFill::Later);
         }
         // Sure to start, the card is asked: given back on a short, and
         // waited on as an export's [`Patience`] says ([`Ai::room`]). What
         // the window lent for it stays lent across the removals after it
         // until the worker ends the loan ([`Ai::end_window_loan`]).
-        let side = if self.held_to_card(patch, window, engine) {
-            self.room_for_remove(patch, window)?
+        let removal = self.held_to_card(patch, window, engine);
+        let side = if removal {
+            let side = self.room_for_remove(patch, window)?;
+            #[cfg(any(test, feature = "testing"))]
+            self.rooms_by_test.push(self.fill_room.map(|b| b.room));
+            side
         } else {
             greycard_ai::remove::MAX
         };
+        // Below the size its window asks, a removal is less than another
+        // card would make: so said wherever it is kept. A fill not held
+        // to the card runs at the largest.
+        let lesser = side
+            < greycard_ai::remove::run_size(window.width, window.height)
+                .unwrap_or(greycard_ai::remove::MAX);
+        self.stepped_down |= lesser;
         self.refused.remove(&patch.id);
         self.short_at_1024.remove(&patch.id);
         self.due_at_512.remove(&patch.id);
         self.fills_ran = true;
         #[cfg(any(test, feature = "testing"))]
         self.ran_at_by_test.push((patch.name(), side));
+        // A removal about to run, its remove loaded and fitted to the
+        // room here; never for LaMa's fill, nor one kept, which were
+        // served above. What it leaves is counted held only once it
+        // loaded: a load that failed holds nothing.
+        if removal {
+            self.load_remove(patch)?;
+            self.removes_ran = true;
+            self.fit_removal(&patch.name(), side);
+        }
         #[cfg(any(test, feature = "testing"))]
         if let Some(v) = self.fill_by_test {
             if v < 0.0 {
                 return Err(NoFill::Failed("the model would not load".into()));
             }
             let data = vec![v; region.width * region.height * 3];
-            let data = self.keep_fill(patch, region, image, window, engine, data);
+            let data = self.keep_fill(patch, region, image, window, (engine, lesser), data);
             return Ok((data, engine));
         }
         let store = self.store.clone().expect("a store, asked above");
@@ -865,24 +961,7 @@ impl Ai {
                     return Err(NoFill::Failed(e.to_string()));
                 }
             },
-            // Loaded again for a Fast fill when its files came after.
-            Engine::Remove
-                if self
-                    .remove
-                    .as_ref()
-                    .is_none_or(|r| patch.fast && !r.has_fast()) =>
-            {
-                // The card's memory, or the machine's on unified
-                // memory: the remove keeps more open on unified memory with more.
-                let machine = greycard_ai::remove::Machine::here();
-                match Remove::load_on(&store, &self.providers, Some(machine)) {
-                    Ok(r) => self.remove = Some(r),
-                    Err(e) => {
-                        tracing::debug!("remove model: {e}");
-                        return Err(NoFill::Failed(e.to_string()));
-                    }
-                }
-            }
+            // The remove was loaded and fitted above.
             _ => {}
         }
         let Window {
@@ -1117,7 +1196,7 @@ impl Ai {
                 r.widths[1]
             );
         }
-        let out = self.keep_fill(patch, region, image, window, engine, out);
+        let out = self.keep_fill(patch, region, image, window, (engine, lesser), out);
         Ok((out, engine))
     }
 }

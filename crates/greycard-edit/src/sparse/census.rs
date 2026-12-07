@@ -95,6 +95,9 @@ pub(crate) const LATER: &[(&str, u32, &str)] = &[
     ),
     ("enum Shape::Depth {..}", 12, "variant"),
     ("lift", 13, "null"),
+    ("geometry.stretch", 15, "0.0"),
+    ("geometry.shear", 16, "0.0"),
+    ("own_render", 17, "null"),
     // This fork's (`levels::FORK_LEVELS`).
     ("camera.amount", crate::levels::FORK_BASE + 1, "1.0"),
     ("lens.measured_ca", crate::levels::FORK_BASE + 2, "true"),
@@ -443,6 +446,7 @@ pub(crate) fn tree(edit: &Edit) -> Value {
         adjustments => list_of(adjustment_tree),
         retouch => retouch_tree,
         lift,
+        own_render,
         placed_under,
     } never { unturned })
 }
@@ -665,6 +669,8 @@ fn geometry_tree(g: &crate::Geometry) -> Value {
         angle,
         vertical,
         horizontal,
+        stretch,
+        shear,
         crop => opt_of(crop_tree),
         aspect => aspect_tree,
         portrait,
@@ -961,6 +967,9 @@ pub(crate) fn edits() -> Vec<(&'static str, Edit)> {
     e.look_lut.lut = LutChoice::Named("A look".into());
     e.highlight_fill = Some("hl-1".into());
     e.lift = Some(2.0);
+    e.own_render = Some(false);
+    e.geometry.stretch = 12.0;
+    e.geometry.shear = -3.0;
     e.camera = Camera {
         profile: ProfileChoice::Named("A profile".into()),
         look_table: true,
@@ -1517,6 +1526,10 @@ fn write_the_filled_defaults() {
 fn an_edit_without_a_lift_keeps_its_floor_and_writes_none() {
     for (name, mut e) in edits() {
         e.lift = None;
+        // And nothing a later level holds.
+        e.geometry.stretch = 0.0;
+        e.geometry.shear = 0.0;
+        e.own_render = None;
         assert!(crate::levels::write_floor([&e]) < 13, "{name}");
         let json = serde_json::to_value(&e).unwrap();
         assert!(json.get("lift").is_none(), "{name}");

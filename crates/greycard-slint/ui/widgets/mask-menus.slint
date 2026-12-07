@@ -3,43 +3,40 @@
 // Replaces the 3× copy-pasted 16-item People menus and duplicated shape
 // menus across MaskEmptyPicker and AdjustmentsList in `panel/mask.slint`.
 
+import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
+
 /// Programmatic popup menu listing all 16 People parts.
 export component PeopleMenuPopup inherits Rectangle {
     callback part-picked(string);
 
     public function open(at-x: length, at-y: length) {
-        cma.show({ x: at-x, y: at-y });
+        cma.open(at-x, at-y);
     }
 
     width: 0px;
     height: 0px;
-    cma := ContextMenuArea {
-        width: 0px;
-        height: 0px;
-        enabled: false;
-        Menu {
-            MenuItem { title: @tr("Whole person"); activated => { root.part-picked("Whole person"); } }
-            MenuSeparator { }
-            MenuItem { title: @tr("Face"); enabled: false; }
-            MenuItem { title: @tr("Face"); activated => { root.part-picked("Face"); } }
-            MenuItem { title: @tr("Facial skin"); activated => { root.part-picked("Facial skin"); } }
-            MenuItem { title: @tr("Eyebrows"); activated => { root.part-picked("Eyebrows"); } }
-            MenuItem { title: @tr("Eyes"); activated => { root.part-picked("Eyes"); } }
-            MenuItem { title: @tr("Iris"); activated => { root.part-picked("Iris"); } }
-            MenuItem { title: @tr("Lips"); activated => { root.part-picked("Lips"); } }
-            MenuItem { title: @tr("Teeth"); activated => { root.part-picked("Teeth"); } }
-            MenuSeparator { }
-            MenuItem { title: @tr("Body"); enabled: false; }
-            MenuItem { title: @tr("Skin"); activated => { root.part-picked("Skin"); } }
-            MenuItem { title: @tr("Hair"); activated => { root.part-picked("Hair"); } }
-            MenuItem { title: @tr("Hands"); activated => { root.part-picked("Hands"); } }
-            MenuSeparator { }
-            MenuItem { title: @tr("Clothing"); enabled: false; }
-            MenuItem { title: @tr("clothing" => "Top"); activated => { root.part-picked("Top"); } }
-            MenuItem { title: @tr("Bottoms"); activated => { root.part-picked("Bottoms"); } }
-            MenuItem { title: @tr("Shoes"); activated => { root.part-picked("Shoes"); } }
-            MenuItem { title: @tr("All clothing"); activated => { root.part-picked("All clothing"); } }
-        }
+    cma := PopMenu {
+            PopItem { text: @tr("Whole person"); activated => { root.part-picked("Whole person"); } }
+            PopLine { }
+            PopItem { text: @tr("Face"); enabled: false; }
+            PopItem { text: @tr("Face"); activated => { root.part-picked("Face"); } }
+            PopItem { text: @tr("Facial skin"); activated => { root.part-picked("Facial skin"); } }
+            PopItem { text: @tr("Eyebrows"); activated => { root.part-picked("Eyebrows"); } }
+            PopItem { text: @tr("Eyes"); activated => { root.part-picked("Eyes"); } }
+            PopItem { text: @tr("Iris"); activated => { root.part-picked("Iris"); } }
+            PopItem { text: @tr("Lips"); activated => { root.part-picked("Lips"); } }
+            PopItem { text: @tr("Teeth"); activated => { root.part-picked("Teeth"); } }
+            PopLine { }
+            PopItem { text: @tr("Body"); enabled: false; }
+            PopItem { text: @tr("Skin"); activated => { root.part-picked("Skin"); } }
+            PopItem { text: @tr("Hair"); activated => { root.part-picked("Hair"); } }
+            PopItem { text: @tr("Hands"); activated => { root.part-picked("Hands"); } }
+            PopLine { }
+            PopItem { text: @tr("Clothing"); enabled: false; }
+            PopItem { text: @tr("clothing" => "Top"); activated => { root.part-picked("Top"); } }
+            PopItem { text: @tr("Bottoms"); activated => { root.part-picked("Bottoms"); } }
+            PopItem { text: @tr("Shoes"); activated => { root.part-picked("Shoes"); } }
+            PopItem { text: @tr("All clothing"); activated => { root.part-picked("All clothing"); } }
     }
 }
 
@@ -53,53 +50,48 @@ export component ShapePickerMenu inherits Rectangle {
     callback landscape-picked();
 
     public function open(at-x: length, at-y: length) {
-        cma.show({ x: at-x, y: at-y });
+        cma.open(at-x, at-y);
     }
 
     width: 0px;
     height: 0px;
-    cma := ContextMenuArea {
-        width: 0px;
-        height: 0px;
-        enabled: false;
-        Menu {
-            MenuItem { title: @tr("Subject"); activated => { root.shape-picked("Subject"); } }
-            MenuItem { title: @tr("Sky"); activated => { root.shape-picked("Sky"); } }
-            MenuItem { title: @tr("Background"); activated => { root.shape-picked("Background"); } }
-            MenuItem { title: @tr("Landscape"); activated => { root.landscape-picked(); } }
-            MenuItem { title: @tr("Object"); activated => { root.shape-picked("Object"); } }
-            if root.depth-offered: MenuItem { title: @tr("Depth"); activated => { root.shape-picked("Depth"); } }
-            Menu {
-                title: @tr("People");
-                MenuItem { title: @tr("Whole person"); activated => { root.part-picked("Whole person"); } }
-                MenuSeparator { }
-                MenuItem { title: @tr("Face"); enabled: false; }
-                MenuItem { title: @tr("Face"); activated => { root.part-picked("Face"); } }
-                MenuItem { title: @tr("Facial skin"); activated => { root.part-picked("Facial skin"); } }
-                MenuItem { title: @tr("Eyebrows"); activated => { root.part-picked("Eyebrows"); } }
-                MenuItem { title: @tr("Eyes"); activated => { root.part-picked("Eyes"); } }
-                MenuItem { title: @tr("Iris"); activated => { root.part-picked("Iris"); } }
-                MenuItem { title: @tr("Lips"); activated => { root.part-picked("Lips"); } }
-                MenuItem { title: @tr("Teeth"); activated => { root.part-picked("Teeth"); } }
-                MenuSeparator { }
-                MenuItem { title: @tr("Body"); enabled: false; }
-                MenuItem { title: @tr("Skin"); activated => { root.part-picked("Skin"); } }
-                MenuItem { title: @tr("Hair"); activated => { root.part-picked("Hair"); } }
-                MenuItem { title: @tr("Hands"); activated => { root.part-picked("Hands"); } }
-                MenuSeparator { }
-                MenuItem { title: @tr("Clothing"); enabled: false; }
-                MenuItem { title: @tr("clothing" => "Top"); activated => { root.part-picked("Top"); } }
-                MenuItem { title: @tr("Bottoms"); activated => { root.part-picked("Bottoms"); } }
-                MenuItem { title: @tr("Shoes"); activated => { root.part-picked("Shoes"); } }
-                MenuItem { title: @tr("All clothing"); activated => { root.part-picked("All clothing"); } }
+    cma := PopMenu {
+            PopItem { text: @tr("Subject"); activated => { root.shape-picked("Subject"); } }
+            PopItem { text: @tr("Sky"); activated => { root.shape-picked("Sky"); } }
+            PopItem { text: @tr("Background"); activated => { root.shape-picked("Background"); } }
+            PopItem { text: @tr("Landscape"); activated => { root.landscape-picked(); } }
+            PopItem { text: @tr("Object"); activated => { root.shape-picked("Object"); } }
+            if root.depth-offered: PopItem { text: @tr("Depth"); activated => { root.shape-picked("Depth"); } }
+            PopSub {
+                text: @tr("People");
+                PopItem { text: @tr("Whole person"); activated => { root.part-picked("Whole person"); } }
+                PopLine { }
+                PopItem { text: @tr("Face"); enabled: false; }
+                PopItem { text: @tr("Face"); activated => { root.part-picked("Face"); } }
+                PopItem { text: @tr("Facial skin"); activated => { root.part-picked("Facial skin"); } }
+                PopItem { text: @tr("Eyebrows"); activated => { root.part-picked("Eyebrows"); } }
+                PopItem { text: @tr("Eyes"); activated => { root.part-picked("Eyes"); } }
+                PopItem { text: @tr("Iris"); activated => { root.part-picked("Iris"); } }
+                PopItem { text: @tr("Lips"); activated => { root.part-picked("Lips"); } }
+                PopItem { text: @tr("Teeth"); activated => { root.part-picked("Teeth"); } }
+                PopLine { }
+                PopItem { text: @tr("Body"); enabled: false; }
+                PopItem { text: @tr("Skin"); activated => { root.part-picked("Skin"); } }
+                PopItem { text: @tr("Hair"); activated => { root.part-picked("Hair"); } }
+                PopItem { text: @tr("Hands"); activated => { root.part-picked("Hands"); } }
+                PopLine { }
+                PopItem { text: @tr("Clothing"); enabled: false; }
+                PopItem { text: @tr("clothing" => "Top"); activated => { root.part-picked("Top"); } }
+                PopItem { text: @tr("Bottoms"); activated => { root.part-picked("Bottoms"); } }
+                PopItem { text: @tr("Shoes"); activated => { root.part-picked("Shoes"); } }
+                PopItem { text: @tr("All clothing"); activated => { root.part-picked("All clothing"); } }
             }
-            MenuSeparator { }
-            MenuItem { title: @tr("Brush"); activated => { root.shape-picked("Brush"); } }
-            MenuItem { title: @tr("Linear"); activated => { root.shape-picked("Linear"); } }
-            MenuItem { title: @tr("Radial"); activated => { root.shape-picked("Radial"); } }
-            MenuSeparator { }
-            MenuItem { title: @tr("Luminance"); activated => { root.shape-picked("Luminance"); } }
-            MenuItem { title: @tr("Color"); activated => { root.shape-picked("Color"); } }
-        }
+            PopLine { }
+            PopItem { text: @tr("Brush"); activated => { root.shape-picked("Brush"); } }
+            PopItem { text: @tr("Linear"); activated => { root.shape-picked("Linear"); } }
+            PopItem { text: @tr("Radial"); activated => { root.shape-picked("Radial"); } }
+            PopLine { }
+            PopItem { text: @tr("Luminance"); activated => { root.shape-picked("Luminance"); } }
+            PopItem { text: @tr("Color"); activated => { root.shape-picked("Color"); } }
     }
 }

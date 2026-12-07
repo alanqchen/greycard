@@ -642,6 +642,7 @@ impl CloneLight for Prepared {
             orientation: self.orientation,
             monochrome: self.monochrome,
             clip_codes: None,
+            gain_table: self.gain_table.clone(),
         }
     }
 }

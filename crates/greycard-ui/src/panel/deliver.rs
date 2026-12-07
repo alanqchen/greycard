@@ -140,6 +140,33 @@ pub(crate) fn highlight_fill_takes(frame: Option<&greycard_core::raw::RawFrame>)
     why.is_none()
 }
 
+/// What the status line says while the fill model makes `name`, the
+/// `made`th of `of`, from the click on Generate until the fill is made
+/// or refused; `lesser` where LaMa makes a removal too large for the
+/// remove ([`Outcome::Filling`]).
+pub(crate) fn filling_words(name: &str, made: usize, of: usize, lesser: bool) -> String {
+    if lesser {
+        // Status line: a Best or Fast fill whose window is past the
+        // remove's largest, made by Patch's model instead.
+        tr!(
+            "developing... {name} is too large for remove, using Patch instead",
+            name = name
+        )
+    } else if of > 1 {
+        tr!(
+            "developing... the fill model is at work on {name}, {at} of {of}",
+            name = name,
+            at = made + 1,
+            of = of
+        )
+    } else {
+        tr!(
+            "developing... the fill model is at work on {name}",
+            name = name
+        )
+    }
+}
+
 /// The status line's words while the highlight fill is to come.
 pub(crate) fn fill_pending_words() -> String {
     // Status line: the highlight fill's picture to come
@@ -537,7 +564,6 @@ pub(crate) fn take_thumbnails(
 /// tier's X-Trans network, as a Bayer raw takes its own.
 pub(crate) fn learned_unavailable(off_card: bool) -> String {
     if off_card {
-        // WORDING PENDING the user's approval.
         tr!("learned: not on this graphics card")
     } else {
         String::new()
@@ -571,7 +597,6 @@ pub(crate) fn show_learned_unavailable(app: &App) {
 pub(crate) fn learned_missed(learned: &LearnedReport) -> String {
     match learned {
         LearnedReport::Missing(_) | LearnedReport::Failed(_) => {
-            // WORDING PENDING the user's approval.
             tr!("learned: failed to run")
         }
         LearnedReport::Unavailable(why) if *why != greycard_engine::stages::OFF_CARD => {
@@ -904,7 +929,9 @@ fn take(app: &App, outcome: Outcome) {
             st.develop.stood_view = crate::panel::cull::stood_view(&st, generation);
             // The picture held from the last file gives way, fitted,
             // unless this frame was zoomed into since.
-            if st.develop.held.take().is_some() && st.develop.stood_view.is_none() {
+            let held = st.develop.held.is_some();
+            crate::panel::mask::held_let_go(&mut st);
+            if held && st.develop.stood_view.is_none() {
                 st.develop.zoom = 0.0;
             }
             // A new source, or a fit view, is centered on the next
@@ -1075,7 +1102,7 @@ fn take(app: &App, outcome: Outcome) {
                 if fills.short.iter().any(|(n, ..)| n == name) {
                     continue;
                 }
-                // WORDING PENDING the user's approval. Why is the log's.
+                // Why is the log's.
                 without.push(tr!(
                     "{name} skipped (AI Fill failed: {why})",
                     name = name,
@@ -1086,7 +1113,9 @@ fn take(app: &App, outcome: Outcome) {
             // Short of what greycard itself holds, said so, not as a
             // card too small or another program's.
             let card_short = fills.short.first().map(|(name, need, free)| {
-                if fills.short_ours.contains(name) {
+                if fills.too_large.contains(name) {
+                    crate::panel::retouch::card_too_large()
+                } else if fills.short_ours.contains(name) {
                     crate::panel::retouch::card_short_ours(*need, *free)
                 } else {
                     crate::panel::retouch::card_short(*need, *free)
@@ -1136,6 +1165,17 @@ fn take(app: &App, outcome: Outcome) {
                 // waits for the editor, and the words come back with it.
                 let left = app.get_grid_open() || st.culling.lightbox.is_some();
                 let filling = (st.develop.highlight_pending && !left).then(fill_pending_words);
+                // The Fills the worker makes after this picture, said
+                // from its landing on: the round's walk comes to the
+                // first of them before the model says it is at work
+                // (issue 310), and the line is not to stand empty
+                // while the bar waits.
+                let fills_next = fills
+                    .pending
+                    .first()
+                    .filter(|_| !left && !original)
+                    .and_then(|id| st.develop.edit.retouch.patches.iter().find(|p| p.id == *id))
+                    .map(|p| filling_words(&p.name(), 0, fills.pending.len(), false));
                 // A frame whose masks wait on a shape nothing has
                 // measured yet is read-only, and says so first (§724).
                 let read_only = st
@@ -1149,6 +1189,7 @@ fn take(app: &App, outcome: Outcome) {
                     .chain(said)
                     .chain(start)
                     .chain(without)
+                    .chain(fills_next)
                     .chain(filling)
                     .collect();
                 let status = status.join("; ");
@@ -1249,26 +1290,14 @@ fn take(app: &App, outcome: Outcome) {
             name,
             made,
             of,
+            lesser,
         } => {
             // The outline on the viewport says where; this says why
             // the picture has not moved yet, and how much of the wait
             // is left when more than one fill is ahead.
             if generation == state.borrow().develop.generation {
                 app.set_fill_fraction(0.0);
-                let status = if of > 1 {
-                    tr!(
-                        "developing... the fill model is at work on {name}, {at} of {of}",
-                        name = name,
-                        at = made + 1,
-                        of = of
-                    )
-                } else {
-                    tr!(
-                        "developing... the fill model is at work on {name}",
-                        name = name
-                    )
-                };
-                app.set_status(status.into());
+                app.set_status(filling_words(&name, made, of, lesser).into());
             }
         }
         // The bar under way with the fill: how many of its steps are
@@ -1313,7 +1342,9 @@ fn take(app: &App, outcome: Outcome) {
                 // look, and a camera picture standing in for a develop
                 // that failed comes down with it.
                 let stood_in = develop_landed(&mut st, app, generation);
-                if st.develop.held.take().is_some() || stood_in {
+                let held = st.develop.held.is_some();
+                crate::panel::mask::held_let_go(&mut st);
+                if held || stood_in {
                     app.window().request_redraw();
                 }
                 // A snapshot, a screenshot or an export waits for a
@@ -1350,6 +1381,20 @@ fn take(app: &App, outcome: Outcome) {
                     shape.name(),
                     file.as_deref().map(file_name).unwrap_or_default()
                 );
+                return;
+            }
+            // Made for a shape the open frame's edit does not hold
+            // (changed since, or another frame's): nothing to draw it
+            // for, and no find to say.
+            if !crate::panel::mask::holds(&st, key, &shape) {
+                tracing::debug!(
+                    "mask: a {} raster at {key:?} is of no shape the open edit holds; let go",
+                    shape.name()
+                );
+                if st.develop.asked.get(&key) == Some(&shape) {
+                    st.develop.asked.remove(&key);
+                    st.develop.quiet.remove(&key);
+                }
                 return;
             }
             // Not asked for (made again by the worker for a fill over
@@ -1942,6 +1987,7 @@ fn take(app: &App, outcome: Outcome) {
                     seconds,
                     note,
                     left_out,
+                    proof,
                 } => {
                     tracing::info!("exported {at}: {} in {seconds:.2} s", path.display());
                     if let Some(note) = &note {
@@ -1966,6 +2012,7 @@ fn take(app: &App, outcome: Outcome) {
                         version.as_deref(),
                         &path,
                         set.preset.clone(),
+                        proof,
                     );
                 }
                 queue::Done::Skipped { path } => {
@@ -2280,11 +2327,12 @@ fn time_shift_of(st: &State, source: &Path) -> i64 {
     }
 }
 
-/// The title, caption, and location of the file at `source`, as an
-/// export carries them (`export::said_of`): the meta the window holds
-/// for a file it lists and has read, and otherwise the sidecar beside
-/// it, since a row standing in for an unread sidecar carries no title,
-/// caption, or location. Taken as the set starts, as the shift is.
+/// The title, caption, location, stars, and label of the file at
+/// `source`, as an export carries them (`export::said_of`): the meta
+/// the window holds for a file it lists and has read, and otherwise the
+/// sidecar beside it, since a row standing in for an unread sidecar
+/// carries no title, caption, or location. Taken as the set starts, as
+/// the shift is.
 fn said_of(st: &State, source: &Path) -> greycard_render::export::Rights {
     let read = |f: usize| st.from_row.get(f).is_none_or(|r| r.read);
     match st.file_by_path(source) {
@@ -2437,7 +2485,7 @@ fn shot_of(st: &State, file: Option<usize>, source: &Path) -> export_name::Shot 
 /// What the Name `pattern` needs of each of `sources`, in order: its
 /// shot when the pattern [`export_name::wants_shot`], and its capture
 /// time's shift when it [`export_name::wants_date`]. Nothing is looked
-/// up for a pattern without `{date}` or `{camera}`.
+/// up for a pattern without a date token or `{camera}`.
 fn name_frames(st: &State, sources: &[&Path], pattern: &str) -> Vec<export_name::Frame> {
     let (shots, date) = (
         export_name::wants_shot(pattern),
@@ -2480,6 +2528,36 @@ pub(crate) fn set_stems(st: &State, frames: &SetFrames, pattern: &str) -> Vec<St
     stems
 }
 
+/// The sidecar of the file at `source` as an export reads it: the one
+/// the window holds for a file it lists and has read, and otherwise the
+/// one beside it, since a row standing in for an unread sidecar
+/// carries no records.
+fn with_frame_sidecar<R>(
+    st: &State,
+    source: &Path,
+    f: impl FnOnce(&greycard_edit::Sidecar) -> R,
+) -> Option<R> {
+    let read = |idx: usize| st.from_row.get(idx).is_none_or(|r| r.read);
+    match st.file_by_path(source) {
+        Some(idx) if read(idx) => Some(f(&st.sidecars[idx])),
+        _ => greycard_edit::Sidecar::load_as_file(source)
+            .ok()
+            .flatten()
+            .map(|s| f(&s)),
+    }
+}
+
+/// [`queue::ours`] of the frame of `source` and `version` for `out`.
+fn frame_ours(
+    st: &State,
+    source: &Path,
+    version: Option<&queue::Version>,
+    out: &Path,
+) -> Option<queue::Ours> {
+    let version = version.map(|v| v.id.as_str());
+    with_frame_sidecar(st, source, |s| queue::ours(s, version, out)).flatten()
+}
+
 /// Send `frames` to the worker as a set, into `folder`, or with none
 /// into `sub` under each file's folder or beside each file, each under
 /// its stem of `stems` ([`set_stems`]), and hold the set to cancel it.
@@ -2489,6 +2567,18 @@ pub(crate) fn start_set(
     app: &App,
     set: Pending,
     on_exists: export::OnExists,
+) -> Option<Arc<queue::Set>> {
+    start_set_beside(st, app, set, on_exists, Vec::new())
+}
+
+/// [`start_set`], the files `beside` names written beside what is
+/// there ([`queue::Set::beside`]).
+fn start_set_beside(
+    st: &mut State,
+    app: &App,
+    set: Pending,
+    on_exists: export::OnExists,
+    beside: Vec<PathBuf>,
 ) -> Option<Arc<queue::Set>> {
     let Pending {
         frames,
@@ -2527,24 +2617,31 @@ pub(crate) fn start_set(
         .into_iter()
         .zip(outs)
         .map(
-            |((source, edit, turn, seed_blend, version), (out, moved_from))| queue::Frame {
-                time_shift: time_shift_of(st, &source),
-                said: Box::new(said_of(st, &source)),
-                position: position_of(st, &source),
-                source,
-                edit,
-                version,
-                turn,
-                seed_blend,
-                out,
-                moved_from,
+            |((source, edit, turn, seed_blend, version), (out, moved_from))| {
+                let ours = (on_exists == export::OnExists::OverwriteIfChanged)
+                    .then(|| frame_ours(st, &source, version.as_ref(), &out))
+                    .flatten();
+                queue::Frame {
+                    time_shift: time_shift_of(st, &source),
+                    said: Box::new(said_of(st, &source)),
+                    position: position_of(st, &source),
+                    source,
+                    edit,
+                    version,
+                    turn,
+                    seed_blend,
+                    ours,
+                    out,
+                    moved_from,
+                }
             },
         )
         .collect();
     let set = Arc::new(
         queue::Set::new(frames.len(), folder, settings, on_exists)
             .with_preset(preset)
-            .with_sub(sub),
+            .with_sub(sub)
+            .with_beside(beside),
     );
     send_set(st, app, set.clone(), frames);
     Some(set)
@@ -2627,8 +2724,12 @@ pub(crate) struct Pending {
 /// there, whatever its policy: then the sheet names every one of them
 /// and the set waits for its answer (overwrite, skip, unique names or
 /// cancel), none handed back meanwhile (`State::export_pending` holds
-/// it). Only an export the editor names the files of comes here; a file
-/// the desktop's chooser named was confirmed in the chooser. The set's
+/// it). Under Overwrite if changed a file is not named when the
+/// frame's records say it wrote it ([`queue::ours`]): such a file is
+/// hashed on the worker before it is passed over or written over, and
+/// one that hashes otherwise is written beside ([`queue::resolve`]).
+/// Only an export the editor names the files of comes here; a file the
+/// desktop's chooser named was confirmed in the chooser. The set's
 /// stems are named once, so the question and the set take the same
 /// names.
 pub(crate) fn start_or_ask(
@@ -2640,18 +2741,26 @@ pub(crate) fn start_or_ask(
     {
         // The names as Overwrite takes them: the plain ones, which are
         // the ones that can be there.
-        let there: Vec<PathBuf> = queue::named_as(
+        let outs = queue::named_as(
             &set_sources(&set.frames),
             &set.stems,
             set.folder.as_deref(),
             set.sub.as_deref(),
             set.settings.format,
             export::OnExists::Overwrite,
-        )
-        .into_iter()
-        .map(|(path, _)| path)
-        .filter(|p| p.exists())
-        .collect();
+        );
+        let there: Vec<PathBuf> = set
+            .frames
+            .iter()
+            .zip(outs)
+            .filter_map(|((source, _, _, _, version), (path, _))| {
+                let ours = || {
+                    on_exists == export::OnExists::OverwriteIfChanged
+                        && frame_ours(st, source, version.as_ref(), &path).is_some()
+                };
+                (path.exists() && !ours()).then_some(path)
+            })
+            .collect();
         if !there.is_empty() {
             let title = match there.as_slice() {
                 [one] => tr!("{name} is there already", name = file_name(one)),
@@ -2678,25 +2787,36 @@ pub(crate) fn start_or_ask(
             // One question at a time: another Export waits for this.
             st.work.export_choosing = true;
             st.work.export_pending = Some(set);
+            st.work.export_pending_policy = on_exists;
+            st.work.export_pending_there = there;
             return None;
         }
     }
     start_set(st, app, set, on_exists)
 }
 
-/// The sheet's answer: 0 cancel, 1 unique names (the set under
-/// Increment), 2 overwrite, 3 skip the files that are there. The export
-/// queue's run, when the set was its, takes the set or ends
+/// The sheet's answer: 0 cancel, 1 unique names, 2 overwrite, 3 skip
+/// the files that are there. Unique names puts the set under Increment,
+/// but under Overwrite if changed only the files the sheet named go
+/// beside: the rest are the frames' own and keep the policy, so one
+/// stranger among a set does not double the set. Overwrite keeps
+/// Overwrite if changed when that was the policy. The export queue's
+/// run, when the set was its, takes the set or ends
 /// (`export_queue::asked`).
 fn overwrite_answered(st: &mut State, app: &App, answer: i32) {
     app.global::<crate::OverwriteState>().set_open(false);
+    let there = std::mem::take(&mut st.work.export_pending_there);
     let Some(p) = st.work.export_pending.take() else {
         return;
     };
-    let on_exists = match answer {
-        1 => export::OnExists::Increment,
-        2 => export::OnExists::Overwrite,
-        3 => export::OnExists::Skip,
+    let policy = st.work.export_pending_policy;
+    let if_changed = policy == export::OnExists::OverwriteIfChanged;
+    let (on_exists, beside) = match answer {
+        1 if if_changed => (policy, there),
+        1 => (export::OnExists::Increment, Vec::new()),
+        2 if if_changed => (policy, Vec::new()),
+        2 => (export::OnExists::Overwrite, Vec::new()),
+        3 => (export::OnExists::Skip, Vec::new()),
         _ => {
             st.work.export_choosing = false;
             app.set_status(tr!("export canceled").into());
@@ -2704,7 +2824,7 @@ fn overwrite_answered(st: &mut State, app: &App, answer: i32) {
             return;
         }
     };
-    let set = start_set(st, app, p, on_exists);
+    let set = start_set_beside(st, app, p, on_exists, beside);
     crate::panel::export_queue::asked(st, app, set);
 }
 

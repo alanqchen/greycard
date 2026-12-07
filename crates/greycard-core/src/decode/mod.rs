@@ -11,6 +11,7 @@ use std::path::Path;
 use crate::error::Result;
 use crate::raw::{Orientation, RawFrame};
 
+mod buffers;
 mod focus;
 mod pef;
 mod rating;
@@ -18,7 +19,21 @@ pub mod rawler_backend;
 mod sparse;
 pub mod style;
 
+pub(crate) use buffers::Filled;
+pub use buffers::{
+    aside, expire as expire_pooled, foreground, reads_aside, release_pooled, reserve,
+    set_physical_memory,
+};
+#[cfg(feature = "testing")]
+pub use buffers::{hold_all_but, hold_budget, idle_pooled, pool_idle_buffer, take_in_line};
 pub use rating::CameraRating;
+
+/// One line for the log on the buffers a file's length the readers
+/// hold ([`buffers`]): out, pooled, the peak, those the decoder kept,
+/// and the waits at the gate since the last line.
+pub fn file_buffers_said() -> String {
+    buffers::said()
+}
 pub use rawler_backend::{
     CameraWhite, IndexRead, MosaicRead, Probe, RawMetadata, RawlerDecoder, inside_decoder,
 };
@@ -140,7 +155,7 @@ pub fn beating_reads<R>(beat: std::sync::Arc<dyn Fn()>, f: impl FnOnce() -> R) -
 }
 
 /// The beat [`beating_reads`] set on this thread, if any.
-fn read_beat() -> Option<std::sync::Arc<dyn Fn()>> {
+pub(crate) fn read_beat() -> Option<std::sync::Arc<dyn Fn()>> {
     READ_BEAT.with(|b| b.borrow().clone())
 }
 
@@ -155,6 +170,14 @@ pub(crate) fn read_rest(r: &mut dyn std::io::Read, buf: &mut Vec<u8>) -> std::io
 }
 
 /// The whole file at `path`, as [`read_rest`] reads.
+/// [`read_file`] once the gate lets a file of its size in
+/// ([`buffers`]), and its place there, to be kept while the bytes are.
+pub(crate) fn read_file_counted(path: &Path) -> std::io::Result<(Vec<u8>, buffers::Permit)> {
+    let size = std::fs::metadata(path)?.len();
+    let permit = buffers::global().permit(size);
+    Ok((read_file(path)?, permit))
+}
+
 pub(crate) fn read_file(path: &Path) -> std::io::Result<Vec<u8>> {
     #[cfg(any(test, feature = "testing"))]
     if let Some(step) = paced(path) {
@@ -328,6 +351,24 @@ pub fn camera_rating_bytes(bytes: &[u8]) -> CameraRating {
 /// tell a merge from a camera's frame before it reads further.
 pub fn merge_tag_path(path: impl AsRef<Path>) -> Result<Option<crate::merge::Tag>> {
     style::merge_tag_stream(std::io::BufReader::new(std::fs::File::open(path.as_ref())?))
+}
+
+/// Whether the file at `path` carries its own render
+/// (`RawFrame::own_render`), read from its IFDs with no decode: a
+/// phone's DNG. False for any other file, which is not opened, and for
+/// one that will not read (said in the log).
+pub fn own_render_path(path: impl AsRef<Path>) -> bool {
+    let path = path.as_ref();
+    if !may_be_dng(path) {
+        return false;
+    }
+    let read = || -> Result<bool> {
+        style::own_render_stream(std::io::BufReader::new(std::fs::File::open(path)?))
+    };
+    read().unwrap_or_else(|e| {
+        log::debug!("{}: its own render not read: {e}", path.display());
+        false
+    })
 }
 
 /// The camera's frame of a raw: the rectangle of the sensor, in

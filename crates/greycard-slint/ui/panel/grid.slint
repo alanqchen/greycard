@@ -2,9 +2,10 @@
 // with the filter, and the cells riding on one scrolled offset, under
 // a row of tiles for the folders in the folder open.
 
+import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme, MenuFit } from "../theme.slint";
 import { Thumb, ThumbCell, FilterChip, FacetRow, FolderTile, SortMenu, GridHead, GridPlace, CollectionChoice } from "../structs.slint";
-import { ButtonKeys, CellFit, CellFlag, CellStars, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, KindPill, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
+import { ButtonKeys, CellFit, CellFlag, CellStars, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, KindPill, MarkFit, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
 import { FilterBar, FilterRoom, FilterTab, SortButton } from "filter.slint";
 import { FilterPresets } from "../widgets/filter-presets.slint";
 import { FilterState } from "../stores/filters.slint";
@@ -255,19 +256,28 @@ export component GridSheet inherits Rectangle {
         running: root.queue-busy;
         triggered => { root.busy-phase = mod(root.busy-phase + 0.015, 1); }
     }
-    /// The export queue's view: no rejects folder to delete.
+    /// The export queue's view: the header is the queue's bar, not the
+    /// filter's, and there is no rejects folder to delete.
     in property <bool> queue-view;
-    /// How many photos wait in the export queue, for the bar's Export
-    /// queue filter toggle, and toggling that view on or off.
-    in property <int> queue-count;
-    callback queue-toggled();
-    /// The queue's view runs the queue from its own header, as the
-    /// export sheet's foot does: the count line, and the button, off
-    /// while any export or the queue itself is running.
+    /// The queue's bar: Back out of the view; what is queued, or how
+    /// far a run has got and its share done (-1 for none); Clear,
+    /// asked first and not while a run is going; and Export now, or
+    /// Stop while a run is going, which ends the whole run and leaves
+    /// what it had not written queued.
+    callback queue-back();
+    in property <int> queue-sets;
     in property <string> queue-line;
-    in property <bool> queue-running;
+    in property <string> queue-run-line;
+    in property <float> queue-progress: -1;
+    /// A run is going: its files looked for, or a set being written.
+    in property <bool> queue-run-on;
+    in property <bool> queue-stopping;
     in property <bool> queue-can-run;
     callback queue-run();
+    callback queue-stop();
+    callback queue-clear();
+    property <bool> queue-confirm: false;
+    changed queue-view => { self.queue-confirm = false; }
     /// Where a frame sits under the headings, and the first frame of
     /// the row at a height, asked of the arithmetic the Rust side
     /// tests: the rows are as tall as the tallest picture in them, so
@@ -287,7 +297,7 @@ export component GridSheet inherits Rectangle {
     function open-tile-menu(i: int, x: length, y: length) {
         root.focus-keys();
         root.menu-tile = i;
-        tile-menu.show({ x: x - tile-menu.absolute-position.x, y: y - tile-menu.absolute-position.y });
+        tile-menu.open(x - tile-menu.absolute-position.x, y - tile-menu.absolute-position.y);
     }
     callback grid-wheel(length, bool);
     callback grid-relay();
@@ -411,10 +421,20 @@ export component GridSheet inherits Rectangle {
             // re-flow is a folder's worth of thumbnails asked for again.
             height: root.lightbox ? 0px
                 : Theme.control-height + 2 * Theme.space-2 + 1px
-                    + (root.filter-bar ? FilterRoom.sections(root.filter-text-open, root.filter-attribute-open, root.filter-metadata-open) : 0px);
+                    + (root.filter-bar && !root.queue-view ? FilterRoom.sections(root.filter-text-open, root.filter-attribute-open, root.filter-metadata-open) : 0px);
             clip: true;
             background: Theme.surface;
             Rectangle { y: parent.height - 1px; height: 1px; width: 100%; background: Theme.border; }
+            // The queue's run, its share done across its sets, along the
+            // bar's foot.
+            if root.queue-view && root.queue-progress >= 0: Rectangle {
+                x: 0;
+                y: parent.height - 2px;
+                height: 2px;
+                width: parent.width * root.queue-progress;
+                background: Theme.accent;
+                animate width { duration: Theme.quick; }
+            }
             header := VerticalLayout {
                 padding: Theme.space-2;
                 padding-left: Theme.space-4;
@@ -423,10 +443,36 @@ export component GridSheet inherits Rectangle {
                 HorizontalLayout {
                     spacing: Theme.space-2;
                     height: Theme.control-height;
-                    // One quiet header row: a segmented filter pill tray and the
-                    // export queue toggle on the left; filter actions, sort,
-                    // tile size and view buttons on the right.
-                    if root.filter-bar: Rectangle {
+                    // One quiet header row: a segmented filter pill tray on
+                    // the left; filter actions, sort, tile size and view
+                    // buttons on the right. The export queue's view has
+                    // its own bar in place of the filter's.
+                    if root.queue-view: queue-back := PanelButton {
+                        // The export queue's bar: out of the queue's view
+                        text: @tr("Back");
+                        icon: @image-url("../icons/chevron-left.svg");
+                        quiet: true;
+                        clicked => { root.focus-keys(); root.queue-back(); }
+                    }
+                    if root.queue-view: HorizontalLayout {
+                        spacing: Theme.space-2;
+                        padding-left: Theme.space-1;
+                        Text {
+                            // The export queue's bar: its title
+                            text: @tr("Export queue");
+                            color: Theme.text;
+                            font-size: Theme.font-sm;
+                            font-weight: Theme.weight-medium;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            text: root.queue-run-line != "" ? root.queue-run-line : root.queue-line;
+                            color: Theme.text-secondary;
+                            font-size: Theme.font-xs;
+                            vertical-alignment: center;
+                        }
+                    }
+                    if root.filter-bar && !root.queue-view: Rectangle {
                         y: (parent.height - self.height) / 2;
                         height: Theme.control-height - 2px;
                         border-radius: Theme.radius-md;
@@ -453,71 +499,6 @@ export component GridSheet inherits Rectangle {
                                 open: root.filter-metadata-open;
                                 in-force: FilterState.metadata-in-force;
                                 clicked => { root.filter-metadata-open = !root.filter-metadata-open; root.filter-tabs-changed(); root.focus-keys(); }
-                            }
-                        }
-                    }
-                    // The export queue toggle: one unified way to filter
-                    // Library to the queued photos and unfilter back out.
-                    queue-filter := Rectangle {
-                        y: (parent.height - self.height) / 2;
-                        height: Theme.control-height - 4px;
-                        min-width: queue-filter-row.preferred-width;
-                        horizontal-stretch: 0;
-                        border-radius: Theme.radius-sm;
-                        background: root.queue-view ? Theme.selection : queue-filter-ta.has-hover ? Theme.hover : transparent;
-                        opacity: !root.queue-view && root.queue-count == 0 ? 0.55 : 1;
-                        animate background { duration: Theme.quick; }
-                        accessible-role: button;
-                        accessible-label: @tr("Export queue");
-                        accessible-checkable: true;
-                        accessible-checked: root.queue-view;
-                        accessible-value: root.queue-count;
-                        accessible-action-default => { root.focus-keys(); root.queue-toggled(); }
-                        queue-filter-ta := TouchArea {
-                            mouse-cursor: MouseCursor.pointer;
-                            clicked => { root.focus-keys(); root.queue-toggled(); }
-                        }
-                        queue-filter-row := HorizontalLayout {
-                            padding-left: Theme.space-2;
-                            padding-right: Theme.space-2;
-                            spacing: 4px;
-                            alignment: center;
-                            Image {
-                                source: @image-url("../icons/image-down.svg");
-                                colorize: root.queue-view ? Theme.accent : (queue-filter-ta.has-hover ? Theme.text : Theme.text-muted);
-                                width: 12px;
-                                height: 12px;
-                                y: (parent.height - self.height) / 2;
-                            }
-                            Text {
-                                accessible-role: none;
-                                text: @tr("Export queue");
-                                color: root.queue-view || queue-filter-ta.has-hover ? Theme.text : Theme.text-secondary;
-                                font-size: Theme.font-xs;
-                                font-weight: root.queue-view ? Theme.weight-medium : Theme.weight-regular;
-                                vertical-alignment: center;
-                            }
-                            if root.queue-count > 0: Rectangle {
-                                y: (parent.height - self.height) / 2;
-                                height: 15px;
-                                min-width: max(15px, queue-count-text.preferred-width + 8px);
-                                border-radius: 7.5px;
-                                background: root.queue-view ? Theme.accent-muted : Theme.raised;
-                                queue-count-text := Text {
-                                    accessible-role: none;
-                                    text: root.queue-count;
-                                    color: root.queue-view ? Theme.accent : Theme.text-secondary;
-                                    font-size: Theme.font-xs;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                }
-                            }
-                            if root.queue-view: Image {
-                                source: @image-url("../icons/x.svg");
-                                colorize: queue-filter-ta.has-hover ? Theme.text : Theme.text-secondary;
-                                width: 10px;
-                                height: 10px;
-                                y: (parent.height - self.height) / 2;
                             }
                         }
                     }
@@ -564,21 +545,60 @@ export component GridSheet inherits Rectangle {
                             }
                         }
                     }
+                    // The queue's Clear, asked in the bar itself, and its
+                    // run: Export now, or Stop while one is going.
+                    if root.queue-view && root.queue-confirm: Text {
+                        text: @tr("Clear {n} queued export?" | "Clear {n} queued exports?" % root.queue-sets);
+                        color: Theme.text-secondary;
+                        font-size: Theme.font-xs;
+                        vertical-alignment: center;
+                    }
+                    if root.queue-view && root.queue-confirm: PanelButton {
+                        text: @tr("Cancel");
+                        clicked => { root.queue-confirm = false; root.focus-keys(); }
+                    }
+                    if root.queue-view && root.queue-confirm: queue-clear-yes := PanelButton {
+                        // The export queue's bar: Clear, asked
+                        text: @tr("Clear");
+                        primary: true;
+                        clicked => { root.queue-confirm = false; root.focus-keys(); root.queue-clear(); }
+                    }
+                    if root.queue-view && !root.queue-confirm: queue-clear := PanelButton {
+                        // The export queue's bar: empty it, after asking
+                        text: @tr("Clear");
+                        enabled: root.queue-sets > 0 && !root.queue-run-on;
+                        clicked => { root.queue-confirm = true; }
+                    }
+                    if root.queue-view && !root.queue-confirm && !root.queue-run-on: queue-run := PanelButton {
+                        // The export queue's bar: export every set in it, in order
+                        text: @tr("Export now");
+                        icon: @image-url("../icons/image-down.svg");
+                        primary: true;
+                        enabled: root.queue-can-run;
+                        clicked => { root.focus-keys(); root.queue-run(); }
+                    }
+                    if root.queue-view && !root.queue-confirm && root.queue-run-on: queue-stop := PanelButton {
+                        // The export queue's bar: end the run, what it has
+                        // not written left queued
+                        text: root.queue-stopping ? @tr("Stopping...") : @tr("Stop");
+                        icon: @image-url("../icons/square-stop.svg");
+                        enabled: !root.queue-stopping;
+                        clicked => { root.focus-keys(); root.queue-stop(); }
+                    }
                     // The saved filters: Save, and the dropdown naming the filter.
-                    if root.filter-bar: FilterPresets {
+                    if root.filter-bar && !root.queue-view: FilterPresets {
                         released => { root.focus-keys(); }
                     }
-                    if root.filter-bar && (FilterState.on || root.queue-view): plain-clear-button := PanelButton {
+                    if root.filter-bar && !root.queue-view && FilterState.on: plain-clear-button := PanelButton {
                         words: @tr("Clear the filter");
                         icon: @image-url("../icons/x.svg");
                         quiet: true;
                         clicked => {
-                            if (FilterState.on) { FilterState.cleared(); }
-                            if (root.queue-view) { root.queue-toggled(); }
+                            FilterState.cleared();
                             root.focus-keys();
                         }
                     }
-                    SortButton {
+                    if !root.queue-view: SortButton {
                         sort: root.sort-menu;
                         sort-shown <=> root.sort-shown;
                         picked(i) => { root.sort-picked(i); }
@@ -605,7 +625,7 @@ export component GridSheet inherits Rectangle {
                         stepped(by) => { root.size-stepped(by); }
                         released => { root.focus-keys(); }
                     }
-                    if root.archive-text != "": archive-button := PanelButton {
+                    if root.archive-text != "" && !root.queue-view: archive-button := PanelButton {
                         // Quiet icons from here to Sort (§770): their
                         // words at the pointer, and to a screen reader.
                         quiet: true;
@@ -614,29 +634,24 @@ export component GridSheet inherits Rectangle {
                         clicked => {
                             root.focus-keys();
                             if (root.archive-choices.length > 1) {
-                                archive-menu.show({ x: 0, y: self.height });
+                                archive-menu.open(0, self.height);
                             } else {
                                 root.archive-pressed(0);
                             }
                         }
-                        archive-menu := ContextMenuArea {
-                            width: 0px;
-                            height: 0px;
-                            enabled: false;
-                            Menu {
+                        archive-menu := PopMenu {
                                 // Past what the window holds, as the
                                 // frame menu's archives are: the last
                                 // row is All archives..., the whole
                                 // list as a sheet.
-                                for i in root.archive-cut ? MenuFit.rows(1) : root.archive-choices.length: MenuItem {
-                                    title: root.archive-choices[i];
+                                for i in root.archive-cut ? MenuFit.rows(1) : root.archive-choices.length: PopItem {
+                                    text: root.archive-choices[i];
                                     activated => { root.archive-pressed(i); }
                                 }
-                                if root.archive-cut: MenuItem {
-                                    title: @tr("All archives...");
+                                if root.archive-cut: PopItem {
+                                    text: @tr("All archives...");
                                     activated => { root.archive-all(); }
                                 }
-                            }
                         }
                     }
                     // What CULLING offers for the folder's rejects, which
@@ -645,33 +660,29 @@ export component GridSheet inherits Rectangle {
                     // on the frame menu, which is the selection's. Move
                     // back is in both, as it is in CULLING beside Move
                     // rejects. One menu, so the header keeps its width.
-                    rejects-button := PanelButton {
+                    if !root.queue-view: rejects-button := PanelButton {
                         quiet: true;
                         words: root.reject-count == 0 ? @tr("Rejects")
                             : @tr("{n} reject" | "{n} rejects" % root.reject-count);
                         icon: @image-url("../icons/ban.svg");
                         clicked => {
                             root.focus-keys();
-                            rejects-menu.show({ x: 0, y: self.height });
+                            rejects-menu.open(0, self.height);
                         }
-                        rejects-menu := ContextMenuArea {
-                            width: 0px;
-                            height: 0px;
-                            enabled: false;
-                            Menu {
-                                MenuItem {
-                                    title: root.reject-count == 0 ? @tr("No rejects to move")
+                        rejects-menu := PopMenu {
+                                PopItem {
+                                    text: root.reject-count == 0 ? @tr("No rejects to move")
                                         : @tr("Move {n} reject..." | "Move {n} rejects..." % root.reject-count);
                                     enabled: root.reject-count > 0;
                                     activated => { root.rejects-asked(); }
                                 }
-                                if root.back-count > 0: MenuItem {
-                                    title: root.back-count > 1
+                                if root.back-count > 0: PopItem {
+                                    text: root.back-count > 1
                                         ? @tr("Move {n} photo back to {}" | "Move {n} photos back to {}" % root.back-count, root.back-to)
                                         : @tr("Move back to {}", root.back-to);
                                     activated => { root.move-back(); root.menu-done(); }
                                 }
-                                MenuSeparator { }
+                                PopLine { }
                                 // These two, and Move rejects above,
                                 // open a sheet that takes the
                                 // focus itself, so no `menu-done`: its
@@ -680,24 +691,22 @@ export component GridSheet inherits Rectangle {
                                 // and Return on the sheet would answer
                                 // nothing. The timer is for a pick from
                                 // a sub-menu, and this menu has none.
-                                MenuItem {
-                                    title: @tr("Delete rejects folder...");
-                                    enabled: !root.queue-view;
+                                PopItem {
+                                    text: @tr("Delete rejects folder...");
                                     activated => { root.delete-asked("rejects"); }
                                 }
-                                if root.archive-rejects-choices.length > 0: MenuSeparator { }
+                                if root.archive-rejects-choices.length > 0: PopLine { }
                                 // Beside the menu's five rows above; past
                                 // them, as the archive button's are,
                                 // All archives... last.
-                                for i in root.rejects-cut ? MenuFit.rows(6) : root.archive-rejects-choices.length: MenuItem {
-                                    title: root.archive-rejects-choices[i];
+                                for i in root.rejects-cut ? MenuFit.rows(6) : root.archive-rejects-choices.length: PopItem {
+                                    text: root.archive-rejects-choices[i];
                                     activated => { root.archive-rejects-asked(i); }
                                 }
-                                if root.rejects-cut: MenuItem {
-                                    title: @tr("All archives...");
+                                if root.rejects-cut: PopItem {
+                                    text: @tr("All archives...");
                                     activated => { root.archive-rejects-all(rejects-button.words); }
                                 }
-                            }
                         }
                     }
                     lightbox-button := PanelButton {
@@ -710,7 +719,7 @@ export component GridSheet inherits Rectangle {
                 // Made and unmade by an `if`, unlike the header: the
                 // bar comes and goes only from the Settings sheet, and
                 // the one re-flow then is the change asked for.
-                if root.filter-bar: FilterBar {
+                if root.filter-bar && !root.queue-view: FilterBar {
                     show-tabs: false;
                     takes-focus: true;
                     text-open <=> root.filter-text-open;
@@ -1119,7 +1128,7 @@ export component GridSheet inherits Rectangle {
                         unmade: t.unmade;
                         shows: t.shows;
                         located: t.located;
-                        glyph: min(cell.rail-glyph, 11px);
+                        glyph: MarkFit.glyph(root.grid-cell);
                     }
                     // Under the pointer, what the marks say of the
                     // picture: the cell's press reads the pointer, so
@@ -1146,8 +1155,19 @@ export component GridSheet inherits Rectangle {
                         x: cell.pic-x + 3px;
                         y: cell.pic-y + 3px;
                         name: t.version;
-                        glyph: 9px;
+                        glyph: MarkFit.glyph(root.grid-cell);
                         most: max(0px, cell.shown-w - 6px - (g-marks.visible ? g-marks.width + 4px : 0px));
+                    }
+                    // In the export queue's view: the frame's edit has
+                    // changed since it was queued, at the picture's foot.
+                    if !root.lightbox && t.queue-stale: stale-tag := ThumbTag {
+                        x: cell.pic-x + 3px;
+                        y: cell.pic-y + cell.shown-h - self.height - 3px;
+                        // A queued tile's mark: its photo was edited after it was queued
+                        name: @tr("Edited since queued");
+                        spoken: self.name;
+                        glyph: MarkFit.glyph(root.grid-cell);
+                        most: max(0px, cell.shown-w - 6px);
                     }
                     // In the lightbox when asked, on-photo badges on its
                     // tile's picture, which fills the cell.
@@ -1419,16 +1439,11 @@ export component GridSheet inherits Rectangle {
             // One menu for the tiles, placed where the right-click was,
             // as the frame menu is one for the window. Zero-sized and
             // never enabled itself, so it takes no click of its own.
-            tile-menu := ContextMenuArea {
-                width: 0px;
-                height: 0px;
-                enabled: false;
-                Menu {
-                    MenuItem {
-                        title: @tr("Reveal in file manager");
+            tile-menu := PopMenu {
+                    PopItem {
+                        text: @tr("Reveal in file manager");
                         activated => { root.tile-reveal(root.menu-tile); root.menu-done(); }
                     }
-                }
             }
             if root.loading-shown: LoadingCard {
                 width: 280px;

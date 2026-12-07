@@ -3,7 +3,7 @@
 A raw editor for professional work, with accurate, natural color and
 rendering, that keeps your folders in charge and runs on Linux, macOS,
 and Windows. This page says what it is built on, how it sits beside
-the other editors, and what is built so far. Updated for 0.13.0,
+the other editors, and what is built so far. Updated for 0.14.0,
 November 2026.
 
 ## The tenets
@@ -89,7 +89,7 @@ is in `roadmap.md`; nothing planned is counted as done.
 | Camera color | Adobe's | in-house, the best | DxO's | matrix | matrix, DCP | matrix, DCP, and a look fitted from the camera's own JPEG |
 | Demosaic | Adobe's | proprietary | proprietary | RCD, AMaZE | AMaZE, RCD, dual | AMaZE, RCD, dual; Markesteijn for X-Trans |
 | Denoise | AI, local | conventional | DeepPRIME | profiled | profiled | profiled, and a raw-domain network that runs locally |
-| Masks | AI people, sky, objects | layers | limited | parametric, drawn | local adjustments | gradient, radial, brush, by lightness and color; subject, object, sky, landscape, and people's parts by model |
+| Masks | AI people, sky, objects | layers | limited | parametric, drawn | local adjustments | gradient, radial, brush, by lightness and color; subject, object, sky, landscape, depth, and people's parts by model |
 | Retouch | remove, generative | heal, clone | limited | retouch | spot removal | heal, clone, learned fill |
 | Library | the catalog is the truth | sessions and catalogs | weak | database plus sidecars | file browser | folders as truth, index as cache; browsable offline, archive backup; edits on two computers joined through the archive; collections by content, surviving a move |
 | Culling speed | fast, embedded previews | fast | slow | slow | slow | fast, from the embedded JPEG, or a local preview for an offline or network drive |
@@ -117,7 +117,7 @@ computers share edits through a drive or NAS of your own.
 
 ## Where it stands
 
-Built, as of 0.13.0:
+Built, as of 0.14.0:
 
 - **Pipeline.** rawler decoding. Linear Rec.2020 from the camera
   matrix to the monitor profile, soft proofing, AgX as a second
@@ -125,11 +125,11 @@ Built, as of 0.13.0:
   there is one, Markesteijn for X-Trans with the profiled denoise,
   hot pixel repair, and chromatic aberration correction on it too.
   Highlight reconstruction, chromatic aberration and defringe, DCP
-  profiles, a profiled denoiser and a learned one, for Bayer and
-  X-Trans, on Core ML on Apple silicon, deconvolution sharpening, lensfun
-  corrections with a lens picker that takes Adobe LCP profiles, and a
-  DNG's own corrections read. Every operation has a CPU reference and
-  a test.
+  profiles, a profiled denoiser, on the GPU too, and a learned one,
+  for Bayer and X-Trans, on Core ML on Apple silicon, deconvolution
+  sharpening, lensfun corrections with a lens picker that takes Adobe
+  LCP profiles, and a DNG's own corrections read. Every operation has
+  a CPU reference and a test.
 - **Editing.** Exposure, tone, curves, a color mixer, grading, black
   and white, a live white balance on a JPEG or TIFF too, texture, clarity, structure, dehaze, grain, vignette, and
   an Auto for the tones. Crop, rotation, an auto level, guided perspective.
@@ -142,7 +142,7 @@ Built, as of 0.13.0:
   with its own light, color, white balance, detail, and grain, and an edge
   refined to the picture's. Subject,
   background, sky, landscape (water, foliage, mountain, building),
-  object, and people's parts by model, on your machine.
+  object, people's parts, and depth by model, on your machine.
 - **Library.** Folders watched as roots, a tree, an index that fills
   the filter with chips and takes a filter language. Ratings, flags,
   and labels in the sidecar and in XMP, so they travel to Lightroom
@@ -169,8 +169,11 @@ Built, as of 0.13.0:
   choose them, and the position written to the sidecar, XMP and the
   export.
 - **Export.** Embedded profiles and EXIF, Adobe RGB beside sRGB,
-  Display P3, Rec.2020, and a grey space, presets, watermark, border,
-  a queue that survives a restart, a headless `--export`.
+  Display P3, Rec.2020, ProPhoto RGB, a grey space, and an ICC profile
+  you load, 8-bit and 16-bit TIFF, dithered 8-bit files, a caption and
+  place in the file, presets, watermark, border, an Overwrite if
+  changed that skips what is current, a queue that survives a restart,
+  a headless `--export`.
 - **Merge.** A bracket to HDR, on a tripod or by hand, frames shot
   turning to a panorama, and a focus stack, each to a linear DNG that edits as a
   raw, with the frames denoised first if asked.
@@ -179,7 +182,7 @@ Built, as of 0.13.0:
   tentative. A Report a
   problem button that fills in the version, OS, and GPU. A release
   check that can be turned off. Every word of the window in a
-  translator's catalog: English and French, and drafts in ten more
+  translator's catalog: English, French, and Dutch, and drafts in nine more
   languages.
 
 Planned: tethering.

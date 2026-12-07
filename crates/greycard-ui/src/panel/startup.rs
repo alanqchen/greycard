@@ -80,6 +80,13 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     // The off-card record keys on the build, its commit too
     // (`greycard_ai::runtime::set_build_label`).
     greycard_ai::runtime::set_build_label(greycard_version::KEY);
+    // So is an export's fingerprint (`greycard_engine::fingerprint::set_build`).
+    greycard_engine::fingerprint::set_build(greycard_version::KEY);
+    // The budget on the buffers a raw's length the library's readers
+    // hold at once, from the machine's memory, before any reads.
+    if let Some(ram) = greycard_ai::ram::physical() {
+        greycard_core::decode::set_physical_memory(ram);
+    }
     // Before anything is said. The line is for the person at the
     // terminal, not the log, which knows where it is.
     if let Some(log) = log::start(cli.verbose, greycard_version::LABEL) {
@@ -618,6 +625,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     };
     app.set_canvas_choice(render::canvas_choice(&remembered.canvas_color));
     crate::panel::crop::overlay::show(&app, &remembered);
+    crate::panel::crop::show_aspects(&app, &remembered.crop_saved_aspects);
     app.set_one_section(remembered.one_section);
     app.set_filter_bar(remembered.filter_bar);
     let (text_open, attribute_open, metadata_open) =
@@ -1167,6 +1175,13 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     // fails is a driver refusing the device
                     // (`software_start`).
                     crate::software_start::setup_begun();
+                    // The interface's re-encoding, before the first
+                    // frame's clear is worked out (the renderer does
+                    // that before BeforeRendering).
+                    #[cfg(target_os = "macos")]
+                    if let Some(app) = app_weak.upgrade() {
+                        crate::layer_space::prepare(&app, &state.borrow().develop.monitors);
+                    }
                     if let slint::GraphicsAPI::WGPU30 {
                         instance,
                         device,
@@ -1206,7 +1221,19 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                             crate::adapter::show(&app, &mut st, lines, &gpu);
                         }
                         st.develop.gpu = Some(gpu);
-                        st.develop.renderer = Some(Renderer::new(device, queue));
+                        let mut renderer = Renderer::new(device, queue);
+                        // The shader's variants for the kind of edit,
+                        // built behind the frames. The window's tests
+                        // draw through the full shader, as every
+                        // `Renderer::new` of theirs does: the same
+                        // picture whatever the timing, which the
+                        // viewport's own tests hold every variant to.
+                        renderer.set_variant_build(if cfg!(test) {
+                            crate::render::VariantBuild::Off
+                        } else {
+                            crate::render::VariantBuild::Behind
+                        });
+                        st.develop.renderer = Some(renderer);
                         st.develop.lut_for = None;
                         // The engine's GPU ops run on the same device,
                         // so what they leave is the viewport's. Handed
@@ -1306,6 +1333,13 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                 }
                 slint::RenderingState::BeforeRendering => {
                     crate::panel::stall::frame_drawn(std::time::Instant::now());
+                    // Checked again here, for a choice moved another way
+                    // than `display-changed`; that frame's clear is the
+                    // old one, the next frame's the new.
+                    #[cfg(target_os = "macos")]
+                    if let Some(app) = app_weak.upgrade() {
+                        crate::layer_space::prepare(&app, &state.borrow().develop.monitors);
+                    }
                     // On a lost device the viewport draws nothing until
                     // the quit the loss asked for.
                     if crate::gpu_lost::lost() {
@@ -1521,7 +1555,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     let st = &mut *st;
                     let shift = crate::panel::color::local_white_shift(st, white_key);
                     let (mut locals, wants) =
-                        crate::panel::mask::bake_shown(st, &edit, sh / sw.max(1.0), shift.as_ref());
+                        crate::panel::mask::bake_drawn(st, &edit, sh / sw.max(1.0), shift.as_ref());
                     // The refined masks, against the picture of the
                     // open frame's own develop at its turn; asked of
                     // the worker when that develop came without one.
@@ -1694,6 +1728,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                         }
                     }
                     let (texture, drew) = renderer.render(vw, vh, &view);
+                    if drew {
+                        crate::panel::drag::drawn(|done| renderer.when_done(done));
+                    }
                     if let Some(at) = st.develop.turn_pressed.take() {
                         tracing::info!(
                             "turn: on screen {:.0} ms after the key, the develop there read \
@@ -1765,12 +1802,29 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                         // scopes have it: the navigator keeps one
                         // height whatever its picture's shape, so
                         // nothing under the pointer moves.
-                        let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                        let buffer = || {
+                            slint::Image::from_rgba8(
+                                slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                                    picture.as_bytes(),
+                                    picture.width,
+                                    picture.height,
+                                ),
+                            )
+                        };
+                        // On a Mac, where the interface is re-encoded for
+                        // the window's tag, its own (`navigator`); the
+                        // plain buffer where it is not.
+                        #[cfg(target_os = "macos")]
+                        let image = crate::layer_space::navigator(
+                            api,
                             picture.as_bytes(),
                             picture.width,
                             picture.height,
-                        );
-                        app.set_navigator(slint::Image::from_rgba8(buf));
+                        )
+                        .unwrap_or_else(buffer);
+                        #[cfg(not(target_os = "macos"))]
+                        let image = buffer();
+                        app.set_navigator(image);
                         // Over a camera picture the frame drew there:
                         // drawn again when one stands in next.
                         if let Some(hold) = st.culling.hold.as_mut() {
@@ -1780,6 +1834,10 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     if in_flight {
                         // The bins arrive a frame later; have that frame.
                         crate::panel::stall::readback_asked();
+                        app.window().request_redraw();
+                    } else if renderer.wide_mean_waits() {
+                        // The black and white's mean is drawn in a frame
+                        // once the picture and its white have rested.
                         app.window().request_redraw();
                     }
                     // `--turn` has a key still to press, and the
@@ -1857,6 +1915,14 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                         && let Some(timing) = state.borrow_mut().launch.time_scroll.as_mut()
                     {
                         timing.after_frame(&app);
+                    }
+                    // After every `configure` this frame had, before it
+                    // is presented: wgpu tags the layer sRGB at each.
+                    // From the first frame and on any Monitor change,
+                    // with a picture open or not.
+                    #[cfg(target_os = "macos")]
+                    if let Some(app) = app_weak.upgrade() {
+                        crate::layer_space::follow(&app, &state.borrow().develop.monitors);
                     }
                 }
                 slint::RenderingState::RenderingTeardown => {
@@ -2163,10 +2229,26 @@ pub(crate) fn profile_tone(
     st: &mut State,
     edit: &Edit,
 ) -> Option<greycard_render::profile_tone::ProfileTone> {
-    let key = (edit.camera.profile.clone(), edit.camera.wants_tone_curve());
+    // On the file's own profile the switch asks for the frame's own
+    // render, whose curve is the open frame's; on a DCP, for its curve.
+    let key = (
+        edit.camera.profile.clone(),
+        edit.camera.wants_tone_curve() || edit.wants_own_render(),
+    );
     if st.develop.profile_tone_for.as_ref() != Some(&key) {
-        st.develop.profile_tone =
-            greycard_render::profile_tone::ProfileTone::of(edit, &greycard_edit_io::Stores::user());
+        let own_curve = st
+            .develop
+            .frame
+            .as_ref()
+            .filter(|(f, _)| f.own_render())
+            .and_then(|(f, _)| f.dng.tone_curve.clone());
+        st.develop.profile_tone = greycard_render::profile_tone::ProfileTone::of(
+            edit,
+            &greycard_edit::ForFrame {
+                stores: &greycard_edit_io::Stores::user(),
+                own_curve,
+            },
+        );
         st.develop.profile_tone_for = Some(key);
     }
     st.develop.profile_tone.clone()
@@ -2324,8 +2406,9 @@ pub(crate) fn save_at_quit(
             crate::panel::browser::file_name(p)
         );
     }
-    // A merge's edit whose own save failed, its file never listed (in a
-    // session that writes no sidecars, none is ever saved).
+    // A merge's edit (or a raw tool's file's) whose own save failed, its
+    // file never listed (in a session that writes no sidecars, none is
+    // ever saved).
     for p in st
         .work
         .merge_edits
@@ -2333,7 +2416,7 @@ pub(crate) fn save_at_quit(
         .filter(|_| st.window.write_sidecars)
     {
         tracing::warn!(
-            "{}: the merge's edit was never saved, and is lost at the quit",
+            "{}: its first edit was never saved, and is lost at the quit",
             crate::panel::browser::file_name(p)
         );
     }
@@ -2683,6 +2766,7 @@ fn merged(
         match_unchecked,
         crop_start,
         crop_last,
+        crop_saved_aspects,
         crop_overlay,
         crop_overlay_turn,
         fill_choice,
@@ -2770,6 +2854,7 @@ fn merged(
     settings.match_unchecked = match_unchecked;
     settings.crop_start = crop_start;
     settings.crop_last = crop_last;
+    settings.crop_saved_aspects = crop_saved_aspects;
     settings.crop_overlay = crop_overlay;
     settings.crop_overlay_turn = crop_overlay_turn;
     settings.fill_choice = fill_choice;
@@ -2846,6 +2931,9 @@ pub(crate) fn keep_choices(app: &App, state: &Rc<Shared>, choices: &Choices) -> 
     let (app_weak, state, choices) = (app.as_weak(), state.clone(), choices.clone());
     let timer = slint::Timer::default();
     timer.start(slint::TimerMode::Repeated, CHOICES_EVERY, move || {
+        // The buffers a raw's length pooled and unused past their idle
+        // time let go, whether or not a reader calls in.
+        greycard_core::decode::expire_pooled();
         // The stall watch's look, whoever holds the state.
         if let Some(app) = app_weak.upgrade() {
             crate::panel::stall::tick(&app);
@@ -2856,6 +2944,11 @@ pub(crate) fn keep_choices(app: &App, state: &Rc<Shared>, choices: &Choices) -> 
         choices.write(&app, &st, false);
         keep_last_file(&mut st, &app);
         crate::panel::develop_wait::tick(&st, &app);
+        crate::panel::drag::tick(std::time::Instant::now(), || {
+            if let Some(renderer) = st.develop.renderer.as_ref() {
+                renderer.poll_done();
+            }
+        });
     });
     timer
 }
@@ -2960,7 +3053,7 @@ pub(crate) fn develop_view(app: &App, edit: &Edit, d: Drawn) -> View {
             && app.get_sharpen(),
         mask_alone: false,
         weigh_by: None,
-        canvas: render::canvas_rgb(app.get_canvas_choice()),
+        canvas: canvas_of(app),
         source: d.kind.lifted(edit),
         display_curve,
         profile_tone: d.tone,
@@ -2972,8 +3065,24 @@ pub(crate) fn develop_view(app: &App, edit: &Edit, d: Drawn) -> View {
 pub(crate) fn peaking_of(app: &App) -> Option<[f32; 3]> {
     app.get_peaking().then(|| {
         let c = app.global::<crate::Theme>().get_peaking();
-        [c.red(), c.green(), c.blue()].map(|v| v as f32 / 255.0)
+        interface_rgb([c.red(), c.green(), c.blue()].map(|v| v as f32 / 255.0))
     })
+}
+
+/// The canvas past the frame, the grey of the panel behind the
+/// viewport.
+pub(crate) fn canvas_of(app: &App) -> [f32; 3] {
+    interface_rgb(render::canvas_rgb(app.get_canvas_choice()))
+}
+
+// An interface color the viewport's shader writes, as the window draws
+// the interface: re-encoded on a Mac whose window is tagged with the
+// monitor's space, as it is elsewhere.
+#[cfg(target_os = "macos")]
+use crate::layer_space::interface_rgb;
+#[cfg(not(target_os = "macos"))]
+fn interface_rgb(rgb: [f32; 3]) -> [f32; 3] {
+    rgb
 }
 
 /// The panel's choices, to keep for the next run. What the panel
@@ -3122,6 +3231,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         // aspect is picked from the crop's list.
         crop_start: String::new(),
         crop_last: String::new(),
+        crop_saved_aspects: Vec::new(),
         // Written as a guide is chosen or turned, in the crop's list
         // or by its keys.
         crop_overlay: String::new(),

@@ -1,14 +1,15 @@
 // The browser's filter bar and its chips: the grid's header holds one
 // and the CULLING section another.
 
+import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
-import { FilterChip, FacetChip, FacetRow, SortMenu } from "../structs.slint";
+import { FilterChip, FacetChip, FacetRow, FilterMark, SortMenu } from "../structs.slint";
 import { PanelButton, TipArea, Typing } from "../controls.slint";
 import { IconButton, RecessedTray, TrayItem, PopoverCard } from "../kit/mod.slint";
 import { FlagTray, StarRatingRow, ColorLabelSwatches } from "../widgets/rating-controls.slint";
 import { FilterPresets } from "../widgets/filter-presets.slint";
-import { FilterState } from "../stores/filters.slint";
+import { FilterState, FilterPresetState } from "../stores/filters.slint";
 
 
 
@@ -25,7 +26,7 @@ export component SortButton inherits PanelButton {
     changed want => {
         if (self.want) {
             root.sort-shown = false;
-            sort-menu.show({ x: 0, y: self.height });
+            sort-menu.open(0, self.height);
         }
     }
     // A picture and no words, so the header's row keeps its chips at
@@ -41,27 +42,22 @@ export component SortButton inherits PanelButton {
     accessible-label: root.sort.tip;
     clicked => {
         root.released();
-        sort-menu.show({ x: 0, y: self.height });
+        sort-menu.open(0, self.height);
     }
-    sort-menu := ContextMenuArea {
-        width: 0px;
-        height: 0px;
-        enabled: false;
-        Menu {
-            for name[i] in root.sort.entries: MenuItem {
-                title: name;
+    sort-menu := PopMenu {
+            for name[i] in root.sort.entries: PopItem {
+                text: name;
                 checkable: true;
                 checked: i == root.sort.checked;
                 activated => { root.picked(i); }
             }
-            if root.sort.ways.length > 0: MenuSeparator { }
-            for way[i] in root.sort.ways: MenuItem {
-                title: way;
+            if root.sort.ways.length > 0: PopLine { }
+            for way[i] in root.sort.ways: PopItem {
+                text: way;
                 checkable: true;
                 checked: (i == 1) == root.sort.descending;
                 activated => { root.turned(i == 1); }
             }
-        }
     }
 }
 
@@ -283,25 +279,20 @@ export component FilterColumn inherits Rectangle {
                     // A Metadata column's header: the menu of facets it can show
                     name: @tr("Column: {}", root.column.name);
                     strong: true;
-                    clicked => { column-menu.show({ x: 0, y: self.height }); }
-                    column-menu := ContextMenuArea {
-                        width: 0px;
-                        height: 0px;
-                        enabled: false;
-                        Menu {
-                            for k in root.kinds: MenuItem {
-                                title: k.name;
+                    clicked => { column-menu.open(0, self.height); }
+                    column-menu := PopMenu {
+                            for k in root.kinds: PopItem {
+                                text: k.name;
                                 checked: k.code == root.column.code;
                                 activated => { root.chosen(k.code); }
                             }
-                            MenuSeparator { }
-                            MenuItem {
+                            PopLine { }
+                            PopItem {
                                 // A Metadata column's menu
-                                title: @tr("Remove column");
+                                text: @tr("Remove column");
                                 enabled: root.removable;
                                 activated => { root.removed(); }
                             }
-                        }
                     }
                 }
                 Rectangle { horizontal-stretch: 1; }
@@ -820,166 +811,226 @@ export component FilterBar inherits Rectangle {
     }
 }
 
-// The filter on the strip's bar (§765): when the bar is wide enough
-// (`bar-width >= 640px`), common filter controls (Flags, Stars, Color
-// swatches, Clear) sit inline on the bar for 1-click access; when
-// narrower, active filters collapse to a compact summary pill. Clicking
-// the filter button (or summary pill) always opens the full floating
-// card popover with `≥ / =` rating operator, flag counts, and `No label`.
+// One icon of the pill's summary (§829), in the accent's text color;
+// a label's swatch in its own color, the only other color the pill
+// has.
+component MarkIcon inherits Rectangle {
+    in property <FilterMark> mark;
+    property <bool> icon: root.mark.kind == "pick" || root.mark.kind == "unflagged"
+        || root.mark.kind == "reject" || root.mark.kind == "text" || root.mark.kind == "facets";
+    property <bool> star: root.mark.kind == "stars" || root.mark.kind == "stars-exact";
+    property <bool> swatch: root.mark.kind == "label" || root.mark.kind == "no-label";
+    width: root.star ? 11px + stars-words.preferred-width
+        : root.mark.kind == "dot" ? 3px
+        : root.mark.kind == "more" ? more.preferred-width
+        : root.swatch ? 8px
+        : 10px;
+    height: 10px;
+    accessible-role: none;
+    Image {
+        visible: root.icon || root.star;
+        source: root.mark.kind == "pick" ? @image-url("../icons/flag-filled.svg")
+            : root.mark.kind == "unflagged" ? @image-url("../icons/flag.svg")
+            : root.mark.kind == "reject" ? @image-url("../icons/x.svg")
+            : root.mark.kind == "text" ? @image-url("../icons/search.svg")
+            : root.mark.kind == "facets" ? @image-url("../icons/columns-3.svg")
+            : @image-url("../icons/star.svg");
+        colorize: Theme.accent-text;
+        x: 0;
+        width: 10px;
+        height: 10px;
+    }
+    stars-words := Text {
+        visible: root.star;
+        x: 11px;
+        text: root.mark.kind == "stars" ? root.mark.value + "+" : root.mark.value;
+        color: Theme.accent-text;
+        font-size: 10px;
+        font-weight: Theme.weight-medium;
+        vertical-alignment: center;
+        height: parent.height;
+    }
+    Rectangle {
+        visible: root.swatch;
+        y: 1px;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        // No label: an empty box in the accent; a label: its color.
+        border-width: root.mark.kind == "no-label" ? 1px : 0px;
+        border-color: Theme.accent-text;
+        background: root.mark.kind == "label" ? Theme.label-color(root.mark.value) : transparent;
+    }
+    Rectangle {
+        visible: root.mark.kind == "dot";
+        y: 3.5px;
+        width: 3px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: Theme.accent-text;
+    }
+    more := Text {
+        visible: root.mark.kind == "more";
+        text: "\u{2026}";
+        color: Theme.accent-text;
+        font-size: 10px;
+        vertical-alignment: center;
+        height: parent.height;
+    }
+}
+
+// The filter on the strip's bar (§829): off, the filter button; on, a
+// pill of the filter icon, what it asks as icons, and a × that clears
+// it. Under 640 px of bar the icons give way to how many groups the
+// filter asks of. The pill's body, or the button, opens the popover
+// with every control: the rating's `≥ / =`, the flags with their
+// counts, No label and the five labels.
 export component StripFilter inherits Rectangle {
     in property <length> bar-width: 800px;
 
     property <bool> wide: root.bar-width >= 640px;
+    // The filter in force is a saved one, exactly.
+    property <bool> preset: FilterPresetState.current != "" && FilterPresetState.current != "none";
     property <int> active-star: FilterState.stars.length > 5 && FilterState.stars[5].on ? 5
         : FilterState.stars.length > 4 && FilterState.stars[4].on ? 4
         : FilterState.stars.length > 3 && FilterState.stars[3].on ? 3
         : FilterState.stars.length > 2 && FilterState.stars[2].on ? 2
         : FilterState.stars.length > 1 && FilterState.stars[1].on ? 1
         : 0;
-    property <bool> pick-on: FilterState.flags.length > 1 && FilterState.flags[1].on;
-    property <bool> pick-out: FilterState.flags.length > 1 && FilterState.flags[1].out;
-    property <bool> unflag-on: FilterState.flags.length > 0 && FilterState.flags[0].on;
-    property <bool> unflag-out: FilterState.flags.length > 0 && FilterState.flags[0].out;
-    property <bool> reject-on: FilterState.flags.length > 2 && FilterState.flags[2].on;
-    property <bool> reject-out: FilterState.flags.length > 2 && FilterState.flags[2].out;
 
-    width: row.preferred-width;
+    width: FilterState.on ? pill.width : filter-btn.width;
+    property <bool> asked: FilterState.popover-shown;
+    changed asked => {
+        if (self.asked) {
+            FilterState.popover-shown = false;
+            pop.show();
+        }
+    }
     height: Theme.control-height - 4px;
 
-    row := HorizontalLayout {
-        spacing: 6px;
-        alignment: end;
+    // Off: the filter icon alone.
+    filter-btn := Rectangle {
+        visible: !FilterState.on;
+        width: FilterState.on ? 0px : Theme.icon + 2 * Theme.space-1 + 6px;
+        height: parent.height;
+        border-radius: Theme.radius-sm;
+        background: button-ta.has-hover ? Theme.hover : transparent;
+        animate background { duration: Theme.quick; }
+        accessible-role: button;
+        // The strip's bar: the button that opens its filter
+        accessible-label: @tr("Filter");
+        accessible-action-default => { pop.show(); }
+        Image {
+            source: @image-url("../icons/list-filter.svg");
+            colorize: button-ta.has-hover ? Theme.text : Theme.text-secondary;
+            width: Theme.icon;
+            height: Theme.icon;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+        }
+        button-ta := TipArea {
+            // The strip's bar: the filter button, at the pointer
+            words: @tr("Filter");
+            mouse-cursor: MouseCursor.pointer;
+            clicked => { pop.show(); }
+        }
+    }
 
-        // Wide bar (Look.plain): inline quick-access Flag tray, 5 clickable
-        // stars, 5 color swatches, optional Clear `×`, and divider.
-        if root.wide: FlagTray {
-            y: (parent.height - self.height) / 2;
-            flags: FilterState.flags;
-            compact: true;
-            toggled(idx, ctrl) => { FilterState.flag-toggled(idx, ctrl); }
-        }
-        if root.wide: StarRatingRow {
-            y: (parent.height - self.height) / 2;
-            stars: FilterState.stars;
-            active: root.active-star;
-            picked(s) => { FilterState.star-picked(s); }
-        }
-        if root.wide: ColorLabelSwatches {
-            labels: FilterState.labels;
-            show-none: false;
-            toggled(li, ctrl) => { FilterState.label-toggled(li, ctrl); }
-        }
-        if root.wide && FilterState.on: IconButton {
-            width: 18px;
-            height: 18px;
-            y: (parent.height - self.height) / 2;
-            quiet: false;
-            icon: @image-url("../icons/x.svg");
-            icon-size: 10px;
-            label: @tr("Clear");
-            clicked => { FilterState.cleared(); }
-        }
-        if root.wide: Rectangle {
-            width: 1px;
-            height: 14px;
-            y: (parent.height - self.height) / 2;
-            background: Theme.border;
-        }
-
-        // Narrow bar fallback: compact active-filter summary pill.
-        if !root.wide && FilterState.on: Rectangle {
-            height: 20px;
-            y: (parent.height - self.height) / 2;
-            width: sum-row.preferred-width;
-            border-radius: 10px;
-            background: Theme.selection;
-            border-width: 1px;
-            border-color: Theme.accent-muted;
-            sum-ta := TouchArea {
-                mouse-cursor: MouseCursor.pointer;
-                clicked => { pop.show(); }
-            }
-            sum-row := HorizontalLayout {
-                padding-left: 7px;
-                padding-right: 4px;
-                spacing: 4px;
-                if root.pick-on: Image {
-                    source: @image-url("../icons/flag-filled.svg");
-                    colorize: Theme.accent-text;
-                    width: 9px;
-                    height: 9px;
-                    y: (parent.height - self.height) / 2;
-                }
-                if root.reject-on: Image {
-                    source: @image-url("../icons/x.svg");
-                    colorize: Theme.warn-red;
-                    width: 9px;
-                    height: 9px;
-                    y: (parent.height - self.height) / 2;
-                }
-                if root.active-star > 0: Text {
-                    text: root.active-star + "★" + (FilterState.exact || root.active-star == 5 ? "" : "+");
-                    color: Theme.accent-text;
-                    font-size: 10px;
-                    font-weight: Theme.weight-medium;
-                    vertical-alignment: center;
-                }
-                for li in [1, 2, 3, 4, 5]: Rectangle {
-                    visible: li < FilterState.labels.length && FilterState.labels[li].on;
-                    width: self.visible ? 7px : 0px;
-                    height: 7px;
-                    y: (parent.height - self.height) / 2;
-                    border-radius: 2px;
-                    background: Theme.label-color(li);
-                }
-                Rectangle {
-                    width: 14px;
-                    height: 14px;
-                    y: (parent.height - self.height) / 2;
-                    border-radius: 7px;
-                    background: sum-x.has-hover ? Theme.hover : transparent;
-                    Image {
-                        source: @image-url("../icons/x.svg");
-                        colorize: Theme.accent-text;
-                        width: 9px;
-                        height: 9px;
-                        x: (parent.width - self.width) / 2;
-                        y: (parent.height - self.height) / 2;
-                    }
-                    sum-x := TipArea {
-                        words: @tr("Clear");
-                        mouse-cursor: MouseCursor.pointer;
-                        clicked => { FilterState.cleared(); }
-                    }
-                }
-            }
-        }
-
-        // Filter icon button: opens the full floating card popover.
-        filter-btn := Rectangle {
-            width: Theme.icon + 2 * Theme.space-1 + 6px;
+    // On: the pill. Its body opens the popover; its × clears.
+    pill := Rectangle {
+        visible: FilterState.on;
+        height: 22px;
+        y: (parent.height - self.height) / 2;
+        width: FilterState.on ? pill-row.preferred-width : 0px;
+        border-radius: self.height / 2;
+        background: Theme.selection;
+        border-width: 1px;
+        border-color: Theme.accent-muted;
+        pill-body := Rectangle {
+            x: 0;
+            width: parent.width - clear-box.width - 6px;
             height: parent.height;
-            border-radius: Theme.radius-sm;
-            background: FilterState.on ? Theme.selection
-                : (button-ta.has-hover ? Theme.hover : transparent);
             accessible-role: button;
-            // The strip's bar: the button that opens its filter
+            // The strip's bar: the filter pill, opening the filter's controls
             accessible-label: @tr("Filter");
-            accessible-description: FilterState.on ? @tr("in use") : "";
+            accessible-description:
+                // Spoken: the filter pill, how many groups the filter asks of
+                @tr("{n} criterion in use" | "{n} criteria in use" % FilterState.criteria);
             accessible-action-default => { pop.show(); }
-            Image {
-                source: @image-url("../icons/list-filter.svg");
-                colorize: FilterState.on ? Theme.accent-text : (button-ta.has-hover ? Theme.text : Theme.text-secondary);
-                width: Theme.icon;
-                height: Theme.icon;
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-            }
-            button-ta := TipArea {
-                // The strip's bar: the filter button, at the pointer
+            body-ta := TipArea {
+                // The strip's bar: the filter pill's body, at the pointer
                 words: @tr("Filter");
                 mouse-cursor: MouseCursor.pointer;
                 clicked => { pop.show(); }
+            }
+        }
+        pill-row := HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 3px;
+            spacing: 5px;
+            Image {
+                source: @image-url("../icons/list-filter.svg");
+                colorize: Theme.accent-text;
+                width: 12px;
+                height: 12px;
+                y: (parent.height - self.height) / 2;
+            }
+            // A saved filter in force exactly: its name says it.
+            if root.wide && root.preset: pill-name := Text {
+                text: FilterPresetState.label;
+                color: Theme.accent-text;
+                font-size: Theme.font-xs;
+                font-weight: Theme.weight-medium;
+                vertical-alignment: center;
+                overflow: elide;
+                max-width: 140px;
+            }
+            if root.wide && !root.preset: pill-marks := HorizontalLayout {
+                spacing: 4px;
+                for m in FilterState.summary: MarkIcon {
+                    mark: m;
+                    y: (parent.height - self.height) / 2;
+                }
+            }
+            if !root.wide: pill-count := Text {
+                text: FilterState.criteria;
+                color: Theme.accent-text;
+                font-size: 10px;
+                font-weight: Theme.weight-medium;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                width: 1px;
+                height: 12px;
+                y: (parent.height - self.height) / 2;
+                background: Theme.accent-muted;
+            }
+            clear-box := Rectangle {
+                width: 16px;
+                height: 16px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 8px;
+                background: clear-ta.has-hover ? Theme.hover : transparent;
+                animate background { duration: Theme.quick; }
+                accessible-role: button;
+                // The strip's bar: the × at the filter pill's end
+                accessible-label: @tr("Clear the filter");
+                accessible-action-default => { FilterState.cleared(); }
+                Image {
+                    accessible-role: none;
+                    source: @image-url("../icons/x.svg");
+                    colorize: Theme.accent-text;
+                    width: 9px;
+                    height: 9px;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                }
+                clear-ta := TipArea {
+                    // The strip's bar: the × at the filter pill's end, at the pointer
+                    words: @tr("Clear the filter");
+                    mouse-cursor: MouseCursor.pointer;
+                    clicked => { FilterState.cleared(); }
+                }
             }
         }
     }

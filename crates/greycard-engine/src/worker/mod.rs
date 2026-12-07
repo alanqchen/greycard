@@ -52,6 +52,7 @@ mod supersede;
 #[cfg(test)]
 mod tests;
 mod thumbs;
+mod unified;
 mod writer;
 
 #[cfg(test)]
@@ -371,6 +372,14 @@ pub struct FillReport {
     /// held, not another program's nor the card's size: the window says
     /// so rather than blame another program.
     pub short_ours: Vec<String>,
+    /// Of those, the names of the ones too large for this card at any
+    /// size they may run at, refused from the window alone before the
+    /// walk ([`crate::ai::NoFill::TooLarge`]): the window says the fill
+    /// is too large, with no free figure, since freeing would not help.
+    pub too_large: Vec<String>,
+    /// The regions slow to work out this develop (past a tenth of a
+    /// second), by patch name, and the seconds: the develop's line.
+    pub regions: Vec<(String, f64)>,
     /// Fill patches left as they were for now, by id: the picture is
     /// delivered first, and the worker makes these after it, one a
     /// develop of the same generation.
@@ -555,12 +564,15 @@ pub enum Outcome {
     },
     /// The fill model is at work on the patch named, for a develop
     /// still on its way: `made` of the `of` fills the develop had to
-    /// make are done.
+    /// make are done. `lesser` where it is a removal LaMa makes
+    /// instead, its window past the remove's largest ([`crate::ai::engine_for`]),
+    /// so the window says so rather than fall back quietly.
     Filling {
         generation: u64,
         name: String,
         made: usize,
         of: usize,
+        lesser: bool,
     },
     /// The fill at work for develop `generation` has made `step` of
     /// its `of` steps: the generative remove's UNet calls.
@@ -825,8 +837,9 @@ impl Queue {
 #[derive(Default)]
 struct Queue {
     /// A lens database fetched since the worker read its own, for it
-    /// to take up before its next develop.
-    lenses: Option<Arc<greycard_lens::Database>>,
+    /// to take up before its next develop, with its name
+    /// ([`crate::edited_pictures::lens_database`]).
+    lenses: Option<(Arc<greycard_lens::Database>, String)>,
     /// The open frame's body and shot, for the window to have the
     /// profile folder looked at again behind it.
     lens_look: Option<engine::LensLook>,
@@ -970,6 +983,23 @@ struct Queue {
     /// How many times the worker gave the card back, for a test.
     #[cfg(test)]
     gave_back_by_test: usize,
+    /// The machine the worker reads for the remove's room, as a test
+    /// has it, in place of the adapter's word, the maker, and the
+    /// machine's memory.
+    #[cfg(test)]
+    here_by_test: Option<unified::Here>,
+    /// What the system could give without swapping, as a test has it.
+    #[cfg(test)]
+    available_by_test: Option<u64>,
+    /// How many fills had begun at each give-back on unified memory
+    /// that let anything go, for a test.
+    #[cfg(test)]
+    unified_gave_by_test: Vec<usize>,
+    /// The frame landed (its develop delivered) at each of those
+    /// give-backs, for a test: a give-back before the next frame's
+    /// develop does not see that frame landed.
+    #[cfg(test)]
+    unified_gave_landed_by_test: Vec<Option<u64>>,
     /// A UNet held for a queue of fills, as a test has it
     /// (`Ai::unet_by_test`).
     #[cfg(test)]
@@ -978,6 +1008,10 @@ struct Queue {
     /// ran at, for a test.
     #[cfg(test)]
     ran_at_by_test: Vec<(String, usize)>,
+    /// The room each of the open frame's removals was fitted to, for a
+    /// test.
+    #[cfg(test)]
+    rooms_by_test: Vec<Option<u64>>,
     /// What the open frame's fills let go of the card, as a test has
     /// it for a worker with no device.
     #[cfg(test)]
@@ -1200,6 +1234,13 @@ impl FrameDevelop {
         })
     }
 
+    /// The developed picture before its finish, in the working space:
+    /// for a test that renders it another way.
+    #[cfg(test)]
+    pub(crate) fn image(&self) -> &WorkingImage {
+        &self.image
+    }
+
     /// A picture standing in for a develop, with no base: for a test
     /// of the finish.
     #[cfg(any(test, feature = "testing"))]
@@ -1218,6 +1259,7 @@ impl FrameDevelop {
                 kind: Default::default(),
                 camera: None,
                 eight_bit: false,
+                own_curve: None,
             },
             left_out: Vec::new(),
         }

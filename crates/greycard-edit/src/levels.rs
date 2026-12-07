@@ -20,7 +20,7 @@
 //!   a field these levels can carry; it must skip past [`KNOWN`], so a
 //!   file at one of these levels is never taken for a state's schema.
 
-use crate::{Edit, VERSION};
+use crate::{Edit, Sidecar, VERSION};
 
 /// A level: its number, the field it is for, and whether an edit holds
 /// that field away from what an earlier build reads it as.
@@ -69,10 +69,66 @@ pub const LEVELS: &[Level] = &[
         name: "look_lut.lut in a folder",
         holds: |e| crate::look::folder_part(e.look_lut.lut.name()).is_some(),
     },
+    // 2026-12-02: a stretch of one axis beside the perspective's tilts.
+    // A build at 14 draws the frame unstretched, its crop over another
+    // part of the picture, and would drop the field.
+    Level {
+        level: 15,
+        name: "geometry.stretch",
+        holds: |e| e.geometry.stretch != 0.0,
+    },
+    // 2026-12-02: a shear beside it, read and dropped the same way.
+    Level {
+        level: 16,
+        name: "geometry.shear",
+        holds: |e| e.geometry.shear != 0.0,
+    },
+    // 2026-12-03: the file's own render, on or off (`Edit::own_render`,
+    // a phone's DNG). A build at 16 draws the frame without it and
+    // would drop it.
+    Level {
+        level: 17,
+        name: "own_render",
+        holds: |e| e.own_render.is_some(),
+    },
 ];
 
-/// The highest level this build reads and writes under: the table's
-/// last, or [`VERSION`] when it is empty.
+/// A level a field outside every state holds: the meta, a line's
+/// records, anything else a sidecar writes beside its states. The same
+/// numbers as [`LEVELS`]: a field added from now on takes the next one,
+/// in either table. Every such field is in the file census
+/// (`sidecar/census.rs`), which gives it this level or says why an
+/// older build may drop it.
+pub struct FileLevel {
+    pub level: u32,
+    pub name: &'static str,
+    pub holds: fn(&Sidecar) -> bool,
+}
+
+/// Every file level, in order.
+pub const FILE_LEVELS: &[FileLevel] = &[
+    // 0.14.0: the location's four words (`Meta::sublocation`, `city`,
+    // `state`, `country`) and the times they were set at. A build at 10
+    // (0.13) reads the meta without them and drops them on its next
+    // save. They landed before the first level (11), so every build
+    // that knows 11 knows them, and they share it.
+    FileLevel {
+        level: 11,
+        name: "meta location",
+        holds: |s| {
+            let (m, t) = (&s.meta, &s.meta_at);
+            [&m.sublocation, &m.city, &m.state, &m.country]
+                .iter()
+                .any(|w| !w.is_empty())
+                || [&t.sublocation, &t.city, &t.state, &t.country]
+                    .iter()
+                    .any(|set| !set.is_unset())
+        },
+    },
+];
+
+/// The highest level this build reads and writes under: the last of
+/// either table, or [`VERSION`] when both are empty.
 pub const KNOWN: u32 = {
     let mut known = VERSION;
     let mut i = 0;
@@ -82,8 +138,25 @@ pub const KNOWN: u32 = {
         }
         i += 1;
     }
+    let mut i = 0;
+    while i < FILE_LEVELS.len() {
+        if FILE_LEVELS[i].level > known {
+            known = FILE_LEVELS[i].level;
+        }
+        i += 1;
+    }
     known
 };
+
+/// The write floor `s`'s fields outside its states raise it to: the
+/// highest file level it holds, else [`VERSION`].
+pub fn file_floor(s: &Sidecar) -> u32 {
+    FILE_LEVELS
+        .iter()
+        .filter(|l| (l.holds)(s))
+        .map(|l| l.level)
+        .fold(VERSION, u32::max)
+}
 
 /// The write floor of a file whose written states are `edits`: the
 /// highest level any of them holds, else [`VERSION`].
@@ -186,12 +259,27 @@ mod tests {
     /// none is ever skipped or given twice, and the highest is known.
     #[test]
     fn the_levels_run_up_from_the_schema_s_next() {
-        let mut next = VERSION + 1;
-        for l in LEVELS {
-            assert_eq!(l.level, next, "{}", l.name);
-            next += 1;
+        // A file level shares a state level only where the field landed
+        // before that level was handed out: said here, one by one.
+        const SHARED: &[(u32, &str)] = &[(11, "meta location")];
+        let states: Vec<u32> = LEVELS.iter().map(|l| l.level).collect();
+        let files: Vec<u32> = FILE_LEVELS.iter().map(|l| l.level).collect();
+        for table in [&states, &files] {
+            assert!(table.windows(2).all(|w| w[0] < w[1]), "{table:?}");
         }
-        assert_eq!(KNOWN, next - 1);
+        for l in FILE_LEVELS {
+            assert!(
+                !states.contains(&l.level) || SHARED.contains(&(l.level, l.name)),
+                "{}: level {} is a state's; a file field takes the next one",
+                l.name,
+                l.level
+            );
+        }
+        let mut all: Vec<u32> = states.iter().chain(&files).copied().collect();
+        all.sort_unstable();
+        all.dedup();
+        let want: Vec<u32> = (VERSION + 1..=KNOWN).collect();
+        assert_eq!(all, want, "none skipped, the highest known");
         assert_eq!(write_floor(&[Edit::default()]), VERSION);
         let mut rough = Edit::default();
         rough.grain.roughness = 0.8;
@@ -291,5 +379,39 @@ mod tests {
         assert_eq!(write_floor([&ca_off]), VERSION, "not upstream's");
         assert!(knows(KNOWN) && knows(FORK_KNOWN) && knows(CREDIT));
         assert!(!knows(KNOWN + 1) && !knows(FORK_KNOWN + 1));
+    }
+
+    /// A stretch holds level 15 and a shear 16, each alone and the two
+    /// together; a frame with only its tilts holds neither.
+    /// The file's own render, on or off, holds level 17; an edit of a
+    /// frame that carries none, or a DCP's tone curve, holds nothing.
+    #[test]
+    fn the_files_own_render_holds_level_17() {
+        let mut edit = Edit {
+            own_render: Some(true),
+            ..Edit::default()
+        };
+        assert_eq!(write_floor([&edit]), 17);
+        edit.own_render = Some(false);
+        assert_eq!(write_floor([&edit]), 17);
+        edit.own_render = None;
+        edit.camera.tone_curve = true;
+        edit.camera.profile = crate::camera::ProfileChoice::Named("Natural".into());
+        assert!(write_floor([&edit]) < 17);
+    }
+
+    #[test]
+    fn a_stretch_holds_level_15_and_a_shear_16() {
+        let mut edit = Edit::default();
+        edit.geometry.vertical = 10.0;
+        assert_eq!(write_floor([&edit]), VERSION);
+        edit.geometry.stretch = -8.0;
+        assert_eq!(write_floor([&edit]), 15);
+        assert!((LEVELS[4].holds)(&edit) && !(LEVELS[5].holds)(&edit));
+        edit.geometry.shear = 2.0;
+        assert_eq!(write_floor([&Edit::default(), &edit]), 16);
+        edit.geometry.stretch = 0.0;
+        assert_eq!(write_floor([&edit]), 16);
+        assert!(!(LEVELS[4].holds)(&edit) && (LEVELS[5].holds)(&edit));
     }
 }

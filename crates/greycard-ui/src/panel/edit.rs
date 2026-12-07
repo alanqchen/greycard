@@ -230,6 +230,23 @@ fn send_move(st: &mut State, app: &App, which: Timed, low: bool) {
     });
 }
 
+/// A control on the frame moved, its preview drawn at once and its
+/// develop to come once the controls rest: the worker's background
+/// work stands aside, and the drag is timed for the log.
+pub(crate) fn moving(worker: &Worker) {
+    worker.window_at_work();
+    crate::panel::drag::moved(std::time::Instant::now());
+}
+
+/// The window draws on the card at every move of a drag that changes
+/// no develop control (a crop's handles, a stroke, a shape's handles,
+/// a curve point or a picked color dragged, a pan, a zoom): the
+/// worker's background work stands aside as for a slider, and nothing
+/// is timed, the log's drag line being a slider's.
+pub(crate) fn drawing(worker: &Worker) {
+    worker.window_at_work();
+}
+
 /// How long they must rest before the sidecar is written.
 pub(crate) const SAVE_MS: u64 = 800;
 
@@ -603,6 +620,7 @@ pub(crate) fn develop_soon(
     // The edit moved past the preset laid last: its Amount would
     // rebuild the edit from before it, losing this change.
     crate::panel::sync::clear_active_preset(st, &app);
+    moving(&worker);
     app.window().request_redraw();
     schedule_save(st, app_weak.clone());
     st.develop.debounce.start(
@@ -846,6 +864,7 @@ pub(crate) fn read_edit(app: &App, base: &Edit, target: Option<usize>) -> Edit {
     edit.display_curve = greycard_edit::DisplayCurve::from_name(app.get_display_curve().as_str())
         .unwrap_or_default();
     let profile_before = edit.camera.profile.clone();
+    let was_embedded = edit.camera.profile.is_embedded();
     edit.camera
         .choose(greycard_edit::camera::ProfileChoice::from_name(
             app.get_camera_profile().as_str(),
@@ -863,6 +882,15 @@ pub(crate) fn read_edit(app: &App, base: &Edit, target: Option<usize>) -> Edit {
             edit.camera.profile.is_embedded(),
             app.get_camera_profile_amount(),
         );
+    }
+    // On the file's own profile, shown, the switch is the frame's own
+    // render (`assets::tone_switch`); written only where it moved, so
+    // an edit that never had the render keeps none.
+    if was_embedded && edit.camera.profile.is_embedded() && app.get_camera_profile_has_curve() {
+        let on = app.get_camera_tone_curve();
+        if on != edit.wants_own_render() {
+            edit.own_render = Some(on);
+        }
     }
     edit.look_lut.lut = greycard_edit::look::LutChoice::from_name(app.get_look_name().as_str());
     edit.look_lut.strength = app.get_look_strength().clamp(0.0, 1.0);
@@ -1174,7 +1202,7 @@ pub(crate) fn show_edit(st: &State, edit: &Edit, app: &App, target: Option<usize
     // The list and its warning follow the choice, so an undo or a
     // preset that brings another camera's profile says so at once.
     show_profiles(st, &edit.camera, app);
-    app.set_camera_tone_curve(edit.camera.tone_curve);
+    app.set_camera_tone_curve(crate::panel::assets::tone_switch(edit));
     app.set_camera_profile_amount(edit.camera.amount);
     // The list, its note and the strength follow the choice, so an
     // undo or a preset that brings a look says so at once.
@@ -1426,6 +1454,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         }
         crate::panel::cull::leave_developed(&mut st, &app);
         crate::panel::original::off(&mut st, &app, true);
+        moving(worker);
         // An eye's press shows its flip before the click makes it the
         // edit's; the click lands here for a section that develops
         // (Noise, Lens, Detail, Sharpen), and the peek is done.

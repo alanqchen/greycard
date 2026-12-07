@@ -999,6 +999,18 @@ pub(crate) fn stop_look(st: &mut State, app: &App) {
     crate::panel::deliver::ended(st, app, &said, true);
 }
 
+/// Stop the queue's run, all of it, from its own Stop (the queue's bar
+/// and its list): the caller then stops as Export's own Stop does, the
+/// set being written after the frame in hand, or a run looking for an
+/// entry's files let go of ([`stop_look`]), and no entry after it
+/// begins. Nothing is taken out of the queue. A set already stopped
+/// from its own job's row, which would let the run go on, ends it now.
+pub(crate) fn stop(st: &mut State) {
+    if let Some(run) = st.work.queue_run.as_mut() {
+        run.go_on = false;
+    }
+}
+
 /// Clear: every entry and the file. Not while an entry is being
 /// exported; while its files are still being looked for, the look is
 /// let go of.
@@ -1093,6 +1105,16 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if let Some(app) = app_weak.upgrade() {
                 run(&mut state.borrow_mut(), &app);
             }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_queue_stop(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            stop(&mut state.borrow_mut());
+            app.invoke_export_stop();
         });
     }
     {

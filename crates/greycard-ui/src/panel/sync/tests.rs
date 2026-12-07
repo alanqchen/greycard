@@ -1802,7 +1802,7 @@ fn a_fresh_dr400_frame_keeps_its_lift_in_what_is_recorded_before_its_decode() {
             st.sidecars[f] = Sidecar::default();
             st.from_row[f] = crate::rows::FromRow {
                 read: false,
-                lift: (f == 2).then_some(Some(2.0)),
+                start: (f == 2).then_some(greycard_edit::baseline::FrameStart::lifted(Some(2.0))),
                 ..crate::rows::FromRow::read()
             };
         }
@@ -3689,8 +3689,9 @@ fn the_shift_choices_grey_out_with_their_section_and_hide_for_a_paste() {
     assert!(!app.get_sync_shift_shown());
 }
 
-/// The develop panel's head offers the sync sheet over the
-/// selection, with as many frames named as the sheet goes onto.
+/// The develop panel's foot offers the sync sheet over the
+/// selection, with as many frames named as the sheet goes onto; with
+/// one photo it is there and does nothing, so the panel never moves.
 #[test]
 fn the_panels_sync_button_opens_the_sheet_on_the_selection() {
     let app = window(6);
@@ -3699,11 +3700,10 @@ fn the_panels_sync_button_opens_the_sheet_on_the_selection() {
     let (state, _worker) = state_for(&app, folder(6));
     let (x, y) = strip_cell(&app, 1);
     click(&app, x, y);
-    assert_eq!(
-        crate::testing::count_id(&app, "PanelHead::sync-button"),
-        0,
-        "one photo, no button"
-    );
+    assert_eq!(crate::testing::count_id(&app, "PanelFoot::sync-button"), 1);
+    let (at, size) = crate::testing::by_id(&app, "PanelFoot::sync-button");
+    click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    assert!(!app.get_sync_open(), "one photo, nothing to sync onto");
     with_modifier(&app, Key::Control, || {
         let (x, y) = strip_cell(&app, 3);
         click(&app, x, y);
@@ -3711,13 +3711,13 @@ fn the_panels_sync_button_opens_the_sheet_on_the_selection() {
         click(&app, x, y);
     });
     assert_eq!(chosen_frames(&state.borrow()), vec![1, 3, 4]);
-    assert_eq!(crate::testing::count_id(&app, "PanelHead::sync-button"), 1);
-    let (at, size) = crate::testing::by_id(&app, "PanelHead::sync-button");
-    // In the panel's head, on the right.
+    let (at, size) = crate::testing::by_id(&app, "PanelFoot::sync-button");
+    // In the right panel, at its foot.
     assert!(
         at.x > 1500.0 - app.get_edge_r() - crate::panel::sizes::RIGHT,
         "{at:?}"
     );
+    assert!(at.y > 950.0 / 2.0, "{at:?}");
     click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     assert!(app.get_sync_open());
     assert!(!app.get_sync_paste());
@@ -3768,7 +3768,7 @@ fn a_middle_click_on_the_panels_sync_syncs_without_the_sheet() {
 
     app.set_exposure(-0.4);
     app.invoke_view_changed();
-    let (at, size) = crate::testing::by_id(&app, "PanelHead::sync-button");
+    let (at, size) = crate::testing::by_id(&app, "PanelFoot::sync-button");
     let (x, y) = (at.x + size.width / 2.0, at.y + size.height / 2.0);
     crate::testing::click_with(&app, PointerEventButton::Middle, x, y);
     assert!(!app.get_sync_open(), "no sheet");
@@ -4393,7 +4393,7 @@ fn a_version_with_no_state_a_save_takes_carries_the_lift() {
     let id = theirs
         .new_version_from_original(
             Edit {
-                lift: greycard_edit_io::on_disk::frame_lift(&raf),
+                lift: greycard_edit_io::on_disk::frame_start(&raf).lift,
                 ..Edit::default()
             },
             None,
@@ -4432,7 +4432,7 @@ fn a_row_not_read_for_the_lift_leaves_a_stand_ins_lift() {
     std::fs::write(&raf, raf_head(Some(1), Some(400), None)).unwrap();
     let app = window(1);
     let (state, _worker) = state_for(&app, vec![raf]);
-    let row = |lift| greycard_library::RowMeta {
+    let row = |start| greycard_library::RowMeta {
         id: 1,
         hash: "ab".repeat(32),
         mtime: 1,
@@ -4448,7 +4448,7 @@ fn a_row_not_read_for_the_lift_leaves_a_stand_ins_lift() {
         edited_at: None,
         focus: None,
         camera_frame: None,
-        lift,
+        start,
         camera_stars: None,
     };
     {
@@ -4456,7 +4456,7 @@ fn a_row_not_read_for_the_lift_leaves_a_stand_ins_lift() {
         st.sidecars[0] = Sidecar::default();
         st.from_row[0] = crate::rows::FromRow {
             read: false,
-            lift: None,
+            start: None,
             ..crate::rows::FromRow::read()
         };
         crate::rows::lift_standing_in(&mut st, 0);
@@ -4464,7 +4464,11 @@ fn a_row_not_read_for_the_lift_leaves_a_stand_ins_lift() {
         assert_eq!(st.sidecars[0].current().lift, Some(2.0), "opened lifted");
         crate::rows::apply_row(&mut st, 0, &row(None));
         assert_eq!(st.sidecars[0].current().lift, Some(2.0), "unread row");
-        crate::rows::apply_row(&mut st, 0, &row(Some(Some(2.0))));
+        crate::rows::apply_row(
+            &mut st,
+            0,
+            &row(Some(greycard_edit::baseline::FrameStart::lifted(Some(2.0)))),
+        );
         assert_eq!(st.sidecars[0].current().lift, Some(2.0));
     }
     crate::testing::remove_scratch(state, &dir);
@@ -4754,4 +4758,52 @@ fn a_crop_pasted_with_the_crop_tool_up_lands_and_undoes() {
     app.invoke_undo();
     assert!(!app.get_geo_has_crop());
     assert!(app.get_crop_mode());
+}
+
+/// The right panel's foot and its sections' gaps, drawn in software
+/// for the change's screenshots: with `GREYCARD_PANEL_CAPTURES` set to
+/// a folder, the panel with one photo, scrolled (the head's rule), with
+/// three, and the Info tab.
+#[test]
+#[ignore = "draws screenshots; run by hand"]
+fn capture_the_panel_foot() {
+    let Some(dir) = std::env::var_os("GREYCARD_PANEL_CAPTURES") else {
+        return;
+    };
+    let dir = PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    crate::testing::drawing_backend();
+    let app = window(6);
+    app.window()
+        .set_size(slint::LogicalSize::new(1512.0, 945.0));
+    let (state, _worker) = state_for(&app, folder(6));
+    let shot = |name: &str| {
+        crate::testing::settle(&app);
+        for _ in 0..15 {
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
+            slint::platform::update_timers_and_animations();
+        }
+        let s = app.window().take_snapshot().expect("a drawing backend");
+        let img = image::RgbaImage::from_raw(s.width(), s.height(), s.as_bytes().to_vec()).unwrap();
+        let wide = 380.min(img.width());
+        image::imageops::crop_imm(&img, img.width() - wide, 0, wide, img.height())
+            .to_image()
+            .save(dir.join(format!("{name}.png")))
+            .unwrap();
+    };
+    let (x, y) = strip_cell(&app, 1);
+    click(&app, x, y);
+    shot("develop-one");
+    with_modifier(&app, Key::Control, || {
+        let (x, y) = strip_cell(&app, 3);
+        click(&app, x, y);
+        let (x, y) = strip_cell(&app, 4);
+        click(&app, x, y);
+    });
+    assert_eq!(chosen_frames(&state.borrow()), vec![1, 3, 4]);
+    shot("develop-three");
+    app.set_panel_scroll(-120.0);
+    shot("develop-scrolled");
+    app.set_panel_tab("Info".into());
+    shot("info-tab");
 }

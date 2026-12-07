@@ -528,6 +528,7 @@ pub(crate) fn thumb_for(path: &Path, meta: &Meta, marks: (bool, bool)) -> Thumb 
         image: slint::Image::default(),
         big: slint::Image::default(),
         queue_done: false,
+        queue_stale: false,
         queue_busy: false,
         pending: false,
         rating: meta.rating.min(meta::STARS) as i32,
@@ -658,6 +659,7 @@ pub(crate) fn show_set(st: &mut State, app: &App) {
         }
     }
     app.set_set_count(chosen_set.len().max(1) as i32);
+    crate::panel::strip_bar::show_marks(st, app);
     crate::panel::cull::show_back(st, app);
     crate::panel::words::show_frame_words(st, app);
 }
@@ -705,6 +707,10 @@ pub(crate) fn show_badges(st: &State, app: &App, c: usize) {
     }
     if Some(c) == st.current {
         show_frame_tags(st, app);
+    }
+    // A mark of a photo selected changed: what the selection shares.
+    if Some(c) == st.current || st.views.picked.contains(&c) {
+        crate::panel::strip_bar::show_marks(st, app);
     }
 }
 
@@ -1303,9 +1309,12 @@ pub(crate) fn mosaic_of(st: &mut State, c: usize) -> Option<greycard_core::raw::
         OpenMosaic::NotMosaic | OpenMosaic::Unreadable => None,
         OpenMosaic::Unknown => {
             let path = st.path_at(c)?.clone();
-            let read = greycard_core::decode::mosaic_path(&path)
-                .inspect_err(|e| tracing::warn!("{}: its mosaic: {e}", file_name(&path)))
-                .ok()?;
+            // On this thread, for the user's own sync: it never waits
+            // at the gate behind the library's reads.
+            let read =
+                greycard_core::decode::foreground(|| greycard_core::decode::mosaic_path(&path))
+                    .inspect_err(|e| tracing::warn!("{}: its mosaic: {e}", file_name(&path)))
+                    .ok()?;
             st.develop
                 .mosaics
                 .insert(path, read.map_or(OpenMosaic::NotMosaic, OpenMosaic::Known));
@@ -2160,11 +2169,15 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
         st.views.index_passed = crate::library::index_pass(st);
     }
     // The filter is over files; a file that passes brings every cell
-    // of it, its own and its versions, in the list's order.
-    let passing = st.views.filter.apply(&filter_frames(st));
+    // of it, its own and its versions, in the list's order. Not over
+    // the export queue's view, which lists what will export, all of it.
     let mut passes = vec![false; st.files.len()];
-    for f in passing {
-        passes[f] = true;
+    if crate::panel::queue_view::frozen(st) {
+        passes.fill(true);
+    } else {
+        for f in st.views.filter.apply(&filter_frames(st)) {
+            passes[f] = true;
+        }
     }
     st.views.shown = (0..st.cells.len())
         .filter(|&c| passes[st.cells[c].file])
@@ -2741,6 +2754,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 fetch_failed: _,
                 lenses_declined: _,
                 lenses_asked: _,
+                lenses_wanted: _,
+                lenses_retry: _,
                 sync_asked: _,
                 paste_asked: _,
                 frame_sync_waiting: _,
@@ -2773,6 +2788,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 export_gathered: _,
                 export_one_line: _,
                 export_pending: _,
+                export_pending_policy: _,
+                export_pending_there: _,
                 export_queue: _,
                 queue_run: _,
                 export_presets: _,
@@ -2824,6 +2841,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 jpegs_apart: _,
                 queue_cell_ids: _,
                 queue_relist_due: _,
+                queue_read_asked: _,
                 cells_by_file: _,
                 picked: _,
                 shown: _,
@@ -3041,8 +3059,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 peek: _,
                 eye_developed: _,
                 held: _,
-                held_learned: _,
-                held_depth: _,
+                held_masks: _,
                 status_kept: _,
                 view_kept: _,
                 show_mask_kept: _,

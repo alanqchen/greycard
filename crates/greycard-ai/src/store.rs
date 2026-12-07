@@ -1621,36 +1621,49 @@ mod tests {
 
     /// A model whose files are not on their host yet is not fetched:
     /// nothing is asked of the network and nothing written, its own
-    /// file and its Core ML one alike; one put in the store by hand is
+    /// file and a Core ML one alike; one put in the store by hand is
     /// had as any other.
     #[test]
     fn an_unpublished_model_is_not_fetched_but_is_had() {
-        use crate::registry::{DEPTH, core_ml_file};
+        use crate::registry::{DEPTH, UNPUBLISHED, core_ml_file};
+        const FILES: &[File] = &[File {
+            url: "https://huggingface.co/jessolmstead/greycard-depth/resolve/0000000000000000000000000000000000000000/da3-metric-large.onnx",
+            ..DEPTH.files[0]
+        }];
+        // The Core ML file as the depth model's was before it was
+        // published. `fetch_core_ml` finds a model's by its id, so the
+        // held model's is fetched as it would fetch it.
+        let fp16 = File {
+            url: "https://huggingface.co/jessolmstead/greycard-depth/resolve/0000000000000000000000000000000000000000/da3-metric-large-fp16.onnx",
+            ..*core_ml_file(&DEPTH).unwrap()
+        };
+        assert!(fp16.url.contains(UNPUBLISHED));
+        let held = Model {
+            id: "held-1",
+            files: FILES,
+            ..DEPTH
+        };
+        assert!(FILES[0].url.contains(UNPUBLISHED));
         let root = scratch("unpublished");
         let store = Store::at(&root);
         let progress = |_: Progress| panic!("nothing is downloaded");
         assert!(matches!(
-            store.fetch(&DEPTH, progress),
-            Err(Error::Unpublished(name)) if name == DEPTH.files[0].name
+            store.fetch(&held, progress),
+            Err(Error::Unpublished(name)) if name == FILES[0].name
         ));
         assert!(matches!(
-            store.fetch_core_ml(&DEPTH, progress),
-            Err(Error::Unpublished(_))
+            store.fetch_extra(&held, &fp16, progress),
+            Err(Error::Unpublished(name)) if name == fp16.name
         ));
-        let own = store.path(&DEPTH, &DEPTH.files[0]);
-        assert!(!own.exists() && !part_path(&store.dir(&DEPTH), &DEPTH.files[0]).exists());
+        let own = store.path(&held, &FILES[0]);
+        assert!(!own.exists() && !part_path(&store.dir(&held), &FILES[0]).exists());
+        let extra = store.path(&held, &fp16);
+        assert!(!extra.exists() && !part_path(&store.dir(&held), &fp16).exists());
         std::fs::File::create(&own)
             .unwrap()
-            .set_len(DEPTH.files[0].bytes)
+            .set_len(FILES[0].bytes)
             .unwrap();
-        assert!(store.have(&DEPTH));
-        assert_eq!(store.core_ml_path(&DEPTH), None);
-        let fp16 = store.path(&DEPTH, core_ml_file(&DEPTH).unwrap());
-        std::fs::File::create(&fp16)
-            .unwrap()
-            .set_len(core_ml_file(&DEPTH).unwrap().bytes)
-            .unwrap();
-        assert_eq!(store.core_ml_path(&DEPTH), Some(fp16));
+        assert!(store.have(&held));
         greycard_core::testing::remove_dir_retry(&root);
     }
 
@@ -2076,11 +2089,13 @@ mod tests {
     /// its own, says on `asked` when a request comes, and holds its
     /// first answer halfway through the body, saying so on `mid`, until
     /// `go`. It counts the most requests it answered at once and the
-    /// whole bodies it sent.
+    /// whole bodies it sent, and says on `served` once it has counted
+    /// an answer: the client may have the last byte before then.
     struct Gated {
         file: File,
         asked: std::sync::mpsc::Receiver<()>,
         mid: std::sync::mpsc::Receiver<()>,
+        served: std::sync::mpsc::Receiver<()>,
         go: std::sync::mpsc::Sender<()>,
         most_at_once: std::sync::Arc<std::sync::atomic::AtomicUsize>,
         whole: std::sync::Arc<std::sync::atomic::AtomicUsize>,
@@ -2096,6 +2111,7 @@ mod tests {
         );
         let (asked_tx, asked) = mpsc::channel();
         let (mid_tx, mid) = mpsc::channel();
+        let (served_tx, served) = mpsc::channel();
         let (go, go_rx) = mpsc::channel::<()>();
         let go_rx = Arc::new(Mutex::new(go_rx));
         let now = Arc::new(AtomicUsize::new(0));
@@ -2105,7 +2121,9 @@ mod tests {
         std::thread::spawn(move || {
             for (n, stream) in listener.incoming().enumerate() {
                 let Ok(mut stream) = stream else { return };
-                let (asked_tx, mid_tx, go_rx) = (asked_tx.clone(), mid_tx.clone(), go_rx.clone());
+                let (asked_tx, mid_tx, served_tx) =
+                    (asked_tx.clone(), mid_tx.clone(), served_tx.clone());
+                let go_rx = go_rx.clone();
                 let (now, most, sent) = (now.clone(), most.clone(), sent.clone());
                 std::thread::spawn(move || {
                     let mut reader = std::io::BufReader::new(stream.try_clone().unwrap());
@@ -2133,6 +2151,7 @@ mod tests {
                     let _ = stream.flush();
                     sent.fetch_add(1, SeqCst);
                     now.fetch_sub(1, SeqCst);
+                    let _ = served_tx.send(());
                     let _ = stream.shutdown(std::net::Shutdown::Both);
                 });
             }
@@ -2147,6 +2166,7 @@ mod tests {
             },
             asked,
             mid,
+            served,
             go,
             most_at_once,
             whole,
@@ -2208,6 +2228,8 @@ mod tests {
         gated.go.send(()).unwrap();
         first.join().unwrap().unwrap();
         second.join().unwrap().unwrap();
+        let served = gated.served.recv_timeout(std::time::Duration::from_secs(5));
+        assert!(served.is_ok(), "the server counts its answer");
         assert_eq!(std::fs::read(store.path(model, &file)).unwrap(), body);
         assert_eq!(gated.most_at_once.load(SeqCst), 1);
         assert_eq!(gated.whole.load(SeqCst), 1);
@@ -2259,6 +2281,8 @@ mod tests {
         drop(hold);
         fetcher.join().unwrap().unwrap();
         assert!(gated.asked.try_recv().is_ok());
+        let served = gated.served.recv_timeout(std::time::Duration::from_secs(5));
+        assert!(served.is_ok(), "the server counts its answer");
         assert_eq!(gated.whole.load(SeqCst), 1);
         assert!(store.have(model));
         let locks = std::fs::read_dir(root.join(LOCKS)).unwrap().count();
@@ -2329,7 +2353,9 @@ mod tests {
     /// A server on the loopback for `body` that answers request `n`,
     /// asked with `Range: bytes=R-` or none, with the raw bytes
     /// `script(n, R)` gives and then closes, each on a thread of its
-    /// own. Answers the file and what it saw.
+    /// own. Answers the file and what it saw; the server ends once the
+    /// caller drops what it saw, so a caller keeps it until the fetch
+    /// is done.
     fn serve_script(
         body: &'static [u8],
         script: impl Fn(usize, Option<u64>) -> Vec<u8> + Send + Sync + 'static,
@@ -2342,13 +2368,30 @@ mod tests {
             format!("http://{}/model.bin", listener.local_addr().unwrap()).into_boxed_str(),
         );
         let served = Arc::new(Served::default());
-        let counted = served.clone();
+        // A test that makes a server a case, over a thousand cases, must
+        // not keep a socket for each until the process ends.
+        let watched = Arc::downgrade(&served);
+        listener.set_nonblocking(true).unwrap();
         let script = Arc::new(script);
         std::thread::spawn(move || {
-            for stream in listener.incoming() {
-                let Ok(mut stream) = stream else { return };
+            loop {
+                let mut stream = match listener.accept() {
+                    Ok((stream, _)) => stream,
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                        if watched.strong_count() == 0 {
+                            return;
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(1));
+                        continue;
+                    }
+                    Err(_) => return,
+                };
+                let Some(counted) = watched.upgrade() else {
+                    return;
+                };
+                // Some systems hand an accepted socket the listener's mode.
+                stream.set_nonblocking(false).unwrap();
                 let n = counted.requests.fetch_add(1, SeqCst);
-                let counted = counted.clone();
                 let script = script.clone();
                 std::thread::spawn(move || {
                     let mut reader = std::io::BufReader::new(stream.try_clone().unwrap());
@@ -2728,7 +2771,7 @@ mod tests {
         assert_eq!(std::fs::read(&part).unwrap(), &body[..300_000]);
         std::fs::remove_file(&part).unwrap();
 
-        let (file, _) = serve_script(body, move |n, range| match n {
+        let (file, _served) = serve_script(body, move |n, range| match n {
             0 => raw("200 OK", &[], &body[..50_000]),
             1 => empty_206(range.unwrap_or(0)),
             _ => {

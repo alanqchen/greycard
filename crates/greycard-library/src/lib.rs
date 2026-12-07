@@ -31,6 +31,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use greycard_core::decode::Probe;
 use greycard_core::geo::Gps;
 use greycard_core::raw::{Shot, camera_name};
+use greycard_edit::baseline::FrameStart;
 use greycard_edit::meta::Meta;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
 
@@ -59,7 +60,7 @@ pub mod thumbs;
 
 pub use far::{NetworkReads, READ_LIMIT, READS_AT_ONCE, nothing_mounted, reads_out};
 pub use filter::{Facet, Filter, ParseError};
-pub use hash::{hash_bytes, hash_file};
+pub use hash::{hash_bytes, hash_file, hash_open};
 pub use index::{
     GIVE_UP_AFTER, Progress, Rehash, Report, TreeWalk, gps_of_path, is_indexed_path, read_meta,
 };
@@ -119,7 +120,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// [`MIGRATIONS`] holds those, and a library they reach is brought up
 /// in place, its rows marked for the next pass to fill. A newer one
 /// is refused.
-pub const SCHEMA_VERSION: i32 = 24;
+pub const SCHEMA_VERSION: i32 = 27;
 
 /// The frame's position, a coordinate at a time: the one set by hand,
 /// none when removed by hand, else the camera's (§759).
@@ -246,16 +247,38 @@ macro_rules! taken_at {
 /// rating (a `.gcd`'s or an XMP's may stand over them); NULL until
 /// read, so every row before it is, and a later pass over its folder
 /// reads the raw's head once for a frame nothing else rates. Schema 24
-/// adds where the camera's GPS says the frame was taken (`gps_lat`,
-/// `gps_lon`, `gps_alt`, NULL for none) and whether it has been read
-/// (`gps_read`); a schema 23 row comes up unread, and the next pass
-/// over its folder reads the file's EXIF for it and nothing else, as
-/// the mosaic's step did. Beside them, the sidecar's position set by
-/// hand (`hand_lat`, `hand_lon`, `hand_alt`) or removed (`hand_gone`),
-/// and the frame's position, which is that over the camera's
-/// (`pos_lat`, `pos_lon`, `pos_alt`, generated): what the filter, the
-/// map and the panel read (§759). No sidecar held one before, so no row
-/// needs reading again for it.
+/// adds `style_failed`: the version of the build whose read of the
+/// maker's tags completed and found none it could take (NULL for none),
+/// so a row it names is not read again until the file changes (which
+/// clears it) or a build of another version reads it, once. Every row
+/// before it comes up NULL, and nothing is read for the step. It adds
+/// `exif_unread` too: 1 for a row whose EXIF is to be read again with
+/// the file unchanged, a new file's probe an I/O error cut short (the
+/// row is written all the same, so the frame shows), NULL otherwise.
+/// The step marks the Panasonic and Olympus or OM rows with no lens,
+/// whose lens names a later reader finds, so each is read once. Schema
+/// 25 adds `own_render`: 1 for a DNG that carries its own render
+/// (`Probe::own_render`, a phone's), which a new edit of it starts
+/// with, 0 otherwise; read with the lift, whose NULL still says the
+/// frame's start is not read. The step marks every DNG row's start
+/// unread, and the next pass over its folder reads the file's IFDs
+/// for it, once. Schema 26 adds nothing: the reader learned Fujifilm's
+/// D-Range Priority lift and camera-match group, so every `.raf` row
+/// has its `lift` cleared and `style_read` zeroed, and the next pass
+/// over its folder re-reads the file's head.
+/// Schema 27, this fork's, adds where the camera's GPS says the frame
+/// was taken (`gps_lat`, `gps_lon`, `gps_alt`, NULL for none) and
+/// whether it has been read (`gps_read`); a row from before it comes up
+/// unread, and the next pass over its folder reads the file's EXIF for
+/// it and nothing else, as the mosaic's step did. Beside them, the
+/// sidecar's position set by hand (`hand_lat`, `hand_lon`, `hand_alt`)
+/// or removed (`hand_gone`), and the frame's position, which is that
+/// over the camera's (`pos_lat`, `pos_lon`, `pos_alt`, generated): what
+/// the filter, the map and the panel read (§759). No sidecar held one
+/// before, so no row needs reading again for it. A library this fork
+/// wrote at 26, before upstream's took that number, holds these and
+/// missed upstream's step from 25: the step adds whichever columns it
+/// lacks, and marks the RAF rows as that step does.
 const MIGRATIONS: &[(i32, &str)] = &[
     (
         2,
@@ -364,9 +387,35 @@ const MIGRATIONS: &[(i32, &str)] = &[
     // NULL (`COLUMNS_ADDED`), so each is read once more by a later pass
     // over its folder that needs them, and no row is written here.
     (22, ""),
-    // The camera's GPS: its columns come in (`COLUMNS_ADDED`) unread,
-    // and the next pass reads them.
-    (23, ""),
+    // `style_failed` comes in NULL (`COLUMNS_ADDED`): no row failed
+    // yet. The Panasonic and Olympus or OM rows with no lens are marked
+    // to have their EXIF read once more, for the lens names their
+    // makers' tags give, nothing else of them touched.
+    (
+        23,
+        "UPDATE files SET exif_unread = 1 WHERE (lens IS NULL OR lens = '')
+             AND (make LIKE 'Panasonic%' OR make LIKE 'OLYMPUS%' OR make LIKE 'OM Digital%');",
+    ),
+    (
+        24,
+        "UPDATE files SET lift = NULL WHERE lower(name) LIKE '%.dng';",
+    ),
+    // Fujifilm D-Range Priority frames now carry a lift (+1/+2 stops)
+    // and their own camera-match group; mark every RAF's lift and style
+    // unread so the next pass over its folder re-reads the head.
+    (
+        25,
+        "UPDATE files SET lift = NULL, style_read = 0 WHERE lower(name) LIKE '%.raf';",
+    ),
+    // This fork's step: the camera's GPS, its columns come in
+    // (`COLUMNS_ADDED`) unread, and the next pass reads them. A library
+    // this fork wrote at 26, before upstream's took that number, took
+    // its GPS then and not upstream's step from 25, whose RAF marks are
+    // made here too; on one that took upstream's, they are made already.
+    (
+        26,
+        "UPDATE files SET lift = NULL, style_read = 0 WHERE lower(name) LIKE '%.raf';",
+    ),
 ];
 
 /// The columns a step adds, by the version it steps from: added before
@@ -378,26 +427,32 @@ const COLUMNS_ADDED: &[(i32, &str, &str)] = &[
     (16, "camera_frame", "TEXT"),
     (21, "lift", "REAL"),
     (22, "camera_stars", "INTEGER"),
-    (23, "gps_lat", "REAL"),
-    (23, "gps_lon", "REAL"),
-    (23, "gps_alt", "REAL"),
-    (23, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
-    (23, "hand_lat", "REAL"),
-    (23, "hand_lon", "REAL"),
-    (23, "hand_alt", "REAL"),
-    (23, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
+    (23, "style_failed", "TEXT"),
+    (23, "exif_unread", "INTEGER"),
+    (24, "own_render", "INTEGER NOT NULL DEFAULT 0"),
+    (26, "style_failed", "TEXT"),
+    (26, "exif_unread", "INTEGER"),
+    (26, "own_render", "INTEGER NOT NULL DEFAULT 0"),
+    (26, "gps_lat", "REAL"),
+    (26, "gps_lon", "REAL"),
+    (26, "gps_alt", "REAL"),
+    (26, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
+    (26, "hand_lat", "REAL"),
+    (26, "hand_lon", "REAL"),
+    (26, "hand_alt", "REAL"),
+    (26, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
     (
-        23,
+        26,
         "pos_lat",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lat), ") VIRTUAL"),
     ),
     (
-        23,
+        26,
         "pos_lon",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lon), ") VIRTUAL"),
     ),
     (
-        23,
+        26,
         "pos_alt",
         concat!("REAL GENERATED ALWAYS AS (", pos!(alt), ") VIRTUAL"),
     ),
@@ -565,6 +620,9 @@ CREATE TABLE IF NOT EXISTS files (
     camera_frame  TEXT,
     lift          REAL,
     camera_stars  INTEGER,
+    style_failed  TEXT,
+    exif_unread   INTEGER,
+    own_render    INTEGER NOT NULL DEFAULT 0,
     gps_lat       REAL,
     gps_lon       REAL,
     gps_alt       REAL,
@@ -676,7 +734,7 @@ const COLUMNS: &str = "files.id, files.path, files.size, files.mtime, files.hash
     files.rating, files.flag, files.label, files.keywords, files.missing_since, \
     files.maker, files.style, files.style_fixed, files.peripheral, files.edited, \
     files.turns, files.exported, files.mosaic, files.taken_at, files.shift, files.focus, \
-    files.camera_frame, files.lift, files.gps_lat, files.gps_lon, files.gps_alt";
+    files.camera_frame, files.lift, files.own_render, files.gps_lat, files.gps_lon, files.gps_alt";
 
 /// The columns [`RowMeta`] is read from, in the order `row_meta`
 /// reads them, after the path.
@@ -687,7 +745,7 @@ const META_COLUMNS: &str = "files.id, files.hash, files.mtime, files.rating, fil
      v.develop_key) ORDER BY v.position) FROM versions v WHERE v.file = files.id), \
     files.taken_at, CASE WHEN files.edited <> 0 THEN files.sidecar_mtime END, files.shift, \
     files.focus, CASE WHEN files.style_read <> 0 THEN COALESCE(files.camera_frame, '') END, \
-    files.lift, files.camera_stars";
+    files.lift, files.camera_stars, files.own_render";
 
 /// Whether the learned denoiser's `blend` is what nobody has touched:
 /// the default, or what the first open or export of a raw seeds from
@@ -822,9 +880,10 @@ pub struct Exif {
     /// ([`FOCUS_SQL`]); `None` for a file not scored yet, one with no
     /// preview, and one that would not read.
     pub focus: Option<f32>,
-    /// The lift the frame's capture gives a new edit of it, in stops
-    /// (`Probe::exposure_lift`), read with the EXIF; `None` for none.
-    pub lift: Option<f32>,
+    /// What the frame gives a new edit of it, read with the EXIF: its
+    /// capture's lift in stops (`Probe::exposure_lift`) and whether its
+    /// file carries its own render (`Probe::own_render`).
+    pub start: FrameStart,
     /// Where the camera's GPS says it was taken; `None` for a file
     /// with no position worth keeping (`greycard_core::geo`).
     pub gps: Option<Gps>,
@@ -956,7 +1015,10 @@ impl Exif {
             style: StyleTags::default(),
             mosaic: None,
             focus: None,
-            lift: greycard_edit::baseline::lift(probe.exposure_lift),
+            start: FrameStart {
+                lift: greycard_edit::baseline::lift(probe.exposure_lift),
+                own_render: probe.own_render,
+            },
             gps: probe.gps,
         }
     }
@@ -1151,12 +1213,12 @@ pub struct RowMeta {
     /// be read from the file's head), `Some(None)` where they say the
     /// camera framed the whole.
     pub camera_frame: Option<Option<greycard_core::raw::CameraFrame>>,
-    /// The lift the frame's capture gives a new edit of it
-    /// (`Edit::lift`), as the index read it from the file's head: what
-    /// a listing gives the frame's start without opening the raw.
-    /// `Some(None)` for none; `None` for a RAF row not read yet, until a
-    /// pass fills it, which a load of the frame reads for itself.
-    pub lift: Option<Option<f32>>,
+    /// What the frame gives a new edit of it (its capture's lift, its
+    /// file's own render), as the index read it from the file's head:
+    /// what a listing gives the frame's start without opening the raw.
+    /// `None` for a RAF or DNG row not read yet, until a pass fills it,
+    /// which a load of the frame reads for itself.
+    pub start: Option<FrameStart>,
     /// The stars the raw's own head gives, `Some(0)` for none, apart
     /// from `meta.rating`; `None` until the index has read them. What a
     /// load of a frame with no `.gcd` lays, with no raw read, and what
@@ -2667,15 +2729,22 @@ impl Library {
     /// how many of its frames had every adaptive setting off and how
     /// many had one on. By camera, then style. A file last found
     /// missing is not counted.
+    ///
+    /// A body is one group however its make and model are cased: Sony
+    /// writes `SONY` in a JPEG and `Sony` in a raw (issue 225). The
+    /// group shows the spelling that sorts last, `Sony` over `SONY`,
+    /// the same one whichever frame was indexed first.
     pub fn style_groups(&self, roots: Option<&[PathBuf]>) -> Result<Vec<StyleGroup>> {
         let Some((clause, params)) = within_roots(roots) else {
             return Ok(Vec::new());
         };
         let sql = format!(
-            "SELECT coalesce(make, ''), coalesce(model, ''), coalesce(camera, ''), \
-             coalesce(maker, ''), style, sum(style_fixed), count(*) FROM files \
+            "SELECT max(coalesce(make, '')), max(coalesce(model, '')), \
+             max(coalesce(camera, '')), max(coalesce(maker, '')), style, \
+             sum(style_fixed), count(*) FROM files \
              WHERE style IS NOT NULL AND missing_since IS NULL{clause} \
-             GROUP BY make, model, style ORDER BY 3, 5"
+             GROUP BY lower(coalesce(make, '')), lower(coalesce(model, '')), style \
+             ORDER BY 3, 5"
         );
         let mut stmt = self.conn.prepare_cached(&sql)?;
         let rows = stmt.query_map(rusqlite::params_from_iter(params), |r| {
@@ -2706,7 +2775,8 @@ impl Library {
         };
         let sql = format!(
             "SELECT path, taken, lens, style_fixed, peripheral FROM files \
-             WHERE coalesce(make, '') = ? AND coalesce(model, '') = ? AND style = ? \
+             WHERE lower(coalesce(make, '')) = lower(?) \
+             AND lower(coalesce(model, '')) = lower(?) AND style = ? \
              AND missing_since IS NULL{clause} ORDER BY taken, path"
         );
         let mut all = vec![
@@ -2730,9 +2800,16 @@ impl Library {
 
     /// How many raws, under `roots` or in the whole library, have not
     /// had their maker's tags read yet: rows from before the tags were
-    /// indexed, which the next pass over their folders fills.
+    /// indexed, which the next pass over their folders fills. A row
+    /// whose read this build made and found wanting is not one.
     pub fn styles_unread(&self, roots: Option<&[PathBuf]>) -> Result<usize> {
-        self.count_raws("style_read = 0", roots)
+        self.count_raws(
+            &format!(
+                "style_read = 0 AND style_failed IS NOT '{}'",
+                env!("CARGO_PKG_VERSION")
+            ),
+            roots,
+        )
     }
 
     /// How many raws, under `roots` or in the whole library, had their
@@ -3235,8 +3312,13 @@ fn entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<Entry> {
                 .as_deref()
                 .and_then(FileMosaic::from_text),
             focus: focus_of_column(row.get(31)?),
-            lift: greycard_edit::baseline::lift(row.get::<_, Option<f64>>(33)?.map(|v| v as f32)),
-            gps: gps_of_columns(row.get(34)?, row.get(35)?, row.get(36)?),
+            start: FrameStart {
+                lift: greycard_edit::baseline::lift(
+                    row.get::<_, Option<f64>>(33)?.map(|v| v as f32),
+                ),
+                own_render: row.get::<_, i64>(34)? != 0,
+            },
+            gps: gps_of_columns(row.get(35)?, row.get(36)?, row.get(37)?),
         },
         meta,
         sidecar: row
@@ -3285,9 +3367,13 @@ fn row_meta(row: &rusqlite::Row<'_>, from: usize) -> rusqlite::Result<RowMeta> {
         camera_frame: row
             .get::<_, Option<String>>(from + 18)?
             .map(|t| camera_frame_of_column(Some(t))),
-        lift: row
-            .get::<_, Option<f64>>(from + 19)?
-            .map(|v| greycard_edit::baseline::lift(Some(v as f32))),
+        start: match row.get::<_, Option<f64>>(from + 19)? {
+            Some(v) => Some(FrameStart {
+                lift: greycard_edit::baseline::lift(Some(v as f32)),
+                own_render: row.get::<_, i64>(from + 21)? != 0,
+            }),
+            None => None,
+        },
         camera_stars: row
             .get::<_, Option<i64>>(from + 20)?
             .map(|v| v.clamp(0, 5) as u8),
@@ -3297,6 +3383,23 @@ fn row_meta(row: &rusqlite::Row<'_>, from: usize) -> rusqlite::Result<RowMeta> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A phone's frame at its start, its own render on, is no develop;
+    /// with the own render turned off it is one, so the frame shows its
+    /// edited mark and a picture of ours, not the phone's JPEG.
+    #[test]
+    fn turning_a_phones_own_render_off_is_an_edit() {
+        let raw = Path::new("IMG_0001.DNG");
+        let start = FrameStart {
+            lift: None,
+            own_render: true,
+        }
+        .start(greycard_edit::Edit::default());
+        assert!(is_default_edit(&start, raw, None));
+        let mut off = start.clone();
+        off.own_render = Some(false);
+        assert!(!is_default_edit(&off, raw, None));
+    }
 
     /// A frame an earlier build recorded at its start (an export of it,
     /// a snapshot) holds that start at the sharpen's twenty iterations,

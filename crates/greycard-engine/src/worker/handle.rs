@@ -106,20 +106,35 @@ impl Worker {
                     })
                 },
                 at_once: {
-                    let (edited, threads) = (edited.clone(), crate::thumbpool::default_threads());
-                    // For a measurement: how many at once whatever the window
-                    // is doing.
+                    let (edited, reducer, threads) = (
+                        edited.clone(),
+                        reducer.clone(),
+                        crate::thumbpool::default_threads(),
+                    );
+                    // For a measurement: how many at once whatever else the
+                    // window is doing, still none while it is at work on
+                    // the open frame (a develop begun then gives way at
+                    // once, and its frame is asked for again).
                     let fixed = std::env::var("GREYCARD_REDUCED_AT_ONCE")
                         .ok()
                         .and_then(|v| v.parse::<usize>().ok())
                         .filter(|&n| n > 0);
-                    Arc::new(move || match fixed {
-                        Some(n) => (n, None),
-                        // Behind the worker's prefetch of a neighbor's base,
-                        // which wakes the pool when it ends.
-                        None => super::prefetch::behind_prefetch(edited.prefetching(), || {
-                            crate::reduced::begin(threads, edited.any_open(), edited.idle_for())
-                        }),
+                    Arc::new(move || {
+                        let begin = || {
+                            crate::reduced::begin(
+                                threads,
+                                edited.any_open(),
+                                edited.idle_for(),
+                                reducer.quiet(),
+                                fixed,
+                            )
+                        };
+                        match fixed {
+                            Some(_) => begin(),
+                            // Behind the worker's prefetch of a neighbor's
+                            // base, which wakes the pool when it ends.
+                            None => super::prefetch::behind_prefetch(edited.prefetching(), begin),
+                        }
                     })
                 },
                 alone: {
@@ -164,6 +179,16 @@ impl Worker {
     /// not got.
     pub(super) fn pool(&self) -> Option<&crate::thumbpool::Pool> {
         self.background.as_ref().map(|b| &*b.pool)
+    }
+
+    /// A control on the open frame moved: a slider's preview, drawn by
+    /// the window on the card the worker shares, which asks for no
+    /// develop until the slider rests. The background work (a
+    /// neighbor's prefetch, a save's pictures, the reduced develops of
+    /// other frames) waits for the editor to be quiet again, and one
+    /// under way stands aside at its next stage.
+    pub fn window_at_work(&self) {
+        self.edited.touch();
     }
 
     /// Which frames show their edit: the window says which it holds as
@@ -958,6 +983,61 @@ impl Worker {
         lock.lock().expect("worker queue").gave_back_by_test
     }
 
+    /// The machine as a Mac's unified memory of `ram` bytes, for a test.
+    #[cfg(test)]
+    pub(super) fn unified_by_test(&self, ram: u64) {
+        self.machine_by_test(super::unified::Here {
+            ram: Some(ram),
+            unified: Some(true),
+            apple: true,
+        });
+    }
+
+    /// The machine the worker reads for the remove's room, for a test:
+    /// in place of the adapter's word, the maker, and the memory.
+    #[cfg(test)]
+    pub(super) fn machine_by_test(&self, here: super::unified::Here) {
+        let (lock, cv) = &*self.queue;
+        lock.lock().expect("worker queue").here_by_test = Some(here);
+        cv.notify_one();
+    }
+
+    /// The room each of the open frame's removals was fitted to.
+    #[cfg(test)]
+    pub(super) fn rooms_by_test(&self) -> Vec<Option<u64>> {
+        let (lock, _) = &*self.queue;
+        lock.lock().expect("worker queue").rooms_by_test.clone()
+    }
+
+    /// What the system could give without swapping, `bytes`, for a test.
+    #[cfg(test)]
+    pub(super) fn available_by_test(&self, bytes: u64) {
+        let (lock, cv) = &*self.queue;
+        lock.lock().expect("worker queue").available_by_test = Some(bytes);
+        cv.notify_one();
+    }
+
+    /// How many fills had begun at each give-back on unified memory
+    /// that let anything go.
+    #[cfg(test)]
+    pub(super) fn unified_gave_by_test(&self) -> Vec<usize> {
+        let (lock, _) = &*self.queue;
+        lock.lock()
+            .expect("worker queue")
+            .unified_gave_by_test
+            .clone()
+    }
+
+    /// The generation landed at each of those give-backs.
+    #[cfg(test)]
+    pub(super) fn unified_gave_landed_by_test(&self) -> Vec<Option<u64>> {
+        let (lock, _) = &*self.queue;
+        lock.lock()
+            .expect("worker queue")
+            .unified_gave_landed_by_test
+            .clone()
+    }
+
     /// The open frame's fills let go of `bytes` of the card each time a
     /// removal is short of it, counted in `calls`, as the device's
     /// working sets would be.
@@ -1418,7 +1498,8 @@ fn fetch_lenses(queue: &Arc<(Mutex<Queue>, Condvar)>, deliver: &dyn Fn(Outcome))
     match loaded {
         Ok(db) => {
             let (lock, cv) = &**queue;
-            lock.lock().expect("worker queue").lenses = Some(db);
+            let name = crate::edited_pictures::lens_database_named(&store.dir());
+            lock.lock().expect("worker queue").lenses = Some((db, name));
             cv.notify_one();
             // The index's keys are made under the new name from here,
             // before the window asks it to clear the old ones.

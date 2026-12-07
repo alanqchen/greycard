@@ -2,11 +2,7 @@
 //! with the same models, the same Catmull-Rom resample, the same edges
 //! and the same vignetting gain, a thread a pixel in `lens.wgsl`. The
 //! magnification and the stats are the reference's own functions on
-//! the CPU. The resample's sixteen taps are written out and pinned in
-//! the loop's order ([`source`]), and with a CA model a channel reads
-//! its own plane alone; the kernel that loops, and reads all three
-//! planes for each channel, stays behind
-//! [`Context::use_unoptimized_shader_kernels`].
+//! the CPU.
 //!
 //! The picture goes up in full floats, as [`Context::upload`] puts it,
 //! and comes back the same: the result is the base the worker keeps on
@@ -93,45 +89,17 @@ impl Params {
     }
 }
 
-/// The shader, the sixteen taps of its written-out resamples made
-/// here: the rows in order and each row's taps in order, as the loops
-/// they stand for took them.
-fn source() -> String {
-    use std::fmt::Write;
-    let (mut taps, mut channel_taps) = (String::new(), String::new());
-    for j in 0..4 {
-        for i in 0..4 {
-            writeln!(
-                taps,
-                "    out = pinned3(out + wx[{i}] * wy[{j}] * pixel(vec2(sx[{i}], sy[{j}])));"
-            )
-            .expect("writing to a string");
-            writeln!(
-                channel_taps,
-                "    out = pinned(out + wx[{i}] * wy[{j}] * textureLoad(src, vec2(sx[{i}], sy[{j}]), c, 0).x);"
-            )
-            .expect("writing to a string");
-        }
-    }
-    include_str!("lens.wgsl")
-        .replace("/*@taps@*/", taps.trim_end())
-        .replace("/*@channel taps@*/", channel_taps.trim_end())
-}
-
-/// The op's pipelines, built once per device.
+/// The op's pipeline, built once per device.
 pub(crate) struct Pipelines {
     layout: wgpu::BindGroupLayout,
     correct: wgpu::ComputePipeline,
-    /// The kernel as it was, its resample a loop over the taps:
-    /// [`Context::use_unoptimized_shader_kernels`].
-    correct_before: wgpu::ComputePipeline,
 }
 
 impl Pipelines {
     pub(crate) fn new(device: &wgpu::Device) -> Self {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("lens"),
-            source: wgpu::ShaderSource::Wgsl(source().into()),
+            source: wgpu::ShaderSource::Wgsl(include_str!("lens.wgsl").into()),
         });
         let layout = layout(
             device,
@@ -151,8 +119,7 @@ impl Pipelines {
             ..Default::default()
         });
         Self {
-            correct: pipeline(device, &module, &pl, "correct_written_out"),
-            correct_before: pipeline(device, &module, &pl, "correct"),
+            correct: pipeline(device, &module, &pl, "correct"),
             layout,
         }
     }
@@ -286,11 +253,7 @@ impl Context {
             let mut encoder = self.encoder("lens");
             {
                 let mut pass = encoder.begin_compute_pass(&Default::default());
-                pass.set_pipeline(if self.shaders_unoptimized() {
-                    &self.lens.correct_before
-                } else {
-                    &self.lens.correct
-                });
+                pass.set_pipeline(&self.lens.correct);
                 pass.set_bind_group(0, &bind, &[slot]);
                 pass.dispatch_workgroups(groups(w, 16), groups(rows, 16), 1);
             }
@@ -376,7 +339,7 @@ mod tests {
     /// The shader parses and validates without a device.
     #[test]
     fn the_shader_parses_and_validates() {
-        let source = &super::source();
+        let source = include_str!("lens.wgsl");
         let module = naga::front::wgsl::parse_str(source)
             .unwrap_or_else(|e| panic!("lens.wgsl:\n{}", e.emit_to_string(source)));
         naga::valid::Validator::new(

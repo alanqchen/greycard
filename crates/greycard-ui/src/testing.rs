@@ -123,6 +123,9 @@ pub(crate) fn window(count: usize) -> App {
         format!("../../target/scratch/profiles-{}", std::process::id()),
     ));
     let app = App::new().expect("the window builds");
+    // The window's menus shut as the app's do, a test with no state
+    // of its own among them.
+    crate::panel::pop_menu::install(&app);
     // No menu bar drawn in the window, as on a Mac and Windows, where
     // it is the system's: the window's places stay the window's own.
     // Its shortcuts are still the window's to match.
@@ -259,6 +262,9 @@ pub(crate) fn press(app: &App, key: impl Into<slint::SharedString>) {
         .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
     app.window()
         .dispatch_event(WindowEvent::KeyReleased { text });
+    // What the key put off to the loop's next turn, done: a menu's
+    // Down moves the focus there (`panel::pop_menu`).
+    slint::platform::update_timers_and_animations();
 }
 
 /// A new mask with a Linear in hand on the Masks tab, as M once did
@@ -628,14 +634,27 @@ pub(crate) fn spoken_bounds(
     })
 }
 
-/// The entries of the menus up, top first: Slint draws a menu's
-/// entries itself, from the `MenuItem`s' titles, and gives them no
-/// id of ours, so an entry is known by its title in the window's
-/// language.
+/// The entries of the menus up, top first: the rows of the window's
+/// menus (`PopItem`, `PopSub`, §831), each known by its words in the
+/// window's language.
 pub(crate) fn menu_entries(app: &App) -> Vec<i_slint_backend_testing::ElementHandle> {
-    let mut found = all_by_id(app, "MenuItemBase::label");
+    use i_slint_backend_testing::ElementHandle;
+    settle(app);
+    let mut found: Vec<ElementHandle> = ElementHandle::find_by_element_type_name(app, "PopItem")
+        .chain(ElementHandle::find_by_element_type_name(app, "PopSub"))
+        .collect();
     found.sort_by(|a, b| a.absolute_position().y.total_cmp(&b.absolute_position().y));
     found
+}
+
+/// How many Downs reach `title` in the menu up: the rows to it and
+/// with it, a row that is off among them.
+fn downs_to(app: &App, title: &str, what: &str) -> usize {
+    menu_entries(app)
+        .iter()
+        .position(|e| e.accessible_label().as_deref() == Some(title))
+        .unwrap_or_else(|| panic!("no {title:?} in {what}"))
+        + 1
 }
 
 /// The device's texture limit, in physical pixels, that a menu's
@@ -650,11 +669,7 @@ pub(crate) const TEXTURE_LIMIT: f32 = 16_384.0;
 /// would miss them.
 pub(crate) fn open_submenu(app: &App, title: &str) {
     use slint::platform::Key;
-    let downs = menu_entries(app)
-        .iter()
-        .position(|e| e.accessible_label().as_deref() == Some(title))
-        .unwrap_or_else(|| panic!("no {title:?} in the menu"))
-        + 1;
+    let downs = downs_to(app, title, "the menu");
     for _ in 0..downs {
         press(app, Key::DownArrow);
     }
@@ -671,11 +686,7 @@ pub(crate) fn choose_add(app: &App, section: &str, msgid: &str) {
     click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     settle(app);
     let title = crate::i18n::text(msgid);
-    let downs = menu_entries(app)
-        .iter()
-        .position(|e| e.accessible_label().as_deref() == Some(title.as_str()))
-        .unwrap_or_else(|| panic!("no {title:?} in {section}'s + menu"))
-        + 1;
+    let downs = downs_to(app, &title, &format!("{section}'s + menu"));
     for _ in 0..downs {
         press(app, Key::DownArrow);
     }

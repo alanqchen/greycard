@@ -126,11 +126,18 @@ deep:
   own: **sliders** on a frame whose edit is not the default, a **crop**
   mark on one whose edit crops or straightens it, **sparkles** on one
   whose edit uses the learned denoiser, and a **bookmark** on one in a
-  collection (see [Collections](#collections)). A version's name sits
-  at its top left.
+  collection (see [Collections](#collections)), an **hourglass** while
+  the picture is behind the frame's edit, and a **warning triangle**
+  where making it from the edit failed. A version's name sits at its
+  top left.
 - **Below the picture,** the stars at the left, and at the right the
   flag and, on a stack, its button (see
   [Stacks](culling.md#stacks)).
+
+Hold the pointer on the marks and the tile says which picture it
+shows, "Showing the edit" or "Showing the camera preview", and why a
+picture is behind or failed: "Updating to show the edit..." or
+"Couldn't render the edit".
 
 A frame with a color label has its whole cell tinted that color.
 
@@ -241,8 +248,8 @@ away. See [Culling](culling.md).
 A local root is watched, so a frame added or changed there shows up
 right away. A share (NFS, SMB and the like) can't be watched, so
 greycard looks it over every 10 minutes instead. Change that under
-**NETWORK FOLDERS**, **Rescan every**, in **Settings...** (0 for
-never).
+**NETWORK FOLDERS**, **Rescan every**, in **Settings...**, or turn
+**Rescan network folders** off (0 minutes does the same) for never.
 
 If a share stops answering, greycard sets it aside after about three
 seconds and carries on with your other roots. The status line says,
@@ -345,7 +352,7 @@ greycard remembers the columns you chose.
 
 The columns fill in once greycard has indexed the folder. Keywords are
 added in the **METADATA** section (see
-[Keywords and a title](culling.md#keywords-and-a-title)) or brought
+[Keywords and a title](culling.md#keywords-a-title-and-a-place)) or brought
 in with a Lightroom catalog or an XMP.
 
 ### ISO and focal length
@@ -362,11 +369,32 @@ and terms you type there show as the values picked. A photo with no
 ISO or focal length in its data, such as a scan, is hidden while a
 range is on.
 
+### The filmstrip's bar
+
+While the pointer is over the filmstrip, the middle of its bar shows
+the flags, the stars and the color labels of the photos selected. A
+mark they all share is lit; one they differ on is not. Click a flag, a
+star or a label to set it on every photo selected, as the keys do;
+click the rating they have to take it off, and a label they all have
+to take it off them all.
+
+On a narrow bar a single button stands in for them, showing the marks
+the photos share (a dash where they differ or have none). Click it for
+the same flags, stars and labels, with **No label**; it stays open so
+you can set several in a row.
+
 ### The filmstrip's filter
 
-The filmstrip's bar has a filter button at its right end, lit while a
-filter is on. Click it for **Rating** (with **≥** or **=**), **Flag**
-and **Color Label**, all of which you can set at once, and **Clear**.
+The filmstrip's bar has a filter button at its right end. Click it for
+**Rating** (with **≥** or **=**), **Flag** and **Color Label**, all of
+which you can set at once, and **Clear**.
+
+While a filter is on, the button becomes a pill that shows what it
+asks in icons: the flags, a star and the rating, the label colors (an
+empty box for No label), a magnifier for words and a column for the
+Metadata columns; a saved filter shows its name. On a narrow bar it
+shows how many of these it asks instead. Click the pill to change the filter, or the **×** at its end
+to clear it.
 
 It is the same filter as the grid's. What you set in the filmstrip
 shows in the grid's header, and the other way round.
@@ -498,8 +526,9 @@ it; the grid, the filmstrip and the lightbox then show its frames.
   else to the last one you added to or made this session. When every
   selected frame is in it already, **B** takes them out. With no
   collection yet, it asks for a name for a new one.
-- While a collection is open, the frame menu has **Remove from**
-  *collection*. The frames themselves are not touched.
+- The frame menu has **Remove from** *collection* for every collection
+  the frame is in, in any view, not only while that collection is
+  open. The frames themselves are not touched.
 
 A name with slashes, such as `Clients/2026/Cover`, puts the
 collection in a set: the list sorts by set, and shows the set muted

@@ -1859,6 +1859,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             crate::panel::original::off(&mut st, &app, false);
             crate::panel::history::peek_ends(&mut st);
             crate::panel::sync::clear_active_preset(&mut st, &app);
+            // A look control drawn by the shader alone (Exposure, the
+            // tone sliders, the output sharpen, a mask's look): the
+            // preview is redrawn on the card at every move, and the
+            // worker's background work stands aside for it.
+            crate::panel::edit::moving(&worker);
             crate::panel::mask::look_edited(&mut st, &app);
             crate::panel::look_preview::panel_moved(&st, &app);
             // A mask's Detail that needs a plane the develop has not
@@ -1968,10 +1973,15 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 app.set_proofing(true);
             });
         });
-        // The monitor's profile: a change is a table and a frame.
+        // The monitor's profile: a change is a table and a frame, and on
+        // a Mac the interface's re-encoding before that frame's clear.
         let app_weak = app.as_weak();
+        #[cfg(target_os = "macos")]
+        let state_here = state.clone();
         app.on_display_changed(move || {
             if let Some(app) = app_weak.upgrade() {
+                #[cfg(target_os = "macos")]
+                crate::layer_space::prepare(&app, &state_here.borrow().develop.monitors);
                 app.window().request_redraw();
             }
         });
@@ -1984,6 +1994,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             choose_icc(&app, tr!("Monitor profile"), current, |app, path| {
                 app.set_display_file(path.to_string_lossy().as_ref().into());
                 app.set_display_profile(FILE.into());
+                #[cfg(target_os = "macos")]
+                app.invoke_display_changed();
             });
         });
         // The canvas's color: a frame, the Rectangle behind the
@@ -2228,11 +2240,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         });
     }
     {
-        let (state, app_weak) = (state.clone(), app.as_weak());
+        let (state, app_weak, worker) = (state.clone(), app.as_weak(), worker.clone());
         app.on_pick_dragged(move |x, y| {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            crate::panel::edit::drawing(&worker);
             let st = state.borrow();
             match st.develop.picking {
                 Some(Picking::Curve {
@@ -2295,7 +2308,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
     // Zoom about the cursor.
     {
-        let (state, app_weak) = (state.clone(), app.as_weak());
+        let (state, app_weak, worker) = (state.clone(), app.as_weak(), worker.clone());
         app.on_zoom(move |factor, x, y| {
             // No change at all (Ctrl and a sideways scroll, a gesture
             // that only rotates) keeps a fit a fit rather than pinning
@@ -2306,6 +2319,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            crate::panel::edit::drawing(&worker);
             let mut st = state.borrow_mut();
             let scale = app.window().scale_factor();
             let (vw, vh) = (
@@ -2633,11 +2647,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
     // Drag to pan.
     {
-        let (state, app_weak) = (state.clone(), app.as_weak());
+        let (state, app_weak, worker) = (state.clone(), app.as_weak(), worker.clone());
         app.on_pan(move |dx, dy| {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            crate::panel::edit::drawing(&worker);
             let mut st = state.borrow_mut();
             let scale = app.window().scale_factor();
             let (vw, vh) = (

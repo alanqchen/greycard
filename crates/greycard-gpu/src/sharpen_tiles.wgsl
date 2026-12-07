@@ -260,9 +260,8 @@ fn stop_floor(l: f32, b: f32) -> f32 {
     return ((l - p.pedestal) * 0.5 + p.floor_pedestal) * b;
 }
 
-// After an iteration: a block whose estimate has dropped under its
-// floor anywhere stops here, its estimate committed as it is; a
-// workgroup a block, which `wg_flag` says is still going.
+// Check whether any pixel in an active 32x32 block has dropped below its
+// early-stop floor, and commit the block if so.
 fn check_block(wid: vec3<u32>, lid: vec3<u32>) {
     let t = wid.z;
     let bps = blocks_per_side();
@@ -306,6 +305,7 @@ fn check_block(wid: vec3<u32>, lid: vec3<u32>) {
     }
 }
 
+// Early-stop check for the two-pass fallback (`blur_ratio` + `blur_multiply`).
 @compute @workgroup_size(32, 8, 1)
 fn check(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
     let bps = blocks_per_side();
@@ -319,12 +319,9 @@ fn check(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) li
     check_block(wid, lid);
 }
 
-// `check` for the one-pass iteration (`sharpen_iterate.wgsl`), which
-// marks in the second half of `settled` the blocks an estimate of may
-// be under its floor: only those are looked at, and they are decided
-// as `check` decides them. The marks are of the estimate an iteration
-// reads, so this follows the iteration after the one it checks, which
-// has left that estimate as it was.
+// Early-stop check for the single-pass iteration (`sharpen_iterate.wgsl`).
+// Only inspects unsettled blocks whose candidate mark was set in the second
+// half of `settled` by the following iteration, then clears the mark.
 @compute @workgroup_size(32, 8, 1)
 fn check_marked(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
     let bps = blocks_per_side();
