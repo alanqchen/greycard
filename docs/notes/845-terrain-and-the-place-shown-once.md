@@ -2,19 +2,23 @@
 
 **Terrain.** The map's views were Street, Satellite and Hybrid. A
 fourth, Terrain, draws the land's shape, contours and hill shading
-under paths, peaks and huts, from the provider's outdoor map:
-MapTiler's Outdoor (`outdoor-v4`) and Stadia's Outdoors, each on the
-host already agreed to for the provider, so it asks for no new
-consent. OpenFreeMap has no outdoor map, and a custom or local source
-has one style for every view.
+under trails and peaks: MapTiler's Outdoor (`outdoor-v4`) and Stadia's
+Stamen Terrain, each on the host already agreed to for the provider,
+so it asks for no new consent. OpenFreeMap has no such map.
 
-The switcher shows all four for every provider and greys a view the
-provider chosen has not, saying why on its tip, as Settings › Map says
-which providers name places (§844); Stadia's plain imagery, which it
-has not either, is greyed the same way. A view chosen and then not
-had by a provider chosen later is drawn as Street, and kept: back on a
-provider that has it, it is drawn again. Offline every view draws the
-same plain map, and none is greyed.
+**Each provider lists its views.** A provider's views were known in
+three places that could drift apart: a match saying which it draws,
+each host's views, and the match choosing each view's style. Now
+`Provider::views` is the one list, in the switcher's order: MapTiler
+Street, Satellite, Hybrid, Terrain; Stadia Street, Hybrid, Terrain
+(it has no imagery without labels); the free maps Street, Satellite,
+Hybrid; a custom URL or a local file one, its tiles. `draws` reads
+the list, and a test holds each listed view to a style in either
+theme and a host, and each host's views to the list. The switcher
+offers the list and no more, and a provider with one view, or the
+map offline, has no switcher. A view chosen and not had by a provider
+chosen later draws the provider's first, and is kept: back on a
+provider that has it, it is drawn again.
 
 **The place shown once.** On the Map with its LOCATION tool open, the
 right sidebar showed where a photo was taken twice: LOCATION's GPS and

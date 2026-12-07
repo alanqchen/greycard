@@ -2396,28 +2396,6 @@ msgstr ""
 msgid "Map view"
 msgstr "Vista Lupa"
 
-#. The map's views; Terrain: contours and paths
-#: crates/greycard-slint/ui/panel/map.slint
-msgid "Hybrid"
-msgstr ""
-
-#. The map's views; Terrain: contours and paths
-#: crates/greycard-slint/ui/panel/map.slint
-msgid "Satellite"
-msgstr ""
-
-#. The map's views; Terrain: contours and paths
-#: crates/greycard-slint/ui/panel/map.slint
-#, fuzzy
-msgid "Street"
-msgstr "Fuerza"
-
-#. The map's views; Terrain: contours and paths
-#: crates/greycard-slint/ui/panel/map.slint
-#, fuzzy
-msgid "Terrain"
-msgstr "Grano"
-
 #. The map: zoom in a level
 #: crates/greycard-slint/ui/panel/map.slint
 msgid "Zoom in"
@@ -8805,10 +8783,27 @@ msgstr "no renombrado: aún se estaban leyendo las ediciones de la carpeta"
 msgid "Renaming: the edits are being read and written..."
 msgstr "Renombrando: se leen y escriben las ediciones..."
 
-#. Map view switcher: a view the provider can't draw
+#. The map's view: roads and places
 #: crates/greycard-ui/src/panel/map.rs
-msgid "{provider} has no map like this"
+#, fuzzy
+msgid "Street"
+msgstr "Fuerza"
+
+#. The map's view: aerial imagery
+#: crates/greycard-ui/src/panel/map.rs
+msgid "Satellite"
 msgstr ""
+
+#. The map's view: imagery with roads and labels
+#: crates/greycard-ui/src/panel/map.rs
+msgid "Hybrid"
+msgstr ""
+
+#. The map's view: contours, hill shading and trails
+#: crates/greycard-ui/src/panel/map.rs
+#, fuzzy
+msgid "Terrain"
+msgstr "Grano"
 
 #. Over the map: no photo in the folder or collection has a position
 #: crates/greycard-ui/src/panel/map.rs

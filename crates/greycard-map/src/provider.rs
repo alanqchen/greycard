@@ -117,6 +117,10 @@ pub struct Provider {
     /// As the consent card and Settings say it.
     pub name: String,
     pub hosts: Vec<Host>,
+    /// The views it draws, in the order the map's switcher offers them:
+    /// the one list a view is added to. Each has a style ([`Self::style`])
+    /// and its tiles from one of `hosts` at least.
+    pub views: &'static [View],
     pub auth: Auth,
     /// Where the user gets a key, for a provider that takes one.
     pub signup: Option<&'static str>,
@@ -189,6 +193,7 @@ impl Provider {
                     views: &[View::Satellite, View::Hybrid],
                 },
             ],
+            views: &[View::Street, View::Satellite, View::Hybrid],
             auth: Auth::None,
             signup: None,
             mix: true,
@@ -215,6 +220,7 @@ impl Provider {
                 credit: "© MapTiler © OpenStreetMap contributors",
                 views: &[View::Street, View::Satellite, View::Hybrid, View::Terrain],
             }],
+            views: &[View::Street, View::Satellite, View::Hybrid, View::Terrain],
             auth: Auth::Key { param: "key" },
             signup: Some("https://cloud.maptiler.com/account/keys/"),
             mix: true,
@@ -222,9 +228,9 @@ impl Provider {
         }
     }
 
-    /// Stadia Maps, with the user's key: Alidade Smooth for streets, and
-    /// Alidade Satellite, which has its labels on, as the hybrid. It has
-    /// no imagery without labels.
+    /// Stadia Maps, with the user's key: Alidade Smooth for streets,
+    /// Alidade Satellite, which has its labels on, as the hybrid, and
+    /// Stamen Terrain. It has no imagery without labels.
     pub fn stadia() -> Provider {
         Provider {
             id: "stadia",
@@ -242,6 +248,7 @@ impl Provider {
                 credit: "© Stadia Maps © OpenMapTiles © OpenStreetMap contributors",
                 views: &[View::Street, View::Hybrid, View::Terrain],
             }],
+            views: &[View::Street, View::Hybrid, View::Terrain],
             auth: Auth::Key { param: "api_key" },
             signup: Some("https://client.stadiamaps.com/signup/"),
             mix: true,
@@ -342,8 +349,10 @@ impl Provider {
                     monthly_limit: None,
                 },
                 credit: "",
-                views: &[View::Street, View::Satellite],
+                views: &[View::Street],
             }],
+            // One set of tiles: nothing to choose between.
+            views: &[View::Street],
             auth: Auth::None,
             signup: None,
             mix: true,
@@ -360,6 +369,7 @@ impl Provider {
                 .file_name()
                 .map_or_else(|| path.to_string(), |n| n.to_string_lossy().into_owned()),
             hosts: Vec::new(),
+            views: &[View::Street],
             auth: Auth::None,
             signup: None,
             mix: true,
@@ -369,14 +379,7 @@ impl Provider {
 
     /// Whether it draws `view`.
     pub fn draws(&self, view: View) -> bool {
-        match &self.kind {
-            Kind::MapTiler => true,
-            Kind::Free => view != View::Terrain,
-            Kind::Stadia => view != View::Satellite,
-            Kind::Custom { .. } | Kind::Local { .. } => {
-                !matches!(view, View::Hybrid | View::Terrain)
-            }
-        }
+        self.views.contains(&view)
     }
 
     /// The hosts `view` asks: what the user agrees to for it.
@@ -405,13 +408,14 @@ impl Provider {
         }
         let palette = theme.palette();
         Some(match (&self.kind, view) {
-            // OpenFreeMap has no outdoor map: refused by `draws` above.
-            (Kind::Free, View::Street | View::Terrain) => Style::Url(free_street(theme)),
+            (Kind::Free, View::Street) => Style::Url(free_street(theme)),
             (Kind::Free, View::Satellite) => Style::Json(raster_style(
                 &palette,
                 "EOX Sentinel-2 cloudless 2016",
                 json!({ "tiles": [EOX_2016], "maxzoom": 14 }),
             )),
+            // Not in its views: refused above.
+            (Kind::Free, View::Terrain) => return None,
             (Kind::Free, View::Hybrid) => Style::HybridOf {
                 street: free_street(theme),
                 imagery: json!({
@@ -435,8 +439,8 @@ impl Provider {
                 let name = match (view, theme) {
                     (View::Street, Theme::Dark) => "alidade_smooth_dark",
                     (View::Street, Theme::Light) => "alidade_smooth",
-                    (View::Terrain, _) => "outdoors",
-                    (_, _) => "alidade_satellite",
+                    (View::Terrain, _) => "stamen_terrain",
+                    (View::Hybrid | View::Satellite, _) => "alidade_satellite",
                 };
                 Style::Url(format!("https://{STADIA}/styles/{name}.json"))
             }
@@ -664,8 +668,9 @@ mod tests {
     fn a_local_file_asks_no_host() {
         let local = Provider::local("/maps/world.pmtiles");
         assert_eq!(local.name, "world.pmtiles");
-        assert!(local.hosts_for(View::Satellite).is_empty());
-        let Some(Style::Json(s)) = local.style(View::Satellite, Theme::Dark) else {
+        assert!(local.hosts_for(View::Street).is_empty());
+        assert_eq!(local.views, [View::Street], "one map: nothing to choose");
+        let Some(Style::Json(s)) = local.style(View::Street, Theme::Dark) else {
             panic!("a local file is built into a style");
         };
         assert_eq!(
@@ -740,7 +745,7 @@ mod tests {
     }
 
     #[test]
-    fn terrain_is_maptilers_outdoor_and_stadias_outdoors_map() {
+    fn terrain_is_maptilers_outdoor_and_stadias_stamen_terrain() {
         let style = |p: Provider| match p.style(View::Terrain, Theme::Dark) {
             Some(Style::Url(u)) => u,
             other => panic!("{other:?}"),
@@ -751,11 +756,60 @@ mod tests {
         );
         assert_eq!(
             style(Provider::stadia()),
-            format!("https://{STADIA}/styles/outdoors.json")
+            format!("https://{STADIA}/styles/stamen_terrain.json")
         );
         assert_eq!(Provider::maptiler().hosts_for(View::Terrain), [MAPTILER]);
         assert_eq!(Provider::stadia().hosts_for(View::Terrain), [STADIA]);
         let xyz = Provider::custom("https://tile.example.org/{z}/{x}/{y}.png").unwrap();
         assert!(!xyz.draws(View::Terrain));
+    }
+
+    /// A provider's views are the one list: each has a style in either
+    /// theme, its tiles from a host of the provider's, and every host
+    /// serves one of them; a view it lists not, it draws not.
+    #[test]
+    fn every_view_a_provider_lists_has_a_style_and_a_host() {
+        let providers = [
+            Provider::free(),
+            Provider::maptiler(),
+            Provider::stadia(),
+            Provider::custom("https://tile.example.org/{z}/{x}/{y}.png").unwrap(),
+            Provider::custom("https://example.org/style.json").unwrap(),
+            Provider::local("/maps/here.pmtiles"),
+        ];
+        for p in &providers {
+            assert!(!p.views.is_empty(), "{}", p.id);
+            for &v in View::ALL.iter() {
+                let listed = p.views.contains(&v);
+                for theme in [Theme::Dark, Theme::Light] {
+                    assert_eq!(p.style(v, theme).is_some(), listed, "{} {v:?}", p.id);
+                }
+                if listed && !p.hosts.is_empty() {
+                    assert!(!p.hosts_for(v).is_empty(), "{} {v:?} has no host", p.id);
+                }
+            }
+            for h in &p.hosts {
+                assert!(
+                    h.views.iter().all(|v| p.views.contains(v)),
+                    "{} {}",
+                    p.id,
+                    h.host
+                );
+                assert!(!h.views.is_empty(), "{} {}", p.id, h.host);
+            }
+        }
+        let ids = |p: &Provider| p.views.to_vec();
+        assert_eq!(
+            ids(&Provider::maptiler()),
+            [View::Street, View::Satellite, View::Hybrid, View::Terrain]
+        );
+        assert_eq!(
+            ids(&Provider::stadia()),
+            [View::Street, View::Hybrid, View::Terrain]
+        );
+        assert_eq!(
+            ids(&Provider::free()),
+            [View::Street, View::Satellite, View::Hybrid]
+        );
     }
 }

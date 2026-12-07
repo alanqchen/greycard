@@ -58,7 +58,7 @@ design note behind it.
   which providers can
   ([§844](https://github.com/jessolmstead/greycard/blob/master/docs/notes/844-place-names-from-maptiler.md)).
 - A **Terrain** view shows contours, hill shading and trails, from MapTiler's Outdoor or Stadia's
-  Outdoors map; a view your provider doesn't have is greyed with why
+  Stamen Terrain map. The view switcher offers only the views your provider has
   ([§845](https://github.com/jessolmstead/greycard/blob/master/docs/notes/845-terrain-and-the-place-shown-once.md)).
 - On the Map, a photo's place shows once, in LOCATION, with a line for it in METADATA. METADATA's
   Location group has **Fill in from position** too, opens by default, and stays folded once you
