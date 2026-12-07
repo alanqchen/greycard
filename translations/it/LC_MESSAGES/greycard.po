@@ -402,7 +402,18 @@ msgid "Camera or lens support..."
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
-msgid "Previewing queued export. Open this photo from its folder to edit."
+msgid ""
+"This is the edit as it was queued. To change it, edit the photo, then choose "
+"Use current edit."
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Open in Develop"
+msgstr "Sviluppo"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Use current edit"
 msgstr ""
 
 #. The masks list's button: out of the panel, floating over the picture
@@ -1475,7 +1486,7 @@ msgid_plural "Clear {n} queued exports?"
 msgstr[0] "Svuotare la coda di {n} set?"
 msgstr[1] "Svuotare la coda di {n} set?"
 
-#. Export queue's list: empty it, after asking
+#. The export queue's bar: Clear, asked
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Clear"
 msgstr "Svuota"
@@ -1910,10 +1921,31 @@ msgstr "{}: {}..."
 msgid "All archives..."
 msgstr "Tutti gli archivi..."
 
-#. Title row: the export queue button's hover words
+#. The export queue's bar: out of the queue's view
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Back"
+msgstr "Indietro"
+
+#. The export queue's bar: its title
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Export queue"
 msgstr "Coda di esportazione"
+
+#. The export queue's bar: export every set in it, in order
+#: crates/greycard-slint/ui/panel/grid.slint
+#, fuzzy
+msgid "Export now"
+msgstr "Esporta"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Stop"
+msgstr "Interrompi"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Stopping..."
+msgstr "Interruzione..."
 
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Tile size"
@@ -1943,6 +1975,12 @@ msgstr "Illeggibile"
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Developing"
 msgstr "In sviluppo"
+
+#. A queued tile's mark: its photo was edited after it was queued
+#: crates/greycard-slint/ui/panel/grid.slint
+#, fuzzy
+msgid "Edited since queued"
+msgstr "niente in coda"
 
 #. Spoken by a screen reader: the grid's scroll bar
 #: crates/greycard-slint/ui/panel/grid.slint
@@ -2222,11 +2260,6 @@ msgstr[1] "le {n} foto li avevano già"
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "Back"
-msgstr "Indietro"
-
-#. Lightroom import sheet: the buttons
-#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
 msgid "Check"
 msgstr "Verifica"
 
@@ -2252,11 +2285,6 @@ msgstr "Curva tonale del profilo"
 #: crates/greycard-slint/ui/panel/look-remove-sheet.slint
 msgid "Files to remove:"
 msgstr ""
-
-#. Jobs list: stop the running job early
-#: crates/greycard-slint/ui/panel/look-rename-sheet.slint
-msgid "Stop"
-msgstr "Interrompi"
 
 #: crates/greycard-slint/ui/panel/look-rename-sheet.slint
 msgid "Renaming..."
@@ -3667,17 +3695,11 @@ msgstr "Coda di esportazione"
 msgid "Use Add to queue in the Export dialog to batch exports here."
 msgstr ""
 
-#. Export queue's list: show its photos in Library
+#. Export queue's list: open the queue's view
 #: crates/greycard-slint/ui/panel/title-row.slint
 #, fuzzy
-msgid "Show in library"
-msgstr "nella libreria"
-
-#. Export queue's list: export every set in it, in order
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Export now"
-msgstr "Esporta"
+msgid "Open queue"
+msgstr "la coda"
 
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -3828,7 +3850,7 @@ msgstr "Foto {} di una pila di {}, aperta"
 msgid "Stack of {}"
 msgstr "Pila di {}"
 
-#. Spoken by a screen reader: a thumbnail's version badge
+#. it says something else.
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 msgid "Version {}"
 msgstr "Versione {}"
@@ -7284,6 +7306,11 @@ msgstr "Coda di esportazione"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
 #, fuzzy
+msgid "Export queue stopped; {left} left in the queue"
+msgstr "la coda si è fermata: {why}; {left} rimasti in coda"
+
+#: crates/greycard-ui/src/panel/export_queue.rs
+#, fuzzy
 msgid "Stop the running export queue first."
 msgstr "Coda di esportazione"
 
@@ -8646,6 +8673,32 @@ msgstr "{sheet}, in {folder} accanto a ogni originale"
 msgid "{sheet}, beside each original"
 msgstr "{sheet}, accanto a ogni originale"
 
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "The queued edit is already the current one."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "Not updated: {n} photo is being exported now"
+msgid_plural "Not updated: {n} photos are being exported now"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "Queued edit updated for {n} photo"
+msgid_plural "Queued edits updated for {n} photos"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "Queued edits updated for {n} photos; {left}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "{r} being exported now left as queued"
+msgid_plural "{r} being exported now left as queued"
+msgstr[0] ""
+msgstr[1] ""
+
 #: crates/greycard-ui/src/panel/rawtherapee.rs
 msgid "RawTherapee profiles found beside {n} photo"
 msgid_plural "RawTherapee profiles found beside {n} photos"
@@ -9760,6 +9813,11 @@ msgid "the queue"
 msgstr "la coda"
 
 #: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the update of the queued edit"
+msgstr "Non fa parte della modifica."
+
+#: crates/greycard-ui/src/rows.rs
 msgid "the reset"
 msgstr "il ripristino"
 
@@ -9841,6 +9899,12 @@ msgid "{n} queue"
 msgid_plural "{n} queues"
 msgstr[0] "{n} coda"
 msgstr[1] "{n} code"
+
+#: crates/greycard-ui/src/rows.rs
+msgid "{n} update of a queued edit"
+msgid_plural "{n} updates of queued edits"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-ui/src/rows.rs
 msgid "{n} reset"
@@ -9935,6 +9999,13 @@ msgstr[1] "l'esportazione non è stata applicata loro"
 #: crates/greycard-ui/src/rows.rs
 msgid "the queue was not applied to it"
 msgid_plural "the queue was not applied to them"
+msgstr[0] "la coda non le è stata applicata"
+msgstr[1] "la coda non è stata applicata loro"
+
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the queued edit was not updated for it"
+msgid_plural "the queued edit was not updated for them"
 msgstr[0] "la coda non le è stata applicata"
 msgstr[1] "la coda non è stata applicata loro"
 
@@ -10330,6 +10401,10 @@ msgstr "Verifica..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "la pagina della release è aperta nel browser: {url}"
+
+#, fuzzy
+#~ msgid "Show in library"
+#~ msgstr "nella libreria"
 
 #, fuzzy
 #~ msgid "Sync {n} photo..."
@@ -11120,9 +11195,6 @@ msgstr "la pagina della release è aperta nel browser: {url}"
 
 #~ msgid "Stop import"
 #~ msgstr "Interrompi importazione"
-
-#~ msgid "Stopping..."
-#~ msgstr "Interruzione..."
 
 #~ msgid "A Lightroom catalog..."
 #~ msgstr "Un catalogo Lightroom..."

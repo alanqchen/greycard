@@ -397,7 +397,18 @@ msgid "Camera or lens support..."
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
-msgid "Previewing queued export. Open this photo from its folder to edit."
+msgid ""
+"This is the edit as it was queued. To change it, edit the photo, then choose "
+"Use current edit."
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Open in Develop"
+msgstr "修改照片"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Use current edit"
 msgstr ""
 
 #. The masks list's button: out of the panel, floating over the picture
@@ -1463,7 +1474,7 @@ msgid "Clear {n} queued export?"
 msgid_plural "Clear {n} queued exports?"
 msgstr[0] "清空队列中的 {n} 组？"
 
-#. Export queue's list: empty it, after asking
+#. The export queue's bar: Clear, asked
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Clear"
 msgstr "清空"
@@ -1891,10 +1902,31 @@ msgstr "{}到 {}..."
 msgid "All archives..."
 msgstr "所有归档..."
 
-#. Title row: the export queue button's hover words
+#. The export queue's bar: out of the queue's view
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Back"
+msgstr "返回"
+
+#. The export queue's bar: its title
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Export queue"
 msgstr "导出队列"
+
+#. The export queue's bar: export every set in it, in order
+#: crates/greycard-slint/ui/panel/grid.slint
+#, fuzzy
+msgid "Export now"
+msgstr "导出"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Stop"
+msgstr "停止"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Stopping..."
+msgstr "正在停止..."
 
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Tile size"
@@ -1923,6 +1955,12 @@ msgstr "无法读取"
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Developing"
 msgstr "正在处理"
+
+#. A queued tile's mark: its photo was edited after it was queued
+#: crates/greycard-slint/ui/panel/grid.slint
+#, fuzzy
+msgid "Edited since queued"
+msgstr "队列为空"
 
 #. Spoken by a screen reader: the grid's scroll bar
 #: crates/greycard-slint/ui/panel/grid.slint
@@ -2195,11 +2233,6 @@ msgstr[0] "这 {n} 张照片已有这些设置"
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "Back"
-msgstr "返回"
-
-#. Lightroom import sheet: the buttons
-#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
 msgid "Check"
 msgstr "检查"
 
@@ -2225,11 +2258,6 @@ msgstr "配置文件色调曲线"
 #: crates/greycard-slint/ui/panel/look-remove-sheet.slint
 msgid "Files to remove:"
 msgstr ""
-
-#. Jobs list: stop the running job early
-#: crates/greycard-slint/ui/panel/look-rename-sheet.slint
-msgid "Stop"
-msgstr "停止"
 
 #: crates/greycard-slint/ui/panel/look-rename-sheet.slint
 msgid "Renaming..."
@@ -3626,17 +3654,11 @@ msgstr "导出队列"
 msgid "Use Add to queue in the Export dialog to batch exports here."
 msgstr ""
 
-#. Export queue's list: show its photos in Library
+#. Export queue's list: open the queue's view
 #: crates/greycard-slint/ui/panel/title-row.slint
 #, fuzzy
-msgid "Show in library"
-msgstr "图库中"
-
-#. Export queue's list: export every set in it, in order
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Export now"
-msgstr "导出"
+msgid "Open queue"
+msgstr "队列"
 
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -3787,7 +3809,7 @@ msgstr "堆叠中的第 {} 张，共 {} 张，已展开"
 msgid "Stack of {}"
 msgstr "堆叠，共 {} 张"
 
-#. Spoken by a screen reader: a thumbnail's version badge
+#. it says something else.
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 msgid "Version {}"
 msgstr "版本 {}"
@@ -7009,6 +7031,11 @@ msgstr "导出队列"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
 #, fuzzy
+msgid "Export queue stopped; {left} left in the queue"
+msgstr "队列已停止：{why}；队列中还剩 {left}"
+
+#: crates/greycard-ui/src/panel/export_queue.rs
+#, fuzzy
 msgid "Stop the running export queue first."
 msgstr "导出队列"
 
@@ -8271,6 +8298,29 @@ msgstr "{sheet}，到每张原片旁的 {folder}"
 msgid "{sheet}, beside each original"
 msgstr "{sheet}，到每张原片旁"
 
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "The queued edit is already the current one."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "Not updated: {n} photo is being exported now"
+msgid_plural "Not updated: {n} photos are being exported now"
+msgstr[0] ""
+
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "Queued edit updated for {n} photo"
+msgid_plural "Queued edits updated for {n} photos"
+msgstr[0] ""
+
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "Queued edits updated for {n} photos; {left}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "{r} being exported now left as queued"
+msgid_plural "{r} being exported now left as queued"
+msgstr[0] ""
+
 #: crates/greycard-ui/src/panel/rawtherapee.rs
 msgid "RawTherapee profiles found beside {n} photo"
 msgid_plural "RawTherapee profiles found beside {n} photos"
@@ -9337,6 +9387,11 @@ msgid "the queue"
 msgstr "队列"
 
 #: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the update of the queued edit"
+msgstr "不计入编辑。"
+
+#: crates/greycard-ui/src/rows.rs
 msgid "the reset"
 msgstr "复位"
 
@@ -9409,6 +9464,11 @@ msgstr[0] "{n} 次导出"
 msgid "{n} queue"
 msgid_plural "{n} queues"
 msgstr[0] "{n} 次排队"
+
+#: crates/greycard-ui/src/rows.rs
+msgid "{n} update of a queued edit"
+msgid_plural "{n} updates of queued edits"
+msgstr[0] ""
 
 #: crates/greycard-ui/src/rows.rs
 msgid "{n} reset"
@@ -9489,6 +9549,12 @@ msgstr[0] "未应用导出"
 #: crates/greycard-ui/src/rows.rs
 msgid "the queue was not applied to it"
 msgid_plural "the queue was not applied to them"
+msgstr[0] "未应用队列"
+
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the queued edit was not updated for it"
+msgid_plural "the queued edit was not updated for them"
 msgstr[0] "未应用队列"
 
 #: crates/greycard-ui/src/rows.rs
@@ -9855,6 +9921,10 @@ msgstr "正在检查..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "已在浏览器中打开发布页面：{url}"
+
+#, fuzzy
+#~ msgid "Show in library"
+#~ msgstr "图库中"
 
 #, fuzzy
 #~ msgid "Sync {n} photo..."
@@ -10581,9 +10651,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "Stop import"
 #~ msgstr "停止导入"
-
-#~ msgid "Stopping..."
-#~ msgstr "正在停止..."
 
 #~ msgid "A Lightroom catalog..."
 #~ msgstr "Lightroom 目录..."
