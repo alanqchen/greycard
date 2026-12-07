@@ -514,8 +514,8 @@ export component MapSheet inherits Rectangle {
                     spacing: Theme.space-2;
                     alignment: end;
                     PanelButton {
-                        // The map's consent card: keep the map offline for now
-                        text: @tr("Stay offline");
+                        // The map's consent card: keep the built-in map for now
+                        text: @tr("Keep the built-in map");
                         clicked => { root.consent-offline(); }
                     }
                     PanelButton {

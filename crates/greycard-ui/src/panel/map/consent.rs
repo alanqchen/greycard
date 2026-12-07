@@ -302,7 +302,7 @@ pub(super) fn ask(app: &App, p: &Provider, renew: bool) {
     g.set_asking_body(
         if renew {
             // The map's provider prompt, its terms changed: what is paused meanwhile
-            tr!("Online maps are paused until you review the new terms. Until then the map is drawn offline.")
+            tr!("Online maps are paused until you review the new terms. Until then the built-in map is shown.")
         } else {
             // The map's provider prompt: what goes out, and what never does
             tr!(
@@ -328,14 +328,14 @@ pub(super) fn ask(app: &App, p: &Provider, renew: bool) {
             )
         } else {
             // The map's provider prompt: the way back
-            tr!("You can switch back to Offline at any time.")
+            tr!("You can switch back to the built-in map at any time.")
         }
         .into(),
     );
     g.set_asking_cancel(
         if renew {
-            // The map's provider prompt, its terms changed: keep the map offline
-            tr!("Stay offline")
+            // The map's provider prompt, its terms changed: keep the built-in map
+            tr!("Keep the built-in map")
         } else {
             // The map's provider prompt: leave the choice as it was
             tr!("Cancel")
@@ -397,9 +397,9 @@ pub(super) fn show_choices(app: &App) {
     let choices: Vec<MapChoice> = std::iter::once(MapChoice {
         id: "offline".into(),
         // Settings › Map: the choice of no online maps
-        name: tr!("Offline").into(),
-        // Settings › Map: what the offline map draws
-        about: tr!("Built-in land, water and your pins. No network access.").into(),
+        name: tr!("Built-in map").into(),
+        // Settings › Map: what the built-in map draws
+        about: tr!("Land, water and your pins, drawn without asking any server.").into(),
         hosts: ModelRc::default(),
         tag: "".into(),
         tag_tone: "".into(),
@@ -501,7 +501,7 @@ pub(super) fn show_chip(app: &App) {
         _ if app.get_map_consent_asked() => none(),
         Tiles::Unchosen | Tiles::Offline => (
             // Over the map: no online maps chosen
-            tr!("Offline map"),
+            tr!("Built-in map"),
             String::new(),
             "",
             // Over the map: the button to Settings › Map, to choose online maps
@@ -512,7 +512,7 @@ pub(super) fn show_chip(app: &App) {
             // Over the map: the provider's terms changed since the user agreed
             tr!("{name} updated its terms", name = p.name),
             // Over the map: what is drawn meanwhile
-            tr!("Showing the offline map"),
+            tr!("Showing the built-in map"),
             "warn",
             // Over the map: the button to the provider's new terms
             tr!("Review…"),
@@ -660,7 +660,7 @@ mod tests {
         // Stay offline: kept so.
         g.invoke_consent_cancelled();
         assert_eq!(g.get_tiles(), "offline");
-        assert_eq!(app.get_map_chip_text(), "Offline map");
+        assert_eq!(app.get_map_chip_text(), "Built-in map");
         // Agreed again from Settings.
         g.invoke_tiles_chosen("free".into());
         g.invoke_consent_agreed();
@@ -678,7 +678,7 @@ mod tests {
         // Put away: this run only, nothing kept.
         app.invoke_map_consent_dismissed();
         assert!(!app.get_map_consent_asked());
-        assert_eq!(app.get_map_chip_text(), "Offline map");
+        assert_eq!(app.get_map_chip_text(), "Built-in map");
         ask_card(&app);
         assert!(!app.get_map_consent_asked());
         assert_eq!(LIVE.with(|l| l.borrow().kept.tiles.clone()), "");
@@ -756,7 +756,7 @@ mod tests {
         g.invoke_tiles_chosen("offline".into());
         tiles_news(&app, TileNews::Failed);
         assert!(!LIVE.with(|l| l.borrow().probing));
-        assert_eq!(app.get_map_chip_text(), "Offline map");
+        assert_eq!(app.get_map_chip_text(), "Built-in map");
     }
 
     #[test]

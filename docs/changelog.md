@@ -102,10 +102,10 @@ of them from contributors.
   METADATA shows the position with a small map, and its arrow opens
   Map on the chosen photos
   ([§835](https://github.com/jessolmstead/greycard/blob/master/docs/notes/835-the-map-workspace-as-built.md)).
-- **Settings › Map** chooses where map tiles come from: Offline, free
+- **Settings › Map** chooses where map tiles come from: the built-in map, free
   maps, or MapTiler or Stadia Maps with your own key, saved securely on
   this computer. Each provider is asked about first, with links to its
-  terms, and the map says when and why it is offline
+  terms, and the map says when and why it shows the built-in map
   ([§840](https://github.com/jessolmstead/greycard/blob/master/docs/notes/840-map-tiles-asked-for-per-provider.md)).
 - Thumbnails in the grid and the filmstrip wear a map pin when the
   photo has a location
