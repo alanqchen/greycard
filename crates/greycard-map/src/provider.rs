@@ -283,6 +283,22 @@ impl Provider {
         !matches!(self.auth, Auth::None)
     }
 
+    /// Whether the provider can name the place at a position (city,
+    /// state, country) for a frame's metadata, and keep the answer: a
+    /// reverse lookup whose terms let the result be stored (§837).
+    pub fn names_places(&self) -> bool {
+        self.places_url().is_some()
+    }
+
+    /// Where a reverse lookup goes, `{lon},{lat}` still to fill in and
+    /// the key not yet on it.
+    pub(crate) fn places_url(&self) -> Option<String> {
+        match self.kind {
+            Kind::MapTiler => Some(format!("https://{MAPTILER}/geocoding/{{lon}},{{lat}}.json")),
+            _ => None,
+        }
+    }
+
     /// A small document the provider serves only with a good key, its
     /// key not yet on it: what [`crate::check_key`] asks for.
     pub fn check_url(&self) -> Option<String> {

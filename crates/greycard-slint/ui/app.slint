@@ -638,8 +638,14 @@ export component App inherits Window {
                 root.lightbox-scroll = root.grid-scroll;
             }
             root.strip-relay();
+            // A view of one photo with none chosen (the bare map
+            // clicked): the first row opens.
+            if (root.selected < 0) { root.one-photo-shown(); }
         }
     }
+    /// A view of one photo is on screen with nothing chosen, maybe: the
+    /// first row opened if so.
+    callback one-photo-shown();
 
     // The lightbox (L): the grid with everything that gets in the way
     // of judging a set whole taken out, over the view the grid shows
@@ -942,6 +948,16 @@ export component App inherits Window {
     callback map-fit-asked();
     /// + or − over the map: a level in or out about its middle.
     callback map-zoom-key(float);
+    /// A frame chosen in the strip, its pin shown on the map: brought
+    /// to the middle, and with `closer` (a double-click) zoomed in when
+    /// the map is far out.
+    callback map-go-to-frame(int, bool);
+    /// The provider chosen names places (§837): LOCATION's Fill in from
+    /// position is offered.
+    in property <bool> map-places-on;
+    /// A Fill in from position is out.
+    in property <bool> map-places-busy;
+    callback map-places-asked();
     callback map-consent-free();
     callback map-consent-own();
     callback map-consent-offline();
@@ -6592,10 +6608,20 @@ export component App inherits Window {
             thumbs: root.thumbs;
             cells: root.strip-cells;
             selected <=> root.selected;
-            frame-clicked(a, b, c) => { root.commit-title(); root.frame-clicked(a, b, c); }
-            // As a double-click in the grid: Library's loupe on it.
+            frame-clicked(a, b, c) => {
+                root.commit-title();
+                root.frame-clicked(a, b, c);
+                // Over the map, a plain click shows the frame's pin too.
+                if (root.map-open && !b && !c) { root.map-go-to-frame(a, false); }
+            }
+            // As a double-click in the grid: Library's loupe on it. Over
+            // the map, the frame's pin close up instead.
             frame-double-clicked(r) => {
-                if (root.grid-open && !root.lightbox && !root.sheet-open()) { root.show-loupe(); }
+                if (root.map-open) {
+                    if (!root.sheet-open()) { root.map-go-to-frame(r, true); }
+                } else if (root.grid-open && !root.lightbox && !root.sheet-open()) {
+                    root.show-loupe();
+                }
             }
             frame-middle-clicked(r) => {
                 if (!root.sheet-open()) { root.frame-sync-asked(r); }
@@ -6985,6 +7011,9 @@ export component App inherits Window {
                     position-removed => { root.position-removed(); }
                     position-camera => { root.position-camera(); }
                     position-copied => { root.position-copied(); }
+                    places-on: root.map-places-on;
+                    places-busy: root.map-places-busy;
+                    places-asked => { root.map-places-asked(); }
                 }
                 library-info := InfoSection {
                     file-name: root.file-name;

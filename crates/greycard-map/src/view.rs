@@ -31,7 +31,7 @@ use mln_rs::mln_engine::map::MapEvent;
 use mln_rs::mln_engine::tile_store::TileOperation;
 use mln_rs::{EventMask, EventType, RuntimeEventKind};
 
-use crate::common::{Result, hit, jump, load};
+use crate::common::{Result, glide, hit, jump, load};
 use crate::provider::Style;
 use crate::style::{FRAMES, Palette, pins_geojson};
 use crate::{Camera, Gps, Hit, Net, Pin};
@@ -281,6 +281,21 @@ impl MapView {
     /// Looks at `camera`, north up and flat, at once.
     pub fn jump(&self, camera: Camera) -> Result<()> {
         jump(&self.map, camera)
+    }
+
+    /// Moves to `camera`, north up and flat, over `time` on the
+    /// window's glide curve: quick at first and landing softly.
+    /// `zooming` flies, the pan and the zoom kept in step so the place
+    /// headed for stays steady as it grows, rather than racing across
+    /// the screen at the end as a straight ease's would. A drag or a
+    /// zoom by hand while it runs stops it there.
+    pub fn glide(&self, camera: Camera, time: std::time::Duration, zooming: bool) -> Result<()> {
+        let from = if zooming {
+            Some(self.camera()?.zoom)
+        } else {
+            None
+        };
+        glide(&self.map, camera, time, from)
     }
 
     /// Where the map looks now.

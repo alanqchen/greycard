@@ -31,6 +31,9 @@ export struct MapChoice {
     hosts: [MapHost],
     tag: string,
     tag-tone: string,
+    /// It looks up place names from a position and lets them be kept
+    /// (§837): LOCATION's Fill in from position works with it.
+    places: bool,
 }
 
 export global MapSettings {

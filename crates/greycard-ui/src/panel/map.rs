@@ -37,9 +37,13 @@ use greycard_gpu::wgpu;
 mod consent;
 mod mini;
 mod place;
+mod places;
+pub(crate) use places::names_follow;
+mod seek;
 mod settings;
 pub(crate) use mini::show as show_mini;
 pub(crate) use place::any_by_hand;
+pub(crate) use seek::go_to;
 
 /// What the map keeps across runs, in the settings file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -239,6 +243,8 @@ const FIT_MOST: f64 = 15.0;
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::Worker>) {
     place::install(app, state, worker);
+    seek::install(app, state);
+    places::install(app, state);
     let kept = Settings::load_untouched().map.settled();
     LIVE.with(|l| {
         let mut l = l.borrow_mut();
@@ -845,6 +851,9 @@ fn choose_rows(state: &Rc<Shared>, app: &App, rows: &[i64], adding: bool) {
     let Some(&first) = rows.first() else {
         return;
     };
+    // Nothing chosen to add to (the bare map clicked): the first of
+    // them opens, as without Ctrl.
+    let adding = adding && state.borrow().current.is_some();
     if !adding {
         app.invoke_frame_clicked(first as i32, false, false);
     }
@@ -922,16 +931,28 @@ fn clicked(state: &Rc<Shared>, app: &App, x: f64, y: f64, ctrl: bool, shift: boo
     match hit {
         Some(Ok(Hit::Pin(row))) => app.invoke_frame_clicked(row as i32, ctrl, shift),
         Some(Ok(Hit::Cluster(rows))) => choose_rows(state, app, &rows, ctrl || shift),
-        // The bare map: a set back to the frame on screen, as Escape
-        // has it over the grid.
-        Some(Ok(Hit::Nothing)) => {
-            if !ctrl && !shift && app.get_set_count() > 1 {
-                app.invoke_set_collapsed();
-            }
-        }
+        Some(Ok(Hit::Nothing)) => bare_clicked(state, app, ctrl, shift),
         None => {}
         Some(Err(e)) => tracing::warn!("map: hit: {e}"),
     }
+}
+
+/// A plain click on the bare map: nothing chosen any more, no pin lit
+/// and no frame open (in culling, whose panel is no frame's, the set
+/// back to the frame on screen, as Escape has it).
+fn bare_clicked(state: &Rc<Shared>, app: &App, ctrl: bool, shift: bool) {
+    if ctrl || shift {
+        return;
+    }
+    let mut st = state.borrow_mut();
+    if st.culling.cull.is_some() {
+        drop(st);
+        if app.get_set_count() > 1 {
+            app.invoke_set_collapsed();
+        }
+        return;
+    }
+    crate::panel::browser::deselect(&mut st, app);
 }
 
 #[cfg(test)]
@@ -951,5 +972,95 @@ mod theme_tests {
         );
         set_theme(&app, "Lambda");
         assert_eq!(LIVE.with(|l| l.borrow().theme), Theme::Dark);
+    }
+}
+
+#[cfg(test)]
+mod chosen_tests {
+    use super::*;
+    use crate::panel::browser::chosen_frames;
+    use crate::testing::{folder, settle, state_for, window};
+
+    /// Frames `0..n` of `folder(n)` listed, the first open and the
+    /// first two chosen, the launch's own open done.
+    fn listed(n: usize) -> (App, Rc<Shared>) {
+        let app = window(n);
+        let (state, _worker) = state_for(&app, folder(n));
+        state.borrow_mut().launch.setup_ran = true;
+        app.invoke_select(0);
+        {
+            let mut st = state.borrow_mut();
+            st.views.picked = vec![0, 1];
+            show_set(&mut st, &app);
+        }
+        (app, state)
+    }
+
+    fn chosen_rows(app: &App) -> Vec<usize> {
+        let model = app.get_thumbs();
+        (0..model.row_count())
+            .filter(|&r| model.row_data(r).is_some_and(|t| t.chosen))
+            .collect()
+    }
+
+    #[test]
+    fn a_click_on_the_bare_map_chooses_nothing_and_keeps_the_edit() {
+        let (app, state) = listed(3);
+        app.set_exposure(0.7);
+        bare_clicked(&state, &app, true, false);
+        assert_eq!(state.borrow().current, Some(0), "Ctrl adds nothing");
+        bare_clicked(&state, &app, false, false);
+        let st = state.borrow();
+        assert_eq!(st.current, None);
+        assert_eq!(chosen_frames(&st), Vec::<usize>::new());
+        assert_eq!(chosen_rows(&app), Vec::<usize>::new());
+        assert_eq!(app.get_selected(), -1);
+        assert_eq!(app.get_file_name(), "");
+        assert_eq!(
+            st.sidecars[0].current().light.exposure,
+            0.7,
+            "the edit left is saved"
+        );
+    }
+
+    #[test]
+    fn an_arrow_from_nothing_chosen_lands_on_an_end() {
+        let (app, state) = listed(3);
+        bare_clicked(&state, &app, false, false);
+        app.invoke_step(1, false);
+        assert_eq!(state.borrow().current, Some(0));
+        bare_clicked(&state, &app, false, false);
+        app.invoke_step(-1, false);
+        assert_eq!(state.borrow().current, Some(2));
+    }
+
+    #[test]
+    fn a_view_of_one_photo_with_nothing_chosen_opens_the_first() {
+        let (app, state) = listed(3);
+        app.set_grid_open(true);
+        app.set_map_open(true);
+        settle(&app);
+        bare_clicked(&state, &app, false, false);
+        // Develop, by whatever way.
+        app.set_grid_open(false);
+        settle(&app);
+        assert_eq!(state.borrow().current, Some(0));
+        assert_eq!(app.get_selected(), 0);
+        // The loupe's Cull.
+        app.set_grid_open(true);
+        settle(&app);
+        bare_clicked(&state, &app, false, false);
+        app.invoke_cull_asked();
+        assert_eq!(state.borrow().current, Some(0));
+    }
+
+    #[test]
+    fn a_cluster_added_to_nothing_chosen_is_chosen_whole() {
+        let (app, state) = listed(3);
+        bare_clicked(&state, &app, false, false);
+        choose_rows(&state, &app, &[1, 2], true);
+        let st = state.borrow();
+        assert_eq!(st.current, Some(1));
+        assert_eq!(chosen_frames(&st), [1, 2]);
     }
 }

@@ -3554,6 +3554,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            // Nothing chosen (the bare map clicked): the first row.
+            crate::panel::browser::open_first(&state, &app);
             if state.borrow().current.is_none() {
                 app.set_status(tr!("nothing to cull: open a folder").into());
                 return;
@@ -3590,6 +3592,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            // Nothing chosen (the bare map clicked): the first row.
+            crate::panel::browser::open_first(&state, &app);
             let mut st = state.borrow_mut();
             // Already lit: a compare Cull holds is not ended, unless the
             // selection asks for one of its own.
