@@ -443,6 +443,9 @@ export component ThumbTag inherits Rectangle {
     in property <length> glyph: 9px;
     /// The most it takes of the cell's width, the name elided past it.
     in property <length> most: 100px;
+    /// What a screen reader says of it: the version it names, unless
+    /// it says something else.
+    in property <string> spoken: @tr("Version {}", root.name);
     visible: root.name != "";
     width: root.name != "" ? max(0px, min(root.most, words.preferred-width + root.glyph * 2 / 3)) : 0px;
     /// As tall as the marks beside it.
@@ -451,7 +454,7 @@ export component ThumbTag inherits Rectangle {
     background: #00000080;
     accessible-role: text;
     // Spoken by a screen reader: a thumbnail's version badge
-    accessible-label: @tr("Version {}", root.name);
+    accessible-label: root.spoken;
     words := Text {
         x: root.glyph / 3;
         width: max(0px, parent.width - root.glyph * 2 / 3);

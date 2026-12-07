@@ -212,6 +212,9 @@ export struct Thumb {
     /// status plate's running bar, on the tile).
     queue-done: bool,
     queue-busy: bool,
+    /// In the export queue's view: the frame's edit has changed since
+    /// it was queued, so the export will not be what is on its file.
+    queue-stale: bool,
 }
 
 /// One of the strip's or the grid's cells: the browser's row it

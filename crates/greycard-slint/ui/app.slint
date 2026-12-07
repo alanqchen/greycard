@@ -1414,6 +1414,22 @@ export component App inherits Window {
     in property <bool> queue-busy: false;
     /// The frame menu's Remove from queue..., in the queue's view.
     callback queue-menu-remove();
+    /// In the queue's view, the frame on screen: edited since it was
+    /// queued, and of the set being written now (whose queued edits the
+    /// worker has already).
+    in property <bool> queue-stale-current: false;
+    in property <bool> queue-current-running: false;
+    /// Use current edit: the chosen queued frames take the edits on
+    /// their files now.
+    callback queue-use-current();
+    /// Open in Develop: out of the queue's view, the frame on screen
+    /// open in Develop under its own edit, where it can be changed.
+    callback queue-open-develop();
+    function queue-to-develop() {
+        root.lightbox-leave();
+        root.cull-leave();
+        root.queue-open-develop();
+    }
     /// The tab whose sections the panel shows: none of the develop
     /// tabs' over a frozen frame, Cull's and Info's as ever.
     out property <string> shown-tab: root.frozen && root.panel-tab != "Cull" && root.panel-tab != "Info" ? "" : root.panel-tab;
@@ -4926,11 +4942,28 @@ export component App inherits Window {
                     padding-right: ScrollBars.lane;
                     padding-top: root.frozen && root.selected >= 0 ? Theme.space-2 : 0;
                     spacing: Theme.space-2;
-                    if root.frozen && root.selected >= 0: frozen-note := Text {
-                        text: @tr("Previewing queued export. Open this photo from its folder to edit.");
-                        color: Theme.text-muted;
-                        font-size: Theme.font-xs;
-                        wrap: word-wrap;
+                    if root.frozen && root.selected >= 0: VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: Theme.space-2;
+                        frozen-note := Text {
+                            text: @tr("This is the edit as it was queued. To change it, edit the photo, then choose Use current edit.");
+                            color: Theme.text-muted;
+                            font-size: Theme.font-xs;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            frozen-develop := PanelButton {
+                                text: @tr("Open in Develop");
+                                clicked => { root.queue-to-develop(); }
+                            }
+                            frozen-use := PanelButton {
+                                text: @tr("Use current edit");
+                                enabled: root.queue-stale-current && !root.queue-current-running;
+                                clicked => { root.queue-use-current(); keys.focus(); }
+                            }
+                        }
                     }
                 }
                 // The Masks tab's list of what the panel edits, pinned
@@ -7761,6 +7794,9 @@ export component App inherits Window {
         can-version: root.selected >= 0 && !root.culling && !root.frozen;
         queue: root.frozen;
         queue-remove => { root.queue-menu-remove(); }
+        queue-stale: root.queue-stale-current && !root.queue-current-running;
+        queue-open-develop => { root.queue-to-develop(); }
+        queue-use-current => { root.queue-use-current(); }
         // A new version's name sheet takes the focus itself: no
         // `menu-done`, whose timer would take it back.
         new-version => { root.version-new-asked(false, true); }

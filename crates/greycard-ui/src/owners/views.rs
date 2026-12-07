@@ -44,6 +44,11 @@ pub(crate) struct Views {
     pub(crate) queued_open: Option<crate::panel::queue_view::QueuedOpen>,
     /// A listing of the queue's view is asked for, by the event loop.
     pub(crate) queue_relist_due: bool,
+    /// The files whose sidecars the queue's view has asked for, to tell
+    /// which frames were edited since they were queued, each asked once
+    /// (`queue_view::read_for_marks`); one under an offline root is not
+    /// read, and not asked again.
+    pub(crate) queue_read_asked: std::collections::HashSet<std::path::PathBuf>,
     /// What was open when the queue's view was entered, for the top's
     /// Library and Loupe to go back to from it.
     pub(crate) before_queue: Option<crate::panel::queue_view::Before>,

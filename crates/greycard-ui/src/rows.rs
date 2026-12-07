@@ -360,6 +360,10 @@ pub(crate) enum Request {
     Turn,
     Export,
     Queue,
+    /// The edits on queued frames' files, read to set them as the
+    /// queued ones (Use current edit), or to mark the frames edited
+    /// since they were queued.
+    Requeue,
     Reset,
     Preset,
     /// A metadata preset laid on the frames (§763).
@@ -384,6 +388,7 @@ impl Request {
             Request::Turn => "turn".into(),
             Request::Export => "export".into(),
             Request::Queue => "queue".into(),
+            Request::Requeue => "use current edit".into(),
             Request::Reset => "reset".into(),
             Request::Preset => "preset".into(),
             Request::MetaPreset => "metadata preset".into(),
@@ -408,6 +413,7 @@ impl Request {
             Request::Turn => tr!("the turn"),
             Request::Export => tr!("the export"),
             Request::Queue => tr!("the queue"),
+            Request::Requeue => tr!("the update of the queued edit"),
             Request::Reset => tr!("the reset"),
             Request::Preset => tr!("the preset"),
             Request::MetaPreset => tr!("the metadata preset"),
@@ -432,6 +438,9 @@ impl Request {
             Request::Turn => tr!("{n} turn" | "{n} turns" % n),
             Request::Export => tr!("{n} export" | "{n} exports" % n),
             Request::Queue => tr!("{n} queue" | "{n} queues" % n),
+            Request::Requeue => {
+                tr!("{n} update of a queued edit" | "{n} updates of queued edits" % n)
+            }
             Request::Reset => tr!("{n} reset" | "{n} resets" % n),
             Request::Preset => tr!("{n} preset" | "{n} presets" % n),
             Request::MetaPreset => {
@@ -477,6 +486,8 @@ impl Request {
             Request::Queue => {
                 tr!("the queue was not applied to it" | "the queue was not applied to them" % n)
             }
+            Request::Requeue => tr!("the queued edit was not updated for it"
+                | "the queued edit was not updated for them" % n),
             Request::Reset => {
                 tr!("the reset was not applied to it" | "the reset was not applied to them" % n)
             }

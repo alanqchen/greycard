@@ -43,3 +43,28 @@ grid, Back returns to the grid; opened from a loupe (Develop's, or
 Library's), to that loupe, on the frame open before. Escape over the
 queue's grid is Back. In the loupe of a queued frame, Escape returns
 to the queue's grid, as it does in any loupe.
+
+**A queued frame is opened where it can be changed.** A queued frame
+keeps the edit it was queued with: the queue's view shows each one as
+it will export, and its loupe edits nothing. The note there used to
+send the user to the frame's folder to edit it, with no way there.
+Now it says what the edit is ("This is the edit as it was queued. To
+change it, edit the photo, then choose Use current edit."), with two
+buttons under it, which the frame menu in the view carries too:
+
+- **Open in Develop** leaves the queue's view for the frame's folder,
+  the frame open in Develop under its own edit, not the queued one.
+- **Use current edit** gives the chosen queued frames the edits on
+  their files now, with their turns and seeds, and keeps the queue's
+  file. A frame of the set being written is left as queued, since the
+  worker has its edit already, and the status line says how many were
+  left. In the note it is on only when the frame's file was edited
+  since it was queued.
+
+**Edited since queued.** A tile whose file's edit or turn is no
+longer the queued one carries an "Edited since queued" tag at its
+picture's foot, so a queue left for a while tells which exports would
+differ from what the files show. A library's rows stand in for
+sidecars they hold no edit for, so the view reads the queued files'
+sidecars on the pool once, each file asked once (one under an
+offline root is not read); a tile is marked once its file is read.
