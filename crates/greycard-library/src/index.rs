@@ -1082,6 +1082,27 @@ impl Library {
             }
         }
         let existing = rows_in_folder(self.conn_mut(), &folder)?;
+        // A HEIF in PQ or HLG is no frame (no decode here takes it), told
+        // by its head: not asked of a HEIF whose live row has its size
+        // and time, since a row is a file found readable when it came,
+        // so a folder's heads are read once and not every pass. A file
+        // come under a missing row's name, or changed in place, is asked.
+        let hdr = |p: &Path| {
+            if !greycard_core::picture::is_heif_path(p) {
+                return false;
+            }
+            let known = existing.get(&path_bytes(p)).is_some_and(|row| {
+                !row.missing
+                    && read_far(far, p, |p| {
+                        std::fs::metadata(p).map(|m| (m.len(), crate::mtime_of(&m)))
+                    })
+                    .is_ok_and(|stat| stat == (row.size, row.mtime))
+            });
+            !known
+                && read_far(far, p, |p| Ok(greycard_core::picture::is_hdr_heif_file(p)))
+                    .unwrap_or(false)
+        };
+        let files: Vec<PathBuf> = files.into_iter().filter(|p| !hdr(p)).collect();
         let live_before: HashSet<Vec<u8>> = existing
             .iter()
             .filter(|(_, r)| !r.missing)
@@ -7686,6 +7707,110 @@ pub(crate) mod tests {
                     .unwrap();
             }
             lib.conn.execute_batch("PRAGMA user_version = 25;").unwrap();
+        }
+        let lib = Library::open(&db).unwrap();
+        let version: i32 = lib
+            .conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, crate::SCHEMA_VERSION);
+        let rows: Vec<(String, Option<f64>, i64)> = lib
+            .conn
+            .prepare("SELECT name, lift, style_read FROM files ORDER BY name")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(
+            rows,
+            [
+                ("a.RAF".to_string(), None, 0),
+                ("b.raf".to_string(), None, 0),
+                ("c.DNG".to_string(), Some(2.0), 1),
+            ]
+        );
+        drop(lib);
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A schema 26 library's unfixed RAF rows have their style read
+    /// again on the next pass, for the Fujifilm DR Auto at 100% the
+    /// reader learned is fixed; a fixed RAF row and an unfixed row of
+    /// another raw stay read, and no row's lift is touched.
+    #[test]
+    fn a_schema_26_librarys_unfixed_raf_rows_are_read_again() {
+        let dir = scratch("migrate-26");
+        let db = dir.join("library.sqlite");
+        let shoot_dir = dir.join("shoot");
+        std::fs::create_dir_all(&shoot_dir).unwrap();
+        let (r5, r6, a7) = shoot(&shoot_dir);
+        {
+            let mut lib = Library::open(&db).unwrap();
+            lib.index_folder(&shoot_dir, &mut quiet()).unwrap();
+            // As upstream's build left them: no row's GPS read, which
+            // this fork's step from 27 knows its own libraries by.
+            for (path, name, fixed) in [(&r5, "a.RAF", 1), (&r6, "b.raf", 0), (&a7, "c.DNG", 0)] {
+                lib.conn
+                    .execute(
+                        "UPDATE files SET name = ?, lift = 2.0, style_fixed = ?, style_read = 1, \
+                         gps_read = 0 WHERE path = ?",
+                        params![name, fixed, path_bytes(path)],
+                    )
+                    .unwrap();
+            }
+            lib.conn.execute_batch("PRAGMA user_version = 26;").unwrap();
+        }
+        let lib = Library::open(&db).unwrap();
+        let version: i32 = lib
+            .conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, crate::SCHEMA_VERSION);
+        let rows: Vec<(String, Option<f64>, i64)> = lib
+            .conn
+            .prepare("SELECT name, lift, style_read FROM files ORDER BY name")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(
+            rows,
+            [
+                ("a.RAF".to_string(), Some(2.0), 1),
+                ("b.raf".to_string(), Some(2.0), 0),
+                ("c.DNG".to_string(), Some(2.0), 1),
+            ]
+        );
+        drop(lib);
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A library this fork wrote at 27, before upstream's took the
+    /// number, has a row whose GPS is read: every RAF row's lift and
+    /// style are read again, for the steps from 25 and 26 it may have
+    /// missed, and the other rows stay read.
+    #[test]
+    fn a_library_this_fork_wrote_at_27_has_its_raf_rows_read_again() {
+        let dir = scratch("migrate-fork-27");
+        let db = dir.join("library.sqlite");
+        let shoot_dir = dir.join("shoot");
+        std::fs::create_dir_all(&shoot_dir).unwrap();
+        let (r5, r6, a7) = shoot(&shoot_dir);
+        {
+            let mut lib = Library::open(&db).unwrap();
+            lib.index_folder(&shoot_dir, &mut quiet()).unwrap();
+            for (path, name, fixed) in [(&r5, "a.RAF", 1), (&r6, "b.raf", 0), (&a7, "c.DNG", 0)] {
+                lib.conn
+                    .execute(
+                        "UPDATE files SET name = ?, lift = 2.0, style_fixed = ?, style_read = 1, \
+                         gps_read = 1 WHERE path = ?",
+                        params![name, fixed, path_bytes(path)],
+                    )
+                    .unwrap();
+            }
+            lib.conn.execute_batch("PRAGMA user_version = 27;").unwrap();
         }
         let lib = Library::open(&db).unwrap();
         let version: i32 = lib

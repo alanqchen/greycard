@@ -21,6 +21,14 @@ working, and what testers report against 0.14.0 is fixed.
       today a develop fails with "the worker panicked: wgpu error:
       Out of Memory" on the status line when a full-size texture has
       no room (issue 195; Reddit, 2026-12-06, on 0.14.0)
+- [ ] The models folder's wording signed off before the cut: "Use
+      default", "Move the models there?", "Leave them", "Cannot find
+      {}", "Moving the models...", "some models could not be moved"
+      (§833)
+- [ ] By hand on Windows, before the cut: the installer given a
+      folder on another drive installs there, greycard starts, an
+      upgrade asks nothing, and the uninstall takes the folder and
+      its Path entry away (issue 451)
 - [ ] `develop --dng` with `--ai-denoise` writes the learned
       denoiser's samples: today the DNG is the plain demosaic and only
       its embedded preview, `--preview`, and `-o` are denoised, with
@@ -787,8 +795,8 @@ What we mean to build, in no order within a theme.
       runtime's `libwebgpu_dawn.so` needs 2.38 where the CPU-only
       runtime needs 2.27, so Ubuntu 22.04 (2.35) may have no learned
       tools at all. Fall back to the CPU-only runtime where the
-      bundled one will not load. Reported on 20.04 (issue 294); not
-      tried on 22.04
+      bundled one will not load. Reported on 20.04 (issue 294) and
+      seen on Linux Mint 21.3, glibc 2.35 (issue 343's log)
 - [ ] The hardware greycard needs, said plainly on the install page:
       the GPU it wants, and what a machine without one gets (issue
       288)
@@ -947,9 +955,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§828)
+      through its tile sessions) (§835)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§828)
+      and Edit in carrying a position set by hand (§835)
 
 ## Waiting
 

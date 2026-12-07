@@ -3825,6 +3825,20 @@ msgstr "作者"
 msgid "DOWNLOADS"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Use default"
+msgstr "恢复默认值"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Move the models there?"
+msgstr "移动排除的照片？"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Leave them"
+msgstr ""
+
 #. Settings › Map: the group of the map's tiles, where they come from
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "TILES"
@@ -8963,6 +8977,25 @@ msgstr "没有缓存目录，因此无法下载任何内容。"
 #: crates/greycard-ui/src/panel/models.rs
 msgid "Download all ({})"
 msgstr "全部下载（{}）"
+
+#. Settings, Models: the folder's line while a move runs
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "Moving the models..."
+msgstr "正在移动附属文件..."
+
+#. Settings, Models: the folder's line when a chosen folder is
+#. not there (a drive unplugged)
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "Cannot find {}"
+msgstr "不在 {name} 中"
+
+#. Status line: a move of the models' folder left some behind
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "some models could not be moved"
+msgstr "无法移动排除的照片：{why}"
 
 #: crates/greycard-ui/src/panel/models.rs
 msgid "downloading {}"

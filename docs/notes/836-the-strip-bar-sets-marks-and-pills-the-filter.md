@@ -1,4 +1,4 @@
-# §829. The strip bar sets marks and pills the filter (2026-12-03)
+# §836. The strip bar sets marks and pills the filter (2026-12-03)
 
 The strip's bar (§765) carried the filter twice on a wide bar: a tray
 of flags, stars and labels inline in the middle, and the filter button

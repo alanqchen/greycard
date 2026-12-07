@@ -1,4 +1,4 @@
-# §828. The Map workspace, as built (2026-12-03)
+# §835. The Map workspace, as built (2026-12-03)
 
 §759 chose mln-rs and laid out the map. This is what was built, where
 it differs from that plan, and why.

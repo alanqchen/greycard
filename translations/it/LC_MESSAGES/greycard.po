@@ -3863,6 +3863,20 @@ msgstr "Autore"
 msgid "DOWNLOADS"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Use default"
+msgstr "Ripristina predefiniti"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Move the models there?"
+msgstr "Spostare gli scarti?"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Leave them"
+msgstr ""
+
 #. Settings › Map: the group of the map's tiles, where they come from
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "TILES"
@@ -9325,6 +9339,25 @@ msgstr "Nessuna cartella della cache, quindi non si può scaricare nulla."
 #: crates/greycard-ui/src/panel/models.rs
 msgid "Download all ({})"
 msgstr "Scarica tutto ({})"
+
+#. Settings, Models: the folder's line while a move runs
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "Moving the models..."
+msgstr "Spostamento dei sidecar..."
+
+#. Settings, Models: the folder's line when a chosen folder is
+#. not there (a drive unplugged)
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "Cannot find {}"
+msgstr "non in {name}"
+
+#. Status line: a move of the models' folder left some behind
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "some models could not be moved"
+msgstr "non è stato possibile spostare gli scarti: {why}"
 
 #: crates/greycard-ui/src/panel/models.rs
 msgid "downloading {}"

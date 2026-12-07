@@ -329,7 +329,7 @@ export component Section inherits VerticalLayout {
             root.show-opened();
         }
     }
-    // The header, in one look in both panes (§834): chevron, icon, and
+    // The header, in one look in both panes (§841): chevron, icon, and
     // title in `Theme.text` on a band two steps above the panel, square
     // and with no border, lighter under the pointer, not the accent,
     // which is what is chosen. The whole row takes the press.
@@ -597,7 +597,7 @@ export component Section inherits VerticalLayout {
         property <bool> line-only: self.shut-or-empty && self.height <= 1px;
         // Open, the body on a fill half a step over the panel, so the
         // section reads as one raised region under its band, with no
-        // box drawn round it (§834).
+        // box drawn round it (§841).
         background: self.line-only ? transparent : Theme.section-body;
         // Never under the line it folds to.
         property <length> least: 1px;
@@ -662,7 +662,7 @@ export component Section inherits VerticalLayout {
         }
         // The divider under the section, open or folded: the line the
         // body folds to, and the one over the next section's band, so
-        // two sections share one (§834).
+        // two sections share one (§841).
         Rectangle {
             y: parent.height - 1px;
             height: 1px;

@@ -3831,6 +3831,20 @@ msgstr "작성자"
 msgid "DOWNLOADS"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Use default"
+msgstr "기본값으로 재설정"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Move the models there?"
+msgstr "제외한 사진을 이동하시겠습니까?"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Leave them"
+msgstr ""
+
 #. Settings › Map: the group of the map's tiles, where they come from
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "TILES"
@@ -9077,6 +9091,25 @@ msgstr "캐시 디렉터리가 없어 아무것도 다운로드할 수 없습니
 #: crates/greycard-ui/src/panel/models.rs
 msgid "Download all ({})"
 msgstr "모두 다운로드({})"
+
+#. Settings, Models: the folder's line while a move runs
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "Moving the models..."
+msgstr "사이드카 이동 중..."
+
+#. Settings, Models: the folder's line when a chosen folder is
+#. not there (a drive unplugged)
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "Cannot find {}"
+msgstr "{name}에 없습니다"
+
+#. Status line: a move of the models' folder left some behind
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "some models could not be moved"
+msgstr "제외한 사진을 이동할 수 없습니다: {why}"
 
 #: crates/greycard-ui/src/panel/models.rs
 msgid "downloading {}"

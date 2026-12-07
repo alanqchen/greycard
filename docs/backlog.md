@@ -54,6 +54,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Raw development: cameras, lenses, and image quality
 
+- [ ] A JPEG's lens found from its own tags and shown with its
+      corrections off, so an old camera's uncorrected JPEG is two
+      clicks from corrected, not a search (issue 343)
 - [ ] Monochrome sensors supported whole: the color tools out of the
       way on a monochrome file, a greyscale export with a grey
       profile, the DNG's vignette opcodes on one plane;
@@ -136,6 +139,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Develop tools and film
 
+- [ ] A preset that carries metadata fields (caption, a manual
+      lens's name) beside the develop settings (issue 343)
 - [ ] The mixer's Luminance sliders read from the wide mean too
       (§802): built on the issue's branch, halves their mottling on
       skin, moves a color edit by up to 19 levels at fine colored
@@ -383,6 +388,14 @@ Requests nobody has agreed to yet. A line here is not a promise.
       tint, by a setting (discussion 59, 2026-11-15)
 - [ ] The search field kept when the filter bar is off, by a setting
       of its own (issue 123, 2026-11-11)
+- [ ] The filter bar's marks (stars, flags, labels, kind, search)
+      switched apart from its metadata rows (camera, lens, ISO,
+      day); and the setting that hides the bar in the grid leaving
+      the CULLING panel's alone, or saying it hides both (issue 123,
+      2026-12-06)
+- [ ] The METADATA section's fields chosen in Settings, shown as one
+      plain list whatever IPTC section each belongs to (issue 106,
+      2026-12-06)
 - [ ] Stars, flag, and label set by the mouse on the picture's own
       marks: five outline stars when none is set, a click to rate and
       the same click to clear, and beside them pick and reject as
@@ -403,6 +416,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Export and interop with other apps
 
+- [ ] An export into the frame's own folder named without
+      `.greycard` where nothing there would be mistaken for it or
+      written over, or by a setting (issue 343)
 - [ ] Edit in with a set of frames, for an outside focus stacker
       (Helicon Focus, Shine Stacker), and its result back beside them
       as a merge's DNG is (asked by a tester; a small audience)
@@ -425,8 +441,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       import's names, the camera's model alone, the last digits of
       the camera's file name, and the file's date chosen over the
       capture date (issue 382)
+- [ ] A counter in an import's names that starts again at each
+      capture day and is kept between imports, so two cameras' frames
+      of one day never share a name (issue 382, 2026-12-06)
 - [ ] The export's Folder row offers the frame's own folder again
-      once a folder was chosen (issue 389)
+      once a folder was chosen (issues 389, 343)
 - [ ] A DNG that carries the edit to another program (issue 352)
 - [ ] An export that leaves out the location alone and keeps the rest
       of the metadata (discussion 147)
@@ -659,8 +678,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The left pane's actions told from its rows: "+ Add a root..."
       and "+ New collection..." read as rows; weight where it helps
       (discussion 59, 2026-11-15)
-- [ ] The filter bar folded or closed from the grid itself: today
-      only Settings turns it off (2026-11-15)
+- [ ] The filter bar folded or closed from the grid itself, by a
+      button and a key: today only Settings turns it off (2026-11-15;
+      two testers on pixls, 2026-12-06)
+- [ ] Full screen from the library grid by a key, F as elsewhere:
+      today it takes the lightbox and a double click (pixls,
+      2026-12-06)
 - [ ] Presets given more room on the left: a tab of its own or a
       list dragged taller, judged after the left pane's rework (issue
       133, 2026-11-12)
@@ -825,6 +848,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 ### Masks, fill, and models
 
+- [ ] The models folder's move, what is left (§833): a kept file
+      judged by more than its size; the old copies swept after a
+      crash between the settings write and the deletes; a Cancel on
+      the offer; a word when the settings would not save; the other
+      workers' sessions dropped so Windows can delete every old copy
 - [ ] A fill on a denoised frame still gets a little more grain than
       its surround (1.2x at two blocks on an overcast sky after §574,
       where the window's bins mix sea and rock with the sky): the
@@ -1135,6 +1163,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 ### The interface
 
+- [ ] The grid header's bar on one line at 1500 wide with four-digit
+      counts: the count or the buttons moved to the header's first
+      row; and the header's first row, still clipped at the least
+      width with the left pane open (§834)
 - [ ] The Rotate slider's refit can carry a crop edge across an edge
       arrow's band, and the arrow hops aside and back under the drag;
       a handle's drag holds the arrows still, a slider's does not

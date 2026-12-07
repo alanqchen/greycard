@@ -120,7 +120,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// [`MIGRATIONS`] holds those, and a library they reach is brought up
 /// in place, its rows marked for the next pass to fill. A newer one
 /// is refused.
-pub const SCHEMA_VERSION: i32 = 27;
+pub const SCHEMA_VERSION: i32 = 28;
 
 /// The frame's position, a coordinate at a time: the one set by hand,
 /// none when removed by hand, else the camera's (§759).
@@ -265,8 +265,11 @@ macro_rules! taken_at {
 /// for it, once. Schema 26 adds nothing: the reader learned Fujifilm's
 /// D-Range Priority lift and camera-match group, so every `.raf` row
 /// has its `lift` cleared and `style_read` zeroed, and the next pass
-/// over its folder re-reads the file's head.
-/// Schema 27, this fork's, adds where the camera's GPS says the frame
+/// over its folder re-reads the file's head. Schema 27 adds nothing:
+/// the reader learned that Fujifilm's DR Auto at 100% is fixed, so
+/// every `.raf` row with `style_fixed = 0` has `style_read` zeroed and
+/// the next pass over its folder re-reads its maker note.
+/// Schema 28, this fork's, adds where the camera's GPS says the frame
 /// was taken (`gps_lat`, `gps_lon`, `gps_alt`, NULL for none) and
 /// whether it has been read (`gps_read`); a row from before it comes up
 /// unread, and the next pass over its folder reads the file's EXIF for
@@ -276,9 +279,10 @@ macro_rules! taken_at {
 /// over the camera's (`pos_lat`, `pos_lon`, `pos_alt`, generated): what
 /// the filter, the map and the panel read (§759). No sidecar held one
 /// before, so no row needs reading again for it. A library this fork
-/// wrote at 26, before upstream's took that number, holds these and
-/// missed upstream's step from 25: the step adds whichever columns it
-/// lacks, and marks the RAF rows as that step does.
+/// wrote at 26 or 27, before upstream's took those numbers, holds these
+/// and may have missed upstream's steps from 25 and 26: the step adds
+/// whichever columns it lacks and, on a library with a row whose GPS
+/// is read, marks the RAF rows as the step from 25 does.
 const MIGRATIONS: &[(i32, &str)] = &[
     (
         2,
@@ -407,14 +411,26 @@ const MIGRATIONS: &[(i32, &str)] = &[
         25,
         "UPDATE files SET lift = NULL, style_read = 0 WHERE lower(name) LIKE '%.raf';",
     ),
-    // This fork's step: the camera's GPS, its columns come in
-    // (`COLUMNS_ADDED`) unread, and the next pass reads them. A library
-    // this fork wrote at 26, before upstream's took that number, took
-    // its GPS then and not upstream's step from 25, whose RAF marks are
-    // made here too; on one that took upstream's, they are made already.
+    // Fujifilm DR Auto frames where the camera chose 100% are now fixed;
+    // re-read the maker note on unfixed RAF rows without touching lift.
     (
         26,
-        "UPDATE files SET lift = NULL, style_read = 0 WHERE lower(name) LIKE '%.raf';",
+        "UPDATE files SET style_read = 0 WHERE lower(name) LIKE '%.raf' AND style_fixed = 0;",
+    ),
+    // This fork's step: the camera's GPS, its columns come in
+    // (`COLUMNS_ADDED`) unread, and the next pass reads them. A library
+    // this fork wrote at 26 or 27, before upstream's took those numbers,
+    // took its GPS then and may have missed upstream's steps from 25 and
+    // 26. It is known by a row whose GPS is read, which none of
+    // upstream's has, and its RAF rows are marked as the step from 25
+    // marks them, which re-reads what the step from 26 asks for too.
+    // Every library has the step from 26's marks made, again on one
+    // that took upstream's, where it changes nothing.
+    (
+        27,
+        "UPDATE files SET style_read = 0 WHERE lower(name) LIKE '%.raf' AND style_fixed = 0;
+         UPDATE files SET lift = NULL, style_read = 0 WHERE lower(name) LIKE '%.raf'
+             AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);",
     ),
 ];
 
@@ -430,29 +446,29 @@ const COLUMNS_ADDED: &[(i32, &str, &str)] = &[
     (23, "style_failed", "TEXT"),
     (23, "exif_unread", "INTEGER"),
     (24, "own_render", "INTEGER NOT NULL DEFAULT 0"),
-    (26, "style_failed", "TEXT"),
-    (26, "exif_unread", "INTEGER"),
-    (26, "own_render", "INTEGER NOT NULL DEFAULT 0"),
-    (26, "gps_lat", "REAL"),
-    (26, "gps_lon", "REAL"),
-    (26, "gps_alt", "REAL"),
-    (26, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
-    (26, "hand_lat", "REAL"),
-    (26, "hand_lon", "REAL"),
-    (26, "hand_alt", "REAL"),
-    (26, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
+    (27, "style_failed", "TEXT"),
+    (27, "exif_unread", "INTEGER"),
+    (27, "own_render", "INTEGER NOT NULL DEFAULT 0"),
+    (27, "gps_lat", "REAL"),
+    (27, "gps_lon", "REAL"),
+    (27, "gps_alt", "REAL"),
+    (27, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
+    (27, "hand_lat", "REAL"),
+    (27, "hand_lon", "REAL"),
+    (27, "hand_alt", "REAL"),
+    (27, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
     (
-        26,
+        27,
         "pos_lat",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lat), ") VIRTUAL"),
     ),
     (
-        26,
+        27,
         "pos_lon",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lon), ") VIRTUAL"),
     ),
     (
-        26,
+        27,
         "pos_alt",
         concat!("REAL GENERATED ALWAYS AS (", pos!(alt), ") VIRTUAL"),
     ),

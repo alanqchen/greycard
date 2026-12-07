@@ -125,7 +125,7 @@ export component App inherits Window {
     out property <length> view-wide: view.width;
     out property <length> view-high: view.height;
     /// The filmstrip in the window, its bar and its cells, in logical
-    /// pixels: the pointer over it shows the bar's centre group (§829).
+    /// pixels: the pointer over it shows the bar's centre group (§836).
     out property <length> strip-area-left: strip.absolute-position.x;
     out property <length> strip-area-top: strip.absolute-position.y - root.strip-head-h;
     out property <length> strip-area-wide: strip.width;
@@ -795,6 +795,7 @@ export component App inherits Window {
             return;
         }
         root.lightbox-scroll = -1px;
+        root.grid-just-laid = false;
         root.grid-scroll = clamp(
             root.grid-scroll - by * (root.grid-row / 3 / 60px), 0px, root.grid-max);
         root.grid-report();
@@ -804,6 +805,7 @@ export component App inherits Window {
     /// follows.
     function grid-scroll-to(to: length) {
         root.lightbox-scroll = -1px;
+        root.grid-just-laid = false;
         root.grid-scroll = clamp(to, 0px, root.grid-max);
         root.grid-report();
     }
@@ -818,10 +820,33 @@ export component App inherits Window {
         root.grid-scroll = root.lightbox && root.lightbox-scroll >= 0px
             ? clamp(root.lightbox-scroll, 0px, root.grid-max) : 0px;
         root.grid-reveal();
+        root.grid-just-laid = true;
+    }
+    // Nothing has moved the sheet since it was laid out afresh.
+    property <bool> grid-just-laid;
+    /// The sheet's height changed and nothing else (the window's
+    /// height, the header's): the scroll holds, moved by the header's
+    /// change `by` so the cells keep their places on screen, held to
+    /// the new range. Nothing re-flows, so it does not go back to the
+    /// selection: a sheet wheeled away from it stays away. A sheet
+    /// laid out a moment ago and not moved since is laid out again:
+    /// the grid just opened, and the filter bar's chips, built a step
+    /// after it, added a line to the header.
+    function grid-hold(by: length) {
+        if (!root.grid-open || root.grid-h <= 0px) { return; }
+        if (root.grid-just-laid) {
+            root.grid-relay();
+            return;
+        }
+        // A sheet at its top stays there, its first row whole.
+        root.grid-scroll = root.grid-scroll <= 0px ? 0px
+            : clamp(root.grid-scroll + by, 0px, root.grid-max);
+        root.grid-report();
     }
     /// Scroll the least that brings the selected cell into view, the
     /// padding left beside it.
     function grid-reveal() {
+        root.grid-just-laid = false;
         if (!root.grid-open || root.grid-h <= 0px) { return; }
         // A folder with nothing chosen in it yet still has to say
         // what it shows, or its pictures wait behind the rest.
@@ -844,6 +869,7 @@ export component App inherits Window {
     public function scroll-by(by: length) -> bool {
         if (root.grid-open) {
             let was = root.grid-scroll;
+            root.grid-just-laid = false;
             root.grid-scroll = clamp(root.grid-scroll + by, 0px, root.grid-max);
             root.grid-report();
             return root.grid-scroll != was;
@@ -952,7 +978,7 @@ export component App inherits Window {
     /// to the middle, and with `closer` (a double-click) zoomed in when
     /// the map is far out.
     callback map-go-to-frame(int, bool);
-    /// The provider chosen names places (§837): LOCATION's Fill in from
+    /// The provider chosen names places (§844): LOCATION's Fill in from
     /// position is offered.
     in property <bool> map-places-on;
     /// A Fill in from position is out.
@@ -3165,6 +3191,17 @@ export component App inherits Window {
     in property <bool> models-fetch-enabled: false;
     in property <string> models-note: "";
     callback models-fetch-all();
+    // Where the models are kept: the folder's line, whether it is one
+    // chosen (Use default shows), whether it can be changed now (no
+    // download or move under way), and the offer to move the models
+    // there once another is picked.
+    in property <string> models-folder: "";
+    in property <bool> models-folder-chosen: false;
+    in property <bool> models-folder-free: true;
+    in property <bool> models-move-offer: false;
+    callback models-folder-choose();
+    callback models-folder-default();
+    callback models-move(bool);
     // The export sheet.
     in-out property <bool> export-open: false;
     in-out property <string> export-format: "JPEG";
@@ -3565,7 +3602,7 @@ export component App inherits Window {
     /// zero-sized corner, it reaches nothing. Its release goes to
     /// whatever is under the pointer, which ignores a release it had no
     /// press for. It is read two ways. Off the keys: a menu (`PopMenu`,
-    /// §831) takes the focus from them while it is up and gives it back
+    /// §838) takes the focus from them while it is up and gives it back
     /// when it closes, however it closes. And from Slint's own list of
     /// the window's popups, set before each of the window's events is
     /// dispatched (`panel::side_buttons`), for a menu opened while a
@@ -6557,7 +6594,7 @@ export component App inherits Window {
                         }
                     }
                 }
-                // Sync and Reset (§830), held under the sections on
+                // Sync and Reset (§837), held under the sections on
                 // the edit tabs as the head is held over them.
                 if root.shown-tab != "Info" && !root.culling: panel-foot := PanelFoot {
                     set-count: root.set-count;
@@ -6870,6 +6907,7 @@ export component App inherits Window {
         menu-done => { root.menu-done(); }
         grid-wheel(a, b) => { root.grid-wheel(a, b); }
         grid-relay => { root.grid-relay(); }
+        grid-hold(by) => { root.grid-hold(by); }
         grid-scroll-to(a) => { root.grid-scroll-to(a); }
         bar-length(a, b) => { return root.bar-length(a, b); }
         bar-offset(a, b, c) => { return root.bar-offset(a, b, c); }
@@ -7148,7 +7186,7 @@ export component App inherits Window {
                 // Stretched, so the lists take the room; all else
                 // here keeps its height (a stretch of none), and the
                 // room the lists leave goes to the foot below them.
-                // The sections meet the pane's sides and top (§834).
+                // The sections meet the pane's sides and top (§841).
                 padding: 0;
                 // The spacing before the room at the foot is the gap
                 // at the bottom.
@@ -8203,6 +8241,13 @@ export component App inherits Window {
         models-fetch-enabled: root.models-fetch-enabled;
         models-note: root.models-note;
         models-fetch-all => { root.models-fetch-all(); }
+        models-folder: root.models-folder;
+        models-folder-chosen: root.models-folder-chosen;
+        models-folder-free: root.models-folder-free;
+        models-move-offer: root.models-move-offer;
+        models-folder-choose => { root.models-folder-choose(); }
+        models-folder-default => { root.models-folder-default(); }
+        models-move(yes) => { root.models-move(yes); }
         key-bindings: root.key-bindings;
         key-rebound(id, text, ctrl, shift, alt, meta) => {
             return root.key-rebound(id, text, ctrl, shift, alt, meta);
@@ -8211,7 +8256,7 @@ export component App inherits Window {
         listening-done => { root.binding-held = true; }
     }
 
-    // A map provider's prompt (§828), over the settings sheet when it
+    // A map provider's prompt (§835), over the settings sheet when it
     // was chosen there, and over the map when its terms changed.
     if MapSettings.asking != "": MapConsent { }
 

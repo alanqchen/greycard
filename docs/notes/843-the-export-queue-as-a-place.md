@@ -1,4 +1,4 @@
-# §836. The export queue as a place of its own (2026-12-06)
+# §843. The export queue as a place of its own (2026-12-06)
 
 Testers found the queue's view hard to read as anything but Library
 filtered: it opened under Library's filter bar, with the filter's

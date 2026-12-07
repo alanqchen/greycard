@@ -106,6 +106,11 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         ),
         None => {}
     }
+    // The models where Settings keep them, before any store is read
+    // and before the runtime is looked for in it.
+    settings::Settings::load_untouched()
+        .shared
+        .follow_models_folder();
     // Whether the models can run here, asked of the processor and the
     // disk and said once; nothing of ONNX Runtime is loaded to find
     // out; it loads at the first model (`greycard_ai::runtime`).
@@ -2727,6 +2732,7 @@ fn merged(
                 measured_ca_on_new,
                 author,
                 copyright,
+                models_folder,
                 export: _,
                 export_presets: _,
                 export_preset: _,
@@ -2832,6 +2838,7 @@ fn merged(
     settings.shared.measured_ca_on_new = measured_ca_on_new;
     settings.shared.author = author;
     settings.shared.copyright = copyright;
+    settings.shared.models_folder = models_folder;
     settings.one_section = one_section;
     settings.exported = exported;
     settings.edit_in = edit_in;
@@ -3111,6 +3118,9 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
             // the file's.
             author: String::new(),
             copyright: String::new(),
+            // Written as Settings, Models changes it: the caller keeps
+            // the file's.
+            models_folder: String::new(),
         },
         // Kept by the caller: written when a chooser answers.
         export_last_folder: String::new(),

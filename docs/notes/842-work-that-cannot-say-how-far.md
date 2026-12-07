@@ -1,4 +1,4 @@
-# §835. Work that cannot say how far it is (2026-12-05)
+# §842. Work that cannot say how far it is (2026-12-05)
 
 A root's pass in the background has no total to count against: it
 walks the root's tree as it finds it, a folder at a time, and each
