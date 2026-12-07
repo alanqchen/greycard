@@ -847,3 +847,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§833. Map tiles asked for per provider](notes/833-map-tiles-asked-for-per-provider.md) (2026-12-05)
 - [§834. Section headers on bands](notes/834-section-headers-on-bands.md) (2026-12-05)
 - [§835. Work that cannot say how far it is](notes/835-work-that-cannot-say-how-far.md) (2026-12-05)
+- [§836. The export queue as a place of its own](notes/836-the-export-queue-as-a-place.md) (2026-12-06)

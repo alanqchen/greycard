@@ -1211,14 +1211,17 @@ export component App inherits Window {
     in property <string> library-note: "";
     /// A root chosen by its path, or every root for an empty one.
     callback library-root-picked(string);
-    /// The export queue's row under the roots: how many frames it
-    /// holds, whether its view is open, and a press opening it.
-    in property <int> queue-view-count: 0;
+    /// The export queue's view: whether it is open, and a press
+    /// opening it.
     in property <bool> queue-view-on: false;
     callback queue-view-picked();
     /// The top's Library (false) or Loupe (true) pressed in the queue's
     /// view: out of it, to what was open before it.
     callback queue-leave(bool);
+    /// The queue's view was opened from a loupe (Develop's, or
+    /// Library's), not the grid: its Back and Escape go back there.
+    property <bool> queue-from-loupe: false;
+    function queue-back() { root.queue-leave(root.queue-from-loupe); }
     callback library-root-removed(string);
     callback library-root-add();
     callback library-root-add-open();
@@ -1602,6 +1605,22 @@ export component App inherits Window {
     in property <bool> queue-busy: false;
     /// The frame menu's Remove from queue..., in the queue's view.
     callback queue-menu-remove();
+    /// In the queue's view, the frame on screen: edited since it was
+    /// queued, and of the set being written now (whose queued edits the
+    /// worker has already).
+    in property <bool> queue-stale-current: false;
+    in property <bool> queue-current-running: false;
+    /// Use current edit: the chosen queued frames take the edits on
+    /// their files now.
+    callback queue-use-current();
+    /// Open in Develop: out of the queue's view, the frame on screen
+    /// open in Develop under its own edit, where it can be changed.
+    callback queue-open-develop();
+    function queue-to-develop() {
+        root.lightbox-leave();
+        root.cull-leave();
+        root.queue-open-develop();
+    }
     /// The tab whose sections the panel shows: none of the develop
     /// tabs' over a frozen frame, Cull's and Info's as ever.
     out property <string> shown-tab: root.frozen && root.panel-tab != "Cull" && root.panel-tab != "Info" ? "" : root.panel-tab;
@@ -3035,6 +3054,9 @@ export component App inherits Window {
     in property <[QueueRow]> export-queue-rows;
     callback export-queue-add();
     callback export-queue-run();
+    /// The queue's own Stop: the whole run ends, what it had not
+    /// written left queued (a set's own Stop ends that set alone).
+    callback export-queue-stop();
     callback export-queue-clear();
     callback export-queue-remove(int);
     // Retouching: the tool in hand ("", "Heal" or "Clone"), the next
@@ -4501,6 +4523,11 @@ export component App inherits Window {
             if (root.grid-open && !root.sheet-open()) {
                 // Held, one step out and no further. Escape is not
                 // the grid's (§762): in the loupe it comes back here.
+                // Over the export queue's view it is the bar's Back.
+                if (chord == "Esc" && root.queue-view-on) {
+                    if (!repeat) { root.queue-back(); }
+                    return EventResult.accept;
+                }
                 if (chord == "Return") {
                     if (!repeat) { root.show-loupe(); }
                     return EventResult.accept;
@@ -5267,11 +5294,28 @@ export component App inherits Window {
                     padding-right: ScrollBars.lane;
                     padding-top: root.frozen && root.selected >= 0 ? Theme.space-2 : 0;
                     spacing: Theme.space-2;
-                    if root.frozen && root.selected >= 0: frozen-note := Text {
-                        text: @tr("Previewing queued export. Open this photo from its folder to edit.");
-                        color: Theme.text-muted;
-                        font-size: Theme.font-xs;
-                        wrap: word-wrap;
+                    if root.frozen && root.selected >= 0: VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: Theme.space-2;
+                        frozen-note := Text {
+                            text: @tr("This is the edit as it was queued. To change it, edit the photo, then choose Use current edit.");
+                            color: Theme.text-muted;
+                            font-size: Theme.font-xs;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            frozen-develop := PanelButton {
+                                text: @tr("Open in Develop");
+                                clicked => { root.queue-to-develop(); }
+                            }
+                            frozen-use := PanelButton {
+                                text: @tr("Use current edit");
+                                enabled: root.queue-stale-current && !root.queue-current-running;
+                                clicked => { root.queue-use-current(); keys.focus(); }
+                            }
+                        }
                     }
                 }
                 // The Masks tab's list of what the panel edits, pinned
@@ -6771,20 +6815,18 @@ export component App inherits Window {
         grid-top: root.grid-top;
         grid-heads: root.lightbox ? [] : root.grid-heads;
         queue-busy: root.queue-busy;
-        queue-view: root.frozen;
-        queue-count: root.queue-view-count;
-        queue-toggled => {
-            if (root.queue-view-on) {
-                root.queue-leave(false);
-            } else {
-                root.commit-title();
-                root.queue-view-picked();
-            }
-        }
+        queue-view: root.queue-view-on;
+        queue-back => { root.queue-back(); }
+        queue-sets: root.export-queue-sets;
         queue-line: root.export-queue-line;
-        queue-running: root.export-queue-running;
+        queue-run-line: root.export-queue-run-line;
+        queue-progress: root.export-queue-progress;
+        queue-run-on: root.export-queue-busy;
+        queue-stopping: root.export-stopping;
         queue-can-run: root.export-queue-sets > 0 && !root.export-running && !root.export-queue-busy;
         queue-run => { root.export-queue-run(); }
+        queue-stop => { root.export-queue-stop(); }
+        queue-clear => { root.export-queue-clear(); }
         grid-head-rows: root.grid-head-at;
         grid-head-h: root.grid-head-h;
         grid-shape: root.grid-shape-at;
@@ -7556,7 +7598,9 @@ export component App inherits Window {
         label: @tr("Modules");
         entries: root.module-entries;
         foot: root.module-foot;
-        lit: root.workspace;
+        // In the export queue's view no module is: the title row's
+        // queue button is lit instead.
+        lit: root.queue-view-on ? "" : root.workspace;
         chosen(id) => {
             if (id == "settings") { root.settings-asked(); } else { root.workspace-asked(id); }
             keys.focus();
@@ -7617,19 +7661,24 @@ export component App inherits Window {
         job-removed(id) => { root.job-removed(id); }
         job-dismissed(id) => { root.job-dismissed(id); }
         queue-sets: root.export-queue-sets;
+        queue-on: root.queue-view-on;
         queue-line: root.export-queue-line;
         queue-run-line: root.export-queue-run-line;
         queue-progress: root.export-queue-progress;
         queue-rows: root.export-queue-rows;
         queue-running: root.export-queue-running;
+        queue-run-on: root.export-queue-busy;
+        queue-stopping: root.export-stopping;
         queue-can-run: root.export-queue-sets > 0 && !root.export-running && !root.export-queue-busy;
         queue-run => { root.export-queue-run(); keys.focus(); }
+        queue-stop => { root.export-queue-stop(); keys.focus(); }
         queue-remove(i) => { root.export-queue-remove(i); }
         queue-clear => { root.export-queue-clear(); keys.focus(); }
         update-version: root.update-version;
         update-open => { root.update-open(); }
         update-dismissed => { root.update-dismissed(); }
         queue-view => {
+            if (!root.queue-view-on) { root.queue-from-loupe = !root.grid-open; }
             if (root.workspace != "library") {
                 if (root.queue-view-on) {
                     root.grid-open = true;
@@ -8254,6 +8303,9 @@ export component App inherits Window {
         can-version: root.selected >= 0 && !root.culling && !root.frozen;
         queue: root.frozen;
         queue-remove => { root.queue-menu-remove(); }
+        queue-stale: root.queue-stale-current && !root.queue-current-running;
+        queue-open-develop => { root.queue-to-develop(); }
+        queue-use-current => { root.queue-use-current(); }
         // A new version's name sheet takes the focus itself: no
         // `menu-done`, whose timer would take it back.
         new-version => { root.version-new-asked(false, true); }

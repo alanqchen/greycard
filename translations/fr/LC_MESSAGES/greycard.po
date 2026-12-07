@@ -401,7 +401,18 @@ msgid "Camera or lens support..."
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
-msgid "Previewing queued export. Open this photo from its folder to edit."
+msgid ""
+"This is the edit as it was queued. To change it, edit the photo, then choose "
+"Use current edit."
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Open in Develop"
+msgstr "Développement"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Use current edit"
 msgstr ""
 
 #. The masks list's button: out of the panel, floating over the picture
@@ -1530,7 +1541,7 @@ msgid_plural "Clear {n} queued exports?"
 msgstr[0] "Vider la file de {n} ensemble ?"
 msgstr[1] "Vider la file de {n} ensembles ?"
 
-#. Export queue's list: empty it, after asking
+#. The export queue's bar: Clear, asked
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Clear"
 msgstr "Effacer"
@@ -1973,10 +1984,31 @@ msgstr "{} vers {}..."
 msgid "All archives..."
 msgstr "Toutes les archives..."
 
-#. Title row: the export queue button's hover words
+#. The export queue's bar: out of the queue's view
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Back"
+msgstr "Retour"
+
+#. The export queue's bar: its title
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Export queue"
 msgstr "File d'exportation"
+
+#. The export queue's bar: export every set in it, in order
+#: crates/greycard-slint/ui/panel/grid.slint
+#, fuzzy
+msgid "Export now"
+msgstr "Exporter"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Stop"
+msgstr "Arrêter"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Stopping..."
+msgstr "Arrêt en cours..."
 
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Tile size"
@@ -2006,6 +2038,12 @@ msgstr "Illisible"
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Developing"
 msgstr "Développement en cours"
+
+#. A queued tile's mark: its photo was edited after it was queued
+#: crates/greycard-slint/ui/panel/grid.slint
+#, fuzzy
+msgid "Edited since queued"
+msgstr "file vide"
 
 #. Spoken by a screen reader: the grid's scroll bar
 #: crates/greycard-slint/ui/panel/grid.slint
@@ -2300,11 +2338,6 @@ msgstr[1] "les {n} photos avaient déjà ces réglages"
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "Back"
-msgstr "Retour"
-
-#. Lightroom import sheet: the buttons
-#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
 msgid "Check"
 msgstr "Vérifier"
 
@@ -2330,11 +2363,6 @@ msgstr "Courbe de tonalité du profil"
 #: crates/greycard-slint/ui/panel/look-remove-sheet.slint
 msgid "Files to remove:"
 msgstr ""
-
-#. Jobs list: stop the running job early
-#: crates/greycard-slint/ui/panel/look-rename-sheet.slint
-msgid "Stop"
-msgstr "Arrêter"
 
 #: crates/greycard-slint/ui/panel/look-rename-sheet.slint
 msgid "Renaming..."
@@ -4138,17 +4166,11 @@ msgstr "File d'exportation"
 msgid "Use Add to queue in the Export dialog to batch exports here."
 msgstr ""
 
-#. Export queue's list: show its photos in Library
+#. Export queue's list: open the queue's view
 #: crates/greycard-slint/ui/panel/title-row.slint
 #, fuzzy
-msgid "Show in library"
-msgstr "dans la bibliothèque"
-
-#. Export queue's list: export every set in it, in order
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Export now"
-msgstr "Exporter"
+msgid "Open queue"
+msgstr "l'ajout à la file"
 
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -4328,7 +4350,7 @@ msgstr "Photo {} d'une pile de {}, ouverte"
 msgid "Stack of {}"
 msgstr "Pile de {}"
 
-#. Spoken by a screen reader: a thumbnail's version badge
+#. it says something else.
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 msgid "Version {}"
 msgstr "Version {}"
@@ -9542,6 +9564,32 @@ msgstr "{sheet}, vers {folder} à côté de chaque original"
 msgid "{sheet}, beside each original"
 msgstr "{sheet}, à côté de chaque original"
 
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "The queued edit is already the current one."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "Not updated: {n} photo is being exported now"
+msgid_plural "Not updated: {n} photos are being exported now"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "Queued edit updated for {n} photo"
+msgid_plural "Queued edits updated for {n} photos"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "Queued edits updated for {n} photos; {left}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "{r} being exported now left as queued"
+msgid_plural "{r} being exported now left as queued"
+msgstr[0] ""
+msgstr[1] ""
+
 #: crates/greycard-ui/src/panel/rawtherapee.rs
 msgid "RawTherapee profiles found beside {n} photo"
 msgid_plural "RawTherapee profiles found beside {n} photos"
@@ -10698,6 +10746,11 @@ msgid "the queue"
 msgstr "l'ajout à la file"
 
 #: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the update of the queued edit"
+msgstr "Ne fait pas partie des modifications."
+
+#: crates/greycard-ui/src/rows.rs
 msgid "the reset"
 msgstr "la réinitialisation"
 
@@ -10798,6 +10851,12 @@ msgid "{n} queue"
 msgid_plural "{n} queues"
 msgstr[0] "{n} ajout à la file"
 msgstr[1] "{n} ajouts à la file"
+
+#: crates/greycard-ui/src/rows.rs
+msgid "{n} update of a queued edit"
+msgid_plural "{n} updates of queued edits"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-ui/src/rows.rs
 msgid "{n} reset"
@@ -10906,6 +10965,13 @@ msgstr[1] "l'exportation n'a pas été appliquée à ces photos"
 #: crates/greycard-ui/src/rows.rs
 msgid "the queue was not applied to it"
 msgid_plural "the queue was not applied to them"
+msgstr[0] "l'ajout à la file n'a pas été appliqué à cette photo"
+msgstr[1] "l'ajout à la file n'a pas été appliqué à ces photos"
+
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the queued edit was not updated for it"
+msgid_plural "the queued edit was not updated for them"
 msgstr[0] "l'ajout à la file n'a pas été appliqué à cette photo"
 msgstr[1] "l'ajout à la file n'a pas été appliqué à ces photos"
 
@@ -11346,6 +11412,10 @@ msgstr "Vérification..."
 msgid "Opened release page in your browser: {url}"
 msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
+#, fuzzy
+#~ msgid "Show in library"
+#~ msgstr "dans la bibliothèque"
+
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "Ajoutée à la file d'exportation, cette photo est affichée telle qu'elle "
@@ -11374,9 +11444,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "Stop import"
 #~ msgstr "Arrêter l'importation"
-
-#~ msgid "Stopping..."
-#~ msgstr "Arrêt en cours..."
 
 #~ msgid "A Lightroom catalog..."
 #~ msgstr "Un catalogue Lightroom..."

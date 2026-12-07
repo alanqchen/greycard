@@ -1,6 +1,6 @@
 //! The export queue as a view of the grid: every queued frame a tile,
-//! under a heading for each destination, the left pane's Export queue
-//! row its way in.
+//! under a heading for each destination, the title row's queue button
+//! its way in.
 //!
 //! The view lists the queue's frames as files given are listed (each
 //! file once, its sidecar read on the pool or standing in from its
@@ -385,8 +385,8 @@ pub(crate) fn landed(state: &Rc<Shared>, app: &App, generation: u64) {
     }
 }
 
-/// The queue's entries or frames changed: the left pane's count
-/// follows, and the view, when it is the queue's, is listed again in
+/// The queue's entries or frames changed: the view, when it is the
+/// queue's, is listed again in
 /// place (by the event loop, after what changed it is done; a test
 /// lists it again itself).
 pub(crate) fn changed(st: &mut State, app: &App) {
@@ -458,10 +458,9 @@ fn in_place(st: &mut State, app: &App, worker: &Worker, keys: Vec<Key>, listed: 
     }
 }
 
-/// The left pane's row: how many frames are queued, and whether the
-/// queue's view is open.
+/// Whether the queue's view is open, and so its frames not to be
+/// edited.
 pub(crate) fn show_count(st: &State, app: &App) {
-    app.set_queue_view_count(export_queue::frame_count(&st.work.export_queue) as i32);
     app.set_queue_view_on(st.views.view == View::Queue);
     app.set_frozen(frozen(st));
 }
@@ -470,6 +469,7 @@ pub(crate) fn show_count(st: &State, app: &App) {
 /// shows them now: after every rebuild of the rows.
 pub(crate) fn show(st: &mut State, app: &App) {
     show_count(st, app);
+    read_for_marks(st, app);
     let refs = refs_of_cells(st);
     let mut heads: Vec<Head> = Vec::new();
     if st.views.view == View::Queue {
@@ -540,16 +540,238 @@ pub(crate) fn marks(st: &State, app: &App) {
             })
         });
         let running = r.is_some_and(|r| busy == Some(r.id));
+        let stale = r.is_some_and(|r| stale_at(st, c, r));
         let Some(mut t) = model.row_data(row) else {
             continue;
         };
-        if t.queue_done != done || t.queue_busy != running {
+        if t.queue_done != done || t.queue_busy != running || t.queue_stale != stale {
             t.queue_done = done;
             t.queue_busy = running;
+            t.queue_stale = stale;
             model.set_row_data(row, t);
         }
     }
     app.set_queue_busy(st.views.view == View::Queue && busy.is_some());
+    // The frame on screen: whether Use current edit has an edit to
+    // take, and whether its set is the one being written.
+    let on_screen = st
+        .current
+        .and_then(|c| Some((c, refs.get(c).copied().flatten()?)));
+    app.set_queue_stale_current(on_screen.is_some_and(|(c, r)| stale_at(st, c, r)));
+    app.set_queue_current_running(on_screen.is_some_and(|(_, r)| {
+        st.work
+            .queue_run
+            .as_ref()
+            .is_some_and(|run| run.entry == r.entry)
+    }));
+}
+
+/// Cell `c`'s edit on its file now, with its quarter turns and whether
+/// its learned blend is seeded: none until its sidecar is read, a row
+/// standing in for it holding no edit.
+fn current_of(st: &State, c: usize) -> Option<(greycard_edit::Edit, u8, bool)> {
+    let file = st.cells.get(c)?.file;
+    if !crate::rows::file_is_loaded(st, file) {
+        return None;
+    }
+    let edit = st.line(c)?.ready()?.clone();
+    Some((edit, st.sidecars[file].turn, crate::rows::wants_seed(st, c)))
+}
+
+/// Whether cell `c`'s queued frame has been edited since it was
+/// queued: its file's edit, or its turn, is not the queued one. False
+/// while the file's sidecar is not read.
+#[cfg(test)]
+pub(crate) fn stale(st: &State, c: usize) -> bool {
+    refs_of_cells(st)
+        .get(c)
+        .copied()
+        .flatten()
+        .is_some_and(|r| stale_at(st, c, r))
+}
+
+/// [`stale`], for cell `c` whose queued frame is at `r`.
+fn stale_at(st: &State, c: usize, r: Ref) -> bool {
+    let q = st
+        .work
+        .export_queue
+        .get(r.entry)
+        .and_then(|e| e.frames.get(r.frame));
+    let (Some(q), Some((edit, turn, _))) = (q, current_of(st, c)) else {
+        return false;
+    };
+    q.edit != edit || q.turn != turn
+}
+
+/// The queue's view listed with frames whose sidecars are not read yet
+/// (a library's rows stand in for them): read, off the window's thread,
+/// so their marks can tell which were edited since they were queued.
+/// Asked once at a time; frames under an offline root are not read.
+fn read_for_marks(st: &mut State, app: &App) {
+    if st.views.view != View::Queue || cfg!(test) {
+        return;
+    }
+    let keys: Vec<Key> = (0..st.cells.len())
+        .filter(|&c| !crate::rows::file_is_loaded(st, st.cells[c].file))
+        .filter_map(|c| st.key_of(c))
+        .filter(|k| !st.views.queue_read_asked.contains(&k.path))
+        .collect();
+    if keys.is_empty() {
+        return;
+    }
+    st.views
+        .queue_read_asked
+        .extend(keys.iter().map(|k| k.path.clone()));
+    let app_weak = app.as_weak();
+    slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+        let (Some(app), Some(state), Some(worker)) = (
+            app_weak.upgrade(),
+            crate::STATE.with(|s| s.borrow().clone()),
+            crate::WORKER.with(|w| w.borrow().clone()),
+        ) else {
+            return;
+        };
+        crate::rows::request(
+            &state,
+            &app,
+            &worker,
+            keys,
+            crate::rows::Scope::File,
+            crate::rows::Request::Requeue,
+            Box::new(|state, app, _, _| marks(&state.borrow(), app)),
+        );
+    });
+}
+
+/// Use current edit, in the queue's view: each chosen tile's queued
+/// frame takes the edit on its file now (and its turn and seed), so
+/// the export is what the file shows. A frame of the set being written
+/// is left as it is: the worker has it already. The sidecars are read
+/// first where they are not.
+pub(crate) fn use_current(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
+    let (chosen, keys): (Vec<(u64, usize)>, Vec<Key>) = {
+        let st = state.borrow();
+        if st.views.view != View::Queue {
+            return;
+        }
+        let ids = ids_of_cells(&st);
+        crate::panel::browser::chosen_frames(&st)
+            .into_iter()
+            .filter_map(|c| Some(((ids.get(c).copied().flatten()?, c), st.key_of(c)?)))
+            .unzip()
+    };
+    if chosen.is_empty() {
+        return;
+    }
+    crate::rows::request(
+        state,
+        app,
+        worker,
+        keys,
+        crate::rows::Scope::Line,
+        crate::rows::Request::Requeue,
+        Box::new(move |state, app, worker, _| {
+            let (taken, reopen) = {
+                let mut st = state.borrow_mut();
+                let taken = take_current(&mut st, &chosen);
+                crate::panel::export_queue::keep(&st);
+                marks(&st, app);
+                let on = st.current;
+                let reopen = (taken.updated > 0
+                    && on.is_some_and(|c| chosen.iter().any(|&(_, k)| k == c)))
+                .then_some(())
+                .and_then(|_| crate::panel::browser::row_of(&st, on?));
+                (taken, reopen)
+            };
+            // The frame on screen develops under the edit it now has.
+            if let Some(row) = reopen {
+                let mut st = state.borrow_mut();
+                crate::panel::browser::open_row(&mut st, app, worker, row as i32, false);
+            }
+            say_taken(app, taken);
+        }),
+    );
+}
+
+/// What [`take_current`] did: the frames whose queued edit it set, and
+/// those of the set being written it left.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Taken {
+    pub(crate) updated: usize,
+    pub(crate) running: usize,
+}
+
+/// The queued frames `chosen` (by id, with the cell each is) take their
+/// files' edits now, where the sidecar is read and the edit differs.
+pub(crate) fn take_current(st: &mut State, chosen: &[(u64, usize)]) -> Taken {
+    let at = where_is(&st.work.export_queue);
+    let running = st.work.queue_run.as_ref().map(|r| r.entry);
+    let mut taken = Taken::default();
+    for &(id, c) in chosen {
+        let Some(&(e, f)) = at.get(&id) else {
+            continue;
+        };
+        let Some((edit, turn, seed)) = current_of(st, c) else {
+            continue;
+        };
+        let q = &mut st.work.export_queue[e].frames[f];
+        if q.edit == edit && q.turn == turn {
+            continue;
+        }
+        if Some(e) == running {
+            taken.running += 1;
+            continue;
+        }
+        q.edit = edit;
+        q.turn = turn;
+        q.seed_blend = seed;
+        taken.updated += 1;
+    }
+    taken
+}
+
+fn say_taken(app: &App, taken: Taken) {
+    let line = match (taken.updated, taken.running) {
+        (0, 0) => tr!("The queued edit is already the current one."),
+        (0, r) => tr!("Not updated: {n} photo is being exported now"
+            | "Not updated: {n} photos are being exported now" % r),
+        (n, 0) => {
+            tr!("Queued edit updated for {n} photo" | "Queued edits updated for {n} photos" % n)
+        }
+        (n, r) => tr!(
+            "Queued edits updated for {n} photos; {left}",
+            n = n,
+            left = tr!("{r} being exported now left as queued"
+                | "{r} being exported now left as queued" % r)
+        ),
+    };
+    app.set_status(line.into());
+}
+
+/// Open in Develop, in the queue's view: out of the view to the frame
+/// on screen's folder, the frame open in Develop under its own edit,
+/// where it can be changed (and then queued again, or its queued edit
+/// set by Use current edit).
+pub(crate) fn open_in_develop(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
+    {
+        let mut st = state.borrow_mut();
+        if st.views.view != View::Queue {
+            return;
+        }
+        let Some(q) = st.current.and_then(|c| frame_of(&st, c)) else {
+            return;
+        };
+        let key = Key::of(q.source.clone(), q.version.as_ref().map(|v| v.id.as_str()));
+        let Some(dir) = q.source.parent().map(|d| d.to_path_buf()) else {
+            return;
+        };
+        st.views.before_queue = Some(Before {
+            view: View::Folder,
+            listing: Some(crate::roots::Listing::Folder(dir)),
+            frame: Some(key),
+        });
+    }
+    leave(state, app, worker, true);
 }
 
 /// Frame `index` of the queue's running `set` was begun by the worker:
@@ -654,6 +876,22 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         app.on_queue_leave(move |loupe| {
             if let Some(app) = app_weak.upgrade() {
                 leave(&state, &app, &worker, loupe);
+            }
+        });
+    }
+    {
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
+        app.on_queue_use_current(move || {
+            if let Some(app) = app_weak.upgrade() {
+                use_current(&state, &app, &worker);
+            }
+        });
+    }
+    {
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
+        app.on_queue_open_develop(move || {
+            if let Some(app) = app_weak.upgrade() {
+                open_in_develop(&state, &app, &worker);
             }
         });
     }
@@ -822,8 +1060,9 @@ mod tests {
 
     /// With the sidebars (§770) the queue is the title row's: its
     /// button's badge counts the sets, its list has a row for each, a
-    /// row's x takes a set out, and Show in grid opens the queue's view
-    /// in Library, from Develop too. The left panel has no queue row.
+    /// row's x takes a set out, and Open queue opens the queue's view,
+    /// from Develop too, the button lit while it is open. Back goes
+    /// back to Develop. The left panel has no queue row.
     #[test]
     fn the_title_rows_queue_lists_the_sets_and_shows_them_in_the_grid() {
         let s = setup("button", 3);
@@ -836,7 +1075,6 @@ mod tests {
         );
         crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
         assert_eq!(s.app.get_export_queue_sets(), 2);
-        assert_eq!(crate::testing::count_id(&s.app, "App::queue-header"), 0);
         s.app.invoke_workspace_asked("develop".into());
         crate::testing::settle(&s.app);
         crate::testing::click_id(&s.app, "TitleRow::queue-button");
@@ -848,35 +1086,59 @@ mod tests {
         crate::testing::settle(&s.app);
         assert_eq!(s.state.borrow().work.export_queue.len(), 1);
         let view_btn = &crate::testing::all_by_id(&s.app, "TitleRow::queue-view")[0];
-        assert_eq!(
-            crate::testing::words_of(view_btn),
-            crate::tr!("Show in library")
-        );
+        assert_eq!(crate::testing::words_of(view_btn), crate::tr!("Open queue"));
         view_btn.invoke_accessible_default_action();
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         assert_eq!(s.state.borrow().views.view, View::Queue);
         assert_eq!(s.app.get_workspace(), "library");
-        // Library's clean single top bar has no redundant text, and its
-        // Export queue toggle reflects and controls the same queue view.
+        let button = &crate::testing::all_by_id(&s.app, "TitleRow::queue-button")[0];
+        assert_eq!(button.accessible_checked(), Some(true), "lit in the view");
+        // Library's clean single top bar has no redundant text; in the
+        // queue's view it is the queue's bar, the filter's tabs gone,
+        // and its Back leaves the view, to the Develop it was opened
+        // from.
         assert_eq!(
             crate::testing::count_id(&s.app, "GridSheet::chosen-name"),
             0
         );
         assert_eq!(crate::testing::count_id(&s.app, "GridSheet::count-line"), 0);
-        let toggle = crate::testing::all_by_id(&s.app, "GridSheet::queue-filter")
-            .into_iter()
-            .next()
-            .expect("the library Export queue filter toggle");
-        assert_eq!(toggle.accessible_checked(), Some(true));
-        toggle.invoke_accessible_default_action();
+        crate::testing::settle(&s.app);
+        assert_eq!(
+            i_slint_backend_testing::ElementHandle::find_by_element_type_name(&s.app, "FilterTab")
+                .count(),
+            0,
+            "no filter tabs over the queue"
+        );
+        crate::testing::click_id(&s.app, "GridSheet::queue-back");
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         assert_ne!(s.state.borrow().views.view, View::Queue);
         assert!(!s.app.get_queue_view_on());
-        crate::testing::all_by_id(&s.app, "GridSheet::queue-filter")[0]
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        crate::testing::settle(&s.app);
+        assert_eq!(s.app.get_workspace(), "develop", "back where it was opened");
+        assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-back"), 0);
+        let button = &crate::testing::all_by_id(&s.app, "TitleRow::queue-button")[0];
+        assert_eq!(button.accessible_checked(), Some(false));
+        teardown(s);
+    }
+
+    /// Escape over the queue's grid is its Back: opened from the grid,
+    /// out to the grid.
+    #[test]
+    fn escape_in_the_queue_s_grid_goes_back() {
+        let s = setup("escape", 2);
+        queue(&s, vec![entry(&s, &[0], None, "JPEG")]);
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        crate::testing::click_id(&s.app, "TitleRow::queue-button");
+        crate::testing::settle(&s.app);
+        crate::testing::all_by_id(&s.app, "TitleRow::queue-view")[0]
             .invoke_accessible_default_action();
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
-        assert_eq!(s.state.borrow().views.view, View::Queue);
         assert!(s.app.get_queue_view_on());
+        crate::testing::press(&s.app, slint::platform::Key::Escape);
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        assert!(!s.app.get_queue_view_on());
+        assert!(s.app.get_grid_open(), "the grid it was opened from");
         teardown(s);
     }
 
@@ -895,7 +1157,10 @@ mod tests {
         assert!(web_said.starts_with("JPEG") && web_said.ends_with(", to /out/web"));
         assert!(beside_said.starts_with("PNG") && beside_said.ends_with(", beside each original"));
         queue(&s, vec![web, beside]);
-        assert_eq!(s.app.get_queue_view_count(), 4);
+        assert_eq!(
+            export_queue::frame_count(&s.state.borrow().work.export_queue),
+            4
+        );
         open(&s);
         assert_eq!(s.state.borrow().views.view, View::Queue);
         assert!(s.app.get_queue_view_on());
@@ -998,7 +1263,10 @@ mod tests {
         assert!(s.files.iter().all(|f| f.exists()), "no file is touched");
         assert_eq!(listed(&s), [0]);
         assert_eq!(s.app.get_export_queue_line(), "1 set, 1 photo queued");
-        assert_eq!(s.app.get_queue_view_count(), 1);
+        assert_eq!(
+            export_queue::frame_count(&s.state.borrow().work.export_queue),
+            1
+        );
 
         // The menu over a tile outside the selection: that tile alone.
         queue(
@@ -1259,8 +1527,8 @@ mod tests {
         teardown(s);
     }
 
-    /// A slider moved on a folder's frame and the Export queue row
-    /// pressed at once: the change is kept under the folder's view it
+    /// A slider moved on a folder's frame and the queue's view opened
+    /// at once: the change is kept under the folder's view it
     /// was made in, and is there when the frame is opened again.
     #[test]
     fn a_change_made_just_before_the_queue_view_opens_is_kept() {
@@ -1412,6 +1680,11 @@ mod tests {
     #[test]
     fn the_loupe_button_leaves_the_queue_for_the_frame_before() {
         let s = setup("back", 3);
+        // Tall enough that the Light section's sliders are on screen
+        // under the panel's sections above it.
+        s.app
+            .window()
+            .set_size(slint::LogicalSize::new(1400.0, 1400.0));
         queue(&s, vec![entry(&s, &[0, 2], None, "JPEG")]);
         crate::roots::open_listing(
             &s.state,
@@ -1595,26 +1868,6 @@ mod tests {
         teardown(s);
     }
 
-    /// The Export queue filter pill sits in the grid header, so
-    /// COLLECTIONS folded (a fold the settings keep) still leaves the
-    /// one way into the queue's view on screen.
-    #[test]
-    fn the_queue_row_is_there_with_collections_folded() {
-        let s = setup("folded", 1);
-        queue(&s, vec![entry(&s, &[0], None, "JPEG")]);
-        s.app.set_collapsed_collections(true);
-        assert_eq!(
-            crate::testing::count_id(&s.app, "GridSheet::queue-filter"),
-            1,
-            "the queue toggle, once"
-        );
-        crate::testing::click_id(&s.app, "GridSheet::queue-filter");
-        crate::roots::land_sent(&s.state, &s.app, &s.worker);
-        assert_eq!(s.state.borrow().views.view, View::Queue);
-        assert!(s.app.get_queue_view_on());
-        teardown(s);
-    }
-
     /// The export queue starts its run from the title row's queue
     /// popover; while the run is under way the run button is off.
     #[test]
@@ -1653,6 +1906,136 @@ mod tests {
         }
         assert!(s.app.get_export_queue_busy());
         assert!(s.app.get_export_queue_running());
+        teardown(s);
+    }
+
+    /// The queue's bar runs the queue: Export now, then Stop in its
+    /// place while the run goes, Clear off; Stop stops the set being
+    /// written, the run with it.
+    #[test]
+    fn the_queue_bar_runs_and_stops_the_queue() {
+        let s = setup("bar-stop", 2);
+        queue(
+            &s,
+            vec![entry(&s, &[0], None, "JPEG"), entry(&s, &[1], None, "PNG")],
+        );
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        open(&s);
+        crate::testing::settle(&s.app);
+        assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-stop"), 0);
+        crate::testing::click_id(&s.app, "GridSheet::queue-run");
+        crate::testing::settle(&s.app);
+        assert!(s.state.borrow().work.queue_run.is_some(), "the run began");
+        assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-run"), 0);
+        let clear = &crate::testing::all_by_id(&s.app, "GridSheet::queue-clear")[0];
+        assert_eq!(clear.accessible_enabled(), Some(false), "no Clear mid-run");
+        crate::testing::click_id(&s.app, "GridSheet::queue-stop");
+        crate::testing::settle(&s.app);
+        let set = s.state.borrow().work.exporting.clone().expect("a set");
+        assert!(set.is_canceled());
+        assert!(!s.state.borrow().work.queue_run.as_ref().unwrap().go_on);
+        assert!(s.app.get_export_stopping());
+        teardown(s);
+    }
+
+    /// A queued frame whose file was edited since it was queued is
+    /// marked so; Use current edit gives the chosen one its file's edit
+    /// and turn, its mark going, the other's staying.
+    #[test]
+    fn use_current_edit_takes_the_file_s_edit() {
+        let s = setup("use-current", 2);
+        queue(&s, vec![entry(&s, &[0, 1], None, "JPEG")]);
+        open(&s);
+        s.app.invoke_select(0);
+        {
+            let mut st = s.state.borrow_mut();
+            st.views.picked = vec![0];
+            assert!(stale(&st, 0) && stale(&st, 1), "queued under other edits");
+            marks(&st, &s.app);
+        }
+        assert!(s.app.get_thumbs().row_data(0).unwrap().queue_stale);
+        assert!(s.app.get_queue_stale_current());
+        s.app.invoke_queue_use_current();
+        {
+            let st = s.state.borrow();
+            let q = &st.work.export_queue[0].frames[0];
+            assert!(q.edit.light.exposure.abs() < 1e-6, "the file's edit");
+            assert_eq!(q.turn, st.sidecars[st.cells[0].file].turn);
+            assert!(!stale(&st, 0));
+            assert!(stale(&st, 1), "not chosen, left as queued");
+            assert_eq!(
+                export_queue::load(&s.dir.join("config").join(export_queue::FILE)),
+                st.work.export_queue
+            );
+        }
+        let thumbs = s.app.get_thumbs();
+        assert!(!thumbs.row_data(0).unwrap().queue_stale);
+        assert!(thumbs.row_data(1).unwrap().queue_stale);
+        assert!(!s.app.get_queue_stale_current());
+        assert_eq!(s.app.get_status(), "Queued edit updated for 1 photo");
+        teardown(s);
+    }
+
+    /// The set being written keeps its queued edits: the worker has
+    /// them already.
+    #[test]
+    fn use_current_edit_leaves_the_set_being_written() {
+        let s = setup("use-running", 2);
+        queue(
+            &s,
+            vec![entry(&s, &[0], None, "JPEG"), entry(&s, &[1], None, "PNG")],
+        );
+        open(&s);
+        let mut st = s.state.borrow_mut();
+        st.work.queue_run = Some(crate::panel::export_queue::Run {
+            entry: 0,
+            go_on: false,
+            set: None,
+            at: Vec::new(),
+            done: vec![false; 1],
+            failed: Vec::new(),
+            left_behind: 0,
+            whole: crate::panel::export_queue::Whole::new(),
+            probe: 0,
+            sent: Vec::new(),
+        });
+        let ids = ids_of_cells(&st);
+        let chosen: Vec<(u64, usize)> = (0..2).map(|c| (ids[c].unwrap(), c)).collect();
+        let taken = take_current(&mut st, &chosen);
+        assert_eq!(
+            taken,
+            Taken {
+                updated: 1,
+                running: 1
+            }
+        );
+        let running = &st.work.export_queue[0].frames[0];
+        assert!(
+            (running.edit.light.exposure - 1.0).abs() < 1e-6,
+            "as queued"
+        );
+        drop(st);
+        teardown(s);
+    }
+
+    /// Open in Develop leaves the queue's view for the frame's folder,
+    /// the frame open under its own edit, not the queued one.
+    #[test]
+    fn open_in_develop_opens_the_frame_under_its_own_edit() {
+        let s = setup("to-develop", 3);
+        queue(&s, vec![entry(&s, &[2], None, "JPEG")]);
+        open(&s);
+        s.app.invoke_select(0);
+        assert!(s.app.get_frozen());
+        s.app.invoke_queue_open_develop();
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        assert_eq!(starts_on(&s), Some(s.files[2].clone()));
+        let st = s.state.borrow();
+        assert_eq!(st.views.view, View::Folder);
+        assert!(!frozen(&st));
+        drop(st);
+        assert!(!s.app.get_grid_open());
+        assert!(!s.app.get_frozen());
         teardown(s);
     }
 

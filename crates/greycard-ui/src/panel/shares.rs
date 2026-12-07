@@ -631,14 +631,12 @@ mod tests {
         app
     }
 
-    /// Library's first order, and the queue between COLLECTIONS and
-    /// FOLDERS, where no edge lies between the two.
+    /// Library's first order, and COLLECTIONS above FOLDERS.
     const LIBRARY_ORDERS: [&[&str]; 2] = [
         &[
             "roots",
             "folders",
             "collections",
-            "queue",
             "metadata",
             "presets",
             "snapshots",
@@ -647,7 +645,6 @@ mod tests {
         &[
             "roots",
             "collections",
-            "queue",
             "folders",
             "metadata",
             "presets",
@@ -665,7 +662,6 @@ mod tests {
             "roots",
             "collections",
             "folders",
-            "queue",
             "metadata",
             "presets",
             "snapshots",

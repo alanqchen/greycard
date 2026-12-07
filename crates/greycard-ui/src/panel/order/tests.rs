@@ -164,13 +164,13 @@ fn the_left_pane_holds_both_views_in_one_model() {
             .cloned()
             .collect()
     };
-    let lib = ["roots", "folders", "collections", "queue"];
+    let lib = ["roots", "folders", "collections"];
     let lou = ["folders", "presets", "snapshots", "history"];
     for a in permutations(&lib) {
         for b in permutations(&lou) {
             let (a, b) = (names_of(&a), names_of(&b));
             let model = pane_order(&[a.clone(), b.clone()]);
-            assert_eq!(model.len(), 7);
+            assert_eq!(model.len(), 6);
             assert_eq!(own(&model, &lib), a);
             assert_eq!(own(&model, &lou), b);
         }
@@ -540,11 +540,6 @@ fn sections_in(slot: &ElementHandle) -> usize {
         .match_inherits("Section")
         .find_all()
         .len()
-        + slot
-            .query_descendants()
-            .match_type_name("QueueHeader")
-            .find_all()
-            .len()
 }
 
 /// A drop takes one row out of the order and puts it back in: the
@@ -711,19 +706,14 @@ fn every_name_in_every_order_is_a_section() {
     check(&app, "left-stack", "loupe", first_of("loupe"));
     app.set_culling(true);
     app.set_panel_tab(crate::panel::cull::CULL_TAB.into());
-    let cull_left: Vec<&str> = first_of("library")
-        .iter()
-        .copied()
-        .filter(|n| *n != "queue")
-        .collect();
-    check(&app, "left-stack", "library", &cull_left);
+    check(&app, "left-stack", "library", first_of("library"));
     app.set_culling(false);
     app.set_panel_tab("Develop".into());
     app.set_grid_open(true);
     let grid: Vec<&str> = first_of("library")
         .iter()
         .copied()
-        .filter(|n| !["queue", "filter", "rejects"].contains(n))
+        .filter(|n| !["filter", "rejects"].contains(n))
         .collect();
     check(&app, "left-stack", "library", &grid);
 }
@@ -752,28 +742,14 @@ fn permutations(list: &[&'static str]) -> Vec<Vec<&'static str>> {
     out
 }
 
-/// A fresh Library has the queue under COLLECTIONS, and an order kept
-/// before the queue was a section gets it there too, wherever the user
-/// had put COLLECTIONS.
+/// An order kept while the export queue was a section of the left
+/// pane drops it, as a section the view no longer has; FILTER and
+/// REJECTS, which it lacked, come in after COLLECTIONS.
 #[test]
-fn an_order_without_the_queue_gets_it_after_the_collections() {
-    let first = first_of("library");
-    let at = first.iter().position(|n| *n == "collections").unwrap();
-    assert_eq!(first[at + 1], "queue", "{first:?}");
-    // Kept before METADATA went to Library's right sidebar (§756): it
-    // drops out, as a section the view no longer has.
-    let saved = names_of(&["metadata", "collections", "roots", "folders"]);
-    assert_eq!(
-        reconcile(first, &saved),
-        names_of(&[
-            "collections",
-            "queue",
-            "filter",
-            "rejects",
-            "roots",
-            "folders"
-        ])
-    );
+fn a_kept_order_drops_the_queue() {
+    let saved = names_of(&["metadata", "collections", "queue", "roots", "folders"]);
+    let want = names_of(&["collections", "filter", "rejects", "roots", "folders"]);
+    assert_eq!(reconcile(first_of("library"), &saved), want);
     let app = window(3);
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 1000.0));
@@ -781,17 +757,7 @@ fn an_order_without_the_queue_gets_it_after_the_collections() {
     show(&app, &[("library".to_string(), saved)].into());
     app.set_grid_open(true);
     settle(&app);
-    assert_eq!(
-        order_of(&app, "library"),
-        names_of(&[
-            "collections",
-            "queue",
-            "filter",
-            "rejects",
-            "roots",
-            "folders"
-        ])
-    );
+    assert_eq!(order_of(&app, "library"), want);
 }
 
 /// A list the view hides takes no room wherever the order puts it: the
@@ -810,12 +776,11 @@ fn a_hidden_list_takes_no_room() {
             .map(|t| header(app, t).1)
             .collect()
     };
-    library(&app, &["roots", "collections", "queue", "folders"], false);
+    library(&app, &["roots", "collections", "folders"], false);
     let last = at(&app);
     for order in [
-        ["folders", "roots", "collections", "queue"],
-        ["roots", "folders", "collections", "queue"],
-        ["roots", "collections", "folders", "queue"],
+        ["folders", "roots", "collections"],
+        ["roots", "folders", "collections"],
     ] {
         library(&app, &order, false);
         assert_eq!(at(&app), last, "{order:?}");
@@ -1736,7 +1701,7 @@ fn capture_the_section_headers() {
         )));
     };
     type Setup = fn(&App);
-    let views: [(&str, Setup); 7] = [
+    let views: [(&str, Setup); 6] = [
         ("library", |app| {
             show(app, &Default::default());
             app.set_culling(false);
@@ -1775,22 +1740,6 @@ fn capture_the_section_headers() {
             app.invoke_target_changed(0);
             app.set_panel_tab("Cull".into());
         }),
-        // Library with the queue's header dragged above FOLDERS.
-        ("library-queue-up", |app| {
-            show(
-                app,
-                &[(
-                    "library".to_string(),
-                    names_of(&["roots", "queue", "folders", "collections", "metadata"]),
-                )]
-                .into(),
-            );
-            app.set_culling(false);
-            app.set_grid_open(true);
-            app.set_folder_tree_shown(true);
-            app.invoke_target_changed(0);
-            app.set_panel_tab("Develop".into());
-        }),
     ];
     for theme in crate::settings::THEMES {
         app.global::<crate::Theme>().set_name(theme.into());
@@ -1823,20 +1772,6 @@ fn capture_the_section_headers() {
                 img.save(dir.join(format!("{stem}.png"))).unwrap();
                 let table = describe(&app, (scale == 1.0).then_some(&img), scale);
                 std::fs::write(dir.join(format!("{stem}.tsv")), table).unwrap();
-                // The Export queue's header under the pointer.
-                if view.starts_with("library") {
-                    let e = ElementHandle::find_by_element_type_name(&app, "QueueHeader")
-                        .find(|e| e.size().height > 0.0)
-                        .expect("the queue's header");
-                    let (p, s) = (e.absolute_position(), e.size());
-                    pointer(&app, "move", (p.x + s.width / 2.0, p.y + s.height / 2.0));
-                    run();
-                    shot(&app)
-                        .save(dir.join(format!("{stem}-hover-queue.png")))
-                        .unwrap();
-                    pointer(&app, "move", (0.0, 0.0));
-                    run();
-                }
                 if scale != 1.0 || !(view == "loupe" || view == "library") {
                     continue;
                 }

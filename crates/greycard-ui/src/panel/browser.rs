@@ -528,6 +528,7 @@ pub(crate) fn thumb_for(path: &Path, meta: &Meta, marks: (bool, bool)) -> Thumb 
         image: slint::Image::default(),
         big: slint::Image::default(),
         queue_done: false,
+        queue_stale: false,
         queue_busy: false,
         pending: false,
         rating: meta.rating.min(meta::STARS) as i32,
@@ -2168,11 +2169,15 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
         st.views.index_passed = crate::library::index_pass(st);
     }
     // The filter is over files; a file that passes brings every cell
-    // of it, its own and its versions, in the list's order.
-    let passing = st.views.filter.apply(&filter_frames(st));
+    // of it, its own and its versions, in the list's order. Not over
+    // the export queue's view, which lists what will export, all of it.
     let mut passes = vec![false; st.files.len()];
-    for f in passing {
-        passes[f] = true;
+    if crate::panel::queue_view::frozen(st) {
+        passes.fill(true);
+    } else {
+        for f in st.views.filter.apply(&filter_frames(st)) {
+            passes[f] = true;
+        }
     }
     st.views.shown = (0..st.cells.len())
         .filter(|&c| passes[st.cells[c].file])
@@ -2836,6 +2841,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 jpegs_apart: _,
                 queue_cell_ids: _,
                 queue_relist_due: _,
+                queue_read_asked: _,
                 cells_by_file: _,
                 picked: _,
                 shown: _,

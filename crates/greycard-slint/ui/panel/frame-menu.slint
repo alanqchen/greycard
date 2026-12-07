@@ -131,6 +131,13 @@ export component FrameMenu inherits Rectangle {
     /// the frames are taken out of the queue rather than deleted.
     in property <bool> queue;
     callback queue-remove();
+    /// In the queue's view: Open in Develop, the frame under its own
+    /// edit; and Use current edit, the chosen frames' queued edits set
+    /// to their files' now, on when the frame on screen has changed
+    /// since it was queued or more than one is chosen.
+    in property <bool> queue-stale;
+    callback queue-open-develop();
+    callback queue-use-current();
     /// Whether the frame right-clicked is a file with versions or a
     /// version of one: Compare versions is offered on it.
     in property <bool> can-compare;
@@ -179,6 +186,16 @@ export component FrameMenu inherits Rectangle {
     area := PopMenu {
         // The surfaces open it; a right-click on this zero-sized
         // corner is never one.
+            if root.queue: queue-develop := PopItem {
+                text: @tr("Open in Develop");
+                activated => { root.queue-open-develop(); }
+            }
+            if root.queue: queue-use := PopItem {
+                text: @tr("Use current edit");
+                enabled: root.queue-stale;
+                activated => { root.queue-use-current(); }
+            }
+            if root.queue: PopLine { }
             PopItem {
                 text: root.file == "" ? @tr("Copy settings") : @tr("Copy settings of {}", root.file);
                 activated => { root.copy(); }

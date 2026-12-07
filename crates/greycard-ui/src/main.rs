@@ -948,6 +948,7 @@ impl State {
                 grid_heads: Vec::new(),
                 queued_open: None,
                 queue_relist_due: false,
+                queue_read_asked: Default::default(),
                 before_queue: None,
                 back_on_land: None,
                 queue_cell_ids: Vec::new(),

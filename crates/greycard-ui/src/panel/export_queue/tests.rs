@@ -1546,3 +1546,72 @@ fn a_runs_end_is_held_unless_the_whole_run_went_plainly() {
         crate::testing::remove_dir_retry(&dir);
     }
 }
+
+/// The queue's own Stop (its bar's, its list's) ends the whole run
+/// after the frame in hand: what the running set had not written stays
+/// in its entry, and the entries after it stay queued, not begun.
+#[test]
+fn the_queue_s_stop_ends_the_whole_run() {
+    let (dir, files) = shoot("queue-stop", 4);
+    let app = crate::testing::window(4);
+    let (state, _worker) = crate::testing::state_for(&app, files.clone());
+    {
+        let mut st = state.borrow_mut();
+        st.work.export_queue_file = Some(queue_file(&dir));
+        give_edits(&mut st);
+        let a = entry(&st, &[0, 1, 2], None, "2048");
+        let b = entry(&st, &[3], None, "2048");
+        add(&mut st, &app, a);
+        add(&mut st, &app, b);
+    }
+    app.invoke_export_queue_run();
+    frame(&app, &state, 0, exported("/nowhere/out/IMG_0000.jpg"));
+    app.invoke_export_queue_stop();
+    assert!(app.get_export_stopping());
+    frame(&app, &state, 1, queue::Done::Canceled);
+    frame(&app, &state, 2, queue::Done::Canceled);
+    finish(&app, &state);
+    let st = state.borrow();
+    assert!(st.work.exporting.is_none() && st.work.queue_run.is_none());
+    assert_eq!(st.work.export_queue.len(), 2);
+    assert_eq!(st.work.export_queue[0].frames.len(), 2);
+    assert_eq!(st.work.export_queue[1].frames.len(), 1, "not begun");
+    drop(st);
+    crate::testing::remove_dir_retry(&dir);
+}
+
+/// A set stopped from its own job's row would let the run go on to the
+/// next entry; the queue's Stop pressed after it ends the run there.
+#[test]
+fn the_queue_s_stop_after_a_job_s_stop_ends_the_run() {
+    let (dir, files) = shoot("queue-stop-job", 4);
+    let app = crate::testing::window(4);
+    let (state, _worker) = crate::testing::state_for(&app, files.clone());
+    {
+        let mut st = state.borrow_mut();
+        st.work.export_queue_file = Some(queue_file(&dir));
+        give_edits(&mut st);
+        let a = entry(&st, &[0, 1, 2], None, "2048");
+        let b = entry(&st, &[3], None, "2048");
+        add(&mut st, &app, a);
+        add(&mut st, &app, b);
+    }
+    app.invoke_export_queue_run();
+    frame(&app, &state, 0, exported("/nowhere/out/IMG_0000.jpg"));
+    let id = {
+        let st = state.borrow();
+        let set = st.work.exporting.clone().unwrap();
+        st.work.jobs.of_set(&set).unwrap()
+    };
+    app.invoke_job_stopped(id);
+    app.invoke_export_queue_stop();
+    frame(&app, &state, 1, queue::Done::Canceled);
+    frame(&app, &state, 2, queue::Done::Canceled);
+    finish(&app, &state);
+    let st = state.borrow();
+    assert!(st.work.queue_run.is_none(), "the run ended");
+    assert!(st.work.exporting.is_none(), "the next set was not begun");
+    assert_eq!(st.work.export_queue.len(), 2);
+    drop(st);
+    crate::testing::remove_dir_retry(&dir);
+}
