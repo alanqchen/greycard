@@ -1026,9 +1026,8 @@ export component App inherits Window {
     in property <string> library-note: "";
     /// A root chosen by its path, or every root for an empty one.
     callback library-root-picked(string);
-    /// The export queue's view: how many frames the queue holds,
-    /// whether its view is open, and a press opening it.
-    in property <int> queue-view-count: 0;
+    /// The export queue's view: whether it is open, and a press
+    /// opening it.
     in property <bool> queue-view-on: false;
     callback queue-view-picked();
     /// The top's Library (false) or Loupe (true) pressed in the queue's

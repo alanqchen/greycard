@@ -1,6 +1,6 @@
 //! The export queue as a view of the grid: every queued frame a tile,
-//! under a heading for each destination, the left pane's Export queue
-//! row its way in.
+//! under a heading for each destination, the title row's queue button
+//! its way in.
 //!
 //! The view lists the queue's frames as files given are listed (each
 //! file once, its sidecar read on the pool or standing in from its
@@ -385,8 +385,8 @@ pub(crate) fn landed(state: &Rc<Shared>, app: &App, generation: u64) {
     }
 }
 
-/// The queue's entries or frames changed: the left pane's count
-/// follows, and the view, when it is the queue's, is listed again in
+/// The queue's entries or frames changed: the view, when it is the
+/// queue's, is listed again in
 /// place (by the event loop, after what changed it is done; a test
 /// lists it again itself).
 pub(crate) fn changed(st: &mut State, app: &App) {
@@ -458,10 +458,9 @@ fn in_place(st: &mut State, app: &App, worker: &Worker, keys: Vec<Key>, listed: 
     }
 }
 
-/// The left pane's row: how many frames are queued, and whether the
-/// queue's view is open.
+/// Whether the queue's view is open, and so its frames not to be
+/// edited.
 pub(crate) fn show_count(st: &State, app: &App) {
-    app.set_queue_view_count(export_queue::frame_count(&st.work.export_queue) as i32);
     app.set_queue_view_on(st.views.view == View::Queue);
     app.set_frozen(frozen(st));
 }
@@ -1076,7 +1075,6 @@ mod tests {
         );
         crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
         assert_eq!(s.app.get_export_queue_sets(), 2);
-        assert_eq!(crate::testing::count_id(&s.app, "App::queue-header"), 0);
         s.app.invoke_workspace_asked("develop".into());
         crate::testing::settle(&s.app);
         crate::testing::click_id(&s.app, "TitleRow::queue-button");
@@ -1159,7 +1157,10 @@ mod tests {
         assert!(web_said.starts_with("JPEG") && web_said.ends_with(", to /out/web"));
         assert!(beside_said.starts_with("PNG") && beside_said.ends_with(", beside each original"));
         queue(&s, vec![web, beside]);
-        assert_eq!(s.app.get_queue_view_count(), 4);
+        assert_eq!(
+            export_queue::frame_count(&s.state.borrow().work.export_queue),
+            4
+        );
         open(&s);
         assert_eq!(s.state.borrow().views.view, View::Queue);
         assert!(s.app.get_queue_view_on());
@@ -1262,7 +1263,10 @@ mod tests {
         assert!(s.files.iter().all(|f| f.exists()), "no file is touched");
         assert_eq!(listed(&s), [0]);
         assert_eq!(s.app.get_export_queue_line(), "1 set, 1 photo queued");
-        assert_eq!(s.app.get_queue_view_count(), 1);
+        assert_eq!(
+            export_queue::frame_count(&s.state.borrow().work.export_queue),
+            1
+        );
 
         // The menu over a tile outside the selection: that tile alone.
         queue(
@@ -1522,8 +1526,8 @@ mod tests {
         teardown(s);
     }
 
-    /// A slider moved on a folder's frame and the Export queue row
-    /// pressed at once: the change is kept under the folder's view it
+    /// A slider moved on a folder's frame and the queue's view opened
+    /// at once: the change is kept under the folder's view it
     /// was made in, and is there when the frame is opened again.
     #[test]
     fn a_change_made_just_before_the_queue_view_opens_is_kept() {
