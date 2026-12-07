@@ -17,8 +17,10 @@ working, and what testers report against 0.14.0 is fixed.
       seconds after the start, an AMD card resets during a generative
       fill (issue 434, pixls 61420)
 - [ ] The crop dragged under a Rotate angle (issue 439)
-- [ ] The Depth mask shown: its model is published, and a frame
-      without it offers the download as the other learned masks do
+- [ ] A card out of memory that loses no device steps down quietly:
+      today a develop fails with "the worker panicked: wgpu error:
+      Out of Memory" on the status line when a full-size texture has
+      no room (issue 195; Reddit, 2026-12-06, on 0.14.0)
 - [ ] `develop --dng` with `--ai-denoise` writes the learned
       denoiser's samples: today the DNG is the plain demosaic and only
       its embedded preview, `--preview`, and `-o` are denoised, with
@@ -168,7 +170,8 @@ What we mean to build, in no order within a theme.
 - [ ] The profiled denoise on a picture (a JPEG, a TIFF): it works on
       RGB where the learned tier wants a mosaic, so a picture could
       have it, luma and chroma both; the section says "raw only"
-      today (§602, 2026-11-07; wanted 2026-11-14). A picture carries
+      today (§602, 2026-11-07; wanted 2026-11-14; issue 446). A
+      picture carries
       no noise model, so one is measured from its own flat areas,
       after the camera's tone curve and its own smoothing
 - [ ] Learned highlight reconstruction, for 0.13.0 (§719): a small
@@ -405,14 +408,11 @@ What we mean to build, in no order within a theme.
       join by heads: a conflict copy for diverged heads, tombstones
       and the later name winning, and the cap over the joined graph
       (§724 step 7, §734)
-- [ ] A sidecar written again drops what the build does not know: no
-      map keeps unknown keys, a value `meta::loose` cannot read is
-      written back as its default, and only the edit's version gates
-      an older build, so two versions on one synced folder strip each
-      other's sidecar-level fields. A minimum-reader field on the
-      sidecar and an extra map written back (review, 2026-11-11); a
-      fix is built and held on a branch, and with it the note on which
-      versions refuse which
+- [ ] A newer build's unknown keys carried through this build's
+      save, and a value `meta::loose` cannot read kept as it was
+      rather than written back as its default: the fields outside
+      the states now take a level, which stops an older build
+      writing (§827); the carrying is designed there and not built
 - [ ] The join knows a reconciled state by its English label
       (`RECONCILED`, matched by prefix and hashed into the state's
       id), so a reworded or translated label changes the merge across
@@ -660,8 +660,6 @@ What we mean to build, in no order within a theme.
       full-size copy with its upload; hold one where possible
 - [ ] The learned denoiser's buffers stay on the card for the session
       after one denoise; give them back when idle or hidden
-- [ ] A WebGPU out of memory that loses no device is not handled: step
-      the tile down and remember it for the card (issue 195)
 - [ ] The window at rest holds a third of a laptop's GPU on Windows,
       in the Library after a frame was opened (an RTX 5060 Laptop at
       2.3x, discussion 51, 2026-10-29); the same path here draws
@@ -949,9 +947,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§827)
+      through its tile sessions) (§828)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§827)
+      and Edit in carrying a position set by hand (§828)
 
 ## Waiting
 
@@ -1201,7 +1199,7 @@ Blocked on something outside the code: a file, a hand run, an upstream answer. E
 - [ ] "Finding people" ran forever and the masks broke after, on
       Windows (issue 44): waits on the reporter's log
 - [ ] The fill's grain estimate capped by the develop's mosaic noise
-      model, built on the branch fill-grain-cap and parked (§398): it
+      model, built once and parked, its branch since gone (§398): it
       bound on no frame tried, and its flat tile reads silent on a
       clean bright frame. Waits on a fallback to no cap on a silent
       tile, the DCP map modeled, the learned denoiser's leftover
@@ -1517,9 +1515,8 @@ Blocked on something outside the code: a file, a hand run, an upstream answer. E
       monitors of different scale; built from the sources, not run
 - [ ] A missing camera profile said where the user looks: the
       status line, and a preset or a sync that would spread the
-      missing name; the export's report says it. A profile that is
-      there but will not read is still only in the log, and exits 0:
-      it waits on its sentence (§373)
+      missing name; the export's report says it, as it does a
+      profile that is there but will not read (§373)
 - [ ] A touchpad's pinch zooming the picture, and its sideways scroll
       panning it, on GNOME Wayland: one tester's pinch does nothing
       and the scroll pans up and down only (issue 296, Ubuntu 20.04);

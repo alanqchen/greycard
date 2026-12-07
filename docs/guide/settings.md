@@ -341,7 +341,7 @@ If one download fails, its line says why and the rest go on. Each
 model's full license is written beside it in the store. A download
 cannot be stopped once it has started. On a Mac, Download all also
 prepares Core ML for Sky and the denoiser, so their first use is as
-quick as the next.
+quick as the next, and brings the Depth model's Core ML file.
 
 ## Map
 
@@ -366,8 +366,9 @@ action's key, then press the new one. See
 
 ## About
 
-Under **UPDATES** the version you are running and the check for a
-newer one, then the folders greycard keeps its files in (see
+Under **UPDATES** the version you are running, **Support greycard**,
+and the check for a newer one, then the folders greycard keeps its
+files in (see
 [Where greycard keeps its files](#where-greycard-keeps-its-files)).
 
 ### Updates
@@ -381,6 +382,11 @@ downloaded or installed.
 
 Turn the switch off to stop the check. **Check now** checks at once,
 whether the switch is on or off.
+
+#### Support greycard
+
+Beside the version, **Support greycard** opens greycard's Ko-fi page
+in your browser, where you can leave a tip.
 
 ## Not on this sheet
 

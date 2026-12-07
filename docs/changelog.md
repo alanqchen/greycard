@@ -3,6 +3,24 @@
 What's new in each version, newest first. Each item links to the
 design note behind it.
 
+## 0.14.1
+
+### Interface
+
+- **Support greycard** in Settings, About opens the project's Ko-fi page.
+
+### Library
+
+- A frame's location is no longer stripped by an older greycard sharing its folder: 0.13 opens such
+  a frame read-only. Update every machine that shares a folder
+  ([§827](https://github.com/jessolmstead/greycard/blob/master/docs/notes/827-the-fields-outside-the-states-take-a-level.md)).
+
+### Masks
+
+- A **Depth** mask selects by distance, from a depth map a model estimates on your machine; the
+  model is a 1.3 GB download, offered when first used (issue 217,
+  [§770](https://github.com/jessolmstead/greycard/blob/master/docs/notes/770-a-depth-model.md)).
+
 ## 0.14.0, 2026-12-06
 
 The develop moves further onto the graphics card: the profiled denoise,
@@ -22,36 +40,36 @@ of them from contributors.
   satellite or hybrid map. Nothing is fetched until you agree to the
   tile hosts it names, and without them the pins sit on a plain map of
   the land (issue 30,
-  [§827](https://github.com/jessolmstead/greycard/blob/master/docs/notes/827-the-map-workspace-as-built.md)).
+  [§828](https://github.com/jessolmstead/greycard/blob/master/docs/notes/828-the-map-workspace-as-built.md)).
 - Drag photos up from the filmstrip onto the map to give them a
   position, or drag a pin to move one; one undo takes a drop back.
   Ctrl+K locks the pins, and Delete removes the selected photos'
   locations. The filmstrip marks photos with no position,
   and a button over the map filters to them
-  ([§827](https://github.com/jessolmstead/greycard/blob/master/docs/notes/827-the-map-workspace-as-built.md)).
+  ([§828](https://github.com/jessolmstead/greycard/blob/master/docs/notes/828-the-map-workspace-as-built.md)).
 - LOCATION, Map's tool (Ctrl+L), takes a typed position, copies one
   photo's to the selection, removes it, or gives back the camera's.
   METADATA shows the position with a small map, and its arrow opens
   Map on the chosen photos
-  ([§827](https://github.com/jessolmstead/greycard/blob/master/docs/notes/827-the-map-workspace-as-built.md)).
+  ([§828](https://github.com/jessolmstead/greycard/blob/master/docs/notes/828-the-map-workspace-as-built.md)).
 - **Settings › Map** chooses where map tiles come from: Offline, free
   maps, or MapTiler or Stadia Maps with your own key, saved securely on
   this computer. Each provider is asked about first, with links to its
   terms, and the map says when and why it is offline
-  ([§832](https://github.com/jessolmstead/greycard/blob/master/docs/notes/832-map-tiles-asked-for-per-provider.md)).
+  ([§833](https://github.com/jessolmstead/greycard/blob/master/docs/notes/833-map-tiles-asked-for-per-provider.md)).
 - Thumbnails in the grid and the filmstrip wear a map pin when the
   photo has a location
-  ([§827](https://github.com/jessolmstead/greycard/blob/master/docs/notes/827-the-map-workspace-as-built.md)).
+  ([§828](https://github.com/jessolmstead/greycard/blob/master/docs/notes/828-the-map-workspace-as-built.md)).
 - A cluster of pins says how many photos it holds; the map follows the
   Light theme; it opens where you left it; and its tiles are kept on
   disk up to a size set in **Settings › Map**, with **Clear cached tiles** beside it
-  ([§827](https://github.com/jessolmstead/greycard/blob/master/docs/notes/827-the-map-workspace-as-built.md)).
+  ([§828](https://github.com/jessolmstead/greycard/blob/master/docs/notes/828-the-map-workspace-as-built.md)).
 - `greycard position FILES --set "lat, lon" | --remove | --camera` sets
   a photo's position from the command line, as the Location tool does
-  ([§827](https://github.com/jessolmstead/greycard/blob/master/docs/notes/827-the-map-workspace-as-built.md)).
+  ([§828](https://github.com/jessolmstead/greycard/blob/master/docs/notes/828-the-map-workspace-as-built.md)).
 - An export writes the position you gave a photo in place of the
   camera's, and the export sheet's **Remove location** leaves it out
-  ([§827](https://github.com/jessolmstead/greycard/blob/master/docs/notes/827-the-map-workspace-as-built.md)).
+  ([§828](https://github.com/jessolmstead/greycard/blob/master/docs/notes/828-the-map-workspace-as-built.md)).
 
 ### Develop
 
@@ -213,24 +231,24 @@ of them from contributors.
   button with a menu of them); the filter at its right end becomes a
   pill saying what it asks, or the saved filter's name, with a × that
   clears it
-  ([§828](https://github.com/jessolmstead/greycard/blob/master/docs/notes/828-the-strip-bar-sets-marks-and-pills-the-filter.md)).
+  ([§829](https://github.com/jessolmstead/greycard/blob/master/docs/notes/829-the-strip-bar-sets-marks-and-pills-the-filter.md)).
 - Sync and Reset sit at the foot of the develop panel, always there
   (Sync dimmed with one photo), so the histogram no longer moves down
   when you select a second photo; the panel's sections are evenly
   spaced on every tab and take the controls' smaller corners
-  ([§829](https://github.com/jessolmstead/greycard/blob/master/docs/notes/829-sync-and-reset-at-the-panels-foot.md)).
+  ([§830](https://github.com/jessolmstead/greycard/blob/master/docs/notes/830-sync-and-reset-at-the-panels-foot.md)).
 - Every dropdown and right-click menu is drawn in the window in
   greycard's own style, submenus and the arrow keys included, rather
   than the system's; the menu bar stays the system's
-  ([§830](https://github.com/jessolmstead/greycard/blob/master/docs/notes/830-menus-drawn-in-the-window.md)).
+  ([§831](https://github.com/jessolmstead/greycard/blob/master/docs/notes/831-menus-drawn-in-the-window.md)).
 - The marks on a thumbnail's corner (edited, cropped, in a collection)
   grow with the thumbnail, so they read on a large monitor and a
   taller filmstrip
-  ([§831](https://github.com/jessolmstead/greycard/blob/master/docs/notes/831-thumbnail-marks-sized-by-the-picture.md)).
+  ([§832](https://github.com/jessolmstead/greycard/blob/master/docs/notes/832-thumbnail-marks-sized-by-the-picture.md)).
 - The panels' sections are a header band over their controls with a
   divider between sections, no longer a box with a title bar and a gap,
   so more of Develop fits without scrolling
-  ([§833](https://github.com/jessolmstead/greycard/blob/master/docs/notes/833-section-headers-on-bands.md)).
+  ([§834](https://github.com/jessolmstead/greycard/blob/master/docs/notes/834-section-headers-on-bands.md)).
 - **Clear history**, in the frame's menu, keeps the Original, the
   current state, and the snapshots, and shrinks the sidecar
   (discussion 167,

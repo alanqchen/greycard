@@ -125,7 +125,7 @@ export component App inherits Window {
     out property <length> view-wide: view.width;
     out property <length> view-high: view.height;
     /// The filmstrip in the window, its bar and its cells, in logical
-    /// pixels: the pointer over it shows the bar's centre group (§828).
+    /// pixels: the pointer over it shows the bar's centre group (§829).
     out property <length> strip-area-left: strip.absolute-position.x;
     out property <length> strip-area-top: strip.absolute-position.y - root.strip-head-h;
     out property <length> strip-area-wide: strip.width;
@@ -3303,6 +3303,8 @@ export component App inherits Window {
     /// A folder of the About rows clicked, by its row: 0 the
     /// settings', 1 the library's, 2 the caches', 3 the log's.
     callback about-dir-clicked(int);
+    /// A web page of the About rows asked for, by its address.
+    callback about-link-clicked(string);
     // However the sheet is closed — Done, Escape, a click outside — a
     // cap typed and not yet entered is taken; Rust ignores one that
     // did not change.
@@ -3525,7 +3527,7 @@ export component App inherits Window {
     /// zero-sized corner, it reaches nothing. Its release goes to
     /// whatever is under the pointer, which ignores a release it had no
     /// press for. It is read two ways. Off the keys: a menu (`PopMenu`,
-    /// §830) takes the focus from them while it is up and gives it back
+    /// §831) takes the focus from them while it is up and gives it back
     /// when it closes, however it closes. And from Slint's own list of
     /// the window's popups, set before each of the window's events is
     /// dispatched (`panel::side_buttons`), for a menu opened while a
@@ -6495,7 +6497,7 @@ export component App inherits Window {
                         }
                     }
                 }
-                // Sync and Reset (§829), held under the sections on
+                // Sync and Reset (§830), held under the sections on
                 // the edit tabs as the head is held over them.
                 if root.shown-tab != "Info" && !root.culling: panel-foot := PanelFoot {
                     set-count: root.set-count;
@@ -7070,7 +7072,7 @@ export component App inherits Window {
                 // Stretched, so the lists take the room; all else
                 // here keeps its height (a stretch of none), and the
                 // room the lists leave goes to the foot below them.
-                // The sections meet the pane's sides and top (§833).
+                // The sections meet the pane's sides and top (§834).
                 padding: 0;
                 // The spacing before the room at the foot is the gap
                 // at the bottom.
@@ -8007,6 +8009,7 @@ export component App inherits Window {
         caches-dir: root.about-caches-dir;
         log-dir: root.about-log-dir;
         dir-clicked(i) => { root.about-dir-clicked(i); }
+        link-clicked(url) => { root.about-link-clicked(url); }
         sidecar-placement <=> root.sidecar-placement;
         xmp-sidecars <=> root.xmp-sidecars;
         jpegs-apart <=> root.jpegs-apart;
@@ -8125,7 +8128,7 @@ export component App inherits Window {
         listening-done => { root.binding-held = true; }
     }
 
-    // A map provider's prompt (§827), over the settings sheet when it
+    // A map provider's prompt (§828), over the settings sheet when it
     // was chosen there, and over the map when its terms changed.
     if MapSettings.asking != "": MapConsent { }
 

@@ -114,11 +114,12 @@ msgstr "Alles downloaden"
 msgid "Open folder..."
 msgstr "Map openen..."
 
+# Not sure if ‘kaart’ is the right word here. Kaart is more used for a world-map and such. Maybe ‘memory-card’ is better here.
 #. Menu bar: File
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
 msgid "Import from a card or folder..."
-msgstr "Van een kaart of map..."
+msgstr "Van een geheugenkaart of map..."
 
 #. Menu bar: File
 #: crates/greycard-slint/ui/app.slint
@@ -351,6 +352,10 @@ msgstr "Origineel"
 msgid "Soft proof"
 msgstr "Softproef"
 
+# As above: This is half translated (PROEF) and half english
+# (SOFT). Don’t know what the correct dutch term is.
+# Suggest to keep it as Softproof, or translate to
+# Shermproef or Proefdruk
 #. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
@@ -1401,7 +1406,7 @@ msgstr "Geen"
 #: crates/greycard-slint/ui/panel/deliver.slint
 #, fuzzy
 msgid "Remove location"
-msgstr "verzameling"
+msgstr "De verzameling hernoemen"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Subfolder"
@@ -1613,7 +1618,7 @@ msgstr "Ruis uit de foto's verwijderen en opnieuw samenvoegen"
 #: crates/greycard-slint/ui/panel/edit.slint
 #, fuzzy
 msgid "Profiled denoise"
-msgstr "Ruis verwijderen"
+msgstr "Profiel"
 
 #. Noise: why Profiled denoise is greyed
 #: crates/greycard-slint/ui/panel/edit.slint
@@ -1761,9 +1766,8 @@ msgstr ""
 
 #. A Metadata column's header: the menu of facets it can show
 #: crates/greycard-slint/ui/panel/filter.slint
-#, fuzzy
 msgid "Column: {}"
-msgstr "Sorteren: {}"
+msgstr ""
 
 #. A Metadata column's menu
 #: crates/greycard-slint/ui/panel/filter.slint
@@ -2101,7 +2105,7 @@ msgstr "Kopiëren"
 #: crates/greycard-slint/ui/panel/import-sheet.slint
 #, fuzzy
 msgid "Copied files are verified and the source card is left untouched."
-msgstr "Kopieën worden gecontroleerd; de kaart blijft onaangeroerd."
+msgstr "Kopieën worden gecontroleerd; de geheugenkaart blijft onaangeroerd."
 
 #: crates/greycard-slint/ui/panel/import-sheet.slint
 #, fuzzy
@@ -2359,9 +2363,8 @@ msgstr ""
 
 #. The map, to a screen reader
 #: crates/greycard-slint/ui/panel/map.slint
-#, fuzzy
 msgid "Map"
-msgstr "Dag"
+msgstr ""
 
 #. The map's tiles chip, to a screen reader: its two lines
 #: crates/greycard-slint/ui/panel/map.slint
@@ -2437,9 +2440,8 @@ msgstr[1] "{name} gemaakt met {n} foto's"
 
 #. The map's consent card: its title; the offline map is drawn under it already
 #: crates/greycard-slint/ui/panel/map.slint
-#, fuzzy
 msgid "Use online maps?"
-msgstr "Het masker tonen"
+msgstr ""
 
 #. The map's consent card: who the tiles come from and what they learn
 #: crates/greycard-slint/ui/panel/map.slint
@@ -2674,9 +2676,8 @@ msgstr "Masker dupliceren"
 
 #. Masks list: a shape's menu; its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
-#, fuzzy
 msgid "Hide"
-msgstr "Nieuw masker"
+msgstr ""
 
 #. Masks list: a shape's menu; its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -2797,9 +2798,8 @@ msgstr "Gummen"
 
 #. The popped-out masks list's button: back into the panel
 #: crates/greycard-slint/ui/panel/masks-float.slint
-#, fuzzy
 msgid "Dock in the panel"
-msgstr "Paneel verbergen"
+msgstr ""
 
 #. reason under it when it is off.
 #: crates/greycard-slint/ui/panel/match-sheet.slint
@@ -2854,7 +2854,7 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/meta-apply-sheet.slint
 #, fuzzy
 msgid "All selected"
-msgstr "{n} set"
+msgstr "Alle personen"
 
 #. Editing: the copyright notice every export carries
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
@@ -2988,7 +2988,7 @@ msgstr[1] ""
 #: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
 msgid "Location"
-msgstr "Selectie"
+msgstr "verzameling"
 
 #. METADATA: open Map on the chosen photos, centred on where they were taken
 #: crates/greycard-slint/ui/panel/meta.slint
@@ -3013,9 +3013,8 @@ msgstr "VERZAMELINGEN"
 
 #. LOCATION: put the current photo's position on every chosen one
 #: crates/greycard-slint/ui/panel/meta.slint
-#, fuzzy
 msgid "Copy to selected"
-msgstr "{n} set"
+msgstr ""
 
 #. LOCATION: the camera's own GPS again, in place of one put by hand
 #: crates/greycard-slint/ui/panel/meta.slint
@@ -3071,9 +3070,8 @@ msgstr ""
 
 #. Files already there: write beside them, under free names
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-#, fuzzy
 msgid "Use unique names"
-msgstr "niet in {name}"
+msgstr ""
 
 #. Presets + menu: open the sync sheet for the current selection
 #: crates/greycard-slint/ui/panel/panel-foot.slint
@@ -3081,11 +3079,10 @@ msgid "Sync..."
 msgstr "Synchroniseren..."
 
 #: crates/greycard-slint/ui/panel/panel-foot.slint
-#, fuzzy
 msgid "Sync this photo's settings onto {n} other photo"
 msgid_plural "Sync this photo's settings onto {n} other photos"
-msgstr[0] "De geselecteerde foto's stapelen"
-msgstr[1] "De geselecteerde foto's stapelen"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-slint/ui/panel/panel-foot.slint
 #, fuzzy
@@ -3281,13 +3278,13 @@ msgstr "offline"
 #: crates/greycard-slint/ui/panel/roots.slint
 #, fuzzy
 msgid "Add this folder"
-msgstr "+ Deze map"
+msgstr "+ Voeg deze map toe"
 
 #. Roots, empty: the + menu's first step
 #: crates/greycard-slint/ui/panel/roots.slint
 #, fuzzy
 msgid "Add a root..."
-msgstr "+ Bronmap..."
+msgstr "+ Voeg bronmap toe..."
 
 #: crates/greycard-slint/ui/panel/roots.slint
 msgid "ROOTS"
@@ -3688,11 +3685,8 @@ msgid "Previews up to"
 msgstr "Voorvertoningen tot"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
 msgid "Allows culling photos on offline drives (~0.5 MB per photo)."
 msgstr ""
-"Met voorvertoningen kun je offline schijven schiften; ongeveer 0.5 MB per "
-"foto."
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "NETWORK FOLDERS"
@@ -3845,15 +3839,13 @@ msgstr ""
 
 #. Settings › Map: the list of tile choices, to a screen reader
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
 msgid "Map tiles"
-msgstr "Loepweergave"
+msgstr ""
 
 #. Settings › Map: the provider turned the saved key down
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
 msgid "{} didn't accept this API key."
-msgstr "{name} staat niet in de lijst."
+msgstr ""
 
 #. Settings › Map: a key is saved for the provider chosen
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3887,7 +3879,7 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
 msgid "Replace API key"
-msgstr "De sneltoetsen sluiten"
+msgstr "Maskers vervangen"
 
 #. Settings › Map: the key field, to a screen reader
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3924,9 +3916,8 @@ msgstr ""
 
 #. Settings › Map: delete the map's tiles cached on disk
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
 msgid "Clear cached tiles"
-msgstr "Uit het bestand"
+msgstr ""
 
 #. Settings › Map: offline, the map draws only its own base, never the cache
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3949,9 +3940,13 @@ msgid "Version"
 msgstr "Versie"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Support greycard"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
 msgid "Check for updates on launch"
-msgstr "Bij het starten op een nieuwe versie controleren"
+msgstr "Controleer bij het starten of een nieuwe versie beschikbaar is"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
@@ -4001,7 +3996,7 @@ msgstr "Map met afgewezen foto's verwijderen..."
 #: crates/greycard-slint/ui/panel/strip-bar.slint
 #, fuzzy
 msgid "{} of {} photos"
-msgstr "{} van {}"
+msgstr "{name} op {n} foto"
 
 #: crates/greycard-slint/ui/panel/strip-bar.slint
 #, fuzzy
@@ -4034,12 +4029,8 @@ msgid "Sync settings"
 msgstr "Instellingen synchroniseren"
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
-#, fuzzy
 msgid "Retouch never copies; camera profiles only to the same camera."
 msgstr ""
-"Uitsnede en retouche worden nooit gekopieerd; cameraprofielen alleen naar "
-"dezelfde camera. Een onderdeel dat alleen wordt gekopieerd, laat de rest van "
-"de sectie zoals elke foto die heeft."
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
 msgid "Apply"
@@ -4139,9 +4130,8 @@ msgstr "{}, bezig"
 
 #. Export queue's list: its title
 #: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
 msgid "EXPORT QUEUE"
-msgstr "EXPORTEREN"
+msgstr ""
 
 #. Export queue's list, empty
 #: crates/greycard-slint/ui/panel/title-row.slint
@@ -4213,9 +4203,8 @@ msgstr ""
 
 #. Named for a screen reader: the saved filters' dropdown
 #: crates/greycard-slint/ui/widgets/filter-presets.slint
-#, fuzzy
 msgid "Saved filter"
-msgstr "Ter plekke toevoegen"
+msgstr ""
 
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Body"
@@ -4328,7 +4317,7 @@ msgstr "In een verzameling"
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 #, fuzzy
 msgid "Has a location"
-msgstr "verzameling"
+msgstr "In een verzameling"
 
 #. Spoken by a screen reader: a thumbnail's badge
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
@@ -4660,7 +4649,7 @@ msgstr "Camera"
 #: crates/greycard-ui/src/filter.rs
 #, fuzzy
 msgid "File type"
-msgstr "geen bestandsnaam"
+msgstr "Bestand"
 
 #. Filter bar: a facet's chip, the focal length
 #: crates/greycard-ui/src/filter.rs
@@ -4690,7 +4679,7 @@ msgstr "Positie"
 #: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
 #, fuzzy
 msgid "No position"
-msgstr "Geen wijziging"
+msgstr "Positie"
 
 #: crates/greycard-ui/src/filter.rs
 msgid "{n} star or more"
@@ -4731,7 +4720,7 @@ msgstr "lens {}"
 #: crates/greycard-ui/src/filter.rs
 #, fuzzy
 msgid "file type {}"
-msgstr "geen bestandsnaam"
+msgstr "{} verwijderen?"
 
 #: crates/greycard-ui/src/filter.rs
 msgid "style {}"
@@ -4924,9 +4913,8 @@ msgid "Importing"
 msgstr "Importeren"
 
 #: crates/greycard-ui/src/jobs.rs
-#, fuzzy
 msgid "Indexing"
-msgstr "{name} gemaakt"
+msgstr ""
 
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
@@ -4990,7 +4978,7 @@ msgstr "{n} bestand"
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{n} pending"
-msgstr "{}, bezig"
+msgstr "{n} sectie"
 
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
@@ -5031,7 +5019,7 @@ msgstr "{n} sidecar"
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{read} of {total}"
-msgstr "{name} van {file}"
+msgstr "{} van {}"
 
 #: crates/greycard-ui/src/jobs.rs
 msgid "read"
@@ -5064,7 +5052,7 @@ msgstr ""
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
 msgid "Navigation"
-msgstr "Selectie"
+msgstr "Verzadiging"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Previous or next photo"
@@ -5080,9 +5068,8 @@ msgid "Move up or down in grid (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-#, fuzzy
 msgid "Jump to first or last photo (hold Shift to extend selection)"
-msgstr "De eerste of de laatste foto (met Shift, toegevoegd)"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -5092,7 +5079,7 @@ msgstr "In het raster terug of vooruit door de bezochte mappen"
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
 msgid "Select all photos"
-msgstr "Alles resetten"
+msgstr "alle foto's"
 
 #. Keys sheet: a heading
 #: crates/greycard-ui/src/keys.rs
@@ -5123,9 +5110,8 @@ msgid "Develop workspace"
 msgstr "Ontwikkelde beelden"
 
 #: crates/greycard-ui/src/keys.rs
-#, fuzzy
 msgid "Map workspace"
-msgstr "Ontwikkelde beelden"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Map: toggle the Location tool"
@@ -5138,12 +5124,11 @@ msgstr ""
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
 msgid "Map: remove the selected photos' locations"
-msgstr "De geselecteerde foto's aan een verzameling toevoegen of eruit halen"
+msgstr "De sidecars van de open foto's verplaatsen"
 
 #: crates/greycard-ui/src/keys.rs
-#, fuzzy
 msgid "Toggle photo info and metadata"
-msgstr "De foto tonen zoals hij was, en terug"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -5159,9 +5144,8 @@ msgid "Compare 2 to 4 photos in Library loupe"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-#, fuzzy
 msgid "Open selected photo (from Cull, open in Develop)"
-msgstr "De geselecteerde foto's synchroniseren met de open foto"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Resize grid thumbnails, adjust Lightbox columns, or zoom in/out"
@@ -5244,9 +5228,8 @@ msgid "Rotate photo 90° left or right (display only)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-#, fuzzy
 msgid "Add or remove selected photos from a collection"
-msgstr "De geselecteerde foto's aan een verzameling toevoegen of eruit halen"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -5265,7 +5248,7 @@ msgstr ""
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
 msgid "Move photo up or down in stack"
-msgstr "In het raster de foto omhoog of omlaag in de stapel zetten"
+msgstr "geen gekozen foto staat in een stapel"
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -5275,17 +5258,16 @@ msgstr "Geef de nieuwe versie een naam"
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
 msgid "Delete selected photos"
-msgstr "De geselecteerde foto's stapelen"
+msgstr "Selectie verwijderen..."
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
 msgid "Paste settings onto selected photos"
-msgstr "Ze op de geselecteerde foto's plakken"
+msgstr "Instellingen van {} op {n} foto plakken..."
 
 #: crates/greycard-ui/src/keys.rs
-#, fuzzy
 msgid "Sync settings to selected photos"
-msgstr "De geselecteerde foto's stapelen"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Toggle Crop tool"
@@ -5377,7 +5359,7 @@ msgstr "Map openen"
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
 msgid "Import from card or folder"
-msgstr "Van een kaart of map..."
+msgstr "Van een geheugenkaart importeren"
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -5812,15 +5794,15 @@ msgstr[1] "{n} foto's terughalen naar {label}..."
 #, fuzzy
 msgid "Back up {n} photo to {label}"
 msgid_plural "Back up {n} photos to {label}"
-msgstr[0] "Back-up naar {label}"
-msgstr[1] "Back-up naar {label}"
+msgstr[0] "back-up van {n} foto naar {label}..."
+msgstr[1] "back-up van {n} foto's naar {label}..."
 
 #: crates/greycard-ui/src/panel/archive.rs
 #, fuzzy
 msgid "Bring back {n} photo from {label}"
 msgid_plural "Bring back {n} photos from {label}"
-msgstr[0] "Terughalen naar {label}"
-msgstr[1] "Terughalen naar {label}"
+msgstr[0] "{n} foto terughalen naar {label}..."
+msgstr[1] "{n} foto's terughalen naar {label}..."
 
 #: crates/greycard-ui/src/panel/archive.rs
 msgid "the copy could not be started; nothing was copied"
@@ -7117,12 +7099,12 @@ msgstr[1] "{n} foto's uit {} verwijderen"
 #: crates/greycard-ui/src/panel/collections.rs
 #, fuzzy
 msgid "Save filter"
-msgstr "Ter plekke toevoegen"
+msgstr "De filterbalk tonen"
 
 #: crates/greycard-ui/src/panel/collections.rs
 #, fuzzy
 msgid "Delete saved filter {}?"
-msgstr "De versie {name} van {file} verwijderen?"
+msgstr "het filter opgeslagen als {name}"
 
 #: crates/greycard-ui/src/panel/collections.rs
 msgid "Your photos will not be affected."
@@ -7521,10 +7503,8 @@ msgid "using standard denoise until the AI model is downloaded"
 msgstr "de ruisverwijdering van de engine tot het model is opgehaald"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-#, fuzzy
 msgid "using standard denoise (AI denoise failed: {message})"
 msgstr ""
-"de ruisverwijdering van de engine: de aangeleerde is mislukt ({message})"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "no denoise: {why}"
@@ -7563,7 +7543,7 @@ msgstr "geen lucht gevonden in dit beeld"
 msgid "{name} found on {provider} in {seconds} s"
 msgstr "{name} gevonden op {provider} in {seconds} s"
 
-#: crates/greycard-ui/src/panel/deliver.rs crates/greycard-ui/src/panel/mask.rs
+#: crates/greycard-ui/src/panel/deliver.rs
 msgid "mask: {message}"
 msgstr "masker: {message}"
 
@@ -7760,8 +7740,8 @@ msgstr "Globaal"
 #, fuzzy
 msgid "not sent"
 msgid_plural "not sent"
-msgstr[0] " — niet gekozen"
-msgstr[1] " — niet gekozen"
+msgstr[0] "niet geopend"
+msgstr[1] "niet geopend"
 
 #: crates/greycard-ui/src/panel/edit_in.rs
 msgid "not sent: {app} takes a camera raw"
@@ -7818,8 +7798,8 @@ msgstr "{} van {}"
 #, fuzzy
 msgid "{done} of {n} photo"
 msgid_plural "{done} of {n} photos"
-msgstr[0] "{} van {}"
-msgstr[1] "{} van {}"
+msgstr[0] "{name} op {n} foto"
+msgstr[1] "{name} op {n} foto's"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "; {n} photo not there, left queued"
@@ -7906,9 +7886,8 @@ msgid "Export queue complete."
 msgstr "Exportwachtrij"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
-#, fuzzy
 msgid "Stop the running export queue first."
-msgstr "Exportwachtrij"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "export queue cleared ({sets})"
@@ -8008,7 +7987,7 @@ msgstr ""
 #: crates/greycard-ui/src/panel/filter_presets/tests.rs
 #, fuzzy
 msgid "No filter"
-msgstr "Ter plekke toevoegen"
+msgstr "Filter"
 
 #. The saved filters' dropdown: a filter set that no saved one is
 #: crates/greycard-ui/src/panel/filter_presets.rs
@@ -8775,21 +8754,18 @@ msgstr "Hernoemen: de bewerkingen worden gelezen en geschreven..."
 
 #. Over the map: no photo in the folder or collection has a position
 #: crates/greycard-ui/src/panel/map.rs
-#, fuzzy
 msgid "None of these photos has a position"
-msgstr "De geselecteerde foto's verwijderen, na bevestiging"
+msgstr ""
 
 #. Over the map: the provider's terms changed since the user agreed
 #: crates/greycard-ui/src/panel/map/consent.rs
-#, fuzzy
 msgid "{name} updated its terms"
-msgstr "{name}: opnametijd verschoven"
+msgstr ""
 
 #. The map's provider prompt for the keyless default: its title
 #: crates/greycard-ui/src/panel/map/consent.rs
-#, fuzzy
 msgid "Use free online maps?"
-msgstr "Het masker tonen"
+msgstr ""
 
 #. The map's provider prompt for one that takes a key: its title
 #: crates/greycard-ui/src/panel/map/consent.rs
@@ -8919,7 +8895,7 @@ msgstr ""
 #: crates/greycard-ui/src/panel/map/consent.rs
 #, fuzzy
 msgid "Showing the offline map"
-msgstr "Het masker tonen"
+msgstr "De filterbalk tonen"
 
 #. Over the map: the button to the provider's new terms
 #: crates/greycard-ui/src/panel/map/consent.rs
@@ -8928,9 +8904,8 @@ msgstr ""
 
 #. Over the map: the provider turned the key down
 #: crates/greycard-ui/src/panel/map/consent.rs
-#, fuzzy
 msgid "{name} didn't accept your API key"
-msgstr "{name} staat niet in de lijst."
+msgstr ""
 
 #. Over the map: the button to Settings › Map, to put another key in
 #: crates/greycard-ui/src/panel/map/consent.rs
@@ -8941,7 +8916,7 @@ msgstr ""
 #: crates/greycard-ui/src/panel/map/consent.rs
 #, fuzzy
 msgid "{name} needs an API key"
-msgstr "{name}: opnametijd verschoven"
+msgstr "{name} staat al aan"
 
 #. Over the map: the button to Settings › Map, to add a key
 #: crates/greycard-ui/src/panel/map/consent.rs
@@ -8957,9 +8932,8 @@ msgstr "{name} is klaar"
 
 #. Over the map: what is drawn meanwhile
 #: crates/greycard-ui/src/panel/map/consent.rs
-#, fuzzy
 msgid "Showing cached tiles"
-msgstr "De filterbalk tonen"
+msgstr ""
 
 #. Over the map: the button to Settings › Map
 #: crates/greycard-ui/src/panel/map/consent.rs
@@ -8983,7 +8957,7 @@ msgstr "Opslaan"
 #: crates/greycard-ui/src/panel/map/settings.rs
 #, fuzzy
 msgid "The key could not be saved: {why}"
-msgstr "{file} kon niet worden gelezen: {why}."
+msgstr "de afgewezen foto's konden niet worden verplaatst: {why}"
 
 #. Settings › Map: the key taken off this computer
 #: crates/greycard-ui/src/panel/map/settings.rs
@@ -8995,7 +8969,7 @@ msgstr "Verwijderen"
 #: crates/greycard-ui/src/panel/map/settings.rs
 #, fuzzy
 msgid "The key could not be removed: {why}"
-msgstr "{file} kon niet worden gelezen: {why}."
+msgstr "de afgewezen foto's konden niet worden verplaatst: {why}"
 
 #. Settings › Map: how much of the disk the map's cached tiles take now
 #: crates/greycard-ui/src/panel/map/settings.rs
@@ -9004,15 +8978,13 @@ msgstr ""
 
 #. Settings › Map: the provider took the key
 #: crates/greycard-ui/src/panel/map/settings.rs
-#, fuzzy
 msgid "{name} accepted the API key."
-msgstr "{name}: opnametijd verschoven"
+msgstr ""
 
 #. Settings › Map: the provider refused the key
 #: crates/greycard-ui/src/panel/map/settings.rs
-#, fuzzy
 msgid "{name} didn't accept the API key."
-msgstr "{name} staat niet in de lijst."
+msgstr ""
 
 #. Settings › Map: the check got no answer worth reading
 #: crates/greycard-ui/src/panel/map/settings.rs
@@ -9135,15 +9107,15 @@ msgstr "kies twee of meer foto's om samen te voegen"
 #, fuzzy
 msgid "Merge {n} photo to HDR"
 msgid_plural "Merge {n} photos to HDR"
-msgstr[0] "Samenvoegen tot HDR"
-msgstr[1] "Samenvoegen tot HDR"
+msgstr[0] "{n} foto samengevoegd tot {name}"
+msgstr[1] "{n} foto's samengevoegd tot {name}"
 
 #: crates/greycard-ui/src/panel/merge.rs
 #, fuzzy
 msgid "Merge {n} photo to a panorama"
 msgid_plural "Merge {n} photos to a panorama"
-msgstr[0] "Samenvoegen tot panorama"
-msgstr[1] "Samenvoegen tot panorama"
+msgstr[0] "{n} foto samengevoegd tot {name}"
+msgstr[1] "{n} foto's samengevoegd tot {name}"
 
 #: crates/greycard-ui/src/panel/merge.rs
 #, fuzzy
@@ -9207,8 +9179,8 @@ msgstr "exportvoorinstelling {name}"
 #, fuzzy
 msgid "{name} applied to {n} photo"
 msgid_plural "{name} applied to {n} photos"
-msgstr[0] "{n} foto toegevoegd aan {name}"
-msgstr[1] "{n} foto's toegevoegd aan {name}"
+msgstr[0] "{name} op {n} foto"
+msgstr[1] "{name} op {n} foto's"
 
 #: crates/greycard-ui/src/panel/meta_presets.rs
 #, fuzzy
@@ -9317,9 +9289,8 @@ msgstr[1] ""
 "dat het wordt gebruikt."
 
 #: crates/greycard-ui/src/panel/models.rs
-#, fuzzy
 msgid " {} will be downloaded first."
-msgstr "niet gedownload"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/models.rs
 msgid ""
@@ -10006,16 +9977,14 @@ msgid "{}: no capture time recorded by camera"
 msgstr "{name}: opnametijd {words}"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-#, fuzzy
 msgid "; 1 other photo will shift with it"
-msgstr "; de andere foto schuift mee"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-#, fuzzy
 msgid "; {n} other photo will shift with it"
 msgid_plural "; {n} other photos will shift with it"
-msgstr[0] "; de andere foto schuift mee"
-msgstr[1] "; de andere foto schuift mee"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-ui/src/panel/time_shift.rs
 #, fuzzy
@@ -10114,9 +10083,8 @@ msgid "Version name"
 msgstr "Versie"
 
 #: crates/greycard-ui/src/panel/versions.rs
-#, fuzzy
 msgid "The original photo cannot be renamed as a version."
-msgstr "de eigen foto van het bestand hernoem je als bestand, niet als versie"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/versions.rs
 msgid "that version is gone; nothing renamed"
@@ -10430,9 +10398,8 @@ msgid "Could not open browser. Issue form: {}/issues/new"
 msgstr "er wilde geen browser openen: het formulier staat op {}/issues/new"
 
 #: crates/greycard-ui/src/report.rs
-#, fuzzy
 msgid "Opened form in your browser."
-msgstr "de handleiding is geopend in de browser"
+msgstr ""
 
 #: crates/greycard-ui/src/report.rs
 #, fuzzy
@@ -10771,8 +10738,8 @@ msgstr[1] "{n} exports"
 #, fuzzy
 msgid "{n} raw for {app}"
 msgid_plural "{n} raws for {app}"
-msgstr[0] "{n} foto niet op {label}"
-msgstr[1] "{n} foto's niet op {label}"
+msgstr[0] "{} of {}"
+msgstr[1] "{} of {}"
 
 #: crates/greycard-ui/src/rows.rs
 msgid "{n} queue"
@@ -11337,27 +11304,14 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Right panel"
 #~ msgstr "Rechterpaneel"
 
-#~ msgid "Library view"
-#~ msgstr "Bibliotheekweergave"
-
 #~ msgid "Loupe"
 #~ msgstr "Loep"
-
-#~ msgid "Loupe view"
-#~ msgstr "Loepweergave"
 
 #~ msgid "Stop import"
 #~ msgstr "Import stoppen"
 
 #~ msgid "Stopping..."
 #~ msgstr "Stoppen..."
-
-#~ msgid "Importing the catalog..."
-#~ msgstr "De catalogus importeren..."
-
-# Not sure if ‘kaart’ is the right word here. Kaart is more used for a world-map and such. Maybe ‘memory-card’ is better here.
-#~ msgid "From a card or folder..."
-#~ msgstr "Van een geheugenkaart of map..."
 
 #~ msgid "A Lightroom catalog..."
 #~ msgstr "Een Lightroom-catalogus..."
@@ -11374,16 +11328,10 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Frame {} of a stack of {}, open"
 #~ msgstr "Foto {} van een stapel van {}, open"
 
-#~ msgid "To this folder:"
-#~ msgstr "Naar deze map:"
-
 #~ msgid "Include the rejects folder ({n} frame)"
 #~ msgid_plural "Include the rejects folder ({n} frames)"
 #~ msgstr[0] "De map met afgewezen foto's meenemen ({n} foto)"
 #~ msgstr[1] "De map met afgewezen foto's meenemen ({n} foto's)"
-
-#~ msgid "Copies are verified; nothing is deleted."
-#~ msgstr "Kopieën worden gecontroleerd; er wordt niets verwijderd."
 
 #~ msgid "Masks go"
 #~ msgstr "Maskers"
@@ -11416,26 +11364,15 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ "1-5 sterren · P markeren · X afwijzen · U vlag verwijderen · 6-9 label · "
 #~ "Space 1:1 · V vergelijken · Enter ontwikkelt"
 
-#~ msgid "Move on after a rating, flag or label"
-#~ msgstr "Doorgaan na een waardering, vlag of label"
-
 #~ msgid "Move {n} frame back to {}"
 #~ msgid_plural "Move {n} frames back to {}"
 #~ msgstr[0] "{n} foto terugzetten naar {}"
 #~ msgstr[1] "{n} foto's terugzetten naar {}"
 
-#~ msgid "Move to the trash"
-#~ msgstr "Naar de prullenbak"
-
 #~ msgid "Export {n} frame"
 #~ msgid_plural "Export {n} frames"
 #~ msgstr[0] "{n} foto exporteren"
 #~ msgstr[1] "{n} foto's exporteren"
-
-#~ msgid "{} and {n} other, each under its own edit"
-#~ msgid_plural "{} and {n} others, each under its own edit"
-#~ msgstr[0] "{} en {n} andere, elk met de eigen bewerking"
-#~ msgstr[1] "{} en {n} andere, elk met de eigen bewerking"
 
 #~ msgid "{} × {}, as it is"
 #~ msgstr "{} × {}, zoals het is"
@@ -11444,25 +11381,11 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Frames with Output sharpen use it instead"
 #~ msgstr "Foto's met Uitvoerverscherping gebruiken in plaats hiervan die"
 
-#~ msgid "None: the folder below"
-#~ msgstr "Geen: de map hieronder"
-
-#~ msgid "Saved in {} beside each original."
-#~ msgstr "Opgeslagen in {} naast elk origineel."
-
 #~ msgid "Added outside the picture; the file is {} × {}."
 #~ msgstr "Buiten het beeld toegevoegd; het bestand is {} × {}."
 
-#~ msgid "Added outside the picture."
-#~ msgstr "Buiten het beeld toegevoegd."
-
 #~ msgid "Export the queue"
 #~ msgstr "De wachtrij exporteren"
-
-#~ msgid "Clear the queue of {n} set?"
-#~ msgid_plural "Clear the queue of {n} sets?"
-#~ msgstr[0] "De wachtrij van {n} set wissen?"
-#~ msgstr[1] "De wachtrij van {n} sets wissen?"
 
 # This is half translated (PROEF) and half english (SOFT). Don’t know what the correct dutch term is. Suggest to keep it as Softproof, or translate to Shermproef or Proefdruk
 #~ msgid "SOFT PROOF"
@@ -11516,26 +11439,11 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Export every queued set, in order"
 #~ msgstr "Alle sets in de wachtrij exporteren, op volgorde"
 
-#~ msgid "{n} frame"
-#~ msgid_plural "{n} frames"
-#~ msgstr[0] "{n} foto"
-#~ msgstr[1] "{n} foto's"
-
 #~ msgid "by {}"
 #~ msgstr "op {}"
 
 #~ msgid "Take"
 #~ msgstr "Maken"
-
-#~ msgid "Copies are verified; the card is untouched."
-#~ msgstr "Kopieën worden gecontroleerd; de geheugenkaart blijft onaangeroerd."
-
-#~ msgid ""
-#~ "Adds a folder and its subfolders to the library where it is; nothing is "
-#~ "copied."
-#~ msgstr ""
-#~ "Voegt een map en de submappen toe aan de bibliotheek waar ze staan; er "
-#~ "wordt niets gekopieerd."
 
 #~ msgid "{}; a / in Folders makes a folder in a folder."
 #~ msgstr "{}; een / in Mappen maakt een map in een map."
@@ -11545,9 +11453,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "Verify against the card"
 #~ msgstr "Controleren met de geheugenkaart"
-
-#~ msgid "Verify compares every byte (slower)."
-#~ msgstr "Controleren vergelijkt elke byte (trager)."
 
 #~ msgid "Import {n} frame"
 #~ msgid_plural "Import {n} frames"
@@ -11568,20 +11473,10 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "None: the collections at the top"
 #~ msgstr "Geen: de verzamelingen bovenaan"
 
-#~ msgid "Books, prints, slideshows, and web pages as collections"
-#~ msgstr ""
-#~ "Boeken, afdrukken, diavoorstellingen en webpagina's als verzamelingen"
-
 #~ msgid "Write over the {n} frame with edits here already"
 #~ msgid_plural "Write over the {n} frames with edits here already"
 #~ msgstr[0] "De {n} foto die hier al bewerkt is overschrijven"
 #~ msgstr[1] "De {n} foto's die hier al bewerkt zijn overschrijven"
-
-#~ msgid "These files go:"
-#~ msgstr "Deze bestanden verdwijnen:"
-
-#~ msgid "This file goes:"
-#~ msgstr "Dit bestand verdwijnt:"
 
 #~ msgid "ADJUSTMENTS"
 #~ msgstr "AANPASSINGEN"
@@ -11604,18 +11499,8 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Next shape mode"
 #~ msgstr "Volgende vormmodus"
 
-#~ msgid "Intersect"
-#~ msgstr "Snijden"
-
 #~ msgid "Paint"
 #~ msgstr "Schilderen"
-
-#~ msgid ""
-#~ "Fits a look per camera and picture style to its JPEGs. Groups under 20 "
-#~ "frames borrow or are skipped."
-#~ msgstr ""
-#~ "Past een look per camera en beeldstijl aan op de JPEG's. Groepen onder 20 "
-#~ "foto's lenen er een of worden overgeslagen."
 
 #~ msgid "Frame title"
 #~ msgstr "Titel van de foto"
@@ -11651,9 +11536,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Checked: only what differs from the defaults."
 #~ msgstr "Aangevinkt: alleen wat afwijkt van de standaard."
 
-#~ msgid "Save the edit or import a Lightroom preset."
-#~ msgstr "Sla de bewerking op of importeer een Lightroom-voorinstelling."
-
 #~ msgid "Write over the {n} frame developed or rated here already"
 #~ msgid_plural "Write over the {n} frames developed or rated here already"
 #~ msgstr[0] "Overschrijf de {n} foto die hier al ontwikkeld of gewaardeerd is"
@@ -11663,29 +11545,14 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "The report goes on below: scroll for the rest."
 #~ msgstr "Het verslag gaat hieronder verder: scroll voor de rest."
 
-#~ msgid "Move the rejects?"
-#~ msgstr "De afgewezen foto's verplaatsen?"
-
 #~ msgid "Nothing is deleted; Move back undoes it."
 #~ msgstr "Er wordt niets verwijderd; Terugzetten maakt het ongedaan."
 
 #~ msgid "From the picture around it, at once"
 #~ msgstr "Uit het beeld eromheen, meteen"
 
-#~ msgid "The remove in four steps: quicker, rougher on large areas"
-#~ msgstr "Het verwijderen in vier stappen: sneller, ruwer op grote vlakken"
-
 #~ msgid "The remove in full"
 #~ msgstr "Het verwijderen volledig"
-
-#~ msgid "Empty uses the folder's name. The folder isn't renamed."
-#~ msgstr "Leeg gebruikt de naam van de map. De map wordt niet hernoemd."
-
-#~ msgid "+ Add this folder"
-#~ msgstr "+ Voeg deze map toe"
-
-#~ msgid "+ Add a root..."
-#~ msgstr "+ Voeg bronmap toe..."
 
 #~ msgid "Sync {n} frame to this one..."
 #~ msgid_plural "Sync {n} frames to this one..."
@@ -11695,9 +11562,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Sync"
 #~ msgstr "Synchroniseren"
 
-#~ msgid "Selection"
-#~ msgstr "Selectie"
-
 #~ msgid "the open frame"
 #~ msgstr "de open foto"
 
@@ -11706,14 +11570,8 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr[0] "de {n} open foto"
 #~ msgstr[1] "de {n} open foto's"
 
-#~ msgid "Type and controls, on top of the system's own scaling."
-#~ msgstr "Tekst en bedieningselementen, bovenop de schaling van het systeem."
-
 #~ msgid "SLINT_SCALE_FACTOR is set, and wins over this."
 #~ msgstr "SLINT_SCALE_FACTOR is ingesteld en heeft voorrang."
-
-#~ msgid "Applies at the next start."
-#~ msgstr "Geldt vanaf de volgende start."
 
 #~ msgid "Start view"
 #~ msgstr "Startweergave"
@@ -11721,46 +11579,17 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Edits go"
 #~ msgstr "Opslaan in"
 
-#~ msgid "In a hidden .greycard folder."
-#~ msgstr "In een verborgen map .greycard."
-
 #~ msgid "IMG_0001.CR3.gcd, beside the raw."
 #~ msgstr "IMG_0001.CR3.gcd, naast de raw."
 
-#~ msgid "Sidecars move when next saved."
-#~ msgstr "Sidecars verhuizen bij de volgende keer opslaan."
-
-#~ msgid ""
-#~ "Sidecars are not written this run (--no-sidecars), so none are moved."
-#~ msgstr ""
-#~ "Sidecars worden deze keer niet geschreven (--no-sidecars), dus er wordt "
-#~ "niets verplaatst."
-
-#~ msgid "Counting the sidecars of {}..."
-#~ msgstr "De sidecars van {} tellen..."
-
 #~ msgid "Every sidecar of {} is in the chosen place."
 #~ msgstr "Elke sidecar van {} staat op de gekozen plek."
-
-#~ msgid "{} of {} is in the other place."
-#~ msgid_plural "{} of {} are in the other place."
-#~ msgstr[0] "{} van {} staat op de andere plek."
-#~ msgstr[1] "{} van {} staan op de andere plek."
 
 #~ msgid "Move the open frame's sidecar"
 #~ msgstr "De sidecar van de open foto verplaatsen"
 
 #~ msgid "Move the open frames' sidecars"
 #~ msgstr "De sidecars van de open foto's verplaatsen"
-
-#~ msgid "Rating, label and keywords, for Lightroom and darktable."
-#~ msgstr "Waardering, label en trefwoorden, voor Lightroom en darktable."
-
-#~ msgid "IMG_0001.JPG goes with IMG_0001.CR3: one frame, marked +JPEG."
-#~ msgstr "IMG_0001.JPG hoort bij IMG_0001.CR3: één foto, gemarkeerd +JPEG."
-
-#~ msgid "IMG_0001.JPG is a frame of its own, with its own rating."
-#~ msgstr "IMG_0001.JPG is een eigen foto, met een eigen waardering."
 
 # Schiften is technically the correct phrase, but I don’t like it. I’d prefer to use ‘Selecteren’ i.e. Selecting.
 #~ msgid "Previews let you cull offline drives; about 0.5 MB a frame."
@@ -11783,12 +11612,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr ""
 #~ "De uitsnede van een onbewerkte foto opent in de eigen vorm van de foto."
 
-#~ msgid "Check for a new version at launch"
-#~ msgstr "Controleer bij het starten of een nieuwe versie beschikbaar is"
-
-#~ msgid "Once a day; sends only the version number."
-#~ msgstr "Eén keer per dag; stuurt alleen het versienummer."
-
 #~ msgid "Set this frame to"
 #~ msgstr "Deze foto instellen op"
 
@@ -11797,17 +11620,8 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ "De eigen tijd van de camera blijft bewaard: Verschuiving wissen gaat "
 #~ "ernaar terug."
 
-#~ msgid "Soft proof on (S turns it off)"
-#~ msgstr "Softproef aan (S zet hem uit)"
-
-#~ msgid "Now the second line"
-#~ msgstr "Nu de tweede lijn"
-
 #~ msgid "Drag along two lines that should stand upright"
 #~ msgstr "Sleep langs twee lijnen die rechtop horen te staan"
-
-#~ msgid "Drag along two lines that should lie flat"
-#~ msgstr "Sleep langs twee lijnen die horizontaal horen te liggen"
 
 #~ msgid ""
 #~ "no GPU greycard can draw on through {api}: drawing in software and "
@@ -11820,27 +11634,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ "drawing in software on {name} and developing on the CPU, which is slow"
 #~ msgstr ""
 #~ "tekenen in software op {name} en ontwikkelen op de CPU, wat traag is"
-
-#~ msgid ""
-#~ "no file chooser: there is no D-Bus session bus; install zenity, or see "
-#~ "the user guide"
-#~ msgstr ""
-#~ "geen bestandskiezer: er is geen D-Bus-sessiebus; installeer zenity of zie "
-#~ "de gebruikershandleiding"
-
-#~ msgid ""
-#~ "no file chooser: no desktop portal answered; install xdg-desktop-portal-"
-#~ "gtk or zenity"
-#~ msgstr ""
-#~ "geen bestandskiezer: geen desktopportaal antwoordde; installeer xdg-"
-#~ "desktop-portal-gtk of zenity"
-
-#~ msgid "the file chooser failed: {e}"
-#~ msgstr "de bestandskiezer is mislukt: {e}"
-
-#~ msgid "its root is offline, and no local preview of it is kept"
-#~ msgstr ""
-#~ "de bronmap is offline en er is geen lokale voorvertoning van bewaard"
 
 #~ msgid "the decode panicked"
 #~ msgstr "het decoderen is vastgelopen"
@@ -11869,14 +11662,8 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Focal"
 #~ msgstr "Brandpunt"
 
-#~ msgid "Day"
-#~ msgstr "Dag"
-
 #~ msgid "kind {}"
 #~ msgstr "soort {}"
-
-#~ msgid "all frames"
-#~ msgstr "alle foto's"
 
 #~ msgid "import stopped: {done} of {n} frame imported"
 #~ msgid_plural "import stopped: {done} of {n} frames imported"
@@ -11920,12 +11707,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "the copy does not read back the same"
 #~ msgstr "de kopie leest niet hetzelfde terug"
 
-#~ msgid "the backup {} holds the source {}"
-#~ msgstr "de back-up {} bevat de bron {}"
-
-#~ msgid "the destination {} holds the source {}"
-#~ msgstr "de bestemming {} bevat de bron {}"
-
 #~ msgid "the card read differently twice"
 #~ msgstr "de geheugenkaart las twee keer anders"
 
@@ -11950,9 +11731,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "The first or the last frame (with Shift, added)"
 #~ msgstr "De eerste of de laatste foto (met Shift, toegevoegd)"
-
-#~ msgid "In the grid, back or forward through the folders visited"
-#~ msgstr "In het raster terug of vooruit door de bezochte mappen"
 
 #~ msgid "Select every frame shown"
 #~ msgstr "Alle getoonde foto's selecteren"
@@ -12002,9 +11780,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ "De panelen en de filmstrook verbergen en terughalen (in het raster het "
 #~ "linkerpaneel)"
 
-#~ msgid "The filmstrip, the left pane or the develop panel alone"
-#~ msgstr "Alleen de filmstrook, het linkerpaneel of het ontwikkelpaneel"
-
 #~ msgid "Full screen, and back"
 #~ msgstr "Volledig scherm, en terug"
 
@@ -12017,28 +11792,10 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "A mat of the canvas around the picture at Fit, or none"
 #~ msgstr "Een rand van de achtergrond rond het beeld bij Passend, of geen"
 
-#~ msgid "In the Loupe, shadow and highlight clipping warnings"
-#~ msgstr "In de Loep waarschuwingen voor schaduw- en hooglichtclipping"
-
 #~ msgid ""
 #~ "In the Loupe, focus peaking: the sharpest parts painted over the picture"
 #~ msgstr ""
 #~ "In de Loep focus peaking: de scherpste delen over het beeld geschilderd"
-
-#~ msgid "Soft proof (in the grid, a stack: below)"
-#~ msgstr "Softproef (in het raster een stapel: zie hieronder)"
-
-#~ msgid "Rating and sorting"
-#~ msgstr "Waarderen en sorteren"
-
-#~ msgid "Set a rating, or clear it"
-#~ msgstr "Een waardering geven of wissen"
-
-#~ msgid "Pick, reject, unflag"
-#~ msgstr "Markeren, afwijzen, vlag verwijderen"
-
-#~ msgid "Red, yellow, green or blue label (again to clear)"
-#~ msgstr "Rood, geel, groen of blauw label (nogmaals om te wissen)"
 
 #~ msgid "Turn the frame a quarter left or right; not part of the edit"
 #~ msgstr ""
@@ -12048,9 +11805,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Add the selected frames to a collection, or take them out"
 #~ msgstr ""
 #~ "De geselecteerde foto's aan een verzameling toevoegen of eruit halen"
-
-#~ msgid "Stack the selected frames"
-#~ msgstr "De geselecteerde foto's stapelen"
 
 #~ msgid "Unstack them"
 #~ msgstr "De stapel opheffen"
@@ -12103,9 +11857,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "In the crop, the next guide over it"
 #~ msgstr "In de uitsnede de volgende hulplijn erover"
 
-#~ msgid "In the crop, turn the golden spiral or the triangles"
-#~ msgstr "In de uitsnede de gulden spiraal of de driehoeken draaien"
-
 #~ msgid "Show the frame as it was, and back"
 #~ msgstr "De foto tonen zoals hij was, en terug"
 
@@ -12117,21 +11868,9 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ "op een pijl voor meer, Ctrl op de schuifregelaar voor minder, en Shift "
 #~ "bij slepen voor fijner"
 
-#~ msgid "The previous or the next slider"
-#~ msgstr "De vorige of de volgende schuifregelaar"
-
 #~ msgid "In a slider's typed value, the next or the previous one"
 #~ msgstr ""
 #~ "In de getypte waarde van een schuifregelaar de volgende of de vorige"
-
-#~ msgid "Files, sheets and help"
-#~ msgstr "Bestanden, vensters en help"
-
-#~ msgid "Filter the folder by rating, flag, label or words"
-#~ msgstr "De map filteren op waardering, vlag, label of woorden"
-
-#~ msgid "Import from a card"
-#~ msgstr "Van een geheugenkaart importeren"
 
 #~ msgid "The keys sheet"
 #~ msgstr "Het venster met sneltoetsen"
@@ -12151,10 +11890,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "the indexer panicked: {}"
 #~ msgstr "de indexer is vastgelopen: {}"
-
-#~ msgid "the passes' connection to the library could not be had"
-#~ msgstr ""
-#~ "de verbinding van de passes met de bibliotheek kon niet worden gemaakt"
 
 #~ msgid "{name} isn't reachable; showing its last indexed frames"
 #~ msgstr ""
@@ -12180,11 +11915,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr ""
 #~ "de afgewezen foto's van {label} verwijderen: {done} van {total}; stopt na "
 #~ "deze foto"
-
-#~ msgid "{n} frame not on {label}"
-#~ msgid_plural "{n} frames not on {label}"
-#~ msgstr[0] "{n} foto niet op {label}"
-#~ msgstr[1] "{n} foto's niet op {label}"
 
 #~ msgid "{n} frame not known on {label}"
 #~ msgid_plural "{n} frames not known on {label}"
@@ -12282,10 +12012,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr[0] "De sidecars van {n} foto kopiëren"
 #~ msgstr[1] "De sidecars van {n} foto's kopiëren"
 
-#~ msgid "not copied: a capture, an export or a timing run never copies"
-#~ msgstr ""
-#~ "niet gekopieerd: een opname, een export of een tijdmeting kopieert nooit"
-
 #~ msgid "backing up {n} frame to {label}..."
 #~ msgid_plural "backing up {n} frames to {label}..."
 #~ msgstr[0] "back-up van {n} foto naar {label}..."
@@ -12340,16 +12066,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "It is on no archive."
 #~ msgstr "Hij staat op geen enkel archief."
 
-#~ msgid "{n} of these is on no other root."
-#~ msgid_plural "{n} of these are on no other root."
-#~ msgstr[0] "{n} hiervan staat op geen andere bronmap."
-#~ msgstr[1] "{n} hiervan staan op geen andere bronmap."
-
-#~ msgid "{n} of these is on no archive."
-#~ msgid_plural "{n} of these are on no archive."
-#~ msgstr[0] "{n} hiervan staat op geen archief."
-#~ msgstr[1] "{n} hiervan staan op geen archief."
-
 #~ msgid "{} has no frames in it"
 #~ msgstr "{} bevat geen foto's"
 
@@ -12382,96 +12098,12 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr[0] "; {why} {n} foto niet bereikt"
 #~ msgstr[1] "; {why} {n} foto's niet bereikt"
 
-#~ msgid "No lens profiles installed; lenses aren't corrected."
-#~ msgstr "Geen lensprofielen geïnstalleerd; lenzen worden niet gecorrigeerd."
-
-#~ msgid "Download the lens profiles?"
-#~ msgstr "De lensprofielen downloaden?"
-
-#~ msgid ""
-#~ "The lensfun database, about {size} KB from {host}.\n"
-#~ "License: {license} ({url}).\n"
-#~ "Kept in {kept_in}."
-#~ msgstr ""
-#~ "De lensfun-database, ongeveer {size} KB van {host}.\n"
-#~ "Licentie: {license} ({url}).\n"
-#~ "Bewaard in {kept_in}."
-
 #~ msgid "Their own license. Not now won't ask again; it's also in LENS."
 #~ msgstr ""
 #~ "Een eigen licentie. Niet nu vraagt het niet meer; het staat ook in LENS."
 
 #~ msgid "Their own license."
 #~ msgstr "Een eigen licentie."
-
-#~ msgid "greycard's faster copy; {license} license."
-#~ msgstr "De snellere kopie van greycard; {license}-licentie."
-
-#~ msgid "Its own license."
-#~ msgstr "Een eigen licentie."
-
-#~ msgid ""
-#~ "Your Subject model runs on the CPU here; a GPU version is {size} MB. "
-#~ "{note}"
-#~ msgstr ""
-#~ "Je Onderwerp-model draait hier op de CPU; een GPU-versie is {size} MB. "
-#~ "{note}"
-
-#~ msgid ""
-#~ "{size} MB from {host}.\n"
-#~ "License: {license} ({url}).\n"
-#~ "Kept in {kept_in}."
-#~ msgstr ""
-#~ "{size} MB van {host}.\n"
-#~ "Licentie: {license} ({url}).\n"
-#~ "Bewaard in {kept_in}."
-
-#~ msgid "Download ONNX Runtime for the CPU?"
-#~ msgstr "ONNX Runtime voor de CPU downloaden?"
-
-#~ msgid ""
-#~ "{reason}, so the AI features are off.\n"
-#~ "\n"
-#~ "{name} runs them on the CPU only, slower: {download} MB from {host}, "
-#~ "{kept} MB kept.\n"
-#~ "License: {license} ({url}).\n"
-#~ "Kept in {kept_in}."
-#~ msgstr ""
-#~ "{reason}, dus de AI-functies staan uit.\n"
-#~ "\n"
-#~ "{name} draait ze alleen op de CPU, trager: {download} MB van {host}, "
-#~ "{kept} MB bewaard.\n"
-#~ "Licentie: {license} ({url}).\n"
-#~ "Bewaard in {kept_in}."
-
-#~ msgid ""
-#~ "Microsoft's own build, as published. Not now keeps the AI features off "
-#~ "this session."
-#~ msgstr ""
-#~ "De eigen build van Microsoft, zoals gepubliceerd. Niet nu laat de AI-"
-#~ "functies uit in deze sessie."
-
-#~ msgid "Whole person keeps its coarser edge without the Subject model"
-#~ msgstr "Hele persoon houdt de grovere rand zonder het Onderwerp-model"
-
-#~ msgid ""
-#~ "For a Whole person's finer edge, hair against the sky; the mask is made "
-#~ "meanwhile with a coarser one. {note}"
-#~ msgstr ""
-#~ "Voor de fijnere rand van een Hele persoon, haar tegen de lucht; intussen "
-#~ "wordt het masker met een grovere gemaakt. {note}"
-
-#~ msgid "No configuration directory to keep presets in."
-#~ msgstr "Geen configuratiemap om voorinstellingen in te bewaren."
-
-#~ msgid "Every default preset is in the list."
-#~ msgstr "Elke standaardvoorinstelling staat in de lijst."
-
-#~ msgid ""
-#~ "{file} was not imported: there is a preset called \"{name}\" already."
-#~ msgstr ""
-#~ "{file} is niet geïmporteerd: er is al een voorinstelling met de naam "
-#~ "\"{name}\"."
 
 #~ msgid "{file} could not be written into the list: {why}."
 #~ msgstr "{file} kon niet in de lijst worden geschreven: {why}."
@@ -12486,35 +12118,8 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ "Wat hier geen plek had, heet zoals Lightroom het noemt; stel het met de "
 #~ "hand in waar een beeld erom vraagt."
 
-#~ msgid "no lens profiles on this machine"
-#~ msgstr "geen lensprofielen op deze computer"
-
 #~ msgid "the file names no lens"
 #~ msgstr "het bestand noemt geen lens"
-
-#~ msgid "no profile for {name}"
-#~ msgstr "geen profiel voor {name}"
-
-#~ msgid "No profiles yet: put DCP files in {folder}."
-#~ msgstr "Nog geen profielen: zet DCP-bestanden in {folder}."
-
-#~ msgid "No profile directory on this machine."
-#~ msgstr "Geen profielmap op deze computer."
-
-#~ msgid "{n} more there, for other cameras."
-#~ msgid_plural "{n} more there, for other cameras."
-#~ msgstr[0] "Daar nog {n}, voor andere camera's."
-#~ msgstr[1] "Daar nog {n}, voor andere camera's."
-
-#~ msgid "No look directory on this machine."
-#~ msgstr "Geen lookmap op deze computer."
-
-#~ msgid "without the People model a People shape masks nothing"
-#~ msgstr "zonder het Personen-model maskeert een Personen-vorm niets"
-
-#~ msgid "without the GPU model the original Subject model is offered"
-#~ msgstr ""
-#~ "zonder het GPU-model wordt het oorspronkelijke Onderwerp-model aangeboden"
 
 #~ msgid "without the model a fill is left as it was"
 #~ msgstr "zonder het model blijft een vulling zoals hij was"
@@ -12623,18 +12228,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr[0] "{n} foto gaat erin"
 #~ msgstr[1] "{n} foto's gaan erin"
 
-#~ msgid "Save the filter as a smart collection"
-#~ msgstr "Het filter opslaan als slimme verzameling"
-
-#~ msgid "{}, under {}"
-#~ msgstr "{}, onder {}"
-
-#~ msgid "Rename the collection"
-#~ msgstr "De verzameling hernoemen"
-
-#~ msgid "A slash puts it in sets: Clients/2026/Cover"
-#~ msgstr "Een schuine streep zet hem in sets: Klanten/2026/Omslag"
-
 #~ msgid "Its file is deleted. The frames in it are not touched."
 #~ msgstr ""
 #~ "Het bestand ervan wordt verwijderd. De foto's erin blijven onaangeroerd."
@@ -12654,11 +12247,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "nothing to save: the filter shows every frame"
 #~ msgstr "niets op te slaan: het filter toont elke foto"
-
-#~ msgid "a smart collection is saved from a root's view, not a collection's"
-#~ msgstr ""
-#~ "een slimme verzameling sla je op vanuit de weergave van een bronmap, niet "
-#~ "van een verzameling"
 
 #~ msgid "no frames are flagged reject"
 #~ msgstr "er zijn geen foto's afgewezen"
@@ -12687,11 +12275,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "They go to the trash."
 #~ msgstr "Ze gaan naar de prullenbak."
-
-#~ msgid "The trash failed here earlier; a permanent delete can't be undone."
-#~ msgstr ""
-#~ "De prullenbak is hier eerder mislukt; definitief verwijderen kan niet "
-#~ "ongedaan worden gemaakt."
 
 #~ msgid "No trash here: this is permanent."
 #~ msgstr "Geen prullenbak hier: dit is definitief."
@@ -12749,24 +12332,8 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ "het verwijderen is mislukt, en er is verder niets verwijderd ({n} foto's "
 #~ "gingen eerder weg; de log zegt waarom)"
 
-#~ msgid "the engine's denoise until the model is fetched"
-#~ msgstr "de ruisverwijdering van de engine tot het model is opgehaald"
-
-#, fuzzy
-#~ msgid "learned denoise failed"
-#~ msgstr "geen aangeleerde ruisverwijdering op deze videokaart"
-
-#~ msgid "{names} left as it was until the fill model is fetched"
-#~ msgid_plural "{names} left as they were until the fill model is fetched"
-#~ msgstr[0] "{names} blijft zoals hij was tot het vulmodel is opgehaald"
-#~ msgstr[1] "{names} blijven zoals ze waren tot het vulmodel is opgehaald"
-
 #~ msgid "{name} left as it was: the remove needs a GPU"
 #~ msgstr "{name} blijft zoals hij was: het verwijderen heeft een GPU nodig"
-
-#, fuzzy
-#~ msgid "{name} left as it was: the fill model failed"
-#~ msgstr "{name} blijft zoals hij was: het vulmodel is mislukt ({why})"
 
 #~ msgid "one thing the edit names that this machine has not got (see the log)"
 #~ msgid_plural ""
@@ -12789,12 +12356,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "the export folder is as it was"
 #~ msgstr "de exportmap is ongewijzigd"
 
-#~ msgid "stopping the export after the frame in hand..."
-#~ msgstr "de export stopt na de foto die bezig is..."
-
-#~ msgid "{none} is the picker's; choose another name"
-#~ msgstr "{none} is van de kiezer; kies een andere naam"
-
 #~ msgid "; {n} frame not there, left queued"
 #~ msgid_plural "; {n} frames not there, left queued"
 #~ msgstr[0] "; {n} foto is er niet, in de wachtrij gelaten"
@@ -12804,9 +12365,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid_plural "{n} frames queued; {sets} in the queue"
 #~ msgstr[0] "{n} foto in de wachtrij; {sets} in de wachtrij"
 #~ msgstr[1] "{n} foto's in de wachtrij; {sets} in de wachtrij"
-
-#~ msgid "an export is running; the queue waits for it"
-#~ msgstr "er loopt een export; de wachtrij wacht erop"
 
 #~ msgid "the watermark's PNG {file} is not there"
 #~ msgstr "de PNG van het watermerk, {file}, is er niet"
@@ -12841,20 +12399,8 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr[0] "{n} foto importeren..."
 #~ msgstr[1] "{n} foto's importeren..."
 
-#~ msgid "finishing {}... the window closes once it has landed"
-#~ msgstr "{} afronden... het venster sluit zodra het binnen is"
-
-#~ msgid "stopping the import after the frame in hand..."
-#~ msgstr "de import stopt na de foto die bezig is..."
-
-#~ msgid "the Sky model could not be fetched this session"
-#~ msgstr "het Lucht-model kon in deze sessie niet worden opgehaald"
-
 #~ msgid "the landscape is found once the download in hand is done"
 #~ msgstr "het landschap wordt gevonden zodra de lopende download klaar is"
-
-#~ msgid "without the Sky model no landscape can be found"
-#~ msgstr "zonder het Lucht-model kan er geen landschap worden gevonden"
 
 #~ msgid "finding the landscape"
 #~ msgstr "het landschap zoeken"
@@ -12874,45 +12420,11 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "finding the building"
 #~ msgstr "het gebouw zoeken"
 
-#~ msgid ""
-#~ "This run writes no sidecars (--no-sidecars), so nothing can be imported."
-#~ msgstr ""
-#~ "Deze sessie schrijft geen sidecars (--no-sidecars), dus er kan niets "
-#~ "worden geïmporteerd."
-
-#~ msgid ""
-#~ "There is no library to import into: this installation has no data folder."
-#~ msgstr ""
-#~ "Er is geen bibliotheek om in te importeren: deze installatie heeft geen "
-#~ "gegevensmap."
-
-#~ msgid ""
-#~ "Only the case differs from its name now, and Windows and macOS take the "
-#~ "two for one name. Rename it to another name first, then to this one."
-#~ msgstr ""
-#~ "Alleen de hoofdletters verschillen van de huidige naam, en Windows en "
-#~ "macOS zien die twee als één naam. Hernoem hem eerst naar een andere naam, "
-#~ "dan naar deze."
-
 #~ msgid "finding the subject"
 #~ msgstr "het onderwerp zoeken"
 
 #~ msgid "finding the background"
 #~ msgstr "de achtergrond zoeken"
-
-#~ msgid ""
-#~ "click a color in the picture to center the window on it; Esc to keep the "
-#~ "skin"
-#~ msgstr ""
-#~ "klik op een kleur in het beeld om het venster erop te centreren; Esc om "
-#~ "de huid te houden"
-
-#~ msgid ""
-#~ "finding the whole person; loading Subject for its edge takes a few "
-#~ "seconds the first time"
-#~ msgstr ""
-#~ "de hele persoon zoeken; Onderwerp laden voor de rand duurt de eerste keer "
-#~ "een paar seconden"
 
 #~ msgid ""
 #~ "the GPU Subject model could not be fetched ({message}); the original is "
@@ -12926,35 +12438,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "paint; scroll for size; Esc to finish"
 #~ msgstr "schilder; scroll voor de grootte; Esc om te stoppen"
-
-#~ msgid "click to add, right-click to exclude, or drag a box; Esc to finish"
-#~ msgstr ""
-#~ "klik om toe te voegen, rechtsklik om uit te sluiten, of sleep een kader; "
-#~ "Esc om te stoppen"
-
-#~ msgid "click to add sky, right-click to remove; Esc to finish"
-#~ msgstr ""
-#~ "klik om lucht toe te voegen, rechtsklik om te verwijderen; Esc om te "
-#~ "stoppen"
-
-#~ msgid ""
-#~ "drag to place; drag an end line to turn and stretch, Alt to move just "
-#~ "that end"
-#~ msgstr ""
-#~ "sleep om te plaatsen; sleep een eindlijn om te draaien en uit te rekken, "
-#~ "Alt om alleen dat eind te verplaatsen"
-
-#~ msgid "drag to place"
-#~ msgstr "sleep om te plaatsen"
-
-#~ msgid "no sky found in this picture"
-#~ msgstr "geen lucht gevonden in dit beeld"
-
-#~ msgid ""
-#~ "right-click to remove sky (adding needs the Object model); Esc to finish"
-#~ msgstr ""
-#~ "rechtsklik om lucht te verwijderen (toevoegen heeft het Object-model "
-#~ "nodig); Esc om te stoppen"
 
 #~ msgid "choose two frames or more to merge"
 #~ msgstr "kies twee of meer foto's om samen te voegen"
@@ -12986,46 +12469,8 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "in the store"
 #~ msgstr "in de opslag"
 
-#~ msgid "Each under its own license, kept beside it in the store."
-#~ msgstr "Elk met een eigen licentie, ernaast bewaard in de opslag."
-
-#~ msgid "No cache directory, so nothing can be downloaded."
-#~ msgstr "Geen cachemap, dus er kan niets worden gedownload."
-
-#~ msgid "Download every model now?"
-#~ msgstr "Nu elk model downloaden?"
-
-#~ msgid ""
-#~ "{n} model, {size} from {host}. Or each comes as needed, the first time "
-#~ "it's used."
-#~ msgid_plural ""
-#~ "{n} models, {size} from {host}. Or each comes as needed, the first time "
-#~ "it's used."
-#~ msgstr[0] ""
-#~ "{n} model, {size} van {host}. Of elk komt wanneer nodig, de eerste keer "
-#~ "dat het wordt gebruikt."
-#~ msgstr[1] ""
-#~ "{n} modellen, {size} van {host}. Of elk komt wanneer nodig, de eerste "
-#~ "keer dat het wordt gebruikt."
-
 #~ msgid " {} comes first."
 #~ msgstr " {} komt eerst."
-
-#~ msgid ""
-#~ "\n"
-#~ "\n"
-#~ "{n} skipped here: {why}."
-#~ msgstr ""
-#~ "\n"
-#~ "\n"
-#~ "{n} hier overgeslagen: {why}."
-
-#~ msgid ""
-#~ "Licenses: {}; each full text sits beside its model in the store. Asked "
-#~ "once; Download all is also in Settings, Models."
-#~ msgstr ""
-#~ "Licenties: {}; elke volledige tekst staat naast het model in de opslag. "
-#~ "Eén keer gevraagd; Alles downloaden staat ook in Instellingen, Modellen."
 
 #~ msgid "each model comes the first time it's used"
 #~ msgstr "elk model komt de eerste keer dat het wordt gebruikt"
@@ -13039,20 +12484,8 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "finding the people"
 #~ msgstr "de personen zoeken"
 
-#~ msgid "click the person, or All people"
-#~ msgstr "klik op de persoon, of op Alle personen"
-
 #~ msgid "finding the {part}"
 #~ msgstr "zoeken naar {part}"
-
-#~ msgid "no one there: click a person, or All people"
-#~ msgstr "daar is niemand: klik op een persoon, of op Alle personen"
-
-#~ msgid "No cache folder: thumbnails are rebuilt each time."
-#~ msgstr "Geen cachemap: miniaturen worden elke keer opnieuw gemaakt."
-
-#~ msgid "Off: thumbnails are rebuilt each time."
-#~ msgstr "Uit: miniaturen worden elke keer opnieuw gemaakt."
 
 #~ msgid "Off. {n} picture from before, {mb} MB."
 #~ msgid_plural "Off. {n} pictures from before, {mb} MB."
@@ -13076,17 +12509,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid_plural "imported the RawTherapee profiles: {n} frames written"
 #~ msgstr[0] "de RawTherapee-profielen geïmporteerd: {n} foto geschreven"
 #~ msgstr[1] "de RawTherapee-profielen geïmporteerd: {n} foto's geschreven"
-
-#~ msgid ""
-#~ "click or drag to repair; scroll for size; drag pins to move; Esc to finish"
-#~ msgstr ""
-#~ "klik of sleep om te herstellen; scroll voor de grootte; sleep spelden om "
-#~ "te verplaatsen; Esc om te stoppen"
-
-#~ msgid "the order is kept; it applies the next time the list is read"
-#~ msgstr ""
-#~ "de volgorde blijft bewaard; ze geldt de volgende keer dat de lijst wordt "
-#~ "gelezen"
 
 #~ msgid "a stack is made of frames in one folder"
 #~ msgstr "een stapel bestaat uit foto's in één map"
@@ -13135,15 +12557,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ "geen raw, of de raw zegt het niet): Temperatuur en Tint worden ingesteld."
 
 #~ msgid ""
-#~ "Set gives every frame this frame's value. Shift moves each frame from its "
-#~ "own by this frame's difference from its as-shot light (Temperature, Tint) "
-#~ "or from 0 EV (Exposure)."
-#~ msgstr ""
-#~ "Instellen geeft elke foto de waarde van deze foto. Verschuiven verschuift "
-#~ "elke foto vanaf de eigen waarde met het verschil van deze foto met het "
-#~ "licht bij de opname (Temperatuur, Tint) of met 0 EV (Belichting)."
-
-#~ msgid ""
 #~ "Each frame moves from its own value: {}. That is this frame's difference "
 #~ "from its as-shot light and from 0 EV."
 #~ msgstr ""
@@ -13152,9 +12565,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "put the tool down first (Esc), then sync"
 #~ msgstr "leg eerst het gereedschap neer (Esc), synchroniseer dan"
-
-#~ msgid "choose the frames to sync onto: Ctrl+click or Shift+click"
-#~ msgstr "kies de foto's om naar te synchroniseren: Ctrl+klik of Shift+klik"
 
 #~ msgid "the frame to sync from is gone; nothing synced"
 #~ msgstr "de foto om van te synchroniseren is weg; niets gesynchroniseerd"
@@ -13183,9 +12593,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Onto {onto}; {}, which they came from, is left as it is."
 #~ msgstr "Naar {onto}; {}, waar ze vandaan komen, blijft zoals hij is."
 
-#~ msgid "Onto {onto}."
-#~ msgstr "Naar {onto}."
-
 #~ msgid "nothing copied yet: right-click a frame for Copy settings, or Ctrl+C"
 #~ msgstr ""
 #~ "nog niets gekopieerd: rechtsklik op een foto voor Instellingen kopiëren, "
@@ -13193,10 +12600,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "put the tool down first (Esc), then paste"
 #~ msgstr "leg eerst het gereedschap neer (Esc), plak dan"
-
-#~ msgid "{} is the frame these came from; choose the frames to paste onto"
-#~ msgstr ""
-#~ "{} is de foto waar deze vandaan komen; kies de foto's om op te plakken"
 
 #~ msgid "the {n} frame had these already"
 #~ msgid_plural "the {n} frames had these already"
@@ -13229,26 +12632,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr[0] "; de andere {n} foto schuift mee"
 #~ msgstr[1] "; de andere {n} foto's schuiven mee"
 
-#~ msgid "{}: taken {camera} by its camera's clock{others}"
-#~ msgstr "{}: genomen {camera} volgens de klok van de camera{others}"
-
-#~ msgid ""
-#~ "{}: taken {camera} by its camera's clock, {} now (shifted {}){others}"
-#~ msgstr ""
-#~ "{}: genomen {camera} volgens de klok van de camera, nu {} (verschoven {})"
-#~ "{others}"
-
-#~ msgid "Type the difference as +1:00:00 or -0:05:00, or as 1h, 5m, -30s"
-#~ msgstr "Typ het verschil als +1:00:00 of -0:05:00, of als 1h, 5m, -30s"
-
-#~ msgid "{} has no capture time to set from: shift it by a difference instead"
-#~ msgstr ""
-#~ "{} heeft geen opnametijd om vanaf in te stellen: verschuif hem dan met "
-#~ "een verschil"
-
-#~ msgid "Type the date and time as 2026-09-20 14:05:00"
-#~ msgstr "Typ de datum en tijd als 2026-09-20 14:05:00"
-
 #~ msgid "That is further than any clock is set wrong"
 #~ msgstr "Dat is verder dan welke klok dan ook verkeerd staat"
 
@@ -13257,13 +12640,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "no frame to make a version of"
 #~ msgstr "geen foto om een versie van te maken"
-
-#~ msgid ""
-#~ "A version of {file}, with an edit of its own; the rating, flag, label and "
-#~ "keywords are the file's"
-#~ msgstr ""
-#~ "Een versie van {file}, met een eigen bewerking; de waardering, vlag, het "
-#~ "label en de trefwoorden zijn die van het bestand"
 
 #~ msgid "The version's name"
 #~ msgstr "De naam van de versie"
@@ -13275,81 +12651,24 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "the original is swapped from one of its versions"
 #~ msgstr "het origineel wordt verwisseld vanuit een van de versies"
 
-#~ msgid "The file and its other versions stay."
-#~ msgstr "Het bestand en de andere versies blijven."
-
-#~ msgid "The files and their other versions stay."
-#~ msgstr "De bestanden en hun andere versies blijven."
-
-#~ msgid "Its edit, history and snapshots go with it."
-#~ msgstr "De bewerking, historie en momentopnamen ervan gaan mee."
-
 #~ msgid "no frame to compare"
 #~ msgstr "geen foto om te vergelijken"
 
 #~ msgid "{what}: no camera profile for this frame"
 #~ msgstr "{what}: geen cameraprofiel voor deze foto"
 
-#~ msgid "click something neutral; Esc to finish"
-#~ msgstr "klik op iets neutraals; Esc om te stoppen"
-
-#~ msgid ""
-#~ "click a tone to add a point, drag up or down to move it; Esc to finish"
-#~ msgstr ""
-#~ "klik op een toon om een punt toe te voegen, sleep omhoog of omlaag om het "
-#~ "te verplaatsen; Esc om te stoppen"
-
-#~ msgid "click a color to center the mask's hue on it; Esc to finish"
-#~ msgstr ""
-#~ "klik op een kleur om de kleurtoon van het masker erop te centreren; Esc "
-#~ "om te stoppen"
-
-#~ msgid ""
-#~ "defringe is off while picking; zoom to 1:1 and click a fringe; Esc to "
-#~ "finish"
-#~ msgstr ""
-#~ "randen verwijderen staat uit tijdens het kiezen; zoom naar 1:1 en klik op "
-#~ "een rand; Esc om te stoppen"
-
-#~ msgid ""
-#~ "click a color for its band, drag up or down for saturation, sideways for "
-#~ "hue; Esc to finish"
-#~ msgstr ""
-#~ "klik op een kleur voor de band ervan, sleep omhoog of omlaag voor "
-#~ "verzadiging, opzij voor kleurtoon; Esc om te stoppen"
-
 #~ msgid "no fringe there: that color does not depart from its neighbors'"
 #~ msgstr "daar is geen rand: die kleur wijkt niet af van die van de buren"
-
-#~ msgid ""
-#~ "that color is nearly grey (chroma {chroma}, under the floor's {floor}): "
-#~ "lower Chroma to take it in"
-#~ msgstr ""
-#~ "die kleur is bijna grijs (chroma {chroma}, onder de ondergrens {floor}): "
-#~ "verlaag Chroma om hem mee te nemen"
-
-#~ msgid ""
-#~ "the form is open in the browser, and the log's folder: drag greycard-ui."
-#~ "log into the form"
-#~ msgstr ""
-#~ "het formulier is geopend in de browser, en de map van de log: sleep "
-#~ "greycard-ui.log naar het formulier"
 
 #~ msgid "the form is open in the browser; there is no log to attach"
 #~ msgstr ""
 #~ "het formulier is geopend in de browser; er is geen log om bij te voegen"
-
-#~ msgid "no browser would open: the form is at {}/issues/new"
-#~ msgstr "er wilde geen browser openen: het formulier staat op {}/issues/new"
 
 #~ msgid "the library has no folders: nothing to show"
 #~ msgstr "de bibliotheek heeft geen mappen: niets te tonen"
 
 #~ msgid "every folder in the library is offline: nothing to show"
 #~ msgstr "elke map in de bibliotheek is offline: niets te tonen"
-
-#~ msgid "nothing under the library's folders"
-#~ msgstr "niets onder de mappen van de bibliotheek"
 
 #~ msgid "Nothing indexed under the roots yet; the pass is running"
 #~ msgstr "Nog niets geïndexeerd onder de bronmappen; het indexeren loopt"
@@ -13387,363 +12706,3 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "nothing under {name}"
 #~ msgstr "niets onder {name}"
-
-#~ msgid ""
-#~ "nothing directly in {name}: turn on With subfolders to see the frames "
-#~ "under it"
-#~ msgstr ""
-#~ "niets direct in {name}: zet Met submappen aan om de foto's eronder te zien"
-
-#~ msgid "the release page is open in the browser: {url}"
-#~ msgstr "de releasepagina is geopend in de browser: {url}"
-
-#, fuzzy
-#~ msgid ""
-#~ "Retouch is never copied. Camera profiles only apply to the same camera "
-#~ "model. Individual settings leave the rest of their section unchanged."
-#~ msgstr ""
-#~ "Uitsnede en retouche worden nooit gekopieerd; cameraprofielen alleen naar "
-#~ "dezelfde camera. Een onderdeel dat alleen wordt gekopieerd, laat de rest "
-#~ "van de sectie zoals elke foto die heeft."
-
-#, fuzzy
-#~ msgid "it was not sent"
-#~ msgid_plural "they were not sent"
-#~ msgstr[0] " — niet gekozen"
-#~ msgstr[1] " — niet gekozen"
-
-#, fuzzy
-#~ msgid "The edit's picture could not be made"
-#~ msgstr "het begin kon niet worden gelezen"
-
-#~ msgid "INTERFACE"
-#~ msgstr "INTERFACE"
-
-#~ msgid "Treat a JPEG beside its raw as a separate frame"
-#~ msgstr "Een JPEG naast de raw als aparte foto behandelen"
-
-#~ msgid "EXPORT"
-#~ msgstr "EXPORTEREN"
-
-#~ msgid "MODELS"
-#~ msgstr "MODELLEN"
-
-#~ msgid "KEYS"
-#~ msgstr "SNELTOETSEN"
-
-# ‘Miniatuur’ is correct but pretty sure that ‘thumbnail’ is also a known expression in Dutch and maybe used more?
-#~ msgid "{n} thumbnail kept, {mb} MB of {cap} MB."
-#~ msgid_plural "{n} thumbnails kept, {mb} MB of {cap} MB."
-#~ msgstr[0] "{n} miniatuur bewaard, {mb} MB van {cap} MB."
-#~ msgstr[1] "{n} miniaturen bewaard, {mb} MB van {cap} MB."
-
-#~ msgid "{thumbs} {n} preview from before, {mb} MB."
-#~ msgid_plural "{thumbs} {n} previews from before, {mb} MB."
-#~ msgstr[0] "{thumbs} {n} voorvertoning van eerder, {mb} MB."
-#~ msgstr[1] "{thumbs} {n} voorvertoningen van eerder, {mb} MB."
-
-#~ msgid "{thumbs} {n} local preview, {mb} MB of {cap} MB."
-#~ msgid_plural "{thumbs} {n} local previews, {mb} MB of {cap} MB."
-#~ msgstr[0] "{thumbs} {n} lokale voorvertoning, {mb} MB van {cap} MB."
-#~ msgstr[1] "{thumbs} {n} lokale voorvertoningen, {mb} MB van {cap} MB."
-
-#~ msgid "the engine's denoise: the learned one failed ({message})"
-#~ msgstr ""
-#~ "de ruisverwijdering van de engine: de aangeleerde is mislukt ({message})"
-
-#~ msgid "no learned denoise in an X-Trans merge"
-#~ msgstr "geen aangeleerde ruisverwijdering bij het samenvoegen van X-Trans"
-
-#~ msgid "learned: not on X-Trans yet"
-#~ msgstr "aangeleerd: nog niet op X-Trans"
-
-#, fuzzy
-#~ msgid "The map's tiles could not be loaded"
-#~ msgstr "het begin kon niet worden gelezen"
-
-#, fuzzy
-#~ msgid "The key could not be forgotten: {why}"
-#~ msgstr "; de wachtrij kon niet worden geschreven: {e}"
-
-#~ msgid "Sync {n} photo to this one..."
-#~ msgid_plural "Sync {n} photos to this one..."
-#~ msgstr[0] "{n} foto synchroniseren met deze..."
-#~ msgstr[1] "{n} foto's synchroniseren met deze..."
-
-#, fuzzy
-#~ msgid ""
-#~ "Retouch never copies; camera profiles only to the same camera. A part "
-#~ "copied alone leaves the rest of its section as each frame has it."
-#~ msgstr ""
-#~ "Uitsnede en retouche worden nooit gekopieerd; cameraprofielen alleen naar "
-#~ "dezelfde camera. Een onderdeel dat alleen wordt gekopieerd, laat de rest "
-#~ "van de sectie zoals elke foto die heeft."
-
-#, fuzzy
-#~ msgid "Treat companion JPEGs as separate photos"
-#~ msgstr "Een JPEG naast de raw als aparte foto behandelen"
-
-#, fuzzy
-#~ msgid "{n} cached thumbnail ({mb} MB of {cap} MB)."
-#~ msgid_plural "{n} cached thumbnails ({mb} MB of {cap} MB)."
-#~ msgstr[0] "{n} miniatuur bewaard, {mb} MB van {cap} MB."
-#~ msgstr[1] "{n} miniaturen bewaard, {mb} MB van {cap} MB."
-
-#, fuzzy
-#~ msgid "{thumbs} {n} cached preview remaining ({mb} MB)."
-#~ msgid_plural "{thumbs} {n} cached previews remaining ({mb} MB)."
-#~ msgstr[0] "{thumbs} {n} voorvertoning van eerder, {mb} MB."
-#~ msgstr[1] "{thumbs} {n} voorvertoningen van eerder, {mb} MB."
-
-#, fuzzy
-#~ msgid "{thumbs} {n} local preview ({mb} MB of {cap} MB)."
-#~ msgid_plural "{thumbs} {n} local previews ({mb} MB of {cap} MB)."
-#~ msgstr[0] "{thumbs} {n} lokale voorvertoning, {mb} MB van {cap} MB."
-#~ msgstr[1] "{thumbs} {n} lokale voorvertoningen, {mb} MB van {cap} MB."
-
-#, fuzzy
-#~ msgid "Add to collection or take out"
-#~ msgstr "Aan verzameling toevoegen"
-
-#, fuzzy
-#~ msgid "Pop out over the picture"
-#~ msgstr "Buiten het beeld toegevoegd."
-
-#, fuzzy
-#~ msgid "Photos with Output sharpen use it instead"
-#~ msgstr "Foto's met Uitvoerverscherping gebruiken in plaats hiervan die"
-
-#~ msgid "Write over the {n} photo with edits here already"
-#~ msgid_plural "Write over the {n} photos with edits here already"
-#~ msgstr[0] "De {n} foto die hier al bewerkt is overschrijven"
-#~ msgstr[1] "De {n} foto's die hier al bewerkt zijn overschrijven"
-
-#~ msgid ""
-#~ "What is typed goes on all {n} photo chosen; a dimmed word is on some of "
-#~ "them."
-#~ msgid_plural ""
-#~ "What is typed goes on all {n} photos chosen; a dimmed word is on some of "
-#~ "them."
-#~ msgstr[0] ""
-#~ "Wat je typt, komt op de {n} gekozen foto; een gedimd woord staat op een "
-#~ "deel ervan."
-#~ msgstr[1] ""
-#~ "Wat je typt, komt op alle {n} gekozen foto's; een gedimd woord staat op "
-#~ "een deel ervan."
-
-#, fuzzy
-#~ msgid ""
-#~ "Overwrite writes over them, Skip leaves them and exports the rest, and "
-#~ "Use unique names writes each beside the one there, under the next free "
-#~ "name."
-#~ msgstr ""
-#~ "Beide houden schrijft elk naast het bestaande, onder de volgende vrije "
-#~ "naam."
-
-#~ msgid "Write over the {n} photo developed or rated here already"
-#~ msgid_plural "Write over the {n} photos developed or rated here already"
-#~ msgstr[0] ""
-#~ "De {n} foto die hier al ontwikkeld of gewaardeerd is overschrijven"
-#~ msgstr[1] ""
-#~ "De {n} foto's die hier al ontwikkeld of gewaardeerd zijn overschrijven"
-
-#~ msgid "An uncropped photo's crop opens at the aspect last picked."
-#~ msgstr ""
-#~ "De uitsnede van een onbewerkte foto opent in de laatst gekozen verhouding."
-
-#~ msgid "An uncropped photo's crop opens free, any shape."
-#~ msgstr "De uitsnede van een onbewerkte foto opent vrij, in elke vorm."
-
-#~ msgid "An uncropped photo's crop opens at the photo's own shape."
-#~ msgstr ""
-#~ "De uitsnede van een onbewerkte foto opent in de eigen vorm van de foto."
-
-#, fuzzy
-#~ msgid "Nothing queued."
-#~ msgstr "niets in de wachtrij"
-
-#~ msgid "no photos pass the filter; Clear shows the folder again"
-#~ msgstr "geen foto's voldoen aan het filter; Wissen toont de map weer"
-
-#~ msgid "Add a photo to the selection, or take it out"
-#~ msgstr "Een foto aan de selectie toevoegen of eruit halen"
-
-#~ msgid "Select every photo from the open one to this one (with Ctrl, added)"
-#~ msgstr ""
-#~ "Alle foto's van de open foto tot deze selecteren (met Ctrl, toegevoegd)"
-
-#~ msgid "Previous or next photo, added to the selection"
-#~ msgstr "Vorige of volgende foto, aan de selectie toegevoegd"
-
-#~ msgid "In the grid, the photo above or below (with Shift, added)"
-#~ msgstr "In het raster de foto erboven of eronder (met Shift, toegevoegd)"
-
-#~ msgid "Select every photo shown"
-#~ msgstr "Alle getoonde foto's selecteren"
-
-#, fuzzy
-#~ msgid "In Library's loupe, compare two or four photos"
-#~ msgstr "In Schiften twee of vier foto's vergelijken"
-
-#~ msgid ""
-#~ "Open the photo chosen in the grid or the lightbox; from Cull, Develop"
-#~ msgstr ""
-#~ "De in het raster of de lichtbak gekozen foto openen; vanuit Schiften naar "
-#~ "Ontwikkelen"
-
-#~ msgid "Turn the photo a quarter left or right; not part of the edit"
-#~ msgstr ""
-#~ "De foto een kwartslag linksom of rechtsom draaien; geen deel van de "
-#~ "bewerking"
-
-#~ msgid "In the grid, open or close a stack; make the photo its top"
-#~ msgstr "In het raster een stapel openen of sluiten; de foto bovenaan zetten"
-
-#~ msgid "New version of the photo"
-#~ msgstr "Nieuwe versie van de foto"
-
-#~ msgid "Copy the open photo's settings"
-#~ msgstr "De instellingen van de open foto kopiëren"
-
-#~ msgid "Show the photo as it was, and back"
-#~ msgstr "De foto tonen zoals hij was, en terug"
-
-#~ msgid ""
-#~ "Close a sheet, put a tool down, leave the crop, let go of a set, or go "
-#~ "back to one photo"
-#~ msgstr ""
-#~ "Een venster sluiten, een gereedschap neerleggen, de uitsnede verlaten, "
-#~ "een selectie loslaten, of terug naar één foto"
-
-#~ msgid "{n} photo go into it"
-#~ msgid_plural "{n} photos go into it"
-#~ msgstr[0] "{n} foto gaat erin"
-#~ msgstr[1] "{n} foto's gaan erin"
-
-#~ msgid "Its file is deleted. The photos in it are not touched."
-#~ msgstr ""
-#~ "Het bestand ervan wordt verwijderd. De foto's erin blijven onaangeroerd."
-
-#~ msgid "Take {n} photo out of the queue?"
-#~ msgid_plural "Take {n} photos out of the queue?"
-#~ msgstr[0] "{n} foto uit de wachtrij halen?"
-#~ msgstr[1] "{n} foto's uit de wachtrij halen?"
-
-#, fuzzy
-#~ msgid "Save the filter"
-#~ msgstr "Uit het bestand"
-
-#, fuzzy
-#~ msgid "The photos it shows are not touched."
-#~ msgstr ""
-#~ "Het bestand ervan wordt verwijderd. De foto's erin blijven onaangeroerd."
-
-#~ msgid "nothing to save: the filter shows every photo"
-#~ msgstr "niets op te slaan: het filter toont elke foto"
-
-#~ msgid "{name} left as it was: the fill model failed ({why})"
-#~ msgstr "{name} blijft zoals hij was: het vulmodel is mislukt ({why})"
-
-#~ msgid "no photos here the editor opens"
-#~ msgstr "hier geen foto's die de editor opent"
-
-#~ msgid "no photos here the editor opens; {folders}"
-#~ msgstr "hier geen foto's die de editor opent; {folders}"
-
-#, fuzzy
-#~ msgid "no model here to find {name} with"
-#~ msgstr " Niets hier om {name} opnieuw op aan te passen."
-
-#, fuzzy
-#~ msgid "which person? click one, or All people"
-#~ msgstr "klik op de persoon, of op Alle personen"
-
-#~ msgid ""
-#~ "Library and Loupe, top left (or G), switch between the grid and one "
-#~ "photo; Cull and Develop (C and D) are the Loupe's two modes; ? lists the "
-#~ "keys"
-#~ msgstr ""
-#~ "Bibliotheek en Loep, linksboven (of G), wisselen tussen het raster en één "
-#~ "foto; Schiften en Ontwikkelen (C en D) zijn de twee modi van de Loep; ? "
-#~ "toont de sneltoetsen"
-
-#~ msgid ""
-#~ "This photo's as-shot light cannot be read (it is no raw, or its raw does "
-#~ "not say): its Temperature and Tint are set."
-#~ msgstr ""
-#~ "Het licht bij de opname van deze foto kan niet worden gelezen (het is "
-#~ "geen raw, of de raw zegt het niet): Temperatuur en Tint worden ingesteld."
-
-#~ msgid ""
-#~ "Each photo moves from its own value: {}. That is this photo's difference "
-#~ "from its as-shot light and from 0 EV."
-#~ msgstr ""
-#~ "Elke foto verschuift vanaf de eigen waarde: {}. Dat is het verschil van "
-#~ "deze foto met het licht bij de opname en met 0 EV."
-
-#~ msgid "nothing copied yet: right-click a photo for Copy settings, or Ctrl+C"
-#~ msgstr ""
-#~ "nog niets gekopieerd: rechtsklik op een foto voor Instellingen kopiëren, "
-#~ "of Ctrl+C"
-
-#~ msgid "; the other {n} photo moves with it"
-#~ msgid_plural "; the other {n} photos move with it"
-#~ msgstr[0] "; de andere {n} foto schuift mee"
-#~ msgstr[1] "; de andere {n} foto's schuiven mee"
-
-#, fuzzy
-#~ msgid "no browser would open: the form is at {url}"
-#~ msgstr "er wilde geen browser openen: de handleiding staat op {url}"
-
-#, fuzzy
-#~ msgid "the photos did not come in"
-#~ msgstr "{} vervallen: de sidecars kwamen niet binnen"
-
-#~ msgid "the library's photos did not come in; the list is as it was"
-#~ msgstr ""
-#~ "de foto's van de bibliotheek kwamen niet binnen; de lijst is ongewijzigd"
-
-#, fuzzy
-#~ msgid "Nothing new."
-#~ msgstr "niets in de wachtrij"
-
-#, fuzzy
-#~ msgid "Color Label"
-#~ msgstr "Kleurmixer"
-
-#, fuzzy
-#~ msgid "Clear finished"
-#~ msgstr "Verschuiving wissen"
-
-#, fuzzy
-#~ msgid "Show in grid"
-#~ msgstr "Filmstrook tonen"
-
-#, fuzzy
-#~ msgid "Filter:"
-#~ msgstr "Filter"
-
-#, fuzzy
-#~ msgid "Filter by: {}"
-#~ msgstr "filter: {why}"
-
-#, fuzzy
-#~ msgid "{} ({})"
-#~ msgstr "{} (met {})"
-
-#, fuzzy
-#~ msgid "the section flipped while its eye is held"
-#~ msgstr "de selectie veranderde terwijl het venster open was; niets geplakt"
-
-#, fuzzy
-#~ msgid "{n} chosen"
-#~ msgstr "{n} set"
-
-#, fuzzy
-#~ msgid "+ Add filter"
-#~ msgstr "+ Deze map"
-
-#~ msgid "The Loupe (one photo), in the mode it was left in: Cull or Develop"
-#~ msgstr ""
-#~ "De Loep (één foto), in de modus waarin je hem verliet: Schiften of "
-#~ "Ontwikkelen"

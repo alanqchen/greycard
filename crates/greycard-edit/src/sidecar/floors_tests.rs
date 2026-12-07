@@ -425,7 +425,8 @@ fn a_credit_raises_the_write_floor_to_ours() {
     s.meta.credit = Default::default();
     s.meta.city = "Lisbon".into();
     let v: serde_json::Value = serde_json::from_str(&s.to_json()).unwrap();
-    assert_eq!(v["floors"]["write"], VERSION);
+    // The location's own level (§827), not ours.
+    assert_eq!(v["floors"]["write"], 11);
 }
 
 /// A state with a profile's amount away from 100%, a field past schema
