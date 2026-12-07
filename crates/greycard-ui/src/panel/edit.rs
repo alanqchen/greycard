@@ -1248,6 +1248,11 @@ pub(crate) const FOLDS: &[Fold] = &[
     ),
     ("info", App::get_collapsed_info, App::set_collapsed_info),
     (
+        "metadata-location",
+        App::get_collapsed_meta_location,
+        App::set_collapsed_meta_location,
+    ),
+    (
         "filter",
         App::get_collapsed_filter,
         App::set_collapsed_filter,

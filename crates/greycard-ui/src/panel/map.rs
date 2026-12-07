@@ -57,7 +57,8 @@ pub(crate) struct Kept {
     /// Each provider agreed to, by id, and the revision of its terms
     /// agreed to ([`Provider::terms_revised`]): a later one asks again.
     pub(crate) agreed: std::collections::BTreeMap<String, String>,
-    /// The view last shown: "street", "satellite" or "hybrid".
+    /// The view last chosen: "street", "satellite", "hybrid" or
+    /// "terrain"; one the provider has not is drawn as Street.
     pub(crate) view: String,
     /// The pins stay put: a press on one does not drag it (Ctrl+K).
     pub(crate) locked: bool,
@@ -110,8 +111,54 @@ fn view_of(name: &str) -> View {
     match name {
         "satellite" => View::Satellite,
         "hybrid" => View::Hybrid,
+        "terrain" => View::Terrain,
         _ => View::Street,
     }
+}
+
+fn view_name(view: View) -> &'static str {
+    match view {
+        View::Street => "street",
+        View::Satellite => "satellite",
+        View::Hybrid => "hybrid",
+        View::Terrain => "terrain",
+    }
+}
+
+/// The view drawn: the one chosen, or Street where the provider has no
+/// such map. The choice is kept, for a provider that has it.
+fn shown_view(l: &Live) -> View {
+    let view = view_of(&l.kept.view);
+    if l.provider.draws(view) {
+        view
+    } else {
+        View::Street
+    }
+}
+
+/// The view switcher: the view drawn, and each the provider has not
+/// greyed with why. Offline, every view draws the same plain map.
+pub(super) fn show_views(app: &App) {
+    let (shown, why) = LIVE.with(|l| {
+        let l = l.borrow();
+        let why: Vec<slint::SharedString> = View::ALL
+            .iter()
+            .map(|&v| {
+                if !l.net.online() || l.provider.draws(v) {
+                    return slint::SharedString::new();
+                }
+                // Map view switcher: a view the provider can't draw
+                tr!(
+                    "{provider} has no map like this",
+                    provider = l.provider.name.as_str()
+                )
+                .into()
+            })
+            .collect();
+        (shown_view(&l), why)
+    });
+    app.set_map_view(view_name(shown).into());
+    app.set_map_views_why_not(slint::ModelRc::new(slint::VecModel::from(why)));
 }
 
 /// The map's part of the window, kept beside it on the UI thread: the
@@ -319,7 +366,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
             };
             LIVE.with(|l| l.borrow_mut().kept.view = v.to_string());
             Settings::change(|s| s.map.view = v.to_string());
-            app.set_map_view(v);
+            show_views(&app);
             restyle(&app);
             if let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) {
                 show_mini(&state.borrow(), &app);
@@ -497,7 +544,7 @@ pub(crate) fn set_theme(app: &App, name: &str) {
 fn restyle(app: &App) {
     let wanted = LIVE.with(|l| {
         let l = l.borrow();
-        let view = view_of(&l.kept.view);
+        let view = shown_view(&l);
         let online = l.net.online() && l.key_ready;
         (l.styled != Some((view, online, l.theme))).then_some((view, online, l.theme))
     });
@@ -972,6 +1019,39 @@ mod theme_tests {
         );
         set_theme(&app, "Lambda");
         assert_eq!(LIVE.with(|l| l.borrow().theme), Theme::Dark);
+    }
+    /// Stadia has no plain imagery and OpenFreeMap no outdoor map: the
+    /// switcher greys each, and a choice of one draws the streets while
+    /// it is kept for a provider that has it.
+    #[test]
+    fn a_view_the_provider_has_not_is_greyed_and_drawn_as_streets() {
+        let app = crate::testing::window(1);
+        let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+        let why = |app: &App| -> Vec<String> {
+            app.get_map_views_why_not()
+                .iter()
+                .map(|s| s.to_string())
+                .collect()
+        };
+        LIVE.with(|l| {
+            let mut l = l.borrow_mut();
+            l.provider = Provider::stadia();
+            l.net.set_online(true);
+            l.kept.view = "terrain".into();
+        });
+        show_views(&app);
+        assert_eq!(app.get_map_view(), "terrain");
+        let greyed = why(&app);
+        assert!(greyed[1].contains("Stadia"), "{greyed:?}");
+        assert!(greyed[0].is_empty() && greyed[2].is_empty() && greyed[3].is_empty());
+        LIVE.with(|l| l.borrow_mut().provider = Provider::free());
+        show_views(&app);
+        assert_eq!(app.get_map_view(), "street");
+        assert!(why(&app)[3].contains("OpenFreeMap"));
+        assert_eq!(LIVE.with(|l| l.borrow().kept.view.clone()), "terrain");
+        LIVE.with(|l| l.borrow().net.set_online(false));
+        show_views(&app);
+        assert!(why(&app).iter().all(String::is_empty), "offline, all alike");
     }
 }
 

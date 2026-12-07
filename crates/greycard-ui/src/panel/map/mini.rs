@@ -71,7 +71,7 @@ pub(crate) fn show(st: &State, app: &App) {
         .collect();
     let (online, net, style, mix, view, theme) = LIVE.with(|l| {
         let l = l.borrow();
-        let view = super::view_of(&l.kept.view);
+        let view = super::shown_view(&l);
         (
             l.net.online() && l.key_ready,
             l.net.clone(),

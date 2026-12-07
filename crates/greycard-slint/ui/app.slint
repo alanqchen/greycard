@@ -960,6 +960,8 @@ export component App inherits Window {
     /// (`panel/map.rs`).
     in property <image> map-picture;
     in property <string> map-view: "street";
+    /// Why each map view can't be chosen (MapSheet's views-why-not).
+    in property <[string]> map-views-why-not;
     in property <string> map-credit;
     in property <bool> map-consent-asked;
     in property <string> map-free-hosts: "OpenFreeMap and EOX";
@@ -1207,6 +1209,8 @@ export component App inherits Window {
     in-out property <int> keyword-pick: -1;
     in-out property <bool> collapsed-metadata: false;
     in-out property <bool> collapsed-info: false;
+    /// METADATA's Location group folded, in every module (FOLDS keeps it).
+    in-out property <bool> collapsed-meta-location: false;
     callback title-edited(string);
     callback keyword-typed(string);
     callback keyword-added(string);
@@ -5618,6 +5622,10 @@ export component App inherits Window {
                                     mini-map: root.mini-map;
                                     mini-map-shown: root.mini-map-shown;
                                     mini-map-resized(w) => { root.mini-map-resized(w); }
+                                    collapsed-meta-location <=> root.collapsed-meta-location;
+                                    places-on: root.map-places-on;
+                                    places-busy: root.map-places-busy;
+                                    places-asked => { root.map-places-asked(); }
                                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                                     meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                                     presets: MetaPresetState.names;
@@ -6568,6 +6576,10 @@ export component App inherits Window {
                                 mini-map: root.mini-map;
                                 mini-map-shown: root.mini-map-shown;
                                 mini-map-resized(w) => { root.mini-map-resized(w); }
+                                collapsed-meta-location <=> root.collapsed-meta-location;
+                                places-on: root.map-places-on;
+                                places-busy: root.map-places-busy;
+                                places-asked => { root.map-places-asked(); }
                                 meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                                 meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                                 presets: MetaPresetState.names;
@@ -6964,6 +6976,7 @@ export component App inherits Window {
         height: root.map-h;
         picture: root.map-picture;
         view: root.map-view;
+        views-why-not: root.map-views-why-not;
         credit: root.map-credit;
         consent-asked: root.map-consent-asked;
         free-hosts: root.map-free-hosts;
@@ -7067,6 +7080,11 @@ export component App inherits Window {
                     mini-map: root.mini-map;
                     mini-map-shown: root.mini-map-shown;
                     mini-map-resized(w) => { root.mini-map-resized(w); }
+                    collapsed-meta-location <=> root.collapsed-meta-location;
+                    places-on: root.map-places-on;
+                    places-busy: root.map-places-busy;
+                    places-asked => { root.map-places-asked(); }
+                    location-elsewhere: root.workspace == "map" && root.map-tool == "location";
                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                     meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                     presets: MetaPresetState.names;

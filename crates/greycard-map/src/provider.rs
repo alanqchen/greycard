@@ -18,10 +18,13 @@ pub enum View {
     Satellite,
     /// Satellite under Street's roads, borders and labels.
     Hybrid,
+    /// The land's shape: contours and hill shading under the paths,
+    /// peaks and huts, as a provider's outdoor map draws it.
+    Terrain,
 }
 
 impl View {
-    pub const ALL: [View; 3] = [View::Street, View::Satellite, View::Hybrid];
+    pub const ALL: [View; 4] = [View::Street, View::Satellite, View::Hybrid, View::Terrain];
 }
 
 /// The window's theme, which picks a street style to match it.
@@ -174,9 +177,9 @@ impl Provider {
                 Host {
                     host: EOX.into(),
                     policy: Policy {
-                        checked: "2026-12-02",
+                        checked: "2026-12-07",
                         revised: "2026-12-02",
-                        terms: "https://s2maps.eu/",
+                        terms: "https://cloudless.eox.at/documentation/license",
                         cache: CachePolicy::Ambient,
                         offline_download: false,
                         monthly_limit: None,
@@ -210,7 +213,7 @@ impl Provider {
                     monthly_limit: None,
                 },
                 credit: "© MapTiler © OpenStreetMap contributors",
-                views: &[View::Street, View::Satellite, View::Hybrid],
+                views: &[View::Street, View::Satellite, View::Hybrid, View::Terrain],
             }],
             auth: Auth::Key { param: "key" },
             signup: Some("https://cloud.maptiler.com/account/keys/"),
@@ -237,7 +240,7 @@ impl Provider {
                     monthly_limit: None,
                 },
                 credit: "© Stadia Maps © OpenMapTiles © OpenStreetMap contributors",
-                views: &[View::Street, View::Hybrid],
+                views: &[View::Street, View::Hybrid, View::Terrain],
             }],
             auth: Auth::Key { param: "api_key" },
             signup: Some("https://client.stadiamaps.com/signup/"),
@@ -367,9 +370,12 @@ impl Provider {
     /// Whether it draws `view`.
     pub fn draws(&self, view: View) -> bool {
         match &self.kind {
-            Kind::Free | Kind::MapTiler => true,
+            Kind::MapTiler => true,
+            Kind::Free => view != View::Terrain,
             Kind::Stadia => view != View::Satellite,
-            Kind::Custom { .. } | Kind::Local { .. } => view != View::Hybrid,
+            Kind::Custom { .. } | Kind::Local { .. } => {
+                !matches!(view, View::Hybrid | View::Terrain)
+            }
         }
     }
 
@@ -399,7 +405,8 @@ impl Provider {
         }
         let palette = theme.palette();
         Some(match (&self.kind, view) {
-            (Kind::Free, View::Street) => Style::Url(free_street(theme)),
+            // OpenFreeMap has no outdoor map: refused by `draws` above.
+            (Kind::Free, View::Street | View::Terrain) => Style::Url(free_street(theme)),
             (Kind::Free, View::Satellite) => Style::Json(raster_style(
                 &palette,
                 "EOX Sentinel-2 cloudless 2016",
@@ -420,6 +427,7 @@ impl Provider {
                     (View::Street, Theme::Light) => "streets-v2",
                     (View::Satellite, _) => "satellite",
                     (View::Hybrid, _) => "hybrid",
+                    (View::Terrain, _) => "outdoor-v4",
                 };
                 Style::Url(format!("https://{MAPTILER}/maps/{name}/style.json"))
             }
@@ -427,6 +435,7 @@ impl Provider {
                 let name = match (view, theme) {
                     (View::Street, Theme::Dark) => "alidade_smooth_dark",
                     (View::Street, Theme::Light) => "alidade_smooth",
+                    (View::Terrain, _) => "outdoors",
                     (_, _) => "alidade_satellite",
                 };
                 Style::Url(format!("https://{STADIA}/styles/{name}.json"))
@@ -599,7 +608,12 @@ mod tests {
     #[test]
     fn the_free_provider_draws_every_view_from_two_hosts() {
         let free = Provider::free();
-        assert!(View::ALL.iter().all(|&v| free.draws(v)));
+        assert!(
+            [View::Street, View::Satellite, View::Hybrid]
+                .iter()
+                .all(|&v| free.draws(v))
+        );
+        assert!(!free.draws(View::Terrain), "OpenFreeMap has no outdoor map");
         assert_eq!(free.hosts_for(View::Street), [OPENFREEMAP]);
         assert_eq!(free.hosts_for(View::Satellite), [EOX]);
         assert_eq!(free.hosts_for(View::Hybrid), [OPENFREEMAP, EOX]);
@@ -723,5 +737,25 @@ mod tests {
         let ours = with_ours(&host, &Palette::DARK, true);
         assert_eq!(ids(&ours), ["background", "water", CLUSTERS, COUNTS, PINS]);
         assert!(ours["sources"]["gc-land"].is_null());
+    }
+
+    #[test]
+    fn terrain_is_maptilers_outdoor_and_stadias_outdoors_map() {
+        let style = |p: Provider| match p.style(View::Terrain, Theme::Dark) {
+            Some(Style::Url(u)) => u,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(
+            style(Provider::maptiler()),
+            format!("https://{MAPTILER}/maps/outdoor-v4/style.json")
+        );
+        assert_eq!(
+            style(Provider::stadia()),
+            format!("https://{STADIA}/styles/outdoors.json")
+        );
+        assert_eq!(Provider::maptiler().hosts_for(View::Terrain), [MAPTILER]);
+        assert_eq!(Provider::stadia().hosts_for(View::Terrain), [STADIA]);
+        let xyz = Provider::custom("https://tile.example.org/{z}/{x}/{y}.png").unwrap();
+        assert!(!xyz.draws(View::Terrain));
     }
 }

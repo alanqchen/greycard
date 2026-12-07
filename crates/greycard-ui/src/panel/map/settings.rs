@@ -206,6 +206,7 @@ fn checked_words(checked: &Checked, name: &str) -> String {
 pub(crate) fn apply(app: &App) {
     apply_net(app);
     super::places::show_ready(app);
+    super::show_views(app);
 }
 
 /// [`apply`]'s network, keys and style.
