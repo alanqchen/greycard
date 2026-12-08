@@ -296,16 +296,17 @@ impl MapView {
         std::thread::spawn(move || done(load(&map, &style, &palette, mix, true)));
     }
 
-    /// Draws the pin image `which` from `photo`, or as an empty frame
-    /// until there's one, in `palette`'s colours, and gives it to the
+    /// Draws the pin image `which` from `photo` (and a cluster's back
+    /// card from `under`), or as an empty frame until there's one, in `palette`'s colours, and gives it to the
     /// style in place of any it had.
     pub fn set_pin_image(
         &self,
         which: PinImage,
         photo: Option<Photo>,
+        under: Option<Photo>,
         palette: &Palette,
     ) -> Result<()> {
-        let drawn = draw(which, photo, palette, self.pixel_ratio);
+        let drawn = draw(which, photo, under, palette, self.pixel_ratio);
         let pixels = PremultipliedImage::from_vec(Size::new(drawn.width, drawn.height), drawn.rgba);
         let image = StyleImage::new(
             which.id(),

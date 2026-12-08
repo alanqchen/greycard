@@ -4,8 +4,8 @@
 //!
 //! mln-rs draws each as a style image, by the id [`PinImage::id`]
 //! names: the style's pin layer asks for `p-<key>`, or `p-<key>-sel`
-//! for a chosen frame, and its cluster layer for `c-<key>` of the photo
-//! on top. A layer that asks for one the style lacks says so
+//! for a chosen frame, and its cluster layer for `c-<key>-<under>`, of
+//! the photo on top and the one on the card behind it. A layer that asks for one the style lacks says so
 //! (`StyleImageMissing`); the window then draws it here, from the
 //! thumbnail it has, or as an empty frame until it has one. mln-rs
 //! lets go of those no tile uses once they take room.
@@ -17,22 +17,19 @@ use crate::style::Palette;
 pub enum PinImage {
     /// A lone frame's pin: the photo `key`.
     Pin { key: i64, chosen: bool },
-    /// A cluster's stack, the photo `key` on top.
-    Cluster { key: i64, chosen: bool },
+    /// A cluster's stack, the photo `key` on top and `under` on the
+    /// card behind it.
+    Cluster { key: i64, under: i64, chosen: bool },
 }
 
 impl PinImage {
     /// The id the style names it by.
     pub fn id(&self) -> String {
-        let (kind, key, chosen) = match *self {
-            PinImage::Pin { key, chosen } => ('p', key, chosen),
-            PinImage::Cluster { key, chosen } => ('c', key, chosen),
+        let (base, chosen) = match *self {
+            PinImage::Pin { key, chosen } => (format!("p-{key}"), chosen),
+            PinImage::Cluster { key, under, chosen } => (format!("c-{key}-{under}"), chosen),
         };
-        if chosen {
-            format!("{kind}-{key}-sel")
-        } else {
-            format!("{kind}-{key}")
-        }
+        if chosen { base + "-sel" } else { base }
     }
 
     /// The image an id names, if it is one of ours.
@@ -42,19 +39,41 @@ impl PinImage {
             Some(key) => (key, true),
             None => (rest, false),
         };
-        let key = key.parse().ok()?;
         match kind {
-            "p" => Some(PinImage::Pin { key, chosen }),
-            "c" => Some(PinImage::Cluster { key, chosen }),
+            "p" => Some(PinImage::Pin {
+                key: key.parse().ok()?,
+                chosen,
+            }),
+            "c" => {
+                let (key, under) = key.split_once('-')?;
+                Some(PinImage::Cluster {
+                    key: key.parse().ok()?,
+                    under: under.parse().ok()?,
+                    chosen,
+                })
+            }
             _ => None,
         }
     }
 
-    /// The photo it shows.
+    /// The photo on top.
     pub fn key(&self) -> i64 {
         match *self {
             PinImage::Pin { key, .. } | PinImage::Cluster { key, .. } => key,
         }
+    }
+
+    /// The photo behind it, a cluster's.
+    pub fn under(&self) -> Option<i64> {
+        match *self {
+            PinImage::Pin { .. } => None,
+            PinImage::Cluster { under, .. } => Some(under),
+        }
+    }
+
+    /// Whether photo `key` is drawn in it.
+    pub fn shows(&self, key: i64) -> bool {
+        self.key() == key || self.under() == Some(key)
     }
 }
 
@@ -86,7 +105,7 @@ const RADIUS: f32 = 8.0;
 const TAIL_W: f32 = 12.0;
 
 /// A cluster's canvas: the front card over a back one up and to the
-/// right, and the count's badge at the top right.
+/// right, turned a little, and the count's badge at the top right.
 pub(crate) const STACK_W: f32 = 68.0;
 pub(crate) const STACK_H: f32 = 62.0;
 /// The badge's centre, from the canvas's top left, where the count is
@@ -94,6 +113,8 @@ pub(crate) const STACK_H: f32 = 62.0;
 pub(crate) const BADGE: (f32, f32) = (56.0, 11.0);
 const BADGE_W: f32 = 24.0;
 const BADGE_H: f32 = 18.0;
+/// How far the back card is turned, clockwise, in degrees.
+const BACK_TURN: f32 = 7.0;
 
 /// What a pin's parts are painted with.
 #[derive(Clone, Copy)]
@@ -132,9 +153,16 @@ fn inks(palette: &Palette, chosen: bool) -> Inks {
     }
 }
 
-/// Draws `which` at `ratio` device pixels a logical one, from `photo`,
-/// or as an empty frame where there's none yet.
-pub fn draw(which: PinImage, photo: Option<Photo>, palette: &Palette, ratio: f32) -> Drawn {
+/// Draws `which` at `ratio` device pixels a logical one, from `photo`
+/// (and for a cluster, `under` on its back card), or as an empty frame
+/// where there's none yet.
+pub fn draw(
+    which: PinImage,
+    photo: Option<Photo>,
+    under: Option<Photo>,
+    palette: &Palette,
+    ratio: f32,
+) -> Drawn {
     let ratio = ratio.clamp(1.0, 4.0);
     match which {
         PinImage::Pin { chosen, .. } => {
@@ -150,7 +178,14 @@ pub fn draw(which: PinImage, photo: Option<Photo>, palette: &Palette, ratio: f32
         }
         PinImage::Cluster { chosen, .. } => {
             let inks = inks(palette, chosen);
-            let back = Rect::new(22.0, 4.0, 40.0, 40.0, RADIUS);
+            let back = Rect::new(22.0, 4.0, CARD, CARD, RADIUS);
+            let (sin, cos) = BACK_TURN.to_radians().sin_cos();
+            let (bx, by) = (back.x + back.w / 2.0, back.y + back.h / 2.0);
+            // A point on the canvas, in the back card's own unturned frame.
+            let unturn = move |x: f32, y: f32| {
+                let (dx, dy) = (x - bx, y - by);
+                (bx + dx * cos + dy * sin, by - dx * sin + dy * cos)
+            };
             let front = Rect::new(STACK_W / 2.0 - CARD / 2.0, 10.0, CARD, CARD, RADIUS);
             let tip = STACK_H - 0.5;
             let tail = tail(STACK_W / 2.0, front.y1(), tip);
@@ -167,8 +202,9 @@ pub fn draw(which: PinImage, photo: Option<Photo>, palette: &Palette, ratio: f32
                 ..inks
             };
             paint(STACK_W, STACK_H, ratio, |x, y, aa| {
-                let mut px = shadow(&back, x, y);
-                px = over(px, card_at(&back, &[], x, y, aa, &back_inks, None));
+                let (ux, uy) = unturn(x, y);
+                let mut px = shadow(&back, ux, uy);
+                px = over(px, card_at(&back, &[], ux, uy, aa, &back_inks, under));
                 px = over(px, shadow(&front, x, y));
                 px = over(px, card_at(&front, &tail, x, y, aa, &inks, photo));
                 // The badge, its count written over it by the style.
@@ -409,10 +445,12 @@ mod tests {
             },
             PinImage::Cluster {
                 key: 1234,
+                under: 5,
                 chosen: false,
             },
             PinImage::Cluster {
                 key: 0,
+                under: 0,
                 chosen: true,
             },
         ] {
@@ -426,7 +464,27 @@ mod tests {
             .id(),
             "p-7-sel"
         );
-        for other in ["", "p", "p-", "x-3", "p-a", "marker-15", "p-3-sel-sel"] {
+        assert_eq!(
+            PinImage::Cluster {
+                key: 3,
+                under: 9,
+                chosen: false
+            }
+            .id(),
+            "c-3-9"
+        );
+        for other in [
+            "",
+            "p",
+            "p-",
+            "x-3",
+            "p-a",
+            "marker-15",
+            "p-3-sel-sel",
+            "p-3-4",
+            "c-3",
+            "c-3-a",
+        ] {
             assert_eq!(PinImage::parse(other), None, "{other}");
         }
     }
@@ -466,6 +524,7 @@ mod tests {
                 chosen: false,
             },
             Some(photo),
+            None,
             &Palette::DARK,
             ratio,
         );
@@ -488,6 +547,7 @@ mod tests {
                 chosen: true,
             },
             None,
+            None,
             &Palette::DARK,
             1.0,
         );
@@ -501,8 +561,10 @@ mod tests {
         let d = draw(
             PinImage::Cluster {
                 key: 1,
+                under: 2,
                 chosen: false,
             },
+            None,
             None,
             &Palette::LIGHT,
             1.0,
@@ -510,5 +572,31 @@ mod tests {
         assert_eq!((d.width, d.height), (68, 62));
         let badge = at(&d, BADGE.0, BADGE.1, 1.0);
         assert_eq!(badge, [42, 42, 42, 255], "the light palette's pin colour");
+    }
+
+    #[test]
+    fn a_stack_shows_a_second_photo_on_its_back_card() {
+        let red: Vec<u8> = [255, 0, 0].repeat(16 * 16);
+        let blue: Vec<u8> = [0, 0, 255].repeat(16 * 16);
+        let photo = |rgb| Photo {
+            width: 16,
+            height: 16,
+            rgb,
+        };
+        let d = draw(
+            PinImage::Cluster {
+                key: 1,
+                under: 2,
+                chosen: false,
+            },
+            Some(photo(&red)),
+            Some(photo(&blue)),
+            &Palette::DARK,
+            2.0,
+        );
+        // The front card's photo, and the back card's where it shows,
+        // right of the front card and under the badge.
+        assert_eq!(at(&d, 34.0, 32.0, 2.0), [255, 0, 0, 255]);
+        assert_eq!(at(&d, 61.0, 36.0, 2.0), [0, 0, 255, 255]);
     }
 }

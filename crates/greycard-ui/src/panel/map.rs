@@ -558,38 +558,45 @@ pub(crate) fn thumb_came(st: &State, app: &App, c: usize, turns: u8, flip: bool)
         let l = l.borrow();
         l.pin_images
             .iter()
-            .filter(|p| p.key() == c as i64)
+            .filter(|p| p.shows(c as i64))
             .copied()
             .collect()
     });
     for which in held {
-        draw_pin(st, app, which, Some((turns, flip)));
+        draw_pin(st, app, which, Some((c, turns, flip)));
     }
 }
 
-/// Pin picture `which` given the map, from its photo's thumbnail turned
-/// as `turned` says, else as the frame is.
-fn draw_pin(st: &State, app: &App, which: PinImage, turned: Option<(u8, bool)>) {
-    let picture = usize::try_from(which.key()).ok().and_then(|c| {
+/// Pin picture `which` given the map, from its photos' thumbnails,
+/// turned as the frames are, or cell `c`'s as `turned` says.
+fn draw_pin(st: &State, app: &App, which: PinImage, turned: Option<(usize, u8, bool)>) {
+    let picture = |key: i64| {
+        let c = usize::try_from(key).ok()?;
         let (w, h, rgb) = st.views.thumb_base.get(c)?.as_ref()?;
-        let (turns, flip) =
-            turned.unwrap_or_else(|| crate::panel::browser::thumb_turns(st, app, c));
+        let (turns, flip) = match turned {
+            Some((at, turns, flip)) if at == c => (turns, flip),
+            _ => crate::panel::browser::thumb_turns(st, app, c),
+        };
         Some(greycard_edit::geometry::turn_pixels(
             *w, *h, rgb, turns, flip,
         ))
-    });
+    };
+    let top = picture(which.key());
+    let under = which.under().and_then(picture);
+    fn photo(p: &Option<(u32, u32, Vec<u8>)>) -> Option<Photo<'_>> {
+        p.as_ref().map(|(width, height, rgb)| Photo {
+            width: *width,
+            height: *height,
+            rgb,
+        })
+    }
     LIVE.with(|l| {
         let mut l = l.borrow_mut();
         let palette = l.theme.palette();
         let Some(view) = &l.view else {
             return;
         };
-        let photo = picture.as_ref().map(|(width, height, rgb)| Photo {
-            width: *width,
-            height: *height,
-            rgb,
-        });
-        if let Err(e) = view.set_pin_image(which, photo, &palette) {
+        if let Err(e) = view.set_pin_image(which, photo(&top), photo(&under), &palette) {
             tracing::warn!("map: a pin's picture: {e}");
             return;
         }

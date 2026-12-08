@@ -72,7 +72,7 @@ fn frame(live: &mut Live) -> wgpu::Texture {
                     rgb: &rgb,
                 };
                 live.map
-                    .set_pin_image(which, Some(photo), &Palette::DARK)
+                    .set_pin_image(which, Some(photo), Some(photo), &Palette::DARK)
                     .unwrap();
             }
         }
@@ -218,4 +218,50 @@ fn the_live_map_draws_its_pins_and_follows_a_drag_and_a_zoom() {
     live.map.resize(128, 96, 2.0).unwrap();
     let texture = frame(&mut live);
     assert_eq!((texture.width(), texture.height()), (256, 192));
+}
+
+#[test]
+fn a_cluster_asks_for_its_top_photo_and_the_one_behind_it() {
+    let Some(gpu) = gpu() else {
+        eprintln!("skipped: no device to draw on");
+        return;
+    };
+    let mut live = view(&gpu, 256, 256);
+    live.map
+        .jump(Camera {
+            lat: 0.0,
+            lon: 0.0,
+            zoom: 3.0,
+        })
+        .unwrap();
+    let pin = |key: i64, lon: f64, selected: bool| Pin {
+        id: key,
+        key,
+        at: Gps::new(0.0, lon, None).unwrap(),
+        selected,
+        faded: false,
+    };
+    // Close enough to gather; the chosen one, the lower key, on top.
+    live.map
+        .set_pins(&[pin(5, 0.0, true), pin(9, 0.01, false)])
+        .unwrap();
+    let mut asked = Vec::new();
+    for _ in 0..200 {
+        while let Ok(wanted) = live.asked.try_recv() {
+            asked.extend(wanted);
+        }
+        if asked.iter().any(|p| matches!(p, PinImage::Cluster { .. })) {
+            break;
+        }
+        live.map.pump().unwrap();
+        let _ = live.wakes.recv_timeout(Duration::from_millis(50));
+    }
+    assert!(
+        asked.contains(&PinImage::Cluster {
+            key: 5,
+            under: 9,
+            chosen: true,
+        }),
+        "{asked:?}"
+    );
 }

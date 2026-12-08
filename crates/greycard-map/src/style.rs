@@ -239,6 +239,10 @@ pub fn with_photo_pins(style: &mut Value, palette: &Palette) {
                 ]
             ]),
         );
+        // The back card's photo is the lowest key or the highest,
+        // whichever isn't on top: a cluster has two keys at least.
+        props.insert("first".into(), json!(["min", ["get", "key"]]));
+        props.insert("last".into(), json!(["max", ["get", "key"]]));
     }
     let Some(layers) = style.get_mut("layers").and_then(Value::as_array_mut) else {
         return;
@@ -268,13 +272,22 @@ pub fn with_photo_pins(style: &mut Value, palette: &Palette) {
             "paint": { "icon-opacity": opacity },
         })
     };
+    let top = json!(["%", ["get", "cover"], COVER_STEP]);
+    let under = json!([
+        "case",
+        ["==", top.clone(), ["get", "first"]],
+        ["get", "last"],
+        ["get", "first"]
+    ]);
     let clusters = symbol(
         CLUSTERS,
         json!(["has", "point_count"]),
         json!([
             "concat",
             "c-",
-            ["to-string", ["%", ["get", "cover"], COVER_STEP]],
+            ["to-string", top],
+            "-",
+            ["to-string", under],
             suffix.clone()
         ]),
         cluster_opacity.clone(),
@@ -483,6 +496,11 @@ mod tests {
         assert_eq!(pins["layout"]["icon-anchor"], "bottom");
         let cover = &style["sources"][FRAMES]["clusterProperties"]["cover"];
         assert_eq!(cover[0], "max");
+        let props = &style["sources"][FRAMES]["clusterProperties"];
+        assert_eq!(props["first"], json!(["min", ["get", "key"]]));
+        assert_eq!(props["last"], json!(["max", ["get", "key"]]));
+        let clusters = &layers[3]["layout"]["icon-image"];
+        assert_eq!((&clusters[1], &clusters[3]), (&json!("c-"), &json!("-")));
         // Still no request: the images are the window's own.
         assert!(!style.to_string().contains("http"));
     }

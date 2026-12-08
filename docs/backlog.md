@@ -920,8 +920,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       folders have no index, so `has!=gps` passes every file there (§846)
 - [ ] The pin being dragged on the map drawn as its photo pin, not the
       teardrop (§849)
-- [ ] A map cluster's back card showing a second photo, not a blank
-      card (§849)
 - [ ] A map cluster topped by its newest photo rather than the last in
       the list's order: wants the capture time as a pin property (§849)
 - [ ] A save rereads the XMP it is about to rewrite whole, with no
