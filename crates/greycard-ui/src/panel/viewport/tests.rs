@@ -5555,8 +5555,8 @@ fn each_workspace_captured_when_asked() {
 
 /// The sidebars are each workspace's own (§756): the left pane put
 /// away in Develop is out again in Library and away again back in
-/// Develop; the strip is one for all; the settings keep each
-/// workspace's, the one on screen's as shown.
+/// Develop, and Cull's are its own again; the strip is one for all;
+/// the settings keep each workspace's, the one on screen's as shown.
 #[test]
 fn each_workspace_keeps_its_own_sidebars() {
     let app = crate::testing::window(3);
@@ -5580,10 +5580,7 @@ fn each_workspace_keeps_its_own_sidebars() {
     let kept = crate::panel::startup::remember(&app);
     assert_eq!(kept.sidebars["develop"], [true, false]);
     assert_eq!(kept.sidebars["library"], [true, false]);
-    assert!(
-        !kept.sidebars.contains_key("cull"),
-        "Cull's tab gone (§762)"
-    );
+    assert_eq!(kept.sidebars["cull"], [false, false], "Cull's untouched");
 
     // Read back at the next start, in Library: Library's shown.
     let next = crate::testing::window(3);

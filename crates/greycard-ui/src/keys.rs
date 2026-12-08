@@ -223,8 +223,9 @@ pub(crate) const TABLE: &[Group] = &[
             act(
                 "loupe",
                 &["E"],
-                marked::tr!("Library: single-photo loupe; Develop: Edit tool"),
+                marked::tr!("Library: Cull; Develop: Edit tool"),
             ),
+            act("cull", &["N"], marked::tr!("Switch to Cull")),
             act("develop", &["D"], marked::tr!("Switch to Develop")),
             acts(
                 "workspace-library",
@@ -233,15 +234,21 @@ pub(crate) const TABLE: &[Group] = &[
                 marked::tr!("Library workspace"),
             ),
             acts(
-                "workspace-develop",
+                "workspace-cull",
                 &["Ctrl+2", "Ctrl+Alt+2"],
                 "Ctrl+2 or Ctrl+Alt+2",
+                marked::tr!("Cull workspace"),
+            ),
+            acts(
+                "workspace-develop",
+                &["Ctrl+3", "Ctrl+Alt+3"],
+                "Ctrl+3 or Ctrl+Alt+3",
                 marked::tr!("Develop workspace"),
             ),
             acts(
                 "workspace-map",
-                &["Ctrl+3", "Ctrl+Alt+3"],
-                "Ctrl+3 or Ctrl+Alt+3",
+                &["Ctrl+4", "Ctrl+Alt+4"],
+                "Ctrl+4 or Ctrl+Alt+4",
                 marked::tr!("Map workspace"),
             ),
             act(

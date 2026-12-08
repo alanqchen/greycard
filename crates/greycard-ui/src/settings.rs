@@ -141,8 +141,7 @@ pub(crate) struct Settings {
     pub(crate) hide_strip: bool,
     /// Each workspace's left pane and right panel, `[left, right]`, as
     /// put away when the window closed (§756), by the workspace's name:
-    /// "library", "develop" ("cull", a tab of its own until §762, is
-    /// let be). One not named takes `hide_left` and `hide_right`, as
+    /// "library", "cull" or "develop". One not named takes `hide_left` and `hide_right`, as
     /// every one does from a file before them.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub(crate) sidebars: std::collections::BTreeMap<String, [bool; 2]>,

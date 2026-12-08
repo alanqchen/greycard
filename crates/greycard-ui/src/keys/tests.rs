@@ -1088,8 +1088,9 @@ fn the_actions_are_the_tables_lines() {
         [
             // The modules, as Lightroom Classic numbers them too (§759).
             ("workspace-library", "Ctrl+1", &["Ctrl+Alt+1"][..]),
-            ("workspace-develop", "Ctrl+2", &["Ctrl+Alt+2"][..]),
-            ("workspace-map", "Ctrl+3", &["Ctrl+Alt+3"][..]),
+            ("workspace-cull", "Ctrl+2", &["Ctrl+Alt+2"][..]),
+            ("workspace-develop", "Ctrl+3", &["Ctrl+Alt+3"][..]),
+            ("workspace-map", "Ctrl+4", &["Ctrl+Alt+4"][..]),
             ("redo", "Ctrl+Shift+Z", &["Ctrl+Y"][..]),
             ("crop", "C", &["R"][..]),
             ("remove", "H", &["Q"][..]),
@@ -1258,6 +1259,7 @@ fn redo_moved_lets_go_of_both_defaults_and_reset_brings_them_back() {
         wide(&map),
         [
             "workspace-library",
+            "workspace-cull",
             "workspace-develop",
             "workspace-map",
             "redo",
@@ -1277,6 +1279,7 @@ fn redo_moved_lets_go_of_both_defaults_and_reset_brings_them_back() {
         wide(&map),
         [
             "workspace-library",
+            "workspace-cull",
             "workspace-develop",
             "workspace-map",
             "crop",

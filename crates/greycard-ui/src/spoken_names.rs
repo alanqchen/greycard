@@ -414,9 +414,10 @@ fn walk() -> Vec<(String, Survey)> {
         unwalked.join("\n")
     );
     app.set_panel_tab("Develop".into());
-    // Library as a first run has it: its right sidebar out (§756),
-    // VIEW in it over the loupe (§762).
+    // Library and Cull as a first run has them: their right sidebars
+    // out (§756), VIEW in Cull's.
     app.set_library_right_away(false);
+    app.set_cull_right_away(false);
     app.set_culling(true);
     look("Cull", &app);
     app.set_culling(false);
