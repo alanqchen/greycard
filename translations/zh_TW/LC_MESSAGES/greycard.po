@@ -2392,6 +2392,18 @@ msgstr ""
 msgid "Agree and continue"
 msgstr ""
 
+#. A stack card's arrow
+#: crates/greycard-slint/ui/panel/map-marks.slint
+#, fuzzy
+msgid "Next photo"
+msgstr "開啟的相片"
+
+#. A stack card's arrow
+#: crates/greycard-slint/ui/panel/map-marks.slint
+#, fuzzy
+msgid "Previous photo"
+msgstr "上一張或下一張相片"
+
 #. The map, to a screen reader
 #: crates/greycard-slint/ui/panel/map.slint
 msgid "Map"
@@ -3147,6 +3159,18 @@ msgstr[0] ""
 msgid "Reset {n} photo to the Original"
 msgid_plural "Reset {n} photos to the Original"
 msgstr[0] "重設為原始狀態"
+
+#: crates/greycard-slint/ui/panel/position-remove-sheet.slint
+#, fuzzy
+msgid "Remove position"
+msgstr "重新命名收藏集"
+
+#: crates/greycard-slint/ui/panel/position-remove-sheet.slint
+msgid ""
+"Remove the position from all {n} selected photo, or only the active photo?"
+msgid_plural ""
+"Remove the position from all {n} selected photos, or only the active photo?"
+msgstr[0] ""
 
 #: crates/greycard-slint/ui/panel/preset-sheet.slint
 msgid "Save preset"

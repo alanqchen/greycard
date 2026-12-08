@@ -2354,12 +2354,12 @@ msgstr ""
 
 #. A stack card's arrow
 #: crates/greycard-slint/ui/panel/map-marks.slint
-msgid "Previous photo"
+msgid "Next photo"
 msgstr ""
 
 #. A stack card's arrow
 #: crates/greycard-slint/ui/panel/map-marks.slint
-msgid "Next photo"
+msgid "Previous photo"
 msgstr ""
 
 #. The map, to a screen reader
@@ -3078,7 +3078,8 @@ msgid "Remove position"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/position-remove-sheet.slint
-msgid "Remove the position from all {n} selected photo, or only the active photo?"
+msgid ""
+"Remove the position from all {n} selected photo, or only the active photo?"
 msgid_plural ""
 "Remove the position from all {n} selected photos, or only the active photo?"
 msgstr[0] ""

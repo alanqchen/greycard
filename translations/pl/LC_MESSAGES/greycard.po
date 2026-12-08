@@ -2439,6 +2439,18 @@ msgstr ""
 msgid "Agree and continue"
 msgstr ""
 
+#. A stack card's arrow
+#: crates/greycard-slint/ui/panel/map-marks.slint
+#, fuzzy
+msgid "Next photo"
+msgstr "otwartego zdjęcia"
+
+#. A stack card's arrow
+#: crates/greycard-slint/ui/panel/map-marks.slint
+#, fuzzy
+msgid "Previous photo"
+msgstr "Poprzednie lub następne zdjęcie"
+
 #. The map, to a screen reader
 #: crates/greycard-slint/ui/panel/map.slint
 msgid "Map"
@@ -3206,6 +3218,20 @@ msgid_plural "Reset {n} photos to the Original"
 msgstr[0] "Przywróć oryginał"
 msgstr[1] "Przywróć oryginał"
 msgstr[2] "Przywróć oryginał"
+
+#: crates/greycard-slint/ui/panel/position-remove-sheet.slint
+#, fuzzy
+msgid "Remove position"
+msgstr "Zmień nazwę kolekcji"
+
+#: crates/greycard-slint/ui/panel/position-remove-sheet.slint
+msgid ""
+"Remove the position from all {n} selected photo, or only the active photo?"
+msgid_plural ""
+"Remove the position from all {n} selected photos, or only the active photo?"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
 
 #: crates/greycard-slint/ui/panel/preset-sheet.slint
 msgid "Save preset"
