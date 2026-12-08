@@ -857,3 +857,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§843. The export queue as a place of its own](notes/843-the-export-queue-as-a-place.md) (2026-12-06)
 - [§844. Place names from MapTiler](notes/844-place-names-from-maptiler.md) (2026-12-06)
 - [§845. A Terrain view, and the place shown once](notes/845-terrain-and-the-place-shown-once.md) (2026-12-07)
+- [§846. Placing photos on the map, and dragging a pin off](notes/846-placing-photos-on-the-map.md) (2026-12-07)

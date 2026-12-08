@@ -118,6 +118,7 @@ fn the_live_map_draws_its_pins_and_follows_a_drag_and_a_zoom() {
         id: 42,
         at: Gps::new(0.0, 0.0, None).unwrap(),
         selected: true,
+        faded: false,
     }])
     .unwrap();
     let mut texture = frame(&mut map, &wakes);

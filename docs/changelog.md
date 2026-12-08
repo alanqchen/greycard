@@ -64,6 +64,10 @@ design note behind it.
   Location group has **Fill in from position** too, opens by default, and stays folded once you
   fold it
   ([§845](https://github.com/jessolmstead/greycard/blob/master/docs/notes/845-terrain-and-the-place-shown-once.md)).
+- The map's **Place N photos…** button turns the filmstrip into the photos still to place:
+  **Placing · N left** counts down as you drop them, the photos already placed show as faded
+  pins, and **Done** brings the rest back. Drag a pin onto the filmstrip to remove its position
+  ([§846](https://github.com/jessolmstead/greycard/blob/master/docs/notes/846-placing-photos-on-the-map.md)).
 
 ### Masks
 

@@ -549,6 +549,39 @@ fn cut(text: &str, goes: impl Fn(&str) -> bool) -> String {
     out
 }
 
+/// The term the Map's Place button adds: the frames with no position
+/// (§846).
+pub const UNPLACED: &str = "has!=gps";
+
+/// A token that asks for the frames with no position, however it is
+/// spelled (`has!=gps`, `has!=location`).
+fn asks_unplaced(token: &str) -> bool {
+    greycard_library::filter::is_term(token)
+        && greycard_library::Filter::from_terms(&[token])
+            .is_ok_and(|f| f.terms.as_slice() == [Term::HasGps(false)])
+}
+
+/// Whether the text asks for the frames with no position: the Map is
+/// placing photos (§846).
+pub fn placing(text: &str) -> bool {
+    spans(text).iter().any(|&(s, e)| asks_unplaced(&text[s..e]))
+}
+
+/// The text asking for the frames with no position too, as typed
+/// otherwise.
+pub fn with_placing(text: &str) -> String {
+    if placing(text) {
+        return text.to_string();
+    }
+    append(text.to_string(), &[UNPLACED.to_string()])
+}
+
+/// The text with every term asking for the frames with no position
+/// spliced out, every other byte as typed.
+pub fn without_placing(text: &str) -> String {
+    cut(text, asks_unplaced)
+}
+
 /// Terms written at the end of the text: after a closing quote when the
 /// text ends inside an open one, so a term is never taken into a
 /// phrase, and after a space unless the text ends in one.

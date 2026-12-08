@@ -911,6 +911,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 ### Library, sidecars, culling, and search
 
+- [ ] A position taken off on the map (Remove, or a pin dragged onto the
+      strip) leaves the place names; clear the ones still reading what
+      was looked up for the old spot, as a move replaces them? (§846)
+- [ ] The map opening on the chosen photo when its position is outside
+      the view kept from the last run, at the same zoom (§846)
+- [ ] The map's faded pins tested against an indexed folder: the test
+      folders have no index, so `has!=gps` passes every file there (§846)
 - [ ] A save rereads the XMP it is about to rewrite whole, with no
       bound (`xmp::stage_dated`); every other read stops at 64 MB
       (§705). Bounding it makes the save of a larger one fail

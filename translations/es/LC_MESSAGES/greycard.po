@@ -428,6 +428,12 @@ msgstr "la foto abierta"
 msgid "{} to"
 msgstr "{}:"
 
+#. Over the strip, a map pin dragged onto it
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Drop to remove the position"
+msgstr "Posición"
+
 #: crates/greycard-slint/ui/app.slint
 msgid "DEVELOP"
 msgstr ""
@@ -2433,13 +2439,31 @@ msgstr ""
 msgid "Unlock pins"
 msgstr ""
 
-#. The map's button: show only the photos that have no position yet
+#. The map's button: show only the photos with no position, to place them
 #: crates/greycard-slint/ui/panel/map.slint
 #, fuzzy
-msgid "{n} with no position"
-msgid_plural "{n} with no position"
-msgstr[0] "creada {name} con {n} foto"
-msgstr[1] "creada {name} con {n} fotos"
+msgid "Place {n} photo…"
+msgid_plural "Place {n} photos…"
+msgstr[0] "Apilar {n} foto"
+msgstr[1] "Apilar {n} fotos"
+
+#. The map, while placing photos: how many are left to place
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Placing · {n} left"
+msgid_plural "Placing · {n} left"
+msgstr[0] ""
+msgstr[1] ""
+
+#. The map, while placing photos: none left to place
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "All placed"
+msgstr "Reemplazar"
+
+#. The map: stop placing photos, every photo shown again
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Done"
+msgstr "Listo"
 
 #. The map's consent card: its title; the offline map is drawn under it already
 #: crates/greycard-slint/ui/panel/map.slint
@@ -4023,10 +4047,6 @@ msgstr "Cachés"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Log"
 msgstr "Registro"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Done"
-msgstr "Listo"
 
 #. The strip's bar: what the strip and the grid show
 #: crates/greycard-slint/ui/panel/strip-bar.slint
@@ -11435,6 +11455,12 @@ msgstr "Comprobando..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "la página de la versión está abierta en el navegador: {url}"
+
+#, fuzzy
+#~ msgid "{n} with no position"
+#~ msgid_plural "{n} with no position"
+#~ msgstr[0] "creada {name} con {n} foto"
+#~ msgstr[1] "creada {name} con {n} fotos"
 
 #, fuzzy
 #~ msgid "Stay offline"

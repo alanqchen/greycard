@@ -403,6 +403,11 @@ msgstr ""
 msgid "{} to"
 msgstr ""
 
+#. Over the strip, a map pin dragged onto it
+#: crates/greycard-slint/ui/app.slint
+msgid "Drop to remove the position"
+msgstr ""
+
 #: crates/greycard-slint/ui/app.slint
 msgid "DEVELOP"
 msgstr ""
@@ -2368,12 +2373,29 @@ msgstr ""
 msgid "Unlock pins"
 msgstr ""
 
-#. The map's button: show only the photos that have no position yet
+#. The map's button: show only the photos with no position, to place them
 #: crates/greycard-slint/ui/panel/map.slint
-msgid "{n} with no position"
-msgid_plural "{n} with no position"
+msgid "Place {n} photo…"
+msgid_plural "Place {n} photos…"
 msgstr[0] ""
 msgstr[1] ""
+
+#. The map, while placing photos: how many are left to place
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Placing · {n} left"
+msgid_plural "Placing · {n} left"
+msgstr[0] ""
+msgstr[1] ""
+
+#. The map, while placing photos: none left to place
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "All placed"
+msgstr ""
+
+#. The map: stop placing photos, every photo shown again
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Done"
+msgstr ""
 
 #. The map's consent card: its title; the offline map is drawn under it already
 #: crates/greycard-slint/ui/panel/map.slint
@@ -3869,10 +3891,6 @@ msgstr ""
 #. About: the log folder's row
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Log"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Done"
 msgstr ""
 
 #. The strip's bar: what the strip and the grid show

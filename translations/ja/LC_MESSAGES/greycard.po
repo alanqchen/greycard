@@ -425,6 +425,12 @@ msgstr "開いている写真"
 msgid "{} to"
 msgstr "{}先"
 
+#. Over the strip, a map pin dragged onto it
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Drop to remove the position"
+msgstr "位置"
+
 #: crates/greycard-slint/ui/app.slint
 msgid "DEVELOP"
 msgstr ""
@@ -2411,12 +2417,29 @@ msgstr ""
 msgid "Unlock pins"
 msgstr ""
 
-#. The map's button: show only the photos that have no position yet
+#. The map's button: show only the photos with no position, to place them
 #: crates/greycard-slint/ui/panel/map.slint
 #, fuzzy
-msgid "{n} with no position"
-msgid_plural "{n} with no position"
-msgstr[0] "{n}枚で{name}を作成しました"
+msgid "Place {n} photo…"
+msgid_plural "Place {n} photos…"
+msgstr[0] "{n}枚をスタック"
+
+#. The map, while placing photos: how many are left to place
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Placing · {n} left"
+msgid_plural "Placing · {n} left"
+msgstr[0] ""
+
+#. The map, while placing photos: none left to place
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "All placed"
+msgstr "置き換え"
+
+#. The map: stop placing photos, every photo shown again
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Done"
+msgstr "完了"
 
 #. The map's consent card: its title; the offline map is drawn under it already
 #: crates/greycard-slint/ui/panel/map.slint
@@ -3993,10 +4016,6 @@ msgstr "キャッシュ"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Log"
 msgstr "ログ"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Done"
-msgstr "完了"
 
 #. The strip's bar: what the strip and the grid show
 #: crates/greycard-slint/ui/panel/strip-bar.slint
@@ -11104,6 +11123,11 @@ msgstr "確認中..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
+
+#, fuzzy
+#~ msgid "{n} with no position"
+#~ msgid_plural "{n} with no position"
+#~ msgstr[0] "{n}枚で{name}を作成しました"
 
 #, fuzzy
 #~ msgid "Stay offline"

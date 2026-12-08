@@ -1060,8 +1060,16 @@ export component App inherits Window {
     /// By row, the frames known to have no position, and how many.
     in property <[bool]> map-unplaced;
     in property <int> map-unplaced-count;
-    /// The map's "N with no position": the filter to those frames.
+    /// The map's Place button: the filter to the frames with no
+    /// position; while it asks for them, placing, and Done (§846).
     callback map-unplaced-asked();
+    in property <bool> map-placing;
+    callback map-placing-done();
+    /// A pin's drag over the strip, and the pointer in the map, as
+    /// `MapSheet` has them: drawn here, out of the map's clip.
+    in-out property <bool> map-pin-over-strip;
+    in-out property <length> map-pin-x;
+    in-out property <length> map-pin-y;
     /// The pins' lock and a pin's drag, as `MapSheet` has them.
     in property <bool> map-locked;
     /// Whether any chosen photo has a pin on the map, for the button
@@ -6984,6 +6992,12 @@ export component App inherits Window {
         free-hosts: root.map-free-hosts;
         note: root.map-note;
         unplaced-count: root.map-unplaced-count;
+        placing: root.map-placing;
+        placing-done => { root.map-placing-done(); keys.focus(); }
+        strip-below: root.strip-hidden ? 0px : root.strip-room;
+        pin-over-strip <=> root.map-pin-over-strip;
+        pin-x <=> root.map-pin-x;
+        pin-y <=> root.map-pin-y;
         locked: root.map-locked;
         lock-toggled => { root.map-lock-toggled(); keys.focus(); }
         chosen-placed: root.map-chosen-placed;
@@ -7015,6 +7029,46 @@ export component App inherits Window {
         chip-tone: root.map-chip-tone;
         chip-button: root.map-chip-button;
         chip-clicked => { root.map-chip-clicked(); }
+    }
+    // A pin let go over the strip has its position taken off (§846):
+    // the strip says so while one is over it, the pin drawn at the
+    // pointer as over the map.
+    if root.map-open && root.map-pin-dragging && root.map-pin-over-strip: Rectangle {
+        x: root.foot-l;
+        y: root.height - root.edge-b - root.strip-room;
+        width: root.width - root.foot-l - root.edge-r;
+        height: root.strip-room;
+        Rectangle {
+            x: Theme.space-2;
+            y: Theme.space-2;
+            width: parent.width - 2 * Theme.space-2;
+            height: parent.height - 2 * Theme.space-2;
+            border-radius: Theme.radius-md;
+            border-width: 2px;
+            border-color: Theme.accent;
+            background: Theme.surface.transparentize(0.1);
+            HorizontalLayout {
+                alignment: center;
+                spacing: Theme.space-2;
+                Image {
+                    width: 18px;
+                    source: @image-url("icons/map-pin-off.svg");
+                    colorize: Theme.text;
+                    image-fit: contain;
+                }
+                Text {
+                    // Over the strip, a map pin dragged onto it
+                    text: @tr("Drop to remove the position");
+                    font-size: Theme.font-md;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        MapPin {
+            x: root.map-left + root.map-pin-x - self.width / 2 - parent.x;
+            y: root.map-top + root.map-pin-y - MapDrop.lift - self.height - parent.y;
+        }
     }
 
     // The left pane: the navigator, then the folder open and Recently

@@ -362,3 +362,22 @@ fn a_span_replaces_the_fields_bounds() {
         (1, 2, true)
     );
 }
+
+/// The Map's Place button: on while any spelling of "no position" is
+/// typed, adding it once, and Done taking out only that (§846).
+#[test]
+fn placing_is_read_from_the_text_and_leaves_the_rest_as_typed() {
+    assert!(!placing(""));
+    assert!(!placing("has:gps rating>=3"));
+    assert!(placing("rating>=3 has!=gps"));
+    assert!(placing("has!=location"));
+    assert_eq!(with_placing(""), "has!=gps");
+    assert_eq!(with_placing("rating>=3"), "rating>=3 has!=gps");
+    assert_eq!(
+        with_placing("rating>=3 has!=location"),
+        "rating>=3 has!=location"
+    );
+    assert_eq!(without_placing("rating>=3 has!=gps"), "rating>=3");
+    assert_eq!(without_placing("has!=location beach"), "beach");
+    assert_eq!(without_placing("has:gps"), "has:gps");
+}
