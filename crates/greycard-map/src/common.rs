@@ -108,7 +108,7 @@ pub(crate) fn load(
         }
     };
     if photos {
-        crate::style::with_photo_pins(&mut json, palette);
+        crate::style::with_photo_pins(&mut json);
     }
     map.set_style_json(json.to_string())?.wait()?;
     Ok(())

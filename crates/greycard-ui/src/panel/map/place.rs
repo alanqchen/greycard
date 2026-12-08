@@ -191,7 +191,7 @@ fn lifted_pin(st: &State, app: &App, r: i64) -> slint::Image {
             *w, *h, rgb, turns, flip,
         ))
     });
-    let palette = LIVE.with(|l| l.borrow().theme.palette());
+    let palette = LIVE.with(|l| super::palette(&l.borrow()));
     let drawn = greycard_map::pin::draw(
         greycard_map::PinImage::Pin {
             key: r,

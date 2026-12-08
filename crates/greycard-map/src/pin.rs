@@ -5,8 +5,9 @@
 //! mln-rs draws each as a style image, by the id [`PinImage::id`]
 //! names: the style's pin layer asks for `p-<key>`, or `p-<key>-sel`
 //! for a chosen frame, and its cluster layer for `c-<key>-<under>`, of
-//! the photo on top and the one on the card behind it. A layer that asks for one the style lacks says so
-//! (`StyleImageMissing`); the window then draws it here, from the
+//! the photo on top and the one on the card behind it, `-sel` when one
+//! of its frames is chosen and `-all` when every one is. A layer that
+//! asks for one the style lacks says so (`StyleImageMissing`); the window then draws it here, from the
 //! thumbnail it has, or as an empty frame until it has one. mln-rs
 //! lets go of those no tile uses once they take room.
 
@@ -18,29 +19,49 @@ pub enum PinImage {
     /// A lone frame's pin: the photo `key`.
     Pin { key: i64, chosen: bool },
     /// A cluster's stack, the photo `key` on top and `under` on the
-    /// card behind it.
-    Cluster { key: i64, under: i64, chosen: bool },
+    /// card behind it. When one of its frames is `chosen` the top card
+    /// is, and the back card is too when `every` one is.
+    Cluster {
+        key: i64,
+        under: i64,
+        chosen: bool,
+        every: bool,
+    },
 }
 
 impl PinImage {
     /// The id the style names it by.
     pub fn id(&self) -> String {
-        let (base, chosen) = match *self {
-            PinImage::Pin { key, chosen } => (format!("p-{key}"), chosen),
-            PinImage::Cluster { key, under, chosen } => (format!("c-{key}-{under}"), chosen),
-        };
-        if chosen { base + "-sel" } else { base }
+        match *self {
+            PinImage::Pin { key, chosen } => format!("p-{key}{}", if chosen { "-sel" } else { "" }),
+            PinImage::Cluster {
+                key,
+                under,
+                chosen,
+                every,
+            } => {
+                let suffix = match (chosen, every) {
+                    (true, true) => "-all",
+                    (true, false) => "-sel",
+                    _ => "",
+                };
+                format!("c-{key}-{under}{suffix}")
+            }
+        }
     }
 
     /// The image an id names, if it is one of ours.
     pub fn parse(id: &str) -> Option<PinImage> {
         let (kind, rest) = id.split_once('-')?;
-        let (key, chosen) = match rest.strip_suffix("-sel") {
-            Some(key) => (key, true),
-            None => (rest, false),
+        let (key, chosen, every) = if let Some(key) = rest.strip_suffix("-sel") {
+            (key, true, false)
+        } else if let Some(key) = rest.strip_suffix("-all") {
+            (key, true, true)
+        } else {
+            (rest, false, false)
         };
         match kind {
-            "p" => Some(PinImage::Pin {
+            "p" if !every => Some(PinImage::Pin {
                 key: key.parse().ok()?,
                 chosen,
             }),
@@ -50,6 +71,7 @@ impl PinImage {
                     key: key.parse().ok()?,
                     under: under.parse().ok()?,
                     chosen,
+                    every,
                 })
             }
             _ => None,
@@ -128,8 +150,16 @@ struct Inks {
     badge_edge: [f32; 4],
 }
 
-fn inks(palette: &Palette, chosen: bool) -> Inks {
-    let pin = hex(palette.pin);
+/// A photo pin's frame and its count's badge, on every map and in every
+/// theme: a light frame reads on a dark map and, with its shadow, on a
+/// light one, as a photo's print border does.
+pub const FRAME: &str = "#f2f2f2";
+/// The count's words on the badge, light or the chosen colour: the
+/// window's ink over an accent.
+pub const COUNT_INK: &str = "#101010";
+
+fn inks_of(palette: &Palette, chosen: bool) -> Inks {
+    let pin = hex(FRAME);
     let chosen_ink = hex(palette.chosen);
     let light = luma(hex(palette.ground)) > 0.5;
     Inks {
@@ -149,7 +179,7 @@ fn inks(palette: &Palette, chosen: bool) -> Inks {
             [0.26, 0.26, 0.26, 1.0]
         },
         badge: if chosen { chosen_ink } else { pin },
-        badge_edge: hex(palette.pin_ink),
+        badge_edge: hex(COUNT_INK),
     }
 }
 
@@ -166,7 +196,7 @@ pub fn draw(
     let ratio = ratio.clamp(1.0, 4.0);
     match which {
         PinImage::Pin { chosen, .. } => {
-            let inks = inks(palette, chosen);
+            let inks = inks_of(palette, chosen);
             let card = Rect::new(4.0, 4.0, CARD, CARD, RADIUS);
             let tip = PIN_H - 0.5;
             let tail = tail(PIN_W / 2.0, card.y1(), tip);
@@ -176,8 +206,8 @@ pub fn draw(
                 px
             })
         }
-        PinImage::Cluster { chosen, .. } => {
-            let inks = inks(palette, chosen);
+        PinImage::Cluster { chosen, every, .. } => {
+            let inks = inks_of(palette, chosen);
             let back = Rect::new(22.0, 4.0, CARD, CARD, RADIUS);
             let (sin, cos) = BACK_TURN.to_radians().sin_cos();
             let (bx, by) = (back.x + back.w / 2.0, back.y + back.h / 2.0);
@@ -196,9 +226,10 @@ pub fn draw(
                 BADGE_H,
                 BADGE_H / 2.0,
             );
+            // The back card's frame chosen only when every photo is.
             let back_inks = Inks {
                 ring: None,
-                frame: fade(inks.frame, 0.85),
+                frame: fade(inks_of(palette, every).frame, 0.85),
                 ..inks
             };
             paint(STACK_W, STACK_H, ratio, |x, y, aa| {
@@ -447,11 +478,19 @@ mod tests {
                 key: 1234,
                 under: 5,
                 chosen: false,
+                every: false,
             },
             PinImage::Cluster {
                 key: 0,
                 under: 0,
                 chosen: true,
+                every: false,
+            },
+            PinImage::Cluster {
+                key: 2,
+                under: 8,
+                chosen: true,
+                every: true,
             },
         ] {
             assert_eq!(PinImage::parse(&which.id()), Some(which));
@@ -468,7 +507,8 @@ mod tests {
             PinImage::Cluster {
                 key: 3,
                 under: 9,
-                chosen: false
+                chosen: false,
+                every: false,
             }
             .id(),
             "c-3-9"
@@ -481,6 +521,7 @@ mod tests {
             "p-a",
             "marker-15",
             "p-3-sel-sel",
+            "p-3-all",
             "p-3-4",
             "c-3",
             "c-3-a",
@@ -533,7 +574,7 @@ mod tests {
         assert_eq!(at(&d, 16.0, 26.0, ratio), [255, 0, 0, 255]);
         assert_eq!(at(&d, 36.0, 26.0, ratio), [0, 0, 255, 255]);
         // The frame, in the pin's colour.
-        assert_eq!(at(&d, 26.0, 5.0, ratio), [236, 236, 236, 255]);
+        assert_eq!(at(&d, 26.0, 5.0, ratio), [242, 242, 242, 255]);
         // The tail just above its tip, at the bottom centre; clear beside it.
         assert_eq!(at(&d, 25.9, 53.0, ratio)[3], 255);
         assert!(at(&d, 4.0, 54.0, ratio)[3] < 40);
@@ -563,6 +604,7 @@ mod tests {
                 key: 1,
                 under: 2,
                 chosen: false,
+                every: false,
             },
             None,
             None,
@@ -571,7 +613,7 @@ mod tests {
         );
         assert_eq!((d.width, d.height), (68, 62));
         let badge = at(&d, BADGE.0, BADGE.1, 1.0);
-        assert_eq!(badge, [42, 42, 42, 255], "the light palette's pin colour");
+        assert_eq!(badge, [242, 242, 242, 255], "light in the light theme too");
     }
 
     #[test]
@@ -588,6 +630,7 @@ mod tests {
                 key: 1,
                 under: 2,
                 chosen: false,
+                every: false,
             },
             Some(photo(&red)),
             Some(photo(&blue)),
@@ -598,5 +641,29 @@ mod tests {
         // right of the front card and under the badge.
         assert_eq!(at(&d, 34.0, 32.0, 2.0), [255, 0, 0, 255]);
         assert_eq!(at(&d, 61.0, 36.0, 2.0), [0, 0, 255, 255]);
+    }
+
+    #[test]
+    fn a_stack_s_back_card_is_chosen_only_when_every_photo_is() {
+        let back = |every| {
+            let d = draw(
+                PinImage::Cluster {
+                    key: 1,
+                    under: 2,
+                    chosen: true,
+                    every,
+                },
+                None,
+                None,
+                &Palette::DARK,
+                2.0,
+            );
+            // The back card's frame, right of the front card.
+            at(&d, 64.8, 30.0, 2.0)
+        };
+        let some = back(false);
+        let every = back(true);
+        assert!(some[0] > 150 && some[2] < some[0] + 30, "{some:?}");
+        assert!(every[2] > every[0] + 60, "{every:?}");
     }
 }
