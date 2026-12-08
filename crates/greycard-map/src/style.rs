@@ -195,8 +195,9 @@ pub fn with_frames(style: &mut Value, palette: &Palette, pins: &[Pin]) {
     }
 }
 
-/// A cluster's cover, by score: a chosen photo before any other, one
-/// drawn in full before a faded one, then the highest key. The key is
+/// A cluster's cover, by score: the active photo before any other, then
+/// a chosen one, then one drawn in full before a faded one, then the
+/// highest key. The key is
 /// what's left of the score modulo [`COVER_STEP`].
 const COVER_STEP: f64 = 2e9;
 
@@ -233,6 +234,7 @@ pub fn with_photo_pins(style: &mut Value) {
                 "max",
                 [
                     "+",
+                    ["*", ["get", "cur"], 4.0 * COVER_STEP],
                     ["*", ["get", "sel"], 2.0 * COVER_STEP],
                     ["*", ["-", 1, ["get", "fade"]], COVER_STEP],
                     ["get", "key"],
@@ -414,6 +416,7 @@ pub fn pins_geojson(pins: &[Pin]) -> Value {
                     "key": p.key,
                     "sel": u8::from(p.selected),
                     "fade": u8::from(p.faded),
+                    "cur": u8::from(p.current),
                 },
             })
         })
@@ -455,6 +458,7 @@ mod tests {
                 at,
                 key: 3,
                 selected: true,
+                current: false,
                 faded: false,
             },
             Pin {
@@ -462,6 +466,7 @@ mod tests {
                 key: 4,
                 at,
                 selected: false,
+                current: false,
                 faded: true,
             },
         ]);
@@ -534,6 +539,8 @@ mod tests {
         assert_eq!(pins["layout"]["icon-anchor"], "bottom");
         let cover = &style["sources"][FRAMES]["clusterProperties"]["cover"];
         assert_eq!(cover[0], "max");
+        // The active photo outweighs every other.
+        assert_eq!(cover[1][1], json!(["*", ["get", "cur"], 4.0 * COVER_STEP]));
         let props = &style["sources"][FRAMES]["clusterProperties"];
         assert_eq!(props["first"], json!(["min", ["get", "key"]]));
         assert_eq!(props["last"], json!(["max", ["get", "key"]]));

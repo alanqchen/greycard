@@ -67,6 +67,7 @@ pub(crate) fn show(st: &State, app: &App) {
                 key: c as i64,
                 at: super::known_position(st, c)?,
                 selected: true,
+                current: false,
                 faded: false,
             })
         })
