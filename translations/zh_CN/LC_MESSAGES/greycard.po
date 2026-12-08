@@ -283,6 +283,11 @@ msgstr "视图"
 msgid "Library"
 msgstr "图库"
 
+#. Menu bar: View, the Cull module
+#: crates/greycard-slint/ui/app.slint
+msgid "Cull"
+msgstr "选片"
+
 #. The export queue's bar: out of the queue's view, back to Develop
 #: crates/greycard-slint/ui/app.slint
 msgid "Develop"
@@ -434,12 +439,17 @@ msgid "DEVELOP"
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
-msgid "LIBRARY"
-msgstr "图库"
-
-#: crates/greycard-slint/ui/app.slint
 msgid "MAP"
 msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "CULL"
+msgstr "选片"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "LIBRARY"
+msgstr "图库"
 
 #. The left panel's head: the button that shuts it
 #: crates/greycard-slint/ui/app.slint
@@ -4047,6 +4057,102 @@ msgstr[0] "{n} 组"
 msgid "Hide filmstrip"
 msgstr "隐藏胶片栏"
 
+#. Jobs: the strip's jobs icon, and how many are running
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Jobs: {} running"
+msgstr "{}，正在运行"
+
+#. Jobs list: send a failed export's frames again
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Retry"
+msgstr ""
+
+#. The strip's export queue icon, and how many sets wait
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Export queue: {n} set"
+msgid_plural "Export queue: {n} sets"
+msgstr[0] "导出队列"
+
+#. to come to it
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "{}, pending"
+msgstr "{}，正在运行"
+
+#. update and help
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Work and help"
+msgstr ""
+
+#. The strip's update icon: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Update available: {}"
+msgstr "图库索引不可用：{e}"
+
+#. The strip's update icon's card
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Update available"
+msgstr "{} 已发布"
+
+#. The update popover: its title
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "UPDATE"
+msgstr "更新"
+
+#. Help menu: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "{} is available"
+msgstr "{} 已发布"
+
+#. The update popover: under a newer version's line
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Open the download page"
+msgstr "未下载"
+
+#. Help menu: under the version note
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Skip version {}"
+msgstr "版本 {}"
+
+#. Jobs list: its title
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "JOBS"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Nothing running"
+msgstr "{}，正在运行"
+
+#. Export queue's list: its title
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "EXPORT QUEUE"
+msgstr ""
+
+#. Export queue's list, empty
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "No exports queued."
+msgstr "导出队列"
+
+#. Export queue's list, empty: how a set gets there
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Use Add to queue in the Export dialog to batch exports here."
+msgstr ""
+
+#. Export queue's list: open the queue's view
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Open queue"
+msgstr "队列"
+
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr "胶片栏滚动条"
@@ -4089,102 +4195,6 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
 msgid "Clear shift"
 msgstr "清除偏移"
-
-#. Title row: the jobs button, and how many are running
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Jobs: {} running"
-msgstr "{}，正在运行"
-
-#. Jobs list: send a failed export's frames again
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Retry"
-msgstr ""
-
-#. Title row: the export queue's button, and how many sets wait
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Export queue: {n} set"
-msgid_plural "Export queue: {n} sets"
-msgstr[0] "导出队列"
-
-#. to come to it
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "{}, pending"
-msgstr "{}，正在运行"
-
-#. Workspace tabs: their row, to a screen reader
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Workspaces"
-msgstr ""
-
-#. The title row's update button: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Update available: {}"
-msgstr "图库索引不可用：{e}"
-
-#. The title row's update button's tip
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Update available"
-msgstr "{} 已发布"
-
-#. The update popover: its title
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "UPDATE"
-msgstr "更新"
-
-#. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "{} is available"
-msgstr "{} 已发布"
-
-#. The update popover: under a newer version's line
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Open the download page"
-msgstr "未下载"
-
-#. Help menu: under the version note
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Skip version {}"
-msgstr "版本 {}"
-
-#. Jobs list: its title
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "JOBS"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Nothing running"
-msgstr "{}，正在运行"
-
-#. Export queue's list: its title
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "EXPORT QUEUE"
-msgstr ""
-
-#. Export queue's list, empty
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "No exports queued."
-msgstr "导出队列"
-
-#. Export queue's list, empty: how a set gets there
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Use Add to queue in the Export dialog to batch exports here."
-msgstr ""
-
-#. Export queue's list: open the queue's view
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Open queue"
-msgstr "队列"
 
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -4431,6 +4441,18 @@ msgstr "一个没有归档路径的条目"
 #: crates/greycard-ui/src/archive/rejects.rs
 msgid "the whole file, which is not a queue (set aside as {})"
 msgstr "整个文件，因为它不是队列（已另存为 {}）"
+
+#. Jobs popover's head: what the job running is doing
+#: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Exporting"
+msgstr "导出"
+
+#. Jobs popover's head: jobs waiting for others before they begin
+#: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "{n} pending"
+msgstr "{n} 个部分"
 
 #: crates/greycard-ui/src/carry.rs
 msgid "Mask {}"
@@ -4904,12 +4926,6 @@ msgstr "{}（附带 {}）"
 msgid "the backup copy"
 msgstr "备份副本"
 
-#. Title row: what the job running is doing, beside the ring
-#: crates/greycard-ui/src/jobs.rs
-#, fuzzy
-msgid "Exporting"
-msgstr "导出"
-
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "Importing"
@@ -4970,17 +4986,11 @@ msgstr[0] "{n} 次导出"
 msgid "in the export queue"
 msgstr "导出队列"
 
-#. Title row: jobs that ended failed, beside the ring
+#. Jobs popover's head: jobs that ended failed
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{n} failed"
 msgstr "{n} 个文件"
-
-#. Title row: jobs waiting for others before they begin
-#: crates/greycard-ui/src/jobs.rs
-#, fuzzy
-msgid "{n} pending"
-msgstr "{n} 个部分"
 
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
@@ -5093,7 +5103,11 @@ msgid "Toggle Library grid view"
 msgstr "图库视图"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Library: single-photo loupe; Develop: Edit tool"
+msgid "Library: Cull; Develop: Edit tool"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Switch to Cull"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -5104,6 +5118,11 @@ msgstr ""
 #, fuzzy
 msgid "Library workspace"
 msgstr "图库视图"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Cull workspace"
+msgstr "处理后的图像"
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -10997,9 +11016,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr "已排入导出队列，按导出的样子显示。请到它所在的文件夹中编辑。"
-
-#~ msgid "Cull"
-#~ msgstr "选片"
 
 #~ msgid "Cull mode"
 #~ msgstr "选片模式"

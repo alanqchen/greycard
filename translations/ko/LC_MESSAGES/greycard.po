@@ -285,6 +285,11 @@ msgstr "보기"
 msgid "Library"
 msgstr "라이브러리"
 
+#. Menu bar: View, the Cull module
+#: crates/greycard-slint/ui/app.slint
+msgid "Cull"
+msgstr "선별"
+
 #. The export queue's bar: out of the queue's view, back to Develop
 #: crates/greycard-slint/ui/app.slint
 msgid "Develop"
@@ -436,12 +441,17 @@ msgid "DEVELOP"
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
-msgid "LIBRARY"
-msgstr "라이브러리"
-
-#: crates/greycard-slint/ui/app.slint
 msgid "MAP"
 msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "CULL"
+msgstr "선별"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "LIBRARY"
+msgstr "라이브러리"
 
 #. The left panel's head: the button that shuts it
 #: crates/greycard-slint/ui/app.slint
@@ -4053,6 +4063,102 @@ msgstr[0] "{n}세트"
 msgid "Hide filmstrip"
 msgstr "필름 스트립 숨기기"
 
+#. Jobs: the strip's jobs icon, and how many are running
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Jobs: {} running"
+msgstr "{}, 실행 중"
+
+#. Jobs list: send a failed export's frames again
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Retry"
+msgstr ""
+
+#. The strip's export queue icon, and how many sets wait
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Export queue: {n} set"
+msgid_plural "Export queue: {n} sets"
+msgstr[0] "내보내기 대기열"
+
+#. to come to it
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "{}, pending"
+msgstr "{}, 실행 중"
+
+#. update and help
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Work and help"
+msgstr ""
+
+#. The strip's update icon: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Update available: {}"
+msgstr "라이브러리 색인을 사용할 수 없습니다: {e}"
+
+#. The strip's update icon's card
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Update available"
+msgstr "{} 버전 사용 가능"
+
+#. The update popover: its title
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "UPDATE"
+msgstr "업데이트"
+
+#. Help menu: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "{} is available"
+msgstr "{} 버전 사용 가능"
+
+#. The update popover: under a newer version's line
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Open the download page"
+msgstr "다운로드 안 됨"
+
+#. Help menu: under the version note
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Skip version {}"
+msgstr "버전 {}"
+
+#. Jobs list: its title
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "JOBS"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Nothing running"
+msgstr "{}, 실행 중"
+
+#. Export queue's list: its title
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "EXPORT QUEUE"
+msgstr ""
+
+#. Export queue's list, empty
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "No exports queued."
+msgstr "내보내기 대기열"
+
+#. Export queue's list, empty: how a set gets there
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Use Add to queue in the Export dialog to batch exports here."
+msgstr ""
+
+#. Export queue's list: open the queue's view
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+#, fuzzy
+msgid "Open queue"
+msgstr "대기열 추가"
+
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr "필름 스트립 스크롤"
@@ -4095,102 +4201,6 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
 msgid "Clear shift"
 msgstr "이동 지우기"
-
-#. Title row: the jobs button, and how many are running
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Jobs: {} running"
-msgstr "{}, 실행 중"
-
-#. Jobs list: send a failed export's frames again
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Retry"
-msgstr ""
-
-#. Title row: the export queue's button, and how many sets wait
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Export queue: {n} set"
-msgid_plural "Export queue: {n} sets"
-msgstr[0] "내보내기 대기열"
-
-#. to come to it
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "{}, pending"
-msgstr "{}, 실행 중"
-
-#. Workspace tabs: their row, to a screen reader
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Workspaces"
-msgstr ""
-
-#. The title row's update button: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Update available: {}"
-msgstr "라이브러리 색인을 사용할 수 없습니다: {e}"
-
-#. The title row's update button's tip
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Update available"
-msgstr "{} 버전 사용 가능"
-
-#. The update popover: its title
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "UPDATE"
-msgstr "업데이트"
-
-#. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "{} is available"
-msgstr "{} 버전 사용 가능"
-
-#. The update popover: under a newer version's line
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Open the download page"
-msgstr "다운로드 안 됨"
-
-#. Help menu: under the version note
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Skip version {}"
-msgstr "버전 {}"
-
-#. Jobs list: its title
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "JOBS"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Nothing running"
-msgstr "{}, 실행 중"
-
-#. Export queue's list: its title
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "EXPORT QUEUE"
-msgstr ""
-
-#. Export queue's list, empty
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "No exports queued."
-msgstr "내보내기 대기열"
-
-#. Export queue's list, empty: how a set gets there
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Use Add to queue in the Export dialog to batch exports here."
-msgstr ""
-
-#. Export queue's list: open the queue's view
-#: crates/greycard-slint/ui/panel/title-row.slint
-#, fuzzy
-msgid "Open queue"
-msgstr "대기열 추가"
 
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -4437,6 +4447,18 @@ msgstr "아카이브 경로가 없는 항목"
 #: crates/greycard-ui/src/archive/rejects.rs
 msgid "the whole file, which is not a queue (set aside as {})"
 msgstr "대기열이 아닌 파일 전체 ({}(으)로 따로 보관함)"
+
+#. Jobs popover's head: what the job running is doing
+#: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Exporting"
+msgstr "내보내기"
+
+#. Jobs popover's head: jobs waiting for others before they begin
+#: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "{n} pending"
+msgstr "섹션 {n}개"
 
 #: crates/greycard-ui/src/carry.rs
 msgid "Mask {}"
@@ -4916,12 +4938,6 @@ msgstr "{} ({} 포함)"
 msgid "the backup copy"
 msgstr "백업 사본"
 
-#. Title row: what the job running is doing, beside the ring
-#: crates/greycard-ui/src/jobs.rs
-#, fuzzy
-msgid "Exporting"
-msgstr "내보내기"
-
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "Importing"
@@ -4982,17 +4998,11 @@ msgstr[0] "내보내기 {n}건"
 msgid "in the export queue"
 msgstr "내보내기 대기열"
 
-#. Title row: jobs that ended failed, beside the ring
+#. Jobs popover's head: jobs that ended failed
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{n} failed"
 msgstr "파일 {n}개"
-
-#. Title row: jobs waiting for others before they begin
-#: crates/greycard-ui/src/jobs.rs
-#, fuzzy
-msgid "{n} pending"
-msgstr "섹션 {n}개"
 
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
@@ -5105,7 +5115,11 @@ msgid "Toggle Library grid view"
 msgstr "라이브러리 보기"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Library: single-photo loupe; Develop: Edit tool"
+msgid "Library: Cull; Develop: Edit tool"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Switch to Cull"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -5116,6 +5130,11 @@ msgstr ""
 #, fuzzy
 msgid "Library workspace"
 msgstr "라이브러리 보기"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Cull workspace"
+msgstr "현상한 이미지"
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -11141,9 +11160,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgstr ""
 #~ "내보내기 대기 중이라 내보낼 모습으로 표시합니다. 편집은 해당 폴더에서 하십"
 #~ "시오."
-
-#~ msgid "Cull"
-#~ msgstr "선별"
 
 #~ msgid "Cull mode"
 #~ msgstr "선별 모드"

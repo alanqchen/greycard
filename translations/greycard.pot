@@ -272,6 +272,11 @@ msgstr ""
 msgid "Library"
 msgstr ""
 
+#. Menu bar: View, the Cull module
+#: crates/greycard-slint/ui/app.slint
+msgid "Cull"
+msgstr ""
+
 #. The export queue's bar: out of the queue's view, back to Develop
 #: crates/greycard-slint/ui/app.slint
 msgid "Develop"
@@ -413,11 +418,15 @@ msgid "DEVELOP"
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
-msgid "LIBRARY"
+msgid "MAP"
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
-msgid "MAP"
+msgid "CULL"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "LIBRARY"
 msgstr ""
 
 #. The left panel's head: the button that shuts it
@@ -3927,6 +3936,92 @@ msgstr[1] ""
 msgid "Hide filmstrip"
 msgstr ""
 
+#. Jobs: the strip's jobs icon, and how many are running
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Jobs: {} running"
+msgstr ""
+
+#. Jobs list: send a failed export's frames again
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Retry"
+msgstr ""
+
+#. The strip's export queue icon, and how many sets wait
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Export queue: {n} set"
+msgid_plural "Export queue: {n} sets"
+msgstr[0] ""
+msgstr[1] ""
+
+#. to come to it
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "{}, pending"
+msgstr ""
+
+#. update and help
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Work and help"
+msgstr ""
+
+#. The strip's update icon: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Update available: {}"
+msgstr ""
+
+#. The strip's update icon's card
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Update available"
+msgstr ""
+
+#. The update popover: its title
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "UPDATE"
+msgstr ""
+
+#. Help menu: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "{} is available"
+msgstr ""
+
+#. The update popover: under a newer version's line
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Open the download page"
+msgstr ""
+
+#. Help menu: under the version note
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Skip version {}"
+msgstr ""
+
+#. Jobs list: its title
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "JOBS"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Nothing running"
+msgstr ""
+
+#. Export queue's list: its title
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "EXPORT QUEUE"
+msgstr ""
+
+#. Export queue's list, empty
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "No exports queued."
+msgstr ""
+
+#. Export queue's list, empty: how a set gets there
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Use Add to queue in the Export dialog to batch exports here."
+msgstr ""
+
+#. Export queue's list: open the queue's view
+#: crates/greycard-slint/ui/panel/strip-foot.slint
+msgid "Open queue"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr ""
@@ -3968,92 +4063,6 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
 msgid "Clear shift"
-msgstr ""
-
-#. Title row: the jobs button, and how many are running
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Jobs: {} running"
-msgstr ""
-
-#. Jobs list: send a failed export's frames again
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Retry"
-msgstr ""
-
-#. Title row: the export queue's button, and how many sets wait
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Export queue: {n} set"
-msgid_plural "Export queue: {n} sets"
-msgstr[0] ""
-msgstr[1] ""
-
-#. to come to it
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "{}, pending"
-msgstr ""
-
-#. Workspace tabs: their row, to a screen reader
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Workspaces"
-msgstr ""
-
-#. The title row's update button: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Update available: {}"
-msgstr ""
-
-#. The title row's update button's tip
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Update available"
-msgstr ""
-
-#. The update popover: its title
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "UPDATE"
-msgstr ""
-
-#. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "{} is available"
-msgstr ""
-
-#. The update popover: under a newer version's line
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Open the download page"
-msgstr ""
-
-#. Help menu: under the version note
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Skip version {}"
-msgstr ""
-
-#. Jobs list: its title
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "JOBS"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Nothing running"
-msgstr ""
-
-#. Export queue's list: its title
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "EXPORT QUEUE"
-msgstr ""
-
-#. Export queue's list, empty
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "No exports queued."
-msgstr ""
-
-#. Export queue's list, empty: how a set gets there
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Use Add to queue in the Export dialog to batch exports here."
-msgstr ""
-
-#. Export queue's list: open the queue's view
-#: crates/greycard-slint/ui/panel/title-row.slint
-msgid "Open queue"
 msgstr ""
 
 #. The word over the stand-in picture while the frame develops
@@ -4289,6 +4298,16 @@ msgstr ""
 
 #: crates/greycard-ui/src/archive/rejects.rs
 msgid "the whole file, which is not a queue (set aside as {})"
+msgstr ""
+
+#. Jobs popover's head: what the job running is doing
+#: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
+msgid "Exporting"
+msgstr ""
+
+#. Jobs popover's head: jobs waiting for others before they begin
+#: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
+msgid "{n} pending"
 msgstr ""
 
 #: crates/greycard-ui/src/carry.rs
@@ -4763,11 +4782,6 @@ msgstr ""
 msgid "the backup copy"
 msgstr ""
 
-#. Title row: what the job running is doing, beside the ring
-#: crates/greycard-ui/src/jobs.rs
-msgid "Exporting"
-msgstr ""
-
 #: crates/greycard-ui/src/jobs.rs
 msgid "Importing"
 msgstr ""
@@ -4820,14 +4834,9 @@ msgstr[1] ""
 msgid "in the export queue"
 msgstr ""
 
-#. Title row: jobs that ended failed, beside the ring
+#. Jobs popover's head: jobs that ended failed
 #: crates/greycard-ui/src/jobs.rs
 msgid "{n} failed"
-msgstr ""
-
-#. Title row: jobs waiting for others before they begin
-#: crates/greycard-ui/src/jobs.rs
-msgid "{n} pending"
 msgstr ""
 
 #: crates/greycard-ui/src/jobs.rs
@@ -4927,7 +4936,11 @@ msgid "Toggle Library grid view"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Library: single-photo loupe; Develop: Edit tool"
+msgid "Library: Cull; Develop: Edit tool"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Switch to Cull"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -4936,6 +4949,10 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Library workspace"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Cull workspace"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
