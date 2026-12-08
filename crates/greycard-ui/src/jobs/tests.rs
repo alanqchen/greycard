@@ -4,22 +4,6 @@ use std::sync::Arc;
 use super::*;
 use slint::Model as _;
 
-fn frame(name: &str) -> queue::Frame {
-    queue::Frame {
-        source: PathBuf::from(format!("/in/{name}.CR3")),
-        edit: greycard_edit::Edit::default(),
-        version: None,
-        turn: 0,
-        time_shift: 0,
-        seed_blend: false,
-        out: PathBuf::from(format!("/out/{name}.jpg")),
-        moved_from: None,
-        said: Default::default(),
-        position: Default::default(),
-        ours: None,
-    }
-}
-
 fn export_of(n: usize) -> (Arc<queue::Set>, Of) {
     let set = Arc::new(queue::Set::new(
         n,
@@ -27,12 +11,10 @@ fn export_of(n: usize) -> (Arc<queue::Set>, Of) {
         crate::export::Settings::default(),
         crate::export::OnExists::Increment,
     ));
-    let frames = (0..n).map(|i| frame(&format!("f{i}"))).collect();
     (
         set.clone(),
         Of::Export {
             set,
-            frames,
             failed: Vec::new(),
             queued: false,
         },
@@ -60,7 +42,7 @@ fn a_job_runs_and_ends_done() {
     let job = jobs.get(id).unwrap();
     assert_eq!(job.phase, Phase::Done);
     assert_eq!(job.row(false, String::new()).progress, 1.0);
-    assert!(!job.row(false, String::new()).can_stop && !job.row(false, String::new()).can_retry);
+    assert!(!job.row(false, String::new()).can_stop);
     assert_eq!(jobs.running(), 0);
     assert_eq!(jobs.share_done(), None);
     // No more progress once it has ended.
@@ -71,27 +53,25 @@ fn a_job_runs_and_ends_done() {
 }
 
 /// A frame that did not go makes the job a failure the list shows red,
-/// and Retry hands back that frame alone, the job leaving the list.
+/// with no Retry (§852): it stays until it is dismissed, and only a
+/// queue's set offers the queue.
 #[test]
-fn a_failed_export_retries_its_failed_frames() {
+fn a_failed_export_is_red_and_stays() {
     let mut jobs = Jobs::default();
-    let (set, of) = export_of(3);
+    let (_, of) = export_of(3);
     let id = jobs.start("Export".into(), 3, of);
     jobs.frame_failed(id, 1);
     jobs.frame_failed(id, 1);
     jobs.finish(id, false, "2 written, 1 failed".into());
     assert_eq!(jobs.get(id).unwrap().phase, Phase::Failed);
     assert!(jobs.any_failed());
-    assert!(jobs.get(id).unwrap().row(false, String::new()).can_retry);
-    let (again_set, again) = jobs.take_retry(id).expect("a retry");
-    assert!(Arc::ptr_eq(&again_set, &set));
-    let outs: Vec<PathBuf> = again.iter().map(|f| f.out.clone()).collect();
-    assert_eq!(outs, [PathBuf::from("/out/f1.jpg")]);
-    assert!(jobs.get(id).is_none());
-    assert!(!jobs.any_failed());
+    let row = jobs.get(id).unwrap().row(false, String::new());
+    assert!(row.can_dismiss && !row.view_queue);
+    jobs.let_go(std::time::Instant::now() + LINGER * 2);
+    assert!(jobs.get(id).is_some(), "until dismissed");
 }
 
-/// Stopped is its own end, not a failure, and has no retry; a clear
+/// Stopped is its own end, not a failure; a clear
 /// leaves a job still running.
 #[test]
 fn a_stopped_job_is_not_a_failure() {
@@ -105,7 +85,7 @@ fn a_stopped_job_is_not_a_failure() {
     assert!(!jobs.get(first).unwrap().row(false, String::new()).can_stop);
     jobs.finish(first, true, "stopped".into());
     assert_eq!(jobs.get(first).unwrap().phase, Phase::Stopped);
-    assert!(jobs.take_retry(first).is_none());
+    assert_eq!(jobs.get(first).unwrap().phase, Phase::Stopped);
     assert!(!jobs.any_failed());
     jobs.clear_finished();
     assert!(jobs.get(first).is_none());

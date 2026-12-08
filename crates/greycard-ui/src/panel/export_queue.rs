@@ -1081,7 +1081,7 @@ impl Failure {
         if self.missing {
             tr!("File not found")
         } else {
-            self.reason.clone()
+            crate::panel::deliver::failure_said(&self.reason)
         }
     }
 }

@@ -200,14 +200,11 @@ export component QueueTag inherits Rectangle {
 }
 
 // A job's row in the list: its name, the line under it, its bar, and
-// Stop or Retry.
-// Its controls at the right: a square to stop it while it runs, an ×
-// to take it off while it waits or once it has failed, and Retry for
-// a failed export's frames.
+// its controls at the right: a square to stop it while it runs, and an
+// × to take it off while it waits or once it has failed.
 component JobLine inherits Rectangle {
     in property <JobRow> job;
     callback stopped(int);
-    callback retried(int);
     callback removed(int);
     callback dismissed(int);
     /// View in export queue: the Export queue module, where a queue's
@@ -278,12 +275,6 @@ component JobLine inherits Rectangle {
                 }
             }
         }
-        if root.job.can-retry: retry-button := PanelButton {
-            y: (parent.height - self.height) / 2;
-            // Jobs list: send a failed export's frames again
-            text: @tr("Retry");
-            clicked => { root.retried(root.job.id); }
-        }
         if root.job.can-stop && !root.job.waiting: stop-button := IconButton {
             y: (parent.height - self.height) / 2;
             icon: @image-url("../icons/square-stop.svg");
@@ -344,7 +335,6 @@ export component StripFoot inherits Rectangle {
     in property <string> jobs-badge;
     in property <bool> jobs-any;
     callback job-stopped(int);
-    callback job-retried(int);
     callback job-removed(int);
     callback job-dismissed(int);
     /// The export queue's icon (§770): the sets waiting on it, and
@@ -659,7 +649,6 @@ export component StripFoot inherits Rectangle {
                 for job in root.jobs: JobLine {
                     job: job;
                     stopped(id) => { root.job-stopped(id); }
-                    retried(id) => { root.job-retried(id); }
                     removed(id) => { root.job-removed(id); }
                     dismissed(id) => { root.job-dismissed(id); }
                     viewed => { jobs-list.close(); root.queue-view(); }

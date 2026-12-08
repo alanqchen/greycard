@@ -112,3 +112,18 @@ kept for its failures has no place in the run that goes on, so no
 tag, and stays put while it runs; the run goes on to the sets after
 it. A frame stopped before it was written is not a failure, and
 stays unmarked.
+
+**A direct export's failures, in a dialog.** An export from the dialog
+or Ctrl+E bypasses the queue and keeps no state, so it has no Retry
+either: the jobs list's Retry held a failed export's frames to send
+them again, a second owner of what the queue now owns. When such an
+export ends with photos that did not go out, a dialog lists each with
+why (`deliver::failure_said` turns a missing file and a full disk into
+plain words, and leaves any other reason as the export gave it), under
+"3 of 12 photos not exported", or "Photo not exported", "12 photos not
+exported" when none went. It gives no advice it cannot back: the
+reason on each line is what there is to say. It shows eight rows (264
+px) and scrolls past that, a fade at its foot while there is more, so
+it never grows past about 420 px. It only reports: OK closes it, and
+the failed job stays on the jobs list until it is dismissed there, as
+any failed job does; the jobs list keeps one owner, `Jobs`.

@@ -1,6 +1,6 @@
 //! The jobs list (§756): the work that runs while the window goes on,
 //! one row each, behind the jobs icon at the module strip's foot. Its producers:
-//! the export's sets (with Retry for the frames that failed), a card's
+//! the export's sets, a card's
 //! import, a Lightroom catalog's write, the merges, camera match, the
 //! archives' copies and the model downloads. Each keeps its own Stop
 //! where it has one; the row's reaches it.
@@ -63,12 +63,10 @@ pub(crate) enum Kind {
 }
 
 /// What a job is of, for what its row can do: an export's set, with
-/// its frames and the places of those that failed, to send again; or
-/// another kind of work.
+/// the places of its frames that failed; or another kind of work.
 pub(crate) enum Of {
     Export {
         set: Arc<queue::Set>,
-        frames: Vec<queue::Frame>,
         failed: Vec<usize>,
         /// A set of the export queue's run: its failed photos stay in
         /// the queue (§852), so it has no Retry, and offers the queue.
@@ -99,14 +97,6 @@ pub(crate) struct Job {
 }
 
 impl Job {
-    /// Its failed frames' places, when it is an export that has some.
-    pub(crate) fn failed(&self) -> &[usize] {
-        match &self.of {
-            Of::Export { failed, .. } => failed,
-            Of::Work(_) => &[],
-        }
-    }
-
     /// A set of the export queue's run.
     fn queued(&self) -> bool {
         matches!(self.of, Of::Export { queued: true, .. })
@@ -149,7 +139,6 @@ impl Job {
             },
             phase: self.phase.name().into(),
             can_stop: self.phase == Phase::Running && self.stops,
-            can_retry: self.phase == Phase::Failed && !self.failed().is_empty() && !self.queued(),
             waiting,
             can_dismiss: self.phase == Phase::Failed,
             view_queue: self.phase == Phase::Failed && self.queued(),
@@ -344,7 +333,7 @@ impl Jobs {
     }
 
     /// The jobs done or stopped [`LINGER`] ago or more taken off; a
-    /// failed one stays for its Retry. Whether any done or stopped are
+    /// failed one stays until it is dismissed. Whether any done or stopped are
     /// left to go later.
     fn let_go(&mut self, now: std::time::Instant) -> bool {
         let goes = |j: &Job| {
@@ -398,35 +387,6 @@ impl Jobs {
             .filter(|j| !j.phase.finished())
             .fold((0, 0), |(d, t), j| (d + j.done, t + j.total));
         (total > 0).then(|| done as f32 / total as f32)
-    }
-
-    /// The export frames of failed job `id` to send again, with the set
-    /// they were of, and the job taken off the list: its retry is a job
-    /// of its own.
-    pub(crate) fn take_retry(&mut self, id: i32) -> Option<(Arc<queue::Set>, Vec<queue::Frame>)> {
-        let at = self
-            .list
-            .iter()
-            .position(|j| j.id == id && j.phase == Phase::Failed)?;
-        let Of::Export {
-            set,
-            frames,
-            failed,
-            ..
-        } = &self.list[at].of
-        else {
-            return None;
-        };
-        let again: Vec<queue::Frame> = failed
-            .iter()
-            .filter_map(|&i| frames.get(i).cloned())
-            .collect();
-        if again.is_empty() {
-            return None;
-        }
-        let set = set.clone();
-        self.list.remove(at);
-        Some((set, again))
     }
 
     /// The list shown: its rows, the count running, a failure's red,
@@ -501,7 +461,6 @@ impl Jobs {
                 progress: -1.0,
                 phase: "pending".into(),
                 can_stop: false,
-                can_retry: false,
                 waiting: true,
                 can_dismiss: false,
                 tag: tag.as_str().into(),
@@ -517,7 +476,6 @@ impl Jobs {
                 progress: -1.0,
                 phase: "pending".into(),
                 can_stop: false,
-                can_retry: false,
                 waiting: false,
                 can_dismiss: false,
                 tag: Default::default(),

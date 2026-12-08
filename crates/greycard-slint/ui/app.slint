@@ -18,12 +18,12 @@ import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, W
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState,
-    PresetReportState, RootSheetState
+    PresetReportState, RootSheetState, ExportFailedState
 } from "stores/sheets.slint";
 export {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState,
-    PresetReportState, RootSheetState
+    PresetReportState, RootSheetState, ExportFailedState
 } from "stores/sheets.slint";
 export { ToastItem, ToastState } from "stores/toast.slint";
 export { MapSettings, MapHost, MapChoice } from "stores/map.slint";
@@ -3137,7 +3137,6 @@ export component App inherits Window {
     /// "queue", "update" or "help".
     in-out property <string> foot-shown;
     callback job-stopped(int);
-    callback job-retried(int);
     /// A job that has not begun taken off the list, and a failed one
     /// dismissed: by their ×.
     callback job-removed(int);
@@ -3924,7 +3923,7 @@ export component App inherits Window {
     /// Public so the Rust side asks the same question before it puts
     /// a sheet up of its own accord.
     public pure function hosted-sheet-open() -> bool {
-        return LookRemoveState.open || LookRenameState.open || OverwriteState.open
+        return LookRemoveState.open || LookRenameState.open || OverwriteState.open || ExportFailedState.open
             || TimeShiftState.open || MatchState.open || RootSheetState.open
             || PresetReportState.open || LightroomState.open || RawTherapeeState.open
             || MetaPresetState.open || MetaApplyState.open;
@@ -4020,7 +4019,7 @@ export component App inherits Window {
     property <int> sheets-up: (root.export-open ? 1 : 0) + (root.fetch-open ? 1 : 0)
         + (root.preset-open ? 1 : 0) + (root.rejects-open ? 1 : 0) + (root.delete-open ? 1 : 0)
         + (LookRemoveState.open ? 1 : 0) + (LookRenameState.open ? 1 : 0)
-        + (OverwriteState.open ? 1 : 0) + (root.archive-open ? 1 : 0)
+        + (OverwriteState.open ? 1 : 0) + (ExportFailedState.open ? 1 : 0) + (root.archive-open ? 1 : 0)
         + (root.archive-rejects-open ? 1 : 0) + (TimeShiftState.open ? 1 : 0)
         + (root.settings-open ? 1 : 0) + (root.sync-open ? 1 : 0) + (root.import-open ? 1 : 0)
         + (MatchState.open ? 1 : 0) + (RootSheetState.open ? 1 : 0)
@@ -4549,6 +4548,7 @@ export component App inherits Window {
             }
             if (chord == "Esc" && TimeShiftState.open) { TimeShiftState.answered(0); return EventResult.accept; }
             if (chord == "Esc" && OverwriteState.open) { OverwriteState.answered(0); return EventResult.accept; }
+            if (chord == "Esc" && ExportFailedState.open) { ExportFailedState.open = false; return EventResult.accept; }
             if (chord == "Esc" && MetaApplyState.open) { MetaApplyState.answered(0, false); return EventResult.accept; }
             if (chord == "Esc" && root.archive-open) { root.archive-answered(false); return EventResult.accept; }
             if (chord == "Esc" && root.archive-rejects-open) { root.archive-rejects-answered(0); return EventResult.accept; }
@@ -7893,7 +7893,6 @@ export component App inherits Window {
             jobs-shown <=> root.jobs-shown;
             shown <=> root.foot-shown;
             job-stopped(id) => { root.job-stopped(id); }
-            job-retried(id) => { root.job-retried(id); }
             job-removed(id) => { root.job-removed(id); }
             job-dismissed(id) => { root.job-dismissed(id); }
             queue-sets: root.export-queue-sets;

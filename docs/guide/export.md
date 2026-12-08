@@ -300,11 +300,18 @@ something did not. Click it, or choose **Window** › **Jobs**, for the
 list. Its head says what the first job running is doing ("Exporting")
 and, quieter, how many more run and are pending ("+1 · 2 pending"), or
 "1 failed". Under it: each job's frames
-and where they go, how far it has got, **Stop** while it runs, and
-**Retry** on an export where a frame failed, which sends those frames
-again to the same place with the same settings. A job that ends
-leaves the list by itself a few seconds later; one that failed stays
-for its **Retry** until **Clear finished** takes it off.
+and where they go, how far it has got, and **Stop** while it runs. A
+job that ends leaves the list by itself a few seconds later; one that
+failed stays until you dismiss it with its **×** or **Clear finished**
+takes it off.
+
+When an export from the dialog or **Ctrl+E** ends with photos that did
+not go out, a dialog lists each one with why, such as "File not found"
+or "Disk full", under a title such as "3 of 12 photos not exported"
+("Photo not exported" when every photo failed). It shows eight rows
+and scrolls past that. **OK** closes it. Nothing is kept to send
+again: export those photos again when the cause is fixed. The export
+queue keeps its own failures instead (see below).
 
 If an edit uses something this computer has not got, such as a
 Subject mask whose model is not downloaded, the file is still written

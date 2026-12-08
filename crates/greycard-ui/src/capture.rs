@@ -475,7 +475,6 @@ fn sample_jobs(app: &App) {
             progress,
             phase: phase.into(),
             can_stop: !waiting,
-            can_retry: false,
             waiting,
             can_dismiss: false,
             tag: Default::default(),

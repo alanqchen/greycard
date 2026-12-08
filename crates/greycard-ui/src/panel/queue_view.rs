@@ -1431,6 +1431,24 @@ mod tests {
             .unwrap()
             .save(dir.join("export.png"))
             .unwrap();
+        // A direct export's failures, past the eight rows that show.
+        let failed = s.app.global::<crate::ExportFailedState>();
+        let rows: Vec<crate::QueueFact> = (0..12)
+            .map(|i| crate::QueueFact {
+                label: format!("DSC_04{i:02}.NEF").into(),
+                value: if i % 3 == 0 { "File not found" } else { "Disk full" }.into(),
+            })
+            .collect();
+        failed.set_title(crate::panel::deliver::failed_title(12, 120).into());
+        failed.set_rows(slint::ModelRc::new(slint::VecModel::from(rows)));
+        failed.set_open(true);
+        crate::testing::settle(&s.app);
+        let shot = s.app.window().take_snapshot().expect("a drawing backend");
+        image::RgbaImage::from_raw(shot.width(), shot.height(), shot.as_bytes().to_vec())
+            .unwrap()
+            .save(dir.join("export-failed.png"))
+            .unwrap();
+        failed.set_open(false);
         teardown(s);
     }
 

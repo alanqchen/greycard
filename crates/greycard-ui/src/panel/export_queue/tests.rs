@@ -509,7 +509,7 @@ fn a_failed_frame_does_not_stop_the_queue() {
     // row offers the queue.
     let jobs: Vec<crate::JobRow> = app.get_jobs().iter().collect();
     let failed = jobs.iter().find(|j| j.phase == "failed").expect("the set's job");
-    assert!(failed.view_queue && !failed.can_retry);
+    assert!(failed.view_queue);
     drop(st);
     crate::testing::remove_dir_retry(&dir);
 }
