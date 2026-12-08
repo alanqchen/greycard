@@ -1554,6 +1554,77 @@ mod tests {
         teardown(s);
     }
 
+    /// A set dragged in the module's left panel moves in the queue,
+    /// and so in the run, written at once; while the queue runs, the
+    /// running set stays put and the sets waiting move among
+    /// themselves only.
+    #[test]
+    fn a_set_dragged_moves_in_the_run() {
+        let s = setup("reorder", 3);
+        queue(
+            &s,
+            vec![
+                entry(&s, &[0], None, "JPEG"),
+                entry(&s, &[1], None, "PNG"),
+                entry(&s, &[2], None, "TIFF 8-bit"),
+            ],
+        );
+        let formats = |st: &State| -> Vec<String> {
+            st.work
+                .export_queue
+                .iter()
+                .map(|e| e.sheet.format.clone())
+                .collect()
+        };
+        s.app.invoke_export_queue_moved(0, 2);
+        {
+            let st = s.state.borrow();
+            assert_eq!(formats(&st), ["PNG", "TIFF 8-bit", "JPEG"]);
+            assert_eq!(
+                export_queue::load(&s.dir.join("config").join(export_queue::FILE)),
+                st.work.export_queue,
+                "written at once"
+            );
+        }
+        assert_eq!(s.app.get_export_queue_first_movable(), 0);
+        {
+            let mut st = s.state.borrow_mut();
+            st.work.queue_run = Some(crate::panel::export_queue::Run {
+                entry: 0,
+                go_on: false,
+                set: None,
+                at: Vec::new(),
+                done: vec![false; 1],
+                failed: Vec::new(),
+                left_behind: 0,
+                whole: crate::panel::export_queue::Whole::new(),
+                probe: 0,
+                sent: Vec::new(),
+            });
+            crate::panel::export_queue::show_queue(&st, &s.app);
+        }
+        assert_eq!(s.app.get_export_queue_first_movable(), 1);
+        let movable: Vec<bool> = s
+            .app
+            .get_export_queue_rows()
+            .iter()
+            .map(|r| r.movable)
+            .collect();
+        assert_eq!(movable, [false, true, true]);
+        s.app.invoke_export_queue_moved(0, 2);
+        s.app.invoke_export_queue_moved(2, 0);
+        assert_eq!(
+            formats(&s.state.borrow()),
+            ["PNG", "TIFF 8-bit", "JPEG"],
+            "the running set stays put"
+        );
+        s.app.invoke_export_queue_moved(2, 1);
+        assert_eq!(formats(&s.state.borrow()), ["PNG", "JPEG", "TIFF 8-bit"]);
+        assert_eq!(s.state.borrow().work.queue_run.as_ref().unwrap().entry, 0);
+        s.state.borrow_mut().work.queue_run = None;
+        teardown(s);
+    }
+
     /// A removal while the queue runs keeps the run on its own entry: an
     /// entry emptied before it moves it up, and its own frames are not
     /// taken out. A frame that left the queue while the confirm was up

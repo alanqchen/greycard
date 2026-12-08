@@ -71,3 +71,12 @@ as the dialog's picker does. The right tool strip's one tool, Set
 details, shows and hides the panel; its icon is a panel, not Info's,
 so it is not taken for Library's metadata. The panel has no head of
 its own, as the app's right panels have none.
+
+**Dragged into order.** The list's order is the run's, so a set is
+moved by dragging it there (`export_queue::reorder`), written to the
+queue's file at once; "Drag sets to reorder." says so under the list
+while there are two sets that can move. While the queue runs, the
+running set and anything before it stay put: the run reaches its next
+set by place, and the sets done or kept behind it are not to come
+again in this run. The sets waiting move among themselves, so the run
+goes on in the order the list shows.

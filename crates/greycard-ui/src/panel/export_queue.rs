@@ -268,6 +268,7 @@ pub(crate) fn show_queue(st: &State, app: &App) {
             running: on == Some(i),
             pending: on.is_some_and(|r| i > r),
             tag: tag(i).into(),
+            movable: on.is_none_or(|r| i > r),
             progress: if on == Some(i) && !e.frames.is_empty() {
                 done_here as f32 / e.frames.len() as f32
             } else {
@@ -276,6 +277,7 @@ pub(crate) fn show_queue(st: &State, app: &App) {
         })
         .collect();
     app.set_export_queue_rows(ModelRc::new(VecModel::from(rows)));
+    app.set_export_queue_first_movable(on.map_or(0, |r| r as i32 + 1));
     // What is queued; and while the queue runs, the popover's line of
     // how far the run has got across its sets, its bar under it.
     app.set_export_queue_line(export_queue::count_line(&st.work.export_queue).into());
@@ -1016,6 +1018,27 @@ pub(crate) fn stop(st: &mut State) {
     }
 }
 
+/// Move set `from` to place `to` in the queue, and so in the run: any
+/// set while the queue is still; while it runs, only a set waiting, to
+/// a place after the running one. Written at once.
+pub(crate) fn reorder(st: &mut State, app: &App, from: usize, to: usize) {
+    let n = st.work.export_queue.len();
+    if from >= n || to >= n || from == to {
+        return;
+    }
+    if let Some(run) = &st.work.queue_run
+        && (from <= run.entry || to <= run.entry)
+    {
+        tracing::info!("export queue: set {from} cannot move to {to} during the run");
+        return;
+    }
+    let entry = st.work.export_queue.remove(from);
+    st.work.export_queue.insert(to, entry);
+    crate::panel::queue_view::changed(st, app);
+    keep(st);
+    show_queue(st, app);
+}
+
 /// Stop the running set alone, from its own square in the Export queue
 /// module's left panel, as from its job's row: the run goes on to the
 /// next set.
@@ -1143,6 +1166,16 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             if stop_set(&mut state.borrow_mut()) {
                 app.invoke_export_stop();
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_queue_moved(move |from, to| {
+            if let Some(app) = app_weak.upgrade()
+                && let (Ok(from), Ok(to)) = (usize::try_from(from), usize::try_from(to))
+            {
+                reorder(&mut state.borrow_mut(), &app, from, to);
             }
         });
     }

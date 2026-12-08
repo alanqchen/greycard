@@ -2,7 +2,8 @@
 // order, each with its count and where it goes, or while the queue
 // runs its place in the run and how far it has got. A set is taken off
 // with its ×; the running one is stopped with its square, and the run
-// goes on to the next.
+// goes on to the next. A set that may move is dragged to its place in
+// the run; during a run only the sets waiting move, among themselves.
 
 import { Theme } from "../theme.slint";
 import { QueueRow } from "../structs.slint";
@@ -16,15 +17,56 @@ component QueueSet inherits Rectangle {
     callback picked();
     callback removed();
     callback stopped();
+    /// A drag let go of, by how many rows of its own height it went.
+    callback dropped(float);
+    /// Being dragged, and how far from where it was pressed.
+    out property <bool> dragging;
+    out property <length> drag-dy;
+    property <bool> just-dropped;
     min-height: lines.min-height;
-    border-radius: Theme.radius-md;
-    background: root.on ? Theme.selection : ta.has-hover ? Theme.hover : transparent;
     accessible-role: list-item;
     accessible-label: root.set.name;
+    z: root.dragging ? 1 : 0;
+    body := Rectangle {
+        y: root.drag-dy;
+        width: parent.width;
+        height: parent.height;
+        border-radius: Theme.radius-md;
+        background: root.dragging ? Theme.raised
+            : root.on ? Theme.selection : ta.has-hover ? Theme.hover : transparent;
+        border-width: root.dragging ? 1px : 0px;
+        border-color: Theme.border-strong;
+    }
     ta := TouchArea {
-        clicked => { root.picked(); }
+        mouse-cursor: root.dragging ? MouseCursor.grabbing : MouseCursor.default;
+        moved => {
+            if (root.set.movable && self.pressed && abs(self.mouse-y - self.pressed-y) > 4px) {
+                root.dragging = true;
+            }
+            if (root.dragging) {
+                root.drag-dy = self.mouse-y - self.pressed-y;
+            }
+        }
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                root.just-dropped = false;
+            }
+            if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                if (root.dragging) {
+                    root.just-dropped = true;
+                    root.dragging = false;
+                    root.dropped(root.drag-dy / max(1px, root.height));
+                }
+                root.drag-dy = 0;
+            }
+        }
+        clicked => {
+            if (!root.dragging && !root.just-dropped) { root.picked(); }
+        }
     }
     lines := HorizontalLayout {
+        y: root.drag-dy;
+        height: parent.height;
         padding-top: 9px;
         padding-bottom: 9px;
         padding-left: Theme.space-2 + 2px;
@@ -103,9 +145,15 @@ export component QueueSets inherits VerticalLayout {
     in property <[QueueRow]> rows;
     /// The set the photo on screen is in, -1 for none.
     in property <int> current: -1;
+    /// The first set that may move: the one after the running set
+    /// while the queue runs (and after any kept for their failures
+    /// before it), else the first.
+    in property <int> first-movable: 0;
     callback picked(int);
     callback removed(int);
     callback stopped();
+    /// Set `from` dragged to `to`, both places in the queue.
+    callback moved(int, int);
     padding-top: Theme.space-1;
     padding-left: Theme.space-2;
     padding-right: Theme.space-2;
@@ -116,9 +164,15 @@ export component QueueSets inherits VerticalLayout {
         picked => { root.picked(i); }
         removed => { root.removed(i); }
         stopped => { root.stopped(); }
+        dropped(rows) => {
+            // Among the sets that may move, and no further.
+            let to = clamp(i + round(rows), root.first-movable, root.rows.length - 1);
+            if (to != i) { root.moved(i, to); }
+        }
     }
-    // In line with the sets' names.
-    if root.rows.length > 1: HorizontalLayout {
+    // In line with the sets' names. Shown while there is a set to drag
+    // past another.
+    if root.rows.length - root.first-movable > 1: HorizontalLayout {
         padding-top: Theme.space-1;
         padding-left: Theme.space-2 + 2px;
         padding-right: Theme.space-2 + 2px;

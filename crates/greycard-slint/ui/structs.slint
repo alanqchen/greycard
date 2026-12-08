@@ -668,6 +668,9 @@ export struct QueueRow {
     tag: string,
     /// The running set's share done, 0 to 1.
     progress: float,
+    /// It may be dragged to another place in the run: any set while the
+    /// queue is still, only those waiting while it runs.
+    movable: bool,
 }
 
 /// A line of the Export queue module's SET summary: the Export

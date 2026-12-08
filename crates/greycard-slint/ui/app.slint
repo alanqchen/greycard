@@ -3165,6 +3165,10 @@ export component App inherits Window {
     callback export-queue-remove(int);
     /// The running set's own Stop: it ends, and the run goes on.
     callback export-queue-stop-set();
+    /// A set dragged in the module's left panel to another place in the
+    /// run, and the first place a set may be dragged to now.
+    callback export-queue-moved(int, int);
+    in property <int> export-queue-first-movable: 0;
     // Retouching: the tool in hand ("", "Heal" or "Clone"), the next
     // or chosen patch's size (of the picture's width), feather and
     // opacity, the patches by name, the chosen one, and its pins on the
@@ -7293,6 +7297,8 @@ export component App inherits Window {
             picked(i) => { keys.focus(); root.queue-set-picked(i); }
             removed(i) => { keys.focus(); root.export-queue-remove(i); }
             stopped => { keys.focus(); root.export-queue-stop-set(); }
+            first-movable: root.export-queue-first-movable;
+            moved(from, to) => { keys.focus(); root.export-queue-moved(from, to); }
         }
         if root.workspace == "export": Rectangle { vertical-stretch: 1; }
         // The Navigator stays in sight above the scrolling sections,

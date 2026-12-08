@@ -383,6 +383,11 @@ the running set has a progress bar and a **Stop** button that ends
 that set alone: the run goes on to the next. With nothing queued, the
 left panel is hidden.
 
+Drag a set up or down the list to change the order the sets run in;
+the grid's sections follow. While the queue runs, the running set
+stays where it is, and only the sets waiting after it can be dragged,
+among themselves.
+
 The right panel has two sections. **PHOTO** names the photo you are on,
 tags it **Edited since queued** when its edit has changed since, and
 gives its **Output**: the file's size in pixels, border included.
