@@ -1506,15 +1506,12 @@ fn the_tiles_shift_the_cells_and_the_keys_skip_them() {
     let top = crate::grid::tiles_top(1, 176.0, app.get_grid_w());
     assert_eq!(top, 44.0);
     assert_eq!(seen.borrow().last().map(|r| (r.2, r.3)), Some((6, top)));
-    // The sheet's first place: under the title row, the single-row header
+    // The sheet's first place: under the single-row header
     // (45 px) and the padding, at the left strip + pane's edge, the padding
     // and the slack beside six cells.
     let left_x = app.get_edge_l() + 240.0;
     let slack = crate::grid::slack(app.get_grid_w(), 176.0, 6);
-    let (x0, y0) = (
-        left_x + crate::grid::PAD + slack,
-        crate::testing::TITLE_ROW + 45.0 + crate::grid::PAD,
-    );
+    let (x0, y0) = (left_x + crate::grid::PAD + slack, 45.0 + crate::grid::PAD);
     // The tile at the padding, a line tall (`grid::TILE_HEIGHT`); the
     // cells beside their slack.
     let (at, size) = crate::testing::by_key(&app, FOLDER_TILE, "export");
@@ -1999,7 +1996,7 @@ fn a_folder_found_above_moves_no_mark_across_the_rows() {
     // Short enough that the list scrolls, with the Import button gone
     // from the pane over it (§756) and ROOTS' links in its + menu
     // (§766).
-    let (app, state, worker) = open_root(&dir, &root, Some((1200.0, 740.0)));
+    let (app, state, worker) = open_root(&dir, &root, Some((1200.0, 700.0)));
     pick(&app, "s05");
     land_sent(&state, &app, &worker);
     let (open, above) = (root.join("s05"), root.join("s04"));

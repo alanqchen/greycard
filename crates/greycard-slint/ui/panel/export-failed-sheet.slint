@@ -1,0 +1,93 @@
+// A direct export's failures (§852), when it ends: each photo that did
+// not go out with why, and OK. It only reports: the export keeps no
+// state and has no Retry, and its job stays on the jobs list until
+// dismissed there. Eight rows show at most, 264 px; past that the list
+// scrolls, a fade at its foot saying there is more.
+
+import { Theme } from "../theme.slint";
+import { QueueFact } from "../structs.slint";
+import { PanelButton, ScrollPane } from "../controls.slint";
+import { ModalSheet } from "../kit/mod.slint";
+
+export component ExportFailedSheet inherits ModalSheet {
+    in property <string> title;
+    /// Each photo that failed: its name as `label`, why as `value`.
+    in property <[QueueFact]> rows;
+    callback closed();
+    property <length> row-h: 33px;
+    property <length> list-h: min(8, root.rows.length) * root.row-h;
+
+    card-width: 480px;
+    auto-focus: true;
+    handle-return: true;
+    swallow-keys: true;
+    dismissed => { root.closed(); }
+    submitted => { root.closed(); }
+
+    Text {
+        text: root.title;
+        font-size: Theme.font-lg;
+        font-weight: Theme.weight-medium;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+    Rectangle {
+        height: root.list-h;
+        border-radius: Theme.radius-md;
+        border-width: 1px;
+        border-color: Theme.border;
+        clip: true;
+        list := ScrollPane {
+            width: parent.width;
+            height: parent.height;
+            content-width: self.visible-width;
+            VerticalLayout {
+                for row in root.rows: Rectangle {
+                    height: root.row-h;
+                    HorizontalLayout {
+                        padding-left: Theme.space-3;
+                        padding-right: Theme.space-3;
+                        spacing: Theme.space-3;
+                        Text {
+                            text: row.label;
+                            color: Theme.text;
+                            font-size: Theme.font-sm;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                        Text {
+                            text: row.value;
+                            color: Theme.warn-red;
+                            font-size: Theme.font-sm;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                    }
+                    Rectangle {
+                        y: parent.height - 1px;
+                        height: 1px;
+                        background: Theme.border;
+                    }
+                }
+            }
+        }
+        // More below: the foot fades, until the list is at its end.
+        if root.rows.length > 8: Rectangle {
+            y: parent.height - self.height;
+            height: 28px;
+            visible: list.content-y > list.visible-height - list.content-height + 1px;
+            background: @linear-gradient(180deg, Theme.surface.transparentize(1) 0%, Theme.surface 100%);
+        }
+    }
+    HorizontalLayout {
+        alignment: end;
+        PanelButton {
+            text: @tr("OK");
+            primary: true;
+            clicked => { root.closed(); }
+        }
+    }
+}

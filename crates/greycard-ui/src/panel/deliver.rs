@@ -321,10 +321,11 @@ fn keep_presets(st: &State, app: &App) {
     let Some(path) = &st.window.settings_file else {
         return;
     };
+    let (sheet, preset) = crate::panel::export_queue::remembered(st, app);
     settings::Settings::change_at(path, |s| {
         s.shared.export_presets = st.work.export_presets.clone();
-        s.shared.export_preset = chosen_preset(app).unwrap_or_default();
-        s.shared.export = read_sheet(app);
+        s.shared.export_preset = preset.unwrap_or_default();
+        s.shared.export = sheet;
     });
 }
 
@@ -350,6 +351,11 @@ pub(crate) fn sheet_folder(st: &State, raw: &Path) -> PathBuf {
 pub(crate) fn remember_export_last_folder(st: &mut State, app: &App, folder: &Path) {
     st.work.export_last_folder = Some(folder.to_path_buf());
     app.set_export_folder_turn(app.get_export_folder_turn().wrapping_add(1));
+    // A queued set's folder, chosen while it is edited, is the set's
+    // alone.
+    if st.work.queue_editing.is_some() {
+        return;
+    }
     let Some(path) = &st.window.settings_file else {
         return;
     };
@@ -1957,6 +1963,10 @@ fn take(app: &App, outcome: Outcome) {
             }
             let ran = !matches!(done, queue::Done::Canceled);
             let failed = matches!(done, queue::Done::Failed { .. });
+            let reason = match &done {
+                queue::Done::Failed { message } => Some(message.clone()),
+                _ => None,
+            };
             {
                 let mut st = state.borrow_mut();
                 if let Some(id) = st.work.jobs.of_set(&set) {
@@ -2037,7 +2047,7 @@ fn take(app: &App, outcome: Outcome) {
                 &set,
                 index,
                 ran,
-                failed,
+                reason.as_deref(),
             );
             // The queue's popover counts the run as it goes, and shows
             // the tiles' marks with it; outside a run, the marks alone.
@@ -2088,6 +2098,7 @@ fn take(app: &App, outcome: Outcome) {
                     .is_some_and(|r| r.set.as_ref().is_some_and(|s| Arc::ptr_eq(s, &set)));
                 if !queued {
                     ended(&mut st, app, &line, noted || !plain(&tally));
+                    show_failed(app, &tally, set.total);
                 }
             }
             if let Some(id) = st.work.jobs.of_set(&set) {
@@ -2099,6 +2110,64 @@ fn take(app: &App, outcome: Outcome) {
             crate::panel::export_queue::set_done(&mut st, app, &set, &tally, &line);
         }
     }
+}
+
+/// Why a photo did not go out, as the failure dialog and the Export
+/// queue module say it: a file gone or a disk full in plain words, any
+/// other reason as the export gave it.
+pub(crate) fn failure_said(message: &str) -> String {
+    let lower = message.to_lowercase();
+    if lower.contains("no such file")
+        || lower.contains("not found")
+        || lower.contains("cannot find")
+    {
+        tr!("File not found")
+    } else if lower.contains("no space")
+        || lower.contains("disk full")
+        || lower.contains("not enough space")
+    {
+        tr!("Disk full")
+    } else {
+        message.to_string()
+    }
+}
+
+/// The title of a direct export's failure dialog: "3 of 12 photos not
+/// exported", or with every photo failed "Photo not exported", "12
+/// photos not exported".
+pub(crate) fn failed_title(failed: usize, total: usize) -> String {
+    if failed >= total {
+        match failed {
+            1 => tr!("Photo not exported"),
+            n => tr!("{n} photo not exported" | "{n} photos not exported" % n),
+        }
+    } else {
+        tr!(
+            "{failed} of {n} photo not exported" | "{failed} of {n} photos not exported" % total,
+            failed = failed
+        )
+    }
+}
+
+/// A direct export ended with photos that did not go out: the dialog
+/// that lists them with why (§852). It only reports; the export keeps
+/// nothing to send again.
+fn show_failed(app: &App, tally: &queue::Tally, total: usize) {
+    if tally.failed.is_empty() {
+        return;
+    }
+    let rows: Vec<crate::QueueFact> = tally
+        .failed
+        .iter()
+        .map(|(name, why)| crate::QueueFact {
+            label: name.as_str().into(),
+            value: failure_said(why).into(),
+        })
+        .collect();
+    let failed = app.global::<crate::ExportFailedState>();
+    failed.set_title(failed_title(tally.failed.len(), total).into());
+    failed.set_rows(ModelRc::new(VecModel::from(rows)));
+    failed.set_open(true);
 }
 
 /// Whether a set's end is a plain success, which the card may take
@@ -2648,8 +2717,7 @@ fn start_set_beside(
 }
 
 /// `set` of `frames`, named already, sent to the worker and shown on
-/// the jobs list (§756): what `start_set` ends with, and a failed
-/// export's Retry.
+/// the jobs list (§756): what `start_set` ends with.
 fn send_set(st: &mut State, app: &App, set: Arc<queue::Set>, frames: Vec<queue::Frame>) {
     tracing::info!(
         "exporting {} {}: {}",
@@ -2662,13 +2730,15 @@ fn send_set(st: &mut State, app: &App, set: Arc<queue::Set>, frames: Vec<queue::
     app.set_export_running(true);
     app.set_export_stopping(false);
     st.work.exporting = Some(set.clone());
+    // The queue's run waits for its set: this is it.
+    let queued = st.work.queue_run.as_ref().is_some_and(|r| r.set.is_none());
     st.work.jobs.start(
         crate::jobs::export_name(&set),
         frames.len(),
         crate::jobs::Of::Export {
             set: set.clone(),
-            frames: frames.clone(),
             failed: Vec::new(),
+            queued,
         },
     );
     st.work.jobs.show(app);
@@ -2683,29 +2753,6 @@ fn send_set(st: &mut State, app: &App, set: Arc<queue::Set>, frames: Vec<queue::
             w.send(Job::ExportSet { set, frames });
         }
     });
-}
-
-/// A failed export's frames sent again (§756), as a set of their own
-/// with the first's folder, settings and policy, when no export runs.
-pub(crate) fn retry_job(st: &mut State, app: &App, id: i32) {
-    if st.work.exporting.is_some() {
-        app.set_status(tr!("an export is running; try again when it is done").into());
-        return;
-    }
-    let Some((was, frames)) = st.work.jobs.take_retry(id) else {
-        return;
-    };
-    let set = Arc::new(
-        queue::Set::new(
-            frames.len(),
-            was.folder.clone(),
-            was.settings.clone(),
-            was.on_exists,
-        )
-        .with_preset(was.preset.clone())
-        .with_sub(was.sub.clone()),
-    );
-    send_set(st, app, set, frames);
 }
 
 /// What `start_set` takes, but the policy: a set held while the
@@ -2837,7 +2884,7 @@ fn wire_subfolder(app: &App) {
 
 /// What the sheet's Folder row says for a Subfolder field reading
 /// `typed`, the frame on screen and room for `room` characters: the
-/// subfolder beside each original when one is typed, else the folder
+/// subfolder next to each original when one is typed, else the folder
 /// Export writes to ([`sheet_folder`]), cut at the front so its leaf
 /// shows. Empty for a subfolder the export refuses (the line under the
 /// field says why) and with no frame.
@@ -2847,7 +2894,7 @@ pub(crate) fn folder_line(st: &State, typed: &str, room: usize) -> String {
         return String::new();
     }
     if !sub.is_empty() {
-        let beside = tr!(" beside each original");
+        let beside = tr!(" next to each original");
         let left = room.saturating_sub(beside.chars().count()).max(4);
         return format!("{}{beside}", Sheet::elide_front(&sub, left));
     }
@@ -3137,8 +3184,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
         });
     }
-    // The jobs list's rows (§756): Stop is the export's own; Retry
-    // sends a failed export's frames again.
+    // The jobs list's rows (§756): Stop is the export's own.
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         app.on_job_stopped(move |id| {
@@ -3168,14 +3214,6 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 Some(crate::jobs::Kind::Match) => app.global::<crate::MatchState>().invoke_cancel(),
                 Some(crate::jobs::Kind::Archive) => app.invoke_archive_cancel(),
                 _ => {}
-            }
-        });
-    }
-    {
-        let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_job_retried(move |id| {
-            if let Some(app) = app_weak.upgrade() {
-                retry_job(&mut state.borrow_mut(), &app, id);
             }
         });
     }

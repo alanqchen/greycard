@@ -128,6 +128,10 @@ pub(crate) enum Shown {
     Keys,
     /// The Help menu at the left pane's foot, open.
     Help,
+    /// A popover at the module strip's foot, open by its icon's name:
+    /// "jobs" (over a sample export running and one waiting), "update"
+    /// (over a sample version when none is out) or "help".
+    Foot(&'static str),
     /// The Fit button's menu of zooms, open.
     Zoom,
     /// The white balance's presets, open off Auto's chevron.
@@ -196,6 +200,9 @@ impl Shown {
             "sort" => Ok(Self::Sort),
             "keys" => Ok(Self::Keys),
             "help" => Ok(Self::Help),
+            "jobs" => Ok(Self::Foot("jobs")),
+            "update" => Ok(Self::Foot("update")),
+            "help-card" => Ok(Self::Foot("help")),
             "zoom" => Ok(Self::Zoom),
             "wb-presets" => Ok(Self::WhitePresets),
             "strip-filter" => Ok(Self::StripFilter),
@@ -207,7 +214,7 @@ impl Shown {
                  time-shift, root-name, \
                  delete, archive, archive-rejects, parts, landscape, lightroom, \
                  lightroom-report, lightroom-written, rawtherapee-offer, rawtherapee, \
-                 rawtherapee-written, sort, keys, help, zoom, wb-presets, strip-filter, \
+                 rawtherapee-written, sort, keys, help, jobs, queue, update, help-card, zoom, wb-presets, strip-filter, \
                  or strip-marks, not {name}"
             )),
         }
@@ -430,6 +437,16 @@ impl Shown {
             Self::Sort => app.set_sort_menu_shown(true),
             Self::Keys => app.set_keys_open(true),
             Self::Help => app.set_help_menu_shown(true),
+            Self::Foot("jobs") => {
+                sample_jobs(app);
+                app.set_jobs_shown(true);
+            }
+            Self::Foot(name) => {
+                if name == "update" && app.get_update_version().is_empty() {
+                    app.set_update_version("9.9.9".into());
+                }
+                app.set_foot_shown(name.into());
+            }
             Self::Zoom => app.set_zoom_menu_shown(true),
             Self::WhitePresets => {
                 app.set_panel_tab("Develop".into());
@@ -445,6 +462,51 @@ impl Shown {
 /// `--keys`, kept here since the snapshot is scheduled while the
 /// state is borrowed.
 pub(crate) static SNAPSHOT_KEYS: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// The jobs list as a capture shows it: an export running and one
+/// waiting behind it, with the icon's words and badge to match.
+fn sample_jobs(app: &App) {
+    use slint::{ModelRc, VecModel};
+    let row = |id: i32, name: &str, line: &str, progress: f32, phase: &str, waiting: bool| {
+        crate::JobRow {
+            id,
+            name: name.into(),
+            line: line.into(),
+            progress,
+            phase: phase.into(),
+            can_stop: !waiting,
+            waiting,
+            can_dismiss: false,
+            tag: Default::default(),
+            view_queue: false,
+        }
+    };
+    let rows = vec![
+        row(
+            1,
+            "Export 8 photos to Pictures",
+            "3 of 8",
+            0.4,
+            "running",
+            false,
+        ),
+        row(
+            2,
+            "Export 2 photos to Desktop",
+            "pending",
+            -1.0,
+            "pending",
+            true,
+        ),
+    ];
+    app.set_jobs(ModelRc::new(VecModel::from(rows)));
+    app.set_jobs_any(true);
+    app.set_jobs_running(1);
+    app.set_jobs_share(0.4);
+    app.set_jobs_label(crate::tr!("Exporting").into());
+    app.set_jobs_label_more(crate::tr!("{n} pending", n = 1).into());
+    app.set_jobs_badge("2".into());
+}
 
 /// `then`, once no learned mask and no part's people are being waited
 /// on (or after `tries` looks a fifth of a second apart), and half a

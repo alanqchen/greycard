@@ -2468,7 +2468,7 @@ fn a_geometry_control_develops_a_fill_once_its_change_is_over() {
     wait(2500);
     assert_eq!(generation(&state), before + 1, "one once the wheel rests");
     // The slider measured after the wheel, which may have scrolled
-    // the panel (it scrolls once the title row leaves it short): its
+    // the panel (it scrolls once the window leaves it short): its
     // track's middle, right of the label.
     let (at, size) = crate::testing::by_id(&app, id);
     let from = at.x + app.global::<crate::LabelColumn>().get_width();

@@ -233,7 +233,7 @@ fn fraction_of(p: Progress) -> f32 {
 }
 
 /// How far the whole write has come, 0 to 1, for its row in the jobs
-/// list and the title row's ring: the three counted steps a third each,
+/// list and the jobs icon's ring: the three counted steps a third each,
 /// in the order they come, so the bar only fills and never empties
 /// between steps; a step that counts nothing yet sits at its start.
 fn whole_of(p: Progress) -> f32 {

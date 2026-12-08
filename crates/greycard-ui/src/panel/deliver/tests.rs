@@ -1088,7 +1088,7 @@ fn row(app: &App, room: i32) -> String {
 /// after a restart (the settings file). Its Choose button opens the
 /// chooser on the folder shown, and an answer is the new folder, in
 /// the row and in the file; a cancel leaves it. A preset that names
-/// a subfolder shows that beside each original and leaves the
+/// a subfolder shows that next to each original and leaves the
 /// remembered folder alone; one that names none shows the remembered
 /// folder, and its chooser opens there.
 #[test]
@@ -1147,7 +1147,7 @@ fn the_folder_row_shows_where_the_export_goes_and_choose_sets_it() {
         "{narrow}"
     );
 
-    // A preset with a subfolder: beside each original, the
+    // A preset with a subfolder: next to each original, the
     // remembered folder kept.
     state.borrow_mut().work.export_presets = vec![
         ExportPreset {
@@ -1163,7 +1163,7 @@ fn the_folder_row_shows_where_the_export_goes_and_choose_sets_it() {
         },
     ];
     app.invoke_export_preset_chosen("Beside".into());
-    assert_eq!(row(&app, 500), "web beside each original");
+    assert_eq!(row(&app, 500), "web next to each original");
     assert_eq!(sheet_folder(&state.borrow(), &raw), out);
     // Choosing a folder there clears the subfolder, which would
     // otherwise still win, and the preset reads as edited.
@@ -1766,8 +1766,8 @@ fn the_primary_button_reads_export_and_the_row_names_the_subfolder() {
 
     let long = "a-very-long-subfolder/for-the-web-gallery";
     app.set_export_subfolder(long.into());
-    assert_eq!(row(&app, 500), format!("{long} beside each original"));
-    assert_eq!(row(&app, 30), "\u{2026}-gallery beside each original");
+    assert_eq!(row(&app, 500), format!("{long} next to each original"));
+    assert_eq!(row(&app, 30), "\u{2026}gallery next to each original");
     assert_eq!(app.invoke_export_subfolder_name(long.into()), long);
     for typed in ["../out", "/tmp/x", "."] {
         assert!(!app.invoke_export_subfolder_problem(typed.into()).is_empty());
@@ -4563,11 +4563,12 @@ fn a_waiting_frame_its_header_measures_is_exported_on_the_first_press() {
 }
 
 /// An export is a job on the jobs list (§756): its row and the title
-/// row's button come with it, its frames move it on, a frame that did
-/// not go ends it failed and red, and Retry sends that frame alone as
-/// a job of its own.
+/// row's button come with it, its frames move it on, and a frame that
+/// did not go ends it failed and red, with no Retry. At its end a
+/// dialog lists what did not go, with why (§852); OK closes it and the
+/// job stays.
 #[test]
-fn an_export_is_a_job_and_a_failed_one_retries_its_frame() {
+fn an_export_is_a_job_and_a_failed_one_is_listed() {
     use crate::testing::{folder, state_for, window};
     use crate::worker::Outcome;
     let app = window(2);
@@ -4598,7 +4599,7 @@ fn an_export_is_a_job_and_a_failed_one_retries_its_frame() {
     .expect("a set");
     assert_eq!(app.get_jobs().row_count(), 1);
     assert_eq!(app.get_jobs_running(), 1);
-    assert_eq!(crate::testing::count_id(&app, "TitleRow::jobs-button"), 1);
+    assert_eq!(crate::testing::count_id(&app, "StripFoot::jobs-button"), 1);
     let id = app.get_jobs().row_data(0).unwrap().id;
     deliver(
         &app,
@@ -4640,26 +4641,38 @@ fn an_export_is_a_job_and_a_failed_one_retries_its_frame() {
         &app,
         Outcome::SetDone {
             set: set.clone(),
-            tally: queue::Tally::default(),
+            tally: queue::Tally {
+                exported: 1,
+                failed: vec![("IMG_0001.CR3".into(), "No space left on device".into())],
+                ..Default::default()
+            },
         },
     );
     let row = app.get_jobs().row_data(0).unwrap();
+    assert_eq!(row.id, id);
     assert_eq!(row.phase, "failed");
-    assert!(row.can_retry && !row.can_stop);
+    assert!(!row.can_stop && !row.view_queue);
     assert!(app.get_jobs_failed());
     assert_eq!(app.get_jobs_running(), 0);
-    app.invoke_job_retried(id);
-    let again = state.borrow().work.exporting.clone().expect("the retry");
-    assert_eq!(again.total, 1, "the failed photo alone");
-    assert!(!Arc::ptr_eq(&again, &set));
-    assert_eq!(again.folder, set.folder);
-    assert_eq!(app.get_jobs().row_count(), 1, "the failed job gave way");
-    assert_eq!(app.get_jobs().row_data(0).unwrap().phase, "running");
-    assert!(!app.get_jobs_failed());
-    // Its row's Stop is the export's.
-    app.invoke_job_stopped(app.get_jobs().row_data(0).unwrap().id);
-    assert!(again.is_canceled());
-    assert_eq!(app.get_jobs().row_data(0).unwrap().phase, "stopping");
+    let failed = app.global::<crate::ExportFailedState>();
+    assert!(failed.get_open());
+    assert_eq!(failed.get_title(), "1 of 2 photos not exported");
+    let rows: Vec<(String, String)> = failed
+        .get_rows()
+        .iter()
+        .map(|r| (r.label.to_string(), r.value.to_string()))
+        .collect();
+    assert_eq!(
+        rows,
+        [("IMG_0001.CR3".to_string(), "Disk full".to_string())]
+    );
+    failed.invoke_closed();
+    failed.set_open(false);
+    assert_eq!(
+        app.get_jobs().row_count(),
+        1,
+        "the job stays until dismissed"
+    );
     // Window › Jobs: the list, a row a job.
     app.set_jobs_shown(true);
     crate::testing::settle(&app);

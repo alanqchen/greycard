@@ -1502,6 +1502,21 @@ pub fn reduced_frame(
         })
 }
 
+/// The size of the file an export of a picture `width` by `height`
+/// writes under `settings`: fitted to the long edge, never enlarged,
+/// and the border added round it.
+pub fn file_size(width: u32, height: u32, settings: &Settings) -> (u32, u32) {
+    let (w, h) =
+        fit_size(width as usize, height as usize, settings.long_edge).unwrap_or((width, height));
+    match &settings.border {
+        Some(border) => {
+            let band = border.pixels(w, h);
+            (w + 2 * band, h + 2 * band)
+        }
+        None => (w, h),
+    }
+}
+
 /// The size [`fit`] takes a picture of this size to, or none when it
 /// already fits.
 pub(crate) fn fit_size(width: usize, height: usize, long_edge: Option<u32>) -> Option<(u32, u32)> {
@@ -1994,6 +2009,25 @@ mod tests {
             render_with(false, None),
             "switch off: the fitted look is back"
         );
+    }
+
+    #[test]
+    fn a_file_s_size_is_fitted_and_bordered() {
+        let mut settings = Settings {
+            long_edge: Some(2048),
+            ..Settings::default()
+        };
+        assert_eq!(file_size(6000, 4000, &settings), (2048, 1365));
+        assert_eq!(
+            file_size(1200, 800, &settings),
+            (1200, 800),
+            "never enlarged"
+        );
+        settings.border = Some(crate::border::Border {
+            width: 0.05,
+            color: crate::border::Color::default(),
+        });
+        assert_eq!(file_size(6000, 4000, &settings), (2048 + 204, 1365 + 204));
     }
 
     #[test]

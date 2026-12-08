@@ -530,6 +530,7 @@ pub(crate) fn thumb_for(path: &Path, meta: &Meta, marks: (bool, bool)) -> Thumb 
         queue_done: false,
         queue_stale: false,
         queue_busy: false,
+        queue_failed: Default::default(),
         pending: false,
         rating: meta.rating.min(meta::STARS) as i32,
         flag: meta.flag.code(),
@@ -673,6 +674,7 @@ pub(crate) fn show_set(st: &mut State, app: &App) {
     crate::panel::strip_bar::show_marks(st, app);
     crate::panel::cull::show_back(st, app);
     crate::panel::words::show_frame_words(st, app);
+    crate::panel::queue_view::current_moved(st, app);
 }
 
 /// Put cell `c`'s meta and marks on its row in the strip and the grid,
@@ -2818,6 +2820,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 export_pending_there: _,
                 export_queue: _,
                 queue_run: _,
+                queue_editing: _,
+                queue_failures: _,
                 export_presets: _,
                 edit_in: _,
                 saves: _,

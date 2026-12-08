@@ -499,6 +499,8 @@ export component ThumbTag inherits Rectangle {
     /// What a screen reader says of it: the version it names, unless
     /// it says something else.
     in property <string> spoken: @tr("Version {}", root.name);
+    /// Its words' color: a failure's in red.
+    in property <color> ink: Theme.over-text-secondary;
     visible: root.name != "";
     width: root.name != "" ? max(0px, min(root.most, words.preferred-width + root.glyph * 2 / 3)) : 0px;
     /// As tall as the marks beside it.
@@ -512,7 +514,7 @@ export component ThumbTag inherits Rectangle {
         x: root.glyph / 3;
         width: max(0px, parent.width - root.glyph * 2 / 3);
         text: root.name;
-        color: Theme.over-text-secondary;
+        color: root.ink;
         font-size: root.glyph + 1px;
         vertical-alignment: center;
         overflow: elide;

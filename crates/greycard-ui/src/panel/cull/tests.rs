@@ -3548,18 +3548,14 @@ fn a_mask_handle_is_not_pressable_over_a_camera_picture() {
         app.on_mask_grabbed(move |_, _| grabbed.set(true));
     }
     // A handle at these view pixels sits at 240 + x of the window,
-    // the left bar being 240 wide, and under the title row.
+    // the left bar being 240 wide.
     let press_handle = || {
         app.set_mask_handles(ModelRc::new(VecModel::from(vec![Pt {
             x: 360.0,
             y: 400.0,
         }])));
         grabbed.set(false);
-        click(
-            &app,
-            app.get_edge_l() + 240.0 + 360.0,
-            crate::testing::TITLE_ROW + 400.0,
-        );
+        click(&app, app.get_edge_l() + 240.0 + 360.0, 400.0);
         grabbed.get()
     };
     assert!(press_handle(), "a handle on the developed picture");
@@ -5424,8 +5420,9 @@ fn modes_window() -> (App, Rc<Shared>, Rc<Worker>) {
     let app = window(6);
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
-    // Library's right sidebar out, with VIEW in it over the loupe.
+    // Library's right sidebar out, and Cull's, with VIEW in it.
     app.set_library_right_away(false);
+    app.set_cull_right_away(false);
     let (state, worker) = state_for(&app, folder(6));
     app.invoke_select(2);
     (app, state, worker)
@@ -5471,7 +5468,7 @@ fn seen(app: &App, state: &Rc<Shared>) -> Seen {
 
 /// Library is the grid with the left pane, Develop the one frame:
 /// the header's own buttons are there in the one and not the
-/// other, and the title row's tabs say which is on (§756).
+/// other, and the module strip says which is on (§756).
 #[test]
 fn library_shows_the_grid_and_the_left_pane_and_the_loupe_one_picture() {
     let (app, state, _worker) = modes_window();
@@ -5505,27 +5502,29 @@ fn library_shows_the_grid_and_the_left_pane_and_the_loupe_one_picture() {
     assert_eq!(chosen(&app, &state), (Some(2), 2, vec![2]));
 }
 
-/// Library's loupe comes back from its grid, on the frame, by E, a
-/// double-click on a cell, Return in the grid or G; its tab from the
-/// loupe is the grid (§762).
+/// Cull comes back from Library's grid, on the frame, by its icon, N,
+/// E, a double-click on a cell, Return in the grid or G; Library's
+/// icon from Cull is the grid.
 #[test]
-fn librarys_loupe_comes_back_from_its_grid() {
+fn cull_comes_back_from_librarys_grid() {
     let (app, state, _worker) = modes_window();
     crate::testing::open_loupe(&app);
     assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert_eq!(crate::testing::workspace_tab_on(&app, "cull"), Some(true));
     assert_eq!(
         crate::testing::workspace_tab_on(&app, "library"),
-        Some(true)
+        Some(false)
     );
     assert!(state.borrow().culling.loupe_cull);
-    for back in ["tab", "double-click", "return", "g", "e"] {
+    for back in ["tab", "n", "double-click", "return", "g", "e"] {
         crate::testing::click_workspace_tab(&app, "library");
         assert_eq!(seen(&app, &state), Seen::Library, "{back}");
-        // The grid's header has no Loupe button of its own: the title
-        // row's tabs are the way between the views (§756).
+        // The grid's header has no Loupe button of its own: the module
+        // strip is the way between the views (§756).
         assert!(crate::testing::spoken(&app, "Loupe").is_empty());
         match back {
-            "tab" => crate::testing::open_loupe(&app),
+            "tab" => crate::testing::click_workspace_tab(&app, "cull"),
+            "n" => press(&app, "n"),
             "double-click" => {
                 // The cell's name (the test window's names, not the
                 // files'), as wide as the grid's cell: not the
@@ -5693,10 +5692,7 @@ fn the_developed_switch_inside_cull_shows_the_developed_picture_with_no_edit_pan
     assert!(state.borrow().culling.show_developed);
     assert!(state.borrow().culling.loupe_cull);
     assert_eq!(pressed(&app, "CullSection::developed"), Some(true));
-    assert_eq!(
-        crate::testing::workspace_tab_on(&app, "library"),
-        Some(true)
-    );
+    assert_eq!(crate::testing::workspace_tab_on(&app, "cull"), Some(true));
     assert_eq!(
         crate::testing::count_id(&app, "LightSection::exposure"),
         0,
@@ -5825,6 +5821,7 @@ fn the_loupes_mode_is_kept_across_a_settings_round_trip() {
     assert_eq!(state.borrow().launch.cull_at_start, Some(1));
     app.invoke_select(0);
     assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert_eq!(app.get_workspace(), "cull", "reopened in the Cull module");
 
     // Developed: the first frame opens under the CULLING section.
     let app = window(3);
@@ -5841,6 +5838,7 @@ fn the_loupes_mode_is_kept_across_a_settings_round_trip() {
     app.invoke_select(0);
     assert_eq!(seen(&app, &state), Seen::CullDeveloped);
     assert_eq!(state.borrow().current, Some(0));
+    assert_eq!(app.get_workspace(), "cull");
 
     // Develop, a run the command line starts and a `--cull` leave
     // the start alone.
@@ -7223,9 +7221,10 @@ fn the_wheel_over_a_stand_in_keeps_its_aim() {
     }
 }
 
-/// The workspaces (§756, §762) by Ctrl+1–2: each is the view its own
-/// key reaches, read back as one `workspace`; Library's loupe is
-/// Library's; the lightbox is left on the way to any of them.
+/// The workspaces (§756) by Ctrl+1–4: each is the view its own key
+/// reaches, read back as one `workspace`; Cull is a module of its own,
+/// reached by N and by E from the grid; the lightbox is left on the way
+/// to any of them.
 #[test]
 fn ctrl_and_a_number_reaches_each_workspace() {
     let app = window(3);
@@ -7245,29 +7244,39 @@ fn ctrl_and_a_number_reaches_each_workspace() {
     assert!(app.get_grid_open());
     assert_eq!(app.get_workspace(), "library");
 
-    // Library's loupe is Library's, and its Ctrl+1 the grid.
+    // Cull is its own, and Ctrl+1 from it the grid.
     state.borrow_mut().current = Some(0);
-    press(&app, "e");
+    ctrl("2");
     assert!(!app.get_grid_open());
     assert!(app.get_cull_mode());
-    assert_eq!(app.get_workspace(), "library");
-    assert_eq!(app.get_library_view(), "loupe");
+    assert_eq!(app.get_workspace(), "cull");
     ctrl("1");
-    assert_eq!(app.get_library_view(), "grid");
+    assert_eq!(app.get_workspace(), "library");
     press(&app, "e");
+    assert_eq!(app.get_workspace(), "cull", "E from the grid");
+    ctrl("1");
+    press(&app, "n");
+    assert_eq!(app.get_workspace(), "cull", "N from the grid");
 
-    ctrl("2");
+    ctrl("3");
     assert!(!app.get_cull_mode());
     assert_eq!(app.get_workspace(), "develop");
-    // The third is the Map's (§759), over Library's grid; Ctrl+1 from
-    // it is the grid, the map gone.
+    press(&app, "n");
+    assert_eq!(app.get_workspace(), "cull", "N from Develop");
     ctrl("3");
+    // The fourth is the Map's (§759), over Library's grid; Ctrl+1 from
+    // it is the grid, the map gone.
+    ctrl("4");
     assert_eq!(app.get_workspace(), "map");
     assert!(app.get_grid_open() && app.get_map_open());
+    ctrl("2");
+    assert_eq!(app.get_workspace(), "cull", "Cull from the map");
+    assert!(!app.get_map_open());
+    ctrl("4");
     ctrl("1");
     assert_eq!(app.get_workspace(), "library");
     assert!(!app.get_map_open());
-    ctrl("2");
+    ctrl("3");
 
     // Asked again for the one on screen: nothing moves.
     app.invoke_workspace_asked("develop".into());
@@ -7279,11 +7288,77 @@ fn ctrl_and_a_number_reaches_each_workspace() {
     assert_eq!(app.get_workspace(), "library");
 }
 
-/// The title row's tabs (§756): a click on one is its workspace,
-/// the one on screen is checked, and the row goes with the panes
-/// when all three are away, so the window is the picture alone.
+/// A double-click on a frame in the filmstrip opens Cull on it, from
+/// Develop as from Library's grid.
 #[test]
-fn a_tab_in_the_title_row_is_its_workspace() {
+fn a_double_click_in_the_strip_opens_cull() {
+    let (app, state, _worker) = modes_window();
+    assert_eq!(seen(&app, &state), Seen::Develop);
+    let (x, y) = crate::testing::strip_cell(&app, 1);
+    let position = slint::LogicalPosition::new(x, y);
+    let button = slint::platform::PointerEventButton::Left;
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    for _ in 0..2 {
+        app.window()
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        app.window()
+            .dispatch_event(WindowEvent::PointerReleased { position, button });
+    }
+    crate::testing::settle(&app);
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert_eq!(app.get_workspace(), "cull");
+    assert_eq!(state.borrow().current, Some(1), "on the frame clicked");
+}
+
+/// Cull keeps its own sidebars (§756): put away in Cull, they stay
+/// away there and come back as Library left them in the grid; with
+/// nothing to cull, Cull's icon leaves the grid where it is.
+#[test]
+fn cull_keeps_its_own_sidebars() {
+    let app = window(3);
+    let (state, _worker) = state_for(&app, Vec::new());
+    app.invoke_workspace_asked("library".into());
+    crate::testing::settle(&app);
+    app.invoke_workspace_asked("cull".into());
+    crate::testing::settle(&app);
+    assert_eq!(app.get_workspace(), "library", "nothing to cull");
+    drop(state);
+    let app = window(3);
+    let (state, _worker) = state_for(&app, folder(3));
+    state.borrow_mut().current = Some(0);
+    app.invoke_workspace_asked("library".into());
+    crate::testing::settle(&app);
+    app.set_left_hidden(false);
+    app.set_right_hidden(false);
+    app.invoke_workspace_asked("cull".into());
+    crate::testing::settle(&app);
+    assert_eq!(app.get_workspace(), "cull");
+    app.set_left_hidden(true);
+    app.set_right_hidden(true);
+    app.invoke_workspace_asked("library".into());
+    crate::testing::settle(&app);
+    assert_eq!(
+        (app.get_left_hidden(), app.get_right_hidden()),
+        (false, false),
+        "Library's as left"
+    );
+    app.invoke_workspace_asked("cull".into());
+    crate::testing::settle(&app);
+    assert!(
+        app.get_left_hidden() && app.get_right_hidden(),
+        "Cull's as left"
+    );
+    let kept = crate::panes::folds(&app);
+    assert_eq!(kept.get("cull"), Some(&[true, true]));
+    assert_eq!(kept.get("library"), Some(&[false, false]));
+}
+
+/// The module strip's icons (§756): a click on one is its workspace,
+/// and the one on screen is checked. There is no row over the body:
+/// the strips and the panes begin at the window's top.
+#[test]
+fn a_module_icon_is_its_workspace() {
     let app = window(3);
     app.window()
         .set_size(slint::LogicalSize::new(1200.0, 800.0));
@@ -7305,11 +7380,12 @@ fn a_tab_in_the_title_row_is_its_workspace() {
     press_tab("develop");
     assert_eq!(app.get_workspace(), "develop");
 
-    assert_eq!(app.get_top_h(), crate::testing::TITLE_ROW);
-    app.set_left_hidden(true);
-    app.set_right_hidden(true);
-    app.set_strip_hidden(true);
-    assert_eq!(app.get_top_h(), 0.0, "away with the panes");
+    assert_eq!(
+        tab("library").absolute_position().y,
+        8.0,
+        "the strip's first icon"
+    );
+    assert_eq!(crate::testing::by_id(&app, "App::view").0.y, 0.0);
 }
 
 /// The Library filter's toggles (§765):

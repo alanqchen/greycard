@@ -942,10 +942,6 @@ pub(crate) fn workspace_tab_on(app: &App, name: &str) -> Option<bool> {
     workspace_tab(app, name).and_then(|t| t.accessible_checked())
 }
 
-/// The title row's height (§756): the viewport, the left pane and the
-/// grid begin this far under the window's top while any pane shows.
-pub(crate) const TITLE_ROW: f32 = 40.0;
-
 /// The middle of row `i`'s picture in the strip, in logical pixels
 /// from the window's top left: its cell where the strip's layout puts
 /// it, less the strip's scroll, in the window's foot.

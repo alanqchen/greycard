@@ -207,21 +207,141 @@ pub fn frame_count(entries: &[Entry]) -> usize {
 }
 
 /// The name a set is listed under: the preset it was queued with, or
-/// its format when it had none.
+/// with none its format, and its quality when the format has one
+/// ("JPEG quality 92", "TIFF 16-bit").
 pub fn name(entry: &Entry) -> String {
-    entry
-        .preset
-        .clone()
-        .unwrap_or_else(|| entry.sheet.format.clone())
+    entry.preset.clone().unwrap_or_else(|| {
+        let settings = entry.sheet.settings();
+        match settings.format {
+            greycard_render::export::Format::Jpeg => tr!(
+                "{format} quality {quality}",
+                format = settings.format.name(),
+                quality = settings.quality
+            ),
+            format => format.name().to_string(),
+        }
+    })
+}
+
+/// One of the Export dialog's choices in its own words, as its menus
+/// say them; one it does not name, as it is.
+fn word(name: &str) -> String {
+    match name {
+        "Full" => tr!("Full"),
+        "Off" => tr!("Off"),
+        "Low" => tr!("Low"),
+        "Standard" => tr!("Standard"),
+        "High" => tr!("High"),
+        "All" => tr!("All"),
+        "No edit" => tr!("No edit"),
+        "None" => tr!("None"),
+        "Increment" => tr!("Increment"),
+        "Overwrite" => tr!("Overwrite"),
+        "Overwrite if changed" => tr!("Overwrite if changed"),
+        "Skip" => tr!("Skip"),
+        "Text" => tr!("Text"),
+        "Image" => tr!("Image"),
+        "White" => tr!("White"),
+        "Black" => tr!("Black"),
+        "Light grey" => tr!("Light grey"),
+        "Dark grey" => tr!("Dark grey"),
+        "Match" => tr!("Match"),
+        other => other.to_string(),
+    }
+}
+
+/// A set's settings as the Export queue module's SET summary lists
+/// them (§852): each under the Export dialog's label for it.
+pub fn facts(entry: &Entry) -> Vec<(String, String)> {
+    let sheet = &entry.sheet;
+    let settings = sheet.settings();
+    let mut out = Vec::new();
+    // The Export dialog's Preset, with none chosen
+    let preset = entry.preset.clone().unwrap_or_else(|| tr!("None"));
+    out.push((tr!("Preset"), preset));
+    let format = match settings.format {
+        greycard_render::export::Format::Jpeg => tr!(
+            // The Export queue module's SET summary: a format and its quality
+            "{format}, quality {quality}",
+            format = settings.format.name(),
+            quality = settings.quality
+        ),
+        format => format.name().to_string(),
+    };
+    out.push((tr!("Format"), format));
+    let edge = match settings.long_edge {
+        Some(n) => tr!("{n} px", n = n),
+        None => word("Full"),
+    };
+    out.push((tr!("Long edge"), edge));
+    out.push((tr!("Sharpen"), word(settings.sharpen.name())));
+    let space = settings.space.name().into_owned();
+    let color = if sheet.embed {
+        // The Export queue module's SET summary: a color space whose
+        // profile is in the file
+        tr!("{space}, embedded", space = space)
+    } else {
+        space
+    };
+    out.push((tr!("Color"), color));
+    let metadata = word(settings.metadata.name());
+    let metadata = if sheet.remove_location {
+        // The Export queue module's SET summary: metadata written, but
+        // no location
+        tr!("{metadata}, location removed", metadata = metadata)
+    } else {
+        metadata
+    };
+    out.push((tr!("Metadata"), metadata));
+    let folder = match &entry.folder {
+        Some(folder) => crate::files::path_shown(folder),
+        None => tr!("next to each original"),
+    };
+    out.push((tr!("Folder"), folder));
+    if let Ok(Some(sub)) = sheet.subfolder() {
+        out.push((tr!("Subfolder"), sub.display().to_string()));
+    }
+    out.push((tr!("Name"), sheet.name.clone()));
+    out.push((tr!("If it exists"), word(sheet.on_exists().name())));
+    let mark = match sheet.mark.as_str() {
+        crate::sheet::MARK_TEXT if !sheet.mark_text.trim().is_empty() => {
+            format!("{}, {}", word("Text"), sheet.mark_text.trim())
+        }
+        crate::sheet::MARK_IMAGE if !sheet.mark_image.trim().is_empty() => {
+            let image = Path::new(sheet.mark_image.trim());
+            let leaf = image
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            format!("{}, {leaf}", word("Image"))
+        }
+        other => word(other),
+    };
+    out.push((tr!("Watermark"), mark));
+    let border = if sheet.border {
+        // The Export queue module's SET summary: a border's color and
+        // its width, a share of the picture's long edge
+        tr!(
+            "{color}, {width}%",
+            color = word(&sheet.border_color),
+            width = sheet.border_width.clamp(0.5, 25.0)
+        )
+    } else {
+        word("Off")
+    };
+    out.push((tr!("Border"), border));
+    out
 }
 
 /// Where a set goes, as a listed row says it: the folder with home as
-/// `~`, or the subfolder it goes into beside each file.
+/// `~`, the subfolder it goes into next to each original, or there.
 pub fn place_shown(entry: &Entry) -> String {
     match (&entry.folder, entry.sheet.subfolder().ok().flatten()) {
         (Some(folder), _) => crate::files::path_shown(folder),
-        (None, Some(sub)) => sub.display().to_string(),
-        (None, None) => String::new(),
+        // A set's place: its subfolder, made next to each original
+        (None, Some(sub)) => tr!("{}, next to each original", sub.display()),
+        // A set's place: its files go next to their originals
+        (None, None) => tr!("next to each original"),
     }
 }
 
@@ -273,6 +393,42 @@ mod tests {
                 })
                 .collect(),
         }
+    }
+
+    /// The SET summary says each setting under the dialog's label:
+    /// a preset or None, the format and its quality, the long edge, the
+    /// space and whether it is embedded, and the border's color and
+    /// width.
+    #[test]
+    fn a_set_s_facts_read_as_the_dialog_names_them() {
+        let mut e = entry(1, Some("Web 2048"));
+        e.sheet.border = true;
+        e.sheet.remove_location = true;
+        let got = facts(&e);
+        let of = |label: &str| {
+            got.iter()
+                .find(|(l, _)| l == label)
+                .map(|(_, v)| v.clone())
+                .unwrap_or_default()
+        };
+        assert_eq!(of("Preset"), "Web 2048");
+        assert_eq!(of("Format"), "JPEG, quality 92");
+        assert_eq!(of("Long edge"), "2048 px");
+        assert_eq!(of("Color"), "sRGB, embedded");
+        assert_eq!(of("Metadata"), "All, location removed");
+        assert_eq!(of("Folder"), "/out");
+        assert_eq!(of("Border"), "White, 5%");
+        assert_eq!(of("Watermark"), "Off");
+        assert!(!got.iter().any(|(l, _)| l == "Subfolder"), "none typed");
+        let none = Entry {
+            preset: None,
+            folder: None,
+            ..entry(1, None)
+        };
+        assert_eq!(facts(&none)[0].1, "None");
+        assert!(
+            facts(&none).contains(&("Folder".to_string(), "next to each original".to_string()))
+        );
     }
 
     #[test]

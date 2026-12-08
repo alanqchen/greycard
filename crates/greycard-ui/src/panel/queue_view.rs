@@ -1,6 +1,6 @@
 //! The export queue as a view of the grid: every queued frame a tile,
-//! under a heading for each destination, the title row's queue button
-//! its way in.
+//! under a heading for each destination, the queue icon at the module
+//! strip's foot its way in.
 //!
 //! The view lists the queue's frames as files given are listed (each
 //! file once, its sidecar read on the pool or standing in from its
@@ -54,6 +54,8 @@ pub(crate) struct Listed {
 pub(crate) struct Head {
     pub(crate) row: usize,
     pub(crate) text: String,
+    pub(crate) place: String,
+    pub(crate) folder: bool,
     pub(crate) count: usize,
 }
 
@@ -76,14 +78,36 @@ pub(crate) struct Before {
     pub(crate) frame: Option<Key>,
 }
 
-/// The way back from the queue's view, out on its read: the read's
-/// generation, whether it was the Loupe that was pressed, and the
-/// frame to come back on.
+/// The way out of the Export module, out on its read: the read's
+/// generation, the workspace asked, and the frame to come back on.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Back {
     pub(crate) generation: u64,
-    pub(crate) loupe: bool,
+    pub(crate) to: Leave,
     pub(crate) frame: Option<Key>,
+}
+
+/// The workspace the Export module is left for, by the name the
+/// strip's `workspace-asked` gives it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Leave {
+    /// Library's grid, or the Map over it.
+    #[default]
+    Grid,
+    /// The Loupe's Develop.
+    Develop,
+    /// The Loupe's Cull, once the list is in.
+    Cull,
+}
+
+impl Leave {
+    pub(crate) fn of(workspace: &str) -> Leave {
+        match workspace {
+            "develop" => Leave::Develop,
+            "cull" => Leave::Cull,
+            _ => Leave::Grid,
+        }
+    }
 }
 
 /// Whether the frames listed are the export queue's, which are not to
@@ -104,39 +128,21 @@ pub(crate) fn refused(st: &State, what: &str) -> bool {
     false
 }
 
-/// A destination's heading: what the sheet asks for, in the words an
-/// export's own account uses, and where the files go. The heading is
-/// the destination's key: entries that say the same are one.
-pub(crate) fn heading(entry: &Entry) -> String {
-    let sheet = entry.sheet.settings().describe();
+/// Where a set goes, as its heading in the Export module says it
+/// (§852): the last folder's name, and whether it is a folder's (with
+/// none, the files go next to each original).
+pub(crate) fn heading_place(entry: &Entry) -> (String, bool) {
+    let leaf = |p: &std::path::Path| {
+        p.file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| p.display().to_string())
+    };
     match (&entry.folder, entry.sheet.subfolder().ok().flatten()) {
-        (Some(folder), _) => tr!(
-            "{sheet}, to {folder}",
-            sheet = sheet,
-            folder = crate::report::path_shown(folder)
-        ),
-        (None, Some(sub)) => tr!(
-            "{sheet}, to {folder} beside each original",
-            sheet = sheet,
-            folder = sub.display()
-        ),
-        (None, None) => tr!("{sheet}, beside each original", sheet = sheet),
+        (Some(folder), _) => (leaf(folder), true),
+        (None, Some(sub)) => (leaf(&sub), true),
+        // A set's heading: its files go next to their originals
+        (None, None) => (tr!("next to each original"), false),
     }
-}
-
-/// The entries by destination: each group the entries with one
-/// heading, in the queue's order, the groups in the order each was
-/// first queued.
-fn groups(entries: &[Entry]) -> Vec<(String, Vec<usize>)> {
-    let mut out: Vec<(String, Vec<usize>)> = Vec::new();
-    for (i, e) in entries.iter().enumerate() {
-        let text = heading(e);
-        match out.iter_mut().find(|(t, _)| *t == text) {
-            Some((_, g)) => g.push(i),
-            None => out.push((text, vec![i])),
-        }
-    }
-    out
 }
 
 /// The frames the view lists, in its order, and their ids.
@@ -144,16 +150,12 @@ pub(crate) fn listing(st: &State) -> (Vec<Key>, Listed) {
     let entries = &st.work.export_queue;
     let mut keys = Vec::new();
     let mut ids = Vec::new();
-    for (_, group) in groups(entries) {
-        for e in group {
-            for q in &entries[e].frames {
-                keys.push(Key::of(
-                    q.source.clone(),
-                    q.version.as_ref().map(|v| v.id.as_str()),
-                ));
-                ids.push(q.id);
-            }
-        }
+    for q in entries.iter().flat_map(|e| &e.frames) {
+        keys.push(Key::of(
+            q.source.clone(),
+            q.version.as_ref().map(|v| v.id.as_str()),
+        ));
+        ids.push(q.id);
     }
     (keys, Listed { ids })
 }
@@ -300,14 +302,14 @@ pub(crate) fn entering(st: &mut State) {
     });
 }
 
-/// A workspace's tab pressed in the queue's view (§756): out of it,
-/// to the view and the frame open before it was entered, in the Loupe
-/// (`loupe`) or the grid as pressed, the panel's tools as they were. A
-/// queue entered with nothing open, or a view that cannot be opened
-/// again (a collection gone, the index not open yet), leaves to nothing
-/// open. Every other way to the Loupe (a tile opened, Return, Escape,
-/// G) stays in the view, on the queued frame as it will export.
-pub(crate) fn leave(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, loupe: bool) {
+/// Another workspace asked for from the Export module (§852): out of
+/// it, to the view and the frame open before it was entered, in the
+/// workspace asked (`to`), the panel's tools as they were. A queue
+/// entered with nothing open, or a view that cannot be opened again (a
+/// collection gone, the index not open yet), leaves to nothing open.
+/// Every other way to the Loupe (a tile opened, Return, G) stays in the
+/// module, on the queued frame as it will export.
+pub(crate) fn leave(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, to: Leave) {
     let Before {
         view,
         listing,
@@ -319,7 +321,7 @@ pub(crate) fn leave(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, loupe: b
         }
         st.views.before_queue.clone().unwrap_or_default()
     };
-    if !loupe {
+    if to == Leave::Grid {
         app.set_grid_open(true);
     }
     let path = frame.as_ref().map(|k| k.path.clone());
@@ -336,7 +338,7 @@ pub(crate) fn leave(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, loupe: b
     };
     if !sent {
         crate::roots::open_nothing(state, app, worker);
-        if loupe {
+        if to == Leave::Develop {
             app.set_grid_open(false);
         }
         return;
@@ -346,17 +348,18 @@ pub(crate) fn leave(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, loupe: b
     let mut st = state.borrow_mut();
     st.views.back_on_land = Some(Back {
         generation: st.views.view_generation,
-        loupe,
+        to,
         frame,
     });
 }
 
 /// A read landed: when it is the way back's, the frame it comes back on
 /// (a version as itself, which the read's own pick, by path, takes for
-/// its file), then the Loupe when that was pressed. Shown with the list,
-/// never over the queue's frame while the read is out.
+/// its file), then the workspace asked: the Loupe's Develop, or Cull on
+/// that frame. Shown with the list, never over the queue's frame while
+/// the read is out.
 pub(crate) fn landed(state: &Rc<Shared>, app: &App, generation: u64) {
-    let (loupe, row) = {
+    let (to, row) = {
         let mut st = state.borrow_mut();
         let Some(back) = st
             .views
@@ -375,13 +378,21 @@ pub(crate) fn landed(state: &Rc<Shared>, app: &App, generation: u64) {
                 row = crate::panel::browser::row_of(&st, c);
             }
         }
-        (back.loupe, row)
+        (back.to, row)
     };
     if let Some(row) = row {
         app.invoke_select(row as i32);
     }
-    if loupe {
-        app.set_grid_open(false);
+    match to {
+        Leave::Grid => {}
+        Leave::Develop => app.set_grid_open(false),
+        // As the strip's Cull does: the grid closed only once Cull is on.
+        Leave::Cull => {
+            app.invoke_cull_asked();
+            if app.get_cull_mode() {
+                app.set_grid_open(false);
+            }
+        }
     }
 }
 
@@ -474,29 +485,24 @@ pub(crate) fn show(st: &mut State, app: &App) {
     let mut heads: Vec<Head> = Vec::new();
     if st.views.view == View::Queue {
         let entries = &st.work.export_queue;
-        let mut group_of = vec![0; entries.len()];
-        let mut texts = Vec::new();
-        for (k, (text, group)) in groups(entries).into_iter().enumerate() {
-            for e in group {
-                group_of[e] = k;
-            }
-            texts.push(text);
-        }
         let mut last: Option<usize> = None;
         for (row, &c) in st.views.shown.iter().enumerate() {
             let Some(r) = refs.get(c).copied().flatten() else {
                 continue;
             };
-            let Some(&g) = group_of.get(r.entry) else {
+            let Some(entry) = entries.get(r.entry) else {
                 continue;
             };
-            if last != Some(g) {
+            if last != Some(r.entry) {
+                let (place, folder) = heading_place(entry);
                 heads.push(Head {
                     row,
-                    text: texts[g].clone(),
+                    text: export_queue::name(entry),
+                    place,
+                    folder,
                     count: 0,
                 });
-                last = Some(g);
+                last = Some(r.entry);
             }
             if let Some(h) = heads.last_mut() {
                 h.count += 1;
@@ -509,7 +515,11 @@ pub(crate) fn show(st: &mut State, app: &App) {
             .iter()
             .map(|h| GridHead {
                 text: h.text.as_str().into(),
+                place: h.place.as_str().into(),
+                folder: h.folder,
                 count: h.count as i32,
+                // A set's heading in the Export module: its photos
+                photos: tr!("{n} photo" | "{n} photos" % h.count).into(),
                 row: h.row as i32,
             })
             .collect();
@@ -541,21 +551,146 @@ pub(crate) fn marks(st: &State, app: &App) {
         });
         let running = r.is_some_and(|r| busy == Some(r.id));
         let stale = r.is_some_and(|r| stale_at(st, c, r));
+        let failed: slint::SharedString = r
+            .and_then(|r| st.work.queue_failures.get(&r.id))
+            .map(|f| f.mark().into())
+            .unwrap_or_default();
         let Some(mut t) = model.row_data(row) else {
             continue;
         };
-        if t.queue_done != done || t.queue_busy != running || t.queue_stale != stale {
+        if t.queue_done != done
+            || t.queue_busy != running
+            || t.queue_stale != stale
+            || t.queue_failed != failed
+        {
             t.queue_done = done;
             t.queue_busy = running;
             t.queue_stale = stale;
+            t.queue_failed = failed;
             model.set_row_data(row, t);
         }
     }
     app.set_queue_busy(st.views.view == View::Queue && busy.is_some());
-    // The frame on screen: whether Use current edit has an edit to
-    // take, and whether its set is the one being written.
+    show_current(st, app, &refs);
+    show_looks(st, app, &refs);
+}
+
+/// The Export module's lightbox with As exported on: each tile's set's
+/// border and watermark, by row of the grid. Empty anywhere else, so
+/// nothing is read or drawn for it.
+fn show_looks(st: &State, app: &App, refs: &[Option<Ref>]) {
+    let on = st.views.view == View::Queue && app.get_lightbox() && app.get_export_as_exported();
+    if !on {
+        if app.get_export_looks().row_count() > 0 {
+            app.set_export_looks(ModelRc::default());
+        }
+        return;
+    }
+    let mut by_entry: HashMap<usize, crate::ExportLook> = HashMap::new();
+    let thumbs = app.get_thumbs();
+    let looks: Vec<crate::ExportLook> = st
+        .views
+        .shown
+        .iter()
+        .enumerate()
+        .map(|(row, &c)| {
+            let Some(r) = refs.get(c).copied().flatten() else {
+                return crate::ExportLook::default();
+            };
+            let mut look = by_entry
+                .entry(r.entry)
+                .or_insert_with(|| {
+                    st.work
+                        .export_queue
+                        .get(r.entry)
+                        .map(look_of)
+                        .unwrap_or_default()
+                })
+                .clone();
+            // Match: the picture's own mean, from its tile.
+            if look.border > 0.0 && look.border_color.alpha() == 0 {
+                let mean = thumbs.row_data(row).map(|t| mean_of(&t.big));
+                look.border_color = mean.unwrap_or(slint::Color::from_rgb_u8(128, 128, 128));
+            }
+            look
+        })
+        .collect();
+    app.set_export_looks(ModelRc::new(VecModel::from(looks)));
+}
+
+/// The lightbox opened or closed, or As exported switched.
+pub(crate) fn looks_changed(st: &State, app: &App) {
+    show_looks(st, app, &refs_of_cells(st));
+}
+
+/// A set's border and watermark as the lightbox draws them; a border
+/// whose color is the picture's mean is left transparent, for the tile
+/// to fill.
+fn look_of(entry: &Entry) -> crate::ExportLook {
+    let settings = entry.sheet.settings();
+    let mut look = crate::ExportLook::default();
+    if let Some(b) = settings.border {
+        look.border = b.width.clamp(
+            greycard_render::border::MIN_WIDTH,
+            greycard_render::border::MAX_WIDTH,
+        );
+        look.border_color = match b.color.level() {
+            Some(l) => {
+                let v = (l * 255.0).round() as u8;
+                slint::Color::from_rgb_u8(v, v, v)
+            }
+            None => slint::Color::from_argb_u8(0, 0, 0, 0),
+        };
+    }
+    if let Some(m) = settings.watermark {
+        use greycard_render::watermark::Kind;
+        match &m.kind {
+            Kind::Text { text, white } => {
+                look.mark = text.trim().into();
+                look.mark_white = *white;
+            }
+            Kind::Image { path } => match slint::Image::load_from_path(path) {
+                Ok(picture) => look.mark_picture = picture,
+                Err(_) => return look,
+            },
+        }
+        let (col, row) = m.position.cell();
+        look.mark_col = col.into();
+        look.mark_row = row.into();
+        look.mark_size = m.size.clamp(0.0, 1.0);
+        look.mark_margin = m.margin.clamp(0.0, 0.5);
+        look.mark_opacity = m.opacity.clamp(0.0, 1.0);
+    }
+    look
+}
+
+/// A picture's mean color, from a sample of its pixels; mid grey for
+/// none.
+fn mean_of(picture: &slint::Image) -> slint::Color {
+    let Some(pixels) = picture.to_rgba8() else {
+        return slint::Color::from_rgb_u8(128, 128, 128);
+    };
+    let (mut sum, mut n) = ([0u64; 3], 0u64);
+    for p in pixels.as_slice().iter().step_by(7) {
+        sum[0] += u64::from(p.r);
+        sum[1] += u64::from(p.g);
+        sum[2] += u64::from(p.b);
+        n += 1;
+    }
+    if n == 0 {
+        return slint::Color::from_rgb_u8(128, 128, 128);
+    }
+    let [r, g, b] = sum.map(|v| (v / n) as u8);
+    slint::Color::from_rgb_u8(r, g, b)
+}
+
+/// The frame on screen in the queue's view: whether Use current edit
+/// has an edit to take, whether its set is the one being written, and
+/// which set the module's left panel lights.
+fn show_current(st: &State, app: &App, refs: &[Option<Ref>]) {
     let on_screen = st
         .current
+        .filter(|_| st.views.view == View::Queue)
         .and_then(|c| Some((c, refs.get(c).copied().flatten()?)));
     app.set_queue_stale_current(on_screen.is_some_and(|(c, r)| stale_at(st, c, r)));
     app.set_queue_current_running(on_screen.is_some_and(|(_, r)| {
@@ -564,6 +699,60 @@ pub(crate) fn marks(st: &State, app: &App) {
             .as_ref()
             .is_some_and(|run| run.entry == r.entry)
     }));
+    app.set_queue_current_set(on_screen.map_or(-1, |(_, r)| r.entry as i32));
+    // The module's right panel: PHOTO and SET.
+    let entry = on_screen.and_then(|(_, r)| st.work.export_queue.get(r.entry));
+    let photo = on_screen
+        .and_then(|(c, _)| st.path_at(c))
+        .and_then(|p| p.file_name())
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    app.set_queue_photo(photo.into());
+    let failure = on_screen
+        .and_then(|(_, r)| st.work.queue_failures.get(&r.id))
+        .map(crate::panel::export_queue::Failure::said)
+        .unwrap_or_default();
+    app.set_queue_photo_failure(failure.into());
+    // The file's size, once the frame is open and its queued edit's
+    // picture is measured (`viewport::frame_on_show`).
+    let (w, h) = (app.get_frame_width(), app.get_frame_height());
+    let output = match entry {
+        Some(e) if w > 0 && h > 0 && st.views.pick_pending.is_none() => {
+            let (w, h) = crate::export::file_size(w as u32, h as u32, &e.sheet.settings());
+            // The Export queue module's PHOTO: the file's size in pixels
+            tr!("{w} × {h} px", w = w, h = h)
+        }
+        _ => String::new(),
+    };
+    app.set_queue_photo_output(output.into());
+    let facts: Vec<crate::QueueFact> = entry
+        .map(export_queue::facts)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(label, value)| crate::QueueFact {
+            label: label.into(),
+            value: value.into(),
+        })
+        .collect();
+    app.set_queue_set_facts(slint::ModelRc::new(slint::VecModel::from(facts)));
+}
+
+/// The frame on screen moved: what the queue's view says of it.
+pub(crate) fn current_moved(st: &State, app: &App) {
+    if st.views.view == View::Queue || app.get_queue_current_set() >= 0 {
+        show_current(st, app, &refs_of_cells(st));
+    }
+}
+
+/// The grid's row of set `entry`'s first photo in the queue's view.
+pub(crate) fn first_row_of(st: &State, entry: usize) -> Option<usize> {
+    let refs = refs_of_cells(st);
+    st.views.shown.iter().position(|&c| {
+        refs.get(c)
+            .copied()
+            .flatten()
+            .is_some_and(|r| r.entry == entry)
+    })
 }
 
 /// Cell `c`'s edit on its file now, with its quarter turns and whether
@@ -782,7 +971,7 @@ pub(crate) fn open_in_develop(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>
             frame: Some(key),
         });
     }
-    leave(state, app, worker, true);
+    leave(state, app, worker, Leave::Develop);
 }
 
 /// Frame `index` of the queue's running `set` was begun by the worker:
@@ -882,11 +1071,35 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
         });
     }
+    // A set clicked in the module's left panel: its first photo
+    // picked, which brings its section into sight.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_queue_set_picked(move |entry| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let row = usize::try_from(entry)
+                .ok()
+                .and_then(|e| first_row_of(&state.borrow(), e));
+            if let Some(row) = row {
+                app.invoke_select(row as i32);
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_looks_asked(move || {
+            if let Some(app) = app_weak.upgrade() {
+                looks_changed(&state.borrow(), &app);
+            }
+        });
+    }
     {
         let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_queue_leave(move |loupe| {
+        app.on_queue_leave(move |to| {
             if let Some(app) = app_weak.upgrade() {
-                leave(&state, &app, &worker, loupe);
+                leave(&state, &app, &worker, Leave::of(&to));
             }
         });
     }
@@ -981,7 +1194,7 @@ mod tests {
         crate::testing::remove_scratch(state, &dir);
     }
 
-    /// An entry of `frames` to `folder` (none for beside each original)
+    /// An entry of `frames` to `folder` (none for next to each original)
     /// under `format`, each frame's queued exposure one and a tenth of
     /// its number, its turn one more than its number, a third round.
     fn entry(s: &Setup, frames: &[usize], folder: Option<&str>, format: &str) -> Entry {
@@ -1034,11 +1247,11 @@ mod tests {
             .collect()
     }
 
-    fn heads(s: &Setup) -> Vec<(String, i32, i32)> {
+    fn heads(s: &Setup) -> Vec<(String, String, i32, i32)> {
         s.app
             .get_grid_heads()
             .iter()
-            .map(|h| (h.text.to_string(), h.count, h.row))
+            .map(|h| (h.text.to_string(), h.place.to_string(), h.count, h.row))
             .collect()
     }
 
@@ -1069,13 +1282,13 @@ mod tests {
         ids_of_cells(&st).get(st.current?).copied().flatten()
     }
 
-    /// With the sidebars (§770) the queue is the title row's: its
-    /// button's badge counts the sets, its list has a row for each, a
-    /// row's x takes a set out, and Open queue opens the queue's view,
-    /// from Develop too, the button lit while it is open. Its way out
-    /// reads Develop and goes back there. The left panel has no queue row.
+    /// The Export module (§852): the strip foot's queue icon opens it
+    /// from Develop, its badge counting the sets, the icon lit while it
+    /// is on screen. Its bar is the queue's, with no way back and no
+    /// filter's tabs; the strip's Develop leaves it, to the frame open
+    /// before it.
     #[test]
-    fn the_title_rows_queue_lists_the_sets_and_shows_them_in_the_grid() {
+    fn the_foot_s_queue_icon_opens_the_export_module_and_the_strip_leaves_it() {
         let s = setup("button", 3);
         queue(
             &s,
@@ -1088,87 +1301,142 @@ mod tests {
         assert_eq!(s.app.get_export_queue_sets(), 2);
         s.app.invoke_workspace_asked("develop".into());
         crate::testing::settle(&s.app);
-        crate::testing::click_id(&s.app, "TitleRow::queue-button");
-        crate::testing::settle(&s.app);
-        assert_eq!(crate::testing::count_id(&s.app, "QueueLine::root"), 2);
-        let removes = crate::testing::all_by_id(&s.app, "QueueLine::remove");
-        assert_eq!(removes.len(), 2);
-        removes[1].invoke_accessible_default_action();
-        crate::testing::settle(&s.app);
-        assert_eq!(s.state.borrow().work.export_queue.len(), 1);
-        let view_btn = &crate::testing::all_by_id(&s.app, "TitleRow::queue-view")[0];
-        assert_eq!(crate::testing::words_of(view_btn), crate::tr!("Open queue"));
-        view_btn.invoke_accessible_default_action();
+        crate::testing::click_id(&s.app, "StripFoot::queue-button");
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        crate::testing::settle(&s.app);
         assert_eq!(s.state.borrow().views.view, View::Queue);
-        assert_eq!(s.app.get_workspace(), "library");
-        let button = &crate::testing::all_by_id(&s.app, "TitleRow::queue-button")[0];
-        assert_eq!(button.accessible_checked(), Some(true), "lit in the view");
-        // Library's clean single top bar has no redundant text; in the
-        // queue's view it is the queue's bar, the filter's tabs gone,
-        // and its way out leaves the view, to the Develop it was opened
-        // from, and says so.
-        let back = &crate::testing::all_by_id(&s.app, "GridSheet::queue-back")[0];
-        assert_eq!(crate::testing::words_of(back), crate::tr!("Develop"));
+        assert_eq!(s.app.get_workspace(), "export");
+        assert!(s.app.get_grid_open());
+        let button = &crate::testing::all_by_id(&s.app, "StripFoot::queue-button")[0];
+        assert_eq!(button.accessible_checked(), Some(true), "lit in the module");
+        assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-back"), 0);
         assert_eq!(
             crate::testing::count_id(&s.app, "GridSheet::chosen-name"),
             0
         );
         assert_eq!(crate::testing::count_id(&s.app, "GridSheet::count-line"), 0);
-        crate::testing::settle(&s.app);
         assert_eq!(
             i_slint_backend_testing::ElementHandle::find_by_element_type_name(&s.app, "FilterTab")
                 .count(),
             0,
             "no filter tabs over the queue"
         );
-        crate::testing::click_id(&s.app, "GridSheet::queue-back");
-        crate::roots::land_sent(&s.state, &s.app, &s.worker);
-        assert_ne!(s.state.borrow().views.view, View::Queue);
-        assert!(!s.app.get_queue_view_on());
+        s.app.invoke_workspace_asked("develop".into());
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         crate::testing::settle(&s.app);
-        assert_eq!(s.app.get_workspace(), "develop", "back where it was opened");
-        assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-back"), 0);
-        let button = &crate::testing::all_by_id(&s.app, "TitleRow::queue-button")[0];
+        assert_ne!(s.state.borrow().views.view, View::Queue);
+        assert!(!s.app.get_queue_view_on());
+        assert_eq!(s.app.get_workspace(), "develop");
+        let button = &crate::testing::all_by_id(&s.app, "StripFoot::queue-button")[0];
         assert_eq!(button.accessible_checked(), Some(false));
         teardown(s);
     }
 
-    /// Escape over the queue's grid is its Back: opened from the grid,
-    /// out to the grid.
+    /// Ctrl+Shift+X, pressed and let go.
+    fn ctrl_shift_x(app: &App) {
+        use slint::platform::{Key, WindowEvent};
+        for key in [Key::Control, Key::Shift] {
+            app.window()
+                .dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        }
+        crate::testing::press(app, "X");
+        for key in [Key::Shift, Key::Control] {
+            app.window()
+                .dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+        }
+    }
+
+    /// Ctrl+Shift+X opens the Export module; again, or Escape, in it
+    /// does nothing; the strip's Library leaves it for the grid.
     #[test]
-    fn escape_in_the_queue_s_grid_goes_back() {
+    fn ctrl_shift_x_opens_the_export_module_and_escape_stays() {
         let s = setup("escape", 2);
         queue(&s, vec![entry(&s, &[0], None, "JPEG")]);
         crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
-        crate::testing::click_id(&s.app, "TitleRow::queue-button");
-        crate::testing::settle(&s.app);
-        crate::testing::all_by_id(&s.app, "TitleRow::queue-view")[0]
-            .invoke_accessible_default_action();
+        ctrl_shift_x(&s.app);
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
-        assert!(s.app.get_queue_view_on());
+        crate::testing::settle(&s.app);
+        assert_eq!(s.app.get_workspace(), "export");
+        let generation = s.state.borrow().views.view_generation;
+        ctrl_shift_x(&s.app);
         crate::testing::press(&s.app, slint::platform::Key::Escape);
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        crate::testing::settle(&s.app);
+        assert_eq!(s.app.get_workspace(), "export");
+        assert_eq!(
+            s.state.borrow().views.view_generation,
+            generation,
+            "not listed again"
+        );
+        s.app.invoke_workspace_asked("library".into());
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        crate::testing::settle(&s.app);
         assert!(!s.app.get_queue_view_on());
-        assert!(s.app.get_grid_open(), "the grid it was opened from");
+        assert_eq!(s.app.get_workspace(), "library");
+        assert!(s.app.get_grid_open());
+        teardown(s);
+    }
+
+    /// The strip's Cull from the Export module leaves it and culls the
+    /// frame open before it, once that list is in.
+    #[test]
+    fn cull_from_the_export_module_culls_the_frame_open_before() {
+        let s = setup("to-cull", 3);
+        queue(&s, vec![entry(&s, &[2], None, "JPEG")]);
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        // As in the window, once its rendering setup is done: a list's
+        // pick is made as it lands, not left for the setup.
+        s.state.borrow_mut().launch.setup_ran = true;
+        crate::roots::open_listing(
+            &s.state,
+            &s.app,
+            &s.worker,
+            crate::roots::Listing::Files(s.files.clone()),
+            crate::roots::Select::Row(1),
+        );
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        s.app.invoke_select(1);
+        crate::testing::settle(&s.app);
+        let before = s.state.borrow().current;
+        assert!(before.is_some());
+        s.app.invoke_workspace_asked("export".into());
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        crate::testing::settle(&s.app);
+        assert_eq!(s.app.get_workspace(), "export");
+        s.app.invoke_workspace_asked("cull".into());
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        crate::testing::settle(&s.app);
+        assert!(!s.app.get_queue_view_on());
+        assert_eq!(s.app.get_workspace(), "cull");
+        assert_eq!(s.state.borrow().current, before, "on the frame open before");
         teardown(s);
     }
 
     /// Every frame of two entries in the queue's order, under a heading
-    /// for each destination; a frame queued twice is two tiles, and the
-    /// strip, which reads the same rows, has them flat in that order.
-    /// Entries whose sheet and folder say the same heading are one.
+    /// for each set (§852): its name (its format, and quality, with no
+    /// preset), its last folder, its count. A frame queued twice is two
+    /// tiles, and the strip, which reads the same rows, has them flat in
+    /// that order. Sets that say the same are still a heading each.
     #[test]
-    fn the_queue_view_lists_every_frame_under_its_destination() {
+    fn the_queue_view_lists_every_frame_under_its_set() {
         let s = setup("list", 3);
         let (web, beside) = (
             entry(&s, &[0, 1], Some("/out/web"), "JPEG"),
             entry(&s, &[2, 0], None, "PNG"),
         );
-        let (web_said, beside_said) = (heading(&web), heading(&beside));
-        assert!(web_said.starts_with("JPEG") && web_said.ends_with(", to /out/web"));
-        assert!(beside_said.starts_with("PNG") && beside_said.ends_with(", beside each original"));
+        let jpeg = crate::tr!(
+            "JPEG quality {quality}",
+            quality = web.sheet.settings().quality
+        );
+        assert_eq!(export_queue::name(&web), jpeg);
+        assert_eq!(export_queue::name(&beside), "PNG");
+        assert_eq!(heading_place(&web), ("web".to_string(), true));
+        assert_eq!(
+            heading_place(&beside),
+            (crate::tr!("next to each original"), false)
+        );
+        let web_said = (jpeg.clone(), "web".to_string());
+        let beside_said = ("PNG".to_string(), crate::tr!("next to each original"));
         queue(&s, vec![web, beside]);
         assert_eq!(
             export_queue::frame_count(&s.state.borrow().work.export_queue),
@@ -1181,7 +1449,10 @@ mod tests {
         assert_eq!(listed(&s), [0, 1, 2, 0]);
         assert_eq!(
             heads(&s),
-            [(web_said.clone(), 2, 0), (beside_said.clone(), 2, 2)]
+            [
+                (web_said.0.clone(), web_said.1.clone(), 2, 0),
+                (beside_said.0.clone(), beside_said.1.clone(), 2, 2)
+            ]
         );
         let rows: Vec<i32> = s.app.get_grid_head_rows().iter().collect();
         assert_eq!(rows, [0, 2]);
@@ -1216,8 +1487,8 @@ mod tests {
         // The Sort menu offers the queue's own order alone.
         assert_eq!(crate::sort::entries(&View::Queue), [None]);
 
-        // The same sheet and folder: one heading, the entries' frames in
-        // the queue's order under it.
+        // The same sheet and folder: still a heading for each set, in
+        // the queue's order.
         queue(
             &s,
             vec![
@@ -1229,7 +1500,226 @@ mod tests {
         relist(&s.state, &s.app, &s.worker);
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         assert_eq!(listed(&s), [0, 1, 2, 2]);
-        assert_eq!(heads(&s), [(web_said, 3, 0), (beside_said, 1, 3)]);
+        assert_eq!(
+            heads(&s),
+            [
+                (web_said.0.clone(), web_said.1.clone(), 2, 0),
+                (beside_said.0, beside_said.1, 1, 2),
+                (web_said.0, web_said.1, 1, 3)
+            ]
+        );
+        teardown(s);
+    }
+
+    /// The Export module drawn to a PNG under
+    /// `GREYCARD_WORKSPACE_CAPTURES`, as each workspace is, for a look
+    /// at its headings without a screen; nothing without the variable.
+    #[test]
+    fn the_export_module_captured_when_asked() {
+        let Some(dir) = std::env::var_os("GREYCARD_WORKSPACE_CAPTURES") else {
+            return;
+        };
+        let dir = PathBuf::from(dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        crate::testing::drawing_backend();
+        let s = setup("capture", 3);
+        let mut web = entry(
+            &s,
+            &[0, 1, 2, 0, 1],
+            Some("/Users/me/Pictures/Exports/web"),
+            "JPEG",
+        );
+        web.preset = Some("Web 2048".into());
+        web.sheet.border = true;
+        web.sheet.border_width = 3.0;
+        web.sheet.border_color = "White".into();
+        web.sheet.mark = crate::sheet::MARK_TEXT.into();
+        web.sheet.mark_text = "© Greycard".into();
+        web.sheet.mark_size = 30.0;
+        web.sheet.mark_opacity = 70.0;
+        queue(
+            &s,
+            vec![
+                web,
+                entry(&s, &[2, 1], None, "TIFF 16-bit"),
+                entry(&s, &[0], Some("/Volumes/Card/insta"), "JPEG"),
+            ],
+        );
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        s.app.invoke_workspace_asked("export".into());
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        s.state.borrow_mut().launch.setup_ran = true;
+        s.app.invoke_select(1);
+        crate::testing::settle(&s.app);
+        crate::testing::settle(&s.app);
+        let shot = s.app.window().take_snapshot().expect("a drawing backend");
+        image::RgbaImage::from_raw(shot.width(), shot.height(), shot.as_bytes().to_vec())
+            .unwrap()
+            .save(dir.join("export.png"))
+            .unwrap();
+        // A direct export's failures, past the eight rows that show.
+        let failed = s.app.global::<crate::ExportFailedState>();
+        let rows: Vec<crate::QueueFact> = (0..12)
+            .map(|i| crate::QueueFact {
+                label: format!("DSC_04{i:02}.NEF").into(),
+                value: if i % 3 == 0 {
+                    "File not found"
+                } else {
+                    "Disk full"
+                }
+                .into(),
+            })
+            .collect();
+        failed.set_title(crate::panel::deliver::failed_title(12, 120).into());
+        failed.set_rows(slint::ModelRc::new(slint::VecModel::from(rows)));
+        failed.set_open(true);
+        crate::testing::settle(&s.app);
+        let shot = s.app.window().take_snapshot().expect("a drawing backend");
+        image::RgbaImage::from_raw(shot.width(), shot.height(), shot.as_bytes().to_vec())
+            .unwrap()
+            .save(dir.join("export-failed.png"))
+            .unwrap();
+        failed.set_open(false);
+        // The lightbox, As exported: the web set's tiles in their white
+        // border with the mark, the others as they are.
+        s.app.invoke_lightbox_enter();
+        crate::testing::settle(&s.app);
+        let thumbs = s.app.get_thumbs();
+        for row in 0..thumbs.row_count() {
+            let mut t = thumbs.row_data(row).unwrap();
+            let (w, h) = if row % 2 == 0 { (300, 200) } else { (200, 300) };
+            let mut buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(w, h);
+            for (k, p) in buf.make_mut_slice().iter_mut().enumerate() {
+                let y = (k as u32 / w * 80 / h) as u8;
+                *p = slint::Rgba8Pixel {
+                    r: 60 + y,
+                    g: 90,
+                    b: 120u8.wrapping_add((row as u8 % 5) * 20),
+                    a: 255,
+                };
+            }
+            t.big = slint::Image::from_rgba8(buf);
+            t.pending = false;
+            thumbs.set_row_data(row, t);
+        }
+        s.app.set_export_as_exported(true);
+        s.app.invoke_export_looks_asked();
+        s.app.set_lightbox_bar_up(true);
+        crate::testing::settle(&s.app);
+        crate::testing::settle(&s.app);
+        let shot = s.app.window().take_snapshot().expect("a drawing backend");
+        image::RgbaImage::from_raw(shot.width(), shot.height(), shot.as_bytes().to_vec())
+            .unwrap()
+            .save(dir.join("export-lightbox.png"))
+            .unwrap();
+        teardown(s);
+    }
+
+    /// The module's left panel lists the sets in run order with their
+    /// counts and places; the set of the photo on screen is lit, a
+    /// click on a set picks its first photo, and a set's × takes it off.
+    #[test]
+    fn the_left_panel_lists_the_sets_and_picks_one() {
+        let s = setup("left", 3);
+        queue(
+            &s,
+            vec![
+                entry(&s, &[0, 1], Some("/out/web"), "JPEG"),
+                entry(&s, &[2], None, "PNG"),
+            ],
+        );
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        open(&s);
+        let rows: Vec<(String, String)> = s
+            .app
+            .get_export_queue_rows()
+            .iter()
+            .map(|r| (r.frames.to_string(), r.tag.to_string()))
+            .collect();
+        assert_eq!(
+            rows,
+            vec![
+                ("2 photos".to_string(), String::new()),
+                ("1 photo".to_string(), String::new())
+            ]
+        );
+        s.app.invoke_select(0);
+        assert_eq!(s.app.get_queue_current_set(), 0);
+        // The right panel: the photo, and its set's settings.
+        assert_eq!(s.app.get_queue_photo(), "IMG_0000.CR3");
+        let facts: Vec<(String, String)> = s
+            .app
+            .get_queue_set_facts()
+            .iter()
+            .map(|f| (f.label.to_string(), f.value.to_string()))
+            .collect();
+        assert_eq!(facts[0], ("Preset".to_string(), "None".to_string()));
+        assert_eq!(facts[1].1, "JPEG, quality 92");
+        assert!(facts.contains(&("Folder".to_string(), "/out/web".to_string())));
+        s.app.invoke_queue_set_picked(1);
+        assert_eq!(s.app.get_selected(), 2, "the second set's first photo");
+        assert_eq!(s.app.get_queue_current_set(), 1);
+        s.app.invoke_export_queue_remove(0);
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        assert_eq!(s.app.get_export_queue_rows().row_count(), 1);
+        assert_eq!(s.state.borrow().work.export_queue.len(), 1);
+        teardown(s);
+    }
+
+    /// As exported, in the module's lightbox: each tile takes its own
+    /// set's border and watermark, and nothing is drawn with it off or
+    /// out of the lightbox.
+    #[test]
+    fn as_exported_draws_each_set_s_border_and_mark() {
+        let s = setup("as-exported", 3);
+        let mut framed = entry(&s, &[0, 1], Some("/out/web"), "JPEG");
+        framed.sheet.border = true;
+        framed.sheet.border_width = 4.0;
+        framed.sheet.border_color = "White".into();
+        framed.sheet.mark = crate::sheet::MARK_TEXT.into();
+        framed.sheet.mark_text = "© Me".into();
+        framed.sheet.mark_position = "Top left".into();
+        framed.sheet.mark_opacity = 50.0;
+        queue(&s, vec![framed, entry(&s, &[2], None, "PNG")]);
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        open(&s);
+        s.app.set_export_as_exported(true);
+        s.app.invoke_export_looks_asked();
+        assert_eq!(
+            s.app.get_export_looks().row_count(),
+            0,
+            "not in the lightbox"
+        );
+        s.app.set_lightbox(true);
+        s.app.invoke_export_looks_asked();
+        let looks: Vec<crate::ExportLook> = s.app.get_export_looks().iter().collect();
+        assert_eq!(looks.len(), 3);
+        assert!((looks[0].border - 0.04).abs() < 1e-6);
+        assert_eq!(
+            looks[0].border_color,
+            slint::Color::from_rgb_u8(255, 255, 255)
+        );
+        assert_eq!(looks[1].mark, "© Me");
+        assert!(looks[1].mark_white);
+        assert_eq!((looks[1].mark_col, looks[1].mark_row), (0, 0));
+        assert!((looks[1].mark_opacity - 0.5).abs() < 1e-6);
+        assert_eq!(looks[2].border, 0.0, "the other set has none");
+        assert_eq!(looks[2].mark, "");
+        s.app.set_export_as_exported(false);
+        s.app.invoke_export_looks_asked();
+        assert_eq!(s.app.get_export_looks().row_count(), 0, "switched off");
+        teardown(s);
+    }
+
+    /// The running set's own Stop, in the module's left panel, lets the
+    /// run go on to the next set; with no set being written it does
+    /// nothing.
+    #[test]
+    fn a_set_s_stop_lets_the_run_go_on() {
+        let s = setup("stop-set", 2);
+        let mut st = s.state.borrow_mut();
+        assert!(!crate::panel::export_queue::stop_set(&mut st), "no run");
+        drop(st);
         teardown(s);
     }
 
@@ -1301,6 +1791,144 @@ mod tests {
         s.app.invoke_collection_sheet_done();
         assert_eq!(listed(&s), [0, 1]);
         assert_eq!(s.state.borrow().work.export_queue.len(), 1);
+        teardown(s);
+    }
+
+    /// Edit... opens the Export dialog as Edit queued set on the set's
+    /// own settings; Update set keeps the dialog's settings in the set
+    /// and writes the queue, and the dialog closing puts back what it
+    /// held, so its remembered settings never change. The set being
+    /// written is locked.
+    #[test]
+    fn edit_queued_set_updates_the_set_and_leaves_the_dialog_s_own() {
+        let s = setup("edit-set", 2);
+        let mut web = entry(&s, &[0], Some("/out/web"), "JPEG");
+        web.sheet.quality = 92.0;
+        queue(&s, vec![web, entry(&s, &[1], None, "PNG")]);
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        open(&s);
+        s.app.invoke_select(0);
+        s.app.set_export_quality(50.0);
+        s.app.set_export_format("TIFF 16-bit".into());
+        s.app.invoke_export_queue_edit();
+        assert!(s.app.get_export_open());
+        assert!(s.app.get_export_editing());
+        assert_eq!(s.app.get_export_editing_name(), "JPEG quality 92");
+        assert_eq!(s.app.get_export_format(), "JPEG");
+        assert_eq!(s.app.get_export_quality(), 92.0);
+        s.app.set_export_quality(70.0);
+        s.app.invoke_export_queue_update();
+        s.app.set_export_open(false);
+        // The window's `changed export-open`, which the event loop runs.
+        s.app.invoke_export_edit_ended();
+        {
+            let st = s.state.borrow();
+            assert_eq!(st.work.export_queue[0].sheet.quality, 70.0);
+            assert_eq!(
+                st.work.export_queue[0].folder.as_deref(),
+                Some(Path::new("/out/web"))
+            );
+            assert_eq!(
+                export_queue::load(&s.dir.join("config").join(export_queue::FILE)),
+                st.work.export_queue,
+                "written at once"
+            );
+            assert!(st.work.queue_editing.is_none());
+        }
+        assert!(!s.app.get_export_editing());
+        assert_eq!(s.app.get_export_format(), "TIFF 16-bit", "the dialog's own");
+        assert_eq!(s.app.get_export_quality(), 50.0);
+        // The set being written: locked.
+        s.state.borrow_mut().work.queue_run = Some(crate::panel::export_queue::Run {
+            entry: 0,
+            go_on: false,
+            set: None,
+            at: Vec::new(),
+            done: vec![false; 1],
+            failed: Vec::new(),
+            left_behind: 0,
+            whole: crate::panel::export_queue::Whole::new(),
+            probe: 0,
+            sent: Vec::new(),
+        });
+        s.app.invoke_export_queue_edit();
+        assert!(!s.app.get_export_open());
+        assert_eq!(
+            s.app.get_status(),
+            "Settings are locked while this set is exporting."
+        );
+        s.state.borrow_mut().work.queue_run = None;
+        teardown(s);
+    }
+
+    /// A set dragged in the module's left panel moves in the queue,
+    /// and so in the run, written at once; while the queue runs, the
+    /// running set stays put and the sets waiting move among
+    /// themselves only.
+    #[test]
+    fn a_set_dragged_moves_in_the_run() {
+        let s = setup("reorder", 3);
+        queue(
+            &s,
+            vec![
+                entry(&s, &[0], None, "JPEG"),
+                entry(&s, &[1], None, "PNG"),
+                entry(&s, &[2], None, "TIFF 8-bit"),
+            ],
+        );
+        let formats = |st: &State| -> Vec<String> {
+            st.work
+                .export_queue
+                .iter()
+                .map(|e| e.sheet.format.clone())
+                .collect()
+        };
+        s.app.invoke_export_queue_moved(0, 2);
+        {
+            let st = s.state.borrow();
+            assert_eq!(formats(&st), ["PNG", "TIFF 8-bit", "JPEG"]);
+            assert_eq!(
+                export_queue::load(&s.dir.join("config").join(export_queue::FILE)),
+                st.work.export_queue,
+                "written at once"
+            );
+        }
+        assert_eq!(s.app.get_export_queue_first_movable(), 0);
+        {
+            let mut st = s.state.borrow_mut();
+            st.work.queue_run = Some(crate::panel::export_queue::Run {
+                entry: 0,
+                go_on: false,
+                set: None,
+                at: Vec::new(),
+                done: vec![false; 1],
+                failed: Vec::new(),
+                left_behind: 0,
+                whole: crate::panel::export_queue::Whole::new(),
+                probe: 0,
+                sent: Vec::new(),
+            });
+            crate::panel::export_queue::show_queue(&st, &s.app);
+        }
+        assert_eq!(s.app.get_export_queue_first_movable(), 1);
+        let movable: Vec<bool> = s
+            .app
+            .get_export_queue_rows()
+            .iter()
+            .map(|r| r.movable)
+            .collect();
+        assert_eq!(movable, [false, true, true]);
+        s.app.invoke_export_queue_moved(0, 2);
+        s.app.invoke_export_queue_moved(2, 0);
+        assert_eq!(
+            formats(&s.state.borrow()),
+            ["PNG", "TIFF 8-bit", "JPEG"],
+            "the running set stays put"
+        );
+        s.app.invoke_export_queue_moved(2, 1);
+        assert_eq!(formats(&s.state.borrow()), ["PNG", "JPEG", "TIFF 8-bit"]);
+        assert_eq!(s.state.borrow().work.queue_run.as_ref().unwrap().entry, 0);
+        s.state.borrow_mut().work.queue_run = None;
         teardown(s);
     }
 
@@ -1437,14 +2065,36 @@ mod tests {
         let tally = set.tally();
         crate::panel::deliver::deliver(&s.app, crate::worker::Outcome::SetDone { set, tally });
         let st = s.state.borrow();
-        assert_eq!(st.work.export_queue.len(), 1, "the entry is done with");
         assert!(
             st.work
                 .export_queue
                 .iter()
-                .all(|e| e.frames.iter().all(|f| f.id != failed)),
-            "the failed photo left the queue"
+                .any(|e| e.frames.iter().any(|f| f.id == failed)),
+            "the failed photo stays queued"
         );
+        assert!(
+            st.work
+                .export_queue
+                .iter()
+                .all(|e| e.frames.iter().all(|f| f.id != written)),
+            "the written one leaves"
+        );
+        assert!(st.work.queue_failures.contains_key(&failed));
+        drop(st);
+        marks(&s.state.borrow(), &s.app);
+        let st = s.state.borrow();
+        let ids = ids_of_cells(&st);
+        let row = st
+            .views
+            .shown
+            .iter()
+            .position(|&c| ids.get(c).copied().flatten() == Some(failed));
+        if let Some(row) = row {
+            assert_eq!(
+                s.app.get_thumbs().row_data(row).unwrap().queue_failed,
+                "Failed"
+            );
+        }
         drop(st);
         teardown(s);
     }
@@ -1878,47 +2528,6 @@ mod tests {
             Some(key)
         );
         drop(st);
-        teardown(s);
-    }
-
-    /// The export queue starts its run from the title row's queue
-    /// popover; while the run is under way the run button is off.
-    #[test]
-    fn the_queue_view_runs_the_queue_from_its_header() {
-        let s = setup("run-button", 2);
-        queue(
-            &s,
-            vec![entry(&s, &[0], None, "JPEG"), entry(&s, &[1], None, "PNG")],
-        );
-        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
-        open(&s);
-        assert!(s.app.get_grid_open());
-        assert_eq!(s.app.get_export_queue_line(), "2 sets, 2 photos queued");
-        crate::testing::click_id(&s.app, "TitleRow::queue-button");
-        crate::testing::settle(&s.app);
-        let label = slint::SharedString::from(crate::tr!("Export now"));
-        let export_now = i_slint_backend_testing::ElementHandle::find_by_element_type_name(
-            &s.app,
-            "PanelButton",
-        )
-        .find(|b| {
-            let label = label.clone();
-            b.query_descendants()
-                .match_predicate(move |e| e.accessible_label().as_ref() == Some(&label))
-                .find_first()
-                .is_some()
-        })
-        .expect("Export now button in queue popover");
-        export_now.invoke_accessible_default_action();
-        crate::testing::settle(&s.app);
-        {
-            let st = s.state.borrow();
-            let run = st.work.queue_run.as_ref().expect("the run began");
-            assert_eq!(run.entry, 0);
-            assert!(run.set.is_some(), "the first set is being written");
-        }
-        assert!(s.app.get_export_queue_busy());
-        assert!(s.app.get_export_queue_running());
         teardown(s);
     }
 

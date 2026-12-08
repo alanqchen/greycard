@@ -1,0 +1,157 @@
+// The Export queue module's right panel (§852): PHOTO, the queued photo
+// on screen with the size its file will be and the way to its edit;
+// and SET, a summary of its set's settings as the Export dialog names
+// them.
+
+import { Theme } from "../theme.slint";
+import { QueueFact } from "../structs.slint";
+import { Section } from "../kit/section.slint";
+import { PanelButton } from "../controls.slint";
+
+// A label and its value, the label in a column of its own.
+component Fact inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    spacing: Theme.space-2;
+    Text {
+        width: 104px;
+        text: root.label;
+        color: Theme.text-secondary;
+        font-size: Theme.font-xs;
+        overflow: elide;
+    }
+    Text {
+        horizontal-stretch: 1;
+        text: root.value;
+        color: Theme.text;
+        font-size: Theme.font-xs;
+        wrap: word-wrap;
+    }
+}
+
+export component QueuePanel inherits VerticalLayout {
+    /// The photo on screen, "" for none.
+    in property <string> photo;
+    /// The file's size, border and all: "2048 × 1365 px"; "" while it
+    /// is not known.
+    in property <string> output;
+    /// Edited since it was queued: Use current edit has an edit to take.
+    in property <bool> stale;
+    /// It failed in a run and stays queued: why.
+    in property <string> failure;
+    /// Its set is the one being written: its queued edits are the
+    /// worker's already, and its settings are locked.
+    in property <bool> running;
+    in property <[QueueFact]> facts;
+    in-out property <bool> collapsed-photo;
+    in-out property <bool> collapsed-set;
+    callback open-develop();
+    /// Edit...: the Export dialog on the set's settings.
+    callback edit-set();
+    callback use-current();
+    callback focus-keys();
+
+    if root.photo != "": Section {
+        // The Export queue module's right panel: the photo on screen
+        title: @tr("PHOTO");
+        icon: @image-url("../icons/image.svg");
+        collapsed <=> root.collapsed-photo;
+        keep-switch-room: false;
+        body-spacing: Theme.space-2;
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            Text {
+                horizontal-stretch: 1;
+                text: root.photo;
+                color: Theme.text;
+                font-size: Theme.font-sm;
+                font-weight: Theme.weight-medium;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+            if root.failure != "": Rectangle {
+                width: min(failure-text.preferred-width + 12px, parent.width / 2);
+                border-radius: 3px;
+                background: Theme.danger-surface;
+                failure-text := Text {
+                    text: root.failure;
+                    color: Theme.warn-red;
+                    font-size: Theme.font-xs;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+            if root.stale && root.failure == "": Rectangle {
+                width: stale-text.preferred-width + 12px;
+                border-radius: 3px;
+                background: Theme.warn-yellow.transparentize(0.8);
+                stale-text := Text {
+                    // A queued photo's tag: its file's edit is not the one
+                    // it was queued with
+                    text: @tr("Edited since queued");
+                    color: Theme.warn-yellow;
+                    font-size: Theme.font-xs;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        if root.output != "": Fact {
+            // The Export queue module's PHOTO: the file's size in pixels,
+            // border included
+            label: @tr("Output");
+            value: root.output;
+        }
+        Text {
+            text: @tr("This is the edit as it was queued. To change it, edit the photo, then choose Use current edit.");
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            PanelButton {
+                horizontal-stretch: 1;
+                text: @tr("Open in Develop");
+                clicked => { root.open-develop(); }
+            }
+            PanelButton {
+                horizontal-stretch: 1;
+                text: @tr("Use current edit");
+                enabled: root.stale && !root.running;
+                clicked => { root.use-current(); root.focus-keys(); }
+            }
+        }
+    }
+    if root.facts.length > 0: Section {
+        // The Export queue module's right panel: the settings of the
+        // photo's set
+        title: @tr("SET");
+        icon: @image-url("../icons/image-down.svg");
+        collapsed <=> root.collapsed-set;
+        keep-switch-room: false;
+        body-spacing: Theme.space-2;
+        for fact in root.facts: Fact {
+            label: fact.label;
+            value: fact.value;
+        }
+        HorizontalLayout {
+            alignment: start;
+            PanelButton {
+                // The Export queue module's SET: open the Export dialog on
+                // the set's settings
+                text: @tr("Edit...");
+                enabled: !root.running;
+                clicked => { root.edit-set(); }
+            }
+        }
+        if root.running: Text {
+            // Under a set's settings while it is being written
+            text: @tr("Settings are locked while this set is exporting.");
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            wrap: word-wrap;
+        }
+    }
+}

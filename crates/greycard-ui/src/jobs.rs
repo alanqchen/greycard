@@ -1,6 +1,6 @@
 //! The jobs list (§756): the work that runs while the window goes on,
-//! one row each, behind the title row's jobs button. Its producers:
-//! the export's sets (with Retry for the frames that failed), a card's
+//! one row each, behind the jobs icon at the module strip's foot. Its producers:
+//! the export's sets, a card's
 //! import, a Lightroom catalog's write, the merges, camera match, the
 //! archives' copies and the model downloads. Each keeps its own Stop
 //! where it has one; the row's reaches it.
@@ -63,13 +63,14 @@ pub(crate) enum Kind {
 }
 
 /// What a job is of, for what its row can do: an export's set, with
-/// its frames and the places of those that failed, to send again; or
-/// another kind of work.
+/// the places of its frames that failed; or another kind of work.
 pub(crate) enum Of {
     Export {
         set: Arc<queue::Set>,
-        frames: Vec<queue::Frame>,
         failed: Vec<usize>,
+        /// A set of the export queue's run: its failed photos stay in
+        /// the queue (§852), so it has no Retry, and offers the queue.
+        queued: bool,
     },
     Work(Kind),
 }
@@ -96,12 +97,9 @@ pub(crate) struct Job {
 }
 
 impl Job {
-    /// Its failed frames' places, when it is an export that has some.
-    pub(crate) fn failed(&self) -> &[usize] {
-        match &self.of {
-            Of::Export { failed, .. } => failed,
-            Of::Work(_) => &[],
-        }
+    /// A set of the export queue's run.
+    fn queued(&self) -> bool {
+        matches!(self.of, Of::Export { queued: true, .. })
     }
 
     /// A root's launch pass: the indexer takes these one at a time, in
@@ -110,11 +108,11 @@ impl Job {
         matches!(self.of, Of::Work(Kind::Index)) && self.key != FOLDER_KEY
     }
 
-    /// What it is doing, in a word or two, for the title row's label
-    /// beside the jobs ring: never its whole name, which the list says.
+    /// What it is doing, in a word or two, for the jobs popover's head:
+    /// never its whole name, which the list says.
     fn verb(&self) -> String {
         match self.of {
-            // Title row: what the job running is doing, beside the ring
+            // Jobs popover's head: what the job running is doing
             Of::Export { .. } => tr!("Exporting"),
             Of::Work(Kind::Import) => tr!("Importing"),
             Of::Work(Kind::Index) => tr!("Indexing"),
@@ -141,9 +139,9 @@ impl Job {
             },
             phase: self.phase.name().into(),
             can_stop: self.phase == Phase::Running && self.stops,
-            can_retry: self.phase == Phase::Failed && !self.failed().is_empty(),
             waiting,
             can_dismiss: self.phase == Phase::Failed,
+            view_queue: self.phase == Phase::Failed && self.queued(),
         }
     }
 }
@@ -335,7 +333,7 @@ impl Jobs {
     }
 
     /// The jobs done or stopped [`LINGER`] ago or more taken off; a
-    /// failed one stays for its Retry. Whether any done or stopped are
+    /// failed one stays until it is dismissed. Whether any done or stopped are
     /// left to go later.
     fn let_go(&mut self, now: std::time::Instant) -> bool {
         let goes = |j: &Job| {
@@ -391,34 +389,6 @@ impl Jobs {
         (total > 0).then(|| done as f32 / total as f32)
     }
 
-    /// The export frames of failed job `id` to send again, with the set
-    /// they were of, and the job taken off the list: its retry is a job
-    /// of its own.
-    pub(crate) fn take_retry(&mut self, id: i32) -> Option<(Arc<queue::Set>, Vec<queue::Frame>)> {
-        let at = self
-            .list
-            .iter()
-            .position(|j| j.id == id && j.phase == Phase::Failed)?;
-        let Of::Export {
-            set,
-            frames,
-            failed,
-        } = &self.list[at].of
-        else {
-            return None;
-        };
-        let again: Vec<queue::Frame> = failed
-            .iter()
-            .filter_map(|&i| frames.get(i).cloned())
-            .collect();
-        if again.is_empty() {
-            return None;
-        }
-        let set = set.clone();
-        self.list.remove(at);
-        Some((set, again))
-    }
-
     /// The list shown: its rows, the count running, a failure's red,
     /// and the ring's share.
     pub(crate) fn show(&mut self, app: &App) {
@@ -437,8 +407,9 @@ impl Jobs {
         let shown = self.queue.borrow();
         // A root's pass behind another unfinished one has not begun.
         let mut ahead = false;
-        // The title row's label: what the first job begun still running
-        // is doing, then how many more run and how many are pending.
+        // The jobs popover's head: what the first job begun still
+        // running is doing, then how many more run and how many are
+        // pending.
         let mut lead: Option<String> = None;
         let (mut running, mut pending, mut failed) = (0usize, 0usize, 0usize);
         let mut rows: Vec<JobRow> = self
@@ -490,10 +461,10 @@ impl Jobs {
                 progress: -1.0,
                 phase: "pending".into(),
                 can_stop: false,
-                can_retry: false,
                 waiting: true,
                 can_dismiss: false,
                 tag: tag.as_str().into(),
+                view_queue: false,
             });
         }
         if each < shown.pending.len() {
@@ -505,16 +476,17 @@ impl Jobs {
                 progress: -1.0,
                 phase: "pending".into(),
                 can_stop: false,
-                can_retry: false,
                 waiting: false,
                 can_dismiss: false,
                 tag: Default::default(),
+                view_queue: false,
             });
         }
         pending += shown.pending.len();
         let (label, more) = jobs_label(lead, running, pending, failed);
         app.set_jobs_label(label.into());
         app.set_jobs_label_more(more.into());
+        app.set_jobs_badge(jobs_badge(running, pending, failed).into());
         app.set_jobs_any(!rows.is_empty());
         app.set_jobs(ModelRc::new(VecModel::from(rows)));
         app.set_jobs_running(self.running() as i32);
@@ -523,7 +495,7 @@ impl Jobs {
     }
 }
 
-/// The title row's short label beside the jobs ring, in two parts, the
+/// The jobs popover's short status in its head, in two parts, the
 /// second said quieter: a failure first ("1 failed"); else what the
 /// first job running is doing and how many more run and wait
 /// ("Exporting", "+1 · 2 pending"); else how many wait ("2 pending").
@@ -535,11 +507,11 @@ fn jobs_label(
     failed: usize,
 ) -> (String, String) {
     if failed > 0 {
-        // Title row: jobs that ended failed, beside the ring
+        // Jobs popover's head: jobs that ended failed
         return (tr!("{n} failed", n = failed), String::new());
     }
     let pending_words = (pending > 0).then(|| {
-        // Title row: jobs waiting for others before they begin
+        // Jobs popover's head: jobs waiting for others before they begin
         tr!("{n} pending", n = pending)
     });
     match lead {
@@ -552,6 +524,15 @@ fn jobs_label(
             (verb, more.join(" · "))
         }
         None => (String::new(), pending_words.unwrap_or_default()),
+    }
+}
+
+/// The count on the jobs icon's badge: how many failed, when any has;
+/// else how many run and wait; else none.
+fn jobs_badge(running: usize, pending: usize, failed: usize) -> String {
+    match (failed, running + pending) {
+        (0, 0) => String::new(),
+        (0, n) | (n, _) => n.to_string(),
     }
 }
 

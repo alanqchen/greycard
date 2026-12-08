@@ -6,7 +6,7 @@
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState,
-    PresetReportState, RootSheetState, PositionRemoveState
+    PresetReportState, RootSheetState, PositionRemoveState, ExportFailedState
 } from "../stores/sheets.slint";
 import { LookRemoveSheet } from "look-remove-sheet.slint";
 import { LookRenameSheet } from "look-rename-sheet.slint";
@@ -20,6 +20,7 @@ import { PresetReportSheet } from "preset-report-sheet.slint";
 import { LightroomSheet } from "lightroom-sheet.slint";
 import { RawTherapeeSheet } from "rawtherapee-sheet.slint";
 import { RootSheet } from "root-sheet.slint";
+import { ExportFailedSheet } from "export-failed-sheet.slint";
 
 export component SheetHost inherits Rectangle {
     callback focus-keys();
@@ -101,6 +102,16 @@ export component SheetHost inherits Rectangle {
         count: PositionRemoveState.count;
         answered(a) => {
             PositionRemoveState.answered(a);
+            root.focus-keys();
+        }
+    }
+
+    if ExportFailedState.open: ExportFailedSheet {
+        title: ExportFailedState.title;
+        rows: ExportFailedState.rows;
+        closed => {
+            ExportFailedState.open = false;
+            ExportFailedState.closed();
             root.focus-keys();
         }
     }

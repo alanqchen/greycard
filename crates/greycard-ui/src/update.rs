@@ -8,7 +8,7 @@
 //! over HTTPS only and follows at most two redirects, through a proxy
 //! the environment names if there is one. The answer's tag is
 //! compared with this build's version, and a newer one is offered by
-//! an update button in the title row, whose popover links its release
+//! an update icon at the module strip's foot, whose popover links its release
 //! page, which the browser opens. Nothing is downloaded or installed
 //! from here.
 //!
@@ -147,7 +147,7 @@ pub(crate) fn is_newer(tag: &str, current: &str) -> bool {
     }
 }
 
-/// The tag as the title row says it: "0.1.4", not "v0.1.4".
+/// The tag as the update icon says it: "0.1.4", not "v0.1.4".
 pub(crate) fn shown(tag: &str) -> &str {
     let t = tag.trim();
     t.strip_prefix(['v', 'V']).unwrap_or(t)
@@ -301,7 +301,7 @@ pub(crate) fn words(outcome: &Outcome, current: &str) -> String {
     }
 }
 
-/// The title row's update button, from what the settings keep.
+/// The strip foot's update icon, from what the settings keep.
 pub(crate) fn show(app: &App, kept: &Kept) {
     let (version, url) = offer(kept, VERSION).unwrap_or_default();
     app.set_update_version(version.into());
@@ -729,15 +729,18 @@ mod tests {
         assert_eq!(app.get_update_note(), "Could not reach GitHub");
     }
 
-    /// A newer release puts the update button in the title row, its
-    /// popover lists the release, and the row's × puts it away, the
-    /// button with it. With none there is no button.
+    /// A newer release puts the update icon at the module strip's foot,
+    /// its popover lists the release, and the row's × puts it away, the
+    /// icon with it. With none there is no icon.
     #[test]
     fn a_newer_release_shows_the_update_button() {
         let app = crate::testing::window(0);
         let _state = crate::testing::state_for(&app, Vec::new());
         crate::testing::settle(&app);
-        assert_eq!(crate::testing::count_id(&app, "TitleRow::update-button"), 0);
+        assert_eq!(
+            crate::testing::count_id(&app, "StripFoot::update-button"),
+            0
+        );
         let kept = Kept {
             checked_at: 1,
             tag: "v9.9.9".into(),
@@ -747,17 +750,20 @@ mod tests {
         start(&app, false, &kept);
         crate::testing::settle(&app);
         assert_eq!(
-            crate::testing::label_of(&app, "TitleRow::update-button"),
+            crate::testing::label_of(&app, "StripFoot::update-button"),
             crate::tr!("Update available: {}", "9.9.9")
         );
-        crate::testing::click_id(&app, "TitleRow::update-button");
+        crate::testing::click_id(&app, "StripFoot::update-button");
         crate::testing::settle(&app);
-        assert_eq!(crate::testing::count_id(&app, "TitleRow::update-row"), 1);
-        crate::testing::all_by_id(&app, "TitleRow::update-dismiss")[0]
+        assert_eq!(crate::testing::count_id(&app, "StripFoot::update-row"), 1);
+        crate::testing::all_by_id(&app, "StripFoot::update-dismiss")[0]
             .invoke_accessible_default_action();
         crate::testing::settle(&app);
         assert_eq!(app.get_update_version(), "");
-        assert_eq!(crate::testing::count_id(&app, "TitleRow::update-button"), 0);
+        assert_eq!(
+            crate::testing::count_id(&app, "StripFoot::update-button"),
+            0
+        );
     }
 
     /// The real endpoint, by hand: `cargo test -p greycard-ui

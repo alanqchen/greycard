@@ -249,8 +249,11 @@ pub(crate) fn show_queue(st: &State, app: &App) {
         // An export queue's set's place in the queue's run
         tr!("Queue {n}/{of}", n = n, of = of)
     };
-    // The running set's frames done with, of its own.
-    let done_here = run.map_or(0, |r| r.done.iter().filter(|d| **d).count());
+    // The running set's frames done with, of its own: written,
+    // skipped, or failed.
+    let done_here = run.map_or(0, |r| {
+        r.done.iter().filter(|d| **d).count() + r.failed.len()
+    });
     let rows: Vec<QueueRow> = st
         .work
         .export_queue
@@ -261,16 +264,30 @@ pub(crate) fn show_queue(st: &State, app: &App) {
             frames: if on == Some(i) {
                 tr!("{done} of {n}", done = done_here, n = e.frames.len())
             } else {
-                tr!("{n} photo" | "{n} photos" % e.frames.len())
+                let photos = tr!("{n} photo" | "{n} photos" % e.frames.len());
+                match failed_in(st, e) {
+                    0 => photos,
+                    // A queued set kept for its photos that failed:
+                    // "1 photo · 1 failed"
+                    n => tr!("{photos} · {n} failed", photos = photos, n = n),
+                }
             }
             .into(),
+            failed: on != Some(i) && failed_in(st, e) > 0,
             folder: export_queue::place_shown(e).into(),
             running: on == Some(i),
             pending: on.is_some_and(|r| i > r),
             tag: tag(i).into(),
+            movable: on.is_none_or(|r| i > r),
+            progress: if on == Some(i) && !e.frames.is_empty() {
+                done_here as f32 / e.frames.len() as f32
+            } else {
+                0.0
+            },
         })
         .collect();
     app.set_export_queue_rows(ModelRc::new(VecModel::from(rows)));
+    app.set_export_queue_first_movable(on.map_or(0, |r| r as i32 + 1));
     // What is queued; and while the queue runs, the popover's line of
     // how far the run has got across its sets, its bar under it.
     app.set_export_queue_line(export_queue::count_line(&st.work.export_queue).into());
@@ -659,6 +676,7 @@ fn found_files(st: &mut State, app: &App, probe: u64, found: Found) {
         .filter_map(|p| std::path::absolute(p).ok().map(|a| (a, p)))
         .collect();
     let (mut frames, mut at, mut missing) = (Vec::new(), Vec::new(), Vec::new());
+    let mut failures: Vec<u64> = Vec::new();
     let mut deleted: Vec<usize> = Vec::new();
     let mut deleted_names: Vec<String> = Vec::new();
     for (i, (f, presence)) in entry.frames.iter().zip(&found.present).enumerate() {
@@ -694,10 +712,21 @@ fn found_files(st: &mut State, app: &App, probe: u64, found: Found) {
                     queue::label_of(&f.source, f.version.as_ref())
                 );
                 missing.push(queue::label_of(&f.source, f.version.as_ref()));
+                failures.push(f.id);
             }
         }
     }
     left += missing.len();
+    // A file not there fails as any frame can: marked, and kept.
+    for id in failures {
+        st.work.queue_failures.insert(
+            id,
+            Failure {
+                missing: true,
+                reason: String::new(),
+            },
+        );
+    }
     // A subfolder the sheet was queued with that no longer reads as
     // one (a file edited by hand) goes beside each file, as an entry
     // with no folder always has.
@@ -842,14 +871,16 @@ pub(crate) fn asked(st: &mut State, app: &App, set: Option<Arc<queue::Set>>) {
 }
 
 /// Frame `index` of `set` came back; `ran` when it was begun, not
-/// passed over by a cancel, and `failed` when it failed. A frame begun
-/// is done with, however it went, and the file says so at once.
+/// passed over by a cancel, and `failed` with why when it failed. A
+/// frame written or skipped is done with, and the file says so at
+/// once; one that failed stays queued, marked with why until it goes
+/// out or the window closes (§852).
 pub(crate) fn frame_done(
     st: &mut State,
     set: &Arc<queue::Set>,
     index: usize,
     ran: bool,
-    failed: bool,
+    failed: Option<&str>,
 ) {
     let id = id_in_run(st, set, index);
     if let Some(run) = st.work.queue_run.as_mut()
@@ -858,11 +889,25 @@ pub(crate) fn frame_done(
         && let Some(&i) = run.at.get(index)
         && let Some(d) = run.done.get_mut(i)
     {
-        *d = true;
-        if failed && let Some(id) = id {
-            run.failed.push(id);
+        match (failed, id) {
+            (Some(reason), Some(id)) => {
+                run.failed.push(id);
+                st.work.queue_failures.insert(
+                    id,
+                    Failure {
+                        missing: false,
+                        reason: reason.to_string(),
+                    },
+                );
+            }
+            _ => {
+                *d = true;
+                if let Some(id) = id {
+                    st.work.queue_failures.remove(&id);
+                }
+                keep(st);
+            }
         }
-        keep(st);
     }
     if st.work.queue_busy.is_some() && st.work.queue_busy == id {
         st.work.queue_busy = None;
@@ -1011,6 +1056,213 @@ pub(crate) fn stop(st: &mut State) {
     }
 }
 
+/// Why a queued frame did not go out in a run: its file was not there,
+/// or the export failed with `reason`.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Failure {
+    pub(crate) missing: bool,
+    pub(crate) reason: String,
+}
+
+impl Failure {
+    /// Its tile's mark: a word or two.
+    pub(crate) fn mark(&self) -> String {
+        if self.missing {
+            // A queued tile's mark: its file was not there to export
+            tr!("Not found")
+        } else {
+            // A queued tile's mark: its export failed
+            tr!("Failed")
+        }
+    }
+
+    /// What the module's PHOTO says of it.
+    pub(crate) fn said(&self) -> String {
+        if self.missing {
+            tr!("File not found")
+        } else {
+            crate::panel::deliver::failure_said(&self.reason)
+        }
+    }
+}
+
+/// How many of `entry`'s frames failed in a run and are still marked.
+pub(crate) fn failed_in(st: &State, entry: &Entry) -> usize {
+    entry
+        .frames
+        .iter()
+        .filter(|f| st.work.queue_failures.contains_key(&f.id))
+        .count()
+}
+
+/// A queued set open in the Export dialog (§852): which, by one of its
+/// frames' ids, and what the dialog held before, put back when it
+/// closes so the dialog's remembered settings never change.
+pub(crate) struct Editing {
+    pub(crate) id: u64,
+    pub(crate) saved: crate::sheet::Sheet,
+    pub(crate) saved_preset: Option<String>,
+    pub(crate) saved_folder: Option<PathBuf>,
+}
+
+/// The place in the queue of the set `editing` is of.
+fn edited_entry(st: &State, editing: &Editing) -> Option<usize> {
+    st.work
+        .export_queue
+        .iter()
+        .position(|e| e.frames.iter().any(|f| f.id == editing.id))
+}
+
+/// Whether set `index` is the one the queue's run is writing.
+fn is_running(st: &State, index: usize) -> bool {
+    st.work.queue_run.as_ref().is_some_and(|r| r.entry == index)
+}
+
+/// Edit... in the module's SET: the Export dialog opens as Edit queued
+/// set, on set `index`'s own settings and folder. Not the set being
+/// written, whose settings are locked.
+pub(crate) fn edit(st: &mut State, app: &App, index: usize) {
+    let Some(entry) = st.work.export_queue.get(index) else {
+        return;
+    };
+    let Some(id) = entry.frames.first().map(|f| f.id) else {
+        return;
+    };
+    if is_running(st, index) {
+        app.set_status(tr!("Settings are locked while this set is exporting.").into());
+        return;
+    }
+    let (sheet, preset, folder, name) = (
+        entry.sheet.clone(),
+        entry.preset.clone(),
+        entry.folder.clone(),
+        export_queue::name(entry),
+    );
+    if st.work.queue_editing.is_none() {
+        st.work.queue_editing = Some(Editing {
+            id,
+            saved: read_sheet(app),
+            saved_preset: crate::panel::deliver::chosen_preset(app),
+            saved_folder: st.work.export_last_folder.clone(),
+        });
+    }
+    crate::panel::deliver::show_sheet(app, &sheet);
+    crate::panel::deliver::show_presets_picker(app, &st.work.export_presets, preset.as_deref());
+    crate::panel::export_profiles::show(st, app);
+    if folder.is_some() {
+        st.work.export_last_folder = folder;
+    }
+    app.set_export_folder_turn(app.get_export_folder_turn().wrapping_add(1));
+    app.set_export_editing(true);
+    app.set_export_editing_name(name.into());
+    app.set_export_open(true);
+}
+
+/// Update set: the set being edited takes the dialog's settings, its
+/// preset when the dialog is still that preset, and the folder the
+/// dialog's Folder row shows (none with a subfolder, as Add to queue
+/// has it). Written at once. Refused once the set has begun exporting.
+pub(crate) fn update(st: &mut State, app: &App) {
+    let Some(index) = st
+        .work
+        .queue_editing
+        .as_ref()
+        .and_then(|e| edited_entry(st, e))
+    else {
+        return;
+    };
+    if is_running(st, index) {
+        app.set_status(tr!("Settings are locked while this set is exporting.").into());
+        return;
+    }
+    let sheet = read_sheet(app);
+    let sub = match sheet.subfolder() {
+        Ok(sub) => sub,
+        Err(e) => {
+            app.set_status(tr!("not queued: {why}", why = e).into());
+            return;
+        }
+    };
+    let raw = st.work.export_queue[index].frames[0].source.clone();
+    let folder = sub
+        .is_none()
+        .then(|| crate::panel::deliver::sheet_folder(st, &raw));
+    let preset = preset_in_use(app);
+    let entry = &mut st.work.export_queue[index];
+    entry.sheet = sheet;
+    entry.preset = preset;
+    entry.folder = folder;
+    let name = export_queue::name(entry);
+    crate::panel::queue_view::changed(st, app);
+    keep(st);
+    show_queue(st, app);
+    crate::panel::queue_view::current_moved(st, app);
+    // The Export dialog's Update set, done
+    app.set_status(tr!("{name} updated", name = name).into());
+}
+
+/// The dialog closed, by Update set or not: what it held before is put
+/// back.
+pub(crate) fn edit_ended(st: &mut State, app: &App) {
+    let Some(editing) = st.work.queue_editing.take() else {
+        return;
+    };
+    crate::panel::deliver::show_sheet(app, &editing.saved);
+    crate::panel::deliver::show_presets_picker(
+        app,
+        &st.work.export_presets,
+        editing.saved_preset.as_deref(),
+    );
+    crate::panel::export_profiles::show(st, app);
+    st.work.export_last_folder = editing.saved_folder;
+    app.set_export_folder_turn(app.get_export_folder_turn().wrapping_add(1));
+    app.set_export_editing(false);
+    app.set_export_editing_name("".into());
+}
+
+/// The dialog's choices to remember: while a queued set is being
+/// edited, those it held before, not the set's.
+pub(crate) fn remembered(st: &State, app: &App) -> (crate::sheet::Sheet, Option<String>) {
+    match &st.work.queue_editing {
+        Some(e) => (e.saved.clone(), e.saved_preset.clone()),
+        None => (read_sheet(app), crate::panel::deliver::chosen_preset(app)),
+    }
+}
+
+/// Move set `from` to place `to` in the queue, and so in the run: any
+/// set while the queue is still; while it runs, only a set waiting, to
+/// a place after the running one. Written at once.
+pub(crate) fn reorder(st: &mut State, app: &App, from: usize, to: usize) {
+    let n = st.work.export_queue.len();
+    if from >= n || to >= n || from == to {
+        return;
+    }
+    if let Some(run) = &st.work.queue_run
+        && (from <= run.entry || to <= run.entry)
+    {
+        tracing::info!("export queue: set {from} cannot move to {to} during the run");
+        return;
+    }
+    let entry = st.work.export_queue.remove(from);
+    st.work.export_queue.insert(to, entry);
+    crate::panel::queue_view::changed(st, app);
+    keep(st);
+    show_queue(st, app);
+}
+
+/// Stop the running set alone, from its own square in the Export queue
+/// module's left panel, as from its job's row: the run goes on to the
+/// next set.
+pub(crate) fn stop_set(st: &mut State) -> bool {
+    match st.work.queue_run.as_mut() {
+        Some(run) if run.set.is_some() => {
+            run.go_on = true;
+            true
+        }
+        _ => false,
+    }
+}
+
 /// Clear: every entry and the file. Not while an entry is being
 /// exported; while its files are still being looked for, the look is
 /// let go of.
@@ -1115,6 +1367,54 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             stop(&mut state.borrow_mut());
             app.invoke_export_stop();
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_queue_stop_set(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            if stop_set(&mut state.borrow_mut()) {
+                app.invoke_export_stop();
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_queue_edit(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            if let Ok(index) = usize::try_from(app.get_queue_current_set()) {
+                edit(&mut state.borrow_mut(), &app, index);
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_queue_update(move || {
+            if let Some(app) = app_weak.upgrade() {
+                update(&mut state.borrow_mut(), &app);
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_edit_ended(move || {
+            if let Some(app) = app_weak.upgrade() {
+                edit_ended(&mut state.borrow_mut(), &app);
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_queue_moved(move |from, to| {
+            if let Some(app) = app_weak.upgrade()
+                && let (Ok(from), Ok(to)) = (usize::try_from(from), usize::try_from(to))
+            {
+                reorder(&mut state.borrow_mut(), &app, from, to);
+            }
         });
     }
     {

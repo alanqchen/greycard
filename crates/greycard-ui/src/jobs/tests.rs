@@ -4,22 +4,6 @@ use std::sync::Arc;
 use super::*;
 use slint::Model as _;
 
-fn frame(name: &str) -> queue::Frame {
-    queue::Frame {
-        source: PathBuf::from(format!("/in/{name}.CR3")),
-        edit: greycard_edit::Edit::default(),
-        version: None,
-        turn: 0,
-        time_shift: 0,
-        seed_blend: false,
-        out: PathBuf::from(format!("/out/{name}.jpg")),
-        moved_from: None,
-        said: Default::default(),
-        position: Default::default(),
-        ours: None,
-    }
-}
-
 fn export_of(n: usize) -> (Arc<queue::Set>, Of) {
     let set = Arc::new(queue::Set::new(
         n,
@@ -27,13 +11,12 @@ fn export_of(n: usize) -> (Arc<queue::Set>, Of) {
         crate::export::Settings::default(),
         crate::export::OnExists::Increment,
     ));
-    let frames = (0..n).map(|i| frame(&format!("f{i}"))).collect();
     (
         set.clone(),
         Of::Export {
             set,
-            frames,
             failed: Vec::new(),
+            queued: false,
         },
     )
 }
@@ -59,7 +42,7 @@ fn a_job_runs_and_ends_done() {
     let job = jobs.get(id).unwrap();
     assert_eq!(job.phase, Phase::Done);
     assert_eq!(job.row(false, String::new()).progress, 1.0);
-    assert!(!job.row(false, String::new()).can_stop && !job.row(false, String::new()).can_retry);
+    assert!(!job.row(false, String::new()).can_stop);
     assert_eq!(jobs.running(), 0);
     assert_eq!(jobs.share_done(), None);
     // No more progress once it has ended.
@@ -70,27 +53,25 @@ fn a_job_runs_and_ends_done() {
 }
 
 /// A frame that did not go makes the job a failure the list shows red,
-/// and Retry hands back that frame alone, the job leaving the list.
+/// with no Retry (§852): it stays until it is dismissed, and only a
+/// queue's set offers the queue.
 #[test]
-fn a_failed_export_retries_its_failed_frames() {
+fn a_failed_export_is_red_and_stays() {
     let mut jobs = Jobs::default();
-    let (set, of) = export_of(3);
+    let (_, of) = export_of(3);
     let id = jobs.start("Export".into(), 3, of);
     jobs.frame_failed(id, 1);
     jobs.frame_failed(id, 1);
     jobs.finish(id, false, "2 written, 1 failed".into());
     assert_eq!(jobs.get(id).unwrap().phase, Phase::Failed);
     assert!(jobs.any_failed());
-    assert!(jobs.get(id).unwrap().row(false, String::new()).can_retry);
-    let (again_set, again) = jobs.take_retry(id).expect("a retry");
-    assert!(Arc::ptr_eq(&again_set, &set));
-    let outs: Vec<PathBuf> = again.iter().map(|f| f.out.clone()).collect();
-    assert_eq!(outs, [PathBuf::from("/out/f1.jpg")]);
-    assert!(jobs.get(id).is_none());
-    assert!(!jobs.any_failed());
+    let row = jobs.get(id).unwrap().row(false, String::new());
+    assert!(row.can_dismiss && !row.view_queue);
+    jobs.let_go(std::time::Instant::now() + LINGER * 2);
+    assert!(jobs.get(id).is_some(), "until dismissed");
 }
 
-/// Stopped is its own end, not a failure, and has no retry; a clear
+/// Stopped is its own end, not a failure; a clear
 /// leaves a job still running.
 #[test]
 fn a_stopped_job_is_not_a_failure() {
@@ -104,7 +85,7 @@ fn a_stopped_job_is_not_a_failure() {
     assert!(!jobs.get(first).unwrap().row(false, String::new()).can_stop);
     jobs.finish(first, true, "stopped".into());
     assert_eq!(jobs.get(first).unwrap().phase, Phase::Stopped);
-    assert!(jobs.take_retry(first).is_none());
+    assert_eq!(jobs.get(first).unwrap().phase, Phase::Stopped);
     assert!(!jobs.any_failed());
     jobs.clear_finished();
     assert!(jobs.get(first).is_none());
@@ -299,7 +280,7 @@ fn a_done_job_goes_though_its_turn_finds_the_state_borrowed() {
     crate::STATE.with(|s| *s.borrow_mut() = None);
 }
 
-/// The title row's label beside the ring: a failure first; else what
+/// The jobs popover's status in its head: a failure first; else what
 /// the first job running is doing, then quieter how many more run and
 /// how many are pending; else how many are pending; nothing for none.
 #[test]
@@ -323,15 +304,29 @@ fn the_ring_s_label_says_the_first_job_and_counts_the_rest() {
     assert_eq!(label(Some("Exporting"), 1, 1, 1), pair("1 failed", ""));
 }
 
-/// On the window: no jobs, no ring; an export running says what it is
-/// doing beside the ring, and a second job counts quieter after it.
+/// The jobs icon's badge: how many failed, when any has; else how many
+/// run and wait; else none.
 #[test]
-fn the_ring_shows_only_with_jobs_and_says_the_first() {
+fn the_badge_counts_the_failed_first_then_the_rest() {
+    assert_eq!(super::jobs_badge(0, 0, 0), "");
+    assert_eq!(super::jobs_badge(1, 0, 0), "1");
+    assert_eq!(super::jobs_badge(2, 3, 0), "5");
+    assert_eq!(super::jobs_badge(2, 3, 1), "1");
+    assert_eq!(super::jobs_badge(0, 0, 2), "2");
+}
+
+/// On the window: no jobs, no icon; an export running says what it is
+/// doing in the popover's head, and a second job counts quieter after
+/// it and on the badge; the popover opens beside the strip, its words
+/// in its head.
+#[test]
+fn the_jobs_icon_shows_only_with_jobs_and_says_the_first() {
     let app = crate::testing::window(0);
     let (state, _worker) = crate::testing::state_for(&app, Vec::new());
     let mut st = state.borrow_mut();
     st.work.jobs.show(&app);
-    assert!(!app.get_jobs_any(), "no jobs, no ring");
+    assert!(!app.get_jobs_any(), "no jobs, no icon");
+    assert_eq!(crate::testing::count_id(&app, "StripFoot::jobs-button"), 0);
     assert_eq!(app.get_jobs_label(), "");
     let (_, of) = export_of(3);
     st.work
@@ -344,4 +339,21 @@ fn the_ring_shows_only_with_jobs_and_says_the_first() {
     index_root_begun(&mut st, &app, &PathBuf::from("/photos/2026"));
     assert_eq!(app.get_jobs_label(), "Exporting", "the first begun");
     assert_eq!(app.get_jobs_label_more(), "+1");
+    assert_eq!(app.get_jobs_badge(), "2");
+    drop(st);
+    crate::testing::settle(&app);
+    let (icon_at, icon_size) = crate::testing::by_id(&app, "StripFoot::jobs-button");
+    assert!(icon_at.x < app.get_edge_l(), "in the module strip");
+    let words = crate::testing::all_by_id(&app, "StripFoot::jobs-button")[0]
+        .accessible_description()
+        .map(|d| d.to_string());
+    assert_eq!(words.as_deref(), Some("Exporting · +1"));
+    crate::testing::click_id(&app, "StripFoot::jobs-button");
+    crate::testing::settle(&app);
+    let (at, _) = crate::testing::by_id(&app, "StripFoot::jobs-status");
+    assert!(at.x > app.get_edge_l(), "the popover beside the strip");
+    assert!(
+        at.y < icon_at.y + icon_size.height,
+        "its foot level with the icon or above"
+    );
 }

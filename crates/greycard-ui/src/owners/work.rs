@@ -62,6 +62,13 @@ pub(crate) struct Work {
     pub(crate) export_queue_file: Option<PathBuf>,
     /// The queue's head entry being exported, while the queue runs.
     pub(crate) queue_run: Option<crate::panel::export_queue::Run>,
+    /// A queued set open in the Export dialog as Edit queued set, and
+    /// the dialog's own choices kept to be put back when it closes.
+    pub(crate) queue_editing: Option<crate::panel::export_queue::Editing>,
+    /// The queued frames that failed in a run, by id, with why (§852):
+    /// they stay queued, marked, until one exports or the window
+    /// closes. Nothing of it is written to the queue's file.
+    pub(crate) queue_failures: HashMap<u64, crate::panel::export_queue::Failure>,
     /// How many looks for an entry's files the queue has begun.
     pub(crate) queue_probes: u64,
     /// The queued frame the worker said it began and has not finished,
@@ -97,7 +104,7 @@ pub(crate) struct Work {
     /// The frames whose last write failed and what the status line was
     /// told of them: see [`crate::sidecars::Unsaved`].
     pub(crate) unsaved: crate::sidecars::Unsaved,
-    /// The jobs list (§756): the work that runs behind the title row's
-    /// jobs button, an export's set first among it.
+    /// The jobs list (§756): the work that runs behind the strip foot's
+    /// jobs icon, an export's set first among it.
     pub(crate) jobs: crate::jobs::Jobs,
 }

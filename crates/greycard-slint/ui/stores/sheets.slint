@@ -3,7 +3,7 @@
 // Moving sheet state into domain globals removes flat prop-drilling through `App`
 // and lets `SheetHost` bind each sheet directly to its own store.
 
-import { LightroomRoot, MatchGroup, ReportLine } from "../structs.slint";
+import { LightroomRoot, MatchGroup, ReportLine, QueueFact } from "../structs.slint";
 
 /// The question a metadata preset asks over more than one chosen
 /// photo (`MetaApplySheet`): the preset, how many are chosen, and the
@@ -186,4 +186,13 @@ export global RootSheetState {
     in-out property <string> folder;
     in-out property <string> name;
     callback done();
+}
+
+/// A direct export's failures when it ends (§852): the title ("3 of 12
+/// photos not exported") and each photo with why. OK closes it.
+export global ExportFailedState {
+    in-out property <bool> open: false;
+    in-out property <string> title: "";
+    in-out property <[QueueFact]> rows: [];
+    callback closed();
 }

@@ -237,6 +237,9 @@ export struct Thumb {
     /// In the export queue's view: the frame's edit has changed since
     /// it was queued, so the export will not be what is on its file.
     queue-stale: bool,
+    /// In the export queue's view: the frame failed in a run and stays
+    /// queued, its mark ("Not found", "Failed"); "" for none.
+    queue-failed: string,
 }
 
 /// One of the strip's or the grid's cells: the browser's row it
@@ -248,11 +251,17 @@ export struct ThumbCell {
 }
 
 /// A heading of the grid: a row of its own, full width, above the
-/// frames it heads. `row` is the first of them, by the list's number;
-/// `count` is said at its right, as a root's row says its count.
+/// frames it heads. `row` is the first of them, by the list's number.
+/// The Export module's (§852) is a set's: its name (`text`), the last
+/// folder it goes to (`place`, after a folder's icon when `folder`;
+/// else in words, next to each original), and its frames (`count`, and in words
+/// `photos`).
 export struct GridHead {
     text: string,
+    place: string,
+    folder: bool,
     count: int,
+    photos: string,
     row: int,
 }
 
@@ -639,7 +648,6 @@ export struct JobRow {
     progress: float,
     phase: string,
     can-stop: bool,
-    can-retry: bool,
     /// Queued behind another and not begun: its × takes it off.
     waiting: bool,
     /// Ended failed: it stays until its × takes it off.
@@ -647,6 +655,9 @@ export struct JobRow {
     /// An export queue's set's place in the queue's run ("Queue 1/2"),
     /// as a badge after its name; "" for none.
     tag: string,
+    /// An export queue's set that ended with photos failed: they stay
+    /// in the queue, and its row offers View in export queue.
+    view-queue: bool,
 }
 
 export struct QueueRow {
@@ -660,6 +671,38 @@ export struct QueueRow {
     /// Its place in the queue's run ("Queue 2/2"), as the jobs list
     /// badges it; "" while the queue does not run.
     tag: string,
+    /// The running set's share done, 0 to 1.
+    progress: float,
+    /// It may be dragged to another place in the run: any set while the
+    /// queue is still, only those waiting while it runs.
+    movable: bool,
+    /// Kept for its photos that failed: its line in red.
+    failed: bool,
+}
+
+/// How a queued photo will come out of its set's export (§852), drawn
+/// over its tile in the lightbox when As exported is on: the border
+/// round the picture, as a share of the picture's long edge (0 for
+/// none), and the watermark, its text or its picture, its width and
+/// margin as shares of the file's long edge, at column and row 0 to 2.
+export struct ExportLook {
+    border: float,
+    border-color: color,
+    mark: string,
+    mark-picture: image,
+    mark-white: bool,
+    mark-size: float,
+    mark-margin: float,
+    mark-opacity: float,
+    mark-col: int,
+    mark-row: int,
+}
+
+/// A line of the Export queue module's SET summary: the Export
+/// dialog's label and the set's value for it.
+export struct QueueFact {
+    label: string,
+    value: string,
 }
 
 /// An entry of a section header's + menu (§766): its words, the key

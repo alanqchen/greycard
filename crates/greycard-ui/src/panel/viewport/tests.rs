@@ -4645,7 +4645,7 @@ fn ctrl_and_a_touchpad_scroll_zooms() {
     assert_ne!(state.borrow().develop.center, before);
 }
 
-/// The title row's Library and Develop tabs (§756): the grid and the
+/// The module strip's Library and Develop icons (§756): the grid and the
 /// one frame, the one on screen checked; G agrees with them; from the
 /// lightbox, each its own way out.
 #[test]
@@ -4671,8 +4671,8 @@ fn the_tabs_switch_the_view_and_the_one_on_screen_is_checked() {
     crate::testing::press(&app, "g");
     assert!(app.get_grid_open());
     assert_eq!(workspace_tab_on(&app, "library"), Some(true));
-    // From the lightbox with the pane brought back, so the title row
-    // is up: Develop leaves it for the frame, Library for the grid.
+    // From the lightbox with the pane brought back: Develop leaves it
+    // for the frame, Library for the grid.
     for (tab, grid) in [("develop", false), ("library", true)] {
         app.invoke_lightbox_enter();
         assert!(app.get_lightbox());
@@ -4691,13 +4691,21 @@ fn help_has_the_keys_and_the_guide_and_a_test_opens_no_browser() {
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
     let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
-    // In the menu bar (§760), and a popup under the title row for the
-    // capture: no button in the left pane.
+    // In the menu bar (§760), and a popup at the body's top left for
+    // the capture: no button in the left pane.
     assert_eq!(crate::testing::count_id(&app, "App::help-anchor"), 1);
     app.invoke_guide_asked();
     assert_eq!(app.get_status(), "Opened user guide in your browser.");
     assert_eq!(Shown::sheet("keys"), Ok(Shown::Keys));
     assert_eq!(Shown::sheet("help"), Ok(Shown::Help));
+    // The module strip foot's popovers, for a capture.
+    for (name, foot) in [
+        ("jobs", "jobs"),
+        ("update", "update"),
+        ("help-card", "help"),
+    ] {
+        assert_eq!(Shown::sheet(name), Ok(Shown::Foot(foot)));
+    }
     Shown::Keys.open(&app);
     assert!(app.get_keys_open());
     assert!(app.get_keys_rows().row_count() > 20);
@@ -5546,8 +5554,8 @@ fn each_workspace_captured_when_asked() {
 
 /// The sidebars are each workspace's own (§756): the left pane put
 /// away in Develop is out again in Library and away again back in
-/// Develop; the strip is one for all; the settings keep each
-/// workspace's, the one on screen's as shown.
+/// Develop, and Cull's are its own again; the strip is one for all;
+/// the settings keep each workspace's, the one on screen's as shown.
 #[test]
 fn each_workspace_keeps_its_own_sidebars() {
     let app = crate::testing::window(3);
@@ -5571,9 +5579,11 @@ fn each_workspace_keeps_its_own_sidebars() {
     let kept = crate::panel::startup::remember(&app);
     assert_eq!(kept.sidebars["develop"], [true, false]);
     assert_eq!(kept.sidebars["library"], [true, false]);
-    assert!(
-        !kept.sidebars.contains_key("cull"),
-        "Cull's tab gone (§762)"
+    assert_eq!(kept.sidebars["cull"], [false, false], "Cull's untouched");
+    assert_eq!(
+        kept.sidebars["export"],
+        [false, false],
+        "the Export module's untouched"
     );
 
     // Read back at the next start, in Library: Library's shown.

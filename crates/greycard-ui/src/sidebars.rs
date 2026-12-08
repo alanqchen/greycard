@@ -34,10 +34,17 @@ macro_rules! icon {
 pub(crate) const MODULES: &[Entry] = &[
     Entry {
         id: "library",
-        // The module strip: the grid and the loupe
+        // The module strip: the grid
         name: || tr!("Library"),
         key: "G",
         icon: icon!("grid-2x2.svg"),
+    },
+    Entry {
+        id: "cull",
+        // The module strip: one photo large, to rate, flag and compare
+        name: || tr!("Cull"),
+        key: "N",
+        icon: icon!("scissors.svg"),
     },
     Entry {
         id: "develop",
@@ -50,7 +57,7 @@ pub(crate) const MODULES: &[Entry] = &[
         id: "map",
         // The module strip: the photos' places on a map
         name: || tr!("Map"),
-        key: "Ctrl+3",
+        key: "Ctrl+4",
         icon: icon!("map.svg"),
     },
 ];
@@ -97,13 +104,25 @@ pub(crate) const DEVELOP_TOOLS: &[Entry] = &[
     },
 ];
 
-/// Library's tools: the right sidebar of INFO and METADATA.
+/// Library's tools: the right sidebar of INFO and METADATA; Cull's
+/// too, whose sidebar holds VIEW between them.
 pub(crate) const LIBRARY_TOOLS: &[Entry] = &[Entry {
     id: "info",
     // The tool strip: Library's INFO and METADATA
     name: || tr!("Info"),
     key: "I",
     icon: icon!("info.svg"),
+}];
+
+/// The Export queue module's tool (§852): its right panel, PHOTO and
+/// SET. A panel's icon, not Info's, so it is not taken for Library's
+/// metadata.
+pub(crate) const EXPORT_TOOLS: &[Entry] = &[Entry {
+    id: "set",
+    // The tool strip: the Export queue module's right panel
+    name: || tr!("Set details"),
+    key: "",
+    icon: icon!("panel-right.svg"),
 }];
 
 /// Map's tools (§759): LOCATION over Library's sidebar, and Library's
@@ -194,6 +213,7 @@ pub(crate) fn show(app: &App) {
     app.set_develop_tool_foot(model(DEVELOP_TOOL_FOOT));
     app.set_library_tools(model(LIBRARY_TOOLS));
     app.set_map_tools(model(MAP_TOOLS));
+    app.set_export_tools(model(EXPORT_TOOLS));
 }
 
 #[cfg(test)]
@@ -346,6 +366,79 @@ mod tests {
         );
         assert_eq!(count("RootsSection::add-link"), 1);
         assert_eq!(count("CollectionsSection::new-link"), 1);
+    }
+
+    /// The module strip's foot (§756): the queue's and help's icons sit
+    /// over Settings, and each popover's card fits the window beside
+    /// the strip, wide or short. (The test backend measures a popup's
+    /// contents from the popup's own corner, so where it lands is the
+    /// screenshots' to show.)
+    #[test]
+    fn the_foot_s_icons_sit_over_settings_and_their_cards_fit() {
+        use slint::ComponentHandle;
+        let app = crate::testing::window(3);
+        let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+        for (w, h) in [(1500.0, 950.0), (900.0, 560.0)] {
+            app.window().set_size(slint::LogicalSize::new(w, h));
+            crate::testing::settle(&app);
+            let settings = crate::testing::keyed(&app, "StripIcon::root", "settings")
+                .expect("the settings icon")
+                .absolute_position();
+            let (queue, _) = crate::testing::by_id(&app, "StripFoot::queue-button");
+            let (help, _) = crate::testing::by_id(&app, "StripFoot::help");
+            assert!(
+                queue.x < app.get_edge_l() && help.x < app.get_edge_l(),
+                "in the strip"
+            );
+            assert!(
+                queue.y < help.y && help.y < settings.y,
+                "queue, help, then Settings"
+            );
+            let room = w - app.get_edge_l();
+            crate::testing::click_id(&app, "StripFoot::help");
+            crate::testing::settle(&app);
+            let (last, last_size) = crate::testing::by_id(&app, "StripFoot::camera-line");
+            assert!(last.y + last_size.height < h, "help's card fits {h}");
+            assert!(last_size.width < room, "and beside the strip");
+            crate::testing::click(&app, w / 2.0, h / 2.0);
+            crate::testing::settle(&app);
+            assert_eq!(
+                crate::testing::count_id(&app, "StripFoot::camera-line"),
+                0,
+                "shut"
+            );
+        }
+    }
+
+    /// The modules down the strip (§756): Library, Cull, Develop and
+    /// Map, Ctrl+1–4 in that order; Cull's own key is N, and its icon
+    /// opens it on the frame and is lit there.
+    #[test]
+    fn the_modules_are_library_cull_develop_and_map() {
+        let ids: Vec<_> = MODULES.iter().map(|m| m.id).collect();
+        assert_eq!(ids, ["library", "cull", "develop", "map"]);
+        let app = crate::testing::window(3);
+        let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+        app.invoke_select(0);
+        crate::testing::settle(&app);
+        let cull = crate::testing::keyed(&app, "StripIcon::root", "cull").expect("the cull icon");
+        assert_eq!(cull.accessible_description().as_deref(), Some("N"));
+        assert_eq!(
+            cull.accessible_label().unwrap().as_str(),
+            crate::tr!("Cull")
+        );
+        cull.invoke_accessible_default_action();
+        crate::testing::settle(&app);
+        assert_eq!(app.get_workspace(), "cull");
+        assert!(state.borrow().culling.cull.is_some(), "culling");
+        let cull = crate::testing::keyed(&app, "StripIcon::root", "cull").expect("the cull icon");
+        assert_eq!(cull.accessible_checked(), Some(true));
+        let map = crate::testing::keyed(&app, "StripIcon::root", "map").expect("the map icon");
+        let ctrl4 = crate::keys::platform("Ctrl+4", cfg!(target_os = "macos"));
+        assert_eq!(
+            map.accessible_description().as_deref(),
+            Some(ctrl4.as_str())
+        );
     }
 
     /// Every entry's icon reads as an SVG, and its id is its own.

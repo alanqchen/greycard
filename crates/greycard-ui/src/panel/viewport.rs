@@ -222,6 +222,7 @@ pub(crate) fn frame_on_show(
     let exported = panel.geometry.frame(sw, sh, camera).size;
     app.set_frame_width(exported.0 as i32);
     app.set_frame_height(exported.1 as i32);
+    crate::panel::queue_view::current_moved(st, app);
     let size = (frame.size.0 as u32, frame.size.1 as u32);
     // Only onto the develop it was noted for, of the open frame: a
     // frame chosen since clears it (`browser::current_moved`), and a

@@ -242,7 +242,7 @@ when needed. Frames from three shoots land in three `export` folders,
 one beside each shoot. A name in **Subfolder** wins over the folder
 chosen, so a preset with its own subfolder always writes there.
 
-The **Folder** row says so, such as "edited beside each original",
+The **Folder** row says so, such as "edited next to each original",
 and so does a line under the field: "Saved in edited beside each
 original." Both show the name as it will be used, so `./export//web/`
 shows as `export/web`: spaces around the name, a leading `./` and
@@ -292,16 +292,26 @@ shows on one card, with a bar and its count.
 
 Each export is also a job on the **jobs** list, beside imports,
 merges, camera match, the archive copies and model downloads. While there are jobs,
-a ring sits at the right of the title row, with a few words before it
-of what the first job running is doing ("Exporting") and, quieter, how
-many more run and are pending ("+1 · 2 pending"); with no jobs there is
-no ring. The ring fills as the work goes, and turns red, with "1
-failed", if something did not. Click it, or choose **Window** › **Jobs**, for the list: each job's frames
-and where they go, how far it has got, **Stop** while it runs, and
-**Retry** on an export where a frame failed, which sends those frames
-again to the same place with the same settings. A job that ends
-leaves the list by itself a few seconds later; one that failed stays
-for its **Retry** until **Clear finished** takes it off.
+a ring sits at the foot of the module strip down the window's left
+edge, above the export queue's icon, with a badge counting the jobs
+that run and wait; with no jobs there is no ring. The ring fills as
+the work goes, and turns red, its badge counting the failed, if
+something did not. Click it, or choose **Window** › **Jobs**, for the
+list. Its head says what the first job running is doing ("Exporting")
+and, quieter, how many more run and are pending ("+1 · 2 pending"), or
+"1 failed". Under it: each job's frames
+and where they go, how far it has got, and **Stop** while it runs. A
+job that ends leaves the list by itself a few seconds later; one that
+failed stays until you dismiss it with its **×** or **Clear finished**
+takes it off.
+
+When an export from the dialog or **Ctrl+E** ends with photos that did
+not go out, a dialog lists each one with why, such as "File not found"
+or "Disk full", under a title such as "3 of 12 photos not exported"
+("Photo not exported" when every photo failed). It shows eight rows
+and scrolls past that. **OK** closes it. Nothing is kept to send
+again: export those photos again when the cause is fixed. The export
+queue keeps its own failures instead (see below).
 
 If an edit uses something this computer has not got, such as a
 Subject mask whose model is not downloaded, the file is still written
@@ -317,7 +327,7 @@ once you are done editing.
    folder, or to **Subfolder** when it has a name. Nothing is exported
    yet.
 3. Repeat for other frames or other presets.
-4. When ready, open the Export sheet and click **Export the queue**.
+4. When ready, open the Export queue module and click **Export now**.
 
 What is kept for each set:
 
@@ -326,25 +336,33 @@ What is kept for each set:
 - the sheet's choices and the preset's name
 - the destination
 
-The foot of the sheet lists the sets, one row each with its preset
-(or format), its frame count, and its folder, above a count such as
-"2 sets, 3 frames queued". The bin at a row's end removes that set at
-once, without asking, except the set being exported. The queue
-survives quitting and restarting, and never runs on its own.
+The foot of the sheet counts what is queued, such as "2 sets, 3
+photos queued". The queue survives quitting and restarting, and never
+runs on its own.
 
 When it runs:
 
-- Sets are sent in the order they were added.
+- Sets are sent in the order the left panel lists them.
 - **Stop** on a set's own row in the jobs list ends that set alone
   after the frame in hand: what it had not written stays queued, and
   the run goes on to the next set.
 - **Stop export** or Esc stops the whole run after the frame in hand. The rest stay
   queued.
 - A frame whose file is not there, such as on an unplugged drive,
-  stays queued and is named in the status line.
+  stays queued, is named in the status line, and its tile is marked
+  **Not found**.
 - A destination folder or a watermark PNG that is not there stops the
   queue, with the reason. Nothing in it is lost.
-- A frame that fails leaves the queue. The status line names it.
+- A frame that fails, for whatever reason, stays queued in its set,
+  its tile marked **Failed** and PHOTO saying why. The set stays in its
+  place, its line in red ("1 photo · 1 failed"), and the next
+  **Export now** starts with it: that is its retry. The marks last
+  until the frame exports or you quit greycard; after a restart the
+  frame is still queued, unmarked. Frames left unwritten because you
+  clicked **Stop** stay queued, unmarked.
+- A set's job in the jobs list has no **Retry**: when photos of it
+  fail, its line says how many and offers **View in export queue**,
+  which opens the module.
 - A set some of whose files are there already asks first, as an
   export from the sheet does (see
   [When a file is already there](#when-a-file-is-already-there)).
@@ -355,18 +373,64 @@ While the queue runs, each set is its own job on the jobs list, counted
 in its own frames and badged with its place in the run, **Queue 1/3**.
 The sets still to come are on the list too, **pending**, each with an ×
 that takes it off the queue; past two, the rest are one row. The
-queue's list in the title row carries the same badges, and its head
-counts the whole run, such as "2 of 6 photos", with a bar under it. The
-line at the end counts every frame the run sent.
+Export queue module's bar counts the whole run, such as "2 of 6
+photos", with a line along its foot. The line at the end counts every
+frame the run sent.
 
-### The queue in the grid
+### The Export queue module
 
-Click **EXPORT QUEUE** in the grid's left pane to see
-every queued frame as a tile. The tiles are grouped under a heading
-for each destination, such as "JPEG quality 92, long edge 2048, sRGB,
-to edited beside each original", with how many frames go there. Sets
-whose choices and folder read the same share a heading. A frame
-queued twice shows twice.
+Click the export queue's icon at the foot of the module strip, or
+press **Ctrl+Shift+X**, to see every queued frame as a tile. The
+icon's badge counts the sets waiting. The module's bar has **Clear**
+and **Export now**, or **Stop** while the queue runs.
+
+Each set is a section of the grid, in the order the sets will run,
+headed by its name, the last folder it goes to, and how many photos
+it has, such as "Web 2048 · web · 10 photos". A set is named after its
+preset; a set with none is named after its format, such as "JPEG
+quality 92". A set exported next to each original says so in place
+of a folder. A frame queued twice shows twice.
+
+The left panel, **EXPORT QUEUE**, lists the sets in the same order,
+each with its count and where it goes. Click a set to go to its first
+photo; the set of the photo you are on is highlighted. **×** takes a
+set off the queue at once. While the queue runs, each set from the
+running one on shows its place in the run, such as "Queue 2/3", and
+the running set has a progress bar and a **Stop** button that ends
+that set alone: the run goes on to the next. With nothing queued, the
+left panel is hidden.
+
+Drag a set up or down the list to change the order the sets run in;
+the grid's sections follow. While the queue runs, the running set
+stays where it is, and only the sets waiting after it can be dragged,
+among themselves.
+
+The right panel has two sections. **PHOTO** names the photo you are on,
+tags it **Edited since queued** when its edit has changed since, and
+gives its **Output**: the file's size in pixels, border included.
+**Open in Develop** goes to the photo under its own edit; **Use
+current edit** gives the queued photo that edit (off while its set is
+exporting). **SET** lists the settings of the photo's set, under the
+Export dialog's names: Preset (None for a set queued without one),
+Format, Long edge, Sharpen, Color, Metadata, Folder, Subfolder when
+there is one, Name, If it exists, Watermark, and Border. **Set
+details** on the right tool strip shows or hides the panel.
+
+**Edit...** under SET opens the Export dialog as **Edit queued set**,
+with the set's name under the title, its settings, and its folder.
+Change what you like and click **Update set**, or press **Enter**: the
+set takes the new settings, and its heading and left-panel line follow.
+**Cancel** leaves it as it was. Editing a set never changes the
+settings the Export dialog remembers, so **Ctrl+E** exports as before.
+While a set is exporting, its settings are locked: Edit... is off and
+SET says so.
+
+Press **L** for the lightbox. Its bar names the set of the photo you
+are on, such as "Web 2048 · 5 photos"; click it for a menu of the sets,
+and pick one to go to its first photo. **As exported**, on the bar,
+draws each photo with its set's border and watermark, placed and sized
+as the export will. The picture under them is its edit now, as
+elsewhere in the lightbox.
 
 - **Delete**, or **Remove from queue...** in the frame menu, takes
   the chosen frames out of the queue after asking. Their files are
@@ -379,10 +443,9 @@ queued twice shows twice.
   filmstrip shows the queued frames in the grid's order, without the
   headings. **G** goes back to the queue's grid. A line at the top of
   the right-hand panel says the frame is queued for export.
-- The **Library** and **Loupe** buttons at the top of the left pane
-  leave the queue's view, back to what you had open before it, on the
-  same frame, with its tools.
-- Editing is off in the queue's view, in the grid and the Loupe alike.
+- Another module on the strip leaves the Export queue module, back to
+  what you had open before it, on the same frame, with its tools.
+- Editing is off in the Export queue module, in the grid and the Loupe alike.
   The develop tabs, the presets, the history, and the snapshots are
   hidden. Undo, paste, sync, versions, turns, and presets do nothing,
   and the frame menu dims them. Zoom, Fit, the scopes, soft
