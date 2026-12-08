@@ -581,6 +581,37 @@ fn show_current(st: &State, app: &App, refs: &[Option<Ref>]) {
             .is_some_and(|run| run.entry == r.entry)
     }));
     app.set_queue_current_set(on_screen.map_or(-1, |(_, r)| r.entry as i32));
+    // The module's right panel: PHOTO and SET.
+    let entry = on_screen.and_then(|(_, r)| st.work.export_queue.get(r.entry));
+    let photo = on_screen
+        .and_then(|(c, _)| st.path_at(c))
+        .and_then(|p| p.file_name())
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    app.set_queue_photo(photo.into());
+    // The file's size, once the frame is open and its queued edit's
+    // picture is measured (`viewport::frame_on_show`).
+    let (w, h) = (app.get_frame_width(), app.get_frame_height());
+    let output = match entry {
+        Some(e) if w > 0 && h > 0 && st.views.pick_pending.is_none() => {
+            let (w, h) =
+                crate::export::file_size(w as u32, h as u32, &e.sheet.settings());
+            // The Export queue module's PHOTO: the file's size in pixels
+            tr!("{w} × {h} px", w = w, h = h)
+        }
+        _ => String::new(),
+    };
+    app.set_queue_photo_output(output.into());
+    let facts: Vec<crate::QueueFact> = entry
+        .map(export_queue::facts)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(label, value)| crate::QueueFact {
+            label: label.into(),
+            value: value.into(),
+        })
+        .collect();
+    app.set_queue_set_facts(slint::ModelRc::new(slint::VecModel::from(facts)));
 }
 
 /// The frame on screen moved: what the queue's view says of it.
@@ -1377,6 +1408,8 @@ mod tests {
         crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
         s.app.invoke_workspace_asked("export".into());
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        s.state.borrow_mut().launch.setup_ran = true;
+        s.app.invoke_select(1);
         crate::testing::settle(&s.app);
         crate::testing::settle(&s.app);
         let shot = s.app.window().take_snapshot().expect("a drawing backend");
@@ -1417,6 +1450,17 @@ mod tests {
         );
         s.app.invoke_select(0);
         assert_eq!(s.app.get_queue_current_set(), 0);
+        // The right panel: the photo, and its set's settings.
+        assert_eq!(s.app.get_queue_photo(), "IMG_0000.CR3");
+        let facts: Vec<(String, String)> = s
+            .app
+            .get_queue_set_facts()
+            .iter()
+            .map(|f| (f.label.to_string(), f.value.to_string()))
+            .collect();
+        assert_eq!(facts[0], ("Preset".to_string(), "None".to_string()));
+        assert_eq!(facts[1].1, "JPEG, quality 92");
+        assert!(facts.contains(&("Folder".to_string(), "/out/web".to_string())));
         s.app.invoke_queue_set_picked(1);
         assert_eq!(s.app.get_selected(), 2, "the second set's first photo");
         assert_eq!(s.app.get_queue_current_set(), 1);

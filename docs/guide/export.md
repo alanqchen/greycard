@@ -383,6 +383,17 @@ the running set has a progress bar and a **Stop** button that ends
 that set alone: the run goes on to the next. With nothing queued, the
 left panel is hidden.
 
+The right panel has two sections. **PHOTO** names the photo you are on,
+tags it **Edited since queued** when its edit has changed since, and
+gives its **Output**: the file's size in pixels, border included.
+**Open in Develop** goes to the photo under its own edit; **Use
+current edit** gives the queued photo that edit (off while its set is
+exporting). **SET** lists the settings of the photo's set, under the
+Export dialog's names: Preset (None for a set queued without one),
+Format, Long edge, Sharpen, Color, Metadata, Folder, Subfolder when
+there is one, Name, If it exists, Watermark, and Border. **Set
+details** on the right tool strip shows or hides the panel.
+
 - **Delete**, or **Remove from queue...** in the frame menu, takes
   the chosen frames out of the queue after asking. Their files are
   not touched. A set left with no frames goes. The frames of the set

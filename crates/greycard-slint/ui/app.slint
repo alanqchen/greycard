@@ -14,7 +14,7 @@ export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, AltView, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys, Folds, AltView } from "controls.slint";
-import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
+import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, QueueFact, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState,
@@ -62,6 +62,7 @@ import { RejectsSheet } from "panel/rejects-sheet.slint";
 import { DeleteSheet } from "panel/delete-sheet.slint";
 import { StripFoot } from "panel/strip-foot.slint";
 import { QueueSets } from "panel/queue-sets.slint";
+import { QueuePanel } from "panel/queue-panel.slint";
 import { ArchiveSheet } from "panel/archive-sheet.slint";
 import { JobCard } from "panel/job-card.slint";
 import { ArchiveRejectsSheet } from "panel/archive-rejects-sheet.slint";
@@ -1699,6 +1700,13 @@ export component App inherits Window {
     /// The Export queue module: the set the frame on screen is in, by
     /// its place in the queue, -1 for none.
     in property <int> queue-current-set: -1;
+    /// The module's PHOTO: the photo on screen's name, "" for none, and
+    /// the size of its file; and SET, its set's settings.
+    in property <string> queue-photo;
+    in property <string> queue-photo-output;
+    in property <[QueueFact]> queue-set-facts;
+    in-out property <bool> collapsed-queue-photo: false;
+    in-out property <bool> collapsed-queue-set: false;
     /// A set clicked in the module's left panel: its first photo.
     callback queue-set-picked(int);
     /// Use current edit: the chosen queued frames take the edits on
@@ -3841,6 +3849,7 @@ export component App inherits Window {
     in property <[SidebarEntry]> module-foot;
     in property <[SidebarEntry]> library-tools;
     in property <[SidebarEntry]> map-tools;
+    in property <[SidebarEntry]> export-tools;
     /// Map's tool lit (§759): "location", its LOCATION over Library's
     /// sidebar, or "info", Library's sidebar alone.
     in-out property <string> map-tool: "location";
@@ -3857,7 +3866,8 @@ export component App inherits Window {
             ? (root.panel-tab == "Crop" ? "crop" : root.panel-tab == "Masks" ? "masks"
                 : root.panel-tab == "Retouch" ? "remove"
                 : root.panel-tab == "Info" ? "info" : "edit")
-            : root.workspace == "map" ? root.map-tool : "info";
+            : root.workspace == "map" ? root.map-tool
+            : root.workspace == "export" ? "set" : "info";
     /// A tool's icon or key: its panel, or, the lit one's, the right
     /// sidebar shut.
     function tool-chosen(id: string) {
@@ -7179,7 +7189,19 @@ export component App inherits Window {
                     places-busy: root.map-places-busy;
                     places-asked => { root.map-places-asked(); }
                 }
-                library-info := InfoSection {
+                if root.workspace == "export": QueuePanel {
+                    photo: root.queue-photo;
+                    output: root.queue-photo-output;
+                    stale: root.queue-stale-current;
+                    running: root.queue-current-running;
+                    facts: root.queue-set-facts;
+                    collapsed-photo <=> root.collapsed-queue-photo;
+                    collapsed-set <=> root.collapsed-queue-set;
+                    open-develop => { root.queue-to-develop(); }
+                    use-current => { root.queue-use-current(); }
+                    focus-keys => { keys.focus(); }
+                }
+                if root.workspace != "export": library-info := InfoSection {
                     file-name: root.file-name;
                     shot-camera: root.shot-camera;
                     shot-exposure: root.shot-exposure;
@@ -7187,7 +7209,7 @@ export component App inherits Window {
                     shot-time: root.shot-time;
                     collapsed-info <=> root.collapsed-info;
                 }
-                library-meta := MetaSection {
+                if root.workspace != "export": library-meta := MetaSection {
                     meta-fields: root.meta-fields;
                     show-on-map => { root.show-on-map(); }
                     mini-map: root.mini-map;
@@ -7874,7 +7896,8 @@ export component App inherits Window {
         // The tool strip, to a screen reader
         label: @tr("Tools");
         entries: root.workspace == "develop" ? root.develop-tools
-            : root.workspace == "map" ? root.map-tools : root.library-tools;
+            : root.workspace == "map" ? root.map-tools
+            : root.workspace == "export" ? root.export-tools : root.library-tools;
         foot: root.workspace == "develop" ? root.develop-tool-foot : [];
         dots: root.workspace == "develop" ? root.develop-tool-dots : [];
         lit: root.tool-lit;

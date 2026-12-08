@@ -670,6 +670,13 @@ export struct QueueRow {
     progress: float,
 }
 
+/// A line of the Export queue module's SET summary: the Export
+/// dialog's label and the set's value for it.
+export struct QueueFact {
+    label: string,
+    value: string,
+}
+
 /// An entry of a section header's + menu (§766): its words, the key
 /// the section's callback is given, and whether it can be chosen now.
 export struct SectionAdd {

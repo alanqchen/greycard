@@ -57,3 +57,17 @@ alone, as its job's row does, the run going on to the next. The set
 the photo on screen is in is lit, and a click on a set picks its first
 photo, which brings its section into sight. With nothing queued the
 panel has nothing to list, and is not drawn.
+
+**PHOTO and SET on the right.** Library's INFO and METADATA say
+nothing of what a queued photo will become, so the module's right
+panel has two sections of its own. PHOTO is the photo on screen: its
+name, the Edited since queued tag, the size its file will be
+(`export::file_size`: the queued edit's picture fitted to the long
+edge, never enlarged, the border added round it), and Open in Develop
+and Use current edit, which were a line over the frozen Develop panel.
+SET is its set's settings under the Export dialog's own labels and
+words, so the two read alike; a set queued with no preset says None,
+as the dialog's picker does. The right tool strip's one tool, Set
+details, shows and hides the panel; its icon is a panel, not Info's,
+so it is not taken for Library's metadata. The panel has no head of
+its own, as the app's right panels have none.

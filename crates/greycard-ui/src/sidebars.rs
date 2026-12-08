@@ -114,6 +114,17 @@ pub(crate) const LIBRARY_TOOLS: &[Entry] = &[Entry {
     icon: icon!("info.svg"),
 }];
 
+/// The Export queue module's tool (§852): its right panel, PHOTO and
+/// SET. A panel's icon, not Info's, so it is not taken for Library's
+/// metadata.
+pub(crate) const EXPORT_TOOLS: &[Entry] = &[Entry {
+    id: "set",
+    // The tool strip: the Export queue module's right panel
+    name: || tr!("Set details"),
+    key: "",
+    icon: icon!("panel-right.svg"),
+}];
+
 /// Map's tools (§759): LOCATION over Library's sidebar, and Library's
 /// own.
 pub(crate) const MAP_TOOLS: &[Entry] = &[
@@ -202,6 +213,7 @@ pub(crate) fn show(app: &App) {
     app.set_develop_tool_foot(model(DEVELOP_TOOL_FOOT));
     app.set_library_tools(model(LIBRARY_TOOLS));
     app.set_map_tools(model(MAP_TOOLS));
+    app.set_export_tools(model(EXPORT_TOOLS));
 }
 
 #[cfg(test)]
