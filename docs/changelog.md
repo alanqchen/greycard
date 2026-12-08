@@ -16,6 +16,18 @@ design note behind it.
 - Chromatic aberration correction at the edge of clipped highlights matches the reference on a Mac
   and under DX12 ([§830](https://github.com/jessolmstead/greycard/blob/master/docs/notes/830-gpu-ca-green-interpolation-pin.md)).
 
+### Export
+
+- The export queue is a module of its own: its icon at the foot of the module strip, or
+  Ctrl+Shift+X, opens it, with the sets listed on the left and the photo's and its set's
+  settings on the right ([§852](https://github.com/jessolmstead/greycard/blob/master/docs/notes/852-the-export-queue-as-a-module.md)).
+- Drag a queued set to change the order the queue runs in, and change its settings with
+  Edit... in the right panel ([§852](https://github.com/jessolmstead/greycard/blob/master/docs/notes/852-the-export-queue-as-a-module.md)).
+- A queued photo that fails to export stays in the queue, marked with why; an export that
+  is not queued lists its failures in a dialog when it ends ([§852](https://github.com/jessolmstead/greycard/blob/master/docs/notes/852-the-export-queue-as-a-module.md)).
+- In the Export module's lightbox, As exported shows each photo with its set's border and
+  watermark ([§852](https://github.com/jessolmstead/greycard/blob/master/docs/notes/852-the-export-queue-as-a-module.md)).
+
 ### Camera match
 
 - A Fujifilm frame shot with Dynamic Range on Auto, where the camera chose 100%, now counts toward a

@@ -618,19 +618,16 @@ What we mean to build, in no order within a theme.
 
 ### Export and interop with other apps
 
-- [ ] A frame whose export failed leaves the queue (§213) with its
-      reason only in the status line, when it is the one failure, and
-      in the log; nowhere to read why afterwards
 - [ ] A list of marks so text and a logo go on one export; a plate
       or shadow behind text; a bundled font so exports match across
       machines (§157)
 - [ ] A key that adds the selected frames to the export queue with
       the sheet's choices as they stand, as Ctrl+E exports them; the
       key is not chosen yet
-- [ ] The export queue's rest (§213): a queued set reordered or sent
-      elsewhere, and the queued frames marked in the strip and the
-      grid; the Folder row, the list, removal, Export the queue, and
-      Clear landed (§409, §416, §430)
+- [ ] The export queue's rest (§213): the queued frames marked in
+      the strip; the Folder row, the list, removal, Export the queue,
+      Clear, reordering, and editing a set landed (§409, §416, §430,
+      §852)
 - [ ] An export written to a temporary name and renamed: a quit
       during a slow write leaves a cut-off file under the final name
 - [ ] Check that Immich reads greycard's XMPs from an external library:
