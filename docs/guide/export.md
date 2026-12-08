@@ -365,11 +365,14 @@ frame the run sent.
 Click the export queue's icon at the foot of the module strip, or
 press **Ctrl+Shift+X**, to see every queued frame as a tile. The
 icon's badge counts the sets waiting. The module's bar has **Clear**
-and **Export now**, or **Stop** while the queue runs. The tiles are grouped under a heading
-for each destination, such as "JPEG quality 92, long edge 2048, sRGB,
-to edited beside each original", with how many frames go there. Sets
-whose choices and folder read the same share a heading. A frame
-queued twice shows twice.
+and **Export now**, or **Stop** while the queue runs.
+
+Each set is a section of the grid, in the order the sets will run,
+headed by its name, the last folder it goes to, and how many photos
+it has, such as "Web 2048 · web · 10 photos". A set is named after its
+preset; a set with none is named after its format, such as "JPEG
+quality 92". A set exported next to each original says so in place
+of a folder. A frame queued twice shows twice.
 
 - **Delete**, or **Remove from queue...** in the frame menu, takes
   the chosen frames out of the queue after asking. Their files are

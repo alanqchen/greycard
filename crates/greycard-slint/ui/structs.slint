@@ -248,11 +248,17 @@ export struct ThumbCell {
 }
 
 /// A heading of the grid: a row of its own, full width, above the
-/// frames it heads. `row` is the first of them, by the list's number;
-/// `count` is said at its right, as a root's row says its count.
+/// frames it heads. `row` is the first of them, by the list's number.
+/// The Export module's (§852) is a set's: its name (`text`), the last
+/// folder it goes to (`place`, after a folder's icon when `folder`;
+/// else in words, next to each original), and its frames (`count`, and in words
+/// `photos`).
 export struct GridHead {
     text: string,
+    place: string,
+    folder: bool,
     count: int,
+    photos: string,
     row: int,
 }
 

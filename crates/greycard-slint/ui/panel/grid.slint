@@ -878,9 +878,9 @@ export component GridSheet inherits Rectangle {
                         }
                     }
                 }
-                // The headings, full width over the rows they head: the
-                // words at the left, the count at the right, muted, as
-                // a root's row says its count.
+                // The headings, full width over the rows they head: a
+                // set's name, where it goes and its count, centered on a
+                // hairline between the sets (§852).
                 for h in root.grid-heads: Rectangle {
                     property <GridPlace> p: root.place(h.row);
                     x: root.grid-left;
@@ -888,27 +888,66 @@ export component GridSheet inherits Rectangle {
                     width: root.grid-cols * root.grid-pitch - root.grid-gap;
                     height: root.grid-head-h;
                     accessible-role: text;
-                    accessible-label: h.text;
+                    accessible-label: h.place == "" ? h.text + " · " + h.photos
+                        : h.text + " · " + h.place + " · " + h.photos;
                     accessible-value: h.count;
-                    Rectangle { y: parent.height - 1px; height: 1px; width: 100%; background: Theme.border; }
                     HorizontalLayout {
                         padding-left: Theme.space-1;
                         padding-right: Theme.space-1;
-                        spacing: Theme.space-2;
-                        Text {
-                            text: h.text;
-                            color: Theme.text-secondary;
-                            font-size: Theme.font-xs;
-                            font-weight: Theme.weight-medium;
-                            vertical-alignment: center;
+                        spacing: Theme.space-3;
+                        Rectangle {
+                            min-width: Theme.space-6;
                             horizontal-stretch: 1;
-                            overflow: elide;
+                            Rectangle { height: 1px; width: 100%; background: Theme.border; }
                         }
-                        Text {
-                            text: h.count;
-                            color: Theme.text-muted;
-                            font-size: Theme.font-xs;
-                            vertical-alignment: center;
+                        HorizontalLayout {
+                            horizontal-stretch: 0;
+                            spacing: Theme.space-1;
+                            Text {
+                                text: h.text;
+                                color: Theme.text;
+                                font-size: Theme.font-xs;
+                                font-weight: Theme.weight-medium;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: "·";
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-xs;
+                                vertical-alignment: center;
+                            }
+                            if h.folder: Image {
+                                y: (parent.height - self.height) / 2;
+                                width: 12px;
+                                height: 12px;
+                                source: @image-url("../icons/folder.svg");
+                                colorize: Theme.text-secondary;
+                            }
+                            if h.place != "": Text {
+                                text: h.place;
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-xs;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            if h.place != "": Text {
+                                text: "·";
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-xs;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: h.photos;
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-xs;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Rectangle {
+                            min-width: Theme.space-6;
+                            horizontal-stretch: 1;
+                            Rectangle { height: 1px; width: 100%; background: Theme.border; }
                         }
                     }
                 }

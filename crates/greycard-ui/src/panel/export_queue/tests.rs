@@ -1087,8 +1087,8 @@ fn presets_on_disk(dir: &Path) -> Vec<Option<String>> {
         .collect()
 }
 
-/// The sheet lists the sets as the file holds them: the preset or
-/// the format when there is none, the frames, and the folder with
+/// The sheet lists the sets as the file holds them: the preset or,
+/// with none, the format and its quality, the frames, and the folder with
 /// home shortened, or the subfolder beside each file.
 #[test]
 fn the_rows_mirror_the_file() {
@@ -1119,7 +1119,15 @@ fn the_rows_mirror_the_file() {
                 crate::report::path_shown(&home),
                 false
             ),
-            ("JPEG".into(), "1 photo".into(), "export".into(), false),
+            (
+                crate::tr!(
+                    "JPEG quality {quality}",
+                    quality = crate::sheet::Sheet::default().settings().quality
+                ),
+                "1 photo".into(),
+                "export".into(),
+                false
+            ),
         ]
     );
     if cfg!(unix) {

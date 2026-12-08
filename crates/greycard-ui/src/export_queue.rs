@@ -207,12 +207,20 @@ pub fn frame_count(entries: &[Entry]) -> usize {
 }
 
 /// The name a set is listed under: the preset it was queued with, or
-/// its format when it had none.
+/// with none its format, and its quality when the format has one
+/// ("JPEG quality 92", "TIFF 16-bit").
 pub fn name(entry: &Entry) -> String {
-    entry
-        .preset
-        .clone()
-        .unwrap_or_else(|| entry.sheet.format.clone())
+    entry.preset.clone().unwrap_or_else(|| {
+        let settings = entry.sheet.settings();
+        match settings.format {
+            greycard_render::export::Format::Jpeg => tr!(
+                "{format} quality {quality}",
+                format = settings.format.name(),
+                quality = settings.quality
+            ),
+            format => format.name().to_string(),
+        }
+    })
 }
 
 /// Where a set goes, as a listed row says it: the folder with home as

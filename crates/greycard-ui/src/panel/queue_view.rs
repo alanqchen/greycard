@@ -54,6 +54,8 @@ pub(crate) struct Listed {
 pub(crate) struct Head {
     pub(crate) row: usize,
     pub(crate) text: String,
+    pub(crate) place: String,
+    pub(crate) folder: bool,
     pub(crate) count: usize,
 }
 
@@ -126,39 +128,21 @@ pub(crate) fn refused(st: &State, what: &str) -> bool {
     false
 }
 
-/// A destination's heading: what the sheet asks for, in the words an
-/// export's own account uses, and where the files go. The heading is
-/// the destination's key: entries that say the same are one.
-pub(crate) fn heading(entry: &Entry) -> String {
-    let sheet = entry.sheet.settings().describe();
+/// Where a set goes, as its heading in the Export module says it
+/// (§852): the last folder's name, and whether it is a folder's (with
+/// none, the files go next to each original).
+pub(crate) fn heading_place(entry: &Entry) -> (String, bool) {
+    let leaf = |p: &std::path::Path| {
+        p.file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| p.display().to_string())
+    };
     match (&entry.folder, entry.sheet.subfolder().ok().flatten()) {
-        (Some(folder), _) => tr!(
-            "{sheet}, to {folder}",
-            sheet = sheet,
-            folder = crate::report::path_shown(folder)
-        ),
-        (None, Some(sub)) => tr!(
-            "{sheet}, to {folder} beside each original",
-            sheet = sheet,
-            folder = sub.display()
-        ),
-        (None, None) => tr!("{sheet}, beside each original", sheet = sheet),
+        (Some(folder), _) => (leaf(folder), true),
+        (None, Some(sub)) => (leaf(&sub), true),
+        // A set's heading: its files go next to their originals
+        (None, None) => (tr!("next to each original"), false),
     }
-}
-
-/// The entries by destination: each group the entries with one
-/// heading, in the queue's order, the groups in the order each was
-/// first queued.
-fn groups(entries: &[Entry]) -> Vec<(String, Vec<usize>)> {
-    let mut out: Vec<(String, Vec<usize>)> = Vec::new();
-    for (i, e) in entries.iter().enumerate() {
-        let text = heading(e);
-        match out.iter_mut().find(|(t, _)| *t == text) {
-            Some((_, g)) => g.push(i),
-            None => out.push((text, vec![i])),
-        }
-    }
-    out
 }
 
 /// The frames the view lists, in its order, and their ids.
@@ -166,16 +150,12 @@ pub(crate) fn listing(st: &State) -> (Vec<Key>, Listed) {
     let entries = &st.work.export_queue;
     let mut keys = Vec::new();
     let mut ids = Vec::new();
-    for (_, group) in groups(entries) {
-        for e in group {
-            for q in &entries[e].frames {
-                keys.push(Key::of(
-                    q.source.clone(),
-                    q.version.as_ref().map(|v| v.id.as_str()),
-                ));
-                ids.push(q.id);
-            }
-        }
+    for q in entries.iter().flat_map(|e| &e.frames) {
+        keys.push(Key::of(
+            q.source.clone(),
+            q.version.as_ref().map(|v| v.id.as_str()),
+        ));
+        ids.push(q.id);
     }
     (keys, Listed { ids })
 }
@@ -505,29 +485,24 @@ pub(crate) fn show(st: &mut State, app: &App) {
     let mut heads: Vec<Head> = Vec::new();
     if st.views.view == View::Queue {
         let entries = &st.work.export_queue;
-        let mut group_of = vec![0; entries.len()];
-        let mut texts = Vec::new();
-        for (k, (text, group)) in groups(entries).into_iter().enumerate() {
-            for e in group {
-                group_of[e] = k;
-            }
-            texts.push(text);
-        }
         let mut last: Option<usize> = None;
         for (row, &c) in st.views.shown.iter().enumerate() {
             let Some(r) = refs.get(c).copied().flatten() else {
                 continue;
             };
-            let Some(&g) = group_of.get(r.entry) else {
+            let Some(entry) = entries.get(r.entry) else {
                 continue;
             };
-            if last != Some(g) {
+            if last != Some(r.entry) {
+                let (place, folder) = heading_place(entry);
                 heads.push(Head {
                     row,
-                    text: texts[g].clone(),
+                    text: export_queue::name(entry),
+                    place,
+                    folder,
                     count: 0,
                 });
-                last = Some(g);
+                last = Some(r.entry);
             }
             if let Some(h) = heads.last_mut() {
                 h.count += 1;
@@ -540,7 +515,11 @@ pub(crate) fn show(st: &mut State, app: &App) {
             .iter()
             .map(|h| GridHead {
                 text: h.text.as_str().into(),
+                place: h.place.as_str().into(),
+                folder: h.folder,
                 count: h.count as i32,
+                // A set's heading in the Export module: its photos
+                photos: tr!("{n} photo" | "{n} photos" % h.count).into(),
                 row: h.row as i32,
             })
             .collect();
@@ -1065,11 +1044,11 @@ mod tests {
             .collect()
     }
 
-    fn heads(s: &Setup) -> Vec<(String, i32, i32)> {
+    fn heads(s: &Setup) -> Vec<(String, String, i32, i32)> {
         s.app
             .get_grid_heads()
             .iter()
-            .map(|h| (h.text.to_string(), h.count, h.row))
+            .map(|h| (h.text.to_string(), h.place.to_string(), h.count, h.row))
             .collect()
     }
 
@@ -1231,19 +1210,30 @@ mod tests {
     }
 
     /// Every frame of two entries in the queue's order, under a heading
-    /// for each destination; a frame queued twice is two tiles, and the
-    /// strip, which reads the same rows, has them flat in that order.
-    /// Entries whose sheet and folder say the same heading are one.
+    /// for each set (§852): its name (its format, and quality, with no
+    /// preset), its last folder, its count. A frame queued twice is two
+    /// tiles, and the strip, which reads the same rows, has them flat in
+    /// that order. Sets that say the same are still a heading each.
     #[test]
-    fn the_queue_view_lists_every_frame_under_its_destination() {
+    fn the_queue_view_lists_every_frame_under_its_set() {
         let s = setup("list", 3);
         let (web, beside) = (
             entry(&s, &[0, 1], Some("/out/web"), "JPEG"),
             entry(&s, &[2, 0], None, "PNG"),
         );
-        let (web_said, beside_said) = (heading(&web), heading(&beside));
-        assert!(web_said.starts_with("JPEG") && web_said.ends_with(", to /out/web"));
-        assert!(beside_said.starts_with("PNG") && beside_said.ends_with(", beside each original"));
+        let jpeg = crate::tr!(
+            "JPEG quality {quality}",
+            quality = web.sheet.settings().quality
+        );
+        assert_eq!(export_queue::name(&web), jpeg);
+        assert_eq!(export_queue::name(&beside), "PNG");
+        assert_eq!(heading_place(&web), ("web".to_string(), true));
+        assert_eq!(
+            heading_place(&beside),
+            (crate::tr!("next to each original"), false)
+        );
+        let web_said = (jpeg.clone(), "web".to_string());
+        let beside_said = ("PNG".to_string(), crate::tr!("next to each original"));
         queue(&s, vec![web, beside]);
         assert_eq!(
             export_queue::frame_count(&s.state.borrow().work.export_queue),
@@ -1256,7 +1246,10 @@ mod tests {
         assert_eq!(listed(&s), [0, 1, 2, 0]);
         assert_eq!(
             heads(&s),
-            [(web_said.clone(), 2, 0), (beside_said.clone(), 2, 2)]
+            [
+                (web_said.0.clone(), web_said.1.clone(), 2, 0),
+                (beside_said.0.clone(), beside_said.1.clone(), 2, 2)
+            ]
         );
         let rows: Vec<i32> = s.app.get_grid_head_rows().iter().collect();
         assert_eq!(rows, [0, 2]);
@@ -1291,8 +1284,8 @@ mod tests {
         // The Sort menu offers the queue's own order alone.
         assert_eq!(crate::sort::entries(&View::Queue), [None]);
 
-        // The same sheet and folder: one heading, the entries' frames in
-        // the queue's order under it.
+        // The same sheet and folder: still a heading for each set, in
+        // the queue's order.
         queue(
             &s,
             vec![
@@ -1304,7 +1297,54 @@ mod tests {
         relist(&s.state, &s.app, &s.worker);
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         assert_eq!(listed(&s), [0, 1, 2, 2]);
-        assert_eq!(heads(&s), [(web_said, 3, 0), (beside_said, 1, 3)]);
+        assert_eq!(
+            heads(&s),
+            [
+                (web_said.0.clone(), web_said.1.clone(), 2, 0),
+                (beside_said.0, beside_said.1, 1, 2),
+                (web_said.0, web_said.1, 1, 3)
+            ]
+        );
+        teardown(s);
+    }
+
+    /// The Export module drawn to a PNG under
+    /// `GREYCARD_WORKSPACE_CAPTURES`, as each workspace is, for a look
+    /// at its headings without a screen; nothing without the variable.
+    #[test]
+    fn the_export_module_captured_when_asked() {
+        let Some(dir) = std::env::var_os("GREYCARD_WORKSPACE_CAPTURES") else {
+            return;
+        };
+        let dir = PathBuf::from(dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        crate::testing::drawing_backend();
+        let s = setup("capture", 3);
+        let mut web = entry(
+            &s,
+            &[0, 1, 2, 0, 1],
+            Some("/Users/me/Pictures/Exports/web"),
+            "JPEG",
+        );
+        web.preset = Some("Web 2048".into());
+        queue(
+            &s,
+            vec![
+                web,
+                entry(&s, &[2, 1], None, "TIFF 16-bit"),
+                entry(&s, &[0], Some("/Volumes/Card/insta"), "JPEG"),
+            ],
+        );
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        s.app.invoke_workspace_asked("export".into());
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        crate::testing::settle(&s.app);
+        crate::testing::settle(&s.app);
+        let shot = s.app.window().take_snapshot().expect("a drawing backend");
+        image::RgbaImage::from_raw(shot.width(), shot.height(), shot.as_bytes().to_vec())
+            .unwrap()
+            .save(dir.join("export.png"))
+            .unwrap();
         teardown(s);
     }
 
