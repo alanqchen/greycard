@@ -941,12 +941,14 @@ export component App inherits Window {
     /// The Loupe's Develop: not Library, Cull, or the lightbox, which
     /// show badges of their own.
     property <bool> develop-view: !root.cull-mode && !root.grid-open && !root.lightbox;
-    /// The workspace on screen, the module lit (§756): "library" over
-    /// the grid, "cull" over the loupe culling (`cull-mode`), else
-    /// "develop". Read from the views' own flags, which stay the truth
-    /// until each guard reads this; the lightbox is drawn over the
-    /// Loupe's workspace and is not one.
+    /// The workspace on screen, the module lit (§756): "export" over
+    /// the export queue's frames (§852), in its grid or its loupe,
+    /// "library" over the grid, "cull" over the loupe culling
+    /// (`cull-mode`), else "develop". Read from the views' own flags,
+    /// which stay the truth until each guard reads this; the lightbox
+    /// is drawn over the Loupe's workspace and is not one.
     out property <string> workspace: root.map-open ? "map"
+        : root.queue-view-on ? "export"
         : root.grid-open ? "library" : root.cull-mode ? "cull" : "develop";
     /// The Map module (§759): its sheet over Library's grid, which stays
     /// open under it, so Library's left panel and right sidebar are
@@ -1104,10 +1106,13 @@ export component App inherits Window {
     in-out property <bool> cull-right-away;
     in-out property <bool> develop-left-away;
     in-out property <bool> develop-right-away;
+    in-out property <bool> export-left-away;
+    in-out property <bool> export-right-away;
     // Tab's memory, each workspace's own as its sidebars are.
     property <Panes> library-tab-kept;
     property <Panes> cull-tab-kept;
     property <Panes> develop-tab-kept;
+    property <Panes> export-tab-kept;
     // The sidebars handed from the workspace left to the one shown.
     // Not while the lightbox is up: it puts the panes away itself and
     // flips the views under it, and hands back on leaving.
@@ -1123,6 +1128,10 @@ export component App inherits Window {
             root.cull-left-away = root.left-hidden;
             root.cull-right-away = root.right-hidden;
             root.cull-tab-kept = root.tab-kept;
+        } else if (root.folds-for == "export") {
+            root.export-left-away = root.left-hidden;
+            root.export-right-away = root.right-hidden;
+            root.export-tab-kept = root.tab-kept;
         } else {
             root.develop-left-away = root.left-hidden;
             root.develop-right-away = root.right-hidden;
@@ -1136,6 +1145,10 @@ export component App inherits Window {
             root.left-hidden = root.cull-left-away;
             root.right-hidden = root.cull-right-away;
             root.tab-kept = root.cull-tab-kept;
+        } else if (root.folds-of == "export") {
+            root.left-hidden = root.export-left-away;
+            root.right-hidden = root.export-right-away;
+            root.tab-kept = root.export-tab-kept;
         } else {
             root.left-hidden = root.develop-left-away;
             root.right-hidden = root.develop-right-away;
@@ -1151,14 +1164,31 @@ export component App inherits Window {
         root.swap-folds();
         if (!Typing.editing && Typing.boxes == 0 && !root.sheet-open()) { keys.focus(); }
     }
-    /// To a workspace by its name, the one way the module strip and
-    /// Ctrl+1–4 go: each the path its key already takes (G's grid,
-    /// N's Cull, D's Develop), the lightbox left first.
+    /// To a workspace by its name, the one way the module strip,
+    /// Ctrl+1–4 and Ctrl+Shift+X go: each the path its key already
+    /// takes (G's grid, N's Cull, D's Develop), the lightbox left first.
     callback workspace-asked(string);
     workspace-asked(w) => {
-        // Cull over the export queue's view culls the queue's frames,
-        // as E there does: the view stays. With nothing to cull the
-        // window stays where it is.
+        if (w == root.workspace && !root.lightbox) { return; }
+        // The Export module (§852): the export queue's frames in the
+        // grid, from wherever the window is.
+        if (w == "export") {
+            root.lightbox-leave();
+            root.map-open = false;
+            root.grid-open = true;
+            if (!root.queue-view-on) { root.queue-view-picked(); }
+            return;
+        }
+        // Out of the Export module first, to the view and the frame open
+        // before it, and on to the workspace asked (`queue-leave`).
+        if (root.queue-view-on) {
+            root.lightbox-leave();
+            if (w == "library" || w == "map") { root.grid-open = true; }
+            root.queue-leave(w);
+            root.map-open = w == "map";
+            return;
+        }
+        // With nothing to cull the window stays where it is.
         if (w == "cull") {
             if (w == root.workspace && !root.lightbox) { return; }
             root.lightbox-leave();
@@ -1169,16 +1199,6 @@ export component App inherits Window {
             }
             return;
         }
-        // The export queue's view left first, as the pane's Library and
-        // Loupe left it: to the folder's grid, or to the frame open
-        // before it (`queue-leave`).
-        if (root.queue-view-on) {
-            root.lightbox-leave();
-            if (w == "library" || w == "map") { root.grid-open = true; }
-            root.queue-leave(w == "develop");
-            root.map-open = w == "map";
-            return;
-        }
         if (w == "map") {
             root.lightbox-leave();
             root.cull-leave();
@@ -1186,7 +1206,6 @@ export component App inherits Window {
             root.map-open = true;
             return;
         }
-        if (w == root.workspace && !root.lightbox) { return; }
         root.map-open = false;
         if (w == "library") {
             root.lightbox-leave();
@@ -1281,17 +1300,13 @@ export component App inherits Window {
     in property <string> library-note: "";
     /// A root chosen by its path, or every root for an empty one.
     callback library-root-picked(string);
-    /// The export queue's view: whether it is open, and a press
-    /// opening it.
+    /// The export queue's frames listed, the Export module's (§852):
+    /// whether they are, and a press listing them.
     in property <bool> queue-view-on: false;
     callback queue-view-picked();
-    /// The top's Library (false) or Loupe (true) pressed in the queue's
-    /// view: out of it, to what was open before it.
-    callback queue-leave(bool);
-    /// The queue's view was opened from a loupe (Develop's, or
-    /// Library's), not the grid: its Back and Escape go back there.
-    property <bool> queue-from-loupe: false;
-    function queue-back() { root.queue-leave(root.queue-from-loupe); }
+    /// Another workspace asked for from the Export module, by its name:
+    /// out of it, to what was open before it.
+    callback queue-leave(string);
     callback library-root-removed(string);
     callback library-root-add();
     callback library-root-add-open();
@@ -4282,6 +4297,12 @@ export component App inherits Window {
                 activated => { root.menu-chord("Ctrl+3", false); }
             }
             MenuItem {
+                // Menu bar: View, the Export module
+                title: @tr("Export queue");
+                shortcut: root.menu-key("Ctrl+Shift+X", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+Shift+X", false); }
+            }
+            MenuItem {
                 title: @tr("Lightbox");
                 activated => { root.menu-chord("L", false); }
             }
@@ -4612,11 +4633,6 @@ export component App inherits Window {
             if (root.grid-open && !root.sheet-open()) {
                 // Held, one step out and no further. Escape is not
                 // the grid's (§762): in Cull it comes back here.
-                // Over the export queue's view it is the bar's Back.
-                if (chord == "Esc" && root.queue-view-on) {
-                    if (!repeat) { root.queue-back(); }
-                    return EventResult.accept;
-                }
                 if (chord == "Return") {
                     if (!repeat) { root.show-loupe(); }
                     return EventResult.accept;
@@ -4771,6 +4787,12 @@ export component App inherits Window {
                 && !root.sheet-open()) {
                 root.workspace-asked(chord == "Ctrl+1" ? "library" : chord == "Ctrl+2" ? "cull"
                     : chord == "Ctrl+3" ? "develop" : "map");
+                return EventResult.accept;
+            }
+            // Ctrl+Shift+X: the Export module (§852), the number keys
+            // left for modules to come.
+            if (chord == "Ctrl+Shift+X" && !root.sheet-open()) {
+                root.workspace-asked("export");
                 return EventResult.accept;
             }
             // Ctrl+L: Map's LOCATION tool, or the right sidebar shut
@@ -6871,7 +6893,8 @@ export component App inherits Window {
     /// Library's own fold read until `swap-folds` has handed it over, so
     /// the grid is laid out once, at its width, on the way in.
     out property <bool> library-right: root.grid-open && !root.lightbox
-        && (root.folds-for == "library" ? !root.right-hidden : !root.library-right-away);
+        && (root.folds-for == root.folds-of ? !root.right-hidden
+            : root.folds-of == "export" ? !root.export-right-away : !root.library-right-away);
     // Over the viewport and the develop panel, not the strip, and in
     // Library beside its own right sidebar (§756).
     if root.grid-open: GridSheet {
@@ -6928,12 +6951,6 @@ export component App inherits Window {
         grid-heads: root.lightbox ? [] : root.grid-heads;
         queue-busy: root.queue-busy;
         queue-view: root.queue-view-on;
-        queue-back => { root.queue-back(); }
-        queue-back-to: root.queue-from-loupe && !root.cull-mode
-            // The export queue's bar: out of the queue's view, back to Develop
-            ? @tr("Develop")
-            // The export queue's bar: out of the queue's view, back to Library's grid
-            : @tr("Library");
         queue-sets: root.export-queue-sets;
         queue-line: root.export-queue-line;
         queue-run-line: root.export-queue-run-line;
@@ -7775,8 +7792,7 @@ export component App inherits Window {
         label: @tr("Modules");
         entries: root.module-entries;
         foot: root.module-foot;
-        // The export queue's view is Library's: it stays lit, with
-        // the foot's queue icon.
+        // The Export module's icon is the foot's queue icon, lit there.
         lit: root.workspace;
         chosen(id) => {
             if (id == "settings") { root.settings-asked(); } else { root.workspace-asked(id); }
@@ -7808,34 +7824,12 @@ export component App inherits Window {
             job-removed(id) => { root.job-removed(id); }
             job-dismissed(id) => { root.job-dismissed(id); }
             queue-sets: root.export-queue-sets;
-            queue-on: root.queue-view-on;
-            queue-line: root.export-queue-line;
-            queue-run-line: root.export-queue-run-line;
-            queue-progress: root.export-queue-progress;
-            queue-rows: root.export-queue-rows;
-            queue-running: root.export-queue-running;
-            queue-run-on: root.export-queue-busy;
-            queue-stopping: root.export-stopping;
-            queue-can-run: root.export-queue-sets > 0 && !root.export-running && !root.export-queue-busy;
-            queue-run => { root.export-queue-run(); keys.focus(); }
-            queue-stop => { root.export-queue-stop(); keys.focus(); }
-            queue-remove(i) => { root.export-queue-remove(i); }
-            queue-clear => { root.export-queue-clear(); keys.focus(); }
+            queue-on: root.workspace == "export";
             update-version: root.update-version;
             update-open => { root.update-open(); }
             update-dismissed => { root.update-dismissed(); }
             queue-view => {
-                if (!root.queue-view-on) { root.queue-from-loupe = !root.grid-open; }
-                if (root.workspace != "library") {
-                    if (root.queue-view-on) {
-                        root.grid-open = true;
-                    } else {
-                        root.workspace-asked("library");
-                        root.queue-view-picked();
-                    }
-                } else if (!root.queue-view-on) {
-                    root.queue-view-picked();
-                }
+                root.workspace-asked("export");
                 keys.focus();
             }
         }

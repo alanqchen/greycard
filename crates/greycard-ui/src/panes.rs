@@ -54,7 +54,7 @@ pub(crate) fn tab(hidden: Panes, kept: Panes) -> TabPanes {
 
 /// The workspaces whose sidebars are kept apart (§756), by
 /// `App.workspace`'s names. Map's are Library's.
-const WORKSPACES: [&str; 3] = ["library", "cull", "develop"];
+const WORKSPACES: [&str; 4] = ["library", "cull", "develop", "export"];
 
 /// Each workspace's sidebars from the settings, `[left, right]` put
 /// away, and the workspace on screen's shown; with `all_away` (the
@@ -103,6 +103,7 @@ fn slot(app: &App, w: &str) -> [bool; 2] {
     match w {
         "library" => [app.get_library_left_away(), app.get_library_right_away()],
         "cull" => [app.get_cull_left_away(), app.get_cull_right_away()],
+        "export" => [app.get_export_left_away(), app.get_export_right_away()],
         _ => [app.get_develop_left_away(), app.get_develop_right_away()],
     }
 }
@@ -116,6 +117,10 @@ fn set_slot(app: &App, w: &str, [left, right]: [bool; 2]) {
         "cull" => {
             app.set_cull_left_away(left);
             app.set_cull_right_away(right);
+        }
+        "export" => {
+            app.set_export_left_away(left);
+            app.set_export_right_away(right);
         }
         _ => {
             app.set_develop_left_away(left);

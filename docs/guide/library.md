@@ -43,7 +43,9 @@ own and leaves the window alone.
 
 The module strip down the window's left edge switches between the
 modules: **Library** (**Ctrl+1**), **Cull** (**Ctrl+2**), **Develop**
-(**Ctrl+3**) and **Map** (**Ctrl+4**); **Cmd** on a Mac. Library is
+(**Ctrl+3**) and **Map** (**Ctrl+4**); **Cmd** on a Mac. The **Export
+queue** module (**Ctrl+Shift+X**) opens from its icon at the strip's
+foot (see [The Export queue module](export.md#the-export-queue-module)). Library is
 the **grid**. Cull is the **loupe**, one frame large, where you rate,
 flag and compare (see [Culling mode](culling.md#culling-mode)).
 Develop is the loupe with the edit panel. Each module keeps its own
@@ -184,10 +186,6 @@ The roots are in the left pane while the grid is up, under **ROOTS**:
   under it. Click a row to open the root as a click on it in the
   folder tree does: its own frames with **With subfolders** off,
   everything under it with the switch on.
-
-**EXPORT QUEUE**, a header of its own under **COLLECTIONS**, counts
-the frames waiting to be exported; click it to see them (see
-[The queue in the grid](export.md#the-queue-in-the-grid)).
 
 To add a root, click the **+** at the right of the **ROOTS** header,
 choose **Add a root...** and choose a folder. When the open folder is

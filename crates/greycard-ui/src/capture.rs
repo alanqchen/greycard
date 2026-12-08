@@ -129,8 +129,8 @@ pub(crate) enum Shown {
     /// The Help menu at the left pane's foot, open.
     Help,
     /// A popover at the module strip's foot, open by its icon's name:
-    /// "jobs" (over a sample export running and one waiting), "queue",
-    /// "update" (over a sample version when none is out) or "help".
+    /// "jobs" (over a sample export running and one waiting), "update"
+    /// (over a sample version when none is out) or "help".
     Foot(&'static str),
     /// The Fit button's menu of zooms, open.
     Zoom,
@@ -201,7 +201,6 @@ impl Shown {
             "keys" => Ok(Self::Keys),
             "help" => Ok(Self::Help),
             "jobs" => Ok(Self::Foot("jobs")),
-            "queue" => Ok(Self::Foot("queue")),
             "update" => Ok(Self::Foot("update")),
             "help-card" => Ok(Self::Foot("help")),
             "zoom" => Ok(Self::Zoom),

@@ -395,15 +395,6 @@ mod tests {
                 0,
                 "shut"
             );
-            crate::testing::click_id(&app, "StripFoot::queue-button");
-            crate::testing::settle(&app);
-            assert_eq!(
-                crate::testing::count_id(&app, "StripFoot::queue-view"),
-                0,
-                "no sets, no Open queue"
-            );
-            crate::testing::click(&app, w / 2.0, h / 2.0);
-            crate::testing::settle(&app);
         }
     }
 

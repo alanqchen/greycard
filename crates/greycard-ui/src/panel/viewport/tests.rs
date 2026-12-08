@@ -4701,7 +4701,6 @@ fn help_has_the_keys_and_the_guide_and_a_test_opens_no_browser() {
     // The module strip foot's popovers, for a capture.
     for (name, foot) in [
         ("jobs", "jobs"),
-        ("queue", "queue"),
         ("update", "update"),
         ("help-card", "help"),
     ] {

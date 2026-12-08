@@ -259,14 +259,11 @@ export component GridSheet inherits Rectangle {
     /// The export queue's view: the header is the queue's bar, not the
     /// filter's, and there is no rejects folder to delete.
     in property <bool> queue-view;
-    /// The queue's bar: Back out of the view; what is queued, or how
-    /// far a run has got and its share done (-1 for none); Clear,
-    /// asked first and not while a run is going; and Export now, or
-    /// Stop while a run is going, which ends the whole run and leaves
-    /// what it had not written queued.
-    callback queue-back();
-    /// The queue's way out, named for the workspace it goes back to.
-    in property <string> queue-back-to;
+    /// The queue's bar: what is queued, or how far a run has got and
+    /// its share done (-1 for none); Clear, asked first and not while
+    /// a run is going; and Export now, or Stop while a run is going,
+    /// which ends the whole run and leaves what it had not written
+    /// queued. No way back: the Export module is left by the strip.
     in property <int> queue-sets;
     in property <string> queue-line;
     in property <string> queue-run-line;
@@ -455,12 +452,6 @@ export component GridSheet inherits Rectangle {
                     // the left; filter actions, sort, tile size and view
                     // buttons on the right. The export queue's view has
                     // its own bar in place of the filter's.
-                    if root.queue-view: queue-back := PanelButton {
-                        text: root.queue-back-to;
-                        icon: @image-url("../icons/chevron-left.svg");
-                        quiet: true;
-                        clicked => { root.focus-keys(); root.queue-back(); }
-                    }
                     if root.queue-view: HorizontalLayout {
                         spacing: Theme.space-2;
                         padding-left: Theme.space-1;

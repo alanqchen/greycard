@@ -76,14 +76,36 @@ pub(crate) struct Before {
     pub(crate) frame: Option<Key>,
 }
 
-/// The way back from the queue's view, out on its read: the read's
-/// generation, whether it was the Loupe that was pressed, and the
-/// frame to come back on.
+/// The way out of the Export module, out on its read: the read's
+/// generation, the workspace asked, and the frame to come back on.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Back {
     pub(crate) generation: u64,
-    pub(crate) loupe: bool,
+    pub(crate) to: Leave,
     pub(crate) frame: Option<Key>,
+}
+
+/// The workspace the Export module is left for, by the name the
+/// strip's `workspace-asked` gives it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Leave {
+    /// Library's grid, or the Map over it.
+    #[default]
+    Grid,
+    /// The Loupe's Develop.
+    Develop,
+    /// The Loupe's Cull, once the list is in.
+    Cull,
+}
+
+impl Leave {
+    pub(crate) fn of(workspace: &str) -> Leave {
+        match workspace {
+            "develop" => Leave::Develop,
+            "cull" => Leave::Cull,
+            _ => Leave::Grid,
+        }
+    }
 }
 
 /// Whether the frames listed are the export queue's, which are not to
@@ -300,14 +322,14 @@ pub(crate) fn entering(st: &mut State) {
     });
 }
 
-/// A workspace's tab pressed in the queue's view (§756): out of it,
-/// to the view and the frame open before it was entered, in the Loupe
-/// (`loupe`) or the grid as pressed, the panel's tools as they were. A
-/// queue entered with nothing open, or a view that cannot be opened
-/// again (a collection gone, the index not open yet), leaves to nothing
-/// open. Every other way to the Loupe (a tile opened, Return, Escape,
-/// G) stays in the view, on the queued frame as it will export.
-pub(crate) fn leave(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, loupe: bool) {
+/// Another workspace asked for from the Export module (§852): out of
+/// it, to the view and the frame open before it was entered, in the
+/// workspace asked (`to`), the panel's tools as they were. A queue
+/// entered with nothing open, or a view that cannot be opened again (a
+/// collection gone, the index not open yet), leaves to nothing open.
+/// Every other way to the Loupe (a tile opened, Return, G) stays in the
+/// module, on the queued frame as it will export.
+pub(crate) fn leave(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, to: Leave) {
     let Before {
         view,
         listing,
@@ -319,7 +341,7 @@ pub(crate) fn leave(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, loupe: b
         }
         st.views.before_queue.clone().unwrap_or_default()
     };
-    if !loupe {
+    if to == Leave::Grid {
         app.set_grid_open(true);
     }
     let path = frame.as_ref().map(|k| k.path.clone());
@@ -336,7 +358,7 @@ pub(crate) fn leave(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, loupe: b
     };
     if !sent {
         crate::roots::open_nothing(state, app, worker);
-        if loupe {
+        if to == Leave::Develop {
             app.set_grid_open(false);
         }
         return;
@@ -346,17 +368,18 @@ pub(crate) fn leave(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, loupe: b
     let mut st = state.borrow_mut();
     st.views.back_on_land = Some(Back {
         generation: st.views.view_generation,
-        loupe,
+        to,
         frame,
     });
 }
 
 /// A read landed: when it is the way back's, the frame it comes back on
 /// (a version as itself, which the read's own pick, by path, takes for
-/// its file), then the Loupe when that was pressed. Shown with the list,
-/// never over the queue's frame while the read is out.
+/// its file), then the workspace asked: the Loupe's Develop, or Cull on
+/// that frame. Shown with the list, never over the queue's frame while
+/// the read is out.
 pub(crate) fn landed(state: &Rc<Shared>, app: &App, generation: u64) {
-    let (loupe, row) = {
+    let (to, row) = {
         let mut st = state.borrow_mut();
         let Some(back) = st
             .views
@@ -375,13 +398,21 @@ pub(crate) fn landed(state: &Rc<Shared>, app: &App, generation: u64) {
                 row = crate::panel::browser::row_of(&st, c);
             }
         }
-        (back.loupe, row)
+        (back.to, row)
     };
     if let Some(row) = row {
         app.invoke_select(row as i32);
     }
-    if loupe {
-        app.set_grid_open(false);
+    match to {
+        Leave::Grid => {}
+        Leave::Develop => app.set_grid_open(false),
+        // As the strip's Cull does: the grid closed only once Cull is on.
+        Leave::Cull => {
+            app.invoke_cull_asked();
+            if app.get_cull_mode() {
+                app.set_grid_open(false);
+            }
+        }
     }
 }
 
@@ -782,7 +813,7 @@ pub(crate) fn open_in_develop(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>
             frame: Some(key),
         });
     }
-    leave(state, app, worker, true);
+    leave(state, app, worker, Leave::Develop);
 }
 
 /// Frame `index` of the queue's running `set` was begun by the worker:
@@ -884,9 +915,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
     {
         let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-        app.on_queue_leave(move |loupe| {
+        app.on_queue_leave(move |to| {
             if let Some(app) = app_weak.upgrade() {
-                leave(&state, &app, &worker, loupe);
+                leave(&state, &app, &worker, Leave::of(&to));
             }
         });
     }
@@ -1069,13 +1100,13 @@ mod tests {
         ids_of_cells(&st).get(st.current?).copied().flatten()
     }
 
-    /// With the sidebars (§770) the queue is the strip foot's: its
-    /// icon's badge counts the sets, its list has a row for each, a
-    /// row's x takes a set out, and Open queue opens the queue's view,
-    /// from Develop too, the icon lit while it is open. Its way out
-    /// reads Develop and goes back there. The left panel has no queue row.
+    /// The Export module (§852): the strip foot's queue icon opens it
+    /// from Develop, its badge counting the sets, the icon lit while it
+    /// is on screen. Its bar is the queue's, with no way back and no
+    /// filter's tabs; the strip's Develop leaves it, to the frame open
+    /// before it.
     #[test]
-    fn the_strip_foot_s_queue_lists_the_sets_and_shows_them_in_the_grid() {
+    fn the_foot_s_queue_icon_opens_the_export_module_and_the_strip_leaves_it() {
         let s = setup("button", 3);
         queue(
             &s,
@@ -1089,69 +1120,113 @@ mod tests {
         s.app.invoke_workspace_asked("develop".into());
         crate::testing::settle(&s.app);
         crate::testing::click_id(&s.app, "StripFoot::queue-button");
-        crate::testing::settle(&s.app);
-        assert_eq!(crate::testing::count_id(&s.app, "QueueLine::root"), 2);
-        let removes = crate::testing::all_by_id(&s.app, "QueueLine::remove");
-        assert_eq!(removes.len(), 2);
-        removes[1].invoke_accessible_default_action();
-        crate::testing::settle(&s.app);
-        assert_eq!(s.state.borrow().work.export_queue.len(), 1);
-        let view_btn = &crate::testing::all_by_id(&s.app, "StripFoot::queue-view")[0];
-        assert_eq!(crate::testing::words_of(view_btn), crate::tr!("Open queue"));
-        view_btn.invoke_accessible_default_action();
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        crate::testing::settle(&s.app);
         assert_eq!(s.state.borrow().views.view, View::Queue);
-        assert_eq!(s.app.get_workspace(), "library");
+        assert_eq!(s.app.get_workspace(), "export");
+        assert!(s.app.get_grid_open());
         let button = &crate::testing::all_by_id(&s.app, "StripFoot::queue-button")[0];
-        assert_eq!(button.accessible_checked(), Some(true), "lit in the view");
-        // Library's clean single top bar has no redundant text; in the
-        // queue's view it is the queue's bar, the filter's tabs gone,
-        // and its way out leaves the view, to the Develop it was opened
-        // from, and says so.
-        let back = &crate::testing::all_by_id(&s.app, "GridSheet::queue-back")[0];
-        assert_eq!(crate::testing::words_of(back), crate::tr!("Develop"));
+        assert_eq!(button.accessible_checked(), Some(true), "lit in the module");
+        assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-back"), 0);
         assert_eq!(
             crate::testing::count_id(&s.app, "GridSheet::chosen-name"),
             0
         );
         assert_eq!(crate::testing::count_id(&s.app, "GridSheet::count-line"), 0);
-        crate::testing::settle(&s.app);
         assert_eq!(
             i_slint_backend_testing::ElementHandle::find_by_element_type_name(&s.app, "FilterTab")
                 .count(),
             0,
             "no filter tabs over the queue"
         );
-        crate::testing::click_id(&s.app, "GridSheet::queue-back");
-        crate::roots::land_sent(&s.state, &s.app, &s.worker);
-        assert_ne!(s.state.borrow().views.view, View::Queue);
-        assert!(!s.app.get_queue_view_on());
+        s.app.invoke_workspace_asked("develop".into());
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         crate::testing::settle(&s.app);
-        assert_eq!(s.app.get_workspace(), "develop", "back where it was opened");
-        assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-back"), 0);
+        assert_ne!(s.state.borrow().views.view, View::Queue);
+        assert!(!s.app.get_queue_view_on());
+        assert_eq!(s.app.get_workspace(), "develop");
         let button = &crate::testing::all_by_id(&s.app, "StripFoot::queue-button")[0];
         assert_eq!(button.accessible_checked(), Some(false));
         teardown(s);
     }
 
-    /// Escape over the queue's grid is its Back: opened from the grid,
-    /// out to the grid.
+    /// Ctrl+Shift+X, pressed and let go.
+    fn ctrl_shift_x(app: &App) {
+        use slint::platform::{Key, WindowEvent};
+        for key in [Key::Control, Key::Shift] {
+            app.window()
+                .dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        }
+        crate::testing::press(app, "X");
+        for key in [Key::Shift, Key::Control] {
+            app.window()
+                .dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+        }
+    }
+
+    /// Ctrl+Shift+X opens the Export module; again, or Escape, in it
+    /// does nothing; the strip's Library leaves it for the grid.
     #[test]
-    fn escape_in_the_queue_s_grid_goes_back() {
+    fn ctrl_shift_x_opens_the_export_module_and_escape_stays() {
         let s = setup("escape", 2);
         queue(&s, vec![entry(&s, &[0], None, "JPEG")]);
         crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
-        crate::testing::click_id(&s.app, "StripFoot::queue-button");
-        crate::testing::settle(&s.app);
-        crate::testing::all_by_id(&s.app, "StripFoot::queue-view")[0]
-            .invoke_accessible_default_action();
+        ctrl_shift_x(&s.app);
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
-        assert!(s.app.get_queue_view_on());
+        crate::testing::settle(&s.app);
+        assert_eq!(s.app.get_workspace(), "export");
+        let generation = s.state.borrow().views.view_generation;
+        ctrl_shift_x(&s.app);
         crate::testing::press(&s.app, slint::platform::Key::Escape);
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        crate::testing::settle(&s.app);
+        assert_eq!(s.app.get_workspace(), "export");
+        assert_eq!(
+            s.state.borrow().views.view_generation,
+            generation,
+            "not listed again"
+        );
+        s.app.invoke_workspace_asked("library".into());
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        crate::testing::settle(&s.app);
         assert!(!s.app.get_queue_view_on());
-        assert!(s.app.get_grid_open(), "the grid it was opened from");
+        assert_eq!(s.app.get_workspace(), "library");
+        assert!(s.app.get_grid_open());
+        teardown(s);
+    }
+
+    /// The strip's Cull from the Export module leaves it and culls the
+    /// frame open before it, once that list is in.
+    #[test]
+    fn cull_from_the_export_module_culls_the_frame_open_before() {
+        let s = setup("to-cull", 3);
+        queue(&s, vec![entry(&s, &[2], None, "JPEG")]);
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        // As in the window, once its rendering setup is done: a list's
+        // pick is made as it lands, not left for the setup.
+        s.state.borrow_mut().launch.setup_ran = true;
+        crate::roots::open_listing(
+            &s.state,
+            &s.app,
+            &s.worker,
+            crate::roots::Listing::Files(s.files.clone()),
+            crate::roots::Select::Row(1),
+        );
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        s.app.invoke_select(1);
+        crate::testing::settle(&s.app);
+        let before = s.state.borrow().current;
+        assert!(before.is_some());
+        s.app.invoke_workspace_asked("export".into());
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        crate::testing::settle(&s.app);
+        assert_eq!(s.app.get_workspace(), "export");
+        s.app.invoke_workspace_asked("cull".into());
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        crate::testing::settle(&s.app);
+        assert!(!s.app.get_queue_view_on());
+        assert_eq!(s.app.get_workspace(), "cull");
+        assert_eq!(s.state.borrow().current, before, "on the frame open before");
         teardown(s);
     }
 
@@ -1878,47 +1953,6 @@ mod tests {
             Some(key)
         );
         drop(st);
-        teardown(s);
-    }
-
-    /// The export queue starts its run from the strip foot's queue
-    /// popover; while the run is under way the run button is off.
-    #[test]
-    fn the_queue_view_runs_the_queue_from_its_header() {
-        let s = setup("run-button", 2);
-        queue(
-            &s,
-            vec![entry(&s, &[0], None, "JPEG"), entry(&s, &[1], None, "PNG")],
-        );
-        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
-        open(&s);
-        assert!(s.app.get_grid_open());
-        assert_eq!(s.app.get_export_queue_line(), "2 sets, 2 photos queued");
-        crate::testing::click_id(&s.app, "StripFoot::queue-button");
-        crate::testing::settle(&s.app);
-        let label = slint::SharedString::from(crate::tr!("Export now"));
-        let export_now = i_slint_backend_testing::ElementHandle::find_by_element_type_name(
-            &s.app,
-            "PanelButton",
-        )
-        .find(|b| {
-            let label = label.clone();
-            b.query_descendants()
-                .match_predicate(move |e| e.accessible_label().as_ref() == Some(&label))
-                .find_first()
-                .is_some()
-        })
-        .expect("Export now button in queue popover");
-        export_now.invoke_accessible_default_action();
-        crate::testing::settle(&s.app);
-        {
-            let st = s.state.borrow();
-            let run = st.work.queue_run.as_ref().expect("the run began");
-            assert_eq!(run.entry, 0);
-            assert!(run.set.is_some(), "the first set is being written");
-        }
-        assert!(s.app.get_export_queue_busy());
-        assert!(s.app.get_export_queue_running());
         teardown(s);
     }
 

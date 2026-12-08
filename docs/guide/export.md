@@ -320,7 +320,7 @@ once you are done editing.
    folder, or to **Subfolder** when it has a name. Nothing is exported
    yet.
 3. Repeat for other frames or other presets.
-4. When ready, open the Export sheet and click **Export the queue**.
+4. When ready, open the Export queue module and click **Export now**.
 
 What is kept for each set:
 
@@ -329,11 +329,9 @@ What is kept for each set:
 - the sheet's choices and the preset's name
 - the destination
 
-The foot of the sheet lists the sets, one row each with its preset
-(or format), its frame count, and its folder, above a count such as
-"2 sets, 3 frames queued". The bin at a row's end removes that set at
-once, without asking, except the set being exported. The queue
-survives quitting and restarting, and never runs on its own.
+The foot of the sheet counts what is queued, such as "2 sets, 3
+photos queued". The queue survives quitting and restarting, and never
+runs on its own.
 
 When it runs:
 
@@ -358,14 +356,16 @@ While the queue runs, each set is its own job on the jobs list, counted
 in its own frames and badged with its place in the run, **Queue 1/3**.
 The sets still to come are on the list too, **pending**, each with an ×
 that takes it off the queue; past two, the rest are one row. The
-queue's list at the module strip's foot carries the same badges, and its head
-counts the whole run, such as "2 of 6 photos", with a bar under it. The
-line at the end counts every frame the run sent.
+Export queue module's bar counts the whole run, such as "2 of 6
+photos", with a line along its foot. The line at the end counts every
+frame the run sent.
 
-### The queue in the grid
+### The Export queue module
 
-Click **EXPORT QUEUE** in the grid's left pane to see
-every queued frame as a tile. The tiles are grouped under a heading
+Click the export queue's icon at the foot of the module strip, or
+press **Ctrl+Shift+X**, to see every queued frame as a tile. The
+icon's badge counts the sets waiting. The module's bar has **Clear**
+and **Export now**, or **Stop** while the queue runs. The tiles are grouped under a heading
 for each destination, such as "JPEG quality 92, long edge 2048, sRGB,
 to edited beside each original", with how many frames go there. Sets
 whose choices and folder read the same share a heading. A frame
@@ -382,10 +382,9 @@ queued twice shows twice.
   filmstrip shows the queued frames in the grid's order, without the
   headings. **G** goes back to the queue's grid. A line at the top of
   the right-hand panel says the frame is queued for export.
-- The **Library** and **Loupe** buttons at the top of the left pane
-  leave the queue's view, back to what you had open before it, on the
-  same frame, with its tools.
-- Editing is off in the queue's view, in the grid and the Loupe alike.
+- Another module on the strip leaves the Export queue module, back to
+  what you had open before it, on the same frame, with its tools.
+- Editing is off in the Export queue module, in the grid and the Loupe alike.
   The develop tabs, the presets, the history, and the snapshots are
   hidden. Undo, paste, sync, versions, turns, and presets do nothing,
   and the frame menu dims them. Zoom, Fit, the scopes, soft

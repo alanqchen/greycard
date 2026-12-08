@@ -252,6 +252,11 @@ pub(crate) const TABLE: &[Group] = &[
                 marked::tr!("Map workspace"),
             ),
             act(
+                "workspace-export",
+                &["Ctrl+Shift+X"],
+                marked::tr!("Export queue workspace"),
+            ),
+            act(
                 "map-location",
                 &["Ctrl+L"],
                 marked::tr!("Map: toggle the Location tool"),

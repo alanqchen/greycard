@@ -779,7 +779,7 @@ export component ExportSheet inherits Rectangle {
                         enabled: root.sub-problem == "";
                         clicked => { root.export-open = false; root.export(); }
                     }
-                    // The queue's count (run and clear live in the strip foot's popover).
+                    // The queue's count (run and clear live in the Export queue module's bar).
                     if root.queue-sets > 0 && !root.confirm-clear: HorizontalLayout {
                         spacing: Theme.space-2;
                         Text {
