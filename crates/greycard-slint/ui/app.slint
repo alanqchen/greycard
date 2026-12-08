@@ -6766,13 +6766,17 @@ export component App inherits Window {
                 if (root.map-open && !b && !c) { root.map-go-to-frame(a, false); }
             }
             // As a double-click in the grid: Cull's loupe on it, from
-            // Library or Develop. Over the map, the frame's pin close up
-            // instead.
+            // Library or Develop, by the module's own way in, which
+            // Library's grid takes even with culling left on under it
+            // (§853). Over the map, the frame's pin close up instead.
             frame-double-clicked(r) => {
                 if (root.map-open) {
                     if (!root.sheet-open()) { root.map-go-to-frame(r, true); }
-                } else if (!root.cull-mode && !root.lightbox && !root.sheet-open()) {
-                    root.show-loupe();
+                } else if (root.lightbox || root.sheet-open() || root.workspace == "cull") {
+                } else if (root.workspace == "export") {
+                    if (!root.cull-mode) { root.show-loupe(); }
+                } else {
+                    root.workspace-asked("cull");
                 }
             }
             frame-middle-clicked(r) => {
