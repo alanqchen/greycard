@@ -155,9 +155,10 @@ export component MetaSection inherits Section {
     /// The Location group folded: kept across photos and runs, open
     /// until it is folded.
     in-out property <bool> collapsed-meta-location: false;
-    /// Map's LOCATION tool is open above, where the place is edited:
-    /// the group here is one line saying where, not the fields again.
+    /// On the Map, where the Location tool edits the place (§853): the
+    /// group here is one line saying where, a click on it that tool.
     in property <bool> location-elsewhere: false;
+    callback location-asked();
     /// The map provider chosen names places (§844), and a lookup is
     /// out; the chosen frames' empty place fields filled.
     in property <bool> places-on;
@@ -493,24 +494,42 @@ export component MetaSection inherits Section {
         label: @tr("Location");
         collapsed <=> root.collapsed-meta-location;
     }
-    // On the Map with LOCATION open above: where, in a line.
-    if root.location-elsewhere: HorizontalLayout {
-        spacing: Theme.space-2;
-        padding-top: Theme.space-1;
-        padding-bottom: Theme.space-1;
-        Text {
-            // METADATA on the Map: the place in one line; {} is where, or a dash
-            text: @tr("Location: {}", root.place-line != "" ? root.place-line : "—");
-            color: Theme.text-secondary;
-            font-size: Theme.font-xs;
-            horizontal-stretch: 1;
-            overflow: elide;
+    // On the Map: where, in a line, a click on it the Location tool.
+    if root.location-elsewhere: elsewhere := Rectangle {
+        height: elsewhere-row.preferred-height;
+        border-radius: Theme.radius-sm;
+        background: elsewhere-ta.has-hover ? Theme.hover : transparent;
+        animate background { duration: Theme.quick; }
+        accessible-role: button;
+        accessible-label: elsewhere-text.text;
+        accessible-action-default => { root.location-asked(); }
+        elsewhere-ta := TouchArea {
+            mouse-cursor: MouseCursor.pointer;
+            clicked => { root.location-asked(); }
         }
-        Text {
-            // METADATA on the Map: the place is edited in the LOCATION panel above
-            text: @tr("In LOCATION above");
-            color: Theme.text-muted;
-            font-size: Theme.font-xs;
+        elsewhere-row := HorizontalLayout {
+            spacing: Theme.space-2;
+            padding-top: Theme.space-1;
+            padding-bottom: Theme.space-1;
+            padding-left: 2px;
+            padding-right: Theme.space-1;
+            elsewhere-text := Text {
+                // METADATA on the Map: the place in one line; {} is where, or a dash
+                text: @tr("Location: {}", root.place-line != "" ? root.place-line : "—");
+                color: Theme.text-secondary;
+                font-size: Theme.font-xs;
+                horizontal-stretch: 1;
+                overflow: elide;
+                accessible-role: none;
+            }
+            Image {
+                accessible-role: none;
+                source: @image-url("../icons/chevron-right.svg");
+                colorize: elsewhere-ta.has-hover ? Theme.text : Theme.text-muted;
+                width: 10px;
+                height: 10px;
+                y: (parent.height - self.height) / 2;
+            }
         }
     }
     if root.location-open && root.meta-fields.length > 5: MetaRow {
