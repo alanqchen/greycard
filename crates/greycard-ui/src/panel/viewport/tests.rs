@@ -5580,6 +5580,11 @@ fn each_workspace_keeps_its_own_sidebars() {
     assert_eq!(kept.sidebars["develop"], [true, false]);
     assert_eq!(kept.sidebars["library"], [true, false]);
     assert_eq!(kept.sidebars["cull"], [false, false], "Cull's untouched");
+    assert_eq!(
+        kept.sidebars["export"],
+        [false, false],
+        "the Export module's untouched"
+    );
 
     // Read back at the next start, in Library: Library's shown.
     let next = crate::testing::window(3);
@@ -5592,6 +5597,15 @@ fn each_workspace_keeps_its_own_sidebars() {
     crate::testing::press(&next, "d");
     crate::testing::settle(&next);
     assert_eq!(shown(&next), (true, false));
+    // With nothing kept for it, the Export module's left panel starts
+    // away (§852).
+    let mut fresh = kept.clone();
+    fresh.sidebars.remove("export");
+    crate::panes::show_folds(&next, &fresh, false);
+    assert_eq!(
+        crate::panes::folds(&next)["export"],
+        [true, fresh.hide_right]
+    );
 }
 
 /// The soft proof in the scope row (§757): Proof turns it on, named by

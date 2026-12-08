@@ -12,7 +12,8 @@ the export queue's frames are listed (`queue-view-on`), in the grid
 or the Loupe, ahead of Library, Cull and Develop; only the Map, drawn
 over the grid, comes before it. The module keeps its own left and
 right panels, as each module does (§756), saved under "export" in
-the settings' `sidebars`.
+the settings' `sidebars`. Its left panel starts away: Library's pane
+of roots and collections is no way into the queue's sets.
 
 **Its icon stays at the strip's foot.** The module is entered from
 the export queue's icon over Help and Settings, not from the modules
@@ -33,3 +34,16 @@ gone: the module is left by the strip, as any module is. Another
 module asked for leaves it for the view and the frame open before it
 was entered (`queue_view::leave`), then goes on to the module asked.
 Cull waits for that list to land and culls the frame it lands on.
+
+**A section for each set.** The grid's headings were by destination,
+and sets whose sheet and folder read the same shared one. In a module
+whose sets are run, removed and soon reordered one by one, a set
+hidden in another's section cannot be found, so each set is its own
+section, in run order. Its heading is short, centered on a hairline
+between the sets: the set's name, the last folder it goes to after a
+folder's icon, and its count, "Web 2048 · web · 10 photos". The full
+settings and path no longer fit there once a path is long, and are
+the left and right panels' to say. A set with no preset is named
+after its format, and its quality when the format has one, "JPEG
+quality 92"; one exported next to each original says so in place of a
+folder.
