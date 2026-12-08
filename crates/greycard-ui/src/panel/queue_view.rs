@@ -96,15 +96,12 @@ pub(crate) enum Leave {
     Grid,
     /// The Loupe's Develop.
     Develop,
-    /// The Loupe's Cull, once the list is in.
-    Cull,
 }
 
 impl Leave {
     pub(crate) fn of(workspace: &str) -> Leave {
         match workspace {
             "develop" => Leave::Develop,
-            "cull" => Leave::Cull,
             _ => Leave::Grid,
         }
     }
@@ -355,9 +352,9 @@ pub(crate) fn leave(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, to: Leav
 
 /// A read landed: when it is the way back's, the frame it comes back on
 /// (a version as itself, which the read's own pick, by path, takes for
-/// its file), then the workspace asked: the Loupe's Develop, or Cull on
-/// that frame. Shown with the list, never over the queue's frame while
-/// the read is out.
+/// its file), then the workspace asked: the Loupe's Develop on that
+/// frame, or the grid. Shown with the list, never over the queue's
+/// frame while the read is out.
 pub(crate) fn landed(state: &Rc<Shared>, app: &App, generation: u64) {
     let (to, row) = {
         let mut st = state.borrow_mut();
@@ -386,13 +383,6 @@ pub(crate) fn landed(state: &Rc<Shared>, app: &App, generation: u64) {
     match to {
         Leave::Grid => {}
         Leave::Develop => app.set_grid_open(false),
-        // As the strip's Cull does: the grid closed only once Cull is on.
-        Leave::Cull => {
-            app.invoke_cull_asked();
-            if app.get_cull_mode() {
-                app.set_grid_open(false);
-            }
-        }
     }
 }
 
@@ -1390,41 +1380,6 @@ mod tests {
         assert!(!s.app.get_queue_view_on());
         assert_eq!(s.app.get_workspace(), "library");
         assert!(s.app.get_grid_open());
-        teardown(s);
-    }
-
-    /// The strip's Cull from the Export module leaves it and culls the
-    /// frame open before it, once that list is in.
-    #[test]
-    fn cull_from_the_export_module_culls_the_frame_open_before() {
-        let s = setup("to-cull", 3);
-        queue(&s, vec![entry(&s, &[2], None, "JPEG")]);
-        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
-        // As in the window, once its rendering setup is done: a list's
-        // pick is made as it lands, not left for the setup.
-        s.state.borrow_mut().launch.setup_ran = true;
-        crate::roots::open_listing(
-            &s.state,
-            &s.app,
-            &s.worker,
-            crate::roots::Listing::Files(s.files.clone()),
-            crate::roots::Select::Row(1),
-        );
-        crate::roots::land_sent(&s.state, &s.app, &s.worker);
-        s.app.invoke_select(1);
-        crate::testing::settle(&s.app);
-        let before = s.state.borrow().current;
-        assert!(before.is_some());
-        s.app.invoke_workspace_asked("export".into());
-        crate::roots::land_sent(&s.state, &s.app, &s.worker);
-        crate::testing::settle(&s.app);
-        assert_eq!(s.app.get_workspace(), "export");
-        s.app.invoke_workspace_asked("cull".into());
-        crate::roots::land_sent(&s.state, &s.app, &s.worker);
-        crate::testing::settle(&s.app);
-        assert!(!s.app.get_queue_view_on());
-        assert_eq!(s.app.get_workspace(), "cull");
-        assert_eq!(s.state.borrow().current, before, "on the frame open before");
         teardown(s);
     }
 

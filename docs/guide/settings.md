@@ -90,7 +90,7 @@ export writes it. See [Develop](develop.md).
 
 Off by default. On, opening a section of the develop panel folds every
 other section of its tab, so the one you are working in has the room.
-The Develop, Crop, Masks, and Retouch tabs, and Cull, each fold their own,
+The Develop, Crop, Masks, and Retouch tabs, and Library's loupe, each fold their own,
 but a section on both Develop and Masks (Light, Color, Curves, Mixer,
 Grading, Tint, and Detail) is folded or open on both at once. The left
 pane's sections are not touched. Turning it on folds nothing until the
@@ -135,8 +135,8 @@ does from the folder tree when it is a root or under one: its folders
 as tiles, or everything under it with **With subfolders** on. Under no
 root, the last folder opens.
 
-greycard opens where you left off: Library's grid, Cull, or
-Develop. A file you open greycard with opens in Develop.
+greycard opens where you left off: Library's grid, Library's loupe,
+or Develop. A file you open greycard with opens in Develop.
 
 ### Show the filter bar
 
@@ -166,7 +166,7 @@ still resize.
 #### Advance to next photo after rating, flag, or label
 
 Off by default. On, a rating, flag or label key steps to the next
-frame, in Cull (not in the grid). See
+frame, in Library's loupe (not in the grid). See
 [Move on](culling.md#move-on).
 
 ### Metadata presets

@@ -92,8 +92,8 @@ XMP too, for Lightroom or darktable; picks and rejects stay in the
 ## Keywords, a title, and a place
 
 The **METADATA** section holds the frame's **Title** and its
-**Keywords**. It is in the right sidebar under INFO, beside the grid
-in Library and under VIEW in Cull.
+**Keywords**. It is in Library's right sidebar, under INFO beside
+the grid and under VIEW in the loupe.
 
 Between them, each field is its name over its value, as in
 Lightroom: **Caption**, **Creator**, **Copyright**, the **File Name**
@@ -159,21 +159,17 @@ chips and its `keyword:` term find the words you add.
 
 ## Culling mode
 
-You cull in the **Cull** module, second on the module strip down the
-window's left edge: click its icon, press **N** or **Ctrl+2** from
-anywhere, or, from the grid, double-click a frame or press **E** or
-**Enter** (**C** does the same). A double-click on a frame in the
-filmstrip opens Cull on it too, from Library or Develop. Cull shows
-each frame's own embedded camera JPEG instead of developing the raw,
-so moving from frame to frame is instant. A frame you have edited
-shows its edit instead, as it does in the grid. Its left panel holds
-the folders and collections, then **FILTER** and **REJECTS**; its
-right panel **INFO**, **VIEW** and **METADATA**. Cull keeps its panels shown or
-hidden apart from Library's and Develop's.
+You cull in **Library's loupe**: from the grid, double-click a frame
+or press **E** or **Enter** (**C** does the same). It shows each
+frame's own embedded camera JPEG instead of developing the raw, so
+moving from frame to frame is instant. A frame you have edited shows
+its edit instead, as it does in the grid. Library's right sidebar
+shows the **VIEW** section, and its left pane adds **FILTER** and
+**REJECTS** under the folders and collections.
 
-**G** or **Esc** goes back to the grid, and **E** or **N** comes back
-to Cull on the frame you were on. **D** or **Enter** goes to Develop
-on that frame, and the **Develop** icon does too.
+**G** or **Esc** goes back to the grid, and **E** comes back to the
+loupe on the frame you were on. **D** or **Enter** goes to Develop on
+that frame, and the **Develop** tab does too.
 
 The grid has no culling mode of its own. The rating, flag and label
 keys work there as everywhere, but [Move on](#move-on) does not move
@@ -264,7 +260,8 @@ that aren't reachable right now, or are slow to read.
 **Move on after a rating, flag or label**, in **Settings** › **Library**
 under **CULLING**, steps to the next frame after each key, so rating a
 shoot is one key a frame. It is off until you turn it on, and acts
-only when one frame is selected. It acts in Cull, either picture, but not in the grid or in Develop. In the lightbox it acts
+only when one frame is selected. It acts in Library's loupe, either
+picture, but not in the grid or in Develop. In the lightbox it acts
 only while the loupe is culling.
 
 ### The VIEW section

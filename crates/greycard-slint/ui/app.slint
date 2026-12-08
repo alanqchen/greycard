@@ -597,6 +597,7 @@ export component App inherits Window {
     changed grid-open => {
         // Anything that leaves the grid leaves the map over it.
         if (!root.grid-open) { root.map-open = false; }
+        if (root.grid-open) { root.library-in-loupe = false; } else if (root.cull-mode) { root.library-in-loupe = true; }
         // A field or a slider in the panel lets go of the keys: the
         // grid takes the window.
         Typing.close-all();
@@ -907,14 +908,21 @@ export component App inherits Window {
     /// section in place of the edit panel (`cull-developed`, Rust's).
     in property <bool> cull-developed: false;
     out property <bool> cull-mode: root.culling || root.cull-developed;
-    /// Cull asked for, on the frame the selection is on.
+    changed cull-mode => {
+        if (root.cull-mode && !root.grid-open) { root.library-in-loupe = true; }
+    }
+    /// The Loupe's Cull asked for, by its button.
     callback cull-asked();
-    /// The loupe from Library's grid, culling (a double-click on a cell
-    /// in the grid or the strip, Return or E in the grid, G from the
-    /// grid): culling first, then the grid closed, so the workspace
-    /// goes from Library to Cull without passing through Develop. With
-    /// no frame there is nothing to cull, and the loupe is the empty
-    /// one.
+    /// The Loupe from Library, the one way every way back takes (the
+    /// pane's Loupe, the grid's, a double-click on a cell, Return or
+    /// Escape in the grid, G, E): the grid goes, and the Loupe shows in
+    /// the mode it was left in, which stays on under the grid. The
+    /// pane's Loupe in the export queue's view leaves the view instead
+    /// (`queue-leave`).
+    /// Library's loupe on the frame (§762): culling first, then the
+    /// grid closed over it, so the workspace stays Library's on the
+    /// way. With no frame there is nothing to cull, and the loupe is
+    /// the empty one.
     function show-loupe() {
         root.cull-asked();
         root.grid-open = false;
@@ -945,13 +953,19 @@ export component App inherits Window {
     property <bool> develop-view: !root.cull-mode && !root.grid-open && !root.lightbox;
     /// The workspace on screen, the module lit (§756): "export" over
     /// the export queue's frames (§852), in its grid or its loupe,
-    /// "library" over the grid, "cull" over the loupe culling
-    /// (`cull-mode`), else "develop". Read from the views' own flags,
-    /// which stay the truth until each guard reads this; the lightbox
-    /// is drawn over the Loupe's workspace and is not one.
+    /// "library" over the grid and over its Loupe and Compare, which
+    /// are culling (`cull-mode`), else "develop". Read from the views'
+    /// own flags, which stay the truth until each guard reads this; the
+    /// lightbox is drawn over the Loupe's workspace and is not one.
     out property <string> workspace: root.map-open ? "map"
         : root.queue-view-on ? "export"
-        : root.grid-open ? "library" : root.cull-mode ? "cull" : "develop";
+        : root.grid-open || root.cull-mode ? "library" : "develop";
+    /// Library's view: "grid", "loupe" on one frame, or "compare" on
+    /// two to four.
+    out property <string> library-view: root.grid-open ? "grid" : root.compare > 1 ? "compare" : "loupe";
+    /// Whether Library was left in its Loupe or Compare, so the module
+    /// strip's Library and Ctrl+1 come back to it from Develop.
+    property <bool> library-in-loupe;
     /// The Map module (§759): its sheet over Library's grid, which stays
     /// open under it, so Library's left panel and right sidebar are
     /// Map's too, and leaving the map for the grid is only this flag.
@@ -1123,15 +1137,12 @@ export component App inherits Window {
     in-out property <string> folds-for: "develop";
     in-out property <bool> library-left-away;
     in-out property <bool> library-right-away;
-    in-out property <bool> cull-left-away;
-    in-out property <bool> cull-right-away;
     in-out property <bool> develop-left-away;
     in-out property <bool> develop-right-away;
     in-out property <bool> export-left-away;
     in-out property <bool> export-right-away;
     // Tab's memory, each workspace's own as its sidebars are.
     property <Panes> library-tab-kept;
-    property <Panes> cull-tab-kept;
     property <Panes> develop-tab-kept;
     property <Panes> export-tab-kept;
     // The sidebars handed from the workspace left to the one shown.
@@ -1145,10 +1156,6 @@ export component App inherits Window {
             root.library-left-away = root.left-hidden;
             root.library-right-away = root.right-hidden;
             root.library-tab-kept = root.tab-kept;
-        } else if (root.folds-for == "cull") {
-            root.cull-left-away = root.left-hidden;
-            root.cull-right-away = root.right-hidden;
-            root.cull-tab-kept = root.tab-kept;
         } else if (root.folds-for == "export") {
             root.export-left-away = root.left-hidden;
             root.export-right-away = root.right-hidden;
@@ -1162,10 +1169,6 @@ export component App inherits Window {
             root.left-hidden = root.library-left-away;
             root.right-hidden = root.library-right-away;
             root.tab-kept = root.library-tab-kept;
-        } else if (root.folds-of == "cull") {
-            root.left-hidden = root.cull-left-away;
-            root.right-hidden = root.cull-right-away;
-            root.tab-kept = root.cull-tab-kept;
         } else if (root.folds-of == "export") {
             root.left-hidden = root.export-left-away;
             root.right-hidden = root.export-right-away;
@@ -1186,8 +1189,9 @@ export component App inherits Window {
         if (!Typing.editing && Typing.boxes == 0 && !root.sheet-open()) { keys.focus(); }
     }
     /// To a workspace by its name, the one way the module strip,
-    /// Ctrl+1–4 and Ctrl+Shift+X go: each the path its key already
-    /// takes (G's grid, N's Cull, D's Develop), the lightbox left first.
+    /// Ctrl+1–3 and Ctrl+Shift+X go: each the path its key already
+    /// takes (D's Develop, Library as it was left), the lightbox left
+    /// first.
     callback workspace-asked(string);
     workspace-asked(w) => {
         if (w == root.workspace && !root.lightbox) { return; }
@@ -1209,17 +1213,6 @@ export component App inherits Window {
             root.map-open = w == "map";
             return;
         }
-        // With nothing to cull the window stays where it is.
-        if (w == "cull") {
-            if (w == root.workspace && !root.lightbox) { return; }
-            root.lightbox-leave();
-            root.cull-asked();
-            if (root.cull-mode) {
-                root.map-open = false;
-                root.grid-open = false;
-            }
-            return;
-        }
         if (w == "map") {
             root.lightbox-leave();
             root.cull-leave();
@@ -1230,7 +1223,15 @@ export component App inherits Window {
         root.map-open = false;
         if (w == "library") {
             root.lightbox-leave();
-            root.grid-open = true;
+            // From Develop, to the view Library was left in: its Loupe
+            // or Compare on the frame open, else the grid. With nothing
+            // to cull it is the grid.
+            if (root.library-in-loupe && !root.grid-open) {
+                root.cull-asked();
+                if (!root.cull-mode) { root.grid-open = true; }
+            } else {
+                root.grid-open = true;
+            }
         } else if (w == "develop") {
             root.lightbox-leave();
             root.grid-open = false;
@@ -4351,15 +4352,9 @@ export component App inherits Window {
                 activated => { root.menu-chord("Ctrl+1", false); }
             }
             MenuItem {
-                // Menu bar: View, the Cull module
-                title: @tr("Cull");
+                title: @tr("Develop");
                 shortcut: root.menu-key("Ctrl+2", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+2", false); }
-            }
-            MenuItem {
-                title: @tr("Develop");
-                shortcut: root.menu-key("Ctrl+3", root.keys-rev, root.menu-live);
-                activated => { root.menu-chord("Ctrl+3", false); }
             }
             MenuItem {
                 // Menu bar: View, the Export module
@@ -4698,7 +4693,7 @@ export component App inherits Window {
             // zoom, and three ways back to the loupe.
             if (root.grid-open && !root.sheet-open()) {
                 // Held, one step out and no further. Escape is not
-                // the grid's (§762): in Cull it comes back here.
+                // the grid's (§762): in the loupe it comes back here.
                 if (chord == "Return") {
                     if (!repeat) { root.show-loupe(); }
                     return EventResult.accept;
@@ -4811,12 +4806,10 @@ export component App inherits Window {
                 if (!repeat) { root.full-screen-toggled(); }
                 return EventResult.accept;
             }
-            // G: Library's grid, and from it on to Cull. E: Cull from
-            // Library, as Lightroom has E for its loupe (§762), and
-            // the Edit tool in Develop. N: Cull from anywhere, as
-            // Lightroom's N is its Survey. D: Develop from anywhere,
-            // the Loupe with the edit panel, as Lightroom has D for its
-            // Develop.
+            // G: Library's grid, and from it back to its loupe. E:
+            // Library's loupe from anywhere, as Lightroom has E for its
+            // loupe (§762). D: Develop from anywhere, the Loupe with
+            // the edit panel, as Lightroom has D for its Develop.
             if (chord == "G" && !root.sheet-open()) {
                 if (root.map-open) {
                     root.map-open = false;
@@ -4836,24 +4829,18 @@ export component App inherits Window {
                 }
                 return EventResult.accept;
             }
-            if (chord == "N" && !root.sheet-open()) {
-                if (!repeat) { root.workspace-asked("cull"); }
-                return EventResult.accept;
-            }
             if (chord == "D" && !root.sheet-open()) {
                 root.lightbox-leave();
                 root.grid-open = false;
                 root.cull-leave();
                 return EventResult.accept;
             }
-            // Ctrl+1–4 (Cmd on a Mac): the workspaces by their place
-            // on the module strip, as Resolve numbers its pages (§756).
-            // Ctrl+Alt+1–4 reach these as alternates, as Lightroom
+            // Ctrl+1–3 (Cmd on a Mac): the workspaces by their place
+            // in the tabs, as Resolve numbers its pages (§756).
+            // Ctrl+Alt+1–3 reach these as alternates, as Lightroom
             // Classic numbers its modules (§759).
-            if ((chord == "Ctrl+1" || chord == "Ctrl+2" || chord == "Ctrl+3" || chord == "Ctrl+4")
-                && !root.sheet-open()) {
-                root.workspace-asked(chord == "Ctrl+1" ? "library" : chord == "Ctrl+2" ? "cull"
-                    : chord == "Ctrl+3" ? "develop" : "map");
+            if ((chord == "Ctrl+1" || chord == "Ctrl+2" || chord == "Ctrl+3") && !root.sheet-open()) {
+                root.workspace-asked(chord == "Ctrl+1" ? "library" : chord == "Ctrl+2" ? "develop" : "map");
                 return EventResult.accept;
             }
             // Ctrl+Shift+X: the Export module (§852), the number keys
@@ -5467,7 +5454,7 @@ export component App inherits Window {
                 // reach however far a tab has scrolled.
                 // Develop's four tabs, the pressed one the edit on that
                 // tab (a click on one from Cull is the way out to it);
-                // Cull is a module of its own. None over a
+                // Cull is Library's loupe (§762). None over a
                 // frozen frame, the export queue's: its edit is not to be
                 // changed, and the Export module's PHOTO and SET are drawn
                 // over this panel (`library-right`).
@@ -6765,18 +6752,17 @@ export component App inherits Window {
                 // Over the map, a plain click shows the frame's pin too.
                 if (root.map-open && !b && !c) { root.map-go-to-frame(a, false); }
             }
-            // As a double-click in the grid: Cull's loupe on it, from
-            // Library or Develop, by the module's own way in, which
-            // Library's grid takes even with culling left on under it
-            // (§853). Over the map, the frame's pin close up instead.
+            // As a double-click in the grid: Library's loupe on it, even
+            // with culling left on under the grid (§853). Over the map,
+            // the frame's pin close up instead.
             frame-double-clicked(r) => {
                 if (root.map-open) {
                     if (!root.sheet-open()) { root.map-go-to-frame(r, true); }
-                } else if (root.lightbox || root.sheet-open() || root.workspace == "cull") {
+                } else if (root.lightbox || root.sheet-open() || !root.grid-open) {
                 } else if (root.workspace == "export") {
                     if (!root.cull-mode) { root.show-loupe(); }
                 } else {
-                    root.workspace-asked("cull");
+                    root.show-loupe();
                 }
             }
             frame-middle-clicked(r) => {
@@ -7317,7 +7303,6 @@ export component App inherits Window {
         // the button that shuts the panel.
         SideHead {
             title: root.workspace == "develop" ? @tr("DEVELOP") : root.workspace == "map" ? @tr("MAP")
-                : root.workspace == "cull" ? @tr("CULL")
                 // The Export queue module's left panel: its title
                 : root.workspace == "export" ? @tr("EXPORT QUEUE") : @tr("LIBRARY");
             // Library's way to a folder (§770), left of the collapse.

@@ -34,17 +34,10 @@ macro_rules! icon {
 pub(crate) const MODULES: &[Entry] = &[
     Entry {
         id: "library",
-        // The module strip: the grid
+        // The module strip: the grid and the loupe
         name: || tr!("Library"),
         key: "G",
         icon: icon!("grid-2x2.svg"),
-    },
-    Entry {
-        id: "cull",
-        // The module strip: one photo large, to rate, flag and compare
-        name: || tr!("Cull"),
-        key: "N",
-        icon: icon!("scissors.svg"),
     },
     Entry {
         id: "develop",
@@ -57,7 +50,7 @@ pub(crate) const MODULES: &[Entry] = &[
         id: "map",
         // The module strip: the photos' places on a map
         name: || tr!("Map"),
-        key: "Ctrl+4",
+        key: "Ctrl+3",
         icon: icon!("map.svg"),
     },
 ];
@@ -104,8 +97,7 @@ pub(crate) const DEVELOP_TOOLS: &[Entry] = &[
     },
 ];
 
-/// Library's tools: the right sidebar of INFO and METADATA; Cull's
-/// too, whose sidebar holds VIEW between them.
+/// Library's tools: the right sidebar of INFO and METADATA.
 pub(crate) const LIBRARY_TOOLS: &[Entry] = &[Entry {
     id: "info",
     // The tool strip: Library's INFO and METADATA
@@ -408,37 +400,6 @@ mod tests {
                 "shut"
             );
         }
-    }
-
-    /// The modules down the strip (§756): Library, Cull, Develop and
-    /// Map, Ctrl+1–4 in that order; Cull's own key is N, and its icon
-    /// opens it on the frame and is lit there.
-    #[test]
-    fn the_modules_are_library_cull_develop_and_map() {
-        let ids: Vec<_> = MODULES.iter().map(|m| m.id).collect();
-        assert_eq!(ids, ["library", "cull", "develop", "map"]);
-        let app = crate::testing::window(3);
-        let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
-        app.invoke_select(0);
-        crate::testing::settle(&app);
-        let cull = crate::testing::keyed(&app, "StripIcon::root", "cull").expect("the cull icon");
-        assert_eq!(cull.accessible_description().as_deref(), Some("N"));
-        assert_eq!(
-            cull.accessible_label().unwrap().as_str(),
-            crate::tr!("Cull")
-        );
-        cull.invoke_accessible_default_action();
-        crate::testing::settle(&app);
-        assert_eq!(app.get_workspace(), "cull");
-        assert!(state.borrow().culling.cull.is_some(), "culling");
-        let cull = crate::testing::keyed(&app, "StripIcon::root", "cull").expect("the cull icon");
-        assert_eq!(cull.accessible_checked(), Some(true));
-        let map = crate::testing::keyed(&app, "StripIcon::root", "map").expect("the map icon");
-        let ctrl4 = crate::keys::platform("Ctrl+4", cfg!(target_os = "macos"));
-        assert_eq!(
-            map.accessible_description().as_deref(),
-            Some(ctrl4.as_str())
-        );
     }
 
     /// Every entry's icon reads as an SVG, and its id is its own.

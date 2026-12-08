@@ -42,23 +42,23 @@ own and leaves the window alone.
   [the lightbox](culling.md#the-lightbox).
 
 The module strip down the window's left edge switches between the
-modules: **Library** (**Ctrl+1**), **Cull** (**Ctrl+2**), **Develop**
-(**Ctrl+3**) and **Map** (**Ctrl+4**); **Cmd** on a Mac. The **Export
-queue** module (**Ctrl+Shift+X**) opens from its icon at the strip's
-foot (see [The Export queue module](export.md#the-export-queue-module)). Library is
-the **grid**. Cull is the **loupe**, one frame large, where you rate,
-flag and compare (see [Culling mode](culling.md#culling-mode)).
-Develop is the loupe with the edit panel. Each module keeps its own
-left and right panels as you left them.
+modules: **Library** (**Ctrl+1**), **Develop** (**Ctrl+2**) and **Map**
+(**Ctrl+3**); **Cmd** on a Mac. The **Export queue** module
+(**Ctrl+Shift+X**) opens from its icon at the strip's foot (see
+[The Export queue module](export.md#the-export-queue-module)).
+Library has three views: the **grid**, the **loupe**, one frame large,
+and **compare**, two or four side by side; the loupe and compare are
+where you cull (see [Culling mode](culling.md#culling-mode)). Develop
+is the loupe with the edit panel. Each module keeps its own left and
+right panels as you left them.
 
-**N** opens Cull from anywhere. In the grid, a double-click on a
-frame, **E** or **Enter** opens Cull on it, and so does a
-double-click on a frame in the filmstrip, in Library or Develop. **G**
-or **Esc** goes back to the grid. (With several frames selected, the
-first **Esc** clears the selection.) **D** goes straight to Develop,
-from the grid or Cull, and **Enter** in Cull does the same. **C** in
-the grid is the same as **E**. Cull remembers its picture (the
-camera's JPEG or the developed frame) for the next session.
+In the grid, a double-click on a frame, **E** or **Enter** opens
+Library's loupe on it, and **G** goes back. **Esc** in the loupe goes
+back to the grid too. (With several frames selected, the first **Esc**
+clears the selection.) **D** goes straight to Develop, from the grid
+or the loupe, and **Enter** in the loupe does the same. **C** is the
+same as **E**. Library's loupe remembers its picture (the camera's
+JPEG or the developed frame) for the next session.
 
 The rating, flag and label keys work in the grid as in the loupe, but
 **Move on** does not: the frame you rated stays selected.
