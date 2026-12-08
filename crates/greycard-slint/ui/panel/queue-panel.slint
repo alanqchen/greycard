@@ -44,6 +44,8 @@ export component QueuePanel inherits VerticalLayout {
     in-out property <bool> collapsed-photo;
     in-out property <bool> collapsed-set;
     callback open-develop();
+    /// Edit...: the Export dialog on the set's settings.
+    callback edit-set();
     callback use-current();
     callback focus-keys();
 
@@ -118,6 +120,23 @@ export component QueuePanel inherits VerticalLayout {
         for fact in root.facts: Fact {
             label: fact.label;
             value: fact.value;
+        }
+        HorizontalLayout {
+            alignment: start;
+            PanelButton {
+                // The Export queue module's SET: open the Export dialog on
+                // the set's settings
+                text: @tr("Edit...");
+                enabled: !root.running;
+                clicked => { root.edit-set(); }
+            }
+        }
+        if root.running: Text {
+            // Under a set's settings while it is being written
+            text: @tr("Settings are locked while this set is exporting.");
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            wrap: word-wrap;
         }
     }
 }

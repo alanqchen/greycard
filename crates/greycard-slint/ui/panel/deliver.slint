@@ -69,6 +69,11 @@ export component ExportSheet inherits Rectangle {
     in property <bool> queue-running;
     /// Add to queue: what Export would send, kept for later.
     callback queue-add();
+    /// Edit queued set (§852): the sheet is a queued set's, named
+    /// under the title; Update set in place of Add to queue and Export.
+    in property <bool> editing;
+    in property <string> editing-name;
+    callback update-set();
     callback queue-run();
     callback queue-clear();
     /// The sets queued, one row each, and the bin that takes one out.
@@ -268,8 +273,13 @@ export component ExportSheet inherits Rectangle {
                     // Not while the queue's Clear is asked, nor while
                     // Export is off.
                     if (!e.repeat && !root.confirm-clear && root.sub-problem == "") {
-                        root.export-open = false;
-                        root.export();
+                        if (root.editing) {
+                            root.update-set();
+                            root.export-open = false;
+                        } else {
+                            root.export-open = false;
+                            root.export();
+                        }
                     }
                     return accept;
                 }
@@ -281,13 +291,15 @@ export component ExportSheet inherits Rectangle {
                     padding-bottom: Theme.space-3;
                     spacing: Theme.space-2;
                     title := Text {
-                        text: root.set-count > 1 ? @tr("Export {n} photo" | "Export {n} photos" % root.set-count) : @tr("Export");
+                        // The Export dialog opened on a queued set
+                        text: root.editing ? @tr("Edit queued set")
+                            : root.set-count > 1 ? @tr("Export {n} photo" | "Export {n} photos" % root.set-count) : @tr("Export");
                         font-size: Theme.font-lg;
                         font-weight: Theme.weight-medium;
                         color: Theme.text;
                     }
                     Text {
-                        text: root.set-count > 1
+                        text: root.editing ? root.editing-name : root.set-count > 1
                             ? @tr("{} and {n} other (each with its own edit)" | "{} and {n} others (each with its own edit)" % (root.set-count - 1), root.file-name)
                             : root.file-name;
                         wrap: word-wrap;
@@ -766,13 +778,22 @@ export component ExportSheet inherits Rectangle {
                             clicked => { root.export-open = false; }
                         }
                         // What Export would send, kept to be sent later.
-                        queue-add-button := PanelButton {
+                        if !root.editing: queue-add-button := PanelButton {
                             text: @tr("Add to queue");
                             clicked => { root.export-open = false; root.queue-add(); }
                         }
                     }
+                    // A queued set's settings changed in place.
+                    if root.editing: update-button := PanelButton {
+                        // The Export dialog on a queued set: keep the
+                        // changes in the set
+                        text: @tr("Update set");
+                        primary: true;
+                        enabled: root.sub-problem == "";
+                        clicked => { root.update-set(); root.export-open = false; }
+                    }
                     // Into the folder the row shows, with no dialog.
-                    export-button := PanelButton {
+                    if !root.editing: export-button := PanelButton {
                         text: @tr("Export");
                         icon: @image-url("../icons/image-down.svg");
                         primary: true;
@@ -780,7 +801,7 @@ export component ExportSheet inherits Rectangle {
                         clicked => { root.export-open = false; root.export(); }
                     }
                     // The queue's count (run and clear live in the Export queue module's bar).
-                    if root.queue-sets > 0 && !root.confirm-clear: HorizontalLayout {
+                    if root.queue-sets > 0 && !root.confirm-clear && !root.editing: HorizontalLayout {
                         spacing: Theme.space-2;
                         Text {
                             text: root.queue-running ? @tr("{}, running", root.queue-line) : root.queue-line;

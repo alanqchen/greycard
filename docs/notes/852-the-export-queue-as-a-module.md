@@ -80,3 +80,18 @@ running set and anything before it stay put: the run reaches its next
 set by place, and the sets done or kept behind it are not to come
 again in this run. The sets waiting move among themselves, so the run
 goes on in the order the list shows.
+
+**Edit queued set.** A set's settings are changed where they were
+chosen, in the Export dialog, rather than in a second form of the
+same controls in the panel. Edit... opens the dialog on the set's own
+sheet, preset and folder, titled Edit queued set with the set's name
+under it, and its one way forward is Update set (Enter): a plain Save
+would read as saving a preset, beside Save as.... The dialog's own
+choices are put back whenever it closes (`export_queue::edit_ended`),
+and anything that would write them to the settings file meanwhile (a
+preset saved, a folder chosen, the window closing) writes the ones it
+held before instead, so Ctrl+E, which exports again as the dialog
+stands, is never changed by editing a set. A set is found again at
+Update set by one of its frames' ids, not its place, since a run can
+end a set ahead of it meanwhile; the set being written is refused, as
+its frames are the worker's already.

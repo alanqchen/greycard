@@ -1554,6 +1554,70 @@ mod tests {
         teardown(s);
     }
 
+    /// Edit... opens the Export dialog as Edit queued set on the set's
+    /// own settings; Update set keeps the dialog's settings in the set
+    /// and writes the queue, and the dialog closing puts back what it
+    /// held, so its remembered settings never change. The set being
+    /// written is locked.
+    #[test]
+    fn edit_queued_set_updates_the_set_and_leaves_the_dialog_s_own() {
+        let s = setup("edit-set", 2);
+        let mut web = entry(&s, &[0], Some("/out/web"), "JPEG");
+        web.sheet.quality = 92.0;
+        queue(&s, vec![web, entry(&s, &[1], None, "PNG")]);
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        open(&s);
+        s.app.invoke_select(0);
+        s.app.set_export_quality(50.0);
+        s.app.set_export_format("TIFF 16-bit".into());
+        s.app.invoke_export_queue_edit();
+        assert!(s.app.get_export_open());
+        assert!(s.app.get_export_editing());
+        assert_eq!(s.app.get_export_editing_name(), "JPEG quality 92");
+        assert_eq!(s.app.get_export_format(), "JPEG");
+        assert_eq!(s.app.get_export_quality(), 92.0);
+        s.app.set_export_quality(70.0);
+        s.app.invoke_export_queue_update();
+        s.app.set_export_open(false);
+        // The window's `changed export-open`, which the event loop runs.
+        s.app.invoke_export_edit_ended();
+        {
+            let st = s.state.borrow();
+            assert_eq!(st.work.export_queue[0].sheet.quality, 70.0);
+            assert_eq!(st.work.export_queue[0].folder.as_deref(), Some(Path::new("/out/web")));
+            assert_eq!(
+                export_queue::load(&s.dir.join("config").join(export_queue::FILE)),
+                st.work.export_queue,
+                "written at once"
+            );
+            assert!(st.work.queue_editing.is_none());
+        }
+        assert!(!s.app.get_export_editing());
+        assert_eq!(s.app.get_export_format(), "TIFF 16-bit", "the dialog's own");
+        assert_eq!(s.app.get_export_quality(), 50.0);
+        // The set being written: locked.
+        s.state.borrow_mut().work.queue_run = Some(crate::panel::export_queue::Run {
+            entry: 0,
+            go_on: false,
+            set: None,
+            at: Vec::new(),
+            done: vec![false; 1],
+            failed: Vec::new(),
+            left_behind: 0,
+            whole: crate::panel::export_queue::Whole::new(),
+            probe: 0,
+            sent: Vec::new(),
+        });
+        s.app.invoke_export_queue_edit();
+        assert!(!s.app.get_export_open());
+        assert_eq!(
+            s.app.get_status(),
+            "Settings are locked while this set is exporting."
+        );
+        s.state.borrow_mut().work.queue_run = None;
+        teardown(s);
+    }
+
     /// A set dragged in the module's left panel moves in the queue,
     /// and so in the run, written at once; while the queue runs, the
     /// running set stays put and the sets waiting move among

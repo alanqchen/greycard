@@ -2704,6 +2704,11 @@ pub(crate) fn exiting() {
 /// The choices the panel and the state own, as the file keeps them.
 fn gathered(app: &App, st: &State) -> settings::Settings {
     let mut settings = remember(app);
+    // A queued set open in the Export dialog: the dialog's own
+    // choices, not the set's.
+    let (sheet, preset) = crate::panel::export_queue::remembered(st, app);
+    settings.shared.export = sheet;
+    settings.shared.export_preset = preset.unwrap_or_default();
     take_state_choices(&mut settings, st);
     settings.filter = filter::Saved::of(&st.views.filter);
     settings

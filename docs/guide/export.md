@@ -399,6 +399,15 @@ Format, Long edge, Sharpen, Color, Metadata, Folder, Subfolder when
 there is one, Name, If it exists, Watermark, and Border. **Set
 details** on the right tool strip shows or hides the panel.
 
+**Edit...** under SET opens the Export dialog as **Edit queued set**,
+with the set's name under the title, its settings, and its folder.
+Change what you like and click **Update set**, or press **Enter**: the
+set takes the new settings, and its heading and left-panel line follow.
+**Cancel** leaves it as it was. Editing a set never changes the
+settings the Export dialog remembers, so **Ctrl+E** exports as before.
+While a set is exporting, its settings are locked: Edit... is off and
+SET says so.
+
 - **Delete**, or **Remove from queue...** in the frame menu, takes
   the chosen frames out of the queue after asking. Their files are
   not touched. A set left with no frames goes. The frames of the set

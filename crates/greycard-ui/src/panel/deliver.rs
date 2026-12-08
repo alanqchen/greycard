@@ -321,10 +321,11 @@ fn keep_presets(st: &State, app: &App) {
     let Some(path) = &st.window.settings_file else {
         return;
     };
+    let (sheet, preset) = crate::panel::export_queue::remembered(st, app);
     settings::Settings::change_at(path, |s| {
         s.shared.export_presets = st.work.export_presets.clone();
-        s.shared.export_preset = chosen_preset(app).unwrap_or_default();
-        s.shared.export = read_sheet(app);
+        s.shared.export_preset = preset.unwrap_or_default();
+        s.shared.export = sheet;
     });
 }
 
@@ -350,6 +351,11 @@ pub(crate) fn sheet_folder(st: &State, raw: &Path) -> PathBuf {
 pub(crate) fn remember_export_last_folder(st: &mut State, app: &App, folder: &Path) {
     st.work.export_last_folder = Some(folder.to_path_buf());
     app.set_export_folder_turn(app.get_export_folder_turn().wrapping_add(1));
+    // A queued set's folder, chosen while it is edited, is the set's
+    // alone.
+    if st.work.queue_editing.is_some() {
+        return;
+    }
     let Some(path) = &st.window.settings_file else {
         return;
     };

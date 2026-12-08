@@ -1018,6 +1018,140 @@ pub(crate) fn stop(st: &mut State) {
     }
 }
 
+/// A queued set open in the Export dialog (§852): which, by one of its
+/// frames' ids, and what the dialog held before, put back when it
+/// closes so the dialog's remembered settings never change.
+pub(crate) struct Editing {
+    pub(crate) id: u64,
+    pub(crate) saved: crate::sheet::Sheet,
+    pub(crate) saved_preset: Option<String>,
+    pub(crate) saved_folder: Option<PathBuf>,
+}
+
+/// The place in the queue of the set `editing` is of.
+fn edited_entry(st: &State, editing: &Editing) -> Option<usize> {
+    st.work
+        .export_queue
+        .iter()
+        .position(|e| e.frames.iter().any(|f| f.id == editing.id))
+}
+
+/// Whether set `index` is the one the queue's run is writing.
+fn is_running(st: &State, index: usize) -> bool {
+    st.work.queue_run.as_ref().is_some_and(|r| r.entry == index)
+}
+
+/// Edit... in the module's SET: the Export dialog opens as Edit queued
+/// set, on set `index`'s own settings and folder. Not the set being
+/// written, whose settings are locked.
+pub(crate) fn edit(st: &mut State, app: &App, index: usize) {
+    let Some(entry) = st.work.export_queue.get(index) else {
+        return;
+    };
+    let Some(id) = entry.frames.first().map(|f| f.id) else {
+        return;
+    };
+    if is_running(st, index) {
+        app.set_status(tr!("Settings are locked while this set is exporting.").into());
+        return;
+    }
+    let (sheet, preset, folder, name) = (
+        entry.sheet.clone(),
+        entry.preset.clone(),
+        entry.folder.clone(),
+        export_queue::name(entry),
+    );
+    if st.work.queue_editing.is_none() {
+        st.work.queue_editing = Some(Editing {
+            id,
+            saved: read_sheet(app),
+            saved_preset: crate::panel::deliver::chosen_preset(app),
+            saved_folder: st.work.export_last_folder.clone(),
+        });
+    }
+    crate::panel::deliver::show_sheet(app, &sheet);
+    crate::panel::deliver::show_presets_picker(app, &st.work.export_presets, preset.as_deref());
+    crate::panel::export_profiles::show(st, app);
+    if folder.is_some() {
+        st.work.export_last_folder = folder;
+    }
+    app.set_export_folder_turn(app.get_export_folder_turn().wrapping_add(1));
+    app.set_export_editing(true);
+    app.set_export_editing_name(name.into());
+    app.set_export_open(true);
+}
+
+/// Update set: the set being edited takes the dialog's settings, its
+/// preset when the dialog is still that preset, and the folder the
+/// dialog's Folder row shows (none with a subfolder, as Add to queue
+/// has it). Written at once. Refused once the set has begun exporting.
+pub(crate) fn update(st: &mut State, app: &App) {
+    let Some(index) = st
+        .work
+        .queue_editing
+        .as_ref()
+        .and_then(|e| edited_entry(st, e))
+    else {
+        return;
+    };
+    if is_running(st, index) {
+        app.set_status(tr!("Settings are locked while this set is exporting.").into());
+        return;
+    }
+    let sheet = read_sheet(app);
+    let sub = match sheet.subfolder() {
+        Ok(sub) => sub,
+        Err(e) => {
+            app.set_status(tr!("not queued: {why}", why = e).into());
+            return;
+        }
+    };
+    let raw = st.work.export_queue[index].frames[0].source.clone();
+    let folder = sub
+        .is_none()
+        .then(|| crate::panel::deliver::sheet_folder(st, &raw));
+    let preset = preset_in_use(app);
+    let entry = &mut st.work.export_queue[index];
+    entry.sheet = sheet;
+    entry.preset = preset;
+    entry.folder = folder;
+    let name = export_queue::name(entry);
+    crate::panel::queue_view::changed(st, app);
+    keep(st);
+    show_queue(st, app);
+    crate::panel::queue_view::current_moved(st, app);
+    // The Export dialog's Update set, done
+    app.set_status(tr!("{name} updated", name = name).into());
+}
+
+/// The dialog closed, by Update set or not: what it held before is put
+/// back.
+pub(crate) fn edit_ended(st: &mut State, app: &App) {
+    let Some(editing) = st.work.queue_editing.take() else {
+        return;
+    };
+    crate::panel::deliver::show_sheet(app, &editing.saved);
+    crate::panel::deliver::show_presets_picker(
+        app,
+        &st.work.export_presets,
+        editing.saved_preset.as_deref(),
+    );
+    crate::panel::export_profiles::show(st, app);
+    st.work.export_last_folder = editing.saved_folder;
+    app.set_export_folder_turn(app.get_export_folder_turn().wrapping_add(1));
+    app.set_export_editing(false);
+    app.set_export_editing_name("".into());
+}
+
+/// The dialog's choices to remember: while a queued set is being
+/// edited, those it held before, not the set's.
+pub(crate) fn remembered(st: &State, app: &App) -> (crate::sheet::Sheet, Option<String>) {
+    match &st.work.queue_editing {
+        Some(e) => (e.saved.clone(), e.saved_preset.clone()),
+        None => (read_sheet(app), crate::panel::deliver::chosen_preset(app)),
+    }
+}
+
 /// Move set `from` to place `to` in the queue, and so in the run: any
 /// set while the queue is still; while it runs, only a set waiting, to
 /// a place after the running one. Written at once.
@@ -1166,6 +1300,33 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             if stop_set(&mut state.borrow_mut()) {
                 app.invoke_export_stop();
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_queue_edit(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            if let Ok(index) = usize::try_from(app.get_queue_current_set()) {
+                edit(&mut state.borrow_mut(), &app, index);
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_queue_update(move || {
+            if let Some(app) = app_weak.upgrade() {
+                update(&mut state.borrow_mut(), &app);
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_edit_ended(move || {
+            if let Some(app) = app_weak.upgrade() {
+                edit_ended(&mut state.borrow_mut(), &app);
             }
         });
     }

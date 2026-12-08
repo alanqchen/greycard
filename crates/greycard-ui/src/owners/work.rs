@@ -62,6 +62,9 @@ pub(crate) struct Work {
     pub(crate) export_queue_file: Option<PathBuf>,
     /// The queue's head entry being exported, while the queue runs.
     pub(crate) queue_run: Option<crate::panel::export_queue::Run>,
+    /// A queued set open in the Export dialog as Edit queued set, and
+    /// the dialog's own choices kept to be put back when it closes.
+    pub(crate) queue_editing: Option<crate::panel::export_queue::Editing>,
     /// How many looks for an entry's files the queue has begun.
     pub(crate) queue_probes: u64,
     /// The queued frame the worker said it began and has not finished,

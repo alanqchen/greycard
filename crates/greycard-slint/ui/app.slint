@@ -3169,6 +3169,14 @@ export component App inherits Window {
     /// run, and the first place a set may be dragged to now.
     callback export-queue-moved(int, int);
     in property <int> export-queue-first-movable: 0;
+    /// Edit... in the module's SET: the Export dialog on the set of the
+    /// photo on screen. Update set keeps the dialog's settings in it;
+    /// the dialog closing, by any way, puts back its own.
+    callback export-queue-edit();
+    callback export-queue-update();
+    callback export-edit-ended();
+    in property <bool> export-editing;
+    in property <string> export-editing-name;
     // Retouching: the tool in hand ("", "Heal" or "Clone"), the next
     // or chosen patch's size (of the picture's width), feather and
     // opacity, the patches by name, the chosen one, and its pins on the
@@ -3986,7 +3994,10 @@ export component App inherits Window {
     // A changed handler runs after the turn, so a sheet that closed
     // as the next one opened would otherwise take the keys from it.
     changed rejects-open => { if (!root.rejects-open && !root.sheet-open()) { keys.focus(); } }
-    changed export-open => { if (!root.export-open && !root.sheet-open()) { keys.focus(); } }
+    changed export-open => {
+        if (!root.export-open && root.export-editing) { root.export-edit-ended(); }
+        if (!root.export-open && !root.sheet-open()) { keys.focus(); }
+    }
     changed delete-open => { if (!root.delete-open && !root.sheet-open()) { keys.focus(); } }
     changed archive-open => { if (root.archive-open || !root.sheet-open()) { keys.focus(); } }
     changed archive-rejects-open => {
@@ -7203,6 +7214,7 @@ export component App inherits Window {
                     collapsed-set <=> root.collapsed-queue-set;
                     open-develop => { root.queue-to-develop(); }
                     use-current => { root.queue-use-current(); }
+                    edit-set => { root.export-queue-edit(); }
                     focus-keys => { keys.focus(); }
                 }
                 if root.workspace != "export": library-info := InfoSection {
@@ -8192,6 +8204,9 @@ export component App inherits Window {
         queue-line: root.export-queue-line;
         queue-running: root.export-queue-running;
         queue-add => { root.export-queue-add(); }
+        editing: root.export-editing;
+        editing-name: root.export-editing-name;
+        update-set => { root.export-queue-update(); }
         queue-run => { root.export-queue-run(); }
         queue-clear => { root.export-queue-clear(); }
         queue-rows: root.export-queue-rows;
