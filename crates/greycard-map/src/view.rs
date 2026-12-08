@@ -115,7 +115,7 @@ impl MapView {
         created.wait()?;
         let mut style: serde_json::Value =
             serde_json::from_str(&crate::style::offline(palette)).expect("the base is JSON");
-        with_photo_pins(&mut style, palette);
+        with_photo_pins(&mut style);
         map.set_style_json(style.to_string())?.wait()?;
 
         let textures = ring(&gpu.device, width, height, pixel_ratio);

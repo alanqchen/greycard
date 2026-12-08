@@ -241,27 +241,41 @@ fn a_cluster_asks_for_its_top_photo_and_the_one_behind_it() {
         selected,
         faded: false,
     };
+    // Pumps until the map asks for `want`, or gives up.
+    let asks_for = |live: &mut Live, want: PinImage| {
+        let mut asked = Vec::new();
+        for _ in 0..200 {
+            while let Ok(wanted) = live.asked.try_recv() {
+                asked.extend(wanted);
+            }
+            if asked.contains(&want) {
+                return Ok(());
+            }
+            live.map.pump().unwrap();
+            let _ = live.wakes.recv_timeout(Duration::from_millis(50));
+        }
+        Err(asked)
+    };
     // Close enough to gather; the chosen one, the lower key, on top.
     live.map
         .set_pins(&[pin(5, 0.0, true), pin(9, 0.01, false)])
         .unwrap();
-    let mut asked = Vec::new();
-    for _ in 0..200 {
-        while let Ok(wanted) = live.asked.try_recv() {
-            asked.extend(wanted);
-        }
-        if asked.iter().any(|p| matches!(p, PinImage::Cluster { .. })) {
-            break;
-        }
-        live.map.pump().unwrap();
-        let _ = live.wakes.recv_timeout(Duration::from_millis(50));
-    }
-    assert!(
-        asked.contains(&PinImage::Cluster {
-            key: 5,
-            under: 9,
-            chosen: true,
-        }),
-        "{asked:?}"
-    );
+    let some = PinImage::Cluster {
+        key: 5,
+        under: 9,
+        chosen: true,
+        every: false,
+    };
+    asks_for(&mut live, some).unwrap();
+    // Both chosen: the back card is too.
+    live.map
+        .set_pins(&[pin(5, 0.0, true), pin(9, 0.01, true)])
+        .unwrap();
+    let every = PinImage::Cluster {
+        key: 9,
+        under: 5,
+        chosen: true,
+        every: true,
+    };
+    asks_for(&mut live, every).unwrap();
 }

@@ -212,6 +212,8 @@ struct Live {
     styled: Option<(View, bool, Theme)>,
     /// The window's theme, light or dark, which the map's styles follow.
     theme: Theme,
+    /// The window's accent, which a chosen pin is drawn in.
+    accent: &'static str,
     /// The window's state, for what a wake or a loaded style does.
     state: std::rc::Weak<Shared>,
     /// Positions read from files with no row in the index, by path:
@@ -263,6 +265,7 @@ thread_local! {
         fitted: false,
         styled: None,
         theme: Theme::Dark,
+        accent: ACCENT,
         state: std::rc::Weak::new(),
         read: HashMap::new(),
         reading: false,
@@ -500,7 +503,7 @@ fn resized(app: &App, w: f32, h: f32) {
             return false;
         };
         let wake = waker(app);
-        match MapView::new(gpu, w, h, ratio, &l.theme.palette(), &l.net, wake) {
+        match MapView::new(gpu, w, h, ratio, &palette(&l), &l.net, wake) {
             Ok(view) => {
                 let opening = l
                     .kept
@@ -592,7 +595,7 @@ fn draw_pin(st: &State, app: &App, which: PinImage, turned: Option<(usize, u8, b
     }
     LIVE.with(|l| {
         let mut l = l.borrow_mut();
-        let palette = l.theme.palette();
+        let palette = palette(&l);
         let Some(view) = &l.view else {
             return;
         };
@@ -641,12 +644,56 @@ pub(crate) fn set_theme(app: &App, name: &str) {
     } else {
         Theme::Dark
     };
-    let moved = LIVE.with(|l| std::mem::replace(&mut l.borrow_mut().theme, theme) != theme);
+    let accent = if name == "Lambda" {
+        LAMBDA_ACCENT
+    } else {
+        ACCENT
+    };
+    let (moved, tinted) = LIVE.with(|l| {
+        let mut l = l.borrow_mut();
+        (
+            std::mem::replace(&mut l.theme, theme) != theme,
+            std::mem::replace(&mut l.accent, accent) != accent,
+        )
+    });
     if moved {
         restyle(app);
-        if let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) {
-            show_mini(&state.borrow(), app);
-        }
+    } else if tinted {
+        // The same style, its chosen pins' pictures drawn again.
+        redraw_pins(app);
+    }
+    if (moved || tinted)
+        && let Some(state) = LIVE.with(|l| l.borrow().state.upgrade())
+    {
+        show_mini(&state.borrow(), app);
+    }
+}
+
+/// The window's accent (`Theme.accent`), and Lambda's: what a chosen
+/// pin is drawn in.
+const ACCENT: &str = "#6ea8ff";
+const LAMBDA_ACCENT: &str = "#fb7e14";
+
+/// The colours the map is drawn in: its theme's, the chosen pins in the
+/// window's accent.
+fn palette(l: &Live) -> greycard_map::style::Palette {
+    greycard_map::style::Palette {
+        chosen: l.accent,
+        ..l.theme.palette()
+    }
+}
+
+/// Every pin picture the map holds drawn again, as the colours changed.
+fn redraw_pins(app: &App) {
+    let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) else {
+        return;
+    };
+    let Ok(st) = state.try_borrow() else {
+        return;
+    };
+    let held: Vec<PinImage> = LIVE.with(|l| l.borrow().pin_images.iter().copied().collect());
+    for which in held {
+        draw_pin(&st, app, which, None);
     }
 }
 
@@ -663,19 +710,21 @@ fn restyle(app: &App) {
     let Some((view, online, theme)) = wanted else {
         return;
     };
-    let (style, credit, mix) = LIVE.with(|l| {
+    let (style, credit, mix, palette) = LIVE.with(|l| {
         let l = l.borrow();
-        match online.then(|| l.provider.style(view, theme)).flatten() {
+        let palette = palette(&l);
+        let (style, credit, mix) = match online.then(|| l.provider.style(view, theme)).flatten() {
             Some(style) => (style, l.provider.credits(view).join(" · "), l.provider.mix),
             None => (
                 Style::Json(
-                    serde_json::from_str(&greycard_map::style::offline(&theme.palette()))
+                    serde_json::from_str(&greycard_map::style::offline(&palette))
                         .expect("the base is JSON"),
                 ),
                 String::new(),
                 true,
             ),
-        }
+        };
+        (style, credit, mix, palette)
     });
     let app_weak = app.as_weak();
     LIVE.with(|l| {
@@ -683,7 +732,7 @@ fn restyle(app: &App) {
         let Some(map) = &l.view else {
             return;
         };
-        map.load_style(style, theme.palette(), mix, move |done| {
+        map.load_style(style, palette, mix, move |done| {
             let _ = app_weak.upgrade_in_event_loop(move |app| {
                 match done {
                     Ok(()) => {
@@ -1194,8 +1243,13 @@ mod theme_tests {
             LIVE.with(|l| l.borrow().theme.palette()).ground,
             Palette::LIGHT.ground
         );
+        assert_eq!(LIVE.with(|l| palette(&l.borrow())).chosen, ACCENT);
+        // Lambda's map is the dark one, its chosen pins in its orange.
         set_theme(&app, "Lambda");
         assert_eq!(LIVE.with(|l| l.borrow().theme), Theme::Dark);
+        assert_eq!(LIVE.with(|l| palette(&l.borrow())).chosen, LAMBDA_ACCENT);
+        set_theme(&app, "Charcoal");
+        assert_eq!(LIVE.with(|l| palette(&l.borrow())).chosen, ACCENT);
     }
     /// The switcher offers the provider's own views: Stadia's three,
     /// the free maps' three, one offline (and so no switcher). A view

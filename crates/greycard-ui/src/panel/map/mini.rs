@@ -71,7 +71,7 @@ pub(crate) fn show(st: &State, app: &App) {
             })
         })
         .collect();
-    let (online, net, style, mix, view, theme) = LIVE.with(|l| {
+    let (online, net, style, mix, view, palette) = LIVE.with(|l| {
         let l = l.borrow();
         let view = super::shown_view(&l);
         (
@@ -80,7 +80,7 @@ pub(crate) fn show(st: &State, app: &App) {
             l.provider.style(view, l.theme),
             l.provider.mix,
             l.kept.view.clone(),
-            l.theme,
+            super::palette(&l),
         )
     });
     let shown = if chosen.is_empty() || side < 32 {
@@ -99,7 +99,7 @@ pub(crate) fn show(st: &State, app: &App) {
     };
     let ratio = app.window().scale_factor();
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    (view, theme).hash(&mut h);
+    (view, palette.ground, palette.chosen).hash(&mut h);
     let styled = h.finish();
     (side, ratio.to_bits(), styled).hash(&mut h);
     for p in &chosen {
@@ -134,7 +134,7 @@ pub(crate) fn show(st: &State, app: &App) {
         ratio,
         style,
         styled,
-        palette: theme.palette(),
+        palette,
         mix,
         pins: chosen,
         camera,

@@ -220,7 +220,7 @@ fn pin_scale(at: f64) -> Value {
 /// the frames' layers of `style` (which [`with_frames`] added) made
 /// symbols naming a [`crate::PinImage`] each, which the window draws
 /// when mln-rs asks for it.
-pub fn with_photo_pins(style: &mut Value, palette: &Palette) {
+pub fn with_photo_pins(style: &mut Value) {
     if let Some(props) = style
         .get_mut("sources")
         .and_then(|s| s.get_mut(FRAMES))
@@ -279,6 +279,15 @@ pub fn with_photo_pins(style: &mut Value, palette: &Palette) {
         ["get", "last"],
         ["get", "first"]
     ]);
+    // A cluster's back card is chosen too only when every frame is.
+    let cluster_suffix = json!([
+        "case",
+        ["==", ["get", "sel"], ["get", "point_count"]],
+        "-all",
+        [">", ["get", "sel"], 0],
+        "-sel",
+        ""
+    ]);
     let clusters = symbol(
         CLUSTERS,
         json!(["has", "point_count"]),
@@ -288,7 +297,7 @@ pub fn with_photo_pins(style: &mut Value, palette: &Palette) {
             ["to-string", top],
             "-",
             ["to-string", under],
-            suffix.clone()
+            cluster_suffix
         ]),
         cluster_opacity.clone(),
     );
@@ -319,7 +328,7 @@ pub fn with_photo_pins(style: &mut Value, palette: &Palette) {
             "text-ignore-placement": true,
         },
         "paint": {
-            "text-color": chosen(json!(palette.chosen_ring), json!(palette.pin_ink)),
+            "text-color": crate::pin::COUNT_INK,
             "text-opacity": cluster_opacity,
         },
     });
@@ -333,33 +342,59 @@ pub fn with_photo_pins(style: &mut Value, palette: &Palette) {
     }
 }
 
-/// The font stack a cluster's count is written in: the first one a layer
-/// of the style names as a list, the font its glyph host serves; else a
-/// common sans, which the system's fonts stand in for.
+/// The font stack a cluster's count is written in: one a layer of the
+/// style names as a list, the fonts its glyph host serves, upright and
+/// as heavy as there is (a bold, else a medium, else a regular one);
+/// else a common sans, which the system's fonts stand in for.
 fn count_font(layers: &[Value]) -> Value {
+    const OPERATORS: [&str; 8] = [
+        "get",
+        "literal",
+        "case",
+        "match",
+        "coalesce",
+        "step",
+        "interpolate",
+        "concat",
+    ];
+    // How well a stack suits a count: none for a slanted one.
+    let weight = |names: &[Value]| -> Option<u8> {
+        let names: Vec<String> = names
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_lowercase)
+            .collect();
+        let first = names.first()?;
+        if names
+            .iter()
+            .any(|n| n.contains("italic") || n.contains("oblique"))
+        {
+            return None;
+        }
+        Some(if first.contains("bold") && !first.contains("semibold") {
+            3
+        } else if first.contains("semibold") || first.contains("medium") {
+            2
+        } else {
+            1
+        })
+    };
     layers
         .iter()
-        .filter_map(|l| l.get("layout")?.get("text-font"))
+        .filter_map(|l| l.get("layout")?.get("text-font")?.as_array())
         // A list of names, not an expression (`["get", ..]`, `["step", ..]`).
-        .find(|f| {
-            const OPERATORS: [&str; 8] = [
-                "get",
-                "literal",
-                "case",
-                "match",
-                "coalesce",
-                "step",
-                "interpolate",
-                "concat",
-            ];
-            f.as_array().is_some_and(|a| {
-                !a.is_empty()
-                    && a.iter().all(Value::is_string)
-                    && !a[0].as_str().is_some_and(|w| OPERATORS.contains(&w))
-            })
+        .filter(|a| {
+            !a.is_empty()
+                && a.iter().all(Value::is_string)
+                && !a[0].as_str().is_some_and(|w| OPERATORS.contains(&w))
         })
-        .cloned()
-        .unwrap_or_else(|| json!(["Noto Sans Regular"]))
+        .filter_map(|a| Some((weight(a)?, a)))
+        // The heaviest, the first named of those.
+        .fold(None, |best: Option<(u8, &Vec<Value>)>, (w, a)| match best {
+            Some((bw, _)) if bw >= w => best,
+            _ => Some((w, a)),
+        })
+        .map_or_else(|| json!(["Noto Sans Regular"]), |(_, a)| json!(a))
 }
 
 /// The frames as the GeoJSON their source holds: one point a frame,
@@ -449,7 +484,10 @@ mod tests {
             "sources": {},
             "layers": [
                 { "id": "a", "type": "symbol", "layout": { "text-font": ["get", "f"] } },
+                { "id": "w", "type": "symbol", "layout": { "text-font": ["Noto Sans Italic"] } },
+                { "id": "r", "type": "symbol", "layout": { "text-font": ["Noto Sans Regular"] } },
                 { "id": "b", "type": "symbol", "layout": { "text-font": ["Noto Sans Bold"] } },
+                { "id": "c", "type": "symbol", "layout": { "text-font": ["Noto Sans Bold Italic"] } },
             ],
         });
         with_frames(&mut host, &Palette::DARK, &[]);
@@ -478,7 +516,7 @@ mod tests {
     #[test]
     fn photo_pins_name_their_images_and_keep_the_layers_order() {
         let mut style: Value = serde_json::from_str(&offline(&Palette::DARK)).unwrap();
-        with_photo_pins(&mut style, &Palette::DARK);
+        with_photo_pins(&mut style);
         let layers = style["layers"].as_array().unwrap();
         let ids: Vec<&str> = layers.iter().filter_map(|l| l["id"].as_str()).collect();
         assert_eq!(&ids[3..], [CLUSTERS, COUNTS, PINS]);
@@ -501,6 +539,7 @@ mod tests {
         assert_eq!(props["last"], json!(["max", ["get", "key"]]));
         let clusters = &layers[3]["layout"]["icon-image"];
         assert_eq!((&clusters[1], &clusters[3]), (&json!("c-"), &json!("-")));
+        assert_eq!(clusters[5][2], "-all");
         // Still no request: the images are the window's own.
         assert!(!style.to_string().contains("http"));
     }
