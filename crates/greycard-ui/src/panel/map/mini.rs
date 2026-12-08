@@ -64,6 +64,7 @@ pub(crate) fn show(st: &State, app: &App) {
         .filter_map(|c| {
             Some(Pin {
                 id: c as i64,
+                key: c as i64,
                 at: super::known_position(st, c)?,
                 selected: true,
                 faded: false,

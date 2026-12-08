@@ -30,7 +30,7 @@ export { MapSettings, MapHost, MapChoice } from "stores/map.slint";
 import { MapSettings } from "stores/map.slint";
 import { MapConsent } from "panel/map-consent.slint";
 export { MapDrop } from "panel/map-marks.slint";
-import { MapDrop, MapPin } from "panel/map-marks.slint";
+import { MapDrop, MapPin, MapPhotoPin } from "panel/map-marks.slint";
 export { MaskPin, MasksState } from "stores/masks.slint";
 export { StripMarks } from "stores/marks.slint";
 export { MenuState } from "kit/menu.slint";
@@ -1079,6 +1079,8 @@ export component App inherits Window {
     pure callback map-pin-at(length, length) -> int;
     callback map-pin-dragged(int, length, length, int);
     in-out property <bool> map-pin-dragging;
+    /// The pin being dragged, drawn as the map draws it.
+    in property <image> map-pin-picture;
     in property <string> map-pin-readout;
     /// The pin under the pointer, by row, -1 for none.
     callback map-hovered(length, length);
@@ -7005,6 +7007,7 @@ export component App inherits Window {
         pin-at(x, y) => { return root.map-pin-at(x, y); }
         pin-dragged(r, x, y, phase) => { root.map-pin-dragged(r, x, y, phase); }
         pin-dragging <=> root.map-pin-dragging;
+        pin-picture: root.map-pin-picture;
         pin-readout: root.map-pin-readout;
         hovered(x, y) => { root.map-hovered(x, y); }
         lasso <=> root.map-lasso;
@@ -7065,7 +7068,8 @@ export component App inherits Window {
                 }
             }
         }
-        MapPin {
+        MapPhotoPin {
+            picture: root.map-pin-picture;
             x: root.map-left + root.map-pin-x - self.width / 2 - parent.x;
             y: root.map-top + root.map-pin-y - MapDrop.lift - self.height - parent.y;
         }

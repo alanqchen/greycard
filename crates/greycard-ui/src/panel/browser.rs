@@ -1086,6 +1086,11 @@ pub(crate) fn turn_frames(
 /// Put file `i`'s picture on the filmstrip turned `turns` quarters and
 /// mirrored if `flip`, as the viewport turns the file.
 pub(crate) fn show_thumb(st: &mut State, app: &App, i: usize, turns: u8, flip: bool) {
+    if st.views.thumb_base[i].is_none() {
+        return;
+    }
+    // The map's pin of it, which a hidden frame may have too (§846).
+    crate::panel::map::thumb_came(st, app, i, turns, flip);
     let Some((w, h, rgb)) = &st.views.thumb_base[i] else {
         return;
     };

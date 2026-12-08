@@ -918,6 +918,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       the view kept from the last run, at the same zoom (§846)
 - [ ] The map's faded pins tested against an indexed folder: the test
       folders have no index, so `has!=gps` passes every file there (§846)
+- [ ] A map cluster topped by its newest photo rather than the last in
+      the list's order: wants the capture time as a pin property (§849)
 - [ ] A save rereads the XMP it is about to rewrite whole, with no
       bound (`xmp::stage_dated`); every other read stops at 64 MB
       (§705). Bounding it makes the save of a larger one fail

@@ -25,7 +25,9 @@ use std::sync::Arc;
 
 use greycard_edit::meta::Position;
 use greycard_map::provider::Style;
-use greycard_map::{Camera, Gps, Gpu, Hit, MapView, Net, Pin, Provider, Theme, View};
+use greycard_map::{
+    Camera, Gps, Gpu, Hit, MapView, Net, Photo, Pin, PinImage, Provider, Theme, View,
+};
 use serde::{Deserialize, Serialize};
 use slint::{ComponentHandle, Model};
 
@@ -238,6 +240,10 @@ struct Live {
     /// its "no position": their pins drawn faded, to show where the
     /// others are (§846). Made when the list is.
     faded: Vec<usize>,
+    /// The pins' pictures the map has been given since its style last
+    /// loaded (§849): drawn again when their photo's thumbnail comes or
+    /// changes.
+    pin_images: std::collections::HashSet<PinImage>,
 }
 
 thread_local! {
@@ -271,6 +277,7 @@ thread_local! {
         key_ready: true,
         indexed: HashMap::new(),
         faded: Vec::new(),
+        pin_images: std::collections::HashSet::new(),
     });
 }
 
@@ -492,9 +499,8 @@ fn resized(app: &App, w: f32, h: f32) {
         let Some(gpu) = l.gpu.clone() else {
             return false;
         };
-        let style = greycard_map::style::offline(&l.theme.palette());
         let wake = waker(app);
-        match MapView::new(gpu, w, h, ratio, &style, &l.net, wake) {
+        match MapView::new(gpu, w, h, ratio, &l.theme.palette(), &l.net, wake) {
             Ok(view) => {
                 let opening = l
                     .kept
@@ -508,8 +514,12 @@ fn resized(app: &App, w: f32, h: f32) {
                     let _ =
                         app_weak.upgrade_in_event_loop(move |app| consent::tiles_news(&app, news));
                 });
-                if let Err(e) = view.watch_tiles(on) {
-                    tracing::warn!("map: tiles not watched: {e}");
+                let app_weak = app.as_weak();
+                let images: greycard_map::OnImages = Arc::new(move |wanted| {
+                    let _ = app_weak.upgrade_in_event_loop(move |app| images_wanted(&app, wanted));
+                });
+                if let Err(e) = view.watch(on, images) {
+                    tracing::warn!("map: not watched: {e}");
                 }
                 l.view = Some(view);
                 l.styled = Some((View::Street, false, l.theme));
@@ -524,6 +534,74 @@ fn resized(app: &App, w: f32, h: f32) {
     if made {
         restyle(app);
     }
+}
+
+/// The pins' pictures the map asks for, drawn from their photos'
+/// thumbnails: a stand-in for one not come yet, drawn again when it
+/// comes ([`thumb_came`]).
+fn images_wanted(app: &App, wanted: Vec<PinImage>) {
+    let Some(state) = LIVE.with(|l| l.borrow().state.upgrade()) else {
+        return;
+    };
+    let Ok(st) = state.try_borrow() else {
+        return;
+    };
+    for which in wanted {
+        draw_pin(&st, app, which, None);
+    }
+}
+
+/// A thumbnail came or changed for cell `c`, turned so: the pins'
+/// pictures of it the map holds, drawn again.
+pub(crate) fn thumb_came(st: &State, app: &App, c: usize, turns: u8, flip: bool) {
+    let held: Vec<PinImage> = LIVE.with(|l| {
+        let l = l.borrow();
+        l.pin_images
+            .iter()
+            .filter(|p| p.shows(c as i64))
+            .copied()
+            .collect()
+    });
+    for which in held {
+        draw_pin(st, app, which, Some((c, turns, flip)));
+    }
+}
+
+/// Pin picture `which` given the map, from its photos' thumbnails,
+/// turned as the frames are, or cell `c`'s as `turned` says.
+fn draw_pin(st: &State, app: &App, which: PinImage, turned: Option<(usize, u8, bool)>) {
+    let picture = |key: i64| {
+        let c = usize::try_from(key).ok()?;
+        let (w, h, rgb) = st.views.thumb_base.get(c)?.as_ref()?;
+        let (turns, flip) = match turned {
+            Some((at, turns, flip)) if at == c => (turns, flip),
+            _ => crate::panel::browser::thumb_turns(st, app, c),
+        };
+        Some(greycard_edit::geometry::turn_pixels(
+            *w, *h, rgb, turns, flip,
+        ))
+    };
+    let top = picture(which.key());
+    let under = which.under().and_then(picture);
+    fn photo(p: &Option<(u32, u32, Vec<u8>)>) -> Option<Photo<'_>> {
+        p.as_ref().map(|(width, height, rgb)| Photo {
+            width: *width,
+            height: *height,
+            rgb,
+        })
+    }
+    LIVE.with(|l| {
+        let mut l = l.borrow_mut();
+        let palette = l.theme.palette();
+        let Some(view) = &l.view else {
+            return;
+        };
+        if let Err(e) = view.set_pin_image(which, photo(&top), photo(&under), &palette) {
+            tracing::warn!("map: a pin's picture: {e}");
+            return;
+        }
+        l.pin_images.insert(which);
+    });
 }
 
 /// What the map's wakes do: a pump on the window's thread.
@@ -618,10 +696,12 @@ fn restyle(app: &App) {
                         consent::tiles_news(&app, greycard_map::TileNews::Failed);
                     }
                 }
-                // The style's frames source is new: the pins again.
+                // The style's frames source is new: the pins again,
+                // their pictures asked for afresh.
                 let state = LIVE.with(|l| {
                     let mut l = l.borrow_mut();
                     l.pins_hash = None;
+                    l.pin_images.clear();
                     l.state.upgrade()
                 });
                 if let Some(state) = state {
@@ -766,6 +846,7 @@ fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
                 };
                 Some(Pin {
                     id: row as i64,
+                    key: st.views.shown[row] as i64,
                     at,
                     selected: chosen.binary_search(&st.views.shown[row]).is_ok(),
                     faded: false,
@@ -781,6 +862,7 @@ fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
     let pins = pins.into_iter().chain(faded.into_iter().filter_map(|file| {
         Some(Pin {
             id: FADED + file as i64,
+            key: file as i64,
             at: file_position(st, file)?,
             selected: false,
             faded: true,

@@ -140,6 +140,8 @@ fn pin_dragged(
     match phase {
         0 => {
             LIVE.with(|l| l.borrow_mut().lifted = Some(i64::from(row)));
+            let pin = lifted_pin(&state.borrow(), app, i64::from(row));
+            app.set_map_pin_picture(pin);
             super::show_pins(&state.borrow(), app);
         }
         1 => {
@@ -152,13 +154,7 @@ fn pin_dragged(
             let key = {
                 let st = state.borrow();
                 lifted
-                    .and_then(|r| match super::faded_file(r) {
-                        Some(file) => st
-                            .cells
-                            .iter()
-                            .position(|c| c.file == file && c.version.is_none()),
-                        None => st.views.shown.get(r as usize).copied(),
-                    })
+                    .and_then(|r| cell_of_pin(&st, r))
                     .and_then(|c| st.key_of(c))
             };
             let to = match phase {
@@ -172,6 +168,49 @@ fn pin_dragged(
             super::show_pins(&state.borrow(), app);
         }
     }
+}
+
+/// The cell pin `r` stands for: a row's, or a faded pin's file's.
+fn cell_of_pin(st: &State, r: i64) -> Option<usize> {
+    match super::faded_file(r) {
+        Some(file) => st
+            .cells
+            .iter()
+            .position(|c| c.file == file && c.version.is_none()),
+        None => st.views.shown.get(usize::try_from(r).ok()?).copied(),
+    }
+}
+
+/// Pin `r` drawn for its drag as the map draws it (§849): its photo
+/// turned as the strip shows it, or the empty card with none yet.
+fn lifted_pin(st: &State, app: &App, r: i64) -> slint::Image {
+    let photo = cell_of_pin(st, r).and_then(|c| {
+        let (w, h, rgb) = st.views.thumb_base.get(c)?.as_ref()?;
+        let (turns, flip) = crate::panel::browser::thumb_turns(st, app, c);
+        Some(greycard_edit::geometry::turn_pixels(
+            *w, *h, rgb, turns, flip,
+        ))
+    });
+    let palette = LIVE.with(|l| l.borrow().theme.palette());
+    let drawn = greycard_map::pin::draw(
+        greycard_map::PinImage::Pin {
+            key: r,
+            chosen: false,
+        },
+        photo
+            .as_ref()
+            .map(|(width, height, rgb)| greycard_map::Photo {
+                width: *width,
+                height: *height,
+                rgb,
+            }),
+        None,
+        &palette,
+        app.window().scale_factor(),
+    );
+    let mut buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(drawn.width, drawn.height);
+    buf.make_mut_bytes().copy_from_slice(&drawn.rgba);
+    slint::Image::from_rgba8_premultiplied(buf)
 }
 
 /// The drag let go of, over the map at `at` or elsewhere (None): the
@@ -455,6 +494,39 @@ mod tests {
         let lift = app.global::<crate::MapDrop>().get_lift();
         assert!(lift > 0.0);
         assert_eq!(*let_go.borrow(), Some((300.0, 200.0 - lift, true)));
+    }
+
+    #[test]
+    fn a_pin_lifted_is_drawn_as_the_map_draws_it() {
+        let (app, state, worker) = open(3, 3);
+        {
+            let mut st = state.borrow_mut();
+            let c = st.views.shown[1];
+            st.views.thumb_base[c] = Some((3, 2, vec![200; 3 * 2 * 3]));
+        }
+        let middle = |app: &App| {
+            let image = app.get_map_pin_picture();
+            let pixels = image.to_rgba8_premultiplied().expect("drawn");
+            assert_eq!(
+                (pixels.width() as f32, pixels.height() as f32),
+                (greycard_map::pin::PIN_W, greycard_map::pin::PIN_H),
+            );
+            let w = pixels.width() as usize;
+            pixels.as_slice()[w * 26 + 26]
+        };
+        pin_dragged(&state, &app, &worker, 1, 0, || None);
+        assert_eq!(middle(&app), slint::Rgba8Pixel::new(200, 200, 200, 255));
+        pin_dragged(&state, &app, &worker, 1, 3, || None);
+        // One with no thumbnail yet: the empty card.
+        pin_dragged(&state, &app, &worker, 2, 0, || None);
+        assert_ne!(middle(&app), slint::Rgba8Pixel::new(200, 200, 200, 255));
+        pin_dragged(&state, &app, &worker, 2, 3, || None);
+        // The map's size of it, the window's.
+        let drop = app.global::<crate::MapDrop>();
+        assert_eq!(
+            (drop.get_photo_w(), drop.get_photo_h()),
+            (greycard_map::pin::PIN_W, greycard_map::pin::PIN_H),
+        );
     }
 
     #[test]

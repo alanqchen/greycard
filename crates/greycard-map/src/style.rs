@@ -195,6 +195,144 @@ pub fn with_frames(style: &mut Value, palette: &Palette, pins: &[Pin]) {
     }
 }
 
+/// A cluster's cover, by score: a chosen photo before any other, one
+/// drawn in full before a faded one, then the highest key. The key is
+/// what's left of the score modulo [`COVER_STEP`].
+const COVER_STEP: f64 = 2e9;
+
+/// How big a photo pin is drawn at a zoom: smaller far out, so a
+/// country's pins don't cover it (§849).
+fn pin_scale(at: f64) -> Value {
+    json!([
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        0.68 * at,
+        9,
+        0.86 * at,
+        13,
+        at
+    ])
+}
+
+/// The frames' pins drawn as their photos (§849) in place of dots:
+/// the frames' layers of `style` (which [`with_frames`] added) made
+/// symbols naming a [`crate::PinImage`] each, which the window draws
+/// when mln-rs asks for it.
+pub fn with_photo_pins(style: &mut Value, palette: &Palette) {
+    if let Some(props) = style
+        .get_mut("sources")
+        .and_then(|s| s.get_mut(FRAMES))
+        .and_then(|f| f.get_mut("clusterProperties"))
+        .and_then(Value::as_object_mut)
+    {
+        props.insert(
+            "cover".into(),
+            json!([
+                "max",
+                [
+                    "+",
+                    ["*", ["get", "sel"], 2.0 * COVER_STEP],
+                    ["*", ["-", 1, ["get", "fade"]], COVER_STEP],
+                    ["get", "key"],
+                ]
+            ]),
+        );
+        // The back card's photo is the lowest key or the highest,
+        // whichever isn't on top: a cluster has two keys at least.
+        props.insert("first".into(), json!(["min", ["get", "key"]]));
+        props.insert("last".into(), json!(["max", ["get", "key"]]));
+    }
+    let Some(layers) = style.get_mut("layers").and_then(Value::as_array_mut) else {
+        return;
+    };
+    let font = count_font(layers);
+    let chosen =
+        |yes: Value, no: Value| -> Value { json!(["case", [">", ["get", "sel"], 0], yes, no]) };
+    let suffix = chosen(json!("-sel"), json!(""));
+    const FADED: f64 = 0.4;
+    let cluster_opacity = json!(["case", [">", ["get", "full"], 0], 1, FADED]);
+    let pin_opacity = json!(["case", ["==", ["get", "fade"], 1], FADED, 1]);
+    let symbol = |id: &str, filter: Value, image: Value, opacity: Value| {
+        json!({
+            "id": id,
+            "type": "symbol",
+            "source": FRAMES,
+            "filter": filter,
+            "layout": {
+                "icon-image": image,
+                "icon-anchor": "bottom",
+                "icon-size": pin_scale(1.0),
+                "icon-allow-overlap": true,
+                "icon-ignore-placement": true,
+                // A chosen frame's drawn over the rest.
+                "symbol-sort-key": ["get", "sel"],
+            },
+            "paint": { "icon-opacity": opacity },
+        })
+    };
+    let top = json!(["%", ["get", "cover"], COVER_STEP]);
+    let under = json!([
+        "case",
+        ["==", top.clone(), ["get", "first"]],
+        ["get", "last"],
+        ["get", "first"]
+    ]);
+    let clusters = symbol(
+        CLUSTERS,
+        json!(["has", "point_count"]),
+        json!([
+            "concat",
+            "c-",
+            ["to-string", top],
+            "-",
+            ["to-string", under],
+            suffix.clone()
+        ]),
+        cluster_opacity.clone(),
+    );
+    let pins = symbol(
+        PINS,
+        json!(["!", ["has", "point_count"]]),
+        json!(["concat", "p-", ["to-string", ["get", "key"]], suffix]),
+        pin_opacity,
+    );
+    // The count, on the stack's badge: its offset in ems of the text,
+    // which grows with the stack, from the tail's tip the stack stands
+    // on.
+    let size = 11.0;
+    let dx = (crate::pin::BADGE.0 - crate::pin::STACK_W / 2.0) / size as f32;
+    let dy = (crate::pin::BADGE.1 - crate::pin::STACK_H) / size as f32;
+    let counts = json!({
+        "id": COUNTS,
+        "type": "symbol",
+        "source": FRAMES,
+        "filter": ["has", "point_count"],
+        "layout": {
+            "text-field": ["get", "point_count_abbreviated"],
+            "text-font": font,
+            "text-size": pin_scale(size),
+            "text-offset": [dx, dy],
+            "text-anchor": "center",
+            "text-allow-overlap": true,
+            "text-ignore-placement": true,
+        },
+        "paint": {
+            "text-color": chosen(json!(palette.chosen_ring), json!(palette.pin_ink)),
+            "text-opacity": cluster_opacity,
+        },
+    });
+    for layer in layers.iter_mut() {
+        match layer.get("id").and_then(Value::as_str) {
+            Some(CLUSTERS) => *layer = clusters.clone(),
+            Some(COUNTS) => *layer = counts.clone(),
+            Some(PINS) => *layer = pins.clone(),
+            _ => {}
+        }
+    }
+}
+
 /// The font stack a cluster's count is written in: the first one a layer
 /// of the style names as a list, the font its glyph host serves; else a
 /// common sans, which the system's fonts stand in for.
@@ -225,7 +363,8 @@ fn count_font(layers: &[Value]) -> Value {
 }
 
 /// The frames as the GeoJSON their source holds: one point a frame,
-/// with its library id as the feature's id and in `id`, `sel` one for a
+/// with its library id as the feature's id and in `id`, the photo it
+/// shows in `key`, `sel` one for a
 /// frame chosen and `fade` one for a frame drawn faded.
 pub fn pins_geojson(pins: &[Pin]) -> Value {
     let features: Vec<Value> = pins
@@ -237,6 +376,7 @@ pub fn pins_geojson(pins: &[Pin]) -> Value {
                 "geometry": { "type": "Point", "coordinates": [p.at.lon, p.at.lat] },
                 "properties": {
                     "id": p.id,
+                    "key": p.key,
                     "sel": u8::from(p.selected),
                     "fade": u8::from(p.faded),
                 },
@@ -278,11 +418,13 @@ mod tests {
             Pin {
                 id: 7,
                 at,
+                key: 3,
                 selected: true,
                 faded: false,
             },
             Pin {
                 id: 9,
+                key: 4,
                 at,
                 selected: false,
                 faded: true,
@@ -290,6 +432,7 @@ mod tests {
         ]);
         let f = &g["features"];
         assert_eq!(f[0]["id"], 7);
+        assert_eq!(f[0]["properties"]["key"], 3);
         assert_eq!(f[0]["properties"]["sel"], 1);
         assert_eq!(f[1]["properties"]["sel"], 0);
         assert_eq!(f[0]["properties"]["fade"], 0);
@@ -330,6 +473,36 @@ mod tests {
             at(CLUSTERS) < at(COUNTS) && at(COUNTS) < at(PINS),
             "{ids:?}"
         );
+    }
+
+    #[test]
+    fn photo_pins_name_their_images_and_keep_the_layers_order() {
+        let mut style: Value = serde_json::from_str(&offline(&Palette::DARK)).unwrap();
+        with_photo_pins(&mut style, &Palette::DARK);
+        let layers = style["layers"].as_array().unwrap();
+        let ids: Vec<&str> = layers.iter().filter_map(|l| l["id"].as_str()).collect();
+        assert_eq!(&ids[3..], [CLUSTERS, COUNTS, PINS]);
+        let pins = &layers[5];
+        assert_eq!(pins["type"], "symbol");
+        assert_eq!(
+            pins["layout"]["icon-image"],
+            json!([
+                "concat",
+                "p-",
+                ["to-string", ["get", "key"]],
+                ["case", [">", ["get", "sel"], 0], "-sel", ""]
+            ])
+        );
+        assert_eq!(pins["layout"]["icon-anchor"], "bottom");
+        let cover = &style["sources"][FRAMES]["clusterProperties"]["cover"];
+        assert_eq!(cover[0], "max");
+        let props = &style["sources"][FRAMES]["clusterProperties"];
+        assert_eq!(props["first"], json!(["min", ["get", "key"]]));
+        assert_eq!(props["last"], json!(["max", ["get", "key"]]));
+        let clusters = &layers[3]["layout"]["icon-image"];
+        assert_eq!((&clusters[1], &clusters[3]), (&json!("c-"), &json!("-")));
+        // Still no request: the images are the window's own.
+        assert!(!style.to_string().contains("http"));
     }
 
     #[test]

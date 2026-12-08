@@ -91,15 +91,25 @@ pub(crate) fn glide(
 /// Has `map` draw `style`, with the base under a host's layers where
 /// `mix` allows and the frames over them. A host's style document is
 /// loaded first, then built on and set as JSON, so it fails as that
-/// load does: offline, or with the host not agreed to.
-pub(crate) fn load(map: &Map, style: &Style, palette: &Palette, mix: bool) -> Result<()> {
-    let json = match style {
+/// load does: offline, or with the host not agreed to. `photos` draws
+/// the frames' pins as their photos (§849).
+pub(crate) fn load(
+    map: &Map,
+    style: &Style,
+    palette: &Palette,
+    mix: bool,
+    photos: bool,
+) -> Result<()> {
+    let mut json = match style {
         Style::Json(v) => v.clone(),
         Style::Url(url) => with_ours(&loaded(map, url)?, palette, mix),
         Style::HybridOf { street, imagery } => {
             hybrid(&loaded(map, street)?, imagery.clone(), palette)
         }
     };
+    if photos {
+        crate::style::with_photo_pins(&mut json, palette);
+    }
     map.set_style_json(json.to_string())?.wait()?;
     Ok(())
 }
