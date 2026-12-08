@@ -116,6 +116,7 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if app.get_map_hover_row() != row {
                 app.set_map_hover_row(row);
             }
+            super::stack::hovered(&app, x, y);
         }
     });
     {
