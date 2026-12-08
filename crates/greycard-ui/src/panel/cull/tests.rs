@@ -3548,18 +3548,14 @@ fn a_mask_handle_is_not_pressable_over_a_camera_picture() {
         app.on_mask_grabbed(move |_, _| grabbed.set(true));
     }
     // A handle at these view pixels sits at 240 + x of the window,
-    // the left bar being 240 wide, and under the title row.
+    // the left bar being 240 wide.
     let press_handle = || {
         app.set_mask_handles(ModelRc::new(VecModel::from(vec![Pt {
             x: 360.0,
             y: 400.0,
         }])));
         grabbed.set(false);
-        click(
-            &app,
-            app.get_edge_l() + 240.0 + 360.0,
-            crate::testing::TITLE_ROW + 400.0,
-        );
+        click(&app, app.get_edge_l() + 240.0 + 360.0, 400.0);
         grabbed.get()
     };
     assert!(press_handle(), "a handle on the developed picture");
@@ -7279,11 +7275,11 @@ fn ctrl_and_a_number_reaches_each_workspace() {
     assert_eq!(app.get_workspace(), "library");
 }
 
-/// The title row's tabs (§756): a click on one is its workspace,
-/// the one on screen is checked, and the row goes with the panes
-/// when all three are away, so the window is the picture alone.
+/// The module strip's icons (§756): a click on one is its workspace,
+/// and the one on screen is checked. There is no row over the body:
+/// the strips and the panes begin at the window's top.
 #[test]
-fn a_tab_in_the_title_row_is_its_workspace() {
+fn a_module_icon_is_its_workspace() {
     let app = window(3);
     app.window()
         .set_size(slint::LogicalSize::new(1200.0, 800.0));
@@ -7305,11 +7301,12 @@ fn a_tab_in_the_title_row_is_its_workspace() {
     press_tab("develop");
     assert_eq!(app.get_workspace(), "develop");
 
-    assert_eq!(app.get_top_h(), crate::testing::TITLE_ROW);
-    app.set_left_hidden(true);
-    app.set_right_hidden(true);
-    app.set_strip_hidden(true);
-    assert_eq!(app.get_top_h(), 0.0, "away with the panes");
+    assert_eq!(
+        tab("library").absolute_position().y,
+        8.0,
+        "the strip's first icon"
+    );
+    assert_eq!(crate::testing::by_id(&app, "App::view").0.y, 0.0);
 }
 
 /// The Library filter's toggles (§765):

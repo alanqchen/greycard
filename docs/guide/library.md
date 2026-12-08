@@ -41,8 +41,9 @@ own and leaves the window alone.
   canvas, for judging a set side by side. Press **L**. See
   [the lightbox](culling.md#the-lightbox).
 
-The title row's tabs, **Library** and **Develop**, switch between
-the two workspaces (**Ctrl+1** and **Ctrl+2**, **Cmd** on a Mac).
+The module strip down the window's left edge switches between the
+workspaces: **Library** and **Develop** (**Ctrl+1** and **Ctrl+2**,
+**Cmd** on a Mac), and **Map**.
 Library has two views, as Lightroom's does: the **grid** and the
 **loupe**, one frame large, which is where you cull (see
 [Culling mode](culling.md#culling-mode)). Develop is the loupe with

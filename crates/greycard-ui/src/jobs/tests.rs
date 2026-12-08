@@ -299,7 +299,7 @@ fn a_done_job_goes_though_its_turn_finds_the_state_borrowed() {
     crate::STATE.with(|s| *s.borrow_mut() = None);
 }
 
-/// The title row's label beside the ring: a failure first; else what
+/// The jobs popover's status in its head: a failure first; else what
 /// the first job running is doing, then quieter how many more run and
 /// how many are pending; else how many are pending; nothing for none.
 #[test]
@@ -323,15 +323,29 @@ fn the_ring_s_label_says_the_first_job_and_counts_the_rest() {
     assert_eq!(label(Some("Exporting"), 1, 1, 1), pair("1 failed", ""));
 }
 
-/// On the window: no jobs, no ring; an export running says what it is
-/// doing beside the ring, and a second job counts quieter after it.
+/// The jobs icon's badge: how many failed, when any has; else how many
+/// run and wait; else none.
 #[test]
-fn the_ring_shows_only_with_jobs_and_says_the_first() {
+fn the_badge_counts_the_failed_first_then_the_rest() {
+    assert_eq!(super::jobs_badge(0, 0, 0), "");
+    assert_eq!(super::jobs_badge(1, 0, 0), "1");
+    assert_eq!(super::jobs_badge(2, 3, 0), "5");
+    assert_eq!(super::jobs_badge(2, 3, 1), "1");
+    assert_eq!(super::jobs_badge(0, 0, 2), "2");
+}
+
+/// On the window: no jobs, no icon; an export running says what it is
+/// doing in the popover's head, and a second job counts quieter after
+/// it and on the badge; the popover opens beside the strip, its words
+/// in its head.
+#[test]
+fn the_jobs_icon_shows_only_with_jobs_and_says_the_first() {
     let app = crate::testing::window(0);
     let (state, _worker) = crate::testing::state_for(&app, Vec::new());
     let mut st = state.borrow_mut();
     st.work.jobs.show(&app);
-    assert!(!app.get_jobs_any(), "no jobs, no ring");
+    assert!(!app.get_jobs_any(), "no jobs, no icon");
+    assert_eq!(crate::testing::count_id(&app, "StripFoot::jobs-button"), 0);
     assert_eq!(app.get_jobs_label(), "");
     let (_, of) = export_of(3);
     st.work
@@ -344,4 +358,21 @@ fn the_ring_shows_only_with_jobs_and_says_the_first() {
     index_root_begun(&mut st, &app, &PathBuf::from("/photos/2026"));
     assert_eq!(app.get_jobs_label(), "Exporting", "the first begun");
     assert_eq!(app.get_jobs_label_more(), "+1");
+    assert_eq!(app.get_jobs_badge(), "2");
+    drop(st);
+    crate::testing::settle(&app);
+    let (icon_at, icon_size) = crate::testing::by_id(&app, "StripFoot::jobs-button");
+    assert!(icon_at.x < app.get_edge_l(), "in the module strip");
+    let words = crate::testing::all_by_id(&app, "StripFoot::jobs-button")[0]
+        .accessible_description()
+        .map(|d| d.to_string());
+    assert_eq!(words.as_deref(), Some("Exporting · +1"));
+    crate::testing::click_id(&app, "StripFoot::jobs-button");
+    crate::testing::settle(&app);
+    let (at, _) = crate::testing::by_id(&app, "StripFoot::jobs-status");
+    assert!(at.x > app.get_edge_l(), "the popover beside the strip");
+    assert!(
+        at.y < icon_at.y + icon_size.height,
+        "its foot level with the icon or above"
+    );
 }

@@ -1662,8 +1662,7 @@ fn the_grid_lays_out_and_reports_what_it_shows() {
     press(&app, "g");
     press(&app, Key::DownArrow);
     // Six 176 cells across the sheet beside the left pane and side
-    // rails, square rows 218 apart: under the title row and
-    // single-row header and over the strip, the sheet shows three rows
+    // rails, square rows 218 apart: under the single-row header and over the strip, the sheet shows three rows
     // and part of a fourth, so the first twenty-four frames are what
     // the worker is told to make first.
     let grid_h = app.get_grid_h();
@@ -2175,11 +2174,8 @@ fn the_scroll_bar_sits_at_the_sheets_edge_and_its_thumb_drags() {
     let (at, size) = crate::testing::by_id(&app, "GridSheet::band");
     // The band down the sheet's right edge, under the single-row header.
     assert_eq!((at.x, size.width), (1500.0 - app.get_edge_r() - 14.0, 14.0));
-    // Under the title row and the single-row header, over the strip and its bar.
-    assert_eq!(
-        (at.y, size.height),
-        (crate::testing::TITLE_ROW + 45.0, grid_h)
-    );
+    // Under the single-row header, over the strip and its bar.
+    assert_eq!((at.y, size.height), (45.0, grid_h));
     // A drag of the thumb, taken 10 px into it, 150 px down in
     // steps with no time between them, as a fast mouse sends them
     // within a frame: the moves are gathered into one step, which

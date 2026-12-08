@@ -74,9 +74,9 @@ export component ExportSheet inherits Rectangle {
     /// The sets queued, one row each, and the bin that takes one out.
     in property <[QueueRow]> queue-rows;
     callback queue-remove(int);
-    /// The queue has its own list in the title row (§770): the sheet
-    /// says only how much waits.
-    /// Run and Clear live in the title row's export queue popover.
+    /// The queue has its own list at the module strip's foot (§770):
+    /// the sheet says only how much waits. Run and Clear live in that
+    /// list's popover.
     /// A row's height, and how many show before the list scrolls.
     property <length> queue-row-height: Theme.control-height - 6px;
     property <int> queue-rows-shown: 5;
@@ -779,7 +779,7 @@ export component ExportSheet inherits Rectangle {
                         enabled: root.sub-problem == "";
                         clicked => { root.export-open = false; root.export(); }
                     }
-                    // The queue's count (run/clear live in the title row's queue popover).
+                    // The queue's count (run and clear live in the strip foot's popover).
                     if root.queue-sets > 0 && !root.confirm-clear: HorizontalLayout {
                         spacing: Theme.space-2;
                         Text {

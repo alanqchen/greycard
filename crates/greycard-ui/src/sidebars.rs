@@ -348,6 +348,57 @@ mod tests {
         assert_eq!(count("CollectionsSection::new-link"), 1);
     }
 
+    /// The module strip's foot (§756): the queue's and help's icons sit
+    /// over Settings, and each popover's card fits the window beside
+    /// the strip, wide or short. (The test backend measures a popup's
+    /// contents from the popup's own corner, so where it lands is the
+    /// screenshots' to show.)
+    #[test]
+    fn the_foot_s_icons_sit_over_settings_and_their_cards_fit() {
+        use slint::ComponentHandle;
+        let app = crate::testing::window(3);
+        let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+        for (w, h) in [(1500.0, 950.0), (900.0, 560.0)] {
+            app.window().set_size(slint::LogicalSize::new(w, h));
+            crate::testing::settle(&app);
+            let settings = crate::testing::keyed(&app, "StripIcon::root", "settings")
+                .expect("the settings icon")
+                .absolute_position();
+            let (queue, _) = crate::testing::by_id(&app, "StripFoot::queue-button");
+            let (help, _) = crate::testing::by_id(&app, "StripFoot::help");
+            assert!(
+                queue.x < app.get_edge_l() && help.x < app.get_edge_l(),
+                "in the strip"
+            );
+            assert!(
+                queue.y < help.y && help.y < settings.y,
+                "queue, help, then Settings"
+            );
+            let room = w - app.get_edge_l();
+            crate::testing::click_id(&app, "StripFoot::help");
+            crate::testing::settle(&app);
+            let (last, last_size) = crate::testing::by_id(&app, "StripFoot::camera-line");
+            assert!(last.y + last_size.height < h, "help's card fits {h}");
+            assert!(last_size.width < room, "and beside the strip");
+            crate::testing::click(&app, w / 2.0, h / 2.0);
+            crate::testing::settle(&app);
+            assert_eq!(
+                crate::testing::count_id(&app, "StripFoot::camera-line"),
+                0,
+                "shut"
+            );
+            crate::testing::click_id(&app, "StripFoot::queue-button");
+            crate::testing::settle(&app);
+            assert_eq!(
+                crate::testing::count_id(&app, "StripFoot::queue-view"),
+                0,
+                "no sets, no Open queue"
+            );
+            crate::testing::click(&app, w / 2.0, h / 2.0);
+            crate::testing::settle(&app);
+        }
+    }
+
     /// Every entry's icon reads as an SVG, and its id is its own.
     #[test]
     fn every_entry_has_an_icon_and_a_unique_id() {

@@ -1,62 +1,74 @@
-// The title row over every workspace (§756): the app's name at the
-// left, and the workspaces as tabs at the right, in words as
-// Lightroom's module picker has them, so a new hand reads them and a
-// translation fits. After the name, the jobs button (§756): the work
-// running, as a ring and a count, and the list of it under a click.
+// The module strip's foot (§756, §770): the jobs running, the export
+// queue, a newer release and help, each an icon over Settings. Each
+// one's card slides out to the right as the strip's module icons'
+// do, and its popover opens beside the strip, its foot level with the
+// icon's and held inside the window.
 
 import { Theme } from "../theme.slint";
 import { JobRow, QueueRow } from "../structs.slint";
 import { PanelButton } from "../controls.slint";
 import { IconButton } from "../kit/mod.slint";
+import { StripCard } from "sidebars.slint";
 
-// An animated hover card under a top navbar icon, matching the side
-// strips' hover cards (§769): comes up after a short rest and slides
-// down from the button, right-aligned so it stays inside the window.
-component NavCard inherits Rectangle {
-    in property <string> label;
-    in property <bool> hovered;
-    in property <bool> dismissed;
-    in property <length> anchor-w;
-    in property <length> anchor-h;
-    property <bool> rested: false;
-    changed hovered => { if (!self.hovered) { root.rested = false; } }
-    changed dismissed => { if (self.dismissed) { root.rested = false; } }
-    Timer {
-        interval: 350ms;
-        running: root.hovered && !root.rested && !root.dismissed;
-        triggered => { root.rested = true; }
+// An icon at the strip's foot, as a module's icon is drawn: lit while
+// its popover is open, its card on a rest. What goes over the icon (a
+// count, a dot) is its children.
+component FootIcon inherits Rectangle {
+    in property <image> icon;
+    in property <bool> lit;
+    /// The card's words.
+    in property <string> tip;
+    callback clicked();
+    width: 36px;
+    height: 36px;
+    border-radius: Theme.radius-md;
+    background: root.lit ? Theme.selection : (ta.has-hover ? Theme.hover : transparent);
+    animate background { duration: Theme.quick; }
+    accessible-role: button;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        source: root.icon;
+        colorize: root.lit ? Theme.text-strong : (ta.has-hover ? Theme.text : Theme.text-secondary);
+        width: 20px;
+        height: 20px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
     }
-    property <float> shown: root.rested ? 1 : 0;
-    animate shown { duration: 140ms; easing: ease-out; }
-    x: 0;
-    y: 0;
-    width: 0px;
-    height: 0px;
-    if root.shown > 0: card := Rectangle {
-        property <length> slide: (1 - root.shown) * 6px;
-        x: root.anchor-w - self.width;
-        y: root.anchor-h + Theme.space-2 - self.slide;
-        width: card-row.preferred-width;
-        height: 32px;
-        opacity: root.shown;
-        border-radius: Theme.radius-md;
-        background: Theme.raised;
-        border-width: 1px;
-        border-color: Theme.border-strong;
-        drop-shadow-blur: 14px;
-        drop-shadow-color: #00000070;
-        card-row := HorizontalLayout {
-            padding-left: Theme.space-3;
-            padding-right: Theme.space-3;
-            alignment: center;
-            Text {
-                text: root.label;
-                color: Theme.text;
-                font-size: Theme.font-sm;
-                vertical-alignment: center;
-                accessible-role: none;
-            }
+    @children
+    property <bool> dismissed: false;
+    ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        changed has-hover => { if (!self.has-hover) { root.dismissed = false; } }
+        clicked => {
+            root.dismissed = true;
+            root.clicked();
         }
+    }
+    StripCard {
+        label: root.tip;
+        hovered: ta.has-hover;
+        dismissed: root.dismissed;
+        anchor-w: root.width;
+        anchor-h: root.height;
+    }
+}
+
+// A count in a pill, for an icon's top right corner.
+component Badge inherits Rectangle {
+    in property <string> text;
+    in property <color> ink: Theme.accent;
+    height: 14px;
+    width: max(14px, badge-text.preferred-width + 6px);
+    border-radius: 7px;
+    background: root.ink;
+    badge-text := Text {
+        accessible-role: none;
+        text: root.text;
+        font-size: 9px;
+        font-weight: 600;
+        color: Theme.on-accent;
+        horizontal-alignment: center;
+        vertical-alignment: center;
     }
 }
 
@@ -67,8 +79,8 @@ component NavCard inherits Rectangle {
 component Ring inherits Rectangle {
     in property <float> share;
     in property <color> ink;
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
     property <bool> spins: root.share < 0;
     property <float> s: root.spins ? 0.25 : clamp(root.share, 0.001, 0.999);
     // Where the arc starts: the top, or while it spins, where the turn
@@ -97,76 +109,34 @@ component Ring inherits Rectangle {
     }
 }
 
-// The jobs button: the ring and the count of the work running, red
-// once a job has failed; a click lists the jobs.
-component JobsButton inherits Rectangle {
-    in property <int> running;
+// The jobs icon: the ring of the work running, red once a job has
+// failed, and a badge of how many run and wait, or of how many failed.
+// What they are doing is in the popover's head, the strip being too
+// narrow for the words.
+component JobsButton inherits FootIcon {
     in property <bool> failed;
     in property <float> share;
-    /// The title row's right, with the sidebars (§770).
-    in property <bool> quiet;
-    /// What the jobs are doing, in a few words before the ring
-    /// ("Exporting", then quieter "+1 · 2 pending"), and whether there
-    /// are any: with none, no ring and no button.
-    in property <string> label;
-    in property <string> label-more;
-    in property <bool> any: true;
-    callback clicked();
-    accessible-role: button;
-    // Title row: the jobs button, and how many are running
+    in property <int> running;
+    /// The badge's count, "" for none.
+    in property <string> badge;
+    /// What the jobs are doing, in words, for a screen reader.
+    in property <string> status;
+    // Jobs: the strip's jobs icon, and how many are running
     accessible-label: @tr("Jobs: {} running", root.running);
-    accessible-action-default => { root.clicked(); }
-    visible: !root.quiet || root.any;
-    width: root.visible ? row.preferred-width + 2 * Theme.space-2 : 0px;
-    height: Theme.control-height;
-    border-radius: Theme.radius-md;
-    background: touch.has-hover ? Theme.hover : transparent;
-    property <bool> tip-dismissed: false;
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        changed has-hover => { if (!self.has-hover) { root.tip-dismissed = false; } }
-        clicked => { root.tip-dismissed = true; root.clicked(); }
+    accessible-description: root.status;
+    // The strip's jobs icon's card
+    tip: @tr("Jobs");
+    Ring {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        share: root.running > 0 ? root.share : 1;
+        ink: root.failed ? Theme.warn-red : root.running == 0 ? Theme.text-muted : Theme.accent;
     }
-    row := HorizontalLayout {
-        alignment: center;
-        spacing: Theme.space-1;
-        // The words first, the ring after them: they grow to the left,
-        // into the row's room, and the ring keeps its place.
-        if root.quiet && root.label != "": Text {
-            accessible-role: none;
-            text: root.label;
-            font-size: Theme.font-sm;
-            color: root.failed ? Theme.warn-red : Theme.text;
-            vertical-alignment: center;
-        }
-        if root.quiet && root.label-more != "": Text {
-            accessible-role: none;
-            text: root.label-more;
-            font-size: Theme.font-sm;
-            color: Theme.text-secondary;
-            vertical-alignment: center;
-        }
-        Ring {
-            y: (parent.height - self.height) / 2;
-            share: root.running > 0 ? root.share : 1;
-            ink: root.failed ? Theme.warn-red
-                : root.quiet && root.running == 0 ? Theme.text-muted : Theme.accent;
-        }
-        if !root.quiet: Text {
-            accessible-role: none;
-            text: root.running;
-            font-size: Theme.font-sm;
-            color: root.failed ? Theme.warn-red : Theme.text-secondary;
-            vertical-alignment: center;
-        }
-    }
-    if root.quiet: jobs-card := NavCard {
-        // Title row: the jobs button's hover card
-        label: @tr("Jobs");
-        hovered: touch.has-hover;
-        dismissed: root.tip-dismissed;
-        anchor-w: root.width;
-        anchor-h: root.height;
+    if root.badge != "": Badge {
+        x: parent.width - self.width - 1px;
+        y: 1px;
+        text: root.badge;
+        ink: root.failed ? Theme.warn-red : Theme.accent;
     }
 }
 
@@ -317,61 +287,21 @@ component JobLine inherits Rectangle {
     }
 }
 
-// The export queue's button (§770): the Export icon, and the count
-// of sets waiting on it in a blue badge; a click lists them.
-component QueueButton inherits Rectangle {
+// The export queue's icon (§770): the Export icon, and the count of
+// sets waiting on it in a blue badge; a click lists them.
+component QueueButton inherits FootIcon {
     in property <int> sets;
-    /// The queue's view is open: lit, as a module in the rail is.
-    in property <bool> on;
-    callback clicked();
-    accessible-role: button;
-    // Title row: the export queue's button, and how many sets wait
+    // The strip's export queue icon, and how many sets wait
     accessible-label: @tr("Export queue: {n} set" | "Export queue: {n} sets" % root.sets);
-    accessible-action-default => { root.clicked(); }
     accessible-checkable: true;
-    accessible-checked: root.on;
-    width: 32px;
-    height: 32px;
-    border-radius: Theme.radius-md;
-    background: root.on ? Theme.selection : touch.has-hover ? Theme.hover : transparent;
-    Image {
-        source: @image-url("../icons/image-down.svg");
-        colorize: root.on ? Theme.text-strong : touch.has-hover ? Theme.text : Theme.text-secondary;
-        width: 18px;
-        height: 18px;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-    }
-    if root.sets > 0: Rectangle {
-        x: parent.width - self.width;
-        y: 2px;
-        height: 14px;
-        width: max(14px, badge.preferred-width + 6px);
-        border-radius: 7px;
-        background: Theme.accent;
-        badge := Text {
-            accessible-role: none;
-            text: root.sets;
-            font-size: 9px;
-            font-weight: 600;
-            color: Theme.on-accent;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
-    }
-    property <bool> tip-dismissed: false;
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        changed has-hover => { if (!self.has-hover) { root.tip-dismissed = false; } }
-        clicked => { root.tip-dismissed = true; root.clicked(); }
-    }
-    queue-card := NavCard {
-        // Title row: the export queue button's hover words
-        label: @tr("Export queue");
-        hovered: touch.has-hover;
-        dismissed: root.tip-dismissed;
-        anchor-w: root.width;
-        anchor-h: root.height;
+    accessible-checked: root.lit;
+    icon: @image-url("../icons/image-down.svg");
+    // The strip's export queue icon's card
+    tip: @tr("Export queue");
+    if root.sets > 0: Badge {
+        x: parent.width - self.width - 1px;
+        y: 1px;
+        text: root.sets;
     }
 }
 
@@ -431,11 +361,9 @@ component QueueLine inherits Rectangle {
     }
 }
 
-export component TitleRow inherits Rectangle {
-    /// The workspace on screen, by `App.workspace`'s names.
-    in property <string> workspace;
-    /// The help icon at the row's right, its card the menu bar's Help:
-    /// "keys", "guide", "report", "feature" or "camera".
+export component StripFoot inherits Rectangle {
+    /// The help icon's card, the menu bar's Help: "keys", "guide",
+    /// "report", "feature" or "camera".
     callback help-picked(string);
     /// The jobs list (§756), its count running, a failure among it,
     /// and the share of the running work done (-1 for none).
@@ -443,19 +371,22 @@ export component TitleRow inherits Rectangle {
     in property <int> jobs-running;
     in property <bool> jobs-failed;
     in property <float> jobs-share;
+    /// What the jobs are doing, in two parts ("Exporting", "+1 · 2
+    /// pending"), the badge's count, and whether there are any: with
+    /// none, no icon.
     in property <string> jobs-label;
     in property <string> jobs-label-more;
+    in property <string> jobs-badge;
     in property <bool> jobs-any;
     callback job-stopped(int);
     callback job-retried(int);
     callback job-removed(int);
     callback job-dismissed(int);
-    /// The export queue's button and list (§770), at the row's right
-    /// between the jobs and help, there with the module strip: the sets
-    /// waiting, their count and line, whether one is running, whether
-    /// Export now can start them.
+    /// The export queue's icon and list (§770): the sets waiting,
+    /// their count and line, whether one is running, whether Export
+    /// now can start them.
     in property <int> queue-sets;
-    /// The queue's view is open: its button lit, and no Open queue.
+    /// The queue's view is open: its icon lit, and no Open queue.
     in property <bool> queue-on;
     in property <string> queue-line;
     /// While the queue runs, how far it has got across its sets, and
@@ -478,8 +409,8 @@ export component TitleRow inherits Rectangle {
     callback queue-view();
     property <bool> queue-confirm: false;
     /// A newer release found by the check (its number, "" for none,
-    /// and then no update button), opened in the browser or not
-    /// offered again.
+    /// and then no update icon), opened in the browser or not offered
+    /// again.
     in property <string> update-version;
     callback update-open();
     callback update-dismissed();
@@ -491,143 +422,123 @@ export component TitleRow inherits Rectangle {
             jobs-list.show();
         }
     }
-    background: Theme.base;
-    // A choice of one, as a row of radio buttons is.
-    accessible-role: radio-group;
-    accessible-value: root.workspace;
-    // Workspace tabs: their row, to a screen reader
-    accessible-label: @tr("Workspaces");
-    Rectangle {
-        y: parent.height - 1px;
-        height: 1px;
-        background: Theme.border;
+    /// Set to show a popover by its icon's name, for a capture:
+    /// "queue", "update" or "help".
+    in-out property <string> shown;
+    changed shown => {
+        if (self.shown == "queue") { root.queue-confirm = false; queue-list.show(); }
+        if (self.shown == "update") { update-list.show(); }
+        if (self.shown == "help") { help-list.show(); }
+        self.shown = "";
     }
-    HorizontalLayout {
-        padding-left: Theme.space-4;
-        padding-right: Theme.space-4;
-        spacing: Theme.space-3;
-        Text {
-            // The app's name, as the window's title has it
-            text: "greycard";
-            font-size: Theme.font-xl;
-            font-weight: 600;
-            color: Theme.text;
-            vertical-alignment: center;
-            accessible-role: none;
-        }
-        Rectangle { horizontal-stretch: 1; }
-        // Jobs, the export queue, then help (§770).
-        HorizontalLayout {
-            spacing: Theme.space-1;
+    /// The window's size, which every popover stays inside.
+    in property <length> window-w;
+    in property <length> window-h;
+    // A popover's place, from this foot's top left: past the strip's
+    // right edge, its bottom level with its icon's (`icon-bottom`, from
+    // this foot's top), moved up or down to keep `Theme.space-2` from
+    // the window's edges.
+    pure function pop-x() -> length {
+        return root.width + Theme.space-2;
+    }
+    pure function pop-w(want: length) -> length {
+        return max(160px, min(want, root.window-w - root.absolute-position.x - root.pop-x() - Theme.space-2));
+    }
+    pure function pop-y(icon-bottom: length, high: length) -> length {
+        let top = Theme.space-2 - root.absolute-position.y;
+        let bottom = root.window-h - Theme.space-2 - root.absolute-position.y;
+        return max(top, min(icon-bottom - high, bottom - high));
+    }
+    accessible-role: groupbox;
+    // The module strip's foot, to a screen reader: jobs, export queue,
+    // update and help
+    accessible-label: @tr("Work and help");
+    icons := VerticalLayout {
+        spacing: Theme.space-1;
+        // Jobs, the export queue, then a newer release and help: from
+        // the top, so the jobs icon coming and going moves none below.
+        if root.jobs-any: HorizontalLayout {
+            alignment: center;
             jobs-button := JobsButton {
-                y: (parent.height - self.height) / 2;
-                quiet: true;
                 running: root.jobs-running;
                 failed: root.jobs-failed;
                 share: root.jobs-share;
-                label: root.jobs-label;
-                label-more: root.jobs-label-more;
-                any: root.jobs-any;
+                badge: root.jobs-badge;
+                status: root.jobs-label-more == "" ? root.jobs-label
+                    : root.jobs-label == "" ? root.jobs-label-more
+                    : root.jobs-label + " · " + root.jobs-label-more;
+                lit: jobs-list.is-open;
                 clicked => { jobs-list.show(); }
             }
+        }
+        HorizontalLayout {
+            alignment: center;
             queue-button := QueueButton {
-                y: (parent.height - self.height) / 2;
                 sets: root.queue-sets;
-                on: root.queue-on;
+                lit: root.queue-on || queue-list.is-open;
                 clicked => { root.queue-confirm = false; queue-list.show(); }
             }
         }
-        // The work's buttons apart from the window's own.
-        Rectangle {
-            y: (parent.height - self.height) / 2;
-            width: 1px;
-            height: 18px;
-            background: Theme.border;
-        }
         // A newer release: shown only while there is one, its popover
         // the way to it.
-        if root.update-version != "": update-button := Rectangle {
-            y: (parent.height - self.height) / 2;
-            width: 32px;
-            height: 32px;
-            border-radius: Theme.radius-md;
-            background: update-button-ta.has-hover ? Theme.hover : transparent;
-            accessible-role: button;
-            // The title row's update button: a newer version is out; {} is its number
-            accessible-label: @tr("Update available: {}", root.update-version);
-            accessible-action-default => { update-list.show(); }
-            Image {
-                source: @image-url("../icons/circle-arrow-up.svg");
-                colorize: update-button-ta.has-hover ? Theme.text : Theme.text-secondary;
-                width: 18px;
-                height: 18px;
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-            }
-            Rectangle {
-                x: parent.width - self.width - 6px;
-                y: 6px;
-                width: 7px;
-                height: 7px;
-                border-radius: 3.5px;
-                background: Theme.accent;
-            }
-            property <bool> tip-dismissed: false;
-            update-button-ta := TouchArea {
-                mouse-cursor: MouseCursor.pointer;
-                changed has-hover => { if (!self.has-hover) { update-button.tip-dismissed = false; } }
-                clicked => { update-button.tip-dismissed = true; update-list.show(); }
-            }
-            NavCard {
-                // The title row's update button's tip
-                label: @tr("Update available");
-                hovered: update-button-ta.has-hover;
-                dismissed: update-button.tip-dismissed;
-                anchor-w: update-button.width;
-                anchor-h: update-button.height;
-            }
-        }
-        help := Rectangle {
-            y: (parent.height - self.height) / 2;
-            width: 32px;
-            height: 32px;
-            border-radius: Theme.radius-md;
-            background: help-ta.has-hover ? Theme.hover : transparent;
-            accessible-role: button;
-            // The title row's help icon: the Help menu
-            accessible-label: @tr("Help");
-            accessible-action-default => { help-list.show(); }
-            Image {
-                source: @image-url("../icons/circle-help.svg");
-                colorize: help-ta.has-hover ? Theme.text : Theme.text-secondary;
-                width: 18px;
-                height: 18px;
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-            }
-            property <bool> tip-dismissed: false;
-            help-ta := TouchArea {
-                mouse-cursor: MouseCursor.pointer;
-                changed has-hover => { if (!self.has-hover) { help.tip-dismissed = false; } }
-                clicked => {
-                    help.tip-dismissed = true;
-                    help-list.show();
+        if root.update-version != "": HorizontalLayout {
+            alignment: center;
+            update-button := FootIcon {
+                // The strip's update icon: a newer version is out; {} is its number
+                accessible-label: @tr("Update available: {}", root.update-version);
+                icon: @image-url("../icons/circle-arrow-up.svg");
+                // The strip's update icon's card
+                tip: @tr("Update available");
+                lit: update-list.is-open;
+                clicked => { update-list.show(); }
+                Rectangle {
+                    x: parent.width - self.width - 6px;
+                    y: 6px;
+                    width: 7px;
+                    height: 7px;
+                    border-radius: 3.5px;
+                    background: Theme.accent;
                 }
             }
-            help-card := NavCard {
-                label: @tr("Help");
-                hovered: help-ta.has-hover;
-                dismissed: help.tip-dismissed;
-                anchor-w: help.width;
-                anchor-h: help.height;
+        }
+        HorizontalLayout {
+            alignment: center;
+            help := FootIcon {
+                // The strip's help icon: the Help menu
+                accessible-label: @tr("Help");
+                icon: @image-url("../icons/circle-help.svg");
+                tip: @tr("Help");
+                lit: help-list.is-open;
+                clicked => { help-list.show(); }
+            }
+        }
+        // The work's icons apart from Settings, under them.
+        HorizontalLayout {
+            alignment: center;
+            padding-top: Theme.space-1;
+            padding-bottom: Theme.space-1;
+            Rectangle {
+                width: 20px;
+                height: 1px;
+                background: Theme.border;
             }
         }
     }
+    // Each icon's foot, from this foot's top: the icons stand from the
+    // bottom up, help, the update icon while there is one, the queue's,
+    // then the jobs' while there are any. The rule under them is
+    // `rule-room`.
+    property <length> step: 36px + Theme.space-1;
+    property <length> rule-room: 1px + 2 * Theme.space-1 + Theme.space-1;
+    property <length> help-bottom: root.height - root.rule-room;
+    property <length> update-bottom: root.help-bottom - root.step;
+    property <length> queue-bottom: root.help-bottom - root.step * (root.update-version != "" ? 2 : 1);
+    property <length> jobs-bottom: root.queue-bottom - root.step;
     // A newer release, opened in the browser or put away for good.
     update-list := PopupWindow {
-        x: root.width - self.width - Theme.space-4 - 32px - Theme.space-3;
-        y: root.height;
-        width: 320px;
+        x: root.pop-x();
+        y: root.pop-y(root.update-bottom, self.height);
+        width: root.pop-w(320px);
         close-policy: close-on-click-outside;
         Rectangle {
             background: Theme.raised;
@@ -709,12 +620,12 @@ export component TitleRow inherits Rectangle {
             }
         }
     }
-    // The ? button's Help, as the menu bar's: drawn here rather than by
-    // the system, to look as the jobs and queue cards beside it do.
+    // The help icon's Help, as the menu bar's: drawn here rather than by
+    // the system, to look as the jobs and queue popovers beside it do.
     help-list := PopupWindow {
-        x: root.width - self.width - Theme.space-2;
-        y: root.height;
-        width: 240px;
+        x: root.pop-x();
+        y: root.pop-y(root.help-bottom, self.height);
+        width: root.pop-w(240px);
         close-policy: close-on-click-outside;
         Rectangle {
             background: Theme.raised;
@@ -756,9 +667,9 @@ export component TitleRow inherits Rectangle {
         }
     }
     jobs-list := PopupWindow {
-        x: root.width - self.width - Theme.space-4 - 32px - Theme.space-3;
-        y: root.height;
-        width: 360px;
+        x: root.pop-x();
+        y: root.pop-y(root.jobs-bottom, self.height);
+        width: root.pop-w(360px);
         close-policy: close-on-click-outside;
         Rectangle {
             background: Theme.raised;
@@ -781,6 +692,20 @@ export component TitleRow inherits Rectangle {
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                     }
+                    // What the jobs are doing, as the icon's badge cannot
+                    // say: "Exporting", then quieter "+1 · 2 pending".
+                    if root.jobs-label != "": jobs-status := Text {
+                        text: root.jobs-label;
+                        font-size: Theme.font-xs;
+                        color: root.jobs-failed ? Theme.warn-red : Theme.text;
+                        vertical-alignment: center;
+                    }
+                    if root.jobs-label-more != "": jobs-status-more := Text {
+                        text: (root.jobs-label != "" ? " · " : "") + root.jobs-label-more;
+                        font-size: Theme.font-xs;
+                        color: Theme.text-secondary;
+                        vertical-alignment: center;
+                    }
                 }
                 if root.jobs.length == 0: Text {
                     text: @tr("Nothing running");
@@ -798,9 +723,9 @@ export component TitleRow inherits Rectangle {
         }
     }
     queue-list := PopupWindow {
-        x: root.width - self.width - Theme.space-4 - 32px - Theme.space-3;
-        y: root.height;
-        width: 340px;
+        x: root.pop-x();
+        y: root.pop-y(root.queue-bottom, self.height);
+        width: root.pop-w(340px);
         close-policy: close-on-click-outside;
         Rectangle {
             background: Theme.raised;

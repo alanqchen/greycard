@@ -117,7 +117,7 @@ mod tests {
     fn wheel(app: &App, dy: f32) {
         app.window()
             .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
-                position: slint::LogicalPosition::new(app.get_edge_l() + 8.0, 200.0),
+                position: slint::LogicalPosition::new(app.get_edge_l() + 8.0, 160.0),
                 delta_x: 0.0,
                 delta_y: dy,
             });

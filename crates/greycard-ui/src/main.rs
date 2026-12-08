@@ -432,7 +432,9 @@ struct Cli {
     /// rawtherapee-written (the same, written as its Write button
     /// writes it: point it at a scratch folder), sort (the grid's
     /// Sort menu, open; with --grid), keys (the keys sheet, as ?
-    /// opens it), help (the Help menu, open), zoom (the Fit
+    /// opens it), help (the Help menu, open), jobs, queue, update or
+    /// help-card (that popover at the module strip's foot, open; jobs
+    /// over a sample export, update over a sample version), zoom (the Fit
     /// button's menu of zooms, open), wb-presets (the white
     /// balance's presets, open off Auto), strip-filter (the strip
     /// bar's filter popover, open), or strip-marks (the strip bar's

@@ -1,6 +1,6 @@
 //! The export queue as a view of the grid: every queued frame a tile,
-//! under a heading for each destination, the title row's queue button
-//! its way in.
+//! under a heading for each destination, the queue icon at the module
+//! strip's foot its way in.
 //!
 //! The view lists the queue's frames as files given are listed (each
 //! file once, its sidecar read on the pool or standing in from its
@@ -1069,13 +1069,13 @@ mod tests {
         ids_of_cells(&st).get(st.current?).copied().flatten()
     }
 
-    /// With the sidebars (§770) the queue is the title row's: its
-    /// button's badge counts the sets, its list has a row for each, a
+    /// With the sidebars (§770) the queue is the strip foot's: its
+    /// icon's badge counts the sets, its list has a row for each, a
     /// row's x takes a set out, and Open queue opens the queue's view,
-    /// from Develop too, the button lit while it is open. Its way out
+    /// from Develop too, the icon lit while it is open. Its way out
     /// reads Develop and goes back there. The left panel has no queue row.
     #[test]
-    fn the_title_rows_queue_lists_the_sets_and_shows_them_in_the_grid() {
+    fn the_strip_foot_s_queue_lists_the_sets_and_shows_them_in_the_grid() {
         let s = setup("button", 3);
         queue(
             &s,
@@ -1088,7 +1088,7 @@ mod tests {
         assert_eq!(s.app.get_export_queue_sets(), 2);
         s.app.invoke_workspace_asked("develop".into());
         crate::testing::settle(&s.app);
-        crate::testing::click_id(&s.app, "TitleRow::queue-button");
+        crate::testing::click_id(&s.app, "StripFoot::queue-button");
         crate::testing::settle(&s.app);
         assert_eq!(crate::testing::count_id(&s.app, "QueueLine::root"), 2);
         let removes = crate::testing::all_by_id(&s.app, "QueueLine::remove");
@@ -1096,13 +1096,13 @@ mod tests {
         removes[1].invoke_accessible_default_action();
         crate::testing::settle(&s.app);
         assert_eq!(s.state.borrow().work.export_queue.len(), 1);
-        let view_btn = &crate::testing::all_by_id(&s.app, "TitleRow::queue-view")[0];
+        let view_btn = &crate::testing::all_by_id(&s.app, "StripFoot::queue-view")[0];
         assert_eq!(crate::testing::words_of(view_btn), crate::tr!("Open queue"));
         view_btn.invoke_accessible_default_action();
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         assert_eq!(s.state.borrow().views.view, View::Queue);
         assert_eq!(s.app.get_workspace(), "library");
-        let button = &crate::testing::all_by_id(&s.app, "TitleRow::queue-button")[0];
+        let button = &crate::testing::all_by_id(&s.app, "StripFoot::queue-button")[0];
         assert_eq!(button.accessible_checked(), Some(true), "lit in the view");
         // Library's clean single top bar has no redundant text; in the
         // queue's view it is the queue's bar, the filter's tabs gone,
@@ -1130,7 +1130,7 @@ mod tests {
         crate::testing::settle(&s.app);
         assert_eq!(s.app.get_workspace(), "develop", "back where it was opened");
         assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-back"), 0);
-        let button = &crate::testing::all_by_id(&s.app, "TitleRow::queue-button")[0];
+        let button = &crate::testing::all_by_id(&s.app, "StripFoot::queue-button")[0];
         assert_eq!(button.accessible_checked(), Some(false));
         teardown(s);
     }
@@ -1142,9 +1142,9 @@ mod tests {
         let s = setup("escape", 2);
         queue(&s, vec![entry(&s, &[0], None, "JPEG")]);
         crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
-        crate::testing::click_id(&s.app, "TitleRow::queue-button");
+        crate::testing::click_id(&s.app, "StripFoot::queue-button");
         crate::testing::settle(&s.app);
-        crate::testing::all_by_id(&s.app, "TitleRow::queue-view")[0]
+        crate::testing::all_by_id(&s.app, "StripFoot::queue-view")[0]
             .invoke_accessible_default_action();
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         assert!(s.app.get_queue_view_on());
@@ -1881,7 +1881,7 @@ mod tests {
         teardown(s);
     }
 
-    /// The export queue starts its run from the title row's queue
+    /// The export queue starts its run from the strip foot's queue
     /// popover; while the run is under way the run button is off.
     #[test]
     fn the_queue_view_runs_the_queue_from_its_header() {
@@ -1894,7 +1894,7 @@ mod tests {
         open(&s);
         assert!(s.app.get_grid_open());
         assert_eq!(s.app.get_export_queue_line(), "2 sets, 2 photos queued");
-        crate::testing::click_id(&s.app, "TitleRow::queue-button");
+        crate::testing::click_id(&s.app, "StripFoot::queue-button");
         crate::testing::settle(&s.app);
         let label = slint::SharedString::from(crate::tr!("Export now"));
         let export_now = i_slint_backend_testing::ElementHandle::find_by_element_type_name(

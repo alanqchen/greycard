@@ -60,7 +60,7 @@ import { PanelFoot } from "panel/panel-foot.slint";
 import { ModelSheet } from "panel/model-sheet.slint";
 import { RejectsSheet } from "panel/rejects-sheet.slint";
 import { DeleteSheet } from "panel/delete-sheet.slint";
-import { TitleRow } from "panel/title-row.slint";
+import { StripFoot } from "panel/strip-foot.slint";
 import { ArchiveSheet } from "panel/archive-sheet.slint";
 import { JobCard } from "panel/job-card.slint";
 import { ArchiveRejectsSheet } from "panel/archive-rejects-sheet.slint";
@@ -1000,9 +1000,8 @@ export component App inherits Window {
     callback map-chip-clicked();
     /// Where the map sits in the window, as `MapSheet` is placed.
     property <length> map-left: root.edge-l + root.left-w;
-    property <length> map-top: root.top-h;
     property <length> map-w: root.width - root.edge-l - root.edge-r - root.left-w - (root.library-right ? root.right-w : 0px);
-    property <length> map-h: root.height - root.top-h - root.strip-room - root.edge-b;
+    property <length> map-h: root.height - root.strip-room - root.edge-b;
     /// A frame dragged from the strip toward the map (§759): under way,
     /// the row pressed, the pointer in the window, how many frames go
     /// and the position under the pointer while it is over the map.
@@ -1017,14 +1016,14 @@ export component App inherits Window {
     property <length> frame-drag-tip-y: root.frame-drag-y - MapDrop.lift;
     property <bool> frame-drag-over-map: root.map-open
         && root.frame-drag-x >= root.map-left && root.frame-drag-x < root.map-left + root.map-w
-        && root.frame-drag-tip-y >= root.map-top && root.frame-drag-tip-y < root.map-top + root.map-h;
+        && root.frame-drag-tip-y >= 0 && root.frame-drag-tip-y < root.map-h;
     /// The drag told to the map: the row, the pin's tip in the map, whether
     /// it is over it, and how far it has got (0 begun, 1 moved, 2 let
     /// go, 3 called off).
     callback map-frame-drag(int, length, length, bool, int);
     function frame-drag-told(phase: int) {
         root.map-frame-drag(root.frame-drag-row, root.frame-drag-x - root.map-left,
-            root.frame-drag-tip-y - root.map-top, root.frame-drag-over-map, phase);
+            root.frame-drag-tip-y, root.frame-drag-over-map, phase);
     }
     /// Esc, or anything else that takes the drag away: nothing written.
     public function frame-drag-cancel() {
@@ -1039,8 +1038,8 @@ export component App inherits Window {
         : root.frame-drag-x < root.map-left + root.frame-drag-edge ? 8px
         : root.frame-drag-x > root.map-left + root.map-w - root.frame-drag-edge ? -8px : 0;
     property <length> frame-drag-pan-y: !root.frame-drag-over-map ? 0
-        : root.frame-drag-y < root.map-top + root.frame-drag-edge ? 8px
-        : root.frame-drag-y > root.map-top + root.map-h - root.frame-drag-edge ? -8px : 0;
+        : root.frame-drag-y < root.frame-drag-edge ? 8px
+        : root.frame-drag-y > root.map-h - root.frame-drag-edge ? -8px : 0;
     Timer {
         interval: 30ms;
         running: root.frame-drag && (root.frame-drag-pan-x != 0 || root.frame-drag-pan-y != 0);
@@ -3079,13 +3078,18 @@ export component App inherits Window {
     in property <int> jobs-running;
     in property <bool> jobs-failed;
     in property <float> jobs-share: -1;
-    /// The jobs ring's short label, in two parts, the second quieter
-    /// ("Exporting", "+1 · 2 pending"), and whether there are jobs at
-    /// all: with none, no ring.
+    /// What the jobs are doing, in two parts, the second quieter
+    /// ("Exporting", "+1 · 2 pending"), for the jobs popover's head;
+    /// the count on the jobs icon's badge ("" for none); and whether
+    /// there are jobs at all: with none, no icon.
     in property <string> jobs-label;
     in property <string> jobs-label-more;
+    in property <string> jobs-badge;
     in property <bool> jobs-any;
     in-out property <bool> jobs-shown;
+    /// A popover at the module strip's foot to show, for a capture:
+    /// "queue", "update" or "help".
+    in-out property <string> foot-shown;
     callback job-stopped(int);
     callback job-retried(int);
     /// A job that has not begun taken off the list, and a failed one
@@ -3788,9 +3792,6 @@ export component App inherits Window {
     pure function all-hidden() -> bool {
         return root.left-hidden && root.right-hidden && root.strip-hidden;
     }
-    /// The title row's height, and where everything drawn over the
-    /// window's body starts: none with all three panes away.
-    out property <length> top-h: root.all-hidden() ? 0px : Theme.title-row;
     /// The registry's entries (§769): the modules down the left, the
     /// Settings icon at their foot, and each module's tools.
     in property <[SidebarEntry]> module-entries;
@@ -4047,7 +4048,7 @@ export component App inherits Window {
     }
     // The menu bar (§756): File, Edit, Photo, View and Help. Native on
     // macOS and Windows (muda), drawn by Slint in a row of its own over
-    // the title row on Linux; Settings and Quit go to the macOS
+    // the window on Linux; Settings and Quit go to the macOS
     // application menu by their roles.
     //
     // An item a key does goes through that key's own path
@@ -5137,10 +5138,6 @@ export component App inherits Window {
     content := VerticalLayout {
         x: 0;
         y: 0;
-        // The title row's room: TitleRow itself is drawn after the
-        // grid and sidebars below so its hover cards slide cleanly over
-        // them.
-        if root.top-h > 0: Rectangle { height: root.top-h; }
         HorizontalLayout {
             // In from the side strips (§756).
             padding-left: root.edge-l;
@@ -5351,7 +5348,7 @@ export component App inherits Window {
                 // reach however far a tab has scrolled.
                 // Develop's four tabs, the pressed one the edit on that
                 // tab (a click on one from Cull is the way out to it);
-                // Cull is the title row's workspace (§756). None over a
+                // Cull is Library's loupe (§762). None over a
                 // frozen frame, the export queue's: its edit is not to be
                 // changed. In its place, over a frame, a line saying why.
                 tabs := HorizontalLayout {
@@ -5402,7 +5399,7 @@ export component App inherits Window {
                         // window's height as last set (`window-h`), as the
                         // panes are laid, not from a size the layout
                         // makes, which the list's own height would set.
-                        room: root.window-h - root.top-h - root.strip-room - root.edge-b
+                        room: root.window-h - root.strip-room - root.edge-b
                             - root.panel-head-h - tabs.preferred-height - Theme.panel-foot;
                         adjustment-names <=> root.adjustment-names;
                         target <=> root.target;
@@ -6848,9 +6845,9 @@ export component App inherits Window {
     // Library beside its own right sidebar (§756).
     if root.grid-open: GridSheet {
         x: root.edge-l + root.left-w;
-        y: root.top-h;
+        y: 0;
         width: root.width - root.edge-l - root.edge-r - root.left-w - (root.library-right ? root.right-w : 0px);
-        height: root.height - root.top-h - root.strip-room - root.edge-b;
+        height: root.height - root.strip-room - root.edge-b;
         thumbs: root.thumbs;
         cells: root.grid-cells;
         selected <=> root.selected;
@@ -6980,7 +6977,7 @@ export component App inherits Window {
     // The map, over the grid it leaves open under it (§759).
     if root.map-open: MapSheet {
         x: root.map-left;
-        y: root.map-top;
+        y: 0;
         width: root.map-w;
         height: root.map-h;
         picture: root.map-picture;
@@ -7067,7 +7064,7 @@ export component App inherits Window {
         }
         MapPin {
             x: root.map-left + root.map-pin-x - self.width / 2 - parent.x;
-            y: root.map-top + root.map-pin-y - MapDrop.lift - self.height - parent.y;
+            y: root.map-pin-y - MapDrop.lift - self.height - parent.y;
         }
     }
 
@@ -7085,9 +7082,9 @@ export component App inherits Window {
     // and its title and keywords, moved here from the left pane.
     if root.library-right: Rectangle {
         x: root.width - root.edge-r - root.right-w;
-        y: root.top-h;
+        y: 0;
         width: root.right-w;
-        height: root.height - root.top-h - root.strip-room - root.edge-b;
+        height: root.height - root.strip-room - root.edge-b;
         background: Theme.surface;
         // Its presses and its wheel are its own, not the grid's under it.
         TouchArea {
@@ -7170,9 +7167,9 @@ export component App inherits Window {
     }
     if !root.left-hidden: Rectangle {
         x: root.edge-l;
-        y: root.top-h;
+        y: 0;
         width: root.left-w;
-        height: root.height - root.top-h - root.strip-room - root.edge-b;
+        height: root.height - root.strip-room - root.edge-b;
         background: Theme.surface;
         // Over the grid the pane lies over the strip's left end, which
         // the grid leaves drawn under it: a press or a wheel in the
@@ -7645,9 +7642,9 @@ export component App inherits Window {
     if !root.left-hidden: left-edge := DragEdge {
         along-y: false;
         x: root.edge-l + root.left-w - 4px;
-        y: root.top-h;
+        y: 0;
         width: 4px;
-        height: root.height - root.top-h - root.strip-room - root.edge-b;
+        height: root.height - root.strip-room - root.edge-b;
         started => { root.size-from = root.left-w; }
         dragged(d) => { root.left-size = clamp(root.size-from + d, 200px, root.left-most); }
         evened => { root.left-size = 240px; }
@@ -7655,9 +7652,9 @@ export component App inherits Window {
     if !root.right-hidden && (!root.grid-open || root.library-right): right-edge := DragEdge {
         along-y: false;
         x: root.width - root.edge-r - root.right-w;
-        y: root.top-h;
+        y: 0;
         width: 4px;
-        height: root.height - root.top-h - root.strip-room - root.edge-b;
+        height: root.height - root.strip-room - root.edge-b;
         started => { root.size-from = root.right-w; }
         dragged(d) => { root.right-size = clamp(root.size-from - d, 280px, root.right-most); }
         evened => { root.right-size = 334px; }
@@ -7678,12 +7675,12 @@ export component App inherits Window {
     // as Lightroom's, each folding the panel beside it or bringing it
     // back. Over the grid too, and the lightbox's, which puts the panes
     // away.
-    // The Help menu as a popup under the title row's left end, for the
+    // The Help menu as a popup at the body's top left, for the
     // `--menu help` capture and whatever asks for it by `help-menu-shown`;
     // a hand has it in the menu bar (§760).
     help-anchor := Rectangle {
         x: root.edge-l;
-        y: root.top-h;
+        y: 0;
         width: 0px;
         height: 0px;
         property <bool> asked: root.help-menu-shown;
@@ -7725,9 +7722,9 @@ export component App inherits Window {
     // so their hover cards, which reach out over it, stay on top.
     if root.left-hidden: left-handle := EdgeStrip {
         x: Theme.sidebar-strip;
-        y: root.top-h;
+        y: 0;
         width: Theme.edge-handle;
-        height: root.height - root.top-h - root.strip-room - root.edge-b;
+        height: root.height - root.strip-room - root.edge-b;
         inner-border: true;
         // View menu
         label: @tr("Left panel");
@@ -7739,26 +7736,83 @@ export component App inherits Window {
     // right (§769).
     SidebarStrip {
         x: 0;
-        y: root.top-h;
+        y: 0;
         width: Theme.sidebar-strip;
-        height: root.height - root.top-h;
+        height: root.height;
         // The module strip, to a screen reader
         label: @tr("Modules");
         entries: root.module-entries;
         foot: root.module-foot;
         // The export queue's view is Library's: it stays lit, with
-        // the title row's queue button.
+        // the foot's queue icon.
         lit: root.workspace;
         chosen(id) => {
             if (id == "settings") { root.settings-asked(); } else { root.workspace-asked(id); }
             keys.focus();
         }
+
+        // The work's icons and help over Settings, at the strip's foot.
+        StripFoot {
+            window-w: root.width;
+            window-h: root.height;
+            // The foot's help is the Help menu, as the menu bar's is; the
+            // keys sheet takes the focus itself.
+            help-picked(what) => {
+                root.menu-picked(what);
+                if (what != "keys") { keys.focus(); }
+            }
+            jobs: root.jobs;
+            jobs-running: root.jobs-running;
+            jobs-failed: root.jobs-failed;
+            jobs-share: root.jobs-share;
+            jobs-label: root.jobs-label;
+            jobs-label-more: root.jobs-label-more;
+            jobs-badge: root.jobs-badge;
+            jobs-any: root.jobs-any;
+            jobs-shown <=> root.jobs-shown;
+            shown <=> root.foot-shown;
+            job-stopped(id) => { root.job-stopped(id); }
+            job-retried(id) => { root.job-retried(id); }
+            job-removed(id) => { root.job-removed(id); }
+            job-dismissed(id) => { root.job-dismissed(id); }
+            queue-sets: root.export-queue-sets;
+            queue-on: root.queue-view-on;
+            queue-line: root.export-queue-line;
+            queue-run-line: root.export-queue-run-line;
+            queue-progress: root.export-queue-progress;
+            queue-rows: root.export-queue-rows;
+            queue-running: root.export-queue-running;
+            queue-run-on: root.export-queue-busy;
+            queue-stopping: root.export-stopping;
+            queue-can-run: root.export-queue-sets > 0 && !root.export-running && !root.export-queue-busy;
+            queue-run => { root.export-queue-run(); keys.focus(); }
+            queue-stop => { root.export-queue-stop(); keys.focus(); }
+            queue-remove(i) => { root.export-queue-remove(i); }
+            queue-clear => { root.export-queue-clear(); keys.focus(); }
+            update-version: root.update-version;
+            update-open => { root.update-open(); }
+            update-dismissed => { root.update-dismissed(); }
+            queue-view => {
+                if (!root.queue-view-on) { root.queue-from-loupe = !root.grid-open; }
+                if (root.workspace != "library") {
+                    if (root.queue-view-on) {
+                        root.grid-open = true;
+                    } else {
+                        root.workspace-asked("library");
+                        root.queue-view-picked();
+                    }
+                } else if (!root.queue-view-on) {
+                    root.queue-view-picked();
+                }
+                keys.focus();
+            }
+        }
     }
     SidebarStrip {
         x: root.width - root.edge-r;
-        y: root.top-h;
+        y: 0;
         width: root.edge-r;
-        height: root.height - root.top-h;
+        height: root.height;
         right: true;
         // The tool strip, to a screen reader
         label: @tr("Tools");
@@ -7782,65 +7836,6 @@ export component App inherits Window {
         icon: @image-url("icons/chevron-up.svg");
         clicked => { root.strip-hidden = false; root.panes-by-hand(false, false, true); keys.focus(); }
     }
-    // The title row (§756): drawn after the grid and sidebars so its
-    // hover cards slide cleanly over them, under the sheets.
-    if root.top-h > 0: TitleRow {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.top-h;
-        workspace: root.workspace;
-        // The title row's ? is the Help menu, as the menu bar's is; the
-        // keys sheet takes the focus itself.
-        help-picked(what) => {
-            root.menu-picked(what);
-            if (what != "keys") { keys.focus(); }
-        }
-        jobs: root.jobs;
-        jobs-running: root.jobs-running;
-        jobs-failed: root.jobs-failed;
-        jobs-share: root.jobs-share;
-        jobs-label: root.jobs-label;
-        jobs-label-more: root.jobs-label-more;
-        jobs-any: root.jobs-any;
-        jobs-shown <=> root.jobs-shown;
-        job-stopped(id) => { root.job-stopped(id); }
-        job-retried(id) => { root.job-retried(id); }
-        job-removed(id) => { root.job-removed(id); }
-        job-dismissed(id) => { root.job-dismissed(id); }
-        queue-sets: root.export-queue-sets;
-        queue-on: root.queue-view-on;
-        queue-line: root.export-queue-line;
-        queue-run-line: root.export-queue-run-line;
-        queue-progress: root.export-queue-progress;
-        queue-rows: root.export-queue-rows;
-        queue-running: root.export-queue-running;
-        queue-run-on: root.export-queue-busy;
-        queue-stopping: root.export-stopping;
-        queue-can-run: root.export-queue-sets > 0 && !root.export-running && !root.export-queue-busy;
-        queue-run => { root.export-queue-run(); keys.focus(); }
-        queue-stop => { root.export-queue-stop(); keys.focus(); }
-        queue-remove(i) => { root.export-queue-remove(i); }
-        queue-clear => { root.export-queue-clear(); keys.focus(); }
-        update-version: root.update-version;
-        update-open => { root.update-open(); }
-        update-dismissed => { root.update-dismissed(); }
-        queue-view => {
-            if (!root.queue-view-on) { root.queue-from-loupe = !root.grid-open; }
-            if (root.workspace != "library") {
-                if (root.queue-view-on) {
-                    root.grid-open = true;
-                } else {
-                    root.workspace-asked("library");
-                    root.queue-view-picked();
-                }
-            } else if (!root.queue-view-on) {
-                root.queue-view-picked();
-            }
-            keys.focus();
-        }
-    }
-
     // Upstream's job cards (the export's and the archive's, over the
     // foot of the view) are not drawn in this fork: the jobs list and
     // the archive card show both. Their properties stay, set as
@@ -7956,9 +7951,9 @@ export component App inherits Window {
         property <length> content-l: root.edge-l + (root.left-hidden ? 0px : root.left-w);
         property <length> content-r: root.edge-r + (root.right-hidden ? 0px : root.right-w);
         x: self.content-l;
-        y: root.top-h;
+        y: 0;
         width: max(0px, root.width - self.content-l - self.content-r);
-        height: max(0px, root.height - root.top-h - root.strip-room);
+        height: max(0px, root.height - root.strip-room);
     }
 
     // Modal sheets hosted via typed domain globals (`stores/sheets.slint`).

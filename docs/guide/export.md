@@ -292,11 +292,14 @@ shows on one card, with a bar and its count.
 
 Each export is also a job on the **jobs** list, beside imports,
 merges, camera match, the archive copies and model downloads. While there are jobs,
-a ring sits at the right of the title row, with a few words before it
-of what the first job running is doing ("Exporting") and, quieter, how
-many more run and are pending ("+1 · 2 pending"); with no jobs there is
-no ring. The ring fills as the work goes, and turns red, with "1
-failed", if something did not. Click it, or choose **Window** › **Jobs**, for the list: each job's frames
+a ring sits at the foot of the module strip down the window's left
+edge, above the export queue's icon, with a badge counting the jobs
+that run and wait; with no jobs there is no ring. The ring fills as
+the work goes, and turns red, its badge counting the failed, if
+something did not. Click it, or choose **Window** › **Jobs**, for the
+list. Its head says what the first job running is doing ("Exporting")
+and, quieter, how many more run and are pending ("+1 · 2 pending"), or
+"1 failed". Under it: each job's frames
 and where they go, how far it has got, **Stop** while it runs, and
 **Retry** on an export where a frame failed, which sends those frames
 again to the same place with the same settings. A job that ends
@@ -355,7 +358,7 @@ While the queue runs, each set is its own job on the jobs list, counted
 in its own frames and badged with its place in the run, **Queue 1/3**.
 The sets still to come are on the list too, **pending**, each with an ×
 that takes it off the queue; past two, the rest are one row. The
-queue's list in the title row carries the same badges, and its head
+queue's list at the module strip's foot carries the same badges, and its head
 counts the whole run, such as "2 of 6 photos", with a bar under it. The
 line at the end counts every frame the run sent.
 

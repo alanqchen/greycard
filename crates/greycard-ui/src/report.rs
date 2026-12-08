@@ -654,23 +654,23 @@ mod tests {
         assert_eq!(form_url(repo, "bug"), None);
     }
 
-    /// The title row's ?: a card of its own, not the system's menu, with
+    /// The strip foot's help: a card of its own, not the system's menu, with
     /// Keys and its key beside it, the guide, and the three forms; a line
     /// does what the menu bar's Help does and the card goes.
     #[test]
-    fn the_title_row_s_help_is_a_card_whose_lines_do_help_s() {
+    fn the_strip_foot_s_help_is_a_card_whose_lines_do_help_s() {
         let app = crate::testing::window(0);
         let _state = crate::testing::state_for(&app, Vec::new());
         crate::testing::settle(&app);
         let lines = [
-            "TitleRow::keys-line",
-            "TitleRow::guide-line",
-            "TitleRow::report-line",
-            "TitleRow::feature-line",
-            "TitleRow::camera-line",
+            "StripFoot::keys-line",
+            "StripFoot::guide-line",
+            "StripFoot::report-line",
+            "StripFoot::feature-line",
+            "StripFoot::camera-line",
         ];
         assert_eq!(crate::testing::count_id(&app, lines[0]), 0, "shut");
-        crate::testing::click_id(&app, "TitleRow::help");
+        crate::testing::click_id(&app, "StripFoot::help");
         crate::testing::settle(&app);
         let named: Vec<String> = lines
             .iter()
@@ -686,15 +686,15 @@ mod tests {
                 "Camera or lens support..."
             ]
         );
-        crate::testing::all_by_id(&app, "TitleRow::feature-line")[0]
+        crate::testing::all_by_id(&app, "StripFoot::feature-line")[0]
             .invoke_accessible_default_action();
         crate::testing::settle(&app);
         assert_eq!(app.get_status(), "Opened form in your browser.");
         assert_eq!(crate::testing::count_id(&app, lines[0]), 0, "the card went");
         // Keys: the sheet.
-        crate::testing::click_id(&app, "TitleRow::help");
+        crate::testing::click_id(&app, "StripFoot::help");
         crate::testing::settle(&app);
-        crate::testing::all_by_id(&app, "TitleRow::keys-line")[0]
+        crate::testing::all_by_id(&app, "StripFoot::keys-line")[0]
             .invoke_accessible_default_action();
         crate::testing::settle(&app);
         assert!(app.get_keys_open());

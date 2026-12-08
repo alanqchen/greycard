@@ -1452,13 +1452,12 @@ fn a_handle_off_the_picture_does_not_take_the_left_bars_clicks() {
         app.on_mask_grabbed(move |_, _| grabbed.set(true));
     }
     // A handle at these view pixels sits at `view_x + x` of the
-    // window, and under the title row, so a negative x is over the
-    // left bar.
+    // window, so a negative x is over the left bar.
     let view_x = app.get_edge_l() + LEFT_BAR;
     let at = |x: f32| {
         app.set_mask_handles(ModelRc::new(VecModel::from(vec![Pt { x, y: 400.0 }])));
         grabbed.set(false);
-        click(&app, view_x + x, crate::testing::TITLE_ROW + 400.0);
+        click(&app, view_x + x, 400.0);
         grabbed.get()
     };
     assert!(!at(-180.0), "a handle over the left bar took a click");
@@ -1493,10 +1492,10 @@ fn a_handles_press_reports_shift() {
     };
     let view_x = app.get_edge_l() + LEFT_BAR;
     shift(true);
-    click(&app, view_x + 360.0, crate::testing::TITLE_ROW + 400.0);
+    click(&app, view_x + 360.0, 400.0);
     shift(false);
     assert_eq!(held.get(), Some(true), "Shift held at the press");
-    click(&app, view_x + 360.0, crate::testing::TITLE_ROW + 400.0);
+    click(&app, view_x + 360.0, 400.0);
     assert_eq!(held.get(), Some(false), "a plain press");
 }
 
@@ -2508,10 +2507,9 @@ fn the_mode_row_is_hidden_until_the_mask_has_a_shape() {
     );
 
     let with_shape = window(1);
-    with_shape.window().set_size(slint::LogicalSize::new(
-        1500.0,
-        950.0 + crate::testing::TITLE_ROW,
-    ));
+    with_shape
+        .window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
     let (_state, _worker) = crate::testing::state_for(&with_shape, Vec::new());
     with_shape.set_panel_tab("Masks".into());
     with_shape.invoke_new_mask();
