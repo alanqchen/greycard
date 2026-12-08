@@ -494,12 +494,20 @@ fn a_failed_frame_does_not_stop_the_queue() {
     frame(&app, &state, 1, exported("/nowhere/out/IMG_0001.jpg"));
     finish(&app, &state);
     let st = state.borrow();
-    assert_eq!(st.work.export_queue.len(), 2, "the failed photo's set stays");
+    assert_eq!(
+        st.work.export_queue.len(),
+        2,
+        "the failed photo's set stays"
+    );
     assert_eq!(st.work.export_queue[0].frames.len(), 1);
     assert_eq!(st.work.export_queue[0].frames[0].source, files[0]);
     let id = st.work.export_queue[0].frames[0].id;
     assert_eq!(st.work.queue_failures[&id].reason, "not a raw");
-    assert_eq!(st.work.queue_run.as_ref().unwrap().entry, 1, "and the next entry runs");
+    assert_eq!(
+        st.work.queue_run.as_ref().unwrap().entry,
+        1,
+        "and the next entry runs"
+    );
     assert!(st.sidecars[0].current_exports.is_empty());
     assert_eq!(st.sidecars[1].current_exports.len(), 1);
     let first = app.get_export_queue_rows().row_data(0).unwrap();
@@ -508,7 +516,10 @@ fn a_failed_frame_does_not_stop_the_queue() {
     // Its job has no Retry: the queue keeps the photo, and the job's
     // row offers the queue.
     let jobs: Vec<crate::JobRow> = app.get_jobs().iter().collect();
-    let failed = jobs.iter().find(|j| j.phase == "failed").expect("the set's job");
+    let failed = jobs
+        .iter()
+        .find(|j| j.phase == "failed")
+        .expect("the set's job");
     assert!(failed.view_queue);
     drop(st);
     crate::testing::remove_dir_retry(&dir);

@@ -493,6 +493,7 @@ fn changed(st: &mut State, app: &App, worker: &Worker) {
             fetch.want(Vec::new());
         }
     }
+    crate::panel::queue_view::looks_changed(st, app);
     crate::panel::browser::previews_ahead(st, worker);
 }
 

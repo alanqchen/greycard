@@ -404,10 +404,9 @@ mod tests {
         let mut e = entry(1, Some("Web 2048"));
         e.sheet.border = true;
         e.sheet.remove_location = true;
-        let facts = facts(&e);
+        let got = facts(&e);
         let of = |label: &str| {
-            facts
-                .iter()
+            got.iter()
                 .find(|(l, _)| l == label)
                 .map(|(_, v)| v.clone())
                 .unwrap_or_default()
@@ -420,7 +419,7 @@ mod tests {
         assert_eq!(of("Folder"), "/out");
         assert_eq!(of("Border"), "White, 5%");
         assert_eq!(of("Watermark"), "Off");
-        assert!(!facts.iter().any(|(l, _)| l == "Subfolder"), "none typed");
+        assert!(!got.iter().any(|(l, _)| l == "Subfolder"), "none typed");
         let none = Entry {
             preset: None,
             folder: None,

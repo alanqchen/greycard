@@ -4,7 +4,7 @@
 
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme, MenuFit } from "../theme.slint";
-import { Thumb, ThumbCell, FilterChip, FacetRow, FolderTile, SortMenu, GridHead, GridPlace, CollectionChoice } from "../structs.slint";
+import { ExportLook, QueueRow, Thumb, ThumbCell, FilterChip, FacetRow, FolderTile, SortMenu, GridHead, GridPlace, CollectionChoice } from "../structs.slint";
 import { ButtonKeys, CellFit, CellFlag, CellStars, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, KindPill, MarkFit, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
 import { FilterBar, FilterRoom, FilterTab, SortButton } from "filter.slint";
 import { FilterPresets } from "../widgets/filter-presets.slint";
@@ -45,6 +45,57 @@ component BarButton inherits Rectangle {
     }
     ta := TipArea {
         words: root.words;
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Words on the lightbox's bar that act: a switch, lit while on, or a
+// menu's button, in the plate's own colors in every theme.
+component BarWords inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    in property <bool> menu;
+    callback clicked();
+    accessible-role: button;
+    accessible-checkable: !root.menu;
+    accessible-label: root.text;
+    accessible-checked: root.on;
+    accessible-action-default => { root.clicked(); }
+    height: Theme.control-height;
+    min-width: words.preferred-width + 2 * Theme.space-2 + (root.menu ? 14px : 0);
+    border-radius: Theme.radius-md;
+    background: root.on ? Theme.accent.transparentize(0.3)
+        : ta.pressed ? #ffffff33 : ta.has-hover ? #ffffff1f : transparent;
+    border-width: fs.has-focus ? 2px : 0;
+    border-color: Theme.accent;
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        spacing: 4px;
+        alignment: center;
+        words := Text {
+            text: root.text;
+            color: Theme.over-text;
+            font-size: Theme.font-sm;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.menu: Image {
+            y: (parent.height - self.height) / 2;
+            source: @image-url("../icons/chevron-down.svg");
+            colorize: Theme.over-text;
+            width: 10px;
+            height: 10px;
+        }
+    }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == " " || e.text == Key.Return) { root.clicked(); return accept; }
+            return ButtonKeys.pass(e) ? accept : reject;
+        }
+    }
+    ta := TouchArea {
         mouse-cursor: MouseCursor.pointer;
         clicked => { root.clicked(); }
     }
@@ -259,6 +310,17 @@ export component GridSheet inherits Rectangle {
     /// The export queue's view: the header is the queue's bar, not the
     /// filter's, and there is no rejects folder to delete.
     in property <bool> queue-view;
+    /// The Export module's lightbox (§852): each photo's tile as its
+    /// set will write it, border and watermark, while `as-exported`;
+    /// by row, empty while it is off.
+    in property <[ExportLook]> export-looks;
+    in-out property <bool> as-exported;
+    callback as-exported-toggled();
+    /// The queue's sets for the bar's set menu, the one the photo on
+    /// screen is in, and a set picked there.
+    in property <[QueueRow]> export-sets;
+    in property <int> export-set: -1;
+    callback export-set-picked(int);
     /// The queue's bar: what is queued, or how far a run has got and
     /// its share done (-1 for none); Clear, asked first and not while
     /// a run is going; and Export now, or Stop while a run is going,
@@ -1035,13 +1097,36 @@ export component GridSheet inherits Rectangle {
                             : (ct.has-hover ? Theme.hover-veil : transparent);
                         animate background { duration: Theme.quick; }
                     }
+                    // As exported: the file's shape, the picture and its
+                    // border, fitted to the cell, the picture inside.
+                    property <ExportLook> look: root.lightbox && root.as-exported && i < root.export-looks.length
+                        ? root.export-looks[i] : { };
+                    property <bool> exported: root.lightbox && root.as-exported && i < root.export-looks.length
+                        && t.big.width > 0 && t.big.height > 0;
+                    property <float> band: self.look.border * max(t.big.width, t.big.height);
+                    property <float> out-wpx: t.big.width + 2 * self.band;
+                    property <float> out-hpx: t.big.height + 2 * self.band;
+                    property <length> fit: min((self.width - 2 * Theme.space-1) / max(1, self.out-wpx),
+                        (self.height - 2 * Theme.space-1) / max(1, self.out-hpx));
+                    property <length> out-w: self.out-wpx * self.fit;
+                    property <length> out-h: self.out-hpx * self.fit;
+                    property <length> out-x: (self.width - self.out-w) / 2;
+                    property <length> out-y: (self.height - self.out-h) / 2;
+                    if cell.exported && cell.look.border > 0: Rectangle {
+                        x: cell.out-x;
+                        y: cell.out-y;
+                        width: cell.out-w;
+                        height: cell.out-h;
+                        background: cell.look.border-color;
+                    }
                     // In the lightbox, the whole cell: there is no rail
                     // around it, and its room goes to the picture.
                     Image {
-                        x: Theme.space-1;
-                        y: parent.top-rail + Theme.space-1;
-                        width: parent.width - 2 * Theme.space-1;
-                        height: (root.lightbox ? parent.height : parent.p.pic) - 2 * Theme.space-1;
+                        x: parent.exported ? parent.out-x + parent.band * parent.fit : Theme.space-1;
+                        y: parent.exported ? parent.out-y + parent.band * parent.fit : parent.top-rail + Theme.space-1;
+                        width: parent.exported ? t.big.width * parent.fit : parent.width - 2 * Theme.space-1;
+                        height: parent.exported ? t.big.height * parent.fit
+                            : (root.lightbox ? parent.height : parent.p.pic) - 2 * Theme.space-1;
                         source: root.lightbox ? t.big : t.image;
                         image-fit: contain;
                         // Offline or rejected frames recede visually; in the
@@ -1116,6 +1201,47 @@ export component GridSheet inherits Rectangle {
                     // extension, cut short in its middle to the cell,
                     // and its kind at its right, "NEF", or "NEF + JPG"
                     // for a raw with the camera's JPEG beside it.
+                    // As exported: the watermark, over the picture and its
+                    // border, placed and sized as the export does.
+                    if cell.exported && (cell.look.mark != "" || cell.look.mark-picture.width > 0): Rectangle {
+                        property <length> long: max(cell.out-w, cell.out-h);
+                        property <length> margin: cell.look.mark-margin * self.long;
+                        property <length> mark-w: min(cell.look.mark-size * self.long, cell.out-w - 2 * self.margin);
+                        property <length> mark-h: cell.look.mark != ""
+                            ? mark-text.preferred-height
+                            : self.mark-w * cell.look.mark-picture.height / max(1, cell.look.mark-picture.width);
+                        x: cell.out-x + (cell.look.mark-col == 0 ? self.margin
+                            : cell.look.mark-col == 1 ? (cell.out-w - self.mark-w) / 2
+                            : cell.out-w - self.mark-w - self.margin);
+                        y: cell.out-y + (cell.look.mark-row == 0 ? self.margin
+                            : cell.look.mark-row == 1 ? (cell.out-h - self.mark-h) / 2
+                            : cell.out-h - self.mark-h - self.margin);
+                        width: self.mark-w;
+                        height: self.mark-h;
+                        opacity: cell.look.mark-opacity;
+                        // The text at a known size, to scale it to its width.
+                        mark-probe := Text {
+                            visible: false;
+                            text: cell.look.mark;
+                            font-size: 20px;
+                        }
+                        mark-text := Text {
+                            // Its own width, not the box's, so no glyph
+                            // is clipped by a rounding of its size.
+                            x: (parent.width - self.width) / 2;
+                            width: self.preferred-width;
+                            visible: cell.look.mark != "";
+                            text: cell.look.mark;
+                            font-size: 20px * parent.mark-w / max(1px, mark-probe.preferred-width);
+                            color: cell.look.mark-white ? white : black;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        if cell.look.mark == "": Image {
+                            source: cell.look.mark-picture;
+                            image-fit: contain;
+                        }
+                    }
                     if !root.lightbox: Rectangle {
                         x: Theme.space-1;
                         y: cell.name-y;
@@ -1531,7 +1657,7 @@ export component GridSheet inherits Rectangle {
             // Short of the scroll bar's band, whose thumb and track stay
             // the band's under it.
             bar := Rectangle {
-                property <length> side: 160px;
+                property <length> side: root.queue-view ? 200px : 160px;
                 y: 0;
                 width: parent.width - Theme.scrollbar-band;
                 height: root.bar-h;
@@ -1569,9 +1695,46 @@ export component GridSheet inherits Rectangle {
                             words: @tr("Close lightbox") + " (L)";
                             clicked => { root.focus-keys(); root.lightbox-close(); }
                         }
+                        // The Export module's: each tile as its set
+                        // will write it, border and watermark.
+                        if root.queue-view: BarWords {
+                            y: (parent.height - self.height) / 2;
+                            // The Export module's lightbox: show each
+                            // photo with its set's border and watermark
+                            text: @tr("As exported");
+                            on: root.as-exported;
+                            clicked => {
+                                root.as-exported = !root.as-exported;
+                                root.as-exported-toggled();
+                                root.focus-keys();
+                            }
+                        }
                     }
-                    bar-words := Text {
+                    // The Export module's: the set the photo on screen
+                    // is in, and a menu of the sets, a pick going to
+                    // its first photo.
+                    if root.queue-view && root.export-set >= 0 && root.export-set < root.export-sets.length: HorizontalLayout {
                         horizontal-stretch: 1;
+                        alignment: center;
+                        set-button := BarWords {
+                            y: (parent.height - self.height) / 2;
+                            text: root.export-sets[root.export-set].name + " · " + root.export-sets[root.export-set].frames;
+                            menu: true;
+                            clicked => { root.focus-keys(); sets-menu.open(0, self.height); }
+                            sets-menu := PopMenu {
+                                for set[k] in root.export-sets: PopItem {
+                                    text: set.name + " · " + set.frames;
+                                    activated => { root.export-set-picked(k); root.focus-keys(); }
+                                }
+                            }
+                        }
+                    }
+                    // Out of the way while the set's menu has the middle.
+                    bar-words := Text {
+                        property <bool> away: root.queue-view && root.export-set >= 0 && root.export-set < root.export-sets.length;
+                        horizontal-stretch: self.away ? 0 : 1;
+                        max-width: self.away ? 0px : 100000px;
+                        visible: !self.away;
                         // The grid header's own words: the frame on
                         // screen, or it and the rest of the set, and
                         // how many frames the view has.

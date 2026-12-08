@@ -1506,8 +1506,8 @@ pub fn reduced_frame(
 /// writes under `settings`: fitted to the long edge, never enlarged,
 /// and the border added round it.
 pub fn file_size(width: u32, height: u32, settings: &Settings) -> (u32, u32) {
-    let (w, h) = fit_size(width as usize, height as usize, settings.long_edge)
-        .unwrap_or((width, height));
+    let (w, h) =
+        fit_size(width as usize, height as usize, settings.long_edge).unwrap_or((width, height));
     match &settings.border {
         Some(border) => {
             let band = border.pixels(w, h);
@@ -2018,7 +2018,11 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(file_size(6000, 4000, &settings), (2048, 1365));
-        assert_eq!(file_size(1200, 800, &settings), (1200, 800), "never enlarged");
+        assert_eq!(
+            file_size(1200, 800, &settings),
+            (1200, 800),
+            "never enlarged"
+        );
         settings.border = Some(crate::border::Border {
             width: 0.05,
             color: crate::border::Color::default(),

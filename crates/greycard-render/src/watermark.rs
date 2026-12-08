@@ -74,7 +74,7 @@ impl Position {
     }
 
     /// Column and row, 0 to 2 each.
-    fn cell(self) -> (u8, u8) {
+    pub fn cell(self) -> (u8, u8) {
         let i = Self::ALL.iter().position(|p| *p == self).unwrap_or(8) as u8;
         (i % 3, i / 3)
     }

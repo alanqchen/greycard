@@ -14,7 +14,7 @@ export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, AltView, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys, Folds, AltView } from "controls.slint";
-import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, QueueFact, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
+import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, QueueRow, QueueFact, ExportLook, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState,
@@ -1710,6 +1710,11 @@ export component App inherits Window {
     in-out property <bool> collapsed-queue-set: false;
     /// A set clicked in the module's left panel: its first photo.
     callback queue-set-picked(int);
+    /// The Export module's lightbox: each photo as its set will write
+    /// it, by row of the grid, while As exported is on (§852).
+    in property <[ExportLook]> export-looks;
+    in-out property <bool> export-as-exported;
+    callback export-looks-asked();
     /// Use current edit: the chosen queued frames take the edits on
     /// their files now.
     callback queue-use-current();
@@ -6989,6 +6994,12 @@ export component App inherits Window {
         grid-heads: root.lightbox ? [] : root.grid-heads;
         queue-busy: root.queue-busy;
         queue-view: root.queue-view-on;
+        export-looks: root.export-looks;
+        as-exported <=> root.export-as-exported;
+        as-exported-toggled => { root.export-looks-asked(); }
+        export-sets: root.export-queue-rows;
+        export-set: root.queue-current-set;
+        export-set-picked(k) => { root.queue-set-picked(k); }
         queue-sets: root.export-queue-sets;
         queue-line: root.export-queue-line;
         queue-run-line: root.export-queue-run-line;

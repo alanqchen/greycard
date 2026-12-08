@@ -425,6 +425,13 @@ settings the Export dialog remembers, so **Ctrl+E** exports as before.
 While a set is exporting, its settings are locked: Edit... is off and
 SET says so.
 
+Press **L** for the lightbox. Its bar names the set of the photo you
+are on, such as "Web 2048 · 5 photos"; click it for a menu of the sets,
+and pick one to go to its first photo. **As exported**, on the bar,
+draws each photo with its set's border and watermark, placed and sized
+as the export will. The picture under them is its edit now, as
+elsewhere in the lightbox.
+
 - **Delete**, or **Remove from queue...** in the frame menu, takes
   the chosen frames out of the queue after asking. Their files are
   not touched. A set left with no frames goes. The frames of the set

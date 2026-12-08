@@ -680,6 +680,24 @@ export struct QueueRow {
     failed: bool,
 }
 
+/// How a queued photo will come out of its set's export (§852), drawn
+/// over its tile in the lightbox when As exported is on: the border
+/// round the picture, as a share of the picture's long edge (0 for
+/// none), and the watermark, its text or its picture, its width and
+/// margin as shares of the file's long edge, at column and row 0 to 2.
+export struct ExportLook {
+    border: float,
+    border-color: color,
+    mark: string,
+    mark-picture: image,
+    mark-white: bool,
+    mark-size: float,
+    mark-margin: float,
+    mark-opacity: float,
+    mark-col: int,
+    mark-row: int,
+}
+
 /// A line of the Export queue module's SET summary: the Export
 /// dialog's label and the set's value for it.
 export struct QueueFact {

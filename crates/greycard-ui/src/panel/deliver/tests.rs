@@ -4662,10 +4662,17 @@ fn an_export_is_a_job_and_a_failed_one_is_listed() {
         .iter()
         .map(|r| (r.label.to_string(), r.value.to_string()))
         .collect();
-    assert_eq!(rows, [("IMG_0001.CR3".to_string(), "Disk full".to_string())]);
+    assert_eq!(
+        rows,
+        [("IMG_0001.CR3".to_string(), "Disk full".to_string())]
+    );
     failed.invoke_closed();
     failed.set_open(false);
-    assert_eq!(app.get_jobs().row_count(), 1, "the job stays until dismissed");
+    assert_eq!(
+        app.get_jobs().row_count(),
+        1,
+        "the job stays until dismissed"
+    );
     // Window › Jobs: the list, a row a job.
     app.set_jobs_shown(true);
     crate::testing::settle(&app);

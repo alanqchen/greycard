@@ -127,3 +127,22 @@ px) and scrolls past that, a fade at its foot while there is more, so
 it never grows past about 420 px. It only reports: OK closes it, and
 the failed job stays on the jobs list until it is dismissed there, as
 any failed job does; the jobs list keeps one owner, `Jobs`.
+
+**As exported, in the lightbox.** The lightbox is where a set is
+looked over before it goes, so in the module its bar names the set of
+the photo on screen ("Web 2048 · 5 photos"), a menu of the sets under
+it, a pick going to the set's first photo as the left panel's click
+does. As exported, a switch on the bar, draws each tile with its set's
+border and watermark (`queue_view::show_looks`): the picture and its
+band fitted to the tile as the file's shape, the band its share of the
+picture's long edge, and the mark at its corner, margin, width and
+opacity as shares of the file's long edge, as `export::file_size` and
+the watermark count them. It is drawn over the tile, not rendered: a
+text mark is set in the app's font rather than the export's, and a
+Match border takes the tile's mean. That is enough to see a border too
+heavy or a mark in the way, which is what the view is for; the file is
+still the one to judge exactly. The tiles stay the frames' edits now,
+as the lightbox's are everywhere; the queued edit is the Loupe's. The
+sets run on in one sheet rather than one at a time, so a pick from the
+menu is a move, not a filter: a filter would hide frames the grid's
+selection and keys still reach.

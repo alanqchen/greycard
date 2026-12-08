@@ -572,6 +572,116 @@ pub(crate) fn marks(st: &State, app: &App) {
     }
     app.set_queue_busy(st.views.view == View::Queue && busy.is_some());
     show_current(st, app, &refs);
+    show_looks(st, app, &refs);
+}
+
+/// The Export module's lightbox with As exported on: each tile's set's
+/// border and watermark, by row of the grid. Empty anywhere else, so
+/// nothing is read or drawn for it.
+fn show_looks(st: &State, app: &App, refs: &[Option<Ref>]) {
+    let on = st.views.view == View::Queue && app.get_lightbox() && app.get_export_as_exported();
+    if !on {
+        if app.get_export_looks().row_count() > 0 {
+            app.set_export_looks(ModelRc::default());
+        }
+        return;
+    }
+    let mut by_entry: HashMap<usize, crate::ExportLook> = HashMap::new();
+    let thumbs = app.get_thumbs();
+    let looks: Vec<crate::ExportLook> = st
+        .views
+        .shown
+        .iter()
+        .enumerate()
+        .map(|(row, &c)| {
+            let Some(r) = refs.get(c).copied().flatten() else {
+                return crate::ExportLook::default();
+            };
+            let mut look = by_entry
+                .entry(r.entry)
+                .or_insert_with(|| {
+                    st.work
+                        .export_queue
+                        .get(r.entry)
+                        .map(look_of)
+                        .unwrap_or_default()
+                })
+                .clone();
+            // Match: the picture's own mean, from its tile.
+            if look.border > 0.0 && look.border_color.alpha() == 0 {
+                let mean = thumbs.row_data(row).map(|t| mean_of(&t.big));
+                look.border_color = mean.unwrap_or(slint::Color::from_rgb_u8(128, 128, 128));
+            }
+            look
+        })
+        .collect();
+    app.set_export_looks(ModelRc::new(VecModel::from(looks)));
+}
+
+/// The lightbox opened or closed, or As exported switched.
+pub(crate) fn looks_changed(st: &State, app: &App) {
+    show_looks(st, app, &refs_of_cells(st));
+}
+
+/// A set's border and watermark as the lightbox draws them; a border
+/// whose color is the picture's mean is left transparent, for the tile
+/// to fill.
+fn look_of(entry: &Entry) -> crate::ExportLook {
+    let settings = entry.sheet.settings();
+    let mut look = crate::ExportLook::default();
+    if let Some(b) = settings.border {
+        look.border = b.width.clamp(
+            greycard_render::border::MIN_WIDTH,
+            greycard_render::border::MAX_WIDTH,
+        );
+        look.border_color = match b.color.level() {
+            Some(l) => {
+                let v = (l * 255.0).round() as u8;
+                slint::Color::from_rgb_u8(v, v, v)
+            }
+            None => slint::Color::from_argb_u8(0, 0, 0, 0),
+        };
+    }
+    if let Some(m) = settings.watermark {
+        use greycard_render::watermark::Kind;
+        match &m.kind {
+            Kind::Text { text, white } => {
+                look.mark = text.trim().into();
+                look.mark_white = *white;
+            }
+            Kind::Image { path } => match slint::Image::load_from_path(path) {
+                Ok(picture) => look.mark_picture = picture,
+                Err(_) => return look,
+            },
+        }
+        let (col, row) = m.position.cell();
+        look.mark_col = col.into();
+        look.mark_row = row.into();
+        look.mark_size = m.size.clamp(0.0, 1.0);
+        look.mark_margin = m.margin.clamp(0.0, 0.5);
+        look.mark_opacity = m.opacity.clamp(0.0, 1.0);
+    }
+    look
+}
+
+/// A picture's mean color, from a sample of its pixels; mid grey for
+/// none.
+fn mean_of(picture: &slint::Image) -> slint::Color {
+    let Some(pixels) = picture.to_rgba8() else {
+        return slint::Color::from_rgb_u8(128, 128, 128);
+    };
+    let (mut sum, mut n) = ([0u64; 3], 0u64);
+    for p in pixels.as_slice().iter().step_by(7) {
+        sum[0] += u64::from(p.r);
+        sum[1] += u64::from(p.g);
+        sum[2] += u64::from(p.b);
+        n += 1;
+    }
+    if n == 0 {
+        return slint::Color::from_rgb_u8(128, 128, 128);
+    }
+    let [r, g, b] = sum.map(|v| (v / n) as u8);
+    slint::Color::from_rgb_u8(r, g, b)
 }
 
 /// The frame on screen in the queue's view: whether Use current edit
@@ -608,8 +718,7 @@ fn show_current(st: &State, app: &App, refs: &[Option<Ref>]) {
     let (w, h) = (app.get_frame_width(), app.get_frame_height());
     let output = match entry {
         Some(e) if w > 0 && h > 0 && st.views.pick_pending.is_none() => {
-            let (w, h) =
-                crate::export::file_size(w as u32, h as u32, &e.sheet.settings());
+            let (w, h) = crate::export::file_size(w as u32, h as u32, &e.sheet.settings());
             // The Export queue module's PHOTO: the file's size in pixels
             tr!("{w} × {h} px", w = w, h = h)
         }
@@ -638,10 +747,12 @@ pub(crate) fn current_moved(st: &State, app: &App) {
 /// The grid's row of set `entry`'s first photo in the queue's view.
 pub(crate) fn first_row_of(st: &State, entry: usize) -> Option<usize> {
     let refs = refs_of_cells(st);
-    st.views
-        .shown
-        .iter()
-        .position(|&c| refs.get(c).copied().flatten().is_some_and(|r| r.entry == entry))
+    st.views.shown.iter().position(|&c| {
+        refs.get(c)
+            .copied()
+            .flatten()
+            .is_some_and(|r| r.entry == entry)
+    })
 }
 
 /// Cell `c`'s edit on its file now, with its quarter turns and whether
@@ -973,6 +1084,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .and_then(|e| first_row_of(&state.borrow(), e));
             if let Some(row) = row {
                 app.invoke_select(row as i32);
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_looks_asked(move || {
+            if let Some(app) = app_weak.upgrade() {
+                looks_changed(&state.borrow(), &app);
             }
         });
     }
@@ -1411,6 +1530,13 @@ mod tests {
             "JPEG",
         );
         web.preset = Some("Web 2048".into());
+        web.sheet.border = true;
+        web.sheet.border_width = 3.0;
+        web.sheet.border_color = "White".into();
+        web.sheet.mark = crate::sheet::MARK_TEXT.into();
+        web.sheet.mark_text = "© Greycard".into();
+        web.sheet.mark_size = 30.0;
+        web.sheet.mark_opacity = 70.0;
         queue(
             &s,
             vec![
@@ -1436,7 +1562,12 @@ mod tests {
         let rows: Vec<crate::QueueFact> = (0..12)
             .map(|i| crate::QueueFact {
                 label: format!("DSC_04{i:02}.NEF").into(),
-                value: if i % 3 == 0 { "File not found" } else { "Disk full" }.into(),
+                value: if i % 3 == 0 {
+                    "File not found"
+                } else {
+                    "Disk full"
+                }
+                .into(),
             })
             .collect();
         failed.set_title(crate::panel::deliver::failed_title(12, 120).into());
@@ -1449,6 +1580,38 @@ mod tests {
             .save(dir.join("export-failed.png"))
             .unwrap();
         failed.set_open(false);
+        // The lightbox, As exported: the web set's tiles in their white
+        // border with the mark, the others as they are.
+        s.app.invoke_lightbox_enter();
+        crate::testing::settle(&s.app);
+        let thumbs = s.app.get_thumbs();
+        for row in 0..thumbs.row_count() {
+            let mut t = thumbs.row_data(row).unwrap();
+            let (w, h) = if row % 2 == 0 { (300, 200) } else { (200, 300) };
+            let mut buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(w, h);
+            for (k, p) in buf.make_mut_slice().iter_mut().enumerate() {
+                let y = (k as u32 / w * 80 / h) as u8;
+                *p = slint::Rgba8Pixel {
+                    r: 60 + y,
+                    g: 90,
+                    b: 120u8.wrapping_add((row as u8 % 5) * 20),
+                    a: 255,
+                };
+            }
+            t.big = slint::Image::from_rgba8(buf);
+            t.pending = false;
+            thumbs.set_row_data(row, t);
+        }
+        s.app.set_export_as_exported(true);
+        s.app.invoke_export_looks_asked();
+        s.app.set_lightbox_bar_up(true);
+        crate::testing::settle(&s.app);
+        crate::testing::settle(&s.app);
+        let shot = s.app.window().take_snapshot().expect("a drawing backend");
+        image::RgbaImage::from_raw(shot.width(), shot.height(), shot.as_bytes().to_vec())
+            .unwrap()
+            .save(dir.join("export-lightbox.png"))
+            .unwrap();
         teardown(s);
     }
 
@@ -1500,6 +1663,51 @@ mod tests {
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         assert_eq!(s.app.get_export_queue_rows().row_count(), 1);
         assert_eq!(s.state.borrow().work.export_queue.len(), 1);
+        teardown(s);
+    }
+
+    /// As exported, in the module's lightbox: each tile takes its own
+    /// set's border and watermark, and nothing is drawn with it off or
+    /// out of the lightbox.
+    #[test]
+    fn as_exported_draws_each_set_s_border_and_mark() {
+        let s = setup("as-exported", 3);
+        let mut framed = entry(&s, &[0, 1], Some("/out/web"), "JPEG");
+        framed.sheet.border = true;
+        framed.sheet.border_width = 4.0;
+        framed.sheet.border_color = "White".into();
+        framed.sheet.mark = crate::sheet::MARK_TEXT.into();
+        framed.sheet.mark_text = "© Me".into();
+        framed.sheet.mark_position = "Top left".into();
+        framed.sheet.mark_opacity = 50.0;
+        queue(&s, vec![framed, entry(&s, &[2], None, "PNG")]);
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        open(&s);
+        s.app.set_export_as_exported(true);
+        s.app.invoke_export_looks_asked();
+        assert_eq!(
+            s.app.get_export_looks().row_count(),
+            0,
+            "not in the lightbox"
+        );
+        s.app.set_lightbox(true);
+        s.app.invoke_export_looks_asked();
+        let looks: Vec<crate::ExportLook> = s.app.get_export_looks().iter().collect();
+        assert_eq!(looks.len(), 3);
+        assert!((looks[0].border - 0.04).abs() < 1e-6);
+        assert_eq!(
+            looks[0].border_color,
+            slint::Color::from_rgb_u8(255, 255, 255)
+        );
+        assert_eq!(looks[1].mark, "© Me");
+        assert!(looks[1].mark_white);
+        assert_eq!((looks[1].mark_col, looks[1].mark_row), (0, 0));
+        assert!((looks[1].mark_opacity - 0.5).abs() < 1e-6);
+        assert_eq!(looks[2].border, 0.0, "the other set has none");
+        assert_eq!(looks[2].mark, "");
+        s.app.set_export_as_exported(false);
+        s.app.invoke_export_looks_asked();
+        assert_eq!(s.app.get_export_looks().row_count(), 0, "switched off");
         teardown(s);
     }
 
@@ -1616,7 +1824,10 @@ mod tests {
         {
             let st = s.state.borrow();
             assert_eq!(st.work.export_queue[0].sheet.quality, 70.0);
-            assert_eq!(st.work.export_queue[0].folder.as_deref(), Some(Path::new("/out/web")));
+            assert_eq!(
+                st.work.export_queue[0].folder.as_deref(),
+                Some(Path::new("/out/web"))
+            );
             assert_eq!(
                 export_queue::load(&s.dir.join("config").join(export_queue::FILE)),
                 st.work.export_queue,
@@ -1879,7 +2090,10 @@ mod tests {
             .iter()
             .position(|&c| ids.get(c).copied().flatten() == Some(failed));
         if let Some(row) = row {
-            assert_eq!(s.app.get_thumbs().row_data(row).unwrap().queue_failed, "Failed");
+            assert_eq!(
+                s.app.get_thumbs().row_data(row).unwrap().queue_failed,
+                "Failed"
+            );
         }
         drop(st);
         teardown(s);

@@ -2117,9 +2117,15 @@ fn take(app: &App, outcome: Outcome) {
 /// other reason as the export gave it.
 pub(crate) fn failure_said(message: &str) -> String {
     let lower = message.to_lowercase();
-    if lower.contains("no such file") || lower.contains("not found") || lower.contains("cannot find") {
+    if lower.contains("no such file")
+        || lower.contains("not found")
+        || lower.contains("cannot find")
+    {
         tr!("File not found")
-    } else if lower.contains("no space") || lower.contains("disk full") || lower.contains("not enough space") {
+    } else if lower.contains("no space")
+        || lower.contains("disk full")
+        || lower.contains("not enough space")
+    {
         tr!("Disk full")
     } else {
         message.to_string()
