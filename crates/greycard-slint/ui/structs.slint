@@ -666,6 +666,8 @@ export struct QueueRow {
     /// Its place in the queue's run ("Queue 2/2"), as the jobs list
     /// badges it; "" while the queue does not run.
     tag: string,
+    /// The running set's share done, 0 to 1.
+    progress: float,
 }
 
 /// An entry of a section header's + menu (§766): its words, the key

@@ -662,6 +662,7 @@ pub(crate) fn show_set(st: &mut State, app: &App) {
     crate::panel::strip_bar::show_marks(st, app);
     crate::panel::cull::show_back(st, app);
     crate::panel::words::show_frame_words(st, app);
+    crate::panel::queue_view::current_moved(st, app);
 }
 
 /// Put cell `c`'s meta and marks on its row in the strip and the grid,

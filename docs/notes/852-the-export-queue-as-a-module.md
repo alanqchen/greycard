@@ -12,8 +12,7 @@ the export queue's frames are listed (`queue-view-on`), in the grid
 or the Loupe, ahead of Library, Cull and Develop; only the Map, drawn
 over the grid, comes before it. The module keeps its own left and
 right panels, as each module does (§756), saved under "export" in
-the settings' `sidebars`. Its left panel starts away: Library's pane
-of roots and collections is no way into the queue's sets.
+the settings' `sidebars`.
 
 **Its icon stays at the strip's foot.** The module is entered from
 the export queue's icon over Help and Settings, not from the modules
@@ -47,3 +46,14 @@ the left and right panels' to say. A set with no preset is named
 after its format, and its quality when the format has one, "JPEG
 quality 92"; one exported next to each original says so in place of a
 folder.
+
+**The sets on the left.** The module's left panel, EXPORT QUEUE,
+lists the sets in run order: a set's name and count, and where it
+goes under them. Its × takes it off at once, as the popover's did. While
+the queue runs, each set from the running one on carries its place in
+the run ("Queue 2/3"), and its line says it is running or pending; the
+running set has a bar and, in place of its ×, a square that stops it
+alone, as its job's row does, the run going on to the next. The set
+the photo on screen is in is lit, and a click on a set picks its first
+photo, which brings its section into sight. With nothing queued the
+panel has nothing to list, and is not drawn.

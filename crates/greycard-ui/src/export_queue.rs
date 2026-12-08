@@ -224,12 +224,14 @@ pub fn name(entry: &Entry) -> String {
 }
 
 /// Where a set goes, as a listed row says it: the folder with home as
-/// `~`, or the subfolder it goes into beside each file.
+/// `~`, the subfolder it goes into next to each original, or there.
 pub fn place_shown(entry: &Entry) -> String {
     match (&entry.folder, entry.sheet.subfolder().ok().flatten()) {
         (Some(folder), _) => crate::files::path_shown(folder),
-        (None, Some(sub)) => sub.display().to_string(),
-        (None, None) => String::new(),
+        // A set's place: its subfolder, made next to each original
+        (None, Some(sub)) => tr!("{}, next to each original", sub.display()),
+        // A set's place: its files go next to their originals
+        (None, None) => tr!("next to each original"),
     }
 }
 

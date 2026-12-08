@@ -181,7 +181,7 @@ component HelpLine inherits Rectangle {
 
 // An export queue's set's place in the queue's run, "Queue 1/2", as a
 // small badge after its name, the same in the jobs list and the queue's.
-component QueueTag inherits Rectangle {
+export component QueueTag inherits Rectangle {
     in property <string> text;
     width: tag-text.preferred-width + 8px;
     height: 14px;

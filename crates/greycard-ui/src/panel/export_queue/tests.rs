@@ -1089,7 +1089,7 @@ fn presets_on_disk(dir: &Path) -> Vec<Option<String>> {
 
 /// The sheet lists the sets as the file holds them: the preset or,
 /// with none, the format and its quality, the frames, and the folder with
-/// home shortened, or the subfolder beside each file.
+/// home shortened, or the subfolder next to each original.
 #[test]
 fn the_rows_mirror_the_file() {
     let (dir, files) = shoot("rows", 3);
@@ -1125,7 +1125,7 @@ fn the_rows_mirror_the_file() {
                     quality = crate::sheet::Sheet::default().settings().quality
                 ),
                 "1 photo".into(),
-                "export".into(),
+                "export, next to each original".into(),
                 false
             ),
         ]

@@ -508,7 +508,7 @@ export component ExportSheet inherits Rectangle {
                         // Always there, so the sheet does not move as the
                         // field is typed in: blank when there is nothing to say.
                         Text {
-                            text: root.sub-name != "" ? @tr("Saved in a {} subfolder beside each original.", root.sub-name)
+                            text: root.sub-name != "" ? @tr("Saved in a {} subfolder next to each original.", root.sub-name)
                                 : root.sub-problem != "" ? root.sub-problem : " ";
                             color: root.sub-problem != "" ? Theme.warn-yellow : Theme.text-secondary;
                             font-size: Theme.font-sm;

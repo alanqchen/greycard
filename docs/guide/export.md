@@ -242,7 +242,7 @@ when needed. Frames from three shoots land in three `export` folders,
 one beside each shoot. A name in **Subfolder** wins over the folder
 chosen, so a preset with its own subfolder always writes there.
 
-The **Folder** row says so, such as "edited beside each original",
+The **Folder** row says so, such as "edited next to each original",
 and so does a line under the field: "Saved in edited beside each
 original." Both show the name as it will be used, so `./export//web/`
 shows as `export/web`: spaces around the name, a leading `./` and
@@ -373,6 +373,15 @@ it has, such as "Web 2048 · web · 10 photos". A set is named after its
 preset; a set with none is named after its format, such as "JPEG
 quality 92". A set exported next to each original says so in place
 of a folder. A frame queued twice shows twice.
+
+The left panel, **EXPORT QUEUE**, lists the sets in the same order,
+each with its count and where it goes. Click a set to go to its first
+photo; the set of the photo you are on is highlighted. **×** takes a
+set off the queue at once. While the queue runs, each set from the
+running one on shows its place in the run, such as "Queue 2/3", and
+the running set has a progress bar and a **Stop** button that ends
+that set alone: the run goes on to the next. With nothing queued, the
+left panel is hidden.
 
 - **Delete**, or **Remove from queue...** in the frame menu, takes
   the chosen frames out of the queue after asking. Their files are

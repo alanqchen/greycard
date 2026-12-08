@@ -2837,7 +2837,7 @@ fn wire_subfolder(app: &App) {
 
 /// What the sheet's Folder row says for a Subfolder field reading
 /// `typed`, the frame on screen and room for `room` characters: the
-/// subfolder beside each original when one is typed, else the folder
+/// subfolder next to each original when one is typed, else the folder
 /// Export writes to ([`sheet_folder`]), cut at the front so its leaf
 /// shows. Empty for a subfolder the export refuses (the line under the
 /// field says why) and with no frame.
@@ -2847,7 +2847,7 @@ pub(crate) fn folder_line(st: &State, typed: &str, room: usize) -> String {
         return String::new();
     }
     if !sub.is_empty() {
-        let beside = tr!(" beside each original");
+        let beside = tr!(" next to each original");
         let left = room.saturating_sub(beside.chars().count()).max(4);
         return format!("{}{beside}", Sheet::elide_front(&sub, left));
     }

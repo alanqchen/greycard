@@ -61,14 +61,12 @@ const WORKSPACES: [&str; 4] = ["library", "cull", "develop", "export"];
 /// command line's `--hide-panels`) both shown away for this run, the
 /// others as kept.
 pub(crate) fn show_folds(app: &App, settings: &crate::settings::Settings, all_away: bool) {
-    // The Export module's left panel starts away: its sets are listed
-    // in the grid's headings, and Library's pane is no way into it.
     let kept = |w: &str| {
         settings
             .sidebars
             .get(w)
             .copied()
-            .unwrap_or([settings.hide_left || w == "export", settings.hide_right])
+            .unwrap_or([settings.hide_left, settings.hide_right])
     };
     for w in WORKSPACES {
         set_slot(app, w, kept(w));

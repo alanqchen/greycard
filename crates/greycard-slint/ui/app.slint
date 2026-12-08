@@ -61,6 +61,7 @@ import { ModelSheet } from "panel/model-sheet.slint";
 import { RejectsSheet } from "panel/rejects-sheet.slint";
 import { DeleteSheet } from "panel/delete-sheet.slint";
 import { StripFoot } from "panel/strip-foot.slint";
+import { QueueSets } from "panel/queue-sets.slint";
 import { ArchiveSheet } from "panel/archive-sheet.slint";
 import { JobCard } from "panel/job-card.slint";
 import { ArchiveRejectsSheet } from "panel/archive-rejects-sheet.slint";
@@ -1695,6 +1696,11 @@ export component App inherits Window {
     /// worker has already).
     in property <bool> queue-stale-current: false;
     in property <bool> queue-current-running: false;
+    /// The Export queue module: the set the frame on screen is in, by
+    /// its place in the queue, -1 for none.
+    in property <int> queue-current-set: -1;
+    /// A set clicked in the module's left panel: its first photo.
+    callback queue-set-picked(int);
     /// Use current edit: the chosen queued frames take the edits on
     /// their files now.
     callback queue-use-current();
@@ -3149,6 +3155,8 @@ export component App inherits Window {
     callback export-queue-stop();
     callback export-queue-clear();
     callback export-queue-remove(int);
+    /// The running set's own Stop: it ends, and the run goes on.
+    callback export-queue-stop-set();
     // Retouching: the tool in hand ("", "Heal" or "Clone"), the next
     // or chosen patch's size (of the picture's width), feather and
     // opacity, the patches by name, the chosen one, and its pins on the
@@ -3802,7 +3810,11 @@ export component App inherits Window {
     // panel's width (§756): there the pane is never narrower than the
     // panel's default.
     property <bool> left-wide: root.shown-tab == "Cull" && !root.grid-open;
-    property <length> left-w: root.left-hidden ? 0px
+    /// The left panel is off: hidden, or the Export queue module's with
+    /// nothing queued, which has nothing to list (§852).
+    property <bool> left-empty: root.workspace == "export" && root.export-queue-sets == 0;
+    property <bool> left-off: root.left-hidden || root.left-empty;
+    property <length> left-w: root.left-off ? 0px
         : root.left-wide ? clamp(root.left-size, 334px, max(root.left-most, 334px))
         : clamp(root.left-size, 200px, root.left-most);
     property <length> right-w: root.right-hidden ? 0px : clamp(root.right-size, 280px, root.right-most);
@@ -3864,7 +3876,7 @@ export component App inherits Window {
                 : id == "remove" ? "Retouch" : id == "info" ? "Info" : "Develop");
         }
     }
-    out property <length> edge-l: Theme.sidebar-strip + (root.left-hidden ? Theme.edge-handle : 0px);
+    out property <length> edge-l: Theme.sidebar-strip + (root.left-hidden && !root.left-empty ? Theme.edge-handle : 0px);
     out property <length> edge-r: Theme.sidebar-strip;
     /// The filmstrip's left edge: the module
     /// strip's, the left panel's handle stopping above the filmstrip
@@ -5197,7 +5209,7 @@ export component App inherits Window {
             // The left pane's room: the pane itself is drawn over it,
             // after the grid (below), so that the grid, which covers
             // the rest of the window, leaves it showing.
-            if !root.left-hidden: Rectangle { width: root.left-w; }
+            if !root.left-off: Rectangle { width: root.left-w; }
             // Viewport. Everything drawn over the picture — a mask's
             // outline and handles, the brush under the pointer, the
             // crop's shade — is placed in view pixels off a geometry
@@ -7213,7 +7225,7 @@ export component App inherits Window {
             }
         }
     }
-    if !root.left-hidden: Rectangle {
+    if !root.left-off: Rectangle {
         x: root.edge-l;
         y: 0;
         width: root.left-w;
@@ -7231,9 +7243,11 @@ export component App inherits Window {
         // the button that shuts the panel.
         SideHead {
             title: root.workspace == "develop" ? @tr("DEVELOP") : root.workspace == "map" ? @tr("MAP")
-                : root.workspace == "cull" ? @tr("CULL") : @tr("LIBRARY");
+                : root.workspace == "cull" ? @tr("CULL")
+                // The Export queue module's left panel: its title
+                : root.workspace == "export" ? @tr("EXPORT QUEUE") : @tr("LIBRARY");
             // Library's way to a folder (§770), left of the collapse.
-            if root.workspace != "develop": left-open := PanelButton {
+            if root.workspace != "develop" && root.workspace != "export": left-open := PanelButton {
                 quiet: true;
                 // File menu
                 words: @tr("Open folder...");
@@ -7248,10 +7262,21 @@ export component App inherits Window {
                 clicked => { root.left-hidden = true; root.panes-by-hand(true, false, false); keys.focus(); }
             }
         }
+        // The Export queue module's sets (§852), in place of the
+        // sections: what it runs, in order.
+        if root.workspace == "export": QueueSets {
+            vertical-stretch: 0;
+            rows: root.export-queue-rows;
+            current: root.queue-current-set;
+            picked(i) => { keys.focus(); root.queue-set-picked(i); }
+            removed(i) => { keys.focus(); root.export-queue-remove(i); }
+            stopped => { keys.focus(); root.export-queue-stop-set(); }
+        }
+        if root.workspace == "export": Rectangle { vertical-stretch: 1; }
         // The Navigator stays in sight above the scrolling sections,
         // as Analysis does on the right. It is the Loupe's alone, a
         // header over a box as every section is.
-        if !root.grid-open: VerticalLayout {
+        if !root.grid-open && root.workspace != "export": VerticalLayout {
             navigator-section := NavigatorSection {
                 zoom-text: root.zoom-text;
                 collapsed-navigator <=> root.collapsed-navigator;
@@ -7285,7 +7310,13 @@ export component App inherits Window {
         // so nothing here can raise the window's minimum
         // height past the screen's (see the note above about
         // Windows leaving fullscreen).
+        // Put away in the Export queue module, not unmade, so the
+        // lists keep their scroll for the way back.
         left-sections-view := ScrollPane {
+            visible: root.workspace != "export";
+            min-height: root.workspace == "export" ? 0px : 50px;
+            max-height: root.workspace == "export" ? 0px : 100000px;
+            vertical-stretch: root.workspace == "export" ? 0 : 1;
             content-y <=> root.left-scroll;
             // This pane only scrolls vertically. The Flickable would
             // otherwise infer a wider content area from its children.
@@ -7688,7 +7719,7 @@ export component App inherits Window {
     // declared after, and the sheets. The Develop panel's and the
     // strip's are the Loupe's: the grid covers both.
     property <length> size-from;
-    if !root.left-hidden: left-edge := DragEdge {
+    if !root.left-off: left-edge := DragEdge {
         along-y: false;
         x: root.edge-l + root.left-w - 4px;
         y: 0;
@@ -7769,7 +7800,7 @@ export component App inherits Window {
     // The left panel shut: its handle, just right of the module strip
     // (§769); open, it shuts from its header. Drawn before the strips,
     // so their hover cards, which reach out over it, stay on top.
-    if root.left-hidden: left-handle := EdgeStrip {
+    if root.left-hidden && !root.left-empty: left-handle := EdgeStrip {
         x: Theme.sidebar-strip;
         y: 0;
         width: Theme.edge-handle;
@@ -7974,7 +8005,7 @@ export component App inherits Window {
     // Bottom-center toast notifications, positioned inside the active
     // module's content window (above the filmstrip, between the sidebars).
     toast-host := ToastHost {
-        property <length> content-l: root.edge-l + (root.left-hidden ? 0px : root.left-w);
+        property <length> content-l: root.edge-l + (root.left-off ? 0px : root.left-w);
         property <length> content-r: root.edge-r + (root.right-hidden ? 0px : root.right-w);
         x: self.content-l;
         y: 0;

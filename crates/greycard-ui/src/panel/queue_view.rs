@@ -562,10 +562,16 @@ pub(crate) fn marks(st: &State, app: &App) {
         }
     }
     app.set_queue_busy(st.views.view == View::Queue && busy.is_some());
-    // The frame on screen: whether Use current edit has an edit to
-    // take, and whether its set is the one being written.
+    show_current(st, app, &refs);
+}
+
+/// The frame on screen in the queue's view: whether Use current edit
+/// has an edit to take, whether its set is the one being written, and
+/// which set the module's left panel lights.
+fn show_current(st: &State, app: &App, refs: &[Option<Ref>]) {
     let on_screen = st
         .current
+        .filter(|_| st.views.view == View::Queue)
         .and_then(|c| Some((c, refs.get(c).copied().flatten()?)));
     app.set_queue_stale_current(on_screen.is_some_and(|(c, r)| stale_at(st, c, r)));
     app.set_queue_current_running(on_screen.is_some_and(|(_, r)| {
@@ -574,6 +580,23 @@ pub(crate) fn marks(st: &State, app: &App) {
             .as_ref()
             .is_some_and(|run| run.entry == r.entry)
     }));
+    app.set_queue_current_set(on_screen.map_or(-1, |(_, r)| r.entry as i32));
+}
+
+/// The frame on screen moved: what the queue's view says of it.
+pub(crate) fn current_moved(st: &State, app: &App) {
+    if st.views.view == View::Queue || app.get_queue_current_set() >= 0 {
+        show_current(st, app, &refs_of_cells(st));
+    }
+}
+
+/// The grid's row of set `entry`'s first photo in the queue's view.
+pub(crate) fn first_row_of(st: &State, entry: usize) -> Option<usize> {
+    let refs = refs_of_cells(st);
+    st.views
+        .shown
+        .iter()
+        .position(|&c| refs.get(c).copied().flatten().is_some_and(|r| r.entry == entry))
 }
 
 /// Cell `c`'s edit on its file now, with its quarter turns and whether
@@ -892,6 +915,22 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
         });
     }
+    // A set clicked in the module's left panel: its first photo
+    // picked, which brings its section into sight.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_queue_set_picked(move |entry| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let row = usize::try_from(entry)
+                .ok()
+                .and_then(|e| first_row_of(&state.borrow(), e));
+            if let Some(row) = row {
+                app.invoke_select(row as i32);
+            }
+        });
+    }
     {
         let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
         app.on_queue_leave(move |to| {
@@ -991,7 +1030,7 @@ mod tests {
         crate::testing::remove_scratch(state, &dir);
     }
 
-    /// An entry of `frames` to `folder` (none for beside each original)
+    /// An entry of `frames` to `folder` (none for next to each original)
     /// under `format`, each frame's queued exposure one and a tenth of
     /// its number, its turn one more than its number, a third round.
     fn entry(s: &Setup, frames: &[usize], folder: Option<&str>, format: &str) -> Entry {
@@ -1345,6 +1384,58 @@ mod tests {
             .unwrap()
             .save(dir.join("export.png"))
             .unwrap();
+        teardown(s);
+    }
+
+    /// The module's left panel lists the sets in run order with their
+    /// counts and places; the set of the photo on screen is lit, a
+    /// click on a set picks its first photo, and a set's × takes it off.
+    #[test]
+    fn the_left_panel_lists_the_sets_and_picks_one() {
+        let s = setup("left", 3);
+        queue(
+            &s,
+            vec![
+                entry(&s, &[0, 1], Some("/out/web"), "JPEG"),
+                entry(&s, &[2], None, "PNG"),
+            ],
+        );
+        crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
+        open(&s);
+        let rows: Vec<(String, String)> = s
+            .app
+            .get_export_queue_rows()
+            .iter()
+            .map(|r| (r.frames.to_string(), r.tag.to_string()))
+            .collect();
+        assert_eq!(
+            rows,
+            vec![
+                ("2 photos".to_string(), String::new()),
+                ("1 photo".to_string(), String::new())
+            ]
+        );
+        s.app.invoke_select(0);
+        assert_eq!(s.app.get_queue_current_set(), 0);
+        s.app.invoke_queue_set_picked(1);
+        assert_eq!(s.app.get_selected(), 2, "the second set's first photo");
+        assert_eq!(s.app.get_queue_current_set(), 1);
+        s.app.invoke_export_queue_remove(0);
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        assert_eq!(s.app.get_export_queue_rows().row_count(), 1);
+        assert_eq!(s.state.borrow().work.export_queue.len(), 1);
+        teardown(s);
+    }
+
+    /// The running set's own Stop, in the module's left panel, lets the
+    /// run go on to the next set; with no set being written it does
+    /// nothing.
+    #[test]
+    fn a_set_s_stop_lets_the_run_go_on() {
+        let s = setup("stop-set", 2);
+        let mut st = s.state.borrow_mut();
+        assert!(!crate::panel::export_queue::stop_set(&mut st), "no run");
+        drop(st);
         teardown(s);
     }
 

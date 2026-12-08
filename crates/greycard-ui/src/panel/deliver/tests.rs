@@ -1088,7 +1088,7 @@ fn row(app: &App, room: i32) -> String {
 /// after a restart (the settings file). Its Choose button opens the
 /// chooser on the folder shown, and an answer is the new folder, in
 /// the row and in the file; a cancel leaves it. A preset that names
-/// a subfolder shows that beside each original and leaves the
+/// a subfolder shows that next to each original and leaves the
 /// remembered folder alone; one that names none shows the remembered
 /// folder, and its chooser opens there.
 #[test]
@@ -1147,7 +1147,7 @@ fn the_folder_row_shows_where_the_export_goes_and_choose_sets_it() {
         "{narrow}"
     );
 
-    // A preset with a subfolder: beside each original, the
+    // A preset with a subfolder: next to each original, the
     // remembered folder kept.
     state.borrow_mut().work.export_presets = vec![
         ExportPreset {
@@ -1163,7 +1163,7 @@ fn the_folder_row_shows_where_the_export_goes_and_choose_sets_it() {
         },
     ];
     app.invoke_export_preset_chosen("Beside".into());
-    assert_eq!(row(&app, 500), "web beside each original");
+    assert_eq!(row(&app, 500), "web next to each original");
     assert_eq!(sheet_folder(&state.borrow(), &raw), out);
     // Choosing a folder there clears the subfolder, which would
     // otherwise still win, and the preset reads as edited.
@@ -1766,8 +1766,8 @@ fn the_primary_button_reads_export_and_the_row_names_the_subfolder() {
 
     let long = "a-very-long-subfolder/for-the-web-gallery";
     app.set_export_subfolder(long.into());
-    assert_eq!(row(&app, 500), format!("{long} beside each original"));
-    assert_eq!(row(&app, 30), "\u{2026}-gallery beside each original");
+    assert_eq!(row(&app, 500), format!("{long} next to each original"));
+    assert_eq!(row(&app, 30), "\u{2026}gallery next to each original");
     assert_eq!(app.invoke_export_subfolder_name(long.into()), long);
     for typed in ["../out", "/tmp/x", "."] {
         assert!(!app.invoke_export_subfolder_problem(typed.into()).is_empty());

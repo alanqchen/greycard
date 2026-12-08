@@ -268,6 +268,11 @@ pub(crate) fn show_queue(st: &State, app: &App) {
             running: on == Some(i),
             pending: on.is_some_and(|r| i > r),
             tag: tag(i).into(),
+            progress: if on == Some(i) && !e.frames.is_empty() {
+                done_here as f32 / e.frames.len() as f32
+            } else {
+                0.0
+            },
         })
         .collect();
     app.set_export_queue_rows(ModelRc::new(VecModel::from(rows)));
@@ -1011,6 +1016,19 @@ pub(crate) fn stop(st: &mut State) {
     }
 }
 
+/// Stop the running set alone, from its own square in the Export queue
+/// module's left panel, as from its job's row: the run goes on to the
+/// next set.
+pub(crate) fn stop_set(st: &mut State) -> bool {
+    match st.work.queue_run.as_mut() {
+        Some(run) if run.set.is_some() => {
+            run.go_on = true;
+            true
+        }
+        _ => false,
+    }
+}
+
 /// Clear: every entry and the file. Not while an entry is being
 /// exported; while its files are still being looked for, the look is
 /// let go of.
@@ -1115,6 +1133,17 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             stop(&mut state.borrow_mut());
             app.invoke_export_stop();
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_export_queue_stop_set(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            if stop_set(&mut state.borrow_mut()) {
+                app.invoke_export_stop();
+            }
         });
     }
     {
