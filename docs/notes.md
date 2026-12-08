@@ -861,3 +861,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§847. mln-rs 0.0.24, and tiles kept in memory](notes/847-mln-rs-0-0-24-and-tiles-kept-in-memory.md) (2026-12-07)
 - [§848. A tile cache of our own](notes/848-a-tile-cache-of-our-own.md) (2026-12-07)
 - [§849. Photo pins](notes/849-photo-pins.md) (2026-12-07)
+- [§850. A stack's card, and its positions removed](notes/850-a-stack-s-card-and-its-positions-removed.md) (2026-12-08)

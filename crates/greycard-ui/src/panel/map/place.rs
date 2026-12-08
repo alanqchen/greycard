@@ -36,6 +36,49 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         }
     };
     app.on_position_removed(on(|_| Some(Position::Removed)));
+    // Delete on the map: over more than one chosen photo, asked first
+    // whether all of them or the active one alone.
+    app.on_position_delete_pressed({
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
+        move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let n = crate::panel::browser::chosen_keys(&state.borrow()).len();
+            if n <= 1 {
+                meta_on_selection(&state, &app, &worker, Change::Position(Position::Removed));
+                return;
+            }
+            let ask = app.global::<crate::PositionRemoveState>();
+            ask.set_count(n as i32);
+            ask.set_open(true);
+        }
+    });
+    app.global::<crate::PositionRemoveState>().on_answered({
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
+        move |answer| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            app.global::<crate::PositionRemoveState>().set_open(false);
+            let removed = Change::Position(Position::Removed);
+            match answer {
+                1 => {
+                    let key = {
+                        let st = state.borrow();
+                        st.current.and_then(|c| st.key_of(c))
+                    };
+                    if let Some(key) = key {
+                        meta_on_keys(&state, &app, &worker, vec![key], removed);
+                    }
+                }
+                2 => {
+                    meta_on_selection(&state, &app, &worker, removed);
+                }
+                _ => {}
+            }
+        }
+    });
     app.on_position_camera(on(|_| Some(Position::Camera)));
     app.on_position_copied(on(|st| {
         let file = st.cells.get(st.current?)?.file;
@@ -567,7 +610,8 @@ mod tests {
     }
 
     /// On the map, Delete (and a Mac's Backspace) takes the chosen
-    /// photos' positions off and never asks to delete the files.
+    /// photos' positions off and never asks to delete the files. Over
+    /// more than one it asks first: all of them, or the active one.
     #[test]
     fn delete_on_the_map_removes_the_chosen_positions() {
         let (app, state, _worker) = open(3, 2);
@@ -579,7 +623,25 @@ mod tests {
             let asked = asked.clone();
             app.on_delete_asked(move |_| *asked.borrow_mut() += 1);
         }
+        let sheet = app.global::<crate::PositionRemoveState>();
+        // Two chosen: asked, and Cancel changes nothing.
         press(&app, Pressed::Delete);
+        assert!(sheet.get_open());
+        assert_eq!(sheet.get_count(), 2);
+        sheet.invoke_answered(0);
+        assert!(!sheet.get_open());
+        assert_eq!(positions(&state, 3), [Position::Camera; 3]);
+        // The active photo alone.
+        press(&app, Pressed::Delete);
+        sheet.invoke_answered(1);
+        assert_eq!(
+            positions(&state, 3),
+            [Position::Removed, Position::Camera, Position::Camera]
+        );
+        app.invoke_undo();
+        // All selected.
+        press(&app, Pressed::Delete);
+        sheet.invoke_answered(2);
         assert_eq!(
             positions(&state, 3),
             [Position::Removed, Position::Removed, Position::Camera]
@@ -592,6 +654,22 @@ mod tests {
         press(&app, Pressed::Delete);
         assert_eq!(positions(&state, 3), [Position::Camera; 3]);
         assert_eq!(*asked.borrow(), 1);
+    }
+
+    /// One photo chosen: Delete on the map takes its position off at
+    /// once, with nothing to ask.
+    #[test]
+    fn delete_on_the_map_over_one_photo_asks_nothing() {
+        let (app, state, _worker) = open(3, 1);
+        app.set_map_open(true);
+        app.set_map_consent_asked(false);
+        settle(&app);
+        press(&app, Pressed::Delete);
+        assert!(!app.global::<crate::PositionRemoveState>().get_open());
+        assert_eq!(
+            positions(&state, 3),
+            [Position::Removed, Position::Camera, Position::Camera]
+        );
     }
 
     /// The map's controls stand in islands: the view's and the pins'

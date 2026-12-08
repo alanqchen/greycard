@@ -6,12 +6,13 @@
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState,
-    PresetReportState, RootSheetState
+    PresetReportState, RootSheetState, PositionRemoveState
 } from "../stores/sheets.slint";
 import { LookRemoveSheet } from "look-remove-sheet.slint";
 import { LookRenameSheet } from "look-rename-sheet.slint";
 import { MetaPresetSheet } from "meta-preset-sheet.slint";
 import { MetaApplySheet } from "meta-apply-sheet.slint";
+import { PositionRemoveSheet } from "position-remove-sheet.slint";
 import { TimeShiftSheet } from "time-shift-sheet.slint";
 import { OverwriteSheet } from "overwrite-sheet.slint";
 import { MatchSheet } from "match-sheet.slint";
@@ -92,6 +93,14 @@ export component SheetHost inherits Rectangle {
         count: MetaApplyState.count;
         answered(a, keep) => {
             MetaApplyState.answered(a, keep);
+            root.focus-keys();
+        }
+    }
+
+    if PositionRemoveState.open: PositionRemoveSheet {
+        count: PositionRemoveState.count;
+        answered(a) => {
+            PositionRemoveState.answered(a);
             root.focus-keys();
         }
     }

@@ -152,6 +152,7 @@ fn the_live_map_draws_its_pins_and_follows_a_drag_and_a_zoom() {
             key: 42,
             at: Gps::new(0.0, 0.0, None).unwrap(),
             selected: true,
+            current: false,
             faded: false,
         }])
         .unwrap();
@@ -239,6 +240,7 @@ fn a_cluster_asks_for_its_top_photo_and_the_one_behind_it() {
         key,
         at: Gps::new(0.0, lon, None).unwrap(),
         selected,
+        current: false,
         faded: false,
     };
     // Close enough to gather; the chosen one, the lower key, on top.

@@ -18,6 +18,15 @@ export global MetaApplyState {
     callback onto-changed();
 }
 
+/// The question Delete on the map asks over more than one chosen photo
+/// (`PositionRemoveSheet`): how many are chosen, and the answer (0
+/// cancel, 1 active, 2 all selected).
+export global PositionRemoveState {
+    in-out property <bool> open: false;
+    in-out property <int> count;
+    callback answered(int);
+}
+
 export global MetaPresetState {
     in-out property <[string]> names;
     in-out property <bool> open: false;

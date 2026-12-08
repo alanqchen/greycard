@@ -244,6 +244,16 @@ struct Live {
     /// loaded (§849): drawn again when their photo's thumbnail comes or
     /// changes.
     pin_images: std::collections::HashSet<PinImage>,
+    /// The stack last clicked, while its card shows (§850).
+    stack: Option<Stack>,
+}
+
+/// A cluster clicked on: its rows, in the list's order, which its card
+/// steps through, and where it stands, which the card follows.
+#[derive(Clone)]
+struct Stack {
+    rows: Vec<i64>,
+    at: Gps,
 }
 
 thread_local! {
@@ -278,6 +288,7 @@ thread_local! {
         indexed: HashMap::new(),
         faded: Vec::new(),
         pin_images: std::collections::HashSet::new(),
+        stack: None,
     });
 }
 
@@ -391,6 +402,15 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
                 return;
             };
             clicked(&state, &app, f64::from(x), f64::from(y), ctrl, shift);
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_map_stack_stepped(move |by| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            stack_stepped(&state, &app, by);
         });
     }
     {
@@ -626,6 +646,7 @@ fn pump(app: &App) {
         }
     });
     if let Some(texture) = texture {
+        place_stack(app);
         match slint::Image::try_from(texture) {
             Ok(image) => app.set_map_picture(image),
             Err(e) => tracing::warn!("map: the frame was not taken: {e:?}"),
@@ -849,6 +870,7 @@ fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
                     key: st.views.shown[row] as i64,
                     at,
                     selected: chosen.binary_search(&st.views.shown[row]).is_ok(),
+                    current: st.current == Some(st.views.shown[row]),
                     faded: false,
                 })
             })
@@ -865,6 +887,7 @@ fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
             key: file as i64,
             at: file_position(st, file)?,
             selected: false,
+            current: false,
             faded: true,
         })
     }));
@@ -954,7 +977,14 @@ fn read_later(app: &App, mut paths: Vec<PathBuf>) {
 fn hash_of(pins: &[Pin]) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     for p in pins {
-        (p.id, p.at.lat.to_bits(), p.at.lon.to_bits(), p.selected).hash(&mut h);
+        (
+            p.id,
+            p.at.lat.to_bits(),
+            p.at.lon.to_bits(),
+            p.selected,
+            p.current,
+        )
+            .hash(&mut h);
     }
     h.finish()
 }
@@ -970,6 +1000,7 @@ pub(crate) fn show_pins(st: &State, app: &App) {
     if !app.get_map_open() || LIVE.with(|l| l.borrow().view.is_none()) {
         return;
     }
+    show_stack(st, app);
     let (pins, unplaced) = placed(st, app);
     let chosen_placed = pins.iter().any(|p| p.selected);
     if app.get_map_chosen_placed() != chosen_placed {
@@ -1153,12 +1184,131 @@ fn clicked(state: &Rc<Shared>, app: &App, x: f64, y: f64, ctrl: bool, shift: boo
         // A faded pin's frame isn't in the list: a click on it chooses
         // nothing.
         Some(Ok(Hit::Pin(id))) if id >= FADED => {}
-        Some(Ok(Hit::Pin(row))) => app.invoke_frame_clicked(row as i32, ctrl, shift),
-        Some(Ok(Hit::Cluster(rows))) => choose_rows(state, app, &rows, ctrl || shift),
-        Some(Ok(Hit::Nothing)) => bare_clicked(state, app, ctrl, shift),
+        Some(Ok(Hit::Pin(row))) => {
+            end_stack(app);
+            app.invoke_frame_clicked(row as i32, ctrl, shift);
+        }
+        Some(Ok(Hit::Cluster(rows))) => {
+            // In the list's order, the first opened: its card's 1 of N.
+            let mut rows: Vec<i64> = rows.into_iter().filter(|&r| r < FADED).collect();
+            rows.sort_unstable();
+            end_stack(app);
+            choose_rows(state, app, &rows, ctrl || shift);
+            if !(ctrl || shift) && rows.len() > 1 {
+                start_stack(state, app, rows);
+            }
+        }
+        Some(Ok(Hit::Nothing)) => {
+            end_stack(app);
+            bare_clicked(state, app, ctrl, shift);
+        }
         None => {}
         Some(Err(e)) => tracing::warn!("map: hit: {e}"),
     }
+}
+
+/// The card of the stack of `rows` up, where its pins are.
+fn start_stack(state: &Rc<Shared>, app: &App, rows: Vec<i64>) {
+    let points: Vec<Gps> = {
+        let st = state.borrow();
+        pins(&st, app)
+            .into_iter()
+            .filter(|p| rows.binary_search(&p.id).is_ok())
+            .map(|p| p.at)
+            .collect()
+    };
+    let Some(at) = middle_of(&points) else {
+        return;
+    };
+    LIVE.with(|l| l.borrow_mut().stack = Some(Stack { rows, at }));
+    show_stack(&state.borrow(), app);
+}
+
+/// The middle of `points`, where the map draws a cluster of them.
+fn middle_of(points: &[Gps]) -> Option<Gps> {
+    if points.is_empty() {
+        return None;
+    }
+    let n = points.len() as f64;
+    let lat = points.iter().map(|p| p.lat).sum::<f64>() / n;
+    let lon = points.iter().map(|p| p.lon).sum::<f64>() / n;
+    Gps::new(lat, lon, None)
+}
+
+/// The stack's card put away.
+fn end_stack(app: &App) {
+    LIVE.with(|l| l.borrow_mut().stack = None);
+    if app.get_map_stack_count() != 0 {
+        app.set_map_stack_count(0);
+    }
+}
+
+/// The stack's card as the selection now is: the active photo and its
+/// place in the stack, or put away once the active photo has left the
+/// stack or the set is one photo again (Escape, a click elsewhere).
+fn show_stack(st: &State, app: &App) {
+    let Some(stack) = LIVE.with(|l| l.borrow().stack.clone()) else {
+        return;
+    };
+    let index = st.current.and_then(|c| {
+        stack
+            .rows
+            .iter()
+            .position(|&r| st.views.shown.get(r as usize) == Some(&c))
+    });
+    let Some(index) = index.filter(|_| st.views.picked.len() > 1) else {
+        end_stack(app);
+        return;
+    };
+    if app.get_map_stack_row() != stack.rows[index] as i32 {
+        app.set_map_stack_row(stack.rows[index] as i32);
+    }
+    if app.get_map_stack_index() != index as i32 {
+        app.set_map_stack_index(index as i32);
+    }
+    place_stack(app);
+    if app.get_map_stack_count() != stack.rows.len() as i32 {
+        app.set_map_stack_count(stack.rows.len() as i32);
+    }
+}
+
+/// The stack's card kept over its spot as the map moves.
+fn place_stack(app: &App) {
+    let at = LIVE.with(|l| {
+        let l = l.borrow();
+        let at = l.stack.as_ref()?.at;
+        l.view.as_ref()?.point_of(at).ok()
+    });
+    if let Some((x, y)) = at {
+        let (x, y) = (x as f32, y as f32);
+        if app.get_map_stack_x() != x {
+            app.set_map_stack_x(x);
+        }
+        if app.get_map_stack_y() != y {
+            app.set_map_stack_y(y);
+        }
+    }
+}
+
+/// The stack card's arrow: the photo `by` along from the active one,
+/// round at the ends, made the active one, the set kept.
+fn stack_stepped(state: &Rc<Shared>, app: &App, by: i32) {
+    let Some(stack) = LIVE.with(|l| l.borrow().stack.clone()) else {
+        return;
+    };
+    let n = stack.rows.len() as i64;
+    let at = (i64::from(app.get_map_stack_index()) + i64::from(by)).rem_euclid(n);
+    let next = stack.rows[at as usize];
+    let picked = state.borrow().views.picked.clone();
+    app.invoke_select(next as i32);
+    {
+        let mut st = state.borrow_mut();
+        st.views.picked = picked;
+        show_set(&mut st, app);
+    }
+    let st = state.borrow();
+    show_pins(&st, app);
+    show_stack(&st, app);
 }
 
 /// A plain click on the bare map: nothing chosen any more, no pin lit
@@ -1316,5 +1466,39 @@ mod chosen_tests {
         let st = state.borrow();
         assert_eq!(st.current, Some(1));
         assert_eq!(chosen_frames(&st), [1, 2]);
+    }
+    /// A stack's card: which of its photos is the active one; its arrows
+    /// step through them, round at the ends, the set kept; put away once
+    /// the set is one photo again.
+    #[test]
+    fn a_stack_card_steps_through_its_photos_and_keeps_the_set() {
+        let (app, state) = listed(3);
+        choose_rows(&state, &app, &[0, 1, 2], false);
+        LIVE.with(|l| {
+            l.borrow_mut().stack = Some(Stack {
+                rows: vec![0, 1, 2],
+                at: Gps::new(0.0, 0.0, None).unwrap(),
+            })
+        });
+        show_stack(&state.borrow(), &app);
+        assert_eq!(
+            (app.get_map_stack_count(), app.get_map_stack_index()),
+            (3, 0)
+        );
+        app.invoke_map_stack_stepped(1);
+        {
+            let st = state.borrow();
+            assert_eq!(st.current, Some(1));
+            assert_eq!(chosen_frames(&st), [0, 1, 2]);
+        }
+        assert_eq!((app.get_map_stack_index(), app.get_map_stack_row()), (1, 1));
+        app.invoke_map_stack_stepped(-2);
+        assert_eq!(state.borrow().current, Some(2));
+        assert_eq!(app.get_map_stack_index(), 2);
+        // Escape: the set back to the active photo, the card away.
+        app.invoke_set_collapsed();
+        show_stack(&state.borrow(), &app);
+        assert_eq!(app.get_map_stack_count(), 0);
+        assert!(LIVE.with(|l| l.borrow().stack.is_none()));
     }
 }

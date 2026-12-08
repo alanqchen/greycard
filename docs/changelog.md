@@ -74,6 +74,10 @@ design note behind it.
 - Each pin on the Map is its photo's thumbnail, with a tail to the spot; a cluster is a small stack
   with its count, its top photo the chosen one if it holds one. Chosen photos keep the blue frame
   ([§849](https://github.com/jessolmstead/greycard/blob/master/docs/notes/849-photo-pins.md)).
+- A click on a cluster of pins shows its card: the active photo, "1 of N", and arrows to step the
+  active photo through the stack, its picture on top. Delete over several chosen photos asks
+  whether to remove the position from all of them or only the active one
+  ([§850](https://github.com/jessolmstead/greycard/blob/master/docs/notes/850-a-stack-s-card-and-its-positions-removed.md)).
 
 ### Masks
 

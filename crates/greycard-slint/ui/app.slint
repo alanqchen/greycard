@@ -18,12 +18,12 @@ import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, W
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState,
-    PresetReportState, RootSheetState
+    PresetReportState, RootSheetState, PositionRemoveState
 } from "stores/sheets.slint";
 export {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState,
-    PresetReportState, RootSheetState
+    PresetReportState, RootSheetState, PositionRemoveState
 } from "stores/sheets.slint";
 export { ToastItem, ToastState } from "stores/toast.slint";
 export { MapSettings, MapHost, MapChoice } from "stores/map.slint";
@@ -1054,6 +1054,9 @@ export component App inherits Window {
     callback position-removed();
     callback position-camera();
     callback position-copied();
+    /// Delete on the map: the chosen photos' positions off, asked first
+    /// over more than one (`PositionRemoveSheet`).
+    callback position-delete-pressed();
     /// METADATA's arrow beside GPS: Map, with the chosen frames' pins
     /// in view (`map-centre-asked` before the map opens).
     callback map-centre-asked();
@@ -1082,6 +1085,15 @@ export component App inherits Window {
     /// The pin being dragged, drawn as the map draws it.
     in property <image> map-pin-picture;
     in property <string> map-pin-readout;
+    /// A stack clicked on the map (§850): how many photos (0 for no
+    /// card), the active one's place in it and its row, and the stack's
+    /// spot in the map's pixels.
+    in property <int> map-stack-count;
+    in property <int> map-stack-index;
+    in property <int> map-stack-row: -1;
+    in property <length> map-stack-x;
+    in property <length> map-stack-y;
+    callback map-stack-stepped(int);
     /// The pin under the pointer, by row, -1 for none.
     callback map-hovered(length, length);
     in property <int> map-hover-row: -1;
@@ -3862,7 +3874,7 @@ export component App inherits Window {
         return LookRemoveState.open || LookRenameState.open || OverwriteState.open
             || TimeShiftState.open || MatchState.open || RootSheetState.open
             || PresetReportState.open || LightroomState.open || RawTherapeeState.open
-            || MetaPresetState.open || MetaApplyState.open;
+            || MetaPresetState.open || MetaApplyState.open || PositionRemoveState.open;
     }
 
     public pure function sheet-open() -> bool {
@@ -3960,7 +3972,7 @@ export component App inherits Window {
         + (root.collection-sheet-open ? 1 : 0) + (root.preset-group-sheet-open ? 1 : 0)
         + (PresetReportState.open ? 1 : 0) + (LightroomState.open ? 1 : 0) + (RawTherapeeState.open ? 1 : 0)
         + (MetaPresetState.open ? 1 : 0) + (MetaApplyState.open ? 1 : 0)
-        + (root.keys-open ? 1 : 0);
+        + (PositionRemoveState.open ? 1 : 0) + (root.keys-open ? 1 : 0);
     property <int> sheets-were: 0;
     changed sheets-up => {
         if (root.sheets-up < root.sheets-were) { keys.focus(); }
@@ -4652,10 +4664,11 @@ export component App inherits Window {
                 return EventResult.accept;
             }
             // On the map, Delete takes the chosen photos' positions off,
-            // never the files.
+            // never the files: over more than one, it asks whether all
+            // of them or the active one.
             if ((chord == "Delete" || chord == "Backspace") && !repeat && !root.sheet-open()
                 && root.workspace == "map") {
-                root.position-removed();
+                root.position-delete-pressed();
                 return EventResult.accept;
             }
             if ((chord == "Delete" || chord == "Backspace") && !repeat && !root.sheet-open()) {
@@ -7017,6 +7030,14 @@ export component App inherits Window {
         hover-thumb: root.map-hover-row >= 0 && root.map-hover-row < root.thumbs.length
             ? root.thumbs[root.map-hover-row] : {};
         hover-when: root.map-hover-row >= 0 ? root.strip-cell-when(root.map-hover-row) : "";
+        stack-count: root.map-stack-count;
+        stack-index: root.map-stack-index;
+        stack-thumb: root.map-stack-row >= 0 && root.map-stack-row < root.thumbs.length
+            ? root.thumbs[root.map-stack-row] : {};
+        stack-when: root.map-stack-row >= 0 ? root.strip-cell-when(root.map-stack-row) : "";
+        stack-x: root.map-stack-x;
+        stack-y: root.map-stack-y;
+        stack-stepped(by) => { root.map-stack-stepped(by); keys.focus(); }
         unplaced-asked => { root.map-unplaced-asked(); keys.focus(); }
         resized(w, h) => { root.map-resized(w, h); }
         dragged(x, y) => { root.map-dragged(x, y); }

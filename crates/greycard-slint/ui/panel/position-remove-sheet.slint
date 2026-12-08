@@ -1,0 +1,24 @@
+// The question Delete on the map asks when more than one photo is
+// chosen, as a click on a stack chooses all of it: take the position
+// off all of them, or the active photo alone. The active one is the
+// default and Enter's, the smaller change.
+
+import { ConfirmSheet } from "confirm-sheet.slint";
+
+export component PositionRemoveSheet inherits ConfirmSheet {
+    /// How many photos are chosen.
+    in property <int> count;
+    // `answered`: 0 cancel, 1 the active photo, 2 all selected.
+
+    card-width: 460px;
+    title: @tr("Remove position");
+    message: @tr("Remove the position from all {n} selected photo, or only the active photo?" | "Remove the position from all {n} selected photos, or only the active photo?" % root.count);
+    enter: 1;
+    buttons: [
+        { text: @tr("Cancel"), answer: 0 },
+        // Remove position: from every selected photo
+        { text: @tr("All selected"), answer: 2 },
+        // Remove position: from the active photo alone
+        { text: @tr("Active"), answer: 1, primary: true },
+    ];
+}

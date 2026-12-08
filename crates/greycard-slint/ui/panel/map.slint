@@ -100,6 +100,17 @@ export component MapSheet inherits Rectangle {
     /// The hovered pin's frame, as its strip cell has it, and when it
     /// was taken.
     in property <Thumb> hover-thumb;
+    /// A stack clicked (§850): how many photos it holds (0 for none
+    /// shown), which is the active one, 0-based, that photo's strip cell
+    /// and when it was taken, and where the stack stands on the map.
+    /// Its card's arrows step the active photo through it.
+    in property <int> stack-count;
+    in property <int> stack-index;
+    in property <Thumb> stack-thumb;
+    in property <string> stack-when;
+    in property <length> stack-x;
+    in property <length> stack-y;
+    callback stack-stepped(int);
     in property <string> hover-when;
 
     /// The map's size, as laid out: it is drawn at this size.
@@ -248,6 +259,24 @@ export component MapSheet inherits Rectangle {
         caret-x: area.mouse-x - self.x;
         thumb: root.hover-thumb;
         when: root.hover-when;
+    }
+
+    // A stack clicked: its card over it, the active photo and which of
+    // how many, with arrows to step through them; under it when there's
+    // no room above. The stack's picture stands some 62 px over its
+    // spot at the closest zoom.
+    if root.stack-count > 1 && !root.pin-dragging && !root.consent-asked: MapFrameCard {
+        property <length> lift: 64px;
+        property <bool> room-above: root.stack-y - self.lift - self.height >= Theme.space-2;
+        x: max(Theme.space-2, min(root.stack-x - self.width / 2, root.width - self.width - Theme.space-2));
+        y: self.room-above ? root.stack-y - self.lift - self.height : root.stack-y + 6px;
+        below: !self.room-above;
+        caret-x: root.stack-x - self.x;
+        thumb: root.stack-thumb;
+        when: root.stack-when;
+        nth: root.stack-index + 1;
+        of: root.stack-count;
+        stepped(by) => { root.stack-stepped(by); }
     }
 
     // A pin on its way, the map's own hidden meanwhile: its tip, where

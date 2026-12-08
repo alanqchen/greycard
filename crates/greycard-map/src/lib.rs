@@ -57,6 +57,8 @@ pub struct Pin {
     pub key: i64,
     pub at: Gps,
     pub selected: bool,
+    /// The active photo: on top of any cluster it is in.
+    pub current: bool,
     pub faded: bool,
 }
 
