@@ -456,6 +456,12 @@ msgstr ""
 msgid "CULL"
 msgstr "SELEKCJA"
 
+#. The Export queue module's left panel: its title
+#: crates/greycard-slint/ui/app.slint
+msgid "EXPORT QUEUE"
+msgstr ""
+
+#. The Export queue module's left panel: its title
 #: crates/greycard-slint/ui/app.slint
 msgid "LIBRARY"
 msgstr "BIBLIOTEKA"
@@ -1283,6 +1289,12 @@ msgctxt "watermark place"
 msgid "Bottom right"
 msgstr "Prawy dolny"
 
+#. The Export dialog opened on a queued set
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+msgid "Edit queued set"
+msgstr "Kolejka eksportu"
+
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Export"
@@ -1448,7 +1460,7 @@ msgstr "Brak: folder poniżej"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 #, fuzzy
-msgid "Saved in a {} subfolder beside each original."
+msgid "Saved in a {} subfolder next to each original."
 msgstr "Zapisywane w folderze {} obok każdego oryginału."
 
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -1557,6 +1569,13 @@ msgstr "Folder"
 msgid "Add to queue"
 msgstr "Dodaj do kolejki"
 
+#. changes in the set
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+msgid "Update set"
+msgstr "data edycji"
+
+#. Export queue: a set's frames, and running when it is
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "{}, running"
 msgstr "{}, w toku"
@@ -1786,6 +1805,11 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Demosaic"
 msgstr "Demozaikowanie"
+
+#. Lightroom import sheet: the buttons
+#: crates/greycard-slint/ui/panel/export-failed-sheet.slint
+msgid "OK"
+msgstr "OK"
 
 #. Spoken: a Library filter tab whose criteria apply while it is shut
 #: crates/greycard-slint/ui/panel/filter.slint
@@ -2081,6 +2105,12 @@ msgstr "Przewijanie siatki"
 msgid "Close lightbox"
 msgstr "Zamknij podświetlarkę"
 
+#. photo with its set's border and watermark
+#: crates/greycard-slint/ui/panel/grid.slint
+#, fuzzy
+msgid "As exported"
+msgstr "Wyeksportowane"
+
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "{} and {n} other"
 msgid_plural "{} and {n} others"
@@ -2120,6 +2150,7 @@ msgstr "Zmień nazwę: {}"
 msgid "Rename"
 msgstr "Zmień nazwę"
 
+#. Export queue: remove the set named {}
 #: crates/greycard-slint/ui/panel/history.slint
 msgid "Remove {}"
 msgstr "Usuń: {}"
@@ -2380,11 +2411,6 @@ msgstr "Sprawdź"
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
 msgid "Write"
 msgstr "Zapisz"
-
-#. Lightroom import sheet: the buttons
-#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "OK"
-msgstr "OK"
 
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
 msgid "Scroll for more"
@@ -3242,6 +3268,46 @@ msgstr "Zapisz edycję lub zaimportuj preset Lightrooma."
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Remove {} from the list?"
 msgstr "Usunąć z listy: {}?"
+
+#. The Export queue module's right panel: the photo on screen
+#: crates/greycard-slint/ui/panel/queue-panel.slint
+msgid "PHOTO"
+msgstr ""
+
+#. border included
+#: crates/greycard-slint/ui/panel/queue-panel.slint
+#, fuzzy
+msgid "Output"
+msgstr "Wyostrzanie wyjściowe"
+
+#. photo's set
+#: crates/greycard-slint/ui/panel/queue-panel.slint
+#, fuzzy
+msgid "SET"
+msgstr "PRESETY"
+
+#. the set's settings
+#: crates/greycard-slint/ui/panel/queue-panel.slint
+#, fuzzy
+msgid "Edit..."
+msgstr "Edytuj w..."
+
+#. Under a set's settings while it is being written
+#: crates/greycard-slint/ui/panel/queue-panel.slint
+msgid "Settings are locked while this set is exporting."
+msgstr ""
+
+#. to come to it
+#: crates/greycard-slint/ui/panel/queue-sets.slint
+#, fuzzy
+msgid "{}, pending"
+msgstr "{}, w toku"
+
+#. their order
+#: crates/greycard-slint/ui/panel/queue-sets.slint
+#, fuzzy
+msgid "Drag sets to reorder."
+msgstr "Resetuj kolejność sekcji"
 
 #: crates/greycard-slint/ui/panel/rawtherapee-sheet.slint
 msgid "Overwrite {n} photo that already has edits or ratings"
@@ -4134,10 +4200,11 @@ msgstr "Ukryj taśmę filmową"
 msgid "Jobs: {} running"
 msgstr "{}, w toku"
 
-#. Jobs list: send a failed export's frames again
+#. module where those photos stay
 #: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "Retry"
-msgstr ""
+#, fuzzy
+msgid "View in export queue"
+msgstr "Kolejka eksportu"
 
 #. The strip's export queue icon, and how many sets wait
 #: crates/greycard-slint/ui/panel/strip-foot.slint
@@ -4725,6 +4792,51 @@ msgstr[2] ""
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{format} quality {quality}"
 msgstr ""
+
+#: crates/greycard-ui/src/export_queue.rs
+#, fuzzy
+msgid "All"
+msgstr "Wszystkie"
+
+#. The Export queue module's SET summary: a format and its quality
+#: crates/greycard-ui/src/export_queue.rs
+msgid "{format}, quality {quality}"
+msgstr ""
+
+#: crates/greycard-ui/src/export_queue.rs
+#, fuzzy
+msgid "{n} px"
+msgstr "{n} część"
+
+#. The Export queue module's SET summary: a color space whose
+#. profile is in the file
+#: crates/greycard-ui/src/export_queue.rs
+msgid "{space}, embedded"
+msgstr ""
+
+#. The Export queue module's SET summary: metadata written, but
+#. no location
+#: crates/greycard-ui/src/export_queue.rs
+msgid "{metadata}, location removed"
+msgstr ""
+
+#. A set's place: its files go next to their originals
+#: crates/greycard-ui/src/export_queue.rs
+#, fuzzy
+msgid "next to each original"
+msgstr " obok każdego oryginału"
+
+#. The Export queue module's SET summary: a border's color and
+#. its width, a share of the picture's long edge
+#: crates/greycard-ui/src/export_queue.rs
+msgid "{color}, {width}%"
+msgstr ""
+
+#. A set's place: its subfolder, made next to each original
+#: crates/greycard-ui/src/export_queue.rs
+#, fuzzy
+msgid "{}, next to each original"
+msgstr " obok każdego oryginału"
 
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
@@ -7784,6 +7896,38 @@ msgid "{name} is there already: nothing exported"
 msgstr "{name} już istnieje: nic nie wyeksportowano"
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/export_queue.rs
+#, fuzzy
+msgid "File not found"
+msgstr "; nieznalezione: {n}"
+
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+msgid "Disk full"
+msgstr "dysk jest pełny"
+
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+msgid "Photo not exported"
+msgstr "nie wyeksportowano: {why}"
+
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+msgid "{n} photo not exported"
+msgid_plural "{n} photos not exported"
+msgstr[0] "{n} zdjęcie poza {label}"
+msgstr[1] "{n} zdjęcia poza {label}"
+msgstr[2] "{n} zdjęć poza {label}"
+
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+msgid "{failed} of {n} photo not exported"
+msgid_plural "{failed} of {n} photos not exported"
+msgstr[0] "anulowano, nie skopiowano {n} zdjęcia"
+msgstr[1] "anulowano, nie skopiowano {n} zdjęć"
+msgstr[2] "anulowano, nie skopiowano {n} zdjęć"
+
+#: crates/greycard-ui/src/panel/deliver.rs
 msgid " ({note})"
 msgstr " ({note})"
 
@@ -7814,11 +7958,6 @@ msgstr[1] "eksportowanie {n} zdjęć..."
 msgstr[2] "eksportowanie {n} zdjęć..."
 
 #: crates/greycard-ui/src/panel/deliver.rs
-#, fuzzy
-msgid "an export is running; try again when it is done"
-msgstr "trwa eksport; zmień nazwę looku po jego zakończeniu"
-
-#: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} is there already"
 msgstr "{name} już istnieje"
 
@@ -7838,7 +7977,8 @@ msgid "export canceled"
 msgstr "eksport anulowany"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid " beside each original"
+#, fuzzy
+msgid " next to each original"
 msgstr " obok każdego oryginału"
 
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -8008,6 +8148,13 @@ msgstr ""
 msgid "{done} of {n}"
 msgstr "{} z {}"
 
+#. A queued set kept for its photos that failed:
+#. "1 photo · 1 failed"
+#: crates/greycard-ui/src/panel/export_queue.rs
+#, fuzzy
+msgid "{photos} · {n} failed"
+msgstr "{n} plik"
+
 #: crates/greycard-ui/src/panel/export_queue.rs
 #, fuzzy
 msgid "{done} of {n} photo"
@@ -8104,6 +8251,24 @@ msgstr "kolejka jest pusta"
 msgid "Export queue complete."
 msgstr "Kolejka eksportu"
 
+#. A queued tile's mark: its file was not there to export
+#: crates/greycard-ui/src/panel/export_queue.rs
+#, fuzzy
+msgid "Not found"
+msgstr "Nie znaleziono karty"
+
+#. A queued tile's mark: its export failed
+#: crates/greycard-ui/src/panel/export_queue.rs
+#, fuzzy
+msgid "Failed"
+msgstr "{n} plik"
+
+#. The Export dialog's Update set, done
+#: crates/greycard-ui/src/panel/export_queue.rs
+#, fuzzy
+msgid "{name} updated"
+msgstr "usunięto {name}"
+
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "Stop the running export queue first."
 msgstr ""
@@ -8116,12 +8281,6 @@ msgstr "wyczyszczono kolejkę eksportu ({sets})"
 #: crates/greycard-ui/src/panel/queue_view.rs
 msgid "JPEG quality {quality}"
 msgstr ""
-
-#. A Metadata column's first row: every value of the column
-#: crates/greycard-ui/src/panel/filter_columns.rs
-#, fuzzy
-msgid "All"
-msgstr "Wszystkie"
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
 #, fuzzy
@@ -9836,10 +9995,11 @@ msgstr "Nie udało się przenieść plików pomocniczych; szczegóły w dziennik
 msgid "a group needs a name"
 msgstr "grupa wymaga nazwy"
 
+#. The Export queue module's PHOTO: the file's size in pixels
 #: crates/greycard-ui/src/panel/queue_view.rs
 #, fuzzy
-msgid "next to each original"
-msgstr " obok każdego oryginału"
+msgid "{w} × {h} px"
+msgstr "edycja, {w} × {h}"
 
 #: crates/greycard-ui/src/panel/queue_view.rs
 msgid "The queued edit is already the current one."
@@ -11378,6 +11538,12 @@ msgstr ""
 msgid "Info"
 msgstr ""
 
+#. The tool strip: the Export queue module's right panel
+#: crates/greycard-ui/src/sidebars.rs
+#, fuzzy
+msgid "Set details"
+msgstr "Szczegóły"
+
 #: crates/greycard-ui/src/sidecars.rs
 msgid "its sidecar is from a newer greycard; update to save"
 msgid_plural "their sidecars are from a newer greycard; update to save"
@@ -11728,8 +11894,11 @@ msgid "Opened release page in your browser: {url}"
 msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 
 #, fuzzy
-#~ msgid "{}, pending"
-#~ msgstr "{}, w toku"
+#~ msgid "an export is running; try again when it is done"
+#~ msgstr "trwa eksport; zmień nazwę looku po jego zakończeniu"
+
+#~ msgid " beside each original"
+#~ msgstr " obok każdego oryginału"
 
 #, fuzzy
 #~ msgid "No exports queued."
@@ -11801,9 +11970,6 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 
 #~ msgid "Help menu"
 #~ msgstr "Menu Pomoc"
-
-#~ msgid "Exported"
-#~ msgstr "Wyeksportowane"
 
 #~ msgid "Frame {} of a stack of {}, open"
 #~ msgstr "Zdjęcie {} z {} w rozwiniętym stosie"

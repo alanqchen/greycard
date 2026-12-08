@@ -451,6 +451,12 @@ msgstr ""
 msgid "CULL"
 msgstr "挑片"
 
+#. The Export queue module's left panel: its title
+#: crates/greycard-slint/ui/app.slint
+msgid "EXPORT QUEUE"
+msgstr ""
+
+#. The Export queue module's left panel: its title
 #: crates/greycard-slint/ui/app.slint
 msgid "LIBRARY"
 msgstr "圖庫"
@@ -1270,6 +1276,12 @@ msgctxt "watermark place"
 msgid "Bottom right"
 msgstr "右下"
 
+#. The Export dialog opened on a queued set
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+msgid "Edit queued set"
+msgstr "匯出佇列"
+
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Export"
@@ -1431,7 +1443,7 @@ msgstr "無：即下方的資料夾"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 #, fuzzy
-msgid "Saved in a {} subfolder beside each original."
+msgid "Saved in a {} subfolder next to each original."
 msgstr "儲存在每張原始相片旁的 {} 中。"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -1540,6 +1552,13 @@ msgstr "資料夾"
 msgid "Add to queue"
 msgstr "加入佇列"
 
+#. changes in the set
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+msgid "Update set"
+msgstr "編輯日期"
+
+#. Export queue: a set's frames, and running when it is
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "{}, running"
 msgstr "{}，正在執行"
@@ -1767,6 +1786,11 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Demosaic"
 msgstr "去馬賽克"
+
+#. Lightroom import sheet: the buttons
+#: crates/greycard-slint/ui/panel/export-failed-sheet.slint
+msgid "OK"
+msgstr "確定"
 
 #. Spoken: a Library filter tab whose criteria apply while it is shut
 #: crates/greycard-slint/ui/panel/filter.slint
@@ -2046,6 +2070,12 @@ msgstr "格點捲軸"
 msgid "Close lightbox"
 msgstr "關閉燈箱"
 
+#. photo with its set's border and watermark
+#: crates/greycard-slint/ui/panel/grid.slint
+#, fuzzy
+msgid "As exported"
+msgstr "已匯出"
+
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "{} and {n} other"
 msgid_plural "{} and {n} others"
@@ -2081,6 +2111,7 @@ msgstr "重新命名 {}"
 msgid "Rename"
 msgstr "重新命名"
 
+#. Export queue: remove the set named {}
 #: crates/greycard-slint/ui/panel/history.slint
 msgid "Remove {}"
 msgstr "移除 {}"
@@ -2333,11 +2364,6 @@ msgstr "檢查"
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
 msgid "Write"
 msgstr "寫入"
-
-#. Lightroom import sheet: the buttons
-#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "OK"
-msgstr "確定"
 
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
 msgid "Scroll for more"
@@ -3183,6 +3209,46 @@ msgstr "儲存目前編輯，或匯入 Lightroom 預設集。"
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Remove {} from the list?"
 msgstr "從清單中移除 {}？"
+
+#. The Export queue module's right panel: the photo on screen
+#: crates/greycard-slint/ui/panel/queue-panel.slint
+msgid "PHOTO"
+msgstr ""
+
+#. border included
+#: crates/greycard-slint/ui/panel/queue-panel.slint
+#, fuzzy
+msgid "Output"
+msgstr "輸出銳利化"
+
+#. photo's set
+#: crates/greycard-slint/ui/panel/queue-panel.slint
+#, fuzzy
+msgid "SET"
+msgstr "預設集"
+
+#. the set's settings
+#: crates/greycard-slint/ui/panel/queue-panel.slint
+#, fuzzy
+msgid "Edit..."
+msgstr "以其他應用程式編輯..."
+
+#. Under a set's settings while it is being written
+#: crates/greycard-slint/ui/panel/queue-panel.slint
+msgid "Settings are locked while this set is exporting."
+msgstr ""
+
+#. to come to it
+#: crates/greycard-slint/ui/panel/queue-sets.slint
+#, fuzzy
+msgid "{}, pending"
+msgstr "{}，正在執行"
+
+#. their order
+#: crates/greycard-slint/ui/panel/queue-sets.slint
+#, fuzzy
+msgid "Drag sets to reorder."
+msgstr "重設各區段的順序"
 
 #: crates/greycard-slint/ui/panel/rawtherapee-sheet.slint
 msgid "Overwrite {n} photo that already has edits or ratings"
@@ -4060,10 +4126,11 @@ msgstr "隱藏底片列"
 msgid "Jobs: {} running"
 msgstr "{}，正在執行"
 
-#. Jobs list: send a failed export's frames again
+#. module where those photos stay
 #: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "Retry"
-msgstr ""
+#, fuzzy
+msgid "View in export queue"
+msgstr "匯出佇列"
 
 #. The strip's export queue icon, and how many sets wait
 #: crates/greycard-slint/ui/panel/strip-foot.slint
@@ -4633,6 +4700,51 @@ msgstr[0] "；{n} 張相機 JPEG 在其 RAW 檔案刪除時留在原處（{name}
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{format} quality {quality}"
 msgstr ""
+
+#: crates/greycard-ui/src/export_queue.rs
+#, fuzzy
+msgid "All"
+msgstr "全部"
+
+#. The Export queue module's SET summary: a format and its quality
+#: crates/greycard-ui/src/export_queue.rs
+msgid "{format}, quality {quality}"
+msgstr ""
+
+#: crates/greycard-ui/src/export_queue.rs
+#, fuzzy
+msgid "{n} px"
+msgstr "{n} 項"
+
+#. The Export queue module's SET summary: a color space whose
+#. profile is in the file
+#: crates/greycard-ui/src/export_queue.rs
+msgid "{space}, embedded"
+msgstr ""
+
+#. The Export queue module's SET summary: metadata written, but
+#. no location
+#: crates/greycard-ui/src/export_queue.rs
+msgid "{metadata}, location removed"
+msgstr ""
+
+#. A set's place: its files go next to their originals
+#: crates/greycard-ui/src/export_queue.rs
+#, fuzzy
+msgid "next to each original"
+msgstr "，位於每張原始相片旁"
+
+#. The Export queue module's SET summary: a border's color and
+#. its width, a share of the picture's long edge
+#: crates/greycard-ui/src/export_queue.rs
+msgid "{color}, {width}%"
+msgstr ""
+
+#. A set's place: its subfolder, made next to each original
+#: crates/greycard-ui/src/export_queue.rs
+#, fuzzy
+msgid "{}, next to each original"
+msgstr "，位於每張原始相片旁"
 
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
@@ -7374,6 +7486,34 @@ msgid "{name} is there already: nothing exported"
 msgstr "{name} 已存在：未匯出任何內容"
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/export_queue.rs
+#, fuzzy
+msgid "File not found"
+msgstr "；{n} 張找不到"
+
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+msgid "Disk full"
+msgstr "磁碟已滿"
+
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+msgid "Photo not exported"
+msgstr "未匯出：{why}"
+
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+msgid "{n} photo not exported"
+msgid_plural "{n} photos not exported"
+msgstr[0] "{n} 張相片不在 {label} 上"
+
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+msgid "{failed} of {n} photo not exported"
+msgid_plural "{failed} of {n} photos not exported"
+msgstr[0] "已取消，{n} 張相片未拷貝"
+
+#: crates/greycard-ui/src/panel/deliver.rs
 msgid " ({note})"
 msgstr "（{note}）"
 
@@ -7400,11 +7540,6 @@ msgid_plural "exporting {n} photos..."
 msgstr[0] "正在匯出 {n} 張相片..."
 
 #: crates/greycard-ui/src/panel/deliver.rs
-#, fuzzy
-msgid "an export is running; try again when it is done"
-msgstr "正在匯出；請在完成後再重新命名風格"
-
-#: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} is there already"
 msgstr "{name} 已存在"
 
@@ -7422,7 +7557,8 @@ msgid "export canceled"
 msgstr "已取消匯出"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid " beside each original"
+#, fuzzy
+msgid " next to each original"
 msgstr "，位於每張原始相片旁"
 
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -7586,6 +7722,13 @@ msgstr ""
 msgid "{done} of {n}"
 msgstr "{} / {}"
 
+#. A queued set kept for its photos that failed:
+#. "1 photo · 1 failed"
+#: crates/greycard-ui/src/panel/export_queue.rs
+#, fuzzy
+msgid "{photos} · {n} failed"
+msgstr "{n} 個檔案"
+
 #: crates/greycard-ui/src/panel/export_queue.rs
 #, fuzzy
 msgid "{done} of {n} photo"
@@ -7672,6 +7815,24 @@ msgstr "佇列中已沒有內容"
 msgid "Export queue complete."
 msgstr "匯出佇列"
 
+#. A queued tile's mark: its file was not there to export
+#: crates/greycard-ui/src/panel/export_queue.rs
+#, fuzzy
+msgid "Not found"
+msgstr "找不到記憶卡"
+
+#. A queued tile's mark: its export failed
+#: crates/greycard-ui/src/panel/export_queue.rs
+#, fuzzy
+msgid "Failed"
+msgstr "{n} 個檔案"
+
+#. The Export dialog's Update set, done
+#: crates/greycard-ui/src/panel/export_queue.rs
+#, fuzzy
+msgid "{name} updated"
+msgstr "已移除 {name}"
+
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "Stop the running export queue first."
 msgstr ""
@@ -7684,12 +7845,6 @@ msgstr "已清空匯出佇列（{sets}）"
 #: crates/greycard-ui/src/panel/queue_view.rs
 msgid "JPEG quality {quality}"
 msgstr ""
-
-#. A Metadata column's first row: every value of the column
-#: crates/greycard-ui/src/panel/filter_columns.rs
-#, fuzzy
-msgid "All"
-msgstr "全部"
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
 #, fuzzy
@@ -9266,10 +9421,11 @@ msgstr "無法移動附屬檔案；見記錄檔。"
 msgid "a group needs a name"
 msgstr "群組需要名稱"
 
+#. The Export queue module's PHOTO: the file's size in pixels
 #: crates/greycard-ui/src/panel/queue_view.rs
 #, fuzzy
-msgid "next to each original"
-msgstr "，位於每張原始相片旁"
+msgid "{w} × {h} px"
+msgstr "編輯結果，{w} × {h}"
 
 #: crates/greycard-ui/src/panel/queue_view.rs
 msgid "The queued edit is already the current one."
@@ -10653,6 +10809,12 @@ msgstr "找不到 {} 的附屬檔案，但圖庫中記錄了它的編輯、匯�
 msgid "Info"
 msgstr ""
 
+#. The tool strip: the Export queue module's right panel
+#: crates/greycard-ui/src/sidebars.rs
+#, fuzzy
+msgid "Set details"
+msgstr "詳細資訊"
+
 #: crates/greycard-ui/src/sidecars.rs
 msgid "its sidecar is from a newer greycard; update to save"
 msgid_plural "their sidecars are from a newer greycard; update to save"
@@ -10979,8 +11141,11 @@ msgid "Opened release page in your browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
 #, fuzzy
-#~ msgid "{}, pending"
-#~ msgstr "{}，正在執行"
+#~ msgid "an export is running; try again when it is done"
+#~ msgstr "正在匯出；請在完成後再重新命名風格"
+
+#~ msgid " beside each original"
+#~ msgstr "，位於每張原始相片旁"
 
 #, fuzzy
 #~ msgid "No exports queued."
@@ -11048,9 +11213,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
 #~ msgid "Help menu"
 #~ msgstr "說明選單"
-
-#~ msgid "Exported"
-#~ msgstr "已匯出"
 
 #~ msgid "Frame {} of a stack of {}, open"
 #~ msgstr "堆疊中的第 {} 張，共 {} 張，已展開"
