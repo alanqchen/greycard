@@ -29,6 +29,19 @@ Develop's card keeps leading with the exposure, which is what Develop
 is about; Library's and the Map's lead with when and with what. INFO
 stays where it is still a section: Develop's Info tab and culling.
 
+**A row that wraps.** At the panel's narrowest (280 px) LOCATION's
+Copy to selected, Remove and Camera's were cut to a few letters each,
+as a horizontal layout shrinks what does not fit. They are now in
+`WrapRow`, a kit component over Slint's `FlexboxLayout`: its children
+left to right at their own widths, a child that does not fit on the
+next line. It holds the one thing easy to get wrong, that a wrapping
+layout does not tell the column around it its height for a width: the
+row keeps the width it is given and takes the height of its lines. The
+keyword chips, which did this by hand, use it too. A grid of equal
+columns (three to two to one) is not in the kit: nothing in the panels
+needs one, and a short last line in a flow would stretch unlike the
+lines above.
+
 **Left for later.** With several photos chosen, the card is still the
 current photo's, as LOCATION's Copy to selected is. A count and the
 span of their times ("3 photos · 6:42–7:10 PM") would need the times
@@ -36,5 +49,8 @@ of the whole set read for it, and waits.
 
 **Tests.** `sidebars::the_card_heads_library_and_the_map_and_location_stands_alone`
 counts the card, INFO, LOCATION and METADATA in Library and in each
-Map tool, and clicks the Info tool's place line onto Location. The
-viewport test that opens Develop's card finds it by its new ids.
+Map tool, and clicks the Info tool's place line onto Location.
+`sidebars::locations_buttons_wrap_whole_at_the_narrowest_panel` has the
+three buttons on one line at 460 px and Camera's on a second at 280,
+each as wide as before. The viewport test that opens Develop's
+card finds it by its new ids.

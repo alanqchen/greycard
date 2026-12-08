@@ -6,7 +6,7 @@ import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme } from "../theme.slint";
 import { KeywordChip, MetaField } from "../structs.slint";
 import { Section, Typing, PanelButton } from "../controls.slint";
-import { TextField, DisclosureHeader } from "../kit/mod.slint";
+import { TextField, DisclosureHeader, WrapRow } from "../kit/mod.slint";
 import { IconButton } from "../kit/button.slint";
 
 // A keyword on the selection: the word, and a cross that takes it off
@@ -322,21 +322,15 @@ export component MetaSection inherits Section {
                 vertical-alignment: center;
             }
         }
-        // The chips' flow, as tall as its rows at the width it is given,
-        // so the section grows with them and the field below keeps its own
-        // line.
-        if root.frame-keywords.length > 0: Rectangle {
-            height: chips.preferred-height;
-            chips := FlexboxLayout {
-                width: parent.width;
-                height: self.preferred-height;
-                spacing: Theme.space-1;
-                for chip in root.frame-keywords: WordChip {
-                    word: chip.word;
-                    all: chip.all;
-                    removed => { root.keyword-removed(chip.word); root.focus-keys(); }
-                    spread => { root.keyword-added(chip.word); root.focus-keys(); }
-                }
+        // The chips' flow: the section grows with its lines, and the
+        // field below keeps its own.
+        if root.frame-keywords.length > 0: WrapRow {
+            spacing: Theme.space-1;
+            for chip in root.frame-keywords: WordChip {
+                word: chip.word;
+                all: chip.all;
+                removed => { root.keyword-removed(chip.word); root.focus-keys(); }
+                spread => { root.keyword-added(chip.word); root.focus-keys(); }
             }
         }
         Rectangle {
@@ -696,22 +690,21 @@ export component LocationSection inherits Section {
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
-    HorizontalLayout {
-        spacing: Theme.space-2;
-        alignment: start;
-        PanelButton {
+    // Wrapped at a narrow panel, each button's words whole (§853).
+    location-buttons := WrapRow {
+        copy-button := PanelButton {
             // LOCATION: put the current photo's position on every chosen one
             text: @tr("Copy to selected");
             enabled: root.frame-meta-on && root.several-chosen && root.meta-fields.length > 9 && root.meta-fields[9].value != "";
             clicked => { root.position-copied(); }
         }
-        PanelButton {
+        remove-button := PanelButton {
             // LOCATION: no position for the chosen photos, whatever the camera wrote
             text: @tr("Remove");
             enabled: root.frame-meta-on && root.meta-fields.length > 9 && (root.meta-fields[9].value != "" || root.meta-fields[9].mixed);
             clicked => { root.position-removed(); }
         }
-        PanelButton {
+        camera-button := PanelButton {
             // LOCATION: the camera's own GPS again, in place of one put by hand
             text: @tr("Camera's");
             enabled: root.frame-meta-on && root.position-by-hand;
