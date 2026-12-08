@@ -971,6 +971,7 @@ impl State {
                 index_ids: vec![None; count],
                 index_passed: vec![true; count],
                 index_generation: 0,
+                index_of: String::new(),
                 index_progress: None,
                 index_path: None,
                 index_error: None,

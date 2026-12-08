@@ -132,6 +132,14 @@ fn the_index_passes_are_rows_on_the_list() {
     index_folder_progress(&mut st, &app, 6, 12);
     assert_eq!(app.get_jobs().row_count(), 2, "one row for the folder");
     let folder = (0..2).find(|&i| row(i).name == "Index the folder").unwrap();
+    assert_eq!(
+        super::folders_named(&[PathBuf::from("/photos/2026/Shoot")]),
+        "Shoot"
+    );
+    assert_eq!(
+        super::folders_named(&[PathBuf::from("/a/x"), PathBuf::from("/a/y")]),
+        "2 folders"
+    );
     assert_eq!(row(folder).progress, 0.5);
     index_root_done(&mut st, &app, &root, None);
     index_folder_done(&mut st, &app, Some("disk gone"));
@@ -309,7 +317,8 @@ fn the_ring_s_label_says_the_first_job_and_counts_the_rest() {
 #[test]
 fn the_badge_counts_the_failed_first_then_the_rest() {
     assert_eq!(super::jobs_badge(0, 0, 0), "");
-    assert_eq!(super::jobs_badge(1, 0, 0), "1");
+    assert_eq!(super::jobs_badge(1, 0, 0), "", "one job, no count");
+    assert_eq!(super::jobs_badge(0, 1, 0), "");
     assert_eq!(super::jobs_badge(2, 3, 0), "5");
     assert_eq!(super::jobs_badge(2, 3, 1), "1");
     assert_eq!(super::jobs_badge(0, 0, 2), "2");
