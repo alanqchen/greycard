@@ -459,7 +459,11 @@ export component MapSheet inherits Rectangle {
         width: placing-words.preferred-width + 2 * Theme.space-3 + done.width;
         height: Theme.control-height-sm;
         border-radius: Theme.radius-md;
-        background: Theme.accent-muted;
+        // Solid, as the button before it, so the map doesn't show
+        // through; the accent's edge says the mode is on.
+        background: Theme.raised;
+        border-width: 1px;
+        border-color: Theme.accent;
         clip: true;
         drop-shadow-blur: 8px;
         drop-shadow-color: Theme.shadow-md;
@@ -486,7 +490,8 @@ export component MapSheet inherits Rectangle {
                 text: @tr("Done");
                 font-size: Theme.font-sm;
                 font-weight: 600;
-                color: Theme.accent-text;
+                color: Theme.on-accent;
+                horizontal-alignment: center;
                 vertical-alignment: center;
             }
             done-touch := TouchArea {
