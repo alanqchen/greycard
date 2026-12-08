@@ -27,10 +27,6 @@ pub struct Net {
     hosts: Arc<RwLock<Vec<String>>>,
     refused: Arc<Mutex<Vec<String>>>,
     keyed: Arc<RwLock<Vec<Keyed>>>,
-    /// The tile cache's file and its limit in bytes, for the runtimes
-    /// that keep one ([`Net::runtime_cached`]); `None` keeps it in
-    /// memory.
-    cache: Arc<RwLock<Option<(std::path::PathBuf, u64)>>>,
 }
 
 /// A host whose requests carry the user's key, as the query parameter
@@ -146,35 +142,19 @@ impl Net {
             hosts: Arc::default(),
             refused: Arc::default(),
             keyed: Arc::default(),
-            cache: Arc::default(),
         }
     }
 
     /// A runtime whose requests go through this network, its tiles kept
-    /// in memory.
+    /// in memory: mln-rs's cache file needs a SQLite older than the
+    /// workspace's (§847).
     pub(crate) fn runtime(&self) -> Result<Runtime> {
-        self.runtime_at(None)
-    }
-
-    /// [`Net::runtime`], its tiles kept in the cache file
-    /// [`Net::use_cache`] names, to its limit, where it names one.
-    pub(crate) fn runtime_cached(&self) -> Result<Runtime> {
-        let cache = self.cache.read().ok().and_then(|c| c.clone());
-        self.runtime_at(cache)
-    }
-
-    fn runtime_at(&self, cache: Option<(std::path::PathBuf, u64)>) -> Result<Runtime> {
-        if let Some(dir) = cache.as_ref().and_then(|(p, _)| p.parent()) {
-            let _ = std::fs::create_dir_all(dir);
-        }
+        // Our own status, so the runtime never follows the system's
+        // reachability: the map stays offline until the user agrees.
         let runtime = Runtime::new(&mln_rs::RuntimeOptions {
             network_status: Some(Arc::clone(&self.status)),
-            cache_path: cache.as_ref().map(|(p, _)| p.clone()),
             ..mln_rs::RuntimeOptions::default()
         })?;
-        if let Some((_, most)) = cache {
-            runtime.set_maximum_ambient_cache_size(most)?.wait()?;
-        }
         let hosts = Arc::clone(&self.hosts);
         let refused = Arc::clone(&self.refused);
         let keyed = Arc::clone(&self.keyed);
@@ -249,15 +229,6 @@ impl Net {
                     });
                 }
             }
-        }
-    }
-
-    /// Where the live map keeps the tiles it has fetched, and how many
-    /// bytes of them at most, for a map made after; `None` for memory
-    /// alone.
-    pub fn use_cache(&self, at: Option<(std::path::PathBuf, u64)>) {
-        if let Ok(mut c) = self.cache.write() {
-            *c = at;
         }
     }
 
@@ -366,22 +337,6 @@ mod tests {
             out(&net),
             Let::Out("https://api.maptiler.com/s.json".into())
         );
-    }
-
-    #[test]
-    fn a_cached_runtime_keeps_its_tiles_in_the_file_named() {
-        let dir = std::env::temp_dir().join(format!("greycard-map-cache-{}", std::process::id()));
-        greycard_core::testing::remove_dir_retry(&dir);
-        let file = dir.join("deeper").join("tiles.db");
-        let net = Net::new();
-        net.use_cache(Some((file.clone(), 1 << 20)));
-        let runtime = net.runtime_cached().unwrap();
-        drop(runtime);
-        assert!(file.exists(), "{}", file.display());
-        // The plain runtime keeps none.
-        net.use_cache(None);
-        drop(net.runtime_cached().unwrap());
-        greycard_core::testing::remove_dir_retry(&dir);
     }
 
     #[test]

@@ -97,7 +97,7 @@ impl MapView {
         wake: Wake,
     ) -> Result<MapView> {
         let (width, height) = (width.max(1), height.max(1));
-        let runtime = net.runtime_cached()?;
+        let runtime = net.runtime()?;
         let mut options = MapOptions::default();
         options.map.size = Size::new(width, height);
         options.map.pixel_ratio = pixel_ratio;
@@ -308,30 +308,12 @@ impl MapView {
         })
     }
 
-    /// The tile cache's limit, in bytes.
-    pub fn set_cache_limit(&self, most: u64) -> Result<()> {
-        self.runtime.set_maximum_ambient_cache_size(most)?.wait()?;
-        Ok(())
-    }
-
-    /// The tiles kept let go of, and the file's space given back.
-    pub fn clear_cache(&self) -> Result<()> {
-        use mln_rs::CacheDatabaseOperation as Op;
-        self.runtime
-            .run_cache_database_operation(Op::Clear)?
-            .wait()?;
-        self.runtime
-            .run_cache_database_operation(Op::Pack)?
-            .wait()?;
-        Ok(())
-    }
-
     /// Drags the map's content `dx`, `dy` logical pixels. The map never
     /// turns or tilts, so only a drag and a zoom move it.
     pub fn pan(&self, dx: f64, dy: f64) -> Result<()> {
         self.map
             .apply_camera_delta(CameraDelta {
-                offset: Some(mln_rs::geometry::Point::new(dx, dy)),
+                offset: Some(mln_rs::mln_style::geometry::Point::new(dx, dy)),
                 ..CameraDelta::default()
             })?
             .wait()?;
@@ -344,7 +326,7 @@ impl MapView {
         self.map
             .apply_camera_delta(CameraDelta {
                 scale: Some(2f64.powf(levels)),
-                anchor: Some(mln_rs::geometry::Point::new(x, y)),
+                anchor: Some(mln_rs::mln_style::geometry::Point::new(x, y)),
                 ..CameraDelta::default()
             })?
             .wait()?;
@@ -355,8 +337,10 @@ impl MapView {
     /// as the last frame drew it: where a drop puts a photo.
     pub fn position_at(&self, x: f64, y: f64) -> Result<Option<Gps>> {
         let projection = self.map.projection(None)?;
-        let at =
-            projection.lat_lng_for_pixel(&mln_rs::geometry::Point::new(x, y), WrapMode::Wrapped)?;
+        let at = projection.lat_lng_for_pixel(
+            &mln_rs::mln_style::geometry::Point::new(x, y),
+            WrapMode::Wrapped,
+        )?;
         Ok(Gps::new(at.latitude(), at.longitude(), None))
     }
 

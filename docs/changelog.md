@@ -68,6 +68,9 @@ design note behind it.
   **Placing · N left** counts down as you drop them, the photos already placed show as faded
   pins, and **Done** brings the rest back. Drag a pin onto the filmstrip to remove its position
   ([§846](https://github.com/jessolmstead/greycard/blob/master/docs/notes/846-placing-photos-on-the-map.md)).
+- The map keeps the tiles it fetches in memory only, for now, so a place is fetched again in each
+  run; the cache group in Settings › Map is hidden, and the tile cache file is deleted
+  ([§847](https://github.com/jessolmstead/greycard/blob/master/docs/notes/847-mln-rs-0-0-24-and-tiles-kept-in-memory.md)).
 
 ### Masks
 

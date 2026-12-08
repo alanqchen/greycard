@@ -958,6 +958,8 @@ as tabs, each with the same frame round its picture (§756).
       through its tile sessions) (§835)
 - [ ] Map: search a place, a GPX track matched to the capture times,
       and Edit in carrying a position set by hand (§835)
+- [ ] Map: tiles kept on disk again, by a cache of our own behind
+      mln-rs's resource provider, with Settings' limit and Clear (§847)
 
 ## Waiting
 

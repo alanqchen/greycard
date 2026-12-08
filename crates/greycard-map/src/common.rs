@@ -114,7 +114,7 @@ fn loaded(map: &Map, url: &str) -> Result<serde_json::Value> {
 /// What `session`'s last frame drew at `x`, `y`: the topmost pin or
 /// cluster there.
 pub(crate) fn hit(session: &RenderSession, x: f64, y: f64) -> Result<Hit> {
-    let point = RenderedQueryGeometry::Point(mln_rs::geometry::Point::new(x, y));
+    let point = RenderedQueryGeometry::Point(mln_rs::mln_style::geometry::Point::new(x, y));
     let options =
         RenderedQueryOptions::new(Some(vec![PINS.to_string(), CLUSTERS.to_string()]), None);
     let features = session.query_rendered_features(point, options)?.wait()?;

@@ -13,6 +13,11 @@ use crate::settings::Settings;
 use crate::{App, MapSettings, tr};
 
 pub(super) fn install(app: &App) {
+    // The map keeps its tiles in memory alone for now (§847): the file
+    // an earlier version filled goes.
+    if let Some(path) = cache_path() {
+        let _ = std::fs::remove_file(path);
+    }
     let g = app.global::<MapSettings>();
     let weak = app.as_weak();
     g.on_cache_mb_changed(move || {
@@ -28,13 +33,6 @@ pub(super) fn install(app: &App) {
         };
         LIVE.with(|l| l.borrow_mut().kept.cache_mb = mb);
         Settings::change(|s| s.map.cache_mb = mb);
-        LIVE.with(|l| {
-            if let Some(view) = &l.borrow().view
-                && let Err(e) = view.set_cache_limit(bytes(mb))
-            {
-                tracing::warn!("map cache: {e}");
-            }
-        });
         apply(&app);
     });
     let weak = app.as_weak();
@@ -42,16 +40,8 @@ pub(super) fn install(app: &App) {
         let Some(app) = weak.upgrade() else {
             return;
         };
-        let open = LIVE.with(|l| l.borrow().view.as_ref().map(|v| v.clear_cache()));
-        match open {
-            Some(Err(e)) => tracing::warn!("map cache: {e}"),
-            Some(Ok(())) => {}
-            // No map this run holds the file: it goes.
-            None => {
-                if let Some(path) = cache_path() {
-                    let _ = std::fs::remove_file(path);
-                }
-            }
+        if let Some(path) = cache_path() {
+            let _ = std::fs::remove_file(path);
         }
         show_cache(&app);
     });
@@ -159,10 +149,6 @@ fn cache_path() -> Option<std::path::PathBuf> {
         .map(|c| c.join("greycard").join("map-tiles.db"))
 }
 
-fn bytes(mb: u32) -> u64 {
-    u64::from(mb) * 1024 * 1024
-}
-
 /// The cache's limit and how much it holds, in Settings.
 fn show_cache(app: &App) {
     let g = app.global::<MapSettings>();
@@ -224,8 +210,6 @@ fn apply_net(app: &App) {
         l.net.set_hosts(if online { &hosts[..] } else { &[] });
         l.net.set_online(online);
         l.net.use_key(&l.keys, &provider);
-        l.net
-            .use_cache(cache_path().map(|p| (p, bytes(l.kept.cache_mb))));
         if l.provider != provider || l.key_ready != ready {
             // Another provider's style, or the same one's with or
             // without its key: loaded afresh.
