@@ -335,17 +335,27 @@ runs on its own.
 
 When it runs:
 
-- Sets are sent in the order they were added.
+- Sets are sent in the order the left panel lists them.
 - **Stop** on a set's own row in the jobs list ends that set alone
   after the frame in hand: what it had not written stays queued, and
   the run goes on to the next set.
 - **Stop export** or Esc stops the whole run after the frame in hand. The rest stay
   queued.
 - A frame whose file is not there, such as on an unplugged drive,
-  stays queued and is named in the status line.
+  stays queued, is named in the status line, and its tile is marked
+  **Not found**.
 - A destination folder or a watermark PNG that is not there stops the
   queue, with the reason. Nothing in it is lost.
-- A frame that fails leaves the queue. The status line names it.
+- A frame that fails, for whatever reason, stays queued in its set,
+  its tile marked **Failed** and PHOTO saying why. The set stays in its
+  place, its line in red ("1 photo · 1 failed"), and the next
+  **Export now** starts with it: that is its retry. The marks last
+  until the frame exports or you quit greycard; after a restart the
+  frame is still queued, unmarked. Frames left unwritten because you
+  clicked **Stop** stay queued, unmarked.
+- A set's job in the jobs list has no **Retry**: when photos of it
+  fail, its line says how many and offers **View in export queue**,
+  which opens the module.
 - A set some of whose files are there already asks first, as an
   export from the sheet does (see
   [When a file is already there](#when-a-file-is-already-there)).

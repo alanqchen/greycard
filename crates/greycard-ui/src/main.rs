@@ -901,6 +901,7 @@ impl State {
                 export_queue_file: None,
                 queue_run: None,
                 queue_editing: None,
+                queue_failures: Default::default(),
                 queue_probes: 0,
                 queue_busy: None,
                 export_presets: Vec::new(),

@@ -90,7 +90,7 @@ component QueueSet inherits Rectangle {
                     y: (parent.height - self.height) / 2;
                     text: root.set.tag;
                 }
-                if root.set.tag == "": Text {
+                if root.set.tag == "" && !root.set.failed: Text {
                     text: root.set.frames;
                     font-size: Theme.font-xs;
                     color: Theme.text-secondary;
@@ -103,9 +103,9 @@ component QueueSet inherits Rectangle {
                     // Export queue: a set's frames, waiting for the run
                     // to come to it
                     : root.set.pending ? @tr("{}, pending", root.set.frames)
-                    : root.set.folder;
+                    : root.set.failed ? root.set.frames : root.set.folder;
                 font-size: Theme.font-xs;
-                color: Theme.text-secondary;
+                color: root.set.failed ? Theme.warn-red : Theme.text-secondary;
                 overflow: elide;
             }
             if root.set.running: Rectangle {

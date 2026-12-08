@@ -249,8 +249,11 @@ pub(crate) fn show_queue(st: &State, app: &App) {
         // An export queue's set's place in the queue's run
         tr!("Queue {n}/{of}", n = n, of = of)
     };
-    // The running set's frames done with, of its own.
-    let done_here = run.map_or(0, |r| r.done.iter().filter(|d| **d).count());
+    // The running set's frames done with, of its own: written,
+    // skipped, or failed.
+    let done_here = run.map_or(0, |r| {
+        r.done.iter().filter(|d| **d).count() + r.failed.len()
+    });
     let rows: Vec<QueueRow> = st
         .work
         .export_queue
@@ -261,9 +264,16 @@ pub(crate) fn show_queue(st: &State, app: &App) {
             frames: if on == Some(i) {
                 tr!("{done} of {n}", done = done_here, n = e.frames.len())
             } else {
-                tr!("{n} photo" | "{n} photos" % e.frames.len())
+                let photos = tr!("{n} photo" | "{n} photos" % e.frames.len());
+                match failed_in(st, e) {
+                    0 => photos,
+                    // A queued set kept for its photos that failed:
+                    // "1 photo · 1 failed"
+                    n => tr!("{photos} · {n} failed", photos = photos, n = n),
+                }
             }
             .into(),
+            failed: on != Some(i) && failed_in(st, e) > 0,
             folder: export_queue::place_shown(e).into(),
             running: on == Some(i),
             pending: on.is_some_and(|r| i > r),
@@ -666,6 +676,7 @@ fn found_files(st: &mut State, app: &App, probe: u64, found: Found) {
         .filter_map(|p| std::path::absolute(p).ok().map(|a| (a, p)))
         .collect();
     let (mut frames, mut at, mut missing) = (Vec::new(), Vec::new(), Vec::new());
+    let mut failures: Vec<u64> = Vec::new();
     let mut deleted: Vec<usize> = Vec::new();
     let mut deleted_names: Vec<String> = Vec::new();
     for (i, (f, presence)) in entry.frames.iter().zip(&found.present).enumerate() {
@@ -701,10 +712,21 @@ fn found_files(st: &mut State, app: &App, probe: u64, found: Found) {
                     queue::label_of(&f.source, f.version.as_ref())
                 );
                 missing.push(queue::label_of(&f.source, f.version.as_ref()));
+                failures.push(f.id);
             }
         }
     }
     left += missing.len();
+    // A file not there fails as any frame can: marked, and kept.
+    for id in failures {
+        st.work.queue_failures.insert(
+            id,
+            Failure {
+                missing: true,
+                reason: String::new(),
+            },
+        );
+    }
     // A subfolder the sheet was queued with that no longer reads as
     // one (a file edited by hand) goes beside each file, as an entry
     // with no folder always has.
@@ -849,14 +871,16 @@ pub(crate) fn asked(st: &mut State, app: &App, set: Option<Arc<queue::Set>>) {
 }
 
 /// Frame `index` of `set` came back; `ran` when it was begun, not
-/// passed over by a cancel, and `failed` when it failed. A frame begun
-/// is done with, however it went, and the file says so at once.
+/// passed over by a cancel, and `failed` with why when it failed. A
+/// frame written or skipped is done with, and the file says so at
+/// once; one that failed stays queued, marked with why until it goes
+/// out or the window closes (§852).
 pub(crate) fn frame_done(
     st: &mut State,
     set: &Arc<queue::Set>,
     index: usize,
     ran: bool,
-    failed: bool,
+    failed: Option<&str>,
 ) {
     let id = id_in_run(st, set, index);
     if let Some(run) = st.work.queue_run.as_mut()
@@ -865,11 +889,25 @@ pub(crate) fn frame_done(
         && let Some(&i) = run.at.get(index)
         && let Some(d) = run.done.get_mut(i)
     {
-        *d = true;
-        if failed && let Some(id) = id {
-            run.failed.push(id);
+        match (failed, id) {
+            (Some(reason), Some(id)) => {
+                run.failed.push(id);
+                st.work.queue_failures.insert(
+                    id,
+                    Failure {
+                        missing: false,
+                        reason: reason.to_string(),
+                    },
+                );
+            }
+            _ => {
+                *d = true;
+                if let Some(id) = id {
+                    st.work.queue_failures.remove(&id);
+                }
+                keep(st);
+            }
         }
-        keep(st);
     }
     if st.work.queue_busy.is_some() && st.work.queue_busy == id {
         st.work.queue_busy = None;
@@ -1016,6 +1054,45 @@ pub(crate) fn stop(st: &mut State) {
     if let Some(run) = st.work.queue_run.as_mut() {
         run.go_on = false;
     }
+}
+
+/// Why a queued frame did not go out in a run: its file was not there,
+/// or the export failed with `reason`.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Failure {
+    pub(crate) missing: bool,
+    pub(crate) reason: String,
+}
+
+impl Failure {
+    /// Its tile's mark: a word or two.
+    pub(crate) fn mark(&self) -> String {
+        if self.missing {
+            // A queued tile's mark: its file was not there to export
+            tr!("Not found")
+        } else {
+            // A queued tile's mark: its export failed
+            tr!("Failed")
+        }
+    }
+
+    /// What the module's PHOTO says of it.
+    pub(crate) fn said(&self) -> String {
+        if self.missing {
+            tr!("File not found")
+        } else {
+            self.reason.clone()
+        }
+    }
+}
+
+/// How many of `entry`'s frames failed in a run and are still marked.
+pub(crate) fn failed_in(st: &State, entry: &Entry) -> usize {
+    entry
+        .frames
+        .iter()
+        .filter(|f| st.work.queue_failures.contains_key(&f.id))
+        .count()
 }
 
 /// A queued set open in the Export dialog (§852): which, by one of its

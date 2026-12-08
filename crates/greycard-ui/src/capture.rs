@@ -479,6 +479,7 @@ fn sample_jobs(app: &App) {
             waiting,
             can_dismiss: false,
             tag: Default::default(),
+            view_queue: false,
         }
     };
     let rows = vec![

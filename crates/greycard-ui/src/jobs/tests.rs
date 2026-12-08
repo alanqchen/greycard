@@ -34,6 +34,7 @@ fn export_of(n: usize) -> (Arc<queue::Set>, Of) {
             set,
             frames,
             failed: Vec::new(),
+            queued: false,
         },
     )
 }

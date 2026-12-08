@@ -551,13 +551,22 @@ pub(crate) fn marks(st: &State, app: &App) {
         });
         let running = r.is_some_and(|r| busy == Some(r.id));
         let stale = r.is_some_and(|r| stale_at(st, c, r));
+        let failed: slint::SharedString = r
+            .and_then(|r| st.work.queue_failures.get(&r.id))
+            .map(|f| f.mark().into())
+            .unwrap_or_default();
         let Some(mut t) = model.row_data(row) else {
             continue;
         };
-        if t.queue_done != done || t.queue_busy != running || t.queue_stale != stale {
+        if t.queue_done != done
+            || t.queue_busy != running
+            || t.queue_stale != stale
+            || t.queue_failed != failed
+        {
             t.queue_done = done;
             t.queue_busy = running;
             t.queue_stale = stale;
+            t.queue_failed = failed;
             model.set_row_data(row, t);
         }
     }
@@ -589,6 +598,11 @@ fn show_current(st: &State, app: &App, refs: &[Option<Ref>]) {
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     app.set_queue_photo(photo.into());
+    let failure = on_screen
+        .and_then(|(_, r)| st.work.queue_failures.get(&r.id))
+        .map(crate::panel::export_queue::Failure::said)
+        .unwrap_or_default();
+    app.set_queue_photo_failure(failure.into());
     // The file's size, once the frame is open and its queued edit's
     // picture is measured (`viewport::frame_on_show`).
     let (w, h) = (app.get_frame_width(), app.get_frame_height());
@@ -1822,14 +1836,33 @@ mod tests {
         let tally = set.tally();
         crate::panel::deliver::deliver(&s.app, crate::worker::Outcome::SetDone { set, tally });
         let st = s.state.borrow();
-        assert_eq!(st.work.export_queue.len(), 1, "the entry is done with");
         assert!(
             st.work
                 .export_queue
                 .iter()
-                .all(|e| e.frames.iter().all(|f| f.id != failed)),
-            "the failed photo left the queue"
+                .any(|e| e.frames.iter().any(|f| f.id == failed)),
+            "the failed photo stays queued"
         );
+        assert!(
+            st.work
+                .export_queue
+                .iter()
+                .all(|e| e.frames.iter().all(|f| f.id != written)),
+            "the written one leaves"
+        );
+        assert!(st.work.queue_failures.contains_key(&failed));
+        drop(st);
+        marks(&s.state.borrow(), &s.app);
+        let st = s.state.borrow();
+        let ids = ids_of_cells(&st);
+        let row = st
+            .views
+            .shown
+            .iter()
+            .position(|&c| ids.get(c).copied().flatten() == Some(failed));
+        if let Some(row) = row {
+            assert_eq!(s.app.get_thumbs().row_data(row).unwrap().queue_failed, "Failed");
+        }
         drop(st);
         teardown(s);
     }

@@ -237,6 +237,9 @@ export struct Thumb {
     /// In the export queue's view: the frame's edit has changed since
     /// it was queued, so the export will not be what is on its file.
     queue-stale: bool,
+    /// In the export queue's view: the frame failed in a run and stays
+    /// queued, its mark ("Not found", "Failed"); "" for none.
+    queue-failed: string,
 }
 
 /// One of the strip's or the grid's cells: the browser's row it
@@ -653,6 +656,9 @@ export struct JobRow {
     /// An export queue's set's place in the queue's run ("Queue 1/2"),
     /// as a badge after its name; "" for none.
     tag: string,
+    /// An export queue's set that ended with photos failed: they stay
+    /// in the queue, and its row offers View in export queue.
+    view-queue: bool,
 }
 
 export struct QueueRow {
@@ -671,6 +677,8 @@ export struct QueueRow {
     /// It may be dragged to another place in the run: any set while the
     /// queue is still, only those waiting while it runs.
     movable: bool,
+    /// Kept for its photos that failed: its line in red.
+    failed: bool,
 }
 
 /// A line of the Export queue module's SET summary: the Export

@@ -7,7 +7,7 @@
 
 import { Theme } from "../theme.slint";
 import { JobRow } from "../structs.slint";
-import { PanelButton } from "../controls.slint";
+import { PanelButton, EmptyLink } from "../controls.slint";
 import { IconButton } from "../kit/mod.slint";
 import { StripCard } from "sidebars.slint";
 
@@ -210,6 +210,9 @@ component JobLine inherits Rectangle {
     callback retried(int);
     callback removed(int);
     callback dismissed(int);
+    /// View in export queue: the Export queue module, where a queue's
+    /// set's photos that failed stay.
+    callback viewed();
     HorizontalLayout {
         spacing: Theme.space-2;
         VerticalLayout {
@@ -229,11 +232,28 @@ component JobLine inherits Rectangle {
                     text: root.job.tag;
                 }
             }
-            Text {
-                text: root.job.line;
-                font-size: Theme.font-xs;
-                color: root.job.phase == "failed" ? Theme.warn-red : Theme.text-secondary;
-                overflow: elide;
+            HorizontalLayout {
+                spacing: Theme.space-1;
+                Text {
+                    text: root.job.line;
+                    font-size: Theme.font-xs;
+                    color: root.job.phase == "failed" ? Theme.warn-red : Theme.text-secondary;
+                    overflow: elide;
+                    horizontal-stretch: root.job.view-queue ? 0 : 1;
+                }
+                if root.job.view-queue: Text {
+                    text: "·";
+                    font-size: Theme.font-xs;
+                    color: Theme.text-secondary;
+                }
+                if root.job.view-queue: view-queue-link := EmptyLink {
+                    // Jobs list: after a queue's set's "1 failed", the
+                    // module where those photos stay
+                    text: @tr("View in export queue");
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                    clicked => { root.viewed(); }
+                }
             }
             Rectangle {
                 height: 3px;
@@ -642,6 +662,7 @@ export component StripFoot inherits Rectangle {
                     retried(id) => { root.job-retried(id); }
                     removed(id) => { root.job-removed(id); }
                     dismissed(id) => { root.job-dismissed(id); }
+                    viewed => { jobs-list.close(); root.queue-view(); }
                 }
             }
         }

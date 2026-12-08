@@ -95,3 +95,20 @@ stands, is never changed by editing a set. A set is found again at
 Update set by one of its frames' ids, not its place, since a run can
 end a set ahead of it meanwhile; the set being written is refused, as
 its frames are the worker's already.
+
+**The queue owns its failures.** A queued photo that fails, whatever
+the reason (its file not there is one), stays in its set, in place, and
+the next Export now is its retry. Until now a failure left the queue
+and its job offered Retry: two owners of one photo, and a Retry that
+would send again what the queue might send once more. Now a queue
+set's job has no Retry; its row says how many failed and offers View
+in export queue. Why each failed is kept in memory only
+(`Work::queue_failures`, by the queued frame's id): the tile's mark
+(Not found, Failed), PHOTO's reason, and the set's red "1 photo ·
+1 failed" in the left panel. Nothing new goes into the queue's file,
+so a file from before reads as it did; after a restart the photo is
+still queued, unmarked, and marked again if it fails again. A set
+kept for its failures has no place in the run that goes on, so no
+tag, and stays put while it runs; the run goes on to the sets after
+it. A frame stopped before it was written is not a failure, and
+stays unmarked.

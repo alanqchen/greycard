@@ -70,6 +70,9 @@ pub(crate) enum Of {
         set: Arc<queue::Set>,
         frames: Vec<queue::Frame>,
         failed: Vec<usize>,
+        /// A set of the export queue's run: its failed photos stay in
+        /// the queue (§852), so it has no Retry, and offers the queue.
+        queued: bool,
     },
     Work(Kind),
 }
@@ -102,6 +105,11 @@ impl Job {
             Of::Export { failed, .. } => failed,
             Of::Work(_) => &[],
         }
+    }
+
+    /// A set of the export queue's run.
+    fn queued(&self) -> bool {
+        matches!(self.of, Of::Export { queued: true, .. })
     }
 
     /// A root's launch pass: the indexer takes these one at a time, in
@@ -141,9 +149,10 @@ impl Job {
             },
             phase: self.phase.name().into(),
             can_stop: self.phase == Phase::Running && self.stops,
-            can_retry: self.phase == Phase::Failed && !self.failed().is_empty(),
+            can_retry: self.phase == Phase::Failed && !self.failed().is_empty() && !self.queued(),
             waiting,
             can_dismiss: self.phase == Phase::Failed,
+            view_queue: self.phase == Phase::Failed && self.queued(),
         }
     }
 }
@@ -403,6 +412,7 @@ impl Jobs {
             set,
             frames,
             failed,
+            ..
         } = &self.list[at].of
         else {
             return None;
@@ -495,6 +505,7 @@ impl Jobs {
                 waiting: true,
                 can_dismiss: false,
                 tag: tag.as_str().into(),
+                view_queue: false,
             });
         }
         if each < shown.pending.len() {
@@ -510,6 +521,7 @@ impl Jobs {
                 waiting: false,
                 can_dismiss: false,
                 tag: Default::default(),
+                view_queue: false,
             });
         }
         pending += shown.pending.len();

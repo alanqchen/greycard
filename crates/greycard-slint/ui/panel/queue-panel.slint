@@ -37,6 +37,8 @@ export component QueuePanel inherits VerticalLayout {
     in property <string> output;
     /// Edited since it was queued: Use current edit has an edit to take.
     in property <bool> stale;
+    /// It failed in a run and stays queued: why.
+    in property <string> failure;
     /// Its set is the one being written: its queued edits are the
     /// worker's already, and its settings are locked.
     in property <bool> running;
@@ -67,7 +69,20 @@ export component QueuePanel inherits VerticalLayout {
                 overflow: elide;
                 vertical-alignment: center;
             }
-            if root.stale: Rectangle {
+            if root.failure != "": Rectangle {
+                width: min(failure-text.preferred-width + 12px, parent.width / 2);
+                border-radius: 3px;
+                background: Theme.danger-surface;
+                failure-text := Text {
+                    text: root.failure;
+                    color: Theme.warn-red;
+                    font-size: Theme.font-xs;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+            if root.stale && root.failure == "": Rectangle {
                 width: stale-text.preferred-width + 12px;
                 border-radius: 3px;
                 background: Theme.warn-yellow.transparentize(0.8);

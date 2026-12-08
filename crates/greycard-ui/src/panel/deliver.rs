@@ -1963,6 +1963,10 @@ fn take(app: &App, outcome: Outcome) {
             }
             let ran = !matches!(done, queue::Done::Canceled);
             let failed = matches!(done, queue::Done::Failed { .. });
+            let reason = match &done {
+                queue::Done::Failed { message } => Some(message.clone()),
+                _ => None,
+            };
             {
                 let mut st = state.borrow_mut();
                 if let Some(id) = st.work.jobs.of_set(&set) {
@@ -2043,7 +2047,7 @@ fn take(app: &App, outcome: Outcome) {
                 &set,
                 index,
                 ran,
-                failed,
+                reason.as_deref(),
             );
             // The queue's popover counts the run as it goes, and shows
             // the tiles' marks with it; outside a run, the marks alone.
@@ -2668,6 +2672,8 @@ fn send_set(st: &mut State, app: &App, set: Arc<queue::Set>, frames: Vec<queue::
     app.set_export_running(true);
     app.set_export_stopping(false);
     st.work.exporting = Some(set.clone());
+    // The queue's run waits for its set: this is it.
+    let queued = st.work.queue_run.as_ref().is_some_and(|r| r.set.is_none());
     st.work.jobs.start(
         crate::jobs::export_name(&set),
         frames.len(),
@@ -2675,6 +2681,7 @@ fn send_set(st: &mut State, app: &App, set: Arc<queue::Set>, frames: Vec<queue::
             set: set.clone(),
             frames: frames.clone(),
             failed: Vec::new(),
+            queued,
         },
     );
     st.work.jobs.show(app);

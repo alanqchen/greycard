@@ -1219,7 +1219,18 @@ export component GridSheet inherits Rectangle {
                     }
                     // In the export queue's view: the frame's edit has
                     // changed since it was queued, at the picture's foot.
-                    if !root.lightbox && t.queue-stale: stale-tag := ThumbTag {
+                    // A frame that failed in a run, kept queued: why,
+                    // in place of any other tag there.
+                    if !root.lightbox && t.queue-failed != "": failed-tag := ThumbTag {
+                        x: cell.pic-x + 3px;
+                        y: cell.pic-y + cell.shown-h - self.height - 3px;
+                        name: t.queue-failed;
+                        spoken: self.name;
+                        ink: Theme.warn-red;
+                        glyph: MarkFit.words(root.grid-cell);
+                        most: max(0px, cell.shown-w - 6px);
+                    }
+                    if !root.lightbox && t.queue-stale && t.queue-failed == "": stale-tag := ThumbTag {
                         x: cell.pic-x + 3px;
                         y: cell.pic-y + cell.shown-h - self.height - 3px;
                         // A queued tile's mark: its photo was edited after it was queued

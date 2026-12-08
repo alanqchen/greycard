@@ -1704,6 +1704,7 @@ export component App inherits Window {
     /// the size of its file; and SET, its set's settings.
     in property <string> queue-photo;
     in property <string> queue-photo-output;
+    in property <string> queue-photo-failure;
     in property <[QueueFact]> queue-set-facts;
     in-out property <bool> collapsed-queue-photo: false;
     in-out property <bool> collapsed-queue-set: false;
@@ -7208,6 +7209,7 @@ export component App inherits Window {
                     photo: root.queue-photo;
                     output: root.queue-photo-output;
                     stale: root.queue-stale-current;
+                    failure: root.queue-photo-failure;
                     running: root.queue-current-running;
                     facts: root.queue-set-facts;
                     collapsed-photo <=> root.collapsed-queue-photo;

@@ -465,8 +465,10 @@ fn a_stop_leaves_the_rest_queued() {
 }
 
 /// A frame that fails is the set's failure as in any set: no line in
-/// its history, the rest of its entry written, the entry done, and
-/// the queue goes on to the next.
+/// its history, the rest of its entry written, and the queue goes on to
+/// the next. The failed frame stays queued in its entry, in place,
+/// marked with why (§852), and the next Export now tries it again.
+/// The set's line in the left panel says so, in red.
 #[test]
 fn a_failed_frame_does_not_stop_the_queue() {
     let (dir, files) = shoot("fail", 3);
@@ -492,14 +494,22 @@ fn a_failed_frame_does_not_stop_the_queue() {
     frame(&app, &state, 1, exported("/nowhere/out/IMG_0001.jpg"));
     finish(&app, &state);
     let st = state.borrow();
-    assert_eq!(
-        st.work.export_queue.len(),
-        1,
-        "the failed photo's entry is done"
-    );
-    assert!(st.work.queue_run.is_some(), "and the next entry runs");
+    assert_eq!(st.work.export_queue.len(), 2, "the failed photo's set stays");
+    assert_eq!(st.work.export_queue[0].frames.len(), 1);
+    assert_eq!(st.work.export_queue[0].frames[0].source, files[0]);
+    let id = st.work.export_queue[0].frames[0].id;
+    assert_eq!(st.work.queue_failures[&id].reason, "not a raw");
+    assert_eq!(st.work.queue_run.as_ref().unwrap().entry, 1, "and the next entry runs");
     assert!(st.sidecars[0].current_exports.is_empty());
     assert_eq!(st.sidecars[1].current_exports.len(), 1);
+    let first = app.get_export_queue_rows().row_data(0).unwrap();
+    assert!(first.failed && first.tag.is_empty());
+    assert_eq!(first.frames, "1 photo · 1 failed");
+    // Its job has no Retry: the queue keeps the photo, and the job's
+    // row offers the queue.
+    let jobs: Vec<crate::JobRow> = app.get_jobs().iter().collect();
+    let failed = jobs.iter().find(|j| j.phase == "failed").expect("the set's job");
+    assert!(failed.view_queue && !failed.can_retry);
     drop(st);
     crate::testing::remove_dir_retry(&dir);
 }
