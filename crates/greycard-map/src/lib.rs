@@ -11,7 +11,8 @@
 //! - [`provider`]: where tiles come from, each view's style, and what
 //!   each host's terms allow.
 //! - [`Net`]: whether a map may ask the network, and which hosts, with
-//!   the user's key on a keyed host's requests.
+//!   the user's key on a keyed host's requests, and the tiles it keeps
+//!   on disk.
 //! - [`Keys`]: the user's own provider keys, in the platform's
 //!   credential store; [`check_key`] asks the provider whether it
 //!   takes one.
@@ -20,6 +21,7 @@
 //! - [`MapView`]: the module's live map, drawing on the window's device
 //!   into textures the window shows.
 
+mod cache;
 mod check;
 mod common;
 pub mod geo;

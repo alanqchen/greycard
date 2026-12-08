@@ -15,8 +15,10 @@ greycard-core = { path = "../greycard-core" }
 # version, since it is 0.0.x with breaking changes most weeks, and its
 # wgpu backend only: the window's device is a wgpu one, and the native
 # backends would add build time and size for nothing. Its tiles kept in
-# memory: its SQLite cache wants an older rusqlite than ours (§847).
+# memory: its SQLite cache wants an older rusqlite than ours (§847), so
+# the disk cache is ours (§848).
 mln-rs = { version = "=0.0.24", default-features = false, features = ["webgpu", "memory-cache"] }
+rusqlite.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 # A key's check against its provider, off the map's own network.

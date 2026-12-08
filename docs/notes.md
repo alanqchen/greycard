@@ -859,3 +859,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§845. A Terrain view, and the place shown once](notes/845-terrain-and-the-place-shown-once.md) (2026-12-07)
 - [§846. Placing photos on the map, and dragging a pin off](notes/846-placing-photos-on-the-map.md) (2026-12-07)
 - [§847. mln-rs 0.0.24, and tiles kept in memory](notes/847-mln-rs-0-0-24-and-tiles-kept-in-memory.md) (2026-12-07)
+- [§848. A tile cache of our own](notes/848-a-tile-cache-of-our-own.md) (2026-12-07)

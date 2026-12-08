@@ -381,8 +381,8 @@ with a key from your account there, kept in the system's keychain.
 
 ### Cache
 
-The map keeps the tiles it fetches in memory while greycard runs, and
-none on disk, so a place is fetched again in each run.
+**Tile cache (MB)** is how much of the tiles greycard keeps on disk;
+**Clear** empties it.
 
 ## Keys
 

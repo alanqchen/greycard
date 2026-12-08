@@ -1771,52 +1771,49 @@ export component SettingsSheet inherits Rectangle {
                                     }
                                 }
                             }
-                            if MapSettings.disk-cache: VerticalLayout {
-                                spacing: root.section-gap;
-                                Rule { }
-                                // Settings › Map: the group of the tiles kept on disk
-                                Heading { text: @tr("CACHE"); }
-                                VerticalLayout {
-                                    padding-left: root.indent;
-                                    spacing: root.row-gap;
-                                    HorizontalLayout {
-                                        spacing: Theme.space-2;
-                                        map-cache-words := Text {
-                                            accessible-role: none;
-                                            // Settings › Map: the most of the map's tiles kept on disk, in MB
-                                            text: @tr("Tile cache limit (MB)");
-                                            font-size: Theme.font-sm;
-                                            color: Theme.text;
-                                            vertical-alignment: center;
-                                        }
-                                        map-cache-field := TextField {
-                                            height: root.control-h;
-                                            width: root.field-w;
-                                            text <=> MapSettings.cache-mb;
-                                            accessible-name: map-cache-words.text;
-                                            committed => { MapSettings.cache-mb-changed(); }
-                                        }
-                                        PanelButton {
-                                            // Settings › Map: delete the map's tiles cached on disk
-                                            text: @tr("Clear cached tiles");
-                                            enabled: !MapSettings.cache-empty;
-                                            clicked => { MapSettings.cache-cleared(); }
-                                        }
-                                        Rectangle { horizontal-stretch: 1; }
+                            Rule { }
+                            // Settings › Map: the group of the tiles kept on disk
+                            Heading { text: @tr("CACHE"); }
+                            VerticalLayout {
+                                padding-left: root.indent;
+                                spacing: root.row-gap;
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    map-cache-words := Text {
+                                        accessible-role: none;
+                                        // Settings › Map: the most of the map's tiles kept on disk, in MB
+                                        text: @tr("Tile cache limit (MB)");
+                                        font-size: Theme.font-sm;
+                                        color: Theme.text;
+                                        vertical-alignment: center;
                                     }
-                                    Text {
-                                        text: MapSettings.cache-used;
-                                        font-size: Theme.font-xs;
-                                        color: Theme.text-muted;
-                                        wrap: word-wrap;
+                                    map-cache-field := TextField {
+                                        height: root.control-h;
+                                        width: root.field-w;
+                                        text <=> MapSettings.cache-mb;
+                                        accessible-name: map-cache-words.text;
+                                        committed => { MapSettings.cache-mb-changed(); }
                                     }
-                                    if MapSettings.tiles == "offline" && !MapSettings.cache-empty: Text {
-                                        // Settings › Map: the built-in map draws only its own base, never the cache
-                                        text: @tr("Cached tiles aren't shown with the built-in map. Clear them to remove them from this computer.");
-                                        font-size: Theme.font-xs;
-                                        color: Theme.text-muted;
-                                        wrap: word-wrap;
+                                    PanelButton {
+                                        // Settings › Map: delete the map's tiles cached on disk
+                                        text: @tr("Clear cached tiles");
+                                        enabled: !MapSettings.cache-empty;
+                                        clicked => { MapSettings.cache-cleared(); }
                                     }
+                                    Rectangle { horizontal-stretch: 1; }
+                                }
+                                Text {
+                                    text: MapSettings.cache-used;
+                                    font-size: Theme.font-xs;
+                                    color: Theme.text-muted;
+                                    wrap: word-wrap;
+                                }
+                                if MapSettings.tiles == "offline" && !MapSettings.cache-empty: Text {
+                                    // Settings › Map: the built-in map draws only its own base, never the cache
+                                    text: @tr("Cached tiles aren't shown with the built-in map. Clear them to remove them from this computer.");
+                                    font-size: Theme.font-xs;
+                                    color: Theme.text-muted;
+                                    wrap: word-wrap;
                                 }
                             }
                         }
