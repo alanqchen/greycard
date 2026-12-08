@@ -1508,6 +1508,9 @@ export component App inherits Window {
     pure callback strip-cell-info(int) -> string;
     /// When a row's frame was taken, as its hover says it; "" for none.
     pure callback strip-cell-when(int) -> string;
+    /// How a row's frame was taken, the cull panel's exposure line:
+    /// focal length, aperture, shutter and ISO; "" for none known.
+    pure callback strip-cell-exposure(int) -> string;
     /// Middle-elides a thumbnail filename (keeping leading chars and
     /// extension) when its measured width exceeds the available slot.
     pure callback elide-name(string, length, length) -> string;
@@ -7035,11 +7038,13 @@ export component App inherits Window {
         hover-thumb: root.map-hover-row >= 0 && root.map-hover-row < root.thumbs.length
             ? root.thumbs[root.map-hover-row] : {};
         hover-when: root.map-hover-row >= 0 ? root.strip-cell-when(root.map-hover-row) : "";
+        hover-exposure: root.map-hover-row >= 0 ? root.strip-cell-exposure(root.map-hover-row) : "";
         stack-count: root.map-stack-count;
         stack-index: root.map-stack-index;
         stack-thumb: root.map-stack-row >= 0 && root.map-stack-row < root.thumbs.length
             ? root.thumbs[root.map-stack-row] : {};
         stack-when: root.map-stack-row >= 0 ? root.strip-cell-when(root.map-stack-row) : "";
+        stack-exposure: root.map-stack-row >= 0 ? root.strip-cell-exposure(root.map-stack-row) : "";
         stack-x: root.map-stack-x;
         stack-y: root.map-stack-y;
         stack-stepped(by) => { root.map-stack-stepped(by); keys.focus(); }

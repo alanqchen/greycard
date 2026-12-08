@@ -111,6 +111,7 @@ export component MapSheet inherits Rectangle {
     in property <int> stack-index;
     in property <Thumb> stack-thumb;
     in property <string> stack-when;
+    in property <string> stack-exposure;
     in property <length> stack-x;
     in property <length> stack-y;
     callback stack-stepped(int);
@@ -119,6 +120,7 @@ export component MapSheet inherits Rectangle {
     callback stack-left();
     property <bool> stack-card-hovered;
     in property <string> hover-when;
+    in property <string> hover-exposure;
 
     /// The map's size, as laid out: it is drawn at this size.
     callback resized(length, length);
@@ -266,6 +268,7 @@ export component MapSheet inherits Rectangle {
         caret-x: area.mouse-x - self.x;
         thumb: root.hover-thumb;
         when: root.hover-when;
+        exposure: root.hover-exposure;
     }
 
     // A stack's card over it, the photo it shows and which of how many,
@@ -283,6 +286,7 @@ export component MapSheet inherits Rectangle {
         caret-x: root.stack-x - self.x;
         thumb: root.stack-thumb;
         when: root.stack-when;
+        exposure: root.stack-exposure;
         nth: root.stack-index + 1;
         of: root.stack-count;
         stepped(by) => { root.stack-stepped(by); }

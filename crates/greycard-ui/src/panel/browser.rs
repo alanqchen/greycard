@@ -630,6 +630,17 @@ pub(crate) fn cell_when(st: &mut State, row: usize) -> String {
     crate::panel::time_shift::time_words(st, file)
 }
 
+/// How the frame on `row` was taken, the cull panel's exposure line;
+/// empty when the index has not read it, or could not be asked.
+pub(crate) fn cell_exposure(st: &State, row: usize) -> String {
+    let Some(file) = st.views.shown.get(row).and_then(|&c| st.file_at(c)) else {
+        return String::new();
+    };
+    crate::panel::cull::shot_text(st, file)
+        .map(|s| s.exposure)
+        .unwrap_or_default()
+}
+
 /// The selection as it is acted on: the current frame and the rest
 /// of the set, as files, sorted, and only what the filter shows. A
 /// current frame the filter has just hidden is not in it: a key must
@@ -1862,6 +1873,15 @@ pub(crate) fn strip_layout(app: &App) {
             return slint::SharedString::new();
         };
         cell_when(&mut st, row.max(0) as usize).into()
+    });
+    app.on_strip_cell_exposure(move |row| {
+        let Some(state) = crate::STATE.with(|s| s.borrow().clone()) else {
+            return slint::SharedString::new();
+        };
+        let Ok(st) = state.try_borrow() else {
+            return slint::SharedString::new();
+        };
+        cell_exposure(&st, row.max(0) as usize).into()
     });
     app.on_elide_name(|name, avail_px, full_px| {
         middle_elide_name(name.as_str(), avail_px, full_px).into()
