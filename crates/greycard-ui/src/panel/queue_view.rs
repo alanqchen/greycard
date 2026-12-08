@@ -738,8 +738,12 @@ fn show_current(st: &State, app: &App, refs: &[Option<Ref>]) {
 }
 
 /// The frame on screen moved: what the queue's view says of it.
+/// The tiles' marks are made again with it: opening a frame reads its
+/// sidecar, and the tile says what the panel says of it.
 pub(crate) fn current_moved(st: &State, app: &App) {
-    if st.views.view == View::Queue || app.get_queue_current_set() >= 0 {
+    if st.views.view == View::Queue {
+        marks(st, app);
+    } else if app.get_queue_current_set() >= 0 {
         show_current(st, app, &refs_of_cells(st));
     }
 }
@@ -787,10 +791,22 @@ fn stale_at(st: &State, c: usize, r: Ref) -> bool {
         .export_queue
         .get(r.entry)
         .and_then(|e| e.frames.get(r.frame));
-    let (Some(q), Some((edit, turn, _))) = (q, current_of(st, c)) else {
+    let (Some(q), Some((mut edit, turn, seed))) = (q, current_of(st, c)) else {
         return false;
     };
-    q.turn != turn || !same_picture(&q.edit, &edit)
+    // The learned blend an untouched raw takes from its ISO is a seed,
+    // not an edit: it is laid on the panel as the frame opens, and on
+    // the export as it is made, and never written to the sidecar. A
+    // frame queued seeded and read back unseeded, or the other way, is
+    // the same picture (§853).
+    let mut queued = q.edit.clone();
+    if seed {
+        edit.noise.learned_strength = queued.noise.learned_strength;
+    }
+    if q.seed_blend {
+        queued.noise.learned_strength = edit.noise.learned_strength;
+    }
+    q.turn != turn || !same_picture(&queued, &edit)
 }
 
 /// Whether two edits make the same picture: equal, or apart only in
@@ -2332,9 +2348,9 @@ mod tests {
         st.launch.select_at_start.map(|c| st.path_of(c).clone())
     }
 
-    /// The line in the tab bar's place over a frozen frame.
+    /// The Export module's PHOTO, drawn over a frozen frame's panel.
     // The note that says why the panel will not edit a queued frame.
-    const WHY: &str = "App::frozen-note";
+    const WHY: &str = "QueuePanel::queued-note";
 
     /// The Develop tab pressed in the queue's view, over a queued
     /// frame's frozen Loupe: out of the view, back on the folder's
@@ -2613,6 +2629,59 @@ mod tests {
             let (edit, turn, _) = current_of(&st, c).unwrap();
             assert_eq!(q.turn, turn, "turn of {c}");
             assert_eq!(q.edit, edit, "edit of {c}");
+        }
+        drop(st);
+        teardown(s);
+    }
+
+    /// An untouched raw opened in Develop takes its ISO's learned blend
+    /// as a seed, on the panel and its line, never in its sidecar:
+    /// queued so, and read back without it, it is not marked edited.
+    #[test]
+    fn a_seeded_blend_is_not_an_edit_since_queued() {
+        let s = setup("seeded", 2);
+        for (p, _) in sidecars_on_disk(&s.dir) {
+            std::fs::remove_file(p).unwrap();
+        }
+        crate::roots::open_listing(
+            &s.state,
+            &s.app,
+            &s.worker,
+            crate::roots::Listing::Files(s.files.clone()),
+            crate::roots::Select::Row(0),
+        );
+        crate::roots::land_sent(&s.state, &s.app, &s.worker);
+        s.app.invoke_select(0);
+        let frames = {
+            let mut st = s.state.borrow_mut();
+            assert!(crate::rows::seed_landed(&mut st, 0, 0.5), "a seed to land");
+            st.develop.edit.noise.learned_strength = 0.5;
+            s.app.set_denoise_learned_strength(0.5);
+            crate::panel::deliver::set_frames_of(&mut st, &s.app, &[0, 1])
+        };
+        assert_eq!(frames[0].1.noise.learned_strength, 0.5, "queued seeded");
+        let entry = Entry {
+            frames: frames
+                .into_iter()
+                .map(|(source, edit, turn, seed_blend, version)| QueuedFrame {
+                    source,
+                    edit,
+                    turn,
+                    seed_blend,
+                    version,
+                    id: export_queue::fresh_id(),
+                })
+                .collect(),
+            ..entry(&s, &[], None, "JPEG")
+        };
+        queue(&s, vec![entry]);
+        open(&s);
+        let mut st = s.state.borrow_mut();
+        let cells: Vec<usize> = (0..st.cells.len()).collect();
+        crate::rows::load_frames(&mut st, &s.app, &cells);
+        for c in cells {
+            assert!(current_of(&st, c).is_some(), "read");
+            assert!(!stale(&st, c), "{c} is not edited since queued");
         }
         drop(st);
         teardown(s);

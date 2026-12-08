@@ -103,7 +103,7 @@ export component QueuePanel inherits VerticalLayout {
             label: @tr("Output");
             value: root.output;
         }
-        Text {
+        queued-note := Text {
             text: @tr("This is the edit as it was queued. To change it, edit the photo, then choose Use current edit.");
             color: Theme.text-muted;
             font-size: Theme.font-xs;

@@ -5468,36 +5468,13 @@ export component App inherits Window {
                 // tab (a click on one from Cull is the way out to it);
                 // Cull is a module of its own. None over a
                 // frozen frame, the export queue's: its edit is not to be
-                // changed. In its place, over a frame, a line saying why.
+                // changed, and the Export module's PHOTO and SET are drawn
+                // over this panel (`library-right`).
                 tabs := HorizontalLayout {
                     vertical-stretch: 0;
                     padding-left: Theme.space-1;
                     padding-right: ScrollBars.lane;
-                    padding-top: root.frozen && root.selected >= 0 ? Theme.space-2 : 0;
                     spacing: Theme.space-2;
-                    if root.frozen && root.selected >= 0: VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: Theme.space-2;
-                        frozen-note := Text {
-                            text: @tr("This is the edit as it was queued. To change it, edit the photo, then choose Use current edit.");
-                            color: Theme.text-muted;
-                            font-size: Theme.font-xs;
-                            wrap: word-wrap;
-                        }
-                        HorizontalLayout {
-                            spacing: Theme.space-2;
-                            alignment: start;
-                            frozen-develop := PanelButton {
-                                text: @tr("Open in Develop");
-                                clicked => { root.queue-to-develop(); }
-                            }
-                            frozen-use := PanelButton {
-                                text: @tr("Use current edit");
-                                enabled: root.queue-stale-current && !root.queue-current-running;
-                                clicked => { root.queue-use-current(); keys.focus(); }
-                            }
-                        }
-                    }
                 }
                 // The Masks tab's list of what the panel edits, pinned
                 // as the bar is: whatever slider is in hand, Global or
@@ -6958,9 +6935,12 @@ export component App inherits Window {
     /// the grid, as F8 and its handle leave it. Not over the lightbox.
     /// Library's own fold read until `swap-folds` has handed it over, so
     /// the grid is laid out once, at its width, on the way in.
-    out property <bool> library-right: root.grid-open && !root.lightbox
+    /// In the Export module, over the Loupe's develop panel too: PHOTO
+    /// and SET say what the frame will become, in either view (§853).
+    out property <bool> library-right: (root.grid-open && !root.lightbox
         && (root.folds-for == root.folds-of ? !root.right-hidden
-            : root.folds-of == "export" ? !root.export-right-away : !root.library-right-away);
+            : root.folds-of == "export" ? !root.export-right-away : !root.library-right-away))
+        || (root.workspace == "export" && !root.grid-open && !root.lightbox && !root.right-hidden);
     // Over the viewport and the develop panel, not the strip, and in
     // Library beside its own right sidebar (§756).
     if root.grid-open: GridSheet {
