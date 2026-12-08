@@ -98,8 +98,8 @@ pub struct Drawn {
 
 /// A lone pin's canvas, and its card: a square inside a margin the
 /// shadow and a chosen pin's ring draw in.
-pub(crate) const PIN_W: f32 = 52.0;
-pub(crate) const PIN_H: f32 = 56.0;
+pub const PIN_W: f32 = 52.0;
+pub const PIN_H: f32 = 56.0;
 const CARD: f32 = 44.0;
 const RADIUS: f32 = 8.0;
 const TAIL_W: f32 = 12.0;

@@ -44,13 +44,20 @@ hit the layer's features: a picture's box is the pin.
 a turn) redraws the pictures of it the map holds. A theme change loads
 the style again, which drops every picture; the map asks for them anew.
 
-**Not yet.** The pin being dragged is still the drawn teardrop.
+**A pin dragged.** The pin lifted off the map by a drag, over the map
+or over the strip to take its position off, is the same picture: the
+window draws it with `pin::draw` at its own scale and shows it as an
+image, its tip above the pointer as the teardrop's was, so what is
+carried is what lands. A frame dragged from the strip keeps its card
+and the teardrop under it: it is a photo on its way to becoming a pin,
+not a pin.
 
 Tests: a pin's picture at ratio 2 is its photo framed with a tail to the
 spot; a chosen one is framed in the chosen colour, and one with no
 photo has the empty fill; a stack's badge is where the style writes the
 count, and its back card shows the second photo; the style names each
-picture as above and keeps its layers' order; on the live map, two
+picture as above and keeps its layers' order; a pin lifted is its photo drawn at the map's size, or the
+empty card with no thumbnail; on the live map, two
 pins close together ask for their cluster's picture with the chosen
 photo on top and the other behind it; on the live map, a pin's photo is drawn above its spot, follows a
 drag and a zoom, and answers a click.

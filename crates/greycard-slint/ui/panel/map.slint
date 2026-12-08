@@ -11,7 +11,7 @@ import { PanelButton, Segmented } from "../controls.slint";
 import { IconButton } from "../kit/button.slint";
 import { MapSettings } from "../stores/map.slint";
 import { MapLink } from "map-consent.slint";
-import { MapDrop, MapPin, MapFrameCard } from "map-marks.slint";
+import { MapDrop, MapPhotoPin, MapFrameCard } from "map-marks.slint";
 import { Thumb } from "../structs.slint";
 
 // One of the map's islands of controls: a raised plate, its buttons
@@ -82,6 +82,8 @@ export component MapSheet inherits Rectangle {
     /// `pin-dragging`, which Esc clears to call it off.
     callback pin-dragged(int, length, length, int);
     in-out property <bool> pin-dragging;
+    /// The picture of the pin being dragged.
+    in property <image> pin-picture;
     /// The position under a dragged pin, to show under it.
     in property <string> pin-readout;
     /// The pointer resting over the map, not pressed: Rust answers with
@@ -251,7 +253,8 @@ export component MapSheet inherits Rectangle {
     // A pin on its way, the map's own hidden meanwhile: its tip, where
     // it lands, above the pointer, and under the pointer the position
     // it would land at.
-    if root.pin-dragging && !root.pin-over-strip: MapPin {
+    if root.pin-dragging && !root.pin-over-strip: MapPhotoPin {
+        picture: root.pin-picture;
         x: area.mouse-x - self.width / 2;
         y: area.mouse-y - MapDrop.lift - self.height;
     }
