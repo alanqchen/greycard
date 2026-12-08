@@ -65,7 +65,7 @@ impl Still {
 
     /// Draws `style` in place of the map's, as [`crate::MapView::set_style`].
     pub fn set_style(&self, style: &Style, palette: &Palette, mix: bool) -> Result<()> {
-        load(&self.map, style, palette, mix)
+        load(&self.map, style, palette, mix, false)
     }
 
     /// The frames the map shows, replacing those it showed.

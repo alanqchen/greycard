@@ -1,12 +1,12 @@
 //! The live map on a device of the test's own, as on the window's: its
 //! frames come through the wakes, into the ring's textures, and follow a
-//! drag and a zoom.
+//! drag and a zoom. Its pins are photos, drawn as the map asks for them.
 
 use std::sync::mpsc;
 use std::time::Duration;
 
-use greycard_map::style::{Palette, offline};
-use greycard_map::{Camera, Gps, Gpu, Hit, MapView, Net, Pin};
+use greycard_map::style::Palette;
+use greycard_map::{Camera, Gps, Gpu, Hit, MapView, Net, Photo, Pin, PinImage};
 
 /// A device as the window's, or `None` on a machine with none.
 fn gpu() -> Option<Gpu> {
@@ -23,32 +23,63 @@ fn gpu() -> Option<Gpu> {
     })
 }
 
-/// A map and what its wakes send.
-fn view(gpu: &Gpu, width: u32, height: u32) -> (MapView, mpsc::Receiver<()>) {
-    let (tx, rx) = mpsc::channel();
+/// A map, what its wakes send, and the pin images it asks for.
+struct Live {
+    map: MapView,
+    wakes: mpsc::Receiver<()>,
+    asked: mpsc::Receiver<Vec<PinImage>>,
+}
+
+fn view(gpu: &Gpu, width: u32, height: u32) -> Live {
+    let (tx, wakes) = mpsc::channel();
     let wake = std::sync::Arc::new(move || {
         let _ = tx.send(());
     });
-    let view = MapView::new(
+    let map = MapView::new(
         gpu.clone(),
         width,
         height,
         1.0,
-        &offline(&Palette::DARK),
+        &Palette::DARK,
         &Net::new(),
         wake,
     )
     .expect("a live map");
-    (view, rx)
+    let (tx, asked) = mpsc::channel();
+    map.watch(
+        std::sync::Arc::new(|_| {}),
+        std::sync::Arc::new(move |wanted| {
+            let _ = tx.send(wanted);
+        }),
+    )
+    .unwrap();
+    Live { map, wakes, asked }
 }
 
-/// Pumps as the window would on each wake until a frame comes.
-fn frame(view: &mut MapView, wakes: &mpsc::Receiver<()>) -> wgpu::Texture {
+/// A photo all of one blue.
+const BLUE: [u8; 3] = [40, 120, 240];
+
+/// Pumps as the window would on each wake until a frame comes, drawing
+/// the pin images the map asks for meanwhile, as the window does.
+fn frame(live: &mut Live) -> wgpu::Texture {
+    let rgb: Vec<u8> = BLUE.repeat(16 * 16);
     for _ in 0..200 {
-        if let Some(t) = view.pump().unwrap() {
+        while let Ok(wanted) = live.asked.try_recv() {
+            for which in wanted {
+                let photo = Photo {
+                    width: 16,
+                    height: 16,
+                    rgb: &rgb,
+                };
+                live.map
+                    .set_pin_image(which, Some(photo), &Palette::DARK)
+                    .unwrap();
+            }
+        }
+        if let Some(t) = live.map.pump().unwrap() {
             return t;
         }
-        let _ = wakes.recv_timeout(Duration::from_millis(50));
+        let _ = live.wakes.recv_timeout(Duration::from_millis(50));
     }
     panic!("no frame came");
 }
@@ -107,76 +138,84 @@ fn the_live_map_draws_its_pins_and_follows_a_drag_and_a_zoom() {
         eprintln!("skipped: no device to draw on");
         return;
     };
-    let (mut map, wakes) = view(&gpu, 256, 256);
-    map.jump(Camera {
-        lat: 0.0,
-        lon: 0.0,
-        zoom: 4.0,
-    })
-    .unwrap();
-    map.set_pins(&[Pin {
-        id: 42,
-        at: Gps::new(0.0, 0.0, None).unwrap(),
-        selected: true,
-        faded: false,
-    }])
-    .unwrap();
-    let mut texture = frame(&mut map, &wakes);
-    // The first frame may come before the pins: take frames until it shows.
+    let mut live = view(&gpu, 256, 256);
+    live.map
+        .jump(Camera {
+            lat: 0.0,
+            lon: 0.0,
+            zoom: 4.0,
+        })
+        .unwrap();
+    live.map
+        .set_pins(&[Pin {
+            id: 42,
+            key: 42,
+            at: Gps::new(0.0, 0.0, None).unwrap(),
+            selected: true,
+            faded: false,
+        }])
+        .unwrap();
+    let mut texture = frame(&mut live);
+    // The first frame may come before the pins, or their image: take
+    // frames until it shows. The pin stands on its spot, its photo's
+    // middle some 22 px above it at this zoom.
     for _ in 0..20 {
-        if blue(pixel(&gpu, &texture, 128, 128)) {
+        if blue(pixel(&gpu, &texture, 128, 106)) {
             break;
         }
-        texture = frame(&mut map, &wakes);
+        texture = frame(&mut live);
     }
     assert_eq!((texture.width(), texture.height()), (256, 256));
     assert!(
-        blue(pixel(&gpu, &texture, 128, 128)),
+        blue(pixel(&gpu, &texture, 128, 106)),
         "the pin at the centre"
     );
-    assert_eq!(map.hit(128.0, 128.0).unwrap(), Hit::Pin(42));
+    assert_eq!(live.map.hit(128.0, 106.0).unwrap(), Hit::Pin(42));
 
     // Dragged 60 px right, the pin follows: on a frame after the drag,
     // which may not be the first one taken.
-    map.pan(60.0, 0.0).unwrap();
-    let mut texture = frame(&mut map, &wakes);
+    live.map.pan(60.0, 0.0).unwrap();
+    let mut texture = frame(&mut live);
     for _ in 0..20 {
-        if blue(pixel(&gpu, &texture, 188, 128)) {
+        if blue(pixel(&gpu, &texture, 188, 106)) {
             break;
         }
-        texture = frame(&mut map, &wakes);
+        texture = frame(&mut live);
     }
     assert!(
-        blue(pixel(&gpu, &texture, 188, 128)),
+        blue(pixel(&gpu, &texture, 188, 106)),
         "the pin dragged right"
     );
-    assert!(!blue(pixel(&gpu, &texture, 128, 128)));
-    let (x, y) = map.point_of(Gps::new(0.0, 0.0, None).unwrap()).unwrap();
+    assert!(!blue(pixel(&gpu, &texture, 128, 106)));
+    let (x, y) = live
+        .map
+        .point_of(Gps::new(0.0, 0.0, None).unwrap())
+        .unwrap();
     assert!(
         (x - 188.0).abs() < 1.0 && (y - 128.0).abs() < 1.0,
         "{x},{y}"
     );
-    let under = map.position_at(128.0, 128.0).unwrap().unwrap();
+    let under = live.map.position_at(128.0, 128.0).unwrap().unwrap();
     assert!(under.lon < 0.0 && under.lat.abs() < 1e-6, "{under:?}");
 
     // A zoom in about the pin keeps it there.
-    map.zoom_at(188.0, 128.0, 1.0).unwrap();
-    let camera = map.camera().unwrap();
+    live.map.zoom_at(188.0, 128.0, 1.0).unwrap();
+    let camera = live.map.camera().unwrap();
     assert!((camera.zoom - 5.0).abs() < 1e-9, "{camera:?}");
-    let mut texture = frame(&mut map, &wakes);
+    let mut texture = frame(&mut live);
     for _ in 0..20 {
-        if blue(pixel(&gpu, &texture, 188, 128)) {
+        if blue(pixel(&gpu, &texture, 188, 106)) {
             break;
         }
-        texture = frame(&mut map, &wakes);
+        texture = frame(&mut live);
     }
     assert!(
-        blue(pixel(&gpu, &texture, 188, 128)),
+        blue(pixel(&gpu, &texture, 188, 106)),
         "the pin zoomed about"
     );
 
     // At another size the frames come at it.
-    map.resize(128, 96, 2.0).unwrap();
-    let texture = frame(&mut map, &wakes);
+    live.map.resize(128, 96, 2.0).unwrap();
+    let texture = frame(&mut live);
     assert_eq!((texture.width(), texture.height()), (256, 192));
 }

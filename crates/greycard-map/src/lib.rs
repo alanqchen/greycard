@@ -27,6 +27,7 @@ mod common;
 pub mod geo;
 mod keys;
 mod net;
+pub mod pin;
 mod place;
 pub mod provider;
 mod secret;
@@ -39,18 +40,21 @@ pub use common::{Error, Result};
 pub use greycard_core::geo::Gps;
 pub use keys::{Kept, Keys};
 pub use net::{Net, host_of, redact};
+pub use pin::{Photo, PinImage};
 pub use place::{Lookup, Place, place_at};
 pub use provider::{Provider, Theme, View};
 pub use secret::Secret;
 pub use still::{Picture, Still};
-pub use view::{Gpu, MapView, OnTiles, RING, TileNews, Wake};
+pub use view::{Gpu, MapView, OnImages, OnTiles, RING, TileNews, Wake};
 
-/// A frame on the map: the library's id for it, where it was taken,
-/// whether it is chosen, and whether it is drawn faded, there only to
-/// show where the others are (§846).
+/// A frame on the map: the library's id for it, the photo it shows,
+/// where it was taken, whether it is chosen, and whether it is drawn
+/// faded, there only to show where the others are (§846).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pin {
     pub id: i64,
+    /// The photo its picture is, as [`pin::PinImage`] names it.
+    pub key: i64,
     pub at: Gps,
     pub selected: bool,
     pub faded: bool,

@@ -31,9 +31,13 @@ use mln_rs::mln_engine::map::MapEvent;
 use mln_rs::mln_engine::tile_store::TileOperation;
 use mln_rs::{EventMask, EventType, RuntimeEventKind};
 
-use crate::common::{Result, glide, hit, jump, load};
+use mln_rs::mln_style::bitmap::PremultipliedImage;
+use mln_rs::mln_style::image::StyleImage;
+
+use crate::common::{Error, Result, glide, hit, jump, load};
+use crate::pin::{Photo, PinImage, draw};
 use crate::provider::Style;
-use crate::style::{FRAMES, Palette, pins_geojson};
+use crate::style::{FRAMES, Palette, pins_geojson, with_photo_pins};
 use crate::{Camera, Gps, Hit, Net, Pin};
 
 /// Textures in the ring: one the window shows, one a frame draws into,
@@ -56,6 +60,10 @@ pub enum TileNews {
 /// Told of [`TileNews`], on the map's thread: it must only schedule work
 /// on the window's.
 pub type OnTiles = Arc<dyn Fn(TileNews) + Send + Sync>;
+
+/// Told of the pin images the map wants and the style lacks, on the
+/// map's thread: the window draws each ([`MapView::set_pin_image`]).
+pub type OnImages = Arc<dyn Fn(Vec<PinImage>) + Send + Sync>;
 
 /// The window's wgpu device, which the map draws on.
 #[derive(Clone)]
@@ -84,7 +92,8 @@ pub struct MapView {
 
 impl MapView {
     /// A map of `width` by `height` logical pixels at `pixel_ratio` on
-    /// `gpu`, drawing `style` (JSON), asking the network only as `net`
+    /// `gpu`, drawing the base built into the binary in `palette`'s
+    /// colours until a style is loaded, asking the network only as `net`
     /// allows. `wake` is called, on the map's thread, whenever
     /// [`pump`](Self::pump) has something to do.
     pub fn new(
@@ -92,7 +101,7 @@ impl MapView {
         width: u32,
         height: u32,
         pixel_ratio: f32,
-        style: &str,
+        palette: &Palette,
         net: &Net,
         wake: Wake,
     ) -> Result<MapView> {
@@ -104,7 +113,10 @@ impl MapView {
         options.map.map_mode = MapMode::Continuous;
         let (map, created) = runtime.create_map(options)?;
         created.wait()?;
-        map.set_style_json(style)?.wait()?;
+        let mut style: serde_json::Value =
+            serde_json::from_str(&crate::style::offline(palette)).expect("the base is JSON");
+        with_photo_pins(&mut style, palette);
+        map.set_style_json(style.to_string())?.wait()?;
 
         let textures = ring(&gpu.device, width, height, pixel_ratio);
         let device = Device::webgpu(
@@ -152,18 +164,32 @@ impl MapView {
     /// `on` told when tiles start failing to load, and when they load
     /// again. mln-rs says that a tile failed but not why: a 401 and a
     /// dropped connection look the same here, so the window asks the
-    /// provider itself ([`crate::probe`]) to know which.
-    pub fn watch_tiles(&self, on: OnTiles) -> Result<()> {
+    /// provider itself ([`crate::probe`]) to know which. `images` told
+    /// of the pin images the map wants drawn.
+    pub fn watch(&self, on: OnTiles, images: OnImages) -> Result<()> {
         self.map
             .set_event_mask(
                 EventMask::NONE
                     .with(EventType::MapTileAction)
-                    .with(EventType::MapLoadingFailed),
+                    .with(EventType::MapLoadingFailed)
+                    .with(EventType::MapStyleImageMissing),
             )?
             .wait()?;
         let failing = AtomicBool::new(false);
         self.runtime
             .set_event_handler(move |events| {
+                let wanted: Vec<PinImage> = events
+                    .iter()
+                    .filter_map(|e| match &e.kind {
+                        RuntimeEventKind::Map(MapEvent::StyleImageMissing { id }) => {
+                            PinImage::parse(id)
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                if !wanted.is_empty() {
+                    images(wanted);
+                }
                 for e in events {
                     let RuntimeEventKind::Map(event) = &e.kind else {
                         continue;
@@ -253,7 +279,7 @@ impl MapView {
     /// style's host unreachable or not agreed to) the map keeps what it
     /// drew.
     pub fn set_style(&self, style: &Style, palette: &Palette, mix: bool) -> Result<()> {
-        load(&self.map, style, palette, mix)
+        load(&self.map, style, palette, mix, true)
     }
 
     /// [`set_style`](Self::set_style) on a thread of its own, since a
@@ -267,7 +293,34 @@ impl MapView {
         done: impl FnOnce(Result<()>) + Send + 'static,
     ) {
         let map = self.map.clone();
-        std::thread::spawn(move || done(load(&map, &style, &palette, mix)));
+        std::thread::spawn(move || done(load(&map, &style, &palette, mix, true)));
+    }
+
+    /// Draws the pin image `which` from `photo`, or as an empty frame
+    /// until there's one, in `palette`'s colours, and gives it to the
+    /// style in place of any it had.
+    pub fn set_pin_image(
+        &self,
+        which: PinImage,
+        photo: Option<Photo>,
+        palette: &Palette,
+    ) -> Result<()> {
+        let drawn = draw(which, photo, palette, self.pixel_ratio);
+        let pixels = PremultipliedImage::from_vec(Size::new(drawn.width, drawn.height), drawn.rgba);
+        let image = StyleImage::new(
+            which.id(),
+            pixels,
+            self.pixel_ratio.clamp(1.0, 4.0),
+            false,
+            Vec::new(),
+            Vec::new(),
+            None,
+            None,
+            None,
+        )
+        .map_err(|e| Error(format!("a pin's image: {e}")))?;
+        self.map.set_style_image(image)?.wait()?;
+        Ok(())
     }
 
     /// The frames the map shows, replacing those it showed.
@@ -365,6 +418,8 @@ fn wrapped(lon: f64) -> f64 {
 }
 
 /// The ring's textures, in pixels, which the window can show as images.
+/// `style` (JSON) with the frames' pins drawn as photos in `palette`'s
+/// colours; as it was if it isn't JSON, for mln-rs to say why.
 fn ring(device: &wgpu::Device, width: u32, height: u32, pixel_ratio: f32) -> Vec<wgpu::Texture> {
     let size = wgpu::Extent3d {
         width: physical(width, pixel_ratio),
