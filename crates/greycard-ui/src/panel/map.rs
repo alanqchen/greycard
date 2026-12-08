@@ -1047,8 +1047,9 @@ pub(crate) fn show_pins(st: &State, app: &App) {
     if !app.get_map_open() || LIVE.with(|l| l.borrow().view.is_none()) {
         return;
     }
-    stack::show(st, app);
     let (pins, unplaced) = placed(st, app);
+    stack::kept(app, &pins);
+    stack::show(st, app);
     let chosen_placed = pins.iter().any(|p| p.selected);
     if app.get_map_chosen_placed() != chosen_placed {
         app.set_map_chosen_placed(chosen_placed);

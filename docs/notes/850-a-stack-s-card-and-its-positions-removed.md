@@ -38,6 +38,14 @@ active photo, `cur`, and a cluster's cover counts it above everything
 else (§849's score, with `cur·8e9` on top). So the top card of the
 stack is the photo the card shows, as the arrows step.
 
+**A position taken off leaves the card.** Each time the pins are
+drawn again, a stack's card keeps only the photos still placed: the
+others drop out of its "1 of N" and the stack's spot moves to the rest's
+middle, and with fewer than two left the card goes. A pinned card whose
+active photo was taken off goes as well, the active photo being one
+outside the stack now. A lone pin's card goes with its pin, rather than
+waiting for the pointer to move.
+
 **Where the card stands.** The map draws a cluster at its pins' middle;
 the card stands over the mean of its photos' positions, close enough at
 the zooms a cluster is drawn at. It is placed again on each frame the
@@ -54,7 +62,8 @@ on every chosen photo: they say so.
 Tests: a chosen stack's arrows step the active photo through it, round
 at the ends, keeping the set; a hovered stack's arrows turn only its
 card; a click on an arrow reaches it and the card stays; a second click
-on a chosen stack pins its card; a hover's card goes when left and a
+on a chosen stack pins its card; a position taken off drops its photo
+from a card, and a card with fewer than two goes; a hover's card goes when left and a
 pinned one stays, going once the active photo leaves the stack; the
 cover score puts the active photo first; Delete over two chosen photos
 asks, and Cancel, Active and All selected each do what they say; over
