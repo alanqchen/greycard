@@ -15,7 +15,9 @@ written, and one whose position comes off joins it.
 photos, and its × as closing a notice. Off, the button says what it
 does: **Place 2 photos…**. On, it is the mode, **Placing · 2 left**,
 counting down as photos are dropped, with **Done**; with none left,
-**All placed** and the same Done. It used to go when the count reached
+**All placed** and the same Done. On, it is as solid as off, so the map
+doesn't show through it, with an edge in the accent; Done is the
+accent with the dark text a primary button has. It used to go when the count reached
 none, leaving an empty strip and nothing on the map to undo the
 filter with. The button keeps no state: it is on whenever the filter's
 text asks for no position, however it got there (the button, typed, a
