@@ -408,21 +408,6 @@ msgstr ""
 msgid "Camera or lens support..."
 msgstr ""
 
-#: crates/greycard-slint/ui/app.slint
-msgid ""
-"This is the edit as it was queued. To change it, edit the photo, then choose "
-"Use current edit."
-msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-#, fuzzy
-msgid "Open in Develop"
-msgstr "現像"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Use current edit"
-msgstr ""
-
 #. The masks list's button: out of the panel, floating over the picture
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
@@ -1876,6 +1861,15 @@ msgid "With subfolders"
 msgstr "サブフォルダーを含む"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Open in Develop"
+msgstr "現像"
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Use current edit"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Copy settings of {}"
 msgstr "{}の設定をコピー"
 
@@ -3249,6 +3243,12 @@ msgstr ""
 #, fuzzy
 msgid "Output"
 msgstr "出力シャープ"
+
+#: crates/greycard-slint/ui/panel/queue-panel.slint
+msgid ""
+"This is the edit as it was queued. To change it, edit the photo, then choose "
+"Use current edit."
+msgstr ""
 
 #. photo's set
 #: crates/greycard-slint/ui/panel/queue-panel.slint
@@ -5141,6 +5141,11 @@ msgstr ""
 #, fuzzy
 msgid "Index the folder"
 msgstr "このフォルダー内"
+
+#: crates/greycard-ui/src/jobs.rs crates/greycard-ui/src/panel/delete.rs
+msgid "{n} folder"
+msgid_plural "{n} folders"
+msgstr[0] "フォルダー{n}個"
 
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
@@ -7412,11 +7417,6 @@ msgstr[0] "{folders}個の除外フォルダーから{n}枚を削除しますか
 msgid "{n} rejects folder"
 msgid_plural "{n} rejects folders"
 msgstr[0] "除外フォルダー{n}個"
-
-#: crates/greycard-ui/src/panel/delete.rs
-msgid "{n} folder"
-msgid_plural "{n} folders"
-msgstr[0] "フォルダー{n}個"
 
 #: crates/greycard-ui/src/panel/delete.rs
 msgid "{frames}{companions} and {sidecars}, from {place}."

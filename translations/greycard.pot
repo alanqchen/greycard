@@ -388,20 +388,6 @@ msgstr ""
 msgid "Camera or lens support..."
 msgstr ""
 
-#: crates/greycard-slint/ui/app.slint
-msgid ""
-"This is the edit as it was queued. To change it, edit the photo, then choose "
-"Use current edit."
-msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Open in Develop"
-msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Use current edit"
-msgstr ""
-
 #. The masks list's button: out of the panel, floating over the picture
 #: crates/greycard-slint/ui/app.slint
 msgid "Float over photo"
@@ -1836,6 +1822,14 @@ msgid "With subfolders"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Open in Develop"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Use current edit"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Copy settings of {}"
 msgstr ""
 
@@ -3153,6 +3147,12 @@ msgstr ""
 #. border included
 #: crates/greycard-slint/ui/panel/queue-panel.slint
 msgid "Output"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/queue-panel.slint
+msgid ""
+"This is the edit as it was queued. To change it, edit the photo, then choose "
+"Use current edit."
 msgstr ""
 
 #. photo's set
@@ -4957,6 +4957,12 @@ msgstr ""
 #: crates/greycard-ui/src/jobs.rs
 msgid "Index the folder"
 msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs crates/greycard-ui/src/panel/delete.rs
+msgid "{n} folder"
+msgid_plural "{n} folders"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-ui/src/jobs.rs
 msgid "{done} of {total} files"
@@ -7127,12 +7133,6 @@ msgstr[1] ""
 #: crates/greycard-ui/src/panel/delete.rs
 msgid "{n} rejects folder"
 msgid_plural "{n} rejects folders"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/greycard-ui/src/panel/delete.rs
-msgid "{n} folder"
-msgid_plural "{n} folders"
 msgstr[0] ""
 msgstr[1] ""
 

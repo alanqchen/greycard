@@ -409,21 +409,6 @@ msgstr ""
 msgid "Camera or lens support..."
 msgstr ""
 
-#: crates/greycard-slint/ui/app.slint
-msgid ""
-"This is the edit as it was queued. To change it, edit the photo, then choose "
-"Use current edit."
-msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-#, fuzzy
-msgid "Open in Develop"
-msgstr "Entwickeln"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Use current edit"
-msgstr ""
-
 #. The masks list's button: out of the panel, floating over the picture
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
@@ -1885,6 +1870,15 @@ msgid "With subfolders"
 msgstr "Mit Unterordnern"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Open in Develop"
+msgstr "Entwickeln"
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Use current edit"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Copy settings of {}"
 msgstr "Einstellungen von {} kopieren"
 
@@ -3276,6 +3270,12 @@ msgstr ""
 #, fuzzy
 msgid "Output"
 msgstr "Ausgabeschärfung"
+
+#: crates/greycard-slint/ui/panel/queue-panel.slint
+msgid ""
+"This is the edit as it was queued. To change it, edit the photo, then choose "
+"Use current edit."
+msgstr ""
 
 #. photo's set
 #: crates/greycard-slint/ui/panel/queue-panel.slint
@@ -5195,6 +5195,12 @@ msgstr ""
 #, fuzzy
 msgid "Index the folder"
 msgstr "in diesem Ordner"
+
+#: crates/greycard-ui/src/jobs.rs crates/greycard-ui/src/panel/delete.rs
+msgid "{n} folder"
+msgid_plural "{n} folders"
+msgstr[0] "{n} Ordner"
+msgstr[1] "{n} Ordner"
 
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
@@ -7588,12 +7594,6 @@ msgid "{n} rejects folder"
 msgid_plural "{n} rejects folders"
 msgstr[0] "{n} Ordner der Abgelehnten"
 msgstr[1] "{n} Ordner der Abgelehnten"
-
-#: crates/greycard-ui/src/panel/delete.rs
-msgid "{n} folder"
-msgid_plural "{n} folders"
-msgstr[0] "{n} Ordner"
-msgstr[1] "{n} Ordner"
 
 #: crates/greycard-ui/src/panel/delete.rs
 msgid "{frames}{companions} and {sidecars}, from {place}."
