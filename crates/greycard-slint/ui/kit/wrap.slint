@@ -1,0 +1,23 @@
+// A row that wraps (§853): its children left to right at their own
+// widths, onto a new line when the panel is too narrow for them, so a
+// button's words stay whole instead of being cut.
+
+import { Theme } from "../theme.slint";
+
+export component WrapRow inherits Rectangle {
+    in property <length> spacing: Theme.space-2;
+    // As tall as its lines at the width it is given: a wrapping layout
+    // does not tell a column around it its height for a width, so the
+    // row holds the width and takes the height, and the panel grows by
+    // a line when one wraps.
+    height: flow.preferred-height;
+    flow := FlexboxLayout {
+        width: parent.width;
+        height: self.preferred-height;
+        spacing: root.spacing;
+        // Packed at the start, each child its own width, not stretched
+        // across the line (a lone button on the second line too).
+        alignment: start;
+        @children
+    }
+}

@@ -90,6 +90,10 @@ design note behind it.
   active photo through the stack, its picture on top. Delete over several chosen photos asks
   whether to remove the position from all of them or only the active one
   ([§850](https://github.com/jessolmstead/greycard/blob/master/docs/notes/850-a-stack-s-card-and-its-positions-removed.md)).
+- Map's two tools no longer repeat each other: **Location** is the photo's card over LOCATION
+  alone, **Info** is the card and METADATA, whose place line opens Location. In Library, the
+  photo's card from Develop, showing when and which camera, takes INFO's place
+  ([§853](https://github.com/jessolmstead/greycard/blob/master/docs/notes/853-the-map-s-tools-and-the-photo-card.md)).
 
 ### Masks
 

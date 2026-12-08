@@ -56,6 +56,7 @@ import { RetouchSection } from "panel/retouch.slint";
 import { NavigatorSection } from "panel/navigator.slint";
 import { SnapshotsSection, HistorySection } from "panel/history.slint";
 import { PanelHead } from "panel/scopes.slint";
+import { PhotoCard } from "panel/photo-card.slint";
 import { PanelFoot } from "panel/panel-foot.slint";
 import { ModelSheet } from "panel/model-sheet.slint";
 import { RejectsSheet } from "panel/rejects-sheet.slint";
@@ -3889,8 +3890,8 @@ export component App inherits Window {
     in property <[SidebarEntry]> library-tools;
     in property <[SidebarEntry]> map-tools;
     in property <[SidebarEntry]> export-tools;
-    /// Map's tool lit (§759): "location", its LOCATION over Library's
-    /// sidebar, or "info", Library's sidebar alone.
+    /// Map's tool lit (§853): "location", the photo's card over
+    /// LOCATION, or "info", Library's sidebar.
     in-out property <string> map-tool: "location";
     in-out property <bool> collapsed-location: false;
     in property <[SidebarEntry]> develop-tools;
@@ -7238,7 +7239,23 @@ export component App inherits Window {
             VerticalLayout {
                 // As Develop's: the bar's lane on the right alone.
                 padding-right: ScrollBars.lane;
-                if root.workspace == "map" && root.map-tool == "location": LocationSection {
+                // The photo's card (§853), as Develop's, leading with
+                // when and which camera: over LOCATION on the Map, in
+                // INFO's place in Library and the Map's Info tool.
+                if root.workspace != "export": library-card := PhotoCard {
+                    padding-top: Theme.space-2;
+                    padding-bottom: Theme.space-2;
+                    lead-when: true;
+                    file-name: root.file-name;
+                    file-companion: root.file-companion;
+                    shot-camera: root.shot-camera;
+                    shot-exposure: root.shot-exposure;
+                    shot-size: root.shot-size;
+                    shot-time: root.shot-time;
+                    expanded <=> root.info-expanded;
+                    toggled => { root.info-toggled(); }
+                }
+                if root.workspace == "map" && root.map-tool == "location": map-location := LocationSection {
                     meta-fields: root.meta-fields;
                     frame-meta-on: root.frame-meta-on;
                     collapsed-location <=> root.collapsed-location;
@@ -7268,15 +7285,9 @@ export component App inherits Window {
                     edit-set => { root.export-queue-edit(); }
                     focus-keys => { keys.focus(); }
                 }
-                if root.workspace != "export": library-info := InfoSection {
-                    file-name: root.file-name;
-                    shot-camera: root.shot-camera;
-                    shot-exposure: root.shot-exposure;
-                    shot-size: root.shot-size;
-                    shot-time: root.shot-time;
-                    collapsed-info <=> root.collapsed-info;
-                }
-                if root.workspace != "export": library-meta := MetaSection {
+                // METADATA, but not under the Map's LOCATION (§853):
+                // the Location tool is where alone, the Info tool the rest.
+                if root.workspace != "export" && !(root.workspace == "map" && root.map-tool == "location"): library-meta := MetaSection {
                     meta-fields: root.meta-fields;
                     show-on-map => { root.show-on-map(); }
                     mini-map: root.mini-map;
@@ -7286,7 +7297,8 @@ export component App inherits Window {
                     places-on: root.map-places-on;
                     places-busy: root.map-places-busy;
                     places-asked => { root.map-places-asked(); }
-                    location-elsewhere: root.workspace == "map" && root.map-tool == "location";
+                    location-elsewhere: root.workspace == "map";
+                    location-asked => { root.tool-chosen("location"); }
                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                     meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
                     presets: MetaPresetState.names;

@@ -125,8 +125,8 @@ pub(crate) const EXPORT_TOOLS: &[Entry] = &[Entry {
     icon: icon!("panel-right.svg"),
 }];
 
-/// Map's tools (§759): LOCATION over Library's sidebar, and Library's
-/// own.
+/// Map's tools (§853): Location, the photo's card over LOCATION, and
+/// Info, Library's sidebar.
 pub(crate) const MAP_TOOLS: &[Entry] = &[
     Entry {
         id: "location",
@@ -311,6 +311,84 @@ mod tests {
         crate::testing::settle(&app);
         assert_eq!(app.get_workspace(), "library");
         assert_eq!(crate::testing::count_id(&app, "App::library-head"), 0);
+    }
+
+    /// The photo's card heads Library's and the Map's right sidebars
+    /// (§853): in INFO's place in Library and the Map's Info tool, over
+    /// LOCATION alone in the Location tool. The Info tool's place is a
+    /// line, and a click on it lights the Location tool.
+    #[test]
+    fn the_card_heads_library_and_the_map_and_location_stands_alone() {
+        use slint::ComponentHandle;
+        let app = crate::testing::window(2);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
+        app.invoke_select(0);
+        app.set_library_right_away(false);
+        app.set_grid_open(true);
+        crate::testing::settle(&app);
+        let count = |id: &str| crate::testing::count_id(&app, id);
+        assert_eq!(app.get_workspace(), "library");
+        assert_eq!(count("App::library-card"), 1);
+        assert_eq!(count("App::library-info"), 0, "the card is INFO now");
+        assert_eq!(count("App::library-meta"), 1);
+        assert_eq!(
+            count("MetaSection::elsewhere"),
+            0,
+            "Library's place in full"
+        );
+
+        app.invoke_workspace_asked("map".into());
+        crate::testing::settle(&app);
+        assert_eq!(app.get_workspace(), "map");
+        app.set_map_tool("location".into());
+        crate::testing::settle(&app);
+        assert_eq!(count("App::library-card"), 1);
+        assert_eq!(count("App::map-location"), 1);
+        assert_eq!(count("App::library-meta"), 0, "where, and only where");
+
+        app.set_map_tool("info".into());
+        crate::testing::settle(&app);
+        assert_eq!(count("App::library-card"), 1);
+        assert_eq!(count("App::map-location"), 0);
+        assert_eq!(count("App::library-meta"), 1);
+        crate::testing::click_id(&app, "MetaSection::elsewhere");
+        assert_eq!(app.get_map_tool(), "location");
+        assert_eq!(count("App::map-location"), 1);
+    }
+
+    /// LOCATION's buttons wrap (§853): one line in a wide panel; at the
+    /// narrowest a button moves to a second line, and none is cut, each
+    /// as wide as it was.
+    #[test]
+    fn locations_buttons_wrap_whole_at_the_narrowest_panel() {
+        use slint::ComponentHandle;
+        let app = crate::testing::window(1);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+        app.invoke_select(0);
+        app.set_library_right_away(false);
+        app.set_grid_open(true);
+        app.invoke_workspace_asked("map".into());
+        app.set_map_tool("location".into());
+        let buttons = |width: f32| {
+            app.set_right_size(width);
+            crate::testing::settle(&app);
+            ["copy-button", "remove-button", "camera-button"]
+                .map(|b| crate::testing::by_id(&app, &format!("LocationSection::{b}")))
+        };
+        let wide = buttons(460.0);
+        assert!(
+            wide.iter().all(|(at, _)| at.y == wide[0].0.y),
+            "one line: {wide:?}"
+        );
+        let narrow = buttons(280.0);
+        assert!(narrow[2].0.y > narrow[0].0.y, "Camera's below: {narrow:?}");
+        for ((_, w), (_, n)) in wide.iter().zip(&narrow) {
+            assert_eq!(w.width, n.width, "a button kept whole");
+        }
     }
 
     /// The collapse (§769): the left panel shuts from its head and the
