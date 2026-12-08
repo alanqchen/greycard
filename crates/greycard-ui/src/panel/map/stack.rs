@@ -14,7 +14,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use greycard_map::{Gps, Hit};
+use greycard_map::{Gps, Hit, Pin};
 use slint::ComponentHandle;
 
 use super::{FADED, LIVE, choose_rows, pins, show_pins};
@@ -218,6 +218,42 @@ pub(super) fn middle_of(points: &[Gps]) -> Option<Gps> {
     let lat = points.iter().map(|p| p.lat).sum::<f64>() / n;
     let lon = points.iter().map(|p| p.lon).sum::<f64>() / n;
     Gps::new(lat, lon, None)
+}
+
+/// The map's pins as they now are: a card kept only for photos still
+/// on it. A position taken off takes its photo out of the stack's
+/// card, whose stack moves to the middle of the rest, and the card
+/// goes once fewer than two are left; a lone pin's card goes with its
+/// pin.
+pub(super) fn kept(app: &App, pins: &[Pin]) {
+    let hover = i64::from(app.get_map_hover_row());
+    if hover >= 0 && !pins.iter().any(|p| p.id == hover) {
+        app.set_map_hover_row(-1);
+    }
+    let Some(stack) = LIVE.with(|l| l.borrow().stack.clone()) else {
+        return;
+    };
+    let left: Vec<&Pin> = stack
+        .rows
+        .iter()
+        .filter_map(|r| pins.iter().find(|p| p.id == *r))
+        .collect();
+    if left.len() == stack.rows.len() {
+        return;
+    }
+    let at = middle_of(&left.iter().map(|p| p.at).collect::<Vec<_>>());
+    let (Some(at), true) = (at, left.len() > 1) else {
+        end(app);
+        return;
+    };
+    let rows: Vec<i64> = left.iter().map(|p| p.id).collect();
+    LIVE.with(|l| {
+        if let Some(s) = l.borrow_mut().stack.as_mut() {
+            s.index = s.index.min(rows.len() - 1);
+            s.rows = rows;
+            s.at = at;
+        }
+    });
 }
 
 /// The stack's card put away.
@@ -454,6 +490,47 @@ mod tests {
         assert!(app.get_map_stack_pinned());
         settle(&app);
         end(&app);
+    }
+
+    fn pin(row: i64) -> Pin {
+        Pin {
+            id: row,
+            key: row,
+            at: here(),
+            selected: false,
+            current: false,
+            faded: false,
+        }
+    }
+
+    /// A position taken off takes its photo off the card: the stack's
+    /// card keeps the rest, and goes when fewer than two are left; a
+    /// lone pin's card goes with its pin.
+    #[test]
+    fn a_removed_position_leaves_the_cards() {
+        let (app, state, _worker) = open(4);
+        up(&[1, 2, 3], false);
+        show(&state.borrow(), &app);
+        kept(&app, &[pin(0), pin(1), pin(2), pin(3)]);
+        assert_eq!(
+            LIVE.with(|l| l.borrow().stack.as_ref().unwrap().rows.clone()),
+            [1, 2, 3]
+        );
+        kept(&app, &[pin(0), pin(1), pin(3)]);
+        show(&state.borrow(), &app);
+        assert_eq!(
+            LIVE.with(|l| l.borrow().stack.as_ref().unwrap().rows.clone()),
+            [1, 3]
+        );
+        assert_eq!(app.get_map_stack_count(), 2);
+        kept(&app, &[pin(0), pin(3)]);
+        assert!(LIVE.with(|l| l.borrow().stack.is_none()));
+        assert_eq!(app.get_map_stack_count(), 0);
+        app.set_map_hover_row(0);
+        kept(&app, &[pin(0)]);
+        assert_eq!(app.get_map_hover_row(), 0);
+        kept(&app, &[]);
+        assert_eq!(app.get_map_hover_row(), -1);
     }
 
     /// A click on a stack card's arrow reaches it: the card is the map's
