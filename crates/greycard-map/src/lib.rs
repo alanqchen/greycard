@@ -43,13 +43,15 @@ pub use secret::Secret;
 pub use still::{Picture, Still};
 pub use view::{Gpu, MapView, OnTiles, RING, TileNews, Wake};
 
-/// A frame on the map: the library's id for it, where it was taken, and
-/// whether it is chosen.
+/// A frame on the map: the library's id for it, where it was taken,
+/// whether it is chosen, and whether it is drawn faded, there only to
+/// show where the others are (§846).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pin {
     pub id: i64,
     pub at: Gps,
     pub selected: bool,
+    pub faded: bool,
 }
 
 /// What is under a point of the map.

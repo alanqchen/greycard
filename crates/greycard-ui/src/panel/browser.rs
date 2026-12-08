@@ -2189,6 +2189,7 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
 
     show_filter(st, app);
     crate::panel::map::refresh_positions(st);
+    crate::panel::map::refresh_faded(st);
     crate::panel::map::show_pins(st, app);
     // Under a root that is offline the tile is dimmed, and a picture
     // the cache did not have is no failure of the file's.

@@ -119,8 +119,12 @@ pub fn with_frames(style: &mut Value, palette: &Palette, pins: &[Pin]) {
                 "cluster": true,
                 "clusterRadius": 48,
                 "clusterMaxZoom": 16,
-                // How many of a cluster's frames are chosen, to ring it.
-                "clusterProperties": { "sel": ["+", ["get", "sel"]] },
+                // How many of a cluster's frames are chosen, to ring it,
+                // and how many are drawn in full, to fade one of none.
+                "clusterProperties": {
+                    "sel": ["+", ["get", "sel"]],
+                    "full": ["+", ["-", 1, ["get", "fade"]]],
+                },
             }),
         );
     }
@@ -135,6 +139,11 @@ pub fn with_frames(style: &mut Value, palette: &Palette, pins: &[Pin]) {
         // for the rest.
         let chosen =
             |yes: Value, no: Value| -> Value { json!(["case", [">", ["get", "sel"], 0], yes, no]) };
+        // A pin drawn faded, or a cluster of nothing but faded pins, is
+        // drawn at under half strength.
+        const FADED: f64 = 0.4;
+        let cluster_opacity = json!(["case", [">", ["get", "full"], 0], 1, FADED]);
+        let pin_opacity = json!(["case", ["==", ["get", "fade"], 1], FADED, 1]);
         layers.push(json!({
             "id": CLUSTERS,
             "type": "circle",
@@ -145,6 +154,8 @@ pub fn with_frames(style: &mut Value, palette: &Palette, pins: &[Pin]) {
                 "circle-radius": ["step", ["get", "point_count"], 13, 10, 16, 100, 19, 1000, 22],
                 "circle-stroke-color": chosen(json!(palette.chosen_ring), json!(palette.pin_ink)),
                 "circle-stroke-width": chosen(json!(2), json!(1.5)),
+                "circle-opacity": cluster_opacity.clone(),
+                "circle-stroke-opacity": cluster_opacity.clone(),
             },
         }));
         // The count on the disc: in the font the style's own labels use,
@@ -164,6 +175,7 @@ pub fn with_frames(style: &mut Value, palette: &Palette, pins: &[Pin]) {
             },
             "paint": {
                 "text-color": chosen(json!(palette.chosen_ring), json!(palette.pin_ink)),
+                "text-opacity": cluster_opacity,
             },
         }));
         layers.push(json!({
@@ -176,6 +188,8 @@ pub fn with_frames(style: &mut Value, palette: &Palette, pins: &[Pin]) {
                 "circle-radius": 6,
                 "circle-stroke-color": chosen(json!(palette.chosen_ring), json!(palette.pin_ink)),
                 "circle-stroke-width": chosen(json!(2), json!(1.5)),
+                "circle-opacity": pin_opacity.clone(),
+                "circle-stroke-opacity": pin_opacity,
             },
         }));
     }
@@ -211,8 +225,8 @@ fn count_font(layers: &[Value]) -> Value {
 }
 
 /// The frames as the GeoJSON their source holds: one point a frame,
-/// with its library id as the feature's id and in `id`, and `sel` one
-/// for a frame chosen.
+/// with its library id as the feature's id and in `id`, `sel` one for a
+/// frame chosen and `fade` one for a frame drawn faded.
 pub fn pins_geojson(pins: &[Pin]) -> Value {
     let features: Vec<Value> = pins
         .iter()
@@ -221,7 +235,11 @@ pub fn pins_geojson(pins: &[Pin]) -> Value {
                 "type": "Feature",
                 "id": p.id,
                 "geometry": { "type": "Point", "coordinates": [p.at.lon, p.at.lat] },
-                "properties": { "id": p.id, "sel": u8::from(p.selected) },
+                "properties": {
+                    "id": p.id,
+                    "sel": u8::from(p.selected),
+                    "fade": u8::from(p.faded),
+                },
             })
         })
         .collect();
@@ -261,17 +279,21 @@ mod tests {
                 id: 7,
                 at,
                 selected: true,
+                faded: false,
             },
             Pin {
                 id: 9,
                 at,
                 selected: false,
+                faded: true,
             },
         ]);
         let f = &g["features"];
         assert_eq!(f[0]["id"], 7);
         assert_eq!(f[0]["properties"]["sel"], 1);
         assert_eq!(f[1]["properties"]["sel"], 0);
+        assert_eq!(f[0]["properties"]["fade"], 0);
+        assert_eq!(f[1]["properties"]["fade"], 1);
         // GeoJSON is longitude first.
         assert_eq!(f[0]["geometry"]["coordinates"][0], -122.3035);
     }

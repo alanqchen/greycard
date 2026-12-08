@@ -29,6 +29,7 @@ use greycard_map::{Camera, Gps, Gpu, Hit, MapView, Net, Pin, Provider, Theme, Vi
 use serde::{Deserialize, Serialize};
 use slint::{ComponentHandle, Model};
 
+use crate::filter;
 use crate::panel::browser::{chosen_frames, show_set};
 use crate::settings::Settings;
 use crate::{App, Shared, State, tr};
@@ -233,6 +234,10 @@ struct Live {
     /// the list is built and after a pass: what the thumbnails' pin
     /// marks are read from, the map open or not.
     indexed: HashMap<i64, Gps>,
+    /// While placing photos, the files the filter would show but for
+    /// its "no position": their pins drawn faded, to show where the
+    /// others are (§846). Made when the list is.
+    faded: Vec<usize>,
 }
 
 thread_local! {
@@ -265,6 +270,7 @@ thread_local! {
         },
         key_ready: true,
         indexed: HashMap::new(),
+        faded: Vec::new(),
     });
 }
 
@@ -296,8 +302,14 @@ pub(crate) fn shut() {
 /// The tile cache's limit unless the user sets one, in megabytes.
 pub(crate) const DEFAULT_CACHE_MB: u32 = 512;
 
-/// The filter's term for the frames with no position.
-const UNPLACED: &str = "has!=gps";
+/// A faded pin's id: this and its file's index, above any row's
+/// (§846).
+pub(crate) const FADED: i64 = 1_000_000_000;
+
+/// The file a faded pin's id stands for.
+pub(crate) fn faded_file(id: i64) -> Option<usize> {
+    (id >= FADED).then(|| (id - FADED) as usize)
+}
 
 /// The pins a few pixels in from the map's edge when it is fitted.
 const FIT_PAD: f64 = 48.0;
@@ -430,12 +442,18 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
                 let Some(app) = app_weak.upgrade() else {
                     return;
                 };
-                let text = state.borrow().views.filter.text.clone();
-                let text = if text.split_whitespace().any(|t| t == UNPLACED) {
-                    text
-                } else {
-                    format!("{} {UNPLACED}", text.trim()).trim().to_string()
+                let text = filter::with_placing(&state.borrow().views.filter.text);
+                crate::panel::cull::set_filter_text(&state, &app, text, true);
+            }
+        });
+        app.on_map_placing_done({
+            let state = state.clone();
+            let app_weak = app.as_weak();
+            move || {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
                 };
+                let text = filter::without_placing(&state.borrow().views.filter.text);
                 crate::panel::cull::set_filter_text(&state, &app, text, true);
             }
         });
@@ -641,7 +659,11 @@ pub(crate) fn located(st: &State, c: usize) -> bool {
 /// a file: put on it by hand, else the camera's from the index or a
 /// read the map already made.
 pub(crate) fn known_position(st: &State, c: usize) -> Option<Gps> {
-    let file = st.cells.get(c)?.file;
+    file_position(st, st.cells.get(c)?.file)
+}
+
+/// [`known_position`] by file.
+fn file_position(st: &State, file: usize) -> Option<Gps> {
     match st
         .sidecars
         .get(file)
@@ -746,6 +768,7 @@ fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
                     id: row as i64,
                     at,
                     selected: chosen.binary_search(&st.views.shown[row]).is_ok(),
+                    faded: false,
                 })
             })
             .collect()
@@ -753,9 +776,56 @@ fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
     if !unread.is_empty() {
         read_later(app, unread);
     }
+    // While placing, the others the filter would show, faded.
+    let faded = LIVE.with(|l| l.borrow().faded.clone());
+    let pins = pins.into_iter().chain(faded.into_iter().filter_map(|file| {
+        Some(Pin {
+            id: FADED + file as i64,
+            at: file_position(st, file)?,
+            selected: false,
+            faded: true,
+        })
+    }));
     let lifted = LIVE.with(|l| l.borrow().lifted);
-    let pins: Vec<Pin> = pins.into_iter().filter(|p| Some(p.id) != lifted).collect();
+    let pins: Vec<Pin> = pins.filter(|p| Some(p.id) != lifted).collect();
     (pins, unplaced)
+}
+
+/// While the filter asks for the frames with no position, the files it
+/// would show without that, and doesn't: placed already, drawn faded
+/// for where they are (§846). Made with the list, as the index's answer
+/// costs a query.
+pub(crate) fn refresh_faded(st: &State) {
+    let faded = if filter::placing(&st.views.filter.text) {
+        let mut others = st.views.filter.clone();
+        others.text = filter::without_placing(&others.text);
+        let index = crate::library::index_pass_of(st, &others, false);
+        let frames: Vec<filter::Frame<'_>> = st
+            .files
+            .iter()
+            .zip(&st.sidecars)
+            .enumerate()
+            .map(|(i, (path, s))| filter::Frame {
+                path,
+                meta: &s.meta,
+                index: index.get(i).copied().unwrap_or(true),
+            })
+            .collect();
+        let shown: std::collections::HashSet<usize> = st
+            .views
+            .shown
+            .iter()
+            .filter_map(|&c| st.cells.get(c).map(|cell| cell.file))
+            .collect();
+        others
+            .apply(&frames)
+            .into_iter()
+            .filter(|f| !shown.contains(f))
+            .collect()
+    } else {
+        Vec::new()
+    };
+    LIVE.with(|l| l.borrow_mut().faded = faded);
 }
 
 /// The position read from the file at `path` for the map, when the
@@ -811,6 +881,10 @@ fn hash_of(pins: &[Pin]) -> u64 {
 /// selection changes. The first time there are pins, the map is fitted
 /// to them.
 pub(crate) fn show_pins(st: &State, app: &App) {
+    let placing = filter::placing(&st.views.filter.text);
+    if app.get_map_placing() != placing {
+        app.set_map_placing(placing);
+    }
     if !app.get_map_open() || LIVE.with(|l| l.borrow().view.is_none()) {
         return;
     }
@@ -921,8 +995,10 @@ fn choose_rows(state: &Rc<Shared>, app: &App, rows: &[i64], adding: bool) {
         app.invoke_frame_clicked(first as i32, false, false);
     }
     let mut st = state.borrow_mut();
+    // A faded pin's frame isn't in the list, so isn't chosen.
     let mut cells: Vec<usize> = rows
         .iter()
+        .filter(|&&r| r < FADED)
         .filter_map(|&r| st.views.shown.get(r as usize).copied())
         .collect();
     if adding {
@@ -992,6 +1068,9 @@ fn lassoed(state: &Rc<Shared>, app: &App, x: f64, y: f64, phase: i32, adding: bo
 fn clicked(state: &Rc<Shared>, app: &App, x: f64, y: f64, ctrl: bool, shift: bool) {
     let hit = LIVE.with(|l| l.borrow().view.as_ref().map(|v| v.hit(x, y)));
     match hit {
+        // A faded pin's frame isn't in the list: a click on it chooses
+        // nothing.
+        Some(Ok(Hit::Pin(id))) if id >= FADED => {}
         Some(Ok(Hit::Pin(row))) => app.invoke_frame_clicked(row as i32, ctrl, shift),
         Some(Ok(Hit::Cluster(rows))) => choose_rows(state, app, &rows, ctrl || shift),
         Some(Ok(Hit::Nothing)) => bare_clicked(state, app, ctrl, shift),

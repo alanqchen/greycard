@@ -52,6 +52,19 @@ export component MapSheet inherits Rectangle {
     /// that filters to them.
     in property <int> unplaced-count;
     callback unplaced-asked();
+    /// The filter asks for the frames with no position: placing them,
+    /// until Done (§846).
+    in property <bool> placing;
+    callback placing-done();
+    /// How tall the strip under the map is, 0 when it is put away: a
+    /// pin let go over it has its position taken off.
+    in property <length> strip-below;
+    /// A pin's drag is over the strip, and where the pointer is, in the
+    /// map's own pixels: the window draws the pin and the drop there,
+    /// out of the map's clip.
+    in-out property <bool> pin-over-strip;
+    in-out property <length> pin-x;
+    in-out property <length> pin-y;
     /// The pins stay where they are: a press on one is a click or the
     /// map's drag, never the pin's (Ctrl+K).
     in property <bool> locked;
@@ -64,7 +77,8 @@ export component MapSheet inherits Rectangle {
     /// there drags the pin while the pins are not locked.
     pure callback pin-at(length, length) -> int;
     /// A pin's drag: its row, its tip in the map (`MapDrop.lift` above
-    /// the pointer), and how far it has got: 0 begun, 1 moved, 2 let go. Under way while
+    /// the pointer), and how far it has got: 0 begun, 1 moved, 2 let go,
+    /// 4 let go over the strip. Under way while
     /// `pin-dragging`, which Esc clears to call it off.
     callback pin-dragged(int, length, length, int);
     in-out property <bool> pin-dragging;
@@ -163,8 +177,9 @@ export component MapSheet inherits Rectangle {
             if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && self.pin >= 0 && self.drag) {
                 if (root.pin-dragging) {
                     root.pin-dragging = false;
-                    root.pin-dragged(self.pin, self.mouse-x, self.mouse-y - MapDrop.lift, 2);
+                    root.pin-dragged(self.pin, self.mouse-x, self.mouse-y - MapDrop.lift, root.pin-over-strip ? 4 : 2);
                 }
+                root.pin-over-strip = false;
                 self.pin = -1;
             }
         }
@@ -183,6 +198,10 @@ export component MapSheet inherits Rectangle {
                     root.pin-dragged(self.pin, self.mouse-x, self.mouse-y - MapDrop.lift, 0);
                 }
                 if (self.drag && root.pin-dragging) {
+                    root.pin-x = self.mouse-x;
+                    root.pin-y = self.mouse-y;
+                    root.pin-over-strip = root.strip-below > 0
+                        && self.mouse-y > root.height && self.mouse-y <= root.height + root.strip-below;
                     root.pin-dragged(self.pin, self.mouse-x, self.mouse-y - MapDrop.lift, 1);
                 }
                 return;
@@ -232,7 +251,7 @@ export component MapSheet inherits Rectangle {
     // A pin on its way, the map's own hidden meanwhile: its tip, where
     // it lands, above the pointer, and under the pointer the position
     // it would land at.
-    if root.pin-dragging: MapPin {
+    if root.pin-dragging && !root.pin-over-strip: MapPin {
         x: area.mouse-x - self.width / 2;
         y: area.mouse-y - MapDrop.lift - self.height;
     }
@@ -394,31 +413,86 @@ export component MapSheet inherits Rectangle {
         }
     }
 
-    // The frames with no position, bottom left: a button that filters
-    // the strip to them, to drag onto the map.
-    if root.unplaced-count > 0 && !root.consent-asked: Rectangle {
+    // Placing photos, bottom left (§846): with the filter asking for
+    // nothing about positions, a button that turns the strip into the
+    // photos with no position, to drag onto the map; while it asks, the
+    // mode, its count going down as they're placed, and Done, which
+    // takes out only that.
+    if !root.placing && root.unplaced-count > 0 && !root.consent-asked: Rectangle {
         x: Theme.space-3;
         y: parent.height - self.height - Theme.space-3;
-        width: unplaced-words.preferred-width + 2 * Theme.space-3;
+        width: place-row.preferred-width + 2 * Theme.space-3;
         height: Theme.control-height-sm;
         border-radius: Theme.radius-md;
-        background: unplaced-touch.has-hover ? Theme.hover : Theme.raised;
+        background: place-touch.has-hover ? Theme.hover : Theme.raised;
         drop-shadow-blur: 8px;
         drop-shadow-color: Theme.shadow-md;
         accessible-role: button;
-        accessible-label: unplaced-words.text;
+        accessible-label: place-words.text;
         accessible-action-default => { root.unplaced-asked(); }
-        unplaced-words := Text {
+        place-row := HorizontalLayout {
             x: Theme.space-3;
-            // The map's button: show only the photos that have no position yet
-            text: @tr("{n} with no position" | "{n} with no position" % root.unplaced-count);
+            spacing: Theme.space-2;
+            alignment: start;
+            Image {
+                width: 14px;
+                source: @image-url("../icons/map-pin.svg");
+                colorize: Theme.text;
+                image-fit: contain;
+            }
+            place-words := Text {
+                // The map's button: show only the photos with no position, to place them
+                text: @tr("Place {n} photo…" | "Place {n} photos…" % root.unplaced-count);
+                font-size: Theme.font-sm;
+                color: Theme.text;
+                vertical-alignment: center;
+            }
+        }
+        place-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.unplaced-asked(); }
+        }
+    }
+    if root.placing && !root.consent-asked: Rectangle {
+        x: Theme.space-3;
+        y: parent.height - self.height - Theme.space-3;
+        width: placing-words.preferred-width + 2 * Theme.space-3 + done.width;
+        height: Theme.control-height-sm;
+        border-radius: Theme.radius-md;
+        background: Theme.accent-muted;
+        clip: true;
+        drop-shadow-blur: 8px;
+        drop-shadow-color: Theme.shadow-md;
+        placing-words := Text {
+            x: Theme.space-3;
+            text: root.unplaced-count > 0
+                // The map, while placing photos: how many are left to place
+                ? @tr("Placing · {n} left" | "Placing · {n} left" % root.unplaced-count)
+                // The map, while placing photos: none left to place
+                : @tr("All placed");
             font-size: Theme.font-sm;
             color: Theme.text;
             vertical-alignment: center;
         }
-        unplaced-touch := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { root.unplaced-asked(); }
+        done := Rectangle {
+            x: parent.width - self.width;
+            width: done-words.preferred-width + 2 * Theme.space-3;
+            background: done-touch.has-hover ? Theme.accent-hover : Theme.accent;
+            accessible-role: button;
+            accessible-label: done-words.text;
+            accessible-action-default => { root.placing-done(); }
+            done-words := Text {
+                // The map: stop placing photos, every photo shown again
+                text: @tr("Done");
+                font-size: Theme.font-sm;
+                font-weight: 600;
+                color: Theme.accent-text;
+                vertical-alignment: center;
+            }
+            done-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.placing-done(); }
+            }
         }
     }
 
@@ -514,8 +588,8 @@ export component MapSheet inherits Rectangle {
                     spacing: Theme.space-2;
                     alignment: end;
                     PanelButton {
-                        // The map's consent card: keep the map offline for now
-                        text: @tr("Stay offline");
+                        // The map's consent card: keep the built-in map for now
+                        text: @tr("Keep the built-in map");
                         clicked => { root.consent-offline(); }
                     }
                     PanelButton {

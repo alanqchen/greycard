@@ -63,7 +63,13 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            // A faded pin's frame isn't in the list: no card for it.
             let row = if x < 0.0 { -1 } else { pin_at(x, y) };
+            let row = if i64::from(row) >= super::FADED {
+                -1
+            } else {
+                row
+            };
             if app.get_map_hover_row() != row {
                 app.set_map_hover_row(row);
             }
@@ -118,9 +124,11 @@ fn pin_at(x: f32, y: f32) -> i32 {
     }
 }
 
-/// A pin's drag from `row`: lifted off the map at the start, its frame
-/// placed where it is let go (`at`, asked only then and while it
-/// moves), put back as it was when called off (phase 3).
+/// A pin's drag from `row` (or a faded pin's, [`super::FADED`] and its
+/// file): lifted off the map at the start, its frame placed where it is
+/// let go (`at`, asked only then and while it moves), put back as it was
+/// when called off (phase 3), its position taken off when let go over
+/// the strip (phase 4, §846).
 fn pin_dragged(
     state: &Rc<Shared>,
     app: &App,
@@ -144,18 +152,22 @@ fn pin_dragged(
             let key = {
                 let st = state.borrow();
                 lifted
-                    .and_then(|r| st.views.shown.get(r as usize).copied())
+                    .and_then(|r| match super::faded_file(r) {
+                        Some(file) => st
+                            .cells
+                            .iter()
+                            .position(|c| c.file == file && c.version.is_none()),
+                        None => st.views.shown.get(r as usize).copied(),
+                    })
                     .and_then(|c| st.key_of(c))
             };
-            let at = if phase == 2 { at() } else { None };
-            if let (Some(key), Some(at)) = (key, at) {
-                meta_on_keys(
-                    state,
-                    app,
-                    worker,
-                    vec![key],
-                    Change::Position(Position::Set(at)),
-                );
+            let to = match phase {
+                2 => at().map(Position::Set),
+                4 => Some(Position::Removed),
+                _ => None,
+            };
+            if let (Some(key), Some(to)) = (key, to) {
+                meta_on_keys(state, app, worker, vec![key], Change::Position(to));
             }
             super::show_pins(&state.borrow(), app);
         }
@@ -574,5 +586,71 @@ mod tests {
         app.invoke_meta_field_typed("gps".into(), "somewhere".into());
         app.invoke_meta_field_edited("gps".into(), "somewhere".into());
         assert_eq!(positions(&state, 3), [Position::Set(here()); 3]);
+    }
+
+    /// A pin let go over the strip has its position taken off, in one
+    /// undo step (§846).
+    #[test]
+    fn a_pin_let_go_over_the_strip_takes_its_position_off() {
+        let (app, state, worker) = open(3, 0);
+        // The map is over the grid, whose undo is the last thing done
+        // to any photo.
+        app.set_grid_open(true);
+        pin_dragged(&state, &app, &worker, 1, 0, || None);
+        pin_dragged(&state, &app, &worker, 1, 2, || Some(here()));
+        assert_eq!(positions(&state, 3)[1], Position::Set(here()));
+        pin_dragged(&state, &app, &worker, 1, 0, || None);
+        pin_dragged(&state, &app, &worker, 1, 4, || None);
+        assert_eq!(positions(&state, 3)[1], Position::Removed);
+        let undone = |app: &App| {
+            app.invoke_undo();
+            settle(app);
+            positions(&state, 3)[1]
+        };
+        assert_eq!(undone(&app), Position::Set(here()), "one step back");
+    }
+
+    /// While placing, a faded pin stands for a file not in the list: it
+    /// moves, or comes off, as any pin does, and is never chosen.
+    #[test]
+    fn a_faded_pin_moves_its_frame_but_is_never_chosen() {
+        let (app, state, worker) = open(3, 0);
+        pin_dragged(&state, &app, &worker, 2, 0, || None);
+        pin_dragged(&state, &app, &worker, 2, 2, || Some(here()));
+        LIVE.with(|l| l.borrow_mut().faded = vec![2]);
+        let id = super::super::FADED + 2;
+        let pins = super::super::pins(&state.borrow(), &app);
+        let faded: Vec<_> = pins.iter().filter(|p| p.faded).collect();
+        assert_eq!(faded.len(), 1);
+        assert_eq!(faded[0].id, id);
+        assert!(!faded[0].selected);
+        super::super::choose_rows(&state, &app, &[id], false);
+        assert!(state.borrow().views.picked.is_empty());
+        let there = Gps::new(-33.85, 151.2, None).unwrap();
+        pin_dragged(&state, &app, &worker, id as i32, 0, || None);
+        pin_dragged(&state, &app, &worker, id as i32, 2, || Some(there));
+        assert_eq!(positions(&state, 3)[2], Position::Set(there));
+        pin_dragged(&state, &app, &worker, id as i32, 0, || None);
+        pin_dragged(&state, &app, &worker, id as i32, 4, || None);
+        assert_eq!(positions(&state, 3)[2], Position::Removed);
+        LIVE.with(|l| l.borrow_mut().faded.clear());
+    }
+
+    /// The Place button adds the filter's "no position" to what is
+    /// typed, and Done takes out only that.
+    #[test]
+    fn place_then_done_leaves_the_rest_of_the_filter() {
+        let (app, state, _worker) = open(3, 0);
+        assert!(!app.get_map_placing());
+        crate::panel::cull::set_filter_text(&state, &app, "beach".into(), true);
+        app.invoke_map_unplaced_asked();
+        assert_eq!(state.borrow().views.filter.text, "beach has!=gps");
+        assert!(app.get_map_placing());
+        // Asked again, nothing doubles.
+        app.invoke_map_unplaced_asked();
+        assert_eq!(state.borrow().views.filter.text, "beach has!=gps");
+        app.invoke_map_placing_done();
+        assert_eq!(state.borrow().views.filter.text, "beach");
+        assert!(!app.get_map_placing());
     }
 }

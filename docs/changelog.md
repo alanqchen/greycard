@@ -64,6 +64,10 @@ design note behind it.
   Location group has **Fill in from position** too, opens by default, and stays folded once you
   fold it
   ([§845](https://github.com/jessolmstead/greycard/blob/master/docs/notes/845-terrain-and-the-place-shown-once.md)).
+- The map's **Place N photos…** button turns the filmstrip into the photos still to place:
+  **Placing · N left** counts down as you drop them, the photos already placed show as faded
+  pins, and **Done** brings the rest back. Drag a pin onto the filmstrip to remove its position
+  ([§846](https://github.com/jessolmstead/greycard/blob/master/docs/notes/846-placing-photos-on-the-map.md)).
 
 ### Masks
 
@@ -102,10 +106,10 @@ of them from contributors.
   METADATA shows the position with a small map, and its arrow opens
   Map on the chosen photos
   ([§835](https://github.com/jessolmstead/greycard/blob/master/docs/notes/835-the-map-workspace-as-built.md)).
-- **Settings › Map** chooses where map tiles come from: Offline, free
+- **Settings › Map** chooses where map tiles come from: the built-in map, free
   maps, or MapTiler or Stadia Maps with your own key, saved securely on
   this computer. Each provider is asked about first, with links to its
-  terms, and the map says when and why it is offline
+  terms, and the map says when and why it shows the built-in map
   ([§840](https://github.com/jessolmstead/greycard/blob/master/docs/notes/840-map-tiles-asked-for-per-provider.md)).
 - Thumbnails in the grid and the filmstrip wear a map pin when the
   photo has a location

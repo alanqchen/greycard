@@ -27,6 +27,7 @@ fn pin(id: i64, lat: f64, lon: f64, selected: bool) -> Pin {
         id,
         at: Gps::new(lat, lon, None).unwrap(),
         selected,
+        faded: false,
     }
 }
 

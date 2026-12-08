@@ -3136,17 +3136,24 @@ pub(crate) fn refresh_ids(st: &mut State) -> bool {
 /// and a frame with none passes until it has one. A failed read
 /// keeps the last answer.
 pub(crate) fn index_pass(st: &State) -> Vec<bool> {
-    let typed = st.views.filter.typed();
+    index_pass_of(st, &st.views.filter, true)
+}
+
+/// [`index_pass`] for `filter`, which need not be the one shown (the
+/// Map's faded pins ask it without its "no position", §846). On a
+/// failure, the last answer is kept when `shown`, else every file passes.
+pub(crate) fn index_pass_of(st: &State, filter: &crate::filter::Filter, shown: bool) -> Vec<bool> {
+    let typed = filter.typed();
     let everyone = vec![true; st.files.len()];
     let Some(lib) = &st.views.index_reader else {
         return everyone;
     };
-    if !st.views.filter.asks_index(&typed) || st.views.index_ids.len() != st.files.len() {
+    if !filter.asks_index(&typed) || st.views.index_ids.len() != st.files.len() {
         return everyone;
     }
     let started = Instant::now();
     let ids: Vec<i64> = st.views.index_ids.iter().flatten().copied().collect();
-    match lib.ids_passing(&ids, &st.views.filter.index_filter(&typed, None)) {
+    match lib.ids_passing(&ids, &filter.index_filter(&typed, None)) {
         Ok(passing) => {
             tracing::debug!(
                 "index: {} of {} rows pass in {:.1} ms",
@@ -3162,7 +3169,7 @@ pub(crate) fn index_pass(st: &State) -> Vec<bool> {
         }
         Err(e) => {
             tracing::debug!("index: {e}; keeping the last answer");
-            if st.views.index_passed.len() == st.files.len() {
+            if shown && st.views.index_passed.len() == st.files.len() {
                 st.views.index_passed.clone()
             } else {
                 everyone

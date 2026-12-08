@@ -423,6 +423,12 @@ msgstr "打开的照片"
 msgid "{} to"
 msgstr "{}到"
 
+#. Over the strip, a map pin dragged onto it
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Drop to remove the position"
+msgstr "位置"
+
 #: crates/greycard-slint/ui/app.slint
 msgid "DEVELOP"
 msgstr ""
@@ -2406,12 +2412,29 @@ msgstr ""
 msgid "Unlock pins"
 msgstr ""
 
-#. The map's button: show only the photos that have no position yet
+#. The map's button: show only the photos with no position, to place them
 #: crates/greycard-slint/ui/panel/map.slint
 #, fuzzy
-msgid "{n} with no position"
-msgid_plural "{n} with no position"
-msgstr[0] "已创建 {name}，包含 {n} 张照片"
+msgid "Place {n} photo…"
+msgid_plural "Place {n} photos…"
+msgstr[0] "堆叠 {n} 张照片"
+
+#. The map, while placing photos: how many are left to place
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Placing · {n} left"
+msgid_plural "Placing · {n} left"
+msgstr[0] ""
+
+#. The map, while placing photos: none left to place
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "All placed"
+msgstr "替换"
+
+#. The map: stop placing photos, every photo shown again
+#: crates/greycard-slint/ui/panel/map.slint
+msgid "Done"
+msgstr "完成"
 
 #. The map's consent card: its title; the offline map is drawn under it already
 #: crates/greycard-slint/ui/panel/map.slint
@@ -2433,11 +2456,10 @@ msgid ""
 "time in Settings › Map."
 msgstr ""
 
-#. The map's consent card: keep the map offline for now
+#. The map's consent card: keep the built-in map for now
 #: crates/greycard-slint/ui/panel/map.slint
-#, fuzzy
-msgid "Stay offline"
-msgstr "脱机"
+msgid "Keep the built-in map"
+msgstr ""
 
 #. The map's consent card: Settings › Map, for another provider
 #: crates/greycard-slint/ui/panel/map.slint
@@ -3939,11 +3961,11 @@ msgstr ""
 msgid "Clear cached tiles"
 msgstr ""
 
-#. Settings › Map: offline, the map draws only its own base, never the cache
+#. Settings › Map: the built-in map draws only its own base, never the cache
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid ""
-"Cached tiles aren't shown while offline. Clear them to remove them from this "
-"computer."
+"Cached tiles aren't shown with the built-in map. Clear them to remove them "
+"from this computer."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3986,10 +4008,6 @@ msgstr "缓存"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Log"
 msgstr "日志"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Done"
-msgstr "完成"
 
 #. The strip's bar: what the strip and the grid show
 #: crates/greycard-slint/ui/panel/strip-bar.slint
@@ -8500,8 +8518,8 @@ msgstr ""
 #. The map's provider prompt, its terms changed: what is paused meanwhile
 #: crates/greycard-ui/src/panel/map/consent.rs
 msgid ""
-"Online maps are paused until you review the new terms. Until then the map is "
-"drawn offline."
+"Online maps are paused until you review the new terms. Until then the built-"
+"in map is shown."
 msgstr ""
 
 #. The map's provider prompt: what goes out, and what never does
@@ -8528,7 +8546,7 @@ msgstr ""
 
 #. The map's provider prompt: the way back
 #: crates/greycard-ui/src/panel/map/consent.rs
-msgid "You can switch back to Offline at any time."
+msgid "You can switch back to the built-in map at any time."
 msgstr ""
 
 #. The map's provider prompt: what a host serves
@@ -8558,15 +8576,15 @@ msgstr ""
 msgid "{name} terms"
 msgstr "已移除 {name}"
 
-#. Settings › Map: the choice of no online maps
+#. Over the map: no online maps chosen
 #: crates/greycard-ui/src/panel/map/consent.rs
 #, fuzzy
-msgid "Offline"
+msgid "Built-in map"
 msgstr "脱机"
 
-#. Settings › Map: what the offline map draws
+#. Settings › Map: what the built-in map draws
 #: crates/greycard-ui/src/panel/map/consent.rs
-msgid "Built-in land, water and your pins. No network access."
+msgid "Land, water and your pins, drawn without asking any server."
 msgstr ""
 
 #. Settings › Map: a provider's tag, its key turned down
@@ -8605,12 +8623,6 @@ msgstr ""
 msgid "Streets, and satellite with labels. Needs your own API key."
 msgstr ""
 
-#. Over the map: no online maps chosen
-#: crates/greycard-ui/src/panel/map/consent.rs
-#, fuzzy
-msgid "Offline map"
-msgstr "脱机"
-
 #. Over the map: the button to Settings › Map, to choose online maps
 #: crates/greycard-ui/src/panel/map/consent.rs
 msgid "Go online…"
@@ -8619,7 +8631,7 @@ msgstr ""
 #. Over the map: what is drawn meanwhile
 #: crates/greycard-ui/src/panel/map/consent.rs
 #, fuzzy
-msgid "Showing the offline map"
+msgid "Showing the built-in map"
 msgstr "显示过滤栏"
 
 #. Over the map: the button to the provider's new terms
@@ -10965,6 +10977,19 @@ msgstr "正在检查..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "已在浏览器中打开发布页面：{url}"
+
+#, fuzzy
+#~ msgid "{n} with no position"
+#~ msgid_plural "{n} with no position"
+#~ msgstr[0] "已创建 {name}，包含 {n} 张照片"
+
+#, fuzzy
+#~ msgid "Stay offline"
+#~ msgstr "脱机"
+
+#, fuzzy
+#~ msgid "Offline"
+#~ msgstr "脱机"
 
 #, fuzzy
 #~ msgid "Show in library"
