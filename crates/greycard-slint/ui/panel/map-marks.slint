@@ -81,6 +81,7 @@ export component MapPhotoPin inherits Rectangle {
 // (`back`) or the next, on a plate the same over any picture.
 component StackStep inherits Rectangle {
     in property <bool> back;
+    out property <bool> hovered: ta.has-hover;
     callback clicked();
     width: 22px;
     height: 32px;
@@ -117,6 +118,9 @@ export component MapFrameCard inherits Rectangle {
     in property <int> nth;
     in property <int> of: 0;
     callback stepped(int);
+    /// The pointer is on a stack's card, its arrows included: while it
+    /// is, a card put up by a hover stays.
+    out property <bool> hovered: hold.has-hover || back.hovered || next.hovered;
     property <length> pad: Theme.space-2;
     property <length> rail-h: 16px;
     property <length> photo-h: 112px;
@@ -138,7 +142,8 @@ export component MapFrameCard inherits Rectangle {
         y: (root.below ? 6px : 0) + root.sink;
         // A stack's card is clicked on: its clicks are its own, not the
         // map's under it.
-        if root.of > 1: TouchArea {
+        hold := TouchArea {
+            visible: root.of > 1;
             mouse-cursor: default;
         }
         width: parent.width;
@@ -193,13 +198,15 @@ export component MapFrameCard inherits Rectangle {
                     source: root.thumb.image;
                     image-fit: contain;
                 }
-                if root.of > 1: StackStep {
+                back := StackStep {
+                    visible: root.of > 1;
                     x: 0;
                     y: (parent.height - self.height) / 2;
                     back: true;
                     clicked => { root.stepped(-1); }
                 }
-                if root.of > 1: StackStep {
+                next := StackStep {
+                    visible: root.of > 1;
                     x: parent.width - self.width;
                     y: (parent.height - self.height) / 2;
                     clicked => { root.stepped(1); }

@@ -1085,15 +1085,20 @@ export component App inherits Window {
     /// The pin being dragged, drawn as the map draws it.
     in property <image> map-pin-picture;
     in property <string> map-pin-readout;
-    /// A stack clicked on the map (§850): how many photos (0 for no
-    /// card), the active one's place in it and its row, and the stack's
-    /// spot in the map's pixels.
+    /// A stack's card on the map (§850): how many photos (0 for no
+    /// card), the place in it of the photo it shows and its row, the
+    /// stack's spot in the map's pixels, whether a click pinned it up or
+    /// a hover put it up, the pointer still on the stack, and the
+    /// pointer gone from both stack and card.
     in property <int> map-stack-count;
     in property <int> map-stack-index;
     in property <int> map-stack-row: -1;
     in property <length> map-stack-x;
     in property <length> map-stack-y;
     callback map-stack-stepped(int);
+    in property <bool> map-stack-pinned;
+    in property <bool> map-stack-hovered;
+    callback map-stack-left();
     /// The pin under the pointer, by row, -1 for none.
     callback map-hovered(length, length);
     in property <int> map-hover-row: -1;
@@ -7038,6 +7043,9 @@ export component App inherits Window {
         stack-x: root.map-stack-x;
         stack-y: root.map-stack-y;
         stack-stepped(by) => { root.map-stack-stepped(by); keys.focus(); }
+        stack-pinned: root.map-stack-pinned;
+        stack-hovered: root.map-stack-hovered;
+        stack-left => { root.map-stack-left(); }
         unplaced-asked => { root.map-unplaced-asked(); keys.focus(); }
         resized(w, h) => { root.map-resized(w, h); }
         dragged(x, y) => { root.map-dragged(x, y); }
