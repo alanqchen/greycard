@@ -267,7 +267,7 @@ msgstr ""
 msgid "View"
 msgstr ""
 
-#. The export queue's bar: out of the queue's view, back to Library's grid
+#. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/app.slint
 msgid "Library"
 msgstr ""
@@ -277,9 +277,13 @@ msgstr ""
 msgid "Cull"
 msgstr ""
 
-#. The export queue's bar: out of the queue's view, back to Develop
 #: crates/greycard-slint/ui/app.slint
 msgid "Develop"
+msgstr ""
+
+#. Menu bar: View, the Export module
+#: crates/greycard-slint/ui/app.slint
+msgid "Export queue"
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
@@ -1506,7 +1510,6 @@ msgstr ""
 msgid "Add to queue"
 msgstr ""
 
-#. Export queue: a set's frames, and running when it is
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "{}, running"
 msgstr ""
@@ -1952,11 +1955,6 @@ msgstr ""
 msgid "All archives..."
 msgstr ""
 
-#. The export queue's bar: its title
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Export queue"
-msgstr ""
-
 #. The export queue's bar: export every set in it, in order
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Export now"
@@ -2053,7 +2051,6 @@ msgstr ""
 msgid "Rename"
 msgstr ""
 
-#. Export queue: remove the set named {}
 #: crates/greycard-slint/ui/panel/history.slint
 msgid "Remove {}"
 msgstr ""
@@ -3953,11 +3950,6 @@ msgid_plural "Export queue: {n} sets"
 msgstr[0] ""
 msgstr[1] ""
 
-#. to come to it
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "{}, pending"
-msgstr ""
-
 #. update and help
 #: crates/greycard-slint/ui/panel/strip-foot.slint
 msgid "Work and help"
@@ -4000,26 +3992,6 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/strip-foot.slint
 msgid "Nothing running"
-msgstr ""
-
-#. Export queue's list: its title
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "EXPORT QUEUE"
-msgstr ""
-
-#. Export queue's list, empty
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "No exports queued."
-msgstr ""
-
-#. Export queue's list, empty: how a set gets there
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "Use Add to queue in the Export dialog to batch exports here."
-msgstr ""
-
-#. Export queue's list: open the queue's view
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "Open queue"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/strip.slint
@@ -4513,6 +4485,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/greycard-ui/src/export_queue.rs
+msgid "{format} quality {quality}"
+msgstr ""
+
+#: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
 msgid_plural "{n} sets"
 msgstr[0] ""
@@ -4961,6 +4937,10 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Map workspace"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Export queue workspace"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -7511,6 +7491,11 @@ msgstr ""
 msgid "export queue cleared ({sets})"
 msgstr ""
 
+#: crates/greycard-ui/src/panel/export_queue/tests.rs
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "JPEG quality {quality}"
+msgstr ""
+
 #. A Metadata column's first row: every value of the column
 #: crates/greycard-ui/src/panel/filter_columns.rs
 msgid "All"
@@ -9046,15 +9031,7 @@ msgid "a group needs a name"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, to {folder}"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, to {folder} beside each original"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, beside each original"
+msgid "next to each original"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/queue_view.rs

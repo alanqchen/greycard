@@ -278,7 +278,7 @@ msgstr "刪除..."
 msgid "View"
 msgstr "檢視"
 
-#. The export queue's bar: out of the queue's view, back to Library's grid
+#. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/app.slint
 msgid "Library"
 msgstr "圖庫"
@@ -288,10 +288,14 @@ msgstr "圖庫"
 msgid "Cull"
 msgstr "挑片"
 
-#. The export queue's bar: out of the queue's view, back to Develop
 #: crates/greycard-slint/ui/app.slint
 msgid "Develop"
 msgstr "編修"
+
+#. Menu bar: View, the Export module
+#: crates/greycard-slint/ui/app.slint
+msgid "Export queue"
+msgstr "匯出佇列"
 
 #: crates/greycard-slint/ui/app.slint
 msgid "Lightbox"
@@ -1536,7 +1540,6 @@ msgstr "資料夾"
 msgid "Add to queue"
 msgstr "加入佇列"
 
-#. Export queue: a set's frames, and running when it is
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "{}, running"
 msgstr "{}，正在執行"
@@ -1983,11 +1986,6 @@ msgstr "{}到 {}..."
 msgid "All archives..."
 msgstr "所有封存..."
 
-#. The export queue's bar: its title
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Export queue"
-msgstr "匯出佇列"
-
 #. The export queue's bar: export every set in it, in order
 #: crates/greycard-slint/ui/panel/grid.slint
 #, fuzzy
@@ -2083,7 +2081,6 @@ msgstr "重新命名 {}"
 msgid "Rename"
 msgstr "重新命名"
 
-#. Export queue: remove the set named {}
 #: crates/greycard-slint/ui/panel/history.slint
 msgid "Remove {}"
 msgstr "移除 {}"
@@ -4075,12 +4072,6 @@ msgid "Export queue: {n} set"
 msgid_plural "Export queue: {n} sets"
 msgstr[0] "匯出佇列"
 
-#. to come to it
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "{}, pending"
-msgstr "{}，正在執行"
-
 #. update and help
 #: crates/greycard-slint/ui/panel/strip-foot.slint
 msgid "Work and help"
@@ -4130,28 +4121,6 @@ msgstr ""
 #, fuzzy
 msgid "Nothing running"
 msgstr "{}，正在執行"
-
-#. Export queue's list: its title
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "EXPORT QUEUE"
-msgstr ""
-
-#. Export queue's list, empty
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "No exports queued."
-msgstr "匯出佇列"
-
-#. Export queue's list, empty: how a set gets there
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "Use Add to queue in the Export dialog to batch exports here."
-msgstr ""
-
-#. Export queue's list: open the queue's view
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Open queue"
-msgstr "佇列"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -4662,6 +4631,10 @@ msgid_plural ""
 msgstr[0] "；{n} 張相機 JPEG 在其 RAW 檔案刪除時留在原處（{name}：{why}）"
 
 #: crates/greycard-ui/src/export_queue.rs
+msgid "{format} quality {quality}"
+msgstr ""
+
+#: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
 msgid_plural "{n} sets"
 msgstr[0] "{n} 組"
@@ -5135,6 +5108,11 @@ msgstr "處理後的影像"
 #: crates/greycard-ui/src/keys.rs
 msgid "Map workspace"
 msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Export queue workspace"
+msgstr "匯出佇列"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Map: toggle the Location tool"
@@ -7702,6 +7680,11 @@ msgstr ""
 msgid "export queue cleared ({sets})"
 msgstr "已清空匯出佇列（{sets}）"
 
+#: crates/greycard-ui/src/panel/export_queue/tests.rs
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "JPEG quality {quality}"
+msgstr ""
+
 #. A Metadata column's first row: every value of the column
 #: crates/greycard-ui/src/panel/filter_columns.rs
 #, fuzzy
@@ -9284,16 +9267,9 @@ msgid "a group needs a name"
 msgstr "群組需要名稱"
 
 #: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, to {folder}"
-msgstr "{sheet}，到 {folder}"
-
-#: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, to {folder} beside each original"
-msgstr "{sheet}，到每張原始相片旁的 {folder}"
-
-#: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, beside each original"
-msgstr "{sheet}，到每張原始相片旁"
+#, fuzzy
+msgid "next to each original"
+msgstr "，位於每張原始相片旁"
 
 #: crates/greycard-ui/src/panel/queue_view.rs
 msgid "The queued edit is already the current one."
@@ -11001,6 +10977,27 @@ msgstr "正在檢查..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
+
+#, fuzzy
+#~ msgid "{}, pending"
+#~ msgstr "{}，正在執行"
+
+#, fuzzy
+#~ msgid "No exports queued."
+#~ msgstr "匯出佇列"
+
+#, fuzzy
+#~ msgid "Open queue"
+#~ msgstr "佇列"
+
+#~ msgid "{sheet}, to {folder}"
+#~ msgstr "{sheet}，到 {folder}"
+
+#~ msgid "{sheet}, to {folder} beside each original"
+#~ msgstr "{sheet}，到每張原始相片旁的 {folder}"
+
+#~ msgid "{sheet}, beside each original"
+#~ msgstr "{sheet}，到每張原始相片旁"
 
 #, fuzzy
 #~ msgid "{n} with no position"

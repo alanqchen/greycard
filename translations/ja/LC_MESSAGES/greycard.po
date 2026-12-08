@@ -280,7 +280,7 @@ msgstr "削除..."
 msgid "View"
 msgstr "表示"
 
-#. The export queue's bar: out of the queue's view, back to Library's grid
+#. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/app.slint
 msgid "Library"
 msgstr "ライブラリ"
@@ -290,10 +290,14 @@ msgstr "ライブラリ"
 msgid "Cull"
 msgstr "選別"
 
-#. The export queue's bar: out of the queue's view, back to Develop
 #: crates/greycard-slint/ui/app.slint
 msgid "Develop"
 msgstr "現像"
+
+#. Menu bar: View, the Export module
+#: crates/greycard-slint/ui/app.slint
+msgid "Export queue"
+msgstr "書き出しキュー"
 
 #: crates/greycard-slint/ui/app.slint
 msgid "Lightbox"
@@ -1538,7 +1542,6 @@ msgstr "フォルダー"
 msgid "Add to queue"
 msgstr "キューに追加"
 
-#. Export queue: a set's frames, and running when it is
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "{}, running"
 msgstr "{}、実行中"
@@ -1985,11 +1988,6 @@ msgstr "{1}へ{0}..."
 msgid "All archives..."
 msgstr "すべてのアーカイブ..."
 
-#. The export queue's bar: its title
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Export queue"
-msgstr "書き出しキュー"
-
 #. The export queue's bar: export every set in it, in order
 #: crates/greycard-slint/ui/panel/grid.slint
 #, fuzzy
@@ -2085,7 +2083,6 @@ msgstr "{}の名前を変更"
 msgid "Rename"
 msgstr "名前を変更"
 
-#. Export queue: remove the set named {}
 #: crates/greycard-slint/ui/panel/history.slint
 msgid "Remove {}"
 msgstr "{}を削除"
@@ -4083,12 +4080,6 @@ msgid "Export queue: {n} set"
 msgid_plural "Export queue: {n} sets"
 msgstr[0] "書き出しキュー"
 
-#. to come to it
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "{}, pending"
-msgstr "{}、実行中"
-
 #. update and help
 #: crates/greycard-slint/ui/panel/strip-foot.slint
 msgid "Work and help"
@@ -4138,28 +4129,6 @@ msgstr ""
 #, fuzzy
 msgid "Nothing running"
 msgstr "{}、実行中"
-
-#. Export queue's list: its title
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "EXPORT QUEUE"
-msgstr ""
-
-#. Export queue's list, empty
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "No exports queued."
-msgstr "書き出しキュー"
-
-#. Export queue's list, empty: how a set gets there
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "Use Add to queue in the Export dialog to batch exports here."
-msgstr ""
-
-#. Export queue's list: open the queue's view
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Open queue"
-msgstr "キュー"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -4674,6 +4643,10 @@ msgstr[0] ""
 "。RAWの削除時に、カメラのJPEG {n}枚が元の場所に残りました（{name}：{why}）"
 
 #: crates/greycard-ui/src/export_queue.rs
+msgid "{format} quality {quality}"
+msgstr ""
+
+#: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
 msgid_plural "{n} sets"
 msgstr[0] "{n}セット"
@@ -5148,6 +5121,11 @@ msgstr "現像済みの画像"
 #: crates/greycard-ui/src/keys.rs
 msgid "Map workspace"
 msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Export queue workspace"
+msgstr "書き出しキュー"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Map: toggle the Location tool"
@@ -7784,6 +7762,11 @@ msgstr ""
 msgid "export queue cleared ({sets})"
 msgstr "書き出しキューをクリアしました（{sets}）"
 
+#: crates/greycard-ui/src/panel/export_queue/tests.rs
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "JPEG quality {quality}"
+msgstr ""
+
 #. A Metadata column's first row: every value of the column
 #: crates/greycard-ui/src/panel/filter_columns.rs
 #, fuzzy
@@ -9397,16 +9380,9 @@ msgid "a group needs a name"
 msgstr "グループには名前が必要です"
 
 #: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, to {folder}"
-msgstr "{sheet}、書き出し先：{folder}"
-
-#: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, to {folder} beside each original"
-msgstr "{sheet}、書き出し先：{folder}（各元画像と同じ場所）"
-
-#: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, beside each original"
-msgstr "{sheet}、各元画像と同じ場所"
+#, fuzzy
+msgid "next to each original"
+msgstr "（各元画像と同じ場所）"
 
 #: crates/greycard-ui/src/panel/queue_view.rs
 msgid "The queued edit is already the current one."
@@ -11142,6 +11118,27 @@ msgstr "確認中..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
+
+#, fuzzy
+#~ msgid "{}, pending"
+#~ msgstr "{}、実行中"
+
+#, fuzzy
+#~ msgid "No exports queued."
+#~ msgstr "書き出しキュー"
+
+#, fuzzy
+#~ msgid "Open queue"
+#~ msgstr "キュー"
+
+#~ msgid "{sheet}, to {folder}"
+#~ msgstr "{sheet}、書き出し先：{folder}"
+
+#~ msgid "{sheet}, to {folder} beside each original"
+#~ msgstr "{sheet}、書き出し先：{folder}（各元画像と同じ場所）"
+
+#~ msgid "{sheet}, beside each original"
+#~ msgstr "{sheet}、各元画像と同じ場所"
 
 #, fuzzy
 #~ msgid "{n} with no position"

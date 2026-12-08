@@ -280,7 +280,7 @@ msgstr "삭제..."
 msgid "View"
 msgstr "보기"
 
-#. The export queue's bar: out of the queue's view, back to Library's grid
+#. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/app.slint
 msgid "Library"
 msgstr "라이브러리"
@@ -290,10 +290,14 @@ msgstr "라이브러리"
 msgid "Cull"
 msgstr "선별"
 
-#. The export queue's bar: out of the queue's view, back to Develop
 #: crates/greycard-slint/ui/app.slint
 msgid "Develop"
 msgstr "현상"
+
+#. Menu bar: View, the Export module
+#: crates/greycard-slint/ui/app.slint
+msgid "Export queue"
+msgstr "내보내기 대기열"
 
 #: crates/greycard-slint/ui/app.slint
 msgid "Lightbox"
@@ -1538,7 +1542,6 @@ msgstr "폴더"
 msgid "Add to queue"
 msgstr "대기열에 추가"
 
-#. Export queue: a set's frames, and running when it is
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "{}, running"
 msgstr "{}, 실행 중"
@@ -1985,11 +1988,6 @@ msgstr "{0}: {1}..."
 msgid "All archives..."
 msgstr "모든 아카이브..."
 
-#. The export queue's bar: its title
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Export queue"
-msgstr "내보내기 대기열"
-
 #. The export queue's bar: export every set in it, in order
 #: crates/greycard-slint/ui/panel/grid.slint
 #, fuzzy
@@ -2085,7 +2083,6 @@ msgstr "{} 이름 바꾸기"
 msgid "Rename"
 msgstr "이름 바꾸기"
 
-#. Export queue: remove the set named {}
 #: crates/greycard-slint/ui/panel/history.slint
 msgid "Remove {}"
 msgstr "{} 제거"
@@ -4081,12 +4078,6 @@ msgid "Export queue: {n} set"
 msgid_plural "Export queue: {n} sets"
 msgstr[0] "내보내기 대기열"
 
-#. to come to it
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "{}, pending"
-msgstr "{}, 실행 중"
-
 #. update and help
 #: crates/greycard-slint/ui/panel/strip-foot.slint
 msgid "Work and help"
@@ -4136,28 +4127,6 @@ msgstr ""
 #, fuzzy
 msgid "Nothing running"
 msgstr "{}, 실행 중"
-
-#. Export queue's list: its title
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "EXPORT QUEUE"
-msgstr ""
-
-#. Export queue's list, empty
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "No exports queued."
-msgstr "내보내기 대기열"
-
-#. Export queue's list, empty: how a set gets there
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "Use Add to queue in the Export dialog to batch exports here."
-msgstr ""
-
-#. Export queue's list: open the queue's view
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Open queue"
-msgstr "대기열 추가"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -4670,6 +4639,10 @@ msgstr[0] ""
 "; RAW를 삭제할 때 카메라 JPEG {n}장이 원래 위치에 남았습니다 ({name}: {why})"
 
 #: crates/greycard-ui/src/export_queue.rs
+msgid "{format} quality {quality}"
+msgstr ""
+
+#: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
 msgid_plural "{n} sets"
 msgstr[0] "{n}세트"
@@ -5144,6 +5117,11 @@ msgstr "현상한 이미지"
 #: crates/greycard-ui/src/keys.rs
 msgid "Map workspace"
 msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Export queue workspace"
+msgstr "내보내기 대기열"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Map: toggle the Location tool"
@@ -7782,6 +7760,11 @@ msgstr ""
 msgid "export queue cleared ({sets})"
 msgstr "내보내기 대기열을 비웠습니다({sets})"
 
+#: crates/greycard-ui/src/panel/export_queue/tests.rs
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "JPEG quality {quality}"
+msgstr ""
+
 #. A Metadata column's first row: every value of the column
 #: crates/greycard-ui/src/panel/filter_columns.rs
 #, fuzzy
@@ -9395,16 +9378,9 @@ msgid "a group needs a name"
 msgstr "그룹에는 이름이 필요합니다"
 
 #: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, to {folder}"
-msgstr "{sheet}, 대상: {folder}"
-
-#: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, to {folder} beside each original"
-msgstr "{sheet}, 대상: 각 원본 옆 {folder}"
-
-#: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, beside each original"
-msgstr "{sheet}, 각 원본 옆"
+#, fuzzy
+msgid "next to each original"
+msgstr " (각 원본 옆)"
 
 #: crates/greycard-ui/src/panel/queue_view.rs
 msgid "The queued edit is already the current one."
@@ -11138,6 +11114,27 @@ msgstr "확인 중..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
+
+#, fuzzy
+#~ msgid "{}, pending"
+#~ msgstr "{}, 실행 중"
+
+#, fuzzy
+#~ msgid "No exports queued."
+#~ msgstr "내보내기 대기열"
+
+#, fuzzy
+#~ msgid "Open queue"
+#~ msgstr "대기열 추가"
+
+#~ msgid "{sheet}, to {folder}"
+#~ msgstr "{sheet}, 대상: {folder}"
+
+#~ msgid "{sheet}, to {folder} beside each original"
+#~ msgstr "{sheet}, 대상: 각 원본 옆 {folder}"
+
+#~ msgid "{sheet}, beside each original"
+#~ msgstr "{sheet}, 각 원본 옆"
 
 #, fuzzy
 #~ msgid "{n} with no position"

@@ -284,7 +284,7 @@ msgstr "Verwijderen..."
 msgid "View"
 msgstr "Weergaven"
 
-#. The export queue's bar: out of the queue's view, back to Library's grid
+#. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/app.slint
 msgid "Library"
 msgstr "Bibliotheek"
@@ -294,10 +294,14 @@ msgstr "Bibliotheek"
 msgid "Cull"
 msgstr "Schiften"
 
-#. The export queue's bar: out of the queue's view, back to Develop
 #: crates/greycard-slint/ui/app.slint
 msgid "Develop"
 msgstr "Ontwikkelen"
+
+#. Menu bar: View, the Export module
+#: crates/greycard-slint/ui/app.slint
+msgid "Export queue"
+msgstr "Exportwachtrij"
 
 #: crates/greycard-slint/ui/app.slint
 msgid "Lightbox"
@@ -1557,7 +1561,6 @@ msgstr "Map"
 msgid "Add to queue"
 msgstr "Aan wachtrij toevoegen"
 
-#. Export queue: a set's frames, and running when it is
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "{}, running"
 msgstr "{}, bezig"
@@ -2012,11 +2015,6 @@ msgstr "{} naar {}..."
 msgid "All archives..."
 msgstr "Alle archieven..."
 
-#. The export queue's bar: its title
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Export queue"
-msgstr "Exportwachtrij"
-
 #. The export queue's bar: export every set in it, in order
 #: crates/greycard-slint/ui/panel/grid.slint
 #, fuzzy
@@ -2115,7 +2113,6 @@ msgstr "{} hernoemen"
 msgid "Rename"
 msgstr "Hernoemen"
 
-#. Export queue: remove the set named {}
 #: crates/greycard-slint/ui/panel/history.slint
 msgid "Remove {}"
 msgstr "{} verwijderen"
@@ -4126,12 +4123,6 @@ msgid_plural "Export queue: {n} sets"
 msgstr[0] "Exportwachtrij"
 msgstr[1] "Exportwachtrij"
 
-#. to come to it
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "{}, pending"
-msgstr "{}, bezig"
-
 #. update and help
 #: crates/greycard-slint/ui/panel/strip-foot.slint
 msgid "Work and help"
@@ -4181,28 +4172,6 @@ msgstr ""
 #, fuzzy
 msgid "Nothing running"
 msgstr "{}, bezig"
-
-#. Export queue's list: its title
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "EXPORT QUEUE"
-msgstr ""
-
-#. Export queue's list, empty
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "No exports queued."
-msgstr "Exportwachtrij"
-
-#. Export queue's list, empty: how a set gets there
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "Use Add to queue in the Export dialog to batch exports here."
-msgstr ""
-
-#. Export queue's list: open the queue's view
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Open queue"
-msgstr "de wachtrij"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -4724,6 +4693,10 @@ msgstr[1] ""
 "; {n} camera-JPEG's bleven staan toen hun raws weggingen ({name}: {why})"
 
 #: crates/greycard-ui/src/export_queue.rs
+msgid "{format} quality {quality}"
+msgstr ""
+
+#: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
 msgid_plural "{n} sets"
 msgstr[0] "{n} set"
@@ -5212,6 +5185,11 @@ msgstr "Ontwikkelde beelden"
 #: crates/greycard-ui/src/keys.rs
 msgid "Map workspace"
 msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Export queue workspace"
+msgstr "Exportwachtrij"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Map: toggle the Location tool"
@@ -7993,6 +7971,11 @@ msgstr ""
 msgid "export queue cleared ({sets})"
 msgstr "exportwachtrij gewist ({sets})"
 
+#: crates/greycard-ui/src/panel/export_queue/tests.rs
+#: crates/greycard-ui/src/panel/queue_view.rs
+msgid "JPEG quality {quality}"
+msgstr ""
+
 #. A Metadata column's first row: every value of the column
 #: crates/greycard-ui/src/panel/filter_columns.rs
 #, fuzzy
@@ -9675,16 +9658,9 @@ msgid "a group needs a name"
 msgstr "een groep heeft een naam nodig"
 
 #: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, to {folder}"
-msgstr "{sheet}, naar {folder}"
-
-#: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, to {folder} beside each original"
-msgstr "{sheet}, naar {folder} naast elk origineel"
-
-#: crates/greycard-ui/src/panel/queue_view.rs
-msgid "{sheet}, beside each original"
-msgstr "{sheet}, naast elk origineel"
+#, fuzzy
+msgid "next to each original"
+msgstr " naast elk origineel"
 
 #: crates/greycard-ui/src/panel/queue_view.rs
 msgid "The queued edit is already the current one."
@@ -11501,6 +11477,27 @@ msgstr "Controleren..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
+
+#, fuzzy
+#~ msgid "{}, pending"
+#~ msgstr "{}, bezig"
+
+#, fuzzy
+#~ msgid "No exports queued."
+#~ msgstr "Exportwachtrij"
+
+#, fuzzy
+#~ msgid "Open queue"
+#~ msgstr "de wachtrij"
+
+#~ msgid "{sheet}, to {folder}"
+#~ msgstr "{sheet}, naar {folder}"
+
+#~ msgid "{sheet}, to {folder} beside each original"
+#~ msgstr "{sheet}, naar {folder} naast elk origineel"
+
+#~ msgid "{sheet}, beside each original"
+#~ msgstr "{sheet}, naast elk origineel"
 
 #, fuzzy
 #~ msgid "{n} with no position"
