@@ -8,12 +8,16 @@
 //! names, so a style that names a host the card didn't (a font server,
 //! a sprite host) can't reach it.
 
-use std::sync::{Arc, Mutex, RwLock};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use mln_rs::Runtime;
 use mln_rs::mln_engine::storage::network_status::{NetworkStatus, Status};
+use mln_rs::mln_engine::storage::resource_transform::FinishedCallback;
 use mln_rs::mln_engine::storage::response::{Reason, ResourceError};
+use mln_rs::mln_engine::storage::{FileSource, Kind, OnlineFileSource};
 
+use crate::cache::{Cached, TileCache};
 use crate::common::Result;
 use crate::keys::Keys;
 use crate::provider::{Auth, Provider};
@@ -27,10 +31,11 @@ pub struct Net {
     hosts: Arc<RwLock<Vec<String>>>,
     refused: Arc<Mutex<Vec<String>>>,
     keyed: Arc<RwLock<Vec<Keyed>>>,
-    /// The tile cache's file and its limit in bytes, for the runtimes
-    /// that keep one ([`Net::runtime_cached`]); `None` keeps it in
-    /// memory.
-    cache: Arc<RwLock<Option<(std::path::PathBuf, u64)>>>,
+    /// The tiles kept on disk, for every runtime made here (§848).
+    cache: Arc<RwLock<Option<Arc<TileCache>>>>,
+    /// The cache's own way to the network, behind the same status and
+    /// guard as a runtime's; made when first asked for.
+    online: Arc<OnceLock<Arc<OnlineFileSource>>>,
 }
 
 /// A host whose requests carry the user's key, as the query parameter
@@ -147,61 +152,102 @@ impl Net {
             refused: Arc::default(),
             keyed: Arc::default(),
             cache: Arc::default(),
+            online: Arc::default(),
         }
     }
 
     /// A runtime whose requests go through this network, its tiles kept
-    /// in memory.
+    /// in memory by mln-rs and on disk by the cache [`Net::use_cache`]
+    /// names (§848).
     pub(crate) fn runtime(&self) -> Result<Runtime> {
-        self.runtime_at(None)
-    }
-
-    /// [`Net::runtime`], its tiles kept in the cache file
-    /// [`Net::use_cache`] names, to its limit, where it names one.
-    pub(crate) fn runtime_cached(&self) -> Result<Runtime> {
-        let cache = self.cache.read().ok().and_then(|c| c.clone());
-        self.runtime_at(cache)
-    }
-
-    fn runtime_at(&self, cache: Option<(std::path::PathBuf, u64)>) -> Result<Runtime> {
-        if let Some(dir) = cache.as_ref().and_then(|(p, _)| p.parent()) {
-            let _ = std::fs::create_dir_all(dir);
-        }
+        // Our own status, so the runtime never follows the system's
+        // reachability: the map stays offline until the user agrees.
         let runtime = Runtime::new(&mln_rs::RuntimeOptions {
             network_status: Some(Arc::clone(&self.status)),
-            cache_path: cache.as_ref().map(|(p, _)| p.clone()),
             ..mln_rs::RuntimeOptions::default()
         })?;
-        if let Some((_, most)) = cache {
-            runtime.set_maximum_ambient_cache_size(most)?.wait()?;
-        }
-        let hosts = Arc::clone(&self.hosts);
-        let refused = Arc::clone(&self.refused);
-        let keyed = Arc::clone(&self.keyed);
+        runtime.set_resource_transform(self.transform())?.wait()?;
+        let online = Arc::clone(self.online.get_or_init(|| {
+            let online = OnlineFileSource::new(Arc::clone(&self.status));
+            online.set_resource_transform(Some(Arc::new(self.transform())));
+            Arc::new(online)
+        }));
         runtime
-            .set_resource_transform(move |_kind, url, done| {
-                let hosts = hosts.read().map(|h| h.clone()).unwrap_or_default();
-                let keyed = keyed.read().map(|k| k.clone()).unwrap_or_default();
-                match guard(url, &hosts, &keyed) {
-                    Let::Out(url) => done(Ok(url)),
-                    Let::In => {
-                        // Only the host is kept: a URL can carry a key.
-                        let host = host_of(url).unwrap_or("?").to_string();
-                        tracing::debug!("map: refused a request to {host}");
-                        if let Ok(mut r) = refused.lock()
-                            && !r.contains(&host)
-                        {
-                            r.push(host);
-                        }
-                        done(Err(ResourceError::new(
-                            Reason::Other,
-                            "a host the user has not agreed to, or a key over http",
-                        )));
-                    }
-                }
+            .set_resource_provider(Cached {
+                cache: Arc::clone(&self.cache),
+                online: online as Arc<dyn FileSource>,
+                status: Arc::clone(&self.status),
             })?
             .wait()?;
         Ok(runtime)
+    }
+
+    /// The guard as a resource transform: every http(s) request passes
+    /// it before it goes out.
+    fn transform(&self) -> impl Fn(Kind, &str, FinishedCallback) + Send + Sync + 'static {
+        let hosts = Arc::clone(&self.hosts);
+        let refused = Arc::clone(&self.refused);
+        let keyed = Arc::clone(&self.keyed);
+        move |_kind, url, done| {
+            let hosts = hosts.read().map(|h| h.clone()).unwrap_or_default();
+            let keyed = keyed.read().map(|k| k.clone()).unwrap_or_default();
+            match guard(url, &hosts, &keyed) {
+                Let::Out(url) => done(Ok(url)),
+                Let::In => {
+                    // Only the host is kept: a URL can carry a key.
+                    let host = host_of(url).unwrap_or("?").to_string();
+                    tracing::debug!("map: refused a request to {host}");
+                    if let Ok(mut r) = refused.lock()
+                        && !r.contains(&host)
+                    {
+                        r.push(host);
+                    }
+                    done(Err(ResourceError::new(
+                        Reason::Other,
+                        "a host the user has not agreed to, or a key over http",
+                    )));
+                }
+            }
+        }
+    }
+
+    /// The tile cache at `path`, holding at most `most` bytes, or none
+    /// for `None`: for the runtimes made here, those made already
+    /// included.
+    pub fn use_cache(&self, at: Option<(PathBuf, u64)>) {
+        let Ok(mut cache) = self.cache.write() else {
+            return;
+        };
+        match at {
+            None => *cache = None,
+            Some((path, most)) => match cache.as_ref() {
+                Some(open) if open.path() == path => open.set_limit(most),
+                _ => {
+                    *cache = TileCache::open(&path, most)
+                        .map_err(|e| tracing::warn!("map tile cache: {e}"))
+                        .ok()
+                        .map(Arc::new);
+                }
+            },
+        }
+    }
+
+    /// The bytes the tile cache holds now.
+    pub fn cache_used(&self) -> u64 {
+        self.cache
+            .read()
+            .ok()
+            .and_then(|c| c.as_ref().map(|c| c.used()))
+            .unwrap_or(0)
+    }
+
+    /// Every tile kept let go of, and the file's space given back.
+    pub fn clear_cache(&self) -> Result<()> {
+        let cache = self.cache.read().ok().and_then(|c| c.clone());
+        match cache {
+            Some(cache) => cache.clear(),
+            None => Ok(()),
+        }
     }
 
     /// Whether the map may ask the network at all.
@@ -249,15 +295,6 @@ impl Net {
                     });
                 }
             }
-        }
-    }
-
-    /// Where the live map keeps the tiles it has fetched, and how many
-    /// bytes of them at most, for a map made after; `None` for memory
-    /// alone.
-    pub fn use_cache(&self, at: Option<(std::path::PathBuf, u64)>) {
-        if let Ok(mut c) = self.cache.write() {
-            *c = at;
         }
     }
 
@@ -369,18 +406,20 @@ mod tests {
     }
 
     #[test]
-    fn a_cached_runtime_keeps_its_tiles_in_the_file_named() {
+    fn a_runtime_keeps_its_tiles_in_the_cache_file_named() {
         let dir = std::env::temp_dir().join(format!("greycard-map-cache-{}", std::process::id()));
         greycard_core::testing::remove_dir_retry(&dir);
-        let file = dir.join("deeper").join("tiles.db");
+        let file = dir.join("deeper").join("cache.db");
         let net = Net::new();
         net.use_cache(Some((file.clone(), 1 << 20)));
-        let runtime = net.runtime_cached().unwrap();
-        drop(runtime);
+        drop(net.runtime().unwrap());
         assert!(file.exists(), "{}", file.display());
-        // The plain runtime keeps none.
+        assert_eq!(net.cache_used(), 0);
+        net.clear_cache().unwrap();
+        // None: nothing kept, and nothing to clear.
         net.use_cache(None);
-        drop(net.runtime_cached().unwrap());
+        assert_eq!(net.cache_used(), 0);
+        net.clear_cache().unwrap();
         greycard_core::testing::remove_dir_retry(&dir);
     }
 

@@ -13,6 +13,11 @@ use crate::settings::Settings;
 use crate::{App, MapSettings, tr};
 
 pub(super) fn install(app: &App) {
+    // mln-rs's own cache file, which an earlier version filled: ours
+    // is another (§848).
+    if let Some(old) = cache_path().and_then(|p| Some(p.parent()?.join("map-tiles.db"))) {
+        let _ = std::fs::remove_file(old);
+    }
     let g = app.global::<MapSettings>();
     let weak = app.as_weak();
     g.on_cache_mb_changed(move || {
@@ -28,13 +33,6 @@ pub(super) fn install(app: &App) {
         };
         LIVE.with(|l| l.borrow_mut().kept.cache_mb = mb);
         Settings::change(|s| s.map.cache_mb = mb);
-        LIVE.with(|l| {
-            if let Some(view) = &l.borrow().view
-                && let Err(e) = view.set_cache_limit(bytes(mb))
-            {
-                tracing::warn!("map cache: {e}");
-            }
-        });
         apply(&app);
     });
     let weak = app.as_weak();
@@ -42,16 +40,9 @@ pub(super) fn install(app: &App) {
         let Some(app) = weak.upgrade() else {
             return;
         };
-        let open = LIVE.with(|l| l.borrow().view.as_ref().map(|v| v.clear_cache()));
-        match open {
-            Some(Err(e)) => tracing::warn!("map cache: {e}"),
-            Some(Ok(())) => {}
-            // No map this run holds the file: it goes.
-            None => {
-                if let Some(path) = cache_path() {
-                    let _ = std::fs::remove_file(path);
-                }
-            }
+        let cleared = LIVE.with(|l| l.borrow().net.clear_cache());
+        if let Err(e) = cleared {
+            tracing::warn!("map cache: {e}");
         }
         show_cache(&app);
     });
@@ -156,7 +147,7 @@ fn cache_path() -> Option<std::path::PathBuf> {
         .map(std::path::PathBuf::from)
         .filter(|p| p.is_absolute())
         .or_else(dirs::cache_dir)
-        .map(|c| c.join("greycard").join("map-tiles.db"))
+        .map(|c| c.join("greycard").join("map-cache.db"))
 }
 
 fn bytes(mb: u32) -> u64 {
@@ -175,9 +166,7 @@ fn show_cache(app: &App) {
     {
         g.set_cache_mb(mb.to_string().into());
     }
-    let used = cache_path()
-        .and_then(|p| std::fs::metadata(p).ok())
-        .map_or(0, |m| m.len());
+    let used = LIVE.with(|l| l.borrow().net.cache_used());
     g.set_cache_used(
         // Settings › Map: how much of the disk the map's cached tiles take now
         tr!(
