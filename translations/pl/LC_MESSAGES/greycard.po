@@ -4169,15 +4169,6 @@ msgstr "Ukryj taśmę filmową"
 msgid "View in export queue"
 msgstr "Kolejka eksportu"
 
-#. The strip's export queue icon, and how many sets wait
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Export queue: {n} set"
-msgid_plural "Export queue: {n} sets"
-msgstr[0] "Kolejka eksportu"
-msgstr[1] "Kolejka eksportu"
-msgstr[2] "Kolejka eksportu"
-
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr "Przewijanie taśmy"
@@ -4233,6 +4224,15 @@ msgstr "{}, w toku"
 msgid "Top bar"
 msgstr "Prawy górny"
 
+#. The top bar's export queue button, and how many sets wait
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Export queue: {n} set"
+msgid_plural "Export queue: {n} sets"
+msgstr[0] "Kolejka eksportu"
+msgstr[1] "Kolejka eksportu"
+msgstr[2] "Kolejka eksportu"
+
 #. The top bar's update button: a newer version is out; {} is its number
 #: crates/greycard-slint/ui/panel/top-bar.slint
 #, fuzzy
@@ -4278,6 +4278,21 @@ msgstr "nie pobrano"
 msgid "Skip version {}"
 msgstr "Wersja {}"
 
+#. Library's right panel: the section of how Loupe and Compare show the frames
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "VIEW"
+msgstr ""
+
+#. VIEW: which picture is on screen, the camera's or the developed one
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Picture"
+msgstr "Obraz"
+
+#. VIEW: how many frames Compare shows side by side
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Side by side"
+msgstr ""
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -4287,22 +4302,6 @@ msgstr "podgląd z aparatu"
 #, fuzzy
 msgid "Soft proof active (press S to turn off)"
 msgstr "Próba kolorów włączona (S wyłącza)"
-
-#. Compare's count: how many photos side by side
-#: crates/greycard-slint/ui/panel/viewport.slint
-#, fuzzy
-msgid "{} photos"
-msgstr "{n} zdjęcie"
-
-#. Cull's corner pill's tip, over the camera's JPEG
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Showing camera JPEG — click to view developed photo"
-msgstr ""
-
-#. Cull's corner pill's tip, over the developed frame
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Showing developed photo — click to view camera JPEG"
-msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -11929,6 +11928,10 @@ msgid "Opened release page in your browser: {url}"
 msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 
 #, fuzzy
+#~ msgid "{} photos"
+#~ msgstr "{n} zdjęcie"
+
+#, fuzzy
 #~ msgid "Photo info"
 #~ msgstr "Tytuł zdjęcia"
 
@@ -11997,9 +12000,6 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 
 #~ msgid "Turn the frame right"
 #~ msgstr "Obróć zdjęcie w prawo"
-
-#~ msgid "Picture"
-#~ msgstr "Obraz"
 
 #~ msgid "Camera JPEG pictures"
 #~ msgstr "Obrazy JPEG z aparatu"
