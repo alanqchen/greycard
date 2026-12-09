@@ -56,6 +56,7 @@ export component PanelHead inherits VerticalLayout {
     in property <string> shot-exposure;
     in property <string> shot-size;
     in property <string> shot-time;
+    in property <string> shot-when;
     in property <image> scope-picture;
     in property <[string]> scopes;
     in-out property <string> scope;
@@ -330,6 +331,7 @@ export component PanelHead inherits VerticalLayout {
         shot-exposure: root.shot-exposure;
         shot-size: root.shot-size;
         shot-time: root.shot-time;
+        shot-when: root.shot-when;
         expanded <=> root.info-expanded;
         toggled => { root.info-toggled(); }
     }

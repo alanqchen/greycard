@@ -3002,6 +3002,9 @@ export component App inherits Window {
     // When the frame was taken, its shift marked: "2026-09-20 00:01:00
     // (shifted +5:00)"; empty when the file gave no time.
     in property <string> shot-time;
+    // The same, short, for the photo's card's first line: "Jul 25,
+    // 10:08", a shifted time marked with an asterisk.
+    in property <string> shot-when;
     // The scope over the panel: its picture, which one is shown and
     // the ones on offer.
     // The navigator: the whole frame as shown, and the part of it the
@@ -5504,6 +5507,7 @@ export component App inherits Window {
                     shot-exposure: root.shot-exposure;
                     shot-size: root.shot-size;
                     shot-time: root.shot-time;
+                    shot-when: root.shot-when;
                     scope-picture: root.scope-picture;
                     scopes: root.scopes;
                     scope <=> root.scope;
@@ -5732,13 +5736,13 @@ export component App inherits Window {
                         if root.shown-tab == "Cull": loupe-card := PhotoCard {
                             padding-top: Theme.space-2;
                             padding-bottom: Theme.space-2;
-                            lead-when: true;
                             file-name: root.file-name;
                             file-companion: root.file-companion;
                             shot-camera: root.shot-camera;
                             shot-exposure: root.shot-exposure;
                             shot-size: root.shot-size;
                             shot-time: root.shot-time;
+                            shot-when: root.shot-when;
                             expanded <=> root.info-expanded;
                             toggled => { root.info-toggled(); }
                         }
@@ -6718,6 +6722,7 @@ export component App inherits Window {
                                 shot-exposure: root.shot-exposure;
                                 shot-size: root.shot-size;
                                 shot-time: root.shot-time;
+                                shot-when: root.shot-when;
                                 expanded <=> root.info-expanded;
                                 toggled => { root.info-toggled(); }
                             }
@@ -7304,13 +7309,13 @@ export component App inherits Window {
                 if root.workspace != "export" || root.queue-photo != "": library-card := PhotoCard {
                     padding-top: Theme.space-2;
                     padding-bottom: Theme.space-2;
-                    lead-when: true;
                     file-name: root.file-name;
                     file-companion: root.file-companion;
                     shot-camera: root.shot-camera;
                     shot-exposure: root.shot-exposure;
                     shot-size: root.shot-size;
                     shot-time: root.shot-time;
+                    shot-when: root.shot-when;
                     expanded <=> root.info-expanded;
                     toggled => { root.info-toggled(); }
                 }
