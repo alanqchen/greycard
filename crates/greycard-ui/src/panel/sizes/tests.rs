@@ -16,7 +16,7 @@ fn sized(app: &App, w: f32, h: f32) {
 fn loupe() -> App {
     let app = window(40);
     sized(&app, W, H);
-    // Library's right sidebar out: VIEW is in it over its loupe (§762).
+    // Library's right sidebar out, beside its loupe (§762).
     app.set_library_right_away(false);
     app
 }
@@ -316,58 +316,6 @@ fn the_picture_keeps_its_place() {
         assert_eq!(st.develop.center, (2500.0, 1800.0), "zoom {zoom}");
         assert_eq!(st.develop.zoom, zoom);
     }
-}
-
-/// Culling's Picture row in the narrowest panel: its two buttons
-/// whole, the label over them; at the default width, beside them.
-#[test]
-fn the_culling_picture_row_keeps_its_buttons_whole() {
-    let app = loupe();
-    app.set_culling(true);
-    app.set_panel_tab("Cull".into());
-    settle(&app);
-    let rows = |app: &App| {
-        let button = ElementHandle::find_by_element_id(app, "CullSection::camera-jpeg")
-            .next()
-            .expect("the Camera JPEG button");
-        let text_w = button
-            .query_descendants()
-            .match_type_name("Text")
-            .find_first()
-            .expect("the Camera JPEG text")
-            .size()
-            .width;
-        // The row's words, over the buttons or beside them.
-        let label = ElementHandle::find_by_element_id(app, "CullSection::picture-over-words")
-            .chain(ElementHandle::find_by_element_id(
-                app,
-                "CullSection::picture-words",
-            ))
-            .next()
-            .expect("the Picture label");
-        (
-            label.absolute_position().y,
-            button.absolute_position().y,
-            button.size().width,
-            text_w,
-        )
-    };
-    // At the default the button is wide enough for its words and sits on the same row.
-    let (label, button, width, text_w) = rows(&app);
-    assert!(
-        (label - button).abs() <= 4.0,
-        "beside at the default: {label} {button}"
-    );
-    assert!(width >= text_w, "whole at default: {width} {text_w}");
-    app.set_right_size(280.0);
-    settle(&app);
-    settle(&app);
-    let (label, button, width, narrow_text_w) = rows(&app);
-    assert!(label < button, "over at 280: {label} {button}");
-    assert!(
-        width >= text_w && (narrow_text_w - text_w).abs() < 0.5,
-        "whole at 280: {width} >= {text_w} (text {narrow_text_w})"
-    );
 }
 
 /// The panel's head keeps its height when the info card is collapsed

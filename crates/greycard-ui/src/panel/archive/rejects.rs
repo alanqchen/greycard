@@ -1695,19 +1695,26 @@ mod tests {
         c.done();
     }
 
-    /// The buttons themselves, clicked: the CULLING section's entry,
-    /// the red delete permanently, and the move.
+    /// The buttons themselves, clicked: the entry in the grid's
+    /// Rejects menu, the red delete permanently, and the move.
     #[test]
     fn the_buttons_clicked_answer_as_they_say() {
         let c = culled("clicks");
-        c.app.set_panel_tab("Cull".into());
+        c.app.set_grid_open(true);
         c.state
             .borrow_mut()
             .sheets
             .trash_refused
             .insert(c.there.clone());
-        // The section's one archive's button.
-        crate::testing::click_key(&c.app, "RejectsSection::archive-rejects-button", 0);
+        // The menu's one archive's item, past Move rejects and Delete
+        // rejects folder, taken with Return: the testing backend
+        // places a menu's items in the popup's own coordinates.
+        crate::testing::click_id(&c.app, "GridSheet::rejects-button");
+        for _ in 0..3 {
+            crate::testing::press(&c.app, slint::platform::Key::DownArrow);
+        }
+        crate::testing::press(&c.app, slint::platform::Key::Return);
+        slint::platform::update_timers_and_animations();
         assert_eq!(c.land(), 1);
         assert!(c.app.get_archive_rejects_open());
         crate::testing::click_id(&c.app, "ArchiveRejectsSheet::permanent-button");

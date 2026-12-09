@@ -218,7 +218,6 @@ impl Cull {
         if self.compare == 3 {
             self.compare = 4;
             app.set_compare(4);
-            app.set_compare_text("4".into());
         }
     }
 
@@ -333,7 +332,6 @@ pub(crate) fn enter_cull(st: &mut State, app: &App, compare: usize) {
         _ => 1,
     };
     app.set_compare(cull.compare as i32);
-    app.set_compare_text(cull.compare.to_string().into());
     let reach = cull.reach;
     st.culling.cull = Some(cull);
     set_loupe_cull(st, true);
@@ -916,7 +914,6 @@ pub(crate) fn compare_selection(st: &mut State, app: &App) -> bool {
     cull.set = Some(set);
     cull.status.clear();
     app.set_compare(up as i32);
-    app.set_compare_text(up.to_string().into());
     st.develop.zoom = 0.0;
     st.develop.image_size = (0, 0);
     cull_refresh(st);
@@ -3697,7 +3694,6 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // The row and the key agree with the count whether or
             // not the mode takes it.
             app.set_compare(n as i32);
-            app.set_compare_text(n.to_string().into());
             // From the developed Loupe, Compare is the camera JPEG's
             // loupe drawing the edits' pictures.
             if n > 1 && st.culling.cull.is_none() && st.culling.developed.is_some() {
@@ -3881,23 +3877,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         });
     }
     // Ctrl+F, and / for a hand already on the arrows. The chips are
-    // in the grid's header and in the CULLING section, so the key
-    // opens the grid unless the culling panel is already showing
-    // them; whichever bar is on screen takes the focus.
+    // in the grid's header, so the key opens the grid, and its bar
+    // takes the focus.
     {
         let app_weak = app.as_weak();
         app.on_filter_asked(move || {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            // The panel holds a bar only on the Cull tab, and only
-            // an unfolded CULLING section shows it: a folded one
-            // clips the field to nothing, where the focus does not
-            // land and the key is swallowed. The key asked for the
-            // field, so the section is unfolded rather than the grid
-            // opened over it. Every other tab goes to the grid,
-            // whose header always has the chips; and when the grid
-            // is already up, its bar is the one that answers.
             // The bar put away in the Settings sheet: no field to
             // send the key to, and an ask left standing would take the
             // focus the moment the bar came back.
@@ -3906,11 +3893,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             }
             if !app.get_grid_open() {
-                if app.get_panel_tab() == CULL_TAB {
-                    app.set_collapsed_culling(false);
-                } else {
-                    app.set_grid_open(true);
-                }
+                app.set_grid_open(true);
             }
             // A header built this instant has not heard yet, and a
             // `changed` says nothing about a first value, so the ask

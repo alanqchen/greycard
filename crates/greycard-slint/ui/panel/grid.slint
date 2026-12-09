@@ -444,10 +444,10 @@ export component GridSheet inherits Rectangle {
     callback archive-rejects-all(string);
     property <bool> archive-cut: root.archive-choices.length > MenuFit.rows(0);
     property <bool> rejects-cut: root.archive-rejects-choices.length > MenuFit.rows(5);
-    /// The header's Rejects menu: CULLING's ways out for the rejects,
-    /// here because the grid covers the panel. The same counts and
-    /// the same callbacks as the section's, which the window forwards
-    /// to the one handler each: Move rejects (none to move grays it),
+    /// The header's Rejects menu: the ways out for the folder's
+    /// rejects. The window forwards each to its one handler, the
+    /// Photo menu's Move rejects with it: Move rejects (none to move
+    /// grays it),
     /// Move back over the selection (none in a rejects folder leaves
     /// it out), Delete rejects folder, and Remove rejects from each
     /// archive (no archive, no item).
@@ -691,12 +691,11 @@ export component GridSheet inherits Rectangle {
                                 }
                         }
                     }
-                    // What CULLING offers for the folder's rejects, which
-                    // the grid would otherwise hide: folder-level, so it
-                    // sits here beside the archive's button rather than
-                    // on the frame menu, which is the selection's. Move
-                    // back is in both, as it is in CULLING beside Move
-                    // rejects. One menu, so the header keeps its width.
+                    // The ways out for the folder's rejects: folder-level,
+                    // so they sit here beside the archive's button rather
+                    // than on the frame menu, which is the selection's;
+                    // Move back is in both. One menu, so the header keeps
+                    // its width.
                     if !root.queue-view: rejects-button := PanelButton {
                         quiet: true;
                         words: root.reject-count == 0 ? @tr("Rejects")

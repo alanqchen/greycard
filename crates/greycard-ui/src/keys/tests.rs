@@ -2077,18 +2077,17 @@ fn a_text_box_keeps_the_keys_over_the_picture() {
     assert!(app.get_adjustment_name().ends_with('5'));
     keys_back(&app, "the mask's name");
 
-    // The filter's words, in the CULLING section beside the
-    // picture.
+    // The title again, in the Loupe's panel beside the picture.
     app.set_panel_tab(crate::panel::cull::CULL_TAB.into());
-    press(&app, "/");
-    slint::platform::update_timers_and_animations();
+    crate::testing::settle(&app);
+    click_on(&app, "MetaSection::title-field");
     over_the_picture(&app);
     type_text(&app, "5");
-    assert_eq!(app.global::<FilterState>().get_text(), "5");
-    keys_back(&app, "the filter");
+    assert!(app.get_title_text().ends_with('5'));
+    keys_back(&app, "the Loupe's title");
 }
 
-/// The filter's words keep the keys while the pointer crosses the
+/// The Loupe's title keeps the keys while the pointer crosses the
 /// picture; a press on the picture ends the typing, and the next
 /// key is the window's.
 #[test]
@@ -2096,25 +2095,18 @@ fn a_press_on_the_picture_ends_a_text_boxs_typing() {
     use crate::testing::{click, type_text};
     let (app, state, _worker) = develop_window();
     app.set_panel_tab(crate::panel::cull::CULL_TAB.into());
-    press(&app, "/");
-    slint::platform::update_timers_and_animations();
+    crate::testing::settle(&app);
+    let (at, size) = crate::testing::by_id(&app, "MetaSection::title-field");
+    click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
     app.window().dispatch_event(WindowEvent::PointerMoved {
         position: slint::LogicalPosition::new(700.0, 400.0),
     });
     type_text(&app, "ab");
-    assert_eq!(
-        app.global::<FilterState>().get_text(),
-        "ab",
-        "the typing goes on"
-    );
-    // Cleared, so the frame is in view again to be rated.
-    press(&app, Key::Backspace);
-    press(&app, Key::Backspace);
-    assert_eq!(app.global::<FilterState>().get_text(), "");
+    assert_eq!(app.get_title_text(), "ab", "the typing goes on");
     click(&app, 700.0, 400.0);
     assert_eq!(app.global::<crate::Typing>().get_boxes(), 0);
     press(&app, "2");
-    assert_eq!(app.global::<FilterState>().get_text(), "");
+    assert_eq!(app.get_title_text(), "ab");
     assert_eq!(state.borrow().sidecars[0].meta.rating, 2, "rated");
 }
 

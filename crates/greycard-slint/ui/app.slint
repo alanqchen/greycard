@@ -38,7 +38,6 @@ import { MenuState } from "kit/menu.slint";
 export { FilterPresetState, FilterState } from "stores/filters.slint";
 export { MenuOption } from "kit/dropdown.slint";
 import { ToastHost } from "kit/mod.slint";
-import { CullSection, FilterSection, RejectsSection } from "panel/cull.slint";
 import { AdjustmentsList, AdjustmentsSection, MaskEmptyPicker } from "panel/mask.slint";
 import { MasksFloat } from "panel/masks-float.slint";
 import { StripBar } from "panel/strip-bar.slint";
@@ -949,10 +948,9 @@ export component App inherits Window {
     }
     /// Cull's switch: true for the developed picture.
     callback cull-source-asked(bool);
-    /// How many frames the compare view shows: 1, 2 or 4, and the
-    /// same as the panel's row spells it.
+    /// How many frames the compare view shows: 1, 2 or 4, and 3 for
+    /// a photo's versions.
     in property <int> compare: 1;
-    in-out property <string> compare-text: "1";
     callback compare-changed(int);
     /// The compared frames on the view: each one's box, its name, and
     /// whether it is the selection.
@@ -1321,17 +1319,6 @@ export component App inherits Window {
     in-out property <bool> filter-attribute-open: false;
     in-out property <bool> filter-metadata-open: false;
     callback filter-tabs-changed();
-    /// Cull's FILTER pane keeps its own (§765): too narrow for the
-    /// columns side by side, it opens with every section shut, as
-    /// short as the bar was, its tabs' dots saying what is in force.
-    in-out property <bool> cull-filter-text-open: false;
-    in-out property <bool> cull-filter-attribute-open: false;
-    in-out property <bool> cull-filter-metadata-open: false;
-    // The columns are counted only while a Metadata section is open:
-    // Cull's opening says so as the grid's tab does.
-    changed cull-filter-metadata-open => {
-        if (self.cull-filter-metadata-open) { root.filter-tabs-changed(); }
-    }
     /// The library's roots, in the left pane with the grid: each with
     /// its file count, the all-roots view, and whether the folder open
     /// can be added with a press.
@@ -1593,10 +1580,6 @@ export component App inherits Window {
         root.tip-x = x;
         root.tip-y = y;
     }
-    in-out property <bool> collapsed-culling: false;
-    // Cull's left sidebar's FILTER and REJECTS (§756).
-    in-out property <bool> collapsed-filter: false;
-    in-out property <bool> collapsed-rejects: false;
     /// The filter bar's Sort menu: the view's order as Rust says it,
     /// an entry picked by its place, and a way up picked.
     in property <SortMenu> sort-menu;
@@ -1961,8 +1944,6 @@ export component App inherits Window {
             root.collapsed-vignette = true;
             root.collapsed-grain = true;
             root.collapsed-demosaic = true;
-        } else if (root.shown-tab == "Develop") {
-            root.collapsed-culling = true;
         }
     }
     // Each tab starts at its top, however it was reached: the scroll is
@@ -2155,7 +2136,6 @@ export component App inherits Window {
     pure function left-shown(name: string) -> bool {
         return name == "folders" ? root.folder-tree-shown && (root.grid-open || root.cull-mode)
             : name == "roots" || name == "collections" ? root.grid-open || root.cull-mode
-            : name == "filter" || name == "rejects" ? root.shown-tab == "Cull" && !root.grid-open
             : name == "presets" || name == "snapshots" || name == "history"
                 ? !root.grid-open && !root.cull-mode && !root.frozen
             : false;
@@ -4333,6 +4313,34 @@ export component App inherits Window {
                 }
             }
             MenuSeparator { }
+            // What the Loupe and Compare have no panel for: the frame's
+            // turn, the folder's rejects, and whether a mark moves on.
+            MenuItem {
+                title: @tr("Turn left");
+                enabled: root.selected >= 0;
+                activated => { root.frame-turned(-1); }
+            }
+            MenuItem {
+                title: @tr("Turn right");
+                enabled: root.selected >= 0;
+                activated => { root.frame-turned(1); }
+            }
+            MenuItem {
+                title: root.reject-count == 0 ? @tr("No rejects to move")
+                    : @tr("Move {n} reject..." | "Move {n} rejects..." % root.reject-count);
+                enabled: root.reject-count > 0;
+                activated => { root.rejects-asked(); }
+            }
+            MenuItem {
+                title: @tr("Advance to next photo after rating, flag, or label");
+                checkable: true;
+                checked: root.cull-move-on;
+                activated => {
+                    root.cull-move-on = !root.cull-move-on;
+                    root.cull-move-on-changed();
+                }
+            }
+            MenuSeparator { }
             MenuItem {
                 title: @tr("Shift capture time...");
                 activated => { root.menu-picked("time-shift"); }
@@ -5726,29 +5734,7 @@ export component App inherits Window {
                                     shot-time: root.shot-time;
                                     collapsed-info <=> root.collapsed-info;
                                 }
-                                // VIEW: the picture's source, the mode's keys,
-                                // the frame's turn, the compare view and the way
-                                // out to Develop; FILTER and REJECTS are Cull's
-                                // left sidebar's (§756).
-                                if section == "culling": CullSection {
-                                    reorderable: cull-stack.movable;
-                                    reorder-started => { cull-stack.start(i); }
-                                    reorder-moved(x, y) => { cull-stack.move(x, y); }
-                                    reorder-ended(commit) => { return cull-stack.end(commit); }
-                                    one-of-panel: !root.grid-open;
-                                    developed: root.cull-developed;
-                                    source-asked(d) => { root.cull-source-asked(d); }
-                                    frame-turned(a) => { root.frame-turned(a); }
-                                    cull-leave => { root.cull-leave(); }
-                                    compare-text <=> root.compare-text;
-                                    compare-changed(a) => { root.compare-changed(a); }
-                                    collapsed-culling <=> root.collapsed-culling;
-                                    focus-keys => { keys.focus(); }
-                                }
-                                // The selection's title and keywords, first
-                                // under CULLING, whose keys and buttons keep
-                                // their place at the top until the user moves
-                                // them.
+                                // The selection's title and keywords.
                                 if section == "metadata": MetaSection {
                                     meta-fields: root.meta-fields;
                                     show-on-map => { root.show-on-map(); }
@@ -7629,42 +7615,6 @@ export component App inherits Window {
                         // the grid is where a set is chosen to be named. Below
                         // the roots, folders, and collections at first, which
                         // say where the user is; this says what is chosen there.
-                        // Cull's left sidebar (§756): its filter and the
-                        // ways a frame leaves, under FOLDERS.
-                        if section == "filter" && root.shown-tab == "Cull" && !root.grid-open: FilterSection {
-                            reorderable: left-stack.movable;
-                            reorder-started => { left-stack.start(i); }
-                            reorder-moved(x, y) => { left-stack.move(x, y); }
-                            reorder-ended(commit) => { return left-stack.end(commit); }
-                            vertical-stretch: 0;
-                            grid-open <=> root.grid-open;
-                            filter-bar: root.filter-bar;
-                            filter-text-open <=> root.cull-filter-text-open;
-                            filter-attribute-open <=> root.cull-filter-attribute-open;
-                            filter-metadata-open <=> root.cull-filter-metadata-open;
-                            collapsed-filter <=> root.collapsed-filter;
-                            sort-menu: root.sort-menu;
-                            sort-picked(a) => { root.sort-picked(a); }
-                            sort-turned(a) => { root.sort-turned(a); }
-                            focus-keys => { keys.focus(); }
-                        }
-                        if section == "rejects" && root.shown-tab == "Cull" && !root.grid-open: RejectsSection {
-                            reorderable: left-stack.movable;
-                            reorder-started => { left-stack.start(i); }
-                            reorder-moved(x, y) => { left-stack.move(x, y); }
-                            reorder-ended(commit) => { return left-stack.end(commit); }
-                            vertical-stretch: 0;
-                            queue-view: root.frozen;
-                            collapsed-rejects <=> root.collapsed-rejects;
-                            reject-count: root.reject-count;
-                            rejects-asked => { root.rejects-asked(); }
-                            back-count: root.back-count;
-                            back-to: root.back-to;
-                            move-back => { root.move-back-asked(); }
-                            delete-asked(w) => { root.delete-asked(w); }
-                            archive-rejects-choices: root.archive-rejects-choices;
-                            archive-rejects-asked(i) => { root.archive-rejects-asked(i); }
-                        }
                         // The presets: a click lays one over the edit, the
                         // bin removes it, and the edit is saved or a
                         // Lightroom preset brought in below the list. Not

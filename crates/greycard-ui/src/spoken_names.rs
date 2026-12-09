@@ -262,7 +262,6 @@ fn open_every_section(app: &App) {
     app.set_collapsed_folders_library(false);
     app.set_collapsed_folders_loupe(false);
     app.set_collapsed_roots(false);
-    app.set_collapsed_culling(false);
     app.set_collapsed_navigator(false);
     app.set_collapsed_adjustments(false);
     app.set_collapsed_mask(false);
