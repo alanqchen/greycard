@@ -10,8 +10,8 @@
 import { Theme } from "../theme.slint";
 import { JobRow } from "../structs.slint";
 import { PanelButton } from "../controls.slint";
-import { IconButton, IconToggle } from "../kit/button.slint";
-import { ControlSize } from "../kit/types.slint";
+import { IconButton } from "../kit/button.slint";
+import { StripIcon, StripCard } from "sidebars.slint";
 import { Badge, Ring, JobLine } from "strip-foot.slint";
 
 // A line of the Help popover: its words, and at the right the key that
@@ -100,7 +100,21 @@ component JobsButton inherits Rectangle {
     }
     ta := TouchArea {
         mouse-cursor: MouseCursor.pointer;
-        clicked => { root.clicked(); }
+        clicked => {
+            root.dismissed = true;
+            root.clicked();
+        }
+        changed has-hover => { if (!self.has-hover) { root.dismissed = false; } }
+    }
+    property <bool> dismissed: false;
+    StripCard {
+        // The top bar's jobs button's card
+        label: @tr("Jobs");
+        hovered: ta.has-hover;
+        dismissed: root.dismissed;
+        below: true;
+        anchor-w: root.width;
+        anchor-h: root.height;
     }
 }
 
@@ -183,16 +197,19 @@ export component TopBar inherits Rectangle {
             y: (parent.height - self.height) / 2;
             width: queue-button.width;
             height: queue-button.height;
-            queue-button := IconToggle {
+            queue-button := StripIcon {
+                entry: {
+                    id: "queue",
+                    // The top bar's export queue button's card
+                    name: @tr("Export queue"),
+                    key: "Ctrl+Shift+X",
+                    icon: @image-url("../icons/image-down.svg"),
+                };
                 // The top bar's export queue button, and how many sets wait
-                label: @tr("Export queue: {n} set" | "Export queue: {n} sets" % root.queue-sets);
-                // The top bar's export queue button's tip
-                tip: @tr("Export queue");
-                icon: @image-url("../icons/image-down.svg");
-                size: ControlSize.lg;
-                quiet: true;
-                checked: root.queue-on;
-                clicked => { root.queue-view(); }
+                spoken: @tr("Export queue: {n} set" | "Export queue: {n} sets" % root.queue-sets);
+                card-below: true;
+                lit: root.queue-on;
+                chosen => { root.queue-view(); }
             }
             if root.queue-sets > 0: Badge {
                 x: parent.width - self.width - 1px;
@@ -216,16 +233,19 @@ export component TopBar inherits Rectangle {
             y: (parent.height - self.height) / 2;
             width: update-button.width;
             height: update-button.height;
-            update-button := IconToggle {
+            update-button := StripIcon {
+                entry: {
+                    id: "update",
+                    // The top bar's update button's tip
+                    name: @tr("Update available"),
+                    key: "",
+                    icon: @image-url("../icons/circle-arrow-up.svg"),
+                };
                 // The top bar's update button: a newer version is out; {} is its number
-                label: @tr("Update available: {}", root.update-version);
-                // The top bar's update button's tip
-                tip: @tr("Update available");
-                icon: @image-url("../icons/circle-arrow-up.svg");
-                size: ControlSize.lg;
-                quiet: true;
-                checked: update-list.is-open;
-                clicked => { update-list.show(); }
+                spoken: @tr("Update available: {}", root.update-version);
+                card-below: true;
+                lit: update-list.is-open;
+                chosen => { update-list.show(); }
             }
             Rectangle {
                 x: parent.width - self.width - 3px;
@@ -236,15 +256,18 @@ export component TopBar inherits Rectangle {
                 background: Theme.accent;
             }
         }
-        help := IconToggle {
+        help := StripIcon {
             y: (parent.height - self.height) / 2;
-            // The top bar's help button: the Help menu
-            label: @tr("Help");
-            icon: @image-url("../icons/circle-help.svg");
-            size: ControlSize.lg;
-            quiet: true;
-            checked: help-list.is-open;
-            clicked => { help-list.show(); }
+            entry: {
+                id: "help",
+                // The top bar's help button: the Help menu
+                name: @tr("Help"),
+                key: "",
+                icon: @image-url("../icons/circle-help.svg"),
+            };
+            card-below: true;
+            lit: help-list.is-open;
+            chosen => { help-list.show(); }
         }
     }
     // The jobs' list, under the bar's right end.

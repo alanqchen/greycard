@@ -870,3 +870,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§856. A top bar, and Library's toolbar over every view](notes/856-a-top-bar-and-library-s-toolbar.md) (2026-12-08)
 - [§857. One least width for the side panes](notes/857-one-least-width-for-the-panes.md) (2026-12-09)
 - [§858. VIEW in the right panel, and the lightbox as a view](notes/858-view-in-the-right-panel-and-the-lightbox-as-a-view.md) (2026-12-09)
+- [§859. The top bar's buttons are the strips'](notes/859-the-top-bar-s-buttons-are-the-strips.md) (2026-12-09)

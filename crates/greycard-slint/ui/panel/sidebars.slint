@@ -9,13 +9,15 @@ import { SidebarEntry } from "../structs.slint";
 // The card beside a strip's icon: its name and its key, sliding out
 // from the icon after a short rest, gone with the pointer or a click.
 // It takes no room: it is placed from the icon's top left, `anchor-w`
-// by `anchor-h`, on the icon's right, or with `left` on its left.
+// by `anchor-h`, on the icon's right, with `left` on its left, or with
+// `below` under it, its right edge on the icon's (the top bar's).
 export component StripCard inherits Rectangle {
     in property <string> label;
     in property <string> key;
     in property <bool> hovered;
     in property <bool> dismissed;
     in property <bool> left: false;
+    in property <bool> below: false;
     in property <length> anchor-w;
     in property <length> anchor-h;
     x: 0;
@@ -34,10 +36,11 @@ export component StripCard inherits Rectangle {
     animate shown { duration: 140ms; easing: ease-out; }
     if root.shown > 0: card := Rectangle {
         property <length> slide: (1 - root.shown) * 6px;
-        x: root.left
-            ? -self.width - Theme.space-2 + self.slide
+        x: root.below ? root.anchor-w - self.width
+            : root.left ? -self.width - Theme.space-2 + self.slide
             : root.anchor-w + Theme.space-2 - self.slide;
-        y: (root.anchor-h - self.height) / 2;
+        y: root.below ? root.anchor-h + Theme.space-2 - self.slide
+            : (root.anchor-h - self.height) / 2;
         width: card-row.preferred-width;
         height: 32px;
         opacity: root.shown;
@@ -81,12 +84,17 @@ export component StripCard inherits Rectangle {
 }
 
 // One icon of a strip, its hover card beside it: on the right of a
-// left strip's icon, on the left of a right strip's.
-component StripIcon inherits Rectangle {
+// left strip's icon, on the left of a right strip's, under the top
+// bar's, whose buttons are these too (§859).
+export component StripIcon inherits Rectangle {
     in property <SidebarEntry> entry;
     in property <bool> lit;
     /// The card opens to the left (the right strip's).
     in property <bool> card-left: false;
+    /// The card opens below (the top bar's).
+    in property <bool> card-below: false;
+    /// What a screen reader says, when more than the entry's name.
+    in property <string> spoken: "";
     /// The tool holds a change: a dot on the strip's outer edge, cut
     /// in half by it, `edge` past the icon's side.
     in property <bool> dot;
@@ -100,7 +108,7 @@ component StripIcon inherits Rectangle {
     accessible-role: button;
     // Its key, for automation: the entry's id.
     accessible-id: root.entry.id;
-    accessible-label: root.entry.name;
+    accessible-label: root.spoken != "" ? root.spoken : root.entry.name;
     accessible-checkable: true;
     accessible-checked: root.lit;
     accessible-description: root.entry.key;
@@ -137,6 +145,7 @@ component StripIcon inherits Rectangle {
         hovered: ta.has-hover;
         dismissed: root.dismissed;
         left: root.card-left;
+        below: root.card-below;
         anchor-w: root.width;
         anchor-h: root.height;
     }

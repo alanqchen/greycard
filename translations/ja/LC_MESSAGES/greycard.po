@@ -4163,17 +4163,17 @@ msgid "Export queue: {n} set"
 msgid_plural "Export queue: {n} sets"
 msgstr[0] "書き出しキュー"
 
-#. The top bar's update button: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Update available: {}"
-msgstr "ライブラリのインデックスを利用できません：{e}"
-
 #. The top bar's update button's tip
 #: crates/greycard-slint/ui/panel/top-bar.slint
 #, fuzzy
 msgid "Update available"
 msgstr "{}が利用可能です"
+
+#. The top bar's update button: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Update available: {}"
+msgstr "ライブラリのインデックスを利用できません：{e}"
 
 #. Jobs list: its title
 #: crates/greycard-slint/ui/panel/top-bar.slint

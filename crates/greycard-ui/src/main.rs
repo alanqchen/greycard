@@ -433,7 +433,7 @@ struct Cli {
     /// writes it: point it at a scratch folder), sort (the grid's
     /// Sort menu, open; with --grid), lightbox (the lightbox over
     /// the folder, as L opens it; with --grid), keys (the keys sheet, as ?
-    /// opens it), help (the Help menu, open), jobs, queue, update or
+    /// opens it), help (the Help menu, open), jobs, update or
     /// help-card (that popover under the top bar, open; jobs
     /// over a sample export, update over a sample version), zoom (the Fit
     /// button's menu of zooms, open), wb-presets (the white

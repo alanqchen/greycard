@@ -4201,17 +4201,17 @@ msgid_plural "Export queue: {n} sets"
 msgstr[0] "File d'exportation"
 msgstr[1] "File d'exportation"
 
-#. The top bar's update button: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Update available: {}"
-msgstr "Index de la bibliothèque indisponible : {e}"
-
 #. The top bar's update button's tip
 #: crates/greycard-slint/ui/panel/top-bar.slint
 #, fuzzy
 msgid "Update available"
 msgstr "{} est disponible"
+
+#. The top bar's update button: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Update available: {}"
+msgstr "Index de la bibliothèque indisponible : {e}"
 
 #. Jobs list: its title
 #: crates/greycard-slint/ui/panel/top-bar.slint
