@@ -806,3 +806,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§822. Section headers on bands](notes/822-section-headers-on-bands.md) (2026-12-05)
 - [§823. Work that cannot say how far it is](notes/823-work-that-cannot-say-how-far.md) (2026-12-05)
 - [§824. The export queue as a place of its own](notes/824-the-export-queue-as-a-place.md) (2026-12-06)
+- [§825. A Type menu in the Attribute row](notes/825-a-type-menu-in-the-attribute-row.md) (2026-12-09)

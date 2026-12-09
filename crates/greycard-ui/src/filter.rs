@@ -827,6 +827,38 @@ impl Filter {
         );
     }
 
+    /// The Attribute section's Type menu (§825), read from the File
+    /// type chips it shares with the Metadata section: "" with none,
+    /// a kind alone ("raw" or a format's), "!raw" with Raw alone held
+    /// out, and "mixed" for any other set the chips were given.
+    pub fn kind_choice(&self) -> String {
+        let raw = greycard_library::filter::RAW;
+        match (self.chosen(Facet::Kind), self.held_out(Facet::Kind)) {
+            ([], []) => String::new(),
+            ([kind], []) => kind.clone(),
+            ([], [out]) if out == raw => "!raw".to_string(),
+            _ => "mixed".to_string(),
+        }
+    }
+
+    /// A pick from the Type menu: the File type chips set to it alone,
+    /// as [`Filter::kind_choice`] reads them back. Any other key, as
+    /// "mixed", leaves them as they are.
+    pub fn choose_kind(&mut self, key: &str) {
+        let raw = greycard_library::filter::RAW;
+        let at = facet_slot(Facet::Kind);
+        let (on, out): (Vec<String>, Vec<String>) = match key {
+            "" => (Vec::new(), Vec::new()),
+            "!raw" => (Vec::new(), vec![raw.to_string()]),
+            k if greycard_library::filter::kinds().contains(&k) => {
+                (vec![k.to_string()], Vec::new())
+            }
+            _ => return,
+        };
+        self.facets[at] = on;
+        self.not_facets[at] = out;
+    }
+
     /// Whether the chips answered in hand ([`in_hand`]) pass this
     /// frame, `except`'s own set aside for that facet's count: the
     /// keyword asked of the sidecar, as the text field's keyword

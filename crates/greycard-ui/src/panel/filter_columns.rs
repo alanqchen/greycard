@@ -261,6 +261,8 @@ fn attribute_in_force(f: &filter::Filter) -> bool {
         || !f.not_flags.is_empty()
         || !f.labels.is_empty()
         || !f.not_labels.is_empty()
+        // The Type menu (§825), which shares the File type chips.
+        || !f.kind_choice().is_empty()
 }
 
 /// Whether it asks anything of a facet the Metadata columns hold: any
