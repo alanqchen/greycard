@@ -11,6 +11,14 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Color, tone, and camera matching
 
+- [ ] Lightroom creative profiles (`.xmp` looks) read with their table,
+      by a clean-room decoder from someone who has not read the DNG
+      SDK's source, each fact's source written down; until then `.cube`
+      is the way in (issue 334)
+- [ ] AgX's primaries opened up (the inset's and outset's rotation and
+      attenuation, as darktable's primaries tab has): a few named
+      starting points first, sliders only if they earn them; a frame
+      under hard blue or red LEDs as the test (discussion 319)
 - [ ] The gamut stage can raise one channel of a color far outside
       the output space as the color darkens, under Whites or Exposure
       down, by 0.08 to 0.14 of full scale on the grids tried; the
@@ -60,7 +68,16 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Monochrome sensors supported whole: the color tools out of the
       way on a monochrome file, a greyscale export with a grey
       profile, the DNG's vignette opcodes on one plane;
-      a fork's pieces welcome as pull requests (discussion 207)
+      a fork's pieces welcome as pull requests (discussion 207). A
+      body converted to monochrome still says Bayer in its raw and
+      opens magenta, until it is made a DNG outside (discussion 59,
+      2026-12-07)
+- [ ] Lens cast calibration from a reference frame, as Capture One's
+      LCC and Lightroom's flat-field have it: a shot of a diffuser at
+      the same lens, aperture, and shift takes the color cast and
+      the falloff out of the frames paired with it, or the cast
+      alone; for a view camera's movements, which no lens profile
+      knows (issue 462)
 - [ ] Fisheye lenses: today every fisheye in lensfun is left out,
       since the distortion code assumes a rectilinear lens. First
       their vignetting and chromatic aberration from the profile, the
@@ -87,7 +104,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       the embedded JPEG by the camera match trial
       (`docs/camera-match.md`). Decide whether the profile, a
       strength, or the maker's own table is the answer; ties to the
-      next line
+      next line. A tester asks for the strength, 0 to 100, in place
+      of the switch (issue 222)
 
 ### Masks, fill, and models
 
@@ -133,6 +151,15 @@ Requests nobody has agreed to yet. A line here is not a promise.
       only once it is chosen in the list; and the source set by a
       second click after the repair is placed, as a tester asked
       (issue 233)
+- [ ] Style brushes, as Capture One has them: a named brush chosen,
+      and the first stroke makes a mask of that name with its
+      sliders and the brush's size, feather, and flow set; some
+      built in, the user's own saved, each on a key if wanted. A
+      preset carries a mask today only with its strokes painted
+      (issue 458)
+- [ ] Show mask left on when the mask's Opacity moves: the overlay
+      shows where the mask is, which Opacity does not change; today
+      Opacity hides it as every look slider does (§659; issue 471)
 - [ ] A large generative fill beside film grain: scaled into the
       1024 window and back, it comes out softer than the scan around
       it (discussion 59, 2026-11-23)
@@ -212,6 +239,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       part of the frame
 - [ ] Borders: a film rebate, a plain mat, or a rough edge around the
       export, the picture scaled inside it or the canvas grown
+      (a mat asked again, issue 222); and the typeface of the
+      export's text chosen (issue 222)
 - [ ] The effects as one section beside Grain (Bloom, Halation,
       Diffusion, Light leaks, Film burn), each in a mask as Grain is
       (§752), and drawn at the picture's scale so an export of any
@@ -274,7 +303,15 @@ Requests nobody has agreed to yet. A line here is not a promise.
       table (issue 419)
 - [ ] A mark on the presets the edit now matches, every section a
       preset carries equal to the frame's, so several may show
-      (issue 424); and a key for Reset to Original (issue 423)
+      (issue 424); and a key for Reset to Original (issues 423 and
+      222)
+- [ ] The white balance picker past the sliders' 2000 to 12000 K, as
+      Capture One's goes, for a strong cast: the engine holds no
+      limit, the panel's sliders do, so a temperature kept outside
+      their range and a rule for what a touch of the slider then
+      does (issue 461)
+- [ ] The preset import's file picker opened where it last was, not
+      in the home folder each time (issue 222)
 - [ ] Detail by scale, as RawTherapee's Wavelet Levels and ART's
       Local Contrast curve have it: contrast per detail size past
       Texture, Clarity, and Structure's three fixed bands
@@ -284,6 +321,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Library, sidecars, culling, and search
 
+- [ ] A time zone set for a camera that records none, so its frames'
+      capture time carries an offset, beside the capture time shift
+      (issue 326)
 - [ ] A frame renamed on one side of a backup pair keeps its old name
       in the destination's stack copy (§511): a stack's revision
       without file names, or Back up renaming the destination's file;
@@ -305,7 +345,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Geotagging from a GPX track: the camera's UTC offset, a manual
       offset for a clock left on the wrong time, a matching tolerance,
       the position written to the sidecar and the XMP, as digiKam and
-      darktable do
+      darktable do; a preview of the matches before anything is
+      written, the position shown in the info panel, and a position
+      copied to other frames from the frame menu; no map at first
+      (issue 318)
 - [ ] The sidecar written at the oldest schema that holds the edit,
       so an older build reads a newer build's file until a field it
       lacks is used; today a newer version is refused outright
@@ -388,7 +431,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       switched apart from its metadata rows (camera, lens, ISO,
       day); and the setting that hides the bar in the grid leaving
       the CULLING panel's alone, or saying it hides both (issue 123,
-      2026-12-06)
+      2026-12-06; asked again as Basic and Extended, with the marks
+      drawn smaller and a dot under each that has frames, issue 459)
 - [ ] The METADATA section's fields chosen in Settings, shown as one
       plain list whatever IPTC section each belongs to (issue 106,
       2026-12-06)
@@ -414,7 +458,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 - [ ] An export into the frame's own folder named without
       `.greycard` where nothing there would be mistaken for it or
-      written over, or by a setting (issue 343)
+      written over, or by a setting (issues 343 and 468). Such a
+      JPEG beside its raw is then one frame with it under Raw + JPEG's
+      One frame, which pairs by name alone: the pairing has to tell
+      an export from the camera's JPEG first (issue 469)
 - [ ] Edit in with a set of frames, for an outside focus stacker
       (Helicon Focus, Shine Stacker), and its result back beside them
       as a merge's DNG is (asked by a tester; a small audience)
@@ -496,6 +543,15 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Platforms, packaging, and code health
 
+- [ ] The right download made easy to pick: a release's files sort by
+      processor, so the ARM one comes first for every system and
+      nothing says which is which. A "Which file do I want?" table
+      with a direct link a row at the top of each release's notes,
+      and how to tell an Apple silicon Mac from an Intel one and an
+      ARM PC from an x64 one, there and in the guide; the files
+      renamed system first only when the Homebrew cask, the Flatpak,
+      and the site change with them; one universal Mac disk image
+      after that (issues 480, 475, 473)
 - [ ] A release every two weeks with a freeze two days before, and
       patch releases between; the rhythm published in the README,
       CONTRIBUTING, and on the site
@@ -533,6 +589,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### The interface
 
+- [ ] A press beside a slider's handle scrubbing the value from where it
+      is, not jumping to the press; tried on a touchpad before deciding
+      (pixls, 2026-12-07)
 - [ ] A theme chosen at the first launch, each shown as a small
       preview, Charcoal the one already picked; Lambda's place as
       the default looked at again at 1.0
@@ -676,7 +735,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       (discussion 59, 2026-11-15)
 - [ ] The filter bar folded or closed from the grid itself, by a
       button and a key: today only Settings turns it off (2026-11-15;
-      two testers on pixls, 2026-12-06)
+      two testers on pixls, 2026-12-06; issue 459)
+- [ ] Report a problem on a Mac leaves the log's folder behind the
+      browser, where a new user does not look for it: the two side
+      by side, or a word in the form's place (issue 301)
 - [ ] Full screen from the library grid by a key, F as elsewhere:
       today it takes the lightbox and a double click (pixls,
       2026-12-06)
@@ -735,6 +797,17 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 ### Raw development: cameras, lenses, and image quality
 
+- [ ] A HEIF whose embedded preview will not decode, what is left (issue
+      479): each tile decodes the whole picture, 2.5 s and 500 to 770 MB
+      for a 33 MP frame, eight at once on a 16-thread machine; the next
+      fitting thumbnail tried before the picture; the float path's
+      second copy in the thumbnail (`to_rgb32f` on one already float)
+      dropped; a cap on whole-picture decodes at once; the size mismatch
+      reported to libheif with a sample
+- [ ] A Sony `.HIF`'s range flag: libheif's `autocorrect_broken_input`
+      names Sony files whose `colr` box and HEVC stream disagree on full
+      or limited range, and we decode with it off; needs a sample to see
+      whether Develop shows the wrong range (issue 479)
 - [ ] lavapipe is 2.7 to 3.8 levels off the CPU on three of the
       widened parity sweep's 8,000 edits (seeds 2, 17, and 20), all
       under a profile tone curve flat at black and at white; a real
@@ -975,6 +1048,20 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       never returns, a root offline at launch, files failing one by
       one, and a disk that drops while nothing reads it. The log
       from issue 329 showed none of these (§788)
+- [ ] A thumbnail answer older than the tile's, what is left: where a
+      frame sits in two cells (the export queue's view) the frame's
+      shared marks can still be set by the older cell's answer, and a
+      develop's own picture written into a tile is not stamped.
+- [ ] A file given up on a share, what is left (issue 329): the list
+      is the session's, so each launch waits out its files once
+      (about 40 s each), and keeping it needs a column; no command
+      tries one again, only a change to the file or its root taken
+      out and put back; a root kept in another form than its
+      canonical one is not forgotten with its files; a file that
+      changes while even its stat goes unanswered is not read that
+      session; a given-up HEIF's head is still read each pass; and
+      the tests' 300 and 500 ms limits, tight for a loaded Windows
+      runner
 - [ ] The window's status kept as the root it is for, not as text,
       so two roots of one name do not take each other's words back;
       and the window's own folder pass set aside told as a root's
@@ -1167,6 +1254,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       from the event loop: the title's send, an import's stop, the
       worker's stop, and the index's close moved into the loop's
       exiting hook (§449)
+- [ ] The engine's `headless::` GPU tests hang now and then when run
+      in parallel, on master too; they pass one at a time
+      (`--test-threads=1`), which is how the agents run them
 - [ ] The indexer's serve loop holds seven pieces of state for
       passes put by, walks kept, and looks owed: one record a job
       if a fourth lifecycle comes (issue 231's reviews)

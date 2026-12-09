@@ -458,9 +458,8 @@ msgstr "{} do"
 
 #. Over the strip, a map pin dragged onto it
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
 msgid "Drop to remove the position"
-msgstr "Położenie"
+msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
 msgid "DEVELOP"
@@ -1227,7 +1226,7 @@ msgstr "Prawy dolny"
 #: crates/greycard-slint/ui/panel/deliver.slint
 #, fuzzy
 msgid "Edit queued set"
-msgstr "Kolejka eksportu"
+msgstr "kolejka zakończona"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -2401,7 +2400,7 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/map-marks.slint
 #, fuzzy
 msgid "Next photo"
-msgstr "otwartego zdjęcia"
+msgstr "{n} zdjęcie"
 
 #. A stack card's arrow
 #: crates/greycard-slint/ui/panel/map-marks.slint
@@ -2483,7 +2482,7 @@ msgstr[2] ""
 #: crates/greycard-slint/ui/panel/map.slint
 #, fuzzy
 msgid "All placed"
-msgstr "Zastąp"
+msgstr "Wszystkie osoby"
 
 #. The map: stop placing photos, every photo shown again
 #: crates/greycard-slint/ui/panel/map.slint
@@ -3047,7 +3046,7 @@ msgstr "kolekcja"
 #: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
 msgid "Location: {}"
-msgstr "kolekcja"
+msgstr "Sortowanie: {}"
 
 #. METADATA: open Map on the chosen photos, centred on where they were taken
 #: crates/greycard-slint/ui/panel/meta.slint
@@ -3057,9 +3056,8 @@ msgstr "Pokaż maskę"
 
 #. METADATA: empty place fields looked up from positions
 #: crates/greycard-slint/ui/panel/meta.slint
-#, fuzzy
 msgid "Fill in from position"
-msgstr "utworzono {name} z {n} zdjęciem"
+msgstr ""
 
 #. METADATA: empty place fields looked up from positions
 #: crates/greycard-slint/ui/panel/meta.slint
@@ -3179,7 +3177,7 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/position-remove-sheet.slint
 #, fuzzy
 msgid "Remove position"
-msgstr "Zmień nazwę kolekcji"
+msgstr "Usuń ze stosu"
 
 #: crates/greycard-slint/ui/panel/position-remove-sheet.slint
 msgid ""
@@ -4827,7 +4825,7 @@ msgstr ""
 #: crates/greycard-ui/src/export_queue.rs
 #, fuzzy
 msgid "{}, next to each original"
-msgstr " obok każdego oryginału"
+msgstr "{sheet}, obok każdego oryginału"
 
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
@@ -8133,9 +8131,8 @@ msgstr "{} z {}"
 #. A queued set kept for its photos that failed:
 #. "1 photo · 1 failed"
 #: crates/greycard-ui/src/panel/export_queue.rs
-#, fuzzy
 msgid "{photos} · {n} failed"
-msgstr "{n} plik"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/export_queue.rs
 #, fuzzy
@@ -8241,15 +8238,14 @@ msgstr "Nie znaleziono karty"
 
 #. A queued tile's mark: its export failed
 #: crates/greycard-ui/src/panel/export_queue.rs
-#, fuzzy
 msgid "Failed"
-msgstr "{n} plik"
+msgstr ""
 
 #. The Export dialog's Update set, done
 #: crates/greycard-ui/src/panel/export_queue.rs
 #, fuzzy
 msgid "{name} updated"
-msgstr "usunięto {name}"
+msgstr "przywrócono {name}"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "Stop the running export queue first."
@@ -9239,9 +9235,8 @@ msgstr "usunięto {name}"
 
 #. Over the map: no online maps chosen
 #: crates/greycard-ui/src/panel/map/consent.rs
-#, fuzzy
 msgid "Built-in map"
-msgstr "niedostępny"
+msgstr ""
 
 #. Settings › Map: what the built-in map draws
 #: crates/greycard-ui/src/panel/map/consent.rs
@@ -11875,89 +11870,13 @@ msgstr "Sprawdzanie..."
 msgid "Opened release page in your browser: {url}"
 msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 
-#, fuzzy
-#~ msgid "In LOCATION above"
-#~ msgstr "KOLEKCJE"
-
-#~ msgid "Cull"
-#~ msgstr "Selekcja"
-
-#, fuzzy
-#~ msgid "CULL"
-#~ msgstr "SELEKCJA"
-
-#~ msgid "Picture"
-#~ msgstr "Obraz"
-
-#~ msgid "Camera JPEG pictures"
-#~ msgstr "Obrazy JPEG z aparatu"
-
-#~ msgid "Developed pictures"
-#~ msgstr "Obrazy wywołane"
-
-#~ msgid "Turn"
-#~ msgstr "Obróć"
-
-#~ msgid "Left"
-#~ msgstr "W lewo"
-
-#~ msgid "Right"
-#~ msgstr "W prawo"
-
-#~ msgid "Delete selection..."
-#~ msgstr "Usuń zaznaczone..."
-
-#, fuzzy
-#~ msgid "Cull workspace"
-#~ msgstr "Obrazy wywołane"
-
-#, fuzzy
-#~ msgid "an export is running; try again when it is done"
-#~ msgstr "trwa eksport; zmień nazwę looku po jego zakończeniu"
-
-#~ msgid " beside each original"
-#~ msgstr " obok każdego oryginału"
-
-#, fuzzy
-#~ msgid "No exports queued."
-#~ msgstr "Kolejka eksportu"
-
-#, fuzzy
-#~ msgid "Open queue"
-#~ msgstr "kolejka"
-
-#~ msgid "{sheet}, to {folder}"
-#~ msgstr "{sheet}, do {folder}"
-
-#~ msgid "{sheet}, to {folder} beside each original"
-#~ msgstr "{sheet}, do {folder} obok każdego oryginału"
-
-#~ msgid "{sheet}, beside each original"
-#~ msgstr "{sheet}, obok każdego oryginału"
-
-#, fuzzy
-#~ msgid "{n} with no position"
-#~ msgid_plural "{n} with no position"
-#~ msgstr[0] "utworzono {name} z {n} zdjęciem"
-#~ msgstr[1] "utworzono {name} z {n} zdjęciami"
-#~ msgstr[2] "utworzono {name} z {n} zdjęciami"
-
-#, fuzzy
-#~ msgid "Stay offline"
-#~ msgstr "niedostępny"
-
-#, fuzzy
-#~ msgid "Offline"
-#~ msgstr "niedostępny"
-
-#, fuzzy
-#~ msgid "Show in library"
-#~ msgstr "w bibliotece"
-
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "W kolejce do eksportu, pokazane tak, jak zostanie wyeksportowane. Edytuj "
 #~ "je w jego folderze."
+
+#~ msgid "Cull"
+#~ msgstr "Selekcja"
 
 #~ msgid "Cull mode"
 #~ msgstr "Tryb selekcji"
@@ -12013,6 +11932,12 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 #~ msgid "Turn the frame right"
 #~ msgstr "Obróć zdjęcie w prawo"
 
+#~ msgid "Picture"
+#~ msgstr "Obraz"
+
+#~ msgid "Camera JPEG pictures"
+#~ msgstr "Obrazy JPEG z aparatu"
+
 #~ msgid ""
 #~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · Enter "
 #~ "develops"
@@ -12026,6 +11951,12 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 #~ msgstr ""
 #~ "1-5 gwiazdek · P wybierz · X odrzuć · U bez flagi · 6-9 etykieta · Space "
 #~ "1:1 · V porównaj · Enter wywołuje"
+
+#~ msgid "Turn"
+#~ msgstr "Obróć"
+
+#~ msgid "Left"
+#~ msgstr "W lewo"
 
 #~ msgid "Move {n} frame back to {}"
 #~ msgid_plural "Move {n} frames back to {}"
@@ -13243,6 +13174,12 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 #~ msgstr[0] "Wyłączone. Zostało z wcześniej: {n}, {mb} MB."
 #~ msgstr[1] "Wyłączone. Zostało z wcześniej: {n}, {mb} MB."
 #~ msgstr[2] "Wyłączone. Zostało z wcześniej: {n}, {mb} MB."
+
+#~ msgid "{sheet}, to {folder}"
+#~ msgstr "{sheet}, do {folder}"
+
+#~ msgid "{sheet}, to {folder} beside each original"
+#~ msgstr "{sheet}, do {folder} obok każdego oryginału"
 
 #~ msgid "RawTherapee profiles found beside {n} frame"
 #~ msgid_plural "RawTherapee profiles found beside {n} frames"

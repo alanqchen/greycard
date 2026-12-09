@@ -22,7 +22,8 @@
 //! the reference's on the CPU, and the Bayer demosaics: AMaZE
 //! ([`Context::demosaic_amaze`]), RCD, VNG4, and their duals
 //! ([`Context::demosaic_rcd`], [`Context::demosaic_vng4`],
-//! [`Context::demosaic_rcd_dual`]).
+//! [`Context::demosaic_rcd_dual`]), and Markesteijn's on X-Trans
+//! ([`Context::demosaic_markesteijn`]).
 
 use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -58,6 +59,7 @@ pub mod probe;
 mod sharpen;
 mod transfer;
 mod working;
+mod xtrans;
 
 pub use demosaic::Kernels as DemosaicKernels;
 pub use denoise::DenoiseTerms;
@@ -353,6 +355,9 @@ pub struct Context {
     demosaic: OnceLock<std::result::Result<demosaic::Pipelines, String>>,
     amaze: OnceLock<std::result::Result<amaze::Pipelines, String>>,
     working: OnceLock<std::result::Result<working::Pipelines, String>>,
+    /// Markesteijn's X-Trans demosaic's pipelines, built on their first
+    /// use as the X-Trans CA's are.
+    xtrans: OnceLock<std::result::Result<xtrans::Pipelines, String>>,
     denoise: OnceLock<std::result::Result<denoise::Pipelines, String>>,
     /// At most this many rows a demosaic band, where not zero: for the
     /// tests ([`Context::limit_demosaic_bands`]).
@@ -490,6 +495,7 @@ impl Context {
             demosaic: OnceLock::new(),
             amaze: OnceLock::new(),
             working: OnceLock::new(),
+            xtrans: OnceLock::new(),
             denoise: OnceLock::new(),
             demosaic_rows: std::sync::atomic::AtomicUsize::new(0),
             demosaic_frame_rows: std::sync::atomic::AtomicUsize::new(0),
@@ -572,6 +578,17 @@ impl Context {
             &self.device,
             "building the move into the working space's pipeline",
             || working::Pipelines::new(&self.device),
+        )
+    }
+
+    /// Markesteijn's pipelines, as [`Context::demosaic_pipelines`] are
+    /// built.
+    fn xtrans_pipelines(&self) -> Result<&xtrans::Pipelines> {
+        build_once(
+            &self.xtrans,
+            &self.device,
+            "building Markesteijn's pipelines",
+            || xtrans::Pipelines::new(&self.device),
         )
     }
 
