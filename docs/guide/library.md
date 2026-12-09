@@ -45,7 +45,7 @@ own and leaves the window alone.
 The module strip down the window's left edge switches between the
 modules: **Library** (**Ctrl+1**), **Develop** (**Ctrl+2**) and **Map**
 (**Ctrl+3**); **Cmd** on a Mac. The **Export queue** module
-(**Ctrl+Shift+X**) opens from its icon at the strip's foot (see
+(**Ctrl+Shift+X**) opens from its button in the top bar (see
 [The Export queue module](export.md#the-export-queue-module)).
 Library has three views: the **grid**, the **loupe**, one frame large,
 and **compare**, two or four side by side; the loupe and compare are
