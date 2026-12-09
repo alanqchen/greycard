@@ -120,6 +120,9 @@ export component SettingsSheet inherits Rectangle {
     /// "Wide" (`ScrollBars`).
     in-out property <string> scroll-bars;
     callback scroll-bars-changed();
+    /// The controls over the photo: "Fade" or "Stay" (`PhotoControls`).
+    in-out property <string> photo-controls;
+    callback photo-controls-changed();
     in-out property <string> scroll-bar-size;
     callback scroll-bar-size-changed();
     /// The Language row: "System" and each language a catalog holds,
@@ -658,6 +661,19 @@ export component SettingsSheet inherits Rectangle {
                                         labels: [@tr("Fade"), @tr("Stay")];
                                         current <=> root.scroll-bars;
                                         selected => { root.scroll-bars-changed(); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    // Settings: the controls drawn over the photo in the Loupe and Compare
+                                    photo-controls-words := Text { accessible-role: none; text: @tr("Photo controls"); width: root.interface-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
+                                    photo-controls-row := Segmented {
+                                        height: root.segmented-h;
+                                        name: photo-controls-words.text;
+                                        options: ["Fade", "Stay"];
+                                        labels: [@tr("Fade"), @tr("Stay")];
+                                        current <=> root.photo-controls;
+                                        selected => { root.photo-controls-changed(); }
                                     }
                                 }
                                 HorizontalLayout {

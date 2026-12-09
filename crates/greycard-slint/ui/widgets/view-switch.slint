@@ -12,6 +12,7 @@ component ViewItem inherits Rectangle {
     in property <bool> active;
     in property <bool> over;
     callback clicked();
+    out property <bool> hovered: ta.has-hover;
 
     width: root.over ? 22px : 26px;
     border-radius: Theme.radius-sm;
@@ -47,6 +48,8 @@ export component ViewSwitch inherits Rectangle {
     in property <bool> over;
     in property <color> ground;
     callback picked(string);
+    /// The pointer is on one of the three.
+    out property <bool> hovered: grid-item.hovered || loupe-item.hovered || compare-item.hovered;
 
     width: row.preferred-width;
     height: root.over ? 20px : Theme.control-height;
@@ -57,7 +60,7 @@ export component ViewSwitch inherits Rectangle {
     row := HorizontalLayout {
         padding: 2px;
         spacing: root.over ? 1px : 2px;
-        ViewItem {
+        grid-item := ViewItem {
             icon: @image-url("../icons/grid-2x2.svg");
             // Library's view switch: the grid of thumbnails
             label: @tr("Grid");
@@ -66,7 +69,7 @@ export component ViewSwitch inherits Rectangle {
             over: root.over;
             clicked => { root.picked("grid"); }
         }
-        ViewItem {
+        loupe-item := ViewItem {
             icon: @image-url("../icons/rectangle-horizontal.svg");
             // Library's view switch: one photo large
             label: @tr("Loupe");
@@ -75,7 +78,7 @@ export component ViewSwitch inherits Rectangle {
             over: root.over;
             clicked => { root.picked("loupe"); }
         }
-        ViewItem {
+        compare-item := ViewItem {
             icon: @image-url("../icons/columns-2.svg");
             // Library's view switch: two to four photos side by side
             label: @tr("Compare");

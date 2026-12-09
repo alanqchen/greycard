@@ -7,7 +7,7 @@
 
 import { PopMenu, PopItem, PopLine, PopSub } from "kit/menu.slint";
 import { Palette } from "std-widgets.slint";
-import { Theme, ScrollBars, LabelColumn, MenuFit, Motion } from "theme.slint";
+import { Theme, ScrollBars, PhotoControls, LabelColumn, MenuFit, Motion } from "theme.slint";
 // The theme's name, the label column, and the menus' fit are read on
 // the Rust side's tests.
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
@@ -3536,6 +3536,9 @@ export component App inherits Window {
     // stay, and their size (`ScrollBars`), every bar following at once.
     in-out property <string> scroll-bars <=> ScrollBars.mode;
     callback scroll-bars-changed();
+    // The Photo controls row beside them (`PhotoControls`).
+    in-out property <string> photo-controls <=> PhotoControls.mode;
+    callback photo-controls-changed();
     in-out property <string> scroll-bar-size <=> ScrollBars.size;
     callback scroll-bar-size-changed();
     /// The Settings sheet's Language row (`SettingsSheet`).
@@ -8374,6 +8377,8 @@ export component App inherits Window {
         theme-changed => { root.theme-changed(); }
         scroll-bars <=> root.scroll-bars;
         scroll-bars-changed => { root.scroll-bars-changed(); }
+        photo-controls <=> root.photo-controls;
+        photo-controls-changed => { root.photo-controls-changed(); }
         scroll-bar-size <=> root.scroll-bar-size;
         scroll-bar-size-changed => { root.scroll-bar-size-changed(); }
         languages: root.languages;

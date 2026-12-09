@@ -66,6 +66,18 @@ struct Tones {
 // rest or stays drawn with its track, and how thick its thumb is, at
 // rest and widened under the pointer. Set from the Settings sheet's
 // Scroll bars and Scroll bar size rows.
+// The controls over the photo in Library's Loupe and Compare (the
+// pill, Compare's count, the marks and the view switch): whether they
+// fade once the pointer rests, or stay. Set from the Settings sheet's
+// Photo controls row.
+export global PhotoControls {
+    /// "Fade" or "Stay"; any other reads as Fade.
+    in-out property <string> mode: "Fade";
+    out property <bool> stay: mode == "Stay";
+    /// How long they show after the pointer last moved over the photo.
+    out property <duration> rest: 2s;
+}
+
 export global ScrollBars {
     /// "Fade" or "Stay"; any other reads as Fade.
     in-out property <string> mode: "Fade";

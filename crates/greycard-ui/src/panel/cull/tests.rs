@@ -7477,3 +7477,40 @@ fn culls_corner_names_its_picture_and_a_click_swaps_it() {
     crate::testing::settle(&app);
     assert_eq!(seen(&app, &state), Seen::CullCamera);
 }
+
+/// The controls over the photo in Library's Loupe show for a moment
+/// and fade once the pointer has rested; a rating's key brings them
+/// back, and the Settings sheet's Stay keeps them drawn.
+#[test]
+fn the_loupes_controls_fade_at_rest_and_come_back_on_a_key() {
+    use i_slint_backend_testing::{ElementHandle, mock_elapsed_time};
+    use std::time::Duration;
+    let (app, _state, _worker) = modes_window();
+    crate::testing::open_loupe(&app);
+    assert_eq!(app.get_library_view(), "loupe");
+    let alpha = || {
+        ElementHandle::find_by_element_id(&app, "Viewport::over-switch")
+            .next()
+            .expect("the view switch over the photo")
+            .computed_opacity()
+    };
+    assert_eq!(alpha(), 1.0, "shown as the Loupe opens");
+    mock_elapsed_time(Duration::from_millis(1900));
+    assert_eq!(alpha(), 1.0, "still, short of the rest");
+    mock_elapsed_time(Duration::from_millis(600));
+    assert_eq!(alpha(), 0.0, "faded at rest");
+    // An arrow says nothing and wakes nothing.
+    press(&app, Key::RightArrow);
+    mock_elapsed_time(Duration::from_millis(400));
+    assert_eq!(alpha(), 0.0, "an arrow alone");
+    press(&app, "3");
+    mock_elapsed_time(Duration::from_millis(400));
+    assert_eq!(alpha(), 1.0, "a rating's key");
+    // The rest, then the fade's own time.
+    mock_elapsed_time(Duration::from_millis(2000));
+    mock_elapsed_time(Duration::from_millis(400));
+    assert_eq!(alpha(), 0.0, "and faded again");
+    app.set_photo_controls("Stay".into());
+    mock_elapsed_time(Duration::from_millis(400));
+    assert_eq!(alpha(), 1.0, "Stay");
+}
