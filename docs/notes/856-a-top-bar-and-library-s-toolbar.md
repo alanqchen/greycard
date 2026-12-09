@@ -63,9 +63,11 @@ is none. Open, the body and lens, the size, and the whole time with
 the camera's JPEG beside it, nothing said twice. The two lines and
 the body that opens under a rule are a kit component, `ExpandCard`,
 for any card of that shape; the photo's card is its first use.
-Develop keeps its own card (`DevelopPhotoCard`), as it was: one line,
-the exposure, opening to the file's name and the rest. Its panel is
-the edit's, and one line is all the card takes from it.
+Develop's card is as it was: one line, the exposure, centred, opening
+to the file's name and the rest. Its panel is the edit's, and one
+line is all the card takes from it. It is the same `ExpandCard`, with
+`one-line`: the line alone over the same body, its rows spaced as a
+list.
 
 **The small map's provider.** METADATA's small map is drawn again
 only when what it shows has changed, told by a hash, and its style
