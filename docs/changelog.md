@@ -48,7 +48,8 @@ design note behind it.
 
 - **Support greycard** in Settings, About opens the project's Ko-fi page.
 - A bar across the window's top shows the jobs running: a ring and what they are doing in words,
-  with the list on a click. The jobs icon is gone from the module strip
+  with the list on a click. The update and help buttons are beside it; the module strip's foot
+  keeps the export queue and Settings
   ([§856](https://github.com/jessolmstead/greycard/blob/master/docs/notes/856-a-top-bar-and-library-s-toolbar.md)).
 - Full screen (F11) puts the menu bar away on Windows and Linux; its shortcuts still work
   ([§856](https://github.com/jessolmstead/greycard/blob/master/docs/notes/856-a-top-bar-and-library-s-toolbar.md)).

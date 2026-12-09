@@ -2,16 +2,20 @@
 
 **The top bar.** A row across the window's top, `TopBar`, as tall as
 the side strips are wide (`top-h`, `Theme.sidebar-strip`), with the
-strips and the body starting under it. It replaces nothing on the
-strips but the jobs icon. The strip is 48 px wide, which holds a ring
+strips and the body starting under it. It takes the jobs, the update
+and the help icons from the module strip's foot, at its right in that
+order: jobs, a newer release while there is one, help. The strip is
+48 px wide, which holds a ring
 and a count and no words, so what the jobs were doing was a click
 away in the popover's head; the bar has the room, and says it beside
 the ring ("Exporting", "+1 · 2 pending"), with the list opening under
 it. The count badge went with the icon (`jobs_badge`): the words say
 the same. The bar's left is kept clear for moving back and forward
 through what was shown, which is not built. It carries no name or
-logo. The export queue, the update and help icons stay at the module
-strip's foot over Settings.
+logo. The update's popover and the Help menu open under the bar's
+right end, as the jobs' list does. The export queue's icon stays at
+the module strip's foot over Settings: it opens a module, as the
+icons over it do.
 
 Everything placed in the window's own coordinates takes `top-h`: the
 grid, the map (`map-top`, which a frame dragged from the strip is

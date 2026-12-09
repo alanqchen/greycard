@@ -344,8 +344,8 @@ delete sheet.
 
 ## Reporting a problem
 
-Choose **Report a problem...** from the **?** at the foot of the
-module strip, or from the **Help** menu. It opens
+Choose **Report a problem...** from the **?** at the right of the
+top bar, or from the **Help** menu. It opens
 the bug form in your browser with the version, OS and GPU already
 filled in, and it shows the log file in your file manager so you can
 drag it into the form. In the report, include:
