@@ -2130,7 +2130,7 @@ fn tiles_are_planned_as_they_were_drawn() {
                     let (cx, cy) = st.develop.center;
                     st.develop.center = (cx + off.0, cy + off.1);
                     let rows = st.culling.cull.as_ref().unwrap().rows(&st.views.shown);
-                    let rects = cull::tile_rects(1400, 900, rows.len().max(1));
+                    let rects = cull::tile_rects(1400, 900, rows.len().max(1), 0);
                     let planned = tile_views(&st, &app, c, current, &rows, &rects, [0.1, 0.2, 0.3]);
                     let before = views_as_drawn_before(&st, &app, c, &rows, &rects);
                     assert_eq!(planned.len(), before.len());
@@ -2175,7 +2175,7 @@ fn a_fit_after_one_to_one_plans_the_copy_it_draws() {
     st.develop.zoom = 0.0;
     let current = lay_out_current(&mut st, &app, 1, false);
     let rows = st.culling.cull.as_ref().unwrap().rows(&st.views.shown);
-    let rects = cull::tile_rects(1000, 600, rows.len().max(1));
+    let rects = cull::tile_rects(1000, 600, rows.len().max(1), 0);
     let planned = plan_tiles(&mut st, &app, 1, current, &rows, &rects, [0.0; 3]);
     let drawn = st
         .culling
@@ -5517,9 +5517,8 @@ fn librarys_loupe_comes_back_from_its_grid() {
     for back in ["tab", "double-click", "return", "g", "e"] {
         press(&app, "g");
         assert_eq!(seen(&app, &state), Seen::Library, "{back}");
-        // The grid's header has no Loupe button of its own: the title
-        // row's tabs are the way between the views (§756).
-        assert!(crate::testing::spoken(&app, "Loupe").is_empty());
+        // The grid's header ends in Library's view switch.
+        assert_eq!(crate::testing::spoken(&app, "Loupe").len(), 1);
         match back {
             "tab" => crate::testing::open_loupe(&app),
             "double-click" => {
@@ -5893,9 +5892,27 @@ fn g_e_and_d_switch_the_views_and_the_modes_and_carry_the_selection() {
     press(&app, Key::Return);
     assert_eq!(seen(&app, &state), Seen::Develop);
     crate::testing::open_loupe(&app);
+    // The set of two is compared, and Developed keeps the compare: its
+    // tiles are drawn from the edits' pictures.
     click_on(&app, "CullSection::developed");
-    assert_eq!(seen(&app, &state), Seen::CullDeveloped);
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert!(app.get_compare_developed());
+    assert_eq!(app.get_cull_badge(), crate::tr!("Developed"));
     assert_eq!(chosen(&app, &state), set);
+    // One frame with the switch on Developed is the developed Loupe.
+    press(&app, "v");
+    press(&app, "v");
+    assert_eq!(app.get_compare(), 1);
+    assert_eq!(seen(&app, &state), Seen::CullDeveloped);
+    assert!(!app.get_compare_developed());
+    // And Compare from it, the edits' pictures again.
+    press(&app, "v");
+    assert_eq!(app.get_compare(), 2);
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert!(app.get_compare_developed());
+    press(&app, "v");
+    press(&app, "v");
+    assert_eq!(seen(&app, &state), Seen::CullDeveloped);
     // Escape lets go of the set first, then goes to the grid.
     press(&app, Key::Escape);
     assert_eq!(seen(&app, &state), Seen::CullDeveloped);
@@ -6928,7 +6945,7 @@ fn a_compare_turned_while_zoomed_keeps_the_turned_frames_point_and_its_link() {
             within_a_pixel(center, want),
             "both {both}: {center:?}, not {want:?}"
         );
-        let rects = cull::tile_rects(1200, 800, 2);
+        let rects = cull::tile_rects(1200, 800, 2, 0);
         let views = tile_views(&st, &app, 1, current, &rows, &rects, [0.0; 3]);
         let other = rows
             .iter()

@@ -5,7 +5,7 @@
 import { Theme, Motion } from "../theme.slint";
 import { SliderKeys } from "../controls.slint";
 import { Pt, MaskBox, MaskPick, PersonBox, CompareTile } from "../structs.slint";
-import { CropHandle, ThumbBadges, PanelButton, TipArea } from "../controls.slint";
+import { CropHandle, ThumbBadges, PanelButton, TipArea, ViewSwitch } from "../controls.slint";
 import { MasksState } from "../stores/masks.slint";
 
 // The dark copy under a light stroke over the viewport: wider, so it
@@ -160,6 +160,18 @@ export component Viewport inherits Rectangle {
     /// Whether that picture is the camera's JPEG.
     in property <bool> cull-camera;
     callback cull-badge-clicked();
+    /// Library's view while its Loupe or Compare is on screen, "loupe"
+    /// or "compare", for the switch in the top right corner; empty
+    /// anywhere else, and no switch.
+    in property <string> library-view;
+    callback view-asked(string);
+    /// How many frames Compare shows, for the count beside the pill.
+    in property <int> compare: 1;
+    callback compare-changed(int);
+    /// The room the switch takes in the corner, which the frame's
+    /// marks keep clear of.
+    property <length> pill-w;
+    property <length> switch-room: root.library-view != "" ? 72px + Theme.space-2 : 0px;
     in property <int> frame-rating;
     in property <int> frame-flag;
     in property <int> frame-label;
@@ -935,7 +947,7 @@ export component Viewport inherits Rectangle {
     // chair back, and with the strip put away by Tab. The compared
     // frames carry their own below; one frame alone carries this.
     if root.culling && root.compare-tiles.length == 0: cull-badge := ThumbBadges {
-        x: parent.width - self.width - Theme.space-3;
+        x: parent.width - self.width - Theme.space-3 - root.switch-room;
         y: Theme.space-3;
         glyph: 16px;
         light-ground: root.canvas-light;
@@ -1000,11 +1012,62 @@ export component Viewport inherits Rectangle {
     // Over the compared frames, whose names hold their own corners, it
     // sits at the top's middle. Not over the placeholder, which says
     // what it is itself.
+    // Library's views, in the corner in the Loupe and Compare alike:
+    // the header's switch at the pill's height.
+    if root.library-view != "": over-switch := ViewSwitch {
+        x: parent.width - self.width - Theme.space-3;
+        y: Theme.space-3;
+        over: true;
+        ground: root.plate-ground;
+        view: root.library-view;
+        picked(v) => { root.view-asked(v); }
+    }
+    // Compare's count, beside the pill: two or four, and three while
+    // it is a photo's versions, which a press on leaves alone.
+    if root.cull-badge != "" && !root.placeholder && root.compare-tiles.length > 0: compare-count := Rectangle {
+        property <[int]> counts: root.compare == 3 ? [2, 3, 4] : [2, 4];
+        x: (parent.width + root.pill-w + Theme.space-2 - self.width) / 2;
+        y: Theme.space-3;
+        width: self.counts.length * 21px + 3px;
+        height: 20px;
+        border-radius: Theme.radius-sm;
+        background: root.plate-ground;
+        for n[i] in self.counts: count-item := Rectangle {
+            x: 2px + i * 21px;
+            y: 2px;
+            width: 20px;
+            height: 16px;
+            border-radius: 3px;
+            background: n == root.compare ? Theme.accent-dark : count-ta.has-hover ? Theme.over-track : transparent;
+            accessible-role: button;
+            // Compare's count: how many photos side by side
+            accessible-label: @tr("{} photos", n);
+            accessible-checkable: true;
+            accessible-checked: n == root.compare;
+            accessible-action-default => { root.compare-changed(n); }
+            Text {
+                accessible-role: none;
+                text: n;
+                color: n == root.compare || count-ta.has-hover ? Theme.over-text : Theme.over-text-secondary;
+                font-size: Theme.font-xs;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            count-ta := TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { root.compare-changed(n); }
+            }
+        }
+    }
     if root.cull-badge != "" && !root.placeholder: cull-pill := Rectangle {
         property <bool> compared: root.compare-tiles.length > 0;
-        x: self.compared ? (parent.width - self.width) / 2 : Theme.space-3;
+        // In Compare the pill and the count sit together at the middle.
+        property <length> count-w: (root.compare == 3 ? 3 : 2) * 21px + 3px;
+        x: self.compared ? (parent.width - self.width - Theme.space-2 - self.count-w) / 2 : Theme.space-3;
         y: Theme.space-3;
         width: cull-word.preferred-width + 2 * Theme.space-2;
+        changed width => { root.pill-w = self.width; }
+        init => { root.pill-w = self.width; }
         height: 20px;
         border-radius: Theme.radius-sm;
         background: root.plate-ground;

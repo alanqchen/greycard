@@ -411,8 +411,8 @@ pub fn nearest_row(shown: &[usize], file: usize) -> Option<usize> {
 }
 
 /// The tile at a point of the view, physical pixels.
-pub fn tile_at(width: u32, height: u32, n: usize, x: f32, y: f32) -> Option<usize> {
-    tile_rects(width, height, n)
+pub fn tile_at(width: u32, height: u32, n: usize, top: u32, x: f32, y: f32) -> Option<usize> {
+    tile_rects(width, height, n, top)
         .iter()
         .position(|&(tx, ty, tw, th)| {
             x >= tx as f32 && y >= ty as f32 && x < (tx + tw) as f32 && y < (ty + th) as f32

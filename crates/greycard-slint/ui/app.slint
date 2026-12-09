@@ -907,6 +907,9 @@ export component App inherits Window {
     /// switch on Developed, the frame developed with the CULLING
     /// section in place of the edit panel (`cull-developed`, Rust's).
     in property <bool> cull-developed: false;
+    /// Compare on Developed: its frames drawn from the pictures of
+    /// their edits, by the camera JPEG's loupe (`Cull::edits`, Rust's).
+    in property <bool> compare-developed: false;
     out property <bool> cull-mode: root.culling || root.cull-developed;
     changed cull-mode => {
         if (root.cull-mode && !root.grid-open) { root.library-in-loupe = true; }
@@ -926,6 +929,23 @@ export component App inherits Window {
     function show-loupe() {
         root.cull-asked();
         root.grid-open = false;
+    }
+    /// Library's view by its name, the way its switch, the View menu
+    /// and V go: the grid, the Loupe on one photo, or Compare on two
+    /// to four (the photos chosen, or the one open and those after
+    /// it). With nothing to cull the Loupe is the empty one.
+    public function library-view-to(v: string) {
+        root.lightbox-leave();
+        if (v == "grid") {
+            root.map-open = false;
+            root.grid-open = true;
+            return;
+        }
+        root.map-open = false;
+        root.show-loupe();
+        if (!root.cull-mode) { return; }
+        if (v == "loupe" && root.compare > 1) { root.compare-changed(1); }
+        if (v == "compare" && root.compare == 1) { root.compare-changed(2); }
     }
     /// Cull's switch: true for the developed picture.
     callback cull-source-asked(bool);
@@ -3055,11 +3075,11 @@ export component App inherits Window {
     /// Which picture Cull shows, for the pill in the picture's corner
     /// (as the proof's is in Develop): the camera's JPEG or the frame
     /// developed. Empty outside Cull.
-    out property <string> cull-badge: root.culling
+    out property <string> cull-badge: root.culling && !root.compare-developed
         // Cull's corner pill: the camera's own JPEG is on screen
         ? @tr("Camera JPEG")
         // Cull's corner pill: the frame developed is on screen
-        : root.cull-developed ? @tr("Developed") : "";
+        : root.cull-developed || root.compare-developed ? @tr("Developed") : "";
     property <string> proof-shown: root.proof-profile == "File"
         ? (root.proof-file-stem == "" ? @tr("File") : root.proof-file-stem) : root.proof-profile;
     in-out property <string> proof-profile: "sRGB";
@@ -4356,6 +4376,21 @@ export component App inherits Window {
                 shortcut: root.menu-key("Ctrl+2", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+2", false); }
             }
+            MenuSeparator { }
+            // Library's three views, as its switch names them.
+            MenuItem {
+                title: @tr("Grid");
+                activated => { root.library-view-to("grid"); }
+            }
+            MenuItem {
+                title: @tr("Loupe");
+                activated => { root.library-view-to("loupe"); }
+            }
+            MenuItem {
+                title: @tr("Compare");
+                activated => { root.library-view-to("compare"); }
+            }
+            MenuSeparator { }
             MenuItem {
                 // Menu bar: View, the Export module
                 title: @tr("Export queue");
@@ -4925,10 +4960,15 @@ export component App inherits Window {
                 root.handles-down = true;
                 return EventResult.accept;
             }
-            if (root.culling && !root.sheet-open() && chord == "V") {
-                // Three up is Compare versions' alone; V goes on from it
-                // to four, as from two.
-                root.compare-changed(root.compare == 1 ? 2 : root.compare == 2 || root.compare == 3 ? 4 : 1);
+            if (chord == "V" && !root.sheet-open() && root.workspace == "library" && !root.lightbox) {
+                // From the grid, Compare. In the Loupe, two, four and
+                // back to one; three up is Compare versions' alone, and
+                // V goes on from it to four, as from two.
+                if (root.grid-open) {
+                    if (!repeat) { root.library-view-to("compare"); }
+                } else {
+                    root.compare-changed(root.compare == 1 ? 2 : root.compare == 2 || root.compare == 3 ? 4 : 1);
+                }
                 return EventResult.accept;
             }
             // Undo and redo move the frame under the sheet, and a sheet
@@ -5283,8 +5323,12 @@ export component App inherits Window {
                 proof-badge: root.proof-badge;
                 proof-off => { root.proofing = false; root.proof-changed(); }
                 cull-badge: root.cull-badge;
-                cull-camera: root.culling;
-                cull-badge-clicked => { root.cull-source-asked(!root.cull-developed); }
+                cull-camera: root.culling && !root.compare-developed;
+                cull-badge-clicked => { root.cull-source-asked(!(root.cull-developed || root.compare-developed)); }
+                library-view: root.workspace == "library" && !root.grid-open && !root.lightbox ? root.library-view : "";
+                view-asked(v) => { root.library-view-to(v); }
+                compare: root.compare;
+                compare-changed(n) => { root.compare-changed(n); }
                 frame-rating: root.frame-rating;
                 frame-flag: root.frame-flag;
                 frame-label: root.frame-label;
@@ -6961,6 +7005,7 @@ export component App inherits Window {
         lightbox: root.lightbox;
         lightbox-badges: root.lightbox-badges;
         lightbox-asked => { root.lightbox-enter(); }
+        view-asked(v) => { root.library-view-to(v); }
         lightbox-close => { root.lightbox-leave(); }
         lightbox-ground: root.lightbox-surround;
         ground: root.grid-ground;

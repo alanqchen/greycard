@@ -8,6 +8,7 @@ import { ExportLook, QueueRow, Thumb, ThumbCell, FilterChip, FacetRow, FolderTil
 import { ButtonKeys, CellFit, CellFlag, CellStars, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, KindPill, MarkFit, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
 import { FilterBar, FilterRoom, FilterTab, SortButton } from "filter.slint";
 import { FilterPresets } from "../widgets/filter-presets.slint";
+import { ViewSwitch } from "../widgets/view-switch.slint";
 import { FilterState } from "../stores/filters.slint";
 import { LoadingCard } from "loading.slint";
 
@@ -170,6 +171,9 @@ export component GridSheet inherits Rectangle {
     in property <bool> lightbox-badges;
     /// The header's Lightbox button.
     callback lightbox-asked();
+    /// Library's view asked for by the header's switch: "loupe" or
+    /// "compare" ("grid" is where it is).
+    callback view-asked(string);
     /// The bar's close: out of the lightbox to the grid, as L.
     callback lightbox-close();
     /// The lightbox's surround: MONITOR's canvas shade, the viewport's
@@ -562,6 +566,19 @@ export component GridSheet inherits Rectangle {
                             }
                         }
                     }
+                    // The saved filters: Save, and the dropdown naming the filter.
+                    if root.filter-bar && !root.queue-view: FilterPresets {
+                        released => { root.focus-keys(); }
+                    }
+                    if root.filter-bar && !root.queue-view && FilterState.on: plain-clear-button := PanelButton {
+                        words: @tr("Clear the filter");
+                        icon: @image-url("../icons/x.svg");
+                        quiet: true;
+                        clicked => {
+                            FilterState.cleared();
+                            root.focus-keys();
+                        }
+                    }
                     // The room between: an import's line while one runs,
                     // else the window's status line, which the viewport's
                     // plate says and the grid covers; and what waits to
@@ -644,46 +661,6 @@ export component GridSheet inherits Rectangle {
                         icon: @image-url("../icons/square-stop.svg");
                         enabled: !root.queue-stopping;
                         clicked => { root.focus-keys(); root.queue-stop(); }
-                    }
-                    // The saved filters: Save, and the dropdown naming the filter.
-                    if root.filter-bar && !root.queue-view: FilterPresets {
-                        released => { root.focus-keys(); }
-                    }
-                    if root.filter-bar && !root.queue-view && FilterState.on: plain-clear-button := PanelButton {
-                        words: @tr("Clear the filter");
-                        icon: @image-url("../icons/x.svg");
-                        quiet: true;
-                        clicked => {
-                            FilterState.cleared();
-                            root.focus-keys();
-                        }
-                    }
-                    if !root.queue-view: SortButton {
-                        sort: root.sort-menu;
-                        sort-shown <=> root.sort-shown;
-                        picked(i) => { root.sort-picked(i); }
-                        turned(d) => { root.sort-turned(d); }
-                        released => { root.focus-keys(); }
-                    }
-                    Rectangle {
-                        y: (parent.height - self.height) / 2;
-                        width: 1px;
-                        height: 16px;
-                        background: Theme.border;
-                    }
-                    // The cells' size: the lightbox's bar has the same slider for its tiles.
-                    SizeSlider {
-                        width: 96px;
-                        label: @tr("Tile size");
-                        words: @tr("Tile size");
-                        value: root.size-at;
-                        steps: root.size-steps;
-                        shown: root.grid-cell / 1px;
-                        least: root.size-least / 1px;
-                        most: root.size-most / 1px;
-                        moved(at) => { root.size-moved(at); }
-                        stepped(by) => { root.size-stepped(by); }
-                        released => { root.focus-keys(); }
                     }
                     if root.archive-text != "" && !root.queue-view: archive-button := PanelButton {
                         // Quiet icons from here to Sort (§770): their
@@ -769,11 +746,50 @@ export component GridSheet inherits Rectangle {
                                 }
                         }
                     }
+                    Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        width: 1px;
+                        height: 16px;
+                        background: Theme.border;
+                    }
+                    if !root.queue-view: SortButton {
+                        sort: root.sort-menu;
+                        sort-shown <=> root.sort-shown;
+                        picked(i) => { root.sort-picked(i); }
+                        turned(d) => { root.sort-turned(d); }
+                        released => { root.focus-keys(); }
+                    }
+                    // The cells' size: the lightbox's bar has the same slider for its tiles.
+                    SizeSlider {
+                        width: 96px;
+                        label: @tr("Tile size");
+                        words: @tr("Tile size");
+                        value: root.size-at;
+                        steps: root.size-steps;
+                        shown: root.grid-cell / 1px;
+                        least: root.size-least / 1px;
+                        most: root.size-most / 1px;
+                        moved(at) => { root.size-moved(at); }
+                        stepped(by) => { root.size-stepped(by); }
+                        released => { root.focus-keys(); }
+                    }
                     lightbox-button := PanelButton {
                         quiet: true;
                         words: @tr("Lightbox");
                         icon: @image-url("../icons/maximize.svg");
                         clicked => { root.focus-keys(); root.lightbox-asked(); }
+                    }
+                    if !root.queue-view: Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        width: 1px;
+                        height: 16px;
+                        background: Theme.border;
+                    }
+                    // Library's views, last in the header; the same
+                    // switch sits over the photo in the Loupe and Compare.
+                    if !root.queue-view: view-switch := ViewSwitch {
+                        view: "grid";
+                        picked(v) => { root.focus-keys(); root.view-asked(v); }
                     }
                 }
                 // Made and unmade by an `if`, unlike the header: the

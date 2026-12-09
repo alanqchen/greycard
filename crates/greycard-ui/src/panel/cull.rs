@@ -94,6 +94,13 @@ pub(crate) struct Cull {
     /// (`versions::fit_compare`), so the view never takes in another
     /// frame. Gone with the note.
     pub(crate) versions_of: Option<PathBuf>,
+    /// Compare on Developed: every tile drawn from the picture of its
+    /// edit where one is kept, as a versions compare's are, and from
+    /// the camera's JPEG where not.
+    pub(crate) edits: bool,
+    /// The room Compare keeps clear over its tiles for the pill, the
+    /// count and the view switch, physical pixels.
+    pub(crate) top: u32,
     /// The stack Compare stack set the view on, by its id, while the
     /// set is its members: kept to as `versions_of` keeps the view to a
     /// file. Gone with the note.
@@ -222,7 +229,8 @@ impl Cull {
     /// that changes kind keeps its copy up until one of its new kind
     /// lands (`cull::Preview::fits`).
     pub(crate) fn shows_edit(&self, cell: usize) -> bool {
-        self.versions_of.is_some() && self.set.as_ref().is_some_and(|s| s.contains(&cell))
+        (self.edits && self.compare > 1)
+            || (self.versions_of.is_some() && self.set.as_ref().is_some_and(|s| s.contains(&cell)))
     }
 
     /// Whether `file`'s own picture is still worth asking its file for.
@@ -251,6 +259,8 @@ impl Cull {
             said: None,
             note: None,
             versions_of: None,
+            edits: false,
+            top: 0,
             stack_of: None,
             set: None,
             nav_shown: None,
@@ -316,6 +326,8 @@ pub(crate) fn enter_cull(st: &mut State, app: &App, compare: usize) {
     // would be laughable at.
     let size = (app.get_view_width().max(app.get_view_height()).max(1) as u32).max(1024);
     let mut cull = Cull::new(tab_kept, size);
+    cull.top = compare_top_px(app);
+    cull.edits = st.culling.show_developed;
     cull.compare = match compare {
         2 | 4 => compare,
         _ => 1,
@@ -365,6 +377,7 @@ pub(crate) fn leave_cull(st: &mut State, app: &App, worker: &Worker, with: Optio
     st.culling.prefetch.want(Vec::new());
     crate::panel::browser::previews_ahead(st, worker);
     app.set_culling(false);
+    app.set_compare_developed(false);
     app.set_panel_tab(cull.tab_kept.clone());
     sync_rows(&st.culling.compare_tiles, Vec::new());
     tracing::info!("culling: off");
@@ -619,9 +632,37 @@ pub(crate) fn leave_developed(st: &mut State, app: &App) -> bool {
     true
 }
 
+/// Which picture Compare's tiles are drawn from, for its pill: the
+/// edits' under Developed and for a photo's versions, else the
+/// camera's JPEG.
+pub(crate) fn say_compare_picture(st: &State, app: &App) {
+    let developed = st
+        .culling
+        .cull
+        .as_ref()
+        .is_some_and(|c| c.compare > 1 && (c.edits || c.versions_of.is_some()));
+    app.set_compare_developed(developed);
+}
+
+/// The room Compare keeps over its tiles, physical pixels: 44 px of
+/// the window's, where the pill, the count and the view switch sit.
+pub(crate) fn compare_top_px(app: &App) -> u32 {
+    (44.0 * app.window().scale_factor()).round() as u32
+}
+
 /// The Loupe in Cull, from the camera's JPEG or developed as Cull's
 /// switch says, from either of the other two states.
 pub(crate) fn to_cull(st: &mut State, app: &App, worker: &Worker) {
+    // Compare is the camera JPEG's loupe on either picture: only what
+    // its tiles are drawn from changes (`Cull::edits`).
+    if st.culling.cull.as_ref().is_some_and(|c| c.compare > 1) {
+        st.develop.zoom = 0.0;
+        st.develop.image_size = (0, 0);
+        cull_refresh(st);
+        say_compare_picture(st, app);
+        app.window().request_redraw();
+        return;
+    }
     if st.culling.show_developed {
         if st.culling.cull.is_some() {
             leave_cull(st, app, worker, None);
@@ -845,7 +886,8 @@ pub(crate) fn cull_select(st: &mut State, app: &App, cell: usize) {
 /// Library's loupe opens are its tiles, in the browser's order, as
 /// Compare stack sets them; the selection's own frame is the chosen
 /// tile. One frame, or more than four, leaves the view as it is. Not
-/// on the developed picture, which has no compare.
+/// From the developed Loupe the tiles are the camera JPEG's loupe's,
+/// drawn from the pictures of the edits (`Cull::edits`).
 pub(crate) fn compare_selection(st: &mut State, app: &App) -> bool {
     let mut rows: Vec<usize> = st
         .views
@@ -860,6 +902,9 @@ pub(crate) fn compare_selection(st: &mut State, app: &App) -> bool {
     }
     let set: Vec<usize> = rows.iter().map(|&r| st.views.shown[r]).collect();
     let up = set.len();
+    if st.culling.cull.is_none() && st.culling.developed.is_some() {
+        enter_cull(st, app, up);
+    }
     let Some(cull) = st.culling.cull.as_mut() else {
         return false;
     };
@@ -875,11 +920,17 @@ pub(crate) fn compare_selection(st: &mut State, app: &App) -> bool {
     st.develop.zoom = 0.0;
     st.develop.image_size = (0, 0);
     cull_refresh(st);
+    say_compare_picture(st, app);
     app.window().request_redraw();
     true
 }
 
 pub(crate) fn cull_refresh(st: &mut State) {
+    // Compare's tiles follow Cull's switch as it stands now.
+    let developed = st.culling.show_developed;
+    if let Some(cull) = st.culling.cull.as_mut() {
+        cull.edits = developed;
+    }
     let Some(c) = st.current else {
         return;
     };
@@ -2302,7 +2353,12 @@ fn draw_cull(st: &mut State, app: &App, state: &Rc<Shared>) {
     else {
         return;
     };
-    let rects = cull::tile_rects(vw, vh, rows.len().max(1));
+    let top = compare_top_px(app);
+    if let Some(cull) = st.culling.cull.as_mut() {
+        cull.top = top;
+    }
+    say_compare_picture(st, app);
+    let rects = cull::tile_rects(vw, vh, rows.len().max(1), top);
     if st.develop.renderer.is_none() {
         return;
     }
@@ -3620,7 +3676,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         });
     }
     {
-        let (state, app_weak) = (state.clone(), app.as_weak());
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
         app.on_compare_changed(move |n| {
             let Some(app) = app_weak.upgrade() else {
                 return;
@@ -3642,6 +3698,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // not the mode takes it.
             app.set_compare(n as i32);
             app.set_compare_text(n.to_string().into());
+            // From the developed Loupe, Compare is the camera JPEG's
+            // loupe drawing the edits' pictures.
+            if n > 1 && st.culling.cull.is_none() && st.culling.developed.is_some() {
+                enter_cull(&mut st, &app, n);
+                say_compare_picture(&st, &app);
+                app.window().request_redraw();
+                return;
+            }
             let Some(cull) = st.culling.cull.as_mut() else {
                 return;
             };
@@ -3654,7 +3718,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // The tiles are another size: fitted afresh.
             st.develop.zoom = 0.0;
             st.develop.image_size = (0, 0);
+            // Back to one frame with the switch on Developed: the
+            // developed Loupe, which is the develop view's.
+            if n == 1 && st.culling.show_developed {
+                to_cull(&mut st, &app, &worker);
+                return;
+            }
             cull_refresh(&mut st);
+            say_compare_picture(&st, &app);
             app.window().request_redraw();
         });
     }
