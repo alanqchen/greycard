@@ -24,8 +24,14 @@ export global LibraryBarRoom {
 }
 
 export component LibraryBar inherits Rectangle {
-    /// Library's view on screen: "grid", "loupe" or "compare".
+    /// Library's view on screen: "grid", "loupe", "compare" or
+    /// "lightbox" (§858).
     in property <string> view: "grid";
+    /// A view of cells, the grid's or the lightbox's tiles: the tile
+    /// size slider and the status line are theirs.
+    pure function cells-view() -> bool {
+        return root.view == "grid" || root.view == "lightbox";
+    }
     /// The header's Lightbox button.
     callback lightbox-asked();
     /// Library's view asked for by the header's switch: "loupe" or
@@ -240,7 +246,7 @@ export component LibraryBar inherits Rectangle {
                     horizontal-stretch: 1;
                     overflow: elide;
                 }
-                if root.import-line == "" && root.status-fresh && root.view == "grid": status-line-text := Text {
+                if root.import-line == "" && root.status-fresh && root.cells-view(): status-line-text := Text {
                     text: root.status-line;
                     color: Theme.text-secondary;
                     font-size: Theme.font-xs;
@@ -248,7 +254,7 @@ export component LibraryBar inherits Rectangle {
                     horizontal-stretch: 1;
                     overflow: elide;
                 }
-                if root.import-line == "" && !(root.status-fresh && root.view == "grid"): Rectangle {
+                if root.import-line == "" && !(root.status-fresh && root.cells-view()): Rectangle {
                     horizontal-stretch: 1;
                 }
                 if root.import-line == "" && root.sync-note != "": Text {
@@ -405,7 +411,7 @@ export component LibraryBar inherits Rectangle {
             }
             // The cells' size, where there are cells: the lightbox's bar
             // has the same slider for its tiles.
-            if root.view == "grid": SizeSlider {
+            if root.cells-view(): SizeSlider {
                 width: 96px;
                 label: @tr("Tile size");
                 words: @tr("Tile size");
@@ -425,7 +431,7 @@ export component LibraryBar inherits Rectangle {
                 icon: @image-url("../icons/maximize.svg");
                 clicked => { root.focus-keys(); root.lightbox-asked(); }
             }
-            if !root.queue-view && root.view == "grid": Rectangle {
+            if !root.queue-view && root.cells-view(): Rectangle {
                 y: (parent.height - self.height) / 2;
                 width: 1px;
                 height: 16px;

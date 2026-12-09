@@ -1,14 +1,13 @@
-// Library's view switch: the grid, the Loupe on one photo, or Compare
-// on two to four, and the lightbox after them. A tray in Library's
-// toolbar.
+// Library's view switch: the grid, the Loupe on one photo, Compare on
+// two to four, and the lightbox after them (§858). A tray in Library's
+// toolbar, which stays over all four.
 
 import { RecessedTray, TrayItem } from "../kit/tray.slint";
 
 export component ViewSwitch inherits RecessedTray {
-    /// "grid", "loupe" or "compare": the one lit.
+    /// "grid", "loupe", "compare" or "lightbox": the one lit.
     in property <string> view;
-    /// The lightbox as a fourth: asked for as "lightbox", never lit,
-    /// since the toolbar is away while it is up.
+    /// The lightbox as a fourth, asked for as "lightbox".
     in property <bool> with-lightbox;
     callback picked(string);
 
@@ -41,7 +40,7 @@ export component ViewSwitch inherits RecessedTray {
         // Library's view switch: the grid alone on the whole window
         label: @tr("Lightbox");
         tip: self.label + " (L)";
-        checkable: false;
+        active: root.view == "lightbox";
         clicked => { root.picked("lightbox"); }
     }
 }

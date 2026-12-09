@@ -124,11 +124,13 @@ pub(crate) enum Shown {
     Part(&'static str),
     /// The grid's Sort menu, open (with `--grid`).
     Sort,
+    /// The lightbox over the folder's frames, as L opens it.
+    Lightbox,
     /// The keys sheet, as ? opens it.
     Keys,
     /// The Help menu at the left pane's foot, open.
     Help,
-    /// A popover at the module strip's foot, open by its icon's name:
+    /// A popover under the top bar, open by its icon's name:
     /// "jobs" (over a sample export running and one waiting), "update"
     /// (over a sample version when none is out) or "help".
     Foot(&'static str),
@@ -198,6 +200,7 @@ impl Shown {
             "rawtherapee" => Ok(Self::RawTherapee(RawTherapeeStep::Report)),
             "rawtherapee-written" => Ok(Self::RawTherapee(RawTherapeeStep::Written)),
             "sort" => Ok(Self::Sort),
+            "lightbox" => Ok(Self::Lightbox),
             "keys" => Ok(Self::Keys),
             "help" => Ok(Self::Help),
             "jobs" => Ok(Self::Foot("jobs")),
@@ -214,7 +217,7 @@ impl Shown {
                  time-shift, root-name, \
                  delete, archive, archive-rejects, parts, landscape, lightroom, \
                  lightroom-report, lightroom-written, rawtherapee-offer, rawtherapee, \
-                 rawtherapee-written, sort, keys, help, jobs, queue, update, help-card, zoom, wb-presets, strip-filter, \
+                 rawtherapee-written, sort, lightbox, keys, help, jobs, queue, update, help-card, zoom, wb-presets, strip-filter, \
                  or strip-marks, not {name}"
             )),
         }
@@ -436,6 +439,7 @@ impl Shown {
             }
             Self::Sort => app.set_sort_menu_shown(true),
             Self::Keys => app.set_keys_open(true),
+            Self::Lightbox => app.invoke_lightbox_enter(),
             Self::Help => app.set_help_menu_shown(true),
             Self::Foot("jobs") => {
                 sample_jobs(app);

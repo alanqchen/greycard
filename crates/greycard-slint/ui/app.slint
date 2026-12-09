@@ -3941,8 +3941,10 @@ export component App inherits Window {
     /// under it starts.
     out property <length> top-h: Theme.sidebar-strip;
     /// Library's toolbar's height (the Export module's queue's too):
-    /// none in Develop, on the map or in the lightbox.
-    out property <length> library-bar-h: root.lightbox || !(root.workspace == "library" || root.workspace == "export") ? 0px
+    /// none in Develop, on the map, or in the Export queue's lightbox,
+    /// which keeps its own bar. Library's lightbox keeps the toolbar,
+    /// a view of Library's as the others are (§858).
+    out property <length> library-bar-h: (root.lightbox && root.queue-view-on) || !(root.workspace == "library" || root.workspace == "export") ? 0px
         : LibraryBarRoom.high(root.filter-bar && !root.queue-view-on, root.filter-text-open, root.filter-attribute-open, root.filter-metadata-open);
     out property <length> edge-l: Theme.sidebar-strip + (root.left-hidden && !root.left-empty ? Theme.edge-handle : 0px);
     out property <length> edge-r: Theme.sidebar-strip;
@@ -7105,7 +7107,7 @@ export component App inherits Window {
         x: root.edge-l + root.left-w;
         y: root.top-h;
         width: root.width - root.edge-l - root.edge-r - root.left-w - (root.grid-open ? (root.library-right ? root.right-w : 0px) : root.right-hidden ? 0px : root.right-w);
-        view: root.library-view;
+        view: root.lightbox ? "lightbox" : root.library-view;
         grid-cell: root.tile-cell;
         lightbox-asked => { root.lightbox-enter(); }
         view-asked(v) => { root.library-view-to(v); }
