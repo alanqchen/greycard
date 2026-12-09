@@ -250,6 +250,9 @@ struct Live {
     /// The stack whose card is up (§850), and the one the pointer is
     /// resting on, waiting to put its card up.
     stack: Option<stack::Stack>,
+    /// The spot of the lone pin under the pointer, whose card stands
+    /// over it, not over the pointer.
+    hover_at: Option<Gps>,
     stack_waiting: Option<Vec<i64>>,
     stack_timer: slint::Timer,
 }
@@ -288,6 +291,7 @@ thread_local! {
         faded: Vec::new(),
         pin_images: std::collections::HashSet::new(),
         stack: None,
+        hover_at: None,
         stack_waiting: None,
         stack_timer: slint::Timer::default(),
     });
@@ -648,6 +652,7 @@ fn pump(app: &App) {
     });
     if let Some(texture) = texture {
         stack::moved(app);
+        place::hover_moved(app);
         match slint::Image::try_from(texture) {
             Ok(image) => app.set_map_picture(image),
             Err(e) => tracing::warn!("map: the frame was not taken: {e:?}"),

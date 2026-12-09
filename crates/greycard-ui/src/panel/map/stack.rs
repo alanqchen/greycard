@@ -574,4 +574,48 @@ mod tests {
         assert_eq!(app.get_map_stack_count(), 3, "the card stays");
         end(&app);
     }
+
+    /// A stack card's photo frame is one height whatever the photo's
+    /// shape (§851): stepping from a wide photo to a tall one, and to
+    /// one with no exposure line, leaves the arrows where they were.
+    #[test]
+    fn the_card_holds_its_height_through_a_stack() {
+        use slint::Model;
+        let (app, state, _worker) = open(3);
+        {
+            let mut st = state.borrow_mut();
+            st.views.picked = vec![0, 1, 2];
+            show_set(&mut st, &app);
+        }
+        app.set_map_open(true);
+        settle(&app);
+        app.set_map_consent_asked(false);
+        let thumbs = app.get_thumbs();
+        for (row, (w, h)) in [(0, (300, 200)), (1, (200, 300)), (2, (100, 100))] {
+            let mut t = thumbs.row_data(row).unwrap();
+            let px = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(w, h);
+            t.image = slint::Image::from_rgba8(px);
+            thumbs.set_row_data(row, t);
+        }
+        up(&[0, 1, 2], true);
+        show(&state.borrow(), &app);
+        app.set_map_stack_x(300.0);
+        app.set_map_stack_y(400.0);
+        let at = |app: &App| {
+            let next = crate::testing::all_by_id(app, "MapFrameCard::next")
+                .into_iter()
+                .next()
+                .expect("the arrow");
+            next.absolute_position()
+        };
+        let mut seen = Vec::new();
+        for row in 0..3 {
+            app.set_map_stack_index(row);
+            app.set_map_stack_row(row);
+            settle(&app);
+            seen.push(at(&app));
+        }
+        assert!(seen.iter().all(|p| *p == seen[0]), "{seen:?}");
+        end(&app);
+    }
 }

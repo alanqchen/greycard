@@ -114,6 +114,7 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 row
             };
             if app.get_map_hover_row() != row {
+                hover_spot(&app, row);
                 app.set_map_hover_row(row);
             }
             super::stack::hovered(&app, x, y);
@@ -153,6 +154,38 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         let words = at.filter(|_| phase == 1 || phase == 0).map(gps_words);
         app.set_frame_drag_readout(words.unwrap_or_default().into());
     });
+}
+
+/// The pin of `row` under the pointer (-1 none): its spot kept, and
+/// put in the map's pixels for its card to stand over.
+fn hover_spot(app: &App, row: i32) {
+    let state = LIVE.with(|l| l.borrow().state.upgrade());
+    let at = state.filter(|_| row >= 0).and_then(|state| {
+        super::pins(&state.borrow(), app)
+            .into_iter()
+            .find(|p| p.id == i64::from(row))
+            .map(|p| p.at)
+    });
+    LIVE.with(|l| l.borrow_mut().hover_at = at);
+    hover_moved(app);
+}
+
+/// The map drew a frame: the hovered pin's card kept over its pin.
+pub(super) fn hover_moved(app: &App) {
+    let at = LIVE.with(|l| {
+        let l = l.borrow();
+        let at = l.hover_at?;
+        l.view.as_ref()?.point_of(at).ok()
+    });
+    if let Some((x, y)) = at {
+        let (x, y) = (x as f32, y as f32);
+        if app.get_map_hover_x() != x {
+            app.set_map_hover_x(x);
+        }
+        if app.get_map_hover_y() != y {
+            app.set_map_hover_y(y);
+        }
+    }
 }
 
 /// The row whose pin the map draws at `x`, `y`, -1 for none (a
@@ -803,5 +836,29 @@ mod tests {
         app.invoke_map_placing_done();
         assert_eq!(state.borrow().views.filter.text, "beach");
         assert!(!app.get_map_placing());
+    }
+
+    /// A lone pin's card stands over the pin's spot, as a stack's does,
+    /// not over the pointer: it moves with the spot and nothing else.
+    #[test]
+    fn a_pin_s_card_stands_over_its_pin() {
+        let (app, _state, _worker) = open(2, 0);
+        app.set_map_open(true);
+        settle(&app);
+        app.set_map_consent_asked(false);
+        app.set_map_hover_row(0);
+        let card_at = |x: f32, y: f32| {
+            app.set_map_hover_x(x);
+            app.set_map_hover_y(y);
+            settle(&app);
+            crate::testing::all_by_id(&app, "MapFrameCard::card")
+                .into_iter()
+                .next()
+                .expect("the card")
+                .absolute_position()
+        };
+        let a = card_at(300.0, 400.0);
+        let b = card_at(340.0, 420.0);
+        assert_eq!((b.x - a.x, b.y - a.y), (40.0, 20.0));
     }
 }

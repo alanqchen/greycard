@@ -1134,6 +1134,9 @@ export component App inherits Window {
     /// The pin under the pointer, by row, -1 for none.
     callback map-hovered(length, length);
     in property <int> map-hover-row: -1;
+    /// Where the hovered pin's spot is on the map, for its card.
+    in property <length> map-hover-x;
+    in property <length> map-hover-y;
     /// The map's lasso, on, and its path as drawn.
     in-out property <bool> map-lasso;
     callback map-lassoed(length, length, int, bool);
@@ -7145,6 +7148,8 @@ export component App inherits Window {
         lassoed(x, y, phase, adding) => { root.map-lassoed(x, y, phase, adding); }
         lasso-path: root.map-lasso-path;
         hover-row: root.map-hover-row;
+        hover-x: root.map-hover-x;
+        hover-y: root.map-hover-y;
         hover-thumb: root.map-hover-row >= 0 && root.map-hover-row < root.thumbs.length
             ? root.thumbs[root.map-hover-row] : {};
         hover-when: root.map-hover-row >= 0 ? root.strip-cell-when(root.map-hover-row) : "";
