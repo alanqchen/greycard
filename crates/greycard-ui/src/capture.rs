@@ -217,7 +217,7 @@ impl Shown {
                  time-shift, root-name, \
                  delete, archive, archive-rejects, parts, landscape, lightroom, \
                  lightroom-report, lightroom-written, rawtherapee-offer, rawtherapee, \
-                 rawtherapee-written, sort, lightbox, keys, help, jobs, queue, update, help-card, zoom, wb-presets, strip-filter, \
+                 rawtherapee-written, sort, lightbox, keys, help, jobs, update, help-card, zoom, wb-presets, strip-filter, \
                  or strip-marks, not {name}"
             )),
         }

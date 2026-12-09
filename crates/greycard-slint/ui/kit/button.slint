@@ -94,15 +94,13 @@ export component IconToggle inherits Rectangle {
     in property <bool> enabled: true;
     in property <bool> quiet: false;
     in property <ControlSize> size: ControlSize.sm;
-    in property <length> icon-size: root.size == ControlSize.sm ? 14px
-        : root.size == ControlSize.lg ? Theme.strip-icon : Theme.icon;
+    in property <length> icon-size: root.size == ControlSize.sm ? 14px : Theme.icon;
     in property <bool> focusable: false;
     callback clicked();
 
-    width: root.size == ControlSize.sm ? Theme.control-height-sm
-        : root.size == ControlSize.lg ? Theme.strip-button : Theme.control-height;
+    width: root.size == ControlSize.sm ? Theme.control-height-sm : Theme.control-height;
     height: self.width;
-    border-radius: root.size == ControlSize.lg ? Theme.radius-md : Theme.radius-sm;
+    border-radius: Theme.radius-sm;
     background: !root.enabled ? transparent
         : root.checked ? Theme.selection
         : ta.pressed ? Theme.pressed

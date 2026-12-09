@@ -491,6 +491,17 @@ mod tests {
             assert!(queue.y + queue_size.height <= app.get_top_h(), "in the bar");
             assert_eq!(queue_size, strip_icon, "as big as a strip's icon");
             assert_eq!(crate::testing::count_id(&app, "StripFoot::queue-button"), 0);
+            // A strip's icon, its card saying the module's key (§859).
+            let queue_button = &crate::testing::all_by_id(&app, "TopBar::queue-button")[0];
+            assert_eq!(
+                queue_button.accessible_description().as_deref(),
+                Some("Ctrl+Shift+X")
+            );
+            assert_eq!(
+                queue_button.accessible_checked(),
+                Some(false),
+                "unlit outside Export"
+            );
             let (help, help_size) = crate::testing::by_id(&app, "TopBar::help");
             assert!(help.y + help_size.height <= app.get_top_h(), "in the bar");
             assert_eq!(help_size, strip_icon);
