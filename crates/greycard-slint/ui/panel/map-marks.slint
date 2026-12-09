@@ -122,11 +122,10 @@ export component MapFrameCard inherits Rectangle {
     /// The pointer is on a stack's card, its arrows included: while it
     /// is, a card put up by a hover stays.
     out property <bool> hovered: hold.has-hover || back.hovered || next.hovered;
-    // The photo's height follows its shape, between a wide one's and a
-    // tall one's, which is shown whole on the base.
-    property <float> aspect: root.thumb.image.width > 0
-        ? root.thumb.image.height / root.thumb.image.width : 0.66;
-    property <length> photo-h: clamp(root.width * root.aspect, 120px, 200px);
+    // The photo's frame is one height whatever its shape, a 4:3 box, so
+    // stepping through a stack leaves the arrows and the words in place;
+    // a photo of another shape is shown whole on the base inside it.
+    property <length> photo-h: root.width * 3 / 4;
     // Coming into view: faded in and slid up into its place.
     property <bool> up;
     property <length> sink: self.up ? 0 : Motion.rise-by;
@@ -207,7 +206,9 @@ export component MapFrameCard inherits Rectangle {
                     vertical-alignment: center;
                 }
             }
-            if root.exposure != "": Text {
+            // A stack's card keeps the line when a photo has none, so
+            // its height holds while stepping.
+            if root.exposure != "" || root.of > 1: Text {
                 text: root.exposure;
                 color: Theme.text-secondary;
                 font-size: Theme.font-xs;

@@ -83,6 +83,9 @@ export component MapSheet inherits Rectangle {
     callback lassoed(length, length, int, bool);
     in property <string> lasso-path;
     in property <int> hover-row: -1;
+    /// Where the hovered pin stands on the map: its tail's tip.
+    in property <length> hover-x;
+    in property <length> hover-y;
     /// The hovered pin's frame, as its strip cell has it, and when it
     /// was taken.
     in property <Thumb> hover-thumb;
@@ -244,14 +247,17 @@ export component MapSheet inherits Rectangle {
         fill: Theme.accent.transparentize(0.85);
     }
 
-    // The pin under the pointer: its frame's card, above the pointer,
-    // or under it near the map's head, and kept inside the map.
+    // The pin under the pointer: its frame's card over the pin, as a
+    // stack's is, not over the pointer, so it holds still while the
+    // pointer moves on the pin; under it near the map's head, and kept
+    // inside the map. The pin stands 56 px over its spot.
     if root.hover-row >= 0 && !area.pressed && !root.pin-dragging && !root.consent-asked: MapFrameCard {
-        property <bool> room-above: area.mouse-y - self.height - 10px >= Theme.space-2;
-        x: max(Theme.space-2, min(area.mouse-x - self.width / 2, root.width - self.width - Theme.space-2));
-        y: self.room-above ? area.mouse-y - self.height - 10px : area.mouse-y + 12px;
+        property <length> lift: 58px;
+        property <bool> room-above: root.hover-y - self.lift - self.height >= Theme.space-2;
+        x: max(Theme.space-2, min(root.hover-x - self.width / 2, root.width - self.width - Theme.space-2));
+        y: self.room-above ? root.hover-y - self.lift - self.height : root.hover-y + 6px;
         below: !self.room-above;
-        caret-x: area.mouse-x - self.x;
+        caret-x: root.hover-x - self.x;
         thumb: root.hover-thumb;
         when: root.hover-when;
         exposure: root.hover-exposure;
