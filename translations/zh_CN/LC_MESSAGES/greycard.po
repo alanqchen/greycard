@@ -3101,6 +3101,12 @@ msgid "Reset {n} photo to the Original"
 msgid_plural "Reset {n} photos to the Original"
 msgstr[0] "复位到原始状态"
 
+#. The photo's card: its button's name with nothing but the file's to say
+#: crates/greycard-slint/ui/panel/photo-card.slint
+#, fuzzy
+msgid "Photo info"
+msgstr "照片标题"
+
 #: crates/greycard-slint/ui/panel/position-remove-sheet.slint
 #, fuzzy
 msgid "Remove position"
