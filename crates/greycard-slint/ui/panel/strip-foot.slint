@@ -41,10 +41,12 @@ export component Ring inherits Rectangle {
     // has got. The tick is read only while it spins, so a ring that
     // can say asks for no frames.
     property <angle> from: root.spins ? mod(animation-tick() / 1ms, 1000) / 1000 * 360deg : 0deg;
-    property <float> start-x: 8 + 6 * sin(self.from);
-    property <float> start-y: 8 - 6 * cos(self.from);
-    property <float> end-x: 8 + 6 * sin(self.from + self.s * 360deg);
-    property <float> end-y: 8 - 6 * cos(self.from + self.s * 360deg);
+    // The arc on the track's own circle: the view box is the ring's
+    // 20 px, the arc's radius the border's middle, 1 px in.
+    property <float> start-x: 10 + 9 * sin(self.from);
+    property <float> start-y: 10 - 9 * cos(self.from);
+    property <float> end-x: 10 + 9 * sin(self.from + self.s * 360deg);
+    property <float> end-y: 10 - 9 * cos(self.from + self.s * 360deg);
     Rectangle {
         border-radius: self.width / 2;
         border-width: 2px;
@@ -53,13 +55,13 @@ export component Ring inherits Rectangle {
     Path {
         width: 100%;
         height: 100%;
-        viewbox-width: 16;
-        viewbox-height: 16;
+        viewbox-width: 20;
+        viewbox-height: 20;
         fill: transparent;
         stroke: root.ink;
         stroke-width: 2px;
-        commands: root.share >= 0.999 ? "M 8 2 A 6 6 0 1 1 7.99 2"
-            : "M " + root.start-x + " " + root.start-y + " A 6 6 0 " + (root.s > 0.5 ? "1" : "0") + " 1 " + root.end-x + " " + root.end-y;
+        commands: root.share >= 0.999 ? "M 10 1 A 9 9 0 1 1 9.99 1"
+            : "M " + root.start-x + " " + root.start-y + " A 9 9 0 " + (root.s > 0.5 ? "1" : "0") + " 1 " + root.end-x + " " + root.end-y;
     }
 }
 
