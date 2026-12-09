@@ -47,7 +47,7 @@ pub(crate) struct View {
 pub(crate) const VIEWS: &[View] = &[
     View {
         name: "library",
-        first: &["roots", "folders", "collections", "filter", "rejects"],
+        first: &["roots", "folders", "collections"],
         pane: "left",
         get: App::get_left_order,
         set: App::set_left_order,
@@ -61,7 +61,7 @@ pub(crate) const VIEWS: &[View] = &[
     },
     View {
         name: "cull",
-        first: &["info", "culling", "metadata"],
+        first: &["info", "metadata"],
         pane: "cull",
         get: App::get_cull_order,
         set: App::set_cull_order,

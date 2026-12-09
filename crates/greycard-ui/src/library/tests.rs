@@ -825,7 +825,7 @@ fn a_locked_library_is_an_error_in_the_pass_not_an_empty_folder() {
 }
 
 /// The facets are counted only while a Metadata section is open, the
-/// grid's or Cull's, and opening one counts them: shut, a filter shown
+/// grid's, and opening it counts them: shut, a filter shown
 /// again leaves the columns as they were.
 #[test]
 fn the_columns_are_counted_only_while_a_metadata_section_is_open() {
@@ -837,13 +837,10 @@ fn the_columns_are_counted_only_while_a_metadata_section_is_open() {
     crate::panel::cull::show_filter(&st, &app);
     assert_eq!(columns(), 0, "shut: nothing counted");
     assert!(!crate::panel::filter_columns::shown(&app));
-    app.set_cull_filter_metadata_open(true);
-    assert!(crate::panel::filter_columns::shown(&app));
-    crate::panel::cull::show_filter(&st, &app);
-    assert_eq!(columns(), st.views.filter_columns.len(), "Cull's open");
-    app.set_cull_filter_metadata_open(false);
     app.set_filter_metadata_open(true);
     assert!(crate::panel::filter_columns::shown(&app));
+    crate::panel::cull::show_filter(&st, &app);
+    assert_eq!(columns(), st.views.filter_columns.len(), "open");
     drop(st);
     crate::testing::remove_dir_retry(&dir);
 }

@@ -12,7 +12,7 @@
 //!
 //! The left pane and the right panel are each workspace's own (§756):
 //! `App.swap-folds` hands them over as the workspace changes, and the
-//! settings keep each workspace's (`show_folds`, `folds`).
+//! settings keep all three workspaces' (`show_folds`, `folds`).
 
 use crate::{App, Panes, TabPanes};
 
@@ -54,7 +54,7 @@ pub(crate) fn tab(hidden: Panes, kept: Panes) -> TabPanes {
 
 /// The workspaces whose sidebars are kept apart (§756), by
 /// `App.workspace`'s names. Map's are Library's.
-const WORKSPACES: [&str; 4] = ["library", "cull", "develop", "export"];
+const WORKSPACES: [&str; 3] = ["library", "develop", "export"];
 
 /// Each workspace's sidebars from the settings, `[left, right]` put
 /// away, and the workspace on screen's shown; with `all_away` (the
@@ -102,7 +102,6 @@ pub(crate) fn folds(app: &App) -> std::collections::BTreeMap<String, [bool; 2]> 
 fn slot(app: &App, w: &str) -> [bool; 2] {
     match w {
         "library" => [app.get_library_left_away(), app.get_library_right_away()],
-        "cull" => [app.get_cull_left_away(), app.get_cull_right_away()],
         "export" => [app.get_export_left_away(), app.get_export_right_away()],
         _ => [app.get_develop_left_away(), app.get_develop_right_away()],
     }
@@ -113,10 +112,6 @@ fn set_slot(app: &App, w: &str, [left, right]: [bool; 2]) {
         "library" => {
             app.set_library_left_away(left);
             app.set_library_right_away(right);
-        }
-        "cull" => {
-            app.set_cull_left_away(left);
-            app.set_cull_right_away(right);
         }
         "export" => {
             app.set_export_left_away(left);

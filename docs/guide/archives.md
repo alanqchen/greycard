@@ -204,8 +204,8 @@ A shoot is often backed up before it is culled, so the archive keeps
 frames you later rejected. **Remove rejects from Archive...** finds
 the copies of the open folder's rejects on the archive.
 
-It is in the grid's header under the **Rejects** menu, and in the
-**CULLING** section. It works on one folder at a time: pick one in
+It is in the grid's header under the **Rejects** menu. It works on
+one folder at a time: pick one in
 the tree, with **With subfolders** off.
 
 The sheet lists each reject beside its copy on the archive, then

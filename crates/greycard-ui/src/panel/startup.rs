@@ -518,6 +518,14 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     // too, as the system's scale is.
     app.set_theme(settings::theme_named(&remembered.theme).into());
     app.set_scroll_bars(settings::scroll_bars_named(&remembered.scroll_bars).into());
+    // A capture is of the window with its controls, however long the
+    // picture took to come up: they stay for it.
+    let photo_controls = if cli.snapshot.is_some() || cli.screenshot.is_some() {
+        settings::SCROLL_BARS[1]
+    } else {
+        settings::scroll_bars_named(&remembered.photo_controls)
+    };
+    app.set_photo_controls(photo_controls.into());
     app.set_scroll_bar_size(settings::scroll_bar_size_named(&remembered.scroll_bar_size).into());
     // Which curve the panel shows at the start, for a dump of its
     // picture with `GREYCARD_UI_CURVE`.
@@ -2786,6 +2794,7 @@ fn merged(
         settings_category,
         theme,
         scroll_bars,
+        photo_controls,
         scroll_bar_size,
         language,
         windows,
@@ -2875,6 +2884,7 @@ fn merged(
     settings.settings_category = settings_category;
     settings.theme = theme;
     settings.scroll_bars = scroll_bars;
+    settings.photo_controls = photo_controls;
     settings.scroll_bar_size = scroll_bar_size;
     settings.language = language;
     settings.windows = windows;
@@ -3266,6 +3276,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         theme: String::new(),
         // Written as the Settings sheet's scroll bar rows are chosen.
         scroll_bars: String::new(),
+        photo_controls: String::new(),
         scroll_bar_size: String::new(),
         // Written as the Settings sheet's language is chosen.
         language: String::new(),

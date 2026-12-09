@@ -700,8 +700,7 @@ fn every_name_in_every_order_is_a_section() {
         check(&app, id, view, first_of(view));
     }
     // Develop's pane has its own three, FOLDERS put away (§756);
-    // Library's loupe has every one of Library's, FILTER and REJECTS
-    // its own; the grid has them but those two (§762).
+    // Library's loupe and its grid have every one of Library's (§762).
     app.set_folder_tree_shown(true);
     check(&app, "left-stack", "loupe", first_of("loupe"));
     app.set_culling(true);
@@ -710,12 +709,7 @@ fn every_name_in_every_order_is_a_section() {
     app.set_culling(false);
     app.set_panel_tab("Develop".into());
     app.set_grid_open(true);
-    let grid: Vec<&str> = first_of("library")
-        .iter()
-        .copied()
-        .filter(|n| !["filter", "rejects"].contains(n))
-        .collect();
-    check(&app, "left-stack", "library", &grid);
+    check(&app, "left-stack", "library", first_of("library"));
 }
 
 /// The left pane in Library order `order`, the folder tree shown or not.
@@ -743,12 +737,11 @@ fn permutations(list: &[&'static str]) -> Vec<Vec<&'static str>> {
 }
 
 /// An order kept while the export queue was a section of the left
-/// pane drops it, as a section the view no longer has; FILTER and
-/// REJECTS, which it lacked, come in after COLLECTIONS.
+/// pane drops it, and METADATA, as sections the view no longer has.
 #[test]
 fn a_kept_order_drops_the_queue() {
     let saved = names_of(&["metadata", "collections", "queue", "roots", "folders"]);
-    let want = names_of(&["collections", "filter", "rejects", "roots", "folders"]);
+    let want = names_of(&["collections", "roots", "folders"]);
     assert_eq!(reconcile(first_of("library"), &saved), want);
     let app = window(3);
     app.window()

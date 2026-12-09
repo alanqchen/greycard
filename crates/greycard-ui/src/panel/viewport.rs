@@ -1633,7 +1633,17 @@ fn compared(st: &State) -> usize {
 /// [`zoom::cell`] for the state: how many frames the compare view
 /// is showing, if it is showing any.
 pub(crate) fn view_cell(st: &State, vw: u32, vh: u32) -> (u32, u32) {
-    zoom::cell(vw, vh, compared(st))
+    zoom::cell(vw, vh, compared(st), compare_top(st))
+}
+
+/// The room Compare keeps over its tiles (`Cull::top`), physical
+/// pixels.
+pub(crate) fn compare_top(st: &State) -> u32 {
+    st.culling
+        .cull
+        .as_ref()
+        .or(st.culling.hold.as_ref())
+        .map_or(0, |c| c.top)
 }
 
 /// The output the export sheet's color space `key` names, for the
@@ -2356,7 +2366,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .as_ref()
                 .filter(|c| c.compare > 1)
                 .map_or(1, |c| c.rows(&st.views.shown).len());
-            let (px, py) = zoom::offset_in_tile(vw, vh, tiles, (x * scale, y * scale));
+            let top = compare_top(&st);
+            let (px, py) = zoom::offset_in_tile(vw, vh, tiles, top, (x * scale, y * scale));
             st.develop.center.0 += px / old - px / new;
             st.develop.center.1 += py / old - py / new;
             st.develop.zoom = new;
@@ -2423,7 +2434,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 // As many tiles as the frame drew: a set of four at
                 // the end of a short folder is fewer.
                 let rows = cull.rows(&st.views.shown);
-                let tile = cull::tile_at(vw, vh, rows.len(), x * scale, y * scale);
+                let tile = cull::tile_at(vw, vh, rows.len(), cull.top, x * scale, y * scale);
                 let row = tile.and_then(|k| rows.get(k).copied());
                 drop(st);
                 if let Some(row) = row

@@ -2811,9 +2811,12 @@ fn ctrl_a_chooses_every_frame_shown_and_leaves_the_current_one() {
     assert_eq!(chosen_frames(&state.borrow()), all);
     assert_eq!(state.borrow().current, Some(12));
     assert!(app.get_culling(), "and Cull stays");
-    // The filter field with the focus keeps Ctrl+A for its text.
+    // The filter field with the focus, over the grid, keeps Ctrl+A
+    // for its text.
     press(&app, Key::Escape);
     assert_eq!(app.get_set_count(), 1);
+    press(&app, "g");
+    assert!(app.get_grid_open());
     app.global::<FilterState>().set_focus(true);
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
     press(&app, "x");

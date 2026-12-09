@@ -2879,6 +2879,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 index_ids: _,
                 index_passed: _,
                 index_generation: _,
+                index_of: _,
                 index_progress: _,
                 index_error: _,
                 index_failed: _,

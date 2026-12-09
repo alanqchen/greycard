@@ -836,10 +836,10 @@ fn the_start_row_takes_a_chosen_folder_or_the_last() {
 }
 
 /// The filter bar's switch: off, the bar is gone from the grid's
-/// header and from culling's section, and the filter set still
-/// holds; on, it is back in both.
+/// header, the filter set still holds, and the filter key opens
+/// nothing; on, the bar is back.
 #[test]
-fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
+fn the_filter_bar_switch_hides_the_bar_in_the_grid() {
     let app = crate::testing::window(3);
     let (state, _worker) = crate::testing::state_for(&app, Vec::new());
     app.global::<FilterState>().set_on(true);
@@ -881,18 +881,12 @@ fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
         1
     );
     assert_eq!(crate::testing::count_id(&app, SORT), 1);
-    // Culling's section, with its "Show" over a stacked bar.
+    // In the Loupe, the bar put away.
     app.set_grid_open(false);
     app.set_culling(true);
     app.set_panel_tab(crate::panel::cull::CULL_TAB.into());
-    let cull_on = crate::testing::count_id(&app, "FilterBar::stacked-text-tab");
-    assert!(cull_on >= 1, "the stacked bar's words");
     app.set_filter_bar(false);
     app.invoke_filter_bar_changed();
-    assert_eq!(
-        crate::testing::count_id(&app, "FilterBar::stacked-text-tab"),
-        cull_on - 1
-    );
     assert!(
         app.global::<FilterState>().get_on(),
         "the filter still applies"
@@ -2209,11 +2203,10 @@ fn the_wheel_switch_off_only_scrolls() {
 }
 
 /// Culling's Move on is the Settings sheet's, under Library (§756):
-/// the switch there turns it on and off, out of the VIEW section.
+/// the switch there turns it on and off.
 #[test]
 fn move_on_is_a_setting_of_the_library() {
     let (app, state, _worker) = develop_window();
-    assert_eq!(crate::testing::count_id(&app, "CullSection::move-on"), 0);
     app.set_settings_category("Library".into());
     app.invoke_settings_asked();
     let was = app.get_cull_move_on();

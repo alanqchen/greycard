@@ -916,6 +916,19 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             keep(&state.borrow(), |s| s.language = tag);
         });
     }
+    // The controls over the photo: fade or stay, as the scroll bars.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_photo_controls_changed(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let name = settings::scroll_bars_named(&app.get_photo_controls());
+            app.set_photo_controls(name.into());
+            keep(&state.borrow(), |s| s.photo_controls = name.into());
+            tracing::info!("photo controls {name}");
+        });
+    }
     // The scroll bars' way and size, as the palette is.
     {
         let (state, app_weak) = (state.clone(), app.as_weak());

@@ -137,12 +137,13 @@ SHA256SUMS` on a Mac).
 
 1. **Open a folder** with **Ctrl+O** or **Open folder...**. The
    filmstrip along the bottom holds the folder's frames.
-2. **Browse** with the arrow keys. **Library** and **Loupe** at the
-   top of the left pane (or **G**) switch between the grid
-   and one frame. The loupe has two modes, **Cull** and **Develop**,
-   first in the right panel's tab row. You see the camera's own preview
-   first; greycard's develop replaces it a moment later.
-3. **Edit** in the right panel's tabs after **Cull**: **Develop**,
+2. **Browse** with the arrow keys. **Library** and **Develop** on the
+   module strip down the window's left edge switch between the two.
+   Library has a grid, a loupe on one frame and a compare view;
+   **G** goes between the grid and the loupe. In Develop you see the
+   camera's own preview first; greycard's develop replaces it a
+   moment later.
+3. **Edit** in Develop (**D**), in the right panel's tabs: **Develop**,
    **Crop**, **Masks** and **Retouch**.
 4. **Export** with **Export...** or **Ctrl+Shift+E**.
 
@@ -235,19 +236,20 @@ shows your own.
 In the grid, **Alt+←** and **Alt+→**, or a mouse's back and forward
 buttons, go to the folders visited, as a browser's do: back returns
 to the folder a subfolder was opened from, and forward goes there
-again. In Cull, the mouse's buttons step the frames instead.
+again. In Library's loupe, the mouse's buttons step the frames instead.
 
 ### Views
 
 | Key | Does |
 |---|---|
-| G | Library (the grid), and back to the Loupe as it was left |
-| E | The Loupe (one frame), in the mode it was left in: Cull or Develop |
-| D | Develop: the Loupe with the edit panel |
+| G | Library's grid, and from it back to Library's loupe or compare as it was left |
+| E | Library's loupe (one frame); in Develop, the Edit tool |
+| D | Develop: the loupe with the edit panel |
+| Ctrl+1, Ctrl+2, Ctrl+3 | Library, Develop, Map (Cmd on a Mac; Ctrl+Alt+1 to 3 too) |
+| Ctrl+Shift+X | The Export queue |
 | L | The lightbox, and back |
-| C | Cull; in the Loupe, Cull or Develop in turn |
-| V | In Cull, compare two or four frames |
-| Enter | Open the frame chosen in the grid or the lightbox; from Cull, Develop |
+| V | From the grid, compare; in Library's loupe, one, two or four frames |
+| Enter | Open the frame chosen in the grid or the lightbox; from Library's loupe, Develop |
 | + − | Bigger or smaller tiles in the grid; fewer or more across the lightbox |
 | Tab | Hide the panels and the filmstrip, and bring them back (in the grid, the left pane) |
 | F6, F7, F8 | The filmstrip, the left pane or the develop panel alone |

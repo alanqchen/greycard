@@ -247,7 +247,7 @@ fn the_compare_set_slides_with_the_selection() {
     assert_eq!(tile_grid(4), (2, 2));
     // Three frames in a set of four (a folder of three): three
     // tiles, each within the view, the fourth cell empty.
-    let three = tile_rects(1000, 600, 3);
+    let three = tile_rects(1000, 600, 3, 0);
     assert_eq!(three.len(), 3);
     assert!(
         three
@@ -255,16 +255,16 @@ fn the_compare_set_slides_with_the_selection() {
             .all(|&(x, y, w, h)| x + w <= 1000 && y + h <= 600)
     );
     assert_eq!(three[2], (0, 302, 498, 298));
-    assert_eq!(tile_rects(1000, 600, 1), vec![(0, 0, 1000, 600)]);
+    assert_eq!(tile_rects(1000, 600, 1, 0), vec![(0, 0, 1000, 600)]);
     assert_eq!(
-        tile_rects(1000, 600, 2),
+        tile_rects(1000, 600, 2, 0),
         vec![(0, 0, 498, 600), (502, 0, 498, 600)]
     );
-    let four = tile_rects(1000, 600, 4);
+    let four = tile_rects(1000, 600, 4, 0);
     assert_eq!(four[0], (0, 0, 498, 298));
     assert_eq!(four[3], (502, 302, 498, 298));
-    assert_eq!(tile_at(1000, 600, 4, 600.0, 400.0), Some(3));
-    assert_eq!(tile_at(1000, 600, 4, 499.0, 100.0), None);
+    assert_eq!(tile_at(1000, 600, 4, 0, 600.0, 400.0), Some(3));
+    assert_eq!(tile_at(1000, 600, 4, 0, 499.0, 100.0), None);
 }
 
 /// The loupe's source by the frame's root: the file on a local

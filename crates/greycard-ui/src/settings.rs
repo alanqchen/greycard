@@ -141,7 +141,8 @@ pub(crate) struct Settings {
     pub(crate) hide_strip: bool,
     /// Each workspace's left pane and right panel, `[left, right]`, as
     /// put away when the window closed (§756), by the workspace's name:
-    /// "library", "cull" or "develop". One not named takes `hide_left` and `hide_right`, as
+    /// "library", "develop" ("cull", a tab of its own until §762, is
+    /// let be). One not named takes `hide_left` and `hide_right`, as
     /// every one does from a file before them.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub(crate) sidebars: std::collections::BTreeMap<String, [bool; 2]>,
@@ -368,6 +369,12 @@ pub(crate) struct Settings {
     /// file reads as the first.
     #[serde(deserialize_with = "scroll_bars_leniently")]
     pub(crate) scroll_bars: String,
+    /// Whether the controls over the photo in Library's Loupe and
+    /// Compare fade once the pointer rests or stay drawn, one of
+    /// [`SCROLL_BARS`]'s two. Written as it is chosen; anything else
+    /// in the file reads as the first.
+    #[serde(deserialize_with = "photo_controls_leniently")]
+    pub(crate) photo_controls: String,
     /// How thick the scroll bars are, one of [`SCROLL_BAR_SIZES`], as
     /// leniently.
     #[serde(deserialize_with = "scroll_bar_size_leniently")]
@@ -468,6 +475,14 @@ where
     D: serde::Deserializer<'de>,
 {
     one_of(d, &THEMES, "theme")
+}
+
+/// The `photo_controls` of a file edited by hand, as leniently.
+fn photo_controls_leniently<'de, D>(d: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    one_of(d, &SCROLL_BARS, "photo_controls")
 }
 
 /// The `scroll_bars` of a file edited by hand, as leniently.
@@ -961,6 +976,7 @@ impl Default for Settings {
             settings_category: CATEGORIES[0].into(),
             theme: THEMES[0].into(),
             scroll_bars: SCROLL_BARS[0].into(),
+            photo_controls: SCROLL_BARS[0].into(),
             scroll_bar_size: SCROLL_BAR_SIZES[0].into(),
             language: String::new(),
             windows: Default::default(),
@@ -1651,6 +1667,7 @@ mod tests {
             settings_category: "Keys".into(),
             theme: "Light".into(),
             scroll_bars: "Stay".into(),
+            photo_controls: "Stay".into(),
             scroll_bar_size: "Wide".into(),
             language: "fr".into(),
             windows: [(

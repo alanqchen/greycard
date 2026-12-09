@@ -261,6 +261,9 @@ export component MarkStars inherits Rectangle {
     in property <bool> live: true;
     out property <bool> pressed;
     callback rated(int);
+    /// The star under the pointer, 0 for none: it and those before it
+    /// light, the rating a click would set.
+    property <int> under: 0;
     height: Theme.control-height-sm;
     width: stars.preferred-width;
     border-radius: Theme.radius-sm;
@@ -268,12 +271,14 @@ export component MarkStars inherits Rectangle {
     border-width: 1px;
     border-color: Theme.border;
     stars := HorizontalLayout {
-        padding-left: 5px;
-        padding-right: 5px;
-        spacing: 2px;
+        // The stars touch, so the pointer passing from one to the next
+        // never leaves them all unlit between.
+        padding-left: 4px;
+        padding-right: 4px;
+        spacing: 0px;
         for s in [1, 2, 3, 4, 5]: mark-star := Rectangle {
             property <bool> lit: s <= root.rating;
-            width: 13px;
+            width: 15px;
             height: 18px;
             y: (parent.height - self.height) / 2;
             accessible-role: button;
@@ -285,8 +290,9 @@ export component MarkStars inherits Rectangle {
             Image {
                 accessible-role: none;
                 source: @image-url("../icons/star.svg");
-                colorize: parent.lit ? Theme.text
-                    : (st-ta.has-hover && root.live ? Theme.text-secondary : Theme.border-strong);
+                colorize: root.under > 0 && root.live
+                    ? (s <= root.under ? Theme.text : Theme.border-strong)
+                    : (parent.lit ? Theme.text : Theme.border-strong);
                 width: 10px;
                 height: 10px;
                 x: (parent.width - self.width) / 2;
@@ -296,6 +302,13 @@ export component MarkStars inherits Rectangle {
                 enabled: root.live;
                 mouse-cursor: MouseCursor.pointer;
                 changed pressed => { root.pressed = self.pressed; }
+                changed has-hover => {
+                    if (self.has-hover) {
+                        root.under = s;
+                    } else if (root.under == s) {
+                        root.under = 0;
+                    }
+                }
                 clicked => { root.rated(s == root.rating ? 0 : s); }
             }
         }

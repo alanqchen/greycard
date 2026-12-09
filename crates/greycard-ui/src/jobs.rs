@@ -528,10 +528,11 @@ fn jobs_label(
 }
 
 /// The count on the jobs icon's badge: how many failed, when any has;
-/// else how many run and wait; else none.
+/// else how many run and wait, when more than one does, the icon's
+/// ring saying enough of one; else none.
 fn jobs_badge(running: usize, pending: usize, failed: usize) -> String {
     match (failed, running + pending) {
-        (0, 0) => String::new(),
+        (0, 0 | 1) => String::new(),
         (0, n) | (n, _) => n.to_string(),
     }
 }
@@ -641,12 +642,37 @@ pub(crate) fn index_root_done(
     st.work.jobs.show(app);
 }
 
+/// The open folder's pass's job: "Index Shoot", by the folder's name,
+/// or "Index 3 folders"; "Index the folder" when it is not known.
+fn index_named(of: &str) -> String {
+    if of.is_empty() {
+        tr!("Index the folder")
+    } else {
+        tr!("Index {name}", name = of)
+    }
+}
+
+/// What a pass over `folders` is over, in words: the folder's own
+/// name, or how many folders.
+pub(crate) fn folders_named(folders: &[std::path::PathBuf]) -> String {
+    match folders {
+        [] => String::new(),
+        [one] => one
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| one.display().to_string()),
+        more => tr!("{n} folder" | "{n} folders" % more.len()),
+    }
+}
+
 /// The open folder's pass, `done` of `total` files: its row.
 pub(crate) fn index_folder_progress(st: &mut crate::State, app: &App, done: usize, total: usize) {
-    let id = st
-        .work
-        .jobs
-        .start_keyed(Kind::Index, FOLDER_KEY, tr!("Index the folder"), total);
+    let id = st.work.jobs.start_keyed(
+        Kind::Index,
+        FOLDER_KEY,
+        index_named(&st.views.index_of),
+        total,
+    );
     st.work.jobs.progress_of(
         id,
         done,

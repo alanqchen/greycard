@@ -2970,7 +2970,9 @@ pub(crate) fn index_open_folder(st: &mut State, ids: Option<Vec<Option<i64>>>) {
     }
     st.views.index_generation += 1;
     st.views.index_progress = Some((0, st.files.len()));
-    indexer.folders(folders_of(&st.files), st.views.index_generation);
+    let folders = folders_of(&st.files);
+    st.views.index_of = crate::jobs::folders_named(&folders);
+    indexer.folders(folders, st.views.index_generation);
 }
 
 /// A folder pass still running for the list before dropped, by the

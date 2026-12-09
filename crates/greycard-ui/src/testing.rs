@@ -1241,15 +1241,6 @@ pub(crate) fn click_panel_tab(app: &App, tab: &str) {
     click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
 }
 
-/// Whether the control `id` is pressed, as a screen reader is told;
-/// `None` when there is no such control.
-pub(crate) fn pressed_id(app: &App, id: &str) -> Option<bool> {
-    count_id(app, id);
-    i_slint_backend_testing::ElementHandle::find_by_element_id(app, id)
-        .next()
-        .and_then(|e| e.accessible_checked())
-}
-
 /// How many elements anywhere in the window have the id `id`, as
 /// [`count_labeled`] counts by a label: whether a control the layout
 /// means to show is there.

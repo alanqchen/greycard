@@ -24,14 +24,18 @@ pub fn tile_grid(n: usize) -> (u32, u32) {
 
 /// Where each of `n` tiles goes in a view of `width` by `height`
 /// physical pixels: x, y, width, height, with [`TILE_GAP`] between.
-pub fn tile_rects(width: u32, height: u32, n: usize) -> Vec<(u32, u32, u32, u32)> {
+/// Two tiles or more start `top` pixels down, the room Compare's row
+/// of controls over the photos takes; one tile has the whole view.
+pub fn tile_rects(width: u32, height: u32, n: usize, top: u32) -> Vec<(u32, u32, u32, u32)> {
     let (cols, rows) = tile_grid(n);
+    let top = if n > 1 { top.min(height / 2) } else { 0 };
+    let height = height - top;
     let w = (width.saturating_sub(TILE_GAP * (cols - 1)) / cols).max(1);
     let h = (height.saturating_sub(TILE_GAP * (rows - 1)) / rows).max(1);
     (0..n.max(1))
         .map(|k| {
             let (c, r) = (k as u32 % cols, k as u32 / cols);
-            (c * (w + TILE_GAP), r * (h + TILE_GAP), w, h)
+            (c * (w + TILE_GAP), top + r * (h + TILE_GAP), w, h)
         })
         .collect()
 }
@@ -43,11 +47,11 @@ pub fn tile_rects(width: u32, height: u32, n: usize) -> Vec<(u32, u32, u32, u32)
 /// what is under it only when measured from its own tile. Between the
 /// tiles, or over an empty cell, there is nothing to hold: no offset,
 /// and each tile zooms about its middle.
-pub fn offset_in_tile(width: u32, height: u32, n: usize, at: (f32, f32)) -> (f32, f32) {
+pub fn offset_in_tile(width: u32, height: u32, n: usize, top: u32, at: (f32, f32)) -> (f32, f32) {
     if n <= 1 {
         return (at.0 - width as f32 / 2.0, at.1 - height as f32 / 2.0);
     }
-    tile_rects(width, height, n)
+    tile_rects(width, height, n, top)
         .into_iter()
         .map(|(x, y, w, h)| (x as f32, y as f32, w as f32, h as f32))
         .find(|&(x, y, w, h)| at.0 >= x && at.0 < x + w && at.1 >= y && at.1 < y + h)
@@ -59,9 +63,9 @@ pub fn offset_in_tile(width: u32, height: u32, n: usize, at: (f32, f32)) -> (f32
 /// The part of a `vw` by `vh` view one picture has: all of it, or
 /// its tile of a compare view of `compare` frames. The tiles are all
 /// one size, so the first one's is every one's.
-pub fn cell(vw: u32, vh: u32, compare: usize) -> (u32, u32) {
+pub fn cell(vw: u32, vh: u32, compare: usize, top: u32) -> (u32, u32) {
     if compare > 1 {
-        let (_, _, w, h) = tile_rects(vw, vh, compare)[0];
+        let (_, _, w, h) = tile_rects(vw, vh, compare, top)[0];
         (w, h)
     } else {
         (vw, vh)
@@ -267,25 +271,28 @@ mod tests {
     #[test]
     fn a_point_is_measured_from_the_middle_of_its_own_tile() {
         assert_eq!(
-            offset_in_tile(1000, 600, 1, (700.0, 100.0)),
+            offset_in_tile(1000, 600, 1, 0, (700.0, 100.0)),
             (200.0, -200.0)
         );
         // Two side by side: tiles of 498 at 0 and 502.
-        assert_eq!(offset_in_tile(1000, 600, 2, (249.0, 300.0)), (0.0, 0.0));
-        assert_eq!(offset_in_tile(1000, 600, 2, (751.0, 300.0)), (0.0, 0.0));
+        assert_eq!(offset_in_tile(1000, 600, 2, 0, (249.0, 300.0)), (0.0, 0.0));
+        assert_eq!(offset_in_tile(1000, 600, 2, 0, (751.0, 300.0)), (0.0, 0.0));
         assert_eq!(
-            offset_in_tile(1000, 600, 2, (851.0, 100.0)),
+            offset_in_tile(1000, 600, 2, 0, (851.0, 100.0)),
             (100.0, -200.0)
         );
         assert_eq!(
-            offset_in_tile(1000, 600, 2, (500.0, 300.0)),
+            offset_in_tile(1000, 600, 2, 0, (500.0, 300.0)),
             (0.0, 0.0),
             "the gap"
         );
         // Four in a square: the lower right tile's middle is (751, 451).
-        assert_eq!(offset_in_tile(1000, 600, 4, (761.0, 441.0)), (10.0, -10.0));
+        assert_eq!(
+            offset_in_tile(1000, 600, 4, 0, (761.0, 441.0)),
+            (10.0, -10.0)
+        );
         // Three tiles of a set of four: the fourth cell is empty.
-        assert_eq!(offset_in_tile(1000, 600, 3, (761.0, 441.0)), (0.0, 0.0));
+        assert_eq!(offset_in_tile(1000, 600, 3, 0, (761.0, 441.0)), (0.0, 0.0));
     }
 
     #[test]
@@ -302,9 +309,9 @@ mod tests {
 
         // One frame has the whole view; a compare view of four gives
         // it a quarter of it, less the gaps, and the fit follows.
-        assert_eq!(cell(1000, 800, 1), (1000, 800));
-        assert_eq!(cell(1000, 800, 0), (1000, 800));
-        let (cw, ch) = cell(1000, 800, 4);
+        assert_eq!(cell(1000, 800, 1, 0), (1000, 800));
+        assert_eq!(cell(1000, 800, 0, 0), (1000, 800));
+        let (cw, ch) = cell(1000, 800, 4, 0);
         assert!(cw < 1000 / 2 + 1 && ch < 800 / 2 + 1, "{cw} by {ch}");
         assert!(
             effective(0.0, (cw, ch), (6000, 4000)) < effective(0.0, (1000, 800), (6000, 4000)),
@@ -353,5 +360,19 @@ mod tests {
         // One zoom: the center slides.
         let slid = between((1.0, (0.0, 0.0)), (1.0, (100.0, 50.0)), 0.5);
         assert_eq!(slid, (1.0, (75.0, 37.5)));
+    }
+
+    /// Compare keeps its top clear: two tiles or more start `top` down
+    /// and share what is left; one tile has the whole view.
+    #[test]
+    fn compare_tiles_start_under_the_top() {
+        assert_eq!(tile_rects(1000, 600, 1, 48), vec![(0, 0, 1000, 600)]);
+        let two = tile_rects(1000, 600, 2, 48);
+        assert_eq!(two[0], (0, 48, 498, 552));
+        assert_eq!(two[1].1, 48);
+        let four = tile_rects(1000, 600, 4, 48);
+        assert_eq!(four[0].1, 48);
+        assert_eq!(four[2].1 + four[2].3, 600);
+        assert_eq!(cell(1000, 600, 2, 48), (498, 552));
     }
 }

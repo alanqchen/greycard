@@ -19,6 +19,11 @@ component QueueSet inherits Rectangle {
     callback stopped();
     /// A drag let go of, by how many rows of its own height it went.
     callback dropped(float);
+    /// A drag under way, by how many rows it has gone so far.
+    callback dragged(float);
+    /// Where a set being dragged would go: before this one, or after it.
+    in property <bool> drop-before;
+    in property <bool> drop-after;
     /// Being dragged, and how far from where it was pressed.
     out property <bool> dragging;
     out property <length> drag-dy;
@@ -45,6 +50,7 @@ component QueueSet inherits Rectangle {
             }
             if (root.dragging) {
                 root.drag-dy = self.mouse-y - self.pressed-y;
+                root.dragged(root.drag-dy / max(1px, root.height));
             }
         }
         pointer-event(e) => {
@@ -63,6 +69,17 @@ component QueueSet inherits Rectangle {
         clicked => {
             if (!root.dragging && !root.just-dropped) { root.picked(); }
         }
+    }
+    // The drop line: where the set being dragged goes if let go now,
+    // in the gap before or after this set.
+    if root.drop-before || root.drop-after: Rectangle {
+        x: Theme.space-1;
+        y: root.drop-before ? -2px : parent.height;
+        width: parent.width - 2 * Theme.space-1;
+        height: 2px;
+        border-radius: 1px;
+        background: Theme.accent;
+        z: 2;
     }
     lines := HorizontalLayout {
         y: root.drag-dy;
@@ -154,6 +171,9 @@ export component QueueSets inherits VerticalLayout {
     callback stopped();
     /// Set `from` dragged to `to`, both places in the queue.
     callback moved(int, int);
+    /// The set being dragged and where it would go, -1 for none.
+    property <int> drag-from: -1;
+    property <int> drop-at: -1;
     padding-top: Theme.space-1;
     padding-left: Theme.space-2;
     padding-right: Theme.space-2;
@@ -164,7 +184,15 @@ export component QueueSets inherits VerticalLayout {
         picked => { root.picked(i); }
         removed => { root.removed(i); }
         stopped => { root.stopped(); }
+        drop-before: root.drop-at == i && root.drop-at < root.drag-from;
+        drop-after: root.drop-at == i && root.drop-at > root.drag-from;
+        dragged(rows) => {
+            root.drag-from = i;
+            root.drop-at = clamp(i + round(rows), root.first-movable, root.rows.length - 1);
+        }
         dropped(rows) => {
+            root.drag-from = -1;
+            root.drop-at = -1;
             // Among the sets that may move, and no further.
             let to = clamp(i + round(rows), root.first-movable, root.rows.length - 1);
             if (to != i) { root.moved(i, to); }

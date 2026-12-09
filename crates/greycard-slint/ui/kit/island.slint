@@ -1,0 +1,42 @@
+// An island of controls over a picture or a map: a raised plate with a
+// shadow under it, its buttons in a column or a row.
+
+import { Theme } from "../theme.slint";
+
+/// A raised plate over content, its `@children` in a column.
+export component Island inherits Rectangle {
+    /// The pointer is on the island or one of its buttons.
+    out property <bool> hovered: ta.has-hover;
+
+    width: Theme.control-height-sm + 2 * Theme.space-1;
+    height: column.preferred-height;
+    border-radius: Theme.radius-md;
+    background: Theme.raised;
+    drop-shadow-blur: 8px;
+    drop-shadow-color: Theme.shadow-md;
+    ta := TouchArea {
+        column := VerticalLayout {
+            padding: Theme.space-1;
+            @children
+        }
+    }
+}
+
+/// A raised plate over content, its `@children` in a row.
+export component IslandRow inherits Rectangle {
+    /// The pointer is on the island or one of its buttons.
+    out property <bool> hovered: ta.has-hover;
+
+    width: row.preferred-width;
+    height: Theme.control-height-sm + 2 * Theme.space-1;
+    border-radius: Theme.radius-md;
+    background: Theme.raised;
+    drop-shadow-blur: 8px;
+    drop-shadow-color: Theme.shadow-md;
+    ta := TouchArea {
+        row := HorizontalLayout {
+            padding: Theme.space-1;
+            @children
+        }
+    }
+}

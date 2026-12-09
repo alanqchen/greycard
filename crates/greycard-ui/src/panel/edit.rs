@@ -1237,11 +1237,6 @@ pub(crate) const FOLDS: &[Fold] = &[
         App::set_collapsed_navigator,
     ),
     (
-        "culling",
-        App::get_collapsed_culling,
-        App::set_collapsed_culling,
-    ),
-    (
         "metadata",
         App::get_collapsed_metadata,
         App::set_collapsed_metadata,
@@ -1251,16 +1246,6 @@ pub(crate) const FOLDS: &[Fold] = &[
         "metadata-location",
         App::get_collapsed_meta_location,
         App::set_collapsed_meta_location,
-    ),
-    (
-        "filter",
-        App::get_collapsed_filter,
-        App::set_collapsed_filter,
-    ),
-    (
-        "rejects",
-        App::get_collapsed_rejects,
-        App::set_collapsed_rejects,
     ),
     (
         "snapshots",
