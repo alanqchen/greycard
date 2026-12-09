@@ -366,13 +366,13 @@ mod tests {
     /// and share what is left; one tile has the whole view.
     #[test]
     fn compare_tiles_start_under_the_top() {
-        assert_eq!(tile_rects(1000, 600, 1, 44), vec![(0, 0, 1000, 600)]);
-        let two = tile_rects(1000, 600, 2, 44);
-        assert_eq!(two[0], (0, 44, 498, 556));
-        assert_eq!(two[1].1, 44);
-        let four = tile_rects(1000, 600, 4, 44);
-        assert_eq!(four[0].1, 44);
+        assert_eq!(tile_rects(1000, 600, 1, 48), vec![(0, 0, 1000, 600)]);
+        let two = tile_rects(1000, 600, 2, 48);
+        assert_eq!(two[0], (0, 48, 498, 552));
+        assert_eq!(two[1].1, 48);
+        let four = tile_rects(1000, 600, 4, 48);
+        assert_eq!(four[0].1, 48);
         assert_eq!(four[2].1 + four[2].3, 600);
-        assert_eq!(cell(1000, 600, 2, 44), (498, 556));
+        assert_eq!(cell(1000, 600, 2, 48), (498, 552));
     }
 }

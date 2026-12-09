@@ -1,91 +1,81 @@
 // Library's view switch: the grid, the Loupe on one photo, or Compare
-// on two to four. One control in two sizes: a header's, and a smaller
-// one over the photo, on the plate the words over a photo sit on.
+// on two to four. In a header it is a tray of three; over the photo it
+// is an island of three.
 
 import { Theme } from "../theme.slint";
-import { TipArea } from "../kit/tip.slint";
-
-component ViewItem inherits Rectangle {
-    in property <image> icon;
-    in property <string> label;
-    in property <string> tip;
-    in property <bool> active;
-    in property <bool> over;
-    callback clicked();
-    out property <bool> hovered: ta.has-hover;
-
-    width: root.over ? 22px : 26px;
-    border-radius: Theme.radius-sm;
-    background: root.active ? (root.over ? Theme.accent-dark : Theme.raised)
-        : ta.has-hover ? (root.over ? Theme.over-track : Theme.hover) : transparent;
-    animate background { duration: Theme.quick; }
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-checkable: true;
-    accessible-checked: root.active;
-    accessible-action-default => { root.clicked(); }
-    Image {
-        accessible-role: none;
-        source: root.icon;
-        colorize: root.over ? (root.active || ta.has-hover ? Theme.over-text : Theme.over-text-secondary)
-            : (root.active || ta.has-hover ? Theme.text : Theme.text-secondary);
-        width: root.over ? 11px : 14px;
-        height: self.width;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-    }
-    ta := TipArea {
-        words: root.tip;
-        mouse-cursor: MouseCursor.pointer;
-        clicked => { root.clicked(); }
-    }
-}
+import { IconToggle } from "../kit/button.slint";
+import { IslandRow } from "../kit/island.slint";
+import { RecessedTray, TrayItem } from "../kit/tray.slint";
 
 export component ViewSwitch inherits Rectangle {
     /// "grid", "loupe" or "compare": the one lit.
     in property <string> view;
-    /// Over the photo: 20 px high, on `ground`.
+    /// Over the photo: an island rather than a header's tray.
     in property <bool> over;
-    in property <color> ground;
     callback picked(string);
-    /// The pointer is on one of the three.
-    out property <bool> hovered: grid-item.hovered || loupe-item.hovered || compare-item.hovered;
+    /// The pointer is on the island.
+    out property <bool> hovered: root.held;
+    property <bool> held;
 
-    width: row.preferred-width;
-    height: root.over ? 20px : Theme.control-height;
-    border-radius: root.over ? Theme.radius-sm : Theme.radius-md;
-    background: root.over ? root.ground : Theme.base;
-    border-width: root.over ? 0px : 1px;
-    border-color: Theme.border;
-    row := HorizontalLayout {
-        padding: 2px;
-        spacing: root.over ? 1px : 2px;
-        grid-item := ViewItem {
-            icon: @image-url("../icons/grid-2x2.svg");
-            // Library's view switch: the grid of thumbnails
-            label: @tr("Grid");
-            tip: self.label + " (G)";
-            active: root.view == "grid";
-            over: root.over;
-            clicked => { root.picked("grid"); }
+    // Library's view switch: the grid of thumbnails
+    property <string> grid-label: @tr("Grid");
+    // Library's view switch: one photo large
+    property <string> loupe-label: @tr("Loupe");
+    // Library's view switch: two to four photos side by side
+    property <string> compare-label: @tr("Compare");
+
+    width: box.preferred-width;
+    height: root.over ? Theme.control-height-sm + 2 * Theme.space-1 : Theme.control-height;
+    box := HorizontalLayout {
+        if root.over: IslandRow {
+            changed hovered => { root.held = self.hovered; }
+            IconToggle {
+                icon: @image-url("../icons/grid-2x2.svg");
+                label: root.grid-label;
+                tip: self.label + " (G)";
+                quiet: true;
+                checked: root.view == "grid";
+                clicked => { root.picked("grid"); }
+            }
+            IconToggle {
+                icon: @image-url("../icons/rectangle-horizontal.svg");
+                label: root.loupe-label;
+                tip: self.label + " (E)";
+                quiet: true;
+                checked: root.view == "loupe";
+                clicked => { root.picked("loupe"); }
+            }
+            IconToggle {
+                icon: @image-url("../icons/columns-2.svg");
+                label: root.compare-label;
+                tip: self.label + " (V)";
+                quiet: true;
+                checked: root.view == "compare";
+                clicked => { root.picked("compare"); }
+            }
         }
-        loupe-item := ViewItem {
-            icon: @image-url("../icons/rectangle-horizontal.svg");
-            // Library's view switch: one photo large
-            label: @tr("Loupe");
-            tip: self.label + " (E)";
-            active: root.view == "loupe";
-            over: root.over;
-            clicked => { root.picked("loupe"); }
-        }
-        compare-item := ViewItem {
-            icon: @image-url("../icons/columns-2.svg");
-            // Library's view switch: two to four photos side by side
-            label: @tr("Compare");
-            tip: self.label + " (V)";
-            active: root.view == "compare";
-            over: root.over;
-            clicked => { root.picked("compare"); }
+        if !root.over: RecessedTray {
+            TrayItem {
+                icon: @image-url("../icons/grid-2x2.svg");
+                label: root.grid-label;
+                tip: self.label + " (G)";
+                active: root.view == "grid";
+                clicked => { root.picked("grid"); }
+            }
+            TrayItem {
+                icon: @image-url("../icons/rectangle-horizontal.svg");
+                label: root.loupe-label;
+                tip: self.label + " (E)";
+                active: root.view == "loupe";
+                clicked => { root.picked("loupe"); }
+            }
+            TrayItem {
+                icon: @image-url("../icons/columns-2.svg");
+                label: root.compare-label;
+                tip: self.label + " (V)";
+                active: root.view == "compare";
+                clicked => { root.picked("compare"); }
+            }
         }
     }
 }

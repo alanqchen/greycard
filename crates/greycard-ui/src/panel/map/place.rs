@@ -683,7 +683,7 @@ mod tests {
         app.set_map_consent_asked(false);
         settle(&app);
         let islands = || {
-            i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "MapIsland")
+            i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "Island")
                 .count()
         };
         // `show_pins` says whether they are, with a map to draw them on.

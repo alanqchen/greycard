@@ -6,6 +6,8 @@ import { Theme, Motion, PhotoControls } from "../theme.slint";
 import { SliderKeys } from "../controls.slint";
 import { Pt, MaskBox, MaskPick, PersonBox, CompareTile } from "../structs.slint";
 import { CropHandle, ThumbBadges, PanelButton, TipArea, ViewSwitch } from "../controls.slint";
+import { IslandRow } from "../kit/island.slint";
+import { PillToggle } from "../kit/chip.slint";
 import { MasksState } from "../stores/masks.slint";
 
 // The dark copy under a light stroke over the viewport: wider, so it
@@ -171,6 +173,7 @@ export component Viewport inherits Rectangle {
     /// The room the switch takes in the corner, which the frame's
     /// marks keep clear of.
     property <length> pill-w;
+    property <length> count-w;
     // The controls over the photo in Library's Loupe and Compare show
     // for a moment after the pointer last moved over the photo, or a
     // key changed what one of them says, and then fade; never while
@@ -219,7 +222,7 @@ export component Viewport inherits Rectangle {
     changed notice-on => {
         if (root.notice-on) { root.controls-wake(); }
     }
-    property <length> switch-room: root.library-view != "" ? 72px + Theme.space-2 : 0px;
+    property <length> switch-room: root.library-view != "" ? 3 * Theme.control-height-sm + 2 * Theme.space-1 + Theme.space-2 : 0px;
     in property <int> frame-rating;
     in property <int> frame-flag;
     in property <int> frame-label;
@@ -1071,7 +1074,6 @@ export component Viewport inherits Rectangle {
         x: parent.width - self.width - Theme.space-3;
         y: Theme.space-3;
         over: true;
-        ground: root.plate-ground;
         view: root.library-view;
         picked(v) => { root.view-asked(v); }
         changed hovered => { root.switch-held = self.hovered; }
@@ -1080,84 +1082,41 @@ export component Viewport inherits Rectangle {
     }
     // Compare's count, beside the pill: two or four, and three while
     // it is a photo's versions, which a press on leaves alone.
-    if root.cull-badge != "" && !root.placeholder && root.compare-tiles.length > 0: compare-count := Rectangle {
-        property <[int]> counts: root.compare == 3 ? [2, 3, 4] : [2, 4];
+    if root.cull-badge != "" && !root.placeholder && root.compare-tiles.length > 0: IslandRow {
         x: (parent.width + root.pill-w + Theme.space-2 - self.width) / 2;
         y: Theme.space-3;
-        width: self.counts.length * 21px + 3px;
-        height: 20px;
-        border-radius: Theme.radius-sm;
-        background: root.plate-ground;
+        changed width => { root.count-w = self.width; }
+        init => { root.count-w = self.width; }
+        changed hovered => { root.count-held = self.hovered; }
         opacity: root.controls-alpha;
         animate opacity { duration: Motion.fade; }
-        // Which of the counts the pointer is on, -1 for none.
-        property <int> at: count-ta.has-hover ? floor((count-ta.mouse-x - 2px) / 21px) : -1;
-        count-ta := TouchArea {
-            mouse-cursor: MouseCursor.pointer;
-            changed has-hover => { root.count-held = self.has-hover; }
-            clicked => {
-                if (parent.at >= 0 && parent.at < parent.counts.length) {
-                    root.compare-changed(parent.counts[parent.at]);
-                }
-            }
-        }
-        for n[i] in self.counts: count-item := Rectangle {
-            x: 2px + i * 21px;
-            y: 2px;
-            width: 20px;
-            height: 16px;
-            border-radius: 3px;
-            background: n == root.compare ? Theme.accent-dark : compare-count.at == i ? Theme.over-track : transparent;
-            accessible-role: button;
+        for n in root.compare == 3 ? [2, 3, 4] : [2, 4]: compare-count := PillToggle {
+            height: Theme.control-height-sm;
+            text: n;
             // Compare's count: how many photos side by side
             accessible-label: @tr("{} photos", n);
-            accessible-checkable: true;
-            accessible-checked: n == root.compare;
-            accessible-action-default => { root.compare-changed(n); }
-            Text {
-                accessible-role: none;
-                text: n;
-                color: n == root.compare || compare-count.at == i ? Theme.over-text : Theme.over-text-secondary;
-                font-size: Theme.font-xs;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
+            checked: n == root.compare;
+            clicked => { root.compare-changed(n); }
         }
     }
-    if root.cull-badge != "" && !root.placeholder: cull-pill := Rectangle {
-        property <bool> compared: root.compare-tiles.length > 0;
+    if root.cull-badge != "" && !root.placeholder: IslandRow {
         // In Compare the pill and the count sit together at the middle.
-        property <length> count-w: (root.compare == 3 ? 3 : 2) * 21px + 3px;
-        x: self.compared ? (parent.width - self.width - Theme.space-2 - self.count-w) / 2 : Theme.space-3;
+        x: root.compare-tiles.length > 0 ? (parent.width - self.width - Theme.space-2 - root.count-w) / 2 : Theme.space-3;
         y: Theme.space-3;
-        width: cull-word.preferred-width + 2 * Theme.space-2;
         changed width => { root.pill-w = self.width; }
         init => { root.pill-w = self.width; }
+        changed hovered => { root.pill-held = self.hovered; }
         opacity: root.controls-alpha;
         animate opacity { duration: Motion.fade; }
-        height: 20px;
-        border-radius: Theme.radius-sm;
-        background: root.plate-ground;
-        accessible-role: button;
-        accessible-label: cull-word.text;
-        accessible-action-default => { root.cull-badge-clicked(); }
-        cull-word := Text {
-            // Said by the pill, which it names.
-            accessible-role: none;
+        cull-pill := PillToggle {
+            height: Theme.control-height-sm;
             text: root.proof-badge == "" ? root.cull-badge : root.cull-badge + " · " + root.proof-badge;
-            color: Theme.over-text;
-            font-size: Theme.font-xs;
-            vertical-alignment: center;
-            horizontal-alignment: center;
-        }
-        TipArea {
-            words: root.cull-camera
+            tip: root.cull-camera
                 // Cull's corner pill's tip, over the camera's JPEG
                 ? @tr("Showing camera JPEG — click to view developed photo")
                 // Cull's corner pill's tip, over the developed frame
                 : @tr("Showing developed photo — click to view camera JPEG");
             clicked => { root.cull-badge-clicked(); }
-            changed has-hover => { root.pill-held = self.has-hover; }
         }
     }
     // The compare view's frames: a rule round the one the
