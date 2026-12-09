@@ -72,7 +72,7 @@ pub(crate) fn show(st: &State, app: &App) {
             })
         })
         .collect();
-    let (online, net, style, mix, view, palette) = LIVE.with(|l| {
+    let (online, net, style, mix, source, palette) = LIVE.with(|l| {
         let l = l.borrow();
         let view = super::shown_view(&l);
         (
@@ -80,7 +80,9 @@ pub(crate) fn show(st: &State, app: &App) {
             l.net.clone(),
             l.provider.style(view, l.theme),
             l.provider.mix,
-            l.kept.view.clone(),
+            // Whose style it is: two providers' street views are two
+            // styles, and one provider's with and without its key.
+            (l.provider.id, l.key_ready, l.kept.view.clone()),
             super::palette(&l),
         )
     });
@@ -100,9 +102,9 @@ pub(crate) fn show(st: &State, app: &App) {
     };
     let ratio = app.window().scale_factor();
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    (view, palette.ground, palette.chosen).hash(&mut h);
-    let styled = h.finish();
-    (side, ratio.to_bits(), styled).hash(&mut h);
+    let styled = styled(source, &palette);
+    styled.hash(&mut h);
+    (side, ratio.to_bits()).hash(&mut h);
     for p in &chosen {
         (p.at.lat.to_bits(), p.at.lon.to_bits()).hash(&mut h);
     }
@@ -149,6 +151,14 @@ pub(crate) fn show(st: &State, app: &App) {
     if !sent {
         MINI.with(|m| m.borrow_mut().tx = None);
     }
+}
+
+/// What tells one style laid on the small map from another: the
+/// provider, whether its key is in, the view, and the theme's colors.
+fn styled(source: impl Hash, palette: &Palette) -> u64 {
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (source, palette.ground, palette.chosen).hash(&mut h);
+    h.finish()
 }
 
 /// The thread: each drawing asked, the newest of those waiting, into
@@ -207,4 +217,20 @@ fn draw(rx: Receiver<Ask>, net: Net, app: slint::Weak<App>) {
 /// The thread let go of, with its map: at the window's close.
 pub(crate) fn shut() {
     MINI.with(|m| m.borrow_mut().tx = None);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The same view from another provider, or from the same one once
+    /// its key is in, is another style: the small map lays it again.
+    #[test]
+    fn another_provider_or_key_is_another_style() {
+        let palette = Palette::DARK;
+        let of = |id: &'static str, key: bool| styled((id, key, "street"), &palette);
+        assert_eq!(of("maptiler", true), of("maptiler", true));
+        assert_ne!(of("maptiler", true), of("free", true));
+        assert_ne!(of("maptiler", true), of("maptiler", false));
+    }
 }
