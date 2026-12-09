@@ -333,6 +333,7 @@ msgstr "Vergleichen"
 msgid "Export queue"
 msgstr "Exportwarteschlange"
 
+#. Library's view switch: the grid alone on the whole window
 #: crates/greycard-slint/ui/app.slint
 msgid "Lightbox"
 msgstr "Leuchttisch"
@@ -1980,40 +1981,6 @@ msgstr "{} nach {}..."
 msgid "All archives..."
 msgstr "Alle Archive..."
 
-#. The export queue's bar: export every set in it, in order
-#: crates/greycard-slint/ui/panel/grid.slint
-#, fuzzy
-msgid "Export now"
-msgstr "Exportieren"
-
-#. not written left queued
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Stop"
-msgstr "Anhalten"
-
-#. not written left queued
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Stopping..."
-msgstr "Wird angehalten..."
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Rejects"
-msgstr "Abgelehnte"
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "{n} reject"
-msgid_plural "{n} rejects"
-msgstr[0] "{n} abgelehntes"
-msgstr[1] "{n} abgelehnte"
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Delete rejects folder..."
-msgstr "Ordner der Abgelehnten löschen..."
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Tile size"
-msgstr "Kachelgröße"
-
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Folder {}"
@@ -2062,6 +2029,10 @@ msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} Bild"
 msgstr[1] "{n} Bilder"
+
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Tile size"
+msgstr "Kachelgröße"
 
 #. Its + menu (§766): the edit as it is, kept.
 #: crates/greycard-slint/ui/panel/history.slint
@@ -2305,6 +2276,36 @@ msgstr "Mitte"
 #: crates/greycard-slint/ui/panel/lens.slint
 msgid "Pick hue"
 msgstr "Farbton aufnehmen"
+
+#. The export queue's bar: export every set in it, in order
+#: crates/greycard-slint/ui/panel/library-bar.slint
+#, fuzzy
+msgid "Export now"
+msgstr "Exportieren"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Stop"
+msgstr "Anhalten"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Stopping..."
+msgstr "Wird angehalten..."
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Rejects"
+msgstr "Abgelehnte"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "{n} reject"
+msgid_plural "{n} rejects"
+msgstr[0] "{n} abgelehntes"
+msgstr[1] "{n} abgelehnte"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Delete rejects folder..."
+msgstr "Ordner der Abgelehnten löschen..."
 
 #. Lightroom import sheet: the button that unfolds the report
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
@@ -3071,16 +3072,6 @@ msgstr ""
 #, fuzzy
 msgid "Camera's"
 msgstr "Kamera"
-
-#: crates/greycard-slint/ui/panel/meta.slint
-msgid "INFO"
-msgstr ""
-
-#. INFO with no frame chosen
-#: crates/greycard-slint/ui/panel/meta.slint
-#, fuzzy
-msgid "No photo chosen"
-msgstr "Kein Profil gewählt"
 
 #: crates/greycard-slint/ui/panel/navigator.slint
 msgid "NAVIGATOR"
@@ -4140,12 +4131,6 @@ msgstr[1] "{n} Sätze"
 msgid "Hide filmstrip"
 msgstr "Filmstreifen ausblenden"
 
-#. Jobs: the strip's jobs icon, and how many are running
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Jobs: {} running"
-msgstr "{}, läuft"
-
 #. module where those photos stay
 #: crates/greycard-slint/ui/panel/strip-foot.slint
 #, fuzzy
@@ -4200,16 +4185,6 @@ msgstr "nicht heruntergeladen"
 msgid "Skip version {}"
 msgstr "Version {}"
 
-#. Jobs list: its title
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "JOBS"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Nothing running"
-msgstr "{}, läuft"
-
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr "Filmstreifen-Bildlauf"
@@ -4252,6 +4227,28 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
 msgid "Clear shift"
 msgstr "Verschiebung löschen"
+
+#. Jobs: the top bar's jobs button, and how many are running
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Jobs: {} running"
+msgstr "{}, läuft"
+
+#. The top bar, to a screen reader
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Top bar"
+msgstr "Oben rechts"
+
+#. Jobs list: its title
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "JOBS"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Nothing running"
+msgstr "{}, läuft"
 
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -4506,13 +4503,13 @@ msgstr "ein Eintrag ohne Archivpfad"
 msgid "the whole file, which is not a queue (set aside as {})"
 msgstr "die ganze Datei, die keine Warteschlange ist (beiseitegelegt als {})"
 
-#. Jobs popover's head: what the job running is doing
+#. Top bar: what the job running is doing, beside the ring
 #: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "Exporting"
 msgstr "Exportieren"
 
-#. Jobs popover's head: jobs waiting for others before they begin
+#. Top bar: jobs waiting for others before they begin
 #: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{n} pending"
@@ -5127,7 +5124,7 @@ msgstr[1] "{n} Exporte"
 msgid "in the export queue"
 msgstr "Exportwarteschlange"
 
-#. Jobs popover's head: jobs that ended failed
+#. Top bar: jobs that ended failed, beside the ring
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{n} failed"
@@ -11636,6 +11633,10 @@ msgstr "Wird geprüft..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "die Release-Seite ist im Browser geöffnet: {url}"
+
+#, fuzzy
+#~ msgid "No photo chosen"
+#~ msgstr "Kein Profil gewählt"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

@@ -331,6 +331,7 @@ msgstr "비교"
 msgid "Export queue"
 msgstr "내보내기 대기열"
 
+#. Library's view switch: the grid alone on the whole window
 #: crates/greycard-slint/ui/app.slint
 msgid "Lightbox"
 msgstr "라이트 박스"
@@ -1965,39 +1966,6 @@ msgstr "{0}: {1}..."
 msgid "All archives..."
 msgstr "모든 아카이브..."
 
-#. The export queue's bar: export every set in it, in order
-#: crates/greycard-slint/ui/panel/grid.slint
-#, fuzzy
-msgid "Export now"
-msgstr "내보내기"
-
-#. not written left queued
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Stop"
-msgstr "중지"
-
-#. not written left queued
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Stopping..."
-msgstr "중지하는 중..."
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Rejects"
-msgstr "제외"
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "{n} reject"
-msgid_plural "{n} rejects"
-msgstr[0] "제외 {n}장"
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Delete rejects folder..."
-msgstr "제외 폴더 삭제..."
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Tile size"
-msgstr "타일 크기"
-
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Folder {}"
@@ -2044,6 +2012,10 @@ msgstr[0] "{} 외 {n}장"
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "사진 {n}장"
+
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Tile size"
+msgstr "타일 크기"
 
 #. Its + menu (§766): the edit as it is, kept.
 #: crates/greycard-slint/ui/panel/history.slint
@@ -2285,6 +2257,35 @@ msgstr "중심"
 #: crates/greycard-slint/ui/panel/lens.slint
 msgid "Pick hue"
 msgstr "색조 선택"
+
+#. The export queue's bar: export every set in it, in order
+#: crates/greycard-slint/ui/panel/library-bar.slint
+#, fuzzy
+msgid "Export now"
+msgstr "내보내기"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Stop"
+msgstr "중지"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Stopping..."
+msgstr "중지하는 중..."
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Rejects"
+msgstr "제외"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "{n} reject"
+msgid_plural "{n} rejects"
+msgstr[0] "제외 {n}장"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Delete rejects folder..."
+msgstr "제외 폴더 삭제..."
 
 #. Lightroom import sheet: the button that unfolds the report
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
@@ -3046,16 +3047,6 @@ msgstr ""
 #, fuzzy
 msgid "Camera's"
 msgstr "카메라"
-
-#: crates/greycard-slint/ui/panel/meta.slint
-msgid "INFO"
-msgstr ""
-
-#. INFO with no frame chosen
-#: crates/greycard-slint/ui/panel/meta.slint
-#, fuzzy
-msgid "No photo chosen"
-msgstr "선택한 프로필 없음"
 
 #: crates/greycard-slint/ui/panel/navigator.slint
 msgid "NAVIGATOR"
@@ -4107,12 +4098,6 @@ msgstr[0] "{n}세트"
 msgid "Hide filmstrip"
 msgstr "필름 스트립 숨기기"
 
-#. Jobs: the strip's jobs icon, and how many are running
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Jobs: {} running"
-msgstr "{}, 실행 중"
-
 #. module where those photos stay
 #: crates/greycard-slint/ui/panel/strip-foot.slint
 #, fuzzy
@@ -4166,16 +4151,6 @@ msgstr "다운로드 안 됨"
 msgid "Skip version {}"
 msgstr "버전 {}"
 
-#. Jobs list: its title
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "JOBS"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Nothing running"
-msgstr "{}, 실행 중"
-
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr "필름 스트립 스크롤"
@@ -4218,6 +4193,28 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
 msgid "Clear shift"
 msgstr "이동 지우기"
+
+#. Jobs: the top bar's jobs button, and how many are running
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Jobs: {} running"
+msgstr "{}, 실행 중"
+
+#. The top bar, to a screen reader
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Top bar"
+msgstr "오른쪽 위"
+
+#. Jobs list: its title
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "JOBS"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Nothing running"
+msgstr "{}, 실행 중"
 
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -4471,13 +4468,13 @@ msgstr "아카이브 경로가 없는 항목"
 msgid "the whole file, which is not a queue (set aside as {})"
 msgstr "대기열이 아닌 파일 전체 ({}(으)로 따로 보관함)"
 
-#. Jobs popover's head: what the job running is doing
+#. Top bar: what the job running is doing, beside the ring
 #: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "Exporting"
 msgstr "내보내기"
 
-#. Jobs popover's head: jobs waiting for others before they begin
+#. Top bar: jobs waiting for others before they begin
 #: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{n} pending"
@@ -5070,7 +5067,7 @@ msgstr[0] "내보내기 {n}건"
 msgid "in the export queue"
 msgstr "내보내기 대기열"
 
-#. Jobs popover's head: jobs that ended failed
+#. Top bar: jobs that ended failed, beside the ring
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{n} failed"
@@ -11251,6 +11248,10 @@ msgstr "확인 중..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
+
+#, fuzzy
+#~ msgid "No photo chosen"
+#~ msgstr "선택한 프로필 없음"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
