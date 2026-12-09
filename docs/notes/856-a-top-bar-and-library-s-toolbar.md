@@ -1,0 +1,65 @@
+# §856. A top bar, and Library's toolbar over every view (2026-12-08)
+
+**The top bar.** A row across the window's top, `TopBar`, as tall as
+the side strips are wide (`top-h`, `Theme.sidebar-strip`), with the
+strips and the body starting under it. It replaces nothing on the
+strips but the jobs icon. The strip is 48 px wide, which holds a ring
+and a count and no words, so what the jobs were doing was a click
+away in the popover's head; the bar has the room, and says it beside
+the ring ("Exporting", "+1 · 2 pending"), with the list opening under
+it. The count badge went with the icon (`jobs_badge`): the words say
+the same. The bar's left is kept clear for moving back and forward
+through what was shown, which is not built. It carries no name or
+logo. The export queue, the update and help icons stay at the module
+strip's foot over Settings.
+
+Everything placed in the window's own coordinates takes `top-h`: the
+grid, the map (`map-top`, which a frame dragged from the strip is
+measured from), the panels and their edges, the strips, and the room
+at the head of the laid-out body.
+
+**Library's toolbar.** The grid's header was the grid's own, so the
+Loupe and Compare had none and carried a second view switch over the
+photo. The header is now `LibraryBar`, placed by the window over the
+grid, the Loupe and Compare alike; the grid keeps an empty room of
+the same height at its head (`LibraryBarRoom.high`, said once for the
+bar and both rooms), so the scroll's hold under a header that grows
+is as it was, and the viewport's column has the same room over the
+photo. The Export module's queue row is the same component, as it
+was the same header. The bar is away in the lightbox, on the map and
+in Develop.
+
+In the row: the filter's tabs, the saved filters and Clear at the
+left; the status line between; the archive's button and Rejects;
+Sort; Tile size, over the grid alone; and the view switch last. The
+saved filters sat in the middle of the row because `FilterPresets`
+is a layout aligned to its end and took half the spare room; in the
+bar it takes none. Lightbox is the switch's fourth item: it is a way
+of seeing the folder, with the other three, and is never lit, since
+the bar is away while it is up. The status line is said over the
+grid alone, the viewport's own plate saying it elsewhere.
+
+With the bar over the photo, the switch over the photo's corner is
+gone, and the marks take the corner back. The pill and Compare's
+count stay over the photo and fade as before (§854).
+
+**The menu bar in full screen.** `MenuBar`'s `visible` follows the
+window's `full-screen`, so F11 leaves the picture the whole screen;
+the menu's shortcuts are still the window's. Not on a Mac
+(`menu-bar-leaves-full-screen`), whose own bar slides away by itself
+and would lose its application menu.
+
+**The photo's card.** The card's closed line in Library and on the
+Map was when and which camera and lens, which no panel is wide enough
+for, and all of it was said again under the line once open. The line
+is one fact now: when, in Library and on the Map, and the exposure in
+Develop. Open, the rest is under it with nothing repeated, the body
+and lens wrapping onto a second line where one is short.
+
+**The small map's provider.** METADATA's small map is drawn again
+only when what it shows has changed, told by a hash, and its style
+is laid again only when the style's own hash has. Both hashed the
+view's name and the theme's colors and not whose style it was, so
+"street" from one provider and "street" from the next were the same
+and the map kept the first provider's tiles. The hash takes the
+provider's id and whether its key is in (`mini::styled`).

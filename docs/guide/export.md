@@ -292,14 +292,12 @@ shows on one card, with a bar and its count.
 
 Each export is also a job on the **jobs** list, beside imports,
 merges, camera match, the archive copies and model downloads. While there are jobs,
-a ring sits at the foot of the module strip down the window's left
-edge, above the export queue's icon, with a badge counting the jobs
-that run and wait; with no jobs there is no ring. The ring fills as
-the work goes, and turns red, its badge counting the failed, if
-something did not. Click it, or choose **Window** › **Jobs**, for the
-list. Its head says what the first job running is doing ("Exporting")
-and, quieter, how many more run and are pending ("+1 · 2 pending"), or
-"1 failed". Under it: each job's frames
+a ring sits at the right of the bar across the window's top; with no
+jobs there is no ring. The ring fills as the work goes, and turns
+red if something did not. Beside it is what the first job running is
+doing ("Exporting") and, quieter, how many more run and are pending
+("+1 · 2 pending"), or "1 failed". Click it, or choose **Window** ›
+**Jobs**, for the list: each job's frames
 and where they go, how far it has got, and **Stop** while it runs. A
 job that ends leaves the list by itself a few seconds later; one that
 failed stays until you dismiss it with its **×** or **Clear finished**

@@ -51,7 +51,7 @@ view. `compare_selection`, two to four photos chosen as the Loupe
 opens, enters it the same way. `to_cull` in Compare changes only
 what the tiles are drawn from, and fits them afresh.
 
-**Room over the tiles.** Compare's pill, count and view switch sit
+**Room over the tiles.** Compare's pill and count sit
 in a row over its photos, and each tile carries its own name and
 marks at its top. `tile_rects` takes a `top`, the pixels two or more
 tiles start down from the view's edge (`Cull::top`, 48 px of the
