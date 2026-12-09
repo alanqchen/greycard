@@ -46,6 +46,19 @@ design note behind it.
 
 ### Library
 
+- Library has three views, Grid, Loupe and Compare, on a switch at the end of the grid's header
+  and over the photo's top right corner; the View menu has them, and V opens Compare from the
+  grid. The Loupe and Compare keep Library's panels: the VIEW, FILTER and REJECTS sections are
+  gone ([§854](https://github.com/jessolmstead/greycard/blob/master/docs/notes/854-library-s-three-views.md)).
+- Compare works on Developed: click the pill over the photos to switch from the camera's JPEG.
+  A photo with no edit, and every photo at 1:1, still shows the camera's JPEG
+  ([§854](https://github.com/jessolmstead/greycard/blob/master/docs/notes/854-library-s-three-views.md)).
+- The Photo menu has Turn left, Turn right, Move rejects, and the Advance to next photo switch,
+  so they are in reach from the Loupe ([§854](https://github.com/jessolmstead/greycard/blob/master/docs/notes/854-library-s-three-views.md)).
+- In the Loupe and Compare, the pill, the marks and the view switch over the photo fade two
+  seconds after the pointer stops, and come back when it moves or on a rating, flag or label
+  key. Settings › Interface › Photo controls set to Stay keeps them drawn
+  ([§854](https://github.com/jessolmstead/greycard/blob/master/docs/notes/854-library-s-three-views.md)).
 - A folder chosen from Recently opened that holds only folders (a
   year of shoots under a library root) opens with the photos under
   it, as its row in the folder tree does, instead of doing nothing.

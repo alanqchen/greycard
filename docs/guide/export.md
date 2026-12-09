@@ -449,8 +449,7 @@ elsewhere in the lightbox.
   The develop tabs, the presets, the history, and the snapshots are
   hidden. Undo, paste, sync, versions, turns, and presets do nothing,
   and the frame menu dims them. Zoom, Fit, the scopes, soft
-  proof, and the rating, flag, and label keys still work, as does
-  Cull. **Export** is for the queue's run here: an export of the
+  proof, and the rating, flag, and label keys still work. **Export** is for the queue's run here: an export of the
   chosen frames does nothing.
 
 ## Edit in another app

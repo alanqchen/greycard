@@ -2,8 +2,9 @@
 
 Culling is the first pass over a shoot: rate the frames, pick the
 keepers, reject the rest, and clear the rejects out of the way. This
-chapter covers ratings, flags and color labels, culling mode, the
-lightbox, the rejects folder, and deleting frames.
+chapter covers ratings, flags and color labels, culling in Library's
+loupe and compare, the lightbox, the rejects folder, and deleting
+frames.
 
 ## Ratings, flags and labels
 
@@ -14,8 +15,8 @@ Every frame can carry:
   tile and in the loupe, a reject a red X
 - **a color label**: red, yellow, green, blue or purple
 
-Set them with the keys, from the frame menu, or in Cull. The keys
-work in the loupe, the grid and Cull alike.
+Set them with the keys or from the frame menu. The keys work in the
+grid, the loupe, compare and Develop alike.
 
 | Key | Does |
 |---|---|
@@ -92,8 +93,8 @@ XMP too, for Lightroom or darktable; picks and rejects stay in the
 ## Keywords, a title, and a place
 
 The **METADATA** section holds the frame's **Title** and its
-**Keywords**. It is in Library's right sidebar, under INFO beside
-the grid and under VIEW in the loupe.
+**Keywords**. It is in Library's right sidebar, under INFO, beside
+the grid, the loupe and compare alike.
 
 Between them, each field is its name over its value, as in
 Lightroom: **Caption**, **Creator**, **Copyright**, the **File Name**
@@ -159,72 +160,105 @@ chips and its `keyword:` term find the words you add.
 
 ## Culling mode
 
-You cull in **Library's loupe**: from the grid, double-click a frame
-or press **E** or **Enter** (**C** does the same). It shows each
-frame's own embedded camera JPEG instead of developing the raw, so
-moving from frame to frame is instant. A frame you have edited shows
-its edit instead, as it does in the grid. Library's right sidebar
-shows the **VIEW** section, and its left pane adds **FILTER** and
-**REJECTS** under the folders and collections.
+You cull in Library's **loupe**, one frame large, and in **compare**,
+two or four side by side. From the grid, double-click a frame or
+press **E** or **Enter** for the loupe, and **V** for compare. On the
+camera's JPEG, moving from frame to frame is instant: nothing is
+developed.
 
-**G** or **Esc** goes back to the grid, and **E** comes back to the
-loupe on the frame you were on. **D** or **Enter** goes to Develop on
-that frame, and the **Develop** tab does too.
+A switch of three icons chooses between Library's views, **Grid**,
+**Loupe** and **Compare**. It is at the end of the grid's header, and
+over the picture's top right corner in the loupe and compare. The
+**View** menu has the same three.
+
+**G** or **Esc** goes back to the grid, and **G** or **E** there comes
+back to the loupe or compare as you left it, on the frame you were
+on. **D** or **Enter** goes to Develop on that frame, on the tab you
+were on before, and **Develop** on the module strip does too.
+**Library** on the strip, or **Ctrl+1**, comes back from Develop to
+the view you left Library in.
+
+The panels are Library's, the same as beside the grid: the navigator,
+the roots, the folders and the collections on the left, and **INFO**
+and **METADATA** on the right. To filter from the loupe, use the
+[filmstrip's filter button](library.md#the-filmstrips-filter); **/**
+or **Ctrl+F** opens the grid with its filter bar.
 
 The grid has no culling mode of its own. The rating, flag and label
 keys work there as everywhere, but [Move on](#move-on) does not move
 the selection in the grid.
 
-### The developed picture
+### The picture
 
-**Picture** at the top of the VIEW section switches between
-**Camera JPEG** and **Developed**. Developed shows each frame as
-greycard develops it, still without the edit panel and with the same
-keys: **Move on**, the word over the picture and Ctrl+Z for your
-ratings. Use it to check your edits at full size, or for a second pass
-over a shoot you have edited. Each frame takes a moment to develop, as
-in Develop, and the camera's JPEG stands in until it does. greycard
+A pill over the picture says which picture you are looking at,
+**Camera JPEG** or **Developed**: at the top left in the loupe, and
+at the top in the middle in compare. Click it to switch. greycard
 remembers the switch.
 
-Compare (**V**, and the **Compare** buttons) is the camera JPEG's
-alone, and is not offered while Developed is on: switch back to
-**Camera JPEG** to compare frames side by side.
+- **Camera JPEG** shows each frame's own embedded JPEG, as the camera
+  made it.
+- **Developed** shows each frame as greycard develops it, with the
+  same keys: **Move on**, the word over the picture and Ctrl+Z for
+  your ratings. Use it to check your edits at full size, or for a
+  second pass over a shoot you have edited. In the loupe each frame
+  takes a moment to develop, as in Develop, and the camera's JPEG
+  stands in until it does.
 
-Under the file name at the top of the panel, culling shows the body
-and lens, then the focal length, aperture, shutter and ISO, as
-editing does. In compare, they are the chosen frame's.
-They fill in once greycard has indexed the folder.
+In compare on **Developed**, each frame is drawn from the picture
+greycard keeps of its edit. A frame with no edit is drawn from the
+camera's JPEG, and at 1:1 every frame is: the edit's picture is kept
+only at the size of the view.
+
+### The controls over the picture
+
+The pill, compare's count, the frame's stars, flag and label, and the
+view switch are drawn over the picture. They show while the pointer
+moves over the picture and for two seconds after, then fade. A
+rating, flag or label key brings them back; an arrow key alone does
+not. They stay while the pointer is on one of them. To keep them
+drawn, set [Photo controls](settings.md#photo-controls) to **Stay**.
+
+### In the loupe and compare
+
+Under the file name at the top of the right panel are the body and
+lens, then the focal length, aperture, shutter and ISO, as in
+Develop. In compare, they are the chosen frame's. They fill in once
+greycard has indexed the folder.
 
 - **← →** move between frames. A mouse's back and forward side
   buttons do the same, wherever the pointer is.
 - **Space** zooms to 1:1 to check focus, and back. On a CR3, CR2,
   NEF, ARW, RAF, RW2, ORF, or ORI raw it
   zooms where the camera focused, when the file says where; **Z**
-  does the same at 3:1. At 1:1 you always
-  see the camera's full JPEG, even on an edited frame, and in compare
-  every frame shows its own, versions of one frame excepted.
+  does the same at 3:1. At 1:1 in compare, and in the loupe on
+  **Camera JPEG**, you see the camera's full JPEG.
 - **Shift+J** paints the sharpest parts of each frame green, to see
   at a glance where the focus landed
   ([Focus peaking](scopes-and-color.md#focus-peaking)).
 - Select two to four frames in the grid (**Ctrl**-click or
-  **Shift**-click) and press **E**, or **Enter**, to open them side by
-  side in the loupe.
-- **V** cycles through comparing 1, 2 or 4 frames side by side. The
-  **Compare** buttons (**1**, **2**, **4**) do the same. Click a frame
-  in the compare view to choose it.
+  **Shift**-click) and press **E**, **Enter** or **V** to open them
+  side by side.
+- **V** in the grid opens compare. In the loupe it steps through 1, 2
+  and 4 frames side by side; the **2** and **4** beside the pill in
+  compare do the same. With no frames chosen, compare takes the
+  frame you are on and those after it. Click a frame in compare to
+  choose it.
+- **[** and **]** turn the selected frames a quarter left or right,
+  for a shot the camera recorded the wrong way up, as **Photo** ›
+  **Turn left** and **Turn right** do. They work in the grid and in
+  Develop too, unless a brush or a repair tool is in hand, when they
+  size it. The turn is not part of the edit.
 - **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo your rating, flag, and
   label changes from this session. They don't touch any edit. In
-  the library the same keys take back a rating, flag, or label too
+  the grid the same keys take back a rating, flag, or label too
   when it was the last thing you did, and bring back a frame the
   filter hid. In Develop they reach only the open frame's rating,
   flag, and label changes, plus the one that hid a frame and moved
-  you here (in Develop, the library, or Cull), as long as you have not
-  moved since; undoing it brings that frame back. A change over
-  several frames is undone whole, or for the open frame alone when
-  another of them changed since.
-- **Enter** or **D**, or **Develop** at the VIEW section's foot, go
-  to Develop on the frame you are on, on the tab you were on before.
-  **Esc** goes back to the grid.
+  you here, as long as you have not moved since; undoing it brings
+  that frame back. A change over several frames is undone whole, or
+  for the open frame alone when another of them changed since.
+- **Enter** or **D** goes to Develop on the frame you are on. **Esc**
+  goes back to the grid.
 
 A word over the picture confirms each key, such as the new rating.
 When the key makes the frame fall outside the filter, the word says
@@ -234,7 +268,7 @@ so too ("No stars; hidden by the filter").
 
 To choose between a frame's
 [versions](presets-and-history.md#versions-of-a-frame), right-click it
-or one of its versions and choose **Compare versions**. Culling opens
+or one of its versions and choose **Compare versions**. Compare opens
 on the original and its versions alone, side by side, each tile its
 own edit: two up for one version, three up for two, four up for three
 or more. With more than three versions, the first three are shown and
@@ -257,23 +291,13 @@ that aren't reachable right now, or are slow to read.
 
 ### Move on
 
-**Move on after a rating, flag or label**, in **Settings** › **Library**
-under **CULLING**, steps to the next frame after each key, so rating a
-shoot is one key a frame. It is off until you turn it on, and acts
-only when one frame is selected. It acts in Library's loupe, either
-picture, but not in the grid or in Develop. In the lightbox it acts
-only while the loupe is culling.
-
-### The VIEW section
-
-- **Turn** with its **Left** and **Right** buttons turns the selected
-  frames a quarter left or right, for a shot the camera recorded the
-  wrong way up. The **[** and **]** keys do the same, in culling, the
-  grid, and the loupe, unless a brush or a repair tool is in hand,
-  when they size it. In culling nothing is developed.
-- **Show** filters the folder by rating, flag, label or words, the
-  same filter as the grid's header. See [the library](library.md).
-- The rejects buttons and **Delete selection...**, described below.
+**Advance to next photo after rating, flag, or label** steps to the
+next frame after each key, so rating a shoot is one key a frame. It
+is a switch on the **Photo** menu, and the same one in **Settings** ›
+**Library** under **CULLING**. It is off until you turn it on, and
+acts only when one frame is selected. It acts in Library's loupe,
+either picture, but not in the grid or in Develop. In the lightbox
+it acts only while the lightbox is open over Library's loupe.
 
 ## The lightbox
 
@@ -285,7 +309,7 @@ at rest: no names, no badges, no marks, no header. A
 [stack](#stacks)'s badge is the one exception, so a closed stack is
 not taken for a single frame.
 
-Press **L** in the grid, the loupe, or culling, or click **Lightbox**
+Press **L** in the grid, the loupe, or Develop, or click **Lightbox**
 in the grid's header. The lightbox lays out whatever the grid shows,
 as the filter leaves it and in the grid's
 [order](library.md#sort-order): a folder, a root, a
@@ -326,8 +350,8 @@ In the lightbox:
 - **Esc**, **G**, or **L** leave for the grid, as do the bar's **×**
   and **Leave lightbox** on the frame menu. With several frames
   selected, the first **Esc** goes back to one.
-- **E** leaves for the loupe on the frame you are on, in the mode you
-  left it in, and **D** for the loupe in Develop.
+- **E** leaves for Library's loupe on the frame you are on, and **D**
+  for Develop.
 
 A frame you have edited shows its edit; one you haven't shows the
 camera's JPEG. While a new picture of an edit is being made, after a
@@ -338,7 +362,7 @@ no picture yet says "Developing".
 
 A stack puts several frames of one folder behind one: a burst, a
 bracket, five tries at one expression. The grid, the filmstrip,
-culling, the lightbox and the filter then see one frame, the stack's
+the loupe, the lightbox and the filter then see one frame, the stack's
 top, until you open it.
 
 - **Make one:** select the frames (Ctrl+click, Shift+click) and press
@@ -350,8 +374,8 @@ top, until you open it.
   Click it, or press **S** in the grid, to open the stack: its frames
   follow the top on a band of their own, in the grid and the filmstrip,
   each saying its place, "2/5" and so on. The top's button, "1/5",
-  closes it again, as **S** does. In culling and the loupe **S** is the
-  soft proof, so open a stack there by its button on the filmstrip.
+  closes it again, as **S** does. In the loupe and in Develop **S** is
+  the soft proof, so open a stack there by its button on the filmstrip.
 - **Stack bursts** on the frame menu finds the bursts in the folders
   you are looking at, frames taken up to two seconds apart that look
   alike, and stacks each one, closed, with its sharpest frame on top,
@@ -366,7 +390,7 @@ top, until you open it.
   place, it is the top. **Remove from stack** takes the selected
   frames out; a stack left with one frame is no stack. **Unstack**, or
   **Ctrl+Shift+G**, undoes it.
-- **Compare stack** on the frame menu opens culling on the stack's
+- **Compare stack** on the frame menu opens compare on the stack's
   frames side by side, two, three or four up.
 - What you do to a closed stack, a rating, a flag, an export, a
   delete, Add to collection, is done to its top alone. A closed stack
@@ -390,11 +414,10 @@ Rejecting a frame only flags it. To get rejects out of the way, move
 them into a `rejects` folder inside their shoot's folder. Nothing is
 deleted.
 
-The same actions are in two places:
-
-- the **CULLING** section, in Cull
-- the **Rejects** menu in the grid's header. The button shows the
-  count, such as "12 rejects", or just "Rejects" when there are none.
+The actions are on the **Rejects** menu in the grid's header. The
+button shows the count, such as "12 rejects", or just "Rejects" when
+there are none. **Move 12 rejects...** is on the **Photo** menu too,
+so it is in reach from the loupe.
 
 ### Move rejects
 
@@ -418,9 +441,9 @@ With no rejects the item reads **No rejects to move** and is greyed out.
 
 Open the `rejects` folder, select the frames you want back, and use
 **Move back to** *folder* (or **Move 3 frames back to** *folder*). It
-is on the frame menu, in the **CULLING** section and in the
-**Rejects** menu, whenever part of the selection is in a `rejects`
-folder. The frames go back into the folder above with their sidecars,
+is on the frame menu and in the **Rejects** menu, whenever part of
+the selection is in a `rejects` folder. The frames go back into the
+folder above with their sidecars,
 and their reject flag is taken off so the next Move rejects won't send
 them out again. There is no sheet: nothing is written over.
 
@@ -452,11 +475,12 @@ or deletes them. It works on one folder at a time. See
 
 ## Deleting frames
 
-**Delete selection...** in the **CULLING** section, or the **Delete**
-key in the grid, culling or the loupe, deletes the selected frames from
-disk. On a Mac, the key marked delete (⌫) does the same.
+The **Delete** key in the grid, the loupe or Develop, or **Delete...**
+on the frame menu, deletes the selected frames from disk. On a Mac,
+the key marked delete (⌫) does the same.
 
-Both deletes ask first. The sheet names how many frames and sidecars,
+This delete and Delete rejects folder both ask first. The sheet names
+how many frames and sidecars,
 and from which folder. If you have an archive, it also says whether
 the frames have a copy there.
 

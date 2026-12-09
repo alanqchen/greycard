@@ -54,6 +54,15 @@ stop scrolling. **Stay** keeps every bar drawn, its track too, so a
 panel that holds more below always shows it. Either way a bar widens
 under the pointer.
 
+### Photo controls
+
+The controls drawn over the picture in Library's loupe and compare:
+the **Camera JPEG** or **Developed** pill, compare's count, the
+frame's stars, flag and label, and the view switch. **Fade** (default)
+shows them while the pointer moves over the picture and for two
+seconds after, and again on a rating, flag or label key. **Stay**
+keeps them drawn.
+
 ### Scroll bar size
 
 How thick every scroll bar is: **Thin** (default), **Medium**, or
@@ -140,11 +149,10 @@ or Develop. A file you open greycard with opens in Develop.
 
 ### Show the filter bar
 
-On by default. Turn it off and the filter bar leaves the grid's header
-and the loupe's FILTER, and the grid takes its room. A filter you set stays
+On by default. Turn it off and the filter bar leaves the grid's
+header, and the grid takes its room. A filter you set stays
 on, so the grid may show fewer frames than the folder holds; turn the
-bar back on to see or clear it. **Sort** moves to the grid's top row
-while the bar is off.
+bar back on to see or clear it.
 
 ### Cell size
 
@@ -166,8 +174,8 @@ still resize.
 #### Advance to next photo after rating, flag, or label
 
 Off by default. On, a rating, flag or label key steps to the next
-frame, in Library's loupe (not in the grid). See
-[Move on](culling.md#move-on).
+frame, in Library's loupe (not in the grid). The **Photo** menu has
+the same switch. See [Move on](culling.md#move-on).
 
 ### Metadata presets
 
@@ -425,8 +433,8 @@ session to the next:
   exports go to ([Exporting](export.md))
 - how many frames go across the lightbox
   ([Culling](culling.md#the-lightbox))
-- the Loupe's mode, Cull or Develop, and Cull's **Picture** switch
-  ([Culling mode](culling.md#culling-mode))
+- Library's view, and the picture its loupe shows, **Camera JPEG** or
+  **Developed** ([The picture](culling.md#the-picture))
 - the grid's sort order, for each kind of view
   ([Sort order](library.md#sort-order))
 

@@ -75,7 +75,7 @@ covers the whole frame, even with **Selection** on.
 
 ## Focus peaking
 
-Press **Shift+J** in the Loupe, in Cull or Develop, to paint the
+Press **Shift+J** in the loupe, in Library or Develop, to paint the
 sharpest parts of the picture green, and again to take the paint off.
 The measure is the picture's own, so a frame sharp in one place paints
 there and a frame sharp throughout paints most of itself. It is taken

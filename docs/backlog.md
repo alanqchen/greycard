@@ -288,10 +288,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       in the destination's stack copy (§511): a stack's revision
       without file names, or Back up renaming the destination's file;
       the user's call
-- [ ] Compare on the developed picture and on chosen frames: today
-      it is the camera JPEG's alone and takes the frames that follow
-      the open one; a tester wants the selected frames side by side
-      as edited (email)
 - [ ] A slideshow of the grid's frames with a plain cross-fade (a
       tester, email)
 - [ ] A click that zooms to 1:1 in Cull's loupe and compare, as it
@@ -911,6 +907,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 ### Library, sidecars, culling, and search
 
+- [ ] Compare on Developed draws a frame with no edit from the camera's
+      JPEG, and every frame from it at 1:1, as Compare versions does:
+      the edit's picture is kept only for a frame with an edit and only
+      at the view's size. A develop of its own for those frames, and at
+      1:1, would make the pill true of every tile (§854)
 - [ ] A position taken off on the map (Remove, or a pin dragged onto the
       strip) leaves the place names; clear the ones still reading what
       was looked up for the old spot, as a move replaces them? (§846)
@@ -1225,5 +1226,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       2026-10-29)
 - [ ] One touch area for a header's reorder drag: the Export queue's
       header carries a copy of `Section`'s (§699)
+- [ ] `FilterBar`'s `stacked` layout in
+      `crates/greycard-slint/ui/panel/filter.slint` has no user now
+      that the Loupe's FILTER section is gone; remove it (§854)
 - [ ] The clipping warning under focus peaking reads the picture
       before the output sharpen (§663)

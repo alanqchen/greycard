@@ -247,8 +247,8 @@ balance on".
   A rating, flag, or label you gave this frame after the last step is
   undone first, and so is one that hid a frame and moved you to this
   one, as long as you have not left it since. Marks on other frames
-  are left for Cull and the library. Out of Cull
-  the **Undo** and **Redo** buttons step the edit alone.
+  are left for Library. The **Undo** and **Redo** buttons step the
+  edit alone.
 - **\\** (backslash) shows the frame as it was, its Original, under the
   edit's crop and at the same zoom, and the status line says
   "Original". Press it again, or press any other key or change
@@ -327,7 +327,8 @@ Right-click a version's cell for:
   undone. **Delete** over a selection of versions does the same; over
   a frame, it deletes the file and its versions with it.
 - **Compare versions** puts the frame and its versions side by side
-  in culling (see [Comparing versions](culling.md#comparing-versions)).
+  in Library's compare (see
+  [Comparing versions](culling.md#comparing-versions)).
 
 ### Versions and everything else
 

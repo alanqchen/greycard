@@ -865,3 +865,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§851. The map's photo card](notes/851-the-map-s-photo-card.md) (2026-12-08)
 - [§852. The export queue as a module](notes/852-the-export-queue-as-a-module.md) (2026-12-08)
 - [§853. A round of feedback on the Export module](notes/853-a-round-of-feedback-on-the-export-module.md) (2026-12-08)
+- [§854. Library's three views](notes/854-library-s-three-views.md) (2026-12-08)
