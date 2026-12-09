@@ -1069,6 +1069,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Clear history, what is left (§760): on every selected frame;
       and a copy that synced between a clear and its Undo keeps the
       steps cleared (discussion 167)
+- [ ] Compare's `top` room, now always 0 (§858): take the parameter
+      out of `tile_rects`, `offset_in_tile`, `cell` and `Cull::top`
 
 ### Merge: HDR, panorama, and focus stacks
 

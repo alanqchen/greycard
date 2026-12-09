@@ -637,3 +637,49 @@ fn the_export_sheet_keeps_its_column() {
         .expect("the Format label");
     assert_eq!(format.size().width, LEAST);
 }
+
+/// The theme holds the panes' widths, and they are the ones these
+/// tests expect (§857).
+#[test]
+fn the_theme_holds_the_panes_widths() {
+    let app = loupe();
+    let theme = app.global::<crate::Theme>();
+    assert_eq!(theme.get_left_pane(), LEFT);
+    assert_eq!(theme.get_right_pane(), RIGHT);
+    assert_eq!(left_default(&app), LEFT);
+    assert_eq!(right_default(&app), RIGHT);
+    assert_eq!(theme.get_left_pane_least(), 200.0);
+    assert_eq!(theme.get_right_pane_least(), 280.0);
+}
+
+/// The left pane goes as narrow in Library's loupe and compare as in
+/// its grid and in Develop: one least for every view (§857).
+#[test]
+fn the_left_pane_has_one_least_in_every_view() {
+    let app = loupe();
+    let el = app.get_edge_l();
+    let least = app.global::<crate::Theme>().get_left_pane_least();
+    app.set_left_size(least);
+    type Setup = fn(&App);
+    let views: [(&str, Setup); 3] = [
+        ("grid", |app| {
+            app.set_culling(false);
+            app.set_grid_open(true);
+        }),
+        ("develop", |app| {
+            app.set_culling(false);
+            app.set_grid_open(false);
+            app.set_panel_tab("Light".into());
+        }),
+        ("loupe", |app| {
+            app.set_grid_open(false);
+            app.set_culling(true);
+            app.set_panel_tab("Cull".into());
+        }),
+    ];
+    for (view, setup) in views {
+        setup(&app);
+        settle(&app);
+        assert_eq!(line(&app, "left-edge"), el + least, "{view}");
+    }
+}

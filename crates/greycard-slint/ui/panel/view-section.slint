@@ -1,0 +1,83 @@
+// Library's VIEW section (§858): how Loupe and Compare show the frames,
+// in the right panel over METADATA. Which picture is on screen, the
+// camera's JPEG or the frame developed, and in Compare how many frames
+// sit side by side. They were pills over the photo; here they have
+// words, stay put, and leave the photo clear.
+
+import { Theme, LabelColumn } from "../theme.slint";
+import { Section } from "../kit/section.slint";
+import { Segmented } from "../kit/tray.slint";
+
+export component ViewSection inherits Section {
+    /// Whether the frame developed is on screen, not the camera's JPEG.
+    in property <bool> developed;
+    /// Whether the picture can be switched: in Cull's Loupe and Compare.
+    in property <bool> has-picture;
+    /// How many frames Compare shows; 1 is the Loupe, which has no
+    /// count. Three only while it is a photo's versions.
+    in property <int> compare: 1;
+    in-out property <bool> collapsed-view;
+    /// The other picture asked for: true for the frame developed.
+    callback picture-asked(bool);
+    callback compare-changed(int);
+
+    // Library's right panel: the section of how Loupe and Compare show the frames
+    title: @tr("VIEW");
+    icon: @image-url("../icons/eye.svg");
+    collapsed <=> root.collapsed-view;
+    keep-switch-room: false;
+    spacing: Theme.space-2;
+
+    if root.has-picture: HorizontalLayout {
+        spacing: Theme.space-2;
+        picture-words := Text {
+            accessible-role: none;
+            // VIEW: which picture is on screen, the camera's or the developed one
+            text: @tr("Picture");
+            width: LabelColumn.width;
+            color: Theme.text;
+            font-size: Theme.font-sm;
+            vertical-alignment: center;
+        }
+        // Named so the tests find it.
+        picture-choice := Segmented {
+            horizontal-stretch: 1;
+            // The panel's Tab is the window's: no stop here.
+            tab-stop: false;
+            name: picture-words.text;
+            options: ["camera", "developed"];
+            // VIEW's picture: the camera's own JPEG; the frame as greycard develops it
+            labels: [@tr("Camera JPEG"), @tr("Developed")];
+            equal-width: true;
+            // The host switches, then says which is on screen.
+            picks: false;
+            current: root.developed ? "developed" : "camera";
+            selected(v) => {
+                if ((v == "developed") != root.developed) { root.picture-asked(v == "developed"); }
+            }
+        }
+    }
+    if root.compare > 1: HorizontalLayout {
+        spacing: Theme.space-2;
+        count-words := Text {
+            accessible-role: none;
+            // VIEW: how many frames Compare shows side by side
+            text: @tr("Side by side");
+            width: LabelColumn.width;
+            color: Theme.text;
+            font-size: Theme.font-sm;
+            vertical-alignment: center;
+        }
+        // Named so the tests find it.
+        count-choice := Segmented {
+            horizontal-stretch: 1;
+            tab-stop: false;
+            name: count-words.text;
+            options: root.compare == 3 ? ["2", "3", "4"] : ["2", "4"];
+            equal-width: true;
+            picks: false;
+            current: root.compare;
+            selected(v) => { root.compare-changed(v.to-float()); }
+        }
+    }
+}

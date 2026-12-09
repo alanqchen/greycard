@@ -297,11 +297,12 @@ the drive is back.
 ## The filter
 
 The filter narrows what the grid and the filmstrip show. It sits at
-the left of Library's toolbar, which is over the grid, the loupe and
-compare alike: **Text**, **Attribute** and **Metadata**, then the
-saved filters and **Clear**. At the toolbar's right are the archive's
-button and **Rejects**, then **Sort** and, over the grid, **Tile
-size**, and last the view switch with **Lightbox** in it. Press **Ctrl+F** or
+the left of Library's toolbar, which is over the grid, the loupe,
+compare and the lightbox alike: **Text**, **Attribute** and
+**Metadata**, then the saved filters and **Clear**. At the toolbar's
+right are the archive's button and **Rejects**, then **Sort** and,
+over the grid and the lightbox, **Tile size**, and last the view
+switch with **Lightbox** in it. Press **Ctrl+F** or
 **/** to type in the filter; from the loupe or Develop the key opens
 the grid first.
 

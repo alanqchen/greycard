@@ -4099,13 +4099,6 @@ msgstr "필름 스트립 숨기기"
 msgid "View in export queue"
 msgstr "내보내기 대기열"
 
-#. The strip's export queue icon, and how many sets wait
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Export queue: {n} set"
-msgid_plural "Export queue: {n} sets"
-msgstr[0] "내보내기 대기열"
-
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr "필름 스트립 스크롤"
@@ -4161,6 +4154,13 @@ msgstr "{}, 실행 중"
 msgid "Top bar"
 msgstr "오른쪽 위"
 
+#. The top bar's export queue button, and how many sets wait
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Export queue: {n} set"
+msgid_plural "Export queue: {n} sets"
+msgstr[0] "내보내기 대기열"
+
 #. The top bar's update button: a newer version is out; {} is its number
 #: crates/greycard-slint/ui/panel/top-bar.slint
 #, fuzzy
@@ -4206,6 +4206,21 @@ msgstr "다운로드 안 됨"
 msgid "Skip version {}"
 msgstr "버전 {}"
 
+#. Library's right panel: the section of how Loupe and Compare show the frames
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "VIEW"
+msgstr ""
+
+#. VIEW: which picture is on screen, the camera's or the developed one
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Picture"
+msgstr "이미지"
+
+#. VIEW: how many frames Compare shows side by side
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Side by side"
+msgstr ""
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -4215,22 +4230,6 @@ msgstr "카메라 미리 보기"
 #, fuzzy
 msgid "Soft proof active (press S to turn off)"
 msgstr "소프트 교정 켬 (S로 끄기)"
-
-#. Compare's count: how many photos side by side
-#: crates/greycard-slint/ui/panel/viewport.slint
-#, fuzzy
-msgid "{} photos"
-msgstr "사진 {n}장"
-
-#. Cull's corner pill's tip, over the camera's JPEG
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Showing camera JPEG — click to view developed photo"
-msgstr ""
-
-#. Cull's corner pill's tip, over the developed frame
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Showing developed photo — click to view camera JPEG"
-msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -11311,6 +11310,10 @@ msgid "Opened release page in your browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #, fuzzy
+#~ msgid "{} photos"
+#~ msgstr "사진 {n}장"
+
+#, fuzzy
 #~ msgid "Photo info"
 #~ msgstr "사진 제목"
 
@@ -11375,9 +11378,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "Turn the frame right"
 #~ msgstr "사진을 오른쪽으로 돌리기"
-
-#~ msgid "Picture"
-#~ msgstr "이미지"
 
 #~ msgid "Camera JPEG pictures"
 #~ msgstr "카메라 JPEG 이미지"

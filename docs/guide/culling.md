@@ -179,8 +179,8 @@ were on before, and **Develop** on the module strip does too.
 the view you left Library in.
 
 The panels are Library's, the same as beside the grid: the navigator,
-the roots, the folders and the collections on the left, and **INFO**
-and **METADATA** on the right. To filter from the loupe, use the
+the roots, the folders and the collections on the left, and the
+photo's card, **VIEW** and **METADATA** on the right. To filter from the loupe, use the
 [filmstrip's filter button](library.md#the-filmstrips-filter); **/**
 or **Ctrl+F** opens the grid with its filter bar.
 
@@ -190,10 +190,10 @@ the selection in the grid.
 
 ### The picture
 
-A pill over the picture says which picture you are looking at,
-**Camera JPEG** or **Developed**: at the top left in the loupe, and
-at the top in the middle in compare. Click it to switch. greycard
-remembers the switch.
+**Picture** in the right panel's **VIEW** section says which picture
+you are looking at, **Camera JPEG** or **Developed**; click the other
+to switch. In compare, **Side by side** under it sets how many frames,
+**2** or **4**, as **V** steps them. greycard remembers the switch.
 
 - **Camera JPEG** shows each frame's own embedded JPEG, as the camera
   made it.
@@ -209,14 +209,13 @@ greycard keeps of its edit. A frame with no edit is drawn from the
 camera's JPEG, and at 1:1 every frame is: the edit's picture is kept
 only at the size of the view.
 
-### The controls over the picture
+### The marks over the picture
 
-The pill, compare's count and the frame's stars, flag and label are
-drawn over the picture. They show while the pointer
-moves over the picture and for two seconds after, then fade. A
-rating, flag or label key brings them back; an arrow key alone does
-not. They stay while the pointer is on one of them. To keep them
-drawn, set [Photo controls](settings.md#photo-controls) to **Stay**.
+The frame's stars, flag and label are drawn over the picture. They
+show while the pointer moves over the picture and for two seconds
+after, then fade. A rating, flag or label key brings them back; an
+arrow key alone does not. To keep them drawn, set
+[Photo controls](settings.md#photo-controls) to **Stay**.
 
 ### In the loupe and compare
 
@@ -304,27 +303,30 @@ it acts only while the lightbox is open over Library's loupe.
 The lightbox is for judging a set as a whole: whether a run of frames
 holds together in color and tone, before you send it out. It shows
 each frame large and as edited, on the canvas you chose in
-**Settings** › **Editing** (black unless you changed it), with nothing else drawn
-at rest: no names, no badges, no marks, no header. A
+**Settings** › **Editing** (black unless you changed it), with nothing
+drawn on the frames: no names, no badges, no marks. A
 [stack](#stacks)'s badge is the one exception, so a closed stack is
 not taken for a single frame.
 
 Press **L** in the grid, the loupe, or Develop, or click **Lightbox**
-in the grid's header. The lightbox lays out whatever the grid shows,
+in the view switch at the end of Library's toolbar. The lightbox lays out whatever the grid shows,
 as the filter leaves it and in the grid's
 [order](library.md#sort-order): a folder, a root, a
 [collection](library.md#collections), or only your picks (the
 **Pick** chip, then **L**).
 
-Move the mouse and a bar comes up over the top of the frames; leave
-the mouse still and it fades after two seconds. It stays while the
-pointer is on it. On a touch screen or with a pen, a tap brings it
-up. It holds:
+Library's toolbar stays over it, as over the grid, the loupe and
+compare: the filter at its left, and at its right the frame you are
+on and how many frames there are, the **Tile size** slider, and the
+view switch with **Lightbox** lit. Click **Grid**, **Loupe** or
+**Compare** there to leave the lightbox for that view. The panels
+close as the lightbox opens; **Tab** brings back the left one.
 
-- at the left, **×**, which closes the lightbox, as **L** does;
-- in the middle, the frame you are on (or it and how many others are
-  selected) and how many frames there are;
-- at the right, the **Tile size** slider.
+The [Export queue module](export.md#the-export-queue-module)'s
+lightbox keeps a bar of its own over the frames, with **×**, **As
+exported**, the set the frame is in, and the **Tile size** slider.
+Move the mouse and it comes up; leave the mouse still and it fades
+after two seconds.
 
 In the lightbox:
 

@@ -3965,13 +3965,6 @@ msgstr ""
 msgid "View in export queue"
 msgstr ""
 
-#. The strip's export queue icon, and how many sets wait
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "Export queue: {n} set"
-msgid_plural "Export queue: {n} sets"
-msgstr[0] ""
-msgstr[1] ""
-
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr ""
@@ -4025,6 +4018,13 @@ msgstr ""
 msgid "Top bar"
 msgstr ""
 
+#. The top bar's export queue button, and how many sets wait
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Export queue: {n} set"
+msgid_plural "Export queue: {n} sets"
+msgstr[0] ""
+msgstr[1] ""
+
 #. The top bar's update button: a newer version is out; {} is its number
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Update available: {}"
@@ -4064,6 +4064,21 @@ msgstr ""
 msgid "Skip version {}"
 msgstr ""
 
+#. Library's right panel: the section of how Loupe and Compare show the frames
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "VIEW"
+msgstr ""
+
+#. VIEW: which picture is on screen, the camera's or the developed one
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Picture"
+msgstr ""
+
+#. VIEW: how many frames Compare shows side by side
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Side by side"
+msgstr ""
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -4071,21 +4086,6 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Soft proof active (press S to turn off)"
-msgstr ""
-
-#. Compare's count: how many photos side by side
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "{} photos"
-msgstr ""
-
-#. Cull's corner pill's tip, over the camera's JPEG
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Showing camera JPEG — click to view developed photo"
-msgstr ""
-
-#. Cull's corner pill's tip, over the developed frame
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Showing developed photo — click to view camera JPEG"
 msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it

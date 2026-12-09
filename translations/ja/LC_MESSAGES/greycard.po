@@ -4101,13 +4101,6 @@ msgstr "フィルムストリップを隠す"
 msgid "View in export queue"
 msgstr "書き出しキュー"
 
-#. The strip's export queue icon, and how many sets wait
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Export queue: {n} set"
-msgid_plural "Export queue: {n} sets"
-msgstr[0] "書き出しキュー"
-
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr "フィルムストリップのスクロール"
@@ -4163,6 +4156,13 @@ msgstr "{}、実行中"
 msgid "Top bar"
 msgstr "右上"
 
+#. The top bar's export queue button, and how many sets wait
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Export queue: {n} set"
+msgid_plural "Export queue: {n} sets"
+msgstr[0] "書き出しキュー"
+
 #. The top bar's update button: a newer version is out; {} is its number
 #: crates/greycard-slint/ui/panel/top-bar.slint
 #, fuzzy
@@ -4208,6 +4208,21 @@ msgstr "未ダウンロード"
 msgid "Skip version {}"
 msgstr "バージョン{}"
 
+#. Library's right panel: the section of how Loupe and Compare show the frames
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "VIEW"
+msgstr ""
+
+#. VIEW: which picture is on screen, the camera's or the developed one
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Picture"
+msgstr "画像"
+
+#. VIEW: how many frames Compare shows side by side
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Side by side"
+msgstr ""
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -4217,22 +4232,6 @@ msgstr "カメラのプレビュー"
 #, fuzzy
 msgid "Soft proof active (press S to turn off)"
 msgstr "ソフト校正オン（Sでオフ）"
-
-#. Compare's count: how many photos side by side
-#: crates/greycard-slint/ui/panel/viewport.slint
-#, fuzzy
-msgid "{} photos"
-msgstr "{n}枚"
-
-#. Cull's corner pill's tip, over the camera's JPEG
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Showing camera JPEG — click to view developed photo"
-msgstr ""
-
-#. Cull's corner pill's tip, over the developed frame
-#: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Showing developed photo — click to view camera JPEG"
-msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -11315,6 +11314,10 @@ msgid "Opened release page in your browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #, fuzzy
+#~ msgid "{} photos"
+#~ msgstr "{n}枚"
+
+#, fuzzy
 #~ msgid "Photo info"
 #~ msgstr "写真のタイトル"
 
@@ -11379,9 +11382,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "Turn the frame right"
 #~ msgstr "写真を右に向ける"
-
-#~ msgid "Picture"
-#~ msgstr "画像"
 
 #~ msgid "Camera JPEG pictures"
 #~ msgstr "カメラのJPEG画像"

@@ -642,10 +642,11 @@ pub(crate) fn say_compare_picture(st: &State, app: &App) {
     app.set_compare_developed(developed);
 }
 
-/// The room Compare keeps over its tiles, physical pixels: 48 px of
-/// the window's, where the pill, the count and the view switch sit.
-pub(crate) fn compare_top_px(app: &App) -> u32 {
-    (48.0 * app.window().scale_factor()).round() as u32
+/// The room Compare keeps over its tiles, physical pixels: none since
+/// the picture and the count went to the VIEW section (§858), the
+/// tiles starting under Library's toolbar.
+pub(crate) fn compare_top_px(_app: &App) -> u32 {
+    0
 }
 
 /// The Loupe in Cull, from the camera's JPEG or developed as Cull's

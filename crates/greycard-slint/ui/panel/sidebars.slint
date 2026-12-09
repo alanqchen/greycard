@@ -92,8 +92,8 @@ component StripIcon inherits Rectangle {
     in property <bool> dot;
     in property <length> edge;
     callback chosen(string);
-    width: 36px;
-    height: 36px;
+    width: Theme.strip-button;
+    height: Theme.strip-button;
     border-radius: Theme.radius-md;
     background: root.lit ? Theme.selection : (ta.has-hover ? Theme.hover : transparent);
     animate background { duration: Theme.quick; }
@@ -117,8 +117,8 @@ component StripIcon inherits Rectangle {
     Image {
         source: root.entry.icon;
         colorize: root.lit ? Theme.text-strong : (ta.has-hover ? Theme.text : Theme.text-secondary);
-        width: 20px;
-        height: 20px;
+        width: Theme.strip-icon;
+        height: Theme.strip-icon;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
     }
@@ -144,7 +144,7 @@ component StripIcon inherits Rectangle {
 
 // A strip of icons down an edge: `entries` from its top, `foot` at its
 // foot (Settings, under the modules), and the strip's children just
-// above `foot` (the module strip's work and help icons).
+// above `foot`.
 export component SidebarStrip inherits Rectangle {
     in property <[SidebarEntry]> entries;
     in property <[SidebarEntry]> foot;

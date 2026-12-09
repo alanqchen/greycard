@@ -214,7 +214,9 @@ export component GridSheet inherits Rectangle {
     property <bool> bar-held: bar-ta.has-hover || root.bar-under || bar-close.hovered
         || bar-close.focused || bar-size.held || bar-size.focused || bar-size.hovered;
     function bar-wake() {
-        if (!root.lightbox) { return; }
+        // Library's lightbox has its toolbar (§858); the Export
+        // queue's keeps this bar for its own controls.
+        if (!root.lightbox || !root.queue-view) { return; }
         root.bar-up = true;
         bar-timer.running = true;
         bar-timer.restart();
@@ -233,6 +235,7 @@ export component GridSheet inherits Rectangle {
     changed lightbox => {
         if (root.lightbox) { root.bar-wake(); } else { root.bar-up = false; }
     }
+    changed queue-view => { root.bar-up = false; }
     init => {
         if (root.lightbox) { root.bar-wake(); } else { root.bar-up = false; }
     }
@@ -394,7 +397,7 @@ export component GridSheet inherits Rectangle {
         // the window's height and re-flow once it came in. Spelled out
         // rather than asked of a layout, for the same reason.
         head := Rectangle {
-            height: root.lightbox ? 0px
+            height: root.lightbox && root.queue-view ? 0px
                 : LibraryBarRoom.high(root.filter-bar && !root.queue-view, root.filter-text-open, root.filter-attribute-open, root.filter-metadata-open);
         }
         grid-sheet := Rectangle {

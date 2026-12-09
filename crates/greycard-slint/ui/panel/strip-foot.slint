@@ -1,60 +1,14 @@
-// The module strip's foot (§756, §770): the export queue's icon over
-// Settings, a click on it opening the Export module (§852). The jobs
-// running, a newer release and help are the top bar's
-// (`top-bar.slint`). The icon's card slides out to the right as the
-// strip's module icons' do.
+// The parts the top bar's jobs list and the export queue share (§756,
+// §770): the jobs' ring and lines, a count's badge, a set's queue tag.
+// The buttons themselves are the top bar's (`top-bar.slint`, §857).
 
 import { Theme } from "../theme.slint";
 import { JobRow } from "../structs.slint";
 import { EmptyLink } from "../controls.slint";
 import { IconButton } from "../kit/mod.slint";
-import { StripCard } from "sidebars.slint";
-
-// An icon at the strip's foot, as a module's icon is drawn: lit while
-// its popover is open, its card on a rest. What goes over the icon (a
-// count, a dot) is its children.
-component FootIcon inherits Rectangle {
-    in property <image> icon;
-    in property <bool> lit;
-    /// The card's words.
-    in property <string> tip;
-    callback clicked();
-    width: 36px;
-    height: 36px;
-    border-radius: Theme.radius-md;
-    background: root.lit ? Theme.selection : (ta.has-hover ? Theme.hover : transparent);
-    animate background { duration: Theme.quick; }
-    accessible-role: button;
-    accessible-action-default => { root.clicked(); }
-    Image {
-        source: root.icon;
-        colorize: root.lit ? Theme.text-strong : (ta.has-hover ? Theme.text : Theme.text-secondary);
-        width: 20px;
-        height: 20px;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-    }
-    @children
-    property <bool> dismissed: false;
-    ta := TouchArea {
-        mouse-cursor: MouseCursor.pointer;
-        changed has-hover => { if (!self.has-hover) { root.dismissed = false; } }
-        clicked => {
-            root.dismissed = true;
-            root.clicked();
-        }
-    }
-    StripCard {
-        label: root.tip;
-        hovered: ta.has-hover;
-        dismissed: root.dismissed;
-        anchor-w: root.width;
-        anchor-h: root.height;
-    }
-}
 
 // A count in a pill, for an icon's top right corner.
-component Badge inherits Rectangle {
+export component Badge inherits Rectangle {
     in property <string> text;
     in property <color> ink: Theme.accent;
     height: 14px;
@@ -229,54 +183,3 @@ export component JobLine inherits Rectangle {
     }
 }
 
-// The export queue's icon (§770): the Export icon, and the count of
-// sets waiting on it in a blue badge; a click opens the Export module.
-component QueueButton inherits FootIcon {
-    in property <int> sets;
-    // The strip's export queue icon, and how many sets wait
-    accessible-label: @tr("Export queue: {n} set" | "Export queue: {n} sets" % root.sets);
-    accessible-checkable: true;
-    accessible-checked: root.lit;
-    icon: @image-url("../icons/image-down.svg");
-    // The strip's export queue icon's card
-    tip: @tr("Export queue");
-    if root.sets > 0: Badge {
-        x: parent.width - self.width - 1px;
-        y: 1px;
-        text: root.sets;
-    }
-}
-
-export component StripFoot inherits Rectangle {
-    /// The export queue's icon (§770): the sets waiting on it, and
-    /// whether its module is the one on screen, which lights it.
-    in property <int> queue-sets;
-    in property <bool> queue-on;
-    /// The Export module asked for.
-    callback queue-view();
-    accessible-role: groupbox;
-    // The module strip's foot, to a screen reader
-    accessible-label: @tr("Export queue");
-    icons := VerticalLayout {
-        spacing: Theme.space-1;
-        HorizontalLayout {
-            alignment: center;
-            queue-button := QueueButton {
-                sets: root.queue-sets;
-                lit: root.queue-on;
-                clicked => { root.queue-view(); }
-            }
-        }
-        // The queue's icon apart from Settings, under it.
-        HorizontalLayout {
-            alignment: center;
-            padding-top: Theme.space-1;
-            padding-bottom: Theme.space-1;
-            Rectangle {
-                width: 20px;
-                height: 1px;
-                background: Theme.border;
-            }
-        }
-    }
-}
