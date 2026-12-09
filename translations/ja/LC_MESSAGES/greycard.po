@@ -3106,12 +3106,6 @@ msgid "Reset {n} photo to the Original"
 msgid_plural "Reset {n} photos to the Original"
 msgstr[0] "元の状態にリセット"
 
-#. The photo's card: its button's name with nothing but the file's to say
-#: crates/greycard-slint/ui/panel/photo-card.slint
-#, fuzzy
-msgid "Photo info"
-msgstr "写真のタイトル"
-
 #: crates/greycard-slint/ui/panel/position-remove-sheet.slint
 #, fuzzy
 msgid "Remove position"
@@ -11319,6 +11313,10 @@ msgstr "確認中..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
+
+#, fuzzy
+#~ msgid "Photo info"
+#~ msgstr "写真のタイトル"
 
 #, fuzzy
 #~ msgid "No photo chosen"

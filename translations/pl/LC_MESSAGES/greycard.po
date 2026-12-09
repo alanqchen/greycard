@@ -3160,12 +3160,6 @@ msgstr[0] "Przywróć oryginał"
 msgstr[1] "Przywróć oryginał"
 msgstr[2] "Przywróć oryginał"
 
-#. The photo's card: its button's name with nothing but the file's to say
-#: crates/greycard-slint/ui/panel/photo-card.slint
-#, fuzzy
-msgid "Photo info"
-msgstr "Tytuł zdjęcia"
-
 #: crates/greycard-slint/ui/panel/position-remove-sheet.slint
 #, fuzzy
 msgid "Remove position"
@@ -11933,6 +11927,10 @@ msgstr "Sprawdzanie..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "strona wydania jest otwarta w przeglądarce: {url}"
+
+#, fuzzy
+#~ msgid "Photo info"
+#~ msgstr "Tytuł zdjęcia"
 
 #, fuzzy
 #~ msgid "No photo chosen"
