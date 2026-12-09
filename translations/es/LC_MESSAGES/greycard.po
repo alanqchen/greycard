@@ -253,6 +253,29 @@ msgid "Merge to Focus stack"
 msgstr "Combinar en apilado de enfoque"
 
 #: crates/greycard-slint/ui/app.slint
+msgid "Turn left"
+msgstr "Rotar a la izquierda"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Turn right"
+msgstr "Rotar a la derecha"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "No rejects to move"
+msgstr "No hay rechazadas que mover"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Move {n} reject..."
+msgid_plural "Move {n} rejects..."
+msgstr[0] "Mover {n} rechazada..."
+msgstr[1] "Mover {n} rechazadas..."
+
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Advance to next photo after rating, flag, or label"
+msgstr "Avanzar tras valorar, marcar o etiquetar"
+
+#: crates/greycard-slint/ui/app.slint
 msgid "Shift capture time..."
 msgstr "Desplazar la hora de captura..."
 
@@ -288,14 +311,24 @@ msgstr "Vistas"
 msgid "Library"
 msgstr "Biblioteca"
 
-#. Menu bar: View, the Cull module
-#: crates/greycard-slint/ui/app.slint
-msgid "Cull"
-msgstr "Criba"
-
 #: crates/greycard-slint/ui/app.slint
 msgid "Develop"
 msgstr "Revelar"
+
+#. Library's view switch: the grid of thumbnails
+#: crates/greycard-slint/ui/app.slint
+msgid "Grid"
+msgstr ""
+
+#. Library's view switch: one photo large
+#: crates/greycard-slint/ui/app.slint
+msgid "Loupe"
+msgstr "Lupa"
+
+#. Library's view switch: two to four photos side by side
+#: crates/greycard-slint/ui/app.slint
+msgid "Compare"
+msgstr "Comparar"
 
 #. Menu bar: View, the Export module
 #: crates/greycard-slint/ui/app.slint
@@ -435,11 +468,6 @@ msgstr ""
 #: crates/greycard-slint/ui/app.slint
 msgid "MAP"
 msgstr ""
-
-#: crates/greycard-slint/ui/app.slint
-#, fuzzy
-msgid "CULL"
-msgstr "CRIBA"
 
 #. The Export queue module's left panel: its title
 #: crates/greycard-slint/ui/app.slint
@@ -1047,16 +1075,8 @@ msgid "Turn the photo left"
 msgstr "Rotar la foto a la izquierda"
 
 #: crates/greycard-slint/ui/panel/crop.slint
-msgid "Turn left"
-msgstr "Rotar a la izquierda"
-
-#: crates/greycard-slint/ui/panel/crop.slint
 msgid "Turn the photo right"
 msgstr "Rotar la foto a la derecha"
-
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Turn right"
-msgstr "Rotar a la derecha"
 
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "PERSPECTIVE"
@@ -1096,76 +1116,6 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Reset all"
 msgstr "Restablecer todo"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "VIEW"
-msgstr ""
-
-#. Culling section: the row that picks which picture is shown
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Picture"
-msgstr "Imagen"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Camera JPEG pictures"
-msgstr "Imágenes JPEG de la cámara"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Developed pictures"
-msgstr "Imágenes reveladas"
-
-#. Culling section: the row with the Left and Right buttons
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Turn"
-msgstr "Rotar"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Left"
-msgstr "Izquierda"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Right"
-msgstr "Derecha"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Compare"
-msgstr "Comparar"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "FILTER"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "REJECTS"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "No rejects to move"
-msgstr "No hay rechazadas que mover"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Move {n} reject..."
-msgid_plural "Move {n} rejects..."
-msgstr[0] "Mover {n} rechazada..."
-msgstr[1] "Mover {n} rechazadas..."
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Move {n} photo back to {}"
-msgid_plural "Move {n} photos back to {}"
-msgstr[0] "Devolver {n} foto a {}"
-msgstr[1] "Devolver {n} fotos a {}"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Move back to {}"
-msgstr "Devolver a {}"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Delete selection..."
-msgstr "Eliminar selección..."
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Delete rejects folder..."
-msgstr "Eliminar carpeta de rechazadas..."
 
 #: crates/greycard-slint/ui/panel/curve.slint
 msgid "CURVES"
@@ -2014,6 +1964,16 @@ msgstr "Editar en..."
 msgid "All apps..."
 msgstr "Todas las aplicaciones..."
 
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Move {n} photo back to {}"
+msgid_plural "Move {n} photos back to {}"
+msgstr[0] "Devolver {n} foto a {}"
+msgstr[1] "Devolver {n} fotos a {}"
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Move back to {}"
+msgstr "Devolver a {}"
+
 #. Frame menu: {} is Back up or Bring back, then an archive's name
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "{} to {}..."
@@ -2040,10 +2000,6 @@ msgid "Stopping..."
 msgstr "Deteniendo..."
 
 #: crates/greycard-slint/ui/panel/grid.slint
-msgid "Tile size"
-msgstr "Tamaño de miniatura"
-
-#: crates/greycard-slint/ui/panel/grid.slint
 msgid "Rejects"
 msgstr "Rechazadas"
 
@@ -2052,6 +2008,14 @@ msgid "{n} reject"
 msgid_plural "{n} rejects"
 msgstr[0] "{n} rechazada"
 msgstr[1] "{n} rechazadas"
+
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Delete rejects folder..."
+msgstr "Eliminar carpeta de rechazadas..."
+
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Tile size"
+msgstr "Tamaño de miniatura"
 
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
@@ -3592,6 +3556,12 @@ msgstr "Desvanecer"
 msgid "Stay"
 msgstr "Fijas"
 
+#. Settings: the controls drawn over the photo in the Loupe and Compare
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Photo controls"
+msgstr "Título de la foto"
+
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Scroll bar size"
 msgstr "Ancho de barra"
@@ -3699,11 +3669,6 @@ msgstr "Cambiar tamaño con la rueda"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CULLING"
 msgstr "CRIBA"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Advance to next photo after rating, flag, or label"
-msgstr "Avanzar tras valorar, marcar o etiquetar"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
@@ -4307,6 +4272,12 @@ msgstr "vista previa de la cámara"
 #, fuzzy
 msgid "Soft proof active (press S to turn off)"
 msgstr "Prueba en pantalla activada (S la desactiva)"
+
+#. Compare's count: how many photos side by side
+#: crates/greycard-slint/ui/panel/viewport.slint
+#, fuzzy
+msgid "{} photos"
+msgstr "{n} foto"
 
 #. Cull's corner pill's tip, over the camera's JPEG
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -5289,11 +5260,7 @@ msgid "Toggle Library grid view"
 msgstr "Vista Biblioteca"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Library: Cull; Develop: Edit tool"
-msgstr ""
-
-#: crates/greycard-ui/src/keys.rs
-msgid "Switch to Cull"
+msgid "Library: single-photo loupe; Develop: Edit tool"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -5304,11 +5271,6 @@ msgstr ""
 #, fuzzy
 msgid "Library workspace"
 msgstr "Vista Biblioteca"
-
-#: crates/greycard-ui/src/keys.rs
-#, fuzzy
-msgid "Cull workspace"
-msgstr "Imágenes reveladas"
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -11640,6 +11602,38 @@ msgstr "Comprobando..."
 msgid "Opened release page in your browser: {url}"
 msgstr "la página de la versión está abierta en el navegador: {url}"
 
+#~ msgid "Cull"
+#~ msgstr "Criba"
+
+#, fuzzy
+#~ msgid "CULL"
+#~ msgstr "CRIBA"
+
+#~ msgid "Picture"
+#~ msgstr "Imagen"
+
+#~ msgid "Camera JPEG pictures"
+#~ msgstr "Imágenes JPEG de la cámara"
+
+#~ msgid "Developed pictures"
+#~ msgstr "Imágenes reveladas"
+
+#~ msgid "Turn"
+#~ msgstr "Rotar"
+
+#~ msgid "Left"
+#~ msgstr "Izquierda"
+
+#~ msgid "Right"
+#~ msgstr "Derecha"
+
+#~ msgid "Delete selection..."
+#~ msgstr "Eliminar selección..."
+
+#, fuzzy
+#~ msgid "Cull workspace"
+#~ msgstr "Imágenes reveladas"
+
 #, fuzzy
 #~ msgid "an export is running; try again when it is done"
 #~ msgstr "hay una exportación en curso; renombre el aspecto cuando termine"
@@ -11701,9 +11695,6 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 
 #~ msgid "Right panel"
 #~ msgstr "Panel derecho"
-
-#~ msgid "Loupe"
-#~ msgstr "Lupa"
 
 #~ msgid "Stop import"
 #~ msgstr "Detener importación"
