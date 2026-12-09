@@ -3162,8 +3162,8 @@ export component App inherits Window {
     in property <string> jobs-label-more;
     in property <bool> jobs-any;
     in-out property <bool> jobs-shown;
-    /// A popover at the module strip's foot to show, for a capture:
-    /// "queue", "update" or "help".
+    /// A popover of the top bar's to show, for a capture: "update" or
+    /// "help".
     in-out property <string> foot-shown;
     callback job-stopped(int);
     /// A job that has not begun taken off the list, and a failed one
@@ -7955,22 +7955,10 @@ export component App inherits Window {
             keys.focus();
         }
 
-        // The work's icons and help over Settings, at the strip's foot.
+        // The export queue's icon over Settings, at the strip's foot.
         StripFoot {
-            window-w: root.width;
-            window-h: root.height;
-            // The foot's help is the Help menu, as the menu bar's is; the
-            // keys sheet takes the focus itself.
-            help-picked(what) => {
-                root.menu-picked(what);
-                if (what != "keys") { keys.focus(); }
-            }
-            shown <=> root.foot-shown;
             queue-sets: root.export-queue-sets;
             queue-on: root.workspace == "export";
-            update-version: root.update-version;
-            update-open => { root.update-open(); }
-            update-dismissed => { root.update-dismissed(); }
             queue-view => {
                 root.workspace-asked("export");
                 keys.focus();
@@ -8007,6 +7995,16 @@ export component App inherits Window {
         jobs-label-more: root.jobs-label-more;
         jobs-any: root.jobs-any;
         jobs-shown <=> root.jobs-shown;
+        shown <=> root.foot-shown;
+        update-version: root.update-version;
+        update-open => { root.update-open(); }
+        update-dismissed => { root.update-dismissed(); }
+        // The bar's help is the Help menu, as the menu bar's is; the
+        // keys sheet takes the focus itself.
+        help-picked(what) => {
+            root.menu-picked(what);
+            if (what != "keys") { keys.focus(); }
+        }
         job-stopped(id) => { root.job-stopped(id); }
         job-removed(id) => { root.job-removed(id); }
         job-dismissed(id) => { root.job-dismissed(id); }

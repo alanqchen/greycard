@@ -461,13 +461,11 @@ mod tests {
         assert_eq!(count("CollectionsSection::new-link"), 1);
     }
 
-    /// The module strip's foot (§756): the queue's and help's icons sit
-    /// over Settings, and each popover's card fits the window beside
-    /// the strip, wide or short. (The test backend measures a popup's
-    /// contents from the popup's own corner, so where it lands is the
-    /// screenshots' to show.)
+    /// The export queue's icon sits over Settings at the module
+    /// strip's foot, and help is in the top bar, its menu opening and
+    /// shutting, at a wide window and a short one.
     #[test]
-    fn the_foot_s_icons_sit_over_settings_and_their_cards_fit() {
+    fn the_queue_sits_over_settings_and_help_is_in_the_top_bar() {
         use slint::ComponentHandle;
         let app = crate::testing::window(3);
         let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
@@ -478,25 +476,18 @@ mod tests {
                 .expect("the settings icon")
                 .absolute_position();
             let (queue, _) = crate::testing::by_id(&app, "StripFoot::queue-button");
-            let (help, _) = crate::testing::by_id(&app, "StripFoot::help");
-            assert!(
-                queue.x < app.get_edge_l() && help.x < app.get_edge_l(),
-                "in the strip"
-            );
-            assert!(
-                queue.y < help.y && help.y < settings.y,
-                "queue, help, then Settings"
-            );
-            let room = w - app.get_edge_l();
-            crate::testing::click_id(&app, "StripFoot::help");
+            assert!(queue.x < app.get_edge_l(), "in the strip");
+            assert!(queue.y < settings.y, "the queue, then Settings");
+            let (help, help_size) = crate::testing::by_id(&app, "TopBar::help");
+            assert!(help.y + help_size.height <= app.get_top_h(), "in the bar");
+            assert!(help.x + help_size.width <= w, "inside the window");
+            crate::testing::click_id(&app, "TopBar::help");
             crate::testing::settle(&app);
-            let (last, last_size) = crate::testing::by_id(&app, "StripFoot::camera-line");
-            assert!(last.y + last_size.height < h, "help's card fits {h}");
-            assert!(last_size.width < room, "and beside the strip");
+            assert_eq!(crate::testing::count_id(&app, "TopBar::camera-line"), 1);
             crate::testing::click(&app, w / 2.0, h / 2.0);
             crate::testing::settle(&app);
             assert_eq!(
-                crate::testing::count_id(&app, "StripFoot::camera-line"),
+                crate::testing::count_id(&app, "TopBar::camera-line"),
                 0,
                 "shut"
             );

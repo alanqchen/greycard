@@ -737,10 +737,7 @@ mod tests {
         let app = crate::testing::window(0);
         let _state = crate::testing::state_for(&app, Vec::new());
         crate::testing::settle(&app);
-        assert_eq!(
-            crate::testing::count_id(&app, "StripFoot::update-button"),
-            0
-        );
+        assert_eq!(crate::testing::count_id(&app, "TopBar::update-button"), 0);
         let kept = Kept {
             checked_at: 1,
             tag: "v9.9.9".into(),
@@ -750,20 +747,17 @@ mod tests {
         start(&app, false, &kept);
         crate::testing::settle(&app);
         assert_eq!(
-            crate::testing::label_of(&app, "StripFoot::update-button"),
+            crate::testing::label_of(&app, "TopBar::update-button"),
             crate::tr!("Update available: {}", "9.9.9")
         );
-        crate::testing::click_id(&app, "StripFoot::update-button");
+        crate::testing::click_id(&app, "TopBar::update-button");
         crate::testing::settle(&app);
-        assert_eq!(crate::testing::count_id(&app, "StripFoot::update-row"), 1);
-        crate::testing::all_by_id(&app, "StripFoot::update-dismiss")[0]
+        assert_eq!(crate::testing::count_id(&app, "TopBar::update-row"), 1);
+        crate::testing::all_by_id(&app, "TopBar::update-dismiss")[0]
             .invoke_accessible_default_action();
         crate::testing::settle(&app);
         assert_eq!(app.get_update_version(), "");
-        assert_eq!(
-            crate::testing::count_id(&app, "StripFoot::update-button"),
-            0
-        );
+        assert_eq!(crate::testing::count_id(&app, "TopBar::update-button"), 0);
     }
 
     /// The real endpoint, by hand: `cargo test -p greycard-ui
