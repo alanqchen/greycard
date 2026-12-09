@@ -24,8 +24,11 @@ struct Params {
 fn pinned(v: f32) -> f32 {
     return bitcast<f32>(bitcast<u32>(v) ^ (p.size.x >> 31u));
 }
+// `dst` is bound `read_write` even though this pass only writes it: wgpu's
+// DX12 backend only emits a UAV barrier after `STORAGE_READ_WRITE`
+// (gfx-rs/wgpu#10632); see `local_contrast.wgsl`.
 @group(0) @binding(1) var src: texture_2d<f32>;
-@group(0) @binding(2) var dst: texture_storage_2d<r32float, write>;
+@group(0) @binding(2) var dst: texture_storage_2d<r32float, read_write>;
 
 /*@constants@*/
 

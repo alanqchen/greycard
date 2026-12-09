@@ -468,7 +468,7 @@ impl Pipelines {
         let moments_layout = layout_at(
             device,
             "local contrast moments",
-            &[(0, uniform(true)), (1, SAMPLED), (2, write()), (3, write())],
+            &[(0, uniform(true)), (1, SAMPLED), (2, both()), (3, both())],
         );
         let blocks_layout = layout_at(
             device,
