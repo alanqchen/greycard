@@ -1,22 +1,36 @@
 // A card that says two lines and opens to more: a title with a quiet
 // word at its right, a line under it with the chevron, and, opened by
-// a click anywhere on it, its children under a rule.
+// a click anywhere on it, its children under a rule. One line, with
+// `one-line`: the line alone, centred, over the same body.
 
 import { Theme } from "../theme.slint";
 import { NameTip } from "tip.slint";
 
 export component ExpandCard inherits Rectangle {
+    /// The line alone, centred, with no title or word: a card that
+    /// takes as little room as it can while shut.
+    in property <bool> one-line: false;
     /// The first line, the card's name. A screen reader hears it as
     /// words and the card as a button named by `line`, or by the title
     /// when there is no line.
     in property <string> title;
     /// A short word at the first line's right, quieter ("Jul 25, 10:08").
     in property <string> aside;
-    /// The second line, beside the chevron.
+    /// The second line, beside the chevron; the only one with
+    /// `one-line`.
     in property <string> line;
+    /// The line said quieter: a stand-in for what is missing (the
+    /// file's name where there is no exposure).
+    in property <bool> line-quiet: false;
     /// Opened, and the click that opened or shut it.
     in-out property <bool> expanded: false;
     callback toggled();
+    /// The pointer on the card, where, and its presses so far: for a
+    /// name in the body that says itself whole (`NameTip`).
+    out property <bool> hovered: ta.has-hover;
+    out property <length> pointer-x: ta.mouse-x;
+    out property <length> pointer-y: ta.mouse-y;
+    out property <int> downs: ta.downs;
 
     function toggle() {
         root.expanded = !root.expanded;
@@ -50,7 +64,7 @@ export component ExpandCard inherits Rectangle {
         padding-top: Theme.space-1 + 2px;
         padding-bottom: Theme.space-1 + 2px;
         spacing: 2px;
-        HorizontalLayout {
+        if !root.one-line: HorizontalLayout {
             spacing: Theme.space-2;
             title-text := Text {
                 // Said by the card itself when there is no line.
@@ -91,8 +105,9 @@ export component ExpandCard inherits Rectangle {
                 // The card's own name.
                 accessible-role: none;
                 text: root.line;
-                color: Theme.text-secondary;
+                color: root.line-quiet || !root.one-line ? Theme.text-secondary : Theme.text;
                 font-size: Theme.font-xs;
+                horizontal-alignment: root.one-line ? center : left;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
                 overflow: elide;
@@ -112,12 +127,14 @@ export component ExpandCard inherits Rectangle {
         body := Rectangle {
             height: root.expanded ? body-col.preferred-height : 0px;
             clip: true;
+            // Its lines close in the two-line card, as its head's are;
+            // apart in the one-line card, as a list under its line.
             body-col := VerticalLayout {
                 y: 0;
                 padding-top: Theme.space-1;
-                spacing: 2px;
+                spacing: root.one-line ? Theme.space-1 : 2px;
                 Rectangle { height: 1px; background: Theme.border; }
-                Rectangle { height: Theme.space-1 - 2px; }
+                if !root.one-line: Rectangle { height: Theme.space-1 - 2px; }
                 @children
             }
         }

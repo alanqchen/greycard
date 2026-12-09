@@ -55,7 +55,7 @@ import { RetouchSection } from "panel/retouch.slint";
 import { NavigatorSection } from "panel/navigator.slint";
 import { SnapshotsSection, HistorySection } from "panel/history.slint";
 import { PanelHead } from "panel/scopes.slint";
-import { PhotoCard, DevelopPhotoCard } from "panel/photo-card.slint";
+import { PhotoCard } from "panel/photo-card.slint";
 import { PanelFoot } from "panel/panel-foot.slint";
 import { ModelSheet } from "panel/model-sheet.slint";
 import { RejectsSheet } from "panel/rejects-sheet.slint";
@@ -6712,7 +6712,8 @@ export component App inherits Window {
                         if root.shown-tab == "Info": VerticalLayout {
                             // The photo's card (§853), as over Develop's
                             // other tabs, which the Info tab's head leaves out.
-                            develop-card := DevelopPhotoCard {
+                            develop-card := PhotoCard {
+                                one-line: true;
                                 padding-top: Theme.space-2;
                                 padding-bottom: Theme.space-2;
                                 file-name: root.file-name;

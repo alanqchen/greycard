@@ -3,7 +3,7 @@
 
 import { Theme } from "../theme.slint";
 import { PanelButton, ClipMark, TipArea } from "../controls.slint";
-import { DevelopPhotoCard } from "photo-card.slint";
+import { PhotoCard } from "photo-card.slint";
 import { IconToggle, DropdownButton, PillToggle } from "../kit/mod.slint";
 import { ScopeMark } from "../structs.slint";
 
@@ -323,7 +323,8 @@ export component PanelHead inherits VerticalLayout {
     // click opening the file, body and lens, size and timestamp under
     // it (`info_expanded`). Hidden in culling (where INFO sits right
     // below) and when there is nothing to say.
-    if !root.culling && (root.shot-exposure != "" || root.file-name != ""): DevelopPhotoCard {
+    if !root.culling && (root.shot-exposure != "" || root.file-name != ""): PhotoCard {
+        one-line: true;
         file-name: root.file-name;
         file-companion: root.file-companion;
         shot-camera: root.shot-camera;
