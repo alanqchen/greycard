@@ -48,9 +48,10 @@ design note behind it.
 
 - **Support greycard** in Settings, About opens the project's Ko-fi page.
 - A bar across the window's top shows the jobs running: a ring and what they are doing in words,
-  with the list on a click. The update and help buttons are beside it; the module strip's foot
-  keeps the export queue and Settings
-  ([§856](https://github.com/jessolmstead/greycard/blob/master/docs/notes/856-a-top-bar-and-library-s-toolbar.md)).
+  with the list on a click. The export queue, update and help buttons are beside it, as big as the
+  side strips' icons; the module strip's foot keeps Settings
+  ([§856](https://github.com/jessolmstead/greycard/blob/master/docs/notes/856-a-top-bar-and-library-s-toolbar.md),
+  [§857](https://github.com/jessolmstead/greycard/blob/master/docs/notes/857-one-least-width-for-the-panes.md)).
 - Full screen (F11) puts the menu bar away on Windows and Linux; its shortcuts still work
   ([§856](https://github.com/jessolmstead/greycard/blob/master/docs/notes/856-a-top-bar-and-library-s-toolbar.md)).
 - The photo's card in Library, Map and Export is two lines: the file's name with when the photo
@@ -67,15 +68,19 @@ design note behind it.
 - Library has three views, Grid, Loupe and Compare, on a switch at the end of its toolbar; the
   View menu has them, and V opens Compare from the grid. The Loupe and Compare keep Library's panels: the VIEW, FILTER and REJECTS sections are
   gone ([§854](https://github.com/jessolmstead/greycard/blob/master/docs/notes/854-library-s-three-views.md)).
-- Compare works on Developed: click the pill over the photos to switch from the camera's JPEG.
-  A photo with no edit, and every photo at 1:1, still shows the camera's JPEG
-  ([§854](https://github.com/jessolmstead/greycard/blob/master/docs/notes/854-library-s-three-views.md)).
+- Compare works on Developed: set Picture to Developed in the right panel's VIEW section, beside
+  Side by side for how many photos. A photo with no edit, and every photo at 1:1, still shows the
+  camera's JPEG ([§854](https://github.com/jessolmstead/greycard/blob/master/docs/notes/854-library-s-three-views.md),
+  [§858](https://github.com/jessolmstead/greycard/blob/master/docs/notes/858-view-in-the-right-panel-and-the-lightbox-as-a-view.md)).
+- The lightbox keeps Library's toolbar, with Lightbox lit in the view switch to go back to the
+  grid, the Loupe or Compare, and its tile size slider; the bar that faded over the tiles is gone
+  ([§858](https://github.com/jessolmstead/greycard/blob/master/docs/notes/858-view-in-the-right-panel-and-the-lightbox-as-a-view.md)).
 - The Photo menu has Turn left, Turn right, Move rejects, and the Advance to next photo switch,
   so they are in reach from the Loupe ([§854](https://github.com/jessolmstead/greycard/blob/master/docs/notes/854-library-s-three-views.md)).
 - Library's toolbar shows over the Loupe and Compare as well as the grid, with the filter and
   saved filters at its left and Lightbox in the view switch
   ([§856](https://github.com/jessolmstead/greycard/blob/master/docs/notes/856-a-top-bar-and-library-s-toolbar.md)).
-- In the Loupe and Compare, the pill and the marks over the photo fade two
+- In the Loupe and Compare, the marks over the photo fade two
   seconds after the pointer stops, and come back when it moves or on a rating, flag or label
   key. Settings › Interface › Photo controls set to Stay keeps them drawn
   ([§854](https://github.com/jessolmstead/greycard/blob/master/docs/notes/854-library-s-three-views.md)).

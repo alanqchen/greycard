@@ -868,3 +868,5 @@ in its section; the roadmap and the changelog only point at it.
 - [§854. Library's three views](notes/854-library-s-three-views.md) (2026-12-08)
 - [§855. A round of feedback on the Export module](notes/855-a-round-of-feedback-on-the-export-module.md) (2026-12-08)
 - [§856. A top bar, and Library's toolbar over every view](notes/856-a-top-bar-and-library-s-toolbar.md) (2026-12-08)
+- [§857. One least width for the side panes](notes/857-one-least-width-for-the-panes.md) (2026-12-09)
+- [§858. VIEW in the right panel, and the lightbox as a view](notes/858-view-in-the-right-panel-and-the-lightbox-as-a-view.md) (2026-12-09)

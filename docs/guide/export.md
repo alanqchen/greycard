@@ -377,7 +377,7 @@ frame the run sent.
 
 ### The Export queue module
 
-Click the export queue's icon at the foot of the module strip, or
+Click the export queue's icon in the top bar, beside the jobs, or
 press **Ctrl+Shift+X**, to see every queued frame as a tile. The
 icon's badge counts the sets waiting. The module's bar has **Clear**
 and **Export now**, or **Stop** while the queue runs.
