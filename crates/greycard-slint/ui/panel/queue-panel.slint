@@ -1,5 +1,6 @@
 // The Export queue module's right panel (§852): PHOTO, the queued photo
-// on screen with the size its file will be and the way to its edit;
+// on screen (its name on the photo's card above, §853) with the size its
+// file will be and the way to its edit;
 // and SET, a summary of its set's settings as the Export dialog names
 // them.
 
@@ -58,19 +59,13 @@ export component QueuePanel inherits VerticalLayout {
         collapsed <=> root.collapsed-photo;
         keep-switch-room: false;
         body-spacing: Theme.space-2;
-        HorizontalLayout {
-            spacing: Theme.space-2;
-            Text {
-                horizontal-stretch: 1;
-                text: root.photo;
-                color: Theme.text;
-                font-size: Theme.font-sm;
-                font-weight: Theme.weight-medium;
-                overflow: elide;
-                vertical-alignment: center;
-            }
+        // Its name is the photo's card's, over the section (§853): here
+        // what the queue says of it.
+        if root.failure != "" || root.stale: HorizontalLayout {
+            alignment: start;
             if root.failure != "": Rectangle {
-                width: min(failure-text.preferred-width + 12px, parent.width / 2);
+                width: min(failure-text.preferred-width + 12px, parent.width);
+                height: failure-text.preferred-height + 6px;
                 border-radius: 3px;
                 background: Theme.danger-surface;
                 failure-text := Text {
@@ -84,6 +79,7 @@ export component QueuePanel inherits VerticalLayout {
             }
             if root.stale && root.failure == "": Rectangle {
                 width: stale-text.preferred-width + 12px;
+                height: stale-text.preferred-height + 6px;
                 border-radius: 3px;
                 background: Theme.warn-yellow.transparentize(0.8);
                 stale-text := Text {

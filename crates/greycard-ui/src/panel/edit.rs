@@ -1241,7 +1241,6 @@ pub(crate) const FOLDS: &[Fold] = &[
         App::get_collapsed_metadata,
         App::set_collapsed_metadata,
     ),
-    ("info", App::get_collapsed_info, App::set_collapsed_info),
     (
         "metadata-location",
         App::get_collapsed_meta_location,
