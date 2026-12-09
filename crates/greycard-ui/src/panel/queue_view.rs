@@ -1,6 +1,6 @@
 //! The export queue as a view of the grid: every queued frame a tile,
-//! under a heading for each destination, the queue icon at the module
-//! strip's foot its way in.
+//! under a heading for each destination, the queue button in the top
+//! bar its way in.
 //!
 //! The view lists the queue's frames as files given are listed (each
 //! file once, its sidecar read on the pool or standing in from its
@@ -1294,7 +1294,7 @@ mod tests {
     /// filter's tabs; the strip's Develop leaves it, to the frame open
     /// before it.
     #[test]
-    fn the_foot_s_queue_icon_opens_the_export_module_and_the_strip_leaves_it() {
+    fn the_top_bar_s_queue_button_opens_the_export_module_and_the_strip_leaves_it() {
         let s = setup("button", 3);
         queue(
             &s,
@@ -1307,13 +1307,13 @@ mod tests {
         assert_eq!(s.app.get_export_queue_sets(), 2);
         s.app.invoke_workspace_asked("develop".into());
         crate::testing::settle(&s.app);
-        crate::testing::click_id(&s.app, "StripFoot::queue-button");
+        crate::testing::click_id(&s.app, "TopBar::queue-button");
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
         crate::testing::settle(&s.app);
         assert_eq!(s.state.borrow().views.view, View::Queue);
         assert_eq!(s.app.get_workspace(), "export");
         assert!(s.app.get_grid_open());
-        let button = &crate::testing::all_by_id(&s.app, "StripFoot::queue-button")[0];
+        let button = &crate::testing::all_by_id(&s.app, "TopBar::queue-button")[0];
         assert_eq!(button.accessible_checked(), Some(true), "lit in the module");
         assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-back"), 0);
         assert_eq!(
@@ -1333,7 +1333,7 @@ mod tests {
         assert_ne!(s.state.borrow().views.view, View::Queue);
         assert!(!s.app.get_queue_view_on());
         assert_eq!(s.app.get_workspace(), "develop");
-        let button = &crate::testing::all_by_id(&s.app, "StripFoot::queue-button")[0];
+        let button = &crate::testing::all_by_id(&s.app, "TopBar::queue-button")[0];
         assert_eq!(button.accessible_checked(), Some(false));
         teardown(s);
     }

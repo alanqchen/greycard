@@ -8,7 +8,7 @@
 //! over HTTPS only and follows at most two redirects, through a proxy
 //! the environment names if there is one. The answer's tag is
 //! compared with this build's version, and a newer one is offered by
-//! an update icon at the module strip's foot, whose popover links its release
+//! an update icon in the top bar, whose popover links its release
 //! page, which the browser opens. Nothing is downloaded or installed
 //! from here.
 //!
@@ -729,7 +729,7 @@ mod tests {
         assert_eq!(app.get_update_note(), "Could not reach GitHub");
     }
 
-    /// A newer release puts the update icon at the module strip's foot,
+    /// A newer release puts the update icon in the top bar,
     /// its popover lists the release, and the row's × puts it away, the
     /// icon with it. With none there is no icon.
     #[test]

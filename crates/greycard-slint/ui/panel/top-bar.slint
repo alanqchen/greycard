@@ -2,15 +2,17 @@
 // strips are wide. Its left is kept clear for moving back and forward
 // through what was shown. At its right, in this order: the jobs
 // running (the ring of how far they have got, with what they are
-// doing in words beside it), a newer release while there is one, and
-// help. Each one's list or menu opens under the bar on a click.
+// doing in words beside it), the export queue with the sets waiting
+// on it (§857), a rule, then a newer release while there is one, and
+// help. Each one's list or menu opens under the bar on a click; the
+// queue's opens the Export module.
 
 import { Theme } from "../theme.slint";
 import { JobRow } from "../structs.slint";
 import { PanelButton } from "../controls.slint";
 import { IconButton, IconToggle } from "../kit/button.slint";
 import { ControlSize } from "../kit/types.slint";
-import { Ring, JobLine } from "strip-foot.slint";
+import { Badge, Ring, JobLine } from "strip-foot.slint";
 
 // A line of the Help popover: its words, and at the right the key that
 // does the same, quieter, as a menu's shortcut is said.
@@ -61,7 +63,7 @@ component JobsButton inherits Rectangle {
     in property <bool> lit;
     callback clicked();
     width: row.preferred-width;
-    height: Theme.control-height;
+    height: Theme.strip-button;
     border-radius: Theme.radius-md;
     background: root.lit ? Theme.selection : (ta.has-hover ? Theme.hover : transparent);
     animate background { duration: Theme.quick; }
@@ -117,8 +119,13 @@ export component TopBar inherits Rectangle {
     callback job-stopped(int);
     callback job-removed(int);
     callback job-dismissed(int);
-    /// The Export module asked for, from a job's line.
+    /// The Export module asked for, from a job's line or the queue's
+    /// button.
     callback queue-view();
+    /// The export queue's button (§770, §857): the sets waiting on it,
+    /// in a badge, and whether its module is on screen, which lights it.
+    in property <int> queue-sets;
+    in property <bool> queue-on;
     /// Set to show the list, as Window › Jobs does.
     in-out property <bool> jobs-shown;
     changed jobs-shown => {
@@ -157,7 +164,9 @@ export component TopBar inherits Rectangle {
     }
     HorizontalLayout {
         alignment: end;
-        padding-right: Theme.space-3;
+        // The last button over the right strip's column, its icons'
+        // size and centre (§857).
+        padding-right: (Theme.sidebar-strip - Theme.strip-button) / 2;
         spacing: Theme.space-1;
         if root.jobs-any: jobs-button := JobsButton {
             y: (parent.height - self.height) / 2;
@@ -168,6 +177,38 @@ export component TopBar inherits Rectangle {
             label-more: root.jobs-label-more;
             lit: jobs-list.is-open;
             clicked => { jobs-list.show(); }
+        }
+        // The export queue, a click opening the Export module (§852).
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: queue-button.width;
+            height: queue-button.height;
+            queue-button := IconToggle {
+                // The top bar's export queue button, and how many sets wait
+                label: @tr("Export queue: {n} set" | "Export queue: {n} sets" % root.queue-sets);
+                // The top bar's export queue button's tip
+                tip: @tr("Export queue");
+                icon: @image-url("../icons/image-down.svg");
+                size: ControlSize.lg;
+                quiet: true;
+                checked: root.queue-on;
+                clicked => { root.queue-view(); }
+            }
+            if root.queue-sets > 0: Badge {
+                x: parent.width - self.width - 1px;
+                y: 1px;
+                text: root.queue-sets;
+            }
+        }
+        // The queue apart from the update and help.
+        Rectangle {
+            width: Theme.space-2 * 2 + 1px;
+            Rectangle {
+                y: (parent.height - self.height) / 2;
+                width: 1px;
+                height: 16px;
+                background: Theme.border;
+            }
         }
         // A newer release: shown only while there is one, its popover
         // the way to it.
@@ -181,7 +222,7 @@ export component TopBar inherits Rectangle {
                 // The top bar's update button's tip
                 tip: @tr("Update available");
                 icon: @image-url("../icons/circle-arrow-up.svg");
-                size: ControlSize.md;
+                size: ControlSize.lg;
                 quiet: true;
                 checked: update-list.is-open;
                 clicked => { update-list.show(); }
@@ -200,7 +241,7 @@ export component TopBar inherits Rectangle {
             // The top bar's help button: the Help menu
             label: @tr("Help");
             icon: @image-url("../icons/circle-help.svg");
-            size: ControlSize.md;
+            size: ControlSize.lg;
             quiet: true;
             checked: help-list.is-open;
             clicked => { help-list.show(); }

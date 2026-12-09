@@ -60,7 +60,6 @@ import { PanelFoot } from "panel/panel-foot.slint";
 import { ModelSheet } from "panel/model-sheet.slint";
 import { RejectsSheet } from "panel/rejects-sheet.slint";
 import { DeleteSheet } from "panel/delete-sheet.slint";
-import { StripFoot } from "panel/strip-foot.slint";
 import { TopBar } from "panel/top-bar.slint";
 import { QueueSets } from "panel/queue-sets.slint";
 import { QueuePanel } from "panel/queue-panel.slint";
@@ -3836,22 +3835,22 @@ export component App inherits Window {
     // The widths a drag on the panes' inner edges asked for, kept in
     // the settings beside the hidden flags; a double-click on an edge
     // goes back to the default.
-    in-out property <length> left-size: 240px;
-    in-out property <length> right-size: 334px;
+    in-out property <length> left-size: Theme.left-pane;
+    in-out property <length> right-size: Theme.right-pane;
     // The three widths, read by the layout and by the arrows on the
     // viewport's edges: each pane's size held to its floor and to a
     // third of the window's width, never under its default, so a
     // narrow window lays out as it did before the panes took a size.
-    property <length> left-most: 240px;
-    property <length> right-most: 334px;
+    property <length> left-most: Theme.left-pane;
+    property <length> right-most: Theme.right-pane;
     /// The window's height, set as it changes rather than bound: the
     /// window's height answers to its content's least, and what reads
     /// this (the masks list's room) is in that content.
     property <length> window-h: 0px;
     function ceilings() {
         root.window-h = root.height;
-        root.left-most = max(240px, root.width / 3);
-        root.right-most = max(334px, root.width / 3);
+        root.left-most = max(Theme.left-pane, root.width / 3);
+        root.right-most = max(Theme.right-pane, root.width / 3);
         root.strip-photo-most = max(root.strip-photo-default,
             root.height / 3 - root.strip-top-pad - root.strip-cell-rest - root.strip-foot);
         // And the rows a menu fed from a list shows.
@@ -3867,18 +3866,14 @@ export component App inherits Window {
     changed height => { root.ceilings(); }
     changed strip-photo-default => { root.ceilings(); }
     changed strip-foot => { root.ceilings(); }
-    // Cull's left sidebar holds FILTER, whose rows are laid out for the
-    // panel's width (§756): there the pane is never narrower than the
-    // panel's default.
-    property <bool> left-wide: root.shown-tab == "Cull" && !root.grid-open;
     /// The left panel is off: hidden, or the Export queue module's with
     /// nothing queued, which has nothing to list (§852).
     property <bool> left-empty: root.workspace == "export" && root.export-queue-sets == 0;
     property <bool> left-off: root.left-hidden || root.left-empty;
-    property <length> left-w: root.left-off ? 0px
-        : root.left-wide ? clamp(root.left-size, 334px, max(root.left-most, 334px))
-        : clamp(root.left-size, 200px, root.left-most);
-    property <length> right-w: root.right-hidden ? 0px : clamp(root.right-size, 280px, root.right-most);
+    // One least and one ceiling for each pane in every module and view
+    // (§857): what a pane holds wraps to its width, never widens it.
+    property <length> left-w: root.left-off ? 0px : clamp(root.left-size, Theme.left-pane-least, root.left-most);
+    property <length> right-w: root.right-hidden ? 0px : clamp(root.right-size, Theme.right-pane-least, root.right-most);
     // The panel's label column follows its width; Slint runs the
     // handler before the next frame, so a kept width is right on the
     // first.
@@ -7860,8 +7855,8 @@ export component App inherits Window {
         width: 4px;
         height: root.height - root.top-h - root.strip-room - root.edge-b;
         started => { root.size-from = root.left-w; }
-        dragged(d) => { root.left-size = clamp(root.size-from + d, 200px, root.left-most); }
-        evened => { root.left-size = 240px; }
+        dragged(d) => { root.left-size = clamp(root.size-from + d, Theme.left-pane-least, root.left-most); }
+        evened => { root.left-size = Theme.left-pane; }
     }
     if !root.right-hidden && (!root.grid-open || root.library-right): right-edge := DragEdge {
         along-y: false;
@@ -7870,8 +7865,8 @@ export component App inherits Window {
         width: 4px;
         height: root.height - root.top-h - root.strip-room - root.edge-b;
         started => { root.size-from = root.right-w; }
-        dragged(d) => { root.right-size = clamp(root.size-from - d, 280px, root.right-most); }
-        evened => { root.right-size = 334px; }
+        dragged(d) => { root.right-size = clamp(root.size-from - d, Theme.right-pane-least, root.right-most); }
+        evened => { root.right-size = Theme.right-pane; }
     }
     if !root.strip-hidden: strip-edge := DragEdge {
         x: root.foot-l;
@@ -7957,21 +7952,11 @@ export component App inherits Window {
         label: @tr("Modules");
         entries: root.module-entries;
         foot: root.module-foot;
-        // The Export module's icon is the foot's queue icon, lit there.
+        // The Export module's icon is the top bar's queue button, lit there.
         lit: root.workspace;
         chosen(id) => {
             if (id == "settings") { root.settings-asked(); } else { root.workspace-asked(id); }
             keys.focus();
-        }
-
-        // The export queue's icon over Settings, at the strip's foot.
-        StripFoot {
-            queue-sets: root.export-queue-sets;
-            queue-on: root.workspace == "export";
-            queue-view => {
-                root.workspace-asked("export");
-                keys.focus();
-            }
         }
     }
     SidebarStrip {
@@ -8004,6 +7989,8 @@ export component App inherits Window {
         jobs-label-more: root.jobs-label-more;
         jobs-any: root.jobs-any;
         jobs-shown <=> root.jobs-shown;
+        queue-sets: root.export-queue-sets;
+        queue-on: root.workspace == "export";
         shown <=> root.foot-shown;
         update-version: root.update-version;
         update-open => { root.update-open(); }

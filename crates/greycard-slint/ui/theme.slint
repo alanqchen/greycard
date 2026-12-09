@@ -410,6 +410,19 @@ export global Theme {
     out property <length> edge-strip: 10px;
     /// The module strip's and the tool strip's width (§769).
     out property <length> sidebar-strip: 48px;
+    /// A button on the strips and the top bar, and its icon: the one
+    /// size for every icon around the window's edge (§857).
+    out property <length> strip-button: 36px;
+    out property <length> strip-icon: 20px;
+    /// The side panes' widths (§857), the one place they are set: a
+    /// drag on a pane's edge holds it to its least, and the window
+    /// starts at, and a double-click on the edge goes back to, its
+    /// default. Every module and view reads these; none has its own.
+    out property <length> left-pane-least: 200px;
+    out property <length> left-pane: 240px;
+    out property <length> right-pane-least: 280px;
+    /// The narrowest at which no English label of the develop panel is cut.
+    out property <length> right-pane: 334px;
     /// A shut pane's handle beside the strips (§769): the left panel's,
     /// the filmstrip's.
     out property <length> edge-handle: 14px;
