@@ -119,8 +119,9 @@ design note behind it.
   whether to remove the position from all of them or only the active one
   ([§850](https://github.com/jessolmstead/greycard/blob/master/docs/notes/850-a-stack-s-card-and-its-positions-removed.md)).
 - Map's two tools no longer repeat each other: **Location** is the photo's card over LOCATION
-  alone, **Info** is the card and METADATA, whose place line opens Location. In Library, the
-  photo's card from Develop, showing when and which camera, takes INFO's place
+  alone, **Info** is the card and METADATA, whose place line opens Location. Library's grid and
+  Loupe, Develop's Info tab and the Export module open their right panel on the photo's card
+  from Develop (in Library, when and which camera), in place of INFO
   ([§853](https://github.com/jessolmstead/greycard/blob/master/docs/notes/853-the-map-s-tools-and-the-photo-card.md)).
 
 ### Masks

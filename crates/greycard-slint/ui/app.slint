@@ -83,7 +83,7 @@ import { FolderName, RecentMenu } from "panel/recent.slint";
 import { FoldersSection } from "panel/folders.slint";
 import { RootsSection } from "panel/roots.slint";
 import { CollectionsSection } from "panel/collections.slint";
-import { MetaSection, InfoSection, LocationSection } from "panel/meta.slint";
+import { MetaSection, LocationSection } from "panel/meta.slint";
 import { CollectionSheet } from "panel/collection-sheet.slint";
 import { CollectionPickerSheet } from "panel/collection-picker-sheet.slint";
 import { ChoiceSheet } from "panel/choice-sheet.slint";
@@ -1292,7 +1292,6 @@ export component App inherits Window {
     in-out property <[string]> keyword-completions: [];
     in-out property <int> keyword-pick: -1;
     in-out property <bool> collapsed-metadata: false;
-    in-out property <bool> collapsed-info: false;
     /// METADATA's Location group folded, in every module (FOLDS keeps it).
     in-out property <bool> collapsed-meta-location: false;
     callback title-edited(string);
@@ -5710,6 +5709,21 @@ export component App inherits Window {
                         // The sections meet the panel's left side and
                         // the head above; the right keeps the bar's lane.
                         padding-right: ScrollBars.lane;
+                        // Library's Loupe: the photo's card (§853), as
+                        // the grid's right sidebar heads with it.
+                        if root.shown-tab == "Cull": loupe-card := PhotoCard {
+                            padding-top: Theme.space-2;
+                            padding-bottom: Theme.space-2;
+                            lead-when: true;
+                            file-name: root.file-name;
+                            file-companion: root.file-companion;
+                            shot-camera: root.shot-camera;
+                            shot-exposure: root.shot-exposure;
+                            shot-size: root.shot-size;
+                            shot-time: root.shot-time;
+                            expanded <=> root.info-expanded;
+                            toggled => { root.info-toggled(); }
+                        }
                         if root.shown-tab == "Cull": cull-stack := SectionStack {
                             view: "cull";
                             count: root.cull-order.length;
@@ -5728,19 +5742,6 @@ export component App inherits Window {
                                 index: i;
                                 drag: cull-stack.state;
                                 consider(at, top) => { cull-stack.consider(at, top); }
-                                // What the file says of the frame (§756).
-                                if section == "info": InfoSection {
-                                    reorderable: cull-stack.movable;
-                                    reorder-started => { cull-stack.start(i); }
-                                    reorder-moved(x, y) => { cull-stack.move(x, y); }
-                                    reorder-ended(commit) => { return cull-stack.end(commit); }
-                                    file-name: root.file-name;
-                                    shot-camera: root.shot-camera;
-                                    shot-exposure: root.shot-exposure;
-                                    shot-size: root.shot-size;
-                                    shot-time: root.shot-time;
-                                    collapsed-info <=> root.collapsed-info;
-                                }
                                 // The selection's title and keywords.
                                 if section == "metadata": MetaSection {
                                     meta-fields: root.meta-fields;
@@ -6688,13 +6689,19 @@ export component App inherits Window {
                         }
                         // No spacing: each section carries its gap.
                         if root.shown-tab == "Info": VerticalLayout {
-                            develop-info := InfoSection {
+                            // The photo's card (§853), as over Develop's
+                            // other tabs, which the Info tab's head leaves out.
+                            develop-card := PhotoCard {
+                                padding-top: Theme.space-2;
+                                padding-bottom: Theme.space-2;
                                 file-name: root.file-name;
+                                file-companion: root.file-companion;
                                 shot-camera: root.shot-camera;
                                 shot-exposure: root.shot-exposure;
                                 shot-size: root.shot-size;
                                 shot-time: root.shot-time;
-                                collapsed-info <=> root.collapsed-info;
+                                expanded <=> root.info-expanded;
+                                toggled => { root.info-toggled(); }
                             }
                             develop-meta := MetaSection {
                                 meta-fields: root.meta-fields;
@@ -7249,8 +7256,9 @@ export component App inherits Window {
                 padding-right: ScrollBars.lane;
                 // The photo's card (§853), as Develop's, leading with
                 // when and which camera: over LOCATION on the Map, in
-                // INFO's place in Library and the Map's Info tool.
-                if root.workspace != "export": library-card := PhotoCard {
+                // INFO's place in Library and the Map's Info tool, and
+                // over the Export module's PHOTO (§853).
+                if root.workspace != "export" || root.queue-photo != "": library-card := PhotoCard {
                     padding-top: Theme.space-2;
                     padding-bottom: Theme.space-2;
                     lead-when: true;

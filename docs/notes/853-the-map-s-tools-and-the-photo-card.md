@@ -1,4 +1,4 @@
-# §853. The Map's tools, and the photo's card in Library (2026-12-08)
+# §853. The Map's tools, and the photo's card in every module (2026-12-08)
 
 Map had two tools (§759) that showed nearly the same panel. Location
 was Library's sidebar with LOCATION put over it; Info was Library's
@@ -26,8 +26,19 @@ does (`info_expanded`, one setting for all three modules).
 size and little else. The card takes its place, so each module heads
 its right sidebar the same way, and opened it says more than INFO did.
 Develop's card keeps leading with the exposure, which is what Develop
-is about; Library's and the Map's lead with when and with what. INFO
-stays where it is still a section: Develop's Info tab and culling.
+is about; Library's and the Map's lead with when and with what.
+
+**Everywhere else INFO was.** Library's Loupe (§854) kept INFO as a
+section over METADATA, and Develop's Info tab, which leaves out the
+panel's head and so its card, had INFO too. Both now open on the
+card: the Loupe's leading with when and with what, as Library's grid
+does, the Info tab's with the exposure, as Develop's other tabs do.
+The Loupe's sections to order are METADATA alone, a saved order
+naming INFO dropping it as any section gone. With no INFO left
+anywhere, `InfoSection` and its fold go. The Export module (§852)
+heads its right panel with the card too, Library's, over PHOTO; PHOTO
+loses its name line, the card's now, and keeps what the queue says of
+the photo: its tags, its output size and the way to its edit.
 
 **A row that wraps.** At the panel's narrowest (280 px) LOCATION's
 Copy to selected, Remove and Camera's were cut to a few letters each,
@@ -54,3 +65,6 @@ Map tool, and clicks the Info tool's place line onto Location.
 three buttons on one line at 460 px and Camera's on a second at 280,
 each as wide as before. The viewport test that opens Develop's
 card finds it by its new ids.
+`sidebars::the_loupe_s_panel_is_headed_by_the_card` has the Loupe's
+card over METADATA and an order of METADATA alone; the strips' test
+has the card on Develop's Info tab.

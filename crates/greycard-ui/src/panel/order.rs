@@ -61,7 +61,7 @@ pub(crate) const VIEWS: &[View] = &[
     },
     View {
         name: "cull",
-        first: &["info", "metadata"],
+        first: &["metadata"],
         pane: "cull",
         get: App::get_cull_order,
         set: App::set_cull_order,

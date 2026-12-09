@@ -269,12 +269,12 @@ mod tests {
         crate::testing::press(&app, "m");
         assert!(!app.get_right_hidden(), "M expands the right sidebar");
         assert_eq!(app.get_panel_tab(), "Masks");
-        // Info tool is at the bottom of Develop's right toolbar and shows INFO + METADATA.
+        // Info tool is at the bottom of Develop's right toolbar and shows the card + METADATA.
         icon("info").invoke_accessible_default_action();
         crate::testing::settle(&app);
         assert_eq!(app.get_panel_tab(), "Info");
         assert_eq!(app.get_tool_lit(), "info");
-        assert_eq!(crate::testing::count_id(&app, "App::develop-info"), 1);
+        assert_eq!(crate::testing::count_id(&app, "App::develop-card"), 1);
         assert_eq!(crate::testing::count_id(&app, "App::develop-meta"), 1);
         assert_eq!(crate::testing::count_id(&app, "App::head"), 0);
         // Bottom placement: info icon sits well below Retouch.
@@ -348,6 +348,29 @@ mod tests {
         crate::testing::click_id(&app, "MetaSection::elsewhere");
         assert_eq!(app.get_map_tool(), "location");
         assert_eq!(count("App::map-location"), 1);
+    }
+
+    /// Library's Loupe heads its panel with the photo's card too (§853),
+    /// over METADATA, and INFO is gone from it.
+    #[test]
+    fn the_loupe_s_panel_is_headed_by_the_card() {
+        use slint::ComponentHandle;
+        let app = crate::testing::window(2);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        // Library's right sidebar out, the Loupe's panel with it.
+        app.set_library_right_away(false);
+        let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
+        app.invoke_select(0);
+        crate::panel::cull::enter_cull(&mut state.borrow_mut(), &app, 1);
+        crate::testing::settle(&app);
+        assert_eq!(app.get_panel_tab(), "Cull");
+        let count = |id: &str| crate::testing::count_id(&app, id);
+        assert_eq!(count("App::loupe-card"), 1);
+        assert_eq!(count("MetaSection::keyword-field"), 1);
+        use slint::Model;
+        let order: Vec<_> = app.get_cull_order().iter().collect();
+        assert_eq!(order, ["metadata"], "no INFO section left to order");
     }
 
     /// LOCATION's buttons wrap (§853): one line in a wide panel; at the
