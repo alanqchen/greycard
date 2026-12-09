@@ -1664,6 +1664,7 @@ msgstr "오버레이"
 msgid "GRAIN"
 msgstr "그레인"
 
+#. The Attribute section: the file types' group
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Type"
 msgstr "종류"
@@ -1722,6 +1723,29 @@ msgstr "{1}장 중 {0}장"
 #, fuzzy
 msgid "Clear the filter"
 msgstr "파일에서"
+
+#. The Attribute section's Type menu: every file type shown
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "All"
+msgstr "모두"
+
+#. The Attribute section: the file types' menu, to a screen reader
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "File type"
+msgstr "파일 이름 없음"
+
+#. The Attribute section's Type menu: raws, a raw paired with a JPEG among them
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Raw"
+msgstr "RAW"
+
+#. The Attribute section's Type menu: every file but a raw
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "Not raw"
+msgstr "나중에"
 
 #. The Attribute section: the flags' group
 #: crates/greycard-slint/ui/panel/filter.slint
@@ -4114,12 +4138,6 @@ msgstr ""
 msgid "Camera"
 msgstr "카메라"
 
-#. Filter bar: a facet's chip
-#: crates/greycard-ui/src/filter.rs
-#, fuzzy
-msgid "File type"
-msgstr "파일 이름 없음"
-
 #. Filter bar: a facet's chip, the focal length
 #: crates/greycard-ui/src/filter.rs
 msgid "Focal length"
@@ -4138,11 +4156,6 @@ msgstr "키워드"
 #: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
 msgid "unflagged"
 msgstr "플래그 없음"
-
-#. Filter bar: the kind chip for raws
-#: crates/greycard-ui/src/filter.rs
-msgid "Raw"
-msgstr "RAW"
 
 #: crates/greycard-ui/src/filter.rs
 msgid "{n} star or more"
@@ -7130,12 +7143,6 @@ msgstr "내보내기 대기열"
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "export queue cleared ({sets})"
 msgstr "내보내기 대기열을 비웠습니다({sets})"
-
-#. A Metadata column's first row: every value of the column
-#: crates/greycard-ui/src/panel/filter_columns.rs
-#, fuzzy
-msgid "All"
-msgstr "모두"
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
 #, fuzzy

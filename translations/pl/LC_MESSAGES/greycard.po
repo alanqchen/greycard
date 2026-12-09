@@ -1681,6 +1681,7 @@ msgstr "Nakładka"
 msgid "GRAIN"
 msgstr "ZIARNO"
 
+#. The Attribute section: the file types' group
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Type"
 msgstr "Typ"
@@ -1739,6 +1740,29 @@ msgstr "{} z {}"
 #, fuzzy
 msgid "Clear the filter"
 msgstr "Z pliku"
+
+#. The Attribute section's Type menu: every file type shown
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "All"
+msgstr "Wszystkie"
+
+#. The Attribute section: the file types' menu, to a screen reader
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "File type"
+msgstr "brak nazwy pliku"
+
+#. The Attribute section's Type menu: raws, a raw paired with a JPEG among them
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Raw"
+msgstr "Raw"
+
+#. The Attribute section's Type menu: every file but a raw
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "Not raw"
+msgstr "Nie teraz"
 
 #. The Attribute section: the flags' group
 #: crates/greycard-slint/ui/panel/filter.slint
@@ -4196,12 +4220,6 @@ msgstr ""
 msgid "Camera"
 msgstr "Aparat"
 
-#. Filter bar: a facet's chip
-#: crates/greycard-ui/src/filter.rs
-#, fuzzy
-msgid "File type"
-msgstr "brak nazwy pliku"
-
 #. Filter bar: a facet's chip, the focal length
 #: crates/greycard-ui/src/filter.rs
 msgid "Focal length"
@@ -4220,11 +4238,6 @@ msgstr "Słowo kluczowe"
 #: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
 msgid "unflagged"
 msgstr "bez flagi"
-
-#. Filter bar: the kind chip for raws
-#: crates/greycard-ui/src/filter.rs
-msgid "Raw"
-msgstr "Raw"
 
 #: crates/greycard-ui/src/filter.rs
 msgid "{n} star or more"
@@ -7472,12 +7485,6 @@ msgstr "Kolejka eksportu"
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "export queue cleared ({sets})"
 msgstr "wyczyszczono kolejkę eksportu ({sets})"
-
-#. A Metadata column's first row: every value of the column
-#: crates/greycard-ui/src/panel/filter_columns.rs
-#, fuzzy
-msgid "All"
-msgstr "Wszystkie"
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
 #, fuzzy

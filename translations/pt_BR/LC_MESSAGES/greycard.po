@@ -1672,6 +1672,7 @@ msgstr "Sobreposição"
 msgid "GRAIN"
 msgstr "GRANULAÇÃO"
 
+#. The Attribute section: the file types' group
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Type"
 msgstr "Tipo"
@@ -1730,6 +1731,29 @@ msgstr "{} de {}"
 #, fuzzy
 msgid "Clear the filter"
 msgstr "Do arquivo"
+
+#. The Attribute section's Type menu: every file type shown
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "All"
+msgstr "Todos"
+
+#. The Attribute section: the file types' menu, to a screen reader
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "File type"
+msgstr "sem nome de arquivo"
+
+#. The Attribute section's Type menu: raws, a raw paired with a JPEG among them
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Raw"
+msgstr "Raw"
+
+#. The Attribute section's Type menu: every file but a raw
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "Not raw"
+msgstr "Agora não"
 
 #. The Attribute section: the flags' group
 #: crates/greycard-slint/ui/panel/filter.slint
@@ -4153,12 +4177,6 @@ msgstr ""
 msgid "Camera"
 msgstr "Câmera"
 
-#. Filter bar: a facet's chip
-#: crates/greycard-ui/src/filter.rs
-#, fuzzy
-msgid "File type"
-msgstr "sem nome de arquivo"
-
 #. Filter bar: a facet's chip, the focal length
 #: crates/greycard-ui/src/filter.rs
 msgid "Focal length"
@@ -4177,11 +4195,6 @@ msgstr "Palavra-chave"
 #: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
 msgid "unflagged"
 msgstr "sem sinal"
-
-#. Filter bar: the kind chip for raws
-#: crates/greycard-ui/src/filter.rs
-msgid "Raw"
-msgstr "Raw"
 
 #: crates/greycard-ui/src/filter.rs
 msgid "{n} star or more"
@@ -7291,12 +7304,6 @@ msgstr "Fila de exportação"
 #: crates/greycard-ui/src/panel/export_queue.rs
 msgid "export queue cleared ({sets})"
 msgstr "fila de exportação limpa ({sets})"
-
-#. A Metadata column's first row: every value of the column
-#: crates/greycard-ui/src/panel/filter_columns.rs
-#, fuzzy
-msgid "All"
-msgstr "Todos"
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
 #, fuzzy
