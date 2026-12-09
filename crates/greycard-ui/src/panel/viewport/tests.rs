@@ -161,9 +161,12 @@ fn the_vectorscope_sits_square_and_the_card_opens_on_a_click() {
     };
     // The shot's exposure line, which says the test's "1/250 s".
     let shot = || {
-        let n = crate::testing::count_id(&app, "PhotoCard::card");
+        let n = crate::testing::count_id(&app, "DevelopPhotoCard::lead-text");
         if n > 0 {
-            assert_eq!(crate::testing::label_of(&app, "PhotoCard::card"), "1/250 s");
+            assert_eq!(
+                crate::testing::label_of(&app, "DevelopPhotoCard::lead-text"),
+                "1/250 s"
+            );
         }
         n
     };
@@ -192,7 +195,7 @@ fn the_vectorscope_sits_square_and_the_card_opens_on_a_click() {
     // Compact: no size line; a click opens the card and it stays so.
     assert_eq!(crate::testing::count_labeled(&app, "6000 x 4000"), 0);
     assert!(!app.get_info_expanded());
-    crate::testing::click_id(&app, "PhotoCard::card");
+    crate::testing::click_id(&app, "DevelopPhotoCard::card");
     assert!(app.get_info_expanded());
     assert_eq!(crate::testing::count_labeled(&app, "6000 x 4000"), 1);
 }

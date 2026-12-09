@@ -55,7 +55,7 @@ import { RetouchSection } from "panel/retouch.slint";
 import { NavigatorSection } from "panel/navigator.slint";
 import { SnapshotsSection, HistorySection } from "panel/history.slint";
 import { PanelHead } from "panel/scopes.slint";
-import { PhotoCard } from "panel/photo-card.slint";
+import { PhotoCard, DevelopPhotoCard } from "panel/photo-card.slint";
 import { PanelFoot } from "panel/panel-foot.slint";
 import { ModelSheet } from "panel/model-sheet.slint";
 import { RejectsSheet } from "panel/rejects-sheet.slint";
@@ -5507,7 +5507,6 @@ export component App inherits Window {
                     shot-exposure: root.shot-exposure;
                     shot-size: root.shot-size;
                     shot-time: root.shot-time;
-                    shot-when: root.shot-when;
                     scope-picture: root.scope-picture;
                     scopes: root.scopes;
                     scope <=> root.scope;
@@ -6713,7 +6712,7 @@ export component App inherits Window {
                         if root.shown-tab == "Info": VerticalLayout {
                             // The photo's card (§853), as over Develop's
                             // other tabs, which the Info tab's head leaves out.
-                            develop-card := PhotoCard {
+                            develop-card := DevelopPhotoCard {
                                 padding-top: Theme.space-2;
                                 padding-bottom: Theme.space-2;
                                 file-name: root.file-name;
@@ -6722,7 +6721,6 @@ export component App inherits Window {
                                 shot-exposure: root.shot-exposure;
                                 shot-size: root.shot-size;
                                 shot-time: root.shot-time;
-                                shot-when: root.shot-when;
                                 expanded <=> root.info-expanded;
                                 toggled => { root.info-toggled(); }
                             }
