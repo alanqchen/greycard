@@ -4147,46 +4147,6 @@ msgid_plural "Export queue: {n} sets"
 msgstr[0] "Coda di esportazione"
 msgstr[1] "Coda di esportazione"
 
-#. update and help
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "Work and help"
-msgstr ""
-
-#. The strip's update icon: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Update available: {}"
-msgstr "Indice della libreria non disponibile: {e}"
-
-#. The strip's update icon's card
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Update available"
-msgstr "{} è disponibile"
-
-#. The update popover: its title
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "UPDATE"
-msgstr "AGGIORNAMENTI"
-
-#. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "{} is available"
-msgstr "{} è disponibile"
-
-#. The update popover: under a newer version's line
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Open the download page"
-msgstr "non scaricato"
-
-#. Help menu: under the version note
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Skip version {}"
-msgstr "Versione {}"
-
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr "Scorrimento pellicola"
@@ -4242,6 +4202,18 @@ msgstr "{}, in corso"
 msgid "Top bar"
 msgstr "In alto a destra"
 
+#. The top bar's update button: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Update available: {}"
+msgstr "Indice della libreria non disponibile: {e}"
+
+#. The top bar's update button's tip
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Update available"
+msgstr "{} è disponibile"
+
 #. Jobs list: its title
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "JOBS"
@@ -4251,6 +4223,29 @@ msgstr ""
 #, fuzzy
 msgid "Nothing running"
 msgstr "{}, in corso"
+
+#. The update popover: its title
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "UPDATE"
+msgstr "AGGIORNAMENTI"
+
+#. Help menu: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "{} is available"
+msgstr "{} è disponibile"
+
+#. The update popover: under a newer version's line
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Open the download page"
+msgstr "non scaricato"
+
+#. Help menu: under the version note
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Skip version {}"
+msgstr "Versione {}"
 
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
