@@ -2916,11 +2916,6 @@ msgstr ""
 msgid "Location: {}"
 msgstr ""
 
-#. METADATA on the Map: the place is edited in the LOCATION panel above
-#: crates/greycard-slint/ui/panel/meta.slint
-msgid "In LOCATION above"
-msgstr ""
-
 #. METADATA: open Map on the chosen photos, centred on where they were taken
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid "Show on map"
@@ -3030,6 +3025,11 @@ msgid "Reset {n} photo to the Original"
 msgid_plural "Reset {n} photos to the Original"
 msgstr[0] ""
 msgstr[1] ""
+
+#. The photo's card: its button's name with nothing but the file's to say
+#: crates/greycard-slint/ui/panel/photo-card.slint
+msgid "Photo info"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/position-remove-sheet.slint
 msgid "Remove position"
@@ -3313,11 +3313,6 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/scopes.slint
 msgid "Gamut"
-msgstr ""
-
-#. The photo's card: its button's name with no exposure to say
-#: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Photo info"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint

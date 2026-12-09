@@ -2994,12 +2994,6 @@ msgstr "收藏夹"
 msgid "Location: {}"
 msgstr "收藏夹"
 
-#. METADATA on the Map: the place is edited in the LOCATION panel above
-#: crates/greycard-slint/ui/panel/meta.slint
-#, fuzzy
-msgid "In LOCATION above"
-msgstr "收藏夹"
-
 #. METADATA: open Map on the chosen photos, centred on where they were taken
 #: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
@@ -3117,6 +3111,11 @@ msgstr[0] ""
 msgid "Reset {n} photo to the Original"
 msgid_plural "Reset {n} photos to the Original"
 msgstr[0] "复位到原始状态"
+
+#. The photo's card: its button's name with nothing but the file's to say
+#: crates/greycard-slint/ui/panel/photo-card.slint
+msgid "Photo info"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/position-remove-sheet.slint
 #, fuzzy
@@ -3414,11 +3413,6 @@ msgstr "打样：{}"
 
 #: crates/greycard-slint/ui/panel/scopes.slint
 msgid "Gamut"
-msgstr ""
-
-#. The photo's card: its button's name with no exposure to say
-#: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Photo info"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -11120,6 +11114,10 @@ msgstr "正在检查..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "已在浏览器中打开发布页面：{url}"
+
+#, fuzzy
+#~ msgid "In LOCATION above"
+#~ msgstr "收藏夹"
 
 #~ msgid "Cull"
 #~ msgstr "选片"

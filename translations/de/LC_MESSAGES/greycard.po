@@ -3023,12 +3023,6 @@ msgstr "Sammlung"
 msgid "Location: {}"
 msgstr "Sammlung"
 
-#. METADATA on the Map: the place is edited in the LOCATION panel above
-#: crates/greycard-slint/ui/panel/meta.slint
-#, fuzzy
-msgid "In LOCATION above"
-msgstr "SAMMLUNGEN"
-
 #. METADATA: open Map on the chosen photos, centred on where they were taken
 #: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
@@ -3148,6 +3142,11 @@ msgid "Reset {n} photo to the Original"
 msgid_plural "Reset {n} photos to the Original"
 msgstr[0] "Auf Original zurücksetzen"
 msgstr[1] "Auf Original zurücksetzen"
+
+#. The photo's card: its button's name with nothing but the file's to say
+#: crates/greycard-slint/ui/panel/photo-card.slint
+msgid "Photo info"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/position-remove-sheet.slint
 #, fuzzy
@@ -3447,11 +3446,6 @@ msgstr "Proof: {}"
 
 #: crates/greycard-slint/ui/panel/scopes.slint
 msgid "Gamut"
-msgstr ""
-
-#. The photo's card: its button's name with no exposure to say
-#: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Photo info"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -11647,6 +11641,10 @@ msgstr "Wird geprüft..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "die Release-Seite ist im Browser geöffnet: {url}"
+
+#, fuzzy
+#~ msgid "In LOCATION above"
+#~ msgstr "SAMMLUNGEN"
 
 #~ msgid "Cull"
 #~ msgstr "Sichten"
