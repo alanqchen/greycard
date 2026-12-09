@@ -3472,6 +3472,7 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     keep_rows(store.get_stars(), |m| store.set_stars(m), stars);
     keep_rows(store.get_flags(), |m| store.set_flags(m), flags);
     keep_rows(store.get_labels(), |m| store.set_labels(m), labels);
+    show_kind(&st.views.filter, &store);
     store.set_exact(exact);
     store.set_shown(counts.shown as i32);
     store.set_total(counts.total as i32);
@@ -3495,6 +3496,35 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     crate::panel::filter_columns::show_in_force(st, app);
     let note = crate::library::facet_note(st, rows.unwrap_or(true));
     store.set_facet_note(note.into());
+}
+
+/// The Attribute section's Type menu (§860) as the File type chips
+/// stand: its choice, its words, and the formats it offers, each kind
+/// this build reads but a raw.
+fn show_kind(filter: &filter::Filter, store: &FilterState) {
+    let choice = filter.kind_choice();
+    let label = match choice.as_str() {
+        // The Attribute section's Type menu: every file type shown
+        "" => tr!("All"),
+        // The Attribute section's Type menu: every file but a raw shown
+        "!raw" => tr!("Not raw"),
+        // The Attribute section's Type menu: File type chips set in Metadata that it has no name for
+        "mixed" => tr!("Mixed"),
+        kind => filter::facet_chip_text(filter::Facet::Kind, kind),
+    };
+    store.set_kind_current(choice.into());
+    store.set_kind_label(label.into());
+    if store.get_kind_formats().row_count() == 0 {
+        let formats: Vec<crate::MenuOption> = greycard_library::filter::kinds()
+            .into_iter()
+            .filter(|k| *k != greycard_library::filter::RAW)
+            .map(|k| crate::MenuOption {
+                key: k.into(),
+                label: filter::facet_chip_text(filter::Facet::Kind, k).into(),
+            })
+            .collect();
+        store.set_kind_formats(ModelRc::new(VecModel::from(formats)));
+    }
 }
 
 /// `rows` into the window's list `now`, in place when it is one this
@@ -3841,6 +3871,16 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 }
                 apply_filter(&state, &app);
             });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.global::<FilterState>().on_kind_picked(move |key| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            state.borrow_mut().views.filter.choose_kind(&key);
+            apply_filter(&state, &app);
+        });
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());

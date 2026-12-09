@@ -388,6 +388,88 @@ component GroupWord inherits Text {
     min-width: self.preferred-width;
 }
 
+// The Attribute section's Type menu (§860): a button naming the file
+// types shown, lit while it asks something, and a menu of every file,
+// raws, every file but a raw, and under a line each format alone. It
+// keeps nothing itself: Rust reads and sets the File type chips the
+// Metadata section's column shows, so either says what the other set.
+component KindMenu inherits Rectangle {
+    property <bool> asks: FilterState.kind-current != "";
+    // Before Rust has said anything: every file.
+    property <string> words: FilterState.kind-label != "" ? FilterState.kind-label
+        // The Attribute section's Type menu: every file type shown
+        : @tr("All");
+    width: kind-row.preferred-width;
+    height: Theme.control-height-sm;
+    border-radius: Theme.radius-sm;
+    border-width: 1px;
+    border-color: root.asks ? Theme.accent-muted : Theme.border;
+    background: root.asks ? Theme.selection
+        : kind-ta.pressed ? Theme.pressed
+        : kind-ta.has-hover ? Theme.hover
+        : Theme.raised;
+    // The Attribute section: the file types' menu, to a screen reader
+    accessible-label: @tr("File type");
+    accessible-role: button;
+    accessible-value: root.words;
+    accessible-action-default => { kind-pop.open(0px, self.height + 2px); }
+    kind-row := HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-1 + 2px;
+        spacing: Theme.space-1;
+        Text {
+            accessible-role: none;
+            text: root.words;
+            color: root.asks ? Theme.accent-text : Theme.text;
+            font-size: Theme.font-xs;
+            font-weight: Theme.weight-medium;
+            vertical-alignment: center;
+        }
+        Image {
+            accessible-role: none;
+            source: @image-url("../icons/chevron-down.svg");
+            colorize: root.asks ? Theme.accent-text : Theme.text-muted;
+            width: 11px;
+            height: 11px;
+            y: (parent.height - self.height) / 2;
+        }
+    }
+    kind-ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { kind-pop.open(0px, parent.height + 2px); }
+    }
+    kind-pop := PopMenu {
+        PopItem {
+            // The Attribute section's Type menu: every file type
+            text: @tr("All");
+            checkable: true;
+            checked: FilterState.kind-current == "";
+            activated => { FilterState.kind-picked(""); }
+        }
+        PopItem {
+            // The Attribute section's Type menu: raws, a raw paired with a JPEG among them
+            text: @tr("Raw");
+            checkable: true;
+            checked: FilterState.kind-current == "raw";
+            activated => { FilterState.kind-picked("raw"); }
+        }
+        PopItem {
+            // The Attribute section's Type menu: every file but a raw
+            text: @tr("Not raw");
+            checkable: true;
+            checked: FilterState.kind-current == "!raw";
+            activated => { FilterState.kind-picked("!raw"); }
+        }
+        PopLine { }
+        for f in FilterState.kind-formats: PopItem {
+            text: f.label;
+            checkable: true;
+            checked: FilterState.kind-current == f.key;
+            activated => { FilterState.kind-picked(f.key); }
+        }
+    }
+}
+
 // The Attribute section (§765): the flags, the rating, the labels and
 // the kind, a group each with its caption, along a row over the grid
 // and a group to a line in Cull's pane.
@@ -410,7 +492,7 @@ component Attributes inherits Rectangle {
         : 0;
     property <length> line: Theme.control-height - 2px;
     preferred-height: root.stacked
-        ? 3 * root.line + 2 * Theme.space-1
+        ? 4 * root.line + 3 * Theme.space-1
         : root.line;
     min-height: self.preferred-height;
     // One layout for both shapes is not to be had: the row's groups are
@@ -480,6 +562,14 @@ component Attributes inherits Rectangle {
             swatch-radius: 3.5px;
             toggled(li, ctrl) => { root.label-toggled(li, ctrl); }
         }
+        Rectangle { width: Theme.space-2; }
+        GroupWord {
+            // The Attribute section: the file types' group
+            text: @tr("Type");
+        }
+        kind-menu := KindMenu {
+            y: (parent.height - self.height) / 2;
+        }
     }
     if root.stacked: VerticalLayout {
         spacing: Theme.space-1;
@@ -540,6 +630,13 @@ component Attributes inherits Rectangle {
                 swatch-size: 15px;
                 swatch-radius: 3.5px;
                 toggled(li, ctrl) => { root.label-toggled(li, ctrl); }
+            }
+        }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            stacked-kind-menu := KindMenu {
+                y: (parent.height - self.height) / 2;
             }
         }
     }

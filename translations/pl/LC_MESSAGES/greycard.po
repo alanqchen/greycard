@@ -1714,6 +1714,7 @@ msgstr "ZIARNO"
 msgid "Roughness"
 msgstr "Okrągłość"
 
+#. The Attribute section: the file types' group
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Type"
 msgstr "Typ"
@@ -1776,6 +1777,29 @@ msgstr "{} z {}"
 #, fuzzy
 msgid "Clear the filter"
 msgstr "Z pliku"
+
+#. The Attribute section's Type menu: every file type shown
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "All"
+msgstr "Wszystkie"
+
+#. The Attribute section: the file types' menu, to a screen reader
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "File type"
+msgstr "Plik"
+
+#. The Attribute section's Type menu: raws, a raw paired with a JPEG among them
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Raw"
+msgstr "Raw"
+
+#. The Attribute section's Type menu: every file but a raw
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "Not raw"
+msgstr "Nie teraz"
 
 #. The Attribute section: the flags' group
 #: crates/greycard-slint/ui/panel/filter.slint
@@ -3910,11 +3934,6 @@ msgstr ""
 msgid "Name for {}"
 msgstr "{} lub {}"
 
-#. Edit in: what an app is handed, a rendered TIFF or the raw itself
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Raw"
-msgstr "Raw"
-
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Hand the app the frame rendered with its edit, as a 16-bit TIFF"
 msgstr ""
@@ -4768,11 +4787,6 @@ msgstr[2] ""
 msgid "{format} quality {quality}"
 msgstr ""
 
-#: crates/greycard-ui/src/export_queue.rs
-#, fuzzy
-msgid "All"
-msgstr "Wszystkie"
-
 #. The Export queue module's SET summary: a format and its quality
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{format}, quality {quality}"
@@ -4838,12 +4852,6 @@ msgstr ""
 #: crates/greycard-ui/src/filter.rs
 msgid "Camera"
 msgstr "Aparat"
-
-#. Filter bar: a facet's chip
-#: crates/greycard-ui/src/filter.rs
-#, fuzzy
-msgid "File type"
-msgstr "Plik"
 
 #. Filter bar: a facet's chip, the focal length
 #: crates/greycard-ui/src/filter.rs

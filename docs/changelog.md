@@ -84,6 +84,10 @@ design note behind it.
   seconds after the pointer stops, and come back when it moves or on a rating, flag or label
   key. Settings › Interface › Photo controls set to Stay keeps them drawn
   ([§854](https://github.com/jessolmstead/greycard/blob/master/docs/notes/854-library-s-three-views.md)).
+- The filter's Attribute row ends in a Type menu: All, Raw, Not raw,
+  or one format, the same choice as the File type chips under
+  Metadata
+  ([§860](https://github.com/jessolmstead/greycard/blob/master/docs/notes/860-a-type-menu-in-the-attribute-row.md)).
 - A folder chosen from Recently opened that holds only folders (a
   year of shoots under a library root) opens with the photos under
   it, as its row in the folder tree does, instead of doing nothing.

@@ -63,6 +63,15 @@ export global FilterState {
     callback exact-toggled();
     /// A facet's chip, by the facet's code and the chip's value.
     callback facet-toggled(int, string, bool);
+    /// The Attribute section's Type menu (§860): the choice in force
+    /// ("" for every file, "raw", "!raw" for every file but a raw, a
+    /// format's kind, or "mixed" for File type chips set in Metadata
+    /// that are none of these), its words, and the formats it offers
+    /// under the line. A pick is one of those keys.
+    in property <string> kind-current: "";
+    in property <string> kind-label: "";
+    in property <[MenuOption]> kind-formats: [];
+    callback kind-picked(string);
     callback text-edited(string);
     callback cleared();
 }

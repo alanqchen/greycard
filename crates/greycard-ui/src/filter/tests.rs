@@ -757,3 +757,44 @@ fn the_parts_in_use_are_said_and_each_comes_off_alone() {
     assert!(f.is_empty());
     assert!(parts(&f).is_empty());
 }
+
+/// The Type menu (§860) sets the File type chips the Metadata column
+/// shows, and reads its choice back from them: a chip pressed there
+/// is the menu's choice where the menu has a name for it, and Mixed
+/// where it has none.
+#[test]
+fn the_type_menu_and_the_file_type_chips_are_one_state() {
+    let folder: Vec<(PathBuf, Meta)> = ["a.CR3", "b.jpg", "c.NEF", "d.tif"]
+        .iter()
+        .map(|n| (PathBuf::from("/shoot").join(n), Meta::default()))
+        .collect();
+    let mut f = Filter::default();
+    assert_eq!(f.kind_choice(), "");
+    f.choose_kind("raw");
+    assert_eq!(f.chosen(Facet::Kind), ["raw".to_string()]);
+    assert_eq!(f.apply(&view(&folder)), vec![0, 2]);
+    f.choose_kind("!raw");
+    assert!(f.chosen(Facet::Kind).is_empty());
+    assert_eq!(f.held_out(Facet::Kind), ["raw".to_string()]);
+    assert_eq!(f.kind_choice(), "!raw");
+    assert_eq!(f.apply(&view(&folder)), vec![1, 3]);
+    f.choose_kind("tiff");
+    assert_eq!(f.kind_choice(), "tiff");
+    assert_eq!(f.apply(&view(&folder)), vec![3]);
+    // From the Metadata column's chips: one more format is a set the
+    // menu has no name for; that one off again, its name again.
+    f.toggle_facet(Facet::Kind, "jpeg");
+    assert_eq!(f.kind_choice(), "mixed");
+    f.toggle_facet(Facet::Kind, "tiff");
+    assert_eq!(f.kind_choice(), "jpeg");
+    f.exclude_facet(Facet::Kind, "raw");
+    assert_eq!(f.kind_choice(), "mixed");
+    // All clears both.
+    f.choose_kind("");
+    assert!(f.chosen(Facet::Kind).is_empty() && f.held_out(Facet::Kind).is_empty());
+    assert_eq!(f.apply(&view(&folder)), vec![0, 1, 2, 3]);
+    // A key the menu does not offer changes nothing.
+    f.choose_kind("raw");
+    f.choose_kind("mixed");
+    assert_eq!(f.kind_choice(), "raw");
+}

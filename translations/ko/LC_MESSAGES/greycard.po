@@ -1699,6 +1699,7 @@ msgstr "그레인"
 msgid "Roughness"
 msgstr "원형률"
 
+#. The Attribute section: the file types' group
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Type"
 msgstr "종류"
@@ -1761,6 +1762,29 @@ msgstr "{1}장 중 {0}장"
 #, fuzzy
 msgid "Clear the filter"
 msgstr "파일에서"
+
+#. The Attribute section's Type menu: every file type shown
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "All"
+msgstr "모두"
+
+#. The Attribute section: the file types' menu, to a screen reader
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "File type"
+msgstr "파일"
+
+#. The Attribute section's Type menu: raws, a raw paired with a JPEG among them
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Raw"
+msgstr "RAW"
+
+#. The Attribute section's Type menu: every file but a raw
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "Not raw"
+msgstr "나중에"
 
 #. The Attribute section: the flags' group
 #: crates/greycard-slint/ui/panel/filter.slint
@@ -3842,11 +3866,6 @@ msgstr ""
 msgid "Name for {}"
 msgstr "{} 또는 {}"
 
-#. Edit in: what an app is handed, a rendered TIFF or the raw itself
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Raw"
-msgstr "RAW"
-
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Hand the app the frame rendered with its edit, as a 16-bit TIFF"
 msgstr ""
@@ -4682,11 +4701,6 @@ msgstr[0] ""
 msgid "{format} quality {quality}"
 msgstr ""
 
-#: crates/greycard-ui/src/export_queue.rs
-#, fuzzy
-msgid "All"
-msgstr "모두"
-
 #. The Export queue module's SET summary: a format and its quality
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{format}, quality {quality}"
@@ -4750,12 +4764,6 @@ msgstr ""
 #: crates/greycard-ui/src/filter.rs
 msgid "Camera"
 msgstr "카메라"
-
-#. Filter bar: a facet's chip
-#: crates/greycard-ui/src/filter.rs
-#, fuzzy
-msgid "File type"
-msgstr "파일"
 
 #. Filter bar: a facet's chip, the focal length
 #: crates/greycard-ui/src/filter.rs

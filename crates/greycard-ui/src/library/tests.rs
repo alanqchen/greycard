@@ -4236,3 +4236,64 @@ fn a_root_added_under_the_windows_pass_walks_its_whole_tree() {
     indexer.stop(Duration::from_secs(20));
     crate::testing::remove_dir_retry(&dir);
 }
+
+/// The Attribute section's Type menu (§860) and the Metadata column's
+/// File type chips are one state: a pick in the menu is the chips'
+/// state, and a chip pressed in the column is the menu's words.
+#[test]
+fn the_type_menu_and_the_file_type_column_show_one_state() {
+    use crate::testing::{state_for, window};
+    let dir = scratch("typemenu");
+    let files = vec![dir.join("a.dng"), dir.join("b.tif"), dir.join("c.jpg")];
+    write_mosaic_dng(&files[0], "RGGB");
+    write_frame(&files[1], &R6, 1);
+    image::RgbImage::from_pixel(4, 3, image::Rgb([90, 120, 150]))
+        .save(&files[2])
+        .unwrap();
+    let app = window(0);
+    let (state, _worker) = state_for(&app, files);
+    crate::panel::browser::rebuild_browser(&mut state.borrow_mut(), &app);
+    let store = app.global::<FilterState>();
+    // The Raw chip of the column: on, held out.
+    let raw = |state: &std::rc::Rc<crate::Shared>| {
+        let row = facet_rows(&state.borrow())
+            .into_iter()
+            .find(|r| r.code == slot(Facet::Kind))
+            .expect("a kind row");
+        (0..row.chips.row_count())
+            .filter_map(|i| row.chips.row_data(i))
+            .find(|c| c.key == "raw")
+            .map(|c| (c.on, c.out))
+            .expect("a Raw chip")
+    };
+    assert_eq!(store.get_kind_label(), "All");
+    assert_eq!(store.get_kind_current(), "");
+    store.invoke_kind_picked("raw".into());
+    assert_eq!(raw(&state), (true, false));
+    assert_eq!(state.borrow().views.shown, [0]);
+    assert_eq!(store.get_kind_label(), "Raw");
+    store.invoke_kind_picked("!raw".into());
+    assert_eq!(raw(&state), (false, true));
+    assert_eq!(state.borrow().views.shown, [1, 2]);
+    assert_eq!(store.get_kind_label(), "Not raw");
+    // The column's chips, pressed: a set the menu has no name for,
+    // then one it has.
+    store.invoke_facet_toggled(slot(Facet::Kind), "jpeg".into(), false);
+    assert_eq!(store.get_kind_current(), "mixed");
+    assert_eq!(store.get_kind_label(), "Mixed");
+    store.invoke_facet_toggled(slot(Facet::Kind), "raw".into(), true);
+    assert_eq!(raw(&state), (false, false));
+    assert_eq!(store.get_kind_current(), "jpeg");
+    assert_eq!(store.get_kind_label(), "JPEG");
+    assert!(store.get_attribute_in_force(), "the Attribute tab's dot");
+    store.invoke_kind_picked("".into());
+    assert_eq!(state.borrow().views.shown, [0, 1, 2]);
+    assert_eq!(store.get_kind_label(), "All");
+    let formats: Vec<String> = (0..store.get_kind_formats().row_count())
+        .filter_map(|i| store.get_kind_formats().row_data(i))
+        .map(|o| o.label.to_string())
+        .collect();
+    assert!(formats.starts_with(&["JPEG".to_string(), "PNG".into(), "TIFF".into()]));
+    drop(state);
+    crate::testing::remove_dir_retry(&dir);
+}
