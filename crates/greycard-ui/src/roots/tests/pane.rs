@@ -608,7 +608,7 @@ fn the_keys_reach_the_sheets_and_the_header_says_the_import() {
     // now (§756, §770).
     assert_eq!(crate::testing::count_id(&app, "App::import-button"), 0);
     crate::testing::settle(&app);
-    let header_line = "GridSheet::import-line-text";
+    let header_line = "LibraryBar::import-line-text";
     assert_eq!(
         crate::testing::count_id(&app, header_line),
         1,
@@ -623,12 +623,12 @@ fn the_keys_reach_the_sheets_and_the_header_says_the_import() {
     crate::testing::settle(&app);
     assert_eq!(crate::testing::count_id(&app, header_line), 0);
     assert_eq!(
-        crate::testing::label_of(&app, "GridSheet::status-line-text"),
+        crate::testing::label_of(&app, "LibraryBar::status-line-text"),
         "there is no rejects folder"
     );
     // Only while fresh: gone a few seconds on, so a word said
     // elsewhere and long ago is not left beside the filters.
-    let said = || crate::testing::count_id(&app, "GridSheet::status-line-text");
+    let said = || crate::testing::count_id(&app, "LibraryBar::status-line-text");
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(6));
     slint::platform::update_timers_and_animations();
     crate::testing::settle(&app);

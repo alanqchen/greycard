@@ -2175,7 +2175,10 @@ fn the_scroll_bar_sits_at_the_sheets_edge_and_its_thumb_drags() {
     // The band down the sheet's right edge, under the single-row header.
     assert_eq!((at.x, size.width), (1500.0 - app.get_edge_r() - 14.0, 14.0));
     // Under the single-row header, over the strip and its bar.
-    assert_eq!((at.y, size.height), (45.0, grid_h));
+    assert_eq!(
+        (at.y, size.height),
+        (crate::testing::TOP_BAR + 45.0, grid_h)
+    );
     // A drag of the thumb, taken 10 px into it, 150 px down in
     // steps with no time between them, as a fast mouse sends them
     // within a frame: the moves are gathered into one step, which

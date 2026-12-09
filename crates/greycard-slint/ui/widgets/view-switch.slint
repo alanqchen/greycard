@@ -1,81 +1,47 @@
 // Library's view switch: the grid, the Loupe on one photo, or Compare
-// on two to four. In a header it is a tray of three; over the photo it
-// is an island of three.
+// on two to four, and the lightbox after them. A tray in Library's
+// toolbar.
 
-import { Theme } from "../theme.slint";
-import { IconToggle } from "../kit/button.slint";
-import { IslandRow } from "../kit/island.slint";
 import { RecessedTray, TrayItem } from "../kit/tray.slint";
 
-export component ViewSwitch inherits Rectangle {
+export component ViewSwitch inherits RecessedTray {
     /// "grid", "loupe" or "compare": the one lit.
     in property <string> view;
-    /// Over the photo: an island rather than a header's tray.
-    in property <bool> over;
+    /// The lightbox as a fourth: asked for as "lightbox", never lit,
+    /// since the toolbar is away while it is up.
+    in property <bool> with-lightbox;
     callback picked(string);
-    /// The pointer is on the island.
-    out property <bool> hovered: root.held;
-    property <bool> held;
 
-    // Library's view switch: the grid of thumbnails
-    property <string> grid-label: @tr("Grid");
-    // Library's view switch: one photo large
-    property <string> loupe-label: @tr("Loupe");
-    // Library's view switch: two to four photos side by side
-    property <string> compare-label: @tr("Compare");
-
-    width: box.preferred-width;
-    height: root.over ? Theme.control-height-sm + 2 * Theme.space-1 : Theme.control-height;
-    box := HorizontalLayout {
-        if root.over: IslandRow {
-            changed hovered => { root.held = self.hovered; }
-            IconToggle {
-                icon: @image-url("../icons/grid-2x2.svg");
-                label: root.grid-label;
-                tip: self.label + " (G)";
-                quiet: true;
-                checked: root.view == "grid";
-                clicked => { root.picked("grid"); }
-            }
-            IconToggle {
-                icon: @image-url("../icons/rectangle-horizontal.svg");
-                label: root.loupe-label;
-                tip: self.label + " (E)";
-                quiet: true;
-                checked: root.view == "loupe";
-                clicked => { root.picked("loupe"); }
-            }
-            IconToggle {
-                icon: @image-url("../icons/columns-2.svg");
-                label: root.compare-label;
-                tip: self.label + " (V)";
-                quiet: true;
-                checked: root.view == "compare";
-                clicked => { root.picked("compare"); }
-            }
-        }
-        if !root.over: RecessedTray {
-            TrayItem {
-                icon: @image-url("../icons/grid-2x2.svg");
-                label: root.grid-label;
-                tip: self.label + " (G)";
-                active: root.view == "grid";
-                clicked => { root.picked("grid"); }
-            }
-            TrayItem {
-                icon: @image-url("../icons/rectangle-horizontal.svg");
-                label: root.loupe-label;
-                tip: self.label + " (E)";
-                active: root.view == "loupe";
-                clicked => { root.picked("loupe"); }
-            }
-            TrayItem {
-                icon: @image-url("../icons/columns-2.svg");
-                label: root.compare-label;
-                tip: self.label + " (V)";
-                active: root.view == "compare";
-                clicked => { root.picked("compare"); }
-            }
-        }
+    TrayItem {
+        icon: @image-url("../icons/grid-2x2.svg");
+        // Library's view switch: the grid of thumbnails
+        label: @tr("Grid");
+        tip: self.label + " (G)";
+        active: root.view == "grid";
+        clicked => { root.picked("grid"); }
+    }
+    TrayItem {
+        icon: @image-url("../icons/rectangle-horizontal.svg");
+        // Library's view switch: one photo large
+        label: @tr("Loupe");
+        tip: self.label + " (E)";
+        active: root.view == "loupe";
+        clicked => { root.picked("loupe"); }
+    }
+    TrayItem {
+        icon: @image-url("../icons/columns-2.svg");
+        // Library's view switch: two to four photos side by side
+        label: @tr("Compare");
+        tip: self.label + " (V)";
+        active: root.view == "compare";
+        clicked => { root.picked("compare"); }
+    }
+    if root.with-lightbox: lightbox-item := TrayItem {
+        icon: @image-url("../icons/maximize.svg");
+        // Library's view switch: the grid alone on the whole window
+        label: @tr("Lightbox");
+        tip: self.label + " (L)";
+        checkable: false;
+        clicked => { root.picked("lightbox"); }
     }
 }

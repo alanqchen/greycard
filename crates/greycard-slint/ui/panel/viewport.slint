@@ -5,7 +5,7 @@
 import { Theme, Motion, PhotoControls } from "../theme.slint";
 import { SliderKeys } from "../controls.slint";
 import { Pt, MaskBox, MaskPick, PersonBox, CompareTile } from "../structs.slint";
-import { CropHandle, ThumbBadges, PanelButton, TipArea, ViewSwitch } from "../controls.slint";
+import { CropHandle, ThumbBadges, PanelButton, TipArea } from "../controls.slint";
 import { IslandRow } from "../kit/island.slint";
 import { PillToggle } from "../kit/chip.slint";
 import { MasksState } from "../stores/masks.slint";
@@ -163,15 +163,13 @@ export component Viewport inherits Rectangle {
     in property <bool> cull-camera;
     callback cull-badge-clicked();
     /// Library's view while its Loupe or Compare is on screen, "loupe"
-    /// or "compare", for the switch in the top right corner; empty
-    /// anywhere else, and no switch.
+    /// or "compare": the controls over the photo are its, and fade;
+    /// empty anywhere else.
     in property <string> library-view;
-    callback view-asked(string);
     /// How many frames Compare shows, for the count beside the pill.
     in property <int> compare: 1;
     callback compare-changed(int);
-    /// The room the switch takes in the corner, which the frame's
-    /// marks keep clear of.
+    /// The pill's and the count's widths, each placed by the other's.
     property <length> pill-w;
     property <length> count-w;
     // The controls over the photo in Library's Loupe and Compare show
@@ -179,10 +177,9 @@ export component Viewport inherits Rectangle {
     // key changed what one of them says, and then fade; never while
     // the pointer is on one. Leaving the photo is as resting on it.
     property <bool> controls-awake: true;
-    property <bool> switch-held;
     property <bool> pill-held;
     property <bool> count-held;
-    property <bool> controls-held: root.switch-held || root.pill-held || root.count-held;
+    property <bool> controls-held: root.pill-held || root.count-held;
     property <float> controls-alpha: root.library-view == "" || PhotoControls.stay
         || root.controls-awake || root.controls-held ? 1 : 0;
     function controls-wake() {
@@ -201,10 +198,9 @@ export component Viewport inherits Rectangle {
     changed controls-held => {
         if (!root.controls-held) { root.controls-wake(); }
     }
-    // A control gone from under the pointer (the view left by its own
-    // switch) holds nothing.
+    // A control gone from under the pointer (Compare left by its own
+    // count) holds nothing.
     changed library-view => {
-        root.switch-held = false;
         root.pill-held = false;
         root.count-held = false;
         root.controls-wake();
@@ -222,7 +218,6 @@ export component Viewport inherits Rectangle {
     changed notice-on => {
         if (root.notice-on) { root.controls-wake(); }
     }
-    property <length> switch-room: root.library-view != "" ? 3 * Theme.control-height-sm + 2 * Theme.space-1 + Theme.space-2 : 0px;
     in property <int> frame-rating;
     in property <int> frame-flag;
     in property <int> frame-label;
@@ -1002,7 +997,7 @@ export component Viewport inherits Rectangle {
     // chair back, and with the strip put away by Tab. The compared
     // frames carry their own below; one frame alone carries this.
     if root.culling && root.compare-tiles.length == 0: cull-badge := ThumbBadges {
-        x: parent.width - self.width - Theme.space-3 - root.switch-room;
+        x: parent.width - self.width - Theme.space-3;
         opacity: root.controls-alpha;
         animate opacity { duration: Motion.fade; }
         y: Theme.space-3;
@@ -1069,18 +1064,6 @@ export component Viewport inherits Rectangle {
     // Over the compared frames, whose names hold their own corners, it
     // sits at the top's middle. Not over the placeholder, which says
     // what it is itself.
-    // Library's views, in the corner in the Loupe and Compare alike:
-    // the header's switch at the pill's height.
-    if root.library-view != "": over-switch := ViewSwitch {
-        x: parent.width - self.width - Theme.space-3;
-        y: Theme.space-3;
-        over: true;
-        view: root.library-view;
-        picked(v) => { root.view-asked(v); }
-        changed hovered => { root.switch-held = self.hovered; }
-        opacity: root.controls-alpha;
-        animate opacity { duration: Motion.fade; }
-    }
     // Compare's count, beside the pill: two or four, and three while
     // it is a photo's versions, which a press on leaves alone.
     if root.cull-badge != "" && !root.placeholder && root.compare-tiles.length > 0: IslandRow {

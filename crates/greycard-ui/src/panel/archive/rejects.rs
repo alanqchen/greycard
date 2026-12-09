@@ -1709,7 +1709,7 @@ mod tests {
         // The menu's one archive's item, past Move rejects and Delete
         // rejects folder, taken with Return: the testing backend
         // places a menu's items in the popup's own coordinates.
-        crate::testing::click_id(&c.app, "GridSheet::rejects-button");
+        crate::testing::click_id(&c.app, "LibraryBar::rejects-button");
         for _ in 0..3 {
             crate::testing::press(&c.app, slint::platform::Key::DownArrow);
         }

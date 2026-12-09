@@ -144,7 +144,7 @@ fn the_bar_comes_with_the_pointer_and_goes_at_rest() {
         "the rest counts from the last move"
     );
     // Over the bar it stays, however long.
-    move_to(&app, 700.0, 22.0);
+    move_to(&app, 700.0, crate::testing::TOP_BAR + 22.0);
     wait(6000);
     assert!(app.get_lightbox_bar_up(), "kept under the pointer");
     // Off it, down after the rest.
@@ -224,7 +224,7 @@ fn a_pointer_resting_in_the_bar_s_strip_holds_it() {
     into_lightbox(&app);
     wait(2500);
     assert!(!app.get_lightbox_bar_up());
-    move_to(&app, 550.0, 20.0);
+    move_to(&app, 550.0, crate::testing::TOP_BAR + 20.0);
     assert!(app.get_lightbox_bar_up());
     wait(6000);
     assert!(app.get_lightbox_bar_up(), "held under the still pointer");
@@ -263,9 +263,9 @@ fn the_scroll_bar_s_thumb_is_dragged_beside_the_bar() {
     assert_eq!(app.get_grid_scroll(), 0.0);
     let (band_at, band_sz) = crate::testing::by_id(&app, "GridSheet::band");
     let x = band_at.x + band_sz.width / 2.0;
-    move_to(&app, x, 16.0);
+    move_to(&app, x, crate::testing::TOP_BAR + 16.0);
     assert!(app.get_lightbox_bar_up());
-    down(&app, x, 16.0);
+    down(&app, x, crate::testing::TOP_BAR + 16.0);
     move_to(&app, x, 200.0);
     up(&app, x, 200.0);
     assert!(app.get_grid_scroll() > 0.0, "the thumb was the band's");
@@ -568,13 +568,13 @@ fn the_header_keeps_its_words_beside_the_slider_at_1366() {
             Some(p) if l.ends_with(" px") => format!("{}\u{b7} N px", &l[..p]),
             _ => l.to_string(),
         };
-        // The header's top row's words, at the window's top and inside
+        // The header's top row's words, under the top bar and inside
         // the grid sheet: each as `sized` names it, its words, its left,
         // and its width.
         let sheet_bounds = |app: &App| -> (f32, f32) {
-            let e = ElementHandle::find_by_element_type_name(app, "GridSheet")
+            let e = ElementHandle::find_by_element_type_name(app, "LibraryBar")
                 .next()
-                .expect("the grid sheet");
+                .expect("the toolbar");
             (e.absolute_position().x, e.size().width)
         };
         let header_texts = |app: &App| -> Vec<(String, String, f32, f32)> {
@@ -583,7 +583,7 @@ fn the_header_keeps_its_words_beside_the_slider_at_1366() {
             ElementHandle::find_by_element_type_name(app, "FilterTab")
                 .filter(|e| {
                     let p = e.absolute_position();
-                    p.y < 44.0 && p.x >= sx - 0.5 && p.x < sx + sw + 0.5
+                    p.y < crate::testing::TOP_BAR + 44.0 && p.x >= sx - 0.5 && p.x < sx + sw + 0.5
                 })
                 .filter_map(|e| {
                     e.accessible_label().map(|l| {
@@ -636,8 +636,8 @@ fn the_header_keeps_its_words_beside_the_slider_at_1366() {
         // The buttons are quiet icons (§770): their words are their
         // names, to the pointer and a screen reader.
         for (id, word) in [
-            ("GridSheet::rejects-button", rejects),
-            ("GridSheet::lightbox-button", lightbox),
+            ("LibraryBar::rejects-button", rejects),
+            ("ViewSwitch::lightbox-item", lightbox),
         ] {
             assert_eq!(crate::testing::label_of(&app, id), word, "{lang}");
         }

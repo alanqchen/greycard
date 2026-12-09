@@ -1,5 +1,5 @@
 //! The jobs list (§756): the work that runs while the window goes on,
-//! one row each, behind the jobs icon at the module strip's foot. Its producers:
+//! one row each, behind the top bar's jobs button. Its producers:
 //! the export's sets, a card's
 //! import, a Lightroom catalog's write, the merges, camera match, the
 //! archives' copies and the model downloads. Each keeps its own Stop
@@ -108,11 +108,11 @@ impl Job {
         matches!(self.of, Of::Work(Kind::Index)) && self.key != FOLDER_KEY
     }
 
-    /// What it is doing, in a word or two, for the jobs popover's head:
+    /// What it is doing, in a word or two, for the top bar, beside the jobs ring:
     /// never its whole name, which the list says.
     fn verb(&self) -> String {
         match self.of {
-            // Jobs popover's head: what the job running is doing
+            // Top bar: what the job running is doing, beside the ring
             Of::Export { .. } => tr!("Exporting"),
             Of::Work(Kind::Import) => tr!("Importing"),
             Of::Work(Kind::Index) => tr!("Indexing"),
@@ -407,9 +407,8 @@ impl Jobs {
         let shown = self.queue.borrow();
         // A root's pass behind another unfinished one has not begun.
         let mut ahead = false;
-        // The jobs popover's head: what the first job begun still
-        // running is doing, then how many more run and how many are
-        // pending.
+        // The top bar's words: what the first job begun still running
+        // is doing, then how many more run and how many are pending.
         let mut lead: Option<String> = None;
         let (mut running, mut pending, mut failed) = (0usize, 0usize, 0usize);
         let mut rows: Vec<JobRow> = self
@@ -486,7 +485,6 @@ impl Jobs {
         let (label, more) = jobs_label(lead, running, pending, failed);
         app.set_jobs_label(label.into());
         app.set_jobs_label_more(more.into());
-        app.set_jobs_badge(jobs_badge(running, pending, failed).into());
         app.set_jobs_any(!rows.is_empty());
         app.set_jobs(ModelRc::new(VecModel::from(rows)));
         app.set_jobs_running(self.running() as i32);
@@ -495,7 +493,7 @@ impl Jobs {
     }
 }
 
-/// The jobs popover's short status in its head, in two parts, the
+/// The top bar's short words beside the jobs ring, in two parts, the
 /// second said quieter: a failure first ("1 failed"); else what the
 /// first job running is doing and how many more run and wait
 /// ("Exporting", "+1 · 2 pending"); else how many wait ("2 pending").
@@ -507,11 +505,11 @@ fn jobs_label(
     failed: usize,
 ) -> (String, String) {
     if failed > 0 {
-        // Jobs popover's head: jobs that ended failed
+        // Top bar: jobs that ended failed, beside the ring
         return (tr!("{n} failed", n = failed), String::new());
     }
     let pending_words = (pending > 0).then(|| {
-        // Jobs popover's head: jobs waiting for others before they begin
+        // Top bar: jobs waiting for others before they begin
         tr!("{n} pending", n = pending)
     });
     match lead {
@@ -524,16 +522,6 @@ fn jobs_label(
             (verb, more.join(" · "))
         }
         None => (String::new(), pending_words.unwrap_or_default()),
-    }
-}
-
-/// The count on the jobs icon's badge: how many failed, when any has;
-/// else how many run and wait, when more than one does, the icon's
-/// ring saying enough of one; else none.
-fn jobs_badge(running: usize, pending: usize, failed: usize) -> String {
-    match (failed, running + pending) {
-        (0, 0 | 1) => String::new(),
-        (0, n) | (n, _) => n.to_string(),
     }
 }
 

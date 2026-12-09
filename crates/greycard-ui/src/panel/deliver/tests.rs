@@ -4599,7 +4599,7 @@ fn an_export_is_a_job_and_a_failed_one_is_listed() {
     .expect("a set");
     assert_eq!(app.get_jobs().row_count(), 1);
     assert_eq!(app.get_jobs_running(), 1);
-    assert_eq!(crate::testing::count_id(&app, "StripFoot::jobs-button"), 1);
+    assert_eq!(crate::testing::count_id(&app, "TopBar::jobs-button"), 1);
     let id = app.get_jobs().row_data(0).unwrap().id;
     deliver(
         &app,

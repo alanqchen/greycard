@@ -800,7 +800,7 @@ mod tests {
                 crate::testing::cell_names(app, "f03.CR3").len()
                     + crate::testing::count_labeled(app, "f03.CR3")
                     - f03_cells(app),
-                crate::testing::count_id(app, "GridSheet::lightbox-button"),
+                crate::testing::count_id(app, "ViewSwitch::lightbox-item"),
             )
         };
         let (badges, edited, name, button) = counts(&app);

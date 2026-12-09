@@ -464,7 +464,7 @@ impl Shown {
 pub(crate) static SNAPSHOT_KEYS: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 /// The jobs list as a capture shows it: an export running and one
-/// waiting behind it, with the icon's words and badge to match.
+/// waiting behind it, with the top bar's words to match.
 fn sample_jobs(app: &App) {
     use slint::{ModelRc, VecModel};
     let row = |id: i32, name: &str, line: &str, progress: f32, phase: &str, waiting: bool| {
@@ -505,7 +505,6 @@ fn sample_jobs(app: &App) {
     app.set_jobs_share(0.4);
     app.set_jobs_label(crate::tr!("Exporting").into());
     app.set_jobs_label_more(crate::tr!("{n} pending", n = 1).into());
-    app.set_jobs_badge("2".into());
 }
 
 /// `then`, once no learned mask and no part's people are being waited

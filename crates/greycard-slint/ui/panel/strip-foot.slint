@@ -1,5 +1,6 @@
-// The module strip's foot (§756, §770): the jobs running, the export
-// queue, a newer release and help, each an icon over Settings. Each
+// The module strip's foot (§756, §770): the export queue, a newer
+// release and help, each an icon over Settings. The jobs running are
+// the top bar's (`top-bar.slint`), which has the room for their words. Each
 // one's card slides out to the right as the strip's module icons'
 // do. The export queue's opens its module (§852); each other's
 // popover opens beside the strip, its foot level with the icon's and
@@ -77,7 +78,7 @@ component Badge inherits Rectangle {
 // of it. `share` below 0 is work that cannot say how far it is (a
 // root's pass, which finds its folders as it walks them): a quarter
 // arc turning once a second.
-component Ring inherits Rectangle {
+export component Ring inherits Rectangle {
     in property <float> share;
     in property <color> ink;
     width: 20px;
@@ -107,37 +108,6 @@ component Ring inherits Rectangle {
         stroke-width: 2px;
         commands: root.share >= 0.999 ? "M 8 2 A 6 6 0 1 1 7.99 2"
             : "M " + root.start-x + " " + root.start-y + " A 6 6 0 " + (root.s > 0.5 ? "1" : "0") + " 1 " + root.end-x + " " + root.end-y;
-    }
-}
-
-// The jobs icon: the ring of the work running, red once a job has
-// failed, and a badge of how many run and wait, or of how many failed.
-// What they are doing is in the popover's head, the strip being too
-// narrow for the words.
-component JobsButton inherits FootIcon {
-    in property <bool> failed;
-    in property <float> share;
-    in property <int> running;
-    /// The badge's count, "" for none.
-    in property <string> badge;
-    /// What the jobs are doing, in words, for a screen reader.
-    in property <string> status;
-    // Jobs: the strip's jobs icon, and how many are running
-    accessible-label: @tr("Jobs: {} running", root.running);
-    accessible-description: root.status;
-    // The strip's jobs icon's card
-    tip: @tr("Jobs");
-    Ring {
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        share: root.running > 0 ? root.share : 1;
-        ink: root.failed ? Theme.warn-red : root.running == 0 ? Theme.text-muted : Theme.accent;
-    }
-    if root.badge != "": Badge {
-        x: parent.width - self.width - 1px;
-        y: 1px;
-        text: root.badge;
-        ink: root.failed ? Theme.warn-red : Theme.accent;
     }
 }
 
@@ -202,7 +172,7 @@ export component QueueTag inherits Rectangle {
 // A job's row in the list: its name, the line under it, its bar, and
 // its controls at the right: a square to stop it while it runs, and an
 // × to take it off while it waits or once it has failed.
-component JobLine inherits Rectangle {
+export component JobLine inherits Rectangle {
     in property <JobRow> job;
     callback stopped(int);
     callback removed(int);
@@ -321,22 +291,6 @@ export component StripFoot inherits Rectangle {
     /// The help icon's card, the menu bar's Help: "keys", "guide",
     /// "report", "feature" or "camera".
     callback help-picked(string);
-    /// The jobs list (§756), its count running, a failure among it,
-    /// and the share of the running work done (-1 for none).
-    in property <[JobRow]> jobs;
-    in property <int> jobs-running;
-    in property <bool> jobs-failed;
-    in property <float> jobs-share;
-    /// What the jobs are doing, in two parts ("Exporting", "+1 · 2
-    /// pending"), the badge's count, and whether there are any: with
-    /// none, no icon.
-    in property <string> jobs-label;
-    in property <string> jobs-label-more;
-    in property <string> jobs-badge;
-    in property <bool> jobs-any;
-    callback job-stopped(int);
-    callback job-removed(int);
-    callback job-dismissed(int);
     /// The export queue's icon (§770): the sets waiting on it, and
     /// whether its module is the one on screen, which lights it.
     in property <int> queue-sets;
@@ -349,14 +303,6 @@ export component StripFoot inherits Rectangle {
     in property <string> update-version;
     callback update-open();
     callback update-dismissed();
-    /// Set to show the list, as Window › Jobs does.
-    in-out property <bool> jobs-shown;
-    changed jobs-shown => {
-        if (self.jobs-shown) {
-            self.jobs-shown = false;
-            jobs-list.show();
-        }
-    }
     /// Set to show a popover by its icon's name, for a capture:
     /// "update" or "help".
     in-out property <string> shown;
@@ -384,27 +330,12 @@ export component StripFoot inherits Rectangle {
         return max(top, min(icon-bottom - high, bottom - high));
     }
     accessible-role: groupbox;
-    // The module strip's foot, to a screen reader: jobs, export queue,
+    // The module strip's foot, to a screen reader: export queue,
     // update and help
     accessible-label: @tr("Work and help");
     icons := VerticalLayout {
         spacing: Theme.space-1;
-        // Jobs, the export queue, then a newer release and help: from
-        // the top, so the jobs icon coming and going moves none below.
-        if root.jobs-any: HorizontalLayout {
-            alignment: center;
-            jobs-button := JobsButton {
-                running: root.jobs-running;
-                failed: root.jobs-failed;
-                share: root.jobs-share;
-                badge: root.jobs-badge;
-                status: root.jobs-label-more == "" ? root.jobs-label
-                    : root.jobs-label == "" ? root.jobs-label-more
-                    : root.jobs-label + " · " + root.jobs-label-more;
-                lit: jobs-list.is-open;
-                clicked => { jobs-list.show(); }
-            }
-        }
+        // The export queue, then a newer release and help.
         HorizontalLayout {
             alignment: center;
             queue-button := QueueButton {
@@ -459,15 +390,13 @@ export component StripFoot inherits Rectangle {
         }
     }
     // Each icon's foot, from this foot's top: the icons stand from the
-    // bottom up, help, the update icon while there is one, the queue's,
-    // then the jobs' while there are any. The rule under them is
-    // `rule-room`.
+    // bottom up, help, the update icon while there is one, then the
+    // queue's. The rule under them is `rule-room`.
     property <length> step: 36px + Theme.space-1;
     property <length> rule-room: 1px + 2 * Theme.space-1 + Theme.space-1;
     property <length> help-bottom: root.height - root.rule-room;
     property <length> update-bottom: root.help-bottom - root.step;
     property <length> queue-bottom: root.help-bottom - root.step * (root.update-version != "" ? 2 : 1);
-    property <length> jobs-bottom: root.queue-bottom - root.step;
     // A newer release, opened in the browser or put away for good.
     update-list := PopupWindow {
         x: root.pop-x();
@@ -596,62 +525,6 @@ export component StripFoot inherits Rectangle {
                 camera-line := HelpLine {
                     text: @tr("Camera or lens support...");
                     picked => { help-list.close(); root.help-picked("camera"); }
-                }
-            }
-        }
-    }
-    jobs-list := PopupWindow {
-        x: root.pop-x();
-        y: root.pop-y(root.jobs-bottom, self.height);
-        width: root.pop-w(360px);
-        close-policy: close-on-click-outside;
-        Rectangle {
-            background: Theme.raised;
-            border-radius: Theme.radius-lg;
-            border-width: 1px;
-            border-color: Theme.border-strong;
-            drop-shadow-blur: 24px;
-            drop-shadow-color: #00000080;
-            VerticalLayout {
-                padding: Theme.space-3;
-                spacing: Theme.space-3;
-                HorizontalLayout {
-                    Text {
-                        // Jobs list: its title
-                        text: @tr("JOBS");
-                        font-size: Theme.font-xs;
-                        font-weight: Theme.weight-semibold;
-                        letter-spacing: 0.9px;
-                        color: Theme.text;
-                        vertical-alignment: center;
-                        horizontal-stretch: 1;
-                    }
-                    // What the jobs are doing, as the icon's badge cannot
-                    // say: "Exporting", then quieter "+1 · 2 pending".
-                    if root.jobs-label != "": jobs-status := Text {
-                        text: root.jobs-label;
-                        font-size: Theme.font-xs;
-                        color: root.jobs-failed ? Theme.warn-red : Theme.text;
-                        vertical-alignment: center;
-                    }
-                    if root.jobs-label-more != "": jobs-status-more := Text {
-                        text: (root.jobs-label != "" ? " · " : "") + root.jobs-label-more;
-                        font-size: Theme.font-xs;
-                        color: Theme.text-secondary;
-                        vertical-alignment: center;
-                    }
-                }
-                if root.jobs.length == 0: Text {
-                    text: @tr("Nothing running");
-                    font-size: Theme.font-sm;
-                    color: Theme.text-muted;
-                }
-                for job in root.jobs: JobLine {
-                    job: job;
-                    stopped(id) => { root.job-stopped(id); }
-                    removed(id) => { root.job-removed(id); }
-                    dismissed(id) => { root.job-dismissed(id); }
-                    viewed => { jobs-list.close(); root.queue-view(); }
                 }
             }
         }
