@@ -53,8 +53,9 @@ design note behind it.
   ([§856](https://github.com/jessolmstead/greycard/blob/master/docs/notes/856-a-top-bar-and-library-s-toolbar.md)).
 - Full screen (F11) puts the menu bar away on Windows and Linux; its shortcuts still work
   ([§856](https://github.com/jessolmstead/greycard/blob/master/docs/notes/856-a-top-bar-and-library-s-toolbar.md)).
-- The photo's card opens on one short line (when the photo was taken in Library, the exposure
-  in Develop) and no longer repeats that line under it
+- The photo's card is two lines in every module: the file's name with when the photo was taken,
+  then the exposure. A click opens the camera and lens, the size and the whole time, none of it
+  said twice
   ([§856](https://github.com/jessolmstead/greycard/blob/master/docs/notes/856-a-top-bar-and-library-s-toolbar.md)).
 - The small map in METADATA redraws when you change the map provider
   ([§856](https://github.com/jessolmstead/greycard/blob/master/docs/notes/856-a-top-bar-and-library-s-toolbar.md)).

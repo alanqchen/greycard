@@ -55,10 +55,14 @@ and would lose its application menu.
 
 **The photo's card.** The card's closed line in Library and on the
 Map was when and which camera and lens, which no panel is wide enough
-for, and all of it was said again under the line once open. The line
-is one fact now: when, in Library and on the Map, and the exposure in
-Develop. Open, the rest is under it with nothing repeated, the body
-and lens wrapping onto a second line where one is short.
+for, and all of it was said again under the line once open. It is now
+two lines in every module, closed: the file's name with when it was
+taken at its right ("Jul 25, 10:08", `short_when`, an asterisk on a
+shifted time), and the exposure under them, or the camera where there
+is none. Open, the body and lens, the size, and the whole time with
+the camera's JPEG beside it, nothing said twice. The two lines and
+the body that opens under a rule are a kit component, `ExpandCard`,
+for any card of that shape; the photo's card is its first use.
 
 **The small map's provider.** METADATA's small map is drawn again
 only when what it shows has changed, told by a hash, and its style
