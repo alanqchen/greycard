@@ -663,14 +663,14 @@ mod tests {
         let _state = crate::testing::state_for(&app, Vec::new());
         crate::testing::settle(&app);
         let lines = [
-            "StripFoot::keys-line",
-            "StripFoot::guide-line",
-            "StripFoot::report-line",
-            "StripFoot::feature-line",
-            "StripFoot::camera-line",
+            "TopBar::keys-line",
+            "TopBar::guide-line",
+            "TopBar::report-line",
+            "TopBar::feature-line",
+            "TopBar::camera-line",
         ];
         assert_eq!(crate::testing::count_id(&app, lines[0]), 0, "shut");
-        crate::testing::click_id(&app, "StripFoot::help");
+        crate::testing::click_id(&app, "TopBar::help");
         crate::testing::settle(&app);
         let named: Vec<String> = lines
             .iter()
@@ -686,16 +686,15 @@ mod tests {
                 "Camera or lens support..."
             ]
         );
-        crate::testing::all_by_id(&app, "StripFoot::feature-line")[0]
+        crate::testing::all_by_id(&app, "TopBar::feature-line")[0]
             .invoke_accessible_default_action();
         crate::testing::settle(&app);
         assert_eq!(app.get_status(), "Opened form in your browser.");
         assert_eq!(crate::testing::count_id(&app, lines[0]), 0, "the card went");
         // Keys: the sheet.
-        crate::testing::click_id(&app, "StripFoot::help");
+        crate::testing::click_id(&app, "TopBar::help");
         crate::testing::settle(&app);
-        crate::testing::all_by_id(&app, "StripFoot::keys-line")[0]
-            .invoke_accessible_default_action();
+        crate::testing::all_by_id(&app, "TopBar::keys-line")[0].invoke_accessible_default_action();
         crate::testing::settle(&app);
         assert!(app.get_keys_open());
     }

@@ -2515,14 +2515,17 @@ mod tests {
         crate::panel::export_queue::show_queue(&s.state.borrow(), &s.app);
         open(&s);
         crate::testing::settle(&s.app);
-        assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-stop"), 0);
-        crate::testing::click_id(&s.app, "GridSheet::queue-run");
+        assert_eq!(
+            crate::testing::count_id(&s.app, "LibraryBar::queue-stop"),
+            0
+        );
+        crate::testing::click_id(&s.app, "LibraryBar::queue-run");
         crate::testing::settle(&s.app);
         assert!(s.state.borrow().work.queue_run.is_some(), "the run began");
-        assert_eq!(crate::testing::count_id(&s.app, "GridSheet::queue-run"), 0);
-        let clear = &crate::testing::all_by_id(&s.app, "GridSheet::queue-clear")[0];
+        assert_eq!(crate::testing::count_id(&s.app, "LibraryBar::queue-run"), 0);
+        let clear = &crate::testing::all_by_id(&s.app, "LibraryBar::queue-clear")[0];
         assert_eq!(clear.accessible_enabled(), Some(false), "no Clear mid-run");
-        crate::testing::click_id(&s.app, "GridSheet::queue-stop");
+        crate::testing::click_id(&s.app, "LibraryBar::queue-stop");
         crate::testing::settle(&s.app);
         let set = s.state.borrow().work.exporting.clone().expect("a set");
         assert!(set.is_canceled());

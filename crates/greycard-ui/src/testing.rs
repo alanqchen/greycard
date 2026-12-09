@@ -586,6 +586,9 @@ pub(crate) fn click_first_key(app: &App, id: &str, key: impl std::fmt::Display) 
 /// whose words are drawn in it and said by them (a `PanelButton`'s
 /// text), the first of its parts that has any. Compared with data, or
 /// with the catalog's ([`crate::tr!`]) in the window's language.
+/// The top bar's height, which the window's body starts under.
+pub(crate) const TOP_BAR: f32 = 48.0;
+
 pub(crate) fn label_of(app: &App, id: &str) -> String {
     let mut found = all_by_id(app, id);
     assert!(

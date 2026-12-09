@@ -57,8 +57,8 @@ under the pointer.
 ### Photo controls
 
 The controls drawn over the picture in Library's loupe and compare:
-the **Camera JPEG** or **Developed** pill, compare's count, the
-frame's stars, flag and label, and the view switch. **Fade** (default)
+the **Camera JPEG** or **Developed** pill, compare's count, and the
+frame's stars, flag and label. **Fade** (default)
 shows them while the pointer moves over the picture and for two
 seconds after, and again on a rating, flag or label key. **Stay**
 keeps them drawn.

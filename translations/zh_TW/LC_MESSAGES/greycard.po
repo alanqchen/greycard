@@ -329,6 +329,7 @@ msgstr "比較"
 msgid "Export queue"
 msgstr "匯出佇列"
 
+#. Library's view switch: the grid alone on the whole window
 #: crates/greycard-slint/ui/app.slint
 msgid "Lightbox"
 msgstr "燈箱"
@@ -1963,39 +1964,6 @@ msgstr "{}到 {}..."
 msgid "All archives..."
 msgstr "所有封存..."
 
-#. The export queue's bar: export every set in it, in order
-#: crates/greycard-slint/ui/panel/grid.slint
-#, fuzzy
-msgid "Export now"
-msgstr "匯出"
-
-#. not written left queued
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Stop"
-msgstr "停止"
-
-#. not written left queued
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Stopping..."
-msgstr "正在停止..."
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Rejects"
-msgstr "排除的相片"
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "{n} reject"
-msgid_plural "{n} rejects"
-msgstr[0] "{n} 張排除的相片"
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Delete rejects folder..."
-msgstr "刪除排除資料夾..."
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Tile size"
-msgstr "圖塊大小"
-
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Folder {}"
@@ -2042,6 +2010,10 @@ msgstr[0] "{} 和其他 {n} 張"
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} 張相片"
+
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Tile size"
+msgstr "圖塊大小"
 
 #. Its + menu (§766): the edit as it is, kept.
 #: crates/greycard-slint/ui/panel/history.slint
@@ -2281,6 +2253,35 @@ msgstr "中心"
 #: crates/greycard-slint/ui/panel/lens.slint
 msgid "Pick hue"
 msgstr "取樣色相"
+
+#. The export queue's bar: export every set in it, in order
+#: crates/greycard-slint/ui/panel/library-bar.slint
+#, fuzzy
+msgid "Export now"
+msgstr "匯出"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Stop"
+msgstr "停止"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Stopping..."
+msgstr "正在停止..."
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Rejects"
+msgstr "排除的相片"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "{n} reject"
+msgid_plural "{n} rejects"
+msgstr[0] "{n} 張排除的相片"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Delete rejects folder..."
+msgstr "刪除排除資料夾..."
 
 #. Lightroom import sheet: the button that unfolds the report
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
@@ -3043,16 +3044,6 @@ msgstr ""
 msgid "Camera's"
 msgstr "相機"
 
-#: crates/greycard-slint/ui/panel/meta.slint
-msgid "INFO"
-msgstr ""
-
-#. INFO with no frame chosen
-#: crates/greycard-slint/ui/panel/meta.slint
-#, fuzzy
-msgid "No photo chosen"
-msgstr "未選擇描述檔"
-
 #: crates/greycard-slint/ui/panel/navigator.slint
 msgid "NAVIGATOR"
 msgstr "導覽器"
@@ -3109,11 +3100,6 @@ msgstr[0] ""
 msgid "Reset {n} photo to the Original"
 msgid_plural "Reset {n} photos to the Original"
 msgstr[0] "重設為原始狀態"
-
-#. The photo's card: its button's name with nothing but the file's to say
-#: crates/greycard-slint/ui/panel/photo-card.slint
-msgid "Photo info"
-msgstr ""
 
 #: crates/greycard-slint/ui/panel/position-remove-sheet.slint
 #, fuzzy
@@ -4101,12 +4087,6 @@ msgstr[0] "{n} 組"
 msgid "Hide filmstrip"
 msgstr "隱藏底片列"
 
-#. Jobs: the strip's jobs icon, and how many are running
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Jobs: {} running"
-msgstr "{}，正在執行"
-
 #. module where those photos stay
 #: crates/greycard-slint/ui/panel/strip-foot.slint
 #, fuzzy
@@ -4119,56 +4099,6 @@ msgstr "匯出佇列"
 msgid "Export queue: {n} set"
 msgid_plural "Export queue: {n} sets"
 msgstr[0] "匯出佇列"
-
-#. update and help
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "Work and help"
-msgstr ""
-
-#. The strip's update icon: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Update available: {}"
-msgstr "圖庫索引無法使用：{e}"
-
-#. The strip's update icon's card
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Update available"
-msgstr "{} 已推出"
-
-#. The update popover: its title
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "UPDATE"
-msgstr "更新"
-
-#. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "{} is available"
-msgstr "{} 已推出"
-
-#. The update popover: under a newer version's line
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Open the download page"
-msgstr "未下載"
-
-#. Help menu: under the version note
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Skip version {}"
-msgstr "版本 {}"
-
-#. Jobs list: its title
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "JOBS"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Nothing running"
-msgstr "{}，正在執行"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -4212,6 +4142,63 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
 msgid "Clear shift"
 msgstr "清除偏移"
+
+#. Jobs: the top bar's jobs button, and how many are running
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Jobs: {} running"
+msgstr "{}，正在執行"
+
+#. The top bar, to a screen reader
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Top bar"
+msgstr "右上"
+
+#. The top bar's update button: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Update available: {}"
+msgstr "圖庫索引無法使用：{e}"
+
+#. The top bar's update button's tip
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Update available"
+msgstr "{} 已推出"
+
+#. Jobs list: its title
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "JOBS"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Nothing running"
+msgstr "{}，正在執行"
+
+#. The update popover: its title
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "UPDATE"
+msgstr "更新"
+
+#. Help menu: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "{} is available"
+msgstr "{} 已推出"
+
+#. The update popover: under a newer version's line
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Open the download page"
+msgstr "未下載"
+
+#. Help menu: under the version note
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Skip version {}"
+msgstr "版本 {}"
 
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -4465,13 +4452,13 @@ msgstr "一個沒有封存路徑的項目"
 msgid "the whole file, which is not a queue (set aside as {})"
 msgstr "整個檔案，因為它不是佇列（已另存為 {}）"
 
-#. Jobs popover's head: what the job running is doing
+#. Top bar: what the job running is doing, beside the ring
 #: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "Exporting"
 msgstr "匯出"
 
-#. Jobs popover's head: jobs waiting for others before they begin
+#. Top bar: jobs waiting for others before they begin
 #: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{n} pending"
@@ -5061,7 +5048,7 @@ msgstr[0] "{n} 次匯出"
 msgid "in the export queue"
 msgstr "匯出佇列"
 
-#. Jobs popover's head: jobs that ended failed
+#. Top bar: jobs that ended failed, beside the ring
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{n} failed"
@@ -9840,6 +9827,77 @@ msgid "{now} (shifted {})"
 msgstr "{now}（偏移 {}）"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Jan"
+msgstr "手動"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Feb"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Mar"
+msgstr "製造商"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Apr"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "May"
+msgstr "日期"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jun"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jul"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Aug"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Sep"
+msgstr "設為"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Oct"
+msgstr "輸出"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Nov"
+msgstr "現在"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Dec"
+msgstr ""
+
+#. The photo's card's first line: when it was taken, short
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgid "{month} {day}, {clock}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
 msgid "{name}: capture time shifted"
 msgstr "{name}：拍攝時間已調整"
 
@@ -11115,6 +11173,14 @@ msgstr "正在檢查..."
 msgid "Opened release page in your browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
+#, fuzzy
+#~ msgid "Photo info"
+#~ msgstr "相片標題"
+
+#, fuzzy
+#~ msgid "No photo chosen"
+#~ msgstr "未選擇描述檔"
+
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr "已排入匯出佇列，顯示的是匯出後的樣子。請到它所在的資料夾中編輯。"
 
@@ -12128,9 +12194,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
 #~ msgid "each model comes the first time it's used"
 #~ msgstr "每個模型在首次使用時下載"
-
-#~ msgid "Now"
-#~ msgstr "現在"
 
 #~ msgid "As needed"
 #~ msgstr "需要時"

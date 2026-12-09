@@ -3555,7 +3555,11 @@ fn a_mask_handle_is_not_pressable_over_a_camera_picture() {
             y: 400.0,
         }])));
         grabbed.set(false);
-        click(&app, app.get_edge_l() + 240.0 + 360.0, 400.0);
+        click(
+            &app,
+            app.get_edge_l() + 240.0 + 360.0,
+            crate::testing::TOP_BAR + 400.0,
+        );
         grabbed.get()
     };
     assert!(press_handle(), "a handle on the developed picture");
@@ -4894,7 +4898,7 @@ fn move_rejects_title(n: usize) -> String {
 /// popup's own coordinates, and a click there would land on the
 /// window under it instead.
 fn rejects_menu_pick(app: &App, title: &str, downs: usize) {
-    crate::testing::click_id(app, "GridSheet::rejects-button");
+    crate::testing::click_id(app, "LibraryBar::rejects-button");
     let titles: Vec<String> = crate::testing::menu_entries(app)
         .iter()
         .filter_map(|e| e.accessible_label().map(|l| l.to_string()))
@@ -5379,7 +5383,7 @@ fn library_shows_the_grid_and_the_left_pane_and_the_loupe_one_picture() {
         Some(true)
     );
     assert_eq!(
-        crate::testing::count_id(&app, "GridSheet::lightbox-button"),
+        crate::testing::count_id(&app, "ViewSwitch::lightbox-item"),
         0
     );
     crate::testing::click_workspace_tab(&app, "library");
@@ -5394,7 +5398,7 @@ fn library_shows_the_grid_and_the_left_pane_and_the_loupe_one_picture() {
         Some(false)
     );
     assert_eq!(
-        crate::testing::count_id(&app, "GridSheet::lightbox-button"),
+        crate::testing::count_id(&app, "ViewSwitch::lightbox-item"),
         1,
         "the grid's header"
     );
@@ -7230,10 +7234,13 @@ fn a_module_icon_is_its_workspace() {
 
     assert_eq!(
         tab("library").absolute_position().y,
-        8.0,
+        crate::testing::TOP_BAR + 8.0,
         "the strip's first icon"
     );
-    assert_eq!(crate::testing::by_id(&app, "App::view").0.y, 0.0);
+    assert_eq!(
+        crate::testing::by_id(&app, "App::view").0.y,
+        crate::testing::TOP_BAR
+    );
 }
 
 /// The Library filter's toggles (§765):
@@ -7255,7 +7262,7 @@ fn the_filters_toggles_turn_their_sections_on_and_off_alone() {
     app.set_filter_metadata_open(true);
     crate::testing::settle(&app);
     let tab = |name: &str| {
-        ElementHandle::find_by_element_id(&app, &format!("GridSheet::plain-{name}-tab"))
+        ElementHandle::find_by_element_id(&app, &format!("LibraryBar::plain-{name}-tab"))
             .find(|e| e.size().height > 0.0)
             .unwrap_or_else(|| panic!("the {name} toggle"))
     };
@@ -7478,6 +7485,30 @@ fn culls_corner_names_its_picture_and_a_click_swaps_it() {
     assert_eq!(seen(&app, &state), Seen::CullCamera);
 }
 
+/// Library's toolbar is over the grid, the Loupe and Compare alike,
+/// its switch lit on the view shown, and the photo starts under it;
+/// Develop has none.
+#[test]
+fn librarys_toolbar_is_over_every_view_of_it() {
+    let (app, _state, _worker) = modes_window();
+    let bar = |app: &App| crate::testing::count_id(app, "LibraryBar::view-switch");
+    let photo_top = |app: &App| crate::testing::by_id(app, "App::view").0.y;
+    press(&app, "g");
+    assert_eq!((app.get_workspace().as_str(), bar(&app)), ("library", 1));
+    crate::testing::open_loupe(&app);
+    assert_eq!(app.get_library_view(), "loupe");
+    assert_eq!(bar(&app), 1, "over the Loupe");
+    assert_eq!(
+        photo_top(&app),
+        crate::testing::TOP_BAR + app.get_library_bar_h(),
+        "the photo under it"
+    );
+    assert!(app.get_library_bar_h() > 0.0);
+    crate::testing::click_workspace_tab(&app, "develop");
+    assert_eq!(bar(&app), 0, "none in Develop");
+    assert_eq!(photo_top(&app), crate::testing::TOP_BAR);
+}
+
 /// The controls over the photo in Library's Loupe show for a moment
 /// and fade once the pointer has rested; a rating's key brings them
 /// back, and the Settings sheet's Stay keeps them drawn.
@@ -7489,9 +7520,9 @@ fn the_loupes_controls_fade_at_rest_and_come_back_on_a_key() {
     crate::testing::open_loupe(&app);
     assert_eq!(app.get_library_view(), "loupe");
     let alpha = || {
-        ElementHandle::find_by_element_id(&app, "Viewport::over-switch")
+        ElementHandle::find_by_element_id(&app, "Viewport::cull-pill")
             .next()
-            .expect("the view switch over the photo")
+            .expect("the pill over the photo")
             .computed_opacity()
     };
     assert_eq!(alpha(), 1.0, "shown as the Loupe opens");

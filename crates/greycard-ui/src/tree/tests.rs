@@ -1511,7 +1511,10 @@ fn the_tiles_shift_the_cells_and_the_keys_skip_them() {
     // and the slack beside six cells.
     let left_x = app.get_edge_l() + 240.0;
     let slack = crate::grid::slack(app.get_grid_w(), 176.0, 6);
-    let (x0, y0) = (left_x + crate::grid::PAD + slack, 45.0 + crate::grid::PAD);
+    let (x0, y0) = (
+        left_x + crate::grid::PAD + slack,
+        crate::testing::TOP_BAR + 45.0 + crate::grid::PAD,
+    );
     // The tile at the padding, a line tall (`grid::TILE_HEIGHT`); the
     // cells beside their slack.
     let (at, size) = crate::testing::by_key(&app, FOLDER_TILE, "export");

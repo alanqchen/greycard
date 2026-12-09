@@ -151,8 +151,8 @@ was damaged.
 ## While it runs, and when it's done
 
 The import runs in the background. It is a job on the **jobs** list,
-whose ring and count sit at the foot of the module strip, and
-its progress shows in the grid's header and on the status line in the
+whose ring and words sit at the right of the top bar, and
+its progress shows in Library's toolbar and on the status line in the
 loupe. **Stop** on its row in the list, or **Esc** when nothing else is
 using it, finishes the frame in hand and stops. If you
 close the window during an import, greycard waits for the frame in

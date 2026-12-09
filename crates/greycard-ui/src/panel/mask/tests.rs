@@ -1457,7 +1457,7 @@ fn a_handle_off_the_picture_does_not_take_the_left_bars_clicks() {
     let at = |x: f32| {
         app.set_mask_handles(ModelRc::new(VecModel::from(vec![Pt { x, y: 400.0 }])));
         grabbed.set(false);
-        click(&app, view_x + x, 400.0);
+        click(&app, view_x + x, crate::testing::TOP_BAR + 400.0);
         grabbed.get()
     };
     assert!(!at(-180.0), "a handle over the left bar took a click");
@@ -1492,10 +1492,10 @@ fn a_handles_press_reports_shift() {
     };
     let view_x = app.get_edge_l() + LEFT_BAR;
     shift(true);
-    click(&app, view_x + 360.0, 400.0);
+    click(&app, view_x + 360.0, crate::testing::TOP_BAR + 400.0);
     shift(false);
     assert_eq!(held.get(), Some(true), "Shift held at the press");
-    click(&app, view_x + 360.0, 400.0);
+    click(&app, view_x + 360.0, crate::testing::TOP_BAR + 400.0);
     assert_eq!(held.get(), Some(false), "a plain press");
 }
 

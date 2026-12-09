@@ -1,0 +1,380 @@
+// The top bar: a row over the window's body, as tall as the side
+// strips are wide. Its left is kept clear for moving back and forward
+// through what was shown. At its right, in this order: the jobs
+// running (the ring of how far they have got, with what they are
+// doing in words beside it), a newer release while there is one, and
+// help. Each one's list or menu opens under the bar on a click.
+
+import { Theme } from "../theme.slint";
+import { JobRow } from "../structs.slint";
+import { PanelButton } from "../controls.slint";
+import { IconButton, IconToggle } from "../kit/button.slint";
+import { ControlSize } from "../kit/types.slint";
+import { Ring, JobLine } from "strip-foot.slint";
+
+// A line of the Help popover: its words, and at the right the key that
+// does the same, quieter, as a menu's shortcut is said.
+component HelpLine inherits Rectangle {
+    in property <string> text;
+    in property <string> key;
+    callback picked();
+    height: 30px;
+    border-radius: Theme.radius-md;
+    background: ta.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.picked(); }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.picked(); }
+    }
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        spacing: Theme.space-3;
+        Text {
+            accessible-role: none;
+            text: root.text;
+            font-size: Theme.font-sm;
+            color: Theme.text;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if root.key != "": Text {
+            accessible-role: none;
+            text: root.key;
+            font-size: Theme.font-sm;
+            color: Theme.text-muted;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// The jobs' button: the ring, red once a job has failed, and what the
+// jobs are doing in two parts, the second quieter.
+component JobsButton inherits Rectangle {
+    in property <int> running;
+    in property <bool> failed;
+    in property <float> share;
+    in property <string> label;
+    in property <string> label-more;
+    in property <bool> lit;
+    callback clicked();
+    width: row.preferred-width;
+    height: Theme.control-height;
+    border-radius: Theme.radius-md;
+    background: root.lit ? Theme.selection : (ta.has-hover ? Theme.hover : transparent);
+    animate background { duration: Theme.quick; }
+    accessible-role: button;
+    // Jobs: the top bar's jobs button, and how many are running
+    accessible-label: @tr("Jobs: {} running", root.running);
+    accessible-description: root.label-more == "" ? root.label
+        : root.label == "" ? root.label-more
+        : root.label + " · " + root.label-more;
+    accessible-action-default => { root.clicked(); }
+    row := HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        spacing: Theme.space-2;
+        Ring {
+            y: (parent.height - self.height) / 2;
+            share: root.running > 0 ? root.share : 1;
+            ink: root.failed ? Theme.warn-red : root.running == 0 ? Theme.text-muted : Theme.accent;
+        }
+        if root.label != "": jobs-words := Text {
+            accessible-role: none;
+            text: root.label;
+            font-size: Theme.font-sm;
+            color: root.failed ? Theme.warn-red : Theme.text;
+            vertical-alignment: center;
+        }
+        if root.label-more != "": jobs-words-more := Text {
+            accessible-role: none;
+            text: root.label-more;
+            font-size: Theme.font-sm;
+            color: Theme.text-secondary;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component TopBar inherits Rectangle {
+    /// The jobs list (§756), its count running, a failure among it,
+    /// and the share of the running work done (-1 for none).
+    in property <[JobRow]> jobs;
+    in property <int> jobs-running;
+    in property <bool> jobs-failed;
+    in property <float> jobs-share;
+    /// What the jobs are doing, in two parts ("Exporting", "+1 · 2
+    /// pending"), and whether there are any: with none, no button.
+    in property <string> jobs-label;
+    in property <string> jobs-label-more;
+    in property <bool> jobs-any;
+    callback job-stopped(int);
+    callback job-removed(int);
+    callback job-dismissed(int);
+    /// The Export module asked for, from a job's line.
+    callback queue-view();
+    /// Set to show the list, as Window › Jobs does.
+    in-out property <bool> jobs-shown;
+    changed jobs-shown => {
+        if (self.jobs-shown) {
+            self.jobs-shown = false;
+            jobs-list.show();
+        }
+    }
+    /// The help button's menu, the menu bar's Help: "keys", "guide",
+    /// "report", "feature" or "camera".
+    callback help-picked(string);
+    /// A newer release found by the check (its number, "" for none,
+    /// and then no update button), opened in the browser or not
+    /// offered again.
+    in property <string> update-version;
+    callback update-open();
+    callback update-dismissed();
+    /// Set to show a popover by its button's name, for a capture:
+    /// "update" or "help".
+    in-out property <string> shown;
+    changed shown => {
+        if (self.shown == "update") { update-list.show(); }
+        if (self.shown == "help") { help-list.show(); }
+        self.shown = "";
+    }
+
+    background: Theme.base;
+    accessible-role: groupbox;
+    // The top bar, to a screen reader
+    accessible-label: @tr("Top bar");
+    // The rule between the bar and the body.
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.border;
+    }
+    HorizontalLayout {
+        alignment: end;
+        padding-right: Theme.space-3;
+        spacing: Theme.space-1;
+        if root.jobs-any: jobs-button := JobsButton {
+            y: (parent.height - self.height) / 2;
+            running: root.jobs-running;
+            failed: root.jobs-failed;
+            share: root.jobs-share;
+            label: root.jobs-label;
+            label-more: root.jobs-label-more;
+            lit: jobs-list.is-open;
+            clicked => { jobs-list.show(); }
+        }
+        // A newer release: shown only while there is one, its popover
+        // the way to it.
+        if root.update-version != "": Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: update-button.width;
+            height: update-button.height;
+            update-button := IconToggle {
+                // The top bar's update button: a newer version is out; {} is its number
+                label: @tr("Update available: {}", root.update-version);
+                // The top bar's update button's tip
+                tip: @tr("Update available");
+                icon: @image-url("../icons/circle-arrow-up.svg");
+                size: ControlSize.md;
+                quiet: true;
+                checked: update-list.is-open;
+                clicked => { update-list.show(); }
+            }
+            Rectangle {
+                x: parent.width - self.width - 3px;
+                y: 3px;
+                width: 7px;
+                height: 7px;
+                border-radius: 3.5px;
+                background: Theme.accent;
+            }
+        }
+        help := IconToggle {
+            y: (parent.height - self.height) / 2;
+            // The top bar's help button: the Help menu
+            label: @tr("Help");
+            icon: @image-url("../icons/circle-help.svg");
+            size: ControlSize.md;
+            quiet: true;
+            checked: help-list.is-open;
+            clicked => { help-list.show(); }
+        }
+    }
+    // The jobs' list, under the bar's right end.
+    jobs-list := PopupWindow {
+        width: min(360px, root.width - 2 * Theme.space-2);
+        x: root.width - self.width - Theme.space-2;
+        y: root.height + Theme.space-1;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.raised;
+            border-radius: Theme.radius-lg;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000080;
+            VerticalLayout {
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
+                jobs-title := Text {
+                    // Jobs list: its title
+                    text: @tr("JOBS");
+                    font-size: Theme.font-xs;
+                    font-weight: Theme.weight-semibold;
+                    letter-spacing: 0.9px;
+                    color: Theme.text;
+                }
+                if root.jobs.length == 0: Text {
+                    text: @tr("Nothing running");
+                    font-size: Theme.font-sm;
+                    color: Theme.text-muted;
+                }
+                for job in root.jobs: JobLine {
+                    job: job;
+                    stopped(id) => { root.job-stopped(id); }
+                    removed(id) => { root.job-removed(id); }
+                    dismissed(id) => { root.job-dismissed(id); }
+                    viewed => { jobs-list.close(); root.queue-view(); }
+                }
+            }
+        }
+    }
+    // A newer release, opened in the browser or put away for good.
+    update-list := PopupWindow {
+        width: min(320px, root.width - 2 * Theme.space-2);
+        x: root.width - self.width - Theme.space-2;
+        y: root.height + Theme.space-1;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.raised;
+            border-radius: Theme.radius-lg;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000080;
+            VerticalLayout {
+                padding-top: Theme.space-1;
+                padding-bottom: Theme.space-2;
+                spacing: Theme.space-1;
+                HorizontalLayout {
+                    height: 36px;
+                    padding-left: Theme.space-3 + 2px;
+                    padding-right: Theme.space-3;
+                    Text {
+                        // The update popover: its title
+                        text: @tr("UPDATE");
+                        font-size: Theme.font-xs;
+                        font-weight: Theme.weight-semibold;
+                        letter-spacing: 0.9px;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                    }
+                }
+                if root.update-version != "": HorizontalLayout {
+                    padding-left: Theme.space-1 + 2px;
+                    padding-right: Theme.space-1 + 2px;
+                    update-row := Rectangle {
+                        height: 40px;
+                        border-radius: Theme.radius-md;
+                        background: update-ta.has-hover ? Theme.hover : transparent;
+                        accessible-role: button;
+                        accessible-label: @tr("{} is available", root.update-version);
+                        accessible-action-default => { root.update-open(); }
+                        update-ta := TouchArea {
+                            mouse-cursor: MouseCursor.pointer;
+                            clicked => { root.update-open(); update-list.close(); }
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-2;
+                            padding-right: Theme.space-1;
+                            spacing: Theme.space-2;
+                            Image {
+                                source: @image-url("../icons/sparkles.svg");
+                                colorize: Theme.accent-text;
+                                width: 16px;
+                                height: 16px;
+                                y: (parent.height - self.height) / 2;
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 1;
+                                Text {
+                                    // Help menu: a newer version is out; {} is its number
+                                    text: @tr("{} is available", root.update-version);
+                                    font-size: Theme.font-sm;
+                                    color: Theme.text;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    // The update popover: under a newer version's line
+                                    text: @tr("Open the download page");
+                                    font-size: Theme.font-xs;
+                                    color: Theme.text-secondary;
+                                }
+                            }
+                            update-dismiss := IconButton {
+                                y: (parent.height - self.height) / 2;
+                                icon: @image-url("../icons/x.svg");
+                                // Help menu: under the version note
+                                label: @tr("Skip version {}", root.update-version);
+                                clicked => { root.update-dismissed(); update-list.close(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // The help icon's Help, as the menu bar's: drawn here rather than by
+    // the system, to look as the jobs popover beside it does.
+    help-list := PopupWindow {
+        width: min(240px, root.width - 2 * Theme.space-2);
+        x: root.width - self.width - Theme.space-2;
+        y: root.height + Theme.space-1;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.raised;
+            border-radius: Theme.radius-lg;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000080;
+            VerticalLayout {
+                padding: Theme.space-1 + 2px;
+                spacing: 0px;
+                keys-line := HelpLine {
+                    // Help: the keys sheet; the key that opens it is beside
+                    text: @tr("Keys");
+                    key: "?";
+                    picked => { help-list.close(); root.help-picked("keys"); }
+                }
+                guide-line := HelpLine {
+                    text: @tr("User guide");
+                    picked => { help-list.close(); root.help-picked("guide"); }
+                }
+                Rectangle {
+                    height: 9px;
+                    Rectangle { height: 1px; background: Theme.border; }
+                }
+                report-line := HelpLine {
+                    text: @tr("Report a problem...");
+                    picked => { help-list.close(); root.help-picked("report"); }
+                }
+                feature-line := HelpLine {
+                    text: @tr("Request a feature...");
+                    picked => { help-list.close(); root.help-picked("feature"); }
+                }
+                camera-line := HelpLine {
+                    text: @tr("Camera or lens support...");
+                    picked => { help-list.close(); root.help-picked("camera"); }
+                }
+            }
+        }
+    }
+}

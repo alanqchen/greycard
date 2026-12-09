@@ -166,10 +166,10 @@ press **E** or **Enter** for the loupe, and **V** for compare. On the
 camera's JPEG, moving from frame to frame is instant: nothing is
 developed.
 
-A switch of three icons chooses between Library's views, **Grid**,
-**Loupe** and **Compare**. It is at the end of the grid's header, and
-over the picture's top right corner in the loupe and compare. The
-**View** menu has the same three.
+A switch at the end of Library's toolbar chooses between its views,
+**Grid**, **Loupe** and **Compare**, with **Lightbox** after them.
+The toolbar is over all three views. The **View** menu has the same
+three.
 
 **G** or **Esc** goes back to the grid, and **G** or **E** there comes
 back to the loupe or compare as you left it, on the frame you were
@@ -211,8 +211,8 @@ only at the size of the view.
 
 ### The controls over the picture
 
-The pill, compare's count, the frame's stars, flag and label, and the
-view switch are drawn over the picture. They show while the pointer
+The pill, compare's count and the frame's stars, flag and label are
+drawn over the picture. They show while the pointer
 moves over the picture and for two seconds after, then fade. A
 rating, flag or label key brings them back; an arrow key alone does
 not. They stay while the pointer is on one of them. To keep them

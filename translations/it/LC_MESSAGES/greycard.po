@@ -335,6 +335,7 @@ msgstr "Confronta"
 msgid "Export queue"
 msgstr "Coda di esportazione"
 
+#. Library's view switch: the grid alone on the whole window
 #: crates/greycard-slint/ui/app.slint
 msgid "Lightbox"
 msgstr "Tavolo luminoso"
@@ -1982,40 +1983,6 @@ msgstr "{}: {}..."
 msgid "All archives..."
 msgstr "Tutti gli archivi..."
 
-#. The export queue's bar: export every set in it, in order
-#: crates/greycard-slint/ui/panel/grid.slint
-#, fuzzy
-msgid "Export now"
-msgstr "Esporta"
-
-#. not written left queued
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Stop"
-msgstr "Interrompi"
-
-#. not written left queued
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Stopping..."
-msgstr "Interruzione..."
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Rejects"
-msgstr "Scarti"
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "{n} reject"
-msgid_plural "{n} rejects"
-msgstr[0] "{n} scarto"
-msgstr[1] "{n} scarti"
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Delete rejects folder..."
-msgstr "Elimina cartella degli scarti..."
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Tile size"
-msgstr "Dimensione miniature"
-
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Folder {}"
@@ -2064,6 +2031,10 @@ msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} foto"
 msgstr[1] "{n} foto"
+
+#: crates/greycard-slint/ui/panel/grid.slint
+msgid "Tile size"
+msgstr "Dimensione miniature"
 
 #. Its + menu (§766): the edit as it is, kept.
 #: crates/greycard-slint/ui/panel/history.slint
@@ -2307,6 +2278,36 @@ msgstr "Centro"
 #: crates/greycard-slint/ui/panel/lens.slint
 msgid "Pick hue"
 msgstr "Preleva tonalità"
+
+#. The export queue's bar: export every set in it, in order
+#: crates/greycard-slint/ui/panel/library-bar.slint
+#, fuzzy
+msgid "Export now"
+msgstr "Esporta"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Stop"
+msgstr "Interrompi"
+
+#. not written left queued
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Stopping..."
+msgstr "Interruzione..."
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Rejects"
+msgstr "Scarti"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "{n} reject"
+msgid_plural "{n} rejects"
+msgstr[0] "{n} scarto"
+msgstr[1] "{n} scarti"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Delete rejects folder..."
+msgstr "Elimina cartella degli scarti..."
 
 #. Lightroom import sheet: the button that unfolds the report
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
@@ -3074,16 +3075,6 @@ msgstr ""
 msgid "Camera's"
 msgstr "Fotocamera"
 
-#: crates/greycard-slint/ui/panel/meta.slint
-msgid "INFO"
-msgstr ""
-
-#. INFO with no frame chosen
-#: crates/greycard-slint/ui/panel/meta.slint
-#, fuzzy
-msgid "No photo chosen"
-msgstr "Nessun profilo scelto"
-
 #: crates/greycard-slint/ui/panel/navigator.slint
 msgid "NAVIGATOR"
 msgstr "NAVIGATORE"
@@ -3142,11 +3133,6 @@ msgid "Reset {n} photo to the Original"
 msgid_plural "Reset {n} photos to the Original"
 msgstr[0] "Ripristina originale"
 msgstr[1] "Ripristina originale"
-
-#. The photo's card: its button's name with nothing but the file's to say
-#: crates/greycard-slint/ui/panel/photo-card.slint
-msgid "Photo info"
-msgstr ""
 
 #: crates/greycard-slint/ui/panel/position-remove-sheet.slint
 #, fuzzy
@@ -4142,12 +4128,6 @@ msgstr[1] "{n} set"
 msgid "Hide filmstrip"
 msgstr "Nascondi pellicola"
 
-#. Jobs: the strip's jobs icon, and how many are running
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Jobs: {} running"
-msgstr "{}, in corso"
-
 #. module where those photos stay
 #: crates/greycard-slint/ui/panel/strip-foot.slint
 #, fuzzy
@@ -4161,56 +4141,6 @@ msgid "Export queue: {n} set"
 msgid_plural "Export queue: {n} sets"
 msgstr[0] "Coda di esportazione"
 msgstr[1] "Coda di esportazione"
-
-#. update and help
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "Work and help"
-msgstr ""
-
-#. The strip's update icon: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Update available: {}"
-msgstr "Indice della libreria non disponibile: {e}"
-
-#. The strip's update icon's card
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Update available"
-msgstr "{} è disponibile"
-
-#. The update popover: its title
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "UPDATE"
-msgstr "AGGIORNAMENTI"
-
-#. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "{} is available"
-msgstr "{} è disponibile"
-
-#. The update popover: under a newer version's line
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Open the download page"
-msgstr "non scaricato"
-
-#. Help menu: under the version note
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Skip version {}"
-msgstr "Versione {}"
-
-#. Jobs list: its title
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "JOBS"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "Nothing running"
-msgstr "{}, in corso"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -4254,6 +4184,63 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
 msgid "Clear shift"
 msgstr "Azzera spostamento"
+
+#. Jobs: the top bar's jobs button, and how many are running
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Jobs: {} running"
+msgstr "{}, in corso"
+
+#. The top bar, to a screen reader
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Top bar"
+msgstr "In alto a destra"
+
+#. The top bar's update button: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Update available: {}"
+msgstr "Indice della libreria non disponibile: {e}"
+
+#. The top bar's update button's tip
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Update available"
+msgstr "{} è disponibile"
+
+#. Jobs list: its title
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "JOBS"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Nothing running"
+msgstr "{}, in corso"
+
+#. The update popover: its title
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "UPDATE"
+msgstr "AGGIORNAMENTI"
+
+#. Help menu: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "{} is available"
+msgstr "{} è disponibile"
+
+#. The update popover: under a newer version's line
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Open the download page"
+msgstr "non scaricato"
+
+#. Help menu: under the version note
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Skip version {}"
+msgstr "Versione {}"
 
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -4509,13 +4496,13 @@ msgstr "una voce senza il percorso di un archivio"
 msgid "the whole file, which is not a queue (set aside as {})"
 msgstr "l'intero file, che non è una coda (messo da parte come {})"
 
-#. Jobs popover's head: what the job running is doing
+#. Top bar: what the job running is doing, beside the ring
 #: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "Exporting"
 msgstr "Esporta"
 
-#. Jobs popover's head: jobs waiting for others before they begin
+#. Top bar: jobs waiting for others before they begin
 #: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{n} pending"
@@ -5131,7 +5118,7 @@ msgstr[1] "{n} esportazioni"
 msgid "in the export queue"
 msgstr "Coda di esportazione"
 
-#. Jobs popover's head: jobs that ended failed
+#. Top bar: jobs that ended failed, beside the ring
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{n} failed"
@@ -10244,6 +10231,77 @@ msgid "{now} (shifted {})"
 msgstr "{now} (spostata di {})"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Jan"
+msgstr "Manuale"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Feb"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Mar"
+msgstr "Marca"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Apr"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "May"
+msgstr "Giorno"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jun"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jul"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Aug"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Sep"
+msgstr "Imposta"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Oct"
+msgstr "Output"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Nov"
+msgstr "Ora"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Dec"
+msgstr ""
+
+#. The photo's card's first line: when it was taken, short
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgid "{month} {day}, {clock}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
 msgid "{name}: capture time shifted"
 msgstr "{name}: ora di scatto spostata"
 
@@ -11603,6 +11661,14 @@ msgstr "Verifica..."
 msgid "Opened release page in your browser: {url}"
 msgstr "la pagina della release è aperta nel browser: {url}"
 
+#, fuzzy
+#~ msgid "Photo info"
+#~ msgstr "Titolo della foto"
+
+#, fuzzy
+#~ msgid "No photo chosen"
+#~ msgstr "Nessun profilo scelto"
+
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "In coda per l'esportazione, mostrata come verrà esportata. Modificala "
@@ -12786,9 +12852,6 @@ msgstr "la pagina della release è aperta nel browser: {url}"
 
 #~ msgid "each model comes the first time it's used"
 #~ msgstr "ogni modello arriva al primo utilizzo"
-
-#~ msgid "Now"
-#~ msgstr "Ora"
 
 #~ msgid "As needed"
 #~ msgstr "Quando serve"

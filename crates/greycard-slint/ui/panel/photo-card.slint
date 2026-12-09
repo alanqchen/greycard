@@ -1,22 +1,26 @@
-// The photo's card (§757, §853): one line about the frame on screen,
-// a click opening the rest under it: the file, the body and lens, what
-// it was shot at, its size and when. Develop's leads with the
-// exposure; Library's and the Map's with when and which camera.
+// The photo's card (§757, §853, §856): the file's name with when it was
+// taken at its right, and what it was shot at under them; a click
+// opens the body and lens, the size, the whole time and the camera's
+// JPEG beside it. Develop's is one line, the exposure, a click opening
+// the name and the rest under it: its panel is the edit's.
 
 import { Theme } from "../theme.slint";
+import { ExpandCard } from "../kit/expand-card.slint";
 import { NameTip } from "../controls.slint";
 
 export component PhotoCard inherits HorizontalLayout {
-    /// Lead with when and which camera, not the exposure: Library and
-    /// the Map, where the photo is placed and named, not developed.
-    in property <bool> lead-when: false;
     in property <string> file-name;
     /// The camera's JPEG beside the raw, in words; empty for none.
     in property <string> file-companion;
     in property <string> shot-camera;
     in property <string> shot-exposure;
     in property <string> shot-size;
+    /// When, whole ("2026-07-25 10:08:05", its shift marked), and
+    /// short for the first line ("Jul 25, 10:08").
     in property <string> shot-time;
+    in property <string> shot-when;
+    /// One line, the exposure: Develop's.
+    in property <bool> one-line: false;
     /// Opened (`info_expanded`), and its click.
     in-out property <bool> expanded: false;
     callback toggled();
@@ -24,126 +28,73 @@ export component PhotoCard inherits HorizontalLayout {
     pure function joined(a: string, b: string) -> string {
         return a == "" ? b : b == "" ? a : a + " · " + b;
     }
-    property <string> when: root.joined(root.shot-time, root.shot-camera);
-    /// The closed line: what the module leads with, else the exposure,
-    /// else the file's name.
-    property <string> lead: root.lead-when && root.when != "" ? root.when
-        : root.shot-exposure != "" ? root.shot-exposure : root.file-name;
-    property <bool> lead-is-name: root.lead == root.file-name;
-
-    function toggle() {
-        root.expanded = !root.expanded;
-        root.toggled();
-    }
 
     padding-left: Theme.space-1;
     padding-right: Theme.space-1;
-    card := Rectangle {
-        property <bool> file-hover: false;
-        height: card-col.preferred-height;
-        background: card-ta.has-hover || self.file-hover ? Theme.raised : Theme.base;
-        animate background { duration: Theme.quick; }
-        border-radius: Theme.radius-sm;
-        card-ta := TouchArea {
-            mouse-cursor: MouseCursor.pointer;
-            clicked => { root.toggle(); }
+    card := ExpandCard {
+        one-line: root.one-line;
+        title: root.file-name;
+        aside: root.shot-when;
+        // With no exposure (a scan, a JPEG from elsewhere), the camera;
+        // on one line, the file's name, quieter.
+        line: root.shot-exposure != "" ? root.shot-exposure
+            : root.one-line ? root.file-name : root.shot-camera;
+        line-quiet: root.one-line && root.shot-exposure == "";
+        expanded <=> root.expanded;
+        toggled => { root.toggled(); }
+        // On one line, the name heads the rest, unless it is the line.
+        if root.one-line && root.shot-exposure != "": file-text := Text {
+            text: root.file-name;
+            color: Theme.text;
+            font-size: Theme.font-sm;
+            font-weight: Theme.weight-semibold;
+            overflow: elide;
+            vertical-alignment: center;
+            // Cut short, the whole name at the pointer.
+            NameTip {
+                width: 100%;
+                height: 100%;
+                name: root.file-name;
+                cut: file-text.preferred-width > file-text.width;
+                row-hover: card.hovered;
+                hover: card.hovered;
+                pointer-x: card.pointer-x;
+                pointer-y: card.pointer-y;
+                downs: card.downs;
+            }
         }
-        card-col := VerticalLayout {
-            padding-left: Theme.space-2;
-            padding-right: Theme.space-2;
-            padding-top: Theme.space-1 + 2px;
-            padding-bottom: Theme.space-1 + 2px;
-            spacing: Theme.space-1;
-            HorizontalLayout {
-                spacing: Theme.space-1;
-                lead-text := Text {
-                    accessible-role: button;
-                    // The photo's card: its button's name with nothing but the file's to say
-                    accessible-label: root.lead-is-name ? @tr("Photo info") : root.lead;
-                    accessible-checkable: true;
-                    accessible-checked: root.expanded;
-                    accessible-action-default => { root.toggle(); }
-                    text: root.lead;
-                    color: root.lead-is-name ? Theme.text-secondary : Theme.text;
-                    font-size: Theme.font-xs;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                    overflow: elide;
-                }
-                Image {
-                    source: @image-url("../icons/chevron-down.svg");
-                    colorize: card-ta.has-hover || card.file-hover ? Theme.text : Theme.text-muted;
-                    width: 10px;
-                    height: 10px;
-                    y: (parent.height - self.height) / 2;
-                    transform-rotation: root.expanded ? 180deg : 0deg;
-                    animate transform-rotation { duration: Theme.quick; easing: ease-out; }
-                }
-            }
-            if root.expanded: Rectangle { height: 1px; background: Theme.border; }
-            if root.expanded: HorizontalLayout {
-                file-text := Text {
-                    text: root.file-name;
-                    color: Theme.text;
-                    font-size: Theme.font-sm;
-                    font-weight: Theme.weight-semibold;
-                    overflow: elide;
-                    vertical-alignment: center;
-                    // Cut short, the whole name at the pointer.
-                    file-ta := TouchArea {
-                        property <int> downs;
-                        mouse-cursor: MouseCursor.pointer;
-                        changed has-hover => { card.file-hover = self.has-hover; }
-                        clicked => { root.toggle(); }
-                        pointer-event(e) => {
-                            if (e.kind == PointerEventKind.down) { self.downs += 1; }
-                        }
-                    }
-                    NameTip {
-                        width: 100%;
-                        height: 100%;
-                        name: root.file-name;
-                        cut: file-text.preferred-width > file-text.width;
-                        row-hover: file-ta.has-hover;
-                        hover: file-ta.has-hover;
-                        pointer-x: file-ta.mouse-x;
-                        pointer-y: file-ta.mouse-y;
-                        downs: file-ta.downs;
-                    }
-                }
-            }
-            if root.expanded && root.shot-camera != "": Text {
-                text: root.shot-camera;
-                color: Theme.text-secondary;
-                font-size: Theme.font-xs;
-                overflow: elide;
-            }
-            // Led by when, the exposure is one of the rest.
-            if root.expanded && root.lead != root.shot-exposure && root.shot-exposure != "": Text {
-                text: root.shot-exposure;
-                color: Theme.text-secondary;
-                font-size: Theme.font-xs;
-                overflow: elide;
-            }
-            if root.expanded && root.shot-size != "": Text {
-                text: root.shot-size;
-                color: Theme.text-secondary;
-                font-size: Theme.font-xs;
-                overflow: elide;
-            }
-            if root.expanded && root.lead != root.when && root.shot-time != "": Text {
-                text: root.shot-time;
-                color: Theme.text-muted;
-                font-size: Theme.font-xs;
-                overflow: elide;
-            }
-            if root.expanded && root.file-companion != "": Text {
-                text: root.file-companion;
-                color: Theme.text-muted;
-                font-size: Theme.font-xs;
-                overflow: elide;
-            }
+        // The body and the lens: on two lines where one is short.
+        if root.shot-camera != "" && (root.shot-exposure != "" || root.one-line): Text {
+            text: root.shot-camera;
+            color: Theme.text-secondary;
+            font-size: Theme.font-xs;
+            wrap: word-wrap;
+        }
+        if root.shot-size != "": Text {
+            text: root.shot-size;
+            color: Theme.text-secondary;
+            font-size: Theme.font-xs;
+            overflow: elide;
+        }
+        // When, and the camera's JPEG: one line in two, on their own
+        // under one.
+        if !root.one-line && (root.shot-time != "" || root.file-companion != ""): Text {
+            text: root.joined(root.shot-time, root.file-companion);
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            wrap: word-wrap;
+        }
+        if root.one-line && root.shot-time != "": Text {
+            text: root.shot-time;
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            overflow: elide;
+        }
+        if root.one-line && root.file-companion != "": Text {
+            text: root.file-companion;
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            overflow: elide;
         }
     }
 }

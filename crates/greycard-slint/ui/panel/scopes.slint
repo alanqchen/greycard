@@ -324,6 +324,7 @@ export component PanelHead inherits VerticalLayout {
     // it (`info_expanded`). Hidden in culling (where INFO sits right
     // below) and when there is nothing to say.
     if !root.culling && (root.shot-exposure != "" || root.file-name != ""): PhotoCard {
+        one-line: true;
         file-name: root.file-name;
         file-companion: root.file-companion;
         shot-camera: root.shot-camera;

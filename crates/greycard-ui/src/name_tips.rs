@@ -291,8 +291,9 @@ fn the_open_frames_name_cut_short_comes_up_whole() {
     let app = window(1);
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
-    // The name is the photo's card's, open.
+    // The name is the photo's card's title, over its exposure.
     app.set_info_expanded(true);
+    app.set_shot_exposure("1/250 s".into());
     let long = "a frame named at such length that the panel's head cuts it short, 0001.CR3";
     app.set_file_name(long.into());
     let at = *texts(&app, long).first().expect("the head's name");
