@@ -1,14 +1,16 @@
-// The photo's card (§757, §853): one line about the frame on screen,
-// a click opening the rest under it: the file, the body and lens, what
-// it was shot at, its size and when. Develop's leads with the
-// exposure; Library's and the Map's with when and which camera.
+// The photo's card (§757, §853): one short line about the frame on
+// screen, a click opening the rest under it: the file, the body and
+// lens, what it was shot at, its size and when. Develop's leads with
+// the exposure; Library's and the Map's with when. The line is one
+// fact, short enough for the narrowest panel, and is not said again
+// under it.
 
 import { Theme } from "../theme.slint";
 import { NameTip } from "../controls.slint";
 
 export component PhotoCard inherits HorizontalLayout {
-    /// Lead with when and which camera, not the exposure: Library and
-    /// the Map, where the photo is placed and named, not developed.
+    /// Lead with when, not the exposure: Library and the Map, where
+    /// the photo is placed and named, not developed.
     in property <bool> lead-when: false;
     in property <string> file-name;
     /// The camera's JPEG beside the raw, in words; empty for none.
@@ -21,13 +23,9 @@ export component PhotoCard inherits HorizontalLayout {
     in-out property <bool> expanded: false;
     callback toggled();
 
-    pure function joined(a: string, b: string) -> string {
-        return a == "" ? b : b == "" ? a : a + " · " + b;
-    }
-    property <string> when: root.joined(root.shot-time, root.shot-camera);
     /// The closed line: what the module leads with, else the exposure,
     /// else the file's name.
-    property <string> lead: root.lead-when && root.when != "" ? root.when
+    property <string> lead: root.lead-when && root.shot-time != "" ? root.shot-time
         : root.shot-exposure != "" ? root.shot-exposure : root.file-name;
     property <bool> lead-is-name: root.lead == root.file-name;
 
@@ -114,10 +112,11 @@ export component PhotoCard inherits HorizontalLayout {
                 }
             }
             if root.expanded && root.shot-camera != "": Text {
+                // The body and the lens: on two lines where one is short.
                 text: root.shot-camera;
                 color: Theme.text-secondary;
                 font-size: Theme.font-xs;
-                overflow: elide;
+                wrap: word-wrap;
             }
             // Led by when, the exposure is one of the rest.
             if root.expanded && root.lead != root.shot-exposure && root.shot-exposure != "": Text {
@@ -132,7 +131,7 @@ export component PhotoCard inherits HorizontalLayout {
                 font-size: Theme.font-xs;
                 overflow: elide;
             }
-            if root.expanded && root.lead != root.when && root.shot-time != "": Text {
+            if root.expanded && root.lead != root.shot-time && root.shot-time != "": Text {
                 text: root.shot-time;
                 color: Theme.text-muted;
                 font-size: Theme.font-xs;
