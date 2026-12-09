@@ -6,8 +6,6 @@ import { Theme, Motion, PhotoControls } from "../theme.slint";
 import { SliderKeys } from "../controls.slint";
 import { Pt, MaskBox, MaskPick, PersonBox, CompareTile } from "../structs.slint";
 import { CropHandle, ThumbBadges, PanelButton, TipArea } from "../controls.slint";
-import { IslandRow } from "../kit/island.slint";
-import { PillToggle } from "../kit/chip.slint";
 import { MasksState } from "../stores/masks.slint";
 
 // The dark copy under a light stroke over the viewport: wider, so it
@@ -155,33 +153,18 @@ export component Viewport inherits Rectangle {
     /// and a click on the pill turns it off. Empty for none.
     in property <string> proof-badge;
     callback proof-off();
-    /// In Cull, which picture is on screen, for the same corner (with
-    /// the proof's after it when that is on too); a click on it shows
-    /// the other. Empty outside Cull.
-    in property <string> cull-badge;
-    /// Whether that picture is the camera's JPEG.
-    in property <bool> cull-camera;
-    callback cull-badge-clicked();
     /// Library's view while its Loupe or Compare is on screen, "loupe"
     /// or "compare": the controls over the photo are its, and fade;
     /// empty anywhere else.
     in property <string> library-view;
-    /// How many frames Compare shows, for the count beside the pill.
-    in property <int> compare: 1;
-    callback compare-changed(int);
-    /// The pill's and the count's widths, each placed by the other's.
-    property <length> pill-w;
-    property <length> count-w;
     // The controls over the photo in Library's Loupe and Compare show
     // for a moment after the pointer last moved over the photo, or a
-    // key changed what one of them says, and then fade; never while
-    // the pointer is on one. Leaving the photo is as resting on it.
+    // key changed what one of them says, and then fade. Leaving the
+    // photo is as resting on it. Which picture and how many frames are
+    // the VIEW section's (§858), in the right panel.
     property <bool> controls-awake: true;
-    property <bool> pill-held;
-    property <bool> count-held;
-    property <bool> controls-held: root.pill-held || root.count-held;
     property <float> controls-alpha: root.library-view == "" || PhotoControls.stay
-        || root.controls-awake || root.controls-held ? 1 : 0;
+        || root.controls-awake ? 1 : 0;
     function controls-wake() {
         root.controls-awake = true;
         controls-rest.running = false;
@@ -195,21 +178,7 @@ export component Viewport inherits Rectangle {
             root.controls-awake = false;
         }
     }
-    changed controls-held => {
-        if (!root.controls-held) { root.controls-wake(); }
-    }
-    // A control gone from under the pointer (Compare left by its own
-    // count) holds nothing.
-    changed library-view => {
-        root.pill-held = false;
-        root.count-held = false;
-        root.controls-wake();
-    }
-    changed compare => {
-        root.count-held = false;
-        root.controls-wake();
-    }
-    changed cull-badge => { root.controls-wake(); }
+    changed library-view => { root.controls-wake(); }
     // A rating, flag or label key: the word for it comes up, and the
     // marks with it. An arrow says no word, and wakes nothing.
     changed notice => {
@@ -1035,7 +1004,7 @@ export component Viewport inherits Rectangle {
     // The soft proof, named, in the top left corner: a stray S looks
     // like a broken render without it. The pill is the only part of
     // it that takes the pointer, and a click on it is the way out.
-    if root.proof-badge != "" && root.cull-badge == "": proof-pill := Rectangle {
+    if root.proof-badge != "": proof-pill := Rectangle {
         x: Theme.space-3;
         y: Theme.space-3;
         width: proof-word.preferred-width + 2 * Theme.space-2;
@@ -1057,50 +1026,6 @@ export component Viewport inherits Rectangle {
         TipArea {
             words: @tr("Soft proof active (press S to turn off)");
             clicked => { root.proof-off(); }
-        }
-    }
-    // Cull's picture, named in the same corner, so a thumbnail drawn
-    // from the edit and a camera JPEG drawn without it are told apart.
-    // Over the compared frames, whose names hold their own corners, it
-    // sits at the top's middle. Not over the placeholder, which says
-    // what it is itself.
-    // Compare's count, beside the pill: two or four, and three while
-    // it is a photo's versions, which a press on leaves alone.
-    if root.cull-badge != "" && !root.placeholder && root.compare-tiles.length > 0: IslandRow {
-        x: (parent.width + root.pill-w + Theme.space-2 - self.width) / 2;
-        y: Theme.space-3;
-        changed width => { root.count-w = self.width; }
-        init => { root.count-w = self.width; }
-        changed hovered => { root.count-held = self.hovered; }
-        opacity: root.controls-alpha;
-        animate opacity { duration: Motion.fade; }
-        for n in root.compare == 3 ? [2, 3, 4] : [2, 4]: compare-count := PillToggle {
-            height: Theme.control-height-sm;
-            text: n;
-            // Compare's count: how many photos side by side
-            accessible-label: @tr("{} photos", n);
-            checked: n == root.compare;
-            clicked => { root.compare-changed(n); }
-        }
-    }
-    if root.cull-badge != "" && !root.placeholder: IslandRow {
-        // In Compare the pill and the count sit together at the middle.
-        x: root.compare-tiles.length > 0 ? (parent.width - self.width - Theme.space-2 - root.count-w) / 2 : Theme.space-3;
-        y: Theme.space-3;
-        changed width => { root.pill-w = self.width; }
-        init => { root.pill-w = self.width; }
-        changed hovered => { root.pill-held = self.hovered; }
-        opacity: root.controls-alpha;
-        animate opacity { duration: Motion.fade; }
-        cull-pill := PillToggle {
-            height: Theme.control-height-sm;
-            text: root.proof-badge == "" ? root.cull-badge : root.cull-badge + " · " + root.proof-badge;
-            tip: root.cull-camera
-                // Cull's corner pill's tip, over the camera's JPEG
-                ? @tr("Showing camera JPEG — click to view developed photo")
-                // Cull's corner pill's tip, over the developed frame
-                : @tr("Showing developed photo — click to view camera JPEG");
-            clicked => { root.cull-badge-clicked(); }
         }
     }
     // The compare view's frames: a rule round the one the

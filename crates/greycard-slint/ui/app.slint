@@ -62,6 +62,7 @@ import { RejectsSheet } from "panel/rejects-sheet.slint";
 import { DeleteSheet } from "panel/delete-sheet.slint";
 import { TopBar } from "panel/top-bar.slint";
 import { QueueSets } from "panel/queue-sets.slint";
+import { ViewSection } from "panel/view-section.slint";
 import { QueuePanel } from "panel/queue-panel.slint";
 import { ArchiveSheet } from "panel/archive-sheet.slint";
 import { JobCard } from "panel/job-card.slint";
@@ -1297,6 +1298,8 @@ export component App inherits Window {
     in-out property <[string]> keyword-completions: [];
     in-out property <int> keyword-pick: -1;
     in-out property <bool> collapsed-metadata: false;
+    /// Library's VIEW section folded (§858; FOLDS keeps it).
+    in-out property <bool> collapsed-view: false;
     /// METADATA's Location group folded, in every module (FOLDS keeps it).
     in-out property <bool> collapsed-meta-location: false;
     callback title-edited(string);
@@ -3060,9 +3063,9 @@ export component App inherits Window {
     out property <string> proof-badge: (root.proofing && !root.culling)
         ? (root.gamut-warning ? @tr("Proof: {} · gamut", root.proof-shown) : @tr("Proof: {}", root.proof-shown))
         : "";
-    /// Which picture Cull shows, for the pill in the picture's corner
-    /// (as the proof's is in Develop): the camera's JPEG or the frame
-    /// developed. Empty outside Cull.
+    /// Which picture Cull shows, the camera's JPEG or the frame
+    /// developed, for the VIEW section (§858) and the status line.
+    /// Empty outside Cull.
     out property <string> cull-badge: root.culling && !root.compare-developed
         // Cull's corner pill: the camera's own JPEG is on screen
         ? @tr("Camera JPEG")
@@ -5354,12 +5357,7 @@ export component App inherits Window {
                     develop-badge: root.develop-badge;
                     proof-badge: root.proof-badge;
                     proof-off => { root.proofing = false; root.proof-changed(); }
-                    cull-badge: root.cull-badge;
-                    cull-camera: root.culling && !root.compare-developed;
-                    cull-badge-clicked => { root.cull-source-asked(!(root.cull-developed || root.compare-developed)); }
                     library-view: root.workspace == "library" && !root.grid-open && !root.lightbox ? root.library-view : "";
-                    compare: root.compare;
-                    compare-changed(n) => { root.compare-changed(n); }
                     frame-rating: root.frame-rating;
                     frame-flag: root.frame-flag;
                     frame-label: root.frame-label;
@@ -5761,6 +5759,19 @@ export component App inherits Window {
                                 index: i;
                                 drag: cull-stack.state;
                                 consider(at, top) => { cull-stack.consider(at, top); }
+                                // How Loupe and Compare show the frames (§858).
+                                if section == "view": ViewSection {
+                                    developed: root.cull-developed || root.compare-developed;
+                                    has-picture: root.cull-badge != "";
+                                    compare: root.compare;
+                                    collapsed-view <=> root.collapsed-view;
+                                    picture-asked(d) => { root.cull-source-asked(d); keys.focus(); }
+                                    compare-changed(n) => { root.compare-changed(n); keys.focus(); }
+                                    reorderable: cull-stack.movable;
+                                    reorder-started => { cull-stack.start(i); }
+                                    reorder-moved(x, y) => { cull-stack.move(x, y); }
+                                    reorder-ended(commit) => { return cull-stack.end(commit); }
+                                }
                                 // The selection's title and keywords.
                                 if section == "metadata": MetaSection {
                                     meta-fields: root.meta-fields;

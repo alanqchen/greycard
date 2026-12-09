@@ -370,7 +370,17 @@ mod tests {
         assert_eq!(count("MetaSection::keyword-field"), 1);
         use slint::Model;
         let order: Vec<_> = app.get_cull_order().iter().collect();
-        assert_eq!(order, ["metadata"], "no INFO section left to order");
+        assert_eq!(order, ["view", "metadata"], "no INFO section left to order");
+        assert_eq!(
+            count("ViewSection::picture-choice"),
+            1,
+            "the picture, in the Loupe"
+        );
+        assert_eq!(
+            count("ViewSection::count-choice"),
+            0,
+            "no count in the Loupe"
+        );
     }
 
     /// LOCATION's buttons wrap (§853): one line in a wide panel; at the
@@ -461,11 +471,13 @@ mod tests {
         assert_eq!(count("CollectionsSection::new-link"), 1);
     }
 
-    /// The export queue's icon sits over Settings at the module
-    /// strip's foot, and help is in the top bar, its menu opening and
-    /// shutting, at a wide window and a short one.
+    /// The top bar holds the jobs, the export queue, update and help in
+    /// that order (§857), the queue's button and help as big as the
+    /// strips' icons, help over the right strip's column; Settings is
+    /// alone at the module strip's foot. Help's menu opens and shuts, at
+    /// a wide window and a short one.
     #[test]
-    fn the_queue_sits_over_settings_and_help_is_in_the_top_bar() {
+    fn the_top_bar_holds_the_queue_and_help_and_settings_is_alone_at_the_foot() {
         use slint::ComponentHandle;
         let app = crate::testing::window(3);
         let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));

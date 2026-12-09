@@ -5304,10 +5304,15 @@ fn a_quit_from_culling_writes_no_frames_edit_onto_another() {
 // The window's two views, Library and Loupe, and the Loupe's two
 // modes, Cull and Develop; Library has no mode of its own.
 
-/// The pill over the photo taken: it shows the other picture, the
-/// developed one from the camera's JPEG and back.
+/// VIEW's Picture row (§858) set to the other picture: the developed
+/// one from the camera's JPEG and back.
 fn swap_picture(app: &App) {
-    crate::testing::all_by_id(app, "Viewport::cull-pill")[0].invoke_accessible_default_action();
+    let to = if app.get_cull_badge() == crate::tr!("Camera JPEG") {
+        "developed"
+    } else {
+        "camera"
+    };
+    crate::testing::click_segment(app, "ViewSection::picture-choice", to);
     crate::testing::settle(app);
 }
 
@@ -7466,23 +7471,54 @@ fn entering_developed_culling_with_the_defringe_dropper_redevelops() {
     );
 }
 
-/// The picture Cull shows is named in its corner, as the soft proof's
-/// is in Develop, and a click on the name shows the other one.
+/// VIEW's Picture row (§858) says which picture Cull shows, and the
+/// other option shows the other one; nothing is drawn over the photo
+/// for it.
 #[test]
-fn culls_corner_names_its_picture_and_a_click_swaps_it() {
+fn views_picture_row_names_cull_s_picture_and_swaps_it() {
     let (app, state, _worker) = modes_window();
     assert_eq!(app.get_cull_badge(), "", "none outside Cull");
     crate::testing::open_loupe(&app);
     assert_eq!(seen(&app, &state), Seen::CullCamera);
     assert_eq!(app.get_cull_badge(), crate::tr!("Camera JPEG"));
-    assert_eq!(crate::testing::count_id(&app, "Viewport::cull-pill"), 1);
-    crate::testing::all_by_id(&app, "Viewport::cull-pill")[0].invoke_accessible_default_action();
+    assert_eq!(crate::testing::count_id(&app, "Viewport::cull-pill"), 0);
+    assert_eq!(
+        crate::testing::segments_shown(&app, "ViewSection::picture-choice"),
+        2
+    );
+    crate::testing::click_segment(&app, "ViewSection::picture-choice", "developed");
     crate::testing::settle(&app);
     assert_eq!(seen(&app, &state), Seen::CullDeveloped);
     assert_eq!(app.get_cull_badge(), crate::tr!("Developed"));
-    crate::testing::all_by_id(&app, "Viewport::cull-pill")[0].invoke_accessible_default_action();
+    crate::testing::click_segment(&app, "ViewSection::picture-choice", "camera");
     crate::testing::settle(&app);
     assert_eq!(seen(&app, &state), Seen::CullCamera);
+}
+
+/// VIEW's Side by side row (§858) is Compare's: none in the Loupe, two
+/// options in Compare, and 4 shows four; the frames start at the
+/// view's top, with nothing over them to keep room for.
+#[test]
+fn views_count_row_is_compares_and_the_frames_start_at_the_top() {
+    let (app, state, _worker) = modes_window();
+    crate::testing::open_loupe(&app);
+    assert_eq!(
+        crate::testing::segments_shown(&app, "ViewSection::count-choice"),
+        0
+    );
+    press(&app, "v");
+    crate::testing::settle(&app);
+    assert_eq!(app.get_compare(), 2);
+    assert_eq!(
+        crate::testing::segments_shown(&app, "ViewSection::count-choice"),
+        2
+    );
+    let top = || state.borrow().culling.cull.as_ref().map(|c| c.top);
+    assert_eq!(top(), Some(0), "no band over the frames");
+    crate::testing::click_segment(&app, "ViewSection::count-choice", "4");
+    crate::testing::settle(&app);
+    assert_eq!(app.get_compare(), 4);
+    assert_eq!(top(), Some(0));
 }
 
 /// Library's toolbar is over the grid, the Loupe and Compare alike,
@@ -7509,8 +7545,8 @@ fn librarys_toolbar_is_over_every_view_of_it() {
     assert_eq!(photo_top(&app), crate::testing::TOP_BAR);
 }
 
-/// The controls over the photo in Library's Loupe show for a moment
-/// and fade once the pointer has rested; a rating's key brings them
+/// The frame's marks over the photo in Library's Loupe show for a
+/// moment and fade once the pointer has rested; a rating's key brings them
 /// back, and the Settings sheet's Stay keeps them drawn.
 #[test]
 fn the_loupes_controls_fade_at_rest_and_come_back_on_a_key() {
@@ -7519,10 +7555,22 @@ fn the_loupes_controls_fade_at_rest_and_come_back_on_a_key() {
     let (app, _state, _worker) = modes_window();
     crate::testing::open_loupe(&app);
     assert_eq!(app.get_library_view(), "loupe");
+    // Marks to draw, on this frame and the next the arrow goes to: the
+    // frame's stars are the controls left over the photo, the picture
+    // and the count being VIEW's (§858).
+    press(&app, "2");
+    press(&app, Key::RightArrow);
+    press(&app, "2");
+    press(&app, Key::LeftArrow);
+    // The marks drawn now: a move off the photo lets the tree see them.
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(0.0, 0.0),
+        });
     let alpha = || {
-        ElementHandle::find_by_element_id(&app, "Viewport::cull-pill")
+        ElementHandle::find_by_element_id(&app, "Viewport::cull-badge")
             .next()
-            .expect("the pill over the photo")
+            .expect("the frame's marks over the photo")
             .computed_opacity()
     };
     assert_eq!(alpha(), 1.0, "shown as the Loupe opens");
