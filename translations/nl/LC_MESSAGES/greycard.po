@@ -4207,17 +4207,17 @@ msgid_plural "Export queue: {n} sets"
 msgstr[0] "Exportwachtrij"
 msgstr[1] "Exportwachtrij"
 
-#. The top bar's update button: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Update available: {}"
-msgstr "Bibliotheekindex niet beschikbaar: {e}"
-
 #. The top bar's update button's tip
 #: crates/greycard-slint/ui/panel/top-bar.slint
 #, fuzzy
 msgid "Update available"
 msgstr "{} is beschikbaar"
+
+#. The top bar's update button: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Update available: {}"
+msgstr "Bibliotheekindex niet beschikbaar: {e}"
 
 #. Jobs list: its title
 #: crates/greycard-slint/ui/panel/top-bar.slint

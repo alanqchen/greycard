@@ -4155,17 +4155,17 @@ msgid "Export queue: {n} set"
 msgid_plural "Export queue: {n} sets"
 msgstr[0] "导出队列"
 
-#. The top bar's update button: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Update available: {}"
-msgstr "图库索引不可用：{e}"
-
 #. The top bar's update button's tip
 #: crates/greycard-slint/ui/panel/top-bar.slint
 #, fuzzy
 msgid "Update available"
 msgstr "{} 已发布"
+
+#. The top bar's update button: a newer version is out; {} is its number
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Update available: {}"
+msgstr "图库索引不可用：{e}"
 
 #. Jobs list: its title
 #: crates/greycard-slint/ui/panel/top-bar.slint
