@@ -3101,11 +3101,6 @@ msgid "Reset {n} photo to the Original"
 msgid_plural "Reset {n} photos to the Original"
 msgstr[0] "复位到原始状态"
 
-#. The photo's card: its button's name with nothing but the file's to say
-#: crates/greycard-slint/ui/panel/photo-card.slint
-msgid "Photo info"
-msgstr ""
-
 #: crates/greycard-slint/ui/panel/position-remove-sheet.slint
 #, fuzzy
 msgid "Remove position"
@@ -9828,6 +9823,77 @@ msgid "{now} (shifted {})"
 msgstr "{now}（偏移 {}）"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Jan"
+msgstr "手动"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Feb"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Mar"
+msgstr "制造商"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Apr"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "May"
+msgstr "日期"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jun"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jul"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Aug"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Sep"
+msgstr "设为"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Oct"
+msgstr "输出"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Nov"
+msgstr "现在"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Dec"
+msgstr ""
+
+#. The photo's card's first line: when it was taken, short
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgid "{month} {day}, {clock}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
 msgid "{name}: capture time shifted"
 msgstr "{name}：拍摄时间已调整"
 
@@ -12118,9 +12184,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "each model comes the first time it's used"
 #~ msgstr "每个模型在首次使用时下载"
-
-#~ msgid "Now"
-#~ msgstr "现在"
 
 #~ msgid "As needed"
 #~ msgstr "需要时"
