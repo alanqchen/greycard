@@ -109,6 +109,10 @@ component StackStep inherits Rectangle {
 // the pin, on its foot or, `below`, its head.
 export component MapFrameCard inherits Rectangle {
     in property <Thumb> thumb;
+    /// The photo, made from its thumbnail by Rust: a row's `thumb`
+    /// carries its picture only while the strip or grid has a cell for
+    /// it.
+    in property <image> picture;
     in property <string> when;
     in property <string> exposure;
     in property <bool> below;
@@ -162,7 +166,7 @@ export component MapFrameCard inherits Rectangle {
             Image {
                 width: parent.width;
                 height: parent.height;
-                source: root.thumb.image;
+                source: root.picture;
                 image-fit: contain;
             }
             back := StackStep {

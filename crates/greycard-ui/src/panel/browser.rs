@@ -1122,15 +1122,37 @@ pub(crate) fn show_thumb(st: &mut State, app: &App, i: usize, turns: u8, flip: b
         return;
     }
     st.views.thumb_shown[i] = Some((turns, flip));
-    let (pw, ph, turned) = greycard_edit::geometry::turn_pixels(*w, *h, rgb, turns, flip);
-    let mut buf = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(pw, ph);
-    buf.make_mut_bytes().copy_from_slice(&turned);
+    let image = turned_image(*w, *h, rgb, turns, flip);
     let model = app.get_thumbs();
     if let Some(mut t) = model.row_data(row) {
-        t.image = slint::Image::from_rgb8(buf);
+        t.image = image;
         t.failed = false;
         model.set_row_data(row, t);
     }
+}
+
+/// A thumbnail's RGB turned `turns` quarters and mirrored if `flip`,
+/// as an image to draw.
+fn turned_image(w: u32, h: u32, rgb: &[u8], turns: u8, flip: bool) -> slint::Image {
+    let (pw, ph, turned) = greycard_edit::geometry::turn_pixels(w, h, rgb, turns, flip);
+    let mut buf = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(pw, ph);
+    buf.make_mut_bytes().copy_from_slice(&turned);
+    slint::Image::from_rgb8(buf)
+}
+
+/// Cell `c`'s picture as the strip shows it, for a view that has no
+/// row's cell to carry it (the map's card, §851): made from the
+/// thumbnail in hand, turned as the frame is, or as `turned` says.
+/// None until the thumbnail comes.
+pub(crate) fn picture_of(
+    st: &State,
+    app: &App,
+    c: usize,
+    turned: Option<(u8, bool)>,
+) -> Option<slint::Image> {
+    let (w, h, rgb) = st.views.thumb_base.get(c)?.as_ref()?;
+    let (turns, flip) = turned.unwrap_or_else(|| thumb_turns(st, app, c));
+    Some(turned_image(*w, *h, rgb, turns, flip))
 }
 
 /// Put the pictures in hand on the rows the strip or the grid has come

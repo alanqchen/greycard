@@ -590,6 +590,33 @@ pub(crate) fn thumb_came(st: &State, app: &App, c: usize, turns: u8, flip: bool)
     for which in held {
         draw_pin(st, app, which, Some((c, turns, flip)));
     }
+    if card_cell(st, app.get_map_hover_row()) == Some(c) {
+        hover_picture(st, app, Some((turns, flip)));
+    }
+    if card_cell(st, app.get_map_stack_row()) == Some(c) {
+        stack_picture(st, app, Some((turns, flip)));
+    }
+}
+
+/// The cell a card's row (-1 for none) shows.
+fn card_cell(st: &State, row: i32) -> Option<usize> {
+    st.views.shown.get(usize::try_from(row).ok()?).copied()
+}
+
+/// The hovered pin's card's picture (§851), made from its thumbnail:
+/// the strip and the grid carry a row's picture only while they have a
+/// cell for it, and the card is for any pin on the map.
+pub(super) fn hover_picture(st: &State, app: &App, turned: Option<(u8, bool)>) {
+    let c = card_cell(st, app.get_map_hover_row());
+    let picture = c.and_then(|c| crate::panel::browser::picture_of(st, app, c, turned));
+    app.set_map_hover_picture(picture.unwrap_or_default());
+}
+
+/// A stack's card's picture, as [`hover_picture`].
+pub(super) fn stack_picture(st: &State, app: &App, turned: Option<(u8, bool)>) {
+    let c = card_cell(st, app.get_map_stack_row());
+    let picture = c.and_then(|c| crate::panel::browser::picture_of(st, app, c, turned));
+    app.set_map_stack_picture(picture.unwrap_or_default());
 }
 
 /// Pin picture `which` given the map, from its photos' thumbnails,
