@@ -89,6 +89,7 @@ export component MapSheet inherits Rectangle {
     /// The hovered pin's frame, as its strip cell has it, and when it
     /// was taken.
     in property <Thumb> hover-thumb;
+    in property <image> hover-picture;
     /// A stack's card (§850): how many photos it holds (0 for none
     /// shown), which it shows, 0-based, that photo's strip cell and when
     /// it was taken, and where the stack stands on the map. Its arrows
@@ -99,6 +100,7 @@ export component MapSheet inherits Rectangle {
     in property <int> stack-count;
     in property <int> stack-index;
     in property <Thumb> stack-thumb;
+    in property <image> stack-picture;
     in property <string> stack-when;
     in property <string> stack-exposure;
     in property <length> stack-x;
@@ -259,6 +261,7 @@ export component MapSheet inherits Rectangle {
         below: !self.room-above;
         caret-x: root.hover-x - self.x;
         thumb: root.hover-thumb;
+        picture: root.hover-picture;
         when: root.hover-when;
         exposure: root.hover-exposure;
     }
@@ -277,6 +280,7 @@ export component MapSheet inherits Rectangle {
         below: !self.room-above;
         caret-x: root.stack-x - self.x;
         thumb: root.stack-thumb;
+        picture: root.stack-picture;
         when: root.stack-when;
         exposure: root.stack-exposure;
         nth: root.stack-index + 1;

@@ -114,8 +114,8 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 row
             };
             if app.get_map_hover_row() != row {
-                hover_spot(&app, row);
                 app.set_map_hover_row(row);
+                hover_spot(&app, row);
             }
             super::stack::hovered(&app, x, y);
         }
@@ -157,11 +157,14 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
 }
 
 /// The pin of `row` under the pointer (-1 none): its spot kept, and
-/// put in the map's pixels for its card to stand over.
+/// put in the map's pixels for its card to stand over, and its
+/// picture made for the card.
 fn hover_spot(app: &App, row: i32) {
     let state = LIVE.with(|l| l.borrow().state.upgrade());
     let at = state.filter(|_| row >= 0).and_then(|state| {
-        super::pins(&state.borrow(), app)
+        let st = state.borrow();
+        super::hover_picture(&st, app, None);
+        super::pins(&st, app)
             .into_iter()
             .find(|p| p.id == i64::from(row))
             .map(|p| p.at)
@@ -860,5 +863,26 @@ mod tests {
         let a = card_at(300.0, 400.0);
         let b = card_at(340.0, 420.0);
         assert_eq!((b.x - a.x, b.y - a.y), (40.0, 20.0));
+    }
+
+    /// A pin's card shows its photo whether or not the strip has a cell
+    /// for its row (§851): made from the thumbnail in hand, and again
+    /// when one comes while the card is up.
+    #[test]
+    fn a_pin_s_card_shows_its_photo_off_the_strip() {
+        let (app, state, _worker) = open(2, 0);
+        state.borrow_mut().views.thumb_base[1] = None;
+        app.set_map_hover_row(1);
+        super::super::hover_picture(&state.borrow(), &app, None);
+        assert_eq!(app.get_map_hover_picture().size().width, 0, "none yet");
+        state.borrow_mut().views.thumb_base[1] = Some((3, 2, vec![200; 3 * 2 * 3]));
+        super::super::thumb_came(&state.borrow(), &app, 1, 0, false);
+        let size = app.get_map_hover_picture().size();
+        assert_eq!((size.width, size.height), (3, 2));
+        // Its strip row carries no picture: the card's is its own.
+        app.set_map_hover_row(0);
+        state.borrow_mut().views.thumb_base[0] = Some((4, 2, vec![200; 4 * 2 * 3]));
+        super::super::hover_picture(&state.borrow(), &app, None);
+        assert_eq!(app.get_map_hover_picture().size().width, 4);
     }
 }

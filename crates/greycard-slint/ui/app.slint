@@ -1137,6 +1137,9 @@ export component App inherits Window {
     /// The pin under the pointer, by row, -1 for none.
     callback map-hovered(length, length);
     in property <int> map-hover-row: -1;
+    /// The pictures of the hovered pin's card and a stack's card.
+    in property <image> map-hover-picture;
+    in property <image> map-stack-picture;
     /// Where the hovered pin's spot is on the map, for its card.
     in property <length> map-hover-x;
     in property <length> map-hover-y;
@@ -7204,6 +7207,8 @@ export component App inherits Window {
         lasso-path: root.map-lasso-path;
         hover-row: root.map-hover-row;
         hover-x: root.map-hover-x;
+        hover-picture: root.map-hover-picture;
+        stack-picture: root.map-stack-picture;
         hover-y: root.map-hover-y;
         hover-thumb: root.map-hover-row >= 0 && root.map-hover-row < root.thumbs.length
             ? root.thumbs[root.map-hover-row] : {};

@@ -29,6 +29,15 @@ already under it.
   it hangs off the panel it belongs to. A card put under its pin, for
   want of room above, has the caret on its photo's edge, in the photo's
   base colour.
+- **Its own picture.** The card first showed the photo its strip row
+  carried, and a row carries its picture only while the strip or the
+  grid has a cell for it (`settle_pictures`), so a pin whose row was
+  scrolled off showed an empty card until a click brought the row
+  into view. The card's picture is now made by Rust from the
+  thumbnail in hand, by the strip's own code (`browser::picture_of`,
+  which `show_thumb` uses too), when the card's photo changes, and
+  again when its thumbnail comes while the card is up. Every frame's
+  thumbnail is asked for when the folder opens, so none is made here.
 - **Over its pin, not the pointer.** A lone pin's card first followed
   the pointer as it moved on the pin. It now stands over the pin's
   spot, as a stack's card does, 58 px up to clear the 56 px pin, and
@@ -42,5 +51,7 @@ choice; this is the one kept.
 
 Tests: a stack's card keeps its arrows in place stepping from a wide
 photo to a tall one (`the_card_holds_its_height_through_a_stack`), and
-a pin's card moves with its pin's spot (`a_pin_s_card_stands_over_its_pin`).
+a pin's card moves with its pin's spot (`a_pin_s_card_stands_over_its_pin`),
+and shows its photo with no strip cell for it, and once its thumbnail
+comes (`a_pin_s_card_shows_its_photo_off_the_strip`).
 The arrows' tests (§850) still find them by their labels.

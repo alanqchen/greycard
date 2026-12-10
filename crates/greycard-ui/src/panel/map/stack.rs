@@ -298,6 +298,9 @@ pub(super) fn show(st: &State, app: &App) {
     if app.get_map_stack_row() != row {
         app.set_map_stack_row(row);
     }
+    // Made again each time: the row the card shows may stand for
+    // another photo since the list last changed.
+    super::stack_picture(st, app, None);
     if app.get_map_stack_index() != index as i32 {
         app.set_map_stack_index(index as i32);
     }
@@ -580,7 +583,6 @@ mod tests {
     /// one with no exposure line, leaves the arrows where they were.
     #[test]
     fn the_card_holds_its_height_through_a_stack() {
-        use slint::Model;
         let (app, state, _worker) = open(3);
         {
             let mut st = state.borrow_mut();
@@ -590,12 +592,11 @@ mod tests {
         app.set_map_open(true);
         settle(&app);
         app.set_map_consent_asked(false);
-        let thumbs = app.get_thumbs();
-        for (row, (w, h)) in [(0, (300, 200)), (1, (200, 300)), (2, (100, 100))] {
-            let mut t = thumbs.row_data(row).unwrap();
-            let px = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(w, h);
-            t.image = slint::Image::from_rgba8(px);
-            thumbs.set_row_data(row, t);
+        {
+            let mut st = state.borrow_mut();
+            for (c, (w, h)) in [(0, (300, 200)), (1, (200, 300)), (2, (100, 100))] {
+                st.views.thumb_base[c] = Some((w, h, vec![0; (w * h * 3) as usize]));
+            }
         }
         up(&[0, 1, 2], true);
         show(&state.borrow(), &app);
@@ -612,10 +613,16 @@ mod tests {
         for row in 0..3 {
             app.set_map_stack_index(row);
             app.set_map_stack_row(row);
+            super::super::stack_picture(&state.borrow(), &app, None);
             settle(&app);
             seen.push(at(&app));
         }
         assert!(seen.iter().all(|p| *p == seen[0]), "{seen:?}");
+        assert_eq!(
+            app.get_map_stack_picture().size().width,
+            100,
+            "the last photo's"
+        );
         end(&app);
     }
 }
