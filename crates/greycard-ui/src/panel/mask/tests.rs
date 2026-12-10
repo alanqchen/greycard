@@ -1448,12 +1448,13 @@ fn a_handle_off_the_picture_does_not_take_the_left_bars_clicks() {
         let grabbed = grabbed.clone();
         app.on_mask_grabbed(move |_, _| grabbed.set(true));
     }
-    // A handle at these view pixels sits at `LEFT_BAR + x` of the
+    // A handle at these view pixels sits at `edge_l + LEFT_BAR + x` of the
     // window, so a negative x is over the left bar.
+    let left = app.get_edge_l() + LEFT_BAR;
     let at = |x: f32| {
         app.set_mask_handles(ModelRc::new(VecModel::from(vec![Pt { x, y: 400.0 }])));
         grabbed.set(false);
-        click(&app, LEFT_BAR + x, 400.0);
+        click(&app, left + x, crate::testing::TOP_BAR + 400.0);
         grabbed.get()
     };
     assert!(!at(-180.0), "a handle over the left bar took a click");
@@ -1486,11 +1487,12 @@ fn a_handles_press_reports_shift() {
             WindowEvent::KeyReleased { text }
         });
     };
+    let left = app.get_edge_l() + LEFT_BAR;
     shift(true);
-    click(&app, LEFT_BAR + 360.0, 400.0);
+    click(&app, left + 360.0, crate::testing::TOP_BAR + 400.0);
     shift(false);
     assert_eq!(held.get(), Some(true), "Shift held at the press");
-    click(&app, LEFT_BAR + 360.0, 400.0);
+    click(&app, left + 360.0, crate::testing::TOP_BAR + 400.0);
     assert_eq!(held.get(), Some(false), "a plain press");
 }
 
@@ -3688,9 +3690,12 @@ fn a_short_panel_keeps_its_footer_with_a_long_list() {
     let shown = |app: &App| (0..=10).filter(|i| !mask_row(app, *i).is_empty()).count();
     for scope in ["RGB", "Wave", "Vector"] {
         app.set_scope(scope.into());
+        // Heights of the body, under the top bar.
         for height in [650.0, 700.0, 800.0, 900.0] {
-            app.window()
-                .set_size(slint::LogicalSize::new(1500.0, height));
+            app.window().set_size(slint::LogicalSize::new(
+                1500.0,
+                height + crate::testing::TOP_BAR,
+            ));
             app.set_panel_tab("Develop".into());
             settle_layout(&app);
             let develop = footer_y(&app);
@@ -3727,8 +3732,10 @@ fn a_short_panel_keeps_its_footer_with_a_long_list() {
     }
     // And with the room, all six.
     app.set_scope("RGB".into());
-    app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 1100.0));
+    app.window().set_size(slint::LogicalSize::new(
+        1500.0,
+        1100.0 + crate::testing::TOP_BAR,
+    ));
     settle_layout(&app);
     assert_eq!(shown(&app), 6, "six rows in a tall window");
 }

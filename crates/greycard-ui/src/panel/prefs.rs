@@ -182,6 +182,7 @@ pub(crate) fn start_language(app: &App, setting: &str) {
     // noting a change of fonts, so a string shaped earlier keeps its face.
     crate::i18n::face::apply(language);
     show_languages(app, setting);
+    crate::sidebars::show(app);
 }
 
 /// The Language row's list: "System" in the window's language, English

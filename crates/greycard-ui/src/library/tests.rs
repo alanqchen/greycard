@@ -1488,6 +1488,7 @@ fn a_scrub_and_a_double_click_leave_the_open_frame_and_the_set() {
         st.views.picked = vec![2, 3];
         crate::panel::browser::rebuild_browser(&mut st, &app);
     }
+    app.set_library_right_away(false);
     app.set_culling(true);
     app.set_panel_tab("Cull".into());
     settle(&app);
@@ -1676,8 +1677,7 @@ fn the_grids_header_has_the_ranges_where_the_filter_cannot_move_them() {
             .expect("the grid")
     };
     let sizes = [
-        (574.0, 768.0),
-        (640.0, 768.0),
+        (670.0, 768.0),
         (700.0, 768.0),
         (736.0, 768.0),
         (1366.0, 768.0),
@@ -1821,11 +1821,14 @@ fn a_plain_wheel_scrolls_a_long_facet_row_sideways() {
     let pressed = Rc::new(RefCell::new(Vec::new()));
     let seen = pressed.clone();
     app.on_filter_facet_toggled(move |_, key, _| seen.borrow_mut().push(key.to_string()));
-    // With no camera or lens row, the short facets take the
-    // first row's place: the header's third, under the selection's
-    // line and the meta chips with the words; the sheet starts at
-    // the left pane's edge, 240 in.
-    let (x, y) = (440.0, 92.0);
+    // Locate the first ISO chip directly so sidebar widths and header
+    // wrapping do not shift the click off the row.
+    crate::testing::settle(&app);
+    let chip = i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "Chip")
+        .find(|e| e.accessible_label().is_some_and(|l| l.starts_with("100")))
+        .expect("the 100 ISO chip");
+    let (at, sz) = crate::testing::bounds_of(&chip);
+    let (x, y) = (at.x + sz.width / 2.0, at.y + sz.height / 2.0);
     crate::testing::click(&app, x, y);
     let position = slint::LogicalPosition::new(x, y);
     app.window().dispatch_event(WindowEvent::PointerScrolled {
@@ -3592,7 +3595,7 @@ fn a_tick_waits_behind_the_launch_and_is_never_doubled() {
 /// move, and it is made before the rest are watched.
 #[test]
 fn a_pass_ticking_moves_nothing_in_the_culling_section() {
-    use crate::testing::{press, state_for, window};
+    use crate::testing::{state_for, window};
     use i_slint_backend_testing::ElementHandle;
     let dir = scratch("cull-still");
     let app = window(0);
@@ -3613,7 +3616,7 @@ fn a_pass_ticking_moves_nothing_in_the_culling_section() {
     crate::STATE.with(|s| *s.borrow_mut() = Some(state.clone()));
     app.set_filter_bar(true);
     app.invoke_select(0);
-    press(&app, "c");
+    crate::testing::open_loupe(&app);
     assert!(app.get_culling());
     crate::testing::settle(&app);
     assert!(

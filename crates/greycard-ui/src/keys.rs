@@ -235,23 +235,35 @@ pub(crate) const TABLE: &[Group] = &[
             act(
                 "loupe",
                 &["E"],
-                marked::tr!("The Loupe (one frame), in the mode it was left in: Cull or Develop"),
+                marked::tr!("In Library, the Loupe on one frame; in Develop, the Edit tool"),
             ),
             act(
                 "develop",
                 &["D"],
                 marked::tr!("Develop: the Loupe with the edit panel"),
             ),
+            acts(
+                "workspace-library",
+                &["Ctrl+1", "Ctrl+Alt+1"],
+                "Ctrl+1 or Ctrl+Alt+1",
+                marked::tr!("Library, as it was left: the grid or Cull"),
+            ),
+            acts(
+                "workspace-develop",
+                &["Ctrl+2", "Ctrl+Alt+2"],
+                "Ctrl+2 or Ctrl+Alt+2",
+                marked::tr!("Develop, on the frame open"),
+            ),
+            act(
+                "info",
+                &["I"],
+                marked::tr!("Info: the frame's metadata, and back"),
+            ),
             act("lightbox", &["L"], marked::tr!("The lightbox, and back")),
             act(
                 "overlays",
                 &["J"],
                 marked::tr!("In the lightbox, the rating, flag, and label on the tiles, or not"),
-            ),
-            act(
-                "cull",
-                &["C"],
-                marked::tr!("Cull; in the Loupe, Cull or Develop in turn"),
             ),
             act(
                 "compare",
@@ -276,7 +288,7 @@ pub(crate) const TABLE: &[Group] = &[
             line(
                 &["Tab"],
                 marked::tr!(
-                    "Hide the panels and the filmstrip, and bring them back (in the grid, the left pane)"
+                    "Hide the panels and the filmstrip, and bring them back (in the grid, the sidebars; in the lightbox, the left pane)"
                 ),
             ),
             shown(
@@ -399,7 +411,13 @@ pub(crate) const TABLE: &[Group] = &[
                 &["Ctrl+Shift+S"],
                 marked::tr!("Sync the selected frames to the open one"),
             ),
-            act("crop", &["R"], marked::tr!("Crop, and Done")),
+            acts("crop", &["C", "R"], "C or R", marked::tr!("Crop, and Done")),
+            acts(
+                "remove",
+                &["H", "Q"],
+                "H or Q",
+                marked::tr!("Retouch: heal, clone and fill, and back"),
+            ),
             act(
                 "white-balance",
                 &["W"],
@@ -1196,7 +1214,7 @@ fn said(chord: &str, mac: bool) -> String {
 }
 
 /// Ctrl as the platform names it.
-fn platform(text: &str, mac: bool) -> String {
+pub(crate) fn platform(text: &str, mac: bool) -> String {
     if mac {
         text.replace("Ctrl+", "Cmd+")
     } else {
@@ -1400,6 +1418,7 @@ pub(crate) fn load(app: &App, saved: &BTreeMap<String, String>) {
     KEYMAP.with(|m| *m.borrow_mut() = map);
     show(app, "");
     show_bindings(app);
+    crate::sidebars::show(app);
 }
 
 /// The bindings changed from the Settings sheet: logged, written to
@@ -1412,6 +1431,21 @@ fn changed(app: &App, state: &Rc<Shared>) {
     crate::panel::prefs::keep(&state.borrow(), |s| s.keys = saved);
     show(app, "");
     show_bindings(app);
+    crate::sidebars::show(app);
+}
+
+/// Current chord bound to the action with id `action_id`, or empty if unbound or unknown.
+pub(crate) fn bound_now(action_id: &str) -> String {
+    if action_id.is_empty() {
+        return String::new();
+    }
+    with_map(|m| {
+        actions()
+            .iter()
+            .find(|a| a.id == action_id)
+            .map(|a| m.chord_of(a).to_string())
+            .unwrap_or_default()
+    })
 }
 
 /// The Settings sheet's Keys section: a press taken as an action's

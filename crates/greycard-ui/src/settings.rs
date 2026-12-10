@@ -124,6 +124,12 @@ pub struct Settings {
     pub hide_left: bool,
     pub hide_right: bool,
     pub hide_strip: bool,
+    /// Per-view sidebar fold state (`[left, right]` hidden) for `"library"`
+    /// (the grid), `"cull"`, and `"develop"`. Missing entries fall back to
+    /// `hide_left` and `hide_right`, except Library's Info sidebar, which
+    /// starts closed (`panes::show_folds`).
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub(crate) sidebars: std::collections::BTreeMap<String, [bool; 2]>,
     /// The left pane's and the develop panel's widths and the strip's
     /// pictures' height, logical pixels, as their edges were last
     /// dragged; none for the default, and only a size dragged from its
@@ -848,6 +854,7 @@ impl Default for Settings {
             hide_left: false,
             hide_right: false,
             hide_strip: false,
+            sidebars: Default::default(),
             left_width: None,
             right_width: None,
             strip_photo: None,
@@ -1465,6 +1472,7 @@ mod tests {
             hide_left: true,
             hide_right: false,
             hide_strip: true,
+            sidebars: [("develop".to_string(), [true, true])].into(),
             left_width: Some(300.0),
             right_width: Some(420.0),
             strip_photo: Some(150.0),

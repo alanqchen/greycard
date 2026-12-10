@@ -789,11 +789,10 @@ fn a_rename_is_refused_where_it_cannot_be_made() {
     press(&app, Key::Escape);
     assert!(!app.get_look_rename_open());
     assert_eq!(there(&store), before);
-    let toggles = Rc::new(RefCell::new(0));
-    let seen = toggles.clone();
-    app.on_cull_toggled(move || *seen.borrow_mut() += 1);
-    press(&app, "c");
-    assert_eq!(*toggles.borrow(), 1);
+    let was_grid = app.get_grid_open();
+    press(&app, "g");
+    assert_ne!(app.get_grid_open(), was_grid);
+    press(&app, "g");
 
     // A capture never renames, whatever its keys answer.
     state.borrow_mut().window.deletes_allowed = false;

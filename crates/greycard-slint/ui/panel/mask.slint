@@ -55,9 +55,9 @@ export component AdjustmentsList inherits Section {
     // The height between the panel's tab bar and its footer. How many
     // rows show before the list scrolls follows it: as many as leave
     // the sections a view of at least 214 px, about six sliders, from
-    // one to six. On a window 800 px high that is one row, a view of
-    // 214 px where three rows left 154 (issue 157); from 1000 px up,
-    // six. The list gives up rows before the sections' view and the
+    // one to six. With 800 px under the top bar that is one row, a
+    // view of 214 px where three rows left 154 (issue 157); from
+    // 1000 px up, six. The list gives up rows before the sections' view and the
     // footer are squeezed.
     in property <length> room: 1000px;
     property <int> max-rows: 6;

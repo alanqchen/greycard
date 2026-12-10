@@ -1596,9 +1596,9 @@ mod tests {
         let job = Arc::new(Job::default());
         state.borrow_mut().import.job = Some(job.clone());
         app.set_import_running(true);
-        app.set_grid_open(true);
+        app.set_culling(true);
         crate::testing::press(&app, slint::platform::Key::Escape);
-        assert!(!app.get_grid_open());
+        assert!(app.get_grid_open());
         assert!(!job.is_canceled());
         crate::testing::press(&app, slint::platform::Key::Escape);
         assert!(job.is_canceled());

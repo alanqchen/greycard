@@ -52,6 +52,7 @@ mod runners;
 mod scope;
 mod settings;
 mod shared;
+mod sidebars;
 mod sidecars;
 mod software_start;
 #[cfg(test)]
@@ -1173,6 +1174,7 @@ fn on_exists_named(name: &str) -> Result<export::OnExists, String> {
 pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>) {
     entry::install(app);
     keys::install(app);
+    sidebars::show(app);
     keys::install_sheet(app, &state);
     window_fit::full_screen::install(app);
     window_fit::install_quit(app);

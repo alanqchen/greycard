@@ -679,8 +679,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     ));
     // `--hide-panels` puts all three away for this run, whatever the
     // last one left.
-    app.set_left_hidden(cli.hide_panels || remembered.hide_left);
-    app.set_right_hidden(cli.hide_panels || remembered.hide_right);
+    crate::panes::show_folds(&app, &remembered, cli.hide_panels);
     app.set_strip_hidden(cli.hide_panels || remembered.hide_strip);
     let (filter, facets_wanted) = opening_filter(&cli, &remembered);
     let filtering = !filter.is_empty();
@@ -2739,6 +2738,7 @@ fn merged(
         hide_left,
         hide_right,
         hide_strip,
+        sidebars,
         export_last_folder: _,
         export_profiles: _,
         scope: _,
@@ -2819,6 +2819,7 @@ fn merged(
         settings.hide_left = hide_left;
         settings.hide_right = hide_right;
         settings.hide_strip = hide_strip;
+        settings.sidebars = sidebars;
     }
     settings
 }
@@ -3110,6 +3111,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         } else {
             app.get_strip_hidden()
         },
+        sidebars: crate::panes::folds(app),
         // The sizes stand while their panes are away, the lightbox's
         // or the keys'.
         left_width: crate::panel::sizes::left(app),

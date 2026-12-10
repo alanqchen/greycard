@@ -11,8 +11,8 @@ soft proof profiles, and the export's format and color space. A
 change in either place shows in both. This chapter lists each choice
 in the order the sheet shows it, then where greycard keeps its files.
 
-Open it with **Settings...** at the bottom of the left panel, or press
-**Ctrl+,**. Close it with **Done**, Esc or a click outside. A number
+Open it with **Settings** at the bottom of the left strip, or press
+**Ctrl+,**. Close it with **Done**, Esc, or a click outside. A number
 you typed is taken when you press Enter or close the sheet; anything
 but a whole number puts the field back as it was.
 
