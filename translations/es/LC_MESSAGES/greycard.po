@@ -94,7 +94,9 @@ msgid "Download"
 msgstr "Descargar"
 
 #. The download ask's button that declines for now
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/mask.slint
+#: crates/greycard-slint/ui/panel/model-sheet.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Not now"
 msgstr "Ahora no"
 
@@ -109,37 +111,27 @@ msgstr ""
 "En la cola de exportación; se muestra como se exportará. Edítela desde su "
 "carpeta."
 
-#. The Loupe's mode button at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
-msgid "Cull"
-msgstr "Criba"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Cull mode"
-msgstr "Modo criba"
-
-#. Develop, Crop, Masks, and Retouch
-#: crates/greycard-slint/ui/app.slint
-msgid "Panel tabs"
-msgstr "Pestañas del panel"
-
-#. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
+#. Tool strip: Crop, Rotate, and Perspective
+#: crates/greycard-slint/ui/panel/crop.slint
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/sidebars.rs
 msgid "Crop"
 msgstr "Recorte"
 
-#. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
+#. Module strip: Develop workspace
+#: crates/greycard-slint/ui/panel/cull.slint crates/greycard-ui/src/sidebars.rs
 msgid "Develop"
 msgstr "Revelar"
 
-#. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
+#. Tool strip: Local adjustment masks
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/panel/models.rs
+#: crates/greycard-ui/src/sidebars.rs
 msgid "Masks"
 msgstr "Máscaras"
 
-#. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
+#. Tool strip: Heal, clone, and fill retouch tools
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-ui/src/sidebars.rs
 msgid "Retouch"
 msgstr "Retoque"
 
@@ -162,11 +154,6 @@ msgstr "Exportar..."
 #: crates/greycard-slint/ui/app.slint
 msgid "Stop export"
 msgstr "Detener exportación"
-
-#. View menu
-#: crates/greycard-slint/ui/app.slint
-msgid "Right panel"
-msgstr "Panel derecho"
 
 #. View menu
 #: crates/greycard-slint/ui/app.slint
@@ -198,23 +185,16 @@ msgstr "Mostrar la tira"
 msgid "{} to"
 msgstr "{}:"
 
-#. The view button at the top left: the grid
-#: crates/greycard-slint/ui/app.slint
+#. Module strip: Library workspace (grid and culling loupe)
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-ui/src/sidebars.rs
 msgid "Library"
 msgstr "Biblioteca"
 
-#: crates/greycard-slint/ui/app.slint
-msgid "Library view"
-msgstr "Vista Biblioteca"
-
-#. The view button at the top left: one frame
-#: crates/greycard-slint/ui/app.slint
+#. Settings sheet: startup view option
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Loupe"
 msgstr "Lupa"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Loupe view"
-msgstr "Vista Lupa"
 
 #. File menu
 #: crates/greycard-slint/ui/app.slint
@@ -249,38 +229,34 @@ msgstr "Desde una tarjeta o carpeta..."
 msgid "A Lightroom catalog..."
 msgstr "Un catálogo de Lightroom..."
 
-#. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/app.slint
+#. Top bar update popup: a newer version is available; {} is its version
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "{} is available"
 msgstr "{} está disponible"
 
-#. Help menu: under the version note
-#: crates/greycard-slint/ui/app.slint
+#. Top bar update popup: dismisses the version notice
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Not now: do not offer {} again"
 msgstr "Ahora no: no volver a ofrecer {}"
 
-#: crates/greycard-slint/ui/app.slint
-msgid "Settings..."
-msgstr "Preferencias..."
-
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Help"
 msgstr "Ayuda"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Help menu"
 msgstr "Menú Ayuda"
 
-#. Help menu: the keys sheet, with the key that opens it
-#: crates/greycard-slint/ui/app.slint
+#. Help menu: opens the keyboard shortcuts sheet
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Keys (?)"
 msgstr "Teclas (?)"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "User guide"
 msgstr "Guía del usuario"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Report a problem..."
 msgstr "Informar de un problema..."
 
@@ -320,6 +296,14 @@ msgstr "Ningún archivo coincide."
 #: crates/greycard-slint/ui/app.slint
 msgid "Edit in"
 msgstr "Editar en"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Modules"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Tools"
+msgstr ""
 
 #: crates/greycard-slint/ui/kit/section.slint
 msgid "Reset"
@@ -1029,8 +1013,8 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/cull.slint
 msgid ""
-"1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V "
-"compare · Enter develops"
+"1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V compare "
+"· Enter develops"
 msgstr ""
 "1-5 estrellas · P elegir · X rechazar · U sin marca · 6-9 etiqueta · Espacio "
 "1:1 · V comparar · Intro revela"
@@ -2162,6 +2146,7 @@ msgstr[1] "Añadir {n} fotos"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/keys-sheet.slint
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Keys"
 msgstr "Teclas"
 
@@ -3436,6 +3421,12 @@ msgstr "Se conserva la hora de la cámara: Quitar desfase vuelve a ella."
 msgid "Clear shift"
 msgstr "Quitar desfase"
 
+#. Top bar landmark for screen readers
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Top bar"
+msgstr "Arriba a la derecha"
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -4054,12 +4045,26 @@ msgid "Library (the grid), and back to the Loupe as it was left"
 msgstr "Biblioteca (la cuadrícula), y volver a la Lupa como estaba"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "The Loupe (one frame), in the mode it was left in: Cull or Develop"
-msgstr "La Lupa (una foto), en el modo en que quedó: Criba o Revelar"
+msgid "In Library, the Loupe on one frame; in Develop, the Edit tool"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Develop: the Loupe with the edit panel"
 msgstr "Revelar: la Lupa con el panel de edición"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Library, as it was left: the grid or Cull"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Develop, on the frame open"
+msgstr "Nueva versión de la foto"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Info: the frame's metadata, and back"
+msgstr "Mostrar la foto como estaba, y volver"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "The lightbox, and back"
@@ -4070,10 +4075,6 @@ msgid "In the lightbox, the rating, flag, and label on the tiles, or not"
 msgstr ""
 "En la mesa de luz, la valoración, la marca y la etiqueta en las miniaturas, "
 "o no"
-
-#: crates/greycard-ui/src/keys.rs
-msgid "Cull; in the Loupe, Cull or Develop in turn"
-msgstr "Criba; en la Lupa, Criba o Revelar por turnos"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "In Cull, compare two or four frames"
@@ -4093,9 +4094,10 @@ msgstr ""
 "ancho de la mesa de luz; en la Lupa, acercar o alejar"
 
 #: crates/greycard-ui/src/keys.rs
+#, fuzzy
 msgid ""
 "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-"left pane)"
+"sidebars; in the lightbox, the left pane)"
 msgstr ""
 "Ocultar los paneles y la tira, y volver a mostrarlos (en la cuadrícula, el "
 "panel izquierdo)"
@@ -4212,6 +4214,10 @@ msgstr "Sincronizar las fotos seleccionadas con la abierta"
 #: crates/greycard-ui/src/keys.rs
 msgid "Crop, and Done"
 msgstr "Recortar, y Listo"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Retouch: heal, clone and fill, and back"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "White balance from a neutral patch: the pipette"
@@ -8376,6 +8382,88 @@ msgstr "; {} hasta {t}"
 msgid "Moves {whom} {}{lands}"
 msgstr "Desplaza {whom} {}{lands}"
 
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jan"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Feb"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Mar"
+msgstr "Fabricante"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Apr"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "May"
+msgstr "Día"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jun"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jul"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Aug"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Sep"
+msgstr "Fijar"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Oct"
+msgstr "Salida"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Nov"
+msgstr "Ahora"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Dec"
+msgstr ""
+
+#. Info's card, first line: when the frame was taken, short
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgid "{month} {day}, {clock}"
+msgstr ""
+
 #: crates/greycard-ui/src/panel/versions.rs
 msgid "a version is made from the editor, not while culling"
 msgstr "una versión se crea desde el editor, no durante la criba"
@@ -9190,6 +9278,22 @@ msgstr ""
 "registrada una edición, una exportación o una versión; no se escribe nada "
 "encima"
 
+#. Tool strip: Develop adjustment sections
+#: crates/greycard-ui/src/sidebars.rs
+#, fuzzy
+msgid "Edit"
+msgstr "Editada"
+
+#. Tool strip: Info and Metadata sidebar
+#: crates/greycard-ui/src/sidebars.rs
+msgid "Info"
+msgstr ""
+
+#. Tool strip: the Cull panel, its keys and the metadata
+#: crates/greycard-ui/src/sidebars.rs
+msgid "Cull"
+msgstr "Criba"
+
 #: crates/greycard-ui/src/sidecars.rs
 msgid "its sidecar is from a newer greycard; update to save"
 msgid_plural "their sidecars are from a newer greycard; update to save"
@@ -9519,6 +9623,39 @@ msgstr "Comprobando..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "la página de la versión está abierta en el navegador: {url}"
+
+#, fuzzy
+#~ msgid "Library workspace"
+#~ msgstr "Vista Biblioteca"
+
+#, fuzzy
+#~ msgid "Develop workspace"
+#~ msgstr "Imágenes reveladas"
+
+#, fuzzy
+#~ msgid "No frame chosen"
+#~ msgstr "Ninguna carpeta elegida"
+
+#~ msgid "Cull mode"
+#~ msgstr "Modo criba"
+
+#~ msgid "Panel tabs"
+#~ msgstr "Pestañas del panel"
+
+#~ msgid "Right panel"
+#~ msgstr "Panel derecho"
+
+#~ msgid "Loupe view"
+#~ msgstr "Vista Lupa"
+
+#~ msgid "Settings..."
+#~ msgstr "Preferencias..."
+
+#~ msgid "The Loupe (one frame), in the mode it was left in: Cull or Develop"
+#~ msgstr "La Lupa (una foto), en el modo en que quedó: Criba o Revelar"
+
+#~ msgid "Cull; in the Loupe, Cull or Develop in turn"
+#~ msgstr "Criba; en la Lupa, Criba o Revelar por turnos"
 
 #, fuzzy
 #~ msgid "The edit's picture could not be made"

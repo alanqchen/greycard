@@ -92,7 +92,9 @@ msgid "Download"
 msgstr "ダウンロード"
 
 #. The download ask's button that declines for now
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/mask.slint
+#: crates/greycard-slint/ui/panel/model-sheet.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Not now"
 msgstr "後で"
 
@@ -107,37 +109,27 @@ msgstr ""
 "書き出し待ちのため、書き出される状態で表示しています。編集はそのフォルダーか"
 "ら行ってください。"
 
-#. The Loupe's mode button at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
-msgid "Cull"
-msgstr "選別"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Cull mode"
-msgstr "選別モード"
-
-#. Develop, Crop, Masks, and Retouch
-#: crates/greycard-slint/ui/app.slint
-msgid "Panel tabs"
-msgstr "パネルのタブ"
-
-#. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
+#. Tool strip: Crop, Rotate, and Perspective
+#: crates/greycard-slint/ui/panel/crop.slint
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/sidebars.rs
 msgid "Crop"
 msgstr "切り抜き"
 
-#. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
+#. Module strip: Develop workspace
+#: crates/greycard-slint/ui/panel/cull.slint crates/greycard-ui/src/sidebars.rs
 msgid "Develop"
 msgstr "現像"
 
-#. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
+#. Tool strip: Local adjustment masks
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/panel/models.rs
+#: crates/greycard-ui/src/sidebars.rs
 msgid "Masks"
 msgstr "マスク"
 
-#. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
+#. Tool strip: Heal, clone, and fill retouch tools
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-ui/src/sidebars.rs
 msgid "Retouch"
 msgstr "レタッチ"
 
@@ -160,11 +152,6 @@ msgstr "書き出し..."
 #: crates/greycard-slint/ui/app.slint
 msgid "Stop export"
 msgstr "書き出しを停止"
-
-#. View menu
-#: crates/greycard-slint/ui/app.slint
-msgid "Right panel"
-msgstr "右パネル"
 
 #. View menu
 #: crates/greycard-slint/ui/app.slint
@@ -196,23 +183,16 @@ msgstr "フィルムストリップを表示"
 msgid "{} to"
 msgstr "{}先"
 
-#. The view button at the top left: the grid
-#: crates/greycard-slint/ui/app.slint
+#. Module strip: Library workspace (grid and culling loupe)
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-ui/src/sidebars.rs
 msgid "Library"
 msgstr "ライブラリ"
 
-#: crates/greycard-slint/ui/app.slint
-msgid "Library view"
-msgstr "ライブラリ表示"
-
-#. The view button at the top left: one frame
-#: crates/greycard-slint/ui/app.slint
+#. Settings sheet: startup view option
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Loupe"
 msgstr "ルーペ"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Loupe view"
-msgstr "ルーペ表示"
 
 #. File menu
 #: crates/greycard-slint/ui/app.slint
@@ -247,38 +227,34 @@ msgstr "カードまたはフォルダーから..."
 msgid "A Lightroom catalog..."
 msgstr "Lightroomカタログ..."
 
-#. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/app.slint
+#. Top bar update popup: a newer version is available; {} is its version
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "{} is available"
 msgstr "{}が利用可能です"
 
-#. Help menu: under the version note
-#: crates/greycard-slint/ui/app.slint
+#. Top bar update popup: dismisses the version notice
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Not now: do not offer {} again"
 msgstr "後で：{}を今後表示しない"
 
-#: crates/greycard-slint/ui/app.slint
-msgid "Settings..."
-msgstr "設定..."
-
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Help"
 msgstr "ヘルプ"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Help menu"
 msgstr "ヘルプメニュー"
 
-#. Help menu: the keys sheet, with the key that opens it
-#: crates/greycard-slint/ui/app.slint
+#. Help menu: opens the keyboard shortcuts sheet
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Keys (?)"
 msgstr "キー操作 (?)"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "User guide"
 msgstr "ユーザーガイド"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Report a problem..."
 msgstr "問題を報告..."
 
@@ -318,6 +294,14 @@ msgstr "一致するアーカイブはありません。"
 #: crates/greycard-slint/ui/app.slint
 msgid "Edit in"
 msgstr "外部編集"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Modules"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Tools"
+msgstr ""
 
 #: crates/greycard-slint/ui/kit/section.slint
 msgid "Reset"
@@ -1023,8 +1007,8 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/cull.slint
 msgid ""
-"1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V "
-"compare · Enter develops"
+"1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V compare "
+"· Enter develops"
 msgstr ""
 "1-5 星 · P 採用 · X 除外 · U フラグ解除 · 6-9 ラベル · Space 1:1 · V 比較 · "
 "Enter 現像"
@@ -2141,6 +2125,7 @@ msgstr[0] "{n}枚を追加"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/keys-sheet.slint
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Keys"
 msgstr "キー操作"
 
@@ -3404,6 +3389,12 @@ msgstr "カメラ本来の日時は保持されます。「ずれをクリア」
 msgid "Clear shift"
 msgstr "ずれをクリア"
 
+#. Top bar landmark for screen readers
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Top bar"
+msgstr "右上"
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -4003,12 +3994,26 @@ msgid "Library (the grid), and back to the Loupe as it was left"
 msgstr "ライブラリ（グリッド）、およびルーペに前の状態のまま戻る"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "The Loupe (one frame), in the mode it was left in: Cull or Develop"
-msgstr "ルーペ（1枚表示）。前回のモード（選別または現像）で開く"
+msgid "In Library, the Loupe on one frame; in Develop, the Edit tool"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Develop: the Loupe with the edit panel"
 msgstr "現像：編集パネル付きのルーペ"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Library, as it was left: the grid or Cull"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Develop, on the frame open"
+msgstr "写真の新規バージョン"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Info: the frame's metadata, and back"
+msgstr "編集前の写真を表示、および元に戻る"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "The lightbox, and back"
@@ -4017,10 +4022,6 @@ msgstr "ライトボックス、および元に戻る"
 #: crates/greycard-ui/src/keys.rs
 msgid "In the lightbox, the rating, flag, and label on the tiles, or not"
 msgstr "ライトボックスで、タイルのレーティング、フラグ、ラベルの表示を切り替え"
-
-#: crates/greycard-ui/src/keys.rs
-msgid "Cull; in the Loupe, Cull or Develop in turn"
-msgstr "選別。ルーペでは選別と現像を切り替え"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "In Cull, compare two or four frames"
@@ -4039,9 +4040,10 @@ msgstr ""
 "では拡大・縮小"
 
 #: crates/greycard-ui/src/keys.rs
+#, fuzzy
 msgid ""
 "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-"left pane)"
+"sidebars; in the lightbox, the left pane)"
 msgstr "パネルとフィルムストリップを隠す・戻す（グリッドでは左ペイン）"
 
 #: crates/greycard-ui/src/keys.rs
@@ -4152,6 +4154,10 @@ msgstr "選択した写真を開いている写真と同期"
 #: crates/greycard-ui/src/keys.rs
 msgid "Crop, and Done"
 msgstr "切り抜き、および完了"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Retouch: heal, clone and fill, and back"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "White balance from a neutral patch: the pipette"
@@ -8117,6 +8123,88 @@ msgstr "。{}は{t}に"
 msgid "Moves {whom} {}{lands}"
 msgstr "{whom}を{}にずらします{lands}"
 
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jan"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Feb"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Mar"
+msgstr "メーカー"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Apr"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "May"
+msgstr "撮影日"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jun"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jul"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Aug"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Sep"
+msgstr "指定"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Oct"
+msgstr "出力"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Nov"
+msgstr "今すぐ"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Dec"
+msgstr ""
+
+#. Info's card, first line: when the frame was taken, short
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgid "{month} {day}, {clock}"
+msgstr ""
+
 #: crates/greycard-ui/src/panel/versions.rs
 msgid "a version is made from the editor, not while culling"
 msgstr "バージョンは選別中ではなく、エディターで作成します"
@@ -8881,6 +8969,22 @@ msgstr ""
 "{}のサイドカーが見つかりませんが、ライブラリにはその編集、書き出し、または"
 "バージョンの記録があります。上書きはしません"
 
+#. Tool strip: Develop adjustment sections
+#: crates/greycard-ui/src/sidebars.rs
+#, fuzzy
+msgid "Edit"
+msgstr "編集済み"
+
+#. Tool strip: Info and Metadata sidebar
+#: crates/greycard-ui/src/sidebars.rs
+msgid "Info"
+msgstr ""
+
+#. Tool strip: the Cull panel, its keys and the metadata
+#: crates/greycard-ui/src/sidebars.rs
+msgid "Cull"
+msgstr "選別"
+
 #: crates/greycard-ui/src/sidecars.rs
 msgid "its sidecar is from a newer greycard; update to save"
 msgid_plural "their sidecars are from a newer greycard; update to save"
@@ -9199,6 +9303,39 @@ msgstr "確認中..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
+
+#, fuzzy
+#~ msgid "Library workspace"
+#~ msgstr "ライブラリ表示"
+
+#, fuzzy
+#~ msgid "Develop workspace"
+#~ msgstr "現像済みの画像"
+
+#, fuzzy
+#~ msgid "No frame chosen"
+#~ msgstr "フォルダーが選択されていません"
+
+#~ msgid "Cull mode"
+#~ msgstr "選別モード"
+
+#~ msgid "Panel tabs"
+#~ msgstr "パネルのタブ"
+
+#~ msgid "Right panel"
+#~ msgstr "右パネル"
+
+#~ msgid "Loupe view"
+#~ msgstr "ルーペ表示"
+
+#~ msgid "Settings..."
+#~ msgstr "設定..."
+
+#~ msgid "The Loupe (one frame), in the mode it was left in: Cull or Develop"
+#~ msgstr "ルーペ（1枚表示）。前回のモード（選別または現像）で開く"
+
+#~ msgid "Cull; in the Loupe, Cull or Develop in turn"
+#~ msgstr "選別。ルーペでは選別と現像を切り替え"
 
 #, fuzzy
 #~ msgid "The edit's picture could not be made"

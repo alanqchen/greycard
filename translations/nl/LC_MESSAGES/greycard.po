@@ -94,7 +94,9 @@ msgid "Download"
 msgstr "Downloaden"
 
 #. The download ask's button that declines for now
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/mask.slint
+#: crates/greycard-slint/ui/panel/model-sheet.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Not now"
 msgstr "Niet nu"
 
@@ -109,37 +111,27 @@ msgstr ""
 "In de wachtrij voor export. De weergave toont het exportresultaat. Bewerk de "
 "foto vanuit de oorspronkelijke map."
 
-#. The Loupe's mode button at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
-msgid "Cull"
-msgstr "Schiften"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Cull mode"
-msgstr "Schiftmodus"
-
-#. Develop, Crop, Masks, and Retouch
-#: crates/greycard-slint/ui/app.slint
-msgid "Panel tabs"
-msgstr "Paneeltabbladen"
-
-#. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
+#. Tool strip: Crop, Rotate, and Perspective
+#: crates/greycard-slint/ui/panel/crop.slint
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/sidebars.rs
 msgid "Crop"
 msgstr "Uitsnijden"
 
-#. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
+#. Module strip: Develop workspace
+#: crates/greycard-slint/ui/panel/cull.slint crates/greycard-ui/src/sidebars.rs
 msgid "Develop"
 msgstr "Ontwikkelen"
 
-#. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
+#. Tool strip: Local adjustment masks
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/panel/models.rs
+#: crates/greycard-ui/src/sidebars.rs
 msgid "Masks"
 msgstr "Maskers"
 
-#. The Loupe's mode buttons at the top of the develop panel
-#: crates/greycard-slint/ui/app.slint
+#. Tool strip: Heal, clone, and fill retouch tools
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-ui/src/sidebars.rs
 msgid "Retouch"
 msgstr "Retouche"
 
@@ -162,11 +154,6 @@ msgstr "Exporteren..."
 #: crates/greycard-slint/ui/app.slint
 msgid "Stop export"
 msgstr "Export stoppen"
-
-#. View menu
-#: crates/greycard-slint/ui/app.slint
-msgid "Right panel"
-msgstr "Rechterpaneel"
 
 #. View menu
 #: crates/greycard-slint/ui/app.slint
@@ -198,23 +185,16 @@ msgstr "Filmstrook tonen"
 msgid "{} to"
 msgstr "{} naar"
 
-#. The view button at the top left: the grid
-#: crates/greycard-slint/ui/app.slint
+#. Module strip: Library workspace (grid and culling loupe)
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-ui/src/sidebars.rs
 msgid "Library"
 msgstr "Bibliotheek"
 
-#: crates/greycard-slint/ui/app.slint
-msgid "Library view"
-msgstr "Bibliotheekweergave"
-
-#. The view button at the top left: one frame
-#: crates/greycard-slint/ui/app.slint
+#. Settings sheet: startup view option
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Loupe"
 msgstr "Loep"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Loupe view"
-msgstr "Loepweergave"
 
 #. File menu
 #: crates/greycard-slint/ui/app.slint
@@ -250,38 +230,34 @@ msgstr "Van een geheugenkaart of map..."
 msgid "A Lightroom catalog..."
 msgstr "Een Lightroom-catalogus..."
 
-#. Help menu: a newer version is out; {} is its number
-#: crates/greycard-slint/ui/app.slint
+#. Top bar update popup: a newer version is available; {} is its version
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "{} is available"
 msgstr "{} is beschikbaar"
 
-#. Help menu: under the version note
-#: crates/greycard-slint/ui/app.slint
+#. Top bar update popup: dismisses the version notice
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Not now: do not offer {} again"
 msgstr "Niet nu: {} niet meer aanbieden"
 
-#: crates/greycard-slint/ui/app.slint
-msgid "Settings..."
-msgstr "Instellingen..."
-
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Help"
 msgstr "Help"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Help menu"
 msgstr "Helpmenu"
 
-#. Help menu: the keys sheet, with the key that opens it
-#: crates/greycard-slint/ui/app.slint
+#. Help menu: opens the keyboard shortcuts sheet
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Keys (?)"
 msgstr "Sneltoetsen (?)"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "User guide"
 msgstr "Gebruikershandleiding"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Report a problem..."
 msgstr "Een probleem melden..."
 
@@ -321,6 +297,14 @@ msgstr "Geen overeenkomende archieven."
 #: crates/greycard-slint/ui/app.slint
 msgid "Edit in"
 msgstr "Bewerken in"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Modules"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Tools"
+msgstr ""
 
 #: crates/greycard-slint/ui/kit/section.slint
 msgid "Reset"
@@ -1031,8 +1015,8 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/cull.slint
 msgid ""
-"1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V "
-"compare · Enter develops"
+"1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V compare "
+"· Enter develops"
 msgstr ""
 "1-5 sterren · P markeren · X afwijzen · U vlag verwijderen · 6-9 label · "
 "Space 1:1 · V vergelijken · Enter ontwikkelt"
@@ -2170,6 +2154,7 @@ msgstr[1] "{n} foto's toevoegen"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/keys-sheet.slint
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Keys"
 msgstr "Sneltoetsen"
 
@@ -3448,6 +3433,12 @@ msgstr ""
 msgid "Clear shift"
 msgstr "Verschuiving wissen"
 
+#. Top bar landmark for screen readers
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Top bar"
+msgstr "Rechtsboven"
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -4066,14 +4057,26 @@ msgid "Library (the grid), and back to the Loupe as it was left"
 msgstr "Bibliotheek (het raster), en terug naar de Loep zoals je hem verliet"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "The Loupe (one frame), in the mode it was left in: Cull or Develop"
+msgid "In Library, the Loupe on one frame; in Develop, the Edit tool"
 msgstr ""
-"De Loep (één foto), in de modus waarin je hem verliet: Schiften of "
-"Ontwikkelen"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Develop: the Loupe with the edit panel"
 msgstr "Ontwikkelen: de Loep met het bewerkingspaneel"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Library, as it was left: the grid or Cull"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Develop, on the frame open"
+msgstr "Nieuwe versie van de foto"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Info: the frame's metadata, and back"
+msgstr "De foto tonen zoals hij was, en terug"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "The lightbox, and back"
@@ -4083,10 +4086,6 @@ msgstr "De lichtbak, en terug"
 msgid "In the lightbox, the rating, flag, and label on the tiles, or not"
 msgstr ""
 "In de lichtbak de waardering, vlag en het label op de tegels tonen of niet"
-
-#: crates/greycard-ui/src/keys.rs
-msgid "Cull; in the Loupe, Cull or Develop in turn"
-msgstr "Schiften; in de Loep beurtelings Schiften of Ontwikkelen"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "In Cull, compare two or four frames"
@@ -4107,9 +4106,10 @@ msgstr ""
 "lichtbak; in de Loep in- of uitzoomen"
 
 #: crates/greycard-ui/src/keys.rs
+#, fuzzy
 msgid ""
 "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-"left pane)"
+"sidebars; in the lightbox, the left pane)"
 msgstr ""
 "De panelen en de filmstrook verbergen en terughalen (in het raster het "
 "linkerpaneel)"
@@ -4224,6 +4224,10 @@ msgstr "De geselecteerde foto's synchroniseren met de open foto"
 #: crates/greycard-ui/src/keys.rs
 msgid "Crop, and Done"
 msgstr "Uitsnijden, en Gereed"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Retouch: heal, clone and fill, and back"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "White balance from a neutral patch: the pipette"
@@ -5403,8 +5407,8 @@ msgstr "{file} is niet geïmporteerd: {why}."
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "{file} was not imported: there is a preset called \"{name}\" already."
 msgstr ""
-"{file} is niet geïmporteerd: er is al een voorinstelling met de naam \"{name}"
-"\"."
+"{file} is niet geïmporteerd: er is al een voorinstelling met de naam "
+"\"{name}\"."
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "{file} could not be written into the list: {why}."
@@ -8422,6 +8426,88 @@ msgstr "; {} naar {t}"
 msgid "Moves {whom} {}{lands}"
 msgstr "Verschuift {whom} {}{lands}"
 
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jan"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Feb"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Mar"
+msgstr "Merk"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Apr"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "May"
+msgstr "Dag"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jun"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jul"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Aug"
+msgstr ""
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Sep"
+msgstr "Instellen"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Oct"
+msgstr "Uit"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Nov"
+msgstr "Nu"
+
+#. A month's short name, for the short time on Info's card
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Dec"
+msgstr ""
+
+#. Info's card, first line: when the frame was taken, short
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgid "{month} {day}, {clock}"
+msgstr ""
+
 #: crates/greycard-ui/src/panel/versions.rs
 msgid "a version is made from the editor, not while culling"
 msgstr "een versie maak je in de editor, niet tijdens het schiften"
@@ -9232,6 +9318,22 @@ msgstr ""
 "de sidecar van {} is niet gevonden, hoewel de bibliotheek er een bewerking, "
 "een export of een versie van kent; er wordt niets overheen geschreven"
 
+#. Tool strip: Develop adjustment sections
+#: crates/greycard-ui/src/sidebars.rs
+#, fuzzy
+msgid "Edit"
+msgstr "Bewerkt"
+
+#. Tool strip: Info and Metadata sidebar
+#: crates/greycard-ui/src/sidebars.rs
+msgid "Info"
+msgstr ""
+
+#. Tool strip: the Cull panel, its keys and the metadata
+#: crates/greycard-ui/src/sidebars.rs
+msgid "Cull"
+msgstr "Schiften"
+
 #: crates/greycard-ui/src/sidecars.rs
 msgid "its sidecar is from a newer greycard; update to save"
 msgid_plural "their sidecars are from a newer greycard; update to save"
@@ -9555,6 +9657,41 @@ msgstr "Controleren..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
+
+#, fuzzy
+#~ msgid "Library workspace"
+#~ msgstr "Bibliotheekweergave"
+
+#, fuzzy
+#~ msgid "Develop workspace"
+#~ msgstr "Ontwikkelde beelden"
+
+#, fuzzy
+#~ msgid "No frame chosen"
+#~ msgstr "Geen map gekozen"
+
+#~ msgid "Cull mode"
+#~ msgstr "Schiftmodus"
+
+#~ msgid "Panel tabs"
+#~ msgstr "Paneeltabbladen"
+
+#~ msgid "Right panel"
+#~ msgstr "Rechterpaneel"
+
+#~ msgid "Loupe view"
+#~ msgstr "Loepweergave"
+
+#~ msgid "Settings..."
+#~ msgstr "Instellingen..."
+
+#~ msgid "The Loupe (one frame), in the mode it was left in: Cull or Develop"
+#~ msgstr ""
+#~ "De Loep (één foto), in de modus waarin je hem verliet: Schiften of "
+#~ "Ontwikkelen"
+
+#~ msgid "Cull; in the Loupe, Cull or Develop in turn"
+#~ msgstr "Schiften; in de Loep beurtelings Schiften of Ontwikkelen"
 
 #, fuzzy
 #~ msgid "The edit's picture could not be made"
