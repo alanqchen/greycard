@@ -380,7 +380,7 @@ fn a_read_set_aside_never_waits_and_is_counted_apart() {
     let buffers = Buffers::leaked(CLASS);
     let (done, holder) = hold_all(buffers);
     let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
+    let reader = std::thread::spawn(move || {
         let taken = aside(|| buffers.take(1000));
         tx.send((buffers.aside_out(), buffers.live())).unwrap();
         drop(taken);
@@ -388,6 +388,7 @@ fn a_read_set_aside_never_waits_and_is_counted_apart() {
     let (aside_out, live) = rx.recv_timeout(Duration::from_secs(10)).expect("waited");
     assert_eq!(aside_out, (CLASS, 1));
     assert_eq!(live, (CLASS, 1));
+    reader.join().unwrap();
     done.send(()).unwrap();
     holder.join().unwrap();
     assert_eq!(buffers.aside_out(), (0, 0));
