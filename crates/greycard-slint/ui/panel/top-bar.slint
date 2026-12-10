@@ -52,8 +52,9 @@ component HelpLine inherits Rectangle {
     }
 }
 
-// The jobs' button: the ring, red once a job has failed, and what the
-// jobs are doing in two parts, the second quieter.
+// The jobs' button: what the jobs are doing in two parts, the second
+// quieter, and the ring, red once a job has failed. The ring is last,
+// so in the right-aligned bar it stays where it is as the words change.
 component JobsButton inherits Rectangle {
     in property <int> running;
     in property <bool> failed;
@@ -78,11 +79,6 @@ component JobsButton inherits Rectangle {
         padding-left: Theme.space-2;
         padding-right: Theme.space-2;
         spacing: Theme.space-2;
-        Ring {
-            y: (parent.height - self.height) / 2;
-            share: root.running > 0 ? root.share : 1;
-            ink: root.failed ? Theme.warn-red : root.running == 0 ? Theme.text-muted : Theme.accent;
-        }
         if root.label != "": jobs-words := Text {
             accessible-role: none;
             text: root.label;
@@ -96,6 +92,11 @@ component JobsButton inherits Rectangle {
             font-size: Theme.font-sm;
             color: Theme.text-secondary;
             vertical-alignment: center;
+        }
+        Ring {
+            y: (parent.height - self.height) / 2;
+            share: root.running > 0 ? root.share : 1;
+            ink: root.failed ? Theme.warn-red : root.running == 0 ? Theme.text-muted : Theme.accent;
         }
     }
     ta := TouchArea {

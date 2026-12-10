@@ -41,16 +41,22 @@ export component Ring inherits Rectangle {
     // has got. The tick is read only while it spins, so a ring that
     // can say asks for no frames.
     property <angle> from: root.spins ? mod(animation-tick() / 1ms, 1000) / 1000 * 360deg : 0deg;
-    // The arc on the track's own circle: the view box is the ring's
-    // 20 px, the arc's radius the border's middle, 1 px in.
+    // The track and the arc on one circle: the view box is the ring's
+    // 20 px, the radius 9, 1 px in. Both are paths, so they land on the
+    // same pixels at any scale; a border would round apart from the arc.
     property <float> start-x: 10 + 9 * sin(self.from);
     property <float> start-y: 10 - 9 * cos(self.from);
     property <float> end-x: 10 + 9 * sin(self.from + self.s * 360deg);
     property <float> end-y: 10 - 9 * cos(self.from + self.s * 360deg);
-    Rectangle {
-        border-radius: self.width / 2;
-        border-width: 2px;
-        border-color: Theme.border-strong;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 20;
+        viewbox-height: 20;
+        fill: transparent;
+        stroke: Theme.border-strong;
+        stroke-width: 2px;
+        commands: "M 10 1 A 9 9 0 1 1 10 19 A 9 9 0 1 1 10 1";
     }
     Path {
         width: 100%;
