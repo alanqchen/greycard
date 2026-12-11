@@ -1,5 +1,6 @@
 //! The lightbox's bar and the tile size slider, on the testing backend:
-//! the bar's coming, resting, and holding; its close; the slider and
+//! the bar's coming, resting, and holding, over the export queue's
+//! lightbox, the one that keeps it; its close; the slider and
 //! the keys agreeing, in the grid and in the lightbox; the size a
 //! narrow sheet holds; the pictures asked for as the size moves; the
 //! sizes kept across a restart; the surround following MONITOR's
@@ -68,8 +69,10 @@ fn session(count: usize) -> (App, std::rc::Rc<crate::Shared>) {
     (app, state)
 }
 
-/// Into the lightbox by L, the pointer then over the tiles.
+/// Into the lightbox by L, the pointer then over the tiles: the export
+/// queue's, whose bar this is; Library's has its toolbar.
 fn into_lightbox(app: &App) {
+    app.set_frozen(true);
     key(app, "l");
     crate::testing::settle(app);
     move_to(app, 700.0, 500.0);
@@ -621,13 +624,14 @@ fn the_header_keeps_its_words_beside_the_slider_at_1366() {
         app.set_left_size(200.0);
         let wide = header_texts(&app);
         assert_eq!(app.get_tile_cell(), 512.0);
-        // The words checked: the count and the size, and the buttons.
-        let (count, rejects, lightbox) = match lang {
-            "es" => ("24 fotos", "Rechazadas", "Mesa de luz"),
-            "fr" => ("24 photos", "Photos rejetées", "Table lumineuse"),
-            _ => ("24 frames", "Rejects", "Lightbox"),
+        // The words checked: the count and the size, and Rejects. The
+        // view switch's items are icons, their names in their tips.
+        let (count, rejects) = match lang {
+            "es" => ("24 fotos", "Rechazadas"),
+            "fr" => ("24 photos", "Photos rejetées"),
+            _ => ("24 frames", "Rejects"),
         };
-        for word in [count, rejects, lightbox] {
+        for word in [count, rejects] {
             assert!(
                 wide.iter().any(|(l, ..)| l.starts_with(word)),
                 "{lang}: {word:?} in {wide:?}"
@@ -692,7 +696,7 @@ fn capped_grid() -> (App, std::rc::Rc<crate::Shared>) {
 
 /// The size the header says, in its count's line.
 fn header_px(app: &App) -> String {
-    crate::testing::label_of(app, "GridSheet::count-line")
+    crate::testing::label_of(app, "LibraryBar::count-line")
         .rsplit("\u{b7} ")
         .next()
         .unwrap_or_default()

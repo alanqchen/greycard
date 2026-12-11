@@ -3197,7 +3197,7 @@ fn counts_in_hand(
 /// Every facet's chips, in [`Facet::ALL`]'s order: each value among
 /// the frames the filter's other tests leave, with its count — the
 /// rule the meta rows keep (`filter::Counts`). ISO and the focal
-/// length have no chips: the CULLING section's ranges stand for them
+/// length have no chips: the filter bar's ranges stand for them
 /// ([`facet_ranges`]), and they are not counted here. The EXIF facets are
 /// one `GROUP BY` each on the index: the tests the frames in hand
 /// answer pick the rows (`within`), and the index's own tests, less
@@ -3468,7 +3468,7 @@ pub(crate) fn range_of(facet: Facet, counts: &[FacetCount], text: &str) -> Facet
     }
 }
 
-/// The CULLING section's ranges, in [`filter::RANGED`]'s order.
+/// The filter bar's ranges, in [`filter::RANGED`]'s order.
 pub(crate) fn facet_ranges(st: &State) -> Vec<FacetRange> {
     let values = folder_values(st);
     filter::RANGED

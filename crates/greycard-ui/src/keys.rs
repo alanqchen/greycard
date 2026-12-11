@@ -246,7 +246,7 @@ pub(crate) const TABLE: &[Group] = &[
                 "workspace-library",
                 &["Ctrl+1", "Ctrl+Alt+1"],
                 "Ctrl+1 or Ctrl+Alt+1",
-                marked::tr!("Library, as it was left: the grid or Cull"),
+                marked::tr!("Library, as it was left: the grid, the Loupe, or Compare"),
             ),
             acts(
                 "workspace-develop",
@@ -268,13 +268,13 @@ pub(crate) const TABLE: &[Group] = &[
             act(
                 "compare",
                 &["V"],
-                marked::tr!("In Cull, compare two or four frames"),
+                marked::tr!("Library's Compare; in it, two or four frames side by side, or one"),
             ),
             shown(
                 &["Return"],
                 "Enter",
                 marked::tr!(
-                    "Open the frame chosen in the grid or the lightbox; from Cull, Develop"
+                    "Open the frame chosen in the grid or the lightbox; from the Loupe, Develop"
                 ),
             ),
             shown(

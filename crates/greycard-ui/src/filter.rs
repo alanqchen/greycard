@@ -376,7 +376,7 @@ pub fn facet_chip_text(facet: Facet, label: &str) -> String {
     }
 }
 
-/// The facets the CULLING section filters by a range rather than by a
+/// The facets the filter bar filters by a range rather than by a
 /// chip a value, each with the number field its terms test. The range
 /// reads and writes those terms in the text, so a range set is a
 /// filter typed, and one typed is a range set.
@@ -959,7 +959,7 @@ pub fn from_cli(text: &str) -> (String, Vec<Wanted>) {
         };
         match (Facet::from_field(name), value.map(|v| v.trim_matches('"'))) {
             // ISO and the focal length have no chips: their terms go to
-            // the text, where the CULLING section's range reads them,
+            // the text, where the filter bar's range reads them,
             // under the field's own name (`mm:50` as `focal:50`). A
             // token that is no term (the word `mm`) stays as typed.
             (Some(facet), _) if ranged(facet).is_some() => {

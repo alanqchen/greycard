@@ -235,7 +235,7 @@ shows your own.
 In the grid, **Alt+←** and **Alt+→**, or a mouse's back and forward
 buttons, go to the folders visited, as a browser's do: back returns
 to the folder a subfolder was opened from, and forward goes there
-again. In Cull, the mouse's buttons step the frames instead.
+again. In the Loupe, the mouse's buttons step the frames instead.
 
 ### Views
 
@@ -244,12 +244,12 @@ again. In Cull, the mouse's buttons step the frames instead.
 | G | Library (the grid), and back to Library's loupe |
 | E | In Library, the Loupe on one frame; in Develop, the Edit tool |
 | D | Develop: the Loupe with the edit panel |
-| Ctrl+1 or Ctrl+Alt+1 | Library, as it was left: the grid or Cull |
+| Ctrl+1 or Ctrl+Alt+1 | Library, as it was left: the grid, the Loupe, or Compare |
 | Ctrl+2 or Ctrl+Alt+2 | Develop, on the frame open |
 | I | Info: the frame's metadata, and back |
 | L | The lightbox, and back |
-| V | In Cull, compare two or four frames |
-| Enter | Open the frame chosen in the grid or the lightbox; from Cull, Develop |
+| V | Library's Compare; in it, two or four frames side by side, or one |
+| Enter | Open the frame chosen in the grid or the lightbox; from the Loupe, Develop |
 | + − | Bigger or smaller tiles in the grid; fewer or more across the lightbox |
 | Tab | Hide the panels and the filmstrip, and bring them back (in the grid, the sidebars; in the lightbox, the left pane) |
 | F6, F7, F8 | Toggle the filmstrip, the left pane, or the right sidebar alone |

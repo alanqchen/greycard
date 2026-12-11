@@ -153,10 +153,7 @@ export component SettingsSheet inherits Rectangle {
     in-out property <string> start-choice;
     in property <string> start-folder;
     callback start-picked(string);
-    /// The view a launch opens on: "Loupe" or "Library".
-    in-out property <string> start-view;
-    callback start-view-changed();
-    /// Whether the filter bar is shown, over the grid and in culling.
+    /// Whether the filter bar is shown in Library's toolbar.
     in-out property <bool> filter-bar;
     callback filter-bar-changed();
     /// The grid's cell in logical pixels as typed; taken on Enter or
@@ -165,6 +162,9 @@ export component SettingsSheet inherits Rectangle {
     callback grid-cell-typed-changed();
     in-out property <bool> wheel-resizes;
     callback wheel-resizes-changed();
+    /// Culling's Move on: the next frame after a rating, flag or label.
+    in-out property <bool> move-on;
+    callback move-on-changed();
     /// "Beside the raw" or "Hidden folder", as the row spells it.
     in-out property <string> sidecar-placement;
     in-out property <bool> xmp-sidecars;
@@ -857,19 +857,6 @@ export component SettingsSheet inherits Rectangle {
                                         wrap: word-wrap;
                                     }
                                 }
-                                HorizontalLayout {
-                                    spacing: Theme.space-2;
-                                    // Library: the view a launch opens on, Loupe or Library
-                                    start-view-words := Text { accessible-role: none; text: @tr("Start view"); width: root.label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
-                                    start-view-row := Segmented {
-                                        height: root.segmented-h;
-                                        name: start-view-words.text;
-                                        options: ["Loupe", "Library"];
-                                        labels: [@tr("Loupe"), @tr("Library")];
-                                        current <=> root.start-view;
-                                        selected => { root.start-view-changed(); }
-                                    }
-                                }
                             }
                             Rule { }
                             Heading { text: @tr("GRID"); }
@@ -900,6 +887,19 @@ export component SettingsSheet inherits Rectangle {
                                     column: root.grid-label-w + Theme.space-2;
                                     checked <=> root.wheel-resizes;
                                     toggled => { root.wheel-resizes-changed(); }
+                                }
+                            }
+                            Rule { }
+                            Heading { text: @tr("CULLING"); }
+                            VerticalLayout {
+                                padding-left: root.indent;
+                                spacing: root.row-gap;
+                                // One press instead of two: the key and
+                                // then the arrow. Off until asked for.
+                                move-on-toggle := Toggle {
+                                    label: @tr("Move on after a rating, flag or label");
+                                    checked <=> root.move-on;
+                                    toggled => { root.move-on-changed(); }
                                 }
                             }
                             Rule { }

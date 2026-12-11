@@ -661,7 +661,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     app.set_wheel_resizes(remembered.grid_wheel);
     app.set_lightbox_across(crate::lightbox::held(remembered.lightbox_across));
     app.set_range_sample(crate::panel::viewport::sample_size(remembered.range_sample));
-    // The Library at the start when the Settings sheet chose it, as
+    // Library's grid at the start when the last run left it there, or
     // `--grid` asks; never over a file named, or a run its flags own.
     let flags_own = scripted_start(&cli)
         || cli.cull
@@ -673,7 +673,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     let file_named = cli.path.as_ref().is_some_and(|p| p.is_file());
     app.set_grid_open(settings::opens_on_library(
         cli.grid,
-        &remembered.start_view,
+        remembered.last_grid,
         file_named,
         flags_own,
     ));
@@ -2695,7 +2695,7 @@ fn merged(
         recent_folders,
         recent_collections,
         start_folder,
-        start_view,
+        last_grid: _,
         filter_bar,
         actual_pixels,
         grid_wheel,
@@ -2739,6 +2739,7 @@ fn merged(
         hide_right,
         hide_strip,
         sidebars,
+        library_right_set,
         export_last_folder: _,
         export_profiles: _,
         scope: _,
@@ -2769,7 +2770,6 @@ fn merged(
     settings.recent_folders = recent_folders;
     settings.recent_collections = recent_collections;
     settings.start_folder = start_folder;
-    settings.start_view = start_view;
     settings.filter_bar = filter_bar;
     settings.actual_pixels = actual_pixels;
     settings.grid_wheel = grid_wheel;
@@ -2820,6 +2820,7 @@ fn merged(
         settings.hide_right = hide_right;
         settings.hide_strip = hide_strip;
         settings.sidebars = sidebars;
+        settings.library_right_set = library_right_set;
     }
     settings
 }
@@ -3112,6 +3113,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
             app.get_strip_hidden()
         },
         sidebars: crate::panes::folds(app),
+        library_right_set: Some(app.get_library_right_set()),
         // The sizes stand while their panes are away, the lightbox's
         // or the keys'.
         left_width: crate::panel::sizes::left(app),
@@ -3136,7 +3138,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         recent_collections: Vec::new(),
         // Written as the Settings sheet's rows are chosen.
         start_folder: String::new(),
-        start_view: settings::START_VIEWS[0].into(),
+        last_grid: app.get_grid_open() && !app.get_lightbox(),
         filter_bar: true,
         // Written as the tree's switch is flipped.
         folder_tree_subfolders: false,

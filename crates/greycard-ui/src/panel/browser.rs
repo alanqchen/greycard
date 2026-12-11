@@ -3471,7 +3471,7 @@ pub(crate) fn step_tags_at(
 /// the nearest, once the state is free.
 ///
 /// In culling the key's answer goes up over the picture as a word
-/// (`say_notice`), and with the CULLING section's switch on the
+/// (`say_notice`), and with the Move on switch on the
 /// selection moves on to the next frame, by the arrow's own path
 /// (`step`) so it stops at the end as the arrow does. Not when the
 /// frame left the filtered list, whose nearest is already the next;

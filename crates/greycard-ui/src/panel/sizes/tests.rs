@@ -7,14 +7,6 @@ use crate::testing::{click, drag, settle, window};
 const W: f32 = 1500.0;
 const H: f32 = 900.0;
 
-/// Long enough for Slint's animated scroll to an item that took
-/// the focus to end.
-fn rest(app: &App) {
-    for _ in 0..10 {
-        settle(app);
-    }
-}
-
 fn sized(app: &App, w: f32, h: f32) {
     app.window().set_size(slint::LogicalSize::new(w, h));
     settle(app);
@@ -322,164 +314,7 @@ fn the_picture_keeps_its_place() {
     }
 }
 
-/// Culling's Picture row in the narrowest panel: its two buttons
-/// whole, the label over them; at the default width, beside them.
-#[test]
-fn the_culling_picture_row_keeps_its_buttons_whole() {
-    let app = loupe();
-    app.set_culling(true);
-    app.set_panel_tab("Cull".into());
-    settle(&app);
-    let rows = |app: &App| {
-        let button = ElementHandle::find_by_element_id(app, "CullSection::camera-jpeg")
-            .next()
-            .expect("the Camera JPEG button");
-        // The row's words, over the buttons or beside them.
-        let label = ElementHandle::find_by_element_id(app, "CullSection::picture-over-words")
-            .chain(ElementHandle::find_by_element_id(
-                app,
-                "CullSection::picture-words",
-            ))
-            .next()
-            .expect("the Picture label");
-        (
-            label.absolute_position().y,
-            button.absolute_position().y,
-            button.size().width,
-        )
-    };
-    // At the default the button is as wide as its words need.
-    let (label, button, wants) = rows(&app);
-    assert!(label >= button, "beside at the default: {label} {button}");
-    app.set_right_size(280.0);
-    settle(&app);
-    settle(&app);
-    let (label, button, width) = rows(&app);
-    assert!(label < button, "over at 280: {label} {button}");
-    assert!(width >= wants, "whole at 280: {width} {wants}");
-}
-
-/// The culling panel's filter rows hold all their chips at the
-/// default window in English, for a big card's counts: a row that
-/// scrolls sideways is for French and a narrowed panel.
-#[test]
-fn the_culling_filter_rows_fit_at_the_default_width() {
-    use slint::Model;
-    let app = loupe();
-    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(4));
-    app.set_library_right_away(false);
-    app.set_culling(true);
-    app.set_panel_tab("Cull".into());
-    crate::panel::cull::show_filter(&state.borrow(), &app);
-    // Most frames on a row's first chip, a few on the next.
-    let counted = |chips: slint::ModelRc<crate::FilterChip>| {
-        let chips: Vec<_> = (chips.iter().enumerate())
-            .map(|(i, c)| crate::FilterChip {
-                count: [412, 36].get(i).copied().unwrap_or(8),
-                ..c
-            })
-            .collect();
-        slint::ModelRc::new(slint::VecModel::from(chips))
-    };
-    app.set_filter_stars(counted(app.get_filter_stars()));
-    app.set_filter_flags(counted(app.get_filter_flags()));
-    app.set_filter_labels(counted(app.get_filter_labels()));
-    settle(&app);
-    settle(&app);
-    let wanted = [
-        ("stars", app.get_filter_stars().row_count()),
-        ("flag", app.get_filter_flags().row_count()),
-        ("label", app.get_filter_labels().row_count()),
-    ];
-    for (row, count) in wanted {
-        let view = ElementHandle::find_by_element_id(&app, &format!("FilterBar::{row}-flick"))
-            .next()
-            .map(|e| crate::testing::bounds_of(&e))
-            .expect("the row's view");
-        // A chip clipped out of the view whole is not found at all.
-        let chips = ElementHandle::find_by_element_id(&app, &format!("FilterBar::{row}-row"))
-            .next()
-            .expect("the row")
-            .query_descendants()
-            .match_inherits("Chip")
-            .find_all();
-        let right = (chips.iter())
-            .map(|c| c.absolute_position().x + c.size().width)
-            .fold(f32::MIN, f32::max);
-        let room = view.0.x + view.1.width;
-        assert_eq!(chips.len(), count, "{row}: a chip out of view");
-        assert!(
-            right <= room,
-            "{row}: the chips end at {right}, the panel at {room}"
-        );
-    }
-}
-
-/// The wheel over a chip row that runs past the panel scrolls the
-/// row sideways to its end, and from there scrolls the panel.
-#[test]
-fn the_wheel_leaves_a_chip_row_at_its_end() {
-    use slint::Model;
-    let app = window(40);
-    sized(&app, W, 640.0);
-    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(4));
-    app.set_library_right_away(false);
-    app.set_culling(true);
-    app.set_panel_tab("Cull".into());
-    app.set_right_size(280.0);
-    crate::panel::cull::show_filter(&state.borrow(), &app);
-    // Counts wide enough that the row runs well past the panel.
-    let chips: Vec<_> = (app.get_filter_labels().iter())
-        .map(|c| crate::FilterChip { count: 888, ..c })
-        .collect();
-    app.set_filter_labels(slint::ModelRc::new(slint::VecModel::from(chips)));
-    settle(&app);
-    settle(&app);
-    let row_x = || {
-        ElementHandle::find_by_element_id(&app, "FilterBar::label-row")
-            .next()
-            .expect("the row")
-            .absolute_position()
-            .x
-    };
-    let (at, size) = ElementHandle::find_by_element_id(&app, "FilterBar::label-flick")
-        .next()
-        .map(|e| crate::testing::bounds_of(&e))
-        .expect("the row's view");
-    let middle = slint::LogicalPosition::new(at.x + size.width / 2.0, at.y + size.height / 2.0);
-    let wheel = || {
-        app.window()
-            .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
-                position: middle,
-                delta_x: 0.0,
-                delta_y: -20.0,
-            });
-        settle(&app);
-    };
-    // Sideways to the row's end, the panel still.
-    let mut x = row_x();
-    let mut turns = 0;
-    loop {
-        wheel();
-        let now = row_x();
-        if now == x {
-            break;
-        }
-        assert!(now < x, "the row moves sideways");
-        assert_eq!(app.get_panel_scroll(), 0.0, "the panel stays");
-        x = now;
-        turns += 1;
-        assert!(turns < 50, "the row reaches its end");
-    }
-    assert!(turns > 0, "the row scrolled at all");
-    // The turn that found the end went on to the panel.
-    assert!(
-        app.get_panel_scroll() < 0.0,
-        "at its end, the panel scrolls"
-    );
-}
-
-/// A range as the CULLING section shows one: `values` as shown, the
+/// A range as Library's toolbar shows one: `values` as shown, the
 /// keys their first word, both ends at the folder's own.
 fn range(name: &str, code: i32, values: &[&str]) -> crate::FacetRange {
     use slint::{ModelRc, SharedString, VecModel};
@@ -510,74 +345,17 @@ const MMS: [&str; 7] = [
     "14 mm", "23.9 mm", "35 mm", "70 mm", "105 mm", "200 mm", "600 mm",
 ];
 
-/// The culling panel with its two ranges up, at the right pane's
-/// `width`, their captions `names`.
-fn ranged(width: f32, names: (&str, &str)) -> (App, std::rc::Rc<crate::Shared>) {
+/// Library's toolbar over the grid with its two ranges up.
+fn ranged() -> (App, std::rc::Rc<crate::Shared>) {
     let app = loupe();
     let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(4));
-    app.set_library_right_away(false);
-    app.set_culling(true);
-    app.set_panel_tab("Cull".into());
-    app.set_right_size(width);
+    app.set_grid_open(true);
     crate::panel::cull::show_filter(&state.borrow(), &app);
-    app.set_filter_iso_range(range(names.0, 4, &ISOS));
-    app.set_filter_focal_range(range(names.1, 5, &MMS));
+    app.set_filter_iso_range(range("ISO", 4, &ISOS));
+    app.set_filter_focal_range(range("Focal", 5, &MMS));
     settle(&app);
     settle(&app);
     (app, state)
-}
-
-/// The ranges fit the panel at its default width and its narrowest,
-/// in English and in French, each no taller than a chip row, their
-/// tracks long enough to set and lined up.
-#[test]
-fn the_culling_ranges_fit_no_taller_than_a_chip_row() {
-    for (width, names) in [
-        (RIGHT, ("ISO", "Focal")),
-        (280.0, ("ISO", "Focal")),
-        (RIGHT, ("ISO", "Focale")),
-        (280.0, ("ISO", "Focale")),
-    ] {
-        let (app, _state) = ranged(width, names);
-        let (view, size) = ElementHandle::find_by_element_id(&app, "FilterBar::label-flick")
-            .next()
-            .map(|e| crate::testing::bounds_of(&e))
-            .expect("the label row");
-        let room = view.x + size.width;
-        let rows: Vec<_> = ElementHandle::find_by_element_type_name(&app, "RangeRow").collect();
-        assert_eq!(rows.len(), 2, "{width} {names:?}: both ranges");
-        for row in &rows {
-            let (at, s) = crate::testing::bounds_of(row);
-            assert!(
-                s.height <= size.height,
-                "{width} {names:?}: a range {} tall, a chip row {}",
-                s.height,
-                size.height
-            );
-            assert!(
-                at.x + s.width <= room + 0.5,
-                "{width} {names:?}: a range ends at {}, the panel at {room}",
-                at.x + s.width
-            );
-        }
-        let tracks: Vec<_> = ElementHandle::find_by_element_type_name(&app, "RangeSlider")
-            .map(|e| crate::testing::bounds_of(&e))
-            .collect();
-        assert_eq!(tracks.len(), 2);
-        for (at, s) in &tracks {
-            assert!(
-                s.width >= 100.0,
-                "{width} {names:?}: a track {} wide",
-                s.width
-            );
-            assert!(
-                at.x + s.width <= room,
-                "{width} {names:?}: a track past the panel"
-            );
-        }
-        assert_eq!(tracks[0].0.x, tracks[1].0.x, "{width} {names:?}: lined up");
-        assert_eq!(tracks[0].1.width, tracks[1].1.width, "{width} {names:?}");
-    }
 }
 
 /// A handle only drags: held, shown a stop at a time and no further
@@ -591,7 +369,7 @@ fn a_range_moves_by_the_folders_values() {
     use std::rc::Rc;
     /// A range's ask: the facet's code, the end, and both keys.
     type Asked = (i32, i32, String, String);
-    let (app, _state) = ranged(RIGHT, ("ISO", "Focal"));
+    let (app, _state) = ranged();
     let asked: Rc<RefCell<Vec<Asked>>> = Rc::default();
     let seen = asked.clone();
     app.on_filter_range_moved(move |code, end, low, high| {
@@ -677,11 +455,13 @@ fn a_range_moves_by_the_folders_values() {
     assert_eq!(*asked.borrow(), [own((4, 1, "", "25600"))]);
     assert!(reset.borrow().is_empty());
 
-    // The keys: back from the words, the focal length's high end,
-    // and Left a stop down.
+    // The keys: on from the words past Sort, the ISO's two ends and
+    // the focal length's low one, its high end, and Left a stop down.
     app.set_filter_focus(true);
     settle(&app);
-    crate::testing::press(&app, slint::platform::Key::Backtab);
+    for _ in 0..5 {
+        crate::testing::press(&app, slint::platform::Key::Tab);
+    }
     settle(&app);
     crate::testing::press(&app, slint::platform::Key::LeftArrow);
     settle(&app);
@@ -706,7 +486,7 @@ fn a_range_moves_by_the_folders_values() {
 #[test]
 fn both_handles_of_both_ranges_say_their_stop_and_value() {
     use i_slint_backend_testing::AccessibleRole;
-    let (app, _state) = ranged(RIGHT, ("ISO", "Focal"));
+    let (app, _state) = ranged();
     let mut focal = range("Focal", 5, &MMS);
     (focal.low, focal.high) = (1, 4);
     app.set_filter_focal_range(focal);
@@ -753,7 +533,7 @@ fn two_ends_on_one_stop_move_by_the_drags_way() {
     use std::rc::Rc;
     let top = ISOS.len() - 1;
     for at_stop in [5, 0, top] {
-        let (app, _state) = ranged(RIGHT, ("ISO", "Focal"));
+        let (app, _state) = ranged();
         let mut both = range("ISO", 4, &ISOS);
         (both.low, both.high) = (at_stop as i32, at_stop as i32);
         app.set_filter_iso_range(both);
@@ -806,11 +586,12 @@ fn two_ends_on_one_stop_move_by_the_drags_way() {
 }
 
 /// The panel's head keeps its height whether the open frame says
-/// when it was shot or not, so a range that opens another frame
-/// does not move the CULLING section under the pointer.
+/// when it was shot or not, so a frame that says none does not move
+/// the sections under the pointer.
 #[test]
 fn the_heads_shot_time_line_keeps_its_height_when_empty() {
-    let (app, _state) = ranged(RIGHT, ("ISO", "Focal"));
+    let app = loupe();
+    settle(&app);
     let head = || {
         ElementHandle::find_by_element_type_name(&app, "PanelHead")
             .next()
@@ -829,14 +610,14 @@ fn the_heads_shot_time_line_keeps_its_height_when_empty() {
 type Asks = std::rc::Rc<std::cell::RefCell<Vec<(i32, String)>>>;
 type Resets = std::rc::Rc<std::cell::RefCell<Vec<i32>>>;
 
-/// The CULLING section with the ISO range over `values`, its ends at
+/// Library's toolbar with the ISO range over `values`, its ends at
 /// `ends`, what it asks kept and nothing done with it (so the ends
 /// stay put), and the x of each stop and the track's middle y.
 fn watched(
     values: &[&str],
     ends: (usize, usize),
 ) -> (App, std::rc::Rc<crate::Shared>, Asks, Resets, Vec<f32>, f32) {
-    let (app, state) = ranged(RIGHT, ("ISO", "Focal"));
+    let (app, state) = ranged();
     let mut iso = range("ISO", 4, values);
     (iso.low, iso.high) = (ends.0 as i32, ends.1 as i32);
     app.set_filter_iso_range(iso);
@@ -902,9 +683,9 @@ fn tick(by_ms: u64) {
 #[test]
 fn close_stops_take_a_drag_and_a_click_for_moves() {
     use slint::platform::PointerEventButton::Left;
-    let values: Vec<String> = (0..60).map(|i| (100 + i).to_string()).collect();
+    let values: Vec<String> = (0..100).map(|i| (100 + i).to_string()).collect();
     let values: Vec<&str> = values.iter().map(String::as_str).collect();
-    let (app, _state, asks, resets, stop, y) = watched(&values, (0, 59));
+    let (app, _state, asks, resets, stop, y) = watched(&values, (0, 99));
     assert!(stop[1] - stop[0] < 4.0, "stops {} apart", stop[1] - stop[0]);
     // A stop's drag, under 4 px, then a click at once beside it.
     down(&app, stop[0], y, Left);
@@ -1020,11 +801,10 @@ fn a_held_arrow_asks_once_when_let_go() {
     let (app, _state, asks, _, _, _) = watched(&ISOS, (0, 10));
     app.set_filter_focus(true);
     settle(&app);
-    // Back from the words, the focal length's high end; again, the
-    // ISO's.
-    crate::testing::press(&app, slint::platform::Key::Backtab);
-    crate::testing::press(&app, slint::platform::Key::Backtab);
-    crate::testing::press(&app, slint::platform::Key::Backtab);
+    // On from the words past Sort and the ISO's low end, its high end.
+    for _ in 0..3 {
+        crate::testing::press(&app, slint::platform::Key::Tab);
+    }
     settle(&app);
     let left: slint::SharedString = slint::platform::Key::LeftArrow.into();
     for _ in 0..3 {
@@ -1044,53 +824,6 @@ fn a_held_arrow_asks_once_when_let_go() {
     settle(&app);
     assert_eq!(asks.borrow().len(), 2, "{:?}", asks.borrow());
     assert_eq!(asks.borrow()[1], (1, "51200".to_string()));
-}
-
-/// Shift+Tab to a handle cut by the panel's edge scrolls it into
-/// view, the panel's view doing so of itself for the focused handle
-/// (14 px, unfocused, around the track's middle); the handle asks
-/// nothing. (Slint's focus chain passes over a handle clipped out
-/// of view whole, as it passes over an `EditSlider`.)
-#[test]
-fn a_handle_reached_by_the_keys_is_brought_into_view() {
-    let (app, _state) = ranged(RIGHT, ("ISO", "Focal"));
-    // Short, so the panel can scroll the ranges up past its top:
-    // it scrolls no further than its sections reach.
-    sized(&app, W, 520.0);
-    let sliders = || {
-        ElementHandle::find_by_element_type_name(&app, "RangeSlider")
-            .map(|e| crate::testing::bounds_of(&e))
-            .collect::<Vec<_>>()
-    };
-    let (view, _) = ElementHandle::find_by_element_id(&app, "App::panel-view")
-        .next()
-        .map(|e| crate::testing::bounds_of(&e))
-        .expect("the panel's view");
-    // The keys in the filter's words, then the panel scrolled until
-    // the focal range's top half is above the view.
-    // Slint scrolls an item that takes the focus into view, and
-    // since 1.19 animates the scroll: it is let finish first.
-    app.set_filter_focus(true);
-    rest(&app);
-    let focal = sliders()[1];
-    let scrolled = app.get_panel_scroll() - (focal.0.y + focal.1.height / 2.0 - view.y);
-    app.set_panel_scroll(scrolled);
-    settle(&app);
-    let focal = *sliders().last().expect("the focal range, cut");
-    assert!(focal.0.y < view.y, "cut by the edge first: {focal:?}");
-    crate::testing::press(&app, slint::platform::Key::Backtab);
-    rest(&app);
-    assert!(app.get_panel_scroll() > scrolled, "the panel scrolled back");
-    // The handles, on the track's middle line, in view; the row's
-    // edges around them may stay cut. Slint brings the focused
-    // handle to the view's very edge, to a float's rounding.
-    let (at, s) = *sliders().last().expect("the focal range");
-    let middle = at.y + s.height / 2.0;
-    assert!(
-        middle - 7.0 >= view.y - 0.01 && middle + 7.0 <= 520.0 + 0.01,
-        "the focal range's handles in view: {at:?} under {}",
-        view.y
-    );
 }
 
 /// The strip stays still about its selected frame as its edge is

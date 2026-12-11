@@ -493,7 +493,7 @@ fn the_kind_row_is_counted_from_the_paths_and_holds_a_frame_with_no_row() {
     st.views.index_progress = Some((1, 4));
     crate::panel::cull::show_filter(&st, &app);
     assert!(
-        app.get_filter_facets()
+        crate::testing::facet_rows(&app)
             .iter()
             .any(|r| r.code == slot(Facet::Kind))
     );
@@ -546,7 +546,7 @@ fn the_kind_row_is_counted_from_the_paths_and_holds_a_frame_with_no_row() {
         app.get_filter_facet_note(),
         "No camera, lens or date in these files' EXIF"
     );
-    assert!(app.get_filter_facets().iter().any(|r| r.inert));
+    assert!(crate::testing::facet_rows(&app).iter().any(|r| r.inert));
     drop(st);
     crate::testing::remove_dir_retry(&dir);
 }
@@ -568,7 +568,9 @@ fn a_chip_pressed_on_the_bar_narrows_the_browser() {
         crate::panel::browser::rebuild_browser(&mut st, &app);
     }
     assert_eq!(app.get_filter_shown(), 5);
-    let camera = app.get_filter_facets().row_data(0).expect("a camera row");
+    let camera = crate::testing::facet_rows(&app)
+        .row_data(0)
+        .expect("a camera row");
     assert_eq!(camera.name, "Camera");
     assert_eq!(camera.chips.row_count(), 3);
     app.invoke_filter_facet_toggled(
@@ -579,7 +581,7 @@ fn a_chip_pressed_on_the_bar_narrows_the_browser() {
     assert_eq!(state.borrow().views.shown, [0, 1, 4]);
     assert_eq!(app.get_filter_shown(), 3);
     assert!(app.get_filter_on());
-    let camera = app.get_filter_facets().row_data(0).unwrap();
+    let camera = crate::testing::facet_rows(&app).row_data(0).unwrap();
     let chip = camera.chips.row_data(0).unwrap();
     assert_eq!(
         (chip.key.as_str(), chip.count, chip.on),
@@ -858,7 +860,7 @@ fn a_range_writes_its_terms_and_shows_the_typed_ones() {
     );
     // No chips for either, in the panel or the header.
     let rows: Vec<String> = app
-        .get_filter_facets()
+        .get_filter_facets_long()
         .iter()
         .map(|r| r.name.to_string())
         .collect();
@@ -1540,18 +1542,15 @@ fn a_scrub_and_a_double_click_leave_the_open_frame_and_the_set() {
     crate::testing::click(&app, stop(0.0).x, y);
     settle(&app);
     alone("double-clicked");
-    // The ranges sit above the panel's facet rows, which come and go
-    // with the filter a range sets: applied, to the R6s alone, the
-    // ranges keep their place in the section. (Measured from the
-    // section's top: the panel's head, above the sections, is not
-    // the filter's, and here it is drawn again at the first rebuild
-    // since the frame was set open without opening it.)
+    // The facet rows come and go with the filter a range sets:
+    // applied, to the R6s alone, the ranges keep their place in
+    // Library's toolbar, measured from its top.
     use i_slint_backend_testing::ElementHandle;
     let bounds = |kind: &str| -> Vec<(f32, f32, f32)> {
-        let top = ElementHandle::find_by_element_type_name(&app, "CullSection")
+        let top = ElementHandle::find_by_element_type_name(&app, "LibraryBar")
             .next()
             .map(|e| crate::testing::bounds_of(&e).0.y)
-            .expect("the CULLING section");
+            .expect("Library's toolbar");
         ElementHandle::find_by_element_type_name(&app, kind)
             .map(|e| crate::testing::bounds_of(&e))
             .map(|(p, s)| (p.x, p.y - top, s.height))
@@ -1559,18 +1558,6 @@ fn a_scrub_and_a_double_click_leave_the_open_frame_and_the_set() {
     };
     let ranges = bounds("RangeRow");
     assert_eq!(ranges.len(), 2);
-    let (panel_x, bottom) = (ranges[0].0, ranges[1].1 + ranges[1].2);
-    let facets: Vec<_> = (bounds("FacetChips").into_iter())
-        .filter(|f| f.0 >= panel_x - 1.0)
-        .collect();
-    assert!(!facets.is_empty(), "the panel's facet rows");
-    for f in &facets {
-        assert!(
-            f.1 >= bottom,
-            "a facet row at {} above a range ending at {bottom}",
-            f.1
-        );
-    }
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
     crate::testing::drag(
         &app,
@@ -1612,16 +1599,10 @@ fn the_headers_facets_split_into_camera_and_lens_then_the_rest() {
         short.iter().all(|n| n != "Camera" && n != "Lens"),
         "{short:?}"
     );
-    // ISO and the focal length are ranges, here as in the CULLING
-    // section, with no chips.
+    // ISO and the focal length are ranges, with no chips.
     assert!(
         short.iter().all(|n| n != "ISO" && n != "Focal"),
         "{short:?}"
-    );
-    // Together they are the rows the stacked bar shows.
-    assert_eq!(
-        long.len() + short.len(),
-        app.get_filter_facets().row_count()
     );
     state.borrow_mut().views.index_reader = None;
     drop(state);
@@ -1910,14 +1891,17 @@ fn a_kind_row_once_disabled_is_live_in_a_folder_of_several_kinds() {
     use crate::testing::{state_for, window};
     let app = window(0);
     let kind = |app: &App| -> Vec<FacetRow> {
-        [app.get_filter_facets(), app.get_filter_facets_short()]
-            .iter()
-            .map(|m| {
-                m.iter()
-                    .find(|r| r.code == slot(Facet::Kind))
-                    .expect("a kind row")
-            })
-            .collect()
+        [
+            crate::testing::facet_rows(app),
+            app.get_filter_facets_short(),
+        ]
+        .iter()
+        .map(|m| {
+            m.iter()
+                .find(|r| r.code == slot(Facet::Kind))
+                .expect("a kind row")
+        })
+        .collect()
     };
     let chips = |row: &FacetRow| -> Vec<(String, i32, bool)> {
         row.chips
@@ -3586,7 +3570,7 @@ fn a_tick_waits_behind_the_launch_and_is_never_doubled() {
 
 /// A pass over the window's own folder says how far it has got at
 /// every batch, and each word puts the filter on the window again:
-/// the CULLING section holds still through them. A facet row scrolled
+/// Library's toolbar over the Loupe holds still through them. A facet row scrolled
 /// sideways stays scrolled, which a row made again at each word would
 /// not (it would snap back to its start), and nothing under the rows
 /// moves up or down, read from the handle found before with no walk
@@ -3594,7 +3578,7 @@ fn a_tick_waits_behind_the_launch_and_is_never_doubled() {
 /// with its first word and stays while it runs: that line is the one
 /// move, and it is made before the rest are watched.
 #[test]
-fn a_pass_ticking_moves_nothing_in_the_culling_section() {
+fn a_pass_ticking_moves_nothing_in_the_loupes_toolbar() {
     use crate::testing::{state_for, window};
     use i_slint_backend_testing::ElementHandle;
     let dir = scratch("cull-still");
@@ -3602,7 +3586,7 @@ fn a_pass_ticking_moves_nothing_in_the_culling_section() {
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
     let (files, mut sidecars, reader) = folder(&dir);
-    // Keywords enough that their row runs past the panel and scrolls.
+    // Keywords enough that their row runs past the toolbar and scrolls.
     let words: Vec<String> = (0..10).map(|k| format!("a long keyword {k}")).collect();
     sidecars[1].meta.set_keywords(words);
     let (state, _worker) = state_for(&app, files);
@@ -3620,13 +3604,18 @@ fn a_pass_ticking_moves_nothing_in_the_culling_section() {
     assert!(app.get_culling());
     crate::testing::settle(&app);
     assert!(
-        app.get_filter_facets().row_count() > 1,
+        crate::testing::facet_rows(&app).row_count() > 1,
         "facet rows to keep"
     );
-    // Under the chips and the facet rows, in the same section.
-    let below = ElementHandle::find_by_element_id(&app, "CullSection::compare-words")
+    // Under the chips and the facet rows: the frame, under the toolbar.
+    let below = ElementHandle::find_by_element_id(&app, "App::view")
         .next()
-        .expect("the Compare row");
+        .expect("the viewport");
+    let bar_x = ElementHandle::find_by_element_type_name(&app, "LibraryBar")
+        .next()
+        .expect("Library's toolbar")
+        .absolute_position()
+        .x;
     let generation = state.borrow().views.index_generation;
     let word = |done: usize| {
         told(
@@ -3641,9 +3630,9 @@ fn a_pass_ticking_moves_nothing_in_the_culling_section() {
     word(1);
     crate::testing::settle(&app);
     assert_ne!(app.get_filter_facet_note(), "", "the pass's note");
-    // The facet rows in the panel, each its chips' left edge, top first:
-    // where its sideways scroll has it.
-    let panel_x = below.absolute_position().x;
+    // The facet rows in the toolbar, each its chips' left edge, top
+    // first: where its sideways scroll has it.
+    let panel_x = bar_x;
     let rows = || -> Vec<(f32, f32)> {
         crate::testing::settle(&app);
         let mut found: Vec<(f32, f32)> = ElementHandle::find_by_element_id(&app, "FacetChips::row")
@@ -3653,7 +3642,7 @@ fn a_pass_ticking_moves_nothing_in_the_culling_section() {
         found.sort_by(|a, b| a.0.total_cmp(&b.0));
         found
     };
-    // The row that runs past the panel: wider than its scroller.
+    // The row that runs past the toolbar: wider than its scroller.
     let flicks: Vec<ElementHandle> = ElementHandle::find_by_element_id(&app, "FacetChips::flick")
         .filter(|f| f.absolute_position().x >= panel_x - 40.0)
         .collect();
@@ -3665,7 +3654,7 @@ fn a_pass_ticking_moves_nothing_in_the_culling_section() {
                 (r.absolute_position().y - y).abs() < 1.0 && r.size().width > f.size().width + 10.0
             })
         })
-        .expect("a facet row past the panel");
+        .expect("a facet row past the toolbar");
     let unscrolled = rows();
     // Turned sideways by a wheel short of its end.
     let (at, size) = crate::testing::bounds_of(long);
@@ -3686,8 +3675,7 @@ fn a_pass_ticking_moves_nothing_in_the_culling_section() {
             .any(|(now, was)| now.1 < was.1 - 1.0),
         "no facet row scrolled sideways: {unscrolled:?} then {scrolled:?}"
     );
-    // A row at its end hands the wheel on to the panel, which may have
-    // scrolled too: the section is watched from where it is now.
+    // The frame under the toolbar is watched from where it is now.
     let before = below.absolute_position().y;
     for done in 2..=6 {
         word(done);
@@ -3695,7 +3683,7 @@ fn a_pass_ticking_moves_nothing_in_the_culling_section() {
             assert_eq!(
                 below.absolute_position().y,
                 before,
-                "word {done}: the Compare row moved {} ms after it",
+                "word {done}: the frame moved {} ms after it",
                 tick * 16
             );
             i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(16));

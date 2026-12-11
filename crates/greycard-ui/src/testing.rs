@@ -899,6 +899,16 @@ pub(crate) fn strip_cell(app: &App, i: usize) -> (f32, f32) {
     )
 }
 
+/// The filter's facet rows as the toolbar shows them: its first row
+/// (camera and lens) and then its second.
+pub(crate) fn facet_rows(app: &App) -> slint::ModelRc<crate::FacetRow> {
+    use slint::Model;
+    let rows: Vec<crate::FacetRow> = (app.get_filter_facets_long().iter())
+        .chain(app.get_filter_facets_short().iter())
+        .collect();
+    slint::ModelRc::new(slint::VecModel::from(rows))
+}
+
 /// Type `text` a key at a time into whatever has the focus.
 pub(crate) fn type_text(app: &App, text: &str) {
     for c in text.chars() {
@@ -1208,15 +1218,6 @@ pub(crate) fn click_panel_tab(app: &App, tab: &str) {
     assert!(PANEL_TABS.contains(&tab), "no panel tab {tab:?}");
     let (at, size) = segment(app, "App::panel-tabs", tab);
     click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
-}
-
-/// Whether the control `id` is pressed, as a screen reader is told;
-/// `None` when there is no such control.
-pub(crate) fn pressed_id(app: &App, id: &str) -> Option<bool> {
-    count_id(app, id);
-    i_slint_backend_testing::ElementHandle::find_by_element_id(app, id)
-        .next()
-        .and_then(|e| e.accessible_checked())
 }
 
 /// How many elements anywhere in the window have the id `id`, as

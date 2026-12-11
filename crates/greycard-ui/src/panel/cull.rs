@@ -33,7 +33,7 @@ pub(crate) use crate::placeholder::{picture_words, zoom_words};
 
 /// The panel's tab while culling, which the tab bar does not list:
 /// the develop sections go away by their own condition and the
-/// CULLING section takes their place.
+/// VIEW and METADATA take their place.
 pub(crate) const CULL_TAB: &str = "Cull";
 
 /// Culling mode: the camera's JPEG of each frame in the viewport,
@@ -95,6 +95,10 @@ pub(crate) struct Cull {
     /// (`versions::fit_compare`), so the view never takes in another
     /// frame. Gone with the note.
     pub(crate) versions_of: Option<PathBuf>,
+    /// Compare on Developed: every tile drawn from the picture of its
+    /// edit where one is kept, as a versions compare's are, and from
+    /// the camera's JPEG where not.
+    pub(crate) edits: bool,
     /// The stack Compare stack set the view on, by its id, while the
     /// set is its members: kept to as `versions_of` keeps the view to a
     /// file. Gone with the note.
@@ -195,18 +199,19 @@ impl Cull {
         if self.compare == 3 {
             self.compare = 4;
             app.set_compare(4);
-            app.set_compare_text("4".into());
         }
     }
 
     /// Whether cell `c` is shown from the picture of its edit, where one
     /// is kept, rather than the camera's JPEG: a versions compare's tile,
-    /// since versions of one file differ only in their edits. Everywhere
-    /// else the mode shows the camera's JPEG, as its switch says. A cell
-    /// that changes kind keeps its copy up until one of its new kind
-    /// lands (`cull::Preview::fits`).
+    /// since versions of one file differ only in their edits, and every
+    /// tile of Compare on Developed. Everywhere else the mode shows the
+    /// camera's JPEG, as its switch says. A cell that changes kind keeps
+    /// its copy up until one of its new kind lands
+    /// (`cull::Preview::fits`).
     pub(crate) fn shows_edit(&self, cell: usize) -> bool {
-        self.versions_of.is_some() && self.set.as_ref().is_some_and(|s| s.contains(&cell))
+        (self.edits && self.compare > 1)
+            || (self.versions_of.is_some() && self.set.as_ref().is_some_and(|s| s.contains(&cell)))
     }
 
     /// Whether `file`'s own picture is still worth asking its file for.
@@ -235,6 +240,7 @@ impl Cull {
             said: None,
             note: None,
             versions_of: None,
+            edits: false,
             stack_of: None,
             set: None,
         }
@@ -251,7 +257,7 @@ fn sorted(cells: &[usize]) -> Vec<usize> {
 /// Into culling mode: whatever is in hand is put down and the edit
 /// on the panel written, since neither can act on the camera's
 /// picture; a develop on its way is dropped; the panel shows the
-/// CULLING section in place of the develop tabs'; and the frame the
+/// VIEW and METADATA in place of the develop tabs'; and the frame the
 /// selection is on is shown from its JPEG, the ones about it decoded
 /// ahead.
 pub(crate) fn enter_cull(st: &mut State, app: &App, compare: usize) {
@@ -297,12 +303,12 @@ pub(crate) fn enter_cull(st: &mut State, app: &App, compare: usize) {
     // would be laughable at.
     let size = (app.get_view_width().max(app.get_view_height()).max(1) as u32).max(1024);
     let mut cull = Cull::new(tab_kept, size);
+    cull.edits = st.culling.show_developed;
     cull.compare = match compare {
         2 | 4 => compare,
         _ => 1,
     };
     app.set_compare(cull.compare as i32);
-    app.set_compare_text(cull.compare.to_string().into());
     let reach = cull.reach;
     st.culling.cull = Some(cull);
     set_loupe_cull(st, true);
@@ -346,6 +352,7 @@ pub(crate) fn leave_cull(st: &mut State, app: &App, worker: &Worker, with: Optio
     st.culling.prefetch.want(Vec::new());
     crate::panel::browser::previews_ahead(st, worker);
     app.set_culling(false);
+    app.set_compare_developed(false);
     app.set_panel_tab(cull.tab_kept.clone());
     sync_rows(&st.culling.compare_tiles, Vec::new());
     tracing::info!("culling: off");
@@ -530,7 +537,7 @@ pub(crate) fn take_remembered_mode(st: &mut State, loupe_cull: bool, show_develo
 /// Into Cull drawn developed, from the develop view: the frame stays
 /// open and developed as it is, and every frame chosen after it opens
 /// as it does in Develop, but whatever was in hand is put down and the
-/// panel shows the CULLING section in place of the edit's. The keys
+/// panel shows VIEW and METADATA in place of the edit's. The keys
 /// are culling's: Move on, the word over the picture, its own undo.
 pub(crate) fn enter_developed(st: &mut State, app: &App) {
     if st.culling.developed.is_some() || st.culling.cull.is_some() {
@@ -579,6 +586,16 @@ pub(crate) fn leave_developed(st: &mut State, app: &App) -> bool {
 /// The Loupe in Cull, from the camera's JPEG or developed as Cull's
 /// switch says, from either of the other two states.
 pub(crate) fn to_cull(st: &mut State, app: &App, worker: &Worker) {
+    // Compare is the camera JPEG's loupe on either picture: only what
+    // its tiles are drawn from changes (`Cull::edits`).
+    if st.culling.cull.as_ref().is_some_and(|c| c.compare > 1) {
+        st.develop.zoom = 0.0;
+        st.develop.image_size = (0, 0);
+        cull_refresh(st);
+        say_compare_picture(st, app);
+        app.window().request_redraw();
+        return;
+    }
     if st.culling.show_developed {
         if st.culling.cull.is_some() {
             leave_cull(st, app, worker, None);
@@ -793,12 +810,71 @@ pub(crate) fn cull_select(st: &mut State, app: &App, cell: usize) {
     app.window().request_redraw();
 }
 
+/// Which picture Compare's tiles are drawn from, for the VIEW
+/// section: the edits' under Developed and for a frame's versions,
+/// else the camera's JPEG.
+pub(crate) fn say_compare_picture(st: &State, app: &App) {
+    let developed = st
+        .culling
+        .cull
+        .as_ref()
+        .is_some_and(|c| c.compare > 1 && (c.edits || c.versions_of.is_some()));
+    app.set_compare_developed(developed);
+}
+
+/// Compare on the selection: two to four frames chosen when Library's
+/// Loupe opens are its tiles, in the browser's order, as Compare stack
+/// sets them; the selection's own frame is the chosen tile. One frame,
+/// or more than four, leaves the view as it is. From the developed
+/// Loupe the tiles are the camera JPEG's loupe's, drawn from the
+/// pictures of the edits (`Cull::edits`).
+pub(crate) fn compare_selection(st: &mut State, app: &App) -> bool {
+    let mut rows: Vec<usize> = st
+        .views
+        .picked
+        .iter()
+        .filter_map(|c| st.views.shown.binary_search(c).ok())
+        .collect();
+    rows.sort_unstable();
+    rows.dedup();
+    if !(2..=4).contains(&rows.len()) {
+        return false;
+    }
+    let set: Vec<usize> = rows.iter().map(|&r| st.views.shown[r]).collect();
+    let up = set.len();
+    if st.culling.cull.is_none() && st.culling.developed.is_some() {
+        enter_cull(st, app, up);
+    }
+    let Some(cull) = st.culling.cull.as_mut() else {
+        return false;
+    };
+    cull.compare = up;
+    cull.anchor = rows[0];
+    cull.note = None;
+    cull.versions_of = None;
+    cull.stack_of = None;
+    cull.set = Some(set);
+    cull.status.clear();
+    app.set_compare(up as i32);
+    st.develop.zoom = 0.0;
+    st.develop.image_size = (0, 0);
+    cull_refresh(st);
+    say_compare_picture(st, app);
+    app.window().request_redraw();
+    true
+}
+
 /// The decodes wanted now, in order: the compared frames first, then
 /// the window about the selection outward, the way the arrow went
 /// first; a full-size copy of the frame at 1:1 before any of them.
 /// The whole list every time, less what is cached; the prefetcher
 /// leaves out what a thread is on. What the window left is dropped.
 pub(crate) fn cull_refresh(st: &mut State) {
+    // Compare's tiles follow Cull's switch as it stands now.
+    let developed = st.culling.show_developed;
+    if let Some(cull) = st.culling.cull.as_mut() {
+        cull.edits = developed;
+    }
     let Some(c) = st.current else {
         return;
     };
@@ -2171,6 +2247,7 @@ fn draw_cull(st: &mut State, app: &App, state: &Rc<Shared>) {
     else {
         return;
     };
+    say_compare_picture(st, app);
     let rects = cull::tile_rects(vw, vh, rows.len().max(1));
     if st.develop.renderer.is_none() {
         return;
@@ -2903,7 +2980,7 @@ fn folder_name(dir: &Path) -> String {
         })
 }
 
-/// Move back on the frame menu and in CULLING: how many of the
+/// Move back on the frame menu and the Rejects menu: how many of the
 /// selection are in a rejects folder, and the folder above it by name
 /// ("their folders" when they are in more than one); none hides it.
 pub(crate) fn show_back(st: &State, app: &App) {
@@ -3168,8 +3245,8 @@ pub(crate) fn drop_files(
     crate::versions::refit_compare(st, app, compared);
 }
 
-/// The filter's chips and what they count, on the grid's header and
-/// on the CULLING section alike: one pass over the sidecars the open
+/// The filter's chips and what they count, in Library's toolbar: one
+/// pass over the sidecars the open
 /// folder has already loaded.
 ///
 /// Nothing is decided here. Which frames pass, and how many a chip
@@ -3252,12 +3329,11 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     let rows = crate::library::facet_rows(st);
     let note = crate::library::facet_note(st, rows.iter().any(|r| !r.inert));
     let (long, short) = crate::library::split_facet_rows(&rows);
-    // ISO and the focal length are the CULLING section's ranges over
-    // the folder's values, and chips nowhere.
+    // ISO and the focal length are the toolbar's ranges over the
+    // folder's values, and chips nowhere.
     let mut ranges = crate::library::facet_ranges(st).into_iter();
     app.set_filter_iso_range(ranges.next().unwrap_or_default());
     app.set_filter_focal_range(ranges.next().unwrap_or_default());
-    keep_facets(app.get_filter_facets(), |m| app.set_filter_facets(m), rows);
     keep_facets(
         app.get_filter_facets_long(),
         |m| app.set_filter_facets_long(m),
@@ -3411,8 +3487,7 @@ fn apply_filter_said(state: &Rc<Shared>, app: &App, settled: bool, say_errors: b
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     // Culling mode: in and out, the compare view, the browser's
     // filter, and the rejects moved out.
-    // Develop: Return or Escape in Cull, the CULLING section's Develop,
-    // the Loupe's Develop and the Develop button's way from Library.
+    // Develop: Return or Escape in Cull, the Loupe's Develop and the Develop button's way from Library.
     {
         let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
         app.on_cull_leave(move || {
@@ -3430,8 +3505,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
-            // Already lit: a compare Cull holds is not ended.
+            // Already lit: a compare Cull holds is not ended, unless the
+            // selection asks for one of its own.
             if cull_mode(&st) {
+                compare_selection(&mut st, &app);
                 return;
             }
             if st.current.is_none() {
@@ -3439,6 +3516,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             }
             to_cull(&mut st, &app, &worker);
+            compare_selection(&mut st, &app);
         });
     }
     // Cull's switch: Camera JPEG or Developed.
@@ -3452,7 +3530,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         });
     }
     {
-        let (state, app_weak) = (state.clone(), app.as_weak());
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
         app.on_compare_changed(move |n| {
             let Some(app) = app_weak.upgrade() else {
                 return;
@@ -3473,7 +3551,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // The row and the key agree with the count whether or
             // not the mode takes it.
             app.set_compare(n as i32);
-            app.set_compare_text(n.to_string().into());
+            // From the developed Loupe, Compare is the camera JPEG's
+            // loupe drawing the edits' pictures.
+            if n > 1 && st.culling.cull.is_none() && st.culling.developed.is_some() {
+                enter_cull(&mut st, &app, n);
+                say_compare_picture(&st, &app);
+                app.window().request_redraw();
+                return;
+            }
             let Some(cull) = st.culling.cull.as_mut() else {
                 return;
             };
@@ -3486,7 +3571,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // The tiles are another size: fitted afresh.
             st.develop.zoom = 0.0;
             st.develop.image_size = (0, 0);
+            // Back to one frame with the switch on Developed: the
+            // developed Loupe, which is the develop view's.
+            if n == 1 && st.culling.show_developed {
+                to_cull(&mut st, &app, &worker);
+                return;
+            }
             cull_refresh(&mut st);
+            say_compare_picture(&st, &app);
             app.window().request_redraw();
         });
     }
@@ -3671,24 +3763,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             apply_filter(&state, &app);
         });
     }
-    // Ctrl+F, and / for a hand already on the arrows. The chips are
-    // in the grid's header and in the CULLING section, so the key
-    // opens the grid unless the culling panel is already showing
-    // them; whichever bar is on screen takes the focus.
+    // Ctrl+F, and / for a hand already on the arrows: the grid, whose
+    // toolbar's bar takes the focus, from wherever the key is pressed.
     {
         let app_weak = app.as_weak();
         app.on_filter_asked(move || {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            // The panel holds a bar only on the Cull tab, and only
-            // an unfolded CULLING section shows it: a folded one
-            // clips the field to nothing, where the focus does not
-            // land and the key is swallowed. The key asked for the
-            // field, so the section is unfolded rather than the grid
-            // opened over it. Every other tab goes to the grid,
-            // whose header always has the chips; and when the grid
-            // is already up, its bar is the one that answers.
             // The bar put away in the Settings sheet: no field to
             // send the key to, and an ask left standing would take the
             // focus the moment the bar came back.
@@ -3697,11 +3779,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             }
             if !app.get_grid_open() {
-                if app.get_panel_tab() == CULL_TAB {
-                    app.set_collapsed_culling(false);
-                } else {
-                    app.set_grid_open(true);
-                }
+                app.set_grid_open(true);
             }
             // A header built this instant has not heard yet, and a
             // `changed` says nothing about a first value, so the ask

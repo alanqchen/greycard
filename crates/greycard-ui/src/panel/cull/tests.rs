@@ -3887,7 +3887,11 @@ fn the_flag_chips_say_their_flags_in_the_window_language() {
     for (f, word) in meta::Flag::ALL.iter().zip(&said) {
         assert_ne!(word, f.name(), "French has a word for {}", f.name());
     }
-    let chips: Vec<String> = ElementHandle::find_by_element_id(&app, "FilterBar::flag-chip")
+    // The toolbar's flag chips, in its two runs.
+    let chips: Vec<String> = ["FilterBar::flags-a", "FilterBar::flags-b"]
+        .iter()
+        .flat_map(|id| ElementHandle::find_by_element_id(&app, id))
+        .flat_map(|run| run.query_descendants().match_inherits("Chip").find_all())
         .filter_map(|c| c.accessible_label())
         .map(|s| s.to_string())
         .collect();
@@ -4375,17 +4379,15 @@ fn ctrl_f_and_slash_ask_for_the_filter_and_nothing_else_does() {
 }
 
 /// Where the key puts the cursor, through the handler itself and
-/// not a stand-in for it: the grid when the panel has no bar, and
-/// the CULLING section when it has one — unfolding it first,
-/// since a folded section clips its field to nothing and the
-/// focus lands nowhere. The press is answered when the bar is
+/// not a stand-in for it: the grid, from Develop and from the Loupe
+/// alike. The press is answered when the bar is
 /// already up and when the same press is what built it, so the
 /// proof either way is a character typed afterwards landing in
 /// the field rather than rating the frame.
 #[test]
-fn the_filter_key_opens_the_grid_or_unfolds_the_culling_section() {
-    // A develop tab, no grid: the chips are only in the grid's
-    // header, so that is where the key goes.
+fn the_filter_key_opens_the_grid_from_develop() {
+    // A develop tab, no grid: Library's toolbar is away, so the key
+    // opens the grid under it.
     let app = window(0);
     let (state, _worker) = state_for(&app, folder(4));
     state.borrow_mut().current = Some(0);
@@ -4411,24 +4413,17 @@ fn the_filter_key_opens_the_grid_or_unfolds_the_culling_section() {
 }
 
 #[test]
-fn the_filter_key_unfolds_a_folded_culling_section() {
+fn the_filter_key_opens_the_grid_from_the_loupe() {
     let app = window(0);
     let (state, _worker) = state_for(&app, folder(4));
     state.borrow_mut().current = Some(0);
     rebuild_browser(&mut state.borrow_mut(), &app);
-    // Culling, with the section folded away by a click on its
-    // header: the bar is there but clipped to nothing.
+    // The Loupe: the key goes to the grid, as from Develop.
+    app.set_culling(true);
     app.set_panel_tab(CULL_TAB.into());
-    app.set_collapsed_culling(true);
     press(&app, "/");
-    assert!(!app.get_grid_open(), "the panel already has the chips");
-    assert!(!app.get_collapsed_culling(), "so the key unfolded them");
-    // The field takes the focus at once, but a section unfolds
-    // over an eighth of a second and a field with no height yet
-    // is not where a key lands. Past the fold, then: a hand
-    // reaching for the next character is slower than that, and
-    // the alternative is a fold that snaps open.
-    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(200));
+    assert!(app.get_grid_open(), "the key opened the grid");
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
     assert!(!app.get_filter_focus(), "the bar answered and put it back");
     press(&app, "5");
     assert_eq!(
@@ -4578,10 +4573,10 @@ fn move_back_takes_the_frame_home_unflagged_and_leaves_a_taken_name_whole() {
     crate::testing::remove_dir_retry(&dir);
 }
 
-/// In CULLING, the button is there for a frame in a rejects folder
-/// and gone for one that is not.
+/// In the Loupe, Move back is offered for a frame in a rejects folder
+/// and not for one that is not.
 #[test]
-fn the_culling_section_offers_move_back_for_a_frame_in_rejects() {
+fn the_loupe_offers_move_back_for_a_frame_in_rejects() {
     let (dir, shoot, files) = shoot_with_rejects("section");
     let app = window(files.len());
     let (state, _worker) = opened_with_sidecars(&app, &files);
@@ -4594,9 +4589,9 @@ fn the_culling_section_offers_move_back_for_a_frame_in_rejects() {
         enter_cull(&mut st, &app, 0);
     }
     assert_eq!(app.get_panel_tab(), "Cull");
-    assert_eq!(crate::testing::count_id(&app, MOVE_BACK), 0);
+    assert_eq!(app.get_back_count(), 0);
     app.invoke_select(2);
-    assert_eq!(crate::testing::count_id(&app, MOVE_BACK), 1);
+    assert_eq!(app.get_back_count(), 1);
     app.invoke_move_back_asked();
     assert!(shoot.join("b.tif").exists());
     assert!(
@@ -4606,12 +4601,7 @@ fn the_culling_section_offers_move_back_for_a_frame_in_rejects() {
             .exists(),
         "the sidecar kept its place under the hidden folder"
     );
-    assert_eq!(
-        crate::testing::count_id(&app, MOVE_BACK),
-        0,
-        "{}",
-        app.get_status()
-    );
+    assert_eq!(app.get_back_count(), 0, "{}", app.get_status());
     drop(state);
     crate::testing::remove_dir_retry(&dir);
 }
@@ -4827,30 +4817,20 @@ fn recorded_rejects(app: &App) -> Rc<RefCell<Vec<String>>> {
     got
 }
 
-/// CULLING's Move back button.
-const MOVE_BACK: &str = "CullSection::move-back-button";
-/// CULLING's Move rejects button.
-const MOVE_REJECTS: &str = "CullSection::move-rejects-button";
-/// CULLING's Delete rejects folder button.
-const DELETE_REJECTS: &str = "CullSection::delete-rejects-button";
-/// CULLING's buttons for the rejects' copies on an archive, keyed by
-/// their place among its choices.
-const ARCHIVE_REJECTS: &str = "CullSection::archive-rejects-button";
-
-/// The rejects' actions as CULLING's buttons and the grid's menu
-/// have them, each its title in the menu, in the window's language.
+/// Move rejects' title in the toolbar's Rejects menu, in the window's
+/// language.
 fn move_rejects_title(n: usize) -> String {
     crate::tr!("Move {n} reject..." | "Move {n} rejects..." % n)
 }
 
-/// The grid header's Rejects menu opened by a click on its button,
+/// Library toolbar's Rejects menu opened by a click on its button,
 /// and the item `downs` steps down it (the menu skips its
 /// separators) taken with Return, `title` the item's. The menu's
 /// items are not clicked: the testing backend places them in the
 /// popup's own coordinates, and a click there would land on the
 /// window under it instead.
 fn rejects_menu_pick(app: &App, title: &str, downs: usize) {
-    crate::testing::click_id(app, "GridSheet::rejects-button");
+    crate::testing::click_id(app, "LibraryBar::rejects-button");
     let titles: Vec<String> = crate::testing::menu_entries(app)
         .iter()
         .filter_map(|e| e.accessible_label().map(|l| l.to_string()))
@@ -4867,11 +4847,11 @@ fn rejects_menu_pick(app: &App, title: &str, downs: usize) {
     slint::platform::update_timers_and_animations();
 }
 
-/// The grid's header holds CULLING's rejects actions in a menu,
-/// each the same window callback the section's button calls, so
-/// each runs the one handler and opens the one sheet.
+/// Library's toolbar holds the rejects' actions in its Rejects menu,
+/// over the grid and over the Loupe alike, each the window callback
+/// that runs the one handler and opens the one sheet.
 #[test]
-fn the_grids_rejects_menu_asks_what_the_culling_section_asks() {
+fn the_toolbars_rejects_menu_asks_over_the_grid_and_the_loupe() {
     let app = window(3);
     // The tall desktop window the test was written at.
     app.window()
@@ -4883,60 +4863,37 @@ fn the_grids_rejects_menu_asks_what_the_culling_section_asks() {
     app.set_archive_rejects_choices(ModelRc::new(VecModel::from(vec![
         slint::SharedString::from("Remove rejects from nas..."),
     ])));
-    // Each item's title in the grid's menu, its button in CULLING,
-    // and what it asks.
+    // Each item's title in the menu, and what it asks.
     let items = [
-        (move_rejects_title(2), MOVE_REJECTS, "move rejects"),
-        (
-            crate::tr!("Move back to {}", "shoot"),
-            MOVE_BACK,
-            "move back",
-        ),
-        (
-            crate::tr!("Delete rejects folder..."),
-            DELETE_REJECTS,
-            "delete rejects",
-        ),
-        (
-            "Remove rejects from nas...".to_string(),
-            ARCHIVE_REJECTS,
-            "archive 0",
-        ),
+        (move_rejects_title(2), "move rejects"),
+        (crate::tr!("Move back to {}", "shoot"), "move back"),
+        (crate::tr!("Delete rejects folder..."), "delete rejects"),
+        ("Remove rejects from nas...".to_string(), "archive 0"),
     ];
     app.set_grid_open(true);
-    for (downs, (title, _, call)) in items.iter().enumerate() {
+    for (downs, (title, call)) in items.iter().enumerate() {
         rejects_menu_pick(&app, title, downs + 1);
         assert_eq!(got.borrow_mut().drain(..).collect::<Vec<_>>(), [*call]);
     }
+    // The Loupe: the same menu, in the same toolbar.
     app.set_grid_open(false);
+    app.set_culling(true);
     app.set_panel_tab(CULL_TAB.into());
-    for (title, button, call) in items {
-        // The button says the menu entry's words.
-        let says = if button == ARCHIVE_REJECTS {
-            crate::testing::keyed(&app, button, 0)
-                .map(|e| crate::testing::words_of(&e))
-                .unwrap_or_default()
-        } else {
-            crate::testing::label_of(&app, button)
-        };
-        assert_eq!(says, title, "{call}");
-        if button == ARCHIVE_REJECTS {
-            crate::testing::click_key(&app, button, 0);
-        } else {
-            crate::testing::click_id(&app, button);
-        }
-        assert_eq!(got.borrow_mut().drain(..).collect::<Vec<_>>(), [call]);
+    assert!(app.get_library_bar_on());
+    for (downs, (title, call)) in items.iter().enumerate() {
+        rejects_menu_pick(&app, title, downs + 1);
+        assert_eq!(got.borrow_mut().drain(..).collect::<Vec<_>>(), [*call]);
     }
 }
 
-/// The Move rejects button keeps no focus once its sheet is up: the
+/// The Rejects menu keeps no focus once Move rejects' sheet is up: the
 /// sheet takes the keys, so Return confirms once instead of asking
 /// again, Escape closes it, and the window has the keys after.
 #[test]
 fn the_move_rejects_sheet_takes_the_keys_from_the_button_that_opened_it() {
     let app = window(3);
     app.set_reject_count(2);
-    app.set_panel_tab(CULL_TAB.into());
+    app.set_grid_open(true);
     let asked = Rc::new(RefCell::new(0));
     let answers = Rc::new(RefCell::new(Vec::new()));
     let n = asked.clone();
@@ -4952,8 +4909,7 @@ fn the_move_rejects_sheet_takes_the_keys_from_the_button_that_opened_it() {
         weak.unwrap().set_rejects_open(false);
     });
     let open = |app: &App| {
-        crate::testing::click_id(app, MOVE_REJECTS);
-        slint::platform::update_timers_and_animations();
+        rejects_menu_pick(app, &move_rejects_title(2), 1);
         assert!(app.get_rejects_open());
     };
     open(&app);
@@ -4974,11 +4930,13 @@ fn the_move_rejects_sheet_takes_the_keys_from_the_button_that_opened_it() {
     assert_eq!(*leaves.borrow(), 1);
 }
 
-/// The same for the archive's sheet, opened by its section button.
+/// The same for the archive's sheet, opened by its item in the menu.
 #[test]
-fn the_archive_rejects_sheet_takes_the_keys_from_its_button_too() {
+fn the_archive_rejects_sheet_takes_the_keys_from_its_menu_too() {
     let app = window(3);
-    app.set_panel_tab(CULL_TAB.into());
+    // Move rejects, Delete rejects folder, then the archive's.
+    app.set_reject_count(2);
+    app.set_grid_open(true);
     app.set_archive_rejects_choices(ModelRc::new(VecModel::from(vec![
         slint::SharedString::from("Remove rejects from nas..."),
     ])));
@@ -4999,8 +4957,7 @@ fn the_archive_rejects_sheet_takes_the_keys_from_its_button_too() {
         weak.unwrap().set_archive_rejects_open(false);
     });
     let open = |app: &App| {
-        crate::testing::click_key(app, ARCHIVE_REJECTS, 0);
-        slint::platform::update_timers_and_animations();
+        rejects_menu_pick(app, "Remove rejects from nas...", 3);
         assert!(app.get_archive_rejects_open());
     };
     open(&app);
@@ -5018,7 +4975,7 @@ fn the_archive_rejects_sheet_takes_the_keys_from_its_button_too() {
 fn a_sheet_closed_from_rust_gives_the_window_its_keys() {
     let app = window(3);
     app.set_reject_count(2);
-    app.set_panel_tab(CULL_TAB.into());
+    app.set_grid_open(true);
     let weak = app.as_weak();
     app.on_rejects_asked(move || weak.unwrap().set_rejects_open(true));
     // As the real handler: the answer closes the sheet from Rust.
@@ -5027,7 +4984,7 @@ fn a_sheet_closed_from_rust_gives_the_window_its_keys() {
     let leaves = Rc::new(RefCell::new(0));
     let seen = leaves.clone();
     app.on_cull_leave(move || *seen.borrow_mut() += 1);
-    crate::testing::click_id(&app, MOVE_REJECTS);
+    rejects_menu_pick(&app, &move_rejects_title(2), 1);
     a_moment_on(&app);
     assert!(app.get_rejects_open());
     app.invoke_rejects_answered(true);
@@ -5055,12 +5012,12 @@ fn a_sheet_closed_as_another_opens_leaves_it_the_keys() {
     assert_eq!(*answers.borrow(), [true]);
 }
 
-/// The menu grays and leaves out what CULLING does: no rejects
+/// The menu grays and leaves out what it cannot do: no rejects
 /// grays Move rejects, none of the selection in a rejects folder
 /// leaves Move back out, and Delete rejects folder is always there
 /// to ask, its handler saying when there is no folder.
 #[test]
-fn the_grids_rejects_menu_grays_and_hides_as_the_section_does() {
+fn the_toolbars_rejects_menu_grays_and_hides_what_it_cannot_do() {
     let app = window(3);
     let got = recorded_rejects(&app);
     // A name with no frame to move back: the count alone decides.
@@ -5069,7 +5026,7 @@ fn the_grids_rejects_menu_grays_and_hides_as_the_section_does() {
     rejects_menu_pick(&app, &crate::tr!("No rejects to move"), 1);
     assert!(got.borrow().is_empty(), "a grayed item asks nothing");
     // Still open, a grayed pick closing nothing: what it holds.
-    assert_eq!(crate::testing::count_id(&app, MOVE_BACK), 0);
+    assert_eq!(crate::testing::menu_entries_starting(&app, "Move back"), 0);
     assert_eq!(
         crate::testing::count_menu_entries(&app, "Delete rejects folder..."),
         1
@@ -5144,53 +5101,38 @@ fn return_answers_the_sheets_the_grids_rejects_menu_opens() {
     let items = [
         (
             move_rejects_title(2),
-            MOVE_REJECTS,
             1,
             "move rejects",
             "move answered true",
         ),
         (
             crate::tr!("Delete rejects folder..."),
-            DELETE_REJECTS,
             2,
             "delete rejects",
             "delete answered 1",
         ),
         (
             "Remove rejects from nas...".to_string(),
-            ARCHIVE_REJECTS,
             3,
             "archive 0",
             "archive answered 1",
         ),
     ];
-    app.set_grid_open(true);
-    for (item, _, downs, asked, answered) in &items {
-        let (item, downs, asked, answered) = (item.as_str(), *downs, *asked, *answered);
-        rejects_menu_pick(&app, item, downs);
-        a_moment_on(&app);
-        press(&app, Key::Return);
-        assert_eq!(
-            got.borrow_mut().drain(..).collect::<Vec<_>>(),
-            [asked, answered],
-            "{item} from the grid"
-        );
-    }
-    app.set_grid_open(false);
-    app.set_panel_tab(CULL_TAB.into());
-    for (item, button, _, asked, answered) in items {
-        if button == ARCHIVE_REJECTS {
-            crate::testing::click_key(&app, button, 0);
-        } else {
-            crate::testing::click_id(&app, button);
+    // From the grid, then from the Loupe under the same toolbar.
+    for (grid, culling, from) in [(true, false, "the grid"), (false, true, "the Loupe")] {
+        app.set_grid_open(grid);
+        app.set_culling(culling);
+        for (item, downs, asked, answered) in &items {
+            let (item, downs, asked, answered) = (item.as_str(), *downs, *asked, *answered);
+            rejects_menu_pick(&app, item, downs);
+            a_moment_on(&app);
+            press(&app, Key::Return);
+            assert_eq!(
+                got.borrow_mut().drain(..).collect::<Vec<_>>(),
+                [asked, answered],
+                "{item} from {from}"
+            );
         }
-        a_moment_on(&app);
-        press(&app, Key::Return);
-        assert_eq!(
-            got.borrow_mut().drain(..).collect::<Vec<_>>(),
-            [asked, answered],
-            "{item} from CULLING"
-        );
     }
 }
 
@@ -5301,14 +5243,23 @@ fn a_quit_from_culling_writes_no_frames_edit_onto_another() {
 // The window's two views, Library and Loupe, and the Loupe's two
 // modes, Cull and Develop; Library has no mode of its own.
 
-/// Whether the control `id` is pressed; None when there is no such
-/// control.
-fn pressed(app: &App, id: &str) -> Option<bool> {
-    crate::testing::pressed_id(app, id)
+/// A click on VIEW's Picture row: "camera" or "developed".
+fn pick_picture(app: &App, option: &str) {
+    crate::testing::click_segment(app, "ViewSection::picture-choice", option);
+    crate::testing::settle(app);
 }
 
-fn click_on(app: &App, id: &str) {
-    crate::testing::click_id(app, id);
+/// The option VIEW's Picture row has lit.
+fn picture_lit(app: &App) -> String {
+    i_slint_backend_testing::ElementHandle::find_by_element_id(app, "ViewSection::picture-choice")
+        .flat_map(|row| {
+            row.query_descendants()
+                .match_id("Segmented::seg")
+                .find_all()
+        })
+        .find(|seg| seg.accessible_checked() == Some(true))
+        .and_then(|seg| crate::testing::key_of(&seg))
+        .unwrap_or_default()
 }
 
 /// A tall window over six frames, the third one open in Develop.
@@ -5371,7 +5322,7 @@ fn library_shows_the_grid_and_the_left_pane_and_the_loupe_one_picture() {
         Some(true)
     );
     assert_eq!(
-        crate::testing::count_id(&app, "GridSheet::lightbox-button"),
+        crate::testing::count_id(&app, "ViewSwitch::lightbox-item"),
         0
     );
     crate::testing::click_workspace_tab(&app, "library");
@@ -5386,9 +5337,9 @@ fn library_shows_the_grid_and_the_left_pane_and_the_loupe_one_picture() {
         Some(false)
     );
     assert_eq!(
-        crate::testing::count_id(&app, "GridSheet::lightbox-button"),
+        crate::testing::count_id(&app, "ViewSwitch::lightbox-item"),
         1,
-        "the grid's header"
+        "Library's toolbar"
     );
     crate::testing::click_workspace_tab(&app, "develop");
     assert_eq!(seen(&app, &state), Seen::Develop);
@@ -5469,7 +5420,7 @@ fn develop_from_library_lands_in_the_loupe_in_develop_with_the_edit_panel() {
     assert_eq!(chosen(&app, &state), (Some(2), 2, vec![2]));
     // From the developed Cull too.
     crate::testing::open_loupe(&app);
-    click_on(&app, "CullSection::developed");
+    pick_picture(&app, "developed");
     assert_eq!(seen(&app, &state), Seen::CullDeveloped);
     press(&app, "g");
     press(&app, "d");
@@ -5489,7 +5440,7 @@ fn d_goes_straight_to_develop_from_cull_library_and_the_lightbox() {
     for developed in [false, true] {
         crate::testing::open_loupe(&app);
         let cull = if developed {
-            click_on(&app, "CullSection::developed");
+            pick_picture(&app, "developed");
             Seen::CullDeveloped
         } else {
             Seen::CullCamera
@@ -5534,8 +5485,7 @@ fn the_cull_and_develop_switch_changes_the_picture_and_the_panel() {
     assert_eq!(crate::testing::count_id(&app, "LightSection::exposure"), 1);
     crate::testing::open_loupe(&app);
     assert_eq!(seen(&app, &state), Seen::CullCamera);
-    assert_eq!(pressed(&app, "CullSection::camera-jpeg"), Some(true));
-    assert_eq!(pressed(&app, "CullSection::developed"), Some(false));
+    assert_eq!(picture_lit(&app), "camera");
     // The camera's picture: a step reaches the next frame without a
     // develop.
     let generation = state.borrow().develop.generation;
@@ -5572,11 +5522,11 @@ fn the_cull_and_develop_switch_changes_the_picture_and_the_panel() {
 fn the_developed_switch_inside_cull_shows_the_developed_picture_with_no_edit_panel() {
     let (app, state, _worker) = modes_window();
     crate::testing::open_loupe(&app);
-    click_on(&app, "CullSection::developed");
+    pick_picture(&app, "developed");
     assert_eq!(seen(&app, &state), Seen::CullDeveloped);
     assert!(state.borrow().culling.show_developed);
     assert!(state.borrow().culling.loupe_cull);
-    assert_eq!(pressed(&app, "CullSection::developed"), Some(true));
+    assert_eq!(picture_lit(&app), "developed");
     assert_eq!(
         crate::testing::workspace_tab_on(&app, "library"),
         Some(true)
@@ -5608,10 +5558,10 @@ fn the_developed_switch_inside_cull_shows_the_developed_picture_with_no_edit_pan
     assert_eq!(state.borrow().current, Some(3));
     assert_eq!(seen(&app, &state), Seen::CullDeveloped);
     // Camera JPEG, and back.
-    click_on(&app, "CullSection::camera-jpeg");
+    pick_picture(&app, "camera");
     assert_eq!(seen(&app, &state), Seen::CullCamera);
     assert!(!state.borrow().culling.show_developed);
-    click_on(&app, "CullSection::developed");
+    pick_picture(&app, "developed");
     assert_eq!(seen(&app, &state), Seen::CullDeveloped);
     // Develop, then Cull again: developed, as the switch was left.
     crate::testing::click_workspace_tab(&app, "develop");
@@ -5780,13 +5730,23 @@ fn g_e_and_c_switch_the_views_and_the_modes_and_carry_the_selection() {
         assert_eq!(seen(&app, &state), then, "{key}");
         assert_eq!(chosen(&app, &state), set, "{key}: the selection carries");
     }
-    // Return in Cull is Develop, from either picture.
+    // Return in the Loupe is Develop, from either picture.
     press(&app, Key::Return);
     assert_eq!(seen(&app, &state), Seen::Develop);
     crate::testing::open_loupe(&app);
-    click_on(&app, "CullSection::developed");
-    assert_eq!(seen(&app, &state), Seen::CullDeveloped);
+    // The set of two is compared, and Developed keeps the compare: its
+    // tiles are drawn from the edits' pictures.
+    pick_picture(&app, "developed");
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert!(app.get_compare_developed());
+    assert_eq!(picture_lit(&app), "developed");
     assert_eq!(chosen(&app, &state), set);
+    // One frame with the switch on Developed is the developed Loupe.
+    press(&app, "v");
+    press(&app, "v");
+    assert_eq!(app.get_compare(), 1);
+    assert_eq!(seen(&app, &state), Seen::CullDeveloped);
+    assert!(!app.get_compare_developed());
     // Escape lets go of the set first, then goes to Library's grid.
     press(&app, Key::Escape);
     assert_eq!(seen(&app, &state), Seen::CullDeveloped);
@@ -5876,7 +5836,7 @@ fn cull_developed_is_refused_beside_the_camera_culls_flags() {
 fn a_compare_on_the_camera_jpeg_holds_through_cull_asked_again() {
     let (app, state, _worker) = modes_window();
     crate::testing::open_loupe(&app);
-    click_on(&app, "CullSection::developed");
+    pick_picture(&app, "developed");
     assert!(state.borrow().culling.show_developed);
     crate::testing::click_workspace_tab(&app, "develop");
     assert_eq!(seen(&app, &state), Seen::Develop);
@@ -5955,7 +5915,7 @@ fn an_edit_in_developed_cull_leaves_to_develop() {
         preset: Preset::from_edit("Bright", &edit, &[Section::Light]),
     }];
     crate::testing::open_loupe(&app);
-    click_on(&app, "CullSection::developed");
+    pick_picture(&app, "developed");
     assert_eq!(seen(&app, &state), Seen::CullDeveloped);
     app.invoke_meta_key("3".into());
     assert_eq!(state.borrow().sidecars[2].meta.rating, 3);
@@ -7107,5 +7067,190 @@ fn the_wheel_over_a_stand_in_keeps_its_aim() {
                 );
             }
         }
+    }
+}
+
+/// Compare on the selection: two frames chosen in the grid open
+/// Library's Loupe on both, side by side, the set kept; one frame alone
+/// opens it on that frame.
+#[test]
+fn a_selection_of_two_opens_the_loupe_compared() {
+    let (app, state, _worker) = modes_window();
+    app.invoke_frame_clicked(3, true, false);
+    let set = chosen(&app, &state);
+    assert_eq!(set.2.len(), 2, "a set of two");
+    press(&app, "g");
+    press(&app, "e");
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert_eq!(app.get_compare(), 2);
+    assert_eq!(app.get_library_view(), "compare");
+    let tiles: Vec<usize> = {
+        let st = state.borrow();
+        let cull = st.culling.cull.as_ref().expect("culling");
+        cull.rows(&st.views.shown)
+            .into_iter()
+            .map(|r| st.views.shown[r])
+            .collect()
+    };
+    let mut want = set.2.clone();
+    want.sort_unstable();
+    assert_eq!(tiles, want);
+    assert_eq!(chosen(&app, &state), set, "the set kept");
+    // Back in the grid, one frame chosen: E opens the Loupe on it.
+    press(&app, "g");
+    app.invoke_frame_clicked(2, false, false);
+    press(&app, "e");
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert_eq!(state.borrow().views.picked.len(), 1);
+}
+
+/// From the developed Loupe, the selection's Compare is the camera
+/// JPEG's loupe drawing each tile from its edit's picture, and VIEW
+/// keeps saying Developed; back to one, the developed Loupe again.
+#[test]
+fn compare_on_developed_draws_the_edits_and_goes_back_to_the_developed_loupe() {
+    let (app, state, _worker) = modes_window();
+    crate::testing::open_loupe(&app);
+    pick_picture(&app, "developed");
+    assert_eq!(seen(&app, &state), Seen::CullDeveloped);
+    press(&app, "v");
+    crate::testing::settle(&app);
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert_eq!(app.get_compare(), 2);
+    {
+        let st = state.borrow();
+        let cull = st.culling.cull.as_ref().expect("culling");
+        assert!(cull.edits, "the tiles are the edits'");
+        assert!(st.culling.show_developed, "the switch as it was");
+    }
+    assert!(app.get_compare_developed());
+    assert_eq!(picture_lit(&app), "developed");
+    // V steps on to four, then back to one: the developed Loupe.
+    press(&app, "v");
+    crate::testing::settle(&app);
+    assert_eq!(app.get_compare(), 4);
+    press(&app, "v");
+    crate::testing::settle(&app);
+    assert_eq!(seen(&app, &state), Seen::CullDeveloped);
+    assert!(!app.get_compare_developed());
+}
+
+/// VIEW's Picture row says which picture the Loupe shows, and the
+/// other option shows the other one.
+#[test]
+fn views_picture_row_names_the_loupes_picture_and_swaps_it() {
+    let (app, state, _worker) = modes_window();
+    crate::testing::open_loupe(&app);
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert_eq!(
+        crate::testing::segments_shown(&app, "ViewSection::picture-choice"),
+        2
+    );
+    assert_eq!(picture_lit(&app), "camera");
+    pick_picture(&app, "developed");
+    assert_eq!(seen(&app, &state), Seen::CullDeveloped);
+    assert_eq!(picture_lit(&app), "developed");
+    pick_picture(&app, "camera");
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+}
+
+/// VIEW's Side by side row is Compare's: none in the Loupe, two
+/// options in Compare, and 4 shows four.
+#[test]
+fn views_count_row_is_compares() {
+    let (app, _state, _worker) = modes_window();
+    crate::testing::open_loupe(&app);
+    assert_eq!(
+        crate::testing::segments_shown(&app, "ViewSection::count-choice"),
+        0
+    );
+    press(&app, "v");
+    crate::testing::settle(&app);
+    assert_eq!(app.get_compare(), 2);
+    assert_eq!(
+        crate::testing::segments_shown(&app, "ViewSection::count-choice"),
+        2
+    );
+    crate::testing::click_segment(&app, "ViewSection::count-choice", "4");
+    crate::testing::settle(&app);
+    assert_eq!(app.get_compare(), 4);
+}
+
+/// Library's toolbar is over the grid, the Loupe and Compare alike,
+/// its switch lit on the view shown, and the frame starts under it;
+/// Develop has none. The switch's items and V move between the views.
+#[test]
+fn librarys_toolbar_is_over_every_view_of_it() {
+    let (app, state, _worker) = modes_window();
+    let bar = |app: &App| crate::testing::count_id(app, "LibraryBar::view-switch");
+    let lit = |app: &App, id: &str| {
+        crate::testing::all_by_id(app, id)
+            .first()
+            .and_then(|e| e.accessible_checked())
+    };
+    let photo_top = |app: &App| crate::testing::by_id(app, "App::view").0.y;
+    press(&app, "g");
+    crate::testing::settle(&app);
+    assert_eq!((app.get_workspace().as_str(), bar(&app)), ("library", 1));
+    assert_eq!(lit(&app, "ViewSwitch::grid-item"), Some(true));
+    // V from the grid: Compare.
+    press(&app, "v");
+    crate::testing::settle(&app);
+    assert_eq!(app.get_library_view(), "compare");
+    assert_eq!(lit(&app, "ViewSwitch::compare-item"), Some(true));
+    assert_eq!(bar(&app), 1, "over Compare");
+    // The switch's Loupe: one frame.
+    crate::testing::all_by_id(&app, "ViewSwitch::loupe-item")[0].invoke_accessible_default_action();
+    crate::testing::settle(&app);
+    assert_eq!(app.get_library_view(), "loupe");
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    assert_eq!(bar(&app), 1, "over the Loupe");
+    assert!(app.get_library_bar_h() > 0.0);
+    assert_eq!(
+        photo_top(&app),
+        crate::testing::TOP_BAR + app.get_library_bar_h(),
+        "the frame under it"
+    );
+    // The switch's Grid.
+    crate::testing::all_by_id(&app, "ViewSwitch::grid-item")[0].invoke_accessible_default_action();
+    crate::testing::settle(&app);
+    assert_eq!(seen(&app, &state), Seen::Library);
+    crate::testing::click_workspace_tab(&app, "develop");
+    crate::testing::settle(&app);
+    assert_eq!(bar(&app), 0, "none in Develop");
+    assert_eq!(photo_top(&app), crate::testing::TOP_BAR);
+}
+
+/// The frame menu turns the frame as [ and ] do: Turn left and Turn
+/// right, offered in the Loupe now that CULLING's Turn row is gone.
+#[test]
+fn the_frame_menu_turns_the_frame() {
+    use slint::platform::PointerEventButton;
+    let (app, _state, _worker) = modes_window();
+    crate::testing::open_loupe(&app);
+    let turns = Rc::new(RefCell::new(Vec::new()));
+    let seen = turns.clone();
+    app.on_frame_turned(move |q| seen.borrow_mut().push(q));
+    for (title, q) in [("Turn left", -1), ("Turn right", 1)] {
+        // The middle of the picture, clear of the panels and the strip.
+        let position = slint::LogicalPosition::new(700.0, 400.0);
+        let button = PointerEventButton::Right;
+        for event in [
+            WindowEvent::PointerMoved { position },
+            WindowEvent::PointerPressed { position, button },
+            WindowEvent::PointerReleased { position, button },
+        ] {
+            app.window().dispatch_event(event);
+        }
+        assert!(app.get_menu_up());
+        let words = crate::i18n::text(title);
+        let entries = crate::testing::menu_entries(&app);
+        let item = entries
+            .iter()
+            .find(|e| e.accessible_label().as_deref() == Some(words.as_str()))
+            .unwrap_or_else(|| panic!("{title} on the menu"));
+        item.mock_single_click(PointerEventButton::Left);
+        crate::testing::settle(&app);
+        assert_eq!(turns.borrow().last(), Some(&q), "{title}");
     }
 }

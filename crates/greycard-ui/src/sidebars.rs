@@ -83,22 +83,14 @@ pub(crate) const DEVELOP_TOOLS: &[Entry] = &[
     },
 ];
 
-/// Library's right tool strip: Info, which shows METADATA beside the grid.
+/// Library's right tool strip: Info, which shows METADATA beside the
+/// grid, and VIEW and METADATA beside the Loupe and Compare.
 pub(crate) const LIBRARY_TOOLS: &[Entry] = &[Entry {
     id: "info",
     // Tool strip: Info and Metadata sidebar
     name: || tr!("Info"),
     action: "info",
     icon: icon!("info.svg"),
-}];
-
-/// Cull's right tool strip: the Culling panel.
-pub(crate) const CULL_TOOLS: &[Entry] = &[Entry {
-    id: "cull",
-    // Tool strip: Cull panel
-    name: || tr!("Cull"),
-    action: "",
-    icon: icon!("image.svg"),
 }];
 
 /// Entries pinned to the bottom of Develop's right tool strip.
@@ -172,7 +164,6 @@ pub(crate) fn show(app: &App) {
     app.set_develop_tools(model(DEVELOP_TOOLS));
     app.set_develop_tool_foot(model(DEVELOP_TOOL_FOOT));
     app.set_library_tools(model(LIBRARY_TOOLS));
-    app.set_cull_tools(model(CULL_TOOLS));
 }
 
 #[cfg(test)]
@@ -275,28 +266,37 @@ mod tests {
         crate::testing::press(&app, "i");
         assert!(!app.get_library_right(), "I puts Info away");
 
-        // Cull has a fold of its own: its panel is shown though Info
-        // beside the grid is closed, under a Cull icon, and I is not its.
+        // The Loupe is Library's: its panels are the grid's, under the
+        // same Info icon, VIEW and METADATA in the right one, and I is
+        // its as the grid's.
         crate::testing::cull_toggled(&app);
         crate::testing::settle(&app);
         assert!(app.get_cull_mode());
-        assert!(!app.get_right_hidden(), "Cull's panel");
-        assert_eq!(app.get_tool_lit(), "cull");
-        assert!(crate::testing::keyed(&app, "StripIcon::root", "info").is_none());
-        crate::testing::press(&app, "i");
-        assert!(!app.get_right_hidden(), "I leaves Cull's panel");
-        icon("cull").invoke_accessible_default_action();
-        assert!(
-            app.get_right_hidden(),
-            "the lit Cull icon puts its panel away"
-        );
-        icon("cull").invoke_accessible_default_action();
+        assert_eq!(app.get_workspace(), "library");
+        assert!(app.get_right_hidden(), "closed, as I left it in the grid");
+        assert_eq!(app.get_tool_lit(), "");
+        icon("info").invoke_accessible_default_action();
+        crate::testing::settle(&app);
         assert!(!app.get_right_hidden());
-        // Back to the grid: Info as it was left, closed.
+        assert_eq!(app.get_tool_lit(), "info");
+        assert_eq!(app.get_panel_tab(), "Cull");
+        assert_eq!(crate::testing::count_id(&app, "App::view-section"), 1);
+        assert_eq!(crate::testing::count_id(&app, "App::loupe-card"), 1);
+        assert_eq!(crate::testing::count_id(&app, "App::head"), 0);
+        crate::testing::press(&app, "i");
+        assert!(app.get_right_hidden(), "I puts the Loupe's panel away");
+        crate::testing::press(&app, "i");
+        assert!(!app.get_right_hidden());
+        // Back to the grid: Info as the Loupe left it, open.
         crate::testing::press(&app, "g");
         crate::testing::settle(&app);
         assert!(app.get_grid_open());
-        assert!(!app.get_library_right(), "the grid's Info as it was");
+        assert!(
+            app.get_library_right(),
+            "one Info for the grid and the Loupe"
+        );
+        crate::testing::press(&app, "i");
+        assert!(!app.get_library_right());
 
         // Settings and Help are action triggers, not toggle buttons.
         assert_eq!(icon("settings").accessible_checked(), Some(false));
@@ -363,10 +363,94 @@ mod tests {
         crate::testing::settle(&app);
     }
 
-    /// Each view's folds are saved apart and read back: the grid's
-    /// Info, Cull's panel, and Develop's sidebars. A settings file from
-    /// before they were saved apart gives each the one pair it had,
-    /// except Info beside the grid, which starts closed.
+    /// Library's right panel is one state for the grid, the Loupe and
+    /// Compare, with a first-time default for each: the grid leaves it
+    /// closed, the Loupe opens it, and from then on it is as it was
+    /// left, a hand's close too, and read back after a restart.
+    #[test]
+    fn librarys_right_panel_opens_first_in_the_loupe_and_is_one_state() {
+        use crate::settings::Settings;
+        let opened = |count: usize| {
+            let app = crate::testing::window(count);
+            let (state, worker) = crate::testing::state_for(&app, crate::testing::folder(count));
+            app.invoke_select(0);
+            crate::testing::settle(&app);
+            (app, state, worker)
+        };
+        let (app, _state, _worker) = opened(3);
+        assert!(!app.get_library_right_set());
+        // The grid first: closed, and nothing set by it.
+        crate::testing::press_ctrl(&app, "1");
+        crate::testing::settle(&app);
+        assert!(app.get_grid_open());
+        assert!(app.get_right_hidden(), "closed beside the grid at first");
+        assert!(!app.get_library_right_set());
+        // The Loupe: open, and set.
+        crate::testing::press(&app, "e");
+        crate::testing::settle(&app);
+        assert!(app.get_cull_mode() && !app.get_grid_open());
+        assert!(!app.get_right_hidden(), "open in the Loupe at first");
+        assert!(app.get_library_right_set());
+        // Back to the grid: as the Loupe left it.
+        crate::testing::press(&app, "g");
+        crate::testing::settle(&app);
+        assert!(app.get_library_right(), "still open beside the grid");
+        // Closed by hand in the grid: closed in the Loupe and Compare.
+        crate::testing::press(&app, "i");
+        crate::testing::settle(&app);
+        assert!(!app.get_library_right());
+        crate::testing::press(&app, "e");
+        crate::testing::settle(&app);
+        assert!(app.get_right_hidden(), "the close carries to the Loupe");
+        crate::testing::press(&app, "v");
+        crate::testing::settle(&app);
+        assert!(app.get_right_hidden(), "and to Compare");
+
+        // A restart reads it back: closed, and no first-time default.
+        let settings = Settings {
+            sidebars: crate::panes::folds(&app),
+            library_right_set: Some(app.get_library_right_set()),
+            ..Settings::default()
+        };
+        let (again, _state, _worker) = opened(3);
+        crate::panes::show_folds(&again, &settings, false);
+        assert!(again.get_library_right_set());
+        crate::testing::press_ctrl(&again, "1");
+        crate::testing::settle(&again);
+        crate::testing::press(&again, "e");
+        crate::testing::settle(&again);
+        assert!(again.get_cull_mode());
+        assert!(again.get_right_hidden(), "closed after the restart");
+
+        // Never set: saved as such, the Loupe still opens it the first
+        // time after a restart.
+        let unset = Settings {
+            sidebars: [("library".to_string(), [false, true])].into(),
+            library_right_set: Some(false),
+            ..Settings::default()
+        };
+        let (fresh, _state, _worker) = opened(3);
+        crate::panes::show_folds(&fresh, &unset, false);
+        assert!(!fresh.get_library_right_set());
+        crate::testing::press_ctrl(&fresh, "1");
+        crate::testing::settle(&fresh);
+        crate::testing::press(&fresh, "e");
+        crate::testing::settle(&fresh);
+        assert!(!fresh.get_right_hidden(), "open the first time");
+        // A file from before the key, with a Library fold: set.
+        let older = Settings {
+            sidebars: [("library".to_string(), [false, true])].into(),
+            ..Settings::default()
+        };
+        assert!(crate::panes::library_right_set(&older));
+        assert!(!crate::panes::library_right_set(&Settings::default()));
+    }
+
+    /// Each workspace's folds are saved apart and read back: Library's
+    /// (its grid's and its Loupe's alike) and Develop's sidebars. A
+    /// settings file from before they were saved apart gives each the
+    /// one pair it had, except Info beside the grid, which starts
+    /// closed.
     #[test]
     fn each_views_folds_are_saved_and_read_back() {
         use crate::settings::Settings;
@@ -380,14 +464,15 @@ mod tests {
         crate::testing::press_ctrl(&app, "1");
         crate::testing::settle(&app);
         crate::testing::press(&app, "i");
-        // Cull: its panel away.
+        // The Loupe: Library's, so its panel away is the grid's Info
+        // away.
         crate::testing::cull_toggled(&app);
         crate::testing::settle(&app);
         crate::testing::press(&app, slint::platform::Key::F8);
         let saved = crate::panes::folds(&app);
         assert_eq!(saved["develop"], [true, false]);
-        assert_eq!(saved["library"], [false, false]);
-        assert_eq!(saved["cull"], [false, true]);
+        assert_eq!(saved["library"], [false, true]);
+        assert!(!saved.contains_key("cull"));
 
         // Read back into a new window, opened on Develop.
         let again = crate::testing::window(3);
@@ -405,17 +490,13 @@ mod tests {
                 again.get_library_left_away(),
                 again.get_library_right_away()
             ),
-            (false, false)
-        );
-        assert_eq!(
-            (again.get_cull_left_away(), again.get_cull_right_away()),
             (false, true)
         );
         // `--hide-panels` puts the shown view's away for the run, and
         // saves nothing of it.
         crate::panes::show_folds(&again, &settings, true);
         assert!(again.get_left_hidden() && again.get_right_hidden());
-        assert_eq!(crate::panes::folds(&again)["library"], [false, false]);
+        assert_eq!(crate::panes::folds(&again)["library"], [false, true]);
 
         // From an older file: the one pair, and Info closed.
         let older = Settings {
@@ -426,7 +507,6 @@ mod tests {
         crate::panes::show_folds(&old, &older, false);
         let read = crate::panes::folds(&old);
         assert_eq!(read["develop"], [true, false]);
-        assert_eq!(read["cull"], [true, false]);
         assert_eq!(read["library"], [true, true]);
     }
 
@@ -450,7 +530,6 @@ mod tests {
             DEVELOP_TOOLS,
             DEVELOP_TOOL_FOOT,
             LIBRARY_TOOLS,
-            CULL_TOOLS,
         ] {
             for e in set {
                 assert!(

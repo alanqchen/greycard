@@ -421,8 +421,8 @@ fn the_folder_trees_names_cut_short_come_up_whole() {
     says_the_whole(&app, at, Some(short), long, PointerEventButton::Left);
 }
 
-/// A slider's or a switch's label the panel cuts short, as French cuts
-/// Highlights and Cull's Move on at the default width, comes up whole
+/// A slider's label the panel cuts short, as French cuts Highlights at
+/// the default width, comes up whole
 /// after a rest on the label; a label that fits says nothing, and nor
 /// does the slider's track.
 #[test]
@@ -453,13 +453,5 @@ fn a_cut_label_in_the_panel_comes_up_whole() {
     let (_, fits, _) = label_of("LightSection::shadows-slider");
     rest(&app, fits);
     assert_eq!(app.get_tip_text(), "", "a label that fits says nothing");
-    away(&app);
-
-    app.set_panel_tab("Cull".into());
-    settle(&app);
-    let (whole, at, _) = label_of("CullSection::move-on-toggle");
-    assert!(whole.starts_with("Passer"), "the switch's label: {whole}");
-    rest(&app, at);
-    assert_eq!(app.get_tip_text(), whole, "the switch's whole label");
     away(&app);
 }

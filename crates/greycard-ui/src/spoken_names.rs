@@ -61,7 +61,7 @@ const COUNTED: [AccessibleRole; 3] = [
 /// a pin when a place gains controls; lower one only for a control
 /// taken out on purpose.
 const LEAST: [(&str, [usize; 3]); 36] = [
-    ("Cull", [50, 27, 13]),
+    ("Cull", [63, 27, 13]),
     ("the Crop tab", [54, 1, 1]),
     ("the Develop tab", [75, 27, 14]),
     ("the Info tab", [35, 0, 0]),
@@ -74,10 +74,10 @@ const LEAST: [(&str, [usize; 3]); 36] = [
     ("the collection sheet", [77, 27, 14]),
     ("the delete sheet", [77, 27, 14]),
     ("the export sheet", [82, 28, 26]),
-    ("the grid", [61, 27, 13]),
+    ("the grid", [64, 27, 13]),
     ("the import sheet", [80, 28, 15]),
     ("the keys sheet", [76, 27, 14]),
-    ("the lightbox", [49, 27, 13]),
+    ("the lightbox", [57, 27, 13]),
     ("the look remove sheet", [77, 27, 14]),
     ("the look rename sheet", [77, 27, 14]),
     ("the match sheet", [77, 28, 15]),
@@ -93,7 +93,7 @@ const LEAST: [(&str, [usize; 3]); 36] = [
     ("the settings sheet, Export", [77, 27, 17]),
     ("the settings sheet, Interface", [77, 29, 21]),
     ("the settings sheet, Keys", [121, 27, 14]),
-    ("the settings sheet, Library", [76, 31, 18]),
+    ("the settings sheet, Library", [76, 32, 17]),
     ("the settings sheet, Models", [78, 27, 14]),
     ("the sync sheet", [79, 27, 14]),
     ("the time shift sheet", [78, 27, 15]),
@@ -262,7 +262,7 @@ fn open_every_section(app: &App) {
     app.set_collapsed_folders_library(false);
     app.set_collapsed_folders_loupe(false);
     app.set_collapsed_roots(false);
-    app.set_collapsed_culling(false);
+    app.set_collapsed_view(false);
     app.set_collapsed_navigator(false);
     app.set_collapsed_adjustments(false);
     app.set_collapsed_mask(false);
