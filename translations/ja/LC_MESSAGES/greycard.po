@@ -117,7 +117,7 @@ msgid "Crop"
 msgstr "切り抜き"
 
 #. Module strip: Develop workspace
-#: crates/greycard-slint/ui/panel/cull.slint crates/greycard-ui/src/sidebars.rs
+#: crates/greycard-ui/src/sidebars.rs
 msgid "Develop"
 msgstr "現像"
 
@@ -188,11 +188,6 @@ msgstr "{}先"
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Library"
 msgstr "ライブラリ"
-
-#. Settings sheet: startup view option
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Loupe"
-msgstr "ルーペ"
 
 #. File menu
 #: crates/greycard-slint/ui/app.slint
@@ -973,98 +968,6 @@ msgstr ""
 msgid "Reset all"
 msgstr "すべてリセット"
 
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "CULLING"
-msgstr "選別"
-
-#. Culling section: the row that picks which picture is shown
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Picture"
-msgstr "画像"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Camera JPEG"
-msgstr "カメラのJPEG"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Camera JPEG pictures"
-msgstr "カメラのJPEG画像"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Developed"
-msgstr "現像済み"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Developed pictures"
-msgstr "現像済みの画像"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid ""
-"1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · Enter "
-"develops"
-msgstr ""
-"1-5 星 · P 採用 · X 除外 · U フラグ解除 · 6-9 ラベル · Space 1:1 · Enter 現像"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid ""
-"1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V compare "
-"· Enter develops"
-msgstr ""
-"1-5 星 · P 採用 · X 除外 · U フラグ解除 · 6-9 ラベル · Space 1:1 · V 比較 · "
-"Enter 現像"
-
-#. Culling section: the row with the Left and Right buttons
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Turn"
-msgstr "向き"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Left"
-msgstr "左"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Right"
-msgstr "右"
-
-#. Culling section: the row with the filter bar's toggle
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Show"
-msgstr "表示"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Compare"
-msgstr "比較"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Move on after a rating, flag or label"
-msgstr "レーティング、フラグ、ラベルの後に次へ進む"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "No rejects to move"
-msgstr "移動する除外写真はありません"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Move {n} reject..."
-msgid_plural "Move {n} rejects..."
-msgstr[0] "除外した{n}枚を移動..."
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Move {n} frame back to {}"
-msgid_plural "Move {n} frames back to {}"
-msgstr[0] "{n}枚を{}に戻す"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Move back to {}"
-msgstr "{}に戻す"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Delete selection..."
-msgstr "選択した写真を削除..."
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Delete rejects folder..."
-msgstr "除外フォルダーを削除..."
-
 #: crates/greycard-slint/ui/panel/curve.slint
 msgid "CURVES"
 msgstr "トーンカーブ"
@@ -1696,11 +1599,6 @@ msgstr "デモザイク"
 msgid "excluded"
 msgstr "除外条件"
 
-#. Filter bar: the rating row
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Stars"
-msgstr "星"
-
 #. Filter bar: the rating's two modes
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "exactly"
@@ -1710,16 +1608,6 @@ msgstr "のみ"
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "or more"
 msgstr "以上"
-
-#. Filter bar: the flag row
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Flag"
-msgstr "フラグ"
-
-#. Filter bar: the label row
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Label"
-msgstr "ラベル"
 
 #. Filter bar's search hint; camera: and iso>= stay English
 #: crates/greycard-slint/ui/panel/filter.slint
@@ -1881,6 +1769,10 @@ msgid "Unflag"
 msgstr "フラグを解除"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Label"
+msgstr "ラベル"
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Shift capture time of {n} frame..."
 msgid_plural "Shift capture time of {n} frames..."
 msgstr[0] "{n}枚の撮影日時をずらす..."
@@ -1937,37 +1829,28 @@ msgstr "{1}へ{0}..."
 msgid "All archives..."
 msgstr "すべてのアーカイブ..."
 
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Move {n} frame back to {}"
+msgid_plural "Move {n} frames back to {}"
+msgstr[0] "{n}枚を{}に戻す"
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Move back to {}"
+msgstr "{}に戻す"
+
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "{} and {n} other"
 msgid_plural "{} and {n} others"
 msgstr[0] "{}ほか{n}枚"
 
 #: crates/greycard-slint/ui/panel/grid.slint
-msgid "Export every queued set, in order"
-msgstr "キューのすべてのセットを順に書き出し"
-
-#: crates/greycard-slint/ui/panel/grid.slint
 msgid "{n} frame"
 msgid_plural "{n} frames"
 msgstr[0] "{n}枚"
 
-#. Grid header: 'by capture time', after the frame count
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "by {}"
-msgstr "並び順：{}"
-
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Tile size"
 msgstr "タイルサイズ"
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Rejects"
-msgstr "除外"
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "{n} reject"
-msgid_plural "{n} rejects"
-msgstr[0] "除外{n}枚"
 
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
@@ -2214,6 +2097,37 @@ msgstr "中心"
 #: crates/greycard-slint/ui/panel/lens.slint
 msgid "Pick hue"
 msgstr "色相を選択"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Move {n} reject..."
+msgid_plural "Move {n} rejects..."
+msgstr[0] "除外した{n}枚を移動..."
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "No rejects to move"
+msgstr "移動する除外写真はありません"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Delete rejects folder..."
+msgstr "除外フォルダーを削除..."
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Export every queued set, in order"
+msgstr "キューのすべてのセットを順に書き出し"
+
+#. Grid header: 'by capture time', after the frame count
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "by {}"
+msgstr "並び順：{}"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Rejects"
+msgstr "除外"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "{n} reject"
+msgid_plural "{n} rejects"
+msgstr[0] "除外{n}枚"
 
 #. Lightroom import sheet: the button that unfolds the report
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
@@ -3026,11 +2940,6 @@ msgstr "指定したフォルダー"
 msgid "Last folder"
 msgstr "前回のフォルダー"
 
-#. Library: the view a launch opens on, Loupe or Library
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Start view"
-msgstr "起動時の表示"
-
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "GRID"
 msgstr ""
@@ -3339,6 +3248,14 @@ msgstr "キャッシュ"
 msgid "Log"
 msgstr "ログ"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "CULLING"
+msgstr "選別"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Move on after a rating, flag or label"
+msgstr "レーティング、フラグ、ラベルの後に次へ進む"
+
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr "フィルムストリップのスクロール"
@@ -3395,6 +3312,30 @@ msgstr "ずれをクリア"
 msgid "Top bar"
 msgstr "右上"
 
+#. Library's right panel: the section of how the Loupe and Compare show the frames
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "VIEW"
+msgstr ""
+
+#. VIEW: which picture is on screen, the camera's or the developed one
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Picture"
+msgstr "画像"
+
+#. VIEW's picture: the camera's own JPEG; the frame as greycard develops it
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Camera JPEG"
+msgstr "カメラのJPEG"
+
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Developed"
+msgstr "現像済み"
+
+#. VIEW: how many frames Compare shows side by side
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Side by side"
+msgstr ""
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -3420,6 +3361,21 @@ msgstr "垂直にしたい2本の線に沿ってドラッグしてください"
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Drag along two lines that should lie flat"
 msgstr "水平にしたい2本の線に沿ってドラッグしてください"
+
+#. Library's view switch: the grid of thumbnails
+#: crates/greycard-slint/ui/widgets/view-switch.slint
+msgid "Grid"
+msgstr ""
+
+#. Library's view switch: one frame large
+#: crates/greycard-slint/ui/widgets/view-switch.slint
+msgid "Loupe"
+msgstr "ルーペ"
+
+#. Library's view switch: two to four frames side by side
+#: crates/greycard-slint/ui/widgets/view-switch.slint
+msgid "Compare"
+msgstr "比較"
 
 #: crates/greycard-ui/src/adapter.rs
 msgid "Vulkan or DX12"
@@ -4002,7 +3958,7 @@ msgid "Develop: the Loupe with the edit panel"
 msgstr "現像：編集パネル付きのルーペ"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Library, as it was left: the grid or Cull"
+msgid "Library, as it was left: the grid, the Loupe, or Compare"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -4024,11 +3980,13 @@ msgid "In the lightbox, the rating, flag, and label on the tiles, or not"
 msgstr "ライトボックスで、タイルのレーティング、フラグ、ラベルの表示を切り替え"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "In Cull, compare two or four frames"
-msgstr "選別で2枚または4枚を比較"
+msgid "Library's Compare; in it, two or four frames side by side, or one"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Open the frame chosen in the grid or the lightbox; from Cull, Develop"
+#, fuzzy
+msgid ""
+"Open the frame chosen in the grid or the lightbox; from the Loupe, Develop"
 msgstr "グリッドまたはライトボックスで選んだ写真を開く。選別からは現像へ"
 
 #: crates/greycard-ui/src/keys.rs
@@ -8980,11 +8938,6 @@ msgstr "編集済み"
 msgid "Info"
 msgstr ""
 
-#. Tool strip: the Cull panel, its keys and the metadata
-#: crates/greycard-ui/src/sidebars.rs
-msgid "Cull"
-msgstr "選別"
-
 #: crates/greycard-ui/src/sidecars.rs
 msgid "its sidecar is from a newer greycard; update to save"
 msgid_plural "their sidecars are from a newer greycard; update to save"
@@ -9303,6 +9256,56 @@ msgstr "確認中..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
+
+#~ msgid "Stars"
+#~ msgstr "星"
+
+#~ msgid "Flag"
+#~ msgstr "フラグ"
+
+#~ msgid "Camera JPEG pictures"
+#~ msgstr "カメラのJPEG画像"
+
+#~ msgid "Developed pictures"
+#~ msgstr "現像済みの画像"
+
+#~ msgid ""
+#~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · Enter "
+#~ "develops"
+#~ msgstr ""
+#~ "1-5 星 · P 採用 · X 除外 · U フラグ解除 · 6-9 ラベル · Space 1:1 · Enter "
+#~ "現像"
+
+#~ msgid ""
+#~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V "
+#~ "compare · Enter develops"
+#~ msgstr ""
+#~ "1-5 星 · P 採用 · X 除外 · U フラグ解除 · 6-9 ラベル · Space 1:1 · V 比較 "
+#~ "· Enter 現像"
+
+#~ msgid "Turn"
+#~ msgstr "向き"
+
+#~ msgid "Left"
+#~ msgstr "左"
+
+#~ msgid "Right"
+#~ msgstr "右"
+
+#~ msgid "Show"
+#~ msgstr "表示"
+
+#~ msgid "Delete selection..."
+#~ msgstr "選択した写真を削除..."
+
+#~ msgid "Start view"
+#~ msgstr "起動時の表示"
+
+#~ msgid "In Cull, compare two or four frames"
+#~ msgstr "選別で2枚または4枚を比較"
+
+#~ msgid "Cull"
+#~ msgstr "選別"
 
 #, fuzzy
 #~ msgid "Library workspace"

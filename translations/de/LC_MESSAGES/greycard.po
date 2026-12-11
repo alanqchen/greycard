@@ -117,7 +117,7 @@ msgid "Crop"
 msgstr "Zuschneiden"
 
 #. Module strip: Develop workspace
-#: crates/greycard-slint/ui/panel/cull.slint crates/greycard-ui/src/sidebars.rs
+#: crates/greycard-ui/src/sidebars.rs
 msgid "Develop"
 msgstr "Entwickeln"
 
@@ -188,11 +188,6 @@ msgstr "{} nach"
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Library"
 msgstr "Bibliothek"
-
-#. Settings sheet: startup view option
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Loupe"
-msgstr "Lupe"
 
 #. File menu
 #: crates/greycard-slint/ui/app.slint
@@ -976,101 +971,6 @@ msgstr ""
 msgid "Reset all"
 msgstr "Alles zurücksetzen"
 
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "CULLING"
-msgstr "SICHTUNG"
-
-#. Culling section: the row that picks which picture is shown
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Picture"
-msgstr "Bild"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Camera JPEG"
-msgstr "Kamera-JPEG"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Camera JPEG pictures"
-msgstr "Kamera-JPEG-Bilder"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Developed"
-msgstr "Entwickelt"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Developed pictures"
-msgstr "Entwickelte Bilder"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid ""
-"1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · Enter "
-"develops"
-msgstr ""
-"1-5 Sterne · P markiert · X abgelehnt · U unmarkiert · 6-9 Farbmarke · Space "
-"1:1 · Enter entwickelt"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid ""
-"1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V compare "
-"· Enter develops"
-msgstr ""
-"1-5 Sterne · P markiert · X abgelehnt · U unmarkiert · 6-9 Farbmarke · Space "
-"1:1 · V vergleichen · Enter entwickelt"
-
-#. Culling section: the row with the Left and Right buttons
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Turn"
-msgstr "Drehen"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Left"
-msgstr "Links"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Right"
-msgstr "Rechts"
-
-#. Culling section: the row with the filter bar's toggle
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Show"
-msgstr "Zeigen"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Compare"
-msgstr "Vergleichen"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Move on after a rating, flag or label"
-msgstr "Nach Bewertung, Markierung oder Farbmarke weiter"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "No rejects to move"
-msgstr "Keine Abgelehnten zu verschieben"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Move {n} reject..."
-msgid_plural "Move {n} rejects..."
-msgstr[0] "{n} Abgelehntes verschieben..."
-msgstr[1] "{n} Abgelehnte verschieben..."
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Move {n} frame back to {}"
-msgid_plural "Move {n} frames back to {}"
-msgstr[0] "{n} Bild zurück nach {} verschieben"
-msgstr[1] "{n} Bilder zurück nach {} verschieben"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Move back to {}"
-msgstr "Zurück nach {} verschieben"
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Delete selection..."
-msgstr "Auswahl löschen..."
-
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Delete rejects folder..."
-msgstr "Ordner der Abgelehnten löschen..."
-
 #: crates/greycard-slint/ui/panel/curve.slint
 msgid "CURVES"
 msgstr "KURVEN"
@@ -1705,11 +1605,6 @@ msgstr "Demosaicing"
 msgid "excluded"
 msgstr "ausgeschlossen"
 
-#. Filter bar: the rating row
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Stars"
-msgstr "Sterne"
-
 #. Filter bar: the rating's two modes
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "exactly"
@@ -1719,16 +1614,6 @@ msgstr "genau"
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "or more"
 msgstr "oder mehr"
-
-#. Filter bar: the flag row
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Flag"
-msgstr "Markierung"
-
-#. Filter bar: the label row
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Label"
-msgstr "Farbmarke"
 
 #. Filter bar's search hint; camera: and iso>= stay English
 #: crates/greycard-slint/ui/panel/filter.slint
@@ -1893,6 +1778,10 @@ msgid "Unflag"
 msgstr "Markierung aufheben"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Label"
+msgstr "Farbmarke"
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Shift capture time of {n} frame..."
 msgid_plural "Shift capture time of {n} frames..."
 msgstr[0] "Aufnahmezeit von {n} Bild verschieben..."
@@ -1952,6 +1841,16 @@ msgstr "{} nach {}..."
 msgid "All archives..."
 msgstr "Alle Archive..."
 
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Move {n} frame back to {}"
+msgid_plural "Move {n} frames back to {}"
+msgstr[0] "{n} Bild zurück nach {} verschieben"
+msgstr[1] "{n} Bilder zurück nach {} verschieben"
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Move back to {}"
+msgstr "Zurück nach {} verschieben"
+
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "{} and {n} other"
 msgid_plural "{} and {n} others"
@@ -1959,33 +1858,14 @@ msgstr[0] "{} und {n} weiteres"
 msgstr[1] "{} und {n} weitere"
 
 #: crates/greycard-slint/ui/panel/grid.slint
-msgid "Export every queued set, in order"
-msgstr "Alle Sätze der Warteschlange der Reihe nach exportieren"
-
-#: crates/greycard-slint/ui/panel/grid.slint
 msgid "{n} frame"
 msgid_plural "{n} frames"
 msgstr[0] "{n} Bild"
 msgstr[1] "{n} Bilder"
 
-#. Grid header: 'by capture time', after the frame count
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "by {}"
-msgstr "nach {}"
-
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Tile size"
 msgstr "Kachelgröße"
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "Rejects"
-msgstr "Abgelehnte"
-
-#: crates/greycard-slint/ui/panel/grid.slint
-msgid "{n} reject"
-msgid_plural "{n} rejects"
-msgstr[0] "{n} abgelehntes"
-msgstr[1] "{n} abgelehnte"
 
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
@@ -2233,6 +2113,39 @@ msgstr "Mitte"
 #: crates/greycard-slint/ui/panel/lens.slint
 msgid "Pick hue"
 msgstr "Farbton aufnehmen"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Move {n} reject..."
+msgid_plural "Move {n} rejects..."
+msgstr[0] "{n} Abgelehntes verschieben..."
+msgstr[1] "{n} Abgelehnte verschieben..."
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "No rejects to move"
+msgstr "Keine Abgelehnten zu verschieben"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Delete rejects folder..."
+msgstr "Ordner der Abgelehnten löschen..."
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Export every queued set, in order"
+msgstr "Alle Sätze der Warteschlange der Reihe nach exportieren"
+
+#. Grid header: 'by capture time', after the frame count
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "by {}"
+msgstr "nach {}"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Rejects"
+msgstr "Abgelehnte"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "{n} reject"
+msgid_plural "{n} rejects"
+msgstr[0] "{n} abgelehntes"
+msgstr[1] "{n} abgelehnte"
 
 #. Lightroom import sheet: the button that unfolds the report
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
@@ -3053,11 +2966,6 @@ msgstr "Gewählter Ordner"
 msgid "Last folder"
 msgstr "Letzter Ordner"
 
-#. Library: the view a launch opens on, Loupe or Library
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Start view"
-msgstr "Startansicht"
-
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "GRID"
 msgstr ""
@@ -3371,6 +3279,14 @@ msgstr "Caches"
 msgid "Log"
 msgstr "Log"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "CULLING"
+msgstr "SICHTUNG"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Move on after a rating, flag or label"
+msgstr "Nach Bewertung, Markierung oder Farbmarke weiter"
+
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr "Filmstreifen-Bildlauf"
@@ -3429,6 +3345,30 @@ msgstr "Verschiebung löschen"
 msgid "Top bar"
 msgstr "Oben rechts"
 
+#. Library's right panel: the section of how the Loupe and Compare show the frames
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "VIEW"
+msgstr ""
+
+#. VIEW: which picture is on screen, the camera's or the developed one
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Picture"
+msgstr "Bild"
+
+#. VIEW's picture: the camera's own JPEG; the frame as greycard develops it
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Camera JPEG"
+msgstr "Kamera-JPEG"
+
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Developed"
+msgstr "Entwickelt"
+
+#. VIEW: how many frames Compare shows side by side
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Side by side"
+msgstr ""
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -3454,6 +3394,21 @@ msgstr "An zwei Linien entlangziehen, die senkrecht stehen sollen"
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Drag along two lines that should lie flat"
 msgstr "An zwei Linien entlangziehen, die waagerecht liegen sollen"
+
+#. Library's view switch: the grid of thumbnails
+#: crates/greycard-slint/ui/widgets/view-switch.slint
+msgid "Grid"
+msgstr ""
+
+#. Library's view switch: one frame large
+#: crates/greycard-slint/ui/widgets/view-switch.slint
+msgid "Loupe"
+msgstr "Lupe"
+
+#. Library's view switch: two to four frames side by side
+#: crates/greycard-slint/ui/widgets/view-switch.slint
+msgid "Compare"
+msgstr "Vergleichen"
 
 #: crates/greycard-ui/src/adapter.rs
 msgid "Vulkan or DX12"
@@ -4057,7 +4012,7 @@ msgid "Develop: the Loupe with the edit panel"
 msgstr "Entwickeln: die Lupe mit dem Bearbeitungsfeld"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Library, as it was left: the grid or Cull"
+msgid "Library, as it was left: the grid, the Loupe, or Compare"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -4081,11 +4036,13 @@ msgstr ""
 "oder nicht"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "In Cull, compare two or four frames"
-msgstr "Beim Sichten zwei oder vier Bilder vergleichen"
+msgid "Library's Compare; in it, two or four frames side by side, or one"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Open the frame chosen in the grid or the lightbox; from Cull, Develop"
+#, fuzzy
+msgid ""
+"Open the frame chosen in the grid or the lightbox; from the Loupe, Develop"
 msgstr ""
 "Das im Raster oder Leuchttisch gewählte Bild öffnen; aus Sichten: Entwickeln"
 
@@ -9342,11 +9299,6 @@ msgstr "Bearbeitet"
 msgid "Info"
 msgstr ""
 
-#. Tool strip: the Cull panel, its keys and the metadata
-#: crates/greycard-ui/src/sidebars.rs
-msgid "Cull"
-msgstr "Sichten"
-
 #: crates/greycard-ui/src/sidecars.rs
 msgid "its sidecar is from a newer greycard; update to save"
 msgid_plural "their sidecars are from a newer greycard; update to save"
@@ -9677,6 +9629,56 @@ msgstr "Wird geprüft..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "die Release-Seite ist im Browser geöffnet: {url}"
+
+#~ msgid "Stars"
+#~ msgstr "Sterne"
+
+#~ msgid "Flag"
+#~ msgstr "Markierung"
+
+#~ msgid "Camera JPEG pictures"
+#~ msgstr "Kamera-JPEG-Bilder"
+
+#~ msgid "Developed pictures"
+#~ msgstr "Entwickelte Bilder"
+
+#~ msgid ""
+#~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · Enter "
+#~ "develops"
+#~ msgstr ""
+#~ "1-5 Sterne · P markiert · X abgelehnt · U unmarkiert · 6-9 Farbmarke · "
+#~ "Space 1:1 · Enter entwickelt"
+
+#~ msgid ""
+#~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V "
+#~ "compare · Enter develops"
+#~ msgstr ""
+#~ "1-5 Sterne · P markiert · X abgelehnt · U unmarkiert · 6-9 Farbmarke · "
+#~ "Space 1:1 · V vergleichen · Enter entwickelt"
+
+#~ msgid "Turn"
+#~ msgstr "Drehen"
+
+#~ msgid "Left"
+#~ msgstr "Links"
+
+#~ msgid "Right"
+#~ msgstr "Rechts"
+
+#~ msgid "Show"
+#~ msgstr "Zeigen"
+
+#~ msgid "Delete selection..."
+#~ msgstr "Auswahl löschen..."
+
+#~ msgid "Start view"
+#~ msgstr "Startansicht"
+
+#~ msgid "In Cull, compare two or four frames"
+#~ msgstr "Beim Sichten zwei oder vier Bilder vergleichen"
+
+#~ msgid "Cull"
+#~ msgstr "Sichten"
 
 #, fuzzy
 #~ msgid "Library workspace"
