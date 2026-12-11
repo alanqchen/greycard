@@ -6,7 +6,7 @@
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { LineEdit } from "std-widgets.slint";
 import { Theme, LabelColumn } from "../theme.slint";
-import { Tips, TipArea, Eye, Section, EditSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane } from "../controls.slint";
+import { Tips, TipArea, Eye, Section, EditSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane, MaskModels } from "../controls.slint";
 import { IconButton, IconToggle, TextField } from "../kit/mod.slint";
 import { PeopleMenuPopup, ShapePickerMenu } from "../widgets/mask-menus.slint";
 import { MasksState } from "../stores/masks.slint";
@@ -46,11 +46,13 @@ export component MaskEmptyPicker inherits VerticalLayout {
             PanelButton {
                 text: @tr("Subject");
                 icon: @image-url("../icons/user-round.svg");
+                fetches: MaskModels.subject-missing;
                 clicked => { root.create-with-shape("Subject"); }
             }
             PanelButton {
                 text: @tr("Sky");
                 icon: @image-url("../icons/cloud.svg");
+                fetches: MaskModels.sky-missing;
                 clicked => { root.create-with-shape("Sky"); }
             }
         }
@@ -59,11 +61,13 @@ export component MaskEmptyPicker inherits VerticalLayout {
             PanelButton {
                 text: @tr("Background");
                 icon: @image-url("../icons/image.svg");
+                fetches: MaskModels.subject-missing;
                 clicked => { root.create-with-shape("Background"); }
             }
             PanelButton {
                 text: @tr("Landscape");
                 icon: @image-url("../icons/mountain.svg");
+                fetches: MaskModels.sky-missing;
                 clicked => { root.create-with-landscape(); }
             }
         }
@@ -72,11 +76,13 @@ export component MaskEmptyPicker inherits VerticalLayout {
             PanelButton {
                 text: @tr("Object");
                 icon: @image-url("../icons/mouse-pointer-click.svg");
+                fetches: MaskModels.object-missing;
                 clicked => { root.create-with-shape("Object"); }
             }
             empty-parts := PanelButton {
                 text: @tr("People");
                 icon: @image-url("../icons/users-round.svg");
+                fetches: MaskModels.people-missing;
                 clicked => {
                     root.menu-opening();
                     empty-parts-menu.open(0px, self.height);
@@ -169,6 +175,11 @@ export component AdjustmentsList inherits Section {
     in-out property <int> mask-lit: -1;
     callback lit-changed();
     changed adjustment-names => { root.mask-lit = -1; root.lit-changed(); }
+    // The shape whose row is under the pointer, or -1: the view shows
+    // it alone in red, whatever Show mask says.
+    in-out property <int> shape-lit: -1;
+    callback shape-lit-changed();
+    changed component-names => { root.shape-lit = -1; root.shape-lit-changed(); }
     callback delete-adjustment();
     in property <bool> ctrl-click-menu;
     // The menu's chosen mask, which its row's menu works on: whether
@@ -245,9 +256,9 @@ export component AdjustmentsList inherits Section {
     // The height between the panel's tab bar and its footer. How many
     // rows show before the list scrolls follows it: as many as leave
     // the sections a view of at least 214 px, about six sliders, from
-    // one to six. On a window 800 px high that is one row, a view of
-    // 214 px where three rows left 154 (issue 157); from 1000 px up,
-    // six. The list gives up rows before the sections' view and the
+    // one to six. With 800 px under the top bar that is one row, a
+    // view of 214 px where three rows left 154 (issue 157); from
+    // 1000 px up, six. The list gives up rows before the sections' view and the
     // footer are squeezed.
     in property <length> room: 1000px;
     property <int> max-rows: 6;
@@ -745,6 +756,14 @@ export component AdjustmentsList inherits Section {
                                     if (self.skip) { return; }
                                     root.component-changed(si);
                                 }
+                                changed has-hover => {
+                                    if (self.has-hover) {
+                                        root.shape-lit = si;
+                                    } else if (root.shape-lit == si) {
+                                        root.shape-lit = -1;
+                                    }
+                                    root.shape-lit-changed();
+                                }
                             }
                             HorizontalLayout {
                                 padding-left: Theme.space-2;
@@ -913,6 +932,11 @@ export component AdjustmentsSection inherits Section {
     in property <[bool]> shape-failed;
     callback retry-shape(int);
     in-out property <int> component;
+    // The shape whose row is under the pointer, or -1: the view shows
+    // it alone in red, whatever Show mask says.
+    in-out property <int> shape-lit: -1;
+    callback shape-lit-changed();
+    changed component-names => { root.shape-lit = -1; root.shape-lit-changed(); }
     in-out property <bool> placing-into;
     in-out property <string> component-kind;
     in property <string> component-heading;

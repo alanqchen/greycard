@@ -550,7 +550,7 @@ fn cut(text: &str, goes: impl Fn(&str) -> bool) -> String {
 }
 
 /// The term the Map's Place button adds: the frames with no position
-/// (§846).
+/// (§870).
 pub const UNPLACED: &str = "has!=gps";
 
 /// A token that asks for the frames with no position, however it is
@@ -562,7 +562,7 @@ fn asks_unplaced(token: &str) -> bool {
 }
 
 /// Whether the text asks for the frames with no position: the Map is
-/// placing photos (§846).
+/// placing photos (§870).
 pub fn placing(text: &str) -> bool {
     spans(text).iter().any(|&(s, e)| asks_unplaced(&text[s..e]))
 }
@@ -866,7 +866,7 @@ impl Filter {
         );
     }
 
-    /// The Attribute section's Type menu (§860), read from the File
+    /// The Attribute section's Type menu (§884), read from the File
     /// type chips it shares with the Metadata section: "" with none,
     /// a kind alone ("raw" or a format's), "!raw" with Raw alone held
     /// out, and "mixed" for any other set the chips were given.

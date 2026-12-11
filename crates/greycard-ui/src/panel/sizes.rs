@@ -10,7 +10,7 @@ use crate::{App, Theme};
 use slint::ComponentHandle;
 
 /// The left pane's width the window starts at, and a double-click on
-/// its edge goes back to: the theme's (§857), the one place it is set.
+/// its edge goes back to: the theme's (§881), the one place it is set.
 pub(crate) fn left_default(app: &App) -> f32 {
     app.global::<Theme>().get_left_pane()
 }

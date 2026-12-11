@@ -2614,6 +2614,7 @@ mod tests {
             edit: None,
             rights: &crate::exif::NO_RIGHTS,
             position: None,
+            focal_length_35mm: None,
         })
         .unwrap()
     }

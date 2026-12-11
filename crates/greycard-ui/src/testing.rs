@@ -114,6 +114,23 @@ pub(crate) fn drawing_backend() {
     });
 }
 
+/// Enter Cull, or leave it to Develop when already active. From the grid,
+/// switches to Library's Cull loupe just as `cull-asked` does.
+pub(crate) fn cull_toggled(app: &App) {
+    let library = app.get_grid_open() && !app.get_lightbox();
+    if !library && app.get_cull_mode() {
+        app.invoke_cull_leave();
+        return;
+    }
+    if library && app.get_selected() >= 0 {
+        app.set_grid_open(false);
+    }
+    app.invoke_cull_asked();
+}
+
+/// Height of the top bar above the window body.
+pub(crate) const TOP_BAR: f32 = 48.0;
+
 /// An App with a folder of eleven frames on it, shown and
 /// focused, on a backend that opens no window.
 pub(crate) fn window(count: usize) -> App {
@@ -271,6 +288,26 @@ pub(crate) fn press(app: &App, key: impl Into<slint::SharedString>) {
 /// (M now opens the Masks panel alone; Shift+M is the Radial's).
 pub(crate) fn linear_in_hand(app: &App) {
     app.invoke_mask_with("Linear".into());
+}
+
+/// `key` pressed with Ctrl held (Cmd on a Mac).
+pub(crate) fn press_ctrl(app: &App, key: impl Into<slint::SharedString>) {
+    let control = || slint::SharedString::from(slint::platform::Key::Control);
+    app.window()
+        .dispatch_event(WindowEvent::KeyPressed { text: control() });
+    press(app, key);
+    app.window()
+        .dispatch_event(WindowEvent::KeyReleased { text: control() });
+}
+
+/// `key` pressed with Shift held.
+pub(crate) fn press_shift(app: &App, key: impl Into<slint::SharedString>) {
+    let shift = || slint::SharedString::from(slint::platform::Key::Shift);
+    app.window()
+        .dispatch_event(WindowEvent::KeyPressed { text: shift() });
+    press(app, key);
+    app.window()
+        .dispatch_event(WindowEvent::KeyReleased { text: shift() });
 }
 
 /// A state over `files` and a no-op worker, wired to `app` exactly
@@ -586,9 +623,6 @@ pub(crate) fn click_first_key(app: &App, id: &str, key: impl std::fmt::Display) 
 /// whose words are drawn in it and said by them (a `PanelButton`'s
 /// text), the first of its parts that has any. Compared with data, or
 /// with the catalog's ([`crate::tr!`]) in the window's language.
-/// The top bar's height, which the window's body starts under.
-pub(crate) const TOP_BAR: f32 = 48.0;
-
 pub(crate) fn label_of(app: &App, id: &str) -> String {
     let mut found = all_by_id(app, id);
     assert!(
@@ -638,7 +672,7 @@ pub(crate) fn spoken_bounds(
 }
 
 /// The entries of the menus up, top first: the rows of the window's
-/// menus (`PopItem`, `PopSub`, §838), each known by its words in the
+/// menus (`PopItem`, `PopSub`, §862), each known by its words in the
 /// window's language.
 pub(crate) fn menu_entries(app: &App) -> Vec<i_slint_backend_testing::ElementHandle> {
     use i_slint_backend_testing::ElementHandle;

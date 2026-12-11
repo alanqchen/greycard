@@ -643,7 +643,7 @@ pub(crate) fn say_compare_picture(st: &State, app: &App) {
 }
 
 /// The room Compare keeps over its tiles, physical pixels: none since
-/// the picture and the count went to the VIEW section (§858), the
+/// the picture and the count went to the VIEW section (§882), the
 /// tiles starting under Library's toolbar.
 pub(crate) fn compare_top_px(_app: &App) -> u32 {
     0
@@ -2940,6 +2940,10 @@ pub(crate) fn ask_rejects(st: &State, app: &App) {
         app.set_status(tr!("a delete is still under way").into());
         return;
     }
+    if st.sheets.moving.is_some() {
+        app.set_status(tr!("a move is still under way").into());
+        return;
+    }
     let n = reject_count(st);
     if n == 0 {
         app.set_status(tr!("no photos are flagged reject").into());
@@ -2965,6 +2969,10 @@ pub(crate) fn ask_rejects(st: &State, app: &App) {
 pub(crate) fn move_rejects(st: &mut State, app: &App, worker: &Worker) {
     if st.sheets.deleting.is_some() {
         app.set_status(tr!("a delete is still under way").into());
+        return;
+    }
+    if st.sheets.moving.is_some() {
+        app.set_status(tr!("a move is still under way").into());
         return;
     }
     // A batch of sidecars still out lands first, or its renames would
@@ -3165,6 +3173,10 @@ pub(crate) fn show_back(st: &State, app: &App) {
 pub(crate) fn move_back(st: &mut State, app: &App, worker: &Worker) {
     if st.sheets.deleting.is_some() {
         app.set_status(tr!("a delete is still under way").into());
+        return;
+    }
+    if st.sheets.moving.is_some() {
+        app.set_status(tr!("a move is still under way").into());
         return;
     }
     let frames = back_frames(st);
@@ -3498,7 +3510,7 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     store.set_facet_note(note.into());
 }
 
-/// The Attribute section's Type menu (§860) as the File type chips
+/// The Attribute section's Type menu (§884) as the File type chips
 /// stand: its choice, its words, and the formats it offers, each kind
 /// this build reads but a raw.
 fn show_kind(filter: &filter::Filter, store: &FilterState) {

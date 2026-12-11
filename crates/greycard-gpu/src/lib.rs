@@ -53,6 +53,7 @@ mod denoise;
 mod lens;
 pub mod levels;
 mod local_contrast;
+mod memory;
 pub mod pace;
 mod plumbing;
 pub mod probe;
@@ -63,6 +64,8 @@ mod xtrans;
 
 pub use demosaic::Kernels as DemosaicKernels;
 pub use denoise::DenoiseTerms;
+pub use local_contrast::KernelBuild;
+pub use memory::{Shortage, declined_for_room};
 pub use pace::{Pacing, StagePace};
 pub use sharpen::{BACKGROUND_BUDGET, Batching, SUBMIT_BUDGET, SharpenWatch};
 pub use working::{DeviceDemosaic, IntoWorking};
@@ -82,6 +85,14 @@ pub enum Error {
     /// that raced another thread's submits.
     #[error("the GPU while {what}: {error}")]
     Gpu { what: &'static str, error: String },
+    /// The device had no room for what `what` made: caught in the
+    /// out-of-memory scope, the device itself kept. The caller lets
+    /// what it keeps on the device go and tries once more, then runs
+    /// the work on the CPU and tells the context
+    /// ([`Context::short_of_memory`]), so a picture as large goes to
+    /// the CPU for a while without asking the card.
+    #[error("the GPU ran out of memory while {what}: {error}")]
+    OutOfMemory { what: &'static str, error: String },
     #[error("{0}")]
     Unsupported(String),
     #[error("reading back from the GPU: {0}")]
@@ -403,6 +414,11 @@ pub struct Context {
     /// error naming the loss, or the device's lost callback on a device
     /// of our own.
     lost: Arc<AtomicBool>,
+    /// The pictures the card last had no room for ([`memory::Short`]).
+    memory: memory::Short,
+    /// The sharpen's delta asked past the device's side, where set: for
+    /// the tests ([`Context::refuse_sharpen_delta`]).
+    delta_refused: AtomicBool,
 }
 
 impl Context {
@@ -510,6 +526,8 @@ impl Context {
             pace: StagePace::default(),
             waits: std::sync::atomic::AtomicU64::new(0),
             lost: Arc::new(AtomicBool::new(false)),
+            memory: memory::Short::default(),
+            delta_refused: AtomicBool::new(false),
         })
     }
 
@@ -764,6 +782,7 @@ impl Context {
                 "a {width}x{height} picture; this device takes up to {max} a side"
             )));
         }
+        self.memory.room(width, height)?;
         Ok((width as u32, height as u32))
     }
 
@@ -935,8 +954,18 @@ impl Context {
     }
 
     /// A texture for an op's result as the viewport draws it: RGBA
-    /// half floats, the op's mask in the alpha.
-    pub fn viewport_texture(&self, width: u32, height: u32) -> wgpu::Texture {
+    /// half floats, the op's mask in the alpha. Made in a scope, so a
+    /// device with no room for it says so as [`Error::OutOfMemory`]
+    /// rather than through the device's uncaptured handler, which
+    /// panics.
+    pub fn viewport_texture(&self, width: u32, height: u32) -> Result<wgpu::Texture> {
+        self.memory.room(width as usize, height as usize)?;
+        self.scoped("making the viewport's texture", || {
+            Ok(self.viewport_texture_unscoped(width, height))
+        })
+    }
+
+    fn viewport_texture_unscoped(&self, width: u32, height: u32) -> wgpu::Texture {
         self.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("developed"),
             size: wgpu::Extent3d {
@@ -988,13 +1017,18 @@ impl Context {
         if self.is_lost() {
             return Err(Error::Lost(format!("lost before {what}")));
         }
-        let out = match scoped(&self.device, what, f) {
+        let out = match scoped(&self.device, what, || {
+            self.memory.injected(what)?;
+            f()
+        }) {
             // A lost device's errors mostly name what it made invalid
             // and not the loss, which a wait then shows.
-            Err(Error::Gpu { what, error }) => match self.wait() {
-                Err(Error::Lost(why)) => Err(Error::Lost(format!("{what}: {why}"))),
-                _ => Err(Error::Gpu { what, error }),
-            },
+            Err(e @ (Error::Gpu { what, .. } | Error::OutOfMemory { what, .. })) => {
+                match self.wait() {
+                    Err(Error::Lost(why)) => Err(Error::Lost(format!("{what}: {why}"))),
+                    _ => Err(e),
+                }
+            }
             out => out,
         };
         if matches!(out, Err(Error::Lost(_))) {
@@ -1067,12 +1101,26 @@ fn scoped<T>(
     .flatten()
     .next();
     match (result, caught) {
-        (_, Some(error)) if is_loss(&error) => Err(Error::Lost(format!("{what}: {error}"))),
-        (_, Some(error)) => Err(Error::Gpu {
+        (_, Some(error)) => Err(caught_error(what, error)),
+        (result, None) => result,
+    }
+}
+
+/// What an error a scope caught while `what` ran is to the caller: the
+/// device's loss, the device out of memory, or any other.
+fn caught_error(what: &'static str, error: wgpu::Error) -> Error {
+    if is_loss(&error) {
+        return Error::Lost(format!("{what}: {error}"));
+    }
+    match error {
+        wgpu::Error::OutOfMemory { .. } => Error::OutOfMemory {
             what,
             error: error.to_string(),
-        }),
-        (result, None) => result,
+        },
+        error => Error::Gpu {
+            what,
+            error: error.to_string(),
+        },
     }
 }
 

@@ -87,6 +87,8 @@ export component PanelHead inherits VerticalLayout {
     in-out property <bool> warn-highlights;
     callback warn-changed();
 
+    /// Folded away (Shift+I in Develop's Loupe): the scopes away.
+    in-out property <bool> folded: false;
 
     // Flush to the panel's edges and top with no surrounding margin.
     padding-left: 0px;
@@ -97,7 +99,7 @@ export component PanelHead inherits VerticalLayout {
     spacing: Theme.space-2;
     // The scopes read the develop; in culling
     // there is none, and they are not shown.
-    if !root.culling: VerticalLayout {
+    if !root.culling && !root.folded: VerticalLayout {
         spacing: Theme.space-1;
         scope-box := Rectangle {
             // A waveform wants height to hold its trace apart; the
@@ -319,7 +321,7 @@ export component PanelHead inherits VerticalLayout {
             }
         }
     }
-    // The photo's card (§757, §853): the exposure on one line, a
+    // The photo's card (§757, §877): the exposure on one line, a
     // click opening the file, body and lens, size and timestamp under
     // it (`info_expanded`). Hidden in culling (where INFO sits right
     // below) and when there is nothing to say.

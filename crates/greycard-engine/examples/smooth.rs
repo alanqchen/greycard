@@ -177,7 +177,9 @@ fn window(
             if let Some((image, guide)) = w.next.take() {
                 match image {
                     Developed::Texture(t) => renderer.set_source(t),
-                    Developed::Halves(h) => renderer.upload(&h),
+                    Developed::Halves(h) => {
+                        renderer.upload(&h);
+                    }
                 }
                 renderer.set_guide(&guide);
                 developed = true;

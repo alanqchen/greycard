@@ -565,7 +565,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     app.set_scope(opening_scope(&cli, &remembered).name().into());
     app.set_scope_selection(cli.scope_selection);
     app.set_show_sharpen_mask(cli.sharpen_mask);
+    app.set_show_output_sharpen_mask(cli.output_sharpen_mask);
     show_overlays(&app, cli.clipping, &remembered);
+    show_head(&app, &remembered);
     app.set_sync_shift_temperature(remembered.sync_shift.temperature);
     app.set_sync_shift_tint(remembered.sync_shift.tint);
     app.set_sync_shift_exposure(remembered.sync_shift.exposure);
@@ -640,6 +642,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     crate::panel::crop::overlay::show(&app, &remembered);
     crate::panel::crop::show_aspects(&app, &remembered.crop_saved_aspects);
     app.set_one_section(remembered.one_section);
+    app.set_quiet_arrows(remembered.quiet_arrows);
     app.set_filter_bar(remembered.filter_bar);
     let (text_open, attribute_open, metadata_open) =
         crate::panel::filter_columns::tabs_from(&remembered.filter_tabs);
@@ -908,6 +911,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         app.set_depth_offered(greycard_engine::ai::depth_offered(store.as_ref()));
         st.develop.depth_in_store = store.as_ref().is_some_and(|s| s.have(&greycard_ai::DEPTH));
         st.develop.store = store;
+        crate::panel::mask::show_missing(&st, &app);
         st.develop.monitors = monitors;
         st.develop.presets = presets;
         st.develop.preset_store = preset_store;
@@ -1472,11 +1476,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                             crate::panel::viewport::tell_seen(st, &app, zoom, w);
                         }
                     });
-                    if st.develop.placing.is_none()
-                        && let Some(was) = st.develop.show_mask_kept.take()
-                    {
-                        app.set_show_mask(was);
-                    }
+                    crate::panel::mask::tool_down(st, &app);
                     // The readout, from the one place the zoom is settled
                     // per frame, so it cannot go stale.
                     // A glide says the zoom it lands on, not each step's.
@@ -1670,6 +1670,10 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                         } else {
                             show_crop_on_view(st, &app, &edit.geometry);
                         }
+                    } else if edit.geometry.past_edge {
+                        // Out of crop mode a frame let past the edge
+                        // marks the stretches of its edge that are.
+                        show_crop_on_view(st, &app, &edit.geometry);
                     }
                     // The look table, read once per choice; the export
                     // resolves the same name through the same cache and
@@ -1708,7 +1712,10 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                         renderer,
                     );
                     renderer.set_look(look.as_ref());
-                    let view = develop_view(
+                    // A shape's row under the pointer: that shape alone.
+                    let lit_shape =
+                        crate::panel::mask::lit_shape(&app, st.develop.target, &mut locals);
+                    let mut view = develop_view(
                         &app,
                         &edit,
                         Drawn {
@@ -1724,6 +1731,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                             lag,
                         },
                     );
+                    if lit_shape.is_some() {
+                        view.show_mask = lit_shape;
+                    }
                     // The navigator's rectangle: what the view shows of
                     // the frame, as fractions of it.
                     {
@@ -1768,7 +1778,12 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     app.set_scope_mask_active(selection.is_some());
                     let weigh_by = selection.filter(|_| app.get_scope_selection());
                     let (bins, mut in_flight) = renderer.analyze(&view, st.develop.scope, weigh_by);
-                    if let Some((taken, bins)) = bins {
+                    // Folded away, the head shows no scope and no
+                    // lamp: the bins are not drawn, and are asked for
+                    // again as it unfolds (`head_unfolded`).
+                    if let Some((taken, bins)) = bins
+                        && !app.get_head_folded()
+                    {
                         app.set_scope_picture(scope::draw(taken, bins));
                         clipping_read(&app, bins);
                     }
@@ -2256,12 +2271,7 @@ pub(crate) fn profile_tone(
         edit.camera.wants_tone_curve() || edit.wants_own_render(),
     );
     if st.develop.profile_tone_for.as_ref() != Some(&key) {
-        let own_curve = st
-            .develop
-            .frame
-            .as_ref()
-            .filter(|(f, _)| f.own_render())
-            .and_then(|(f, _)| f.dng.tone_curve.clone());
+        let own_curve = st.develop.frame.as_ref().and_then(|(f, _)| f.own_curve());
         st.develop.profile_tone = greycard_render::profile_tone::ProfileTone::of(
             edit,
             &greycard_edit::ForFrame {
@@ -2771,6 +2781,7 @@ fn merged(
         folder_tree_subfolders,
         profiles_all_cameras,
         one_section,
+        quiet_arrows,
         exported,
         edit_in,
         cull_move_on,
@@ -2818,6 +2829,7 @@ fn merged(
         warn_shadows: _,
         warn_highlights: _,
         peaking: _,
+        head_folded: _,
         proof_profile: _,
         proof_intent: _,
         gamut_warning: _,
@@ -2861,6 +2873,7 @@ fn merged(
     settings.shared.copyright = copyright;
     settings.shared.models_folder = models_folder;
     settings.one_section = one_section;
+    settings.quiet_arrows = quiet_arrows;
     settings.exported = exported;
     settings.edit_in = edit_in;
     settings.cull_move_on = cull_move_on;
@@ -2997,6 +3010,11 @@ pub(crate) fn show_unopened(app: &App) {
     );
 }
 
+/// The panel's head as the last run left it, folded away or not.
+pub(crate) fn show_head(app: &App, remembered: &settings::Settings) {
+    app.set_head_folded(remembered.head_folded);
+}
+
 /// What the last run painted over the picture, the clipping warnings
 /// and focus peaking; `clipping` (the command line's) turns both
 /// warnings on whatever it left.
@@ -3063,6 +3081,8 @@ pub(crate) fn develop_view(app: &App, edit: &Edit, d: Drawn) -> View {
         persp: edit.geometry.perspective(sw, sh),
         plane: edit.geometry.plane_size(sw, sh),
         cubic: edit.geometry.resamples(),
+        empty_black: edit.geometry.past_edge && !app.get_crop_mode(),
+        weigh_share: false,
         frame_origin: d.frame.origin,
         frame_size: d.frame.size,
         white: d.white,
@@ -3080,6 +3100,7 @@ pub(crate) fn develop_view(app: &App, edit: &Edit, d: Drawn) -> View {
         show_mask: crate::panel::mask::shown_mask(app, d.target),
         show_sharpen: (app.get_show_sharpen_mask() || app.get_alt_view() == "sharpen-mask")
             && app.get_sharpen(),
+        show_output_sharpen: app.get_show_output_sharpen_mask() && app.get_output_sharpen_enabled(),
         mask_alone: false,
         weigh_by: None,
         canvas: canvas_of(app),
@@ -3158,6 +3179,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         warn_shadows: app.get_warn_shadows(),
         warn_highlights: app.get_warn_highlights(),
         peaking: app.get_peaking(),
+        head_folded: app.get_head_folded(),
         proof_profile: proof_settings(app)
             .map(|p| p.profile.key())
             .unwrap_or_default(),
@@ -3175,6 +3197,8 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         shares: crate::panel::shares::read(app),
         // Written as the switch is flipped; the caller keeps the file's.
         one_section: false,
+        // Written as the switch is flipped; the caller keeps the file's.
+        quiet_arrows: false,
         grid_cell: app.get_grid_cell(),
         // Written as the switch is flipped; the caller keeps the file's.
         grid_wheel: true,

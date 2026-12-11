@@ -1238,24 +1238,32 @@ fn take(app: &App, outcome: Outcome) {
                     .filter(|&c| st.line(c).is_some_and(|l| l.current_waits()))
                     .map(|c| crate::panel::browser::read_only_words(&st, c));
                 // Said once when a refused turn left the same words.
-                let said = said.filter(|s| Some(s) != read_only.as_ref());
-                let status: Vec<String> = read_only
-                    .into_iter()
-                    .chain(said)
-                    .chain(start)
-                    .chain(without)
-                    .chain(fills_next)
-                    .chain(filling)
-                    .collect();
-                let status = status.join("; ");
-                let status = match card_short {
-                    Some(c) if status.is_empty() => c,
-                    Some(c) => format!("{c} {status}"),
-                    None => status,
+                let said = said.filter(|s| Some(s.text()) != read_only.as_deref());
+                let fades = matches!(said, Some(crate::panel::plate::Said::Done(_)));
+                // The line with the action's words and without: a
+                // finished action's go down on their own (`plate`),
+                // and the line without them stands.
+                let line = |said: Option<&str>| {
+                    let status: Vec<&str> = (read_only.as_deref().into_iter())
+                        .chain(said)
+                        .chain(start.as_deref())
+                        .chain(without.as_deref())
+                        .chain(fills_next.as_deref())
+                        .chain(filling.as_deref())
+                        .collect();
+                    let status = status.join("; ");
+                    match &card_short {
+                        Some(c) if status.is_empty() => c.clone(),
+                        Some(c) => format!("{c} {status}"),
+                        None => status,
+                    }
                 };
-                app.set_status(status.into());
+                let status = line(said.as_ref().map(|s| s.text()));
+                let under = line(None);
+                crate::panel::plate::landed(&mut st, app, status, under, fades, settles);
             } else {
                 show_hint(app, &mut st, &picking_hint(picking.as_str()));
+                crate::panel::plate::unstand(&mut st);
             }
             // Its line goes to the log; the status line says what shows.
             if original {
@@ -1265,6 +1273,7 @@ fn take(app: &App, outcome: Outcome) {
                     image.height()
                 );
                 app.set_status(crate::panel::original::word().into());
+                crate::panel::plate::stands(&mut st, app);
             }
             // The picture the viewport draws from the next frame on,
             // whether it takes a camera picture's place or stands
@@ -1350,9 +1359,11 @@ fn take(app: &App, outcome: Outcome) {
             // The outline on the viewport says where; this says why
             // the picture has not moved yet, and how much of the wait
             // is left when more than one fill is ahead.
-            if generation == state.borrow().develop.generation {
+            let mut st = state.borrow_mut();
+            if generation == st.develop.generation {
                 app.set_fill_fraction(0.0);
                 app.set_status(filling_words(&name, made, of, lesser).into());
+                crate::panel::plate::unstand(&mut st);
             }
         }
         // The bar under way with the fill: how many of its steps are
@@ -1378,6 +1389,7 @@ fn take(app: &App, outcome: Outcome) {
                 let text = tr!("failed: {message}", message = message);
                 app.set_status(text.as_str().into());
                 crate::toast::push(&mut st, app, Some("error"), crate::toast::Kind::Error, text);
+                crate::panel::plate::unstand(&mut st);
                 app.set_busy(false);
                 // No fill of it is coming, nor a settle.
                 st.develop.fills_pending.clear();
@@ -1797,6 +1809,7 @@ fn take(app: &App, outcome: Outcome) {
             st.develop.masks_failed.clear();
             crate::panel::mask::tries_afresh(&mut st);
             st.sheets.fetch_failed.retain(|id| *id != model.id);
+            crate::panel::mask::show_missing(&st, app);
             let short = model.name.split(',').next().unwrap_or(model.name);
             let ready = tr!("{name} is ready", name = short);
             app.set_status(ready.as_str().into());
@@ -2199,7 +2212,7 @@ pub(crate) fn failed_title(failed: usize, total: usize) -> String {
 }
 
 /// A direct export ended with photos that did not go out: the dialog
-/// that lists them with why (§852). It only reports; the export keeps
+/// that lists them with why (§876). It only reports; the export keeps
 /// nothing to send again.
 fn show_failed(app: &App, tally: &queue::Tally, total: usize) {
     if tally.failed.is_empty() {
@@ -2445,12 +2458,12 @@ fn time_shift_of(st: &State, source: &Path) -> i64 {
     }
 }
 
-/// The title, caption, location, stars, and label of the file at
-/// `source`, as an export carries them (`export::said_of`): the meta
-/// the window holds for a file it lists and has read, and otherwise the
-/// sidecar beside it, since a row standing in for an unread sidecar
-/// carries no title, caption, or location. Taken as the set starts, as
-/// the shift is.
+/// The title, caption, keywords, location, stars, and label of the
+/// file at `source`, as an export carries them (`export::said_of`): the
+/// meta the window holds for a file it lists and has read, and
+/// otherwise the sidecar beside it, since a row standing in for an
+/// unread sidecar carries no title, caption, or location. Taken as the
+/// set starts, as the shift is.
 fn said_of(st: &State, source: &Path) -> greycard_render::export::Rights {
     let read = |f: usize| st.from_row.get(f).is_none_or(|r| r.read);
     match st.file_by_path(source) {
@@ -2539,7 +2552,7 @@ fn set_sources(frames: &SetFrames) -> Vec<(PathBuf, Option<String>)> {
 
 #[cfg(test)]
 thread_local! {
-    /// How many files [`shot_of`] has read, the index having no row.
+    /// How many files [`shot_of`] has read for naming.
     pub(crate) static SHOTS_READ: RefCell<usize> = const { RefCell::new(0) };
 }
 
@@ -2547,7 +2560,7 @@ thread_local! {
     /// The [`export_name::Shot`] of each file asked for since the
     /// sheet opened or the last export started: the sheet's line asks
     /// at every keystroke, and the set again as it starts.
-    static SHOTS: RefCell<HashMap<PathBuf, export_name::Shot>> = RefCell::new(HashMap::new());
+    static SHOTS: RefCell<HashMap<(PathBuf, bool), export_name::Shot>> = RefCell::new(HashMap::new());
 }
 
 /// Forget the files' shots: the sheet opened, or a set has its names.
@@ -2576,27 +2589,45 @@ fn any_output_sharpens(st: &State, app: &App) -> bool {
 
 /// What `{date}` and `{camera}` fill from for `source`, file `file` of
 /// the list when it is one: the index's row when it has one, which
-/// asks nothing of the disk, else the file's metadata read from the
-/// pieces of it it is in.
-fn shot_of(st: &State, file: Option<usize>, source: &Path) -> export_name::Shot {
-    if let Some(shot) = SHOTS.with(|s| s.borrow().get(source).cloned()) {
+/// asks nothing of the disk unless milliseconds are needed, else the
+/// file's metadata read from the pieces of it it is in.
+fn shot_of(
+    st: &State,
+    file: Option<usize>,
+    source: &Path,
+    milliseconds: bool,
+) -> export_name::Shot {
+    let key = (source.to_path_buf(), milliseconds);
+    if let Some(shot) = SHOTS.with(|s| s.borrow().get(&key).cloned()) {
         return shot;
     }
     let row = file
         .and_then(|f| st.views.index_ids.get(f).copied().flatten())
         .and_then(|id| st.views.index_reader.as_ref()?.by_id(id).ok().flatten());
-    let shot = match row {
-        Some(row) => export_name::Shot {
+    let shot = match (row, milliseconds) {
+        (Some(row), false) => export_name::Shot {
             taken: row.exif.taken,
+            milliseconds: None,
             camera: row.exif.camera,
         },
-        None => {
+        (row, milliseconds) => {
             #[cfg(test)]
             SHOTS_READ.with(|n| *n.borrow_mut() += 1);
-            export_name::read_shot(source)
+            let read = export_name::read_shot(source);
+            match row {
+                // An offline frame's file will not read, so the read
+                // has no capture time; its index row still holds the
+                // real one, and only the milliseconds are unknown.
+                Some(row) if milliseconds && read.taken.is_none() => export_name::Shot {
+                    taken: row.exif.taken,
+                    milliseconds: None,
+                    camera: row.exif.camera,
+                },
+                _ => read,
+            }
         }
     };
-    SHOTS.with(|s| s.borrow_mut().insert(source.to_path_buf(), shot.clone()));
+    SHOTS.with(|s| s.borrow_mut().insert(key, shot.clone()));
     shot
 }
 
@@ -2622,7 +2653,7 @@ fn name_frames(st: &State, sources: &[&Path], pattern: &str) -> Vec<export_name:
         .iter()
         .map(|&source| {
             let file = files.get(source).copied();
-            let shot = shots.then(|| shot_of(st, file, source));
+            let shot = shots.then(|| shot_of(st, file, source, pattern.contains("{ms}")));
             let shift = match file {
                 Some(f) if date => st.sidecars[f].meta.time_shift,
                 _ if date => time_shift_of(st, source),
@@ -2915,7 +2946,7 @@ fn overwrite_answered(st: &mut State, app: &App, answer: i32) {
         3 => (export::OnExists::Skip, Vec::new()),
         _ => {
             st.work.export_choosing = false;
-            app.set_status(tr!("export canceled").into());
+            crate::panel::plate::say_done(st, app, tr!("export canceled"));
             crate::panel::export_queue::asked(st, app, None);
             return;
         }
@@ -3401,7 +3432,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if sheet::save_as(&mut st.work.export_presets, name, &current) {
                 show_presets_picker(&app, &st.work.export_presets, Some(name));
                 keep_presets(&st, &app);
-                app.set_status(tr!("export preset {name} saved", name = name).into());
+                let said = tr!("export preset {name} saved", name = name);
+                crate::panel::plate::say_done(&mut st, &app, said);
             }
         });
     }
@@ -3426,7 +3458,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if sheet::delete(&mut st.work.export_presets, &name) {
                 show_presets_picker(&app, &st.work.export_presets, None);
                 keep_presets(&st, &app);
-                app.set_status(tr!("export preset {name} deleted", name = name).into());
+                let said = tr!("export preset {name} deleted", name = name);
+                crate::panel::plate::say_done(&mut st, &app, said);
             }
         });
     }

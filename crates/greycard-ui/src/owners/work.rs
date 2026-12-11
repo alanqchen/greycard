@@ -65,7 +65,7 @@ pub(crate) struct Work {
     /// A queued set open in the Export dialog as Edit queued set, and
     /// the dialog's own choices kept to be put back when it closes.
     pub(crate) queue_editing: Option<crate::panel::export_queue::Editing>,
-    /// The queued frames that failed in a run, by id, with why (§852):
+    /// The queued frames that failed in a run, by id, with why (§876):
     /// they stay queued, marked, until one exports or the window
     /// closes. Nothing of it is written to the queue's file.
     pub(crate) queue_failures: HashMap<u64, crate::panel::export_queue::Failure>,

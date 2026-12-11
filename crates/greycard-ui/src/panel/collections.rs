@@ -925,16 +925,14 @@ fn sheet_done(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
             }
             st.views.collections.target = Some(id);
             tracing::info!("collection {name} made, {added} frames in it");
-            app.set_status(
-                match added {
-                    0 => tr!("made {name}", name = name),
-                    n => tr!(
-                        "made {name} with {n} photo" | "made {name} with {n} photos" % n,
-                        name = name
-                    ),
-                }
-                .into(),
-            );
+            let said = match added {
+                0 => tr!("made {name}", name = name),
+                n => tr!(
+                    "made {name} with {n} photo" | "made {name} with {n} photos" % n,
+                    name = name
+                ),
+            };
+            crate::panel::plate::say_done(&mut st, app, said);
         }
         Asked::Smart { filter, root } => {
             let mut s = Smart::new(&typed, filter.clone(), root.clone());
@@ -949,7 +947,11 @@ fn sheet_done(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
             st.views.collections.smart.push(s);
             st.views.collections.sort();
             st.views.collections.save(&id);
-            app.set_status(tr!("saved the filter as {name}", name = name).into());
+            crate::panel::plate::say_done(
+                &mut st,
+                app,
+                tr!("saved the filter as {name}", name = name),
+            );
         }
         Asked::Rename(id) => {
             let (set, name) = crate::collections::split_name(&typed);
@@ -960,7 +962,8 @@ fn sheet_done(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
             }
             st.views.collections.sort();
             st.views.collections.save(&id);
-            app.set_status(tr!("renamed {}", name_of(&st, &id)).into());
+            let said = tr!("renamed {}", name_of(&st, &id));
+            crate::panel::plate::say_done(&mut st, app, said);
         }
         // Taken before the match.
         Asked::Version { .. } => {}
@@ -977,7 +980,8 @@ fn sheet_done(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
                 // Its order goes with it.
                 st.views.sort.forget(&id);
                 crate::panel::prefs::keep(&st, |s| s.sort.forget(&id));
-                app.set_status(tr!("deleted {name}; no photo was touched", name = name).into());
+                let said = tr!("deleted {name}; no photo was touched", name = name);
+                crate::panel::plate::say_done(&mut st, app, said);
                 if st.views.view.collection() == Some(id.as_str()) {
                     reopen = Some(View::Roots(None));
                 }

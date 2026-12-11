@@ -1,6 +1,6 @@
 //! The lightbox's bar and the tile size slider, on the testing backend:
 //! the bar's coming, resting, and holding, over the Export queue's
-//! lightbox, the one that keeps it (§858); its close; the slider and
+//! lightbox, the one that keeps it (§882); its close; the slider and
 //! the keys agreeing, in the grid and in the lightbox; the size a
 //! narrow sheet holds; the pictures asked for as the size moves; the
 //! sizes kept across a restart; the surround following MONITOR's
@@ -70,7 +70,7 @@ fn session(count: usize) -> (App, std::rc::Rc<crate::Shared>) {
 }
 
 /// Into the lightbox by L, the pointer then over the tiles: the Export
-/// queue's, whose bar this is (§858); Library's has its toolbar.
+/// queue's, whose bar this is (§882); Library's has its toolbar.
 fn into_lightbox(app: &App) {
     app.set_queue_view_on(true);
     key(app, "l");

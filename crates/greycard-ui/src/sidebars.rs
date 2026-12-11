@@ -106,7 +106,7 @@ pub(crate) const LIBRARY_TOOLS: &[Entry] = &[Entry {
     icon: icon!("info.svg"),
 }];
 
-/// The Export queue module's tool (§852): its right panel, PHOTO and
+/// The Export queue module's tool (§876): its right panel, PHOTO and
 /// SET. A panel's icon, not Info's, so it is not taken for Library's
 /// metadata.
 pub(crate) const EXPORT_TOOLS: &[Entry] = &[Entry {
@@ -117,7 +117,7 @@ pub(crate) const EXPORT_TOOLS: &[Entry] = &[Entry {
     icon: icon!("panel-right.svg"),
 }];
 
-/// Map's tools (§853): Location, the photo's card over LOCATION, and
+/// Map's tools (§877): Location, the photo's card over LOCATION, and
 /// Info, Library's sidebar.
 pub(crate) const MAP_TOOLS: &[Entry] = &[
     Entry {
@@ -306,7 +306,7 @@ mod tests {
     }
 
     /// The photo's card heads Library's and the Map's right sidebars
-    /// (§853): in INFO's place in Library and the Map's Info tool, over
+    /// (§877): in INFO's place in Library and the Map's Info tool, over
     /// LOCATION alone in the Location tool. The Info tool's place is a
     /// line, and a click on it lights the Location tool.
     #[test]
@@ -350,7 +350,7 @@ mod tests {
         assert_eq!(count("App::map-location"), 1);
     }
 
-    /// Library's Loupe heads its panel with the photo's card too (§853),
+    /// Library's Loupe heads its panel with the photo's card too (§877),
     /// over METADATA, and INFO is gone from it.
     #[test]
     fn the_loupe_s_panel_is_headed_by_the_card() {
@@ -383,7 +383,7 @@ mod tests {
         );
     }
 
-    /// LOCATION's buttons wrap (§853): one line in a wide panel; at the
+    /// LOCATION's buttons wrap (§877): one line in a wide panel; at the
     /// narrowest a button moves to a second line, and none is cut, each
     /// as wide as it was.
     #[test]
@@ -472,7 +472,7 @@ mod tests {
     }
 
     /// The top bar holds the jobs, the export queue, update and help in
-    /// that order (§857), the queue's button and help as big as the
+    /// that order (§881), the queue's button and help as big as the
     /// strips' icons, help over the right strip's column; Settings is
     /// alone at the module strip's foot. Help's menu opens and shuts, at
     /// a wide window and a short one.
@@ -491,7 +491,7 @@ mod tests {
             assert!(queue.y + queue_size.height <= app.get_top_h(), "in the bar");
             assert_eq!(queue_size, strip_icon, "as big as a strip's icon");
             assert_eq!(crate::testing::count_id(&app, "StripFoot::queue-button"), 0);
-            // A strip's icon, its card saying the module's key (§859).
+            // A strip's icon, its card saying the module's key (§883).
             let queue_button = &crate::testing::all_by_id(&app, "TopBar::queue-button")[0];
             assert_eq!(
                 queue_button.accessible_description().as_deref(),

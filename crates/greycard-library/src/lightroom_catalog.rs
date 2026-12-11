@@ -85,7 +85,8 @@ pub const KNOWN: [(i64, &str); 2] = [
     (1_504_001, "Lightroom Classic 15.4 to 16.0"),
 ];
 
-/// How many of a root's files are looked for to take a mapping.
+/// How many of a root's first files are looked for to take a mapping,
+/// beside a sample spread through them ([`GUESS_CHECKED`]).
 const CHECKED: usize = 5;
 
 /// Why a catalog could not be imported.
@@ -474,6 +475,10 @@ pub struct Written {
     pub crops: usize,
     pub crops_drawn_in: usize,
     pub crops_not_carried: BTreeMap<String, usize>,
+    /// Frames whose crop reaches past the picture's edge with Past the
+    /// edge on, as Lightroom had it: a crop carried so, or the whole
+    /// frame under a Transform with no crop ([`Cropped::past_edge`]).
+    pub crops_past_edge: usize,
     /// Lightroom's Transforms (an Upright, the sliders, or both)
     /// carried as a turn, tilts, a stretch and a shear, and those not
     /// carried by why.
@@ -499,6 +504,17 @@ pub struct Written {
     pub read: u64,
 }
 
+/// What the report says of `n` crops let past the picture's edge
+/// ([`Written::crops_past_edge`]), `n` written as `said`: in the
+/// command's lines and the sheet's alike.
+fn past_edge_line(n: usize, said: &str) -> String {
+    if n == 1 {
+        format!("{said} reaches past the picture's edge")
+    } else {
+        format!("{said} reach past the picture's edge")
+    }
+}
+
 impl Written {
     /// What one frame's write counted, added to these: the counts the
     /// frame's sidecar and its crops and turns make.
@@ -508,6 +524,7 @@ impl Written {
         for (why, n) in frame.crops_not_carried {
             *self.crops_not_carried.entry(why).or_default() += n;
         }
+        self.crops_past_edge += frame.crops_past_edge;
         self.transforms += frame.transforms;
         for (why, n) in frame.transforms_not_carried {
             *self.transforms_not_carried.entry(why).or_default() += n;
@@ -1908,9 +1925,10 @@ fn write_frame(
     let label = greycard_edit::history::import_label("Lightroom");
     let turn = sidecar.turn;
     let mut tally = |cropped: Cropped, transformed: Transformed, turned: Turned| {
+        written.crops_past_edge += usize::from(cropped.past_edge());
         match cropped {
-            Cropped::None => {}
-            Cropped::Carried { drawn_in } => {
+            Cropped::None | Cropped::WholePastEdge => {}
+            Cropped::Carried { drawn_in, .. } => {
                 written.crops += 1;
                 written.crops_drawn_in += usize::from(drawn_in);
             }
@@ -2097,8 +2115,8 @@ fn write_stacks(
 
 /// Where a root not mapped may be now, beside where the catalog says:
 /// a folder of the root's name beside the catalog (a shoot's catalog
-/// usually sits beside its pictures' folder), or under one of the
-/// library's roots.
+/// usually sits beside its pictures' folder) or above it (a catalog
+/// kept inside its root), or under one of the library's roots.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Near {
     pub(crate) catalog_dir: Option<PathBuf>,
@@ -2151,6 +2169,14 @@ impl Near {
             }
             if let Some(up) = dir.parent() {
                 beside.push(up.join(name));
+            }
+            // A catalog kept inside its root, a folder or two down: a
+            // folder above it of the root's name. Each is taken only on
+            // the sample of its files, so a name alone takes nothing.
+            for above in dir.ancestors().skip(1).filter(|a| named(a)) {
+                if !beside.iter().any(|b| b == above) {
+                    beside.push(above.to_path_buf());
+                }
             }
             out.extend(
                 beside
@@ -2690,11 +2716,14 @@ pub(crate) fn map_roots(
             .iter()
             .filter(|i| i.root == root.id && i.master.is_none())
             .collect();
-        let sample: Vec<&Image> = own.iter().take(CHECKED).copied().collect();
-        let guess_sample: Vec<&Image> = evenly(own.len(), GUESS_CHECKED)
-            .into_iter()
-            .map(|i| own[i])
-            .collect();
+        let spread = evenly(own.len(), GUESS_CHECKED);
+        let guess_sample: Vec<&Image> = spread.iter().map(|&i| own[i]).collect();
+        // Its first files and the spread sample both, so a root whose
+        // first shoot was moved away is still known by the rest.
+        let mut taking: Vec<usize> = (0..own.len().min(CHECKED)).chain(spread).collect();
+        taking.sort_unstable();
+        taking.dedup();
+        let sample: Vec<&Image> = taking.into_iter().map(|i| own[i]).collect();
         let found_under = |dir: &Path| {
             sample
                 .iter()
@@ -2702,13 +2731,13 @@ pub(crate) fn map_roots(
                 .count()
         };
         // Given, it is taken or not on its own word; where the catalog
-        // says, on any of its first files there. Else a guess: of the
-        // folders of its name near the catalog or under the library's
-        // roots, the one holding most of a sample spread through its
-        // files, every one of them or all but one at their sizes, the
-        // nearest of those holding as many. A folder of the name with a
-        // file or two of the same names is another shoot's, and is
-        // passed over.
+        // says, on any of its first files or of a sample spread through
+        // them there. Else a guess: of the folders of its name near the
+        // catalog or under the library's roots, the one holding most of
+        // a sample spread through its files, every one of them or all
+        // but one at their sizes, the nearest of those holding as many.
+        // A folder of the name with a file or two of the same names is
+        // another shoot's, and is passed over.
         let mut guessed: Option<Held> = None;
         let mut missed: Option<NearMiss> = None;
         let (local, how) = match mapped {
@@ -2716,11 +2745,15 @@ pub(crate) fn map_roots(
             None => {
                 let here = PathBuf::from(&root.path);
                 let as_said = (here.is_absolute() && here.is_dir()).then_some(here);
+                // At the first file there: on a share, each look is a
+                // round trip, and the sample is counted again once taken.
                 let holds = |dir: &Path| {
                     if sample.is_empty() {
                         dir.is_dir()
                     } else {
-                        found_under(dir) > 0
+                        sample
+                            .iter()
+                            .any(|i| under(dir, &i.relative).is_some_and(|p| p.is_file()))
                     }
                 };
                 match as_said {
@@ -3989,18 +4022,30 @@ impl Report {
                         w.collections, w.joined, w.collections_there, w.smart, w.smart_there
                     ),
                 );
-                let mut crops = format!("{} carried", w.crops);
-                if w.crops_drawn_in > 0 {
-                    crops.push_str(&format!(
-                        ", {} of them drawn in to stay on the turned picture",
-                        w.crops_drawn_in
+                let mut crops = Vec::new();
+                if w.crops + w.crops_not_carried.values().sum::<usize>() > 0 {
+                    let mut carried = format!("{} carried", w.crops);
+                    if w.crops_drawn_in > 0 {
+                        carried.push_str(&format!(
+                            ", {} of them drawn in to stay on the turned picture",
+                            w.crops_drawn_in
+                        ));
+                    }
+                    crops.push(carried);
+                }
+                // A crop past the edge exports black where the picture
+                // does not cover it: said, so that is no surprise.
+                if w.crops_past_edge > 0 {
+                    crops.push(past_edge_line(
+                        w.crops_past_edge,
+                        &w.crops_past_edge.to_string(),
                     ));
                 }
                 if !w.crops_not_carried.is_empty() {
-                    crops.push_str(&format!("; not: {}", counted(&w.crops_not_carried)));
+                    crops.push(format!("not: {}", counted(&w.crops_not_carried)));
                 }
-                if w.crops + w.crops_not_carried.values().sum::<usize>() > 0 {
-                    out.line("crops", &crops);
+                if !crops.is_empty() {
+                    out.line("crops", &crops.join("; "));
                 }
                 let mut transforms = format!(
                     "{} carried as a turn, tilts, a stretch, and a shear",
@@ -5424,6 +5469,176 @@ pub(crate) mod tests {
         greycard_core::testing::remove_dir_retry(&s.dir);
     }
 
+    /// A catalog of 300 by 200 frames, one a file, each named and with
+    /// the develop settings given, written by an import: where it is,
+    /// where its frames are, and the report. Large enough that a 5
+    /// degree turn of the whole frame runs well past the edge.
+    fn past_edge_shoot(what: &str, frames: &[(&str, String)]) -> (PathBuf, PathBuf, Report) {
+        let dir = scratch(&format!("lrcat-{what}"));
+        let catalog = dir.join("Past.lrcat");
+        let here = dir.join("photos");
+        std::fs::create_dir_all(&here).unwrap();
+        let (w, h) = (300u32, 200u32);
+        let data = vec![30_000u16; (w * h * 3) as usize];
+        let db = empty_catalog(&catalog, "1504001");
+        db.execute_batch(
+            "ALTER TABLE Adobe_images ADD COLUMN fileWidth;
+             ALTER TABLE Adobe_images ADD COLUMN fileHeight;
+             ALTER TABLE Adobe_images ADD COLUMN orientation;
+             INSERT INTO AgLibraryRootFolder VALUES (1, 'r', 'D:/Past/', 'Past', NULL);
+             INSERT INTO AgLibraryFolder VALUES (2, 'f', NULL, '', 1);",
+        )
+        .unwrap();
+        for (i, (name, settings)) in frames.iter().enumerate() {
+            crate::fixture::write_frame_of(
+                &here.join(format!("{name}.tif")),
+                &crate::fixture::R5,
+                w,
+                h,
+                &data,
+            );
+            let (file, image) = (10 + i as i64, 100 + i as i64);
+            db.execute(
+                "INSERT INTO AgLibraryFile VALUES (?1, ?2, ?3, 'tif', 2)",
+                rusqlite::params![file, format!("f{i}"), name],
+            )
+            .unwrap();
+            db.execute(
+                "INSERT INTO Adobe_images (id_local, id_global, rootFile, masterImage, \
+                 copyName, rating, pick, fileWidth, fileHeight, orientation) \
+                 VALUES (?1, ?2, ?3, NULL, NULL, 0.0, 0.0, 300.0, 200.0, 'AB')",
+                rusqlite::params![image, format!("i{i}"), file],
+            )
+            .unwrap();
+            db.execute(
+                "INSERT INTO Adobe_imageDevelopSettings (image, text, processVersion, \
+                 hasDevelopAdjustmentsEx) VALUES (?1, ?2, '15.4', 1.0)",
+                rusqlite::params![image, settings],
+            )
+            .unwrap();
+        }
+        drop(db);
+        let options = Options {
+            roots: vec![("D:/Past".into(), here.clone())],
+            library: dir.join("library").join("library.sqlite"),
+            write: true,
+            ..Options::default()
+        };
+        let report = import(&catalog, &options).unwrap();
+        (dir, here, report)
+    }
+
+    /// The written crops' line in the command's voice (after what the
+    /// catalog holds, under the same word) and in the sheet's.
+    fn crops_said(report: &Report) -> (Option<String>, Option<String>) {
+        let line = report
+            .lines()
+            .into_iter()
+            .rev()
+            .find(|(word, _)| word == "crops")
+            .map(|(_, said)| said);
+        let shown = report
+            .sheet(&|p| p.display().to_string())
+            .details
+            .into_iter()
+            .find(|(_, said)| said.starts_with("crops: "))
+            .map(|(_, said)| said);
+        (line, shown)
+    }
+
+    /// Whether the frame `name` under `here` was given Past the edge.
+    fn let_past(here: &Path, name: &str) -> bool {
+        Sidecar::load_as_file(&here.join(format!("{name}.tif")))
+            .unwrap()
+            .unwrap()
+            .current()
+            .geometry
+            .past_edge
+    }
+
+    /// A turned crop Lightroom let run past the picture's edge (no
+    /// Constrain Crop) comes with Past the edge on, and the report says
+    /// so in both voices; one it held there is drawn in, and one on the
+    /// picture is carried as it was, neither of them counted with it.
+    #[test]
+    fn a_crop_let_past_the_edge_is_counted_and_said() {
+        let whole = "CropLeft = 0, CropTop = 0, CropRight = 1, CropBottom = 1, CropAngle = 5";
+        let (dir, here, report) = past_edge_shoot(
+            "past-edge",
+            &[
+                (
+                    "on",
+                    "s = { Exposure2012 = 0.5, CropLeft = 0.25, CropRight = 0.75 }".into(),
+                ),
+                (
+                    "in",
+                    format!("s = {{ Exposure2012 = 0.5, {whole}, CropConstrainToWarp = 1 }}"),
+                ),
+                ("past", format!("s = {{ Exposure2012 = 0.5, {whole} }}")),
+            ],
+        );
+        let w = report.written.as_ref().unwrap();
+        assert_eq!(
+            (w.crops, w.crops_drawn_in, w.crops_past_edge),
+            (3, 1, 1),
+            "{report}"
+        );
+        assert!(w.crops_not_carried.is_empty(), "{report}");
+        let past = |name: &str| let_past(&here, name);
+        assert_eq!((past("on"), past("in"), past("past")), (false, false, true));
+        let (line, shown) = crops_said(&report);
+        assert_eq!(
+            line.as_deref(),
+            Some(
+                "3 carried, 1 of them drawn in to stay on the turned picture; \
+                 1 reaches past the picture's edge"
+            ),
+            "{report}"
+        );
+        assert_eq!(
+            shown.as_deref(),
+            Some(
+                "crops: 3 carried, 1 drawn in to stay on the turned picture; \
+                 1 reaches past the picture's edge"
+            )
+        );
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A Transform with no crop over it, which Lightroom shows with the
+    /// blank it leaves in the frame, comes with Past the edge on:
+    /// counted as past the edge and not as a crop carried, the crops
+    /// line saying that alone.
+    #[test]
+    fn a_transform_with_no_crop_past_the_edge_is_counted_and_said() {
+        let (dir, here, report) = past_edge_shoot(
+            "past-edge-transform",
+            &[(
+                "turned",
+                "s = { Exposure2012 = 0.5, PerspectiveRotate = 5 }".into(),
+            )],
+        );
+        let w = report.written.as_ref().unwrap();
+        assert_eq!(
+            (w.crops, w.crops_drawn_in, w.crops_past_edge, w.transforms),
+            (0, 0, 1, 1),
+            "{report}"
+        );
+        assert!(w.crops_not_carried.is_empty(), "{report}");
+        assert!(let_past(&here, "turned"));
+        let (line, shown) = crops_said(&report);
+        assert_eq!(
+            line.as_deref(),
+            Some("1 reaches past the picture's edge"),
+            "{report}"
+        );
+        assert_eq!(
+            shown.as_deref(),
+            Some("crops: 1 reaches past the picture's edge")
+        );
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
     #[test]
     fn a_write_carries_the_crop_and_the_stack() {
         let s = cropped_shoot("crop");
@@ -6243,6 +6458,142 @@ pub(crate) mod tests {
         assert_eq!(r.roots[0].how, Found::BesideCatalog, "{r}");
         assert_eq!(r.found, 3);
         greycard_core::testing::remove_dir_retry(&s.dir);
+    }
+
+    /// Frame `i` of [`plain_shoot`] on the disk, under `here`.
+    fn plain_frame(here: &Path, i: i64) -> PathBuf {
+        let path = here.join("2026").join(format!("f{i:04}.CR3"));
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, format!("not a raw, {i}")).unwrap();
+        path
+    }
+
+    /// A catalog at `catalog` of `n` frames, `2026/f0001.CR3` on, under
+    /// one root named `name` at `root_path` on the machine it came
+    /// from; the files of those `on_disk` keeps written under `here`.
+    fn plain_shoot(
+        catalog: &Path,
+        root_path: &str,
+        name: &str,
+        n: i64,
+        here: &Path,
+        on_disk: impl Fn(i64) -> bool,
+    ) {
+        std::fs::create_dir_all(catalog.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(here).unwrap();
+        let db = empty_catalog(catalog, "1504001");
+        db.execute(
+            "INSERT INTO AgLibraryRootFolder VALUES (1, 'r', ?1, ?2, NULL)",
+            rusqlite::params![root_path, name],
+        )
+        .unwrap();
+        db.execute_batch("INSERT INTO AgLibraryFolder VALUES (2, 'f', NULL, '2026/', 1);")
+            .unwrap();
+        for i in 1..=n {
+            db.execute(
+                "INSERT INTO AgLibraryFile VALUES (?1, 'a', ?2, 'CR3', 2)",
+                rusqlite::params![i, format!("f{i:04}")],
+            )
+            .unwrap();
+            db.execute(
+                "INSERT INTO Adobe_images VALUES (?1, 'i', ?2, NULL, NULL, 0.0, 0.0, '')",
+                rusqlite::params![1000 + i, i],
+            )
+            .unwrap();
+            if on_disk(i) {
+                plain_frame(here, i);
+            }
+        }
+    }
+
+    fn plain_options(dir: &Path) -> Options {
+        Options {
+            library: dir.join("library").join("library.sqlite"),
+            ..Options::default()
+        }
+    }
+
+    #[test]
+    fn a_root_holding_its_catalog_is_found_above_it() {
+        // The catalog in a folder of its own inside the root, the
+        // pictures in dated folders beside that one.
+        let dir = scratch("lrcat-inside");
+        let root = dir.join("Work");
+        let catalog = root.join("Lightroom").join("Work.lrcat");
+        plain_shoot(&catalog, "D:/Work/", "Work", 40, &root, |_| true);
+        let options = plain_options(&dir);
+        let r = import(&catalog, &options).unwrap();
+        assert_eq!(r.roots[0].how, Found::BesideCatalog, "{r}");
+        assert_eq!(r.roots[0].local.as_deref(), Some(root.as_path()), "{r}");
+        assert!(r.roots[0].confirmed, "{r}");
+        assert_eq!(r.found, 40);
+        // Two folders down inside it.
+        let deeper = root.join("catalogs").join("Lightroom");
+        std::fs::create_dir_all(deeper.parent().unwrap()).unwrap();
+        std::fs::rename(catalog.parent().unwrap(), &deeper).unwrap();
+        let r = import(&deeper.join("Work.lrcat"), &options).unwrap();
+        assert_eq!(r.roots[0].how, Found::BesideCatalog, "{r}");
+        assert_eq!(r.roots[0].local.as_deref(), Some(root.as_path()), "{r}");
+        assert!(r.roots[0].confirmed, "{r}");
+        assert_eq!(r.found, 40);
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    #[test]
+    fn a_folder_of_the_root_s_name_above_the_catalog_without_its_files_is_not_taken() {
+        let dir = scratch("lrcat-inside-not");
+        let above = dir.join("Work");
+        let catalog = above.join("Lightroom").join("Work.lrcat");
+        plain_shoot(&catalog, "D:/Work/", "Work", 40, &above, |_| false);
+        let options = plain_options(&dir);
+        let r = import(&catalog, &options).unwrap();
+        assert!(r.roots[0].local.is_none(), "{r}");
+        assert_eq!(r.roots[0].how, Found::Not, "{r}");
+        assert!(!r.roots[0].confirmed);
+        assert!(r.roots[0].near_miss.is_none(), "{r}");
+        assert_eq!(r.found, 0);
+        // A few of its names there: said as the nearest, not taken.
+        for i in 1..=5 {
+            plain_frame(&above, i);
+        }
+        let r = import(&catalog, &options).unwrap();
+        assert!(r.roots[0].local.is_none(), "{r}");
+        assert!(!r.roots[0].confirmed);
+        let miss = r.roots[0].near_miss.as_ref().unwrap();
+        assert_eq!(miss.dir, above);
+        assert!(miss.there > 0 && miss.there < miss.looked_for, "{miss:?}");
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    #[test]
+    fn a_root_where_the_catalog_says_is_taken_though_its_first_frames_are_gone() {
+        // The root at the path the catalog names, its first shoot moved
+        // away and the rest there.
+        let dir = scratch("lrcat-early-gone");
+        let here = dir.join("disk").join("Work");
+        let catalog = dir.join("catalogs").join("Work.lrcat");
+        let said = format!("{}/", here.display());
+        plain_shoot(&catalog, &said, "Work", 40, &here, |i| i > 5);
+        let options = plain_options(&dir);
+        let r = import(&catalog, &options).unwrap();
+        assert_eq!(r.roots[0].how, Found::AsCatalogSays, "{r}");
+        assert_eq!(r.roots[0].local.as_deref(), Some(here.as_path()), "{r}");
+        assert!(r.roots[0].confirmed, "{r}");
+        assert_eq!((r.found, r.missing), (35, 5), "{r}");
+        // Given by its name, alike.
+        let given = Options {
+            roots: vec![("Work".into(), here.clone())],
+            ..options.clone()
+        };
+        let r = import(&catalog, &given).unwrap();
+        assert_eq!(r.roots[0].how, Found::Given, "{r}");
+        assert!(r.roots[0].confirmed, "{r}");
+        // None of its files there: refused.
+        greycard_core::testing::remove_dir_retry(&here.join("2026"));
+        let r = import(&catalog, &options).unwrap();
+        assert!(!r.roots[0].confirmed, "{r}");
+        assert_eq!(r.found, 0);
+        greycard_core::testing::remove_dir_retry(&dir);
     }
 
     #[test]

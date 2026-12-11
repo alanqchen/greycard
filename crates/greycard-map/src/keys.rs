@@ -1,4 +1,4 @@
-//! The user's own provider keys (§835): set, asked after and forgotten,
+//! The user's own provider keys (§859): set, asked after and forgotten,
 //! never read back out of this crate. Kept in the platform's credential
 //! store (the macOS keychain, Windows' Credential Manager, the Secret
 //! Service on Linux) under `greycard-map`, one entry a provider. Where

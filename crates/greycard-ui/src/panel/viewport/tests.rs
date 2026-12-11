@@ -4678,6 +4678,13 @@ fn the_tabs_switch_the_view_and_the_one_on_screen_is_checked() {
         assert!(!app.get_lightbox(), "{tab}");
         assert_eq!(app.get_grid_open(), grid, "{tab}");
     }
+    // And between the two, outside it.
+    crate::testing::press_ctrl(&app, "2");
+    assert!(!app.get_grid_open());
+    assert_eq!(app.get_workspace(), "develop");
+    crate::testing::press_ctrl(&app, "1");
+    assert!(app.get_grid_open());
+    assert_eq!(app.get_workspace(), "library");
 }
 
 /// The Help menu's two of its own: the keys sheet, and the guide,
@@ -4942,7 +4949,7 @@ fn the_navigator_keeps_one_height_whatever_the_frame() {
             "the box at 3:2: {held:?}"
         );
         // Inside the section's body: 8 px of padding under it, and
-        // no gap under the section, which meets the next (§841).
+        // no gap under the section, which meets the next (§865).
         assert!(
             held_at.y > section_at.y
                 && (held_at.y + held.height + 8.0 - section_at.y - section.height).abs() < 0.5,
@@ -5195,6 +5202,8 @@ fn a_carried_center_stays_over_the_same_source_pixel() {
             }),
             aspect: Aspect::Free,
             portrait: false,
+            past_edge: false,
+            decided: false,
         };
         let frame = if rnd(0.0, 1.0) < 0.3 {
             geometry.bounds(sw, sh)
@@ -6155,4 +6164,42 @@ fn of_two_tools_on_the_picture_only_the_last_is_in_hand() {
     crate::testing::remove_dir_retry(&dir);
     assert_eq!(pairs.len(), 132);
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The output sharpen's Show mask reaches the view as the capture
+/// sharpen's does: on with its toggle, and off while its section is,
+/// the toggle kept for when it comes back on.
+#[test]
+fn the_output_sharpens_show_mask_reaches_the_view() {
+    use crate::panel::startup::{Drawn, develop_view};
+    let app = window(1);
+    let edit = Edit::default();
+    let view = |app: &App| {
+        develop_view(
+            app,
+            &edit,
+            Drawn {
+                zoom: 1.0,
+                center: (16.0, 12.0),
+                target: None,
+                source: (32.0, 24.0),
+                frame: edit.geometry.frame(32.0, 24.0, None),
+                white: WhiteBase::IDENTITY.matrix,
+                locals: Vec::new(),
+                kind: crate::finish::Source::SCENE,
+                tone: None,
+                lag: 0,
+            },
+        )
+        .show_output_sharpen
+    };
+    app.set_output_sharpen_enabled(true);
+    assert!(!view(&app), "off at the start");
+    app.set_show_output_sharpen_mask(true);
+    assert!(view(&app), "on with its toggle");
+    app.set_output_sharpen_enabled(false);
+    assert!(!view(&app), "off with its section");
+    assert!(app.get_show_output_sharpen_mask(), "the toggle kept");
+    app.set_output_sharpen_enabled(true);
+    assert!(view(&app));
 }

@@ -1090,7 +1090,7 @@ pub(crate) fn turn_frames(
         // the develop's words, and when it lands.
         if let Some(words) = &refused {
             app.set_status(words.as_str().into());
-            st.develop.status_after_develop = Some((st.develop.generation, words.clone()));
+            crate::panel::plate::stash(st, crate::panel::plate::Said::Stays(words.clone()));
         }
     }
     app.window().request_redraw();
@@ -1102,7 +1102,7 @@ pub(crate) fn show_thumb(st: &mut State, app: &App, i: usize, turns: u8, flip: b
     if st.views.thumb_base[i].is_none() {
         return;
     }
-    // The map's pin of it, which a hidden frame may have too (§846).
+    // The map's pin of it, which a hidden frame may have too (§870).
     crate::panel::map::thumb_came(st, app, i, turns, flip);
     let Some((w, h, rgb)) = &st.views.thumb_base[i] else {
         return;
@@ -1141,7 +1141,7 @@ fn turned_image(w: u32, h: u32, rgb: &[u8], turns: u8, flip: bool) -> slint::Ima
 }
 
 /// Cell `c`'s picture as the strip shows it, for a view that has no
-/// row's cell to carry it (the map's card, §851): made from the
+/// row's cell to carry it (the map's card, §875): made from the
 /// thumbnail in hand, turned as the frame is, or as `turned` says.
 /// None until the thumbnail comes.
 pub(crate) fn picture_of(
@@ -2785,6 +2785,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 // Planned on the list as it stood: a delete out holds
                 // the frames it names.
                 deleting: _,
+                moving: _,
+                move_confirm: _,
                 // Their own types, which follow what they keep or let
                 // a path that no longer matches go.
                 delete_asked: _,
@@ -3051,6 +3053,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 target: _,
                 tried: _,
                 fresh_mask: _,
+                fresh_learned: _,
                 placing: _,
                 brush_row_cuts: _,
                 choosing: _,
@@ -3123,6 +3126,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 preset_folds: _,
                 preset_group_asked: _,
                 status_after_develop: _,
+                plate: _,
                 hint: _,
                 peek: _,
                 eye_developed: _,
@@ -3895,7 +3899,7 @@ fn meta_on(
     }
     let was_shown: Vec<bool> = frames.iter().map(|&i| row_of(&st, i).is_some()).collect();
     // A position given by hand: where each frame was, so its place
-    // names can follow it (§844).
+    // names can follow it (§868).
     let placing = matches!(change, meta::Change::Position(_)).then(|| {
         let was: Vec<_> = frames
             .iter()
@@ -3987,7 +3991,7 @@ fn meta_on(
     if let Some(said) = said {
         let mut st = state.borrow_mut();
         if st.develop.generation != generation && st.culling.cull.is_none() {
-            st.develop.status_after_develop = Some((st.develop.generation, said.clone()));
+            crate::panel::plate::stash(&mut st, crate::panel::plate::Said::Stays(said.clone()));
         }
         app.set_status(said.into());
     }
@@ -4495,7 +4499,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     };
                     match chosen {
                         Ok(Some(dir)) => open_folder(&state, &app, &worker, &dir),
-                        Ok(None) => app.set_status(tr!("open folder canceled").into()),
+                        Ok(None) => crate::panel::plate::say_done(
+                            &mut state.borrow_mut(),
+                            &app,
+                            tr!("open folder canceled"),
+                        ),
                         Err(e) => {
                             tracing::warn!("file chooser: {e:#}");
                             app.set_status(chooser::chooser_failed(&e).into());

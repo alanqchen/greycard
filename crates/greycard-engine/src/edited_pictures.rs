@@ -91,15 +91,35 @@ use crate::worker::ThumbCache;
 /// first sample (process 7), 2026-12-05. Here with the process, as the
 /// others; the CA is before the masks' tap, so a learned mask's raster
 /// of an X-Trans frame keeps its key (`DEVELOP_RECIPE` is not raised).
-pub const EDITED_RECIPE: u16 = 0x800d;
+///
+/// 0x800f: Texture's wider epsilon and soft knee (process 8),
+/// 2026-12-08. Here for 0x8007's reason: the Detail section comes after
+/// the full develop's masks' tap. The reduced develop's models see
+/// their picture through it, but only with Texture on, and as at 7 a
+/// raster keeps its key rather than every mask be made again.
+///
+/// On a Mac it also carries [`FP16_CHECKED_MAC`].
+pub const EDITED_RECIPE: u16 = 0x800f | FP16_CHECKED_MAC;
+
+/// What a Mac's [`EDITED_RECIPE`] carries beside the low bits: the
+/// learned denoiser's fp16 file, which ran on Core ML only, answered
+/// some chips with blocks of black and white that passed its tile
+/// check, and the pictures made from those answers are kept under the
+/// recipe the others are; since its tiles are checked strictly
+/// (`greycard_ai::denoise`), none kept before is read again on a Mac.
+/// Nothing elsewhere, where fp16 never ran, so no picture there is
+/// made again. A bit the edit's recipes never use otherwise (their low
+/// bits are small), so a raise of the low bits never meets it. Not in
+/// [`REDUCED_RECIPE`]: the reduced develop runs no denoise.
+pub const FP16_CHECKED_MAC: u16 = if cfg!(target_os = "macos") { 0x4000 } else { 0 };
 
 /// The recipe the pictures the reduced develop made are kept under
 /// (`reduced`): the edit's too, and looked up after
 /// [`EDITED_RECIPE`]'s, but made from the binned mosaic with no capture
 /// sharpen and no denoise. The open frame's develop makes the edit's
 /// pictures under [`EDITED_RECIPE`] when the frame is opened, and they
-/// take these ones' place. 0x800e with [`EDITED_RECIPE`]'s 0x800d.
-pub const REDUCED_RECIPE: u16 = 0x800e;
+/// take these ones' place. 0x8010 with [`EDITED_RECIPE`]'s 0x800f.
+pub const REDUCED_RECIPE: u16 = 0x8010;
 
 /// The process the edit's recipes were last raised for, and the recipe:
 /// a new process (`greycard_edit::PROCESS`) that changes the finish
@@ -107,13 +127,14 @@ pub const REDUCED_RECIPE: u16 = 0x800e;
 /// this with it. One re-keyed by the DNG decode alone
 /// (`greycard_edit::key::PROCESS_BY_DNG_DECODE`) leaves both.
 #[cfg(test)]
-const RECIPE_FOR_PROCESS: (u32, u16) = (7, 0x800d);
+const RECIPE_FOR_PROCESS: (u32, u16) = (8, 0x800f);
 
 /// The values the two recipes held before, never used again: a picture
 /// kept under one is never asked for.
 #[cfg(test)]
-const RETIRED_RECIPES: [u16; 12] = [
+const RETIRED_RECIPES: [u16; 14] = [
     0x8001, 0x8002, 0x8003, 0x8004, 0x8005, 0x8006, 0x8007, 0x8008, 0x8009, 0x800a, 0x800b, 0x800c,
+    0x800d, 0x800e,
 ];
 
 /// Both recipes of the edit's pictures, in the order they are looked
@@ -1441,15 +1462,14 @@ pub fn make(
     reduced: &WorkingImage,
     finish: &Finish,
 ) -> Result<Made, greycard_render::geometry::TooLarge> {
-    // The camera's frame resolved into the geometry at the full
-    // develop's size, as the export resolves it, for the renderers that
-    // take a whole geometry.
+    // The crop decided at the full develop's size, the camera's frame
+    // where none is stored, as the export decides it, and carried to
+    // the reduced picture as fractions: checked again there, a crop
+    // flush with a leaning edge could fail on the reduced picture's
+    // shape and be refitted, and the thumbnail show another crop.
     let (fw, fh) = (finish.full.0 as f32, finish.full.1 as f32);
     let edit = &Edit {
-        geometry: finish
-            .edit
-            .geometry
-            .with_camera_frame(fw, fh, finish.camera),
+        geometry: finish.edit.geometry.decided_at(fw, fh, finish.camera),
         ..finish.edit.clone()
     };
     let framed;
@@ -1708,7 +1728,7 @@ pub mod tests {
     fn the_edits_recipes_are_new_and_apart() {
         // Raised for this build's process (`greycard_edit::key::PROCESS_KEYED`),
         // unless each process since was the DNG decode's to re-key.
-        assert_eq!(RECIPE_FOR_PROCESS.1, EDITED_RECIPE);
+        assert_eq!(RECIPE_FOR_PROCESS.1, EDITED_RECIPE & !FP16_CHECKED_MAC);
         let by_decode = |p| {
             greycard_edit::key::PROCESS_BY_DNG_DECODE
                 .iter()
@@ -1726,6 +1746,31 @@ pub mod tests {
             assert_ne!(recipe, crate::worker::THUMB_RECIPE);
             assert!(!RETIRED_RECIPES.contains(&recipe), "{recipe:#x} was used");
         }
+    }
+
+    /// A Mac's edited pictures made before the fp16 tiles were checked
+    /// strictly are never read again, and no other platform's are
+    /// made again: the recipe differs on a Mac only, by a bit no recipe
+    /// of the edit's, retired or in use, or the camera's, holds.
+    #[test]
+    fn a_macs_edited_pictures_are_made_again_and_no_others() {
+        let before = RECIPE_FOR_PROCESS.1;
+        assert_eq!(EDITED_RECIPE == before, !cfg!(target_os = "macos"));
+        assert_eq!(FP16_CHECKED_MAC != 0, cfg!(target_os = "macos"));
+        let mac = before | 0x4000;
+        for held in
+            RETIRED_RECIPES
+                .into_iter()
+                .chain([before, REDUCED_RECIPE, crate::worker::THUMB_RECIPE])
+        {
+            assert_eq!(held & 0x4000, 0, "{held:#x}");
+            assert_ne!(mac, held);
+        }
+        assert_eq!(
+            REDUCED_RECIPE & 0x4000,
+            0,
+            "the reduced develop runs no denoise"
+        );
     }
 
     /// A CR3's pictures are keyed with the headroom's version, as its
@@ -1966,6 +2011,133 @@ pub mod tests {
             middle((w as u32, h as u32)),
         );
         assert!(at_full > at_own + 60, "{at_full} against {at_own}");
+    }
+
+    /// A crop let past the picture's edge is in the edit's thumbnail as
+    /// the export has it: the corners the turned picture leaves are
+    /// black, and the picture between them is not.
+    #[test]
+    fn a_thumbnail_of_a_crop_past_the_edge_has_its_black_corners() {
+        let (w, h) = (BIG as usize, BIG as usize * 2 / 3);
+        let reduced = WorkingImage {
+            width: w,
+            height: h,
+            data: vec![0.18; w * h * 3],
+        };
+        let edit = Edit {
+            geometry: Geometry {
+                angle: 10.0,
+                crop: Some(greycard_edit::geometry::Crop::of([0.0, 0.0, 1.0, 1.0])),
+                past_edge: true,
+                ..Geometry::default()
+            },
+            ..Edit::default()
+        };
+        let finish = Finish {
+            edit,
+            turn: 0,
+            source: (w as u32, h as u32),
+            full: (w as u32, h as u32),
+            rasters: Default::default(),
+            clip_level: 1.0,
+            guide: None,
+            kind: greycard_render::finish::Source::SCENE,
+            white: None,
+            detail: None,
+            camera: None,
+            own_curve: None,
+        };
+        let big = make(&reduced, &finish).unwrap().big;
+        let at = |x: u32, y: u32| big.rgb[((y * big.width + x) * 3) as usize];
+        assert_eq!(at(0, 0), 0, "a corner");
+        assert_eq!(at(big.width - 1, big.height - 1), 0, "the corner across");
+        assert!(at(big.width / 2, big.height / 2) > 60, "the picture");
+    }
+
+    /// A crop as large as fits on a turned picture, flush with its
+    /// edges at the full develop's size, is in the edit's thumbnail as
+    /// that size has it: made from a reduced picture a pixel off the
+    /// full develop's shape, the thumbnail is the one made under the
+    /// crop the full size decides, not one refitted on the reduced
+    /// picture.
+    #[test]
+    fn a_thumbnail_shows_the_crop_the_full_develop_decides() {
+        let (fw, fh) = (6000u32, 4006u32);
+        let (w, h) = (1500usize, 1001usize);
+        let mut reduced = WorkingImage::new(w, h);
+        for y in 0..h {
+            for x in 0..w {
+                let k = (y * w + x) * 3;
+                reduced.data[k] = 0.05 + 0.5 * x as f32 / w as f32;
+                reduced.data[k + 1] = 0.05 + 0.5 * y as f32 / h as f32;
+                reduced.data[k + 2] = 0.2;
+            }
+        }
+        let leaning = Geometry {
+            angle: 10.0,
+            ..Geometry::default()
+        };
+        let largest = leaning.largest_fit((0.5, 0.5), 0.75, fw as f32, fh as f32);
+        let stored = Geometry {
+            crop: Some(largest),
+            ..leaning
+        };
+        let thumbnail = |geometry: Geometry| {
+            let finish = Finish {
+                edit: Edit {
+                    geometry,
+                    ..Edit::default()
+                },
+                turn: 0,
+                source: (w as u32, h as u32),
+                full: (fw, fh),
+                rasters: Default::default(),
+                clip_level: 1.0,
+                guide: None,
+                kind: greycard_render::finish::Source::SCENE,
+                white: None,
+                detail: None,
+                camera: None,
+                own_curve: None,
+            };
+            make(&reduced, &finish).unwrap().big
+        };
+        let decided = stored.decided_at(fw as f32, fh as f32, None);
+        assert_eq!(decided.crop, Some(largest), "the crop stands at full size");
+        // The same crop drawn in by a two-hundredth about its middle,
+        // which stands at every size: the thumbnail all but the same.
+        let (cx, cy) = largest.center();
+        let inside = Geometry {
+            crop: Some(greycard_edit::geometry::Crop {
+                x: cx - largest.w * 0.4975,
+                y: cy - largest.h * 0.4975,
+                w: largest.w * 0.995,
+                h: largest.h * 0.995,
+            }),
+            ..stored.clone()
+        };
+        let (made, meant) = (thumbnail(stored), thumbnail(inside));
+        let shape = |t: &Thumb| t.width as f32 / t.height as f32;
+        assert!(
+            (shape(&made) / shape(&meant) - 1.0).abs() < 0.01,
+            "{}x{} against {}x{}",
+            made.width,
+            made.height,
+            meant.width,
+            meant.height
+        );
+        let at = |t: &Thumb, u: f32, v: f32| {
+            let (x, y) = ((u * t.width as f32) as u32, (v * t.height as f32) as u32);
+            let k = ((y * t.width + x) * 3) as usize;
+            [t.rgb[k], t.rgb[k + 1]].map(i32::from)
+        };
+        for (u, v) in [(0.05, 0.05), (0.95, 0.05), (0.05, 0.95), (0.95, 0.95)] {
+            let (a, b) = (at(&made, u, v), at(&meant, u, v));
+            assert!(
+                (a[0] - b[0]).abs() <= 3 && (a[1] - b[1]).abs() <= 3,
+                "at {u} {v}: {a:?} against {b:?}"
+            );
+        }
     }
 
     /// A frame edited without being opened: its sidecar saved on disk

@@ -586,9 +586,12 @@ fn develop_learned(
     let noise = prepared
         .noise_model()
         .context("the learned denoiser needs the frame's noise model")?;
-    let tiling = denoiser.tiling();
+    let (tiling, runs) = (denoiser.tiling(), denoiser.runs());
     let cache = model.and_then(|m| match greycard_ai::DenoiseCache::user() {
-        Ok(cache) => Some((cache, greycard_ai::DenoiseCache::key(m, tiling, &prepared))),
+        Ok(cache) => Some((
+            cache,
+            greycard_ai::DenoiseCache::key(m, tiling, runs, &prepared),
+        )),
         Err(e) => {
             tracing::warn!("no cache for the denoiser's answer: {e}");
             None
@@ -1148,6 +1151,7 @@ fn run_develop(
     if let Some(name) = greycard_engine::lens::named(identity, lens, db.as_ref()) {
         greycard_core::exif::name_lens(&mut metadata, &name);
     }
+    greycard_core::exif::name_lens_from_spec(&mut metadata);
     let settings = &DevelopSettings {
         demosaic: demosaic_for(&frame.layout, demosaic_asked)?,
         // A DCP's look table is read where the editor's default
@@ -1350,6 +1354,7 @@ fn run_develop(
     // The developed picture is in sensor orientation; the EXIF says so
     // for the TIFF and the preview alike, as the DNG's does.
     let source_name = file.file_name().map(|n| n.to_string_lossy().into_owned());
+    let focal_length_35mm = greycard_core::decode::focal_length_35mm(file);
     let provenance = |width: u32, height: u32, srgb: bool| greycard_core::exif::Provenance {
         metadata: &metadata,
         software: SOFTWARE,
@@ -1362,6 +1367,7 @@ fn run_develop(
         edit: None,
         rights: &greycard_core::exif::NO_RIGHTS,
         position: None,
+        focal_length_35mm,
     };
     if let Some(path) = &targets.tiff {
         let (w, h) = (developed.image.width as u32, developed.image.height as u32);
@@ -1426,6 +1432,7 @@ fn run_develop_picture(
     if let Some(name) = greycard_engine::lens::named(identity, lens, db.as_ref()) {
         greycard_core::exif::name_lens(&mut p.metadata, &name);
     }
+    greycard_core::exif::name_lens_from_spec(&mut p.metadata);
     let clip_level = p.clip_level();
     let stats = correct_and_sharpen(
         &mut p.image,
@@ -1452,6 +1459,7 @@ fn run_develop_picture(
         );
     }
     let source_name = file.file_name().map(|n| n.to_string_lossy().into_owned());
+    let focal_length_35mm = greycard_core::decode::focal_length_35mm(file);
     let provenance = |width: u32, height: u32, srgb: bool| greycard_core::exif::Provenance {
         metadata: &p.metadata,
         software: SOFTWARE,
@@ -1464,6 +1472,7 @@ fn run_develop_picture(
         edit: None,
         rights: &greycard_core::exif::NO_RIGHTS,
         position: None,
+        focal_length_35mm,
     };
     if let Some(path) = &targets.tiff {
         let (w, h) = (p.image.width as u32, p.image.height as u32);

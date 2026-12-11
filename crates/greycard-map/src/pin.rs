@@ -1,4 +1,4 @@
-//! A frame's pin drawn as its own photo (§849): a rounded square of
+//! A frame's pin drawn as its own photo (§873): a rounded square of
 //! the thumbnail in a frame of the pin's colour, with a tail down to
 //! the spot, and a cluster as a short stack with a badge for its count.
 //!

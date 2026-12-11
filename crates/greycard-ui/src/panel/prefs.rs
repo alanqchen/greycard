@@ -182,6 +182,7 @@ pub(crate) fn start_language(app: &App, setting: &str) {
     // noting a change of fonts, so a string shaped earlier keeps its face.
     crate::i18n::face::apply(language);
     show_languages(app, setting);
+    crate::sidebars::show(app);
 }
 
 /// The Language row's list: "System" in the window's language, English
@@ -1259,6 +1260,17 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if let Some(app) = app_weak.upgrade() {
                 app.window().request_redraw();
             }
+        });
+    }
+    // The panels' arrows only under the pointer: kept as flipped.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_quiet_arrows_changed(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let on = app.get_quiet_arrows();
+            keep(&state.borrow(), |s| s.quiet_arrows = on);
         });
     }
     // The aspect an uncropped frame's crop opens at: kept as chosen.

@@ -4,7 +4,7 @@
 
 import { Theme } from "../theme.slint";
 import { StripPlace, Thumb, ThumbCell } from "../structs.slint";
-import { CellFit, CellFlag, CellStars, KindPill, MarkFit, NameTip, ScrollBand, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
+import { CellFit, CellFlag, CellStars, FrameDrag, KindPill, MarkFit, NameTip, ScrollBand, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
 
 export component Filmstrip inherits Rectangle {
     /// The name of the file under the pointer, for the strip's bar to
@@ -15,6 +15,7 @@ export component Filmstrip inherits Rectangle {
     in property <[Thumb]> thumbs;
     in property <[ThumbCell]> cells;
     in-out property <int> selected;
+    in property <bool> queue-view: false;
     /// A click on a frame, with Ctrl and Shift as they were held
     /// when it was pressed.
     callback frame-clicked(int, bool, bool);
@@ -34,12 +35,23 @@ export component Filmstrip inherits Rectangle {
     /// A right-click on a frame (or, on a Mac, a Control+click): the
     /// row and where, in the window's logical pixels.
     callback frame-menu(int, length, length);
+    /// How many frames dragging `row` would move (1 or selection size).
+    pure callback drag-count(int) -> int;
+    /// A frame (or selection) dropped onto a folder row in the tree.
+    callback frame-dropped-on-folder(int, int);
+    /// A frame (or selection) dropped onto a root row by its path.
+    callback frame-dropped-on-root(int, string);
+    /// A frame drag ended (dropped or canceled), so spring-loaded state restores.
+    callback frame-drag-ended();
     /// A click on a stack's badge: the stack of that row opened or
     /// closed.
     callback stack-clicked(int);
     /// A rating or a flag set on a cell's own line, by its row: "rating"
     /// with 0 to 5 stars, "flag" with 0, 1 (pick) or 2 (reject).
     callback cell-meta(int, string, int);
+    /// The words of a frame's picture tip, by its row: its name and
+    /// what the index knows of its taking, asked as the tip goes up.
+    callback picture-tip(int) -> string;
     /// Whether the frame menu is up: a press that closes it reaches
     /// the cell under it too, and is not a click there.
     pure callback menu-shown() -> bool;
@@ -386,6 +398,17 @@ export component Filmstrip inherits Rectangle {
                     property <bool> ctrl;
                     property <bool> shift;
                     property <bool> menu;
+                    property <bool> dragging;
+                    property <bool> dragged;
+                    property <length> down-x;
+                    property <length> down-y;
+                    property <int> drag-cancels: FrameDrag.cancels;
+                    changed drag-cancels => {
+                        if (self.dragging) {
+                            self.dragging = false;
+                            self.dragged = true;
+                        }
+                    }
                     /// A middle press not closing a menu nor inside a
                     /// left press, which a release over the cell with
                     /// no left press under way makes a middle click:
@@ -394,40 +417,65 @@ export component Filmstrip inherits Rectangle {
                     property <bool> middle;
                     /// Presses of any button, for the name's tip.
                     property <int> downs;
-                    /// Where the left press went down, and whether it
-                    /// has gone up out of the strip as a frame's drag,
-                    /// which is then no click.
-                    property <length> down-x;
-                    property <length> down-y;
-                    property <bool> dragging;
-                    property <bool> dragged;
+                    /// Whether the drag under way is the Map's, a frame
+                    /// taken up out of the strip onto the map (with
+                    /// `frame-drag-on`), and not a move onto a folder.
+                    property <bool> map-drag;
                     mouse-cursor: self.dragging ? MouseCursor.grabbing : MouseCursor.pointer;
                     moved => {
-                        if (!root.frame-drag-on || self.menu || !self.pressed) { return; }
-                        // Up, or up at a slant: a frame's drag, and the
-                        // frame's until let go, whichever way it goes then.
-                        // Along, nothing.
-                        if (!self.dragging && self.down-y - self.mouse-y > 4px
-                                && 2 * (self.down-y - self.mouse-y) >= abs(self.mouse-x - self.down-x)) {
-                            self.dragging = true;
-                            root.frame-drag(i, self.absolute-position.x + self.mouse-x,
-                                self.absolute-position.y + self.mouse-y, 0);
+                        if (self.menu || !self.pressed) { return; }
+                        if (root.frame-drag-on) {
+                            // Up, or up at a slant: a frame's drag onto
+                            // the map, and the frame's until let go,
+                            // whichever way it goes then. Along, nothing.
+                            if (!self.dragging && self.down-y - self.mouse-y > 4px
+                                    && 2 * (self.down-y - self.mouse-y) >= abs(self.mouse-x - self.down-x)) {
+                                self.dragging = true;
+                                self.map-drag = true;
+                                root.frame-drag(i, self.absolute-position.x + self.mouse-x,
+                                    self.absolute-position.y + self.mouse-y, 0);
+                            }
+                            if (self.dragging && self.map-drag) {
+                                root.frame-drag(i, self.absolute-position.x + self.mouse-x,
+                                    self.absolute-position.y + self.mouse-y, 1);
+                            }
+                            return;
                         }
-                        if (self.dragging) {
-                            root.frame-drag(i, self.absolute-position.x + self.mouse-x,
-                                self.absolute-position.y + self.mouse-y, 1);
+                        if (root.queue-view) { return; }
+                        if (!self.dragging && abs(self.mouse-x - self.down-x) + abs(self.mouse-y - self.down-y) > 8px) {
+                            self.dragging = true;
+                            self.map-drag = false;
+                            FrameDrag.source-row = i;
+                            FrameDrag.count = root.drag-count(i);
+                            FrameDrag.active = true;
+                        }
+                        if (self.dragging && !self.map-drag) {
+                            FrameDrag.x = self.absolute-position.x + self.mouse-x;
+                            FrameDrag.y = self.absolute-position.y + self.mouse-y;
                         }
                     }
                     pointer-event(e) => {
                         if (e.kind == PointerEventKind.cancel) {
                             self.middle = false;
-                            if (self.dragging) {
+                            if (self.dragging && self.map-drag) {
                                 self.dragging = false;
+                                self.map-drag = false;
                                 root.frame-drag(i, 0, 0, 3);
                             }
+                            if (self.dragging) {
+                                self.dragging = false;
+                                FrameDrag.active = false;
+                                FrameDrag.target-row = -1;
+                                FrameDrag.target-root = "";
+                                FrameDrag.target-name = "";
+                                FrameDrag.source-row = -1;
+                                root.frame-drag-ended();
+                            }
                         }
-                        if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && self.dragging) {
+                        if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left
+                                && self.dragging && self.map-drag) {
                             self.dragging = false;
+                            self.map-drag = false;
                             self.dragged = true;
                             root.frame-drag(i, self.absolute-position.x + self.mouse-x,
                                 self.absolute-position.y + self.mouse-y, 2);
@@ -438,15 +486,37 @@ export component Filmstrip inherits Rectangle {
                                 self.middle = !root.menu-shown() && !self.pressed;
                             } else if (e.kind == PointerEventKind.up && self.middle) {
                                 self.middle = false;
-                                if (!self.pressed
+                                if (!self.pressed && !self.dragging
                                         && self.mouse-x >= 0 && self.mouse-x < self.width
                                         && self.mouse-y >= 0 && self.mouse-y < self.height) {
                                     root.frame-middle-clicked(i);
                                 }
                             }
                         }
+                        if (e.kind == PointerEventKind.up && self.dragging) {
+                            let target = FrameDrag.target-row;
+                            let target-root = FrameDrag.target-root;
+                            self.dragging = false;
+                            self.dragged = true;
+                            FrameDrag.active = false;
+                            FrameDrag.target-row = -1;
+                            FrameDrag.target-root = "";
+                            FrameDrag.target-name = "";
+                            FrameDrag.source-row = -1;
+                            if (target >= 0) {
+                                root.frame-dropped-on-folder(i, target);
+                            } else if (target-root != "") {
+                                root.frame-dropped-on-root(i, target-root);
+                            }
+                            root.frame-drag-ended();
+                            return;
+                        }
                         if (e.kind == PointerEventKind.down) {
                             self.downs += 1;
+                            self.dragged = false;
+                            self.dragging = false;
+                            self.down-x = self.mouse-x;
+                            self.down-y = self.mouse-y;
                             let closing = root.menu-shown();
                             self.menu = closing || e.button == PointerEventButton.right
                                 || (root.ctrl-click-menu && e.button == PointerEventButton.left

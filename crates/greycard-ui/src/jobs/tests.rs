@@ -53,7 +53,7 @@ fn a_job_runs_and_ends_done() {
 }
 
 /// A frame that did not go makes the job a failure the list shows red,
-/// with no Retry (§852): it stays until it is dismissed, and only a
+/// with no Retry (§876): it stays until it is dismissed, and only a
 /// queue's set offers the queue.
 #[test]
 fn a_failed_export_is_red_and_stays() {

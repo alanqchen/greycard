@@ -234,7 +234,8 @@ dark corners. Not yet applied: a DNG's correction for lens
 distortion, and a phone's own color tables (a Pixel's look table),
 so the color is greycard's rather than the phone's. A phone's DNG
 that carries its own tone rendering (its local tone mapping and tone
-curve, at its own exposure) opens with it on, under the switch
+curve, at its own exposure; a default curve where it brings none, as a
+Galaxy's does) opens with it on, under the switch
 **Profile tone curve** below **Embedded**; off, or in an edit made
 before greycard read it, the frame develops as any raw.
 
@@ -694,6 +695,10 @@ do not fringe.
 | **Amount** | 0 to 200% | How strongly edges are sharpened. |
 | **Radius** | 0.5 to 3 | The width of the edges it acts on, in pixels of the picture made: an export made smaller is sharpened at the same radius as the full frame. |
 | **Threshold** | 0 to 10% | Differences below it are mostly left alone, so smooth skin, sky, and noise stay smooth. Raise it if grain sharpens. |
+
+**Show mask** paints in red where the sharpening acts, as SHARPEN's
+does: solid on edges, clear on what the Threshold leaves alone, so
+you can raise the Threshold until the sky or skin clears.
 
 At the fit zoom you will see little of it, as with the grain; check
 it at 1:1.

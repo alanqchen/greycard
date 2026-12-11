@@ -53,12 +53,12 @@ msgid "Proof: {} · gamut"
 msgstr "校正：{} · 色域"
 
 #. Cull's corner pill: the camera's own JPEG is on screen
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/cull.slint
 msgid "Camera JPEG"
 msgstr "カメラのJPEG"
 
 #. Cull's corner pill: the frame developed is on screen
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/cull.slint
 msgid "Developed"
 msgstr "現像済み"
 
@@ -129,7 +129,7 @@ msgid "Export..."
 msgstr "書き出し..."
 
 #. Menu bar: File
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-ui/src/keys.rs
 msgid "Export with the last settings"
 msgstr "前回の設定で書き出し"
 
@@ -140,26 +140,30 @@ msgid "Quit greycard"
 msgstr "ライトグレー"
 
 #. Menu bar: a menu's title
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-ui/src/sidebars.rs
 #, fuzzy
 msgid "Edit"
 msgstr "編集済み"
 
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/scopes.slint
 msgid "Undo"
 msgstr "取り消し"
 
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/scopes.slint
 msgid "Redo"
 msgstr "やり直し"
 
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Copy settings"
 msgstr "設定をコピー"
 
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Paste settings"
 msgstr "設定をペースト"
 
@@ -187,37 +191,44 @@ msgstr ""
 
 #. Menu bar: Photo, a flag
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Pick"
 msgstr "採用"
 
 #. Menu bar: Photo, a flag
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Reject"
 msgstr "除外"
 
 #. Menu bar: Photo, a flag
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Unflag"
 msgstr "フラグを解除"
 
 #. Menu bar: Photo, the stars
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Rating"
 msgstr "レーティング"
 
 #. Spoken by a screen reader for a thumbnail: unrated
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "No stars"
 msgstr "星なし"
 
 #. Menu bar: Photo › Rating, a number of stars
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "{n} star"
 msgid_plural "{n} stars"
 msgstr[0] "星{n}つ"
 
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "New version"
 msgstr "新規バージョン"
 
@@ -229,6 +240,7 @@ msgstr "スタックを解除"
 
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Unstack"
 msgstr "スタックを解除"
 
@@ -238,30 +250,33 @@ msgid "Merge"
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Merge to HDR"
 msgstr "HDR合成"
 
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Merge to Panorama"
 msgstr "パノラマ合成"
 
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Merge to Focus stack"
 msgstr "深度合成"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/crop.slint
 msgid "Turn left"
 msgstr "左に向ける"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/crop.slint
 msgid "Turn right"
 msgstr "右に向ける"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/cull.slint
 msgid "No rejects to move"
 msgstr "移動する除外写真はありません"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/cull.slint
 msgid "Move {n} reject..."
 msgid_plural "Move {n} rejects..."
 msgstr[0] "除外した{n}枚を移動..."
@@ -272,6 +287,7 @@ msgid "Advance to next photo after rating, flag, or label"
 msgstr "レーティング、フラグ、ラベルの後に次へ進む"
 
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Shift capture time..."
 msgstr "撮影日時をずらす..."
 
@@ -293,6 +309,7 @@ msgstr ""
 
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/collections.slint
 msgid "Delete..."
 msgstr "削除..."
 
@@ -304,10 +321,11 @@ msgstr "表示"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Library"
 msgstr "ライブラリ"
 
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/cull.slint
 msgid "Develop"
 msgstr "現像"
 
@@ -318,21 +336,24 @@ msgstr ""
 
 #. Library's view switch: one photo large
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Loupe"
 msgstr "ルーペ"
 
 #. Library's view switch: two to four photos side by side
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/cull.slint
 msgid "Compare"
 msgstr "比較"
 
 #. Menu bar: View, the Export module
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/roots.slint
 msgid "Export queue"
 msgstr "書き出しキュー"
 
 #. Library's view switch: the grid alone on the whole window
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Lightbox"
 msgstr "ライトボックス"
 
@@ -378,12 +399,14 @@ msgid "Full screen"
 msgstr "全画面表示"
 
 #. Menu bar: View, the frame as it was
-#: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/app.slint crates/greycard-ui/src/panel/history.rs
+#: crates/greycard-ui/src/panel/original.rs
 msgid "Original"
 msgstr "元の状態"
 
 #. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/display.slint
 msgid "Soft proof"
 msgstr "ソフト校正"
 
@@ -415,19 +438,23 @@ msgstr ""
 
 #. Menu bar: a menu's title
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Help"
 msgstr "ヘルプ"
 
 #. Menu bar: Help
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/keys-sheet.slint
 msgid "Keys"
 msgstr "キー操作"
 
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "User guide"
 msgstr "ユーザーガイド"
 
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Report a problem..."
 msgstr "問題を報告..."
 
@@ -487,6 +514,7 @@ msgstr "読み込み..."
 
 #. Help menu: the keys sheet, with the key that opens it
 #: crates/greycard-slint/ui/app.slint
+#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Keys (?)"
 msgstr "キー操作 (?)"
 
@@ -542,6 +570,11 @@ msgstr "一致するアーカイブはありません。"
 msgid "Edit in"
 msgstr "外部編集"
 
+#: crates/greycard-slint/ui/kit/button.slint
+#, fuzzy
+msgid "Its model is downloaded first"
+msgstr "人物モデルがダウンロードされていません"
+
 #. Spoken by a screen reader: a scroll bar
 #: crates/greycard-slint/ui/kit/scroll.slint
 msgid "Scroll"
@@ -578,6 +611,7 @@ msgid "Dismiss"
 msgstr ""
 
 #: crates/greycard-slint/ui/kit/tray.slint
+#: crates/greycard-slint/ui/panel/filter.slint
 msgid "excluded"
 msgstr "除外条件"
 
@@ -622,6 +656,7 @@ msgstr "このカメラ"
 
 #. Tint section: the slider
 #: crates/greycard-slint/ui/panel/assets.slint
+#: crates/greycard-slint/ui/panel/color.slint
 msgid "Amount"
 msgstr "適用量"
 
@@ -674,6 +709,8 @@ msgstr "すべてのチェックを外す"
 
 #. where edits are kept
 #: crates/greycard-slint/ui/panel/carry-list.slint
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/panel/models.rs
+#: crates/greycard-ui/src/sidebars.rs
 msgid "Masks"
 msgstr "マスク"
 
@@ -968,6 +1005,18 @@ msgstr ""
 #. Crop section, Portrait off: wide ratio now, tall ratio after
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Stands {} up as {}."
+msgstr ""
+
+#. Crop section: the switch that lets the crop past the picture's edge
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Past the edge"
+msgstr ""
+
+#. Crop section: the Past the edge switch's hover text
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid ""
+"Lets the crop reach past the picture after a turn or a perspective. What the "
+"picture does not cover is exported black."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/crop.slint
@@ -1728,6 +1777,7 @@ msgstr "デモザイク"
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/export-failed-sheet.slint
+#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
 msgid "OK"
 msgstr "OK"
 
@@ -1777,6 +1827,7 @@ msgstr "ファイル"
 
 #. The Attribute section's Type menu: raws, a raw paired with a JPEG among them
 #: crates/greycard-slint/ui/panel/filter.slint
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Raw"
 msgstr "RAW"
 
@@ -1973,11 +2024,35 @@ msgid "All apps..."
 msgstr "すべてのアプリ..."
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Move to folder..."
+msgstr "保存先フォルダー："
+
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Move {n} photo to {}"
+msgid_plural "Move {n} photos to {}"
+msgstr[0] "{n}枚を{}に戻す"
+
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Move {n} photo"
+msgid_plural "Move {n} photos"
+msgstr[0] "{n}枚"
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Move {n} photo back to {}"
 msgid_plural "Move {n} photos back to {}"
 msgstr[0] "{n}枚を{}に戻す"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Move {n} photo to folder..."
+msgid_plural "Move {n} photos to folder..."
+msgstr[0] "{n}枚を{}に戻す"
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#: crates/greycard-slint/ui/panel/cull.slint
 msgid "Move back to {}"
 msgstr "{}に戻す"
 
@@ -2068,6 +2143,7 @@ msgstr "名前を変更"
 
 #. Export queue: remove the set named {}
 #: crates/greycard-slint/ui/panel/history.slint
+#: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Remove {}"
 msgstr "{}を削除"
 
@@ -2182,6 +2258,7 @@ msgid "No matching shortcuts."
 msgstr "一致するアーカイブはありません。"
 
 #: crates/greycard-slint/ui/panel/keys-sheet.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "Close"
 msgstr "閉じる"
 
@@ -2210,6 +2287,7 @@ msgid "Get lens profiles"
 msgstr "レンズプロファイルを取得"
 
 #: crates/greycard-slint/ui/panel/lens.slint
+#: crates/greycard-slint/ui/panel/display.slint
 msgid "Profile"
 msgstr "プロファイル"
 
@@ -2290,24 +2368,29 @@ msgstr "書き出し"
 
 #. not written left queued
 #: crates/greycard-slint/ui/panel/library-bar.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "Stop"
 msgstr "停止"
 
 #. not written left queued
 #: crates/greycard-slint/ui/panel/library-bar.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "Stopping..."
 msgstr "停止中..."
 
 #: crates/greycard-slint/ui/panel/library-bar.slint
+#: crates/greycard-slint/ui/panel/grid.slint
 msgid "Rejects"
 msgstr "除外"
 
 #: crates/greycard-slint/ui/panel/library-bar.slint
+#: crates/greycard-slint/ui/panel/grid.slint
 msgid "{n} reject"
 msgid_plural "{n} rejects"
 msgstr[0] "除外{n}枚"
 
 #: crates/greycard-slint/ui/panel/library-bar.slint
+#: crates/greycard-slint/ui/panel/cull.slint
 msgid "Delete rejects folder..."
 msgstr "除外フォルダーを削除..."
 
@@ -2465,6 +2548,7 @@ msgstr "すべての人物"
 
 #. The map: stop placing photos, every photo shown again
 #: crates/greycard-slint/ui/panel/map.slint
+#: crates/greycard-slint/ui/panel/crop.slint
 msgid "Done"
 msgstr "完了"
 
@@ -2710,11 +2794,13 @@ msgstr ""
 
 #. Masks list: a shape's menu; its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
+#: crates/greycard-slint/ui/panel/cull.slint
 msgid "Show"
 msgstr "表示"
 
 #. Masks list: a shape's menu; the copied shape, under this one
 #: crates/greycard-slint/ui/panel/mask.slint
+#: crates/greycard-slint/ui/panel/sync-sheet.slint
 msgid "Paste"
 msgstr "ペースト"
 
@@ -2832,6 +2918,7 @@ msgstr ""
 
 #. reason under it when it is off.
 #: crates/greycard-slint/ui/panel/match-sheet.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "Fit"
 msgstr "フィット"
 
@@ -2886,6 +2973,7 @@ msgstr "すべての人物"
 
 #. Editing: the copyright notice every export carries
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Copyright"
 msgstr "著作権"
 
@@ -2905,6 +2993,7 @@ msgid "Rights URL"
 msgstr "右"
 
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
+#: crates/greycard-slint/ui/panel/meta.slint
 msgid "City"
 msgstr ""
 
@@ -2917,6 +3006,7 @@ msgid "State"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
+#: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
 msgid "Sublocation"
 msgstr "選択"
@@ -2926,19 +3016,23 @@ msgid "Website"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
+#: crates/greycard-slint/ui/panel/meta.slint
 msgid "Caption"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
+#: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
 msgid "Country"
 msgstr "適用量"
 
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
+#: crates/greycard-slint/ui/panel/meta.slint
 msgid "Keywords"
 msgstr "キーワード"
 
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
+#: crates/greycard-slint/ui/panel/meta.slint
 msgid "Title"
 msgstr "タイトル"
 
@@ -2993,6 +3087,7 @@ msgid "METADATA"
 msgstr "メタデータ"
 
 #: crates/greycard-slint/ui/panel/meta.slint
+#: crates/greycard-ui/src/panel/assets.rs
 msgid "Presets"
 msgstr "プリセット"
 
@@ -3116,6 +3211,7 @@ msgstr ""
 
 #. Presets + menu: open the sync sheet for the current selection
 #: crates/greycard-slint/ui/panel/panel-foot.slint
+#: crates/greycard-slint/ui/panel/presets.slint
 msgid "Sync..."
 msgstr "同期..."
 
@@ -3278,6 +3374,7 @@ msgid "No files will be deleted. You can move them back later."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/rejects-sheet.slint
+#: crates/greycard-slint/ui/panel/move-confirm-sheet.slint
 msgid "Move"
 msgstr "移動"
 
@@ -3430,6 +3527,7 @@ msgid "Gamut"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-slint/ui/panel/display.slint
 msgid "System"
 msgstr "システム"
 
@@ -3561,6 +3659,7 @@ msgid "WORKSPACE"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-slint/ui/panel/display.slint
 msgid "Canvas"
 msgstr "キャンバス"
 
@@ -3572,6 +3671,11 @@ msgstr "200% 以上で実際のピクセルを表示"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "One section open at a time"
 msgstr "一度に1つのセクションだけ開く"
+
+#. show only under the pointer
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Hide panel arrows until hovered"
+msgstr ""
 
 #. their first order, after dragging them
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3585,23 +3689,28 @@ msgstr "カラーグレーディング"
 
 #. Editing: the monitor profile row
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-slint/ui/panel/display.slint
 msgid "Monitor"
 msgstr "モニター"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-slint/ui/panel/display.slint
 msgid "No profile chosen"
 msgstr "プロファイルが選択されていません"
 
 #. Perceptual or Relative
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-slint/ui/panel/display.slint
 msgid "Intent"
 msgstr "インテント"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-slint/ui/panel/display.slint
 msgid "Perceptual"
 msgstr "知覚的"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-slint/ui/panel/display.slint
 msgid "Relative"
 msgstr "相対的"
 
@@ -3638,6 +3747,7 @@ msgid "Resize with the wheel"
 msgstr "ホイールでサイズを変更"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+#: crates/greycard-slint/ui/panel/cull.slint
 msgid "CULLING"
 msgstr "選別"
 
@@ -4111,6 +4221,7 @@ msgstr[0] "{n}セット"
 
 #. The filmstrip's bar: the button that shuts it
 #: crates/greycard-slint/ui/panel/strip-bar.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "Hide filmstrip"
 msgstr "フィルムストリップを隠す"
 
@@ -4139,8 +4250,12 @@ msgid "Sync settings"
 msgstr "設定を同期"
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
+#, fuzzy
 msgid "Retouch never copies; camera profiles only to the same camera."
 msgstr ""
+"切り抜きとレタッチはコピーされません。カメラプロファイルは同じカメラにのみコ"
+"ピーされます。一部の項目だけをコピーすると、そのセクションの残りは各写真の設"
+"定のままになります。"
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
 msgid "Apply"
@@ -4234,6 +4349,7 @@ msgstr ""
 
 #. VIEW: which picture is on screen, the camera's or the developed one
 #: crates/greycard-slint/ui/panel/view-section.slint
+#: crates/greycard-slint/ui/panel/cull.slint
 msgid "Picture"
 msgstr "画像"
 
@@ -4283,22 +4399,27 @@ msgid "Saved filter"
 msgstr ""
 
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
+#: crates/greycard-slint/ui/panel/mask.slint
 msgid "Body"
 msgstr "体"
 
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
+#: crates/greycard-slint/ui/panel/mask.slint
 msgid "Clothing"
 msgstr "衣服"
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
+#: crates/greycard-ui/src/tags.rs
 msgid "Rejected"
 msgstr "除外"
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
+#: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
 msgid "Unflagged"
 msgstr "フラグなし"
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
+#: crates/greycard-ui/src/tags.rs
 msgid "No label"
 msgstr "ラベルなし"
 
@@ -4858,7 +4979,7 @@ msgstr "すべての写真"
 msgid "{} or {last}"
 msgstr "{}または{last}"
 
-#: crates/greycard-ui/src/import.rs
+#: crates/greycard-ui/src/import.rs crates/greycard-ui/src/move_frames.rs
 msgid "{} is not a folder"
 msgstr "{}はフォルダーではありません"
 
@@ -4900,6 +5021,11 @@ msgstr "、{}枚は既に存在"
 #: crates/greycard-ui/src/import.rs
 msgid ", {} with a Lightroom edit"
 msgstr "、Lightroomの編集あり{}枚"
+
+#: crates/greycard-ui/src/import.rs
+msgid ", {n} crop reaches past the picture's edge"
+msgid_plural ", {n} crops reach past the picture's edge"
+msgstr[0] ""
 
 #: crates/greycard-ui/src/import.rs
 msgid ", {} renamed with -1 (the name was another file's)"
@@ -5186,6 +5312,11 @@ msgstr "表示"
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
+msgid "Fold or show the frame details and scopes"
+msgstr "編集前の写真を表示、および元に戻る"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
 msgid "Toggle Library grid view"
 msgstr "ライブラリ表示"
 
@@ -5320,6 +5451,11 @@ msgstr "採用、除外、フラグ解除"
 #: crates/greycard-ui/src/keys.rs
 msgid "6 to 9"
 msgstr "6～9"
+
+#. Keys sheet: V outside Cull
+#: crates/greycard-ui/src/keys.rs
+msgid "In Develop, black and white on and off"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -5558,6 +5694,11 @@ msgstr "ライブラリのインデックスが使用中です。再試行しま
 #: crates/greycard-ui/src/library.rs
 msgid "Library index unavailable: {e}"
 msgstr "ライブラリのインデックスを利用できません：{e}"
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "{} does not exist"
+msgstr "{}はもう存在しません"
 
 #: crates/greycard-ui/src/library.rs
 msgid "{name} isn't reachable; showing its last indexed photos"
@@ -6108,6 +6249,7 @@ msgid "looking for the rejects on {label}..."
 msgstr "{label}で除外写真を探しています..."
 
 #: crates/greycard-ui/src/panel/archive/rejects.rs
+#: crates/greycard-ui/src/panel/archive.rs
 msgid "the look at the archive could not be started"
 msgstr "アーカイブの確認を開始できませんでした"
 
@@ -6116,6 +6258,7 @@ msgid "{} timed out after {} s; nothing was done"
 msgstr "{}が{}秒でタイムアウトしました。何も実行されませんでした"
 
 #: crates/greycard-ui/src/panel/archive/rejects.rs
+#: crates/greycard-ui/src/panel/archive.rs
 msgid "the look at the archive failed; the log has why"
 msgstr "アーカイブの確認に失敗しました。理由はログにあります"
 
@@ -6649,6 +6792,11 @@ msgid "No looks yet. Add .cube or HaldCLUT .png files to {folder}."
 msgstr ""
 "ルックはまだありません。.cubeまたはHaldCLUTの.pngファイルを{folder}に追加して"
 "ください。"
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+msgid "without the model the shape is not added"
+msgstr "モデルがないと、このシェイプは何もマスクしません"
 
 #: crates/greycard-ui/src/panel/assets.rs
 #, fuzzy
@@ -7212,7 +7360,15 @@ msgstr[0] "それぞれがある{n}個のフォルダーの各除外フォルダ
 
 #: crates/greycard-ui/src/panel/cull.rs crates/greycard-ui/src/panel/delete.rs
 #: crates/greycard-ui/src/panel/versions.rs
+#: crates/greycard-ui/src/panel/move_frames.rs
 msgid "a delete is still under way"
+msgstr "削除がまだ進行中です"
+
+#: crates/greycard-ui/src/panel/cull.rs crates/greycard-ui/src/panel/delete.rs
+#: crates/greycard-ui/src/panel/move_frames.rs
+#: crates/greycard-ui/src/panel/versions.rs
+#, fuzzy
+msgid "a move is still under way"
 msgstr "削除がまだ進行中です"
 
 #: crates/greycard-ui/src/panel/cull.rs
@@ -7230,16 +7386,24 @@ msgid "the rejects could not be moved: {why}"
 msgstr "除外写真を移動できませんでした：{why}"
 
 #: crates/greycard-ui/src/panel/cull.rs
+#: crates/greycard-ui/src/panel/move_frames.rs
+msgid "moved {n} frame{companions} and {sidecars} to {folder}"
+msgid_plural "moved {n} frames{companions} and {sidecars} to {folder}"
+msgstr[0] "{n}枚{companions}、{sidecars}を{folder}に移動しました"
+
+#: crates/greycard-ui/src/panel/cull.rs
 msgid "moved {n} photo{companions} and {sidecars} to {folder}"
 msgid_plural "moved {n} photos{companions} and {sidecars} to {folder}"
 msgstr[0] "{n}枚{companions}、{sidecars}を{folder}に移動しました"
 
 #: crates/greycard-ui/src/panel/cull.rs
+#: crates/greycard-ui/src/panel/move_frames.rs
 msgid "; {n} left where it was ({why})"
 msgid_plural "; {n} left where they were ({why}; the log has each)"
 msgstr[0] "。{n}枚は元の場所に残りました（{why}。詳細はログにあります）"
 
 #: crates/greycard-ui/src/panel/cull.rs
+#: crates/greycard-ui/src/panel/move_frames.rs
 msgid "; {n} camera JPEG stayed behind its raw ({name}: {why})"
 msgid_plural "; {n} camera JPEGs stayed behind their raws ({name}: {why})"
 msgstr[0] ""
@@ -7830,6 +7994,7 @@ msgid "{line}{behind}; {left}"
 msgstr "{line}{behind}。{left}"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
+#: crates/greycard-ui/src/panel/export_queue/tests.rs
 msgid "looking for the queued files..."
 msgstr "キューのファイルを探しています..."
 
@@ -8088,6 +8253,7 @@ msgid "{name} is the current state"
 msgstr "{name}が現在の状態です"
 
 #: crates/greycard-ui/src/panel/history.rs
+#: crates/greycard-ui/src/panel/assets.rs
 msgid "{name} removed"
 msgstr "{name}を削除しました"
 
@@ -8518,6 +8684,11 @@ msgstr "ルックの名前をまだ変更中です"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
 msgid "pictures are being deleted; rename the look when that is done"
+msgstr "画像を削除中です。完了してからルックの名前を変更してください"
+
+#: crates/greycard-ui/src/panel/look_rename.rs
+#, fuzzy
+msgid "pictures are being moved; rename the look when that is done"
 msgstr "画像を削除中です。完了してからルックの名前を変更してください"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
@@ -9273,6 +9444,114 @@ msgstr "除外写真を移動できませんでした：{why}"
 msgid "downloading {}"
 msgstr "{}をダウンロード中"
 
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "finishing the move... the window closes once it has landed"
+msgstr "{}を仕上げています... 完了するとウィンドウが閉じます"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+msgid "frames cannot be moved out of an archive root"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+msgid "frames cannot be moved into an archive root"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "destination is outside the library roots"
+msgstr "読み込み先{}がカード上にあります（{}）"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "Move {n} frame to another drive?"
+msgid_plural "Move {n} frames to another drive?"
+msgstr[0] "{n}枚をキューから外しますか？"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+msgid ""
+"Moving across drives copies and verifies each file before removing the "
+"original, and cannot be undone."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "move canceled"
+msgstr "読み込みをキャンセルしました"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "no frame to move"
+msgstr "比較する写真がありません"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "choosing a folder to move to..."
+msgstr "開くフォルダーを選択中..."
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "Move to folder"
+msgstr "保存先フォルダー："
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "that folder is offline"
+msgstr "フォルダーが開いていません"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "moving {done} of {total} frames..."
+msgstr "{total}枚中{}枚目を読み込み中：{name}"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "moving {n} frame..."
+msgid_plural "moving {n} frames..."
+msgstr[0] "{n}枚を読み込み中..."
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "the move could not be started; nothing was moved"
+msgstr "削除を開始できませんでした。何も削除されていません"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "the move stopped on an error"
+msgstr "ブラウザーでガイドを開きました"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "nothing moved"
+msgstr "何も戻していません"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "; {n} sidecar stayed behind ({name}: {why})"
+msgid_plural "; {n} sidecars stayed behind ({name}: {why})"
+msgstr[0] ""
+"。カメラのJPEG {n}枚がRAWと一緒に移動せず残りました（{name}：{why}）"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "; {n} source file stayed behind ({name}: {why})"
+msgid_plural "; {n} source files stayed behind ({name}: {why})"
+msgstr[0] ""
+"。カメラのJPEG {n}枚がRAWと一緒に移動せず残りました（{name}：{why}）"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid ""
+"; {n} file stayed at the destination after rollback failed ({name}: {why})"
+msgid_plural ""
+"; {n} files stayed at the destination after rollback failed ({name}: {why})"
+msgstr[0] ""
+"。カメラのJPEG {n}枚がRAWと一緒に移動せず残りました（{name}：{why}）"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+msgid "; stopped early"
+msgstr ""
+
 #: crates/greycard-ui/src/panel/models.rs
 #, fuzzy
 msgid "Download {}"
@@ -9721,7 +10000,7 @@ msgstr "{name}のスタックを比較中"
 msgid "{left} more of the stack left out"
 msgstr "スタックの残り{left}枚は表示していません"
 
-#: crates/greycard-ui/src/panel/startup.rs
+#: crates/greycard-ui/src/panel/startup.rs crates/greycard-ui/src/keys.rs
 msgid "Open a folder"
 msgstr "フォルダーを開く"
 
@@ -10425,21 +10704,50 @@ msgstr "既に除外フォルダーにあります"
 msgid "it is not in a rejects folder"
 msgstr "除外フォルダーにありません"
 
-#: crates/greycard-ui/src/rejects.rs
+#: crates/greycard-ui/src/rejects.rs crates/greycard-ui/src/move_frames.rs
 msgid "{} (it cannot be read)"
 msgstr "{}（読み取れません）"
 
-#: crates/greycard-ui/src/rejects.rs
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "read-only"
+msgstr "RAWのみ"
+
+#: crates/greycard-ui/src/rejects.rs crates/greycard-ui/src/move_frames.rs
 msgid "no file name"
 msgstr "ファイル名がありません"
 
-#: crates/greycard-ui/src/rejects.rs
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "it is in this folder already"
+msgstr "既に除外フォルダーにあります"
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "it is a link"
+msgstr "{}はリンクです"
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "it is not a file"
+msgstr "{}はファイルではありません"
+
+#: crates/greycard-ui/src/rejects.rs crates/greycard-ui/src/move_frames.rs
 msgid "{} is in {} already"
 msgstr "{}は既に{}にあります"
 
-#: crates/greycard-ui/src/rejects.rs
+#: crates/greycard-ui/src/rejects.rs crates/greycard-ui/src/move_frames.rs
 msgid "{owner} there answers to {} too"
 msgstr "そこにある{owner}も{}と同じ名前として扱われます"
+
+#: crates/greycard-ui/src/move_frames.rs
+msgid "{name} cannot be removed from source ({why})"
+msgstr ""
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "source could not be removed ({why})"
+msgstr "除外写真を移動できませんでした：{why}"
 
 #: crates/greycard-ui/src/report.rs
 #, fuzzy
@@ -11321,78 +11629,11 @@ msgstr "確認中..."
 msgid "Opened release page in your browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
 
-#, fuzzy
-#~ msgid "{} photos"
-#~ msgstr "{n}枚"
-
-#, fuzzy
-#~ msgid "Photo info"
-#~ msgstr "写真のタイトル"
-
-#, fuzzy
-#~ msgid "No photo chosen"
-#~ msgstr "プロファイルが選択されていません"
-
-#~ msgid "Queued for export, shown as it will export. Edit it from its folder."
-#~ msgstr ""
-#~ "書き出し待ちのため、書き出される状態で表示しています。編集はそのフォルダー"
-#~ "から行ってください。"
-
-#~ msgid "Cull"
-#~ msgstr "選別"
-
-#~ msgid "Cull mode"
-#~ msgstr "選別モード"
-
-#~ msgid "Panel tabs"
-#~ msgstr "パネルのタブ"
-
-#~ msgid "Full screen (F11)"
-#~ msgstr "全画面表示 (F11)"
-
-#~ msgid "Stop export"
-#~ msgstr "書き出しを停止"
-
-#~ msgid "Right panel"
-#~ msgstr "右パネル"
-
-#~ msgid "Stop import"
-#~ msgstr "読み込みを停止"
-
-#~ msgid "A Lightroom catalog..."
-#~ msgstr "Lightroomカタログ..."
-
-#~ msgid "Not now: do not offer {} again"
-#~ msgstr "後で：{}を今後表示しない"
-
-#~ msgid "Help menu"
-#~ msgstr "ヘルプメニュー"
-
-#~ msgid "Frame {} of a stack of {}, open"
-#~ msgstr "{1}枚のスタックの{0}枚目、展開中"
-
-#~ msgid "Include the rejects folder ({n} frame)"
-#~ msgid_plural "Include the rejects folder ({n} frames)"
-#~ msgstr[0] "除外フォルダーも含める（{n}枚）"
-
-#~ msgid "Masks go"
-#~ msgstr "マスクの扱い"
-
-#~ msgid "Forget {n} missing frame"
-#~ msgid_plural "Forget {n} missing frames"
-#~ msgstr[0] "見つからない{n}枚の登録を解除"
-
-#~ msgid "+ New collection..."
-#~ msgstr "+ 新規コレクション..."
-
-#~ msgid "Turn the frame left"
-#~ msgstr "写真を左に向ける"
-
-#~ msgid "Turn the frame right"
-#~ msgstr "写真を右に向ける"
-
 #~ msgid "Camera JPEG pictures"
 #~ msgstr "カメラのJPEG画像"
+
+#~ msgid "Developed pictures"
+#~ msgstr "現像済みの画像"
 
 #~ msgid ""
 #~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · Enter "
@@ -11414,13 +11655,99 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "Left"
 #~ msgstr "左"
 
+#~ msgid "Right"
+#~ msgstr "右"
+
+#~ msgid "Queued for export, shown as it will export. Edit it from its folder."
+#~ msgstr ""
+#~ "書き出し待ちのため、書き出される状態で表示しています。編集はそのフォルダー"
+#~ "から行ってください。"
+
+#~ msgid "Stop export"
+#~ msgstr "書き出しを停止"
+
+#~ msgid "The keys sheet"
+#~ msgstr "キー操作一覧"
+
+#~ msgid "Sync {n} frame to this one..."
+#~ msgid_plural "Sync {n} frames to this one..."
+#~ msgstr[0] "{n}枚をこの写真と同期..."
+
+#~ msgid "Sync"
+#~ msgstr "同期"
+
+#~ msgid "Shift capture time of {n} frame..."
+#~ msgid_plural "Shift capture time of {n} frames..."
+#~ msgstr[0] "{n}枚の撮影日時をずらす..."
+
+#~ msgid "Turn the frame left"
+#~ msgstr "写真を左に向ける"
+
+#~ msgid "Turn the frame right"
+#~ msgstr "写真を右に向ける"
+
 #~ msgid "Move {n} frame back to {}"
 #~ msgid_plural "Move {n} frames back to {}"
 #~ msgstr[0] "{n}枚を{}に戻す"
 
+#~ msgid "Move on after a rating, flag or label"
+#~ msgstr "レーティング、フラグ、ラベルの後に次へ進む"
+
+#~ msgid "Full screen (F11)"
+#~ msgstr "全画面表示 (F11)"
+
+#~ msgid "Help menu"
+#~ msgstr "ヘルプメニュー"
+
+#~ msgid "Not now: do not offer {} again"
+#~ msgstr "後で：{}を今後表示しない"
+
+#~ msgid "Stop import"
+#~ msgstr "読み込みを停止"
+
+#, fuzzy
+#~ msgid "Move {n} frame to {}"
+#~ msgid_plural "Move {n} frames to {}"
+#~ msgstr[0] "{n}枚を{}に戻す"
+
+#, fuzzy
+#~ msgid "Move {n} frame"
+#~ msgid_plural "Move {n} frames"
+#~ msgstr[0] "{n}枚"
+
+#~ msgid "To this folder:"
+#~ msgstr "保存先フォルダー："
+
+#~ msgid "Include the rejects folder ({n} frame)"
+#~ msgid_plural "Include the rejects folder ({n} frames)"
+#~ msgstr[0] "除外フォルダーも含める（{n}枚）"
+
+#~ msgid "Copies are verified; nothing is deleted."
+#~ msgstr "コピーは検証されます。何も削除されません。"
+
+#~ msgid "Stars"
+#~ msgstr "星"
+
+#~ msgid "Masks go"
+#~ msgstr "マスクの扱い"
+
+#~ msgid "Forget {n} missing frame"
+#~ msgid_plural "Forget {n} missing frames"
+#~ msgstr[0] "見つからない{n}枚の登録を解除"
+
+#~ msgid "+ New collection..."
+#~ msgstr "+ 新規コレクション..."
+
+#~ msgid "Move to the trash"
+#~ msgstr "ゴミ箱に移動"
+
 #~ msgid "Export {n} frame"
 #~ msgid_plural "Export {n} frames"
 #~ msgstr[0] "{n}枚を書き出し"
+
+#~ msgid "{} and {n} other, each under its own edit"
+#~ msgid_plural "{} and {n} others, each under its own edit"
+#~ msgstr[0] "{}ほか{n}枚、それぞれ個別の編集で"
 
 #~ msgid "{} × {}, as it is"
 #~ msgstr "{} × {}、そのまま"
@@ -11428,26 +11755,27 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "Frames with Output sharpen use it instead"
 #~ msgstr "出力シャープが設定された写真では、代わりにそちらを使います"
 
+#~ msgid "None: the folder below"
+#~ msgstr "なし：下のフォルダー"
+
+#~ msgid "Saved in {} beside each original."
+#~ msgstr "各元画像と同じ場所の{}に保存します。"
+
 #~ msgid "Added outside the picture; the file is {} × {}."
 #~ msgstr "画像の外側に追加されます。ファイルは{} × {}になります。"
 
-#~ msgid "Export the queue"
-#~ msgstr "キューを書き出し"
+#~ msgid "Added outside the picture."
+#~ msgstr "画像の外側に追加されます。"
+
+#~ msgid "Clear the queue of {n} set?"
+#~ msgid_plural "Clear the queue of {n} sets?"
+#~ msgstr[0] "キューの{n}件のセットをクリアしますか？"
 
 #~ msgid "SOFT PROOF"
 #~ msgstr "ソフト校正"
 
-#~ msgid "Gamut warning"
-#~ msgstr "色域外警告"
-
-#~ msgid "MONITOR"
-#~ msgstr "モニター"
-
 #~ msgid "Denoise the frames and merge again"
 #~ msgstr "写真のノイズを除去して再合成"
-
-#~ msgid "Stars"
-#~ msgstr "星"
 
 #~ msgid "Save..."
 #~ msgstr "保存..."
@@ -11464,10 +11792,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid_plural "Stack {n} frames"
 #~ msgstr[0] "{n}枚をスタック"
 
-#~ msgid "Shift capture time of {n} frame..."
-#~ msgid_plural "Shift capture time of {n} frames..."
-#~ msgstr[0] "{n}枚の撮影日時をずらす..."
-
 #~ msgid "Remove {n} frame from {}"
 #~ msgid_plural "Remove {n} frames from {}"
 #~ msgstr[0] "{}から{n}枚を外す"
@@ -11476,14 +11800,34 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid_plural "Export {n} frames..."
 #~ msgstr[0] "{n}枚を書き出し..."
 
+#~ msgid "Delete selection..."
+#~ msgstr "選択した写真を削除..."
+
 #~ msgid "Export every queued set, in order"
 #~ msgstr "キューのすべてのセットを順に書き出し"
+
+#~ msgid "{n} frame"
+#~ msgid_plural "{n} frames"
+#~ msgstr[0] "{n}枚"
 
 #~ msgid "by {}"
 #~ msgstr "並び順：{}"
 
+#~ msgid "Export the queue"
+#~ msgstr "キューを書き出し"
+
 #~ msgid "Take"
 #~ msgstr "作成"
+
+#~ msgid "Copies are verified; the card is untouched."
+#~ msgstr "コピーは検証されます。カードは変更されません。"
+
+#~ msgid ""
+#~ "Adds a folder and its subfolders to the library where it is; nothing is "
+#~ "copied."
+#~ msgstr ""
+#~ "フォルダーとそのサブフォルダーを、今の場所のままライブラリに追加します。何"
+#~ "もコピーされません。"
 
 #~ msgid "{}; a / in Folders makes a folder in a folder."
 #~ msgstr ""
@@ -11495,6 +11839,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "Verify against the card"
 #~ msgstr "カードと照合"
+
+#~ msgid "Verify compares every byte (slower)."
+#~ msgstr "照合ではすべてのバイトを比較します（低速）。"
 
 #~ msgid "Import {n} frame"
 #~ msgid_plural "Import {n} frames"
@@ -11510,21 +11857,43 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "Close the keys"
 #~ msgstr "キー操作を閉じる"
 
+#~ msgid "Importing the catalog..."
+#~ msgstr "カタログを読み込み中..."
+
+#~ msgid "From a card or folder..."
+#~ msgstr "カードまたはフォルダーから..."
+
+#~ msgid "A Lightroom catalog..."
+#~ msgstr "Lightroomカタログ..."
+
 #~ msgid "None: the collections at the top"
 #~ msgstr "なし：コレクションを最上位に"
+
+#~ msgid "Books, prints, slideshows, and web pages as collections"
+#~ msgstr ""
+#~ "ブック、プリント、スライドショー、Webページをコレクションとして読み込む"
 
 #~ msgid "Write over the {n} frame with edits here already"
 #~ msgid_plural "Write over the {n} frames with edits here already"
 #~ msgstr[0] "既にここで編集のある{n}枚を上書き"
 
+#~ msgid "These files go:"
+#~ msgstr "次のファイルが削除されます："
+
+#~ msgid "This file goes:"
+#~ msgstr "次のファイルが削除されます："
+
 #~ msgid "ADJUSTMENTS"
 #~ msgstr "補正"
+
+#~ msgid "Paint"
+#~ msgstr "ペイント"
 
 #~ msgid "Copy masks"
 #~ msgstr "マスクをコピー"
 
-#~ msgid "Shapes"
-#~ msgstr "シェイプ"
+#~ msgid "Set this frame to"
+#~ msgstr "この写真を次の日時に設定"
 
 #~ msgid "Invert this shape"
 #~ msgstr "このシェイプを反転"
@@ -11538,11 +11907,18 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "Next shape mode"
 #~ msgstr "次のシェイプモード"
 
-#~ msgid "Paint"
-#~ msgstr "ペイント"
+#~ msgid "Intersect"
+#~ msgstr "交差"
 
-#~ msgid "Frame title"
-#~ msgstr "写真のタイトル"
+#~ msgid "Shapes"
+#~ msgstr "シェイプ"
+
+#~ msgid ""
+#~ "Fits a look per camera and picture style to its JPEGs. Groups under 20 "
+#~ "frames borrow or are skipped."
+#~ msgstr ""
+#~ "カメラとピクチャースタイルごとに、そのJPEGに合わせてルックをフィットしま"
+#~ "す。20枚未満のグループは他のグループから借用するか、スキップされます。"
 
 #~ msgid ""
 #~ "What is typed goes on all {n} frame chosen; a dimmed word is on some of "
@@ -11553,6 +11929,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgstr[0] ""
 #~ "入力した内容は選択した{n}枚すべてに付きます。淡色の語は一部の写真にのみ付"
 #~ "いています。"
+
+#~ msgid "Frame title"
+#~ msgstr "写真のタイトル"
 
 #~ msgid "Overwrite writes over this file:"
 #~ msgstr "「上書き」は次のファイルを上書きします："
@@ -11568,9 +11947,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "Keep both"
 #~ msgstr "両方を残す"
 
-#~ msgid "Checked: only what differs from the defaults."
-#~ msgstr "チェック済み：初期値と異なる項目のみ。"
-
 #~ msgid "Write over the {n} frame developed or rated here already"
 #~ msgid_plural "Write over the {n} frames developed or rated here already"
 #~ msgstr[0] "既にここで現像またはレーティングした{n}枚を上書き"
@@ -11578,21 +11954,39 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "The report goes on below: scroll for the rest."
 #~ msgstr "レポートは下に続きます。スクロールして残りを表示してください。"
 
+#~ msgid "Checked: only what differs from the defaults."
+#~ msgstr "チェック済み：初期値と異なる項目のみ。"
+
+#~ msgid "Save the edit or import a Lightroom preset."
+#~ msgstr "編集を保存するか、Lightroomプリセットを読み込みます。"
+
+#~ msgid "Move the rejects?"
+#~ msgstr "除外した写真を移動しますか？"
+
 #~ msgid "Nothing is deleted; Move back undoes it."
 #~ msgstr "何も削除されません。「戻す」で元に戻せます。"
 
 #~ msgid "From the picture around it, at once"
 #~ msgstr "周囲の画像から即座に"
 
+#~ msgid "The remove in four steps: quicker, rougher on large areas"
+#~ msgstr "4段階で除去：高速ですが、広い範囲では粗くなります"
+
 #~ msgid "The remove in full"
 #~ msgstr "完全な除去"
 
-#~ msgid "Sync {n} frame to this one..."
-#~ msgid_plural "Sync {n} frames to this one..."
-#~ msgstr[0] "{n}枚をこの写真と同期..."
+#~ msgid "Empty uses the folder's name. The folder isn't renamed."
+#~ msgstr ""
+#~ "空欄の場合はフォルダー名を使います。フォルダー自体の名前は変わりません。"
 
-#~ msgid "Sync"
-#~ msgstr "同期"
+#~ msgid "+ Add this folder"
+#~ msgstr "+ このフォルダー"
+
+#~ msgid "+ Add a root..."
+#~ msgstr "+ 追加..."
+
+#~ msgid "Selection"
+#~ msgstr "選択"
 
 #~ msgid "the open frame"
 #~ msgstr "開いている写真"
@@ -11601,8 +11995,20 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid_plural "the {n} open frames"
 #~ msgstr[0] "開いている{n}枚"
 
+#~ msgid "Type and controls, on top of the system's own scaling."
+#~ msgstr "文字とコントロールのサイズ。システムの拡大率に重ねて適用されます。"
+
 #~ msgid "SLINT_SCALE_FACTOR is set, and wins over this."
 #~ msgstr "SLINT_SCALE_FACTORが設定されているため、そちらが優先されます。"
+
+#~ msgid "Applies at the next start."
+#~ msgstr "次回起動時に適用されます。"
+
+#~ msgid "Gamut warning"
+#~ msgstr "色域外警告"
+
+#~ msgid "MONITOR"
+#~ msgstr "モニター"
 
 #~ msgid "Start view"
 #~ msgstr "起動時の表示"
@@ -11610,17 +12016,46 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "Edits go"
 #~ msgstr "保存先"
 
+#~ msgid "In a hidden .greycard folder."
+#~ msgstr "隠しフォルダー「.greycard」内に保存します。"
+
 #~ msgid "IMG_0001.CR3.gcd, beside the raw."
 #~ msgstr "IMG_0001.CR3.gcdとして、RAWと同じ場所に保存します。"
 
+#~ msgid "Sidecars move when next saved."
+#~ msgstr "サイドカーは次回の保存時に移動します。"
+
+#~ msgid ""
+#~ "Sidecars are not written this run (--no-sidecars), so none are moved."
+#~ msgstr ""
+#~ "今回の起動ではサイドカーを書き込まない（--no-sidecars）ため、移動しませ"
+#~ "ん。"
+
+#~ msgid "Counting the sidecars of {}..."
+#~ msgstr "{}のサイドカーを数えています..."
+
 #~ msgid "Every sidecar of {} is in the chosen place."
 #~ msgstr "{}のサイドカーはすべて指定した場所にあります。"
+
+#~ msgid "{} of {} is in the other place."
+#~ msgid_plural "{} of {} are in the other place."
+#~ msgstr[0] "{1}の{0}がもう一方の場所にあります。"
 
 #~ msgid "Move the open frame's sidecar"
 #~ msgstr "開いている写真のサイドカーを移動"
 
 #~ msgid "Move the open frames' sidecars"
 #~ msgstr "開いている写真のサイドカーを移動"
+
+#~ msgid "Rating, label and keywords, for Lightroom and darktable."
+#~ msgstr "レーティング、ラベル、キーワード。Lightroomとdarktable向けです。"
+
+#~ msgid "IMG_0001.JPG goes with IMG_0001.CR3: one frame, marked +JPEG."
+#~ msgstr ""
+#~ "IMG_0001.JPGはIMG_0001.CR3とまとめて1枚の写真になり、+JPEGと表示されます。"
+
+#~ msgid "IMG_0001.JPG is a frame of its own, with its own rating."
+#~ msgstr "IMG_0001.JPGは独立した写真として、個別のレーティングを持ちます。"
 
 #~ msgid "Previews let you cull offline drives; about 0.5 MB a frame."
 #~ msgstr ""
@@ -11639,14 +12074,32 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "An uncropped frame's crop opens at the frame's own shape."
 #~ msgstr "切り抜いていない写真は、写真本来の縦横比で切り抜きを始めます。"
 
-#~ msgid "Set this frame to"
-#~ msgstr "この写真を次の日時に設定"
+#~ msgid "Check for a new version at launch"
+#~ msgstr "起動時に新しいバージョンを確認"
+
+#~ msgid "Once a day; sends only the version number."
+#~ msgstr "1日1回。送信するのはバージョン番号のみです。"
 
 #~ msgid "The camera's own time is kept: Clear shift goes back to it."
 #~ msgstr "カメラ本来の日時は保持されます。「ずれをクリア」で元に戻せます。"
 
+#~ msgid "Soft proof on (S turns it off)"
+#~ msgstr "ソフト校正オン（Sでオフ）"
+
+#~ msgid "Now the second line"
+#~ msgstr "次に2本目の線"
+
 #~ msgid "Drag along two lines that should stand upright"
 #~ msgstr "垂直にしたい2本の線に沿ってドラッグしてください"
+
+#~ msgid "Drag along two lines that should lie flat"
+#~ msgstr "水平にしたい2本の線に沿ってドラッグしてください"
+
+#~ msgid "Exported"
+#~ msgstr "書き出し済み"
+
+#~ msgid "Frame {} of a stack of {}, open"
+#~ msgstr "{1}枚のスタックの{0}枚目、展開中"
 
 #~ msgid ""
 #~ "no GPU greycard can draw on through {api}: drawing in software and "
@@ -11658,6 +12111,27 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid ""
 #~ "drawing in software on {name} and developing on the CPU, which is slow"
 #~ msgstr "{name}上でソフトウェアで描画し、CPUで現像しているため低速です"
+
+#~ msgid ""
+#~ "no file chooser: there is no D-Bus session bus; install zenity, or see "
+#~ "the user guide"
+#~ msgstr ""
+#~ "ファイル選択ダイアログがありません：D-Busのセッションバスがありません。"
+#~ "zenityをインストールするか、ユーザーガイドを参照してください"
+
+#~ msgid ""
+#~ "no file chooser: no desktop portal answered; install xdg-desktop-portal-"
+#~ "gtk or zenity"
+#~ msgstr ""
+#~ "ファイル選択ダイアログがありません：デスクトップポータルが応答しませんでし"
+#~ "た。xdg-desktop-portal-gtkかzenityをインストールしてください"
+
+#~ msgid "the file chooser failed: {e}"
+#~ msgstr "ファイル選択ダイアログでエラーが発生しました：{e}"
+
+#~ msgid "its root is offline, and no local preview of it is kept"
+#~ msgstr ""
+#~ "ルートフォルダーがオフラインで、ローカルのプレビューも保存されていません"
 
 #~ msgid "the decode panicked"
 #~ msgstr "デコード中にパニックが発生しました"
@@ -11684,8 +12158,14 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "Focal"
 #~ msgstr "焦点距離"
 
+#~ msgid "Day"
+#~ msgstr "撮影日"
+
 #~ msgid "kind {}"
 #~ msgstr "種類：{}"
+
+#~ msgid "all frames"
+#~ msgstr "すべての写真"
 
 #~ msgid "import stopped: {done} of {n} frame imported"
 #~ msgid_plural "import stopped: {done} of {n} frames imported"
@@ -11718,6 +12198,12 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "the copy does not read back the same"
 #~ msgstr "コピーを読み戻すと内容が一致しません"
 
+#~ msgid "the backup {} holds the source {}"
+#~ msgstr "バックアップ先{}の中に読み込み元{}があります"
+
+#~ msgid "the destination {} holds the source {}"
+#~ msgstr "読み込み先{}の中に読み込み元{}があります"
+
 #~ msgid "the card read differently twice"
 #~ msgstr "カードを2回読み取った結果が異なりました"
 
@@ -11742,17 +12228,25 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "The first or the last frame (with Shift, added)"
 #~ msgstr "最初または最後の写真（Shiftで選択に追加）"
 
+#~ msgid "In the grid, back or forward through the folders visited"
+#~ msgstr "グリッドで、表示したフォルダーを戻る・進む"
+
 #~ msgid "Select every frame shown"
 #~ msgstr "表示中の写真をすべて選択"
 
 #~ msgid "Library (the grid), and back to the Loupe as it was left"
 #~ msgstr "ライブラリ（グリッド）、およびルーペに前の状態のまま戻る"
 
-#~ msgid "The Loupe (one frame), in the mode it was left in: Cull or Develop"
-#~ msgstr "ルーペ（1枚表示）。前回のモード（選別または現像）で開く"
-
 #~ msgid "Develop: the Loupe with the edit panel"
 #~ msgstr "現像：編集パネル付きのルーペ"
+
+#, fuzzy
+#~ msgid "Develop, on the open frame"
+#~ msgstr "写真の新規バージョン"
+
+#, fuzzy
+#~ msgid "Info: the frame's metadata, and back"
+#~ msgstr "編集前の写真を表示、および元に戻る"
 
 #~ msgid "The lightbox, and back"
 #~ msgstr "ライトボックス、および元に戻る"
@@ -11760,9 +12254,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "In the lightbox, the rating, flag, and label on the tiles, or not"
 #~ msgstr ""
 #~ "ライトボックスで、タイルのレーティング、フラグ、ラベルの表示を切り替え"
-
-#~ msgid "Cull; in the Loupe, Cull or Develop in turn"
-#~ msgstr "選別。ルーペでは選別と現像を切り替え"
 
 #~ msgid "In Cull, compare two or four frames"
 #~ msgstr "選別で2枚または4枚を比較"
@@ -11778,10 +12269,14 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ "グリッドのタイルを大きく・小さく。ライトボックスの列を減らす・増やす。ルー"
 #~ "ペでは拡大・縮小"
 
+#, fuzzy
 #~ msgid ""
 #~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~ "left pane)"
+#~ "sidebars; in the lightbox, the left pane)"
 #~ msgstr "パネルとフィルムストリップを隠す・戻す（グリッドでは左ペイン）"
+
+#~ msgid "The filmstrip, the left pane or the develop panel alone"
+#~ msgstr "フィルムストリップ、左ペイン、現像パネルを個別に表示切り替え"
 
 #~ msgid "Full screen, and back"
 #~ msgstr "全画面表示、および元に戻る"
@@ -11795,16 +12290,37 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "A mat of the canvas around the picture at Fit, or none"
 #~ msgstr "全体表示で画像の周囲にキャンバスの余白を付ける・付けない"
 
+#~ msgid "In the Loupe, shadow and highlight clipping warnings"
+#~ msgstr "ルーペで、シャドウとハイライトのクリッピング警告"
+
 #~ msgid ""
 #~ "In the Loupe, focus peaking: the sharpest parts painted over the picture"
 #~ msgstr ""
 #~ "ルーペで、フォーカスピーキング：最もシャープな部分を画像に重ねて表示"
+
+#~ msgid "Soft proof (in the grid, a stack: below)"
+#~ msgstr "ソフト校正（グリッドではスタック：下記参照）"
+
+#~ msgid "Rating and sorting"
+#~ msgstr "レーティングと整理"
+
+#~ msgid "Set a rating, or clear it"
+#~ msgstr "レーティングを設定、またはクリア"
+
+#~ msgid "Pick, reject, unflag"
+#~ msgstr "採用、除外、フラグ解除"
+
+#~ msgid "Red, yellow, green or blue label (again to clear)"
+#~ msgstr "レッド、イエロー、グリーン、ブルーのラベル（もう一度押すと解除）"
 
 #~ msgid "Turn the frame a quarter left or right; not part of the edit"
 #~ msgstr "写真の向きを左または右に90°変える。編集には含まれません"
 
 #~ msgid "Add the selected frames to a collection, or take them out"
 #~ msgstr "選択した写真をコレクションに追加、または外す"
+
+#~ msgid "Stack the selected frames"
+#~ msgstr "選択した写真をスタック"
 
 #~ msgid "Unstack them"
 #~ msgstr "スタックを解除"
@@ -11857,6 +12373,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "In the crop, the next guide over it"
 #~ msgstr "切り抜きで、次のガイドを重ねる"
 
+#~ msgid "In the crop, turn the golden spiral or the triangles"
+#~ msgstr "切り抜きで、黄金螺旋または三角形を回転"
+
 #~ msgid "Show the frame as it was, and back"
 #~ msgstr "編集前の写真を表示、および元に戻る"
 
@@ -11867,11 +12386,17 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ "フォーカスのあるスライダー、または入力中の値を ↑ ↓ で微調整。矢印キーに"
 #~ "Shiftで大きく、スライダー上でCtrlで小さく、ドラッグ中にShiftでより細かく"
 
+#~ msgid "The previous or the next slider"
+#~ msgstr "前または次のスライダー"
+
 #~ msgid "In a slider's typed value, the next or the previous one"
 #~ msgstr "スライダーの値の入力中に、次または前のスライダーへ"
 
-#~ msgid "The keys sheet"
-#~ msgstr "キー操作一覧"
+#~ msgid "Files, sheets and help"
+#~ msgstr "ファイル、シート、ヘルプ"
+
+#~ msgid "Filter the folder by rating, flag, label or words"
+#~ msgstr "フォルダーをレーティング、フラグ、ラベル、語句で絞り込む"
 
 #~ msgid ""
 #~ "Close a sheet, put a tool down, leave the crop, let go of a set, or go "
@@ -11888,6 +12413,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "the indexer panicked: {}"
 #~ msgstr "インデクサーでパニックが発生しました：{}"
+
+#~ msgid "the passes' connection to the library could not be had"
+#~ msgstr "処理パスからライブラリへの接続を取得できませんでした"
 
 #~ msgid "{name} isn't reachable; showing its last indexed frames"
 #~ msgstr ""
@@ -11912,6 +12440,10 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ "frame"
 #~ msgstr ""
 #~ "{label}から除外写真を削除中：{total}枚中{done}枚。この写真の後で停止します"
+
+#~ msgid "{n} frame not on {label}"
+#~ msgid_plural "{n} frames not on {label}"
+#~ msgstr[0] "{label}にない写真{n}枚"
 
 #~ msgid "{n} frame not known on {label}"
 #~ msgid_plural "{n} frames not known on {label}"
@@ -11992,6 +12524,10 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid_plural "Copy the sidecars of {n} frames"
 #~ msgstr[0] "{n}枚のサイドカーをコピー"
 
+#~ msgid "not copied: a capture, an export or a timing run never copies"
+#~ msgstr ""
+#~ "コピーしませんでした：キャプチャー、書き出し、計測の実行ではコピーしません"
+
 #~ msgid "backing up {n} frame to {label}..."
 #~ msgid_plural "backing up {n} frames to {label}..."
 #~ msgstr[0] "{n}枚を{label}にバックアップ中..."
@@ -12038,6 +12574,14 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "It is on no archive."
 #~ msgstr "どのアーカイブにもありません。"
 
+#~ msgid "{n} of these is on no other root."
+#~ msgid_plural "{n} of these are on no other root."
+#~ msgstr[0] "このうち{n}枚は他のルートフォルダーにありません。"
+
+#~ msgid "{n} of these is on no archive."
+#~ msgid_plural "{n} of these are on no archive."
+#~ msgstr[0] "このうち{n}枚はどのアーカイブにもありません。"
+
 #~ msgid "{} has no frames in it"
 #~ msgstr "{}に写真がありません"
 
@@ -12063,6 +12607,22 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid_plural "; {why} {n} frames not reached"
 #~ msgstr[0] "。{why}、{n}枚は処理されていません"
 
+#~ msgid "No lens profiles installed; lenses aren't corrected."
+#~ msgstr ""
+#~ "レンズプロファイルがインストールされていないため、レンズは補正されません。"
+
+#~ msgid "Download the lens profiles?"
+#~ msgstr "レンズプロファイルをダウンロードしますか？"
+
+#~ msgid ""
+#~ "The lensfun database, about {size} KB from {host}.\n"
+#~ "License: {license} ({url}).\n"
+#~ "Kept in {kept_in}."
+#~ msgstr ""
+#~ "lensfunデータベース、{host}から約{size} KB。\n"
+#~ "ライセンス：{license}（{url}）。\n"
+#~ "保存先：{kept_in}。"
+
 #~ msgid "Their own license. Not now won't ask again; it's also in LENS."
 #~ msgstr ""
 #~ "それぞれ固有のライセンスです。「後で」を選ぶと今後は確認しません。「レン"
@@ -12070,6 +12630,73 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "Their own license."
 #~ msgstr "それぞれ固有のライセンスです。"
+
+#~ msgid "greycard's faster copy; {license} license."
+#~ msgstr "greycardによる高速版。{license}ライセンス。"
+
+#~ msgid "Its own license."
+#~ msgstr "固有のライセンスです。"
+
+#~ msgid ""
+#~ "Your Subject model runs on the CPU here; a GPU version is {size} MB. "
+#~ "{note}"
+#~ msgstr ""
+#~ "この環境では被写体モデルはCPUで動作します。GPU版は{size} MBです。{note}"
+
+#~ msgid ""
+#~ "{size} MB from {host}.\n"
+#~ "License: {license} ({url}).\n"
+#~ "Kept in {kept_in}."
+#~ msgstr ""
+#~ "{host}から{size} MB。\n"
+#~ "ライセンス：{license}（{url}）。\n"
+#~ "保存先：{kept_in}。"
+
+#~ msgid "Download ONNX Runtime for the CPU?"
+#~ msgstr "CPU用のONNX Runtimeをダウンロードしますか？"
+
+#~ msgid ""
+#~ "{reason}, so the AI features are off.\n"
+#~ "\n"
+#~ "{name} runs them on the CPU only, slower: {download} MB from {host}, "
+#~ "{kept} MB kept.\n"
+#~ "License: {license} ({url}).\n"
+#~ "Kept in {kept_in}."
+#~ msgstr ""
+#~ "{reason}。そのため、AI機能はオフです。\n"
+#~ "\n"
+#~ "{name}を使うと、CPUのみで低速に実行できます：{host}から{download} MB、保存"
+#~ "サイズ{kept} MB。\n"
+#~ "ライセンス：{license}（{url}）。\n"
+#~ "保存先：{kept_in}。"
+
+#~ msgid ""
+#~ "Microsoft's own build, as published. Not now keeps the AI features off "
+#~ "this session."
+#~ msgstr ""
+#~ "Microsoftが公開しているビルドそのままです。「後で」を選ぶと、このセッショ"
+#~ "ンではAI機能はオフのままです。"
+
+#~ msgid "Whole person keeps its coarser edge without the Subject model"
+#~ msgstr "被写体モデルがない場合、「人物全体」は粗い境界のままになります"
+
+#~ msgid ""
+#~ "For a Whole person's finer edge, hair against the sky; the mask is made "
+#~ "meanwhile with a coarser one. {note}"
+#~ msgstr ""
+#~ "「人物全体」の境界（空を背景にした髪など）をより細かくするモデルです。それ"
+#~ "までは粗い境界でマスクを作成します。{note}"
+
+#~ msgid "No configuration directory to keep presets in."
+#~ msgstr "プリセットを保存する設定ディレクトリがありません。"
+
+#~ msgid "Every default preset is in the list."
+#~ msgstr "初期プリセットはすべて一覧にあります。"
+
+#~ msgid ""
+#~ "{file} was not imported: there is a preset called \"{name}\" already."
+#~ msgstr ""
+#~ "{file}は読み込まれませんでした：「{name}」というプリセットが既にあります。"
 
 #~ msgid "{file} could not be written into the list: {why}."
 #~ msgstr "{file}を一覧に書き込めませんでした：{why}。"
@@ -12084,8 +12711,34 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ "対応する項目がなかったものは、Lightroomでの名前で示しています。必要な画像"
 #~ "では手動で設定してください。"
 
+#~ msgid "no lens profiles on this machine"
+#~ msgstr "このコンピューターにはレンズプロファイルがありません"
+
 #~ msgid "the file names no lens"
 #~ msgstr "ファイルにレンズ名がありません"
+
+#~ msgid "no profile for {name}"
+#~ msgstr "{name}のプロファイルがありません"
+
+#~ msgid "No profiles yet: put DCP files in {folder}."
+#~ msgstr ""
+#~ "プロファイルはまだありません：DCPファイルを{folder}に置いてください。"
+
+#~ msgid "No profile directory on this machine."
+#~ msgstr "このコンピューターにはプロファイルのディレクトリがありません。"
+
+#~ msgid "{n} more there, for other cameras."
+#~ msgid_plural "{n} more there, for other cameras."
+#~ msgstr[0] "他のカメラ用がほかに{n}個あります。"
+
+#~ msgid "No look directory on this machine."
+#~ msgstr "このコンピューターにはルックのディレクトリがありません。"
+
+#~ msgid "without the People model a People shape masks nothing"
+#~ msgstr "人物モデルがないと、「人物」シェイプは何もマスクしません"
+
+#~ msgid "without the GPU model the original Subject model is offered"
+#~ msgstr "GPUモデルがない場合は、元の被写体モデルが使われます"
 
 #~ msgid "without the model a fill is left as it was"
 #~ msgstr "モデルがないと、塗りつぶしは元のままになります"
@@ -12178,6 +12831,18 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid_plural "{n} frames go into it"
 #~ msgstr[0] "{n}枚が追加されます"
 
+#~ msgid "Save the filter as a smart collection"
+#~ msgstr "フィルターをスマートコレクションとして保存"
+
+#~ msgid "{}, under {}"
+#~ msgstr "{}（{}内）"
+
+#~ msgid "Rename the collection"
+#~ msgstr "コレクションの名前を変更"
+
+#~ msgid "A slash puts it in sets: Clients/2026/Cover"
+#~ msgstr "スラッシュでセットに入れます：顧客/2026/表紙"
+
 #~ msgid "Its file is deleted. The frames in it are not touched."
 #~ msgstr "ファイルが削除されます。中の写真は変更されません。"
 
@@ -12195,6 +12860,11 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "nothing to save: the filter shows every frame"
 #~ msgstr "保存するものはありません：フィルターはすべての写真を表示しています"
 
+#~ msgid "a smart collection is saved from a root's view, not a collection's"
+#~ msgstr ""
+#~ "スマートコレクションはルートフォルダーの表示から保存します。コレクションの"
+#~ "表示からは保存できません"
+
 #~ msgid "no frames are flagged reject"
 #~ msgstr "除外フラグの付いた写真はありません"
 
@@ -12205,10 +12875,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgstr[0] ""
 #~ "除外フラグの付いた{n}枚を、サイドカーとともに{folder}に移動します。"
 
-#~ msgid "moved {n} frame{companions} and {sidecars} to {folder}"
-#~ msgid_plural "moved {n} frames{companions} and {sidecars} to {folder}"
-#~ msgstr[0] "{n}枚{companions}、{sidecars}を{folder}に移動しました"
-
 #~ msgid "no frame chosen is in a rejects folder"
 #~ msgstr "選択した写真に除外フォルダー内のものはありません"
 
@@ -12218,6 +12884,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "They go to the trash."
 #~ msgstr "ゴミ箱に移動します。"
+
+#~ msgid "The trash failed here earlier; a permanent delete can't be undone."
+#~ msgstr "以前ここでゴミ箱が使えませんでした。完全な削除は元に戻せません。"
 
 #~ msgid "No trash here: this is permanent."
 #~ msgstr "ここにはゴミ箱がありません：完全に削除されます。"
@@ -12264,8 +12933,23 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ "削除に失敗し、それ以上は削除されませんでした（失敗前に{n}枚を削除済み。理"
 #~ "由はログにあります）"
 
+#~ msgid "the engine's denoise until the model is fetched"
+#~ msgstr "モデルを取得するまではエンジンのノイズ除去"
+
+#, fuzzy
+#~ msgid "learned denoise failed"
+#~ msgstr "このグラフィックカードでは学習型ノイズ除去を使えません"
+
+#~ msgid "{names} left as it was until the fill model is fetched"
+#~ msgid_plural "{names} left as they were until the fill model is fetched"
+#~ msgstr[0] "塗りつぶしモデルを取得するまで、{names}は元のままです"
+
 #~ msgid "{name} left as it was: the remove needs a GPU"
 #~ msgstr "{name}は元のまま：除去にはGPUが必要です"
+
+#, fuzzy
+#~ msgid "{name} left as it was: the fill model failed"
+#~ msgstr "{name}は元のまま：塗りつぶしモデルが失敗しました（{why}）"
 
 #~ msgid "one thing the edit names that this machine has not got (see the log)"
 #~ msgid_plural ""
@@ -12280,8 +12964,17 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "{title}: overwrite?"
 #~ msgstr "{title}：上書きしますか？"
 
+#~ msgid " beside each original"
+#~ msgstr "（各元画像と同じ場所）"
+
 #~ msgid "the export folder is as it was"
 #~ msgstr "書き出し先のフォルダーは変更されていません"
+
+#~ msgid "stopping the export after the frame in hand..."
+#~ msgstr "処理中の写真の後で書き出しを停止します..."
+
+#~ msgid "{none} is the picker's; choose another name"
+#~ msgstr "「{none}」は選択肢用の名前です。別の名前を選んでください"
 
 #~ msgid "; {n} frame not there, left queued"
 #~ msgid_plural "; {n} frames not there, left queued"
@@ -12290,6 +12983,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "{n} frame queued; {sets} in the queue"
 #~ msgid_plural "{n} frames queued; {sets} in the queue"
 #~ msgstr[0] "{n}枚をキューに追加しました。キュー内：{sets}"
+
+#~ msgid "an export is running; the queue waits for it"
+#~ msgstr "書き出しを実行中です。キューはその完了を待ちます"
 
 #~ msgid "the watermark's PNG {file} is not there"
 #~ msgstr "透かしのPNG {file}がありません"
@@ -12319,8 +13015,20 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid_plural "importing {n} frames..."
 #~ msgstr[0] "{n}枚を読み込み中..."
 
+#~ msgid "finishing {}... the window closes once it has landed"
+#~ msgstr "{}を仕上げています... 完了するとウィンドウが閉じます"
+
+#~ msgid "stopping the import after the frame in hand..."
+#~ msgstr "処理中の写真の後で読み込みを停止します..."
+
+#~ msgid "the Sky model could not be fetched this session"
+#~ msgstr "このセッションでは空モデルを取得できませんでした"
+
 #~ msgid "the landscape is found once the download in hand is done"
 #~ msgstr "処理中のダウンロードが完了してから風景を検出します"
+
+#~ msgid "without the Sky model no landscape can be found"
+#~ msgstr "空モデルがないと風景を検出できません"
 
 #~ msgid "finding the landscape"
 #~ msgstr "風景を検出中"
@@ -12340,11 +13048,43 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "finding the building"
 #~ msgstr "建物を検出中"
 
+#~ msgid ""
+#~ "This run writes no sidecars (--no-sidecars), so nothing can be imported."
+#~ msgstr ""
+#~ "今回の起動ではサイドカーを書き込まない（--no-sidecars）ため、何も読み込め"
+#~ "ません。"
+
+#~ msgid ""
+#~ "There is no library to import into: this installation has no data folder."
+#~ msgstr ""
+#~ "読み込み先のライブラリがありません：このインストールにはデータフォルダーが"
+#~ "ありません。"
+
+#~ msgid ""
+#~ "Only the case differs from its name now, and Windows and macOS take the "
+#~ "two for one name. Rename it to another name first, then to this one."
+#~ msgstr ""
+#~ "現在の名前と大文字・小文字だけが異なり、WindowsとmacOSでは同じ名前として扱"
+#~ "われます。いったん別の名前に変更してから、この名前に変更してください。"
+
 #~ msgid "finding the subject"
 #~ msgstr "被写体を検出中"
 
 #~ msgid "finding the background"
 #~ msgstr "背景を検出中"
+
+#~ msgid ""
+#~ "click a color in the picture to center the window on it; Esc to keep the "
+#~ "skin"
+#~ msgstr ""
+#~ "画像内の色をクリックすると、範囲をその色の中心に合わせます。Escで肌の範囲"
+#~ "を維持"
+
+#~ msgid ""
+#~ "finding the whole person; loading Subject for its edge takes a few "
+#~ "seconds the first time"
+#~ msgstr ""
+#~ "人物全体を検出中。初回は境界用の被写体モデルの読み込みに数秒かかります"
 
 #~ msgid ""
 #~ "the GPU Subject model could not be fetched ({message}); the original is "
@@ -12358,6 +13098,28 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "paint; scroll for size; Esc to finish"
 #~ msgstr "ペイント。スクロールでサイズを変更。Escで終了"
+
+#~ msgid "click to add, right-click to exclude, or drag a box; Esc to finish"
+#~ msgstr ""
+#~ "クリックで追加、右クリックで除外、またはドラッグで範囲を指定。Escで終了"
+
+#~ msgid "click to add sky, right-click to remove; Esc to finish"
+#~ msgstr "クリックで空を追加、右クリックで削除。Escで終了"
+
+#~ msgid ""
+#~ "drag to place; drag an end line to turn and stretch, Alt to move just "
+#~ "that end"
+#~ msgstr "ドラッグで配置。端の線をドラッグで回転・伸縮、Altでその端だけを移動"
+
+#~ msgid "drag to place"
+#~ msgstr "ドラッグで配置"
+
+#~ msgid "no sky found in this picture"
+#~ msgstr "この画像には空が見つかりません"
+
+#~ msgid ""
+#~ "right-click to remove sky (adding needs the Object model); Esc to finish"
+#~ msgstr "右クリックで空を削除（追加にはオブジェクトモデルが必要）。Escで終了"
 
 #~ msgid "choose two frames or more to merge"
 #~ msgstr "合成するには2枚以上の写真を選んでください"
@@ -12387,11 +13149,50 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "in the store"
 #~ msgstr "保存済み"
 
+#~ msgid "Each under its own license, kept beside it in the store."
+#~ msgstr ""
+#~ "それぞれ固有のライセンスで、ストア内にモデルと並べて保存されています。"
+
+#~ msgid "No cache directory, so nothing can be downloaded."
+#~ msgstr "キャッシュディレクトリがないため、何もダウンロードできません。"
+
+#~ msgid "Download every model now?"
+#~ msgstr "すべてのモデルを今ダウンロードしますか？"
+
+#~ msgid ""
+#~ "{n} model, {size} from {host}. Or each comes as needed, the first time "
+#~ "it's used."
+#~ msgid_plural ""
+#~ "{n} models, {size} from {host}. Or each comes as needed, the first time "
+#~ "it's used."
+#~ msgstr[0] ""
+#~ "{n}個のモデル、{host}から{size}。または、各モデルを初めて使うときに必要に"
+#~ "応じて取得します。"
+
 #~ msgid " {} comes first."
 #~ msgstr "{}を最初に取得します。"
 
+#~ msgid ""
+#~ "\n"
+#~ "\n"
+#~ "{n} skipped here: {why}."
+#~ msgstr ""
+#~ "\n"
+#~ "\n"
+#~ "{n}個はここではスキップ：{why}。"
+
+#~ msgid ""
+#~ "Licenses: {}; each full text sits beside its model in the store. Asked "
+#~ "once; Download all is also in Settings, Models."
+#~ msgstr ""
+#~ "ライセンス：{}。全文は各モデルと並べてストアに保存されています。この確認は"
+#~ "1回だけです。「すべてダウンロード」は「設定」の「モデル」にもあります。"
+
 #~ msgid "each model comes the first time it's used"
 #~ msgstr "各モデルは初めて使うときに取得されます"
+
+#~ msgid "Now"
+#~ msgstr "今すぐ"
 
 #~ msgid "As needed"
 #~ msgstr "必要に応じて"
@@ -12399,8 +13200,21 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "finding the people"
 #~ msgstr "人物を検出中"
 
+#~ msgid "click the person, or All people"
+#~ msgstr "人物をクリックするか、「すべての人物」を選んでください"
+
 #~ msgid "finding the {part}"
 #~ msgstr "{part}を検出中"
+
+#~ msgid "no one there: click a person, or All people"
+#~ msgstr ""
+#~ "誰もいません：人物をクリックするか、「すべての人物」を選んでください"
+
+#~ msgid "No cache folder: thumbnails are rebuilt each time."
+#~ msgstr "キャッシュフォルダーがないため、サムネイルは毎回作り直されます。"
+
+#~ msgid "Off: thumbnails are rebuilt each time."
+#~ msgstr "オフ：サムネイルは毎回作り直されます。"
 
 #~ msgid "Off. {n} picture from before, {mb} MB."
 #~ msgid_plural "Off. {n} pictures from before, {mb} MB."
@@ -12411,6 +13225,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "{sheet}, to {folder} beside each original"
 #~ msgstr "{sheet}、書き出し先：{folder}（各元画像と同じ場所）"
+
+#~ msgid "{sheet}, beside each original"
+#~ msgstr "{sheet}、各元画像と同じ場所"
 
 #~ msgid "RawTherapee profiles found beside {n} frame"
 #~ msgid_plural "RawTherapee profiles found beside {n} frames"
@@ -12426,6 +13243,15 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "imported the RawTherapee profiles: {n} frame written"
 #~ msgid_plural "imported the RawTherapee profiles: {n} frames written"
 #~ msgstr[0] "RawTherapeeのプロファイルを読み込みました：{n}枚を書き込み"
+
+#~ msgid ""
+#~ "click or drag to repair; scroll for size; drag pins to move; Esc to finish"
+#~ msgstr ""
+#~ "クリックまたはドラッグで修復。スクロールでサイズを変更。ピンをドラッグで移"
+#~ "動。Escで終了"
+
+#~ msgid "the order is kept; it applies the next time the list is read"
+#~ msgstr "順序は保持されます。次回一覧を読み込むときに適用されます"
 
 #~ msgid "a stack is made of frames in one folder"
 #~ msgstr "スタックは1つのフォルダー内の写真で作成します"
@@ -12450,6 +13276,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "the stack's frames are hidden by the filter"
 #~ msgstr "スタックの写真はフィルターで非表示になっています"
 
+#~ msgid "Import from a card"
+#~ msgstr "カードから読み込み"
+
 #~ msgid ""
 #~ "Library and Loupe, top left (or G), switch between the grid and one "
 #~ "frame; Cull and Develop (C and D) are the Loupe's two modes; ? lists the "
@@ -12471,6 +13300,15 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ "ん）：色温度と色かぶり補正は値を指定します。"
 
 #~ msgid ""
+#~ "Set gives every frame this frame's value. Shift moves each frame from its "
+#~ "own by this frame's difference from its as-shot light (Temperature, Tint) "
+#~ "or from 0 EV (Exposure)."
+#~ msgstr ""
+#~ "「指定」はすべての写真にこの写真の値を設定します。「ずらす」は各写真をそれ"
+#~ "ぞれの値から、この写真の撮影時の光源との差（色温度、色かぶり補正）または0 "
+#~ "EVとの差（露光量）だけずらします。"
+
+#~ msgid ""
 #~ "Each frame moves from its own value: {}. That is this frame's difference "
 #~ "from its as-shot light and from 0 EV."
 #~ msgstr ""
@@ -12479,6 +13317,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "put the tool down first (Esc), then sync"
 #~ msgstr "先にツールを置いて（Esc）から同期してください"
+
+#~ msgid "choose the frames to sync onto: Ctrl+click or Shift+click"
+#~ msgstr "同期先の写真を選んでください：Ctrl+クリックまたはShift+クリック"
 
 #~ msgid "the frame to sync from is gone; nothing synced"
 #~ msgstr "同期元の写真がなくなりました。何も同期していません"
@@ -12504,6 +13345,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "Onto {onto}; {}, which they came from, is left as it is."
 #~ msgstr "適用先：{onto}。コピー元の{}はそのままです。"
 
+#~ msgid "Onto {onto}."
+#~ msgstr "適用先：{onto}。"
+
 #~ msgid "nothing copied yet: right-click a frame for Copy settings, or Ctrl+C"
 #~ msgstr ""
 #~ "まだ何もコピーしていません：写真を右クリックして「設定をコピー」を選ぶか、"
@@ -12511,6 +13355,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "put the tool down first (Esc), then paste"
 #~ msgstr "先にツールを置いて（Esc）からペーストしてください"
+
+#~ msgid "{} is the frame these came from; choose the frames to paste onto"
+#~ msgstr "{}はコピー元の写真です。ペースト先の写真を選んでください"
 
 #~ msgid "the {n} frame had these already"
 #~ msgid_plural "the {n} frames had these already"
@@ -12538,6 +13385,23 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid_plural "; the other {n} frames move with it"
 #~ msgstr[0] "。他の{n}枚も一緒に移動します"
 
+#~ msgid "{}: taken {camera} by its camera's clock{others}"
+#~ msgstr "{}：カメラの時計で{camera}に撮影{others}"
+
+#~ msgid ""
+#~ "{}: taken {camera} by its camera's clock, {} now (shifted {}){others}"
+#~ msgstr ""
+#~ "{0}：カメラの時計で{camera}に撮影、現在は{1}（{2}ずらし済み）{others}"
+
+#~ msgid "Type the difference as +1:00:00 or -0:05:00, or as 1h, 5m, -30s"
+#~ msgstr "差を+1:00:00や-0:05:00、または1h、5m、-30sの形式で入力してください"
+
+#~ msgid "{} has no capture time to set from: shift it by a difference instead"
+#~ msgstr "{}には基準となる撮影日時がありません：代わりに差でずらしてください"
+
+#~ msgid "Type the date and time as 2026-09-20 14:05:00"
+#~ msgstr "日時を2026-09-20 14:05:00の形式で入力してください"
+
 #~ msgid "That is further than any clock is set wrong"
 #~ msgstr "時計のずれとしては大きすぎます"
 
@@ -12546,6 +13410,13 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "no frame to make a version of"
 #~ msgstr "バージョンを作成する写真がありません"
+
+#~ msgid ""
+#~ "A version of {file}, with an edit of its own; the rating, flag, label and "
+#~ "keywords are the file's"
+#~ msgstr ""
+#~ "{file}のバージョン。独自の編集を持ちます。レーティング、フラグ、ラベル、"
+#~ "キーワードはファイルと共通です"
 
 #~ msgid "The version's name"
 #~ msgstr "バージョン名"
@@ -12558,17 +13429,66 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "the original is swapped from one of its versions"
 #~ msgstr "元画像の入れ替えは、そのバージョンのいずれかから行います"
 
+#~ msgid "The file and its other versions stay."
+#~ msgstr "ファイルと他のバージョンは残ります。"
+
+#~ msgid "The files and their other versions stay."
+#~ msgstr "ファイルと他のバージョンは残ります。"
+
+#~ msgid "Its edit, history and snapshots go with it."
+#~ msgstr "その編集、ヒストリー、スナップショットも削除されます。"
+
 #~ msgid "no frame to compare"
 #~ msgstr "比較する写真がありません"
 
 #~ msgid "{what}: no camera profile for this frame"
 #~ msgstr "{what}：この写真にはカメラプロファイルがありません"
 
+#~ msgid "click something neutral; Esc to finish"
+#~ msgstr "ニュートラルな部分をクリック。Escで終了"
+
+#~ msgid ""
+#~ "click a tone to add a point, drag up or down to move it; Esc to finish"
+#~ msgstr "トーンをクリックでポイントを追加、上下にドラッグで移動。Escで終了"
+
+#~ msgid "click a color to center the mask's hue on it; Esc to finish"
+#~ msgstr ""
+#~ "色をクリックすると、マスクの色相をその色の中心に合わせます。Escで終了"
+
+#~ msgid ""
+#~ "defringe is off while picking; zoom to 1:1 and click a fringe; Esc to "
+#~ "finish"
+#~ msgstr ""
+#~ "選択中はフリンジ軽減がオフになります。1:1に拡大してフリンジをクリック。Esc"
+#~ "で終了"
+
+#~ msgid ""
+#~ "click a color for its band, drag up or down for saturation, sideways for "
+#~ "hue; Esc to finish"
+#~ msgstr "色をクリックでその色域、上下にドラッグで彩度、左右で色相。Escで終了"
+
 #~ msgid "no fringe there: that color does not depart from its neighbors'"
 #~ msgstr "そこにフリンジはありません：その色は周囲の色と違いがありません"
 
+#~ msgid ""
+#~ "that color is nearly grey (chroma {chroma}, under the floor's {floor}): "
+#~ "lower Chroma to take it in"
+#~ msgstr ""
+#~ "その色はほぼグレーです（クロマ{chroma}、下限{floor}未満）：取り込むには"
+#~ "「クロマ」を下げてください"
+
+#~ msgid ""
+#~ "the form is open in the browser, and the log's folder: drag greycard-ui."
+#~ "log into the form"
+#~ msgstr ""
+#~ "ブラウザーでフォームとログのフォルダーを開きました：greycard-ui.logを"
+#~ "フォームにドラッグしてください"
+
 #~ msgid "the form is open in the browser; there is no log to attach"
 #~ msgstr "ブラウザーでフォームを開きました。添付するログはありません"
+
+#~ msgid "no browser would open: the form is at {}/issues/new"
+#~ msgstr "ブラウザーを開けませんでした：フォームは{}/issues/newにあります"
 
 #~ msgid "the library has no folders: nothing to show"
 #~ msgstr "ライブラリにフォルダーがありません：表示するものがありません"
@@ -12576,6 +13496,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "every folder in the library is offline: nothing to show"
 #~ msgstr ""
 #~ "ライブラリのフォルダーはすべてオフラインです：表示するものがありません"
+
+#~ msgid "nothing under the library's folders"
+#~ msgstr "ライブラリのフォルダー内には何もありません"
 
 #~ msgid "Nothing indexed under the roots yet; the pass is running"
 #~ msgstr "ルートフォルダー内はまだ何もインデックスされていません。処理中です"
@@ -12594,6 +13517,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid_plural "{n} frames moved or are gone; {not_applied}"
 #~ msgstr[0] "{n}枚は移動または削除されました。{not_applied}"
 
+#~ msgid "Cull"
+#~ msgstr "選別"
+
 #~ msgid "{n} frame was edited elsewhere; other copy kept beside it"
 #~ msgid_plural ""
 #~ "{n} frames were edited elsewhere; other copies kept beside them"
@@ -12607,3 +13533,91 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "nothing under {name}"
 #~ msgstr "{name}内には何もありません"
+
+#~ msgid ""
+#~ "nothing directly in {name}: turn on With subfolders to see the frames "
+#~ "under it"
+#~ msgstr ""
+#~ "{name}の直下には何もありません：下にある写真を表示するには「サブフォルダー"
+#~ "を含む」をオンにしてください"
+
+#~ msgid "the release page is open in the browser: {url}"
+#~ msgstr "ブラウザーでリリースページを開きました：{url}"
+
+#, fuzzy
+#~ msgid "{} photos"
+#~ msgstr "{n}枚"
+
+#, fuzzy
+#~ msgid "Photo info"
+#~ msgstr "写真のタイトル"
+
+#, fuzzy
+#~ msgid "No photo chosen"
+#~ msgstr "プロファイルが選択されていません"
+
+#~ msgid "Cull mode"
+#~ msgstr "選別モード"
+
+#~ msgid "Panel tabs"
+#~ msgstr "パネルのタブ"
+
+#~ msgid "Right panel"
+#~ msgstr "右パネル"
+
+#~ msgid "The Loupe (one frame), in the mode it was left in: Cull or Develop"
+#~ msgstr "ルーペ（1枚表示）。前回のモード（選別または現像）で開く"
+
+#~ msgid "Cull; in the Loupe, Cull or Develop in turn"
+#~ msgstr "選別。ルーペでは選別と現像を切り替え"
+
+#~ msgid ""
+#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~ "left pane)"
+#~ msgstr "パネルとフィルムストリップを隠す・戻す（グリッドでは左ペイン）"
+
+#~ msgid "Library view"
+#~ msgstr "ライブラリ表示"
+
+#~ msgid "Loupe view"
+#~ msgstr "ルーペ表示"
+
+#, fuzzy
+#~ msgid "The edit's picture could not be made"
+#~ msgstr "先頭部分を読み取れませんでした"
+
+#~ msgid "INTERFACE"
+#~ msgstr "外観"
+
+#~ msgid "Treat a JPEG beside its raw as a separate frame"
+#~ msgstr "RAWと並ぶJPEGを別の写真として扱う"
+
+#~ msgid "EXPORT"
+#~ msgstr "書き出し"
+
+#~ msgid "MODELS"
+#~ msgstr "モデル"
+
+#~ msgid "KEYS"
+#~ msgstr "キー操作"
+
+#~ msgid "{n} thumbnail kept, {mb} MB of {cap} MB."
+#~ msgid_plural "{n} thumbnails kept, {mb} MB of {cap} MB."
+#~ msgstr[0] "サムネイル{n}枚を保存中、{cap} MB中{mb} MB。"
+
+#~ msgid "{thumbs} {n} preview from before, {mb} MB."
+#~ msgid_plural "{thumbs} {n} previews from before, {mb} MB."
+#~ msgstr[0] "{thumbs}以前のプレビュー{n}枚、{mb} MB。"
+
+#~ msgid "{thumbs} {n} local preview, {mb} MB of {cap} MB."
+#~ msgid_plural "{thumbs} {n} local previews, {mb} MB of {cap} MB."
+#~ msgstr[0] "{thumbs}ローカルのプレビュー{n}枚、{cap} MB中{mb} MB。"
+
+#~ msgid "the engine's denoise: the learned one failed ({message})"
+#~ msgstr "エンジンのノイズ除去：学習型が失敗しました（{message}）"
+
+#~ msgid "no learned denoise in an X-Trans merge"
+#~ msgstr "X-Transの合成では学習型ノイズ除去を使えません"
+
+#~ msgid "learned: not on X-Trans yet"
+#~ msgstr "学習型：X-Transにはまだ非対応"

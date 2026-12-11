@@ -132,7 +132,7 @@ export global LabelColumn {
 // `window-height` as it changes.
 export global MenuFit {
     in-out property <length> window-height: 800px;
-    /// A row of the window's menus (`PopItem`, §838); a separator
+    /// A row of the window's menus (`PopItem`, §862); a separator
     /// (9 px) is counted as one.
     out property <length> row: 24px;
     /// The names a menu shows beside `others` rows of its own: two
@@ -238,18 +238,18 @@ export global Theme {
     // where `hover` itself (opaque) would hide it. Grid cells only.
     out property <color> hover-veil: now.hover-veil;
     out property <color> pressed: now.pressed;
-    // A section's header (§841): a band two steps above the panel, a
+    // A section's header (§865): a band two steps above the panel, a
     // step lighter again under the pointer, and the fills of the
     // buttons on it, which must show on the lit band too.
     out property <color> head: now.head;
     out property <color> head-hover: now.head-hover;
     out property <color> head-control: now.head-control;
     out property <color> head-control-pressed: now.head-control-pressed;
-    /// An open section's body (§841): half a step over the panel, under
+    /// An open section's body (§865): half a step over the panel, under
     /// its header's band, so the open section reads as one raised
     /// region with no box drawn round it.
     out property <color> section-body: now.section-body;
-    /// The line under every section, open or folded (§841): darker than
+    /// The line under every section, open or folded (§865): darker than
     /// the panel, a groove between the bands, not another edge.
     out property <color> section-divider: now.section-divider;
     out property <color> border: now.border;
@@ -401,9 +401,9 @@ export global Theme {
     /// The room between two of a panel's sections, open or folded:
     /// each section carries it under itself (`Section.gap`), and what
     /// stands over a stack of them leaves the same. None: the sections
-    /// meet, a divider between them (§841).
+    /// meet, a divider between them (§865).
     out property <length> section-gap: 0px;
-    /// A section's header band (§841).
+    /// A section's header band (§865).
     out property <length> section-head: 28px;
     /// The thin strips along the window's left, right and bottom edges
     /// that fold the sidebars and the strip (§756), as Lightroom's.
@@ -411,10 +411,10 @@ export global Theme {
     /// The module strip's and the tool strip's width (§769).
     out property <length> sidebar-strip: 48px;
     /// A button on the strips and the top bar, and its icon: the one
-    /// size for every icon around the window's edge (§857).
+    /// size for every icon around the window's edge (§881).
     out property <length> strip-button: 36px;
     out property <length> strip-icon: 20px;
-    /// The side panes' widths (§857), the one place they are set: a
+    /// The side panes' widths (§881), the one place they are set: a
     /// drag on a pane's edge holds it to its least, and the window
     /// starts at, and a double-click on the edge goes back to, its
     /// default. Every module and view reads these; none has its own.
@@ -428,7 +428,7 @@ export global Theme {
     out property <length> edge-handle: 14px;
     /// The bar over the strip (§756).
     out property <length> strip-head: 24px;
-    /// The edit panel's foot (§837): a button's row, padded, a rule
+    /// The edit panel's foot (§861): a button's row, padded, a rule
     /// over it.
     out property <length> panel-foot: control-height-sm + 2 * (space-1 + 2px) + 1px;
 

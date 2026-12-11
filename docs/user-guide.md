@@ -75,7 +75,7 @@ editor:
 
 - **Raw files.** Tested with Canon, Fujifilm GFX and X-Trans, Sony,
   Panasonic, Nikon, Olympus and OM System, Pentax, Leica, Ricoh,
-  Samsung, and Hasselblad X2D 100C raws.
+  Samsung, Hasselblad X2D 100C, and GoPro HERO9 Black raws.
   Nikon's High Efficiency raws (TicoRAW) don't open yet; only a build
   from source with the `nikon-he` feature reads them
   ([building.md](building.md)).
@@ -191,11 +191,11 @@ Finishing and reference:
 
 ## Keys
 
-Press **?** in the editor, or choose **Help** > **Keys (?)** at the
-foot of the left pane, for these on a sheet you can search. The sheet
-is made from the table the editor reads its keys from, so it always
-matches the build you have. **Help** also opens this guide and the
-bug form.
+Press **?** in the editor, or choose **Keys (?)** from the **Help**
+(**?**) menu at the right of the top bar, for these on a sheet you can
+search. The sheet is made from the table the editor reads its keys from,
+so it always matches the build you have. The **Help** menu also opens
+this guide and the bug form.
 
 To change a key, open **Settings** (Ctrl+,) and choose **Keys**:
 click an action's key, then press the new one, modifiers and all;
@@ -247,18 +247,20 @@ again. In Library's loupe, the mouse's buttons step the frames instead.
 | D | Develop: the loupe with the edit panel |
 | Ctrl+1, Ctrl+2, Ctrl+3 | Library, Develop, Map (Cmd on a Mac; Ctrl+Alt+1 to 3 too) |
 | Ctrl+Shift+X | The Export queue |
+| I | Info: the frame's metadata, and back |
 | L | The lightbox, and back |
-| V | From the grid, compare; in Library's loupe, one, two or four frames |
+| V | From the grid, compare; in Library's loupe, one, two or four frames; in Develop, black and white on and off |
 | Enter | Open the frame chosen in the grid or the lightbox; from Library's loupe, Develop |
 | + − | Bigger or smaller tiles in the grid; fewer or more across the lightbox |
-| Tab | Hide the panels and the filmstrip, and bring them back (in the grid, the left pane) |
-| F6, F7, F8 | The filmstrip, the left pane or the develop panel alone |
+| Tab | Hide the panels and the filmstrip, and bring them back (in the grid, the sidebars; in the lightbox, the left pane) |
+| F6, F7, F8 | Toggle the filmstrip, the left pane, or the right sidebar alone |
 | F11 | Full screen, and back (on a Mac, the window's green button) |
 | Space | Fit or 1:1, where the camera focused when the raw says |
 | Z | Fit or 3:1, the same way |
 | F | A mat of the canvas around the picture at Fit, or none |
 | J | In the Loupe, shadow and highlight clipping warnings; in the lightbox, the badges |
 | Shift+J | In the Loupe, focus peaking: the sharpest parts painted over the picture |
+| Shift+I | In Develop, fold or show the frame details and scopes |
 | S | Soft proof (in the grid, a stack: below) |
 
 **Ctrl+wheel** over the grid changes the tile size as **+** and **−**
@@ -292,7 +294,8 @@ with a drag moves the picture; a tap of **Space** still zooms.
 | Ctrl+C | Copy the open frame's settings |
 | Ctrl+V | Paste them onto the selected frames |
 | Ctrl+Shift+S | Sync the selected frames to the open one |
-| R | Crop, and Done |
+| C or R | Crop, and Done |
+| H or Q | Retouch: heal, clone, and fill, and back |
 | W | White balance from a neutral patch: the pipette |
 | M | New mask with a Linear, placed by the next drag |
 | Shift+M | New mask with a Radial, placed by the next drag |

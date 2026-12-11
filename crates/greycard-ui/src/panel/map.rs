@@ -241,13 +241,13 @@ struct Live {
     indexed: HashMap<i64, Gps>,
     /// While placing photos, the files the filter would show but for
     /// its "no position": their pins drawn faded, to show where the
-    /// others are (§846). Made when the list is.
+    /// others are (§870). Made when the list is.
     faded: Vec<usize>,
     /// The pins' pictures the map has been given since its style last
-    /// loaded (§849): drawn again when their photo's thumbnail comes or
+    /// loaded (§873): drawn again when their photo's thumbnail comes or
     /// changes.
     pin_images: std::collections::HashSet<PinImage>,
-    /// The stack whose card is up (§850), and the one the pointer is
+    /// The stack whose card is up (§874), and the one the pointer is
     /// resting on, waiting to put its card up.
     stack: Option<stack::Stack>,
     /// The spot of the lone pin under the pointer, whose card stands
@@ -326,7 +326,7 @@ pub(crate) fn shut() {
 pub(crate) const DEFAULT_CACHE_MB: u32 = 512;
 
 /// A faded pin's id: this and its file's index, above any row's
-/// (§846).
+/// (§870).
 pub(crate) const FADED: i64 = 1_000_000_000;
 
 /// The file a faded pin's id stands for.
@@ -603,7 +603,7 @@ fn card_cell(st: &State, row: i32) -> Option<usize> {
     st.views.shown.get(usize::try_from(row).ok()?).copied()
 }
 
-/// The hovered pin's card's picture (§851), made from its thumbnail:
+/// The hovered pin's card's picture (§875), made from its thumbnail:
 /// the strip and the grid carry a row's picture only while they have a
 /// cell for it, and the card is for any pin on the map.
 pub(super) fn hover_picture(st: &State, app: &App, turned: Option<(u8, bool)>) {
@@ -977,7 +977,7 @@ fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
 
 /// While the filter asks for the frames with no position, the files it
 /// would show without that, and doesn't: placed already, drawn faded
-/// for where they are (§846). Made with the list, as the index's answer
+/// for where they are (§870). Made with the list, as the index's answer
 /// costs a query.
 pub(crate) fn refresh_faded(st: &State) {
     let faded = if filter::placing(&st.views.filter.text) {

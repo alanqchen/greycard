@@ -758,7 +758,7 @@ fn the_parts_in_use_are_said_and_each_comes_off_alone() {
     assert!(parts(&f).is_empty());
 }
 
-/// The Type menu (§860) sets the File type chips the Metadata column
+/// The Type menu (§884) sets the File type chips the Metadata column
 /// shows, and reads its choice back from them: a chip pressed there
 /// is the menu's choice where the menu has a name for it, and Mixed
 /// where it has none.

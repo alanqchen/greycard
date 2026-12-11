@@ -388,9 +388,10 @@ fn a_read_set_aside_never_waits_and_is_counted_apart() {
     let (aside_out, live) = rx.recv_timeout(Duration::from_secs(10)).expect("waited");
     assert_eq!(aside_out, (CLASS, 1));
     assert_eq!(live, (CLASS, 1));
-    reader.join().unwrap();
     done.send(()).unwrap();
     holder.join().unwrap();
+    // The reader gives its read back after it has answered: wait for it.
+    reader.join().unwrap();
     assert_eq!(buffers.aside_out(), (0, 0));
 }
 

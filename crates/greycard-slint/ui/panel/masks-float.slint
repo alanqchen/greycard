@@ -27,6 +27,7 @@ export component MasksFloat inherits Rectangle {
     callback adjustment-toggled(int);
     callback adjustment-peeked(int, bool);
     in-out property <int> mask-lit: -1;
+    in-out property <int> shape-lit: -1;
     callback lit-changed();
     callback delete-adjustment();
     in property <bool> ctrl-click-menu;
@@ -120,6 +121,8 @@ export component MasksFloat inherits Rectangle {
             adjustment-peeked(a, on) => { root.adjustment-peeked(a, on); }
             mask-lit <=> root.mask-lit;
             lit-changed => { root.lit-changed(); }
+            shape-lit <=> root.shape-lit;
+            shape-lit-changed => { root.lit-changed(); }
             delete-adjustment => { root.delete-adjustment(); }
             ctrl-click-menu: root.ctrl-click-menu;
             menu-inverted: root.menu-inverted;

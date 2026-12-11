@@ -193,7 +193,7 @@ pub fn save(path: &Path, entries: &[Entry]) {
         let mut f = std::fs::File::create(&partial)?;
         f.write_all(text.as_bytes())?;
         // On the disk before it takes the old one's name.
-        f.sync_all()?;
+        greycard_core::fs::sync_file(&f, &partial, true)?;
         std::fs::rename(&partial, path)
     })();
     if let Err(e) = written {
@@ -251,7 +251,7 @@ fn word(name: &str) -> String {
 }
 
 /// A set's settings as the Export queue module's SET summary lists
-/// them (§852): each under the Export dialog's label for it.
+/// them (§876): each under the Export dialog's label for it.
 pub fn facts(entry: &Entry) -> Vec<(String, String)> {
     let sheet = &entry.sheet;
     let settings = sheet.settings();

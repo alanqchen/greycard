@@ -364,7 +364,7 @@ fn a_span_replaces_the_fields_bounds() {
 }
 
 /// The Map's Place button: on while any spelling of "no position" is
-/// typed, adding it once, and Done taking out only that (§846).
+/// typed, adding it once, and Done taking out only that (§870).
 #[test]
 fn placing_is_read_from_the_text_and_leaves_the_rest_as_typed() {
     assert!(!placing(""));

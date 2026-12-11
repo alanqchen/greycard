@@ -295,7 +295,7 @@ impl Provider {
 
     /// Whether the provider can name the place at a position (city,
     /// state, country) for a frame's metadata, and keep the answer: a
-    /// reverse lookup whose terms let the result be stored (§844).
+    /// reverse lookup whose terms let the result be stored (§868).
     pub fn names_places(&self) -> bool {
         self.places_url().is_some()
     }

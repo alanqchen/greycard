@@ -74,12 +74,21 @@ pub(crate) fn picture_up(develop: &mut owners::Develop, landed: &crate::panel::d
     let Some(renderer) = develop.renderer.as_mut() else {
         return;
     };
-    match &landed.image {
+    let up = match &landed.image {
         Developed::Halves(halves) => renderer.upload_shared(halves),
-        Developed::Texture(texture) => match landed.full {
-            Some(full) => renderer.set_source_sized(texture.clone(), full),
-            None => renderer.set_source(texture.clone()),
-        },
+        Developed::Texture(texture) => {
+            match landed.full {
+                Some(full) => renderer.set_source_sized(texture.clone(), full),
+                None => renderer.set_source(texture.clone()),
+            }
+            true
+        }
+    };
+    // A card with no room for the picture even reduced took the one
+    // before down too and shows none: no guide or planes to go with it,
+    // and the opening note is not told a picture went up.
+    if !up {
+        return;
     }
     crate::open_note::put_up();
     renderer.set_guide(&landed.guide);
@@ -775,6 +784,20 @@ pub(crate) fn show_source_shape(st: &State, app: &App) {
     }
 }
 
+/// The crop's box and its marks put where the view now shows the
+/// frame, as a zoom or a pan lands. The frame's draw places them too
+/// (`startup`), but by then the window has settled what it repaints,
+/// so on that alone they trail the picture by a frame.
+pub(crate) fn crop_follows_view(st: &State, app: &App) {
+    if !source_known(st) {
+        return;
+    }
+    let geometry = read_geometry(app);
+    if app.get_crop_mode() || geometry.past_edge {
+        show_crop_on_view(st, app, &geometry);
+    }
+}
+
 /// The crop's rectangle on the view while cropping, for the overlay:
 /// `geometry`'s crop, on the picture as the viewport draws it
 /// ([`drawn_picture`]) and through the same mapping, so the outline
@@ -783,7 +806,15 @@ pub(crate) fn show_source_shape(st: &State, app: &App) {
 pub(crate) fn show_crop_on_view(st: &State, app: &App, geometry: &Geometry) {
     let ((dw, dh), _) = drawn_picture(st);
     let (sw, sh) = (dw as f32, dh as f32);
-    let frame = geometry.bounds(sw, sh);
+    // The view shows the bounds while cropping and the frame itself
+    // otherwise (`frame_on_show`); the crop is placed on either, so a
+    // frame let past the picture's edge can mark where it is past it
+    // outside crop mode too.
+    let frame = if app.get_crop_mode() {
+        geometry.bounds(sw, sh)
+    } else {
+        geometry.frame(sw, sh, camera_crop(st))
+    };
     let scale = app.window().scale_factor();
     let (vw, vh) = (
         app.get_view_width().max(1) as u32,
@@ -812,6 +843,79 @@ pub(crate) fn show_crop_on_view(st: &State, app: &App, geometry: &Geometry) {
     app.set_nav_crop_y((c.y * ph - frame.origin.1) / fh);
     app.set_nav_crop_w(c.w * pw / fw);
     app.set_nav_crop_h(c.h * ph / fh);
+    // Which handles and what of each side stand off the picture is a
+    // matter of the crop on its picture alone, the same at any zoom and
+    // wherever the view is panned: worked out when one of those has
+    // changed, and not again for a view that only moved.
+    /// What the marks were last worked out for: the geometry, the crop
+    /// shown, and the source's size.
+    type Marked = (Geometry, greycard_edit::geometry::Crop, (f32, f32));
+    thread_local! {
+        static MARKED: std::cell::RefCell<Option<Marked>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    let key = (geometry.clone(), c, (sw, sh));
+    let filled =
+        app.get_crop_handles_out().row_count() == 8 && app.get_crop_sides_on().row_count() == 8;
+    if filled && MARKED.with_borrow(|m| m.as_ref() == Some(&key)) {
+        return;
+    }
+    MARKED.set(Some(key));
+    // Each handle that stands off the picture, in the handles' order
+    // round the crop from its top left: only a crop let past the edge
+    // has any.
+    let out: Vec<bool> = [
+        (0.0, 0.0),
+        (0.5, 0.0),
+        (1.0, 0.0),
+        (1.0, 0.5),
+        (1.0, 1.0),
+        (0.5, 1.0),
+        (0.0, 1.0),
+        (0.0, 0.5),
+    ]
+    .into_iter()
+    .map(|(fx, fy): (f32, f32)| {
+        let p = ((c.x + fx * c.w) * pw, (c.y + fy * c.h) * ph);
+        let s = geometry.to_source(p, sw, sh);
+        geometry.past_edge
+            && (!geometry.in_front(p, sw, sh)
+                || s.0 < -0.5
+                || s.1 < -0.5
+                || s.0 > sw + 0.5
+                || s.1 > sh + 0.5)
+    })
+    .collect();
+    let shown: Vec<bool> = slint::Model::iter(&app.get_crop_handles_out()).collect();
+    if shown != out {
+        app.set_crop_handles_out(slint::ModelRc::new(slint::VecModel::from(out)));
+    }
+    // The stretch of each side on the picture, start and end as
+    // fractions of the side: one piece, the picture being convex, and
+    // exact (`Geometry::on_source`), half a pixel past the edge
+    // counting as on it. A side wholly off it has none.
+    let (x0, y0) = (c.x * pw, c.y * ph);
+    let (x1, y1) = ((c.x + c.w) * pw, (c.y + c.h) * ph);
+    let stretch = |from: (f32, f32), to: (f32, f32)| -> [f32; 2] {
+        geometry
+            .on_source(from, to, sw, sh, 0.5)
+            .map_or([0.0, 0.0], |(a, b)| [a, b])
+    };
+    let sides: Vec<f32> = if geometry.past_edge {
+        [
+            stretch((x0, y0), (x1, y0)),
+            stretch((x0, y1), (x1, y1)),
+            stretch((x0, y0), (x0, y1)),
+            stretch((x1, y0), (x1, y1)),
+        ]
+        .concat()
+    } else {
+        [0.0, 1.0].repeat(4)
+    };
+    let shown: Vec<f32> = slint::Model::iter(&app.get_crop_sides_on()).collect();
+    if shown != sides {
+        app.set_crop_sides_on(slint::ModelRc::new(slint::VecModel::from(sides)));
+    }
 }
 
 /// What a dropper's press chose, to move with the drag after it.
@@ -1550,6 +1654,7 @@ pub(crate) fn glide_step(st: &mut State, app: &App) {
         st.develop.zoom = glide.asked;
         st.develop.center = glide.to.1;
         st.develop.zoom_glide = None;
+        crop_follows_view(st, app);
         return;
     }
     let (z, c) = zoom::between(glide.from, glide.to, t);
@@ -1557,6 +1662,7 @@ pub(crate) fn glide_step(st: &mut State, app: &App) {
     st.develop.center = c;
     glide.last = (z, c);
     st.develop.zoom_glide = Some(glide);
+    crop_follows_view(st, app);
     app.window().request_redraw();
 }
 
@@ -1929,6 +2035,20 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 show_hover(&mut st, &app);
                 app.window().request_redraw();
             }
+        });
+    }
+    // The head unfolded: the scopes it did not draw while folded, from
+    // the bins last read.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_head_unfolded(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            if let Some(renderer) = state.borrow_mut().develop.renderer.as_mut() {
+                renderer.show_scopes_again();
+            }
+            app.window().request_redraw();
         });
     }
     // The pointer over the view: the color under it, on the scope.
@@ -2373,6 +2493,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             st.develop.zoom = new;
             st.develop.zoom_free = true;
             st.develop.zoom_back = None;
+            crop_follows_view(&st, &app);
             app.window().request_redraw();
         });
     }
@@ -2409,6 +2530,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 st.develop.zoom_free = false;
             }
             glide_from(&mut st, &app, from);
+            crop_follows_view(&st, &app);
             app.window().request_redraw();
         };
         app.on_zoom_to(zoom_to.clone());
@@ -2505,6 +2627,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                         st.develop.zoom = back.zoom;
                         st.develop.zoom_free = back.free;
                         st.develop.center = back.center;
+                        crop_follows_view(&st, &app);
                         app.window().request_redraw();
                     }
                     _ => {
@@ -2533,6 +2656,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             let mut st = state.borrow_mut();
             st.develop.mat = !st.develop.mat;
+            crop_follows_view(&st, &app);
             app.window().request_redraw();
         });
         // A focus point read off the window's thread redraws it, so a
@@ -2560,6 +2684,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                         st.develop.zoom = level;
                         st.develop.zoom_free = false;
                         st.develop.center = center;
+                        crop_follows_view(&st, &app);
                         app.window().request_redraw();
                         return;
                     }
@@ -2640,6 +2765,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 }
                 None => st.develop.center = center,
             }
+            crop_follows_view(&st, &app);
             app.window().request_redraw();
         });
     }
@@ -2674,6 +2800,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let zoom = effective_zoom(&st, vw, vh);
             st.develop.center.0 -= dx * scale / zoom;
             st.develop.center.1 -= dy * scale / zoom;
+            crop_follows_view(&st, &app);
             app.window().request_redraw();
         });
     }
@@ -2704,6 +2831,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             );
             if center != st.develop.center {
                 st.develop.center = center;
+                crop_follows_view(&st, &app);
                 app.window().request_redraw();
             }
         });
@@ -2720,6 +2848,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let (iw, ih) = st.develop.image_size;
             st.develop.center = (iw as f32 / 2.0, ih as f32 / 2.0);
             glide_from(&mut st, &app, from);
+            crop_follows_view(&st, &app);
             app.window().request_redraw();
         });
     }
@@ -2743,7 +2872,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 from
             };
             app.invoke_navigate(fx, fy);
-            glide_from(&mut state.borrow_mut(), &app, from);
+            let mut st = state.borrow_mut();
+            glide_from(&mut st, &app, from);
+            crop_follows_view(&st, &app);
         });
     }
     // The Navigator's Fill (§757): the frame across the whole cell,
@@ -2767,6 +2898,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             st.develop.zoom_free = false;
             st.develop.zoom_back = None;
             glide_from(&mut st, &app, from);
+            crop_follows_view(&st, &app);
             app.window().request_redraw();
         });
     }

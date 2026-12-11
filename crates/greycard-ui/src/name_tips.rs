@@ -184,9 +184,9 @@ fn the_grids_names_and_folders_cut_short_come_up_whole() {
         .iter()
         .find(|p| p.1 > 100.0)
         .expect("the long name in the grid");
-    // The picture under the name says nothing.
+    // The picture under the name says its own tip, the name whole.
     rest(&app, (long.0, long.1 + 40.0));
-    assert_eq!(app.get_tip_text(), "", "nothing over the picture");
+    assert_eq!(app.get_tip_text(), LONG, "the picture's own tip");
     // A shape come in moves no cell, the grid's rows being square:
     // the name stays up.
     rest(&app, long);

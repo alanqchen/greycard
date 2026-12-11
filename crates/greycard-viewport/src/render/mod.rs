@@ -152,6 +152,12 @@ pub struct View {
     pub persp: [f32; 2],
     pub plane: (f32, f32),
     pub cubic: bool,
+    /// The frame may reach past the picture's edge
+    /// (`Geometry::past_edge`), and what of it the picture does not
+    /// cover is drawn black, as the export writes it, not as the
+    /// canvas. Off while cropping, where the frame is the bounds and
+    /// the canvas shows past the picture as it always has.
+    pub empty_black: bool,
     /// The rectangle of the leveled plane the view shows, source
     /// pixels: the crop, or the turned source's bounds while cropping.
     pub frame_origin: (f32, f32),
@@ -167,6 +173,11 @@ pub struct View {
     /// Paint the sharpen's blend mask, which the worker put in the
     /// picture's alpha.
     pub show_sharpen: bool,
+    /// Paint where the output sharpen acts: the share of the
+    /// difference from the blur its threshold passes
+    /// (`output_sharpen::passed`), worked out in the sharpen's last
+    /// draw.
+    pub show_output_sharpen: bool,
     /// Draw the shown mask's weight alone, as grey, rather than the
     /// picture under it: what the GPU check reads back.
     pub mask_alone: bool,
@@ -174,6 +185,13 @@ pub struct View {
     /// scopes to weigh by (`scope.wgsl`). Only the analysis draw of
     /// [`Renderer::analyze`] sets it; the alpha is 1 otherwise.
     pub weigh_by: Option<usize>,
+    /// Write into the alpha the share of each pixel the picture covers
+    /// where the frame reaches past its edge (`empty_black`), and leave
+    /// the pixel the picture's own color, for the scopes to weigh by
+    /// as they do by a mask: they count the picture, not the black
+    /// beside it. Only the analysis draw of [`Renderer::analyze`] sets
+    /// it.
+    pub weigh_share: bool,
     pub vignette: Vignette,
     pub grain: Grain,
     /// The unsharp mask on the finished picture, its radius in the
@@ -254,6 +272,7 @@ impl View {
             persp: [0.0, 0.0],
             plane: (1.0, 1.0),
             cubic: false,
+            empty_black: false,
             frame_origin: (0.0, 0.0),
             frame_size: (1.0, 1.0),
             curves: greycard_edit::Curves::default().bake(),
@@ -261,8 +280,10 @@ impl View {
             locals: Vec::new(),
             show_mask: None,
             show_sharpen: false,
+            show_output_sharpen: false,
             mask_alone: false,
             weigh_by: None,
+            weigh_share: false,
             vignette: Vignette::default(),
             grain: Grain::default(),
             output_sharpen: OutputSharpen::default(),
@@ -326,6 +347,21 @@ pub struct Renderer {
     /// so a develop of the same frame again is not said again; none
     /// once a picture that fits went up.
     reduced_said: Option<((u32, u32), u32)>,
+    /// The last picture size the card had no room to put up, and the
+    /// while one as large goes up reduced at once ([`Self::upload`]).
+    shortage: greycard_gpu::Shortage,
+    /// The texels the card last had room for, after it had none for a
+    /// picture: while the shortage holds, a picture as large goes up no
+    /// larger than this, whatever its own size.
+    short_fit: u64,
+    /// The picture's own size and the factor it went up reduced by for
+    /// want of room, past what the device's side asks: what the planes
+    /// beside it are reduced by too ([`Self::source_factor`]).
+    stepped: Option<((u32, u32), u32)>,
+    /// A test's card that refuses an upload of this many texels or
+    /// more, its texture asked past the device's side; none at zero.
+    #[cfg(any(test, feature = "testing"))]
+    refuse_upload_from: u64,
     /// The source holds encoded sRGB bytes rather than the engine's
     /// linear picture: the camera's JPEG, shown through the monitor's
     /// table alone.
@@ -831,6 +867,11 @@ impl Renderer {
             full: (1, 1),
             most_side: device.limits().max_texture_dimension_2d.max(1),
             reduced_said: None,
+            shortage: Default::default(),
+            short_fit: u64::MAX,
+            stepped: None,
+            #[cfg(any(test, feature = "testing"))]
+            refuse_upload_from: 0,
             encoded: false,
             target: None,
             lut,
@@ -908,3 +949,9 @@ type HeldPlanes = (
 /// The display texture's format: plain bytes, encoded by the shader,
 /// because Slint's renderer shows every texture's bytes as they are.
 const TARGET_FORMAT: gpu::TextureFormat = gpu::TextureFormat::Rgba8Unorm;
+
+/// The shortest long side a developed picture is taken down to for want
+/// of the card's room: about a laptop screen's width, so a reduced
+/// picture still fills the window at fit. A card with no room even then
+/// keeps the picture it had up.
+pub const FLOOR_SIDE: u32 = 1024;

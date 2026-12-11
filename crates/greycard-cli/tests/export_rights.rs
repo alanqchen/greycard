@@ -55,6 +55,7 @@ fn source(path: &Path) {
             edit: None,
             rights: &theirs,
             position: None,
+            focal_length_35mm: None,
         }),
     )
     .unwrap();

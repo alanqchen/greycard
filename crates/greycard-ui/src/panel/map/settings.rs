@@ -1,4 +1,4 @@
-//! Settings › Map (§835): the tile cache, and the user's own key for a
+//! Settings › Map (§859): the tile cache, and the user's own key for a
 //! provider that takes one; the choice of tiles itself is
 //! [`super::consent`]'s. [`apply`] makes the map's network, keys and
 //! style what the settings say, after any of them moves. A key goes from the field to the credential store once, on
@@ -14,7 +14,7 @@ use crate::{App, MapSettings, tr};
 
 pub(super) fn install(app: &App) {
     // mln-rs's own cache file, which an earlier version filled: ours
-    // is another (§848).
+    // is another (§872).
     if let Some(old) = cache_path().and_then(|p| Some(p.parent()?.join("map-tiles.db"))) {
         let _ = std::fs::remove_file(old);
     }

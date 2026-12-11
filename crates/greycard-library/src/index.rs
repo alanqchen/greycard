@@ -1920,7 +1920,7 @@ fn move_noreplace(from: &Path, to: &Path) -> std::io::Result<()> {
         .create_new(true)
         .open(to)?;
     std::io::Write::write_all(&mut file, &bytes)?;
-    file.sync_all()?;
+    greycard_core::fs::sync_file(&file, to, true)?;
     drop(file);
     std::fs::remove_file(from)
 }
@@ -8129,7 +8129,10 @@ pub(crate) mod tests {
             for (path, name) in [(&r5, "a.RAF"), (&r6, "b.raf"), (&a7, "c.DNG")] {
                 lib.conn
                     .execute(
-                        "UPDATE files SET name = ?, lift = 2.0, style_read = 1 WHERE path = ?",
+                        // An own render on the DNG's row, so the step
+                        // from 27 leaves it read too.
+                        "UPDATE files SET name = ?, lift = 2.0, style_read = 1, own_render = 1 \
+                         WHERE path = ?",
                         params![name, path_bytes(path)],
                     )
                     .unwrap();
@@ -8177,12 +8180,14 @@ pub(crate) mod tests {
             let mut lib = Library::open(&db).unwrap();
             lib.index_folder(&shoot_dir, &mut quiet()).unwrap();
             // As upstream's build left them: no row's GPS read, which
-            // this fork's step from 27 knows its own libraries by.
+            // this fork's step from 28 knows its own libraries by.
             for (path, name, fixed) in [(&r5, "a.RAF", 1), (&r6, "b.raf", 0), (&a7, "c.DNG", 0)] {
                 lib.conn
                     .execute(
+                        // An own render on the DNG's row, so the step
+                        // from 27 leaves it read too.
                         "UPDATE files SET name = ?, lift = 2.0, style_fixed = ?, style_read = 1, \
-                         gps_read = 0 WHERE path = ?",
+                         gps_read = 0, own_render = 1 WHERE path = ?",
                         params![name, fixed, path_bytes(path)],
                     )
                     .unwrap();
@@ -8215,13 +8220,14 @@ pub(crate) mod tests {
         greycard_core::testing::remove_dir_retry(&dir);
     }
 
-    /// A library this fork wrote at 27, before upstream's took the
+    /// A library this fork wrote at 28, before upstream's took the
     /// number, has a row whose GPS is read: every RAF row's lift and
     /// style are read again, for the steps from 25 and 26 it may have
-    /// missed, and the other rows stay read.
+    /// missed, and the DNG's start for the step from 27; the DNG's
+    /// style stays read.
     #[test]
-    fn a_library_this_fork_wrote_at_27_has_its_raf_rows_read_again() {
-        let dir = scratch("migrate-fork-27");
+    fn a_library_this_fork_wrote_at_28_has_its_raf_and_dng_rows_read_again() {
+        let dir = scratch("migrate-fork-28");
         let db = dir.join("library.sqlite");
         let shoot_dir = dir.join("shoot");
         std::fs::create_dir_all(&shoot_dir).unwrap();
@@ -8238,7 +8244,7 @@ pub(crate) mod tests {
                     )
                     .unwrap();
             }
-            lib.conn.execute_batch("PRAGMA user_version = 27;").unwrap();
+            lib.conn.execute_batch("PRAGMA user_version = 28;").unwrap();
         }
         let lib = Library::open(&db).unwrap();
         let version: i32 = lib
@@ -8259,7 +8265,154 @@ pub(crate) mod tests {
             [
                 ("a.RAF".to_string(), None, 0),
                 ("b.raf".to_string(), None, 0),
-                ("c.DNG".to_string(), Some(2.0), 1),
+                ("c.DNG".to_string(), None, 1),
+            ]
+        );
+        drop(lib);
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A schema 27 library's DNG rows with no own render have their
+    /// start read again on the next pass, once, for the gain table map
+    /// with no tone curve the reader now offers as one: a Galaxy's
+    /// linear DNG then starts with its own render, from the row. A row
+    /// marked with one already (a phone's with a curve) and a picture's
+    /// stay read.
+    #[test]
+    fn a_schema_27_librarys_dng_rows_learn_a_map_without_a_curve() {
+        use greycard_core::testing::own_render::{Linear, MapAt, linear_dng, own_render_dng};
+        let dir = scratch("migrate-27");
+        let db = dir.join("library.sqlite");
+        let shoot_dir = dir.join("shoot");
+        std::fs::create_dir_all(&shoot_dir).unwrap();
+        let galaxy = shoot_dir.join("a.dng");
+        std::fs::write(
+            &galaxy,
+            linear_dng(Linear {
+                level: 900,
+                gain: Some(1.0),
+                curve: false,
+                baseline: Some(3.75),
+            }),
+        )
+        .unwrap();
+        let phone = shoot_dir.join("b.DNG");
+        std::fs::write(&phone, own_render_dng(MapAt::RawImage)).unwrap();
+        let tif = shoot_dir.join("c.tif");
+        image::RgbImage::new(2, 2).save(&tif).unwrap();
+        let starts = |lib: &Library| -> Vec<(String, Option<f64>, i64)> {
+            lib.conn
+                .prepare("SELECT name, lift, own_render FROM files ORDER BY name")
+                .unwrap()
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        let read = [
+            ("a.dng".to_string(), Some(0.0), 1),
+            ("b.DNG".to_string(), Some(0.0), 1),
+            ("c.tif".to_string(), Some(0.0), 0),
+        ];
+        {
+            let mut lib = Library::open(&db).unwrap();
+            lib.index_folder(&shoot_dir, &mut quiet()).unwrap();
+            assert_eq!(starts(&lib), read, "a new row reads it with the EXIF");
+            // As the reader before wrote the Galaxy's row.
+            lib.conn
+                .execute(
+                    "UPDATE files SET own_render = 0 WHERE path = ?",
+                    params![path_bytes(&galaxy)],
+                )
+                .unwrap();
+            lib.conn.execute_batch("PRAGMA user_version = 27;").unwrap();
+        }
+        let mut lib = Library::open(&db).unwrap();
+        assert_eq!(
+            starts(&lib),
+            [
+                ("a.dng".to_string(), None, 0),
+                ("b.DNG".to_string(), Some(0.0), 1),
+                ("c.tif".to_string(), Some(0.0), 0),
+            ]
+        );
+        let reads = || lift_reads(&[&galaxy, &phone, &tif]);
+        let before = reads();
+        lib.index_folder(&shoot_dir, &mut quiet()).unwrap();
+        lib.index_folder(&shoot_dir, &mut quiet()).unwrap();
+        assert_eq!(reads() - before, 1, "once");
+        assert_eq!(starts(&lib), read);
+        let rows = lib
+            .rows_of_with(std::slice::from_ref(&galaxy), &mut |p| p.to_path_buf())
+            .unwrap();
+        let held =
+            crate::held::from_row(&galaxy, rows[0].as_ref().unwrap(), true, Default::default());
+        assert!(held.sidecar.line.current().wants_own_render());
+        drop(lib);
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A schema 27 library's Sony A7 V and a7R VI rows, whose lens the
+    /// reader before named a Sigma 24-70mm, have their EXIF read again
+    /// on the next pass, the wrong name replaced; another Sony body's
+    /// row and another make's stay read.
+    #[test]
+    fn a_schema_27_library_reads_the_lens_of_its_sony_a7_v_rows_again() {
+        let dir = scratch("migrate-27-sony");
+        let db = dir.join("library.sqlite");
+        let shoot_dir = dir.join("shoot");
+        std::fs::create_dir_all(&shoot_dir).unwrap();
+        for n in ["a.tif", "b.tif", "c.tif", "d.tif"] {
+            image::RgbImage::new(2, 2).save(shoot_dir.join(n)).unwrap();
+        }
+        let sigma = "Sigma 24-70mm F2.8 DG DN | A";
+        {
+            let mut lib = Library::open(&db).unwrap();
+            lib.index_folder(&shoot_dir, &mut quiet()).unwrap();
+            lib.conn
+                .execute_batch(&format!(
+                    "UPDATE files SET make = 'Sony', model = 'ILCE-7M5', lens = '{sigma}'
+                         WHERE name = 'a.tif';
+                     UPDATE files SET make = 'Sony', model = 'ILCE-7RM6', lens = '{sigma}'
+                         WHERE name = 'b.tif';
+                     UPDATE files SET make = 'Sony', model = 'ILCE-7M4', lens = '{sigma}'
+                         WHERE name = 'c.tif';
+                     UPDATE files SET make = 'Canon', model = 'ILCE-7M5', lens = '{sigma}'
+                         WHERE name = 'd.tif';
+                     PRAGMA user_version = 27;"
+                ))
+                .unwrap();
+        }
+        let mut lib = Library::open(&db).unwrap();
+        let rows = |lib: &Library| -> Vec<(String, Option<i64>, Option<String>)> {
+            lib.conn
+                .prepare("SELECT name, exif_unread, lens FROM files ORDER BY name")
+                .unwrap()
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        let unread: Vec<_> = rows(&lib).into_iter().map(|(n, u, _)| (n, u)).collect();
+        assert_eq!(
+            unread,
+            [
+                ("a.tif".to_string(), Some(1)),
+                ("b.tif".to_string(), Some(1)),
+                ("c.tif".to_string(), None),
+                ("d.tif".to_string(), None),
+            ]
+        );
+        lib.index_folder(&shoot_dir, &mut quiet()).unwrap();
+        // Read again: the picture's own lens (none) over the Sigma, the
+        // mark gone; the others as they were.
+        assert_eq!(
+            rows(&lib),
+            [
+                ("a.tif".to_string(), None, None),
+                ("b.tif".to_string(), None, None),
+                ("c.tif".to_string(), None, Some(sigma.to_string())),
+                ("d.tif".to_string(), None, Some(sigma.to_string())),
             ]
         );
         drop(lib);

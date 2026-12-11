@@ -556,8 +556,8 @@ fn take_current_settled_with(st: &mut State, app: &App, worker: &Worker, save: b
     // and a redo of it gives back nothing.
     crate::panel::color::forget_before_as_shot(st);
     crate::panel::sync::clear_active_preset(st, app);
-    if save && crate::sidecars::writable(st, c) {
-        crate::sidecars::save_sidecar(st, c);
+    if save {
+        crate::sidecars::save_sidecar_if_writable(st, c);
     }
     if st.culling.cull.is_some() {
         return;
@@ -704,6 +704,10 @@ fn step_edit(st: &mut State, app: &App, worker: &Worker, back: bool) {
     if !moved {
         return;
     }
+    // A finished word up reports what was just taken back; a step
+    // that develops replaces it anyway, one that does not would
+    // leave it standing.
+    crate::panel::plate::take_down(st, app);
     take_current(st, app, worker);
 }
 
@@ -749,7 +753,7 @@ fn show_marks_step(state: &Rc<Shared>, app: &App, next: Option<usize>, said: Opt
     if let Some(said) = said {
         let mut st = state.borrow_mut();
         if st.develop.generation != generation {
-            st.develop.status_after_develop = Some((st.develop.generation, said.clone()));
+            crate::panel::plate::stash(&mut st, crate::panel::plate::Said::Stays(said.clone()));
         }
         app.set_status(said.into());
     }
@@ -959,6 +963,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             } else {
                 line.go_to(index)
             };
+            // As at an undo: a finished word up goes down, a step with
+            // no develop leaving nothing else to replace it.
+            if moved {
+                crate::panel::plate::take_down(&mut st, &app);
+            }
             st.develop.status_kept = None;
             if !moved {
                 return;
@@ -1100,7 +1109,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     .is_some_and(|mut l| l.restore_snapshot(i as usize))
                 {
                     leave_cull(&mut st, &app, &worker, None);
-                    app.set_status(tr!("{name} restored", name = name).into());
+                    let said = tr!("{name} restored", name = name);
+                    crate::panel::plate::say_done(&mut st, &app, said);
                 }
                 return;
             }
@@ -1117,7 +1127,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     app.set_status(tr!("{name} restored", name = name).into());
                     take_current(&mut st, &app, &worker);
                 } else {
-                    app.set_status(tr!("{name} is the current state", name = name).into());
+                    let said = tr!("{name} is the current state", name = name);
+                    crate::panel::plate::say_done(&mut st, &app, said);
                 }
                 return;
             }
@@ -1193,7 +1204,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             peek(&mut st, &app, None, "");
             write_sidecar(&mut st, c);
             show_history(&st, &app);
-            app.set_status(tr!("{name} removed", name = removed.name).into());
+            let said = tr!("{name} removed", name = removed.name);
+            crate::panel::plate::say_done(&mut st, &app, said);
         });
     }
 }

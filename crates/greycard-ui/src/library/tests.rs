@@ -3970,17 +3970,26 @@ fn walks_tried_again_are_bounded_and_back_off() {
         retries: &mut retries,
         look_again: LOOK_AGAIN,
     };
+    // Each wait as the clock read just after and just before its call
+    // would have it: the exact wait lies between, whatever the clock
+    // did meanwhile.
     let mut waits = Vec::new();
     for _ in 0..WALK_TRIES + 3 {
+        let before = Instant::now();
         walk_again(&mut put, root.clone(), true, false, None);
+        let after = Instant::now();
         waits.extend(
             put.parked
                 .drain(..)
                 .filter_map(|p| p.not_before)
-                .map(|t| t.saturating_duration_since(Instant::now()).as_secs() + 1),
+                .map(|t| (t.duration_since(after), t.duration_since(before))),
         );
     }
-    assert_eq!(waits, [60, 120, 240, 480, 600], "bounded");
+    let meant = [60, 120, 240, 480, 600].map(Duration::from_secs);
+    assert_eq!(waits.len(), meant.len(), "bounded");
+    for (&(least, most), wait) in waits.iter().zip(meant) {
+        assert!(least <= wait && wait <= most, "{wait:?} in {waits:?}");
+    }
     // Given up until the root reads whole; then counted from none.
     walk_again(&mut put, root.clone(), false, true, None);
     walk_again(&mut put, root.clone(), true, false, None);
@@ -4237,7 +4246,7 @@ fn a_root_added_under_the_windows_pass_walks_its_whole_tree() {
     crate::testing::remove_dir_retry(&dir);
 }
 
-/// The Attribute section's Type menu (§860) and the Metadata column's
+/// The Attribute section's Type menu (§884) and the Metadata column's
 /// File type chips are one state: a pick in the menu is the chips'
 /// state, and a chip pressed in the column is the menu's words.
 #[test]

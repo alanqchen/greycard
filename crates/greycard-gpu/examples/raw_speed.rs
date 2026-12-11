@@ -270,7 +270,9 @@ fn baseline(ctx: &Context, path: &Path) {
     let whole = Instant::now();
     let opened = open(ctx, path, true);
     let image = stage("upload", || ctx.upload(&opened.image).expect("uploading"));
-    let out = ctx.viewport_texture(image.width(), image.height());
+    let out = ctx
+        .viewport_texture(image.width(), image.height())
+        .expect("a viewport texture");
     let stats = stage("sharpen, 20 iterations", || {
         ctx.sharpen(
             &image,
@@ -547,7 +549,9 @@ fn placeholder(ctx: &Context, path: &Path) {
 fn sharpen(ctx: &Context, path: &Path) {
     let opened = open(ctx, path, false);
     let image = ctx.upload(&opened.image).expect("uploading");
-    let out = ctx.viewport_texture(image.width(), image.height());
+    let out = ctx
+        .viewport_texture(image.width(), image.height())
+        .expect("a viewport texture");
     println!("-- the viewport's sharpen over the whole picture");
     for iterations in [20usize, 12, 8, 4] {
         timed(&format!("sharpen, {iterations} iterations"), 3, || {
@@ -716,7 +720,9 @@ fn region(ctx: &Context, path: &Path) {
             .expect("finishing")
             .image;
         let image = ctx.upload(&image).expect("uploading");
-        let out = ctx.viewport_texture(image.width(), image.height());
+        let out = ctx
+            .viewport_texture(image.width(), image.height())
+            .expect("a viewport texture");
         ctx.sharpen(&image, None, &fixed, radius, clip_level, &out)
             .expect("sharpening");
         // The frame is shown once its rows are read.
@@ -899,7 +905,9 @@ fn cache(ctx: &Context, path: &Path) {
 fn flat(ctx: &Context, path: &Path) {
     let opened = open(ctx, path, false);
     let image = ctx.upload(&opened.image).expect("uploading");
-    let out = ctx.viewport_texture(image.width(), image.height());
+    let out = ctx
+        .viewport_texture(image.width(), image.height())
+        .expect("a viewport texture");
     let mut threshold = 0.0;
     for (name, contrast) in [
         ("the mask measured", Threshold::Auto),
@@ -990,7 +998,9 @@ fn settle(ctx: &Context, path: &Path) {
     let opened = open(ctx, path, false);
     let run = |ctx: &Context, name: &str| {
         let image = ctx.upload(&opened.image).expect("uploading");
-        let out = ctx.viewport_texture(image.width(), image.height());
+        let out = ctx
+            .viewport_texture(image.width(), image.height())
+            .expect("a viewport texture");
         timed(&format!("sharpen, settled blend {name}"), 3, || {
             ctx.sharpen(
                 &image,
@@ -1140,7 +1150,9 @@ fn view(ctx: &Context, path: &Path) {
     use greycard_core::develop::sharpen::Part;
     let opened = open(ctx, path, false);
     let image = ctx.upload(&opened.image).expect("uploading");
-    let out = ctx.viewport_texture(image.width(), image.height());
+    let out = ctx
+        .viewport_texture(image.width(), image.height())
+        .expect("a viewport texture");
     let (w, h) = (image.width() as usize, image.height() as usize);
     let run = |name: &str, part: Option<Part>| {
         let options = SharpenOptions {
@@ -1213,7 +1225,7 @@ fn read_viewport(ctx: &Context, texture: &wgpu::Texture) -> WorkingImage {
 /// A picture as a viewport texture, its alpha zero.
 fn half_texture(ctx: &Context, image: &WorkingImage) -> wgpu::Texture {
     let (w, h) = (image.width as u32, image.height as u32);
-    let texture = ctx.viewport_texture(w, h);
+    let texture = ctx.viewport_texture(w, h).expect("a viewport texture");
     let halves: Vec<u16> = image
         .data
         .par_chunks(3)
@@ -1328,8 +1340,12 @@ fn mips(ctx: &Context, path: &Path) {
     let image = ctx.upload(&opened.image).expect("uploading");
     // The picture as the viewport holds it, sharpened and not, and
     // the sharpen's delta in stops.
-    let sharp = ctx.viewport_texture(w as u32, h as u32);
-    let base = ctx.viewport_texture(w as u32, h as u32);
+    let sharp = ctx
+        .viewport_texture(w as u32, h as u32)
+        .expect("a viewport texture");
+    let base = ctx
+        .viewport_texture(w as u32, h as u32)
+        .expect("a viewport texture");
     let options = sharpen_options(20);
     let (radius, clip) = (opened.radius, opened.clip_level);
     let (_, delta) = ctx
@@ -1853,7 +1869,9 @@ fn device(ctx: &Context, path: &Path) {
         })
     };
     let sharpened = |stages: &mut Stages, image: &greycard_gpu::Image| {
-        let out = ctx.viewport_texture(image.width(), image.height());
+        let out = ctx
+            .viewport_texture(image.width(), image.height())
+            .expect("a viewport texture");
         stages.run("sharpen, 20 iterations", || {
             ctx.sharpen(image, None, &sharpen_options(20), radius, clip_level, &out)
                 .expect("sharpening")
@@ -2305,7 +2323,9 @@ fn sharpens(ctx: &Context, path: &Path) {
             for (k, unoptimized) in [true, false].into_iter().enumerate() {
                 ctx.use_unoptimized_sharpen_kernels(unoptimized);
                 let image = ctx.upload(&opened.image).expect("uploading");
-                let out = ctx.viewport_texture(image.width(), image.height());
+                let out = ctx
+                    .viewport_texture(image.width(), image.height())
+                    .expect("a viewport texture");
                 let _ = ctx.device().poll(wgpu::PollType::wait_indefinitely());
                 let _ = probe::take();
                 let started = Instant::now();

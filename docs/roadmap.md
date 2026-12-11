@@ -22,15 +22,12 @@ working, and what testers report against 0.14.0 is fixed.
       issues 343 and 472). Not reproduced here. The switch is in
       (`GREYCARD_SHADER_VARIANTS=off`, or `at-once` to build them in
       the frame): the tester's word on it, then the default
-- [ ] The crop dragged under a Rotate angle (issue 439)
-- [ ] A card out of memory that loses no device steps down quietly:
-      today a develop fails with "the worker panicked: wgpu error:
-      Out of Memory" on the status line when a full-size texture has
-      no room (issue 195; Reddit, 2026-12-06, on 0.14.0)
-- [ ] The models folder's wording signed off before the cut: "Use
-      default", "Move the models there?", "Leave them", "Cannot find
-      {}", "Moving the models...", "some models could not be moved"
-      (§833)
+- [ ] By hand on an Apple silicon Mac, before the cut: a learned
+      denoise at each tier shows no blocks, and the log names no
+      refused tile on an ordinary frame (§857)
+- [ ] By hand, before the cut: frames moved on a scratch folder; out
+      of an archive root is refused, and Move to folder... to another
+      drive asks first (§853)
 - [ ] By hand on Windows, before the cut: the installer given a
       folder on another drive installs there, greycard starts, an
       upgrade asks nothing, and the uninstall takes the folder and
@@ -119,11 +116,9 @@ What we mean to build, in no order within a theme.
       table, and a GainMap in OpcodeList3 applied after the demosaic:
       Adobe-converted drone DNGs open flat and green without the
       three (issue 422; PR 438 builds the tone curve and the
-      GainMap). And the other gap: a gain table with no tone curve,
-      as a Galaxy S24+'s linear DNG has, is offered no render, and
-      its BaselineExposure of 3.75 EV is applied by nothing, so it
-      opens three to four stops dark (issue 457; an Oppo's likely
-      the same, issue 222)
+      GainMap). An Oppo's linear DNG, likely a gain table with no
+      tone curve as a Galaxy's is (§839), wants checking on a file
+      (issue 222)
 - [ ] The monitor's own profile on Windows: read it from WCS, so
       "System" means the display rather than sRGB, as colord does on
       Linux and ColorSync on a Mac (§428). Today the viewport falls
@@ -254,6 +249,13 @@ What we mean to build, in no order within a theme.
       corrupt or crafted raw can take the decode down. Wants raising
       upstream with a bound against the file's length (found fuzzing
       the Canon mode reader, 2026-11-17)
+- [ ] AMaZE's direction weights summed stably: where all four sit
+      near 0 or 1 the sum cancels and a fast-math driver may differ
+      from the reference; it changes renders, so with a process bump
+- [ ] The profiled denoise's inverse just past its pole: a value in
+      the narrow band above it still comes back far too bright;
+      tried first on a real low-noise-floor profile with noisy
+      black, and a process bump if the reach widens
 
 ### Masks, fill, and models
 
@@ -363,6 +365,8 @@ What we mean to build, in no order within a theme.
 - [ ] ONNX Runtime's WebGPU Conv is wrong for input channel counts
       that are a multiple of 3 but not 12 (§399); report upstream with
       the reproducer under target/rorem/ortbug
+- [ ] A fill for the empty corners of a crop past the picture's
+      edge, made from the picture, where they are black today (§844)
 
 ### Develop tools and film
 
@@ -604,9 +608,9 @@ What we mean to build, in no order within a theme.
       so the Camera chip lists the body twice; a camera JPEG's make
       and model through the same table as a raw's (issue 225,
       2026-11-28)
-
-### Merge: HDR, panorama, and focus stacks
-
+- [ ] Whole folders moved between roots, as frames are (§853): a
+      sequence of frame moves with the subfolders made first, and a
+      name already at the destination asks whether to merge (issue 99)
 - [ ] A focus stack's spill where one or two channels clip, and on
       X-Trans: the hold wants all three at once, about a fifth of a
       blown area, and fires on no X-Trans frame; tell the clip a
@@ -638,7 +642,7 @@ What we mean to build, in no order within a theme.
 - [ ] The export queue's rest (§213): the queued frames marked in
       the strip; the Folder row, the list, removal, Export the queue,
       Clear, reordering, and editing a set landed (§409, §416, §430,
-      §852)
+      §876)
 - [ ] An export written to a temporary name and renamed: a quit
       during a slow write leaves a cut-off file under the final name
 - [ ] Check that Immich reads greycard's XMPs from an external library:
@@ -968,9 +972,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§835)
+      through its tile sessions) (§859)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§835)
+      and Edit in carrying a position set by hand (§859)
 
 ## Waiting
 

@@ -1,6 +1,6 @@
-//! The map's tiles kept on disk (§848), in a SQLite file of our own.
+//! The map's tiles kept on disk (§872), in a SQLite file of our own.
 //!
-//! mln-rs keeps what it fetches in memory (§847); this cache sits behind
+//! mln-rs keeps what it fetches in memory (§871); this cache sits behind
 //! that, as the runtime's resource provider. A request its memory
 //! didn't answer comes here: a fresh copy on disk answers it, and
 //! anything else is fetched through an online file source of our own,

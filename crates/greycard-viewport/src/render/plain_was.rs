@@ -94,9 +94,9 @@ const PARTS: [(&str, &str); 17] = [
     if (p.range.w > 0.5) {
         scope = scope_weight(count, weights);
     }
-    return vec4<f32>(d, scope);
+    return vec4<f32>(d, scope * select(1.0, share, p.persp.w > 0.5));
 "#,
-        r#"    return vec4<f32>(d, scope_weight(count, weights));
+        r#"    return vec4<f32>(d, scope_weight(count, weights) * select(1.0, share, p.persp.w > 0.5));
 "#,
     ),
     (
@@ -189,39 +189,15 @@ fn pinned4(v: vec4<f32>) -> vec4<f32> {
 "#,
     ),
     (
-        r#"        acc = pinned2(acc + ab_tap(tex, clamp(center.x - 2, lo.x, hi.x), sy));
-        acc = pinned2(acc + ab_tap(tex, clamp(center.x - 1, lo.x, hi.x), sy));
-        acc = pinned2(acc + ab_tap(tex, clamp(center.x, lo.x, hi.x), sy));
-        acc = pinned2(acc + ab_tap(tex, clamp(center.x + 1, lo.x, hi.x), sy));
-        acc = pinned2(acc + ab_tap(tex, clamp(center.x + 2, lo.x, hi.x), sy));
-    }
-    let n = f32(2 * MEAN_RADIUS + 1);
-    return acc / (n * n);
-}
-
-// One tap of `local_ab_of`: a texel through the white balance, its
-// Oklab a and b.
-fn ab_tap(tex: texture_2d<f32>, sx: i32, sy: i32) -> vec2<f32> {
-    let t = textureLoad(tex, vec2<i32>(sx, sy), 0).rgb;
-    let c = vec3<f32>(dot(p.w0.xyz, t), dot(p.w1.xyz, t), dot(p.w2.xyz, t));
-    let lms = signed_cbrt(vec3<f32>(dot(p.ok_in0.xyz, c), dot(p.ok_in1.xyz, c), dot(p.ok_in2.xyz, c)));
-    return (LMS_TO_LAB * lms).yz;
-}
-
-// `pinned4` of two lanes.
-fn pinned2(v: vec2<f32>) -> vec2<f32> {
-    return bitcast<vec2<f32>>(bitcast<vec2<u32>>(v) ^ vec2<u32>(bitcast<u32>(p.view.x) >> 31u));
+        r#"        acc = pinned3(acc + ab_tap(tex, clamp(center.x - 2, lo.x, hi.x), sy));
+        acc = pinned3(acc + ab_tap(tex, clamp(center.x - 1, lo.x, hi.x), sy));
+        acc = pinned3(acc + ab_tap(tex, clamp(center.x, lo.x, hi.x), sy));
+        acc = pinned3(acc + ab_tap(tex, clamp(center.x + 1, lo.x, hi.x), sy));
+        acc = pinned3(acc + ab_tap(tex, clamp(center.x + 2, lo.x, hi.x), sy));
 "#,
         r#"        for (var i = -MEAN_RADIUS; i <= MEAN_RADIUS; i = i + 1) {
-            let sx = clamp(center.x + i, lo.x, hi.x);
-            let t = textureLoad(tex, vec2<i32>(sx, sy), 0).rgb;
-            let c = vec3<f32>(dot(p.w0.xyz, t), dot(p.w1.xyz, t), dot(p.w2.xyz, t));
-            let lms = signed_cbrt(vec3<f32>(dot(p.ok_in0.xyz, c), dot(p.ok_in1.xyz, c), dot(p.ok_in2.xyz, c)));
-            acc = acc + (LMS_TO_LAB * lms).yz;
+            acc = acc + ab_tap(tex, clamp(center.x + i, lo.x, hi.x), sy);
         }
-    }
-    let n = f32(2 * MEAN_RADIUS + 1);
-    return acc / (n * n);
 "#,
     ),
     (

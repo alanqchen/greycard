@@ -5304,7 +5304,7 @@ fn a_quit_from_culling_writes_no_frames_edit_onto_another() {
 // The window's two views, Library and Loupe, and the Loupe's two
 // modes, Cull and Develop; Library has no mode of its own.
 
-/// VIEW's Picture row (§858) set to the other picture: the developed
+/// VIEW's Picture row (§882) set to the other picture: the developed
 /// one from the camera's JPEG and back.
 fn swap_picture(app: &App) {
     let to = if app.get_cull_badge() == crate::tr!("Camera JPEG") {
@@ -7471,7 +7471,7 @@ fn entering_developed_culling_with_the_defringe_dropper_redevelops() {
     );
 }
 
-/// VIEW's Picture row (§858) says which picture Cull shows, and the
+/// VIEW's Picture row (§882) says which picture Cull shows, and the
 /// other option shows the other one; nothing is drawn over the photo
 /// for it.
 #[test]
@@ -7495,7 +7495,7 @@ fn views_picture_row_names_cull_s_picture_and_swaps_it() {
     assert_eq!(seen(&app, &state), Seen::CullCamera);
 }
 
-/// VIEW's Side by side row (§858) is Compare's: none in the Loupe, two
+/// VIEW's Side by side row (§882) is Compare's: none in the Loupe, two
 /// options in Compare, and 4 shows four; the frames start at the
 /// view's top, with nothing over them to keep room for.
 #[test]
@@ -7557,7 +7557,7 @@ fn the_loupes_controls_fade_at_rest_and_come_back_on_a_key() {
     assert_eq!(app.get_library_view(), "loupe");
     // Marks to draw, on this frame and the next the arrow goes to: the
     // frame's stars are the controls left over the photo, the picture
-    // and the count being VIEW's (§858).
+    // and the count being VIEW's (§882).
     press(&app, "2");
     press(&app, Key::RightArrow);
     press(&app, "2");

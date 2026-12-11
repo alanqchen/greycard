@@ -128,7 +128,7 @@ pub(crate) enum Shown {
     Lightbox,
     /// The keys sheet, as ? opens it.
     Keys,
-    /// The Help menu at the left pane's foot, open.
+    /// The Help menu under the top bar's help button, open.
     Help,
     /// A popover under the top bar, open by its icon's name:
     /// "jobs" (over a sample export running and one waiting), "update"

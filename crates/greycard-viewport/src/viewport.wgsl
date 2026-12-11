@@ -31,8 +31,11 @@ struct Params {
     // The rectangle of the leveled plane on show; the plane's size;
     // the rows of the matrix taking a point of the plane about its
     // center to the source about its (`Geometry::matrix`); the
-    // perspective's row in persp.xy (`Geometry::perspective`); and
-    // whether that lands between pixels (cubic.x).
+    // perspective's row in persp.xy (`Geometry::perspective`), and in
+    // persp.z whether a frame pixel off the source is black
+    // (`View::empty_black`), in persp.w whether the alpha is the
+    // picture's share of the pixel (`View::weigh_share`); and whether that lands between pixels
+    // (cubic.x).
     frame_origin: vec2<f32>,
     frame_size: vec2<f32>,
     plane: vec2<f32>,
@@ -224,7 +227,8 @@ struct Params {
     tone: vec4<f32>,
     // The output sharpen (`output_sharpen.rs`): the picture's amount
     // (none while its section is off and a mask's share runs it) in x,
-    // and in w the draw's part in it: 0 none, 1 the first pass, which
+    // in y whether the last pass paints where it acts (Show mask), and
+    // in w the draw's part in it: 0 none, 1 the first pass, which
     // writes the encoded luminance and stops, 2 the last, which reads
     // its blurs across (`osharp_across`) and sharpens.
     osharp: vec4<f32>,
@@ -328,7 +332,7 @@ struct Local {
     mix_lum0: vec4<f32>,
     mix_lum1: vec4<f32>,
     // Its own midtones, in x; its Opacity, in y, which scales the
-    // weight its look goes on by and not the mask the overlay shows;
+    // weight its look goes on by, and the red the overlay shows it in;
     // its share of the output sharpen's amount, in z, which under zero
     // scales the picture's and over it adds: nothing while its Detail
     // is off.
@@ -522,7 +526,37 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     // once a pixel of its resized picture.
     let taps = u32(p.minify.x + 0.5);
     let minified = taps > 1u;
-    if (at.x < 0.0 || at.y < 0.0 || at.x >= p.image.x || at.y >= p.image.y) {
+    // A frame let past the picture's edge keeps of each pixel the
+    // share the picture covers, as the export does (`covered`): of
+    // the target pixel here, and past 1:1 of the whole block, so a
+    // block the edge runs through is one color and not cut by it.
+    var share = 1.0;
+    if (p.persp.z > 0.5) {
+        var about = q;
+        var across = 1.0 / p.zoom;
+        if (p.minify.z > 0.0) {
+            about = (floor(q / p.minify.z) + 0.5) * p.minify.z;
+            across = p.minify.z;
+        }
+        share = covered(about, across);
+        // Under focus peaking's bare draw (tile.z) the picture runs on
+        // as its edge over the whole frame, so the step to black is
+        // not there to be measured as the sharpest thing in it and
+        // painted; the draw after the paint (tile.w) writes the edge
+        // and the black over it.
+        if (p.tile.z > 0.5) {
+            share = 1.0;
+        }
+        // Black where the picture misses it whole, as the export
+        // writes it. Not in the output sharpen's first pass: there the
+        // picture runs on as its edge, read clamped below, as the
+        // export has it until its last step (`sample_of` in the render
+        // crate's `geometry.rs`), so the blur at the edge is the
+        // export's and not one held at the picture's last texel.
+        if (share <= 0.0 && !(p.osharp.w > 0.5 && p.osharp.w < 1.5)) {
+            return vec4<f32>(0.0, 0.0, 0.0, select(1.0, 0.0, p.range.w > 0.5 || p.persp.w > 0.5));
+        }
+    } else if (at.x < 0.0 || at.y < 0.0 || at.x >= p.image.x || at.y >= p.image.y) {
         // Nothing of the source is here, so nothing of a mask either:
         // the canvas, as outside the frame (the turned source's
         // corners, which crop mode shows).
@@ -533,7 +567,8 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     // the grain and the output sharpen among it, is one color a
     // picture pixel: a block (`magnify`). Whether a target pixel is
     // picture or canvas was settled above, at its own center, so the
-    // picture's edges stay where they were. `here` is the center of
+    // picture's edges stay where they were (a frame let past the
+    // picture's edge apart: its blocks are whole). `here` is the center of
     // the target pixel holding that center, one of the block's own,
     // for the output sharpen to read its blur at: a pixel's center,
     // so its taps never lean past the picture's edge onto the mark of
@@ -987,6 +1022,10 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     // The output sharpen, here between the look table and the output
     // transform, as `finish_reaching` puts it: the first pass leaves
     // the luminance it reads, the last its blur down that.
+    // Where it acts, for its Show mask: the share of the difference
+    // from the blur that its threshold passes, the terms' shares
+    // weighed by their amounts (`output_sharpen::shown`).
+    var osharp_shown = 0.0;
     // #if OSHARP
     if (p.osharp.w > 0.5) {
         let l = osharp_luminance(c);
@@ -1027,16 +1066,20 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             }
             var amount = 0.0;
             var delta = 0.0;
+            var passed = 0.0;
             for (var t = 0; t < terms; t = t + 1) {
                 let a = amounts[t];
                 let reads = i32(p.osharp_reads[t] + 0.5);
                 if (a > 0.0 && p.osharp_reads[t] > -0.5) {
+                    let d = l - blurred[reads];
                     amount = amount + a;
-                    delta = delta + a * osharp_soft(l - blurred[reads], p.osharp_threshold[t]);
+                    delta = delta + a * osharp_soft(d, p.osharp_threshold[t]);
+                    passed = passed + a * osharp_passed(d, p.osharp_threshold[t]);
                 }
             }
             if (amount > 0.0) {
                 c = osharp_apply(c, l, delta, amount);
+                osharp_shown = passed / amount;
             }
         }
     }
@@ -1073,6 +1116,14 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         }
     }
     // #endif
+    // A pixel the edge of a frame let past the picture runs through:
+    // its share of the picture, the rest black, as the export has it.
+    // For the scopes (persp.w) it keeps the picture's color, and the
+    // share goes into the alpha they weigh by: they count the picture.
+    // Mixed with the black in light, as the export mixes it.
+    if (p.persp.w < 0.5 && share < 1.0) {
+        e = encode(decode(e) * share);
+    }
     // The scopes' analysis draw stops here, at the export space's
     // encoded values: what the file will hold, whatever the monitor.
     var d = e;
@@ -1081,7 +1132,9 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     // on, then the overlays alone (tile.w), over the paint, every
     // other pixel left as it is.
     let bare = p.tile.z > 0.5;
-    var overlaid = false;
+    // A pixel the edge of a frame let past the picture runs through is
+    // drawn over the paint too: the bare draw had it whole.
+    var overlaid = share < 1.0;
     if (p.cubic.w < 0.5) {
         // Sample the table at its grid: the first and last points sit
         // half a texel in from the edges.
@@ -1113,14 +1166,27 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             if (p.range.y > 0.5) {
                 return vec4<f32>(vec3<f32>(weights[k]), 1.0);
             }
-            d = mix(d, vec3<f32>(1.0, 0.15, 0.15), 0.6 * weights[k]);
-            overlaid = overlaid || weights[k] > 0.0;
+            // As strong as its look goes on: its Opacity too.
+            let acts = weights[k] * clamp(locals[k].tone.y, 0.0, 1.0);
+            d = mix(d, vec3<f32>(1.0, 0.15, 0.15), 0.6 * acts);
+            overlaid = overlaid || acts > 0.0;
         }
     }
     // The sharpen's mask on show, the same way.
     if (p.cubic.y > 0.5 && !bare) {
-        d = mix(d, vec3<f32>(1.0, 0.15, 0.15), 0.6 * clamp(t4.a, 0.0, 1.0));
-        overlaid = overlaid || t4.a > 0.0;
+        let shown = clamp(t4.a, 0.0, 1.0);
+        d = mix(d, vec3<f32>(1.0, 0.15, 0.15), SHOWN_RED * shown);
+        overlaid = overlaid || red_shows(shown);
+    }
+    // The output sharpen's, the same way; alone, as grey, for the
+    // GPU check.
+    if (p.osharp.y > 0.5 && !bare) {
+        let shown = clamp(osharp_shown, 0.0, 1.0);
+        if (p.range.y > 0.5) {
+            return vec4<f32>(vec3<f32>(shown), 1.0);
+        }
+        d = mix(d, vec3<f32>(1.0, 0.15, 0.15), SHOWN_RED * shown);
+        overlaid = overlaid || red_shows(shown);
     }
     // The clipping warnings, on the output's levels as `scope.wgsl`
     // rounds them: red where a channel lands in the histogram's last
@@ -1154,16 +1220,30 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     if (p.range.w > 0.5) {
         scope = scope_weight(count, weights);
     }
-    return vec4<f32>(d, scope);
+    return vec4<f32>(d, scope * select(1.0, share, p.persp.w > 0.5));
+}
+
+// The red a sharpen's mask on show is mixed in at, at its full.
+const SHOWN_RED: f32 = 0.6;
+
+// Whether a sharpen's mask, on show at `shown`, moves the pixel by half
+// an 8-bit level or more. Both masks are above zero nearly everywhere
+// (the capture sharpen's sigmoid never quite reaches it, and the output
+// sharpen's knee passes any difference a little), so a pixel counts as
+// overlaid only where its red can be seen: elsewhere, under peaking, it
+// would be drawn over the paint as the picture, and the peaks vanish.
+fn red_shows(shown: f32) -> bool {
+    return SHOWN_RED * shown >= 0.5 / 255.0;
 }
 
 // The scopes weighed by a mask: its coverage in the alpha, which the
 // analysis texture holds in eight bits and `scope.wgsl` reads; one
-// otherwise.
+// otherwise. As strong as its look goes on, its Opacity too, as the
+// red of the mask on show is.
 fn scope_weight(count: u32, weights: array<f32, 16>) -> f32 {
     if (p.range.w > 0.5) {
-        let k = u32(p.range.w) - 1u;
-        return select(0.0, weights[min(k, 15u)], k < count);
+        let k = min(u32(p.range.w) - 1u, 15u);
+        return select(0.0, weights[k] * clamp(locals[k].tone.y, 0.0, 1.0), k < count);
     }
     return 1.0;
 }
@@ -1935,6 +2015,22 @@ fn frame_at(pt: vec2<f32>) -> vec2<f32> {
     return (pt - p.tile.xy - p.view * 0.5) / p.zoom + p.center;
 }
 
+// How much of the square `across` wide about the frame position `q`
+// the picture covers: the share of a grid of points over it, four a
+// side, that fall on the source, as `covered` in the render crate's
+// `geometry.rs` counts them.
+fn covered(q: vec2<f32>, across: f32) -> f32 {
+    var on = 0.0;
+    for (var k = 0; k < 16; k = k + 1) {
+        let o = (vec2<f32>(f32(k % 4), f32(k / 4)) + 0.5) / 4.0 - 0.5;
+        let s = source_of(q + o * across);
+        if (s.x >= 0.0 && s.y >= 0.0 && s.x < p.image.x && s.y < p.image.y) {
+            on = on + 1.0;
+        }
+    }
+    return on / 16.0;
+}
+
 // The source position under a frame position: the perspective first,
 // its divisor held above the horizon as `to_source` holds it, then
 // the turn.
@@ -2064,31 +2160,60 @@ fn local_ab_of(tex: texture_2d<f32>, s: vec2<f32>) -> vec2<f32> {
 // time around and never unrolled, and the taps are most of the
 // mixer's pass.
 fn local_ab_in(tex: texture_2d<f32>, center: vec2<i32>, lo: vec2<i32>, hi: vec2<i32>) -> vec2<f32> {
-    var acc = vec2<f32>(0.0);
+    // a, b, and the taps taken, in the third lane.
+    var acc = vec3<f32>(0.0);
     for (var j = -MEAN_RADIUS; j <= MEAN_RADIUS; j = j + 1) {
         let sy = clamp(center.y + j, lo.y, hi.y);
-        acc = pinned2(acc + ab_tap(tex, clamp(center.x - 2, lo.x, hi.x), sy));
-        acc = pinned2(acc + ab_tap(tex, clamp(center.x - 1, lo.x, hi.x), sy));
-        acc = pinned2(acc + ab_tap(tex, clamp(center.x, lo.x, hi.x), sy));
-        acc = pinned2(acc + ab_tap(tex, clamp(center.x + 1, lo.x, hi.x), sy));
-        acc = pinned2(acc + ab_tap(tex, clamp(center.x + 2, lo.x, hi.x), sy));
+        acc = pinned3(acc + ab_tap(tex, clamp(center.x - 2, lo.x, hi.x), sy));
+        acc = pinned3(acc + ab_tap(tex, clamp(center.x - 1, lo.x, hi.x), sy));
+        acc = pinned3(acc + ab_tap(tex, clamp(center.x, lo.x, hi.x), sy));
+        acc = pinned3(acc + ab_tap(tex, clamp(center.x + 1, lo.x, hi.x), sy));
+        acc = pinned3(acc + ab_tap(tex, clamp(center.x + 2, lo.x, hi.x), sy));
     }
-    let n = f32(2 * MEAN_RADIUS + 1);
-    return acc / (n * n);
+    if (acc.z == 0.0) {
+        return vec2<f32>(0.0);
+    }
+    return acc.xy / acc.z;
+}
+
+// The largest magnitude of a texel the means read, as
+// `finish::TAP_LIMIT`: far past any light the develop lets in (65504).
+const TAP_LIMIT: f32 = 1e30;
+
+// Whether the means take texel `t`: every channel a finite number of at
+// most `TAP_LIMIT`. Two tests, as a compiler may defeat either alone:
+// the bits, an exponent of all ones being an infinity or a NaN, taken
+// through `zero` so that a compiler assuming no NaN cannot fold the
+// test away as a class check; and the magnitude, which a NaN or an
+// infinity fails in the hardware's comparison. `zero` is the sign bit
+// of the frame's width, a uniform no driver can know: zero, as the
+// width is positive, and were it one the XOR would move only the
+// lowest bit of the mantissa, never the exponent the test reads.
+fn texel_kept(t: vec3<f32>) -> bool {
+    let zero = bitcast<u32>(p.frame_size.x) >> 31u;
+    let e = (bitcast<vec3<u32>>(t) ^ vec3<u32>(zero)) & vec3<u32>(0x7f800000u);
+    return all(e != vec3<u32>(0x7f800000u)) && all(abs(t) <= vec3<f32>(TAP_LIMIT));
 }
 
 // One tap of `local_ab_of`: a texel through the white balance, its
-// Oklab a and b.
-fn ab_tap(tex: texture_2d<f32>, sx: i32, sy: i32) -> vec2<f32> {
+// Oklab a and b, and one in the third lane; none at all for a texel
+// that is no number, or past any light (`texel_kept`: `pixel_lab` in
+// `finish.rs` leaves out such a pixel too), which would make the whole
+// box none, a square as wide as the mean. Read before any arithmetic
+// on it.
+fn ab_tap(tex: texture_2d<f32>, sx: i32, sy: i32) -> vec3<f32> {
     let t = textureLoad(tex, vec2<i32>(sx, sy), 0).rgb;
+    if (!texel_kept(t)) {
+        return vec3<f32>(0.0);
+    }
     let c = vec3<f32>(dot(p.w0.xyz, t), dot(p.w1.xyz, t), dot(p.w2.xyz, t));
     let lms = signed_cbrt(vec3<f32>(dot(p.ok_in0.xyz, c), dot(p.ok_in1.xyz, c), dot(p.ok_in2.xyz, c)));
-    return (LMS_TO_LAB * lms).yz;
+    return vec3<f32>((LMS_TO_LAB * lms).yz, 1.0);
 }
 
-// `pinned4` of two lanes.
-fn pinned2(v: vec2<f32>) -> vec2<f32> {
-    return bitcast<vec2<f32>>(bitcast<vec2<u32>>(v) ^ vec2<u32>(bitcast<u32>(p.view.x) >> 31u));
+// `pinned4` of three lanes.
+fn pinned3(v: vec3<f32>) -> vec3<f32> {
+    return bitcast<vec3<f32>>(bitcast<vec3<u32>>(v) ^ vec3<u32>(bitcast<u32>(p.view.x) >> 31u));
 }
 
 // The black and white's mean of Oklab L, a, and b about a texture
@@ -2123,7 +2248,13 @@ fn wide_lab_in(center: vec2<i32>, local: vec2<f32>, lo: vec2<i32>, hi: vec2<i32>
         let sy = clamp(center.y + j * step, lo.y, hi.y);
         for (var i = -BW_WIDE_TAPS; i <= BW_WIDE_TAPS; i = i + 1) {
             let sx = clamp(center.x + i * step, lo.x, hi.x);
-            let t = wide_tap(vec2<i32>(sx, sy));
+            let raw = textureLoad(src, vec2<i32>(sx, sy), 0).rgb;
+            // A texel the means leave out counts for nothing, as
+            // `wide_lab` in `finish.rs` skips it.
+            if (!texel_kept(raw)) {
+                continue;
+            }
+            let t = lab_of(raw);
             let d = t.yz - local;
             let wt = exp(falloff * dot(d, d));
             acc = acc + wt * t;
@@ -2227,7 +2358,11 @@ fn frame_box() -> vec4<i32> {
 
 // A texel's Oklab L, a, and b through the white balance.
 fn wide_tap(at: vec2<i32>) -> vec3<f32> {
-    let t = textureLoad(src, at, 0).rgb;
+    return lab_of(textureLoad(src, at, 0).rgb);
+}
+
+// A texel's Oklab L, a, and b through the white balance.
+fn lab_of(t: vec3<f32>) -> vec3<f32> {
     let c = vec3<f32>(dot(p.w0.xyz, t), dot(p.w1.xyz, t), dot(p.w2.xyz, t));
     let lms = signed_cbrt(vec3<f32>(dot(p.ok_in0.xyz, c), dot(p.ok_in1.xyz, c), dot(p.ok_in2.xyz, c)));
     return LMS_TO_LAB * lms;
@@ -2590,6 +2725,21 @@ fn osharp_soft(d: f32, t: f32) -> f32 {
         return d * d * d / (d * d + t * t);
     }
     return d;
+}
+
+// The difference under which Show mask paints weakly whatever the
+// threshold, half an 8-bit level: `output_sharpen::FAINT`.
+const OSHARP_FAINT: f32 = 0.5 / 255.0;
+
+// The share of a difference `d` from the blur that the knee under
+// threshold `t` passes, 0 to 1: what Show mask paints, as
+// `output_sharpen::passed`.
+fn osharp_passed(d: f32, t: f32) -> f32 {
+    if (!(abs(d) <= 1e30)) {
+        return 0.0;
+    }
+    let tt = max(t, 0.0);
+    return d * d / (d * d + tt * tt + OSHARP_FAINT * OSHARP_FAINT);
 }
 
 // `c` with encoded luminance `l` moved by `delta`, the terms' deltas
