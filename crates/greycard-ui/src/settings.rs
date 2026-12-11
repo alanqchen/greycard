@@ -57,6 +57,8 @@ pub struct Settings {
     pub warn_highlights: bool,
     /// Focus peaking over the picture in the Loupe.
     pub peaking: bool,
+    /// The panel's head (the frame's details and the scopes) folded away.
+    pub head_folded: bool,
     /// The proof's profile, a space's name or a file's path, and its
     /// intent; whether the proof is on is not kept, as a proof is a
     /// look at one export.
@@ -103,6 +105,11 @@ pub struct Settings {
     /// others of its tab. Off by default. Written as the switch is
     /// flipped.
     pub one_section: bool,
+    /// Whether the panels' arrows, shown or put away, show only under
+    /// the pointer, as all three do once everything is away. Off by
+    /// default.
+    /// Written as the switch is flipped.
+    pub quiet_arrows: bool,
     /// The grid's cell, logical pixels: the zoom it was left at.
     pub grid_cell: f32,
     /// Whether Ctrl and the wheel size the grid's cells. On by
@@ -835,6 +842,7 @@ impl Default for Settings {
             warn_shadows: false,
             warn_highlights: false,
             peaking: false,
+            head_folded: false,
             proof_profile: crate::export::Space::Srgb.name().into(),
             proof_intent: crate::display::ProofIntent::default().name().into(),
             gamut_warning: false,
@@ -847,6 +855,7 @@ impl Default for Settings {
             section_orders: Default::default(),
             shares: Default::default(),
             one_section: false,
+            quiet_arrows: false,
             grid_cell: crate::grid::CELL,
             grid_wheel: true,
             lightbox_across: crate::lightbox::ACROSS,
@@ -972,7 +981,7 @@ fn install_id_at(file: &Path) -> Option<String> {
             use std::io::Write as _;
             let mut f = std::fs::File::create(&whole)?;
             f.write_all(line.as_bytes())?;
-            f.sync_all()?;
+            greycard_core::fs::sync_file(&f, &whole, true)?;
         }
         let linked = link(&whole, file);
         let _ = std::fs::remove_file(&whole);
@@ -987,7 +996,7 @@ fn install_id_at(file: &Path) -> Option<String> {
                 {
                     Ok(mut f) => {
                         f.write_all(line.as_bytes())?;
-                        f.sync_all()?;
+                        greycard_core::fs::sync_file(&f, file, true)?;
                         true
                     }
                     Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
@@ -1453,6 +1462,7 @@ mod tests {
             warn_shadows: true,
             warn_highlights: false,
             peaking: true,
+            head_folded: true,
             proof_profile: "/tmp/paper.icc".into(),
             proof_intent: "Relative".into(),
             gamut_warning: true,
@@ -1465,6 +1475,7 @@ mod tests {
             section_orders: Default::default(),
             shares: [("presets".to_string(), 1.5), ("history".to_string(), 0.5)].into(),
             one_section: true,
+            quiet_arrows: true,
             grid_cell: 256.0,
             grid_wheel: false,
             lightbox_across: 5,

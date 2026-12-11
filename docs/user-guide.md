@@ -245,10 +245,10 @@ again. In Cull, the mouse's buttons step the frames instead.
 | E | In Library, the Loupe on one frame; in Develop, the Edit tool |
 | D | Develop: the Loupe with the edit panel |
 | Ctrl+1 or Ctrl+Alt+1 | Library, as it was left: the grid or Cull |
-| Ctrl+2 or Ctrl+Alt+2 | Develop, on the frame open |
+| Ctrl+2 or Ctrl+Alt+2 | Develop, on the open frame |
 | I | Info: the frame's metadata, and back |
 | L | The lightbox, and back |
-| V | In Cull, compare two or four frames |
+| V | In Cull, compare two or four frames; in Develop, black and white on and off |
 | Enter | Open the frame chosen in the grid or the lightbox; from Cull, Develop |
 | + − | Bigger or smaller tiles in the grid; fewer or more across the lightbox |
 | Tab | Hide the panels and the filmstrip, and bring them back (in the grid, the sidebars; in the lightbox, the left pane) |
@@ -293,7 +293,7 @@ with a drag moves the picture; a tap of **Space** still zooms.
 | Ctrl+V | Paste them onto the selected frames |
 | Ctrl+Shift+S | Sync the selected frames to the open one |
 | C or R | Crop, and Done |
-| H or Q | Retouch: heal, clone and fill, and back |
+| H or Q | Retouch: heal, clone, and fill, and back |
 | W | White balance from a neutral patch: the pipette |
 | M | New mask with a Linear, placed by the next drag |
 | Shift+M | New mask with a Radial, placed by the next drag |

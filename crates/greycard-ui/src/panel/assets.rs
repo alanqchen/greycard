@@ -2072,6 +2072,19 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(fetch) = st.sheets.fetch.take() else {
                 return;
             };
+            // The save held back while a shape just added waited
+            // (`edit::schedule_save`) is due once any sheet is answered.
+            let waited = st.develop.fresh_learned.is_some();
+            // That shape, where this answer is about its own model:
+            // declined, it goes again. Another download's answer leaves
+            // it waiting on its own.
+            let mut fresh = match fetch {
+                Fetch::Model(model) | Fetch::Runtime(_, AfterRuntime::Model(model, _)) => {
+                    crate::panel::mask::take_fresh_for(&mut st, model)
+                }
+                _ => None,
+            };
+            let mut dropped = false;
             // Answered either way, the lens offer has had its say.
             if fetch == Fetch::Lenses {
                 st.sheets.lenses_wanted = false;
@@ -2114,13 +2127,18 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     st.sheets.declined.push(model.id);
                     let lost = if model.id == greycard_ai::SUBJECT_WEBGPU.id {
                         // The masks waiting on it turn to the original,
-                        // which the next frame offers.
+                        // which the next frame offers; a shape just
+                        // added waits on that answer.
+                        st.develop.fresh_learned = fresh.take();
                         app.window().request_redraw();
                         tr!("without the GPU model the original Subject model is offered")
                     } else if model.id == greycard_ai::FILL.id {
                         tr!("without the model a fill is left as it was")
                     } else if greycard_ai::tier_of(model).is_some() {
                         tr!("without the model the engine's own denoise stands in")
+                    } else if crate::panel::mask::drop_fresh(&mut st, &app, fresh.take(), false) {
+                        dropped = true;
+                        tr!("without the model the shape is not added")
                     } else {
                         tr!("without the model the shape masks nothing")
                     };
@@ -2145,7 +2163,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                         worker.send(Job::FetchRuntime { runtime });
                     }
                 }
-                (Fetch::Runtime(why, next), false) => runtime_declined(&mut st, &app, why, next),
+                (Fetch::Runtime(why, next), false) => {
+                    let for_model = matches!(next, AfterRuntime::Model(..));
+                    runtime_declined(&mut st, &app, why, next);
+                    if for_model {
+                        dropped = crate::panel::mask::drop_fresh(&mut st, &app, fresh.take(), true);
+                    }
+                }
                 (Fetch::Lenses, true) => {
                     st.sheets.fetching = true;
                     worker.send(Job::FetchLenses);
@@ -2167,6 +2191,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // A fetch of every model held while the sheet was up goes
             // on, once nothing else is coming.
             crate::panel::models::pump(&mut st, &app);
+            if waited {
+                crate::panel::edit::schedule_save(&mut st, app.as_weak());
+            }
+            drop(st);
+            if dropped {
+                app.invoke_view_changed();
+            }
         });
     }
     // The CAMERA PROFILE section opened: the directory walked again on
@@ -2575,14 +2606,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                             .iter()
                             .any(|m| m.eq_ignore_ascii_case(name))
                     });
-                    app.set_status(
-                        if restorable {
-                            tr!("{name} removed; Settings can restore it", name = name)
-                        } else {
-                            tr!("{name} removed", name = name)
-                        }
-                        .into(),
-                    );
+                    // The way back is said until replaced.
+                    if restorable {
+                        let said = tr!("{name} removed; Settings can restore it", name = name);
+                        app.set_status(said.into());
+                    } else {
+                        let said = tr!("{name} removed", name = name);
+                        crate::panel::plate::say_done(&mut st, &app, said);
+                    }
                 }
                 Some(Err(e)) => {
                     tracing::warn!("preset {}: not removed: {e}", entry.preset.name);
@@ -2611,11 +2642,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .map(|s| s.restore_shipped())
             {
                 Some(Ok(names)) if names.is_empty() => {
-                    app.set_status(tr!("every default preset is in the list").into());
+                    let said = tr!("every default preset is in the list");
+                    crate::panel::plate::say_done(&mut st, &app, said);
                 }
                 Some(Ok(names)) => {
                     tracing::info!("presets restored: {}", names.join(", "));
-                    app.set_status(tr!("restored {names}", names = names.join(", ")).into());
+                    let said = tr!("restored {names}", names = names.join(", "));
+                    crate::panel::plate::say_done(&mut st, &app, said);
                 }
                 Some(Err(e)) => {
                     tracing::warn!("presets: not restored: {e}");
@@ -2667,7 +2700,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                         let mut st = state.borrow_mut();
                         match chosen {
                             Ok(paths) if paths.is_empty() => {
-                                app.set_status(tr!("import canceled").into());
+                                crate::panel::plate::say_done(
+                                    &mut st,
+                                    &app,
+                                    tr!("import canceled"),
+                                );
                             }
                             Ok(paths) => import_presets(&mut st, &app, &paths),
                             Err(e) => {

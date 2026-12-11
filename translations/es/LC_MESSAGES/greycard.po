@@ -94,9 +94,7 @@ msgid "Download"
 msgstr "Descargar"
 
 #. The download ask's button that declines for now
-#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/mask.slint
-#: crates/greycard-slint/ui/panel/model-sheet.slint
-#: crates/greycard-slint/ui/panel/top-bar.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "Not now"
 msgstr "Ahora no"
 
@@ -110,30 +108,6 @@ msgid "Queued for export, shown as it will export. Edit it from its folder."
 msgstr ""
 "En la cola de exportación; se muestra como se exportará. Edítela desde su "
 "carpeta."
-
-#. Tool strip: Crop, Rotate, and Perspective
-#: crates/greycard-slint/ui/panel/crop.slint
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/sidebars.rs
-msgid "Crop"
-msgstr "Recorte"
-
-#. Module strip: Develop workspace
-#: crates/greycard-slint/ui/panel/cull.slint crates/greycard-ui/src/sidebars.rs
-msgid "Develop"
-msgstr "Revelar"
-
-#. Tool strip: Local adjustment masks
-#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/panel/models.rs
-#: crates/greycard-ui/src/sidebars.rs
-msgid "Masks"
-msgstr "Máscaras"
-
-#. Tool strip: Heal, clone, and fill retouch tools
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#: crates/greycard-ui/src/sidebars.rs
-msgid "Retouch"
-msgstr "Retoque"
 
 #. View menu
 #: crates/greycard-slint/ui/app.slint
@@ -155,16 +129,6 @@ msgstr "Exportar..."
 msgid "Stop export"
 msgstr "Detener exportación"
 
-#. View menu
-#: crates/greycard-slint/ui/app.slint
-msgid "Hide panel"
-msgstr "Ocultar panel"
-
-#. View menu
-#: crates/greycard-slint/ui/app.slint
-msgid "Show panel"
-msgstr "Mostrar panel"
-
 #. View menu: the filmstrip
 #: crates/greycard-slint/ui/app.slint
 msgid "Filmstrip"
@@ -184,17 +148,6 @@ msgstr "Mostrar la tira"
 #: crates/greycard-slint/ui/app.slint
 msgid "{} to"
 msgstr "{}:"
-
-#. Module strip: Library workspace (grid and culling loupe)
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#: crates/greycard-ui/src/sidebars.rs
-msgid "Library"
-msgstr "Biblioteca"
-
-#. Settings sheet: startup view option
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Loupe"
-msgstr "Lupa"
 
 #. File menu
 #: crates/greycard-slint/ui/app.slint
@@ -229,40 +182,17 @@ msgstr "Desde una tarjeta o carpeta..."
 msgid "A Lightroom catalog..."
 msgstr "Un catálogo de Lightroom..."
 
-#. Top bar update popup: a newer version is available; {} is its version
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "{} is available"
-msgstr "{} está disponible"
-
-#. Top bar update popup: dismisses the version notice
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Not now: do not offer {} again"
-msgstr "Ahora no: no volver a ofrecer {}"
-
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Help"
-msgstr "Ayuda"
-
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Help menu"
-msgstr "Menú Ayuda"
-
-#. Help menu: opens the keyboard shortcuts sheet
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Keys (?)"
-msgstr "Teclas (?)"
-
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "User guide"
-msgstr "Guía del usuario"
-
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Report a problem..."
-msgstr "Informar de un problema..."
-
 #: crates/greycard-slint/ui/app.slint
 msgid "Left panel"
 msgstr "Panel izquierdo"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Hide panel"
+msgstr "Ocultar panel"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Show panel"
+msgstr "Mostrar panel"
 
 #. Escape and the panel's Stop export are the same stop.
 #: crates/greycard-slint/ui/app.slint
@@ -276,6 +206,16 @@ msgstr "Cerrar"
 #: crates/greycard-slint/ui/app.slint
 msgid "Cancel"
 msgstr "Cancelar"
+
+#. Left module strip landmark for screen readers
+#: crates/greycard-slint/ui/app.slint
+msgid "Modules"
+msgstr ""
+
+#. Right tool strip landmark for screen readers
+#: crates/greycard-slint/ui/app.slint
+msgid "Tools"
+msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
 msgid "Search apps"
@@ -298,12 +238,28 @@ msgid "Edit in"
 msgstr "Editar en"
 
 #: crates/greycard-slint/ui/app.slint
-msgid "Modules"
-msgstr ""
+#, fuzzy
+msgid "Move {n} frame to {}"
+msgid_plural "Move {n} frames to {}"
+msgstr[0] "Devolver {n} foto a {}"
+msgstr[1] "Devolver {n} fotos a {}"
 
 #: crates/greycard-slint/ui/app.slint
-msgid "Tools"
-msgstr ""
+#, fuzzy
+msgid "Move {n} frame"
+msgid_plural "Move {n} frames"
+msgstr[0] "{n} foto"
+msgstr[1] "{n} fotos"
+
+#: crates/greycard-slint/ui/kit/button.slint
+#, fuzzy
+msgid "Its model is downloaded first"
+msgstr "el modelo Personas no está descargado"
+
+#. Spoken by a screen reader: a scroll bar
+#: crates/greycard-slint/ui/kit/scroll.slint
+msgid "Scroll"
+msgstr "Desplazar"
 
 #: crates/greycard-slint/ui/kit/section.slint
 msgid "Reset"
@@ -313,112 +269,6 @@ msgstr "Restablecer"
 #: crates/greycard-slint/ui/kit/slider.slint
 msgid "{} value"
 msgstr "Valor de {}"
-
-#. Spoken by a screen reader for a thumbnail: its stars
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "{n} star"
-msgid_plural "{n} stars"
-msgstr[0] "{n} estrella"
-msgstr[1] "{n} estrellas"
-
-#. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "pick"
-msgstr "elegida"
-
-#. Spoken by a screen reader for a thumbnail: its flag
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "reject"
-msgstr "rechazada"
-
-#. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "green"
-msgstr "verde"
-
-#. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "red"
-msgstr "rojo"
-
-#. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "yellow"
-msgstr "amarillo"
-
-#. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "blue"
-msgstr "azul"
-
-#. Spoken by a screen reader for a thumbnail: its label
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "purple"
-msgstr "morado"
-
-#. A thumbnail's tip: the picture is made from the frame's edit
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-#, fuzzy
-msgid "Showing the edit"
-msgstr "Mostrar la barra de filtros"
-
-#. A thumbnail's tip: the picture is the camera's own preview
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-#, fuzzy
-msgid "Showing the camera preview"
-msgstr "vista previa de la cámara"
-
-#. A thumbnail's tip and badge: making the picture from the edit failed
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-#, fuzzy
-msgid "Couldn't render the edit"
-msgstr "No se pudo conectar con GitHub"
-
-#. A thumbnail's tip and badge: the picture from the edit is on its way
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-#, fuzzy
-msgid "Updating to show the edit..."
-msgstr "No forma parte de la edición."
-
-#. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "Edited"
-msgstr "Editada"
-
-#. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "Exported"
-msgstr "Exportada"
-
-#. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "In a collection"
-msgstr "En una colección"
-
-#. Spoken by a screen reader: a thumbnail's badge
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "With the camera's JPEG"
-msgstr "Con el JPEG de la cámara"
-
-#. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "Frame {} of a stack of {}, open"
-msgstr "Foto {} de una pila de {}, abierta"
-
-#. Spoken by a screen reader: a thumbnail's stack badge
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "Stack of {}"
-msgstr "Pila de {}"
-
-#. Spoken by a screen reader: a thumbnail's version badge
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "Version {}"
-msgstr "Versión {}"
-
-#. Spoken by a screen reader: a scroll bar
-#: crates/greycard-slint/ui/kit/scroll.slint
-msgid "Scroll"
-msgstr "Desplazar"
 
 #: crates/greycard-slint/ui/panel/archive-sheet.slint
 msgid "To this folder:"
@@ -779,6 +629,11 @@ msgstr "RECORTE"
 
 #. Crop section: the button that leaves the crop
 #: crates/greycard-slint/ui/panel/crop.slint
+msgid "Crop"
+msgstr "Recorte"
+
+#. Crop section: the button that leaves the crop
+#: crates/greycard-slint/ui/panel/crop.slint
 msgid "Done"
 msgstr "Listo"
 
@@ -1013,8 +868,8 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/cull.slint
 msgid ""
-"1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V compare "
-"· Enter develops"
+"1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V "
+"compare · Enter develops"
 msgstr ""
 "1-5 estrellas · P elegir · X rechazar · U sin marca · 6-9 etiqueta · Espacio "
 "1:1 · V comparar · Intro revela"
@@ -1072,6 +927,10 @@ msgstr "Eliminar selección..."
 #: crates/greycard-slint/ui/panel/cull.slint
 msgid "Delete rejects folder..."
 msgstr "Eliminar carpeta de rechazadas..."
+
+#: crates/greycard-slint/ui/panel/cull.slint
+msgid "Develop"
+msgstr "Revelar"
 
 #: crates/greycard-slint/ui/panel/curve.slint
 msgid "CURVES"
@@ -1882,6 +1741,13 @@ msgstr "Valoración"
 msgid "No stars"
 msgstr "Sin estrellas"
 
+#. Spoken by a screen reader for a thumbnail: its stars
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "{n} star"
+msgid_plural "{n} stars"
+msgstr[0] "{n} estrella"
+msgstr[1] "{n} estrellas"
+
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Pick"
 msgstr "Elegir"
@@ -1944,6 +1810,18 @@ msgstr "Editar en..."
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "All apps..."
 msgstr "Todas las aplicaciones..."
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Move {n} frame to folder..."
+msgid_plural "Move {n} frames to folder..."
+msgstr[0] "Devolver {n} foto a {}"
+msgstr[1] "Devolver {n} fotos a {}"
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Move to folder..."
+msgstr "A esta carpeta:"
 
 #. Frame menu: {} is Back up or Bring back, then an archive's name
 #: crates/greycard-slint/ui/panel/frame-menu.slint
@@ -2146,7 +2024,6 @@ msgstr[1] "Añadir {n} fotos"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/keys-sheet.slint
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Keys"
 msgstr "Teclas"
 
@@ -2631,6 +2508,10 @@ msgstr[1] ""
 "Lo que se escribe va en las {n} fotos elegidas; una palabra atenuada está "
 "solo en algunas."
 
+#: crates/greycard-slint/ui/panel/move-confirm-sheet.slint
+msgid "Move"
+msgstr "Mover"
+
 #: crates/greycard-slint/ui/panel/navigator.slint
 msgid "NAVIGATOR"
 msgstr "NAVEGADOR"
@@ -2740,10 +2621,6 @@ msgstr "¿Mover las rechazadas?"
 #: crates/greycard-slint/ui/panel/rejects-sheet.slint
 msgid "Nothing is deleted; Move back undoes it."
 msgstr "No se elimina nada; Devolver lo deshace."
-
-#: crates/greycard-slint/ui/panel/rejects-sheet.slint
-msgid "Move"
-msgstr "Mover"
 
 #: crates/greycard-slint/ui/panel/retouch.slint
 msgid "RETOUCH"
@@ -2859,6 +2736,11 @@ msgstr "+ Esta carpeta"
 msgid "+ Add a root..."
 msgstr "+ Raíz..."
 
+#. the frame's details and the scopes away
+#: crates/greycard-slint/ui/panel/scopes.slint
+msgid "Details and scopes"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/scopes.slint
 msgid "Undo"
 msgstr "Deshacer"
@@ -2935,6 +2817,11 @@ msgstr "Edición"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Interface"
 msgstr "Interfaz"
+
+#. Settings: the category names on the sheet's left
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Library"
+msgstr "Biblioteca"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3028,6 +2915,11 @@ msgstr "Mostrar píxeles reales a partir del 200 %"
 msgid "One section open at a time"
 msgstr "Una sección abierta a la vez"
 
+#. show only under the pointer
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Hide panel arrows until hovered"
+msgstr ""
+
 #. their first order, after dragging them
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Reset section order"
@@ -3058,6 +2950,10 @@ msgstr "Última carpeta"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Start view"
 msgstr "Vista inicial"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Loupe"
+msgstr "Lupa"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "GRID"
@@ -3253,6 +3149,10 @@ msgstr ""
 "El recorte de una foto sin recortar se abre con la forma de la propia foto."
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Retouch"
+msgstr "Retoque"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Restores removed built-in presets."
 msgstr "Restaura los preajustes integrados que se quitaron."
 
@@ -3427,6 +3327,37 @@ msgstr "Quitar desfase"
 msgid "Top bar"
 msgstr "Arriba a la derecha"
 
+#. Top bar update popup: a newer version is available; {} is its version
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "{} is available"
+msgstr "{} está disponible"
+
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Help"
+msgstr "Ayuda"
+
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Help menu"
+msgstr "Menú Ayuda"
+
+#. Top bar update popup: dismisses the version notice
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Not now: do not offer {} again"
+msgstr "Ahora no: no volver a ofrecer {}"
+
+#. Help menu: opens the keyboard shortcuts sheet
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Keys (?)"
+msgstr "Teclas (?)"
+
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "User guide"
+msgstr "Guía del usuario"
+
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Report a problem..."
+msgstr "Informar de un problema..."
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -3452,6 +3383,100 @@ msgstr "Arrastre a lo largo de dos líneas que deberían estar verticales"
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Drag along two lines that should lie flat"
 msgstr "Arrastre a lo largo de dos líneas que deberían estar horizontales"
+
+#. Spoken by a screen reader for a thumbnail: its flag
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "pick"
+msgstr "elegida"
+
+#. Spoken by a screen reader for a thumbnail: its flag
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "reject"
+msgstr "rechazada"
+
+#. Spoken by a screen reader for a thumbnail: its label
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "green"
+msgstr "verde"
+
+#. Spoken by a screen reader for a thumbnail: its label
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "red"
+msgstr "rojo"
+
+#. Spoken by a screen reader for a thumbnail: its label
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "yellow"
+msgstr "amarillo"
+
+#. Spoken by a screen reader for a thumbnail: its label
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "blue"
+msgstr "azul"
+
+#. Spoken by a screen reader for a thumbnail: its label
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "purple"
+msgstr "morado"
+
+#. A thumbnail's tip: the picture is made from the frame's edit
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+#, fuzzy
+msgid "Showing the edit"
+msgstr "Mostrar la barra de filtros"
+
+#. A thumbnail's tip: the picture is the camera's own preview
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+#, fuzzy
+msgid "Showing the camera preview"
+msgstr "vista previa de la cámara"
+
+#. A thumbnail's tip and badge: making the picture from the edit failed
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+#, fuzzy
+msgid "Couldn't render the edit"
+msgstr "No se pudo conectar con GitHub"
+
+#. A thumbnail's tip and badge: the picture from the edit is on its way
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+#, fuzzy
+msgid "Updating to show the edit..."
+msgstr "No forma parte de la edición."
+
+#. Spoken by a screen reader: a thumbnail's badge
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "Edited"
+msgstr "Editada"
+
+#. Spoken by a screen reader: a thumbnail's badge
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "Exported"
+msgstr "Exportada"
+
+#. Spoken by a screen reader: a thumbnail's badge
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "In a collection"
+msgstr "En una colección"
+
+#. Spoken by a screen reader: a thumbnail's badge
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "With the camera's JPEG"
+msgstr "Con el JPEG de la cámara"
+
+#. Spoken by a screen reader: a thumbnail's stack badge
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "Frame {} of a stack of {}, open"
+msgstr "Foto {} de una pila de {}, abierta"
+
+#. Spoken by a screen reader: a thumbnail's stack badge
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "Stack of {}"
+msgstr "Pila de {}"
+
+#. Spoken by a screen reader: a thumbnail's version badge
+#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
+msgid "Version {}"
+msgstr "Versión {}"
 
 #: crates/greycard-ui/src/adapter.rs
 msgid "Vulkan or DX12"
@@ -3572,6 +3597,12 @@ msgstr "Grano"
 #: crates/greycard-ui/src/carry.rs
 msgid "Camera profile"
 msgstr "Perfil de cámara"
+
+#. Tool strip: Local adjustment masks
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/panel/models.rs
+#: crates/greycard-ui/src/sidebars.rs
+msgid "Masks"
+msgstr "Máscaras"
 
 #. Sync sheet: the color mixer's parts
 #: crates/greycard-ui/src/carry.rs
@@ -3841,7 +3872,7 @@ msgstr "todas las fotos"
 msgid "{} or {last}"
 msgstr "{} o {last}"
 
-#: crates/greycard-ui/src/import.rs
+#: crates/greycard-ui/src/import.rs crates/greycard-ui/src/move_frames.rs
 msgid "{} is not a folder"
 msgstr "{} no es una carpeta"
 
@@ -3886,6 +3917,12 @@ msgstr ", {} ya presentes"
 #: crates/greycard-ui/src/import.rs
 msgid ", {} with a Lightroom edit"
 msgstr ", {} con edición de Lightroom"
+
+#: crates/greycard-ui/src/import.rs
+msgid ", {n} crop reaches past the picture's edge"
+msgid_plural ", {n} crops reach past the picture's edge"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-ui/src/import.rs
 msgid ", {} renamed with -1 (the name was another file's)"
@@ -4058,7 +4095,7 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
-msgid "Develop, on the frame open"
+msgid "Develop, on the open frame"
 msgstr "Nueva versión de la foto"
 
 #: crates/greycard-ui/src/keys.rs
@@ -4126,6 +4163,11 @@ msgstr "Un paspartú del lienzo alrededor de la imagen al encajar, o ninguno"
 #: crates/greycard-ui/src/keys.rs
 msgid "In the Loupe, shadow and highlight clipping warnings"
 msgstr "En la Lupa, avisos de recorte de sombras y luces"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Fold or show the frame details and scopes"
+msgstr "Mostrar la foto como estaba, y volver"
 
 #: crates/greycard-ui/src/keys.rs
 msgid ""
@@ -4216,7 +4258,7 @@ msgid "Crop, and Done"
 msgstr "Recortar, y Listo"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Retouch: heal, clone and fill, and back"
+msgid "Retouch: heal, clone, and fill, and back"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -4242,6 +4284,11 @@ msgstr "Desvanecer del pincel, menos y más"
 #: crates/greycard-ui/src/keys.rs
 msgid "Brush opacity, less and more"
 msgstr "Opacidad del pincel, menos y más"
+
+#. Keys sheet: V outside Cull
+#: crates/greycard-ui/src/keys.rs
+msgid "In Develop, black and white on and off"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Show the mask"
@@ -4398,6 +4445,56 @@ msgstr "Índice de la biblioteca no disponible: {e}"
 #: crates/greycard-ui/src/library.rs
 msgid "{name} isn't reachable; showing its last indexed frames"
 msgstr "{name} no está accesible; se muestran sus últimas fotos indexadas"
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "{} does not exist"
+msgstr "{} ya no existe"
+
+#: crates/greycard-ui/src/move_frames.rs crates/greycard-ui/src/rejects.rs
+msgid "no file name"
+msgstr "sin nombre de archivo"
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "it is in this folder already"
+msgstr "ya está en una carpeta de rechazadas"
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "it is a link"
+msgstr "{} es un enlace"
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "it is not a file"
+msgstr "{} no es un archivo"
+
+#: crates/greycard-ui/src/move_frames.rs crates/greycard-ui/src/rejects.rs
+msgid "{} is in {} already"
+msgstr "{} ya está en {}"
+
+#: crates/greycard-ui/src/move_frames.rs crates/greycard-ui/src/rejects.rs
+msgid "{owner} there answers to {} too"
+msgstr "allí, {owner} también responde a {}"
+
+#: crates/greycard-ui/src/move_frames.rs
+msgid "{name} cannot be removed from source ({why})"
+msgstr ""
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "source could not be removed ({why})"
+msgstr "no se pudieron mover las rechazadas: {why}"
+
+#: crates/greycard-ui/src/move_frames.rs crates/greycard-ui/src/rejects.rs
+msgid "{} (it cannot be read)"
+msgstr "{} (no se puede leer)"
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "read-only"
+msgstr "solo raw"
 
 #: crates/greycard-ui/src/panel/archive.rs
 msgid "backing up to {label}: {done} of {total}"
@@ -5521,6 +5618,11 @@ msgid "without the model the engine's own denoise stands in"
 msgstr "sin el modelo, se usa la reducción de ruido propia del motor"
 
 #: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+msgid "without the model the shape is not added"
+msgstr "sin el modelo, la forma no enmascara nada"
+
+#: crates/greycard-ui/src/panel/assets.rs
 msgid "without the model the shape masks nothing"
 msgstr "sin el modelo, la forma no enmascara nada"
 
@@ -6052,8 +6154,16 @@ msgstr[1] ""
 "una carpeta de rechazadas en cada una de las {n} carpetas donde están"
 
 #: crates/greycard-ui/src/panel/cull.rs crates/greycard-ui/src/panel/delete.rs
+#: crates/greycard-ui/src/panel/move_frames.rs
 #: crates/greycard-ui/src/panel/versions.rs
 msgid "a delete is still under way"
+msgstr "aún hay una eliminación en curso"
+
+#: crates/greycard-ui/src/panel/cull.rs crates/greycard-ui/src/panel/delete.rs
+#: crates/greycard-ui/src/panel/move_frames.rs
+#: crates/greycard-ui/src/panel/versions.rs
+#, fuzzy
+msgid "a move is still under way"
 msgstr "aún hay una eliminación en curso"
 
 #: crates/greycard-ui/src/panel/cull.rs
@@ -6076,18 +6186,21 @@ msgid "the rejects could not be moved: {why}"
 msgstr "no se pudieron mover las rechazadas: {why}"
 
 #: crates/greycard-ui/src/panel/cull.rs
+#: crates/greycard-ui/src/panel/move_frames.rs
 msgid "moved {n} frame{companions} and {sidecars} to {folder}"
 msgid_plural "moved {n} frames{companions} and {sidecars} to {folder}"
 msgstr[0] "movido a {folder}: {n} foto{companions} y {sidecars}"
 msgstr[1] "movido a {folder}: {n} fotos{companions} y {sidecars}"
 
 #: crates/greycard-ui/src/panel/cull.rs
+#: crates/greycard-ui/src/panel/move_frames.rs
 msgid "; {n} left where it was ({why})"
 msgid_plural "; {n} left where they were ({why}; the log has each)"
 msgstr[0] "; {n} se quedó donde estaba ({why})"
 msgstr[1] "; {n} se quedaron donde estaban ({why}; cada una en el registro)"
 
 #: crates/greycard-ui/src/panel/cull.rs
+#: crates/greycard-ui/src/panel/move_frames.rs
 msgid "; {n} camera JPEG stayed behind its raw ({name}: {why})"
 msgid_plural "; {n} camera JPEGs stayed behind their raws ({name}: {why})"
 msgstr[0] "; {n} JPEG de la cámara se quedó tras su raw ({name}: {why})"
@@ -7223,6 +7336,11 @@ msgid "pictures are being deleted; rename the look when that is done"
 msgstr "se están eliminando fotos; renombre el aspecto cuando termine"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
+#, fuzzy
+msgid "pictures are being moved; rename the look when that is done"
+msgstr "se están eliminando fotos; renombre el aspecto cuando termine"
+
+#: crates/greycard-ui/src/panel/look_rename.rs
 msgid "the camera match is running; rename the look when it is done"
 msgstr ""
 "la coincidencia de cámara está en curso; renombre el aspecto cuando termine"
@@ -7691,6 +7809,107 @@ msgstr "Ahora"
 #: crates/greycard-ui/src/panel/models.rs
 msgid "As needed"
 msgstr "Cuando haga falta"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "finishing the move... the window closes once it has landed"
+msgstr "terminando {}... la ventana se cierra cuando acabe"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+msgid "frames cannot be moved into an archive root"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "destination is outside the library roots"
+msgstr "el destino {} está en la tarjeta ({})"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "Move {n} frame to another drive?"
+msgid_plural "Move {n} frames to another drive?"
+msgstr[0] "¿Sacar {n} foto de la cola?"
+msgstr[1] "¿Sacar {n} fotos de la cola?"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+msgid ""
+"Moving across drives copies and verifies each file before removing the "
+"original, and cannot be undone."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "move canceled"
+msgstr "importación cancelada"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "no frame to move"
+msgstr "no hay foto que comparar"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "choosing a folder to move to..."
+msgstr "eligiendo una carpeta para abrir..."
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "Move to folder"
+msgstr "A esta carpeta:"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "that folder is offline"
+msgstr "no hay ninguna carpeta abierta"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "moving {done} of {total} frames..."
+msgstr "importando {} de {total}: {name}"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "moving {n} frame..."
+msgid_plural "moving {n} frames..."
+msgstr[0] "importando {n} foto..."
+msgstr[1] "importando {n} fotos..."
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "the move could not be started; nothing was moved"
+msgstr "no se pudo iniciar la eliminación; no se quitó nada"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "nothing moved"
+msgstr "no se devolvió nada"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "; {n} sidecar stayed behind ({name}: {why})"
+msgid_plural "; {n} sidecars stayed behind ({name}: {why})"
+msgstr[0] "; {n} JPEG de la cámara se quedó tras su raw ({name}: {why})"
+msgstr[1] "; {n} JPEG de la cámara se quedaron tras sus raws ({name}: {why})"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid "; {n} source file stayed behind ({name}: {why})"
+msgid_plural "; {n} source files stayed behind ({name}: {why})"
+msgstr[0] "; {n} JPEG de la cámara se quedó tras su raw ({name}: {why})"
+msgstr[1] "; {n} JPEG de la cámara se quedaron tras sus raws ({name}: {why})"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+#, fuzzy
+msgid ""
+"; {n} file stayed at the destination after rollback failed ({name}: {why})"
+msgid_plural ""
+"; {n} files stayed at the destination after rollback failed ({name}: {why})"
+msgstr[0] "; {n} JPEG de la cámara se quedó tras su raw ({name}: {why})"
+msgstr[1] "; {n} JPEG de la cámara se quedaron tras sus raws ({name}: {why})"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
+msgid "; stopped early"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/parts.rs
 msgid "{label} is not on the People menu"
@@ -8302,6 +8521,77 @@ msgid "{now} (shifted {})"
 msgstr "{now} (desplazada {})"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jan"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Feb"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Mar"
+msgstr "Fabricante"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Apr"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "May"
+msgstr "Día"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jun"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Jul"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Aug"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Sep"
+msgstr "Fijar"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Oct"
+msgstr "Salida"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+#, fuzzy
+msgctxt "short month"
+msgid "Nov"
+msgstr "Ahora"
+
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgctxt "short month"
+msgid "Dec"
+msgstr ""
+
+#. Info's card, first line: when the frame was taken, short; the
+#. order of month, day, and clock may be changed for the language
+#: crates/greycard-ui/src/panel/time_shift.rs
+msgid "{month} {day}, {clock}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/time_shift.rs
 msgid "{name}: capture time shifted"
 msgstr "{name}: hora de captura desplazada"
 
@@ -8381,88 +8671,6 @@ msgstr "; {} hasta {t}"
 #: crates/greycard-ui/src/panel/time_shift.rs
 msgid "Moves {whom} {}{lands}"
 msgstr "Desplaza {whom} {}{lands}"
-
-#. A month's short name, for the short time on Info's card
-#: crates/greycard-ui/src/panel/time_shift.rs
-msgctxt "short month"
-msgid "Jan"
-msgstr ""
-
-#. A month's short name, for the short time on Info's card
-#: crates/greycard-ui/src/panel/time_shift.rs
-msgctxt "short month"
-msgid "Feb"
-msgstr ""
-
-#. A month's short name, for the short time on Info's card
-#: crates/greycard-ui/src/panel/time_shift.rs
-#, fuzzy
-msgctxt "short month"
-msgid "Mar"
-msgstr "Fabricante"
-
-#. A month's short name, for the short time on Info's card
-#: crates/greycard-ui/src/panel/time_shift.rs
-msgctxt "short month"
-msgid "Apr"
-msgstr ""
-
-#. A month's short name, for the short time on Info's card
-#: crates/greycard-ui/src/panel/time_shift.rs
-#, fuzzy
-msgctxt "short month"
-msgid "May"
-msgstr "Día"
-
-#. A month's short name, for the short time on Info's card
-#: crates/greycard-ui/src/panel/time_shift.rs
-msgctxt "short month"
-msgid "Jun"
-msgstr ""
-
-#. A month's short name, for the short time on Info's card
-#: crates/greycard-ui/src/panel/time_shift.rs
-msgctxt "short month"
-msgid "Jul"
-msgstr ""
-
-#. A month's short name, for the short time on Info's card
-#: crates/greycard-ui/src/panel/time_shift.rs
-msgctxt "short month"
-msgid "Aug"
-msgstr ""
-
-#. A month's short name, for the short time on Info's card
-#: crates/greycard-ui/src/panel/time_shift.rs
-#, fuzzy
-msgctxt "short month"
-msgid "Sep"
-msgstr "Fijar"
-
-#. A month's short name, for the short time on Info's card
-#: crates/greycard-ui/src/panel/time_shift.rs
-#, fuzzy
-msgctxt "short month"
-msgid "Oct"
-msgstr "Salida"
-
-#. A month's short name, for the short time on Info's card
-#: crates/greycard-ui/src/panel/time_shift.rs
-#, fuzzy
-msgctxt "short month"
-msgid "Nov"
-msgstr "Ahora"
-
-#. A month's short name, for the short time on Info's card
-#: crates/greycard-ui/src/panel/time_shift.rs
-msgctxt "short month"
-msgid "Dec"
-msgstr ""
-
-#. Info's card, first line: when the frame was taken, short
-#: crates/greycard-ui/src/panel/time_shift.rs
-msgid "{month} {day}, {clock}"
-msgstr ""
 
 #: crates/greycard-ui/src/panel/versions.rs
 msgid "a version is made from the editor, not while culling"
@@ -8758,22 +8966,6 @@ msgstr "ya está en una carpeta de rechazadas"
 #: crates/greycard-ui/src/rejects.rs
 msgid "it is not in a rejects folder"
 msgstr "no está en una carpeta de rechazadas"
-
-#: crates/greycard-ui/src/rejects.rs
-msgid "{} (it cannot be read)"
-msgstr "{} (no se puede leer)"
-
-#: crates/greycard-ui/src/rejects.rs
-msgid "no file name"
-msgstr "sin nombre de archivo"
-
-#: crates/greycard-ui/src/rejects.rs
-msgid "{} is in {} already"
-msgstr "{} ya está en {}"
-
-#: crates/greycard-ui/src/rejects.rs
-msgid "{owner} there answers to {} too"
-msgstr "allí, {owner} también responde a {}"
 
 #: crates/greycard-ui/src/report.rs
 msgid ""
@@ -9289,7 +9481,7 @@ msgstr "Editada"
 msgid "Info"
 msgstr ""
 
-#. Tool strip: the Cull panel, its keys and the metadata
+#. Tool strip: Cull panel
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Cull"
 msgstr "Criba"
@@ -9624,18 +9816,6 @@ msgstr "Comprobando..."
 msgid "the release page is open in the browser: {url}"
 msgstr "la página de la versión está abierta en el navegador: {url}"
 
-#, fuzzy
-#~ msgid "Library workspace"
-#~ msgstr "Vista Biblioteca"
-
-#, fuzzy
-#~ msgid "Develop workspace"
-#~ msgstr "Imágenes reveladas"
-
-#, fuzzy
-#~ msgid "No frame chosen"
-#~ msgstr "Ninguna carpeta elegida"
-
 #~ msgid "Cull mode"
 #~ msgstr "Modo criba"
 
@@ -9644,6 +9824,9 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 
 #~ msgid "Right panel"
 #~ msgstr "Panel derecho"
+
+#~ msgid "Library view"
+#~ msgstr "Vista Biblioteca"
 
 #~ msgid "Loupe view"
 #~ msgstr "Vista Lupa"
