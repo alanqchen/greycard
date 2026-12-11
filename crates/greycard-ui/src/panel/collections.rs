@@ -41,7 +41,9 @@ use crate::filter::{Saved, SavedBar};
 use crate::panel::browser::chosen_frames;
 use crate::roots::View;
 use crate::worker::Worker;
-use crate::{App, CollectionChip, CollectionChoice, CollectionHeld, Shared, State, tr};
+use crate::{
+    App, CollectionChip, CollectionChoice, CollectionHeld, FilterState, Shared, State, tr,
+};
 
 /// How many collections Add to collection names; All collections...
 /// reaches the rest.
@@ -1018,7 +1020,8 @@ fn picked(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, id: &str) {
     // A root since taken out of the library: every root instead.
     let view = smart_view(&st, s.root.as_deref());
     st.views.filter = s.filter.opened();
-    app.set_filter_text(st.views.filter.text.as_str().into());
+    app.global::<FilterState>()
+        .set_text(st.views.filter.text.as_str().into());
     tracing::info!(
         "smart collection {}: {}",
         full_name(&s.set, &s.name),

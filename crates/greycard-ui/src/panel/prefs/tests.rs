@@ -1,4 +1,5 @@
 use super::*;
+use crate::FilterState;
 use crate::SortMenu;
 use greycard_edit::Placement;
 use slint::Model;
@@ -790,7 +791,7 @@ fn the_start_view_row_takes_the_loupe_or_the_library() {
 fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
     let app = crate::testing::window(3);
     let (state, _worker) = crate::testing::state_for(&app, Vec::new());
-    app.set_filter_on(true);
+    app.global::<FilterState>().set_on(true);
     const TIP: &str = "the test's own tip";
     const SORT: &str = "SortButton::root";
     app.set_sort_menu(SortMenu {
@@ -812,7 +813,10 @@ fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
     assert_eq!(crate::testing::label_of(&app, SORT), TIP);
     let (row_sort, _) = crate::testing::by_id(&app, SORT);
     assert!(row_sort.y < bar_sort.y, "on the top row: {row_sort:?}");
-    assert!(app.get_filter_on(), "the filter still applies");
+    assert!(
+        app.global::<FilterState>().get_on(),
+        "the filter still applies"
+    );
     app.set_filter_bar(true);
     app.invoke_filter_bar_changed();
     assert_eq!(crate::testing::count_id(&app, "FilterBar::save-button"), 1);
@@ -828,7 +832,10 @@ fn the_filter_bar_switch_hides_the_bar_in_the_grid_and_in_culling() {
         crate::testing::count_id(&app, "FilterBar::stars-caption"),
         cull_on - 1
     );
-    assert!(app.get_filter_on(), "the filter still applies");
+    assert!(
+        app.global::<FilterState>().get_on(),
+        "the filter still applies"
+    );
     // The filter key, with no bar to send it to, opens nothing.
     app.invoke_filter_asked();
     assert!(!app.get_grid_open());

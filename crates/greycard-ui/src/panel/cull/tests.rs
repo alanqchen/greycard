@@ -3798,67 +3798,78 @@ fn a_filter_leaves_the_rows_it_says_it_leaves() {
         st.current = Some(2);
     }
     rebuild_browser(&mut state.borrow_mut(), &app);
-    assert_eq!(app.get_filter_total(), 6);
-    assert_eq!(app.get_filter_shown(), 6);
-    assert!(!app.get_filter_on(), "nothing asked of a frame yet");
+    assert_eq!(app.global::<FilterState>().get_total(), 6);
+    assert_eq!(app.global::<FilterState>().get_shown(), 6);
+    assert!(
+        !app.global::<FilterState>().get_on(),
+        "nothing asked of a frame yet"
+    );
 
     // Three stars or more: the two fives and the two threes, and
     // the chips say so before they are pressed.
-    let stars = app.get_filter_stars();
+    let stars = app.global::<FilterState>().get_stars();
     assert_eq!(stars.row_data(3).unwrap().text, "3+");
     assert_eq!(stars.row_data(3).unwrap().count, 4);
     assert_eq!(stars.row_data(5).unwrap().count, 2);
-    app.invoke_filter_star_picked(3);
+    app.global::<FilterState>().invoke_star_picked(3);
     assert_eq!(state.borrow().views.shown, vec![1, 2, 4, 5]);
-    assert_eq!(app.get_filter_shown(), 4);
-    assert!(app.get_filter_on());
+    assert_eq!(app.global::<FilterState>().get_shown(), 4);
+    assert!(app.global::<FilterState>().get_on());
     assert_eq!(app.get_thumbs().row_count(), 4);
     assert_eq!(app.get_thumbs().row_data(0).unwrap().name, "IMG_0001.CR3");
 
     // The flag chips read how the frames the stars left are
     // flagged — their own group set aside, the other groups as
     // they stand: of those four, one is a pick and one a reject.
-    let flags = app.get_filter_flags();
+    let flags = app.global::<FilterState>().get_flags();
     assert_eq!(flags.row_data(1).unwrap().text, "Pick");
     assert_eq!(flags.row_data(1).unwrap().count, 1);
     assert_eq!(flags.row_data(2).unwrap().count, 1);
-    app.invoke_filter_flag_toggled(1, false);
+    app.global::<FilterState>().invoke_flag_toggled(1, false);
     assert_eq!(state.borrow().views.shown, vec![1]);
     // Any-of: the rejects as well, and then neither again.
-    app.invoke_filter_flag_toggled(2, false);
+    app.global::<FilterState>().invoke_flag_toggled(2, false);
     assert_eq!(state.borrow().views.shown, vec![1, 4]);
-    app.invoke_filter_flag_toggled(1, false);
-    app.invoke_filter_flag_toggled(2, false);
+    app.global::<FilterState>().invoke_flag_toggled(1, false);
+    app.global::<FilterState>().invoke_flag_toggled(2, false);
     assert_eq!(state.borrow().views.shown, vec![1, 2, 4, 5]);
     // Ctrl+click holds the rejects out, and the chip says so; a
     // plain click lets them back.
-    app.invoke_filter_flag_toggled(2, true);
+    app.global::<FilterState>().invoke_flag_toggled(2, true);
     assert_eq!(state.borrow().views.shown, vec![1, 2, 5]);
-    let reject = app.get_filter_flags().row_data(2).unwrap();
+    let reject = app.global::<FilterState>().get_flags().row_data(2).unwrap();
     assert!(reject.out && !reject.on);
     assert_eq!(reject.count, 1, "the row still reads the shoot");
-    app.invoke_filter_flag_toggled(2, false);
+    app.global::<FilterState>().invoke_flag_toggled(2, false);
     assert_eq!(state.borrow().views.shown, vec![1, 2, 4, 5]);
-    assert!(!app.get_filter_flags().row_data(2).unwrap().out);
+    assert!(
+        !app.global::<FilterState>()
+            .get_flags()
+            .row_data(2)
+            .unwrap()
+            .out
+    );
 
     // "Exactly" reads the same chip the other way.
-    app.invoke_filter_exact_toggled();
-    assert!(app.get_filter_exact());
+    app.global::<FilterState>().invoke_exact_toggled();
+    assert!(app.global::<FilterState>().get_exact());
     assert_eq!(state.borrow().views.shown, vec![2, 5]);
-    app.invoke_filter_exact_toggled();
+    app.global::<FilterState>().invoke_exact_toggled();
 
     // A word: a keyword one frame carries, then part of a name,
     // and both of them narrow what the stars already left.
-    app.invoke_filter_text_edited("harbor".into());
+    app.global::<FilterState>()
+        .invoke_text_edited("harbor".into());
     assert_eq!(state.borrow().views.shown, vec![2]);
-    app.invoke_filter_text_edited("0004".into());
+    app.global::<FilterState>()
+        .invoke_text_edited("0004".into());
     assert_eq!(state.borrow().views.shown, vec![4]);
 
     // Clear puts the folder back, the field with it.
-    app.invoke_filter_cleared();
+    app.global::<FilterState>().invoke_cleared();
     assert_eq!(state.borrow().views.shown, vec![0, 1, 2, 3, 4, 5]);
-    assert_eq!(app.get_filter_text(), "");
-    assert!(!app.get_filter_on());
+    assert_eq!(app.global::<FilterState>().get_text(), "");
+    assert!(!app.global::<FilterState>().get_on());
 }
 
 /// In French the flag chips say the catalog's words for the flags,
@@ -3892,7 +3903,7 @@ fn the_flag_chips_say_their_flags_in_the_window_language() {
         .map(|s| s.to_string())
         .collect();
     assert_eq!(chips, said, "the flag chips in French");
-    app.invoke_filter_flag_toggled(1, false);
+    app.global::<FilterState>().invoke_flag_toggled(1, false);
     assert_eq!(state.borrow().views.shown, vec![1]);
     assert!(
         state
@@ -3922,7 +3933,7 @@ fn a_rating_that_hides_the_shown_frame_hands_the_selection_on() {
         st.current = Some(2);
         app.set_selected(2);
     }
-    app.invoke_filter_star_picked(4);
+    app.global::<FilterState>().invoke_star_picked(4);
     assert_eq!(state.borrow().views.shown, vec![0, 1, 2, 4]);
     assert_eq!(app.get_selected(), 2, "the frame kept its own row");
 
@@ -3940,7 +3951,14 @@ fn a_rating_that_hides_the_shown_frame_hands_the_selection_on() {
     app.invoke_meta_key("5".into());
     assert_eq!(state.borrow().current, Some(4));
     assert_eq!(state.borrow().views.shown, vec![0, 1, 4]);
-    assert_eq!(app.get_filter_stars().row_data(5).unwrap().count, 1);
+    assert_eq!(
+        app.global::<FilterState>()
+            .get_stars()
+            .row_data(5)
+            .unwrap()
+            .count,
+        1
+    );
 
     // The last frame the filter shows, rated out of it: there is
     // nothing after it, so the one before takes the selection.
@@ -3969,7 +3987,7 @@ fn a_rating_under_a_hiding_filter_says_where_the_frame_went() {
         st.current = Some(1);
         app.set_selected(1);
     }
-    app.invoke_filter_star_picked(1);
+    app.global::<FilterState>().invoke_star_picked(1);
     assert_eq!(state.borrow().views.shown, vec![0, 1, 2]);
 
     app.invoke_meta_key("0".into());
@@ -3984,7 +4002,7 @@ fn a_rating_under_a_hiding_filter_says_where_the_frame_went() {
 
     // A flag key that hides the frame says it the same way.
     app.invoke_meta_key("p".into());
-    app.invoke_filter_flag_toggled(1, false);
+    app.global::<FilterState>().invoke_flag_toggled(1, false);
     assert_eq!(state.borrow().views.shown, vec![2]);
     app.invoke_meta_key("u".into());
     assert!(state.borrow().views.shown.is_empty());
@@ -3998,7 +4016,7 @@ fn a_rating_under_a_hiding_filter_says_where_the_frame_went() {
 
     // No filter: the same rating key hides nothing and says
     // nothing of the filter.
-    app.invoke_filter_cleared();
+    app.global::<FilterState>().invoke_cleared();
     app.invoke_select(0);
     app.set_status("".into());
     app.invoke_meta_key("0".into());
@@ -4396,10 +4414,13 @@ fn the_filter_key_opens_the_grid_or_unfolds_the_culling_section() {
     // The header is built with the grid and takes the ask on the
     // next turn of the loop, where the timer puts it.
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
-    assert!(!app.get_filter_focus(), "the bar answered and put it back");
+    assert!(
+        !app.global::<FilterState>().get_focus(),
+        "the bar answered and put it back"
+    );
     press(&app, "5");
     assert_eq!(
-        app.get_filter_text(),
+        app.global::<FilterState>().get_text(),
         "5",
         "the character went to the field"
     );
@@ -4429,10 +4450,13 @@ fn the_filter_key_unfolds_a_folded_culling_section() {
     // reaching for the next character is slower than that, and
     // the alternative is a fold that snaps open.
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(200));
-    assert!(!app.get_filter_focus(), "the bar answered and put it back");
+    assert!(
+        !app.global::<FilterState>().get_focus(),
+        "the bar answered and put it back"
+    );
     press(&app, "5");
     assert_eq!(
-        app.get_filter_text(),
+        app.global::<FilterState>().get_text(),
         "5",
         "the character went to the field"
     );
@@ -5518,11 +5542,11 @@ fn d_goes_straight_to_develop_from_cull_library_and_the_lightbox() {
     app.set_keys_open(false);
     // Typed into the filter, not a key of the window's.
     press(&app, "g");
-    app.set_filter_focus(true);
+    app.global::<FilterState>().set_focus(true);
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
     press(&app, "d");
     assert_eq!(seen(&app, &state), Seen::Library);
-    assert_eq!(app.get_filter_text(), "d");
+    assert_eq!(app.global::<FilterState>().get_text(), "d");
 }
 
 /// The Loupe's Cull | Develop: Cull draws the camera's JPEG (a step

@@ -30,9 +30,9 @@ use crate::panel::viewport::{
 use crate::render::{Renderer, View};
 use crate::worker::{Job, WhiteBase, Worker};
 use crate::{
-    App, Cli, MaskBox, MaskPick, STATE, Shared, State, WORKER, chooser, cull, display, export,
-    files, filter, finder, finish, grid, install_callbacks, instance, log, render, report, scope,
-    settings, sheet, tr, worker,
+    App, Cli, FilterState, MaskBox, MaskPick, STATE, Shared, State, WORKER, chooser, cull, display,
+    export, files, filter, finder, finish, grid, install_callbacks, instance, log, render, report,
+    scope, settings, sheet, tr, worker,
 };
 // What the import also lays at its landing, off the window, in the
 // library.
@@ -688,7 +688,8 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     app.set_strip_hidden(cli.hide_panels || remembered.hide_strip);
     let (filter, facets_wanted) = opening_filter(&cli, &remembered);
     let filtering = !filter.is_empty();
-    app.set_filter_text(filter.text.clone().into());
+    app.global::<FilterState>()
+        .set_text(filter.text.clone().into());
     app.set_reject_count(0);
 
     let preset_store = preset::Store::user();

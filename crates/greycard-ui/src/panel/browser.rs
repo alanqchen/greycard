@@ -20,8 +20,8 @@ use crate::sidecars::write_sidecar;
 use crate::tags::{self, Tags};
 use crate::worker::{Job, Worker};
 use crate::{
-    App, GridPlace, STATE, Shared, State, StripPlace, StripSpan, Thumb, WORKER, cells, chooser,
-    cull, files, filter, grid, selection, settings, strip, tr,
+    App, FilterState, GridPlace, STATE, Shared, State, StripPlace, StripSpan, Thumb, WORKER, cells,
+    chooser, cull, files, filter, grid, selection, settings, strip, tr,
 };
 
 mod open;
@@ -2210,7 +2210,7 @@ pub(crate) fn open_paths(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, pat
     if paths.iter().all(|p| !p.is_dir()) && !state.borrow().views.filter.is_empty() {
         tracing::info!("browser filter cleared for the files asked for");
         state.borrow_mut().views.filter = filter::Filter::default();
-        app.set_filter_text("".into());
+        app.global::<FilterState>().set_text("".into());
     }
     // As for a folder opened by hand: the launch's view is not opened
     // over these once the index is open.

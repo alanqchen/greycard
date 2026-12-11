@@ -1881,7 +1881,7 @@ fn a_key_in_the_develop_view_puts_the_badge_up_for_a_moment() {
             st.sidecars[i].meta.flag = flag;
         }
     }
-    app.invoke_filter_flag_toggled(1, false);
+    app.global::<FilterState>().invoke_flag_toggled(1, false);
     assert_eq!(state.borrow().views.shown, vec![1, 3]);
     assert_eq!(state.borrow().current, Some(1));
     app.invoke_meta_key("x".into());
@@ -2735,12 +2735,12 @@ fn ctrl_a_chooses_every_frame_shown_and_leaves_the_current_one() {
     // Back to the grid, where the filter bar is.
     press(&app, Key::Escape);
     assert!(app.get_grid_open());
-    app.set_filter_focus(true);
+    app.global::<FilterState>().set_focus(true);
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
     press(&app, "x");
     press_ctrl(&app, "a");
     press(&app, "y");
-    assert_eq!(app.get_filter_text(), "y");
+    assert_eq!(app.global::<FilterState>().get_text(), "y");
     assert_eq!(app.get_set_count(), 1);
     // And the keys sheet lists it.
     let rows = crate::keys::rows("Ctrl+A", false);
@@ -2785,7 +2785,7 @@ fn home_and_end_in_the_filter_field_are_the_fields() {
     let e = ends.clone();
     app.on_step_end(move |end, _| e.borrow_mut().push(end));
     // The field takes the focus as the filter key sends it there.
-    app.set_filter_focus(true);
+    app.global::<FilterState>().set_focus(true);
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
     press(&app, "a");
     press(&app, Key::Home);
@@ -2801,7 +2801,7 @@ fn home_and_end_in_the_filter_field_are_the_fields() {
     } else {
         "bac"
     };
-    assert_eq!(app.get_filter_text(), typed);
+    assert_eq!(app.global::<FilterState>().get_text(), typed);
 }
 
 /// The strip's marks for the set and the current frame, five

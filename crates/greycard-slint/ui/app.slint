@@ -13,7 +13,7 @@ export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, EdgeArrow, PanelButton, Segmented, Typing, SliderKeys, ButtonKeys, Folds, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, ButtonKeys, MaskModels } from "controls.slint";
-import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetRange, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, FrameTexts, FrameMarks, QueueRow, Panes, TabPanes, SidebarEntry } from "structs.slint";
+import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, FrameTexts, FrameMarks, QueueRow, Panes, TabPanes, SidebarEntry } from "structs.slint";
 import { CullSection } from "panel/cull.slint";
 import { AdjustmentsList, AdjustmentsSection } from "panel/mask.slint";
 import { CameraSection, LookSection } from "panel/assets.slint";
@@ -23,6 +23,7 @@ import { WhiteBalanceSection, ColorSection, MixerSection, BlackWhiteSection, Gra
 import { CurvesSection } from "panel/curve.slint";
 import { LightSection, NoiseSection, DetailSection, OutputSharpenSection, SharpenSection, VignetteSection, GrainSection, DemosaicSection } from "panel/edit.slint";
 export { DetailWords, NoiseWords } from "panel/edit.slint";
+export { FilterState } from "stores/filters.slint";
 import { LensSection } from "panel/lens.slint";
 import { ProofSection, MonitorSection } from "panel/display.slint";
 import { CropSection, RotateSection, PerspectiveSection } from "panel/crop.slint";
@@ -1042,42 +1043,6 @@ export component App inherits Window {
     /// settings.
     in-out property <bool> cull-move-on: false;
     callback cull-move-on-changed();
-    /// The browser's filter on the meta: the rating chips and the
-    /// reading they are in, the flag chips, the label chips and a
-    /// word looked for in the file name and the keywords. It applies
-    /// to the strip, the grid and the arrows, in and out of culling.
-    /// Rust owns every decision here; the chips are what it says.
-    in-out property <[FilterChip]> filter-stars: [];
-    in-out property <[FilterChip]> filter-flags: [];
-    in-out property <[FilterChip]> filter-labels: [];
-    in-out property <bool> filter-exact: false;
-    in-out property <string> filter-text: "";
-    /// How many frames the filter shows, and how many there are.
-    in-out property <int> filter-shown: 0;
-    in-out property <int> filter-total: 0;
-    /// Whether the filter asks anything of a frame at all.
-    in-out property <bool> filter-on: false;
-    /// A key has asked for the filter's text field; the bar on
-    /// screen answers it and puts it back to false.
-    in-out property <bool> filter-focus: false;
-    /// The facets counted for the folder, a row a facet: the EXIF's
-    /// from the library index, the keyword's and the kind's from the
-    /// frames in hand; and what to say while there are none.
-    in property <[FacetRow]> filter-facets: [];
-    /// The same rows split for the grid's header: camera and lens, then
-    /// the others.
-    in property <[FacetRow]> filter-facets-long: [];
-    in property <[FacetRow]> filter-facets-short: [];
-    in property <string> filter-facet-note: "";
-    callback filter-facet-toggled(int, string, bool);
-    /// The CULLING section's ISO and focal length, each a range over
-    /// the folder's values, which have no chips anywhere; an end moved
-    /// (the facet's code, which end, both ends' keys) and the whole
-    /// range asked for again.
-    in property <FacetRange> filter-iso-range;
-    in property <FacetRange> filter-focal-range;
-    callback filter-range-moved(int, int, string, string);
-    callback filter-range-reset(int);
     /// The library's roots, in the left pane with the grid: each with
     /// its file count, the all-roots view, and whether the folder open
     /// can be added with a press.
@@ -1333,12 +1298,6 @@ export component App inherits Window {
     in-out property <string> root-sheet-name;
     callback root-sheet-done();
     in-out property <bool> collapsed-culling: false;
-    callback filter-star-picked(int);
-    callback filter-flag-toggled(int, bool);
-    callback filter-label-toggled(int, bool);
-    callback filter-exact-toggled();
-    callback filter-text-edited(string);
-    callback filter-cleared();
     /// The filter bar's Sort menu: the view's order as Rust says it,
     /// an entry picked by its place, and a way up picked.
     in property <SortMenu> sort-menu;
@@ -4927,30 +4886,8 @@ export component App inherits Window {
                                     compare-changed(a) => { root.compare-changed(a); }
                                     move-on <=> root.cull-move-on;
                                     move-on-changed => { root.cull-move-on-changed(); }
-                                    filter-stars <=> root.filter-stars;
-                                    filter-flags <=> root.filter-flags;
-                                    filter-labels <=> root.filter-labels;
-                                    filter-exact <=> root.filter-exact;
-                                    filter-text <=> root.filter-text;
-                                    filter-shown <=> root.filter-shown;
-                                    filter-total <=> root.filter-total;
-                                    filter-on <=> root.filter-on;
                                     filter-bar: root.filter-bar;
-                                    filter-focus <=> root.filter-focus;
-                                    filter-facets: root.filter-facets;
-                                    filter-facet-note: root.filter-facet-note;
-                                    filter-facet-toggled(a, b, x) => { root.filter-facet-toggled(a, b, x); }
-                                    filter-iso-range: root.filter-iso-range;
-                                    filter-focal-range: root.filter-focal-range;
-                                    filter-range-moved(c, e, l, h) => { root.filter-range-moved(c, e, l, h); }
-                                    filter-range-reset(c) => { root.filter-range-reset(c); }
                                     collapsed-culling <=> root.collapsed-culling;
-                                    filter-star-picked(a) => { root.filter-star-picked(a); }
-                                    filter-flag-toggled(a, x) => { root.filter-flag-toggled(a, x); }
-                                    filter-label-toggled(a, x) => { root.filter-label-toggled(a, x); }
-                                    filter-exact-toggled => { root.filter-exact-toggled(); }
-                                    filter-text-edited(a) => { root.filter-text-edited(a); }
-                                    filter-cleared => { root.filter-cleared(); }
                                     sort-menu: root.sort-menu;
                                     sort-picked(a) => { root.sort-picked(a); }
                                     sort-turned(a) => { root.sort-turned(a); }
@@ -6280,29 +6217,7 @@ export component App inherits Window {
         bar-drag(a, b, c, d) => { return root.bar-drag(a, b, c, d); }
         bar-awake <=> root.grid-bar-awake;
         loupe-asked => { root.show-loupe(); }
-        filter-stars <=> root.filter-stars;
-        filter-flags <=> root.filter-flags;
-        filter-labels <=> root.filter-labels;
-        filter-exact <=> root.filter-exact;
-        filter-text <=> root.filter-text;
-        filter-shown <=> root.filter-shown;
-        filter-total <=> root.filter-total;
-        filter-on <=> root.filter-on;
         filter-bar: root.filter-bar;
-        filter-focus <=> root.filter-focus;
-        filter-facets-long: root.filter-facets-long;
-        filter-facets-short: root.filter-facets-short;
-        filter-facet-note: root.filter-facet-note;
-        filter-facet-toggled(a, b, x) => { root.filter-facet-toggled(a, b, x); }
-        filter-iso-range: root.filter-iso-range;
-        filter-focal-range: root.filter-focal-range;
-        filter-range-moved(c, e, l, h) => { root.filter-range-moved(c, e, l, h); }
-        filter-range-reset(c) => { root.filter-range-reset(c); }
-        filter-star-picked(a) => { root.filter-star-picked(a); }
-        filter-flag-toggled(a, x) => { root.filter-flag-toggled(a, x); }
-        filter-label-toggled(a, x) => { root.filter-label-toggled(a, x); }
-        filter-exact-toggled => { root.filter-exact-toggled(); }
-        filter-text-edited(a) => { root.filter-text-edited(a); }
         filter-save-smart => { root.filter-save-smart(); }
         // No Save... over a collection: its list is no place a filter
         // can be kept over.
@@ -6313,7 +6228,6 @@ export component App inherits Window {
         frame-dropped-on-folder(src, dst) => { root.frame-dropped-on-folder(src, dst); }
         frame-dropped-on-root(src, p) => { root.frame-dropped-on-root(src, p); }
         frame-drag-ended => { root.frame-drag-ended(); }
-        filter-cleared => { root.filter-cleared(); }
         sort-menu: root.sort-menu;
         sort-shown <=> root.sort-menu-shown;
         sort-picked(a) => { root.sort-picked(a); }

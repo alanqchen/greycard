@@ -18,7 +18,7 @@ use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementRoot};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::testing::{folder, settle, state_for, window};
-use crate::{App, FilterChip, HistoryRow, PresetRow};
+use crate::{App, FilterChip, FilterState, HistoryRow, PresetRow};
 
 /// The roles a hand works: what a screen reader offers to press, turn,
 /// move, or type into.
@@ -550,10 +550,11 @@ fn a_chip_held_out_says_excluded() {
         code: 0,
     };
     let (out, on) = ("Picked", "Rejected");
-    app.set_filter_flags(ModelRc::new(VecModel::from(vec![
-        chip(out, false, true),
-        chip(on, true, false),
-    ])));
+    app.global::<FilterState>()
+        .set_flags(ModelRc::new(VecModel::from(vec![
+            chip(out, false, true),
+            chip(on, true, false),
+        ])));
     let held = found(&app, AccessibleRole::Button, out);
     assert!(!held.is_empty(), "the held-out chip {out:?}");
     for chip in held {

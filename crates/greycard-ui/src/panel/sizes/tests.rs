@@ -2,6 +2,7 @@ use i_slint_backend_testing::ElementHandle;
 use slint::ComponentHandle;
 
 use super::*;
+use crate::FilterState;
 use crate::testing::{click, drag, settle, window};
 
 const W: f32 = 1500.0;
@@ -381,15 +382,21 @@ fn the_culling_filter_rows_fit_at_the_default_width() {
             .collect();
         slint::ModelRc::new(slint::VecModel::from(chips))
     };
-    app.set_filter_stars(counted(app.get_filter_stars()));
-    app.set_filter_flags(counted(app.get_filter_flags()));
-    app.set_filter_labels(counted(app.get_filter_labels()));
+    app.global::<FilterState>()
+        .set_stars(counted(app.global::<FilterState>().get_stars()));
+    app.global::<FilterState>()
+        .set_flags(counted(app.global::<FilterState>().get_flags()));
+    app.global::<FilterState>()
+        .set_labels(counted(app.global::<FilterState>().get_labels()));
     settle(&app);
     settle(&app);
     let wanted = [
-        ("stars", app.get_filter_stars().row_count()),
-        ("flag", app.get_filter_flags().row_count()),
-        ("label", app.get_filter_labels().row_count()),
+        ("stars", app.global::<FilterState>().get_stars().row_count()),
+        ("flag", app.global::<FilterState>().get_flags().row_count()),
+        (
+            "label",
+            app.global::<FilterState>().get_labels().row_count(),
+        ),
     ];
     for (row, count) in wanted {
         let view = ElementHandle::find_by_element_id(&app, &format!("FilterBar::{row}-flick"))
@@ -429,10 +436,11 @@ fn the_wheel_leaves_a_chip_row_at_its_end() {
     app.set_right_size(280.0);
     crate::panel::cull::show_filter(&state.borrow(), &app);
     // Counts wide enough that the row runs well past the panel.
-    let chips: Vec<_> = (app.get_filter_labels().iter())
+    let chips: Vec<_> = (app.global::<FilterState>().get_labels().iter())
         .map(|c| crate::FilterChip { count: 888, ..c })
         .collect();
-    app.set_filter_labels(slint::ModelRc::new(slint::VecModel::from(chips)));
+    app.global::<FilterState>()
+        .set_labels(slint::ModelRc::new(slint::VecModel::from(chips)));
     settle(&app);
     settle(&app);
     let row_x = || {
@@ -520,8 +528,10 @@ fn ranged(width: f32, names: (&str, &str)) -> (App, std::rc::Rc<crate::Shared>) 
     app.set_panel_tab("Cull".into());
     app.set_right_size(width);
     crate::panel::cull::show_filter(&state.borrow(), &app);
-    app.set_filter_iso_range(range(names.0, 4, &ISOS));
-    app.set_filter_focal_range(range(names.1, 5, &MMS));
+    app.global::<FilterState>()
+        .set_iso_range(range(names.0, 4, &ISOS));
+    app.global::<FilterState>()
+        .set_focal_range(range(names.1, 5, &MMS));
     settle(&app);
     settle(&app);
     (app, state)
@@ -594,13 +604,15 @@ fn a_range_moves_by_the_folders_values() {
     let (app, _state) = ranged(RIGHT, ("ISO", "Focal"));
     let asked: Rc<RefCell<Vec<Asked>>> = Rc::default();
     let seen = asked.clone();
-    app.on_filter_range_moved(move |code, end, low, high| {
-        seen.borrow_mut()
-            .push((code, end, low.to_string(), high.to_string()));
-    });
+    app.global::<FilterState>()
+        .on_range_moved(move |code, end, low, high| {
+            seen.borrow_mut()
+                .push((code, end, low.to_string(), high.to_string()));
+        });
     let reset: Rc<RefCell<Vec<i32>>> = Rc::default();
     let seen = reset.clone();
-    app.on_filter_range_reset(move |code| seen.borrow_mut().push(code));
+    app.global::<FilterState>()
+        .on_range_reset(move |code| seen.borrow_mut().push(code));
     let (at, s) = ElementHandle::find_by_element_type_name(&app, "RangeSlider")
         .next()
         .map(|e| crate::testing::bounds_of(&e))
@@ -679,7 +691,7 @@ fn a_range_moves_by_the_folders_values() {
 
     // The keys: back from the words, the focal length's high end,
     // and Left a stop down.
-    app.set_filter_focus(true);
+    app.global::<FilterState>().set_focus(true);
     settle(&app);
     crate::testing::press(&app, slint::platform::Key::Backtab);
     settle(&app);
@@ -709,7 +721,7 @@ fn both_handles_of_both_ranges_say_their_stop_and_value() {
     let (app, _state) = ranged(RIGHT, ("ISO", "Focal"));
     let mut focal = range("Focal", 5, &MMS);
     (focal.low, focal.high) = (1, 4);
-    app.set_filter_focal_range(focal);
+    app.global::<FilterState>().set_focal_range(focal);
     settle(&app);
     let said: Vec<_> = ElementHandle::find_by_element_type_name(&app, "RangeHandle")
         .filter(|e| e.accessible_role() == Some(AccessibleRole::Slider))
@@ -756,11 +768,12 @@ fn two_ends_on_one_stop_move_by_the_drags_way() {
         let (app, _state) = ranged(RIGHT, ("ISO", "Focal"));
         let mut both = range("ISO", 4, &ISOS);
         (both.low, both.high) = (at_stop as i32, at_stop as i32);
-        app.set_filter_iso_range(both);
+        app.global::<FilterState>().set_iso_range(both);
         settle(&app);
         let ends: Rc<RefCell<Vec<i32>>> = Rc::default();
         let seen = ends.clone();
-        app.on_filter_range_moved(move |_, end, _, _| seen.borrow_mut().push(end));
+        app.global::<FilterState>()
+            .on_range_moved(move |_, end, _, _| seen.borrow_mut().push(end));
         let (at, s) = ElementHandle::find_by_element_type_name(&app, "RangeSlider")
             .next()
             .map(|e| crate::testing::bounds_of(&e))
@@ -839,17 +852,19 @@ fn watched(
     let (app, state) = ranged(RIGHT, ("ISO", "Focal"));
     let mut iso = range("ISO", 4, values);
     (iso.low, iso.high) = (ends.0 as i32, ends.1 as i32);
-    app.set_filter_iso_range(iso);
+    app.global::<FilterState>().set_iso_range(iso);
     settle(&app);
     let asks: Asks = Asks::default();
     let seen = asks.clone();
-    app.on_filter_range_moved(move |_, end, low, high| {
-        let key = if end == 0 { low } else { high };
-        seen.borrow_mut().push((end, key.to_string()));
-    });
+    app.global::<FilterState>()
+        .on_range_moved(move |_, end, low, high| {
+            let key = if end == 0 { low } else { high };
+            seen.borrow_mut().push((end, key.to_string()));
+        });
     let resets: Resets = Resets::default();
     let seen = resets.clone();
-    app.on_filter_range_reset(move |code| seen.borrow_mut().push(code));
+    app.global::<FilterState>()
+        .on_range_reset(move |code| seen.borrow_mut().push(code));
     let (at, s) = ElementHandle::find_by_element_type_name(&app, "RangeSlider")
         .next()
         .map(|e| crate::testing::bounds_of(&e))
@@ -996,7 +1011,8 @@ fn new_stops_under_a_drag_let_go_of_it() {
     let (app, _state, asks, _, stop, y) = watched(&ISOS, (0, 10));
     down(&app, stop[0], y, Left);
     to(&app, stop[5], y);
-    app.set_filter_iso_range(range("ISO", 4, &ISOS[..3]));
+    app.global::<FilterState>()
+        .set_iso_range(range("ISO", 4, &ISOS[..3]));
     tick(20);
     up(&app, stop[5], y, Left);
     tick(2000);
@@ -1005,7 +1021,8 @@ fn new_stops_under_a_drag_let_go_of_it() {
     let (app, _state, asks, _, stop, y) = watched(&ISOS, (0, 10));
     down(&app, stop[0], y, Left);
     to(&app, stop[5], y);
-    app.set_filter_iso_range(range("ISO", 4, &ISOS));
+    app.global::<FilterState>()
+        .set_iso_range(range("ISO", 4, &ISOS));
     tick(20);
     to(&app, stop[6], y);
     up(&app, stop[6], y, Left);
@@ -1018,7 +1035,7 @@ fn new_stops_under_a_drag_let_go_of_it() {
 fn a_held_arrow_asks_once_when_let_go() {
     use slint::platform::WindowEvent;
     let (app, _state, asks, _, _, _) = watched(&ISOS, (0, 10));
-    app.set_filter_focus(true);
+    app.global::<FilterState>().set_focus(true);
     settle(&app);
     // Back from the words, the focal length's high end; again, the
     // ISO's.
@@ -1070,7 +1087,7 @@ fn a_handle_reached_by_the_keys_is_brought_into_view() {
     // the focal range's top half is above the view.
     // Slint scrolls an item that takes the focus into view, and
     // since 1.19 animates the scroll: it is let finish first.
-    app.set_filter_focus(true);
+    app.global::<FilterState>().set_focus(true);
     rest(&app);
     let focal = sliders()[1];
     let scrolled = app.get_panel_scroll() - (focal.0.y + focal.1.height / 2.0 - view.y);

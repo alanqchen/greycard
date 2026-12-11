@@ -1,0 +1,50 @@
+// Shared browser filter state owned by Rust. Both FilterBar instances (the
+// grid header and the CULLING section) read from and call back through this
+// global directly; view-specific behavior (focus ownership and Save...) stays
+// on each view.
+
+import { FacetRange, FacetRow, FilterChip } from "../structs.slint";
+
+export global FilterState {
+    /// Rating, flag, and color-label filter chips, exact-rating mode, and
+    /// search text. Applies across the filmstrip, grid, and keyboard navigation
+    /// in both Library and Cull. Rust owns the filter state; Slint reflects it.
+    in property <[FilterChip]> stars: [];
+    in property <[FilterChip]> flags: [];
+    in property <[FilterChip]> labels: [];
+    in property <bool> exact: false;
+    in-out property <string> text: "";
+    /// Facet rows counted for the active folder (EXIF facets from the library
+    /// index, keyword and file-kind facets from open frames), plus a status
+    /// note when no EXIF facets are available yet.
+    in property <[FacetRow]> facets: [];
+    /// Facet rows split for the grid header: longer rows (camera, lens) first,
+    /// then shorter rows.
+    in property <[FacetRow]> facets-long: [];
+    in property <[FacetRow]> facets-short: [];
+    in property <string> facet-note: "";
+    /// ISO and focal-length ranges over the active folder's values.
+    in property <FacetRange> iso-range;
+    in property <FacetRange> focal-range;
+    /// Count of matching frames and total frames in the current view.
+    in property <int> shown: 0;
+    in property <int> total: 0;
+    /// True when any filter criterion is active.
+    in property <bool> on: false;
+    /// Set by Rust when a shortcut requests focus on the filter text field;
+    /// the active FilterBar focuses its field and resets this to false.
+    in-out property <bool> focus: false;
+    callback star-picked(int);
+    /// Flag or color-label chip toggled (index, excluded via Ctrl).
+    callback flag-toggled(int, bool);
+    callback label-toggled(int, bool);
+    callback exact-toggled();
+    /// Facet chip toggled (facet code, chip value, excluded via Ctrl).
+    callback facet-toggled(int, string, bool);
+    /// Range slider handle moved (facet code, end index where 0 is low, low
+    /// key, high key; empty key means the folder's full bound) or reset.
+    callback range-moved(int, int, string, string);
+    callback range-reset(int);
+    callback text-edited(string);
+    callback cleared();
+}

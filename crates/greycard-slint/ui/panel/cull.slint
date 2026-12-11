@@ -2,7 +2,7 @@
 // browser's filter, the compare view and the two ways out.
 
 import { Theme, LabelColumn } from "../theme.slint";
-import { FilterChip, FacetRow, FacetRange, SortMenu } from "../structs.slint";
+import { SortMenu } from "../structs.slint";
 import { Section, PanelButton, Segmented, Toggle } from "../controls.slint";
 import { FilterBar } from "filter.slint";
 
@@ -20,32 +20,10 @@ export component CullSection inherits Section {
     callback compare-changed(int);
     in-out property <bool> move-on;
     callback move-on-changed();
-    in-out property <[FilterChip]> filter-stars;
-    in-out property <[FilterChip]> filter-flags;
-    in-out property <[FilterChip]> filter-labels;
-    in-out property <bool> filter-exact;
-    in-out property <string> filter-text;
-    in-out property <int> filter-shown;
-    in-out property <int> filter-total;
-    in-out property <bool> filter-on;
-    in-out property <bool> filter-focus;
     /// Whether the filter bar is shown here; off, the filter set
     /// still applies.
     in property <bool> filter-bar: true;
-    in property <[FacetRow]> filter-facets;
-    in property <string> filter-facet-note;
-    callback filter-facet-toggled(int, string, bool);
-    in property <FacetRange> filter-iso-range;
-    in property <FacetRange> filter-focal-range;
-    callback filter-range-moved(int, int, string, string);
-    callback filter-range-reset(int);
     in-out property <bool> collapsed-culling;
-    callback filter-star-picked(int);
-    callback filter-flag-toggled(int, bool);
-    callback filter-label-toggled(int, bool);
-    callback filter-exact-toggled();
-    callback filter-text-edited(string);
-    callback filter-cleared();
     /// The bar's Sort menu, and its two picks.
     in property <SortMenu> sort-menu;
     callback sort-picked(int);
@@ -138,28 +116,6 @@ export component CullSection inherits Section {
     if root.filter-bar: FilterBar {
         stacked: true;
         takes-focus: !root.grid-open;
-        wanted <=> root.filter-focus;
-        stars: root.filter-stars;
-        flags: root.filter-flags;
-        labels: root.filter-labels;
-        facets: root.filter-facets;
-        facet-note: root.filter-facet-note;
-        facet-toggled(c, k, x) => { root.filter-facet-toggled(c, k, x); }
-        iso-range: root.filter-iso-range;
-        focal-range: root.filter-focal-range;
-        range-moved(c, e, l, h) => { root.filter-range-moved(c, e, l, h); }
-        range-reset(c) => { root.filter-range-reset(c); }
-        exact: root.filter-exact;
-        shown: root.filter-shown;
-        total: root.filter-total;
-        on: root.filter-on;
-        text <=> root.filter-text;
-        star-picked(i) => { root.filter-star-picked(i); }
-        flag-toggled(i, x) => { root.filter-flag-toggled(i, x); }
-        label-toggled(i, x) => { root.filter-label-toggled(i, x); }
-        exact-toggled => { root.filter-exact-toggled(); }
-        text-edited(t) => { root.filter-text-edited(t); }
-        cleared => { root.filter-cleared(); }
         released => { root.focus-keys(); }
         sort: root.sort-menu;
         sort-picked(i) => { root.sort-picked(i); }

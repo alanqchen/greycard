@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 
 use super::*;
+use crate::FilterState;
 use greycard_edit::{Sidecar, meta};
 use greycard_library::fixture::{A7, R5, R6, write_frame, write_mosaic_dng};
 use slint::Model;
@@ -493,14 +494,18 @@ fn the_kind_row_is_counted_from_the_paths_and_holds_a_frame_with_no_row() {
     st.views.index_progress = Some((1, 4));
     crate::panel::cull::show_filter(&st, &app);
     assert!(
-        app.get_filter_facets()
+        app.global::<FilterState>()
+            .get_facets()
             .iter()
             .any(|r| r.code == slot(Facet::Kind))
     );
-    assert_eq!(app.get_filter_facet_note(), "Indexing the folder: 1 of 4");
+    assert_eq!(
+        app.global::<FilterState>().get_facet_note(),
+        "Indexing the folder: 1 of 4"
+    );
     st.views.index_progress = None;
     crate::panel::cull::show_filter(&st, &app);
-    assert_eq!(app.get_filter_facet_note(), "");
+    assert_eq!(app.global::<FilterState>().get_facet_note(), "");
     assert_eq!(
         facet_note(&st, false),
         "No camera, lens or date in these files' EXIF"
@@ -543,10 +548,15 @@ fn the_kind_row_is_counted_from_the_paths_and_holds_a_frame_with_no_row() {
     refresh_ids(&mut st);
     crate::panel::cull::show_filter(&st, &app);
     assert_eq!(
-        app.get_filter_facet_note(),
+        app.global::<FilterState>().get_facet_note(),
         "No camera, lens or date in these files' EXIF"
     );
-    assert!(app.get_filter_facets().iter().any(|r| r.inert));
+    assert!(
+        app.global::<FilterState>()
+            .get_facets()
+            .iter()
+            .any(|r| r.inert)
+    );
     drop(st);
     crate::testing::remove_dir_retry(&dir);
 }
@@ -567,26 +577,34 @@ fn a_chip_pressed_on_the_bar_narrows_the_browser() {
         refresh_ids(&mut st);
         crate::panel::browser::rebuild_browser(&mut st, &app);
     }
-    assert_eq!(app.get_filter_shown(), 5);
-    let camera = app.get_filter_facets().row_data(0).expect("a camera row");
+    assert_eq!(app.global::<FilterState>().get_shown(), 5);
+    let camera = app
+        .global::<FilterState>()
+        .get_facets()
+        .row_data(0)
+        .expect("a camera row");
     assert_eq!(camera.name, "Camera");
     assert_eq!(camera.chips.row_count(), 3);
-    app.invoke_filter_facet_toggled(
+    app.global::<FilterState>().invoke_facet_toggled(
         filter::facet_slot(Facet::Camera) as i32,
         "Canon EOS R6m2".into(),
         false,
     );
     assert_eq!(state.borrow().views.shown, [0, 1, 4]);
-    assert_eq!(app.get_filter_shown(), 3);
-    assert!(app.get_filter_on());
-    let camera = app.get_filter_facets().row_data(0).unwrap();
+    assert_eq!(app.global::<FilterState>().get_shown(), 3);
+    assert!(app.global::<FilterState>().get_on());
+    let camera = app
+        .global::<FilterState>()
+        .get_facets()
+        .row_data(0)
+        .unwrap();
     let chip = camera.chips.row_data(0).unwrap();
     assert_eq!(
         (chip.key.as_str(), chip.count, chip.on),
         ("Canon EOS R6m2", 2, true)
     );
     // Clear lets it go with the rest.
-    app.invoke_filter_cleared();
+    app.global::<FilterState>().invoke_cleared();
     assert_eq!(state.borrow().views.shown, [0, 1, 2, 3, 4]);
     // The callbacks hold the state too; its connection goes here.
     state.borrow_mut().views.index_reader = None;
@@ -670,11 +688,17 @@ fn a_library_that_would_not_open_is_said_through_a_folder_opened() {
         Told::failed("library database: file is not a database".into()),
     );
     let notice = "No library index: library database: file is not a database";
-    assert_eq!(app.get_filter_facet_note().as_str(), notice);
+    assert_eq!(
+        app.global::<FilterState>().get_facet_note().as_str(),
+        notice
+    );
     // As a folder's open does.
     state.borrow_mut().views.index_error = None;
     crate::panel::cull::show_filter(&state.borrow(), &app);
-    assert_eq!(app.get_filter_facet_note().as_str(), notice);
+    assert_eq!(
+        app.global::<FilterState>().get_facet_note().as_str(),
+        notice
+    );
 }
 
 /// A later build's library, opened as the window opens it: refused
@@ -747,11 +771,17 @@ fn a_newer_library_is_said_reason_first_and_left_as_it_was() {
             notice: notice.clone(),
         },
     );
-    assert_eq!(app.get_filter_facet_note().as_str(), notice.as_str());
+    assert_eq!(
+        app.global::<FilterState>().get_facet_note().as_str(),
+        notice.as_str()
+    );
     // A folder opened clears the row's error, as a pass's; this stays.
     state.borrow_mut().views.index_error = None;
     crate::panel::cull::show_filter(&state.borrow(), &app);
-    assert_eq!(app.get_filter_facet_note().as_str(), notice.as_str());
+    assert_eq!(
+        app.global::<FilterState>().get_facet_note().as_str(),
+        notice.as_str()
+    );
     crate::roots::show(&state.borrow(), &app);
     assert_eq!(
         app.get_library_roots().row_count(),
@@ -849,16 +879,17 @@ fn a_range_writes_its_terms_and_shows_the_typed_ones() {
     }
     let shown =
         |r: &FacetRange| -> Vec<String> { r.values.iter().map(|v| v.to_string()).collect() };
-    let iso = app.get_filter_iso_range();
+    let iso = app.global::<FilterState>().get_iso_range();
     assert_eq!(shown(&iso), ["100", "3200", "6400"]);
     assert_eq!((iso.low, iso.high, iso.on), (0, 2, false));
     assert_eq!(
-        shown(&app.get_filter_focal_range()),
+        shown(&app.global::<FilterState>().get_focal_range()),
         ["24 mm", "35 mm", "50 mm"]
     );
     // No chips for either, in the panel or the header.
     let rows: Vec<String> = app
-        .get_filter_facets()
+        .global::<FilterState>()
+        .get_facets()
         .iter()
         .map(|r| r.name.to_string())
         .collect();
@@ -866,30 +897,33 @@ fn a_range_writes_its_terms_and_shows_the_typed_ones() {
 
     // The low end to 3200: the two R6s, the A7, and the fifth,
     // which has no row yet.
-    app.invoke_filter_range_moved(iso.code, 0, "3200".into(), "".into());
+    app.global::<FilterState>()
+        .invoke_range_moved(iso.code, 0, "3200".into(), "".into());
     assert_eq!(state.borrow().views.filter.text, "iso>=3200");
-    assert_eq!(app.get_filter_text(), "iso>=3200");
-    assert_eq!(app.get_filter_shown(), 4);
-    let iso = app.get_filter_iso_range();
+    assert_eq!(app.global::<FilterState>().get_text(), "iso>=3200");
+    assert_eq!(app.global::<FilterState>().get_shown(), 4);
+    let iso = app.global::<FilterState>().get_iso_range();
     assert_eq!((iso.low, iso.high, iso.on), (1, 2, true));
     // Its values stay the folder's, the range's own term aside.
     assert_eq!(shown(&iso), ["100", "3200", "6400"]);
 
     // A value the folder lacks, typed: the ends on the nearest it
     // has, the text as typed.
-    app.invoke_filter_text_edited("harbor iso:5000".into());
-    let iso = app.get_filter_iso_range();
+    app.global::<FilterState>()
+        .invoke_text_edited("harbor iso:5000".into());
+    let iso = app.global::<FilterState>().get_iso_range();
     assert_eq!((iso.low, iso.high, iso.on), (2, 2, true));
     assert_eq!(state.borrow().views.filter.text, "harbor iso:5000");
     // The high end moved up from there to the folder's: the exact
     // term goes, and the low end is written as shown.
-    app.invoke_filter_range_moved(iso.code, 1, "6400".into(), "".into());
-    assert_eq!(app.get_filter_text(), "harbor iso>=6400");
+    app.global::<FilterState>()
+        .invoke_range_moved(iso.code, 1, "6400".into(), "".into());
+    assert_eq!(app.global::<FilterState>().get_text(), "harbor iso>=6400");
 
     // The whole range again.
-    app.invoke_filter_range_reset(iso.code);
-    assert_eq!(app.get_filter_text(), "harbor");
-    assert!(!app.get_filter_iso_range().on);
+    app.global::<FilterState>().invoke_range_reset(iso.code);
+    assert_eq!(app.global::<FilterState>().get_text(), "harbor");
+    assert!(!app.global::<FilterState>().get_iso_range().on);
     state.borrow_mut().views.index_reader = None;
     drop(state);
     crate::testing::remove_dir_retry(&dir);
@@ -916,9 +950,12 @@ fn the_grid_header_holds_both_facet_rows_under_the_ranges() {
         refresh_ids(&mut st);
         crate::panel::browser::rebuild_browser(&mut st, &app);
     }
-    assert!(app.get_filter_facets_long().row_count() > 0, "camera, lens");
     assert!(
-        app.get_filter_facets_short().row_count() > 0,
+        app.global::<FilterState>().get_facets_long().row_count() > 0,
+        "camera, lens"
+    );
+    assert!(
+        app.global::<FilterState>().get_facets_short().row_count() > 0,
         "day, keyword"
     );
     app.set_filter_bar(true);
@@ -983,11 +1020,14 @@ fn bar_counts(app: &crate::App, count: i32, shown: i32, total: i32) {
             .collect();
         std::rc::Rc::new(slint::VecModel::from(rows)).into()
     };
-    app.set_filter_stars(model(&["Any", "1+", "2+", "3+", "4+", "5"]));
-    app.set_filter_flags(model(&["Unflagged", "Pick", "Reject"]));
-    app.set_filter_labels(model(&["No label", "", "", "", "", ""]));
-    app.set_filter_total(total);
-    app.set_filter_shown(shown);
+    app.global::<FilterState>()
+        .set_stars(model(&["Any", "1+", "2+", "3+", "4+", "5"]));
+    app.global::<FilterState>()
+        .set_flags(model(&["Unflagged", "Pick", "Reject"]));
+    app.global::<FilterState>()
+        .set_labels(model(&["No label", "", "", "", "", ""]));
+    app.global::<FilterState>().set_total(total);
+    app.global::<FilterState>().set_shown(shown);
 }
 
 /// A window of 400 frames, the grid open with its filter bar, the left
@@ -1236,9 +1276,9 @@ fn the_grid_headers_chips_stay_whole_beside_the_words_at_any_width() {
     app.set_grid_open(true);
     let least = app.get_least_width();
     let small = (
-        app.get_filter_stars(),
-        app.get_filter_flags(),
-        app.get_filter_labels(),
+        app.global::<FilterState>().get_stars(),
+        app.global::<FilterState>().get_flags(),
+        app.global::<FilterState>().get_labels(),
     );
     assert!(small.2.row_count() >= 6, "the label chips");
     // A large folder's: five-digit counts on every chip and the count.
@@ -1363,11 +1403,13 @@ fn the_grid_headers_chips_stay_whole_beside_the_words_at_any_width() {
         settle(&app);
     };
     for (counts, chips) in [("small", &small), ("large", &large)] {
-        app.set_filter_stars(chips.0.clone());
-        app.set_filter_flags(chips.1.clone());
-        app.set_filter_labels(chips.2.clone());
-        app.set_filter_total(if counts == "large" { 48_005 } else { 5 });
-        app.set_filter_shown(app.get_filter_total());
+        app.global::<FilterState>().set_stars(chips.0.clone());
+        app.global::<FilterState>().set_flags(chips.1.clone());
+        app.global::<FilterState>().set_labels(chips.2.clone());
+        app.global::<FilterState>()
+            .set_total(if counts == "large" { 48_005 } else { 5 });
+        app.global::<FilterState>()
+            .set_shown(app.global::<FilterState>().get_total());
         for scale in [0.9f32, 1.0, 1.25] {
             for hidden in [false, true] {
                 app.set_left_hidden(hidden);
@@ -1423,19 +1465,25 @@ fn launch_and_kept_chips_show_on_the_range() {
     }
     rebuild();
     let ends = |r: FacetRange| (r.low, r.high, r.on);
-    let iso = app.get_filter_iso_range().code;
-    let focal = app.get_filter_focal_range().code;
+    let iso = app.global::<FilterState>().get_iso_range().code;
+    let focal = app.global::<FilterState>().get_focal_range().code;
 
     // `--filter iso:3200` at launch: the term goes to the text.
     let (rest, wanted) = filter::from_cli("iso:3200");
     assert!(wanted.is_empty());
-    app.invoke_filter_text_edited(rest.into());
-    assert_eq!(ends(app.get_filter_iso_range()), (1, 1, true));
-    assert!(app.get_filter_on());
+    app.global::<FilterState>().invoke_text_edited(rest.into());
+    assert_eq!(
+        ends(app.global::<FilterState>().get_iso_range()),
+        (1, 1, true)
+    );
+    assert!(app.global::<FilterState>().get_on());
     // Clear, as for any filter.
-    app.invoke_filter_cleared();
-    assert_eq!(ends(app.get_filter_iso_range()), (0, 2, false));
-    assert!(!app.get_filter_on());
+    app.global::<FilterState>().invoke_cleared();
+    assert_eq!(
+        ends(app.global::<FilterState>().get_iso_range()),
+        (0, 2, false)
+    );
+    assert!(!app.global::<FilterState>().get_on());
 
     // A filter kept from the last session or a smart collection by
     // a build that had the chips.
@@ -1445,20 +1493,34 @@ fn launch_and_kept_chips_show_on_the_range() {
     )
     .unwrap();
     let read = kept.filter();
-    app.set_filter_text(read.text.clone().into());
+    app.global::<FilterState>()
+        .set_text(read.text.clone().into());
     state.borrow_mut().views.filter = read;
     rebuild();
-    assert_eq!(app.get_filter_text(), "iso>=100 iso<=6400 focal:50");
-    assert_eq!(ends(app.get_filter_iso_range()), (0, 2, true));
-    assert_eq!(ends(app.get_filter_focal_range()), (2, 2, true));
+    assert_eq!(
+        app.global::<FilterState>().get_text(),
+        "iso>=100 iso<=6400 focal:50"
+    );
+    assert_eq!(
+        ends(app.global::<FilterState>().get_iso_range()),
+        (0, 2, true)
+    );
+    assert_eq!(
+        ends(app.global::<FilterState>().get_focal_range()),
+        (2, 2, true)
+    );
     // The whole ISO range: its terms go, the focal length's stay.
-    app.invoke_filter_range_reset(iso);
-    assert_eq!(ends(app.get_filter_iso_range()), (0, 2, false));
-    assert_eq!(app.get_filter_text(), "focal:50");
+    app.global::<FilterState>().invoke_range_reset(iso);
+    assert_eq!(
+        ends(app.global::<FilterState>().get_iso_range()),
+        (0, 2, false)
+    );
+    assert_eq!(app.global::<FilterState>().get_text(), "focal:50");
     // The focal length's low end down a stop: the exact term goes,
     // both ends written as shown.
-    app.invoke_filter_range_moved(focal, 0, "35".into(), "".into());
-    assert_eq!(app.get_filter_text(), "focal>=35");
+    app.global::<FilterState>()
+        .invoke_range_moved(focal, 0, "35".into(), "".into());
+    assert_eq!(app.global::<FilterState>().get_text(), "focal>=35");
     state.borrow_mut().views.index_reader = None;
     drop(state);
     crate::testing::remove_dir_retry(&dir);
@@ -1493,7 +1555,13 @@ fn a_scrub_and_a_double_click_leave_the_open_frame_and_the_set() {
     app.set_panel_tab("Cull".into());
     settle(&app);
     settle(&app);
-    assert_eq!(app.get_filter_iso_range().values.row_count(), 3);
+    assert_eq!(
+        app.global::<FilterState>()
+            .get_iso_range()
+            .values
+            .row_count(),
+        3
+    );
     let (at, s) =
         i_slint_backend_testing::ElementHandle::find_by_element_type_name(&app, "RangeSlider")
             .next()
@@ -1604,8 +1672,8 @@ fn the_headers_facets_split_into_camera_and_lens_then_the_rest() {
     let names = |rows: slint::ModelRc<FacetRow>| -> Vec<String> {
         rows.iter().map(|r| r.name.to_string()).collect()
     };
-    let long = names(app.get_filter_facets_long());
-    let short = names(app.get_filter_facets_short());
+    let long = names(app.global::<FilterState>().get_facets_long());
+    let short = names(app.global::<FilterState>().get_facets_short());
     assert_eq!(long, ["Camera", "Lens"]);
     assert!(!short.is_empty(), "{short:?}");
     assert!(
@@ -1621,7 +1689,7 @@ fn the_headers_facets_split_into_camera_and_lens_then_the_rest() {
     // Together they are the rows the stacked bar shows.
     assert_eq!(
         long.len() + short.len(),
-        app.get_filter_facets().row_count()
+        app.global::<FilterState>().get_facets().row_count()
     );
     state.borrow_mut().views.index_reader = None;
     drop(state);
@@ -1775,19 +1843,20 @@ fn the_grids_header_has_the_ranges_where_the_filter_cannot_move_them() {
     settle(&app);
     settle(&app);
     assert_eq!(state.borrow().views.filter.text, "iso>=6400");
-    assert_eq!(app.get_filter_text(), "iso>=6400");
+    assert_eq!(app.global::<FilterState>().get_text(), "iso>=6400");
     assert_eq!(header("RangeRow"), rows, "the ranges stay put");
     // Typed, the other way: the handles follow the text.
-    app.invoke_filter_text_edited("focal:35".into());
+    app.global::<FilterState>()
+        .invoke_text_edited("focal:35".into());
     settle(&app);
-    let focal = app.get_filter_focal_range();
+    let focal = app.global::<FilterState>().get_focal_range();
     assert_eq!((focal.low, focal.high, focal.on), (1, 1, true));
     // One value: no range in the header.
-    let mut one = app.get_filter_iso_range();
+    let mut one = app.global::<FilterState>().get_iso_range();
     one.values = ModelRc::new(VecModel::from(vec![slint::SharedString::from("100")]));
     one.keys = one.values.clone();
     (one.low, one.high) = (0, 0);
-    app.set_filter_iso_range(one);
+    app.global::<FilterState>().set_iso_range(one);
     settle(&app);
     assert_eq!(header("RangeRow").len(), 1);
     state.borrow_mut().views.index_reader = None;
@@ -1812,15 +1881,17 @@ fn a_plain_wheel_scrolls_a_long_facet_row_sideways() {
             out: false,
         })
         .collect();
-    app.set_filter_facets_short(ModelRc::new(VecModel::from(vec![FacetRow {
-        name: "ISO".into(),
-        code: 2,
-        chips: ModelRc::new(VecModel::from(chips)),
-        inert: false,
-    }])));
+    app.global::<FilterState>()
+        .set_facets_short(ModelRc::new(VecModel::from(vec![FacetRow {
+            name: "ISO".into(),
+            code: 2,
+            chips: ModelRc::new(VecModel::from(chips)),
+            inert: false,
+        }])));
     let pressed = Rc::new(RefCell::new(Vec::new()));
     let seen = pressed.clone();
-    app.on_filter_facet_toggled(move |_, key, _| seen.borrow_mut().push(key.to_string()));
+    app.global::<FilterState>()
+        .on_facet_toggled(move |_, key, _| seen.borrow_mut().push(key.to_string()));
     // Locate the first ISO chip directly so sidebar widths and header
     // wrapping do not shift the click off the row.
     crate::testing::settle(&app);
@@ -1871,13 +1942,15 @@ fn a_disabled_facet_row_is_shown_and_takes_no_press() {
         }])),
         inert,
     };
-    app.set_filter_facets_short(ModelRc::new(VecModel::from(vec![
-        row("Kind", Facet::Kind, "tiff", true),
-        row("Style", Facet::Style, "std", false),
-    ])));
+    app.global::<FilterState>()
+        .set_facets_short(ModelRc::new(VecModel::from(vec![
+            row("Kind", Facet::Kind, "tiff", true),
+            row("Style", Facet::Style, "std", false),
+        ])));
     let pressed = Rc::new(RefCell::new(Vec::new()));
     let seen = pressed.clone();
-    app.on_filter_facet_toggled(move |_, key, _| seen.borrow_mut().push(key.to_string()));
+    app.global::<FilterState>()
+        .on_facet_toggled(move |_, key, _| seen.borrow_mut().push(key.to_string()));
     crate::testing::settle(&app);
     let chip = |label: &str| {
         let e = ElementHandle::find_by_accessible_label(&app, label)
@@ -1910,14 +1983,17 @@ fn a_kind_row_once_disabled_is_live_in_a_folder_of_several_kinds() {
     use crate::testing::{state_for, window};
     let app = window(0);
     let kind = |app: &App| -> Vec<FacetRow> {
-        [app.get_filter_facets(), app.get_filter_facets_short()]
-            .iter()
-            .map(|m| {
-                m.iter()
-                    .find(|r| r.code == slot(Facet::Kind))
-                    .expect("a kind row")
-            })
-            .collect()
+        [
+            app.global::<FilterState>().get_facets(),
+            app.global::<FilterState>().get_facets_short(),
+        ]
+        .iter()
+        .map(|m| {
+            m.iter()
+                .find(|r| r.code == slot(Facet::Kind))
+                .expect("a kind row")
+        })
+        .collect()
     };
     let chips = |row: &FacetRow| -> Vec<(String, i32, bool)> {
         row.chips
@@ -1951,7 +2027,8 @@ fn a_kind_row_once_disabled_is_live_in_a_folder_of_several_kinds() {
             ]
         );
     }
-    app.invoke_filter_facet_toggled(slot(Facet::Kind), "jpeg".into(), false);
+    app.global::<FilterState>()
+        .invoke_facet_toggled(slot(Facet::Kind), "jpeg".into(), false);
     assert_eq!(state.borrow().views.shown, [2]);
     for row in kind(&app) {
         assert!(!row.inert, "a kind on: live, to be pressed off");
@@ -1959,7 +2036,8 @@ fn a_kind_row_once_disabled_is_live_in_a_folder_of_several_kinds() {
     }
     // A text the JPEG does not hold leaves it at nothing: still on,
     // still live; the kinds the text leaves are offered, the rest not.
-    app.invoke_filter_text_edited("a.dng".into());
+    app.global::<FilterState>()
+        .invoke_text_edited("a.dng".into());
     assert!(state.borrow().views.shown.is_empty());
     for row in kind(&app) {
         assert!(!row.inert);
@@ -1968,7 +2046,8 @@ fn a_kind_row_once_disabled_is_live_in_a_folder_of_several_kinds() {
             [("Raw".to_string(), 1, false), ("JPEG".to_string(), 0, true)]
         );
     }
-    app.invoke_filter_facet_toggled(slot(Facet::Kind), "jpeg".into(), false);
+    app.global::<FilterState>()
+        .invoke_facet_toggled(slot(Facet::Kind), "jpeg".into(), false);
     assert_eq!(state.borrow().views.shown, [0]);
     for row in kind(&app) {
         assert!(row.inert, "one kind left by the text: disabled");
@@ -3620,7 +3699,7 @@ fn a_pass_ticking_moves_nothing_in_the_culling_section() {
     assert!(app.get_culling());
     crate::testing::settle(&app);
     assert!(
-        app.get_filter_facets().row_count() > 1,
+        app.global::<FilterState>().get_facets().row_count() > 1,
         "facet rows to keep"
     );
     // Under the chips and the facet rows, in the same section.
@@ -3640,7 +3719,11 @@ fn a_pass_ticking_moves_nothing_in_the_culling_section() {
     };
     word(1);
     crate::testing::settle(&app);
-    assert_ne!(app.get_filter_facet_note(), "", "the pass's note");
+    assert_ne!(
+        app.global::<FilterState>().get_facet_note(),
+        "",
+        "the pass's note"
+    );
     // The facet rows in the panel, each its chips' left edge, top first:
     // where its sideways scroll has it.
     let panel_x = below.absolute_position().x;

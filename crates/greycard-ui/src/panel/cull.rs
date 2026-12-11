@@ -23,8 +23,8 @@ use crate::panel::viewport::{sync_display, zoom_label};
 use crate::render::{self, View};
 use crate::worker::Worker;
 use crate::{
-    App, CompareTile, FacetChip, FacetRow, FilterChip, STATE, Shared, State, cull, filter,
-    placeholder,
+    App, CompareTile, FacetChip, FacetRow, FilterChip, FilterState, STATE, Shared, State, cull,
+    filter, placeholder,
 };
 
 // The status line's words for a picture and its zoom, in the library
@@ -3245,17 +3245,14 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     // the filter on the window again at each batch, and lists made
     // again would make every chip and facet row again at each, a facet
     // row scrolled sideways snapping back to its start.
-    keep_rows(app.get_filter_stars(), |m| app.set_filter_stars(m), stars);
-    keep_rows(app.get_filter_flags(), |m| app.set_filter_flags(m), flags);
-    keep_rows(
-        app.get_filter_labels(),
-        |m| app.set_filter_labels(m),
-        labels,
-    );
-    app.set_filter_exact(exact);
-    app.set_filter_shown(counts.shown as i32);
-    app.set_filter_total(counts.total as i32);
-    app.set_filter_on(!st.views.filter.is_empty());
+    let store = app.global::<FilterState>();
+    keep_rows(store.get_stars(), |m| store.set_stars(m), stars);
+    keep_rows(store.get_flags(), |m| store.set_flags(m), flags);
+    keep_rows(store.get_labels(), |m| store.set_labels(m), labels);
+    store.set_exact(exact);
+    store.set_shown(counts.shown as i32);
+    store.set_total(counts.total as i32);
+    store.set_on(!st.views.filter.is_empty());
     // The facets: the EXIF's counted by the index, none until it has
     // rows for the folder; the keyword's and the kind's counted from
     // the frames in hand. The note beside them says how the index is
@@ -3267,20 +3264,16 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     // ISO and the focal length are the CULLING section's ranges over
     // the folder's values, and chips nowhere.
     let mut ranges = crate::library::facet_ranges(st).into_iter();
-    app.set_filter_iso_range(ranges.next().unwrap_or_default());
-    app.set_filter_focal_range(ranges.next().unwrap_or_default());
-    keep_facets(app.get_filter_facets(), |m| app.set_filter_facets(m), rows);
+    store.set_iso_range(ranges.next().unwrap_or_default());
+    store.set_focal_range(ranges.next().unwrap_or_default());
+    keep_facets(store.get_facets(), |m| store.set_facets(m), rows);
+    keep_facets(store.get_facets_long(), |m| store.set_facets_long(m), long);
     keep_facets(
-        app.get_filter_facets_long(),
-        |m| app.set_filter_facets_long(m),
-        long,
-    );
-    keep_facets(
-        app.get_filter_facets_short(),
-        |m| app.set_filter_facets_short(m),
+        store.get_facets_short(),
+        |m| store.set_facets_short(m),
         short,
     );
-    app.set_filter_facet_note(note.into());
+    store.set_facet_note(note.into());
 }
 
 /// `rows` into the window's list `now`, in place when it is one this
@@ -3373,7 +3366,7 @@ fn set_filter_text(state: &Rc<Shared>, app: &App, text: String, settled: bool) {
         }
         st.views.filter.text = text.clone();
     }
-    app.set_filter_text(text.into());
+    app.global::<FilterState>().set_text(text.into());
     apply_filter_said(state, app, settled, true);
 }
 
@@ -3523,7 +3516,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     // kept or handed on — so they all end at `apply_filter`.
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_filter_star_picked(move |chip| {
+        app.global::<FilterState>().on_star_picked(move |chip| {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
@@ -3543,47 +3536,49 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_filter_flag_toggled(move |chip, out| {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let Some(&flag) = meta::Flag::ALL.get(chip.max(0) as usize) else {
-                return;
-            };
-            {
-                let filter = &mut state.borrow_mut().views.filter;
-                if out {
-                    filter.exclude_flag(flag);
-                } else {
-                    filter.toggle_flag(flag);
+        app.global::<FilterState>()
+            .on_flag_toggled(move |chip, out| {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                let Some(&flag) = meta::Flag::ALL.get(chip.max(0) as usize) else {
+                    return;
+                };
+                {
+                    let filter = &mut state.borrow_mut().views.filter;
+                    if out {
+                        filter.exclude_flag(flag);
+                    } else {
+                        filter.toggle_flag(flag);
+                    }
                 }
-            }
-            apply_filter(&state, &app);
-        });
+                apply_filter(&state, &app);
+            });
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_filter_label_toggled(move |chip, out| {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let Some(&label) = meta::Label::ALL.get(chip.max(0) as usize) else {
-                return;
-            };
-            {
-                let filter = &mut state.borrow_mut().views.filter;
-                if out {
-                    filter.exclude_label(label);
-                } else {
-                    filter.toggle_label(label);
+        app.global::<FilterState>()
+            .on_label_toggled(move |chip, out| {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                let Some(&label) = meta::Label::ALL.get(chip.max(0) as usize) else {
+                    return;
+                };
+                {
+                    let filter = &mut state.borrow_mut().views.filter;
+                    if out {
+                        filter.exclude_label(label);
+                    } else {
+                        filter.toggle_label(label);
+                    }
                 }
-            }
-            apply_filter(&state, &app);
-        });
+                apply_filter(&state, &app);
+            });
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_filter_exact_toggled(move || {
+        app.global::<FilterState>().on_exact_toggled(move || {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
@@ -3597,27 +3592,28 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_filter_facet_toggled(move |code, value, out| {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let Some(&facet) = filter::Facet::ALL.get(code.max(0) as usize) else {
-                return;
-            };
-            {
-                let filter = &mut state.borrow_mut().views.filter;
-                if out {
-                    filter.exclude_facet(facet, &value);
-                } else {
-                    filter.toggle_facet(facet, &value);
+        app.global::<FilterState>()
+            .on_facet_toggled(move |code, value, out| {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                let Some(&facet) = filter::Facet::ALL.get(code.max(0) as usize) else {
+                    return;
+                };
+                {
+                    let filter = &mut state.borrow_mut().views.filter;
+                    if out {
+                        filter.exclude_facet(facet, &value);
+                    } else {
+                        filter.toggle_facet(facet, &value);
+                    }
                 }
-            }
-            apply_filter(&state, &app);
-        });
+                apply_filter(&state, &app);
+            });
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_filter_text_edited(move |text| {
+        app.global::<FilterState>().on_text_edited(move |text| {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
@@ -3637,23 +3633,24 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     // on a drag's release or an arrow's, so each ask was meant.
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_filter_range_moved(move |code, end, low, high| {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
-            let Some(&facet) = filter::Facet::ALL.get(code.max(0) as usize) else {
-                return;
-            };
-            let text = {
-                let st = state.borrow();
-                filter::with_range(&st.views.filter.text, facet, end == 0, &low, &high)
-            };
-            set_filter_text(&state, &app, text, true);
-        });
+        app.global::<FilterState>()
+            .on_range_moved(move |code, end, low, high| {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                let Some(&facet) = filter::Facet::ALL.get(code.max(0) as usize) else {
+                    return;
+                };
+                let text = {
+                    let st = state.borrow();
+                    filter::with_range(&st.views.filter.text, facet, end == 0, &low, &high)
+                };
+                set_filter_text(&state, &app, text, true);
+            });
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_filter_range_reset(move |code| {
+        app.global::<FilterState>().on_range_reset(move |code| {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
@@ -3666,7 +3663,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_filter_cleared(move || {
+        app.global::<FilterState>().on_cleared(move || {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
@@ -3679,7 +3676,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             // The field holds its own text, so emptying the filter
             // has to empty it too.
-            app.set_filter_text("".into());
+            app.global::<FilterState>().set_text("".into());
             apply_filter(&state, &app);
         });
     }
@@ -3723,7 +3720,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let app_weak = app.as_weak();
             slint::Timer::single_shot(std::time::Duration::ZERO, move || {
                 if let Some(app) = app_weak.upgrade() {
-                    app.set_filter_focus(true);
+                    app.global::<FilterState>().set_focus(true);
                 }
             });
         });

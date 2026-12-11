@@ -833,7 +833,8 @@ mod tests {
         }
         // The filter's keyword chip counts both.
         let harbor = app
-            .get_filter_facets()
+            .global::<crate::FilterState>()
+            .get_facets()
             .iter()
             .flat_map(|row| row.chips.iter().collect::<Vec<_>>())
             .find(|c| c.text == "Harbor")

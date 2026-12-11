@@ -5,6 +5,7 @@ import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { FilterChip, FacetRow, FacetRange, SortMenu } from "../structs.slint";
 import { NameTip, PanelButton, RangeSlider, Typing } from "../controls.slint";
+import { FilterState } from "../stores/filters.slint";
 
 // A chip of the filter: a pill that says what it asks and how many
 // frames it would leave. A chip that leads nowhere is dimmed rather
@@ -411,56 +412,11 @@ export component SortButton inherits PanelButton {
 // to a row in the CULLING section, where the panel, 280px at its
 // narrowest, could not hold the header's row.
 export component FilterBar inherits Rectangle {
-    in property <[FilterChip]> stars;
-    in property <[FilterChip]> flags;
-    in property <[FilterChip]> labels;
-    /// The facets with a value in the folder: camera, lens, kind,
-    /// style, day, and keyword. The EXIF's are the
-    /// library index's, empty until it has rows for the folder, when
-    /// `facet-note` says why; the kind is the paths' and the keyword
-    /// the sidecars'.
-    in property <[FacetRow]> facets;
-    /// The header's two rows of them, split by the window: camera and
-    /// lens, whose chips run long, then the rest. The stacked bar takes
-    /// `facets` as one column.
-    in property <[FacetRow]> facets-long;
-    in property <[FacetRow]> facets-short;
-    in property <string> facet-note;
-    /// ISO and the focal length, each a range over the folder's values,
-    /// in the stacked bar and the header alike; neither has chips.
-    in property <FacetRange> iso-range;
-    in property <FacetRange> focal-range;
-    /// A range's end moved, by the facet's code, which end (0 the low),
-    /// and both ends' keys, empty at the folder's own end.
-    callback range-moved(int, int, string, string);
-    /// A range's double-click: the folder's whole range again.
-    callback range-reset(int);
-    in property <bool> exact;
-    in property <int> shown;
-    in property <int> total;
-    in property <bool> on;
     in property <bool> stacked: false;
-    /// A key has asked for the text field. The bar on screen takes
-    /// the focus and puts this back to false, so that one press is
-    /// answered once: the grid's header is built when the grid
-    /// opens, which is a moment after the key, and a bar built later
-    /// for some other reason must not take the keys off whatever
-    /// has them.
-    in-out property <bool> wanted;
     /// Whether this bar is the one on screen: the grid's header and
     /// the CULLING section both hold one, and only one of them may
     /// answer the key.
     in property <bool> takes-focus: true;
-    in-out property <string> text;
-    callback star-picked(int);
-    /// A flag or label chip, and whether Ctrl held it out.
-    callback flag-toggled(int, bool);
-    callback label-toggled(int, bool);
-    callback exact-toggled();
-    /// A facet's chip, by the facet's code and the chip's value.
-    callback facet-toggled(int, string, bool);
-    callback text-edited(string);
-    callback cleared();
     /// Whether the bar offers to keep its filter as a smart
     /// collection: the grid's does, the CULLING section's does not.
     in property <bool> can-save: false;
@@ -477,8 +433,12 @@ export component FilterBar inherits Rectangle {
     /// Raised from Rust, for a snapshot of the menu open: the bar on
     /// screen opens it and puts this back.
     in-out property <bool> sort-shown;
+    /// Mirrors `FilterState.focus` so `changed wanted` fires when a shortcut
+    /// requests focus. The active bar focuses the text field and resets
+    /// `FilterState.focus` to false so each press is handled once.
+    property <bool> wanted: FilterState.focus;
     function grab() {
-        root.wanted = false;
+        FilterState.focus = false;
         field.focus();
         // A query already in the field is selected, so the next
         // character replaces it: the key is usually pressed to look
@@ -496,7 +456,7 @@ export component FilterBar inherits Rectangle {
     // The header's ranges, there with two values or more: side by side
     // where both fit at their least (220 px each and the gap), else one
     // under the other.
-    property <bool> ranges-shown: root.iso-range.values.length > 1 || root.focal-range.values.length > 1;
+    property <bool> ranges-shown: FilterState.iso-range.values.length > 1 || FilterState.focal-range.values.length > 1;
     property <bool> ranges-side-by-side: root.ranges-shown && HeaderRanges.side-by-side(root.width);
     property <bool> ranges-one-under-other: root.ranges-shown && !root.ranges-side-by-side;
     // The top row's flow, from the left: each run of chips on the line
@@ -564,15 +524,15 @@ export component FilterBar inherits Rectangle {
         width: 0px;
         height: 0px;
         visible: false;
-        iso-name := Text { text: root.iso-range.name; font-size: Theme.font-xs; }
-        focal-name := Text { text: root.focal-range.name; font-size: Theme.font-xs; }
+        iso-name := Text { text: FilterState.iso-range.name; font-size: Theme.font-xs; }
+        focal-name := Text { text: FilterState.focal-range.name; font-size: Theme.font-xs; }
         iso-widest := Text {
-            text: root.iso-range.widest;
+            text: FilterState.iso-range.widest;
             font-size: Theme.font-xs;
             font-weight: Theme.weight-medium;
         }
         focal-widest := Text {
-            text: root.focal-range.widest;
+            text: FilterState.focal-range.widest;
             font-size: Theme.font-xs;
             font-weight: Theme.weight-medium;
         }
@@ -610,11 +570,11 @@ export component FilterBar inherits Rectangle {
                 }
                 Chip {
                     // Filter bar: the rating's two modes
-                    text: root.exact ? @tr("exactly") : @tr("or more");
+                    text: FilterState.exact ? @tr("exactly") : @tr("or more");
                     shows-count: false;
                     tight: true;
-                    on: root.exact;
-                    clicked(ctrl) => { root.exact-toggled(); }
+                    on: FilterState.exact;
+                    clicked(ctrl) => { FilterState.exact-toggled(); }
                 }
             }
             Rectangle {
@@ -639,12 +599,12 @@ export component FilterBar inherits Rectangle {
                     stars-row := HorizontalLayout {
                         spacing: 3px;
                         alignment: start;
-                        for chip[i] in root.stars: Chip {
+                        for chip[i] in FilterState.stars: Chip {
                             text: chip.text;
                             count: chip.count;
                             on: chip.on;
                             tight: true;
-                            clicked(ctrl) => { root.star-picked(i); }
+                            clicked(ctrl) => { FilterState.star-picked(i); }
                         }
                     }
                 }
@@ -681,13 +641,13 @@ export component FilterBar inherits Rectangle {
                         HorizontalLayout {
                             spacing: 3px;
                             alignment: start;
-                            for chip[i] in root.flags: flag-chip := Chip {
+                            for chip[i] in FilterState.flags: flag-chip := Chip {
                                 text: chip.text;
                                 count: chip.count;
                                 on: chip.on;
                                 out: chip.out;
                                 tight: true;
-                                clicked(ctrl) => { root.flag-toggled(i, ctrl); }
+                                clicked(ctrl) => { FilterState.flag-toggled(i, ctrl); }
                             }
                         }
                     }
@@ -725,14 +685,14 @@ export component FilterBar inherits Rectangle {
                         HorizontalLayout {
                             spacing: 1px;
                             alignment: start;
-                            for chip[i] in root.labels: LabelChip {
+                            for chip[i] in FilterState.labels: LabelChip {
                                 text: chip.text;
                                 count: chip.count;
                                 on: chip.on;
                                 out: chip.out;
                                 tight: true;
                                 label-code: chip.code;
-                                clicked(ctrl) => { root.label-toggled(i, ctrl); }
+                                clicked(ctrl) => { FilterState.label-toggled(i, ctrl); }
                             }
                         }
                     }
@@ -744,32 +704,32 @@ export component FilterBar inherits Rectangle {
             // out from under the pointer. Each `if` of its own rather
             // than a `for`: a model put again would build its rows
             // again, and a drag under way with them.
-            if root.iso-range.values.length > 0: RangeRow {
-                range: root.iso-range;
+            if FilterState.iso-range.values.length > 0: RangeRow {
+                range: FilterState.iso-range;
                 caption-width: root.range-caption;
                 value-width: root.range-value;
-                moved(end, low, high) => { root.range-moved(root.iso-range.code, end, low, high); }
-                reset => { root.range-reset(root.iso-range.code); }
+                moved(end, low, high) => { FilterState.range-moved(FilterState.iso-range.code, end, low, high); }
+                reset => { FilterState.range-reset(FilterState.iso-range.code); }
             }
-            if root.focal-range.values.length > 0: RangeRow {
-                range: root.focal-range;
+            if FilterState.focal-range.values.length > 0: RangeRow {
+                range: FilterState.focal-range;
                 caption-width: root.range-caption;
                 value-width: root.range-value;
-                moved(end, low, high) => { root.range-moved(root.focal-range.code, end, low, high); }
-                reset => { root.range-reset(root.focal-range.code); }
+                moved(end, low, high) => { FilterState.range-moved(FilterState.focal-range.code, end, low, high); }
+                reset => { FilterState.range-reset(FilterState.focal-range.code); }
             }
             // A facet to a row here, each scrolled on its own: a
             // lens's name alone can be most of the panel's width.
-            if root.facet-note != "": Text {
-                text: root.facet-note;
+            if FilterState.facet-note != "": Text {
+                text: FilterState.facet-note;
                 color: Theme.text-muted;
                 font-size: Theme.font-xs;
                 wrap: word-wrap;
             }
-            for facet in root.facets: FacetChips {
+            for facet in FilterState.facets: FacetChips {
                 facets: [facet];
                 tight: true;
-                toggled(code, key, ctrl) => { root.facet-toggled(code, key, ctrl); }
+                toggled(code, key, ctrl) => { FilterState.facet-toggled(code, key, ctrl); }
             }
         }
         // The header's top row: the stars, the flags, and the labels,
@@ -784,18 +744,18 @@ export component FilterBar inherits Rectangle {
             stars-a := ChipRun {
                 x: root.stars-a-at.x;
                 y: root.run-y(root.stars-a-at.line);
-                chips: root.stacked ? [] : root.stars;
+                chips: root.stacked ? [] : FilterState.stars;
                 digit-width: root.digit-width;
-                to: root.half(root.stars.length);
-                clicked(i, ctrl) => { root.star-picked(i); }
+                to: root.half(FilterState.stars.length);
+                clicked(i, ctrl) => { FilterState.star-picked(i); }
             }
             stars-b := ChipRun {
                 x: root.stars-b-at.x;
                 y: root.run-y(root.stars-b-at.line);
-                chips: root.stacked ? [] : root.stars;
+                chips: root.stacked ? [] : FilterState.stars;
                 digit-width: root.digit-width;
-                from: root.half(root.stars.length);
-                clicked(i, ctrl) => { root.star-picked(i); }
+                from: root.half(FilterState.stars.length);
+                clicked(i, ctrl) => { FilterState.star-picked(i); }
             }
             exact-group := HorizontalLayout {
                 x: root.exact-at.x;
@@ -803,10 +763,10 @@ export component FilterBar inherits Rectangle {
                 width: self.preferred-width;
                 height: Theme.control-height - 4px;
                 if !root.stacked: Chip {
-                    text: root.exact ? @tr("exactly") : @tr("or more");
+                    text: FilterState.exact ? @tr("exactly") : @tr("or more");
                     shows-count: false;
-                    on: root.exact;
-                    clicked(ctrl) => { root.exact-toggled(); }
+                    on: FilterState.exact;
+                    clicked(ctrl) => { FilterState.exact-toggled(); }
                 }
             }
             if !root.stacked && root.flags-a-at.line == root.exact-at.line: Rectangle {
@@ -819,18 +779,18 @@ export component FilterBar inherits Rectangle {
             flags-a := ChipRun {
                 x: root.flags-a-at.x;
                 y: root.run-y(root.flags-a-at.line);
-                chips: root.stacked ? [] : root.flags;
+                chips: root.stacked ? [] : FilterState.flags;
                 digit-width: root.digit-width;
-                to: root.half(root.flags.length);
-                clicked(i, ctrl) => { root.flag-toggled(i, ctrl); }
+                to: root.half(FilterState.flags.length);
+                clicked(i, ctrl) => { FilterState.flag-toggled(i, ctrl); }
             }
             flags-b := ChipRun {
                 x: root.flags-b-at.x;
                 y: root.run-y(root.flags-b-at.line);
-                chips: root.stacked ? [] : root.flags;
+                chips: root.stacked ? [] : FilterState.flags;
                 digit-width: root.digit-width;
-                from: root.half(root.flags.length);
-                clicked(i, ctrl) => { root.flag-toggled(i, ctrl); }
+                from: root.half(FilterState.flags.length);
+                clicked(i, ctrl) => { FilterState.flag-toggled(i, ctrl); }
             }
             if !root.stacked && root.labels-a-at.line == root.flags-b-at.line: Rectangle {
                 x: root.labels-a-at.x - (root.group-gap + 1px) / 2;
@@ -842,20 +802,20 @@ export component FilterBar inherits Rectangle {
             labels-a := ChipRun {
                 x: root.labels-a-at.x;
                 y: root.run-y(root.labels-a-at.line);
-                chips: root.stacked ? [] : root.labels;
+                chips: root.stacked ? [] : FilterState.labels;
                 digit-width: root.digit-width;
                 labels: true;
-                to: root.half(root.labels.length);
-                clicked(i, ctrl) => { root.label-toggled(i, ctrl); }
+                to: root.half(FilterState.labels.length);
+                clicked(i, ctrl) => { FilterState.label-toggled(i, ctrl); }
             }
             labels-b := ChipRun {
                 x: root.labels-b-at.x;
                 y: root.run-y(root.labels-b-at.line);
-                chips: root.stacked ? [] : root.labels;
+                chips: root.stacked ? [] : FilterState.labels;
                 digit-width: root.digit-width;
                 labels: true;
-                from: root.half(root.labels.length);
-                clicked(i, ctrl) => { root.label-toggled(i, ctrl); }
+                from: root.half(FilterState.labels.length);
+                clicked(i, ctrl) => { FilterState.label-toggled(i, ctrl); }
             }
             tail := HorizontalLayout {
                 x: root.tail-at.x;
@@ -868,7 +828,7 @@ export component FilterBar inherits Rectangle {
                 // the words, the count and Clear keep to the right.
                 if !root.stacked: Rectangle { horizontal-stretch: 1; }
                 field := LineEdit {
-                    text <=> root.text;
+                    text <=> FilterState.text;
                     // Filter bar's search hint; camera: and iso>= stay English
                     placeholder-text: @tr("Name, keyword, or camera:R6 iso>=3200");
                     // Named as its hint says.
@@ -886,7 +846,7 @@ export component FilterBar inherits Rectangle {
                     // Match Clear and Sort in both the panel and the header.
                     height: Theme.control-height;
                     horizontal-stretch: 1;
-                    edited(t) => { root.text-edited(t); }
+                    edited(t) => { FilterState.text-edited(t); }
                     accepted(t) => { root.released(); }
                     changed has-focus => { Typing.box-focus(self.has-focus); }
                     key-pressed(e) => {
@@ -896,7 +856,7 @@ export component FilterBar inherits Rectangle {
                         // again and not a character.
                         if (e.text == Key.Escape) {
                             self.text = "";
-                            root.text-edited("");
+                            FilterState.text-edited("");
                             root.released();
                             return accept;
                         }
@@ -909,15 +869,15 @@ export component FilterBar inherits Rectangle {
                 // where it takes no room from the chips.
                 Text {
                     // Filter bar: frames shown of the frames in the folder
-                    text: @tr("{} of {}", root.shown, root.total)
+                    text: @tr("{} of {}", FilterState.shown, FilterState.total)
                         + (root.stacked && root.sort.label != "" ? " · " + root.sort.label : "");
                     // In the header, as wide as the total's digits twice
                     // at the widest digit's: the count narrowing as the
                     // words filter keeps the field on its line.
                     min-width: root.stacked ? self.preferred-width
                         : max(self.preferred-width,
-                            of-words.preferred-width + 2 * ("" + root.total).character-count * root.digit-width);
-                    color: root.on ? Theme.text : Theme.text-muted;
+                            of-words.preferred-width + 2 * ("" + FilterState.total).character-count * root.digit-width);
+                    color: FilterState.on ? Theme.text : Theme.text-muted;
                     font-size: Theme.font-xs;
                     vertical-alignment: center;
                 }
@@ -936,14 +896,14 @@ export component FilterBar inherits Rectangle {
                     // Filter bar: save the filter as a smart collection
                     text: @tr("Save...");
                     min-width: self.preferred-width;
-                    enabled: root.on;
+                    enabled: FilterState.on;
                     clicked => { root.released(); root.save-smart(); }
                 }
                 PanelButton {
                     text: @tr("Clear");
                     min-width: self.preferred-width;
-                    enabled: root.on;
-                    clicked => { root.cleared(); root.released(); }
+                    enabled: FilterState.on;
+                    clicked => { FilterState.cleared(); root.released(); }
                 }
                 // The order, last on the row: the button says what the
                 // list is by and which way up, and opens the menu.
@@ -979,54 +939,54 @@ export component FilterBar inherits Rectangle {
         if !root.stacked && root.ranges-side-by-side: HorizontalLayout {
             spacing: Theme.space-5;
             alignment: start;
-            if root.iso-range.values.length > 1: RangeRow {
-                range: root.iso-range;
+            if FilterState.iso-range.values.length > 1: RangeRow {
+                range: FilterState.iso-range;
                 caption-width: root.range-caption;
                 value-width: root.range-value;
                 preferred-width: 420px;
                 min-width: 220px;
-                moved(end, low, high) => { root.range-moved(root.iso-range.code, end, low, high); }
-                reset => { root.range-reset(root.iso-range.code); }
+                moved(end, low, high) => { FilterState.range-moved(FilterState.iso-range.code, end, low, high); }
+                reset => { FilterState.range-reset(FilterState.iso-range.code); }
             }
-            if root.focal-range.values.length > 1: RangeRow {
-                range: root.focal-range;
+            if FilterState.focal-range.values.length > 1: RangeRow {
+                range: FilterState.focal-range;
                 caption-width: root.range-caption;
                 value-width: root.range-value;
                 preferred-width: 420px;
                 min-width: 220px;
-                moved(end, low, high) => { root.range-moved(root.focal-range.code, end, low, high); }
-                reset => { root.range-reset(root.focal-range.code); }
+                moved(end, low, high) => { FilterState.range-moved(FilterState.focal-range.code, end, low, high); }
+                reset => { FilterState.range-reset(FilterState.focal-range.code); }
             }
         }
         if !root.stacked && root.ranges-one-under-other: VerticalLayout {
             spacing: Theme.space-1;
-            if root.iso-range.values.length > 1: RangeRow {
-                range: root.iso-range;
+            if FilterState.iso-range.values.length > 1: RangeRow {
+                range: FilterState.iso-range;
                 caption-width: root.range-caption;
                 value-width: root.range-value;
-                moved(end, low, high) => { root.range-moved(root.iso-range.code, end, low, high); }
-                reset => { root.range-reset(root.iso-range.code); }
+                moved(end, low, high) => { FilterState.range-moved(FilterState.iso-range.code, end, low, high); }
+                reset => { FilterState.range-reset(FilterState.iso-range.code); }
             }
-            if root.focal-range.values.length > 1: RangeRow {
-                range: root.focal-range;
+            if FilterState.focal-range.values.length > 1: RangeRow {
+                range: FilterState.focal-range;
                 caption-width: root.range-caption;
                 value-width: root.range-value;
-                moved(end, low, high) => { root.range-moved(root.focal-range.code, end, low, high); }
-                reset => { root.range-reset(root.focal-range.code); }
+                moved(end, low, high) => { FilterState.range-moved(FilterState.focal-range.code, end, low, high); }
+                reset => { FilterState.range-reset(FilterState.focal-range.code); }
             }
         }
         // The first row also carries the note, before its chips: the
         // index's progress, or why it has nothing. The second is there
         // only when it has something.
-        if !root.stacked && (root.facets-long.length > 0 || root.facets-short.length == 0
-            || root.facet-note != ""): FacetChips {
-            facets: root.facets-long;
-            note: root.facet-note;
-            toggled(code, key, ctrl) => { root.facet-toggled(code, key, ctrl); }
+        if !root.stacked && (FilterState.facets-long.length > 0 || FilterState.facets-short.length == 0
+            || FilterState.facet-note != ""): FacetChips {
+            facets: FilterState.facets-long;
+            note: FilterState.facet-note;
+            toggled(code, key, ctrl) => { FilterState.facet-toggled(code, key, ctrl); }
         }
-        if !root.stacked && root.facets-short.length > 0: FacetChips {
-            facets: root.facets-short;
-            toggled(code, key, ctrl) => { root.facet-toggled(code, key, ctrl); }
+        if !root.stacked && FilterState.facets-short.length > 0: FacetChips {
+            facets: FilterState.facets-short;
+            toggled(code, key, ctrl) => { FilterState.facet-toggled(code, key, ctrl); }
         }
     }
 }

@@ -5,6 +5,7 @@ use greycard_edit::meta::Meta;
 use slint::Model;
 
 use super::*;
+use crate::FilterState;
 use crate::filter;
 use crate::panel::browser::rebuild_browser;
 
@@ -2097,7 +2098,7 @@ fn a_carry_outlives_a_merge_that_keeps_the_frame() {
         let (dir, files, writer, app, state, worker) =
             many_under_a_root(&format!("rows-carry-merge-{merge}"), 3);
         open_and_land(&state, &app, &worker, 0);
-        app.invoke_filter_flag_toggled(2, true);
+        app.global::<FilterState>().invoke_flag_toggled(2, true);
         assert!(crate::panel::browser::meta_on_selection(
             &state,
             &app,
