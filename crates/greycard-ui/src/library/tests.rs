@@ -4824,17 +4824,31 @@ fn walks_tried_again_are_bounded_and_back_off() {
         retries: &mut retries,
         look_again: LOOK_AGAIN,
     };
+    // Each deadline is the clock read inside the call plus the wait, so
+    // the wait lies between the deadline less the clock after the call
+    // and the deadline less the clock before it: exact on any clock's
+    // grain, where a rounded `as_secs` was not.
     let mut waits = Vec::new();
     for _ in 0..WALK_TRIES + 3 {
+        let before = Instant::now();
         walk_again(&mut put, root.clone(), true, false, None);
-        waits.extend(
-            put.parked
-                .drain(..)
-                .filter_map(|p| p.not_before)
-                .map(|t| t.saturating_duration_since(Instant::now()).as_secs() + 1),
-        );
+        let after = Instant::now();
+        waits.extend(put.parked.drain(..).filter_map(|p| p.not_before).map(|t| {
+            (
+                t.saturating_duration_since(after),
+                t.saturating_duration_since(before),
+            )
+        }));
     }
-    assert_eq!(waits, [60, 120, 240, 480, 600], "bounded");
+    let meant = [60, 120, 240, 480, 600].map(Duration::from_secs);
+    assert!(
+        waits.len() == meant.len()
+            && waits
+                .iter()
+                .zip(meant)
+                .all(|(&(least, most), wait)| least <= wait && wait <= most),
+        "bounded: {waits:?} against {meant:?}"
+    );
     // Given up until the root reads whole; then counted from none.
     walk_again(&mut put, root.clone(), false, true, None);
     walk_again(&mut put, root.clone(), true, false, None);

@@ -252,7 +252,7 @@ pub(crate) const TABLE: &[Group] = &[
                 "workspace-develop",
                 &["Ctrl+2", "Ctrl+Alt+2"],
                 "Ctrl+2 or Ctrl+Alt+2",
-                marked::tr!("Develop, on the frame open"),
+                marked::tr!("Develop, on the open frame"),
             ),
             act(
                 "info",
@@ -420,7 +420,7 @@ pub(crate) const TABLE: &[Group] = &[
                 "remove",
                 &["H", "Q"],
                 "H or Q",
-                marked::tr!("Retouch: heal, clone and fill, and back"),
+                marked::tr!("Retouch: heal, clone, and fill, and back"),
             ),
             act(
                 "white-balance",

@@ -83,7 +83,7 @@ pictures; double-click an edge to put it back. The sizes are kept
 between sessions. **F7** puts the left pane away, **F6** the
 filmstrip, and **F8** the right panel. **Tab** hides all of them and brings back the ones it hid, or all
 three when it hid none; over the grid it toggles the left pane and
-Info. **Tab** also hides the edge strips and top bar so the photo
+Info. **Tab** also hides the edge strips and top bar so the frame
 fills the window, just as in the lightbox. **F11** takes the window
 full screen and back, in any view; on a Mac the window's green button
 does.

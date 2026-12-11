@@ -267,7 +267,8 @@ pub(crate) fn short_when(time: &str, shifted: bool) -> String {
         12 => tr!("short month" => "Dec"),
         _ => return time.to_string(),
     };
-    // Info's card, first line: when the frame was taken, short
+    // Info's card, first line: when the frame was taken, short; the
+    // order of month, day, and clock may be changed for the language
     let when = tr!(
         "{month} {day}, {clock}",
         month = month,

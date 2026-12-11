@@ -1049,7 +1049,7 @@ mod tests {
             if grid {
                 950.0
             } else {
-                520.0 + testing::TOP_BAR
+                420.0 + testing::TOP_BAR
             },
         ));
         let (state, worker) = state_for(&app, folder(2));
@@ -1190,6 +1190,13 @@ mod tests {
                 "{waited}: the field in view"
             );
             let before = app.get_panel_scroll();
+            // The panel has the room to move as far as the wheel asks,
+            // so the wheel is not stopped short at the panel's head.
+            assert!(
+                before + (foot - 10.0 - y) <= 0.0,
+                "{waited}: room to wheel {} from {before}",
+                foot - 10.0 - y
+            );
             app.window()
                 .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
                     position: slint::LogicalPosition::new(

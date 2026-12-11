@@ -1314,7 +1314,7 @@ mod tests {
         s.app.invoke_select(0);
         assert!(s.app.get_frozen());
         crate::testing::settle(&s.app);
-        assert_eq!(crate::testing::count_id(&s.app, "LightSection::root"), 0);
+        assert_eq!(crate::testing::count_id(&s.app, "LookSection::root"), 0);
         // Rating still works from the keys over the frozen frame.
         crate::testing::press(&s.app, "3");
         {
@@ -1333,7 +1333,7 @@ mod tests {
         s.app.invoke_select(1);
         assert!(!s.app.get_frozen());
         crate::testing::settle(&s.app);
-        assert_eq!(crate::testing::count_id(&s.app, "LightSection::root"), 1);
+        assert_eq!(crate::testing::count_id(&s.app, "LookSection::root"), 1);
         teardown(s);
     }
 
@@ -1374,7 +1374,7 @@ mod tests {
         s.app.set_grid_open(false);
         s.app.invoke_select(0);
         assert!(s.app.get_frozen());
-        assert_eq!(crate::testing::count_id(&s.app, "LightSection::root"), 0);
+        assert_eq!(crate::testing::count_id(&s.app, "LookSection::root"), 0);
         assert_eq!(crate::testing::count_id(&s.app, WHY), 1);
         crate::testing::click_workspace_tab(&s.app, "develop");
         crate::roots::land_sent(&s.state, &s.app, &s.worker);
@@ -1393,7 +1393,7 @@ mod tests {
         assert!(!s.app.get_frozen());
         assert!(!s.app.get_queue_view_on());
         crate::testing::settle(&s.app);
-        assert_eq!(crate::testing::count_id(&s.app, "LightSection::root"), 1);
+        assert_eq!(crate::testing::count_id(&s.app, "LookSection::root"), 1);
         assert_eq!(crate::testing::count_id(&s.app, WHY), 0);
         teardown(s);
     }
