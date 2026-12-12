@@ -256,54 +256,26 @@ export component Tally inherits Rectangle {
     }
 }
 
-// A line of words with a file's name in it: the words as a title's or
-// a sentence's, each name in the paths' face on a plate of its own,
-// with the same room inside the plate on every side and the same room
-// before it as after. One line; it does not wrap.
+// A line of words with a file's name in it, the name set as the
+// words are: a sheet's title reads as a sentence. The marks around a
+// name are word joiners and draw as nothing. One line: a long path
+// is cut at its end rather than wrapped.
 export component NamedLine inherits HorizontalLayout {
     in property <string> text;
     in property <length> font-size: Theme.font-lg;
     in property <int> font-weight: Theme.weight-medium;
     in property <brush> color: Theme.text;
-    /// The size a name is set in: a path's, smaller, where the line holds one.
-    in property <length> name-size: root.font-size * 0.85;
-    property <[TextRun]> runs: Names.runs(root.text);
     alignment: start;
-    for run in root.runs: HorizontalLayout {
-        padding-left: run.gap ? root.font-size * 0.3 : 0px;
-        if !run.name: Text {
-            // Said by whatever holds the line, whole.
-            accessible-role: none;
-            text: run.text;
-            font-size: root.font-size;
-            font-weight: root.font-weight;
-            color: root.color;
-            vertical-alignment: center;
-        }
-        if run.name: Rectangle {
-            border-radius: Theme.radius-sm;
-            // No ground of its own, as the figures: only read.
-            background: transparent;
-            border-width: 1px;
-            border-color: Theme.border;
-            // The plate as wide as the name and its room, no wider:
-            // the name centred, so what the face keeps beside its last
-            // letter is shared by both sides.
-            width: name.preferred-width + 12px;
-            name := Text {
-                accessible-role: none;
-                x: 0;
-                width: parent.width;
-                height: parent.height;
-                text: run.text;
-                font-family: Theme.path-font;
-                font-size: root.name-size;
-                color: root.color;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-            // Room over the name and under it.
-            min-height: name.preferred-height + 6px;
-        }
+    Text {
+        // Said by whatever holds the line, whole.
+        accessible-role: none;
+        text: root.text;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        color: root.color;
+        vertical-alignment: center;
+        overflow: elide;
+        min-width: 0px;
+        horizontal-stretch: 1;
     }
 }

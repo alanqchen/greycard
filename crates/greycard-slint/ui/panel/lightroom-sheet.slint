@@ -160,8 +160,6 @@ export component LightroomSheet inherits Rectangle {
                         accessible-role: text;
                         accessible-label: self.text;
                         text: root.lr-title;
-                        // A path fits at its own size, not the title's.
-                        name-size: Theme.font-xs;
                     }
                 }
                 if root.lr-note != "": Notice {

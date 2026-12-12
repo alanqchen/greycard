@@ -45,8 +45,6 @@ export component DeleteSheet inherits ModalSheet {
         accessible-role: text;
         accessible-label: root.delete-title;
         text: root.delete-title;
-        // A path fits at its own size, not the title's.
-        name-size: Theme.font-xs;
     }
     if root.delete-facts.length > 0: Tally {
         facts: root.delete-facts;
