@@ -771,12 +771,9 @@ mod tests {
     /// The middle of the detail card's last line, which is wholly in
     /// the window and clear of the bar.
     fn card_foot(app: &App) -> (f32, f32) {
-        let foot = ElementHandle::find_by_accessible_label(
-            app,
-            "Counts every key on your MapTiler account.",
-        )
-        .find(|e| e.size().width > 0.0)
-        .expect("the card's foot");
+        let foot = ElementHandle::find_by_element_id(app, "SettingsSheet::usage-card-foot")
+            .find(|e| e.size().width > 0.0)
+            .expect("the card's foot");
         let (at, size) = (foot.absolute_position(), foot.size());
         let window = app.window().size().to_logical(app.window().scale_factor());
         assert!(

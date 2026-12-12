@@ -2412,7 +2412,7 @@ export component SettingsSheet inherits Rectangle {
             Text { text: r.label; font-size: Theme.font-xs; color: Theme.text-secondary; horizontal-stretch: 1; }
             Text { text: r.value; font-size: Theme.font-xs; color: Theme.text; }
         }
-        Text {
+        usage-card-foot := Text {
             // Settings › Map › Usage: the count is the account's, not this key's
             text: @tr("Counts every key on your MapTiler account.");
             font-size: Theme.font-xs;
