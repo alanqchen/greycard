@@ -57,8 +57,8 @@ pub(crate) fn offer_lenses(st: &mut State, app: &App, unprompted: bool) {
 License: {license} ({url}).
 Kept in {kept_in}.",
         size = greycard_lens::store::APPROX_BYTES / 1000,
-        // Where the download comes from, by its host: the link under
-        // it is the database's own page, which is somewhere else.
+        // Where the download comes from, by its host; the link under
+        // it is the database's own page.
         host = greycard_lens::store::SOURCES[0]
             .split('/')
             .nth(2)

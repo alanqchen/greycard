@@ -17,6 +17,8 @@ design note behind it.
   ([§863](https://github.com/jessolmstead/greycard/blob/master/docs/notes/863-the-original-beside-the-edit.md)).
 - The Noise section picks Off, Profiled, or Learned at the top and shows only that denoiser's controls
   ([§861](https://github.com/jessolmstead/greycard/blob/master/docs/notes/861-the-noise-sections-mode-row.md)).
+- The sheets share one look for their fields, choices, and buttons, with clearer words throughout
+  ([pull request 465](https://github.com/jessolmstead/greycard/pull/465)).
 - **Turn left** and **Turn right**, the frame's own quarter turn, move from the Crop tab to the frame's right-click menu
   ([§865](https://github.com/jessolmstead/greycard/blob/master/docs/notes/865-the-frames-turn-in-the-frame-menu.md)).
 - With the brush in hand, **Shift** and the scroll wheel change its feather, as **Shift+[** and **Shift+]** do.

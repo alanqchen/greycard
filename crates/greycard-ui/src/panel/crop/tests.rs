@@ -2634,9 +2634,9 @@ fn an_undo_across_a_crop_over_a_fill_develops() {
     assert_eq!(generation(&state), before + 2);
 }
 
-/// The orientation row's option not chosen says what a click turns the
-/// picked ratio into, by the ratio; the chosen one says nothing; and
-/// under Free and 1:1 both are greyed and say why.
+/// The orientation button says what a click turns the picked ratio
+/// into, by the ratio, and under Free and 1:1 it is greyed and says
+/// why.
 #[test]
 fn the_orientation_row_says_what_it_does() {
     let app = window(1);
