@@ -657,7 +657,10 @@ fn now() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{folder, state_for, window};
+    use crate::testing::{click, folder, state_for, window};
+    use i_slint_backend_testing::{ElementHandle, mock_elapsed_time};
+    use slint::platform::WindowEvent;
+    use std::time::Duration;
 
     fn usage(requests: u64) -> Usage {
         Usage {
@@ -725,6 +728,125 @@ mod tests {
         assert_eq!(s.headline, "99% left");
         assert_eq!(Plan::of("custom", 0), Plan::Free { picked: false });
         assert_eq!(Plan::of("custom", 5).button(), "Custom · 5");
+    }
+
+    /// Settings › Map with MapTiler's key and a token kept and the
+    /// figures read: the bar's middle and its left end, in the window.
+    fn bar_up(app: &App) -> ((f32, f32), (f32, f32)) {
+        let g = app.global::<MapSettings>();
+        g.invoke_tiles_chosen("maptiler".into());
+        if g.get_asking() != "" {
+            g.invoke_consent_agreed();
+        }
+        g.set_key_typed("key".into());
+        g.invoke_key_saved(g.get_key_typed());
+        TEST_ANSWER.with(|a| *a.borrow_mut() = Counted::Counted(usage(2_778)));
+        g.set_token_typed("good".into());
+        g.invoke_token_saved(g.get_token_typed());
+        app.invoke_settings_asked();
+        app.set_settings_category("Map".into());
+        slint::platform::update_timers_and_animations();
+        let bar = ElementHandle::find_by_accessible_label(app, &g.get_usage_label())
+            .find(|e| e.size().width > 0.0)
+            .expect("the usage bar");
+        let (at, size) = (bar.absolute_position(), bar.size());
+        let y = at.y + size.height / 2.0;
+        ((at.x + size.width / 2.0, y), (at.x + 4.0, y))
+    }
+
+    fn move_to(app: &App, (x, y): (f32, f32)) {
+        app.window().dispatch_event(WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(x, y),
+        });
+        slint::platform::update_timers_and_animations();
+    }
+
+    fn wait(ms: u64) {
+        mock_elapsed_time(Duration::from_millis(ms));
+        slint::platform::update_timers_and_animations();
+    }
+
+    #[test]
+    fn the_detail_card_follows_the_pointer_and_a_click_pins_it() {
+        let app = window(1);
+        let (_state, _worker) = state_for(&app, folder(1));
+        let g = app.global::<MapSettings>();
+        let (mid, left) = bar_up(&app);
+        let away = (mid.0, mid.1 - 60.0);
+        let card = || g.get_usage_card();
+        // Resting on the bar brings it up; moving along the bar keeps it.
+        move_to(&app, mid);
+        assert!(!card());
+        wait(500);
+        assert!(card(), "up after a rest");
+        for step in 0..8 {
+            move_to(&app, (left.0 + step as f32 * 20.0, mid.1));
+            wait(150);
+            assert!(card(), "kept while moving along the bar, step {step}");
+        }
+        move_to(&app, away);
+        assert!(!card(), "down off the bar");
+        // A click pins it: off the bar it stays.
+        move_to(&app, mid);
+        click(&app, mid.0, mid.1);
+        assert!(card(), "up on a click");
+        move_to(&app, away);
+        wait(500);
+        assert!(card(), "pinned off the bar");
+        // A click on the pinned bar puts it down, and resting there
+        // doesn't bring it back.
+        move_to(&app, mid);
+        click(&app, mid.0, mid.1);
+        assert!(!card(), "down on a second click");
+        wait(1000);
+        move_to(&app, left);
+        wait(1000);
+        assert!(!card(), "held off while the pointer stays");
+        // Off the bar and back: as before.
+        move_to(&app, away);
+        move_to(&app, mid);
+        wait(500);
+        assert!(card(), "up again after leaving and coming back");
+        // Pinned, a click inside the card leaves it up; one anywhere
+        // else off it puts it down.
+        click(&app, mid.0, mid.1);
+        let inside = (mid.0, mid.1 + 40.0);
+        move_to(&app, inside);
+        click(&app, inside.0, inside.1);
+        assert!(card(), "a click inside the card leaves it up");
+        click(&app, away.0, away.1);
+        assert!(!card(), "a click off the card puts it down");
+        // Not held off: back on the bar, a rest brings it up.
+        move_to(&app, mid);
+        wait(500);
+        assert!(card(), "up after a click elsewhere");
+        move_to(&app, away);
+        // Pinned, then another category and back: gone.
+        click(&app, mid.0, mid.1);
+        move_to(&app, away);
+        assert!(card());
+        app.set_settings_category("Interface".into());
+        slint::platform::update_timers_and_animations();
+        app.set_settings_category("Map".into());
+        slint::platform::update_timers_and_animations();
+        assert!(!card(), "a category left takes the card down");
+        // Pinned, then another provider and back: gone too.
+        let (mid, _) = bar_up(&app);
+        move_to(&app, mid);
+        click(&app, mid.0, mid.1);
+        assert!(card());
+        g.invoke_tiles_chosen("free".into());
+        if g.get_asking() != "" {
+            g.invoke_consent_agreed();
+        }
+        slint::platform::update_timers_and_animations();
+        assert!(!g.get_usage_shown());
+        g.invoke_tiles_chosen("maptiler".into());
+        if g.get_asking() != "" {
+            g.invoke_consent_agreed();
+        }
+        slint::platform::update_timers_and_animations();
+        assert!(!card(), "another provider takes the card down");
     }
 
     #[test]

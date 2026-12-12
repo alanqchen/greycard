@@ -40,7 +40,15 @@ the reset and never charges, Flex charges for the extra, and a Custom
 plan's terms are the user's own. Past the limit the figure is how many
 over, never a negative share. Resting on the bar shows the detail:
 plan, used, left, even pace, the reset and the days to it, tiles and
-place lookups, and when the figures were read.
+place lookups, and when the figures were read. A click on the bar pins
+the card, so it stays as the pointer moves off; a click on the pinned
+bar puts it away, and resting there doesn't bring it back until the
+pointer has left the bar. A click anywhere else off the card puts it
+away too, as a popover's does, and does nothing else; a click inside
+it leaves it up. Another category or provider takes it down.
+The card is drawn over the Map category's content, not in a popup: a
+popup takes the pointer while it's open, so the bar lost its hover
+and the card went down as the pointer moved along it.
 
 **Read when looked at.** The figures are read on Save, on Refresh, and
 when the group comes into view if they are more than five minutes old;

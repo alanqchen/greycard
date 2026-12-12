@@ -245,7 +245,14 @@ fn apply_net(app: &App) {
     g.set_key_kept(kept.into());
     let refused = !kept.is_empty() && LIVE.with(|l| l.borrow().refused.contains(provider.id));
     g.set_key_refused(refused);
-    g.set_usage_shown(super::usage::shown_for(chosen, !kept.is_empty(), refused));
+    let usage = super::usage::shown_for(chosen, !kept.is_empty(), refused);
+    g.set_usage_shown(usage);
+    if !usage {
+        // The section gone: its detail card too, pinned or not.
+        g.set_usage_card(false);
+        g.set_usage_card_pinned(false);
+        g.set_usage_card_held(false);
+    }
     super::usage::show(app);
     show_cache(app);
     show_choices(app);
