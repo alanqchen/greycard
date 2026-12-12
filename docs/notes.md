@@ -896,3 +896,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§882. VIEW in the right panel, and the lightbox as a view](notes/882-view-in-the-right-panel-and-the-lightbox-as-a-view.md) (2026-12-09)
 - [§883. The top bar's buttons are the strips'](notes/883-the-top-bar-s-buttons-are-the-strips.md) (2026-12-09)
 - [§884. A Type menu in the Attribute row](notes/884-a-type-menu-in-the-attribute-row.md) (2026-12-09)
+- [§885. MapTiler usage in Settings](notes/885-maptiler-usage-in-settings.md) (2026-12-11)

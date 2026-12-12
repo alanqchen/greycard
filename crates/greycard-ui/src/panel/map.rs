@@ -45,6 +45,7 @@ pub(crate) use places::names_follow;
 mod seek;
 mod settings;
 mod stack;
+mod usage;
 pub(crate) use mini::show as show_mini;
 pub(crate) use place::any_by_hand;
 pub(crate) use seek::go_to;
@@ -71,6 +72,12 @@ pub(crate) struct Kept {
     pub(crate) camera: Option<[f64; 3]>,
     /// The tile cache's limit, in megabytes.
     pub(crate) cache_mb: u32,
+    /// The MapTiler plan its usage counts against (§885): "" until the
+    /// user picks, which counts as Free; "free", "flex" or "custom".
+    pub(crate) plan: String,
+    /// A Custom plan's requests a month, 0 for none given; kept when
+    /// another plan is picked.
+    pub(crate) plan_limit: u64,
     /// Before `tiles`: online maps on, and the provider chosen. Read
     /// from an older settings file by [`Kept::settled`], never written.
     #[serde(skip_serializing)]
@@ -105,6 +112,8 @@ impl Default for Kept {
             locked: false,
             camera: None,
             cache_mb: DEFAULT_CACHE_MB,
+            plan: String::new(),
+            plan_limit: 0,
             free: false,
             provider: String::new(),
         }
@@ -235,6 +244,8 @@ struct Live {
     keys: greycard_map::Keys,
     /// The provider chosen has what it needs: no key wanted, or one kept.
     key_ready: bool,
+    /// MapTiler's usage as last read, and what came of asking (§885).
+    meter: usage::Meter,
     /// The index's positions for the list's files, by row id, read when
     /// the list is built and after a pass: what the thumbnails' pin
     /// marks are read from, the map open or not.
@@ -287,6 +298,7 @@ thread_local! {
             greycard_map::Keys::system()
         },
         key_ready: true,
+        meter: usage::Meter::default(),
         indexed: HashMap::new(),
         faded: Vec::new(),
         pin_images: std::collections::HashSet::new(),

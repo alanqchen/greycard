@@ -24,6 +24,10 @@ export component TextField inherits Rectangle {
     in property <int> font-weight: Theme.weight-regular;
     /// `password` hides what is typed, for a key.
     in property <InputType> input-type: InputType.text;
+    /// What is typed can't be taken (a key turned down, a number out of
+    /// range): a red border, focused or not, until it is cleared. The
+    /// reason goes in words beside the field.
+    in property <bool> invalid: false;
     /// Whether Escape restores the pre-focus text before emitting `escaped()`.
     in property <bool> revert-on-escape: true;
     /// True when the field has keyboard focus.
@@ -74,6 +78,7 @@ export component TextField inherits Rectangle {
         : (ta.has-hover && root.editable ? Theme.hover : Theme.raised);
     border-width: 1px;
     border-color: root.read-only ? transparent
+        : root.invalid ? Theme.warn-red
         : ti.has-focus ? Theme.focus-ring
         : (ta.has-hover && root.editable ? Theme.border-strong : transparent);
     animate background, border-color { duration: Theme.quick; }

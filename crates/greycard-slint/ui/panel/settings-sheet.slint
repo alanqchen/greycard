@@ -38,6 +38,7 @@ import { ComboBox, LineEdit } from "std-widgets.slint";
 import { MapSettings } from "../stores/map.slint";
 import { MapLink } from "map-consent.slint";
 import { TextField } from "../kit/input.slint";
+import { DropdownButton, PopoverCard } from "../kit/mod.slint";
 
 // The Language row's first choice, in the window's language: the Rust
 // side reads it to build the row's list, which also holds each
@@ -1796,6 +1797,292 @@ export component SettingsSheet inherits Rectangle {
                                         color: Theme.text;
                                         wrap: word-wrap;
                                     }
+                                }
+                            }
+                            // Settings › Map › Usage (§885): only once MapTiler's API key works
+                            if MapSettings.usage-shown: Rule { }
+                            // Settings › Map: the group of MapTiler's usage this billing period
+                            if MapSettings.usage-shown: Heading { text: @tr("USAGE"); }
+                            if MapSettings.usage-shown: VerticalLayout {
+                                padding-left: root.indent;
+                                spacing: root.row-gap;
+                                init => { MapSettings.usage-wanted(); }
+                                if MapSettings.token-kept == "" || MapSettings.token-replacing: VerticalLayout {
+                                    spacing: Theme.space-2;
+                                    if MapSettings.token-kept == "": Text {
+                                        // Settings › Map › Usage: what the section offers, before a service token
+                                        text: @tr("See how many requests your MapTiler account has made this billing period. This needs a service token, a second key from your MapTiler account. greycard only reads usage with it.");
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-secondary;
+                                        wrap: word-wrap;
+                                    }
+                                    HorizontalLayout {
+                                        spacing: Theme.space-2;
+                                        TextField {
+                                            height: root.control-h;
+                                            horizontal-stretch: 1;
+                                            input-type: InputType.password;
+                                            enabled: !MapSettings.usage-checking;
+                                            invalid: MapSettings.token-error != "";
+                                            text <=> MapSettings.token-typed;
+                                            edited => { MapSettings.token-edited(); }
+                                            // Settings › Map › Usage: the service token field
+                                            placeholder: @tr("Paste your MapTiler service token");
+                                            // Settings › Map › Usage: the service token field, to a screen reader
+                                            accessible-name: @tr("Service token");
+                                            accepted => {
+                                                if (MapSettings.token-typed != "") { MapSettings.token-saved(MapSettings.token-typed); }
+                                            }
+                                        }
+                                        PanelButton {
+                                            // Settings › Map: keep the key typed
+                                            text: @tr("Save");
+                                            enabled: MapSettings.token-typed != "" && !MapSettings.usage-checking;
+                                            clicked => { MapSettings.token-saved(MapSettings.token-typed); }
+                                        }
+                                    }
+                                    if MapSettings.usage-checking: Text {
+                                        text: @tr("Checking…");
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text;
+                                    }
+                                    if MapSettings.token-error != "": Text {
+                                        text: MapSettings.token-error;
+                                        font-size: Theme.font-xs;
+                                        color: Theme.warn-red;
+                                        wrap: word-wrap;
+                                    }
+                                    if MapSettings.token-note != "" && MapSettings.token-kept == "": Text {
+                                        text: MapSettings.token-note;
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text;
+                                        wrap: word-wrap;
+                                    }
+                                    MapLink {
+                                        // Settings › Map › Usage: MapTiler's page where the user makes a service token
+                                        text: @tr("Get a service token");
+                                        url: "https://cloud.maptiler.com/account/credentials/";
+                                        font-size: Theme.font-xs;
+                                    }
+                                }
+                                if MapSettings.token-kept != "" && MapSettings.usage-has: VerticalLayout {
+                                    spacing: Theme.space-1;
+                                    HorizontalLayout {
+                                        Text {
+                                            // Settings › Map › Usage: what the bar counts
+                                            text: @tr("Requests this billing period");
+                                            font-size: Theme.font-sm;
+                                            color: Theme.text;
+                                            horizontal-stretch: 1;
+                                        }
+                                        Text {
+                                            text: MapSettings.usage-headline;
+                                            font-size: Theme.font-sm;
+                                            font-weight: Theme.weight-semibold;
+                                            color: MapSettings.usage-low ? Theme.warn-red : Theme.text;
+                                        }
+                                    }
+                                    bar := Rectangle {
+                                        height: 12px;
+                                        accessible-role: progress-indicator;
+                                        accessible-label: MapSettings.usage-label;
+                                        accessible-value: MapSettings.usage-headline;
+                                        Rectangle {
+                                            y: 3px;
+                                            height: 6px;
+                                            border-radius: 3px;
+                                            background: Theme.border;
+                                            // What is left of the limit.
+                                            Rectangle {
+                                                x: 0;
+                                                width: parent.width * MapSettings.usage-left;
+                                                border-radius: 3px;
+                                                background: MapSettings.usage-low ? Theme.warn-red : Theme.accent;
+                                            }
+                                        }
+                                        // What would be left at an even pace.
+                                        Rectangle {
+                                            x: parent.width * MapSettings.usage-pace - 1px;
+                                            width: 2px;
+                                            border-radius: 1px;
+                                            background: Theme.text;
+                                        }
+                                        bar-touch := TouchArea { }
+                                        Timer {
+                                            interval: 400ms;
+                                            running: bar-touch.has-hover && !detail.is-open;
+                                            triggered => { detail.show(); }
+                                        }
+                                        Timer {
+                                            interval: 100ms;
+                                            running: !bar-touch.has-hover && detail.is-open;
+                                            triggered => { detail.close(); }
+                                        }
+                                        detail := PopupWindow {
+                                            x: 0;
+                                            y: parent.height + Theme.space-2;
+                                            width: parent.width;
+                                            height: detail-card.height;
+                                            close-policy: close-on-click-outside;
+                                            detail-card := PopoverCard {
+                                                // Settings › Map › Usage: the detail card's title
+                                                title: "MapTiler";
+                                                width: parent.width;
+                                                for r in MapSettings.usage-rows: HorizontalLayout {
+                                                    Text { text: r.label; font-size: Theme.font-xs; color: Theme.text-secondary; horizontal-stretch: 1; }
+                                                    Text { text: r.value; font-size: Theme.font-xs; color: Theme.text; }
+                                                }
+                                                Rectangle { height: 1px; background: Theme.border; }
+                                                for r in MapSettings.usage-more: HorizontalLayout {
+                                                    Text { text: r.label; font-size: Theme.font-xs; color: Theme.text-secondary; horizontal-stretch: 1; }
+                                                    Text { text: r.value; font-size: Theme.font-xs; color: Theme.text; }
+                                                }
+                                                Text {
+                                                    // Settings › Map › Usage: the count is the account's, not this key's
+                                                    text: @tr("Counts every key on your MapTiler account.");
+                                                    font-size: Theme.font-xs;
+                                                    color: Theme.text-muted;
+                                                    wrap: word-wrap;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    HorizontalLayout {
+                                        Text { text: MapSettings.usage-used; font-size: Theme.font-xs; color: Theme.text-secondary; horizontal-stretch: 1; }
+                                        Text { text: MapSettings.usage-resets; font-size: Theme.font-xs; color: Theme.text-secondary; }
+                                    }
+                                    Text { text: MapSettings.usage-split; font-size: Theme.font-xs; color: Theme.text-secondary; }
+                                    if MapSettings.usage-warning != "": Text {
+                                        text: MapSettings.usage-warning;
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                                if MapSettings.token-kept != "" && !MapSettings.usage-has && MapSettings.usage-checking: Text {
+                                    text: @tr("Checking…");
+                                    font-size: Theme.font-xs;
+                                    color: Theme.text;
+                                }
+                                if MapSettings.usage-trouble == "offline": HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    Text {
+                                        text: MapSettings.usage-trouble-words;
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-secondary;
+                                        wrap: word-wrap;
+                                        vertical-alignment: center;
+                                        horizontal-stretch: 1;
+                                    }
+                                    PanelButton {
+                                        text: @tr("Try again");
+                                        enabled: !MapSettings.usage-checking;
+                                        clicked => { MapSettings.usage-refreshed(); }
+                                    }
+                                }
+                                if MapSettings.usage-trouble == "refused" && !MapSettings.token-replacing: HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    Text {
+                                        text: MapSettings.usage-trouble-words;
+                                        font-size: Theme.font-xs;
+                                        color: Theme.warn-red;
+                                        wrap: word-wrap;
+                                        vertical-alignment: center;
+                                        horizontal-stretch: 1;
+                                    }
+                                    PanelButton {
+                                        // Settings › Map › Usage: put another service token in place of one turned down
+                                        text: @tr("Replace token");
+                                        clicked => { MapSettings.token-replacing = true; }
+                                    }
+                                    PanelButton {
+                                        // Settings › Map › Usage: take the service token off this computer
+                                        text: @tr("Remove token");
+                                        clicked => { MapSettings.token-forgotten(); }
+                                    }
+                                }
+                                if MapSettings.token-kept != "" && MapSettings.usage-has: HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    Text {
+                                        accessible-role: none;
+                                        // Settings › Map › Usage: the plan whose limit the bar counts against
+                                        text: @tr("Plan");
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-secondary;
+                                        vertical-alignment: center;
+                                        horizontal-stretch: 1;
+                                    }
+                                    if MapSettings.plan-editing: HorizontalLayout {
+                                        spacing: Theme.space-2;
+                                        TextField {
+                                            height: root.control-h;
+                                            width: root.field-w;
+                                            text <=> MapSettings.plan-limit-typed;
+                                            invalid: MapSettings.plan-limit-error != "";
+                                            // Settings › Map › Usage: the custom limit's field, to a screen reader
+                                            accessible-name: @tr("Custom limit");
+                                            init => { self.focus(); }
+                                            accepted => { MapSettings.plan-limit-set(); }
+                                            focus-left => { MapSettings.plan-limit-set(); }
+                                        }
+                                        Text {
+                                            // Settings › Map › Usage: after the custom limit's field
+                                            text: @tr("requests a month");
+                                            font-size: Theme.font-xs;
+                                            color: Theme.text-secondary;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                    DropdownButton {
+                                        text: MapSettings.plan-editing ? "" : MapSettings.plan-words;
+                                        // Settings › Map › Usage: the plan button, to a screen reader
+                                        accessible-name: @tr("Plan choices");
+                                        current: MapSettings.plan;
+                                        options: MapSettings.plan-options;
+                                        actions: [
+                                            // Settings › Map › Usage: the plan menu's row for a limit of the user's own
+                                            { key: "custom", label: @tr("Custom limit…") },
+                                        ];
+                                        selected(key) => { MapSettings.plan-chosen(key); }
+                                        action(key) => { MapSettings.plan-chosen(key); }
+                                    }
+                                }
+                                if MapSettings.plan-limit-error != "" && MapSettings.plan-editing: Text {
+                                    text: MapSettings.plan-limit-error;
+                                    font-size: Theme.font-xs;
+                                    color: Theme.warn-red;
+                                    wrap: word-wrap;
+                                }
+                                if MapSettings.token-kept != "" && MapSettings.usage-trouble != "refused": HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    Text {
+                                        text: MapSettings.token-kept == "store"
+                                            // Settings › Map › Usage: the service token is saved
+                                            ? @tr("Service token saved securely on this computer.")
+                                            // Settings › Map › Usage: no credential store, so the token lasts until greycard closes
+                                            : @tr("Service token kept until greycard closes: this computer has no secure place to save it.");
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-secondary;
+                                        wrap: word-wrap;
+                                        vertical-alignment: center;
+                                        horizontal-stretch: 1;
+                                    }
+                                    PanelButton {
+                                        // Settings › Map › Usage: read the figures again
+                                        text: @tr("Refresh");
+                                        enabled: !MapSettings.usage-checking;
+                                        clicked => { MapSettings.usage-refreshed(); }
+                                    }
+                                    PanelButton {
+                                        text: @tr("Remove token");
+                                        clicked => { MapSettings.token-forgotten(); }
+                                    }
+                                }
+                                if MapSettings.token-kept != "" && MapSettings.usage-trouble != "refused": MapLink {
+                                    // Settings › Map › Usage: MapTiler's own page of the account's usage
+                                    text: @tr("Show usage on MapTiler");
+                                    url: "https://cloud.maptiler.com/account/analytics";
+                                    font-size: Theme.font-xs;
                                 }
                             }
                             Rule { }
