@@ -314,7 +314,7 @@ mod tests {
         assert!(!g.get_usage_shown());
         LIVE.with(|l| l.borrow_mut().refused.remove("maptiler"));
         // Another provider has none of its own.
-        online_with(&g, "stadia");
+        online_with(&g, "free");
         assert_eq!(g.get_key_kept(), "");
         assert!(!g.get_usage_shown());
         online_with(&g, "maptiler");

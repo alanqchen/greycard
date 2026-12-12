@@ -7,7 +7,7 @@ offline" on the first-run card lasted the run, so the card came back
 every time, and nothing on it said where to change the answer.
 
 **One choice, and Offline is one of its answers.** Settings › Map is
-now a list: Offline, Free maps, MapTiler, Stadia Maps. Each line says
+now a list: Offline, Free maps, MapTiler. Each line says
 what it draws and links each host's terms. The settings keep `tiles`,
 the answer ("" until there is one), in place of the switch. An older
 file's switch, on, counts as the provider it named agreed to: the user

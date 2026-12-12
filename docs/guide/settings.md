@@ -393,8 +393,8 @@ quick as the next, and brings the Depth model's Core ML file.
 **Show online maps** draws the map's tiles from the network under your
 photos' pins; off, the map draws the land and the pins without it. The
 tile provider sees the areas you look at. **Tiles from** picks the
-provider: **Free (OpenFreeMap)**, or **MapTiler** or **Stadia Maps**
-with a key from your account there, kept in the system's keychain.
+provider: **Free (OpenFreeMap)**, or **MapTiler** with a key from
+your account there, kept in the system's keychain.
 
 ### Cache
 

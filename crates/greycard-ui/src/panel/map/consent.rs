@@ -355,8 +355,6 @@ fn serves(host: &Host) -> String {
         "tiles.maps.eox.at" => tr!("Satellite imagery (2016)"),
         // The map's provider prompt: what a host serves
         "api.maptiler.com" => tr!("Streets, satellite and hybrid"),
-        // The map's provider prompt: what a host serves
-        "tiles.stadiamaps.com" => tr!("Streets, and satellite with labels"),
         _ => String::new(),
     }
 }
@@ -425,15 +423,10 @@ pub(super) fn show_choices(app: &App) {
                 // Settings › Map: what the free maps are
                 tr!("OpenFreeMap streets and EOX satellite imagery. No API key needed."),
             ),
-            "maptiler" => (
+            _ => (
                 p.name.clone(),
                 // Settings › Map: what MapTiler draws
                 tr!("Streets, satellite and hybrid maps. Needs your own API key."),
-            ),
-            _ => (
-                p.name.clone(),
-                // Settings › Map: what Stadia Maps draws; it has no imagery without labels
-                tr!("Streets, and satellite with labels. Needs your own API key."),
             ),
         };
         MapChoice {
@@ -580,14 +573,14 @@ mod tests {
     fn an_older_file_s_online_switch_is_the_provider_agreed_to() {
         let old = super::super::Kept {
             free: true,
-            provider: "stadia".into(),
+            provider: "maptiler".into(),
             ..Default::default()
         }
         .settled();
-        assert_eq!(old.tiles, "stadia");
+        assert_eq!(old.tiles, "maptiler");
         assert_eq!(
-            old.agreed.get("stadia").map(String::as_str),
-            Some(Provider::stadia().terms_revised())
+            old.agreed.get("maptiler").map(String::as_str),
+            Some(Provider::maptiler().terms_revised())
         );
         assert!(matches!(tiles(&old), Tiles::Online(_)));
         // Off, nothing was chosen: the card asks.
@@ -765,7 +758,7 @@ mod tests {
         let (_state, _worker) = state_for(&app, folder(1));
         let choices: Vec<MapChoice> = app.global::<MapSettings>().get_choices().iter().collect();
         let ids: Vec<String> = choices.iter().map(|c| c.id.to_string()).collect();
-        assert_eq!(ids, ["offline", "free", "maptiler", "stadia"]);
+        assert_eq!(ids, ["offline", "free", "maptiler"]);
         assert_eq!(choices[0].hosts.row_count(), 0);
         for c in &choices[1..] {
             assert!(c.hosts.iter().all(|h| h.terms.starts_with("https://")));

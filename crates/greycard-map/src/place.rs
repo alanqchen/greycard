@@ -305,7 +305,6 @@ mod tests {
     fn only_maptiler_names_places() {
         assert!(Provider::maptiler().names_places());
         assert!(!Provider::free().names_places());
-        assert!(!Provider::stadia().names_places());
     }
 
     #[test]

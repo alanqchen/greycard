@@ -58,7 +58,7 @@ LOCATION's GPS row takes a typed position: decimal degrees, or degrees,
 minutes and seconds with the hemispheres. METADATA's row is for
 reading, with an arrow that opens Map on the chosen photos.
 
-**A key of one's own.** MapTiler and Stadia Maps take the user's key,
+**A key of one's own.** MapTiler takes the user's key,
 typed in Settings › Map into a field that hides it. Save hands it to
 the platform's credential store (the macOS keychain, Windows'
 Credential Manager, the Secret Service on Linux, through keyring-core

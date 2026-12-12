@@ -2,16 +2,15 @@
 
 **Terrain.** The map's views were Street, Satellite and Hybrid. A
 fourth, Terrain, draws the land's shape, contours and hill shading
-under trails and peaks: MapTiler's Outdoor (`outdoor-v4`) and Stadia's
-Stamen Terrain, each on the host already agreed to for the provider,
-so it asks for no new consent. OpenFreeMap has no such map.
+under trails and peaks: MapTiler's Outdoor (`outdoor-v4`), on the
+host already agreed to for the provider, so it asks for no new
+consent. OpenFreeMap has no such map.
 
 **Each provider lists its views.** A provider's views were known in
 three places that could drift apart: a match saying which it draws,
 each host's views, and the match choosing each view's style. Now
 `Provider::views` is the one list, in the switcher's order: MapTiler
-Street, Satellite, Hybrid, Terrain; Stadia Street, Hybrid, Terrain
-(it has no imagery without labels); the free maps Street, Satellite,
+Street, Satellite, Hybrid, Terrain; the free maps Street, Satellite,
 Hybrid; a custom URL or a local file one, its tiles. `draws` reads
 the list, and a test holds each listed view to a style in either
 theme and a host, and each host's views to the list. The switcher
