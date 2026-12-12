@@ -1122,6 +1122,7 @@ pub(crate) fn offer_once(st: &mut State, app: &App) -> bool {
     app.set_fetch_yes(tr!("Now").into());
     // The fetch-every-model ask's two buttons
     app.set_fetch_no(tr!("As needed").into());
+    app.set_fetch_link("".into());
     app.set_fetch_no_default(true);
     app.set_fetch_open(true);
     true

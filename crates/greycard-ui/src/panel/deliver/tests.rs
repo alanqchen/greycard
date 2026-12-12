@@ -1228,6 +1228,9 @@ fn the_name_line_is_the_first_frame_s_file_under_the_pattern() {
         st.work.export_last_folder = Some(PathBuf::from("/out"));
     }
     app.set_set_count(10);
+    // Tall enough that the name line is not scrolled out of view.
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 1400.0));
     app.set_export_open(true);
     let line = || {
         app.invoke_export_name_example(
@@ -2263,7 +2266,7 @@ fn the_export_sheet_labels_fit_at_150_percent_in_each_language() {
         // Tall enough that no row is scrolled out of view, with every
         // row the sheet has on show.
         app.window()
-            .set_size(slint::LogicalSize::new(1024.0, 1400.0));
+            .set_size(slint::LogicalSize::new(1024.0, 2000.0));
         app.set_export_mark("Text".into());
         app.set_export_size("Custom".into());
         app.set_export_border(true);
@@ -2297,9 +2300,9 @@ fn the_export_sheet_labels_fit_at_150_percent_in_each_language() {
                 has + 0.5 >= need.min(150.0),
                 "{language}: {label} is {has} px for {need} px"
             );
-            if language.is_empty() {
-                assert_eq!(has, 68.0, "{label}: English's column");
-            }
+            // One column for every label, 68 px at the least.
+            assert_eq!(has, one("format-words").size().width, "{label}");
+            assert!(has >= 68.0, "{language}: {label} is {has} px");
         }
         // A slider's label, its gap to the track kept.
         for (slider, words) in [
@@ -2328,13 +2331,13 @@ fn the_export_sheet_labels_fit_at_150_percent_in_each_language() {
         let column = one("format-words").size().width;
         assert_eq!(
             card.size().width,
-            420.0 + column - 68.0,
+            540.0 + column - 68.0,
             "{language}: the card"
         );
         for kind in [
             "Segmented",
-            "LineEdit",
-            "ComboBox",
+            "TextField",
+            "IconChoice",
             "EditSlider",
             "PanelButton",
         ] {
@@ -2782,6 +2785,10 @@ fn enter_exports_and_escape_cancels_unless_a_field_has_it() {
     let app = crate::testing::window(2);
     let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
     state.borrow_mut().window.batch = true;
+    // Tall enough that none of the sheet's rows is scrolled out of
+    // view: one that is cannot be found.
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 1400.0));
     app.invoke_select(0);
     let exports = Rc::new(RefCell::new(0));
     let seen = exports.clone();
@@ -2895,6 +2902,10 @@ fn the_sheets_fields_and_sliders_hand_enter_back_to_the_sheet() {
     let app = crate::testing::window(2);
     let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
     state.borrow_mut().window.batch = true;
+    // Tall enough that none of the sheet's rows is scrolled out of
+    // view: one that is cannot be found.
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 1400.0));
     app.invoke_select(0);
     let exports = Rc::new(RefCell::new(0));
     let seen = exports.clone();
@@ -2935,15 +2946,14 @@ fn the_sheets_fields_and_sliders_hand_enter_back_to_the_sheet() {
     assert_eq!(*exports.borrow(), 2);
 
     // Tab and Space keep their places: from the slider, Tab past
-    // the size, sharpening, both rows of color space choices, and the
-    // button that loads a profile from a file to
-    // the toggle, Space flips it, and Tab goes on past the metadata
-    // choice to Subfolder.
+    // the size, sharpening, the color space choice, and the button
+    // that loads a profile from a file to the toggle, Space flips it,
+    // and Tab goes on past the metadata choice to Subfolder.
     app.set_export_open(true);
     let embed = app.get_export_embed();
     let (p, s) = quality();
     click(&app, p.x + 90.0, p.y + s.height / 2.0);
-    for _ in 0..6 {
+    for _ in 0..5 {
         press(&app, Key::Tab);
     }
     press(&app, " ");
@@ -3041,6 +3051,48 @@ fn the_preset_list_keeps_enter() {
     press(&app, Key::Return);
     assert!(app.get_export_open(), "the open list's Enter");
     assert_eq!(*exports.borrow(), 0);
+}
+
+/// A letter typed on a closed list picks nothing: a stray key must not
+/// change a preset with no list up to show it. Once the list is open
+/// the same letter finds its row.
+#[test]
+fn a_letter_picks_only_in_an_open_list() {
+    use crate::testing::press;
+    use i_slint_backend_testing::ElementHandle;
+    use slint::platform::Key;
+    let app = crate::testing::window(2);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
+    state.borrow_mut().window.batch = true;
+    app.invoke_select(0);
+    state.borrow_mut().work.export_presets = vec![ExportPreset {
+        name: "Web".into(),
+        sheet: Sheet::default(),
+    }];
+    show_presets_picker(&app, &state.borrow().work.export_presets, None);
+    app.set_export_open(true);
+    crate::testing::settle(&app);
+    let none = crate::i18n::text(NO_PRESET);
+    let shown = || {
+        ElementHandle::find_by_element_id(&app, "ExportSheet::presets")
+            .next()
+            .expect("the preset list")
+            .accessible_value()
+            .unwrap_or_default()
+            .to_string()
+    };
+
+    // The keys on the closed list.
+    press(&app, Key::Tab);
+    press(&app, "w");
+    assert_eq!(shown(), none, "a letter on the closed list");
+
+    // Opened, the letter finds Web and Return takes it.
+    press(&app, " ");
+    press(&app, "w");
+    press(&app, Key::Return);
+    crate::testing::settle(&app);
+    assert_eq!(shown(), "Web", "the letter in the open list");
 }
 
 /// What an open of a raw says of it, as the worker says it: a frame

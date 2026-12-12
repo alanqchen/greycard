@@ -140,6 +140,7 @@ pub(crate) fn window(count: usize) -> App {
         format!("../../target/scratch/profiles-{}", std::process::id()),
     ));
     let app = App::new().expect("the window builds");
+    crate::panel::wire_globals(&app);
     // English, whatever the machine's locale, which Slint would pick
     // for its bundled catalogs on its own. `GREYCARD_TEST_LANG` names a
     // catalog to run the suite in instead: what fails then is a test
@@ -758,7 +759,8 @@ fn in_panel_view(
     // a view at a time from the top until the control is there, then
     // to where it is well inside the view.
     scroll_to(0.0);
-    for _ in 0..40 {
+    // Steps enough for every section open in the shortest window.
+    for _ in 0..80 {
         if let Some(element) = find() {
             let (at, size) = (element.absolute_position(), element.size());
             // Above the view (the tab bar, the pinned list): there

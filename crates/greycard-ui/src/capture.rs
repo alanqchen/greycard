@@ -132,6 +132,10 @@ pub(crate) enum Shown {
     Zoom,
     /// The white balance's presets, open off Auto's chevron.
     WhitePresets,
+    /// The Crop tab's Guides list, open.
+    Guides,
+    /// The Crop tab's Aspect list, open.
+    Aspects,
 }
 
 /// Which step of the RawTherapee profiles' offer and sheet a capture
@@ -193,6 +197,8 @@ impl Shown {
             "help" => Ok(Self::Help),
             "zoom" => Ok(Self::Zoom),
             "wb-presets" => Ok(Self::WhitePresets),
+            "guides" => Ok(Self::Guides),
+            "aspects" => Ok(Self::Aspects),
             _ => Err(format!(
                 "want export, preset, fetch, lenses, settings, sync, synced, \
                  preset-onto-set, preset-remove, preset-report, paste, pasted, import, \
@@ -426,6 +432,14 @@ impl Shown {
             Self::WhitePresets => {
                 app.set_panel_tab("Develop".into());
                 app.set_wb_presets_shown(true);
+            }
+            Self::Guides => {
+                app.set_panel_tab("Crop".into());
+                app.set_crop_guides_shown(true);
+            }
+            Self::Aspects => {
+                app.set_panel_tab("Crop".into());
+                app.set_crop_aspects_shown(true);
             }
         }
         app.window().request_redraw();

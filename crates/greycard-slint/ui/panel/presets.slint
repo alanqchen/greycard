@@ -336,6 +336,7 @@ export component PresetsSection inherits Section {
         PanelButton {
             text: @tr("Remove");
             primary: true;
+            destructive: true;
             clicked => {
                 let i = root.confirm-remove;
                 root.confirm-remove = -1;

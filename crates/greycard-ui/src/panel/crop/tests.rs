@@ -709,9 +709,47 @@ fn pick(app: &App, name: &str) {
     app.invoke_geometry_changed();
 }
 
-/// The Portrait switch, clicked where it is drawn.
+/// The orientation button, clicked where it is drawn: the crop stood
+/// up, or laid down. Greyed, the click does nothing.
 fn click_portrait(app: &App) {
-    crate::testing::click_switch_by_id(app, "CropSection::portrait-toggle");
+    crate::testing::click_id(app, "CropSection::portrait-toggle");
+}
+
+/// The pointer resting on the orientation button: the window's tip
+/// then.
+fn orientation_tip(app: &App) -> String {
+    use slint::platform::WindowEvent;
+    crate::testing::settle(app);
+    let (at, size) = crate::testing::by_id(app, "CropSection::portrait-toggle");
+    let middle = slint::LogicalPosition::new(at.x + size.width / 2.0, at.y + size.height / 2.0);
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position: middle });
+    slint::platform::update_timers_and_animations();
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(800));
+    slint::platform::update_timers_and_animations();
+    let tip = app.get_tip_text().to_string();
+    app.window().dispatch_event(WindowEvent::PointerMoved {
+        position: slint::LogicalPosition::new(0.0, 0.0),
+    });
+    slint::platform::update_timers_and_animations();
+    tip
+}
+
+/// The orientation button takes the keys: clicked, it holds the focus,
+/// and Space or Return flips it as a click does.
+#[test]
+fn the_orientation_button_is_flipped_from_the_keys() {
+    let app = window(1);
+    let (_state, _worker) = retouch_state(&app);
+    app.set_panel_tab("Crop".into());
+    pick(&app, "3:2");
+    assert!(!app.get_portrait());
+    click_portrait(&app);
+    assert!(app.get_portrait(), "the click stood it up");
+    crate::testing::press(&app, " ");
+    assert!(!app.get_portrait(), "Space laid it down");
+    crate::testing::press(&app, slint::platform::Key::Return);
+    assert!(app.get_portrait(), "Return stood it up");
 }
 
 /// A frame shot on end, 4000 by 6000 as it is developed: a named
@@ -2596,24 +2634,15 @@ fn an_undo_across_a_crop_over_a_fill_develops() {
     assert_eq!(generation(&state), before + 2);
 }
 
-/// The Portrait switch says what a click turns the picked ratio into,
-/// by the ratio: wide to tall when off, and back when on.
+/// The orientation row's option not chosen says what a click turns the
+/// picked ratio into, by the ratio; the chosen one says nothing; and
+/// under Free and 1:1 both are greyed and say why.
 #[test]
-fn the_portrait_switch_says_what_it_does() {
+fn the_orientation_row_says_what_it_does() {
     let app = window(1);
     let (_state, _worker) = retouch_state(&app);
     app.set_panel_tab("Crop".into());
-    let tip = |app: &App| {
-        crate::testing::by_id(app, "CropSection::portrait-toggle");
-        i_slint_backend_testing::ElementHandle::find_by_element_id(
-            app,
-            "CropSection::portrait-toggle",
-        )
-        .next()
-        .and_then(|e| e.accessible_description())
-        .unwrap_or_default()
-        .to_string()
-    };
+    let tip = orientation_tip;
     pick(&app, "Free");
     assert_eq!(tip(&app), "Pick a ratio to turn it upright.");
     pick(&app, "1:1");
@@ -2997,4 +3026,58 @@ fn reset_all_turns_the_switch_off() {
         super::read_geometry(&app),
         greycard_edit::Geometry::default()
     );
+}
+
+/// A list in the panel keeps no keys once it closes: after a pick, or
+/// Escape, a digit is not the list's letter, Space does not open it
+/// again and an arrow steps the frame.
+#[test]
+fn the_panels_lists_hand_the_keys_back() {
+    use slint::platform::Key;
+    use std::cell::Cell;
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 1200.0));
+    let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    super::show_aspects(&app, &[]);
+    app.set_panel_tab("Crop".into());
+    let steps = Rc::new(Cell::new(0));
+    let counted = steps.clone();
+    app.on_step(move |by, _| counted.set(counted.get() + by));
+    let after_the_list = || {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
+        slint::platform::update_timers_and_animations();
+    };
+    let list_up = || crate::testing::count_labeled(&app, "16:9");
+
+    // A pick from the keys.
+    crate::testing::click_id(&app, "CropSection::aspect-box");
+    assert_eq!(list_up(), 1, "the list is up");
+    crate::testing::press(&app, Key::DownArrow);
+    crate::testing::press(&app, Key::Return);
+    after_the_list();
+    assert_eq!(list_up(), 0, "the list is away");
+    let picked = app.get_aspect_name();
+    assert_ne!(picked, "Free", "a row was picked");
+    crate::testing::press(&app, "1");
+    crate::testing::press(&app, "5");
+    assert_eq!(app.get_aspect_name(), picked, "a digit picks no aspect");
+    crate::testing::press(&app, " ");
+    crate::testing::press(&app, Key::Return);
+    assert_eq!(list_up(), 0, "Space and Return are not the list's");
+    crate::testing::press(&app, Key::RightArrow);
+    assert_eq!(steps.get(), 1, "Right is the window's");
+
+    // Put away with Escape: the same.
+    crate::testing::click_id(&app, "CropSection::aspect-box");
+    assert_eq!(list_up(), 1, "the list is up");
+    crate::testing::press(&app, Key::Escape);
+    after_the_list();
+    assert_eq!(list_up(), 0, "the list is away");
+    crate::testing::press(&app, "1");
+    assert_eq!(app.get_aspect_name(), picked, "a digit picks no aspect");
+    crate::testing::press(&app, " ");
+    assert_eq!(list_up(), 0, "Space is not the list's");
+    crate::testing::press(&app, Key::RightArrow);
+    assert_eq!(steps.get(), 2, "Right is the window's");
 }

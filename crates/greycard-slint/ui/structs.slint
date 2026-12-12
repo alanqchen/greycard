@@ -74,6 +74,12 @@ export struct CarryRow {
     col: int,
     line: int,
     sub: int,
+    /// For the heading of a section with parts, the lines its card
+    /// takes: the section's own and one more, half above its rows and
+    /// half below. None for a section that is one check and no card.
+    span: int,
+    /// On a card, and so half a line below its line's top.
+    card: bool,
 }
 
 /// A row of the PRESETS list (`panel::preset_list`): a section's
@@ -616,6 +622,49 @@ export struct QueueRow {
     frames: string,
     folder: string,
     running: bool,
+}
+
+/// One figure of a `Tally`: what a job holds or would do, as a number
+/// or a word over its name ("5" over "Frames", "218.6 MB" over "Size").
+export struct Fact {
+    value: string,
+    label: string,
+    /// Said, and not the news: dimmed.
+    quiet: bool,
+    /// Something is wrong with it: in the warning red.
+    warn: bool,
+}
+
+/// What a naming pattern makes of one file, for a `NamePreview`: the
+/// name the file has, the folder it goes to (ending in its separator;
+/// empty when the place is not said), and the name it is given.
+export struct Renamed {
+    from: string,
+    folder: string,
+    name: string,
+}
+
+/// A preset that came in without some of its settings, for the import's
+/// report: the preset as the list of whole ones names it, and what of
+/// it greycard does not support, a bullet a line.
+export struct PartLine {
+    text: string,
+    left: string,
+}
+
+/// A file and where it is, for a sheet's list of files: the name and
+/// the path, each set in the paths' face.
+export struct PathLine {
+    name: string,
+    path: string,
+}
+
+/// A run of a `NamedLine`: words, or a file's name set on its plate.
+export struct TextRun {
+    text: string,
+    name: bool,
+    /// A space stood before it in the sentence.
+    gap: bool,
 }
 
 /// One entry in the left module strip or right tool strip.

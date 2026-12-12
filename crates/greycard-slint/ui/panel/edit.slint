@@ -155,13 +155,18 @@ export component LightSection inherits Section {
             clicked => { root.light-auto(); }
         }
     }
-    if root.show-display-curve: VerticalLayout {
-        spacing: 4px;
+    // Its name on the label column, the choice from where the sliders'
+    // tracks start to the row's end, as the rows above it.
+    if root.show-display-curve: HorizontalLayout {
+        padding-top: Theme.space-1;
         display-curve-words := Text {
             accessible-role: none;
+            width: LabelColumn.width;
             text: @tr("Display curve");
             color: root.display-curve-inert ? Theme.text-muted : Theme.text;
             font-size: Theme.font-sm;
+            vertical-alignment: center;
+            overflow: elide;
         }
         // Named so the tests find it.
         display-curve-choice := Segmented {

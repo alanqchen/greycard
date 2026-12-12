@@ -12,8 +12,8 @@ import { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, EdgeArrow, PanelButton, Segmented, Typing, SliderKeys, BrushFeather, ButtonKeys, Folds, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
-export { Typing, TypedNumber, SliderKeys, ButtonKeys, MaskModels } from "controls.slint";
-import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, FrameTexts, FrameMarks, QueueRow, Panes, TabPanes, SidebarEntry } from "structs.slint";
+export { Typing, TypedNumber, SliderKeys, ButtonKeys, Names, Lists, MaskModels } from "controls.slint";
+import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, FrameTexts, FrameMarks, QueueRow, Panes, TabPanes, SidebarEntry } from "structs.slint";
 import { CullSection } from "panel/cull.slint";
 import { BesidePane } from "panel/beside.slint";
 import { AdjustmentsList, AdjustmentsSection } from "panel/mask.slint";
@@ -1190,6 +1190,7 @@ export component App inherits Window {
     in property <string> archive-title: "";
     in property <string> archive-text: "";
     in property <string> archive-named: "";
+    in property <[Fact]> archive-facts;
     in-out property <string> archive-dest: "";
     in property <string> archive-dest-note: "";
     in property <int> archive-rejects: -1;
@@ -1211,6 +1212,8 @@ export component App inherits Window {
     in-out property <bool> archive-rejects-open: false;
     in property <string> archive-rejects-title: "";
     in property <string> archive-rejects-text: "";
+    in property <[Fact]> archive-rejects-facts;
+    in property <[PathLine]> archive-rejects-copies;
     in property <string> archive-rejects-named: "";
     in property <string> archive-rejects-note: "";
     in property <string> archive-rejects-move: "";
@@ -1361,6 +1364,8 @@ export component App inherits Window {
     in-out property <bool> delete-open: false;
     in property <string> delete-title: "";
     in property <string> delete-text: "";
+    in property <[Fact]> delete-facts;
+    in property <string> delete-place: "";
     in property <string> delete-note: "";
     in property <bool> delete-trash: true;
     in property <bool> delete-permanent: false;
@@ -1432,6 +1437,9 @@ export component App inherits Window {
     // spiral or the triangles are turned, which each reads modulo its
     // own ways. A view's, kept in the settings file, never the edit's.
     in-out property <string> crop-overlay: "Thirds";
+    /// The crop panel's Guides and Aspect lists, opened for a capture.
+    in-out property <bool> crop-guides-shown: false;
+    in-out property <bool> crop-aspects-shown: false;
     in-out property <int> crop-overlay-turn: 0;
     // Chosen from the CROP section's list: kept in the file.
     callback crop-overlay-chosen();
@@ -1727,7 +1735,7 @@ export component App inherits Window {
     in property <string> preset-report-title: "";
     in property <[string]> preset-report-refusals: [];
     in property <[string]> preset-report-lines: [];
-    in property <string> preset-report-note: "";
+    in property <[PartLine]> preset-report-part: [];
     callback preset-save-open();
     in-out property <bool> preset-open: false;
     in-out property <string> preset-name: "";
@@ -2159,6 +2167,7 @@ export component App inherits Window {
     in-out property <string> aspect-custom: "65:24";
     in-out property <[string]> aspect-labels: [];
     in-out property <[string]> aspect-keys: [];
+    in-out property <[float]> aspect-shapes: [];
     pure callback aspect-index-of(string) -> int;
     callback custom-accepted();
     in-out property <bool> portrait: false;
@@ -2964,6 +2973,9 @@ export component App inherits Window {
     in property <string> fetch-no: @tr("Not now");
     in property <bool> fetch-no-default: false;
     callback fetch-answered(bool);
+    /// A page to read about what is offered, and its opening.
+    in property <string> fetch-link: "";
+    callback fetch-link-opened(string);
     // The Settings sheet's Models category: a line a model, the Fetch
     // all button's words and whether it can be pressed, and a note.
     in property <[ModelLine]> models-lines: [];
@@ -3029,6 +3041,7 @@ export component App inherits Window {
     in-out property <string> export-name: "{name}";
     pure callback export-name-example(string, string, string, string, int, int, int) -> string;
     pure callback export-name-refused(string) -> bool;
+    pure callback export-name-source(string, int, int) -> string;
     callback export-sheet-opened();
     /// A frame the sheet would export has an Output sharpen that acts.
     in-out property <bool> export-output-sharpened: false;
@@ -3104,7 +3117,9 @@ export component App inherits Window {
     in-out property <int> import-preset-index: 0;
     in-out property <string> import-preset: "";
     in property <string> import-note: "";
+    in property <[Fact]> import-facts;
     in property <string> import-preview: "";
+    in property <Renamed> import-renamed;
     /// A word on the folders: the backup on the destination's drive.
     in property <string> import-folders-note: "";
     in property <int> import-count: 0;
@@ -3134,6 +3149,7 @@ export component App inherits Window {
     in-out property <string> import-mode: "Copy";
     in property <string> import-place: "";
     in property <string> import-place-note: "";
+    in property <[Fact]> import-place-facts;
     changed import-mode => { root.import-pattern-changed(); }
     // The Lightroom catalog import: a catalog chosen, its roots and
     // its set asked, the dry run's summary shown with the rest under
@@ -3143,7 +3159,6 @@ export component App inherits Window {
     in-out property <bool> lr-open: false;
     in property <int> lr-step: 0;
     in property <string> lr-title: "";
-    in property <string> lr-subtitle: "";
     in property <string> lr-note: "";
     in property <[LightroomRoot]> lr-roots: [];
     in-out property <string> lr-set: "";
@@ -3154,6 +3169,7 @@ export component App inherits Window {
     in property <string> lr-warning: "";
     in property <string> lr-remedy: "";
     in property <string> lr-summary: "";
+    in property <[Fact]> lr-facts;
     in property <string> lr-done: "";
     in property <[ReportLine]> lr-details: [];
     in property <bool> lr-busy: false;
@@ -5813,6 +5829,7 @@ export component App inherits Window {
                                     aspect-custom <=> root.aspect-custom;
                                     aspect-labels <=> root.aspect-labels;
                                     aspect-keys <=> root.aspect-keys;
+                                    aspect-shapes: root.aspect-shapes;
                                     aspect-index-of(name) => { return root.aspect-index-of(name); }
                                     custom-accepted => { root.custom-accepted(); }
                                     aspect-typing <=> root.aspect-typing;
@@ -5824,6 +5841,8 @@ export component App inherits Window {
                                     past-edge-toggled => { root.past-edge-toggled(); }
                                     crop-draw-armed <=> root.crop-draw-armed;
                                     crop-overlay <=> root.crop-overlay;
+                                    guides-shown <=> root.crop-guides-shown;
+                                    aspects-shown <=> root.crop-aspects-shown;
                                     crop-overlay-chosen => { root.crop-overlay-chosen(); }
                                     crop-clicked => { root.crop-in-or-out(); }
                                     crop-toggled => { root.crop-toggled(); }
@@ -7154,6 +7173,8 @@ export component App inherits Window {
         fetch-no: root.fetch-no;
         fetch-no-default: root.fetch-no-default;
         fetch-answered(a) => { root.fetch-answered(a); }
+        fetch-link: root.fetch-link;
+        fetch-link-opened(u) => { root.fetch-link-opened(u); }
     }
 
     // The move-rejects sheet: how many and where, until answered.
@@ -7171,6 +7192,8 @@ export component App inherits Window {
     if root.delete-open: DeleteSheet {
         delete-title: root.delete-title;
         delete-text: root.delete-text;
+        delete-facts: root.delete-facts;
+        delete-place: root.delete-place;
         delete-note: root.delete-note;
         delete-trash: root.delete-trash;
         delete-permanent: root.delete-permanent;
@@ -7261,6 +7284,7 @@ export component App inherits Window {
     if root.archive-open: ArchiveSheet {
         title: root.archive-title;
         text: root.archive-text;
+        facts: root.archive-facts;
         named: root.archive-named;
         dest <=> root.archive-dest;
         dest-note: root.archive-dest-note;
@@ -7280,6 +7304,8 @@ export component App inherits Window {
     if root.archive-rejects-open: ArchiveRejectsSheet {
         title: root.archive-rejects-title;
         text: root.archive-rejects-text;
+        facts: root.archive-rejects-facts;
+        copies: root.archive-rejects-copies;
         named: root.archive-rejects-named;
         note: root.archive-rejects-note;
         move-text: root.archive-rejects-move;
@@ -7337,7 +7363,7 @@ export component App inherits Window {
         report-title: root.preset-report-title;
         report-refusals: root.preset-report-refusals;
         report-lines: root.preset-report-lines;
-        report-note: root.preset-report-note;
+        report-part: root.preset-report-part;
     }
 
     // The Lightroom catalog import's sheet.
@@ -7345,7 +7371,6 @@ export component App inherits Window {
         lr-open <=> root.lr-open;
         lr-step: root.lr-step;
         lr-title: root.lr-title;
-        lr-subtitle: root.lr-subtitle;
         lr-note: root.lr-note;
         lr-roots: root.lr-roots;
         lr-set <=> root.lr-set;
@@ -7356,6 +7381,7 @@ export component App inherits Window {
         lr-warning: root.lr-warning;
         lr-remedy: root.lr-remedy;
         lr-summary: root.lr-summary;
+        lr-facts: root.lr-facts;
         lr-done: root.lr-done;
         lr-details: root.lr-details;
         lr-busy: root.lr-busy;
@@ -7511,6 +7537,7 @@ export component App inherits Window {
         export-name <=> root.export-name;
         export-name-example(a, b, c, d, e, f, g) => { return root.export-name-example(a, b, c, d, e, f, g); }
         export-name-refused(a) => { return root.export-name-refused(a); }
+        export-name-source(a, b, c) => { return root.export-name-source(a, b, c); }
         sheet-opened => { root.export-sheet-opened(); }
         output-sharpened: root.export-output-sharpened;
         export-metadata <=> root.export-metadata;
@@ -7552,7 +7579,9 @@ export component App inherits Window {
         import-preset-index <=> root.import-preset-index;
         import-preset <=> root.import-preset;
         import-note: root.import-note;
+        import-facts: root.import-facts;
         import-preview: root.import-preview;
+        import-renamed: root.import-renamed;
         import-folders-note: root.import-folders-note;
         import-count: root.import-count;
         import-ready: root.import-ready;
@@ -7560,6 +7589,7 @@ export component App inherits Window {
         import-mode <=> root.import-mode;
         import-place: root.import-place;
         import-place-note: root.import-place-note;
+        import-place-facts: root.import-place-facts;
         import-choose(w) => { root.import-choose(w); }
         import-backup-cleared => { root.import-backup-cleared(); }
         import-started => { root.import-started(); }

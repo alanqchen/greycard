@@ -46,7 +46,7 @@ or **Add in place**. The sheet always opens on **Copy**.
 | *(preview)* | What the first frame will be called and where it will go, for example "IMG_0001.CR3 becomes ~/Pictures/2026-09-24/IMG_0001.CR3". |
 | **Preset** | A develop preset laid on every imported frame. **None** leaves them unedited. |
 | **Backup** | A second folder that gets a copy of every file. **Clear** goes back to "None: one copy only". |
-| **Verify against the card** | Compares frames already in **To** with the card byte for byte. Off by default. See [Verification](#verification). |
+| **Verify against original** | Compares frames already in **To** with the source byte for byte. Off by default. See [Verification](#verification). |
 
 The button at the bottom says how many frames it will import, such as
 **Import 214 frames**. It stays off until there is a source with
@@ -138,12 +138,12 @@ appears under its name once the two match. So a stopped import, a full
 disk or a failing card never leaves a half-written frame behind. The
 backup copy is checked the same way.
 
-**Verify against the card** is about frames that are already in
-**To**, as when you import the same card twice. Normally greycard
+**Verify against original** is about frames that are already
+in **To**, as when you import the same card twice. Normally greycard
 recognizes them by their size and the start and end of the file, which
-is quick. With **Verify** on, it compares every byte instead, which
-reads the whole card again. Turn it on if you suspect an earlier copy
-was damaged.
+is quick. With it on, greycard compares every byte with the file in
+**From** instead, which reads the whole card again. Turn it on if you
+suspect an earlier copy was damaged.
 
 ## Frames already there, and names already taken
 
@@ -215,7 +215,7 @@ greycard-ui --import /media/me/EOS_DIGITAL/DCIM --to ~/Pictures/shoots --subfold
 | `--name PATTERN` | The new file names, as **Name** takes them. `{name}` without it |
 | `--backup DIR` | A second, checked copy of every file |
 | `--preset NAME` | A develop preset laid on every imported frame |
-| `--verify` | The sheet's **Verify against the card** |
+| `--verify` | The sheet's **Verify against original** |
 
 The command line checks the same things the sheet does before it
 copies anything. It prints the summary line when it's done, and exits

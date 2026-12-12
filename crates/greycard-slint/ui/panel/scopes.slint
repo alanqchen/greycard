@@ -135,7 +135,7 @@ export component PanelHead inherits VerticalLayout {
                 }
             }
             undo-button := PanelButton {
-                icon: @image-url("../icons/rotate-ccw.svg");
+                icon: @image-url("../icons/undo.svg");
                 words: @tr("Undo");
                 accessible-role: button;
                 accessible-label: @tr("Undo");
@@ -145,7 +145,7 @@ export component PanelHead inherits VerticalLayout {
                 clicked => { root.undo(); }
             }
             redo-button := PanelButton {
-                icon: @image-url("../icons/rotate-cw.svg");
+                icon: @image-url("../icons/redo.svg");
                 words: @tr("Redo");
                 accessible-role: button;
                 accessible-label: @tr("Redo");

@@ -449,7 +449,9 @@ fn walks_round(sheet: Sheet, height: f32, short: bool) {
 
 #[test]
 fn tab_walks_the_sync_sheet_round_with_a_ring_on_each_stop() {
-    walks_round(Sheet::Sync, 1100.0, false);
+    // Taller than the preset sheet's: its sections stand on cards,
+    // each with room above its first row.
+    walks_round(Sheet::Sync, 1300.0, false);
 }
 
 #[test]
@@ -744,8 +746,10 @@ fn a_choice_with_no_option_found_rings_the_row_and_takes_no_arrow() {
 
 /// The files whose choices are the panel's, off the walk, and those
 /// whose choices are a sheet's, on it.
-const PANEL_FILES: [&str; 9] = [
+const PANEL_FILES: [&str; 11] = [
     "app.slint",
+    "panel/crop.slint",
+    "panel/folders.slint",
     "panel/scopes.slint",
     "panel/curve.slint",
     "panel/retouch.slint",
@@ -755,7 +759,9 @@ const PANEL_FILES: [&str; 9] = [
     "panel/cull.slint",
     "panel/edit.slint",
 ];
-const SHEET_FILES: [&str; 7] = [
+const SHEET_FILES: [&str; 9] = [
+    "panel/lightroom-sheet.slint",
+    "panel/rawtherapee-sheet.slint",
     "panel/carry-list.slint",
     "panel/sync-sheet.slint",
     "panel/match-sheet.slint",

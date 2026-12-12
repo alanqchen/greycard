@@ -4935,12 +4935,15 @@ fn the_grids_rejects_menu_asks_what_the_culling_section_asks() {
     app.set_grid_open(false);
     app.set_panel_tab(CULL_TAB.into());
     for (title, button, call) in items {
-        // The button says the menu entry's words.
+        // The button says the menu entry's words. Scrolled into the
+        // panel's view first: one under its foot is not found.
         let says = if button == ARCHIVE_REJECTS {
+            crate::testing::by_key(&app, button, 0);
             crate::testing::keyed(&app, button, 0)
                 .map(|e| crate::testing::words_of(&e))
                 .unwrap_or_default()
         } else {
+            crate::testing::by_id(&app, button);
             crate::testing::label_of(&app, button)
         };
         assert_eq!(says, title, "{call}");

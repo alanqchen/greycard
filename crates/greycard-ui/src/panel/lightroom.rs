@@ -108,8 +108,13 @@ pub(crate) fn open(st: &mut State, app: &App, catalog: PathBuf) {
     st.lightroom.catalog = Some(catalog.clone());
     st.lightroom.roots = std::mem::take(&mut st.lightroom.seed);
     st.lightroom.report = None;
-    app.set_lr_title(tr!("Import {name} from Lightroom", name = name).into());
-    app.set_lr_subtitle(tilde(&catalog).into());
+    app.set_lr_title(
+        tr!(
+            "Import {name} from Lightroom",
+            name = crate::panel::name_mark(crate::panel::path_end(&tilde(&catalog), 52))
+        )
+        .into(),
+    );
     app.set_lr_note("".into());
     app.set_lr_set(name.into());
     app.set_lr_creations(true);
@@ -370,6 +375,43 @@ pub(crate) fn show(st: &State, app: &App) {
     app.set_lr_warning(warning.into());
     app.set_lr_remedy(remedy.into());
     app.set_lr_summary(sheet.summary.into());
+    // The dry run in figures, as the other sheets count what they hold.
+    let facts = report
+        .filter(|r| r.images > 0)
+        .map(|r| {
+            let collections = r.collections.len() + r.smart.len();
+            let mut facts = vec![
+                crate::panel::fact(r.images, tr!("Frame" | "Frames" % r.images), false),
+                // Lightroom import sheet: under the count of the catalog's frames not found on disk
+                crate::panel::fault(r.images.saturating_sub(r.found), tr!("Missing")),
+                // Lightroom import sheet: under the count of frames that carry edits
+                crate::panel::fact(r.with_edits, tr!("With edits"), r.with_edits == 0),
+            ];
+            if collections > 0 {
+                facts.push(crate::panel::fact(
+                    collections,
+                    tr!("Collection" | "Collections" % collections),
+                    false,
+                ));
+            }
+            if r.stacks > 0 {
+                facts.push(crate::panel::fact(
+                    r.stacks,
+                    tr!("Stack" | "Stacks" % r.stacks),
+                    false,
+                ));
+            }
+            if r.copies > 0 {
+                facts.push(crate::panel::fact(
+                    r.copies,
+                    tr!("Virtual copy" | "Virtual copies" % r.copies),
+                    false,
+                ));
+            }
+            facts
+        })
+        .unwrap_or_default();
+    app.set_lr_facts(crate::panel::tally(facts));
     app.set_lr_done(sheet.done.unwrap_or_default().into());
     let details: Vec<ReportLine> = sheet
         .details

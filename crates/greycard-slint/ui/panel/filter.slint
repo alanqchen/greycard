@@ -1,10 +1,9 @@
 // The browser's filter bar and its chips: the grid's header holds one
 // and the CULLING section another.
 
-import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { FilterChip, FacetRow, FacetRange, SortMenu } from "../structs.slint";
-import { NameTip, PanelButton, RangeSlider, Typing } from "../controls.slint";
+import { NameTip, PanelButton, RangeSlider, Typing, TextField } from "../controls.slint";
 import { FilterState } from "../stores/filters.slint";
 
 // A chip of the filter: a pill that says what it asks and how many
@@ -827,12 +826,12 @@ export component FilterBar inherits Rectangle {
                 // What is left over, between the chips and the words, so
                 // the words, the count and Clear keep to the right.
                 if !root.stacked: Rectangle { horizontal-stretch: 1; }
-                field := LineEdit {
+                field := TextField {
                     text <=> FilterState.text;
                     // Filter bar's search hint; camera: and iso>= stay English
                     placeholder-text: @tr("Name, keyword, or camera:R6 iso>=3200");
                     // Named as its hint says.
-                    accessible-label: self.placeholder-text;
+                    name: self.placeholder-text;
                     // Wide enough for a few words and no wider: a field
                     // the width of the window reads as the header rather
                     // than as one control in it. In the header it gives

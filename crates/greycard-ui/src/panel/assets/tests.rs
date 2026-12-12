@@ -279,6 +279,12 @@ fn the_first_launch_offer_opens_the_sheet_once() {
     assert!(app.get_fetch_open(), "offered");
     assert_eq!(state.borrow().sheets.fetch, Some(Fetch::Lenses));
     assert!(app.get_fetch_text().starts_with(&lenses_why()));
+    // Where the download comes from is said, by its host.
+    assert!(
+        app.get_fetch_text().contains("KB from lensfun.github.io."),
+        "{}",
+        app.get_fetch_text()
+    );
 
     // Not now: remembered, and the next picture asks nothing.
     app.invoke_fetch_answered(false);
@@ -364,8 +370,11 @@ fn the_bin_asks_and_the_remove_removes() {
     // bin well short of anything below the list.
     let el = app.get_edge_l() as i32;
     let mut bin = None;
+    // From the right, where the bin is the row's last thing: the
+    // star before it, clicked first, would file the row under
+    // Favorites and move the list.
     'sweep: for y in (60..280).step_by(3) {
-        for x in ((el + 150)..(el + 240)).step_by(6) {
+        for x in ((el + 150)..(el + 240)).step_by(6).rev() {
             crate::testing::click(&app, x as f32, y as f32);
             // A section header in the way folds its section:
             // unfolded again, so the layout holds still.
@@ -538,14 +547,21 @@ fn presets_imported_in_the_window_come_into_the_list_and_report_once() {
         .iter()
         .map(|l| l.to_string())
         .collect();
+    // The preset that came in whole, then the one that came in part
+    // with what of it was left out.
+    assert_eq!(lines, ["Fine Grain (1 section)"]);
+    let part: Vec<(String, String)> = app
+        .get_preset_report_part()
+        .iter()
+        .map(|p| (p.text.to_string(), p.left.to_string()))
+        .collect();
     assert_eq!(
-        lines,
-        [
-            "Soft Matte (2 sections); no place here for ColorNoiseReduction, RedHue, masks",
-            "Fine Grain (1 section)",
-        ]
+        part,
+        [(
+            "Soft Matte (2 sections)".to_string(),
+            "\u{2022} ColorNoiseReduction\n\u{2022} RedHue\n\u{2022} masks".to_string()
+        )]
     );
-    assert!(app.get_preset_report_note().contains("Lightroom"));
     // Shown once: closed, it is not put up again by anything.
     app.set_preset_report_open(false);
     refresh_presets(&mut state.borrow_mut(), &app);
@@ -579,7 +595,6 @@ fn presets_imported_in_the_window_come_into_the_list_and_report_once() {
         refusals[2]
     );
     assert_eq!(app.get_preset_report_lines().row_count(), 0);
-    assert_eq!(app.get_preset_report_note(), "");
     assert_eq!(app.get_preset_names().row_count(), 2);
     assert_eq!(
         std::fs::read_to_string(store.join("soft-matte.gcp")).unwrap(),
@@ -648,7 +663,7 @@ fn an_import_report_takes_the_status_line_only_when_it_fits() {
     };
     assert_eq!(
         import_report(&[one(&["masks"])]),
-        Report::Status("imported Soft Matte (3 sections); no place here for masks".into())
+        Report::Status("imported Soft Matte (3 sections); not supported: masks".into())
     );
     let long = &[
         "ColorNoiseReduction",
@@ -662,13 +677,13 @@ fn an_import_report_takes_the_status_line_only_when_it_fits() {
             title,
             refusals,
             lines,
-            note,
+            part,
         } => {
             assert_eq!(title, "Imported Soft Matte");
             assert!(refusals.is_empty());
-            assert_eq!(lines.len(), 1);
-            assert!(lines[0].ends_with("Camera Portrait, masks"));
-            assert!(!note.is_empty());
+            assert!(lines.is_empty());
+            assert_eq!(part.len(), 1);
+            assert!(part[0].1.ends_with("\u{2022} masks"));
         }
         other => panic!("{other:?}"),
     }
@@ -683,9 +698,8 @@ fn an_import_report_takes_the_status_line_only_when_it_fits() {
         other => panic!("{other:?}"),
     }
     match import_report(&[one(&[]), refused]) {
-        Report::Sheet { title, note, .. } => {
+        Report::Sheet { title, .. } => {
             assert_eq!(title, "Imported 1 of 2 presets");
-            assert_eq!(note, "", "nothing was passed over");
         }
         other => panic!("{other:?}"),
     }
@@ -2874,6 +2888,11 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
     std::fs::create_dir_all(&dir).unwrap();
     let jpeg = dir.join("IMG_0001.JPG");
     let app = crate::testing::window(1);
+    // Tall enough that the matches open inside the panel's view: with
+    // the field near the panel's foot they are cut off until the panel
+    // is scrolled (in the backlog), and the rows are not there to find.
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 1300.0));
     let (state, _worker) = crate::testing::state_for(&app, vec![jpeg.clone()]);
     app.invoke_select(0);
     let generation = state.borrow().develop.generation;

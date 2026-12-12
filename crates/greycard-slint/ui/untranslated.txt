@@ -85,3 +85,6 @@
 "Gray Gamma 2.2"
 "AgX"
 "B/Y"
+
+# A typeface, by its name: the paths' face before the system's own is set.
+"Menlo"

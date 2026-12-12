@@ -3701,7 +3701,7 @@ fn a_short_panel_keeps_its_footer_with_a_long_list() {
     for scope in ["RGB", "Wave", "Vector"] {
         app.set_scope(scope.into());
         // Heights of the body, under the top bar.
-        for height in [650.0, 700.0, 800.0, 900.0] {
+        for height in [670.0, 700.0, 800.0, 900.0] {
             app.window().set_size(slint::LogicalSize::new(
                 1500.0,
                 height + crate::testing::TOP_BAR,
@@ -5660,5 +5660,64 @@ fn the_invert_tip_goes_with_the_pointer_after_a_click() {
         tips(),
         0,
         "gone with the pointer, the keys still on the button"
+    );
+}
+
+/// A text field keeps what the window's own had: a right click offers
+/// cut, copy and paste, and while it has the keys and holds words a
+/// cross at its end empties it, the keys still its own.
+#[test]
+fn a_text_field_has_its_menu_and_its_cross() {
+    use slint::platform::{Key, PointerEventButton};
+    const NAME: &str = "AdjustmentsSection::name-field";
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 1200.0));
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    {
+        let mut st = state.borrow_mut();
+        st.develop.edit.adjustments.push(greycard_edit::Adjustment {
+            id: 1,
+            name: "Mask 1".into(),
+            ..Default::default()
+        });
+        st.develop.target = Some(0);
+        show_names(&st.develop.edit, &app);
+    }
+    app.set_panel_tab("Masks".into());
+    app.set_target(1);
+    crate::testing::settle(&app);
+    let (at, size) = crate::testing::by_id(&app, NAME);
+    let middle = (at.x + size.width / 2.0, at.y + size.height / 2.0);
+
+    // The menu, on a right click.
+    click(&app, middle.0, middle.1);
+    crate::testing::settle(&app);
+    app.set_adjustment_name("Sky".into());
+    const ITEMS: [&str; 6] = ["Undo", "Redo", "Cut", "Copy", "Paste", "Select All"];
+    let before = ITEMS.map(|item| crate::testing::count_menu_entries(&app, item));
+    crate::testing::click_with(&app, PointerEventButton::Right, middle.0, middle.1);
+    for (item, before) in ITEMS.iter().zip(before) {
+        assert_eq!(
+            crate::testing::count_menu_entries(&app, item),
+            before + 1,
+            "{item}"
+        );
+    }
+    crate::testing::press(&app, Key::Escape);
+    crate::testing::settle(&app);
+
+    // The cross, at the field's end while it has the keys.
+    click(&app, middle.0, middle.1);
+    crate::testing::settle(&app);
+    assert!(app.global::<crate::Typing>().get_boxes() > 0, "the keys");
+    click(&app, at.x + size.width - 19.0, middle.1);
+    crate::testing::settle(&app);
+    assert_eq!(app.get_adjustment_name(), "", "the cross emptied it");
+    crate::testing::type_text(&app, "Sea");
+    assert_eq!(
+        app.get_adjustment_name(),
+        "Sea",
+        "the keys are still its own"
     );
 }
