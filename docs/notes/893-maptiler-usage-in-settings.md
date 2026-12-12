@@ -49,9 +49,11 @@ bar puts it away, and resting there doesn't bring it back until the
 pointer has left the bar. A click anywhere else off the card puts it
 away too, as a popover's does, and does nothing else; a click inside
 it leaves it up. Another category or provider takes it down.
-The card is drawn over the Map category's content, not in a popup: a
-popup takes the pointer while it's open, so the bar lost its hover
-and the card went down as the pointer moved along it.
+The card is drawn over the whole sheet, under the bar or above it
+where the window has no room below, so the category's scrolling pane
+doesn't cut it off. It is not a popup: a popup takes the pointer while
+it's open, so the bar lost its hover and the card went down as the
+pointer moved along it.
 
 **Read when looked at.** The figures are read on Save, on Refresh, and
 when the group comes into view if they are more than five minutes old;

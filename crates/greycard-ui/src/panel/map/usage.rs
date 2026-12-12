@@ -768,6 +768,24 @@ mod tests {
         ((at.x + size.width / 2.0, y), (at.x + 4.0, y))
     }
 
+    /// The middle of the detail card's last line, which is wholly in
+    /// the window and clear of the bar.
+    fn card_foot(app: &App) -> (f32, f32) {
+        let foot = ElementHandle::find_by_accessible_label(
+            app,
+            "Counts every key on your MapTiler account.",
+        )
+        .find(|e| e.size().width > 0.0)
+        .expect("the card's foot");
+        let (at, size) = (foot.absolute_position(), foot.size());
+        let window = app.window().size().to_logical(app.window().scale_factor());
+        assert!(
+            at.y >= 0.0 && at.y + size.height <= window.height,
+            "the card in the window: {at:?} {size:?} {window:?}"
+        );
+        (at.x + size.width / 2.0, at.y + size.height / 2.0)
+    }
+
     fn move_to(app: &App, (x, y): (f32, f32)) {
         app.window().dispatch_event(WindowEvent::PointerMoved {
             position: slint::LogicalPosition::new(x, y),
@@ -786,7 +804,8 @@ mod tests {
         let (_state, _worker) = state_for(&app, folder(1));
         let g = app.global::<MapSettings>();
         let (mid, left) = bar_up(&app);
-        let away = (mid.0, mid.1 - 60.0);
+        // The window's corner: off the bar and the card, wherever it stands.
+        let away = (2.0, 2.0);
         let card = || g.get_usage_card();
         // Resting on the bar brings it up; moving along the bar keeps it.
         move_to(&app, mid);
@@ -824,7 +843,7 @@ mod tests {
         // Pinned, a click inside the card leaves it up; one anywhere
         // else off it puts it down.
         click(&app, mid.0, mid.1);
-        let inside = (mid.0, mid.1 + 40.0);
+        let inside = card_foot(&app);
         move_to(&app, inside);
         click(&app, inside.0, inside.1);
         assert!(card(), "a click inside the card leaves it up");
