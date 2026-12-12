@@ -84,9 +84,20 @@ pub(super) fn install(app: &App) {
         };
         let id = LIVE.with(|l| l.borrow().provider.id);
         LIVE.with(|l| l.borrow_mut().refused.remove(id));
-        let note = match LIVE.with(|l| l.borrow().keys.forget(id)) {
+        let forgot = LIVE.with(|l| l.borrow().keys.forget(id));
+        // MapTiler's service token goes with its key (§885): with the
+        // key gone the usage section is too, and nothing would be left
+        // to remove the token with.
+        let token = if id == "maptiler" && forgot.is_ok() {
+            super::usage::forget_token()
+        } else {
+            Ok(false)
+        };
+        let note = match forgot.and(token) {
+            // Settings › Map: the API key and MapTiler's service token taken off this computer
+            Ok(true) => tr!("API key and service token removed."),
             // Settings › Map: the key taken off this computer
-            Ok(()) => tr!("Removed."),
+            Ok(false) => tr!("Removed."),
             Err(e) => {
                 let e = greycard_map::redact(&e.to_string());
                 tracing::warn!("map keys: {e}");

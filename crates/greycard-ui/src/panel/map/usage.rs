@@ -164,6 +164,20 @@ pub(super) fn install(app: &App) {
     });
 }
 
+/// The service token taken off this computer, with the figures read
+/// with it, as MapTiler's API key is removed: whether there was one.
+pub(super) fn forget_token() -> greycard_map::Result<bool> {
+    if LIVE
+        .with(|l| l.borrow().keys.kept_in(USAGE_TOKEN))
+        .is_none()
+    {
+        return Ok(false);
+    }
+    LIVE.with(|l| l.borrow().keys.forget(USAGE_TOKEN))?;
+    LIVE.with(|l| l.borrow_mut().meter = Meter::default());
+    Ok(true)
+}
+
 /// The plan, and a Custom plan's limit, kept for the next run.
 fn keep_plan(plan: &str, limit: Option<u64>) {
     LIVE.with(|l| {
@@ -847,6 +861,25 @@ mod tests {
         }
         slint::platform::update_timers_and_animations();
         assert!(!card(), "another provider takes the card down");
+    }
+
+    #[test]
+    fn the_token_goes_with_maptiler_s_key() {
+        let app = window(1);
+        let (_state, _worker) = state_for(&app, folder(1));
+        let g = app.global::<MapSettings>();
+        bar_up(&app);
+        assert_eq!(g.get_token_kept(), "store");
+        g.invoke_key_forgotten();
+        assert_eq!(g.get_key_kept(), "");
+        assert_eq!(g.get_token_kept(), "");
+        assert!(!g.get_usage_has());
+        assert_eq!(g.get_key_note(), "API key and service token removed.");
+        // A key back, with no token: the key alone goes, as before.
+        g.set_key_typed("key".into());
+        g.invoke_key_saved(g.get_key_typed());
+        g.invoke_key_forgotten();
+        assert_eq!(g.get_key_note(), "Removed.");
     }
 
     #[test]

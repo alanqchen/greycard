@@ -21,7 +21,10 @@ usage.
 **Only once the maps work.** The group shows when MapTiler is chosen
 and its API key is kept and not turned down. Before that a usage count
 is no use, and a second key would be one too many to ask for at once.
-A kept token stays when the API key goes, for when it comes back.
+Remove key takes the token away with the key: with the key gone the
+group is gone too, and a token that can manage the account would be
+left on the computer with nothing in sight to remove it by. Swapping
+keys means pasting the token again, which is the smaller cost.
 
 **The plan is the user's to say.** The analytics report the account's
 requests and the period, not the plan or its limit. The limit is
