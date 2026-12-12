@@ -1,5 +1,5 @@
 //! What a MapTiler account has asked of MapTiler this billing period
-//! (§885), read with the user's service token from MapTiler's usage
+//! (§893), read with the user's service token from MapTiler's usage
 //! analytics. The count is the account's, every key on it; it says
 //! nothing of the plan, so the limit is the user's to give.
 

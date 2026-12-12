@@ -126,7 +126,7 @@ pub(crate) fn refused(st: &State, what: &str) -> bool {
 }
 
 /// Where a set goes, as its heading in the Export module says it
-/// (§876): the last folder's name, and whether it is a folder's (with
+/// (§884): the last folder's name, and whether it is a folder's (with
 /// none, the files go next to each original).
 pub(crate) fn heading_place(entry: &Entry) -> (String, bool) {
     let leaf = |p: &std::path::Path| {
@@ -299,7 +299,7 @@ pub(crate) fn entering(st: &mut State) {
     });
 }
 
-/// Another workspace asked for from the Export module (§876): out of
+/// Another workspace asked for from the Export module (§884): out of
 /// it, to the view and the frame open before it was entered, in the
 /// workspace asked (`to`), the panel's tools as they were. A queue
 /// entered with nothing open, or a view that cannot be opened again (a
@@ -788,7 +788,7 @@ fn stale_at(st: &State, c: usize, r: Ref) -> bool {
     // not an edit: it is laid on the panel as the frame opens, and on
     // the export as it is made, and never written to the sidecar. A
     // frame queued seeded and read back unseeded, or the other way, is
-    // the same picture (§879).
+    // the same picture (§887).
     let mut queued = q.edit.clone();
     if seed {
         edit.noise.learned_strength = queued.noise.learned_strength;
@@ -1288,7 +1288,7 @@ mod tests {
         ids_of_cells(&st).get(st.current?).copied().flatten()
     }
 
-    /// The Export module (§876): the strip foot's queue icon opens it
+    /// The Export module (§884): the strip foot's queue icon opens it
     /// from Develop, its badge counting the sets, the icon lit while it
     /// is on screen. Its bar is the queue's, with no way back and no
     /// filter's tabs; the strip's Develop leaves it, to the frame open
@@ -1384,7 +1384,7 @@ mod tests {
     }
 
     /// Every frame of two entries in the queue's order, under a heading
-    /// for each set (§876): its name (its format, and quality, with no
+    /// for each set (§884): its name (its format, and quality, with no
     /// preset), its last folder, its count. A frame queued twice is two
     /// tiles, and the strip, which reads the same rows, has them flat in
     /// that order. Sets that say the same are still a heading each.

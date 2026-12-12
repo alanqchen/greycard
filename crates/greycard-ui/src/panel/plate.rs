@@ -15,7 +15,9 @@
 //! frame's last develop said it went without) while that develop is
 //! still the one on screen, and to nothing otherwise: never to an
 //! earlier word, nor to the progress line of the action the word
-//! ends ("choosing a folder to open...").
+//! ends ("choosing a folder to open..."). With the before and after
+//! view on, the line put back is the edit's, under the view's word, as
+//! a landing's is (`beside::edit_said`).
 //!
 //! The timer takes its word down only while the plate still says it:
 //! a later line, put up by any path, is never cleared by it. A later
@@ -185,12 +187,25 @@ pub(crate) fn take_down(st: &mut State, app: &App) {
     };
     st.develop.plate.timer.stop();
     let under = standing(st, app);
-    if app.get_status() == up.word {
+    let down = app.get_status() == up.word;
+    if down {
         app.set_status(under.clone());
     }
     // A history row's preview holding the word gets the line under it.
     if st.develop.status_kept.as_ref() == Some(&up.word) {
         st.develop.status_kept = Some(under);
+    }
+    if down {
+        under_the_view(st, app);
+    }
+}
+
+/// The line put back under the before and after view's word, as a
+/// landing's is ([`crate::panel::beside::edit_said`]): where it says
+/// nothing, the word, "Original", goes back over it.
+fn under_the_view(st: &mut State, app: &App) {
+    if st.develop.beside.on {
+        crate::panel::beside::edit_said(st, app);
     }
 }
 
@@ -209,16 +224,21 @@ fn fade(plate: &Plate, app: &App, word: SharedString, under: SharedString) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            if app.get_status() == up.word {
+            let down = app.get_status() == up.word;
+            if down {
                 app.set_status(up.under.clone());
             }
-            // A history row's preview holding the word to put back
-            // when the pointer leaves gets the line under it instead.
             if let Some(state) = crate::STATE.with(|s| s.borrow().clone())
                 && let Ok(mut st) = state.try_borrow_mut()
-                && st.develop.status_kept.as_ref() == Some(&up.word)
             {
-                st.develop.status_kept = Some(up.under);
+                // A history row's preview holding the word to put back
+                // when the pointer leaves gets the line under it instead.
+                if st.develop.status_kept.as_ref() == Some(&up.word) {
+                    st.develop.status_kept = Some(up.under);
+                }
+                if down {
+                    under_the_view(&mut st, &app);
+                }
             }
         });
 }

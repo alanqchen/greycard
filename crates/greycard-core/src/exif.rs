@@ -460,9 +460,9 @@ pub fn rights_xmp(rights: &Rights) -> Option<String> {
 
 /// The EXIF payload of an export that carries nothing else, laid out
 /// as [`payload`]'s: `Artist`, `Copyright`, `ImageDescription`,
-/// `XPTitle`, and `XPKeywords` in the root directory, as said, and no
-/// other tag. None when none of them is said; a location alone makes
-/// no EXIF.
+/// `XPTitle`, and `XPKeywords` in the root directory, as said, and the
+/// export's resolution ([`EXPORT_PPI`]). None when none of them is
+/// said; a location alone makes no EXIF.
 pub fn rights_payload(rights: &Rights) -> Result<Option<Vec<u8>>> {
     if rights.in_exif().is_empty() {
         return Ok(None);
@@ -472,9 +472,28 @@ pub fn rights_payload(rights: &Rights) -> Result<Option<Vec<u8>>> {
         let tiff = TiffWriter::new(&mut buffer).map_err(encode)?;
         let mut root = DirectoryWriter::new();
         put_rights(&mut root, rights);
+        put_resolution(&mut root);
         tiff.build(root).map_err(encode)?;
     }
     Ok(Some(buffer.into_inner()))
+}
+
+/// The resolution every export says it is, in pixels per inch: what a
+/// print shop or an upload form expects, where a file that says nothing
+/// is read at a viewer's own 72 or 96. The pixels are as they are; only
+/// the number changes.
+pub const EXPORT_PPI: u16 = 300;
+
+/// [`EXPORT_PPI`] in pixels per meter, as PNG's `pHYs` says it: 11811.
+pub const EXPORT_PPM: u32 = (EXPORT_PPI as u32 * 10_000 + 127) / 254;
+
+/// [`EXPORT_PPI`] into a root directory: `XResolution` and
+/// `YResolution` as it over one, `ResolutionUnit` 2, inches.
+fn put_resolution(root: &mut DirectoryWriter) {
+    let ppi = Value::Rational(vec![Rational::new(EXPORT_PPI.into(), 1)]);
+    root.add_tag(ExifTag::XResolution, ppi.clone());
+    root.add_tag(ExifTag::YResolution, ppi);
+    root.add_tag(ExifTag::ResolutionUnit, 2u16);
 }
 
 /// The said author and copyright into the root directory, over
@@ -659,6 +678,28 @@ pub fn with_packet(picture: Vec<u8>, packet: impl FnOnce(Option<usize>) -> Strin
     } else {
         picture
     }
+}
+
+/// A PNG with a `pHYs` chunk after its header saying [`EXPORT_PPM`] on
+/// both axes, the unit meters: the image crate's encoder writes none.
+/// Anything but a PNG comes back as it was.
+pub fn with_png_resolution(picture: Vec<u8>) -> Vec<u8> {
+    if !picture.starts_with(b"\x89PNG\r\n\x1a\n") || picture.len() < 33 {
+        return picture;
+    }
+    let mut chunk = 9u32.to_be_bytes().to_vec();
+    chunk.extend(b"pHYs");
+    chunk.extend(EXPORT_PPM.to_be_bytes());
+    chunk.extend(EXPORT_PPM.to_be_bytes());
+    chunk.push(1);
+    chunk.extend(crc32(&chunk[4..]).to_be_bytes());
+    // After the IHDR chunk, as `with_packet` puts the XMP.
+    let at = 8 + 4 + 4 + 13 + 4;
+    let mut out = Vec::with_capacity(picture.len() + chunk.len());
+    out.extend(&picture[..at]);
+    out.extend(chunk);
+    out.extend(&picture[at..]);
+    out
 }
 
 /// PNG's CRC, over the chunk's type and data.
@@ -864,6 +905,9 @@ fn write_tiff<W: Write + Seek>(
             }
         }
     }
+    // With tags or without them, as a JPEG's JFIF and a PNG's pHYs say
+    // it whether or not the file has EXIF.
+    put_resolution(&mut root);
     tiff.build(root).map_err(encode)
 }
 
@@ -977,6 +1021,7 @@ fn fill<W: Write + Seek>(
 
     // The picture is written the way up it is shown.
     root.add_tag(ExifTag::Orientation, 1u16);
+    put_resolution(root);
     root.add_tag(ExifTag::Software, provenance.software);
     match provenance
         .written
@@ -2147,7 +2192,7 @@ mod tests {
     }
 
     /// With nothing else to carry, the rights alone: the two tags in
-    /// the root, no EXIF directory, a packet of `dc:` alone; nothing
+    /// the root beside the resolution, no EXIF directory, a packet of `dc:` alone; nothing
     /// at all when none is said.
     #[test]
     fn the_rights_alone() {
@@ -2160,7 +2205,15 @@ mod tests {
             Some("Zoë Ångström; Jo Doe")
         );
         assert!(root.get_entry(ExifTag::Copyright).is_some());
-        assert_eq!(root.entries().len(), 2, "{root:?}");
+        // And the export's resolution, which every EXIF says.
+        for tag in [
+            ExifTag::XResolution,
+            ExifTag::YResolution,
+            ExifTag::ResolutionUnit,
+        ] {
+            assert!(root.get_entry(tag).is_some(), "{tag:?}");
+        }
+        assert_eq!(root.entries().len(), 5, "{root:?}");
         let p = rights_xmp(&r).unwrap();
         assert!(p.contains("<rdf:li>Jo Doe</rdf:li>") && !p.contains("greycard"));
         assert!(rights_payload(&NO_RIGHTS).unwrap().is_none());

@@ -217,7 +217,7 @@ export component GridSheet inherits Rectangle {
     property <bool> bar-held: bar-ta.has-hover || root.bar-under || bar-close.hovered
         || bar-close.focused || bar-size.held || bar-size.focused || bar-size.hovered;
     function bar-wake() {
-        // Library's lightbox has its toolbar (§882); the Export
+        // Library's lightbox has its toolbar (§890); the Export
         // queue's keeps this bar for its own controls.
         if (!root.lightbox || !root.queue-view) { return; }
         root.bar-up = true;
@@ -322,7 +322,7 @@ export component GridSheet inherits Rectangle {
     /// The export queue's view: the header is the queue's bar, not the
     /// filter's, and there is no rejects folder to delete.
     in property <bool> queue-view;
-    /// The Export module's lightbox (§876): each photo's tile as its
+    /// The Export module's lightbox (§884): each photo's tile as its
     /// set will write it, border and watermark, while `as-exported`;
     /// by row, empty while it is off.
     in property <[ExportLook]> export-looks;
@@ -559,7 +559,7 @@ export component GridSheet inherits Rectangle {
                 }
                 // The headings, full width over the rows they head: a
                 // set's name, where it goes and its count, centered on a
-                // hairline between the sets (§876).
+                // hairline between the sets (§884).
                 for h in root.grid-heads: Rectangle {
                     property <GridPlace> p: root.place(h.row);
                     x: root.grid-left;

@@ -304,6 +304,8 @@ with a drag moves the picture; a tap of **Space** still zooms.
 | Ctrl+[ Ctrl+] | Brush opacity, less and more |
 | O | Show the mask; in the crop, the next guide over it |
 | Shift+O | In the crop, turn the golden spiral or the triangles |
+| Y | Show the Original beside the edit, and back |
+| Shift+Y | Side by side or split |
 | ↑ ↓ ← →, + − | Nudge the focused slider, or its typed value with ↑ ↓; Shift on an arrow for more, Ctrl on the slider for less, and Shift on a drag for finer |
 | Wheel | Nudge the focused slider, any slider with Shift; Ctrl for finer steps |
 | , . | The previous or the next slider |

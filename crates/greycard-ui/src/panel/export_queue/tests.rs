@@ -467,7 +467,7 @@ fn a_stop_leaves_the_rest_queued() {
 /// A frame that fails is the set's failure as in any set: no line in
 /// its history, the rest of its entry written, and the queue goes on to
 /// the next. The failed frame stays queued in its entry, in place,
-/// marked with why (§876), and the next Export now tries it again.
+/// marked with why (§884), and the next Export now tries it again.
 /// The set's line in the left panel says so, in red.
 #[test]
 fn a_failed_frame_does_not_stop_the_queue() {

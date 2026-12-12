@@ -510,6 +510,9 @@ pub(crate) struct Develop {
     /// The frame's Original on show in place of the edit, on its key,
     /// and the two pictures it swaps between.
     pub(crate) original: panel::original::Original,
+    /// The frame's Original beside its edit (Y), and the renderer it
+    /// is drawn on.
+    pub(crate) beside: panel::beside::Beside,
     /// The edit of the picture still on the GPU after another file was
     /// chosen: the viewport shows that picture under this look until
     /// the new file's develop lands, rather than the new look over the

@@ -1500,7 +1500,10 @@ fn save_preview(
     path: &std::path::Path,
     provenance: &greycard_core::exif::Provenance<'_>,
 ) -> Result<()> {
-    use image::codecs::{jpeg::JpegEncoder, png::PngEncoder};
+    use image::codecs::{
+        jpeg::{JpegEncoder, PixelDensity},
+        png::PngEncoder,
+    };
     use image::{ExtendedColorType, ImageEncoder};
     let ext = path
         .extension()
@@ -1513,6 +1516,7 @@ fn save_preview(
     match ext.as_str() {
         "jpg" | "jpeg" => {
             let mut enc = JpegEncoder::new_with_quality(&mut bytes, 92);
+            enc.set_pixel_density(PixelDensity::dpi(greycard_core::exif::EXPORT_PPI));
             enc.set_exif_metadata(exif)?;
             enc.write_image(preview.as_raw(), w, h, ExtendedColorType::Rgb8)?;
         }
@@ -1520,6 +1524,7 @@ fn save_preview(
             let mut enc = PngEncoder::new(&mut bytes);
             enc.set_exif_metadata(exif)?;
             enc.write_image(preview.as_raw(), w, h, ExtendedColorType::Rgb8)?;
+            bytes = greycard_core::exif::with_png_resolution(bytes);
         }
         _ => {
             return preview

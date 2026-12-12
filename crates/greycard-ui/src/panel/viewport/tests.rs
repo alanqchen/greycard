@@ -4496,6 +4496,169 @@ fn the_wheel_sizes_the_brush_and_the_patch_by_the_accumulated_delta() {
     }
 }
 
+/// A key held on the window's keys until the guard goes, a failed
+/// assertion included: the window's modifiers must not outlive a test.
+struct Held<'a>(&'a App, slint::platform::Key);
+
+fn held(app: &App, key: slint::platform::Key) -> Held<'_> {
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::KeyPressed { text: key.into() });
+    Held(app, key)
+}
+
+impl Drop for Held<'_> {
+    fn drop(&mut self) {
+        let text: slint::SharedString = self.1.into();
+        self.0
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::KeyReleased { text });
+    }
+}
+
+/// With the brush in hand Shift and the wheel feather it a twentieth
+/// for each 60 px of delta, as Shift and a bracket do, held to the
+/// slider's range: a touchpad's small deltas add up, a turn starts
+/// the count over, a sideways delta (a Mac's Shift and wheel) counts
+/// the same, natural scrolling is turned back, and the size stays.
+/// The Masks tab's Feather slider shows each value at once.
+#[test]
+fn shift_and_the_wheel_feather_the_brush() {
+    use i_slint_backend_testing::ElementHandle;
+    use slint::platform::Key;
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    app.invoke_select(0);
+    app.set_brush_size(0.05);
+    app.set_brush_feather(0.5);
+    // A new mask, and the brush in it.
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    app.invoke_add_shape("Brush".into(), "Add".into());
+    assert_eq!(app.get_placing(), "Brush");
+    crate::testing::settle(&app);
+    let feather = || app.get_brush_feather();
+    let near = |a: f32, b: f32| (a - b).abs() < 1e-6;
+    let slider = || {
+        ElementHandle::find_by_element_id(&app, "AdjustmentsSection::brush-feather-slider")
+            .next()
+            .expect("the Feather slider is on screen")
+            .accessible_value()
+            .unwrap_or_default()
+            .to_string()
+    };
+    let shift = held(&app, Key::Shift);
+
+    scroll(&app, 0.0, 60.0);
+    assert!(
+        near(feather(), 0.55),
+        "a click is a twentieth: {}",
+        feather()
+    );
+    assert_eq!(slider(), "55%");
+    scroll(&app, 0.0, -60.0);
+    scroll(&app, 0.0, -60.0);
+    assert!(near(feather(), 0.45), "and down: {}", feather());
+    assert_eq!(slider(), "45%");
+
+    for _ in 0..6 {
+        scroll(&app, 0.0, 10.0);
+    }
+    assert!(near(feather(), 0.5), "six small deltas are one step");
+    for _ in 0..3 {
+        scroll(&app, 0.0, 10.0);
+    }
+    for _ in 0..3 {
+        scroll(&app, 0.0, -10.0);
+    }
+    assert!(near(feather(), 0.5), "a reversal does not step");
+
+    scroll(&app, 60.0, 0.0);
+    assert!(near(feather(), 0.55), "a sideways click counts");
+    for _ in 0..6 {
+        scroll(&app, -10.0, 0.0);
+    }
+    assert!(near(feather(), 0.5), "and sideways small deltas");
+
+    for _ in 0..12 {
+        scroll(&app, 0.0, 60.0);
+    }
+    assert_eq!(feather(), 1.0, "held at the top");
+    for _ in 0..24 {
+        scroll(&app, 0.0, -60.0);
+    }
+    assert_eq!(feather(), 0.0, "held at the bottom");
+    assert_eq!(slider(), "0%");
+
+    // The window's own global, put back before the assertion.
+    app.global::<crate::SliderKeys>().set_natural(true);
+    scroll(&app, 0.0, -60.0);
+    app.global::<crate::SliderKeys>().set_natural(false);
+    assert!(
+        near(feather(), 0.05),
+        "a swipe up feathers under natural scrolling"
+    );
+    assert!(near(app.get_brush_size(), 0.05), "the size stays");
+
+    // Shift let go, the wheel sizes the brush again and leaves the
+    // feather.
+    drop(shift);
+    scroll(&app, 0.0, 60.0);
+    assert!(near(app.get_brush_size(), 0.055), "the plain wheel sizes");
+    assert!(near(feather(), 0.05), "and leaves the feather");
+}
+
+/// Ctrl with Shift still zooms with the brush in hand. With no brush
+/// in hand Shift and the wheel do what the wheel alone does: a click
+/// zooms and a sideways delta pans. The retouch patch, which Shift
+/// and a bracket do not feather, keeps its sizing under Shift.
+#[test]
+fn shift_and_the_wheel_leave_the_rest_as_it_was() {
+    use slint::platform::Key;
+    let near = |a: f32, b: f32| (a - b).abs() < 1e-6;
+
+    let (app, state, _worker) = scrolled_view(1.0);
+    app.set_brush_size(0.05);
+    app.set_placing("Brush".into());
+    {
+        let _ctrl = held(&app, Key::Control);
+        let _shift = held(&app, Key::Shift);
+        scroll(&app, 0.0, 60.0);
+    }
+    assert!(
+        (state.borrow().develop.zoom - 1.25).abs() < 1e-4,
+        "Ctrl zooms"
+    );
+    assert_eq!(app.get_brush_feather(), 0.5);
+    assert!(near(app.get_brush_size(), 0.05));
+
+    let (app, state, _worker) = scrolled_view(1.0);
+    let scale = app.window().scale_factor();
+    let _shift = held(&app, Key::Shift);
+    scroll(&app, 0.0, 60.0);
+    assert_eq!(state.borrow().develop.zoom, 1.25, "a click zooms");
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1000));
+    let center = state.borrow().develop.center;
+    scroll(&app, 30.0, 0.0);
+    assert_eq!(
+        state.borrow().develop.center,
+        (center.0 - 30.0 * scale / 1.25, center.1),
+        "a sideways delta pans"
+    );
+    assert_eq!(app.get_brush_feather(), 0.5);
+
+    let (app, _state, _worker) = scrolled_view(1.0);
+    app.set_patch_size(0.05);
+    let patch_feather = app.get_patch_feather();
+    app.set_retouch_mode("Heal".into());
+    let _shift = held(&app, Key::Shift);
+    scroll(&app, 0.0, 60.0);
+    assert!(near(app.get_patch_size(), 0.055), "the patch sizes");
+    assert_eq!(app.get_patch_feather(), patch_feather);
+    assert_eq!(app.get_brush_feather(), 0.5);
+}
+
 /// A touchpad's small deltas pan the picture with the fingers and
 /// leave the zoom alone, adding up as they come; deltas on both
 /// axes, or a tilted wheel's sideways click, pan too.
@@ -4949,7 +5112,7 @@ fn the_navigator_keeps_one_height_whatever_the_frame() {
             "the box at 3:2: {held:?}"
         );
         // Inside the section's body: 8 px of padding under it, and
-        // no gap under the section, which meets the next (§865).
+        // no gap under the section, which meets the next (§873).
         assert!(
             held_at.y > section_at.y
                 && (held_at.y + held.height + 8.0 - section_at.y - section.height).abs() < 0.5,

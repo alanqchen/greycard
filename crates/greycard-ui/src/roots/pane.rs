@@ -376,6 +376,7 @@ fn add_checked(
                 )
                 .into(),
             );
+            rescan(&st, &root, &asked);
             if then_open {
                 drop(st);
                 // The root itself chosen is its own view.
@@ -411,6 +412,25 @@ fn add_checked(
         open_view(state, app, worker, View::Roots(Some(new)));
     } else if refresh {
         refresh_view(state, app, worker);
+    }
+}
+
+/// A folder added that `root` covers already (the root itself, or a
+/// folder under it): its subtree walked now, as the launch pass walks a
+/// root, the user's way to have the index look at it again. Nothing
+/// while the root is offline; the indexer skips it when a walk covering
+/// it is waiting or has landed since.
+fn rescan(st: &State, root: &Path, dir: &Path) {
+    if st.views.library.offline.contains(root) {
+        tracing::info!(
+            "library: {} added again, under {}, which is offline; not walked",
+            dir.display(),
+            root.display()
+        );
+        return;
+    }
+    if let Some(indexer) = &st.views.index {
+        indexer.asker().rescan(vec![dir.to_path_buf()]);
     }
 }
 

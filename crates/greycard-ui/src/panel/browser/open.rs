@@ -815,6 +815,7 @@ pub(crate) fn open_frame(st: &mut State, app: &App, worker: &Worker, i: usize) {
     app.set_busy(true);
     show_history(st, app);
     worker.send(open_job(st, i, edit));
+    crate::panel::beside::let_picture_go(st, app);
     // The frames the arrow keys reach from here and beyond, deeper the
     // way the strip is being walked, for the worker to make their bases
     // while it waits on the user.
@@ -844,6 +845,7 @@ pub(crate) fn open_job(st: &mut State, i: usize, edit: Edit) -> Job {
     // Whatever the Original kept of the frame before goes, its texture
     // with it: culling's switches open by here too.
     crate::panel::original::forget(st);
+    crate::panel::beside::left_frame(st);
     let path = st.path_of(i).clone();
     let file = st.file_of(i);
     crate::panel::mask::learned_for(st, &path);

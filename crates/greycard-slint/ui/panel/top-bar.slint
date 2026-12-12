@@ -3,7 +3,7 @@
 // through what was shown. At its right, in this order: the jobs
 // running (the ring of how far they have got, with what they are
 // doing in words beside it), the export queue with the sets waiting
-// on it (§881), a rule, then a newer release while there is one, and
+// on it (§889), a rule, then a newer release while there is one, and
 // help. Each one's list or menu opens under the bar on a click; the
 // queue's opens the Export module.
 
@@ -137,7 +137,7 @@ export component TopBar inherits Rectangle {
     /// The Export module asked for, from a job's line or the queue's
     /// button.
     callback queue-view();
-    /// The export queue's button (§770, §881): the sets waiting on it,
+    /// The export queue's button (§770, §889): the sets waiting on it,
     /// in a badge, and whether its module is on screen, which lights it.
     in property <int> queue-sets;
     in property <bool> queue-on;
@@ -180,7 +180,7 @@ export component TopBar inherits Rectangle {
     HorizontalLayout {
         alignment: end;
         // The last button over the right strip's column, its icons'
-        // size and centre (§881).
+        // size and centre (§889).
         padding-right: (Theme.sidebar-strip - Theme.strip-button) / 2;
         spacing: Theme.space-1;
         if root.jobs-any: jobs-button := JobsButton {
@@ -193,7 +193,7 @@ export component TopBar inherits Rectangle {
             lit: jobs-list.is-open;
             clicked => { jobs-list.show(); }
         }
-        // The export queue, a click opening the Export module (§876).
+        // The export queue, a click opening the Export module (§884).
         Rectangle {
             y: (parent.height - self.height) / 2;
             width: queue-button.width;

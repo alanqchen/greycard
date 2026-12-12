@@ -11,7 +11,7 @@ export global MapDrop {
     /// A pin's size, its tip at its foot.
     out property <length> pin-w: 22px;
     out property <length> pin-h: 30px;
-    /// A photo pin's picture, as the map draws it (§873): its tip at
+    /// A photo pin's picture, as the map draws it (§881): its tip at
     /// its bottom centre.
     out property <length> photo-w: 52px;
     out property <length> photo-h: 56px;
@@ -52,7 +52,7 @@ export component MapPin inherits Rectangle {
     }
 }
 
-// A map pin lifted by a drag, as the map draws pins (§873): a picture
+// A map pin lifted by a drag, as the map draws pins (§881): a picture
 // drawn by the map's own code, the photo in a frame with a tail, and a
 // shadow on the ground under the tip. Placed by its tip, at its bottom
 // centre.
@@ -102,7 +102,7 @@ component StackStep inherits Rectangle {
     }
 }
 
-// A frame's card, for the pointer over its pin (§875): its photo, edge
+// A frame's card, for the pointer over its pin (§883): its photo, edge
 // to edge along the top, and under it when it was taken and how (the
 // exposure line the cull panel shows). A photo with no time says its
 // name instead. `caret-x` is where along its edge the caret points at
@@ -117,7 +117,7 @@ export component MapFrameCard inherits Rectangle {
     in property <string> exposure;
     in property <bool> below;
     in property <length> caret-x: self.width / 2;
-    /// A stack's card (§874): which of how many photos it shows, 1-based,
+    /// A stack's card (§882): which of how many photos it shows, 1-based,
     /// and arrows on the photo to step through them; `of` 0 for a lone
     /// pin's card, which only shows.
     in property <int> nth;

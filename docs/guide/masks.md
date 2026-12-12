@@ -203,7 +203,7 @@ nothing to finish; **Esc** puts it down too.
 | Setting | Does |
 |---|---|
 | **Size** | the brush's radius, as a share of the picture's width; the scroll wheel changes it too, one step a click, and a touchpad scroll by as many steps as the same distance on a wheel |
-| **Feather** | how much of the radius fades |
+| **Feather** | how much of the radius fades; Shift and the scroll wheel change it too, the same way |
 | **Opacity** | the most one stroke lays down, however often it passes over a spot; lift and stroke again to build up |
 | **Add**, **Subtract**, **Erase** | add to the mask by the opacity, take from it by the opacity, or clear what the brush itself did, completely, under the brush |
 
@@ -221,8 +221,9 @@ Shift+click goes on from the last end. A Shift drag still moves the
 picture.
 
 With the brush in hand, **[** and **]** make it smaller or bigger,
-**Shift+[** and **Shift+]** take the feather down or up by 0.05, and
-**Ctrl+[** and **Ctrl+]** the opacity.
+**Shift+[** and **Shift+]** take the feather down or up by 0.05, as
+does Shift with a click of the wheel, and **Ctrl+[** and **Ctrl+]**
+the opacity.
 
 ### While a model looks
 

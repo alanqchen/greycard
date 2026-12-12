@@ -255,6 +255,19 @@ balance on".
   anything, to see the edit. The **After** chip at the picture's
   bottom left does the same, and reads **Before** while the Original
   shows.
+- **Y** shows the Original beside the edit: the Original on the left,
+  labeled "Original" as \\ labels it, and the edit on the right, at the
+  same zoom and the same place: the wheel, Space, Z, and a drag in
+  either half move both. Y and \\ share one Original a frame: the first
+  to need it makes it, as \\ does, the bar running meanwhile, and the
+  other shows it at once. The edit stays live, so you can
+  move a slider and compare as you go. **Shift+Y** switches between
+  side by side and one picture split by a line, the Original left of
+  it, which you drag across; the status line then says "Original".
+  The view stays on as you go from frame to
+  frame. Press Y or \\ to leave it; it also goes off when you crop,
+  place or paint a mask, retouch, pick with a dropper, or leave
+  Develop.
 - **Reset to Original**, in the section's head while the edit is not
   the Original, puts the edit back there as one step, "Reset to
   Original", which Ctrl+Z takes back. It is there with the section

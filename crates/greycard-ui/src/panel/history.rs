@@ -613,7 +613,7 @@ fn take_current_settled_with(st: &mut State, app: &App, worker: &Worker, save: b
 /// a mask's amounts) is the finish's. The worker's own test is the
 /// frame's list; this one only saves asking for a develop that would
 /// change nothing.
-fn same_develop(a: &Edit, b: &Edit) -> bool {
+pub(crate) fn same_develop(a: &Edit, b: &Edit) -> bool {
     a.white_balance == b.white_balance
         && a.noise == b.noise
         && a.demosaic == b.demosaic

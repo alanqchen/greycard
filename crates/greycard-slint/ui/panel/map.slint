@@ -39,7 +39,7 @@ export component MapSheet inherits Rectangle {
     in property <int> unplaced-count;
     callback unplaced-asked();
     /// The filter asks for the frames with no position: placing them,
-    /// until Done (§870).
+    /// until Done (§878).
     in property <bool> placing;
     callback placing-done();
     /// How tall the strip under the map is, 0 when it is put away: a
@@ -90,7 +90,7 @@ export component MapSheet inherits Rectangle {
     /// was taken.
     in property <Thumb> hover-thumb;
     in property <image> hover-picture;
-    /// A stack's card (§874): how many photos it holds (0 for none
+    /// A stack's card (§882): how many photos it holds (0 for none
     /// shown), which it shows, 0-based, that photo's strip cell and when
     /// it was taken, and where the stack stands on the map. Its arrows
     /// step through the stack. Put up by a second click on a chosen
@@ -462,7 +462,7 @@ export component MapSheet inherits Rectangle {
         }
     }
 
-    // Placing photos, bottom left (§870): with the filter asking for
+    // Placing photos, bottom left (§878): with the filter asking for
     // nothing about positions, a button that turns the strip into the
     // photos with no position, to drag onto the map; while it asks, the
     // mode, its count going down as they're placed, and Done, which

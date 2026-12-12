@@ -547,6 +547,11 @@ struct Cli {
     /// to its frame, then quit with the mean
     #[arg(long, value_name = "N", hide = true)]
     time_texture: Option<u32>,
+    /// Open with the before and after view on (Y), side by side, or
+    /// split: for the timing runs, a slider timed with the view open
+    /// against the same run without it
+    #[arg(long, value_name = "LAYOUT", value_parser = ["side", "split"], hide = true)]
+    before_after: Option<String>,
     /// Once the first develop is on screen, step to the next frame
     /// this many times, a tenth of a second apart, logging the time
     /// from each step to the frame that develops it, then quit with
@@ -1173,6 +1178,7 @@ impl State {
                 peek: None,
                 eye_developed: false,
                 original: Default::default(),
+                beside: Default::default(),
                 held: None,
                 held_masks: Default::default(),
                 status_kept: None,
@@ -1256,6 +1262,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     panel::section_reset::install(app, &state, &worker);
     panel::retouch::install(app, &state, &worker);
     panel::original::install(app, &state, &worker);
+    panel::beside::install(app, &state);
     panel::prefs::install(app, &state, &worker);
     panel::sync::install(app, &state, &worker);
     panel::menu::install(app, &state, &worker);

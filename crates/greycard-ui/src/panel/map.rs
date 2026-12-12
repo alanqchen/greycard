@@ -72,7 +72,7 @@ pub(crate) struct Kept {
     pub(crate) camera: Option<[f64; 3]>,
     /// The tile cache's limit, in megabytes.
     pub(crate) cache_mb: u32,
-    /// The MapTiler plan its usage counts against (§885): "" until the
+    /// The MapTiler plan its usage counts against (§893): "" until the
     /// user picks, which counts as Free; "free", "flex" or "custom".
     pub(crate) plan: String,
     /// A Custom plan's requests a month, 0 for none given; kept when
@@ -244,7 +244,7 @@ struct Live {
     keys: greycard_map::Keys,
     /// The provider chosen has what it needs: no key wanted, or one kept.
     key_ready: bool,
-    /// MapTiler's usage as last read, and what came of asking (§885).
+    /// MapTiler's usage as last read, and what came of asking (§893).
     meter: usage::Meter,
     /// The index's positions for the list's files, by row id, read when
     /// the list is built and after a pass: what the thumbnails' pin
@@ -252,13 +252,13 @@ struct Live {
     indexed: HashMap<i64, Gps>,
     /// While placing photos, the files the filter would show but for
     /// its "no position": their pins drawn faded, to show where the
-    /// others are (§870). Made when the list is.
+    /// others are (§878). Made when the list is.
     faded: Vec<usize>,
     /// The pins' pictures the map has been given since its style last
-    /// loaded (§873): drawn again when their photo's thumbnail comes or
+    /// loaded (§881): drawn again when their photo's thumbnail comes or
     /// changes.
     pin_images: std::collections::HashSet<PinImage>,
-    /// The stack whose card is up (§874), and the one the pointer is
+    /// The stack whose card is up (§882), and the one the pointer is
     /// resting on, waiting to put its card up.
     stack: Option<stack::Stack>,
     /// The spot of the lone pin under the pointer, whose card stands
@@ -338,7 +338,7 @@ pub(crate) fn shut() {
 pub(crate) const DEFAULT_CACHE_MB: u32 = 512;
 
 /// A faded pin's id: this and its file's index, above any row's
-/// (§870).
+/// (§878).
 pub(crate) const FADED: i64 = 1_000_000_000;
 
 /// The file a faded pin's id stands for.
@@ -615,7 +615,7 @@ fn card_cell(st: &State, row: i32) -> Option<usize> {
     st.views.shown.get(usize::try_from(row).ok()?).copied()
 }
 
-/// The hovered pin's card's picture (§875), made from its thumbnail:
+/// The hovered pin's card's picture (§883), made from its thumbnail:
 /// the strip and the grid carry a row's picture only while they have a
 /// cell for it, and the card is for any pin on the map.
 pub(super) fn hover_picture(st: &State, app: &App, turned: Option<(u8, bool)>) {
@@ -989,7 +989,7 @@ fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
 
 /// While the filter asks for the frames with no position, the files it
 /// would show without that, and doesn't: placed already, drawn faded
-/// for where they are (§870). Made with the list, as the index's answer
+/// for where they are (§878). Made with the list, as the index's answer
 /// costs a query.
 pub(crate) fn refresh_faded(st: &State) {
     let faded = if filter::placing(&st.views.filter.text) {

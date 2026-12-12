@@ -642,7 +642,7 @@ What we mean to build, in no order within a theme.
 - [ ] The export queue's rest (§213): the queued frames marked in
       the strip; the Folder row, the list, removal, Export the queue,
       Clear, reordering, and editing a set landed (§409, §416, §430,
-      §876)
+      §884)
 - [ ] An export written to a temporary name and renamed: a quit
       during a slow write leaves a cut-off file under the final name
 - [ ] Check that Immich reads greycard's XMPs from an external library:
@@ -895,12 +895,10 @@ What we mean to build, in no order within a theme.
       developed preview the thumbnails keep so it costs no second
       develop; a frame menu entry and a key to pin the current frame,
       the compare's split, replaced by pinning another, cleared by the
-      key again, kept across frame changes and not across runs; the
-      frame's own Original as the reference too, for a before and
-      after side by side. Asked for to match color and exposure
-      across frames (issue 339; pixls, 2026-12-02). A divider dragged
-      across one picture, before on one side and after on the other,
-      is the same view's second layout (issue 339, 2026-12-03). The full version,
+      key again, kept across frame changes and not across runs.
+      Asked for to match color and exposure across frames (issue
+      339; pixls, 2026-12-02). The frame's own Original beside the
+      edit, side by side or split, is there since §863. The full version,
       the reference redeveloped at the viewport's size and following
       a proof, waits for someone to ask
 - [ ] The UI scale changed live, without a restart: the scale-changed
@@ -972,9 +970,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§859)
+      through its tile sessions) (§867)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§859)
+      and Edit in carrying a position set by hand (§867)
 
 ## Waiting
 

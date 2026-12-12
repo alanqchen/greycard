@@ -2203,6 +2203,43 @@ mod tests {
         );
     }
 
+    /// A frame with no `.gcd` and an XMP another program wrote beside
+    /// it exports with the XMP's keywords as `dc:subject` and
+    /// `XPKeywords`, as an open of it shows them: the run reads the
+    /// sidecar as the window does (`held::from_disk`).
+    #[test]
+    fn a_frame_exports_the_keywords_of_the_xmp_beside_it() {
+        use greycard_library::fixture::{R5, write_frame};
+        let scratch = Scratch::new("their-xmp");
+        let source = scratch.0.join("frame.tif");
+        write_frame(&source, &R5, 1);
+        std::fs::write(
+            scratch.0.join("frame.xmp"),
+            r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
+   <dc:subject><rdf:Bag><rdf:li>sea</rdf:li><rdf:li>rocks</rdf:li></rdf:Bag></dc:subject>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+"#,
+        )
+        .unwrap();
+        let out = scratch.0.join("out.jpg");
+        let planned = plan(&to(&[&source], &out), &Shared::default(), None, None).unwrap();
+        assert_eq!(planned.frames[0].said.keywords, ["sea", "rocks"]);
+        assert!(run(planned, lent()).succeeded());
+        let written = std::fs::read(&out).unwrap();
+        for li in [&b"<rdf:li>sea</rdf:li>"[..], b"<rdf:li>rocks</rdf:li>"] {
+            assert!(written.windows(li.len()).any(|w| w == li), "the keyword");
+        }
+        let xp: Vec<u8> = "sea;rocks\0"
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        assert!(written.windows(xp.len()).any(|w| w == xp), "XPKeywords");
+    }
+
     /// `--xmp-sidecars`: the frame's `.xmp` is written with the sidecar
     /// that notes the export, as every sidecar write of the window's
     /// writes it; without it, none.

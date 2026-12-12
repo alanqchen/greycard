@@ -75,6 +75,10 @@ export component FrameMenu inherits Rectangle {
     /// value: the stars, or the flag's or label's code.
     callback meta(string, int);
     /// The shift-capture-time sheet over the selection.
+    /// The frame's own quarter turn over the selection, -1 left and 1
+    /// right: for a shot the camera recorded the wrong way up, and no
+    /// part of the edit.
+    callback turn(int);
     callback time-shift();
     /// The metadata presets by name (§763), and one laid on the frames.
     in property <[string]> meta-presets;
@@ -354,6 +358,18 @@ export component FrameMenu inherits Rectangle {
                     : @tr("Shift capture time...");
                 enabled: root.can-meta;
                 activated => { root.time-shift(); }
+            }
+            // The frame's own turn, with what else is the file's and
+            // not the edit's: the stars, the flag, the label, the time.
+            PopItem {
+                text: @tr("Turn left");
+                enabled: root.can-meta && !root.queue;
+                activated => { root.turn(-1); }
+            }
+            PopItem {
+                text: @tr("Turn right");
+                enabled: root.can-meta && !root.queue;
+                activated => { root.turn(1); }
             }
             if root.meta-presets.length > 0: PopSub {
                 // Frame menu: a metadata preset laid on the frames

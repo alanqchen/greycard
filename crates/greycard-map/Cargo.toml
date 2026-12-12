@@ -15,8 +15,8 @@ greycard-core = { path = "../greycard-core" }
 # version, since it is 0.0.x with breaking changes most weeks, and its
 # wgpu backend only: the window's device is a wgpu one, and the native
 # backends would add build time and size for nothing. Its tiles kept in
-# memory: its SQLite cache wants an older rusqlite than ours (§871), so
-# the disk cache is ours (§872).
+# memory: its SQLite cache wants an older rusqlite than ours (§879), so
+# the disk cache is ours (§880).
 mln-rs = { version = "=0.0.24", default-features = false, features = ["webgpu", "memory-cache"] }
 rusqlite.workspace = true
 serde_json.workspace = true
@@ -25,7 +25,7 @@ tracing.workspace = true
 ureq.workspace = true
 # The window's device, shared with the map: the version Slint's is.
 wgpu.workspace = true
-# The user's own provider keys (§859): kept in the platform's credential
+# The user's own provider keys (§867): kept in the platform's credential
 # store through keyring-core and one store crate a platform, so the
 # build carries only its own; the Linux one speaks D-Bus in Rust, with
 # no libdbus to link. A key in memory is wiped as it is let go.

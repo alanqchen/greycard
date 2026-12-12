@@ -289,7 +289,6 @@ export component CropSection inherits Section {
 }
 
 export component RotateSection inherits Section {
-    callback frame-turned(int);
     in-out property <bool> crop-mode;
     in-out property <bool> level-mode;
     in-out property <string> guide-mode;
@@ -407,40 +406,6 @@ export component RotateSection inherits Section {
                     accessible-label: @tr("Flip vertical");
                     clicked => { root.geometry-flipped(true); }
                 }
-            }
-        }
-        // The frame's own turn, under a quiet hairline so it reads
-        // clearly apart from the edit's quarter-turns above.
-        Rectangle { height: 1px; background: Theme.border; }
-        HorizontalLayout {
-            spacing: Theme.space-1;
-            Text {
-                text: @tr("Not part of the edit.");
-                font-size: Theme.font-xs;
-                color: Theme.text-muted;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-                overflow: elide;
-            }
-            PanelButton {
-                horizontal-stretch: 0;
-                width: Theme.control-height;
-                height: Theme.control-height - 4px;
-                text: "";
-                icon: @image-url("../icons/rotate-ccw.svg");
-                words: @tr("Turn the photo left");
-                accessible-label: @tr("Turn left");
-                clicked => { root.frame-turned(-1); }
-            }
-            PanelButton {
-                horizontal-stretch: 0;
-                width: Theme.control-height;
-                height: Theme.control-height - 4px;
-                text: "";
-                icon: @image-url("../icons/rotate-cw.svg");
-                words: @tr("Turn the photo right");
-                accessible-label: @tr("Turn right");
-                clicked => { root.frame-turned(1); }
             }
         }
     }

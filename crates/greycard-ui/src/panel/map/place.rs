@@ -208,7 +208,7 @@ fn pin_at(x: f32, y: f32) -> i32 {
 /// file): lifted off the map at the start, its frame placed where it is
 /// let go (`at`, asked only then and while it moves), put back as it was
 /// when called off (phase 3), its position taken off when let go over
-/// the strip (phase 4, §870).
+/// the strip (phase 4, §878).
 fn pin_dragged(
     state: &Rc<Shared>,
     app: &App,
@@ -261,7 +261,7 @@ fn cell_of_pin(st: &State, r: i64) -> Option<usize> {
     }
 }
 
-/// Pin `r` drawn for its drag as the map draws it (§873): its photo
+/// Pin `r` drawn for its drag as the map draws it (§881): its photo
 /// turned as the strip shows it, or the empty card with none yet.
 fn lifted_pin(st: &State, app: &App, r: i64) -> slint::Image {
     let photo = cell_of_pin(st, r).and_then(|c| {
@@ -776,7 +776,7 @@ mod tests {
     }
 
     /// A pin let go over the strip has its position taken off, in one
-    /// undo step (§870).
+    /// undo step (§878).
     #[test]
     fn a_pin_let_go_over_the_strip_takes_its_position_off() {
         let (app, state, worker) = open(3, 0);
@@ -866,7 +866,7 @@ mod tests {
     }
 
     /// A pin's card shows its photo whether or not the strip has a cell
-    /// for its row (§875): made from the thumbnail in hand, and again
+    /// for its row (§883): made from the thumbnail in hand, and again
     /// when one comes while the card is up.
     #[test]
     fn a_pin_s_card_shows_its_photo_off_the_strip() {

@@ -17,7 +17,7 @@
 //!   makes again, a proof whose absence only costs a check).
 //!
 //! - [`Since::Fork`]: this fork's own field, which `levels::fork_floor`
-//!   gives one of this fork's levels while it holds it (§763, §859).
+//!   gives one of this fork's levels while it holds it (§763, §867).
 //!
 //! [`AT_TEN`] is what every build at schema 10 writes (0.13.0 on): read
 //! from that build's own types, and never added to.

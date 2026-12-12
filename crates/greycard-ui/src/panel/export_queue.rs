@@ -874,7 +874,7 @@ pub(crate) fn asked(st: &mut State, app: &App, set: Option<Arc<queue::Set>>) {
 /// passed over by a cancel, and `failed` with why when it failed. A
 /// frame written or skipped is done with, and the file says so at
 /// once; one that failed stays queued, marked with why until it goes
-/// out or the window closes (§876).
+/// out or the window closes (§884).
 pub(crate) fn frame_done(
     st: &mut State,
     set: &Arc<queue::Set>,
@@ -1095,7 +1095,7 @@ pub(crate) fn failed_in(st: &State, entry: &Entry) -> usize {
         .count()
 }
 
-/// A queued set open in the Export dialog (§876): which, by one of its
+/// A queued set open in the Export dialog (§884): which, by one of its
 /// frames' ids, and what the dialog held before, put back when it
 /// closes so the dialog's remembered settings never change.
 pub(crate) struct Editing {

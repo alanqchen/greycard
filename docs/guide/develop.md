@@ -489,26 +489,30 @@ greys take the tint's hue.
 
 ## Noise
 
-Raw only. Choose one of two kinds of noise reduction.
+Raw only. The row along the top chooses the noise reduction: **Off**
+(the default), **Profiled**, or **Learned**. Below it are the chosen
+one's controls alone.
 
 On a Fujifilm X-Trans raw the tiers run networks made for that
 sensor, each a download of its own the first time.
 
 On a graphics card that was lost while the learned denoiser ran, the
-section says "learned: not on this graphics card" and the tiers rest
-there, so greycard keeps working. **Try again**, beside that line,
-gives the tiers back: use it after a driver update, or with other
+section says "learned: not on this graphics card" and **Learned**
+rests there, so greycard keeps working. **Try again**, beside that line,
+gives it back: use it after a driver update, or with other
 programs closed. A merge whose frames asked for a tier says "no
 learned denoise on this graphics card" after its finished line.
 
 ### The learned denoiser
 
-The buttons along the top choose it: **off** (the default), **fast**,
-**balanced** or **best**. The slower tiers clean noise better.
-**fast** is quickest. **best** can take a while on a large frame. On
-an Apple silicon Mac the model runs through Core ML, which is quicker
-than the graphics path it used before; the first run of each tier on
-a machine takes longer while Core ML prepares it.
+**Learned** shows a row of tiers under the top one: **fast**,
+**balanced**, and **best**. Choosing **Learned** comes back at the
+tier it last had while the panel was open, else at **balanced**. The
+slower tiers clean noise better. **fast** is quickest. **best** can
+take a while on a large frame. On an Apple silicon Mac the model runs
+through Core ML, which is quicker than the graphics path it used
+before; the first run of each tier on a machine takes longer while
+Core ML prepares it.
 
 On a graphics card short of memory (a 4 GB card, say), greycard first
 lets go of what it can make again, then runs the model in smaller
@@ -525,16 +529,14 @@ starts at 100%, since color noise is rarely worth keeping. Presets
 leave both alone.
 
 The learned denoiser also does the demosaic (see
-[DEMOSAIC](#demosaic)), so while it is on, the **DEMOSAIC** choice and
-**Profiled denoise** below have no effect.
+[DEMOSAIC](#demosaic)), so while it is on, the **DEMOSAIC** choice has
+no effect.
 
 ### The profiled denoiser
 
-**Profiled denoise**, below the rule, turns it on. It is off by
-default, and greyed while AI denoise is on. It measures the frame's
-own noise and cleans the color noise harder than the grain, so one
-**Strength** is all it needs: from 0.1 to 3, with 1.5 as the default.
-It is quicker than the learned denoiser.
+**Profiled** shows **Strength** alone, from 0.1 to 3, with 1.5 as the
+default. It is quicker than the learned
+denoiser.
 
 ## Lens
 

@@ -1,4 +1,4 @@
-//! A stack's card (§874, §875): the card a cluster of pins shows, with
+//! A stack's card (§882, §883): the card a cluster of pins shows, with
 //! the photo it is on, "1 of N", and arrows through its photos.
 //!
 //! It comes up two ways. Resting the pointer on a stack a moment puts
@@ -579,7 +579,7 @@ mod tests {
     }
 
     /// A stack card's photo frame is one height whatever the photo's
-    /// shape (§875): stepping from a wide photo to a tall one, and to
+    /// shape (§883): stepping from a wide photo to a tall one, and to
     /// one with no exposure line, leaves the arrows where they were.
     #[test]
     fn the_card_holds_its_height_through_a_stack() {

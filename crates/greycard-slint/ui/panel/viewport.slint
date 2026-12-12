@@ -3,7 +3,7 @@
 // to the crop, the masks' shapes, the repairs and the status plate.
 
 import { Theme, Motion, PhotoControls } from "../theme.slint";
-import { SliderKeys } from "../controls.slint";
+import { SliderKeys, BrushFeather } from "../controls.slint";
 import { Pt, MaskBox, MaskPick, PersonBox, CompareTile } from "../structs.slint";
 import { CropHandle, ThumbBadges, PanelButton, TipArea } from "../controls.slint";
 import { MasksState } from "../stores/masks.slint";
@@ -142,6 +142,14 @@ export component Viewport inherits Rectangle {
     /// the only before there is yet.
     callback original-key();
     property <bool> bare: root.placeholder || root.original;
+    // The frame's Original split against the edit (Shift+Y): drawn
+    // left of the divider, at `beside-at` of the width, under every
+    // overlay; the edit right of it. The picture is the window's, at
+    // the viewport's size, zoom, and pan.
+    in property <bool> beside-split;
+    in property <image> beside;
+    in-out property <float> beside-at: 0.5;
+    property <bool> beside-shows: root.beside-split && !root.culling && root.beside.width > 0;
     in property <[CompareTile]> compare-tiles;
     /// Culling: the frame on screen's badge in the corner, or one on
     /// each compared tile, and a word for the last key pressed.
@@ -161,7 +169,7 @@ export component Viewport inherits Rectangle {
     // for a moment after the pointer last moved over the photo, or a
     // key changed what one of them says, and then fade. Leaving the
     // photo is as resting on it. Which picture and how many frames are
-    // the VIEW section's (§882), in the right panel.
+    // the VIEW section's (§890), in the right panel.
     property <bool> controls-awake: true;
     property <float> controls-alpha: root.library-view == "" || PhotoControls.stay
         || root.controls-awake ? 1 : 0;
@@ -352,6 +360,10 @@ export component Viewport inherits Rectangle {
     in property <string> placeholder-status;
     /// The plate put away with the panels, by Tab.
     in property <bool> plate-hidden: false;
+    // How far the status line's plate starts in from the left: past the
+    // filmstrip's arrow, where that arrow sits over the viewport's left
+    // edge (the before and after view's edit half).
+    in property <length> plate-inset: 0px;
     in-out property <int> canvas-choice;
     in property <[color]> canvas-colors;
     /// A light surround (white): the plates and badges, which often
@@ -427,7 +439,7 @@ export component Viewport inherits Rectangle {
     // coordinates, from the picture's own area (`view`) or another.
     // Another button's release while it pans takes the window's hold
     // on the pan with it, and ends it.
-    function middle-event(e: PointerEvent, x: length, y: length, view: bool) {
+    public function middle-event(e: PointerEvent, x: length, y: length, view: bool) {
         if (e.kind == PointerEventKind.down && e.button == PointerEventButton.middle) {
             root.focus-keys();
             root.mid-down = true;
@@ -483,10 +495,26 @@ export component Viewport inherits Rectangle {
         height: 100%;
         image-fit: fill;
     }
+    if root.beside-shows: Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width * root.beside-at;
+        height: 100%;
+        clip: true;
+        Image {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            image-fit: fill;
+            source: root.beside;
+        }
+    }
     // Putting the tool down, or picking another, drops a part of a
     // step the wheel had added up.
     changed placing => {
         ta.size-acc = 0;
+        ta.feather-acc = 0;
     }
     changed retouch-mode => {
         ta.size-acc = 0;
@@ -516,6 +544,8 @@ export component Viewport inherits Rectangle {
         // The wheel's delta toward the next step of the brush's or
         // the patch's size, in px.
         property <float> size-acc: 0;
+        // The same toward the next step of the brush's feather.
+        property <float> feather-acc: 0;
         // Where the press was, and whether it has become a drag.
         property <length> down-x;
         property <length> down-y;
@@ -877,6 +907,25 @@ export component Viewport inherits Rectangle {
             // A size is a value, not content, so under natural
             // scrolling the delta is turned back as a slider's is: the
             // brush grows with a swipe up.
+            // With Shift the brush's wheel feathers it instead, a
+            // twentieth a step, as Shift and a bracket do. A Mac, and
+            // some mice elsewhere, send Shift and the wheel sideways,
+            // so the larger of the two deltas is the step. The patch
+            // has no feather on the keys, so it keeps its sizing.
+            if (root.placing == "Brush" && e.modifiers.shift) {
+                let d = abs(e.delta-x) > abs(e.delta-y) ? e.delta-x : e.delta-y;
+                let dy = SliderKeys.natural ? -d : d;
+                if (self.feather-acc * dy < 0) {
+                    self.feather-acc = 0;
+                }
+                self.feather-acc += dy / 1px;
+                if (abs(self.feather-acc) >= 60) {
+                    let steps = (self.feather-acc > 0 ? 1 : -1) * floor(abs(self.feather-acc) / 60);
+                    self.feather-acc -= steps * 60;
+                    root.brush-feather = BrushFeather.stepped(root.brush-feather, steps);
+                }
+                return accept;
+            }
             if (root.placing == "Brush" || root.retouch-mode != "") {
                 let dy = SliderKeys.natural ? -e.delta-y : e.delta-y;
                 if (self.size-acc * dy < 0) {
@@ -1978,7 +2027,7 @@ export component Viewport inherits Rectangle {
     plate := Rectangle {
         visible: !root.plate-hidden
             && (root.running || root.filling || root.sync-note != "");
-        x: Theme.space-3;
+        x: Theme.space-3 + root.plate-inset;
         y: parent.height - self.height - Theme.space-3;
         width: status-text.width + 2 * Theme.space-3 + (root.running || root.filling ? 72px : 0)
             + (root.sync-note != "" ? sync-text.width + Theme.space-3 : 0);
@@ -2046,6 +2095,26 @@ export component Viewport inherits Rectangle {
             height: 100%;
             TouchArea {
                 clicked => { root.sync-retry(); }
+            }
+        }
+    }
+    // The split's divider, over everything else, dragged across.
+    if root.beside-shows: Rectangle {
+        x: root.width * root.beside-at - 6px;
+        y: 0;
+        width: 12px;
+        height: 100%;
+        Rectangle {
+            width: 2px;
+            height: 100%;
+            background: Theme.over-text;
+        }
+        TouchArea {
+            mouse-cursor: MouseCursor.col-resize;
+            moved => {
+                if (self.pressed) {
+                    root.beside-at = clamp((parent.x + self.mouse-x) / root.width, 0.02, 0.98);
+                }
             }
         }
     }

@@ -1,4 +1,4 @@
-//! Settings › Map (§859): the tile cache, and the user's own key for a
+//! Settings › Map (§867): the tile cache, and the user's own key for a
 //! provider that takes one; the choice of tiles itself is
 //! [`super::consent`]'s. [`apply`] makes the map's network, keys and
 //! style what the settings say, after any of them moves. A key goes from the field to the credential store once, on
@@ -15,7 +15,7 @@ use crate::{App, MapSettings, tr};
 pub(super) fn install(app: &App) {
     super::usage::install(app);
     // mln-rs's own cache file, which an earlier version filled: ours
-    // is another (§872).
+    // is another (§880).
     if let Some(old) = cache_path().and_then(|p| Some(p.parent()?.join("map-tiles.db"))) {
         let _ = std::fs::remove_file(old);
     }
@@ -85,7 +85,7 @@ pub(super) fn install(app: &App) {
         let id = LIVE.with(|l| l.borrow().provider.id);
         LIVE.with(|l| l.borrow_mut().refused.remove(id));
         let forgot = LIVE.with(|l| l.borrow().keys.forget(id));
-        // MapTiler's service token goes with its key (§885): with the
+        // MapTiler's service token goes with its key (§893): with the
         // key gone the usage section is too, and nothing would be left
         // to remove the token with.
         let token = if id == "maptiler" && forgot.is_ok() {
@@ -307,7 +307,7 @@ mod tests {
         assert!(LIVE.with(|l| l.borrow().key_ready));
         assert_eq!(app.get_map_chip_text(), "");
         // MapTiler's usage, once its key is kept and not turned down
-        // (§885).
+        // (§893).
         assert!(g.get_usage_shown());
         LIVE.with(|l| l.borrow_mut().refused.insert("maptiler"));
         apply(&app);

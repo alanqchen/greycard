@@ -548,9 +548,11 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
             .map(|d| slint::SharedString::from(d.name()))
             .collect::<Vec<_>>(),
     )));
+    // The tiers alone: off is the Noise section's mode row's.
     app.set_denoise_tiers(ModelRc::new(VecModel::from(
         Learned::ALL
             .iter()
+            .filter(|t| t.tier().is_some())
             .map(|t| slint::SharedString::from(t.name()))
             .collect::<Vec<_>>(),
     )));
@@ -851,6 +853,13 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         st.launch.time_clarity = time_clarity;
         st.launch.time_dehaze = time_dehaze;
         st.launch.time_texture = time_texture;
+        // `--before-after`: the view on from the start, its Original
+        // asked for once the first develop is all in.
+        if let Some(layout) = cli.before_after.as_deref() {
+            st.develop.beside.on = true;
+            app.set_beside_on(true);
+            app.set_beside_split(layout == "split");
+        }
         st.launch.time_cull = time_cull;
         st.launch.time_select = time_select;
         st.launch.time_scroll = time_scroll;
@@ -1618,6 +1627,11 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     }) && st.develop.part_pending.is_none()
                         && st.develop.landscape_pending.is_none()
                         && grid_filled(st, &app);
+                    // A timed run waiting on the Original beside the edit
+                    // starts on the frame after it went up.
+                    if pending.is_none() && crate::panel::beside::take_landed(st) {
+                        time_moves(st, &app);
+                    }
                     // A timed slider move is sent as its frame starts.
                     if pending.is_some() {
                         time_moves(st, &app);
@@ -1819,6 +1833,17 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                             app.set_curve_image(draw_curve(&app, None));
                         }
                     }
+                    // The Original beside the edit, through this view:
+                    // asked for once the edit's develop is all in.
+                    WORKER.with(|w| {
+                        if let Some(w) = &*w.borrow() {
+                            crate::panel::beside::ask(st, &app, &panel, w);
+                        }
+                    });
+                    // The Original is matched to the panel's edit, not to a
+                    // history row under the pointer; it is drawn through
+                    // the view on show, the row's crop and all.
+                    crate::panel::beside::draw(st, &app, &panel, &view, vw, vh);
                     let renderer = st.develop.renderer.as_mut().expect("drawn above");
                     let picture = renderer.take_navigator();
                     let new_picture = picture.is_some();

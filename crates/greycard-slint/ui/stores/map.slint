@@ -1,4 +1,4 @@
-// Settings › Map (§859): whose tiles the map draws (offline, or a
+// Settings › Map (§867): whose tiles the map draws (offline, or a
 // provider agreed to), and the user's own key for a provider that
 // takes one. The key is typed into a field that hides it, handed to
 // Rust once on Save, and cleared; Rust keeps it in the platform's
@@ -32,7 +32,7 @@ export struct MapChoice {
     tag: string,
     tag-tone: string,
     /// It looks up place names from a position and lets them be kept
-    /// (§868): LOCATION's Fill in from position works with it.
+    /// (§876): LOCATION's Fill in from position works with it.
     places: bool,
 }
 
@@ -93,7 +93,7 @@ export global MapSettings {
     callback key-checked();
     callback key-forgotten();
 
-    // USAGE (§885): a MapTiler account's requests this billing period,
+    // USAGE (§893): a MapTiler account's requests this billing period,
     // read with a service token, against the plan's limit.
     /// MapTiler is chosen and its API key kept and not turned down:
     /// the section shows.

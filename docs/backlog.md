@@ -62,6 +62,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Raw development: cameras, lenses, and image quality
 
+- [ ] A mosaic that is neither 2x2 Bayer nor X-Trans (a Fuji S1000FS
+      DNG's 4x2 RGBGBGRG) developed with the bilinear demosaic, the
+      Bayer-only steps skipped: it is read and then refused today
+      (issue 556)
 - [ ] A JPEG's lens found from its own tags and shown with its
       corrections off, so an old camera's uncorrected JPEG is two
       clicks from corrected, not a search (issue 343)
@@ -171,6 +175,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Develop tools and film
 
+- [ ] The perspective in a paste, as a check of its own, for a tripod
+      series of one subject: a paste never carries it today, nor the
+      quarter turns and the flip (issue 553)
 - [ ] A preset that carries metadata fields (caption, a manual
       lens's name) beside the develop settings (issue 343)
 - [ ] The mixer's Luminance sliders read from the wide mean too
@@ -328,6 +335,13 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Library, sidecars, culling, and search
 
+- [ ] Keywords, title, and caption read from inside a JPEG or TIFF
+      (its XMP packet, and the older IPTC block), where only a `.xmp`
+      beside the file is read today; and IPTC keywords written on
+      export for the programs that read nothing else (issue 382,
+      2026-12-11)
+- [ ] A count on a root's row while it is walked, which needs words
+      (issue 552, §860)
 - [ ] A filter term for a version's name, `version:` for contains and
       `version=` for the exact name, in the bar, a smart collection,
       and `greycard library list` (issue 549)
@@ -475,6 +489,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] `export --all --version-name` skipping the frames without that
       version, named on stderr and told by the exit code, where it
       stops at the first today (issue 548)
+- [ ] A resolution field in the export menu, for those who want
+      another figure than the 300 every export says (issue 555)
 - [ ] An export into the frame's own folder named without
       `.greycard` where nothing there would be mistaken for it or
       written over, or by a setting (issues 343 and 468). Such a
@@ -1049,16 +1065,16 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       JPEG, and every frame from it at 1:1, as Compare versions does:
       the edit's picture is kept only for a frame with an edit and only
       at the view's size. A develop of its own for those frames, and at
-      1:1, would make the pill true of every tile (§878)
+      1:1, would make the pill true of every tile (§886)
 - [ ] A position taken off on the map (Remove, or a pin dragged onto the
       strip) leaves the place names; clear the ones still reading what
-      was looked up for the old spot, as a move replaces them? (§870)
+      was looked up for the old spot, as a move replaces them? (§878)
 - [ ] The map opening on the chosen photo when its position is outside
-      the view kept from the last run, at the same zoom (§870)
+      the view kept from the last run, at the same zoom (§878)
 - [ ] The map's faded pins tested against an indexed folder: the test
-      folders have no index, so `has!=gps` passes every file there (§870)
+      folders have no index, so `has!=gps` passes every file there (§878)
 - [ ] A map cluster topped by its newest photo rather than the last in
-      the list's order: wants the capture time as a pin property (§873)
+      the list's order: wants the capture time as a pin property (§881)
 - [ ] A Lightroom root at the path the catalog names is taken on one sampled file being there,
       with no check of sizes; the guess's size check would turn down another library at a
       reused drive letter (issue 497's review)
@@ -1137,7 +1153,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Clear history, what is left (§760): on every selected frame;
       and a copy that synced between a clear and its Undo keeps the
       steps cleared (discussion 167)
-- [ ] Compare's `top` room, now always 0 (§882): take the parameter
+- [ ] Compare's `top` room, now always 0 (§890): take the parameter
       out of `tile_rects`, `offset_in_tile`, `cell` and `Cull::top`
 
 ### Merge: HDR, panorama, and focus stacks
@@ -1396,6 +1412,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       header carries a copy of `Section`'s (§699)
 - [ ] `FilterBar`'s `stacked` layout in
       `crates/greycard-slint/ui/panel/filter.slint` has no user now
-      that the Loupe's FILTER section is gone; remove it (§878)
+      that the Loupe's FILTER section is gone; remove it (§886)
 - [ ] The clipping warning under focus peaking reads the picture
       before the output sharpen (§663)

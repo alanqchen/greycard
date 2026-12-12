@@ -808,7 +808,7 @@ mod tests {
         assert!(name >= 1, "the grid names the photo");
         assert_eq!(button, 1, "the toolbar offers the lightbox");
         press(&app, "l");
-        // Library's toolbar stays, its switch lit on the lightbox (§882).
+        // Library's toolbar stays, its switch lit on the lightbox (§890).
         assert_eq!(counts(&app), (0, 0, 0, 1));
         let item = &crate::testing::all_by_id(&app, "ViewSwitch::lightbox-item")[0];
         assert_eq!(item.accessible_checked(), Some(true));
@@ -820,7 +820,7 @@ mod tests {
     }
 
     /// Library's lightbox is a view of Library's as the others are
-    /// (§882): its toolbar stays over it, the switch lit on Lightbox,
+    /// (§890): its toolbar stays over it, the switch lit on Lightbox,
     /// with the tile size slider and no bar fading over the tiles; the
     /// switch's Grid leaves for the grid, and its Loupe for the Loupe.
     #[test]

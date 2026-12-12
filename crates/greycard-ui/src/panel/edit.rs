@@ -128,6 +128,9 @@ pub(crate) fn time_moves(st: &mut State, app: &App) {
 }
 
 fn time_move(st: &mut State, app: &App, which: Timed) {
+    // With the before and after view on, the first move waits for the
+    // Original beside the edit.
+    let waits = crate::panel::beside::waits(st);
     let (name, timing) = match which {
         Timed::Sharpen => ("sharpen", &mut st.launch.time_sharpen),
         Timed::Eye => ("eye", &mut st.launch.time_eye),
@@ -138,6 +141,9 @@ fn time_move(st: &mut State, app: &App, which: Timed) {
     let Some((left, sent, samples)) = timing.as_mut() else {
         return;
     };
+    if waits && sent.is_none() && samples.is_empty() {
+        return;
+    }
     if let Some(at) = sent.take() {
         let ms = at.elapsed().as_secs_f64() * 1e3;
         tracing::info!("{name} move to frame: {ms:.1} ms");

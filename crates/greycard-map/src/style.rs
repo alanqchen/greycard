@@ -202,7 +202,7 @@ pub fn with_frames(style: &mut Value, palette: &Palette, pins: &[Pin]) {
 const COVER_STEP: f64 = 2e9;
 
 /// How big a photo pin is drawn at a zoom: smaller far out, so a
-/// country's pins don't cover it (§873).
+/// country's pins don't cover it (§881).
 fn pin_scale(at: f64) -> Value {
     json!([
         "interpolate",
@@ -217,7 +217,7 @@ fn pin_scale(at: f64) -> Value {
     ])
 }
 
-/// The frames' pins drawn as their photos (§873) in place of dots:
+/// The frames' pins drawn as their photos (§881) in place of dots:
 /// the frames' layers of `style` (which [`with_frames`] added) made
 /// symbols naming a [`crate::PinImage`] each, which the window draws
 /// when mln-rs asks for it.

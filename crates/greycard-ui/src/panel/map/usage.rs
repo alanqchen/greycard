@@ -1,4 +1,4 @@
-//! Settings › Map's USAGE (§885): a MapTiler account's requests this
+//! Settings › Map's USAGE (§893): a MapTiler account's requests this
 //! billing period, read with the user's service token, against the
 //! limit of the plan the user says they're on (Free until they pick).
 //! The token goes from the field to the credential store on Save, once
@@ -760,7 +760,7 @@ mod tests {
         app.invoke_settings_asked();
         app.set_settings_category("Map".into());
         slint::platform::update_timers_and_animations();
-        let bar = ElementHandle::find_by_accessible_label(app, &g.get_usage_label())
+        let bar = ElementHandle::find_by_element_id(app, "SettingsSheet::usage-bar")
             .find(|e| e.size().width > 0.0)
             .expect("the usage bar");
         let (at, size) = (bar.absolute_position(), bar.size());

@@ -2967,8 +2967,21 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
     let other = makers.iter().position(|m| m == "Other").unwrap() as i32;
     app.set_lens_maker_index(hand);
     app.set_panel_tab("Develop".into());
+    // The field opened and brought to the view's top, so the matches
+    // that open under it are in view wherever the sections above leave
+    // it: a row clipped by the panel is not found.
+    let open_find = |app: &App| {
+        crate::testing::click_id(app, "LensSection::find-lens");
+        crate::testing::settle(app);
+        let field = crate::testing::by_id(app, "LensSection::find-lens").0;
+        let view =
+            i_slint_backend_testing::ElementHandle::find_by_element_id(app, "App::panel-view")
+                .next()
+                .expect("the panel's view");
+        app.set_panel_scroll(app.get_panel_scroll() - (field.y - view.absolute_position().y));
+    };
     crate::testing::settle(&app);
-    crate::testing::click_id(&app, "LensSection::find-lens");
+    open_find(&app);
     crate::testing::settle(&app);
 
     // Escape: the words cleared, the lens and the maker as they were.
@@ -2992,7 +3005,7 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
     // keystroke builds the rows again.
     // Tall enough that the list stays clear of this fork's filmstrip
     // bar, which runs under the panel too, and of the panel's foot
-    // (§861), under the sections.
+    // (§869), under the sections.
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 1200.0));
     let row_at = |app: &App, i: usize| {
@@ -3004,14 +3017,14 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
         app.window()
             .dispatch_event(slint::platform::WindowEvent::PointerMoved { position });
     };
-    crate::testing::click_id(&app, "LensSection::find-lens");
+    open_find(&app);
     crate::testing::settle(&app);
     crate::testing::type_text(&app, "other");
     crate::testing::settle(&app);
     let third = row_at(&app, 2);
     crate::testing::press(&app, Key::Escape);
     crate::testing::settle(&app);
-    crate::testing::click_id(&app, "LensSection::find-lens");
+    open_find(&app);
     crate::testing::settle(&app);
     pointer(&app, third);
     crate::testing::type_text(&app, "other");
@@ -3020,7 +3033,7 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
     crate::testing::settle(&app);
     assert_eq!(state.borrow().develop.edit.lens.chosen, options[1].choice);
 
-    crate::testing::click_id(&app, "LensSection::find-lens");
+    open_find(&app);
     crate::testing::settle(&app);
     crate::testing::type_text(&app, "other");
     crate::testing::settle(&app);
@@ -3032,7 +3045,7 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
     assert_eq!(state.borrow().develop.edit.lens.chosen, options[1].choice);
 
     // Down twice, Up once, Down: the second match taken.
-    crate::testing::click_id(&app, "LensSection::find-lens");
+    open_find(&app);
     crate::testing::settle(&app);
     crate::testing::type_text(&app, "other");
     crate::testing::settle(&app);
@@ -3051,7 +3064,7 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
     );
 
     // The pointer moved over the rows onto the third: Enter takes it.
-    crate::testing::click_id(&app, "LensSection::find-lens");
+    open_find(&app);
     crate::testing::settle(&app);
     crate::testing::type_text(&app, "other");
     crate::testing::settle(&app);

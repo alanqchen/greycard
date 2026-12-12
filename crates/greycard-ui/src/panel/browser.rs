@@ -1102,7 +1102,7 @@ pub(crate) fn show_thumb(st: &mut State, app: &App, i: usize, turns: u8, flip: b
     if st.views.thumb_base[i].is_none() {
         return;
     }
-    // The map's pin of it, which a hidden frame may have too (§870).
+    // The map's pin of it, which a hidden frame may have too (§878).
     crate::panel::map::thumb_came(st, app, i, turns, flip);
     let Some((w, h, rgb)) = &st.views.thumb_base[i] else {
         return;
@@ -1141,7 +1141,7 @@ fn turned_image(w: u32, h: u32, rgb: &[u8], turns: u8, flip: bool) -> slint::Ima
 }
 
 /// Cell `c`'s picture as the strip shows it, for a view that has no
-/// row's cell to carry it (the map's card, §875): made from the
+/// row's cell to carry it (the map's card, §883): made from the
 /// thumbnail in hand, turned as the frame is, or as `turned` says.
 /// None until the thumbnail comes.
 pub(crate) fn picture_of(
@@ -3000,6 +3000,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 // or sent again when it no longer matches.
                 focus_pending: _,
                 original: _,
+                // Keyed by the frame, and asked for again for another.
+                beside: _,
                 neighbors_sent: _,
                 people_all: _,
                 // No path, or the open frame's by key or by look.
@@ -3899,7 +3901,7 @@ fn meta_on(
     }
     let was_shown: Vec<bool> = frames.iter().map(|&i| row_of(&st, i).is_some()).collect();
     // A position given by hand: where each frame was, so its place
-    // names can follow it (§868).
+    // names can follow it (§876).
     let placing = matches!(change, meta::Change::Position(_)).then(|| {
         let was: Vec<_> = frames
             .iter()

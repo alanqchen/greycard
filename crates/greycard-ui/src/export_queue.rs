@@ -251,7 +251,7 @@ fn word(name: &str) -> String {
 }
 
 /// A set's settings as the Export queue module's SET summary lists
-/// them (§876): each under the Export dialog's label for it.
+/// them (§884): each under the Export dialog's label for it.
 pub fn facts(entry: &Entry) -> Vec<(String, String)> {
     let sheet = &entry.sheet;
     let settings = sheet.settings();

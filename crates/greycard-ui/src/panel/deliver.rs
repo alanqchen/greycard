@@ -955,6 +955,21 @@ fn take(app: &App, outcome: Outcome) {
         } => {
             release_thumbnails();
             let mut st = state.borrow_mut();
+            // The Original beside the edit, under a generation of its
+            // own: neither the edit's develop nor stale for one.
+            if crate::panel::beside::is_ours(generation) {
+                let landed = Landed {
+                    image,
+                    kind,
+                    guide,
+                    planes,
+                    white,
+                    generation,
+                    full: None,
+                };
+                crate::panel::beside::landed(&mut st, app, generation, &landed);
+                return;
+            }
             if generation != st.develop.generation {
                 return;
             }
@@ -1274,6 +1289,10 @@ fn take(app: &App, outcome: Outcome) {
                 );
                 app.set_status(crate::panel::original::word().into());
                 crate::panel::plate::stands(&mut st, app);
+            } else if st.develop.beside.on {
+                // The before and after view's word, where the landing
+                // has nothing else to say.
+                crate::panel::beside::edit_said(&mut st, app);
             }
             // The picture the viewport draws from the next frame on,
             // whether it takes a camera picture's place or stands
@@ -1385,12 +1404,18 @@ fn take(app: &App, outcome: Outcome) {
             let mut st = state.borrow_mut();
             // Recorded whether or not the develop is still the wanted one.
             tracing::error!("failed: {message}");
+            if crate::panel::beside::is_ours(generation) {
+                crate::panel::beside::failed(&mut st, app, generation, &message);
+                return;
+            }
             if generation == st.develop.generation {
                 let text = tr!("failed: {message}", message = message);
                 app.set_status(text.as_str().into());
                 crate::toast::push(&mut st, app, Some("error"), crate::toast::Kind::Error, text);
                 crate::panel::plate::unstand(&mut st);
                 app.set_busy(false);
+                // No Original comes over a develop that failed.
+                crate::panel::beside::edit_failed(&mut st, app, generation);
                 // No fill of it is coming, nor a settle.
                 st.develop.fills_pending.clear();
                 st.develop.highlight_pending = false;
@@ -2212,7 +2237,7 @@ pub(crate) fn failed_title(failed: usize, total: usize) -> String {
 }
 
 /// A direct export ended with photos that did not go out: the dialog
-/// that lists them with why (§876). It only reports; the export keeps
+/// that lists them with why (§884). It only reports; the export keeps
 /// nothing to send again.
 fn show_failed(app: &App, tally: &queue::Tally, total: usize) {
     if tally.failed.is_empty() {
@@ -2445,46 +2470,76 @@ pub(crate) fn set_frames_of(st: &mut State, app: &App, frames: &[usize]) -> SetF
 
 /// The capture time's shift of the file at `source`, as an export
 /// carries it: the meta the window holds for a file it lists (read, or
-/// standing in from its row), and otherwise the sidecar beside it. The
-/// shift is the meta's and not the edit's, so it is taken as the set
-/// starts, a queued entry's included, rather than when it was queued.
+/// standing in from its row), and otherwise the sidecar beside it
+/// ([`sidecar_beside`]). The shift is the meta's and not the edit's, so
+/// it is taken as the set starts, a queued entry's included, rather
+/// than when it was queued.
 fn time_shift_of(st: &State, source: &Path) -> i64 {
     match st.file_by_path(source) {
         Some(f) => st.sidecars[f].meta.time_shift,
-        None => greycard_edit::Sidecar::load_as_file(source)
-            .ok()
-            .flatten()
-            .map_or(0, |s| s.meta.time_shift),
+        None => sidecar_beside(st, source).meta.time_shift,
     }
 }
 
-/// The title, caption, keywords, location, stars, and label of the
-/// file at `source`, as an export carries them (`export::said_of`): the
-/// meta the window holds for a file it lists and has read, and
-/// otherwise the sidecar beside it, since a row standing in for an
-/// unread sidecar carries no title, caption, or location. Taken as the
-/// set starts, as the shift is.
-fn said_of(st: &State, source: &Path) -> greycard_render::export::Rights {
-    let read = |f: usize| st.from_row.get(f).is_none_or(|r| r.read);
+/// The sidecar of the file at `source` as an export reads it: the one
+/// the window holds for a file it lists and has read, and otherwise
+/// the one beside it ([`sidecar_beside`]), since a row standing in for
+/// an unread sidecar carries no records, title, caption, or location.
+/// Its meta gives the words an export carries (`export::said_of`), its
+/// records what an export over a file of ours compares, and both are
+/// taken as the set starts, as the shift is.
+fn frame_sidecar<'a>(st: &'a State, source: &Path) -> std::borrow::Cow<'a, greycard_edit::Sidecar> {
+    let read = |idx: usize| st.from_row.get(idx).is_none_or(|r| r.read);
     match st.file_by_path(source) {
-        Some(f) if read(f) => greycard_render::export::said_of(&st.sidecars[f].meta),
-        _ => greycard_edit::Sidecar::load_as_file(source)
-            .ok()
-            .flatten()
-            .map(|s| greycard_render::export::said_of(&s.meta))
-            .unwrap_or_default(),
+        Some(idx) if read(idx) => std::borrow::Cow::Borrowed(&st.sidecars[idx]),
+        _ => std::borrow::Cow::Owned(sidecar_beside(st, source)),
     }
 }
 
-/// The position of the file at `source`, as an export carries it, from
-/// the meta as [`time_shift_of`] takes it.
-fn position_of(st: &State, source: &Path) -> greycard_edit::meta::Position {
-    match st.file_by_path(source) {
-        Some(f) => st.sidecars[f].meta.position,
-        None => greycard_edit::Sidecar::load_as_file(source)
-            .ok()
-            .flatten()
-            .map_or_else(Default::default, |s| s.meta.position),
+/// The sidecar of the file at `source`, read on the window's thread
+/// from what lies beside the file, never from the file itself: with
+/// sidecars on, the `.gcd` with what the XMP beside it says taken over
+/// its meta by the open's own rules (`on_disk::read_words`), nothing
+/// written; with them off, nothing, as the window reads nothing beside
+/// a frame then (`held::from_disk_knowing`). A frame never opened, a
+/// queued entry's from another folder above all, so carries the
+/// keywords another program put in its XMP.
+///
+/// The camera's stars are the index row's where the window lists the
+/// frame and its row has them, and otherwise none: reading them would
+/// fetch the head of every unread raw with no `.gcd` on this thread, so
+/// such a frame's export carries none, as it did before it read the
+/// XMP. Under a root that is offline nothing is read, as the window
+/// reads no sidecar there, and the export carries no words.
+fn sidecar_beside(st: &State, source: &Path) -> greycard_edit::Sidecar {
+    use greycard_edit_io::on_disk::{CameraStars, Lift, read_words};
+    let fresh = st.window.fresh();
+    let stars = match st
+        .file_by_path(source)
+        .and_then(|f| st.from_row.get(f))
+        .map(|r| r.knows().stars)
+    {
+        Some(CameraStars::Given(stars)) => stars,
+        _ => None,
+    };
+    let offline = crate::rows::offline_root_of(st, source);
+    if let Some(root) = &offline {
+        tracing::info!(
+            "{}: its sidecar is not read for the export, {} being offline",
+            source.display(),
+            root.display()
+        );
+    }
+    match st.window.sidecars() {
+        Some(_) if offline.is_none() => read_words(source, fresh, stars),
+        _ => {
+            let knows = greycard_library::held::Knows {
+                lift: Lift::Left,
+                stars: CameraStars::Given(stars),
+            };
+            greycard_library::held::from_disk_knowing(source, None, fresh, |_, _| None, knows)
+                .sidecar
+        }
     }
 }
 
@@ -2677,36 +2732,6 @@ pub(crate) fn set_stems(st: &State, frames: &SetFrames, pattern: &str) -> Vec<St
     stems
 }
 
-/// The sidecar of the file at `source` as an export reads it: the one
-/// the window holds for a file it lists and has read, and otherwise the
-/// one beside it, since a row standing in for an unread sidecar
-/// carries no records.
-fn with_frame_sidecar<R>(
-    st: &State,
-    source: &Path,
-    f: impl FnOnce(&greycard_edit::Sidecar) -> R,
-) -> Option<R> {
-    let read = |idx: usize| st.from_row.get(idx).is_none_or(|r| r.read);
-    match st.file_by_path(source) {
-        Some(idx) if read(idx) => Some(f(&st.sidecars[idx])),
-        _ => greycard_edit::Sidecar::load_as_file(source)
-            .ok()
-            .flatten()
-            .map(|s| f(&s)),
-    }
-}
-
-/// [`queue::ours`] of the frame of `source` and `version` for `out`.
-fn frame_ours(
-    st: &State,
-    source: &Path,
-    version: Option<&queue::Version>,
-    out: &Path,
-) -> Option<queue::Ours> {
-    let version = version.map(|v| v.id.as_str());
-    with_frame_sidecar(st, source, |s| queue::ours(s, version, out)).flatten()
-}
-
 /// Send `frames` to the worker as a set, into `folder`, or with none
 /// into `sub` under each file's folder or beside each file, each under
 /// its stem of `stems` ([`set_stems`]), and hold the set to cancel it.
@@ -2718,6 +2743,17 @@ pub(crate) fn start_set(
     on_exists: export::OnExists,
 ) -> Option<Arc<queue::Set>> {
     start_set_beside(st, app, set, on_exists, Vec::new())
+}
+
+/// [`queue::ours`] of the frame of `source` and `version` for `out`.
+fn frame_ours(
+    st: &State,
+    source: &Path,
+    version: Option<&queue::Version>,
+    out: &Path,
+) -> Option<queue::Ours> {
+    let version = version.map(|v| v.id.as_str());
+    queue::ours(&frame_sidecar(st, source), version, out)
 }
 
 /// [`start_set`], the files `beside` names written beside what is
@@ -2767,13 +2803,27 @@ fn start_set_beside(
         .zip(outs)
         .map(
             |((source, edit, turn, seed_blend, version), (out, moved_from))| {
+                // Read once: a frame the window never read is read
+                // from disk here.
+                let sidecar = frame_sidecar(st, &source);
                 let ours = (on_exists == export::OnExists::OverwriteIfChanged)
-                    .then(|| frame_ours(st, &source, version.as_ref(), &out))
+                    .then(|| {
+                        let version = version.as_ref().map(|v| v.id.as_str());
+                        queue::ours(&sidecar, version, &out)
+                    })
                     .flatten();
                 queue::Frame {
-                    time_shift: time_shift_of(st, &source),
-                    said: Box::new(said_of(st, &source)),
-                    position: position_of(st, &source),
+                    time_shift: match st.file_by_path(&source) {
+                        Some(f) => st.sidecars[f].meta.time_shift,
+                        None => sidecar.meta.time_shift,
+                    },
+                    said: Box::new(greycard_render::export::said_of(&sidecar.meta)),
+                    // As the shift is: the window's meta for a file it
+                    // lists, its index row's standing in, else beside it.
+                    position: match st.file_by_path(&source) {
+                        Some(f) => st.sidecars[f].meta.position,
+                        None => sidecar.meta.position,
+                    },
                     source,
                     edit,
                     version,

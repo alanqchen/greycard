@@ -291,6 +291,10 @@ pub(crate) fn enter_cull(st: &mut State, app: &App, compare: usize) {
     put_tools_down(st, app);
     // Cull draws no develop: the Original's kept pictures go.
     crate::panel::original::forget(st);
+    // The view goes off with it, and lets its renderer go.
+    crate::panel::beside::off(st, app);
+    crate::panel::beside::left_frame(st);
+    crate::panel::beside::let_picture_go(st, app);
     app.set_original_on(false);
     if st.current.is_some() {
         let outgoing = read_edit(app, &st.develop.edit, st.develop.target);
@@ -643,7 +647,7 @@ pub(crate) fn say_compare_picture(st: &State, app: &App) {
 }
 
 /// The room Compare keeps over its tiles, physical pixels: none since
-/// the picture and the count went to the VIEW section (§882), the
+/// the picture and the count went to the VIEW section (§890), the
 /// tiles starting under Library's toolbar.
 pub(crate) fn compare_top_px(_app: &App) -> u32 {
     0
@@ -3510,7 +3514,7 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     store.set_facet_note(note.into());
 }
 
-/// The Attribute section's Type menu (§884) as the File type chips
+/// The Attribute section's Type menu (§892) as the File type chips
 /// stand: its choice, its words, and the formats it offers, each kind
 /// this build reads but a raw.
 fn show_kind(filter: &filter::Filter, store: &FilterState) {

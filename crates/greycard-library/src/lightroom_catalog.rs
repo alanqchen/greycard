@@ -3355,7 +3355,13 @@ fn write_ahead(path: &Path) -> bool {
 }
 
 /// The catalog as an SQLite URI opened immutable: read as it stands,
-/// with no lock taken and no file made beside it.
+/// with no lock taken and no file made beside it. A slashed absolute
+/// path as `file://...?immutable=1`: `file:///C:/...` on Windows,
+/// `file:///home/...` elsewhere, `file:////server/share/...` for a UNC
+/// path (the bundled SQLite is built without `SQLITE_ALLOW_URI_AUTHORITY`,
+/// so the empty authority is the only one it takes), and a verbatim
+/// `//?/...` name passed straight through, which SQLite reads as the
+/// verbatim path it is.
 fn immutable_uri(path: &Path) -> String {
     let full = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     let text = full.to_string_lossy().replace('\\', "/");
@@ -7287,5 +7293,53 @@ pub(crate) mod tests {
             "2026\\harbor/IMG.CR3"
         );
         assert_eq!(join_relative("2026/harbor".into(), String::new()), "");
+    }
+
+    /// The URI the catalog open builds really opens its database with
+    /// the bundled SQLite: a catalog made, closed, and read again
+    /// through `immutable_uri` with the same flags the open uses,
+    /// with no `-wal` or `-shm` made beside it.
+    #[test]
+    fn an_immutable_uri_opens_its_database() {
+        let dir = scratch("lrcat-immutable-uri");
+        let path = dir.join("lr.lrcat");
+        {
+            let db = rusqlite::Connection::open(&path).unwrap();
+            db.execute(
+                "CREATE TABLE Adobe_variablesTable (name TEXT, value TEXT)",
+                [],
+            )
+            .unwrap();
+            db.execute(
+                "INSERT INTO Adobe_variablesTable VALUES ('Adobe_DBVersion', '6.0')",
+                [],
+            )
+            .unwrap();
+        }
+        let uri = immutable_uri(&path);
+        assert!(
+            uri.starts_with("file://"),
+            "a file: URI, not a plain path: {uri}"
+        );
+        let flags = OpenFlags::SQLITE_OPEN_READ_ONLY
+            | OpenFlags::SQLITE_OPEN_NO_MUTEX
+            | OpenFlags::SQLITE_OPEN_URI;
+        let db = rusqlite::Connection::open_with_flags(&uri, flags)
+            .unwrap_or_else(|e| panic!("the URI did not open its database ({uri}): {e}"));
+        let version: String = db
+            .query_row(
+                "SELECT value FROM Adobe_variablesTable WHERE name = 'Adobe_DBVersion'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(version, "6.0");
+        drop(db);
+        assert!(!dir.join("lr.lrcat-wal").exists(), "no journal beside it");
+        assert!(
+            !dir.join("lr.lrcat-shm").exists(),
+            "no shared memory beside it"
+        );
+        greycard_core::testing::remove_dir_retry(&dir);
     }
 }

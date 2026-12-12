@@ -123,7 +123,7 @@ pub fn load_sidecar_stars(
     stars: CameraStars,
 ) -> (Sidecar, Option<Trouble>) {
     match sidecars {
-        Some(placement) => load(f, Some(placement), fresh, true, shape, lift, stars),
+        Some(placement) => load(f, Some(placement), fresh, true, shape, lift, stars, true),
         None => {
             let mut sidecar = fresh_sidecar(f, fresh);
             lift_unrecorded(f, &mut sidecar, lift);
@@ -371,7 +371,7 @@ pub fn read_sidecar_fresh(
     shape: FrameShape,
     lift: Lift,
 ) -> (Sidecar, Option<Trouble>) {
-    load(f, None, fresh, true, shape, lift, CameraStars::Read)
+    load(f, None, fresh, true, shape, lift, CameraStars::Read, true)
 }
 
 /// [`read_sidecar_fresh`] for a reader that takes only the edit (a
@@ -382,7 +382,16 @@ pub fn read_edit_fresh(
     shape: FrameShape,
     lift: Lift,
 ) -> (Sidecar, Option<Trouble>) {
-    load(f, None, fresh, true, shape, lift, CameraStars::Given(None))
+    load(
+        f,
+        None,
+        fresh,
+        true,
+        shape,
+        lift,
+        CameraStars::Given(None),
+        true,
+    )
 }
 
 /// [`read_sidecar_said`] for a reader that only looks ahead (the
@@ -402,7 +411,32 @@ pub fn peek_sidecar(f: &Path, fresh: Fresh, lift: Lift) -> (Sidecar, Option<Trou
         frame_shape,
         lift,
         CameraStars::Given(None),
+        true,
     )
+}
+
+/// The sidecar of the frame at `f` for a reader on the window's thread
+/// that takes only its words and records (an export of a frame the
+/// window has not read): the `.gcd`, a raw with none starting as
+/// `fresh` says, with what the XMP beside it says taken over its meta
+/// by the open's own rules ([`xmp::adopt`]), and the frame's own file
+/// never opened, so a share that is slow or gone costs the window no
+/// more than the sidecars beside the frame. Nothing measures the frame
+/// (a turn the XMP asks for is not taken, and a state that waits on the
+/// frame's shape waits), the camera's stars are as `stars` gives them,
+/// nothing is written, and nothing is said.
+pub fn read_words(f: &Path, fresh: Fresh, stars: Option<u8>) -> Sidecar {
+    let (sidecar, _) = load(
+        f,
+        None,
+        fresh,
+        false,
+        |_, _| None,
+        Lift::Left,
+        CameraStars::Given(stars),
+        false,
+    );
+    sidecar
 }
 
 /// The sidecar read, and with `takes` a Lightroom develop beside it
@@ -413,7 +447,10 @@ pub fn peek_sidecar(f: &Path, fresh: Fresh, lift: Lift) -> (Sidecar, Option<Trou
 /// turn the XMP asks for, waits on it. `lift` is what the reader knows
 /// of the frame's capture lift, which every line with no state takes
 /// ([`lift_unrecorded`]); `stars` where the camera's stars come from
-/// ([`load_sidecar_stars`]).
+/// ([`load_sidecar_stars`]); `opens` whether the frame's own file may
+/// be opened for the camera's orientation a turn in the XMP is measured
+/// against.
+#[allow(clippy::too_many_arguments)]
 fn load(
     f: &Path,
     takes: Option<Placement>,
@@ -422,6 +459,7 @@ fn load(
     shape: FrameShape,
     lift: Lift,
     stars: CameraStars,
+    opens: bool,
 ) -> (Sidecar, Option<Trouble>) {
     let mut trouble = None;
     // A picture that is not a raw starts from its own default.
@@ -502,6 +540,9 @@ fn load(
         f,
         &mut sidecar,
         || {
+            if !opens {
+                return None;
+            }
             greycard_core::decode::orientation_path(f)
                 .inspect_err(|e| {
                     said(

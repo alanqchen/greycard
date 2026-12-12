@@ -1,7 +1,7 @@
 //! A frame's place names (the place within the city, the city, the
 //! state or province, the country) looked up from its position at the
 //! provider chosen, where it is one that names places and lets the
-//! names be kept ([`Provider::names_places`]) (§868): when a frame is
+//! names be kept ([`Provider::names_places`]) (§876): when a frame is
 //! given a position by hand (a drop on the map, a dragged pin, a typed
 //! or copied position), and with LOCATION's Fill in from position.
 //!

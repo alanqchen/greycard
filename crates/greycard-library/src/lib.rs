@@ -58,11 +58,14 @@ pub mod stacks;
 pub mod sync_note;
 pub mod thumbs;
 
-pub use far::{NetworkReads, READ_LIMIT, READS_AT_ONCE, nothing_mounted, reads_out};
+pub use far::{
+    NetworkReads, READ_LIMIT, READS_AT_ONCE, leave_stuck_reads, nothing_mounted, reads_out,
+};
 pub use filter::{Facet, Filter, ParseError};
 pub use hash::{hash_bytes, hash_file, hash_open};
 pub use index::{
-    GIVE_UP_AFTER, Progress, Rehash, Report, TreeWalk, gps_of_path, is_indexed_path, read_meta,
+    GIVE_UP_AFTER, Progress, Rehash, Report, TreeWalk, abandonable, gps_of_path, is_indexed_path,
+    read_meta,
 };
 pub use order::{Order, SortBy, SortKey};
 pub use roots::{BackupDefault, Change, Pairing, Roots, Watcher};
@@ -78,6 +81,10 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("library database: {0}")]
     Db(#[from] rusqlite::Error),
+    /// A pass its caller left behind ([`abandonable`]), stopped
+    /// before it wrote anything more.
+    #[error("the pass was left behind; nothing more written")]
+    Abandoned,
     #[error("filter: {0}")]
     Filter(#[from] ParseError),
     /// A SQLite file that is not a greycard library: another

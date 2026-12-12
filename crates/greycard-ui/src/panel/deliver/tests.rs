@@ -4641,7 +4641,7 @@ fn a_waiting_frame_its_header_measures_is_exported_on_the_first_press() {
 /// An export is a job on the jobs list (§756): its row and the title
 /// row's button come with it, its frames move it on, and a frame that
 /// did not go ends it failed and red, with no Retry. At its end a
-/// dialog lists what did not go, with why (§876); OK closes it and the
+/// dialog lists what did not go, with why (§884); OK closes it and the
 /// job stays.
 #[test]
 fn an_export_is_a_job_and_a_failed_one_is_listed() {
@@ -5003,4 +5003,284 @@ fn choosing_a_format_moves_no_other_option_of_the_row() {
         app.set_export_format(chosen.into());
         assert_eq!(places(), first, "with {chosen} chosen");
     }
+}
+
+/// An XMP another program wrote beside `frame`: two keywords, a title,
+/// and four stars.
+fn their_xmp(frame: &Path) {
+    std::fs::write(
+        frame.with_extension("xmp"),
+        r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+    xmlns:dc="http://purl.org/dc/elements/1.1/"
+    xmlns:xmp="http://ns.adobe.com/xap/1.0/"
+    xmp:Rating="4">
+   <dc:title><rdf:Alt><rdf:li xml:lang="x-default">Dusk</rdf:li></rdf:Alt></dc:title>
+   <dc:subject><rdf:Bag><rdf:li>sea</rdf:li><rdf:li>rocks</rdf:li></rdf:Bag></dc:subject>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+"#,
+    )
+    .unwrap();
+}
+
+/// What an export of `source`, a file the window does not list, wrote
+/// into `out` as `stem`: its XMP packet and its EXIF, read back.
+fn exported_unlisted(
+    state: &Rc<crate::Shared>,
+    app: &App,
+    source: &Path,
+    out: &Path,
+    stem: &str,
+) -> (String, Vec<u8>) {
+    let edit = greycard_edit::Edit::for_picture();
+    crate::panel::deliver::start_set(
+        &mut state.borrow_mut(),
+        app,
+        crate::panel::deliver::Pending {
+            frames: vec![(source.to_path_buf(), edit, 0, false, None)],
+            folder: Some(out.to_path_buf()),
+            sub: None,
+            settings: crate::export::Settings::default(),
+            preset: None,
+            stems: vec![stem.into()],
+        },
+        crate::export::OnExists::Increment,
+    )
+    .expect("the set begun");
+    let written = out.join(format!("{stem}.jpg"));
+    let start = Instant::now();
+    loop {
+        assert!(
+            start.elapsed() < Duration::from_secs(60),
+            "the worker writes {}",
+            written.display()
+        );
+        // Whole once it decodes with both blocks: the worker may be
+        // part way through it.
+        let read = image::ImageReader::open(&written)
+            .ok()
+            .and_then(|r| r.into_decoder().ok())
+            .map(|mut d| {
+                let xmp = image::ImageDecoder::xmp_metadata(&mut d).ok().flatten();
+                let exif = image::ImageDecoder::exif_metadata(&mut d).ok().flatten();
+                (xmp.unwrap_or_default(), exif.unwrap_or_default())
+            });
+        if let Some((xmp, exif)) = read
+            && std::fs::read(&written).is_ok_and(|b| b.ends_with(&[0xFF, 0xD9]))
+        {
+            state.borrow_mut().work.exporting = None;
+            app.set_export_running(false);
+            return (String::from_utf8(xmp).unwrap(), exif);
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// The keywords of an export's packet, in its `dc:subject` bag.
+fn subject_of(packet: &str) -> Vec<String> {
+    let Some((_, rest)) = packet.split_once("<dc:subject>") else {
+        return Vec::new();
+    };
+    let subject = rest.split_once("</dc:subject>").unwrap().0;
+    subject
+        .split("<rdf:li>")
+        .skip(1)
+        .map(|li| li.split_once("</rdf:li>").unwrap().0.to_string())
+        .collect()
+}
+
+/// `words` as `XPKeywords` writes them: UTF-16, `;` between, a NUL.
+fn xp_keywords(words: &str) -> Vec<u8> {
+    format!("{words}\0")
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect()
+}
+
+/// A frame the window does not list (a queued entry's, from another
+/// folder), with no `.gcd` and an XMP another program wrote beside it:
+/// its export carries the XMP's keywords as `dc:subject` and
+/// `XPKeywords`, and its title and stars, as an open of it shows them.
+#[test]
+fn an_unlisted_frame_exports_with_the_words_of_the_xmp_beside_it() {
+    let app = crate::testing::window(1);
+    let dir = crate::testing::scratch_dir("export-their-xmp");
+    let listed = dir.join("shoot").join("listed.png");
+    picture(&listed);
+    let source = dir.join("elsewhere").join("frame.png");
+    picture(&source);
+    their_xmp(&source);
+    let out = dir.join("out");
+    std::fs::create_dir_all(&out).unwrap();
+    let (state, _worker) = crate::testing::state_for(&app, vec![listed]);
+    state.borrow_mut().window.write_sidecars = true;
+    assert!(state.borrow().file_by_path(&source).is_none(), "not listed");
+
+    let (packet, exif) = exported_unlisted(&state, &app, &source, &out, "frame");
+    assert_eq!(subject_of(&packet), ["sea", "rocks"], "{packet}");
+    let xp = xp_keywords("sea;rocks");
+    assert!(exif.windows(xp.len()).any(|w| w == xp), "XPKeywords");
+    assert!(packet.contains("Dusk"), "the title: {packet}");
+    assert!(
+        packet.contains("xmp:Rating=\"4\"") || packet.contains("<xmp:Rating>4</xmp:Rating>"),
+        "the stars: {packet}"
+    );
+    // Read, never written: no `.gcd` left beside it.
+    assert!(greycard_edit::Sidecar::find(&source).is_none());
+    crate::testing::remove_scratch(state, &dir);
+}
+
+/// A `.gcd` that already holds keywords, beside an XMP another program
+/// wrote and the `.gcd` never took: the export of the frame the window
+/// does not list carries what an open of it shows, the XMP's word taken
+/// over the `.gcd`'s by the open's own rule; and with sidecars off,
+/// as the window reads nothing beside a frame then, neither.
+#[test]
+fn an_unlisted_frame_exports_the_words_an_open_of_it_shows() {
+    let app = crate::testing::window(1);
+    let dir = crate::testing::scratch_dir("export-gcd-and-xmp");
+    let listed = dir.join("shoot").join("listed.png");
+    picture(&listed);
+    let source = dir.join("elsewhere").join("frame.png");
+    picture(&source);
+    let mut ours = greycard_edit::Sidecar {
+        line: greycard_edit::Line::of(greycard_edit::Edit::for_picture(), 0).unwrap(),
+        ..greycard_edit::Sidecar::default()
+    };
+    ours.meta.set_keywords(vec!["harbor".into()]);
+    ours.meta
+        .set_text(greycard_edit::meta::Text::Caption, "From the quay");
+    ours.save_unchecked(&source, greycard_edit::Placement::Beside)
+        .unwrap();
+    their_xmp(&source);
+    let out = dir.join("out");
+    std::fs::create_dir_all(&out).unwrap();
+    let (state, _worker) = crate::testing::state_for(&app, vec![listed]);
+    state.borrow_mut().window.write_sidecars = true;
+
+    // What the window's open of the frame shows.
+    let (opened, _) = greycard_edit_io::on_disk::load_sidecar_said(
+        &source,
+        Some(greycard_edit::Placement::Beside),
+        Default::default(),
+        greycard_edit_io::on_disk::frame_shape,
+        greycard_edit_io::on_disk::Lift::Read,
+    );
+    assert_eq!(opened.meta.keywords, ["sea", "rocks"], "the open's rule");
+    assert_eq!(
+        opened.meta.caption, "From the quay",
+        "the .gcd's caption kept"
+    );
+
+    let (packet, exif) = exported_unlisted(&state, &app, &source, &out, "on");
+    assert_eq!(subject_of(&packet), opened.meta.keywords, "{packet}");
+    let xp = xp_keywords(&opened.meta.keywords.join(";"));
+    assert!(exif.windows(xp.len()).any(|w| w == xp), "XPKeywords");
+    assert!(packet.contains("From the quay"), "the caption: {packet}");
+
+    state.borrow_mut().window.write_sidecars = false;
+    let (packet, _) = exported_unlisted(&state, &app, &source, &out, "off");
+    assert!(subject_of(&packet).is_empty(), "sidecars off: {packet}");
+    assert!(!packet.contains("From the quay"), "{packet}");
+    crate::testing::remove_scratch(state, &dir);
+}
+
+/// The read of a frame the window has not read, for its export, on the
+/// window's thread: the XMP's keywords, and the raw itself never opened
+/// for its camera's stars, nor for the orientation a turn the XMP asks
+/// for is measured against (so the frame's shape is never asked either);
+/// the open of the same raw reads its head, so the count would see one.
+#[test]
+fn an_unlisted_frames_read_for_its_words_never_opens_the_raw() {
+    use greycard_core::kept::{reads_of, unwatch_reads_under, watch_reads_under};
+    let app = crate::testing::window(1);
+    let dir = crate::testing::scratch_dir("export-words-no-raw-read");
+    let listed = dir.join("shoot").join("listed.png");
+    picture(&listed);
+    let raw = dir.join("elsewhere").join("IMG_0001.dng");
+    std::fs::create_dir_all(raw.parent().unwrap()).unwrap();
+    let packet = greycard_library::fixture::camera_packet("3");
+    let rated = greycard_library::fixture::Rated {
+        packet: Some(&packet),
+        tag: None,
+    };
+    greycard_library::fixture::write_rated_dng(&raw, (320, 240), &rated);
+    std::fs::write(
+        raw.with_extension("xmp"),
+        r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+    xmlns:dc="http://purl.org/dc/elements/1.1/"
+    xmlns:tiff="http://ns.adobe.com/tiff/1.0/"
+    tiff:Orientation="6">
+   <dc:subject><rdf:Bag><rdf:li>sea</rdf:li><rdf:li>rocks</rdf:li></rdf:Bag></dc:subject>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+"#,
+    )
+    .unwrap();
+    let (state, _worker) = crate::testing::state_for(&app, vec![listed]);
+    state.borrow_mut().window.write_sidecars = true;
+
+    watch_reads_under(&dir, Duration::ZERO);
+    let read = frame_sidecar(&state.borrow(), &raw).into_owned();
+    let before = reads_of(&raw);
+    let (opened, _) = greycard_edit_io::on_disk::read_sidecar_fresh(
+        &raw,
+        Default::default(),
+        greycard_edit_io::on_disk::frame_shape,
+        greycard_edit_io::on_disk::Lift::Left,
+    );
+    let after = reads_of(&raw);
+    unwatch_reads_under(&dir);
+
+    assert_eq!(read.meta.keywords, ["sea", "rocks"]);
+    assert_eq!(before, 0, "the raw's head never read");
+    assert_eq!(read.meta.rating, 0, "no camera's stars");
+    assert_eq!((read.turn, read.turn_owed), (0, None), "no turn measured");
+    assert!(after > 0, "the open reads it, so the count sees one");
+    assert_eq!(opened.meta.rating, 3, "the open's stars");
+    assert!(
+        greycard_edit::Sidecar::find(&raw).is_none(),
+        "nothing written"
+    );
+    crate::testing::remove_scratch(state, &dir);
+}
+
+/// A frame the window has not read under a root that is offline: its
+/// read for the export reads nothing beside it, as the window reads no
+/// sidecar there, so the export carries no words; the same frame back
+/// online carries the XMP's.
+#[test]
+fn an_unlisted_frame_under_an_offline_root_is_read_for_nothing() {
+    let app = crate::testing::window(1);
+    let dir = crate::testing::scratch_dir("export-words-offline");
+    let listed = dir.join("shoot").join("listed.png");
+    picture(&listed);
+    let root = dir.join("share");
+    let source = root.join("frame.png");
+    picture(&source);
+    their_xmp(&source);
+    let (state, _worker) = crate::testing::state_for(&app, vec![listed]);
+    state.borrow_mut().window.write_sidecars = true;
+
+    state
+        .borrow_mut()
+        .views
+        .library
+        .offline
+        .insert(root.clone());
+    let away = frame_sidecar(&state.borrow(), &source).into_owned();
+    assert!(away.meta.keywords.is_empty(), "nothing read");
+    assert!(away.meta.title.is_empty());
+    assert_eq!(away.meta.rating, 0);
+
+    state.borrow_mut().views.library.offline.clear();
+    let back = frame_sidecar(&state.borrow(), &source).into_owned();
+    assert_eq!(back.meta.keywords, ["sea", "rocks"]);
+    crate::testing::remove_scratch(state, &dir);
 }

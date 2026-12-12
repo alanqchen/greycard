@@ -54,12 +54,12 @@ msgid "Proof: {} · gamut"
 msgstr "Épreuvage : {} · gamut"
 
 #. Cull's corner pill: the camera's own JPEG is on screen
-#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/cull.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "Camera JPEG"
 msgstr "JPEG de l'appareil"
 
 #. Cull's corner pill: the frame developed is on screen
-#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/cull.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "Developed"
 msgstr "Développée"
 
@@ -130,7 +130,7 @@ msgid "Export..."
 msgstr "Exporter..."
 
 #. Menu bar: File
-#: crates/greycard-slint/ui/app.slint crates/greycard-ui/src/keys.rs
+#: crates/greycard-slint/ui/app.slint
 msgid "Export with the last settings"
 msgstr "Exporter avec les derniers paramètres"
 
@@ -141,30 +141,26 @@ msgid "Quit greycard"
 msgstr "Gris clair"
 
 #. Menu bar: a menu's title
-#: crates/greycard-slint/ui/app.slint crates/greycard-ui/src/sidebars.rs
+#: crates/greycard-slint/ui/app.slint
 #, fuzzy
 msgid "Edit"
 msgstr "Modifiée"
 
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/scopes.slint
 msgid "Undo"
 msgstr "Annuler"
 
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/scopes.slint
 msgid "Redo"
 msgstr "Rétablir"
 
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Copy settings"
 msgstr "Copier les paramètres"
 
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Paste settings"
 msgstr "Coller les paramètres"
 
@@ -192,37 +188,31 @@ msgstr ""
 
 #. Menu bar: Photo, a flag
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Pick"
 msgstr "Retenir"
 
 #. Menu bar: Photo, a flag
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Reject"
 msgstr "Rejeter"
 
 #. Menu bar: Photo, a flag
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Unflag"
 msgstr "Retirer le marqueur"
 
 #. Menu bar: Photo, the stars
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Rating"
 msgstr "Note"
 
 #. Spoken by a screen reader for a thumbnail: unrated
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "No stars"
 msgstr "Aucune étoile"
 
 #. Menu bar: Photo › Rating, a number of stars
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "{n} star"
 msgid_plural "{n} stars"
 msgstr[0] "{n} étoile"
@@ -230,7 +220,6 @@ msgstr[1] "{n} étoiles"
 
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "New version"
 msgstr "Nouvelle version"
 
@@ -242,7 +231,6 @@ msgstr "Dépiler"
 
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Unstack"
 msgstr "Dépiler"
 
@@ -252,33 +240,30 @@ msgid "Merge"
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Merge to HDR"
 msgstr "Fusionner en HDR"
 
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Merge to Panorama"
 msgstr "Fusionner en panorama"
 
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Merge to Focus stack"
 msgstr "Fusionner en empilement de mises au point"
 
-#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/crop.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "Turn left"
 msgstr "Tourner à gauche"
 
-#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/crop.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "Turn right"
 msgstr "Tourner à droite"
 
-#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/cull.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "No rejects to move"
 msgstr "Aucune photo rejetée à déplacer"
 
-#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/cull.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "Move {n} reject..."
 msgid_plural "Move {n} rejects..."
 msgstr[0] "Déplacer {n} photo rejetée..."
@@ -290,7 +275,6 @@ msgid "Advance to next photo after rating, flag, or label"
 msgstr "Passer à la suivante après une note, un marqueur ou une étiquette"
 
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Shift capture time..."
 msgstr "Décaler l'heure de prise de vue..."
 
@@ -312,7 +296,6 @@ msgstr ""
 
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/collections.slint
 msgid "Delete..."
 msgstr "Supprimer..."
 
@@ -324,11 +307,10 @@ msgstr "Vues"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Library"
 msgstr "Bibliothèque"
 
-#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/cull.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "Develop"
 msgstr "Développement"
 
@@ -339,24 +321,21 @@ msgstr ""
 
 #. Library's view switch: one photo large
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Loupe"
 msgstr "Loupe"
 
 #. Library's view switch: two to four photos side by side
-#: crates/greycard-slint/ui/app.slint crates/greycard-slint/ui/panel/cull.slint
+#: crates/greycard-slint/ui/app.slint
 msgid "Compare"
 msgstr "Comparer"
 
 #. Menu bar: View, the Export module
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/roots.slint
 msgid "Export queue"
 msgstr "File d'exportation"
 
 #. Library's view switch: the grid alone on the whole window
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Lightbox"
 msgstr "Table lumineuse"
 
@@ -402,14 +381,12 @@ msgid "Full screen"
 msgstr "Plein écran"
 
 #. Menu bar: View, the frame as it was
-#: crates/greycard-slint/ui/app.slint crates/greycard-ui/src/panel/history.rs
-#: crates/greycard-ui/src/panel/original.rs
+#: crates/greycard-slint/ui/app.slint
 msgid "Original"
 msgstr "Original"
 
 #. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/display.slint
 msgid "Soft proof"
 msgstr "Épreuvage écran"
 
@@ -441,23 +418,19 @@ msgstr ""
 
 #. Menu bar: a menu's title
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Help"
 msgstr "Aide"
 
 #. Menu bar: Help
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/keys-sheet.slint
 msgid "Keys"
 msgstr "Raccourcis"
 
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "User guide"
 msgstr "Guide d'utilisation"
 
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Report a problem..."
 msgstr "Signaler un problème..."
 
@@ -517,7 +490,6 @@ msgstr "Importer..."
 
 #. Help menu: the keys sheet, with the key that opens it
 #: crates/greycard-slint/ui/app.slint
-#: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Keys (?)"
 msgstr "Raccourcis (?)"
 
@@ -573,6 +545,20 @@ msgstr "Aucune archive correspondante."
 msgid "Edit in"
 msgstr "Modifier dans"
 
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Move {n} photo to {}"
+msgid_plural "Move {n} photos to {}"
+msgstr[0] "Renvoyer {n} photo dans {}"
+msgstr[1] "Renvoyer {n} photos dans {}"
+
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Move {n} photo"
+msgid_plural "Move {n} photos"
+msgstr[0] "{n} photo"
+msgstr[1] "{n} photos"
+
 #: crates/greycard-slint/ui/kit/button.slint
 #, fuzzy
 msgid "Its model is downloaded first"
@@ -614,7 +600,6 @@ msgid "Dismiss"
 msgstr ""
 
 #: crates/greycard-slint/ui/kit/tray.slint
-#: crates/greycard-slint/ui/panel/filter.slint
 msgid "excluded"
 msgstr "exclu"
 
@@ -660,7 +645,6 @@ msgstr "cet appareil"
 
 #. Tint section: the slider
 #: crates/greycard-slint/ui/panel/assets.slint
-#: crates/greycard-slint/ui/panel/color.slint
 msgid "Amount"
 msgstr "Quantité"
 
@@ -713,8 +697,6 @@ msgstr "Tout décocher"
 
 #. where edits are kept
 #: crates/greycard-slint/ui/panel/carry-list.slint
-#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/panel/models.rs
-#: crates/greycard-ui/src/sidebars.rs
 msgid "Masks"
 msgstr "Masques"
 
@@ -1012,18 +994,6 @@ msgstr ""
 msgid "Stands {} up as {}."
 msgstr ""
 
-#. Crop section: the switch that lets the crop past the picture's edge
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Past the edge"
-msgstr ""
-
-#. Crop section: the Past the edge switch's hover text
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid ""
-"Lets the crop reach past the picture after a turn or a perspective. What the "
-"picture does not cover is exported black."
-msgstr ""
-
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Portrait"
 msgstr "Portrait"
@@ -1036,6 +1006,18 @@ msgstr "Personnalisé"
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Custom aspect"
 msgstr "Format personnalisé"
+
+#. Crop section: the switch that lets the crop past the picture's edge
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Past the edge"
+msgstr ""
+
+#. Crop section: the Past the edge switch's hover text
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid ""
+"Lets the crop reach past the picture after a turn or a perspective. What the "
+"picture does not cover is exported black."
+msgstr ""
 
 #. Crop section: the list of composition guides over the crop
 #: crates/greycard-slint/ui/panel/crop.slint
@@ -1113,18 +1095,6 @@ msgstr "Retourner"
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Flip vertical"
 msgstr "Retourner verticalement"
-
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Not part of the edit."
-msgstr "Ne fait pas partie des modifications."
-
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Turn the photo left"
-msgstr "Tourner la photo à gauche"
-
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Turn the photo right"
-msgstr "Tourner la photo à droite"
 
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "PERSPECTIVE"
@@ -1610,24 +1580,27 @@ msgstr "Chrominance"
 msgid "NOISE"
 msgstr "BRUIT"
 
-#. Noise: the learned denoiser's group
-#: crates/greycard-slint/ui/panel/edit.slint
-#, fuzzy
-msgid "AI denoise"
-msgstr "Réduction du bruit"
-
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Denoise"
 msgstr "Réduction du bruit"
 
-#. Noise: the learned denoiser's choice when it is off
+#. Noise: the engine's profiled denoiser
 #: crates/greycard-slint/ui/panel/edit.slint
-msgid "off"
-msgstr "désactivé"
+msgid "Profiled"
+msgstr "Profilée"
+
+#. Noise: the learned denoiser
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Learned"
+msgstr "Apprise"
 
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Try again"
 msgstr "Réessayer"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Tier"
+msgstr "Niveau"
 
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Luma"
@@ -1636,17 +1609,6 @@ msgstr "Luminance"
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Denoise the photos and merge again"
 msgstr "Débruiter les photos et les fusionner à nouveau"
-
-#. Noise: the profiled denoiser's switch, apart from AI denoise
-#: crates/greycard-slint/ui/panel/edit.slint
-#, fuzzy
-msgid "Profiled denoise"
-msgstr "Profil"
-
-#. Noise: why Profiled denoise is greyed
-#: crates/greycard-slint/ui/panel/edit.slint
-msgid "Disabled while AI denoise is active"
-msgstr ""
 
 #. Noise: the slider
 #: crates/greycard-slint/ui/panel/edit.slint
@@ -1785,7 +1747,6 @@ msgstr "Dématriçage"
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/export-failed-sheet.slint
-#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
 msgid "OK"
 msgstr "OK"
 
@@ -1835,7 +1796,6 @@ msgstr "Fichier"
 
 #. The Attribute section's Type menu: raws, a raw paired with a JPEG among them
 #: crates/greycard-slint/ui/panel/filter.slint
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Raw"
 msgstr "RAW"
 
@@ -2039,29 +1999,14 @@ msgid "All apps..."
 msgstr "Toutes les applications..."
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
-#, fuzzy
-msgid "Move to folder..."
-msgstr "Vers ce dossier :"
-
-#: crates/greycard-slint/ui/app.slint
-#, fuzzy
-msgid "Move {n} photo to {}"
-msgid_plural "Move {n} photos to {}"
-msgstr[0] "Renvoyer {n} photo dans {}"
-msgstr[1] "Renvoyer {n} photos dans {}"
-
-#: crates/greycard-slint/ui/app.slint
-#, fuzzy
-msgid "Move {n} photo"
-msgid_plural "Move {n} photos"
-msgstr[0] "{n} photo"
-msgstr[1] "{n} photos"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Move {n} photo back to {}"
 msgid_plural "Move {n} photos back to {}"
 msgstr[0] "Renvoyer {n} photo dans {}"
 msgstr[1] "Renvoyer {n} photos dans {}"
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Move back to {}"
+msgstr "Renvoyer dans {}"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 #, fuzzy
@@ -2071,9 +2016,9 @@ msgstr[0] "Renvoyer {n} photo dans {}"
 msgstr[1] "Renvoyer {n} photos dans {}"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
-#: crates/greycard-slint/ui/panel/cull.slint
-msgid "Move back to {}"
-msgstr "Renvoyer dans {}"
+#, fuzzy
+msgid "Move to folder..."
+msgstr "Ouvrir un dossier..."
 
 #. Frame menu: {} is Back up or Bring back, then an archive's name
 #: crates/greycard-slint/ui/panel/frame-menu.slint
@@ -2164,7 +2109,6 @@ msgstr "Renommer"
 
 #. Export queue: remove the set named {}
 #: crates/greycard-slint/ui/panel/history.slint
-#: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Remove {}"
 msgstr "Retirer {}"
 
@@ -2281,7 +2225,6 @@ msgid "No matching shortcuts."
 msgstr "Aucune archive correspondante."
 
 #: crates/greycard-slint/ui/panel/keys-sheet.slint
-#: crates/greycard-slint/ui/app.slint
 msgid "Close"
 msgstr "Fermer"
 
@@ -2310,7 +2253,6 @@ msgid "Get lens profiles"
 msgstr "Télécharger les profils d'objectif"
 
 #: crates/greycard-slint/ui/panel/lens.slint
-#: crates/greycard-slint/ui/panel/display.slint
 msgid "Profile"
 msgstr "Profil"
 
@@ -2391,30 +2333,25 @@ msgstr "Exporter"
 
 #. not written left queued
 #: crates/greycard-slint/ui/panel/library-bar.slint
-#: crates/greycard-slint/ui/app.slint
 msgid "Stop"
 msgstr "Arrêter"
 
 #. not written left queued
 #: crates/greycard-slint/ui/panel/library-bar.slint
-#: crates/greycard-slint/ui/app.slint
 msgid "Stopping..."
 msgstr "Arrêt en cours..."
 
 #: crates/greycard-slint/ui/panel/library-bar.slint
-#: crates/greycard-slint/ui/panel/grid.slint
 msgid "Rejects"
 msgstr "Photos rejetées"
 
 #: crates/greycard-slint/ui/panel/library-bar.slint
-#: crates/greycard-slint/ui/panel/grid.slint
 msgid "{n} reject"
 msgid_plural "{n} rejects"
 msgstr[0] "{n} photo rejetée"
 msgstr[1] "{n} photos rejetées"
 
 #: crates/greycard-slint/ui/panel/library-bar.slint
-#: crates/greycard-slint/ui/panel/cull.slint
 msgid "Delete rejects folder..."
 msgstr "Supprimer le dossier des photos rejetées..."
 
@@ -2512,7 +2449,7 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/map.slint
 #, fuzzy
 msgid "Map view"
-msgstr "Vue Loupe"
+msgstr "Vue au démarrage"
 
 #. The map: zoom in a level
 #: crates/greycard-slint/ui/panel/map.slint
@@ -2574,7 +2511,6 @@ msgstr "Toutes les personnes"
 
 #. The map: stop placing photos, every photo shown again
 #: crates/greycard-slint/ui/panel/map.slint
-#: crates/greycard-slint/ui/panel/crop.slint
 msgid "Done"
 msgstr "Terminé"
 
@@ -2820,13 +2756,11 @@ msgstr ""
 
 #. Masks list: a shape's menu; its eye, as words
 #: crates/greycard-slint/ui/panel/mask.slint
-#: crates/greycard-slint/ui/panel/cull.slint
 msgid "Show"
 msgstr "Afficher"
 
 #. Masks list: a shape's menu; the copied shape, under this one
 #: crates/greycard-slint/ui/panel/mask.slint
-#: crates/greycard-slint/ui/panel/sync-sheet.slint
 msgid "Paste"
 msgstr "Coller"
 
@@ -2944,7 +2878,6 @@ msgstr ""
 
 #. reason under it when it is off.
 #: crates/greycard-slint/ui/panel/match-sheet.slint
-#: crates/greycard-slint/ui/app.slint
 msgid "Fit"
 msgstr "Ajuster"
 
@@ -3000,7 +2933,6 @@ msgstr "Toutes les personnes"
 
 #. Editing: the copyright notice every export carries
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Copyright"
 msgstr "Copyright"
 
@@ -3020,7 +2952,6 @@ msgid "Rights URL"
 msgstr "Droite"
 
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
-#: crates/greycard-slint/ui/panel/meta.slint
 msgid "City"
 msgstr ""
 
@@ -3033,7 +2964,6 @@ msgid "State"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
-#: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
 msgid "Sublocation"
 msgstr "Sélection"
@@ -3043,23 +2973,19 @@ msgid "Website"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
-#: crates/greycard-slint/ui/panel/meta.slint
 msgid "Caption"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
-#: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
 msgid "Country"
 msgstr "Quantité"
 
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
-#: crates/greycard-slint/ui/panel/meta.slint
 msgid "Keywords"
 msgstr "Mots-clés"
 
 #: crates/greycard-slint/ui/panel/meta-preset-sheet.slint
-#: crates/greycard-slint/ui/panel/meta.slint
 msgid "Title"
 msgstr "Titre"
 
@@ -3114,7 +3040,6 @@ msgid "METADATA"
 msgstr "MÉTADONNÉES"
 
 #: crates/greycard-slint/ui/panel/meta.slint
-#: crates/greycard-ui/src/panel/assets.rs
 msgid "Presets"
 msgstr "Paramètres prédéfinis"
 
@@ -3196,6 +3121,10 @@ msgstr ""
 msgid "Camera's"
 msgstr "Appareil"
 
+#: crates/greycard-slint/ui/panel/move-confirm-sheet.slint
+msgid "Move"
+msgstr "Déplacer"
+
 #: crates/greycard-slint/ui/panel/navigator.slint
 msgid "NAVIGATOR"
 msgstr "NAVIGATEUR"
@@ -3239,7 +3168,6 @@ msgstr ""
 
 #. Presets + menu: open the sync sheet for the current selection
 #: crates/greycard-slint/ui/panel/panel-foot.slint
-#: crates/greycard-slint/ui/panel/presets.slint
 msgid "Sync..."
 msgstr "Synchroniser..."
 
@@ -3406,11 +3334,6 @@ msgstr "Déplacer les photos rejetées ?"
 msgid "No files will be deleted. You can move them back later."
 msgstr ""
 
-#: crates/greycard-slint/ui/panel/rejects-sheet.slint
-#: crates/greycard-slint/ui/panel/move-confirm-sheet.slint
-msgid "Move"
-msgstr "Déplacer"
-
 #: crates/greycard-slint/ui/panel/retouch.slint
 msgid "RETOUCH"
 msgstr "RETOUCHE"
@@ -3563,7 +3486,6 @@ msgid "Gamut"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-#: crates/greycard-slint/ui/panel/display.slint
 msgid "System"
 msgstr "Système"
 
@@ -3697,7 +3619,6 @@ msgid "WORKSPACE"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-#: crates/greycard-slint/ui/panel/display.slint
 msgid "Canvas"
 msgstr "Zone de travail"
 
@@ -3727,28 +3648,23 @@ msgstr "ÉTALONNAGE DES COULEURS"
 
 #. Editing: the monitor profile row
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-#: crates/greycard-slint/ui/panel/display.slint
 msgid "Monitor"
 msgstr "Écran"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-#: crates/greycard-slint/ui/panel/display.slint
 msgid "No profile chosen"
 msgstr "Aucun profil sélectionné"
 
 #. Perceptual or Relative
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-#: crates/greycard-slint/ui/panel/display.slint
 msgid "Intent"
 msgstr "Mode de rendu"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-#: crates/greycard-slint/ui/panel/display.slint
 msgid "Perceptual"
 msgstr "Perceptif"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-#: crates/greycard-slint/ui/panel/display.slint
 msgid "Relative"
 msgstr "Relatif"
 
@@ -3785,7 +3701,6 @@ msgid "Resize with the wheel"
 msgstr "Redimensionner avec la molette"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-#: crates/greycard-slint/ui/panel/cull.slint
 msgid "CULLING"
 msgstr "TRI"
 
@@ -4162,6 +4077,99 @@ msgstr "Vérification..."
 msgid "Remove key"
 msgstr "Retirer"
 
+#. Settings › Map: the group of MapTiler's usage this billing period
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "USAGE"
+msgstr ""
+
+#. Settings › Map › Usage: what the section offers, before a service token
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"See how many requests your MapTiler account has made this billing period. "
+"This needs a service token, a second key from your MapTiler account. "
+"greycard only reads usage with it."
+msgstr ""
+
+#. Settings › Map › Usage: the service token field
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Paste your MapTiler service token"
+msgstr ""
+
+#. Settings › Map › Usage: the service token field, to a screen reader
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Service token"
+msgstr ""
+
+#. Settings › Map › Usage: MapTiler's page where the user makes a service token
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Get a service token"
+msgstr ""
+
+#. Settings › Map › Usage: what the bar counts
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Requests this billing period"
+msgstr ""
+
+#. Settings › Map › Usage: replace a token turned down
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Replace token"
+msgstr "Remplacer"
+
+#. Settings › Map › Usage: take the service token off this computer
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Remove token"
+msgstr "Retirer {}"
+
+#. Settings › Map › Usage: the plan whose limit the bar counts against
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Plan"
+msgstr ""
+
+#. Settings › Map › Usage: the custom limit's field, to a screen reader
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Custom limit"
+msgstr "Personnalisé"
+
+#. Settings › Map › Usage: after the custom limit's field
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "requests a month"
+msgstr ""
+
+#. Settings › Map › Usage: the plan button, to a screen reader
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Plan choices"
+msgstr ""
+
+#. Settings › Map › Usage: the plan menu's row for a limit of the user's own
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Custom limit…"
+msgstr ""
+
+#. Settings › Map › Usage: the service token is saved
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Service token saved securely on this computer."
+msgstr ""
+
+#. Settings › Map › Usage: no keychain; kept until quit
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Service token kept until greycard closes: this computer has no secure place "
+"to save it."
+msgstr ""
+
+#. Settings › Map › Usage: read the figures again
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Refresh"
+msgstr ""
+
+#. Settings › Map › Usage: MapTiler's own page of the account's usage
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Show usage on MapTiler"
+msgstr ""
+
 #. Settings › Map: the group of the tiles kept on disk
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CACHE"
@@ -4225,6 +4233,11 @@ msgstr "Caches"
 msgid "Log"
 msgstr "Journal"
 
+#. Settings › Map › Usage: the count is the account's, not this key's
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Counts every key on your MapTiler account."
+msgstr ""
+
 #. The strip's bar: what the strip and the grid show
 #: crates/greycard-slint/ui/panel/strip-bar.slint
 #, fuzzy
@@ -4261,7 +4274,6 @@ msgstr[1] "{n} ensembles"
 
 #. The filmstrip's bar: the button that shuts it
 #: crates/greycard-slint/ui/panel/strip-bar.slint
-#: crates/greycard-slint/ui/app.slint
 msgid "Hide filmstrip"
 msgstr "Masquer le film fixe"
 
@@ -4290,12 +4302,8 @@ msgid "Sync settings"
 msgstr "Synchroniser les paramètres"
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
-#, fuzzy
 msgid "Retouch never copies; camera profiles only to the same camera."
 msgstr ""
-"Le recadrage et la retouche ne sont jamais copiés ; les profils d'appareil "
-"ne le sont que vers le même appareil. Copier un seul réglage laisse le reste "
-"de sa section tel quel sur chaque photo."
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
 msgid "Apply"
@@ -4390,7 +4398,6 @@ msgstr ""
 
 #. VIEW: which picture is on screen, the camera's or the developed one
 #: crates/greycard-slint/ui/panel/view-section.slint
-#: crates/greycard-slint/ui/panel/cull.slint
 msgid "Picture"
 msgstr "Photo"
 
@@ -4440,27 +4447,22 @@ msgid "Saved filter"
 msgstr ""
 
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
-#: crates/greycard-slint/ui/panel/mask.slint
 msgid "Body"
 msgstr "Corps"
 
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
-#: crates/greycard-slint/ui/panel/mask.slint
 msgid "Clothing"
 msgstr "Vêtements"
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
-#: crates/greycard-ui/src/tags.rs
 msgid "Rejected"
 msgstr "Rejetée"
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
-#: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
 msgid "Unflagged"
 msgstr "Sans marqueur"
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
-#: crates/greycard-ui/src/tags.rs
 msgid "No label"
 msgstr "Aucune étiquette"
 
@@ -5378,14 +5380,8 @@ msgid "Views"
 msgstr "Vues"
 
 #: crates/greycard-ui/src/keys.rs
-#, fuzzy
-msgid "Fold or show the frame details and scopes"
-msgstr "Afficher la photo avant modifications, puis revenir"
-
-#: crates/greycard-ui/src/keys.rs
-#, fuzzy
 msgid "Toggle Library grid view"
-msgstr "Vue Bibliothèque"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Library: single-photo loupe; Develop: Edit tool"
@@ -5396,9 +5392,8 @@ msgid "Switch to Develop"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-#, fuzzy
 msgid "Library workspace"
-msgstr "Vue Bibliothèque"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -5486,6 +5481,11 @@ msgstr ""
 "Dans la Loupe, avertissements d'écrêtage des ombres et des hautes lumières"
 
 #: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Fold or show the frame details and scopes"
+msgstr "Afficher la photo avant modifications, puis revenir"
+
+#: crates/greycard-ui/src/keys.rs
 msgid "Toggle focus peaking overlay"
 msgstr ""
 
@@ -5519,11 +5519,6 @@ msgstr "Retenir, rejeter, retirer le marqueur"
 #: crates/greycard-ui/src/keys.rs
 msgid "6 to 9"
 msgstr "6 à 9"
-
-#. Keys sheet: V outside Cull
-#: crates/greycard-ui/src/keys.rs
-msgid "In Develop, black and white on and off"
-msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -5609,6 +5604,11 @@ msgstr ""
 msgid "Decrease or increase brush opacity"
 msgstr ""
 
+#. Keys sheet: V outside Cull
+#: crates/greycard-ui/src/keys.rs
+msgid "In Develop, black and white on and off"
+msgstr ""
+
 #: crates/greycard-ui/src/keys.rs
 msgid "Toggle mask overlay"
 msgstr ""
@@ -5627,6 +5627,15 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Toggle before/after (original)"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Show the Original beside the edit, and back"
+msgstr "Afficher la photo avant modifications, puis revenir"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Side by side or split"
 msgstr ""
 
 #. Keys sheet: a heading
@@ -5764,14 +5773,59 @@ msgstr "Index de la bibliothèque occupé ; nouvelle tentative ({e})"
 msgid "Library index unavailable: {e}"
 msgstr "Index de la bibliothèque indisponible : {e}"
 
+#: crates/greycard-ui/src/library.rs
+msgid "{name} isn't reachable; showing its last indexed photos"
+msgstr "{name} est inaccessible ; affichage des dernières photos indexées"
+
 #: crates/greycard-ui/src/move_frames.rs
 #, fuzzy
 msgid "{} does not exist"
 msgstr "{} n'existe plus"
 
-#: crates/greycard-ui/src/library.rs
-msgid "{name} isn't reachable; showing its last indexed photos"
-msgstr "{name} est inaccessible ; affichage des dernières photos indexées"
+#: crates/greycard-ui/src/move_frames.rs crates/greycard-ui/src/rejects.rs
+msgid "no file name"
+msgstr "aucun nom de fichier"
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "it is in this folder already"
+msgstr "elle se trouve déjà dans un dossier de photos rejetées"
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "it is a link"
+msgstr "{} est un lien"
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "it is not a file"
+msgstr "{} n'est pas un fichier"
+
+#: crates/greycard-ui/src/move_frames.rs crates/greycard-ui/src/rejects.rs
+msgid "{} is in {} already"
+msgstr "{} se trouve déjà dans {}"
+
+#: crates/greycard-ui/src/move_frames.rs crates/greycard-ui/src/rejects.rs
+msgid "{owner} there answers to {} too"
+msgstr "{owner} y répond aussi au nom de {}"
+
+#: crates/greycard-ui/src/move_frames.rs
+msgid "{name} cannot be removed from source ({why})"
+msgstr ""
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "source could not be removed ({why})"
+msgstr "impossible de déplacer les photos rejetées : {why}"
+
+#: crates/greycard-ui/src/move_frames.rs crates/greycard-ui/src/rejects.rs
+msgid "{} (it cannot be read)"
+msgstr "{} (lecture impossible)"
+
+#: crates/greycard-ui/src/move_frames.rs
+#, fuzzy
+msgid "read-only"
+msgstr "RAW uniquement"
 
 #: crates/greycard-ui/src/panel/archive.rs
 msgid "backing up to {label}: {done} of {total}"
@@ -6368,7 +6422,6 @@ msgid "looking for the rejects on {label}..."
 msgstr "recherche des photos rejetées sur {label}..."
 
 #: crates/greycard-ui/src/panel/archive/rejects.rs
-#: crates/greycard-ui/src/panel/archive.rs
 msgid "the look at the archive could not be started"
 msgstr "impossible de lancer la vérification de l'archive"
 
@@ -6377,7 +6430,6 @@ msgid "{} timed out after {} s; nothing was done"
 msgstr "délai de {} dépassé après {} s ; rien n'a été fait"
 
 #: crates/greycard-ui/src/panel/archive/rejects.rs
-#: crates/greycard-ui/src/panel/archive.rs
 msgid "the look at the archive failed; the log has why"
 msgstr "échec de la vérification de l'archive ; consultez le journal"
 
@@ -6949,11 +7001,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
 #, fuzzy
-msgid "without the model the shape is not added"
-msgstr "sans le modèle, la forme ne masque rien"
-
-#: crates/greycard-ui/src/panel/assets.rs
-#, fuzzy
 msgid "No look directory available."
 msgstr "Aucun dossier de rendus sur cet ordinateur."
 
@@ -6975,6 +7022,11 @@ msgstr ""
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "Without the AI Denoise model, standard denoising will be used instead."
 msgstr ""
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+msgid "without the model the shape is not added"
+msgstr "sans le modèle, la forme ne masque rien"
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "Download the model to use this mask."
@@ -7050,6 +7102,11 @@ msgstr "Importer des paramètres prédéfinis"
 #: crates/greycard-ui/src/panel/lightroom.rs
 msgid "import canceled"
 msgstr "importation annulée"
+
+#: crates/greycard-ui/src/panel/beside.rs
+#: crates/greycard-ui/src/panel/deliver.rs
+msgid "failed: {message}"
+msgstr "échec : {message}"
 
 #: crates/greycard-ui/src/panel/browser.rs
 msgid "With the camera's JPEG, {}"
@@ -7540,8 +7597,8 @@ msgstr[1] ""
 "un dossier de photos rejetées dans chacun des {n} dossiers concernés"
 
 #: crates/greycard-ui/src/panel/cull.rs crates/greycard-ui/src/panel/delete.rs
-#: crates/greycard-ui/src/panel/versions.rs
 #: crates/greycard-ui/src/panel/move_frames.rs
+#: crates/greycard-ui/src/panel/versions.rs
 msgid "a delete is still under way"
 msgstr "une suppression est toujours en cours"
 
@@ -7570,13 +7627,6 @@ msgstr[1] ""
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "the rejects could not be moved: {why}"
 msgstr "impossible de déplacer les photos rejetées : {why}"
-
-#: crates/greycard-ui/src/panel/cull.rs
-#: crates/greycard-ui/src/panel/move_frames.rs
-msgid "moved {n} frame{companions} and {sidecars} to {folder}"
-msgid_plural "moved {n} frames{companions} and {sidecars} to {folder}"
-msgstr[0] "{n} photo{companions} et {sidecars} déplacés vers {folder}"
-msgstr[1] "{n} photos{companions} et {sidecars} déplacés vers {folder}"
 
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "moved {n} photo{companions} and {sidecars} to {folder}"
@@ -7876,10 +7926,6 @@ msgstr ""
 "\n"
 "\n"
 "{n} ignoré ici : {why}."
-
-#: crates/greycard-ui/src/panel/deliver.rs
-msgid "failed: {message}"
-msgstr "échec : {message}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 #, fuzzy
@@ -8225,7 +8271,6 @@ msgid "{line}{behind}; {left}"
 msgstr "{line}{behind} ; {left}"
 
 #: crates/greycard-ui/src/panel/export_queue.rs
-#: crates/greycard-ui/src/panel/export_queue/tests.rs
 msgid "looking for the queued files..."
 msgstr "recherche des fichiers en file..."
 
@@ -8490,7 +8535,6 @@ msgid "{name} is the current state"
 msgstr "{name} est l'état actuel"
 
 #: crates/greycard-ui/src/panel/history.rs
-#: crates/greycard-ui/src/panel/assets.rs
 msgid "{name} removed"
 msgstr "{name} supprimé"
 
@@ -9258,11 +9302,6 @@ msgstr ""
 msgid "Streets, satellite and hybrid"
 msgstr ""
 
-#. The map's provider prompt: what a host serves
-#: crates/greycard-ui/src/panel/map/consent.rs
-msgid "Streets, and satellite with labels"
-msgstr ""
-
 #. A link to one host's terms of use
 #: crates/greycard-ui/src/panel/map/consent.rs
 #, fuzzy
@@ -9308,11 +9347,6 @@ msgstr ""
 #. Settings › Map: what MapTiler draws
 #: crates/greycard-ui/src/panel/map/consent.rs
 msgid "Streets, satellite and hybrid maps. Needs your own API key."
-msgstr ""
-
-#. Settings › Map: what Stadia Maps draws; it has no imagery without labels
-#: crates/greycard-ui/src/panel/map/consent.rs
-msgid "Streets, and satellite with labels. Needs your own API key."
 msgstr ""
 
 #. Over the map: the button to Settings › Map, to choose online maps
@@ -9430,6 +9464,11 @@ msgstr "Enregistrer"
 msgid "The key could not be saved: {why}"
 msgstr "impossible de déplacer les photos rejetées : {why}"
 
+#. Settings › Map: the API key and MapTiler's service token taken off this computer
+#: crates/greycard-ui/src/panel/map/settings.rs
+msgid "API key and service token removed."
+msgstr ""
+
 #. Settings › Map: the key taken off this computer
 #: crates/greycard-ui/src/panel/map/settings.rs
 #, fuzzy
@@ -9438,6 +9477,7 @@ msgstr "Retirer"
 
 #. Settings › Map: the key could not be taken off this computer
 #: crates/greycard-ui/src/panel/map/settings.rs
+#: crates/greycard-ui/src/panel/map/usage.rs
 #, fuzzy
 msgid "The key could not be removed: {why}"
 msgstr "impossible de déplacer les photos rejetées : {why}"
@@ -9462,6 +9502,210 @@ msgstr ""
 #, fuzzy
 msgid "The key could not be checked: {why}"
 msgstr "impossible de déplacer les photos rejetées : {why}"
+
+#. Settings › Map › Usage: the service token taken off this computer
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Service token removed."
+msgstr ""
+
+#. Settings › Map › Usage: the custom limit typed isn't a count
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Enter a number of requests above 0."
+msgstr ""
+
+#. Settings › Map › Usage: a kept token MapTiler no longer takes
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "MapTiler didn't accept this service token."
+msgstr ""
+
+#. Settings › Map › Usage: offline, the figures last read shown with their date
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Can't reach MapTiler. Showing usage from {date}."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Can't reach MapTiler to check the new billing period."
+msgstr ""
+
+#. Settings › Map › Usage: offline, with no figures yet
+#: crates/greycard-ui/src/panel/map/usage.rs
+#, fuzzy
+msgid "Can't reach MapTiler."
+msgstr "{} est inaccessible"
+
+#. Settings › Map › Usage: the plan button, the Free plan and its monthly requests
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Free plan · {limit}"
+msgstr ""
+
+#. Settings › Map › Usage: the plan button, the Flex plan and its monthly requests
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Flex plan · {limit}"
+msgstr ""
+
+#. Settings › Map › Usage: the plan button, the user's own monthly limit
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Custom · {limit}"
+msgstr ""
+
+#. Settings › Map › Usage: the plan menu's row for the Free plan
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Free plan · {limit} requests"
+msgstr ""
+
+#. Settings › Map › Usage: the plan menu's row for the Flex plan
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Flex plan · {limit} requests"
+msgstr ""
+
+#. Settings › Map › Usage: the detail card's plan, assumed as none was picked
+#: crates/greycard-ui/src/panel/map/usage.rs
+#, fuzzy
+msgid "Free (default)"
+msgstr "Rétablir les valeurs par défaut"
+
+#. Settings › Map › Usage: the detail card's plan
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Flex"
+msgstr ""
+
+#. Settings › Map › Usage: the Free plan near its limit
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid ""
+"At the limit, maps from MapTiler stop loading until {date}. Built-in map and "
+"Free maps keep working."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid ""
+"Past the limit, MapTiler charges for extra requests at its published rates."
+msgstr ""
+
+#. Settings › Map › Usage: a Custom plan near or past its limit
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid ""
+"Past your limit, MapTiler may charge for extra requests or stop loading "
+"maps, depending on your plan."
+msgstr ""
+
+#. Settings › Map › Usage: requests past the plan's limit
+#: crates/greycard-ui/src/panel/map/usage.rs
+#, fuzzy
+msgid "{n} over"
+msgstr "{n} dossier"
+
+#. Settings › Map › Usage: the share of the limit left
+#: crates/greycard-ui/src/panel/map/usage.rs
+#, fuzzy
+msgid "{}% left"
+msgstr "En haut à gauche"
+
+#. Settings › Map › Usage: the requests made, of the plan's limit
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "{used} of {limit} requests"
+msgstr ""
+
+#. Settings › Map › Usage: map tiles asked for this period
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "{tiles} map tile"
+msgid_plural "{tiles} map tiles"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Settings › Map › Usage: place names looked up this period
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "{places} place lookup"
+msgid_plural "{places} place lookups"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Settings › Map › Usage: the bar, to a screen reader, past the limit
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "MapTiler requests: {n} over your limit, resets {date}"
+msgstr ""
+
+#. Settings › Map › Usage: the bar, to a screen reader
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "MapTiler requests: {pct}% left, resets {date}"
+msgstr ""
+
+#. Settings › Map › Usage: the detail card, the period ends today
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "today"
+msgstr ""
+
+#. Settings › Map › Usage: the detail card, the period ends tomorrow
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "tomorrow"
+msgstr ""
+
+#. Settings › Map › Usage: the detail card, days to the period's end
+#: crates/greycard-ui/src/panel/map/usage.rs
+#, fuzzy
+msgid "in {n} day"
+msgid_plural "in {n} days"
+msgstr[0] "dans {}"
+msgstr[1] "dans {}"
+
+#. Settings › Map › Usage: the detail card, the figures read under a minute ago
+#: crates/greycard-ui/src/panel/map/usage.rs
+#, fuzzy
+msgid "Just now"
+msgstr "Pas maintenant"
+
+#. Settings › Map › Usage: the detail card, minutes since the figures were read
+#: crates/greycard-ui/src/panel/map/usage.rs
+#, fuzzy
+msgid "{n} min ago"
+msgstr "{n} annulation"
+
+#. Settings › Map › Usage: the detail card, hours since the figures were read
+#: crates/greycard-ui/src/panel/map/usage.rs
+#, fuzzy
+msgid "{n} h ago"
+msgstr "{n} photo"
+
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Used"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Left"
+msgstr "Gauche"
+
+#. Settings › Map › Usage: the detail card, what would be left at an even pace
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Even pace"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "{}% left by now"
+msgstr ""
+
+#. Settings › Map › Usage: the detail card, when the period ends
+#: crates/greycard-ui/src/panel/map/usage.rs
+#, fuzzy
+msgid "Resets"
+msgstr "Réinitialiser"
+
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Place lookups"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "Updated"
+msgstr ""
+
+#. Settings › Map › Usage: the day the period's count starts again
+#: crates/greycard-ui/src/panel/map/usage.rs
+#, fuzzy
+msgid "Resets {date}"
+msgstr "Tout réinitialiser"
+
+#. Settings › Map › Usage: a day of the year, as "9 January"
+#: crates/greycard-ui/src/panel/map/usage.rs
+msgid "{day} {month}"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/mask.rs
 msgid "Adjustment {n}"
@@ -9745,6 +9989,72 @@ msgstr "impossible de déplacer les photos rejetées : {why}"
 msgid "downloading {}"
 msgstr "téléchargement de {}"
 
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "Download {}"
+msgstr "Télécharger"
+
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "{} did not download: {}"
+msgstr "non téléchargé"
+
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "{} downloaded"
+msgstr "non téléchargé"
+
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "Download AI models now?"
+msgstr "Télécharger tous les modèles maintenant ?"
+
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid ""
+"Download {n} model ({size}) from {host}, or wait and download it the first "
+"time you use it."
+msgid_plural ""
+"Download {n} models ({size}) from {host}, or wait and download each one the "
+"first time you use it."
+msgstr[0] ""
+"{n} modèle, {size} depuis {host}. Ils peuvent aussi être téléchargés à la "
+"première utilisation."
+msgstr[1] ""
+"{n} modèles, {size} depuis {host}. Ils peuvent aussi être téléchargés à la "
+"première utilisation."
+
+#: crates/greycard-ui/src/panel/models.rs
+msgid " {} will be downloaded first."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/models.rs
+msgid ""
+"\n"
+"\n"
+"{n} unavailable on this system: {why}."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid ""
+"Licenses: {}. Full license texts are saved with each model. You won't be "
+"asked again; you can download models anytime in Settings → Models."
+msgstr ""
+"Licences : {} ; le texte complet de chacune se trouve à côté du modèle dans "
+"le stockage. Cette question n'est posée qu'une fois ; « Tout télécharger » "
+"reste disponible dans Paramètres > Modèles."
+
+#: crates/greycard-ui/src/panel/models.rs
+msgid "Models will download automatically when first used"
+msgstr ""
+
+#. The fetch-every-model ask's two buttons
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "Download as needed"
+msgstr "Tout télécharger"
+
 #: crates/greycard-ui/src/panel/move_frames.rs
 #, fuzzy
 msgid "finishing the move... the window closes once it has landed"
@@ -9829,6 +10139,12 @@ msgid "nothing moved"
 msgstr "aucune photo renvoyée"
 
 #: crates/greycard-ui/src/panel/move_frames.rs
+msgid "moved {n} frame{companions} and {sidecars} to {folder}"
+msgid_plural "moved {n} frames{companions} and {sidecars} to {folder}"
+msgstr[0] "{n} photo{companions} et {sidecars} déplacés vers {folder}"
+msgstr[1] "{n} photos{companions} et {sidecars} déplacés vers {folder}"
+
+#: crates/greycard-ui/src/panel/move_frames.rs
 #, fuzzy
 msgid "; {n} sidecar stayed behind ({name}: {why})"
 msgid_plural "; {n} sidecars stayed behind ({name}: {why})"
@@ -9860,72 +10176,6 @@ msgstr[1] ""
 #: crates/greycard-ui/src/panel/move_frames.rs
 msgid "; stopped early"
 msgstr ""
-
-#: crates/greycard-ui/src/panel/models.rs
-#, fuzzy
-msgid "Download {}"
-msgstr "Télécharger"
-
-#: crates/greycard-ui/src/panel/models.rs
-#, fuzzy
-msgid "{} did not download: {}"
-msgstr "non téléchargé"
-
-#: crates/greycard-ui/src/panel/models.rs
-#, fuzzy
-msgid "{} downloaded"
-msgstr "non téléchargé"
-
-#: crates/greycard-ui/src/panel/models.rs
-#, fuzzy
-msgid "Download AI models now?"
-msgstr "Télécharger tous les modèles maintenant ?"
-
-#: crates/greycard-ui/src/panel/models.rs
-#, fuzzy
-msgid ""
-"Download {n} model ({size}) from {host}, or wait and download it the first "
-"time you use it."
-msgid_plural ""
-"Download {n} models ({size}) from {host}, or wait and download each one the "
-"first time you use it."
-msgstr[0] ""
-"{n} modèle, {size} depuis {host}. Ils peuvent aussi être téléchargés à la "
-"première utilisation."
-msgstr[1] ""
-"{n} modèles, {size} depuis {host}. Ils peuvent aussi être téléchargés à la "
-"première utilisation."
-
-#: crates/greycard-ui/src/panel/models.rs
-msgid " {} will be downloaded first."
-msgstr ""
-
-#: crates/greycard-ui/src/panel/models.rs
-msgid ""
-"\n"
-"\n"
-"{n} unavailable on this system: {why}."
-msgstr ""
-
-#: crates/greycard-ui/src/panel/models.rs
-#, fuzzy
-msgid ""
-"Licenses: {}. Full license texts are saved with each model. You won't be "
-"asked again; you can download models anytime in Settings → Models."
-msgstr ""
-"Licences : {} ; le texte complet de chacune se trouve à côté du modèle dans "
-"le stockage. Cette question n'est posée qu'une fois ; « Tout télécharger » "
-"reste disponible dans Paramètres > Modèles."
-
-#: crates/greycard-ui/src/panel/models.rs
-msgid "Models will download automatically when first used"
-msgstr ""
-
-#. The fetch-every-model ask's two buttons
-#: crates/greycard-ui/src/panel/models.rs
-#, fuzzy
-msgid "Download as needed"
-msgstr "Tout télécharger"
 
 #: crates/greycard-ui/src/panel/parts.rs
 msgid "{label} is not on the People menu"
@@ -10339,7 +10589,7 @@ msgstr "comparaison de la pile de {name}"
 msgid "{left} more of the stack left out"
 msgstr "{left} autres photos de la pile exclues"
 
-#: crates/greycard-ui/src/panel/startup.rs crates/greycard-ui/src/keys.rs
+#: crates/greycard-ui/src/panel/startup.rs
 msgid "Open a folder"
 msgstr "Ouvrir un dossier"
 
@@ -10588,10 +10838,9 @@ msgid "{now} (shifted {})"
 msgstr "{now} (décalé de {})"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-#, fuzzy
 msgctxt "short month"
 msgid "Jan"
-msgstr "Manuel"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/time_shift.rs
 msgctxt "short month"
@@ -11077,51 +11326,6 @@ msgstr "elle se trouve déjà dans un dossier de photos rejetées"
 #: crates/greycard-ui/src/rejects.rs
 msgid "it is not in a rejects folder"
 msgstr "elle ne se trouve pas dans un dossier de photos rejetées"
-
-#: crates/greycard-ui/src/rejects.rs crates/greycard-ui/src/move_frames.rs
-msgid "{} (it cannot be read)"
-msgstr "{} (lecture impossible)"
-
-#: crates/greycard-ui/src/move_frames.rs
-#, fuzzy
-msgid "read-only"
-msgstr "RAW uniquement"
-
-#: crates/greycard-ui/src/rejects.rs crates/greycard-ui/src/move_frames.rs
-msgid "no file name"
-msgstr "aucun nom de fichier"
-
-#: crates/greycard-ui/src/move_frames.rs
-#, fuzzy
-msgid "it is in this folder already"
-msgstr "elle se trouve déjà dans un dossier de photos rejetées"
-
-#: crates/greycard-ui/src/move_frames.rs
-#, fuzzy
-msgid "it is a link"
-msgstr "{} est un lien"
-
-#: crates/greycard-ui/src/move_frames.rs
-#, fuzzy
-msgid "it is not a file"
-msgstr "{} n'est pas un fichier"
-
-#: crates/greycard-ui/src/rejects.rs crates/greycard-ui/src/move_frames.rs
-msgid "{} is in {} already"
-msgstr "{} se trouve déjà dans {}"
-
-#: crates/greycard-ui/src/rejects.rs crates/greycard-ui/src/move_frames.rs
-msgid "{owner} there answers to {} too"
-msgstr "{owner} y répond aussi au nom de {}"
-
-#: crates/greycard-ui/src/move_frames.rs
-msgid "{name} cannot be removed from source ({why})"
-msgstr ""
-
-#: crates/greycard-ui/src/move_frames.rs
-#, fuzzy
-msgid "source could not be removed ({why})"
-msgstr "impossible de déplacer les photos rejetées : {why}"
 
 #: crates/greycard-ui/src/report.rs
 #, fuzzy
@@ -12070,11 +12274,41 @@ msgstr "Vérification..."
 msgid "Opened release page in your browser: {url}"
 msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
+#~ msgid "Queued for export, shown as it will export. Edit it from its folder."
+#~ msgstr ""
+#~ "Ajoutée à la file d'exportation, cette photo est affichée telle qu'elle "
+#~ "sera exportée. Modifiez-la depuis son dossier."
+
+#~ msgid "Full screen (F11)"
+#~ msgstr "Plein écran (F11)"
+
+#~ msgid "Stop export"
+#~ msgstr "Arrêter l'exportation"
+
+#~ msgid "Stop import"
+#~ msgstr "Arrêter l'importation"
+
+#~ msgid "A Lightroom catalog..."
+#~ msgstr "Un catalogue Lightroom..."
+
+#~ msgid "Include the rejects folder ({n} frame)"
+#~ msgid_plural "Include the rejects folder ({n} frames)"
+#~ msgstr[0] "Inclure le dossier des photos rejetées ({n} photo)"
+#~ msgstr[1] "Inclure le dossier des photos rejetées ({n} photos)"
+
+#~ msgid "Masks go"
+#~ msgstr "Masques : remplacer ou ajouter"
+
+#~ msgid "Forget {n} missing frame"
+#~ msgid_plural "Forget {n} missing frames"
+#~ msgstr[0] "Oublier {n} photo manquante"
+#~ msgstr[1] "Oublier {n} photos manquantes"
+
+#~ msgid "+ New collection..."
+#~ msgstr "+ Nouvelle collection..."
+
 #~ msgid "Camera JPEG pictures"
 #~ msgstr "Photos JPEG de l'appareil"
-
-#~ msgid "Developed pictures"
-#~ msgstr "Photos développées"
 
 #~ msgid ""
 #~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · Enter "
@@ -12093,36 +12327,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "Turn"
 #~ msgstr "Pivoter"
 
-#~ msgid "Left"
-#~ msgstr "Gauche"
-
-#~ msgid "Right"
-#~ msgstr "Droite"
-
-#~ msgid "Queued for export, shown as it will export. Edit it from its folder."
-#~ msgstr ""
-#~ "Ajoutée à la file d'exportation, cette photo est affichée telle qu'elle "
-#~ "sera exportée. Modifiez-la depuis son dossier."
-
-#~ msgid "Stop export"
-#~ msgstr "Arrêter l'exportation"
-
-#~ msgid "The keys sheet"
-#~ msgstr "Fenêtre des raccourcis"
-
-#~ msgid "Sync {n} frame to this one..."
-#~ msgid_plural "Sync {n} frames to this one..."
-#~ msgstr[0] "Synchroniser {n} photo avec celle-ci..."
-#~ msgstr[1] "Synchroniser {n} photos avec celle-ci..."
-
-#~ msgid "Sync"
-#~ msgstr "Synchroniser"
-
-#~ msgid "Shift capture time of {n} frame..."
-#~ msgid_plural "Shift capture time of {n} frames..."
-#~ msgstr[0] "Décaler l'heure de prise de vue de {n} photo..."
-#~ msgstr[1] "Décaler l'heure de prise de vue de {n} photos..."
-
 #~ msgid "Turn the frame left"
 #~ msgstr "Tourner la photo à gauche"
 
@@ -12134,70 +12338,10 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr[0] "Renvoyer {n} photo dans {}"
 #~ msgstr[1] "Renvoyer {n} photos dans {}"
 
-#~ msgid "Move on after a rating, flag or label"
-#~ msgstr "Passer à la suivante après une note, un marqueur ou une étiquette"
-
-#~ msgid "Full screen (F11)"
-#~ msgstr "Plein écran (F11)"
-
-#~ msgid "Help menu"
-#~ msgstr "Menu Aide"
-
-#~ msgid "Not now: do not offer {} again"
-#~ msgstr "Pas maintenant : ne plus proposer {}"
-
-#~ msgid "Stop import"
-#~ msgstr "Arrêter l'importation"
-
-#, fuzzy
-#~ msgid "Move {n} frame to {}"
-#~ msgid_plural "Move {n} frames to {}"
-#~ msgstr[0] "Renvoyer {n} photo dans {}"
-#~ msgstr[1] "Renvoyer {n} photos dans {}"
-
-#, fuzzy
-#~ msgid "Move {n} frame"
-#~ msgid_plural "Move {n} frames"
-#~ msgstr[0] "{n} photo"
-#~ msgstr[1] "{n} photos"
-
-#~ msgid "To this folder:"
-#~ msgstr "Vers ce dossier :"
-
-#~ msgid "Include the rejects folder ({n} frame)"
-#~ msgid_plural "Include the rejects folder ({n} frames)"
-#~ msgstr[0] "Inclure le dossier des photos rejetées ({n} photo)"
-#~ msgstr[1] "Inclure le dossier des photos rejetées ({n} photos)"
-
-#~ msgid "Copies are verified; nothing is deleted."
-#~ msgstr "Les copies sont vérifiées ; rien n'est supprimé."
-
-#~ msgid "Stars"
-#~ msgstr "Étoiles"
-
-#~ msgid "Masks go"
-#~ msgstr "Masques : remplacer ou ajouter"
-
-#~ msgid "Forget {n} missing frame"
-#~ msgid_plural "Forget {n} missing frames"
-#~ msgstr[0] "Oublier {n} photo manquante"
-#~ msgstr[1] "Oublier {n} photos manquantes"
-
-#~ msgid "+ New collection..."
-#~ msgstr "+ Nouvelle collection..."
-
-#~ msgid "Move to the trash"
-#~ msgstr "Déplacer vers la corbeille"
-
 #~ msgid "Export {n} frame"
 #~ msgid_plural "Export {n} frames"
 #~ msgstr[0] "Exporter {n} photo"
 #~ msgstr[1] "Exporter {n} photos"
-
-#~ msgid "{} and {n} other, each under its own edit"
-#~ msgid_plural "{} and {n} others, each under its own edit"
-#~ msgstr[0] "{} et {n} autre, chacun avec ses propres modifications"
-#~ msgstr[1] "{} et {n} autres, chacun avec ses propres modifications"
 
 #~ msgid "{} × {}, as it is"
 #~ msgstr "{} × {}, sans modification"
@@ -12205,28 +12349,26 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "Frames with Output sharpen use it instead"
 #~ msgstr "Les photos avec Netteté de sortie l'utilisent à la place"
 
-#~ msgid "None: the folder below"
-#~ msgstr "Aucun : le dossier ci-dessous"
-
-#~ msgid "Saved in {} beside each original."
-#~ msgstr "Enregistré dans {}, à côté de chaque original."
-
 #~ msgid "Added outside the picture; the file is {} × {}."
 #~ msgstr "Ajouté à l'extérieur de la photo ; le fichier mesure {} × {}."
 
-#~ msgid "Added outside the picture."
-#~ msgstr "Ajouté à l'extérieur de la photo."
-
-#~ msgid "Clear the queue of {n} set?"
-#~ msgid_plural "Clear the queue of {n} sets?"
-#~ msgstr[0] "Vider la file de {n} ensemble ?"
-#~ msgstr[1] "Vider la file de {n} ensembles ?"
+#~ msgid "Export the queue"
+#~ msgstr "Exporter la file"
 
 #~ msgid "SOFT PROOF"
 #~ msgstr "ÉPREUVAGE ÉCRAN"
 
+#~ msgid "Gamut warning"
+#~ msgstr "Avertissement de gamut"
+
+#~ msgid "MONITOR"
+#~ msgstr "ÉCRAN"
+
 #~ msgid "Denoise the frames and merge again"
 #~ msgstr "Débruiter les photos et les fusionner à nouveau"
+
+#~ msgid "Stars"
+#~ msgstr "Étoiles"
 
 #~ msgid "Save..."
 #~ msgstr "Enregistrer..."
@@ -12246,6 +12388,11 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr[0] "Empiler {n} photo"
 #~ msgstr[1] "Empiler {n} photos"
 
+#~ msgid "Shift capture time of {n} frame..."
+#~ msgid_plural "Shift capture time of {n} frames..."
+#~ msgstr[0] "Décaler l'heure de prise de vue de {n} photo..."
+#~ msgstr[1] "Décaler l'heure de prise de vue de {n} photos..."
+
 #~ msgid "Remove {n} frame from {}"
 #~ msgid_plural "Remove {n} frames from {}"
 #~ msgstr[0] "Retirer {n} photo de {}"
@@ -12256,35 +12403,14 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr[0] "Exporter {n} photo..."
 #~ msgstr[1] "Exporter {n} photos..."
 
-#~ msgid "Delete selection..."
-#~ msgstr "Supprimer la sélection..."
-
 #~ msgid "Export every queued set, in order"
 #~ msgstr "Exporter tous les ensembles en file, dans l'ordre"
-
-#~ msgid "{n} frame"
-#~ msgid_plural "{n} frames"
-#~ msgstr[0] "{n} photo"
-#~ msgstr[1] "{n} photos"
 
 #~ msgid "by {}"
 #~ msgstr "par {}"
 
-#~ msgid "Export the queue"
-#~ msgstr "Exporter la file"
-
 #~ msgid "Take"
 #~ msgstr "Créer"
-
-#~ msgid "Copies are verified; the card is untouched."
-#~ msgstr "Les copies sont vérifiées ; la carte n'est pas modifiée."
-
-#~ msgid ""
-#~ "Adds a folder and its subfolders to the library where it is; nothing is "
-#~ "copied."
-#~ msgstr ""
-#~ "Ajoute le dossier et ses sous-dossiers à la bibliothèque à leur "
-#~ "emplacement actuel ; rien n'est copié."
 
 #~ msgid "{}; a / in Folders makes a folder in a folder."
 #~ msgstr "{} ; un / dans Dossiers crée un sous-dossier."
@@ -12294,9 +12420,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "Verify against the card"
 #~ msgstr "Vérifier par rapport à la carte"
-
-#~ msgid "Verify compares every byte (slower)."
-#~ msgstr "La vérification compare chaque octet (plus lent)."
 
 #~ msgid "Import {n} frame"
 #~ msgid_plural "Import {n} frames"
@@ -12314,43 +12437,22 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "Close the keys"
 #~ msgstr "Fermer les raccourcis"
 
-#~ msgid "Importing the catalog..."
-#~ msgstr "Importation du catalogue..."
-
-#~ msgid "From a card or folder..."
-#~ msgstr "Depuis une carte ou un dossier..."
-
-#~ msgid "A Lightroom catalog..."
-#~ msgstr "Un catalogue Lightroom..."
-
 #~ msgid "None: the collections at the top"
 #~ msgstr "Aucun : collections à la racine"
-
-#~ msgid "Books, prints, slideshows, and web pages as collections"
-#~ msgstr "Livres, tirages, diaporamas et pages web sous forme de collections"
 
 #~ msgid "Write over the {n} frame with edits here already"
 #~ msgid_plural "Write over the {n} frames with edits here already"
 #~ msgstr[0] "Écraser la {n} photo déjà modifiée ici"
 #~ msgstr[1] "Écraser les {n} photos déjà modifiées ici"
 
-#~ msgid "These files go:"
-#~ msgstr "Ces fichiers seront supprimés :"
-
-#~ msgid "This file goes:"
-#~ msgstr "Ce fichier sera supprimé :"
-
 #~ msgid "ADJUSTMENTS"
 #~ msgstr "RÉGLAGES"
-
-#~ msgid "Paint"
-#~ msgstr "Peindre"
 
 #~ msgid "Copy masks"
 #~ msgstr "Copier les masques"
 
-#~ msgid "Set this frame to"
-#~ msgstr "Régler cette photo sur"
+#~ msgid "Shapes"
+#~ msgstr "Formes"
 
 #~ msgid "Invert this shape"
 #~ msgstr "Inverser cette forme"
@@ -12364,18 +12466,11 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "Next shape mode"
 #~ msgstr "Mode de forme suivant"
 
-#~ msgid "Intersect"
-#~ msgstr "Intersection"
+#~ msgid "Paint"
+#~ msgstr "Peindre"
 
-#~ msgid "Shapes"
-#~ msgstr "Formes"
-
-#~ msgid ""
-#~ "Fits a look per camera and picture style to its JPEGs. Groups under 20 "
-#~ "frames borrow or are skipped."
-#~ msgstr ""
-#~ "Ajuste un rendu par appareil et style d'image à partir de ses JPEG. Les "
-#~ "groupes de moins de 20 photos empruntent un rendu ou sont ignorés."
+#~ msgid "Frame title"
+#~ msgstr "Titre de la photo"
 
 #~ msgid ""
 #~ "What is typed goes on all {n} frame chosen; a dimmed word is on some of "
@@ -12389,9 +12484,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr[1] ""
 #~ "Le texte saisi s'applique aux {n} photos sélectionnées ; un mot est "
 #~ "estompé s'il ne concerne qu'une partie d'entre elles."
-
-#~ msgid "Frame title"
-#~ msgstr "Titre de la photo"
 
 #~ msgid "Overwrite writes over this file:"
 #~ msgstr "Écraser remplace ce fichier :"
@@ -12408,6 +12500,9 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "Keep both"
 #~ msgstr "Conserver les deux"
 
+#~ msgid "Checked: only what differs from the defaults."
+#~ msgstr "Coché : uniquement ce qui diffère des valeurs par défaut."
+
 #~ msgid "Write over the {n} frame developed or rated here already"
 #~ msgid_plural "Write over the {n} frames developed or rated here already"
 #~ msgstr[0] "Écraser la {n} photo déjà développée ou notée ici"
@@ -12417,44 +12512,22 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr ""
 #~ "Le rapport se poursuit ci-dessous : faites défiler pour voir la suite."
 
-#~ msgid "Checked: only what differs from the defaults."
-#~ msgstr "Coché : uniquement ce qui diffère des valeurs par défaut."
-
-#~ msgid "Save the edit or import a Lightroom preset."
-#~ msgstr ""
-#~ "Enregistrer les modifications ou importer un paramètre prédéfini "
-#~ "Lightroom."
-
-#~ msgid "Move the rejects?"
-#~ msgstr "Déplacer les photos rejetées ?"
-
 #~ msgid "Nothing is deleted; Move back undoes it."
 #~ msgstr "Rien n'est supprimé ; « Renvoyer » annule le déplacement."
 
 #~ msgid "From the picture around it, at once"
 #~ msgstr "À partir des zones voisines de la photo, immédiatement"
 
-#~ msgid "The remove in four steps: quicker, rougher on large areas"
-#~ msgstr ""
-#~ "Suppression en quatre étapes : plus rapide, moins précise sur les grandes "
-#~ "zones"
-
 #~ msgid "The remove in full"
 #~ msgstr "Suppression complète"
 
-#~ msgid "Empty uses the folder's name. The folder isn't renamed."
-#~ msgstr ""
-#~ "Si ce champ est vide, le nom du dossier est utilisé. Le dossier n'est pas "
-#~ "renommé."
+#~ msgid "Sync {n} frame to this one..."
+#~ msgid_plural "Sync {n} frames to this one..."
+#~ msgstr[0] "Synchroniser {n} photo avec celle-ci..."
+#~ msgstr[1] "Synchroniser {n} photos avec celle-ci..."
 
-#~ msgid "+ Add this folder"
-#~ msgstr "+ Ajouter ce dossier"
-
-#~ msgid "+ Add a root..."
-#~ msgstr "+ Ajouter un dossier racine..."
-
-#~ msgid "Selection"
-#~ msgstr "Sélection"
+#~ msgid "Sync"
+#~ msgstr "Synchroniser"
 
 #~ msgid "the open frame"
 #~ msgstr "la photo ouverte"
@@ -12464,68 +12537,23 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr[0] "la {n} photo ouverte"
 #~ msgstr[1] "les {n} photos ouvertes"
 
-#~ msgid "Type and controls, on top of the system's own scaling."
-#~ msgstr "Texte et commandes, en plus de la mise à l'échelle du système."
-
 #~ msgid "SLINT_SCALE_FACTOR is set, and wins over this."
 #~ msgstr "SLINT_SCALE_FACTOR est défini et prévaut sur ce réglage."
-
-#~ msgid "Applies at the next start."
-#~ msgstr "S'applique au prochain démarrage."
-
-#~ msgid "Gamut warning"
-#~ msgstr "Avertissement de gamut"
-
-#~ msgid "MONITOR"
-#~ msgstr "ÉCRAN"
-
-#~ msgid "Start view"
-#~ msgstr "Vue au démarrage"
 
 #~ msgid "Edits go"
 #~ msgstr "Enregistrer les modifications"
 
-#~ msgid "In a hidden .greycard folder."
-#~ msgstr "Dans un dossier masqué .greycard."
-
 #~ msgid "IMG_0001.CR3.gcd, beside the raw."
 #~ msgstr "IMG_0001.CR3.gcd, à côté du RAW."
 
-#~ msgid "Sidecars move when next saved."
-#~ msgstr "Les fichiers annexes seront déplacés au prochain enregistrement."
-
-#~ msgid ""
-#~ "Sidecars are not written this run (--no-sidecars), so none are moved."
-#~ msgstr ""
-#~ "Les fichiers annexes ne sont pas écrits pendant cette session (--no-"
-#~ "sidecars) ; aucun ne sera déplacé."
-
-#~ msgid "Counting the sidecars of {}..."
-#~ msgstr "Décompte des fichiers annexes de {}..."
-
 #~ msgid "Every sidecar of {} is in the chosen place."
 #~ msgstr "Tous les fichiers annexes de {} sont à l'emplacement choisi."
-
-#~ msgid "{} of {} is in the other place."
-#~ msgid_plural "{} of {} are in the other place."
-#~ msgstr[0] "{} sur {} se trouve à l'autre emplacement."
-#~ msgstr[1] "{} sur {} se trouvent à l'autre emplacement."
 
 #~ msgid "Move the open frame's sidecar"
 #~ msgstr "Déplacer le fichier annexe de la photo ouverte"
 
 #~ msgid "Move the open frames' sidecars"
 #~ msgstr "Déplacer les fichiers annexes des photos ouvertes"
-
-#~ msgid "Rating, label and keywords, for Lightroom and darktable."
-#~ msgstr "Notes, étiquettes et mots-clés, pour Lightroom et darktable."
-
-#~ msgid "IMG_0001.JPG goes with IMG_0001.CR3: one frame, marked +JPEG."
-#~ msgstr ""
-#~ "IMG_0001.JPG accompagne IMG_0001.CR3 : une seule photo, marquée +JPEG."
-
-#~ msgid "IMG_0001.JPG is a frame of its own, with its own rating."
-#~ msgstr "IMG_0001.JPG est une photo distincte, avec sa propre note."
 
 #~ msgid "Previews let you cull offline drives; about 0.5 MB a frame."
 #~ msgstr ""
@@ -12548,32 +12576,22 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr ""
 #~ "Le recadrage d'une photo non recadrée s'ouvre au format de la photo."
 
-#~ msgid "Check for a new version at launch"
-#~ msgstr "Vérifier les mises à jour au démarrage"
-
-#~ msgid "Once a day; sends only the version number."
-#~ msgstr "Une fois par jour ; seul le numéro de version est envoyé."
+#~ msgid "Set this frame to"
+#~ msgstr "Régler cette photo sur"
 
 #~ msgid "The camera's own time is kept: Clear shift goes back to it."
 #~ msgstr ""
 #~ "L'heure enregistrée par l'appareil est conservée : « Effacer le décalage "
 #~ "» y revient."
 
-#~ msgid "Soft proof on (S turns it off)"
-#~ msgstr "Épreuvage écran activé (S pour le désactiver)"
+#~ msgid "Help menu"
+#~ msgstr "Menu Aide"
 
-#~ msgid "Now the second line"
-#~ msgstr "Puis la deuxième ligne"
+#~ msgid "Not now: do not offer {} again"
+#~ msgstr "Pas maintenant : ne plus proposer {}"
 
 #~ msgid "Drag along two lines that should stand upright"
 #~ msgstr "Tracez deux lignes le long d'éléments qui devraient être verticaux"
-
-#~ msgid "Drag along two lines that should lie flat"
-#~ msgstr ""
-#~ "Tracez deux lignes le long d'éléments qui devraient être horizontaux"
-
-#~ msgid "Exported"
-#~ msgstr "Exportée"
 
 #~ msgid "Frame {} of a stack of {}, open"
 #~ msgstr "Photo {} d'une pile de {}, ouverte"
@@ -12590,27 +12608,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr ""
 #~ "affichage logiciel sur {name} et développement sur le processeur, ce qui "
 #~ "est lent"
-
-#~ msgid ""
-#~ "no file chooser: there is no D-Bus session bus; install zenity, or see "
-#~ "the user guide"
-#~ msgstr ""
-#~ "aucun sélecteur de fichiers : pas de bus de session D-Bus ; installez "
-#~ "zenity ou consultez le guide d'utilisation"
-
-#~ msgid ""
-#~ "no file chooser: no desktop portal answered; install xdg-desktop-portal-"
-#~ "gtk or zenity"
-#~ msgstr ""
-#~ "aucun sélecteur de fichiers : aucun portail de bureau ne répond ; "
-#~ "installez xdg-desktop-portal-gtk ou zenity"
-
-#~ msgid "the file chooser failed: {e}"
-#~ msgstr "échec du sélecteur de fichiers : {e}"
-
-#~ msgid "its root is offline, and no local preview of it is kept"
-#~ msgstr ""
-#~ "son dossier racine est hors ligne et aucun aperçu local n'est conservé"
 
 #~ msgid "the decode panicked"
 #~ msgstr "le décodage a provoqué une erreur fatale"
@@ -12641,14 +12638,8 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "Focal"
 #~ msgstr "Focale"
 
-#~ msgid "Day"
-#~ msgstr "Jour"
-
 #~ msgid "kind {}"
 #~ msgstr "type {}"
-
-#~ msgid "all frames"
-#~ msgstr "toutes les photos"
 
 #~ msgid "import stopped: {done} of {n} frame imported"
 #~ msgid_plural "import stopped: {done} of {n} frames imported"
@@ -12688,12 +12679,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "the copy does not read back the same"
 #~ msgstr "la copie relue est différente"
 
-#~ msgid "the backup {} holds the source {}"
-#~ msgstr "la sauvegarde {} contient la source {}"
-
-#~ msgid "the destination {} holds the source {}"
-#~ msgstr "la destination {} contient la source {}"
-
 #~ msgid "the card read differently twice"
 #~ msgstr "la carte a donné deux lectures différentes"
 
@@ -12720,10 +12705,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "The first or the last frame (with Shift, added)"
 #~ msgstr "Première ou dernière photo (avec Maj, ajouter)"
 
-#~ msgid "In the grid, back or forward through the folders visited"
-#~ msgstr ""
-#~ "Dans la grille, revenir en arrière ou avancer parmi les dossiers visités"
-
 #~ msgid "Select every frame shown"
 #~ msgstr "Sélectionner toutes les photos affichées"
 
@@ -12732,14 +12713,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "Develop: the Loupe with the edit panel"
 #~ msgstr "Développement : Loupe avec le panneau de réglages"
-
-#, fuzzy
-#~ msgid "Develop, on the open frame"
-#~ msgstr "Nouvelle version de la photo"
-
-#, fuzzy
-#~ msgid "Info: the frame's metadata, and back"
-#~ msgstr "Afficher la photo avant modifications, puis revenir"
 
 #~ msgid "The lightbox, and back"
 #~ msgstr "Table lumineuse, puis retour"
@@ -12765,17 +12738,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ "Agrandir ou réduire les vignettes dans la grille ; afficher moins ou plus "
 #~ "de photos dans la table lumineuse ; dans la Loupe, zoomer ou dézoomer"
 
-#, fuzzy
-#~ msgid ""
-#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~ "sidebars; in the lightbox, the left pane)"
-#~ msgstr ""
-#~ "Masquer puis réafficher les panneaux et le film fixe (dans la grille, le "
-#~ "panneau gauche)"
-
-#~ msgid "The filmstrip, the left pane or the develop panel alone"
-#~ msgstr "Le film fixe, le panneau gauche ou le panneau Développement seul"
-
 #~ msgid "Full screen, and back"
 #~ msgstr "Activer ou quitter le plein écran"
 
@@ -12788,28 +12750,9 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "A mat of the canvas around the picture at Fit, or none"
 #~ msgstr "Afficher ou masquer le fond autour de la photo ajustée à l'écran"
 
-#~ msgid "In the Loupe, shadow and highlight clipping warnings"
-#~ msgstr ""
-#~ "Dans la Loupe, avertissements d'écrêtage des ombres et des hautes lumières"
-
 #~ msgid ""
 #~ "In the Loupe, focus peaking: the sharpest parts painted over the picture"
 #~ msgstr "Dans la Loupe, surlignage des zones les plus nettes sur la photo"
-
-#~ msgid "Soft proof (in the grid, a stack: below)"
-#~ msgstr "Épreuvage écran (dans la grille, une pile : voir ci-dessous)"
-
-#~ msgid "Rating and sorting"
-#~ msgstr "Notes et tri"
-
-#~ msgid "Set a rating, or clear it"
-#~ msgstr "Attribuer une note ou l'effacer"
-
-#~ msgid "Pick, reject, unflag"
-#~ msgstr "Retenir, rejeter, retirer le marqueur"
-
-#~ msgid "Red, yellow, green or blue label (again to clear)"
-#~ msgstr "Étiquette rouge, jaune, verte ou bleue (rappuyer pour l'effacer)"
 
 #~ msgid "Turn the frame a quarter left or right; not part of the edit"
 #~ msgstr ""
@@ -12818,9 +12761,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "Add the selected frames to a collection, or take them out"
 #~ msgstr "Ajouter les photos sélectionnées à une collection ou les en retirer"
-
-#~ msgid "Stack the selected frames"
-#~ msgstr "Empiler les photos sélectionnées"
 
 #~ msgid "Unstack them"
 #~ msgstr "Dépiler les photos"
@@ -12874,14 +12814,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "In the crop, the next guide over it"
 #~ msgstr "Dans le recadrage, repère suivant"
 
-#~ msgid "In the crop, turn the golden spiral or the triangles"
-#~ msgstr ""
-#~ "Dans le recadrage, changer l'orientation de la spirale d'or ou des "
-#~ "triangles"
-
-#~ msgid "Show the frame as it was, and back"
-#~ msgstr "Afficher la photo avant modifications, puis revenir"
-
 #~ msgid ""
 #~ "Nudge the focused slider, or its typed value with ↑ ↓; Shift on an arrow "
 #~ "for more, Ctrl on the slider for less, and Shift on a drag for finer"
@@ -12890,17 +12822,11 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ "un plus grand pas, Ctrl sur le curseur pour un plus petit, Maj + "
 #~ "glissement pour affiner"
 
-#~ msgid "The previous or the next slider"
-#~ msgstr "Curseur précédent ou suivant"
-
 #~ msgid "In a slider's typed value, the next or the previous one"
 #~ msgstr "Dans une valeur saisie, passer à la précédente ou à la suivante"
 
-#~ msgid "Files, sheets and help"
-#~ msgstr "Fichiers, fenêtres et aide"
-
-#~ msgid "Filter the folder by rating, flag, label or words"
-#~ msgstr "Filtrer le dossier par note, marqueur, étiquette ou mots"
+#~ msgid "The keys sheet"
+#~ msgstr "Fenêtre des raccourcis"
 
 #~ msgid ""
 #~ "Close a sheet, put a tool down, leave the crop, let go of a set, or go "
@@ -12909,17 +12835,11 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ "Fermer une fenêtre, quitter un outil ou le recadrage, relâcher un "
 #~ "ensemble, ou revenir à une photo"
 
-#~ msgid "the guide is open in the browser"
-#~ msgstr "le guide est ouvert dans le navigateur"
-
 #~ msgid "no browser would open: the guide is at {url}"
 #~ msgstr "aucun navigateur ne s'est ouvert : le guide se trouve sur {url}"
 
 #~ msgid "the indexer panicked: {}"
 #~ msgstr "l'indexeur a provoqué une erreur fatale : {}"
-
-#~ msgid "the passes' connection to the library could not be had"
-#~ msgstr "impossible de se connecter à la bibliothèque pour les passes"
 
 #~ msgid "{name} isn't reachable; showing its last indexed frames"
 #~ msgstr "{name} est inaccessible ; affichage des dernières photos indexées"
@@ -12946,11 +12866,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr ""
 #~ "suppression des photos rejetées de {label} : {done} sur {total} ; arrêt "
 #~ "après cette photo"
-
-#~ msgid "{n} frame not on {label}"
-#~ msgid_plural "{n} frames not on {label}"
-#~ msgstr[0] "{n} photo absente de {label}"
-#~ msgstr[1] "{n} photos absentes de {label}"
 
 #~ msgid "{n} frame not known on {label}"
 #~ msgid_plural "{n} frames not known on {label}"
@@ -13047,11 +12962,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr[0] "Copier les fichiers annexes de {n} photo"
 #~ msgstr[1] "Copier les fichiers annexes de {n} photos"
 
-#~ msgid "not copied: a capture, an export or a timing run never copies"
-#~ msgstr ""
-#~ "non copié : aucune copie pendant une capture, une exportation ou une "
-#~ "mesure de temps"
-
 #~ msgid "backing up {n} frame to {label}..."
 #~ msgid_plural "backing up {n} frames to {label}..."
 #~ msgstr[0] "sauvegarde de {n} photo vers {label}..."
@@ -13107,16 +13017,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "It is on no archive."
 #~ msgstr "Elle ne se trouve sur aucune archive."
 
-#~ msgid "{n} of these is on no other root."
-#~ msgid_plural "{n} of these are on no other root."
-#~ msgstr[0] "{n} de ces photos ne se trouve sur aucun autre dossier racine."
-#~ msgstr[1] "{n} de ces photos ne se trouvent sur aucun autre dossier racine."
-
-#~ msgid "{n} of these is on no archive."
-#~ msgid_plural "{n} of these are on no archive."
-#~ msgstr[0] "{n} de ces photos ne se trouve sur aucune archive."
-#~ msgstr[1] "{n} de ces photos ne se trouvent sur aucune archive."
-
 #~ msgid "{} has no frames in it"
 #~ msgstr "{} ne contient aucune photo"
 
@@ -13150,22 +13050,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr[0] "; {why} {n} photo non traitée"
 #~ msgstr[1] "; {why} {n} photos non traitées"
 
-#~ msgid "No lens profiles installed; lenses aren't corrected."
-#~ msgstr ""
-#~ "Aucun profil d'objectif installé ; les corrections d'objectif sont "
-#~ "indisponibles."
-
-#~ msgid "Download the lens profiles?"
-#~ msgstr "Télécharger les profils d'objectif ?"
-
-#~ msgid ""
-#~ "The lensfun database, about {size} KB from {host}.\n"
-#~ "License: {license} ({url}).\n"
-#~ "Kept in {kept_in}."
-#~ msgstr ""
-#~ "Base de données lensfun, environ {size} Ko depuis {host}. Licence : "
-#~ "{license} ({url}). Conservée dans {kept_in}."
-
 #~ msgid "Their own license. Not now won't ask again; it's also in LENS."
 #~ msgstr ""
 #~ "Leur propre licence. « Pas maintenant » ne reposera pas la question ; le "
@@ -13173,75 +13057,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "Their own license."
 #~ msgstr "Leur propre licence."
-
-#~ msgid "greycard's faster copy; {license} license."
-#~ msgstr "Copie plus rapide de greycard ; licence {license}."
-
-#~ msgid "Its own license."
-#~ msgstr "Sa propre licence."
-
-#~ msgid ""
-#~ "Your Subject model runs on the CPU here; a GPU version is {size} MB. "
-#~ "{note}"
-#~ msgstr ""
-#~ "Votre modèle Sujet s'exécute ici sur le processeur ; une version GPU de "
-#~ "{size} Mo est disponible. {note}"
-
-#~ msgid ""
-#~ "{size} MB from {host}.\n"
-#~ "License: {license} ({url}).\n"
-#~ "Kept in {kept_in}."
-#~ msgstr ""
-#~ "{size} Mo depuis {host}. Licence : {license} ({url}). Conservé dans "
-#~ "{kept_in}."
-
-#~ msgid "Download ONNX Runtime for the CPU?"
-#~ msgstr "Télécharger ONNX Runtime pour le processeur ?"
-
-#~ msgid ""
-#~ "{reason}, so the AI features are off.\n"
-#~ "\n"
-#~ "{name} runs them on the CPU only, slower: {download} MB from {host}, "
-#~ "{kept} MB kept.\n"
-#~ "License: {license} ({url}).\n"
-#~ "Kept in {kept_in}."
-#~ msgstr ""
-#~ "{reason} ; les fonctions d'IA sont donc désactivées. {name} les exécute "
-#~ "sur le processeur uniquement, plus lentement : {download} Mo depuis "
-#~ "{host}, {kept} Mo conservés. Licence : {license} ({url}). Conservé dans "
-#~ "{kept_in}."
-
-#~ msgid ""
-#~ "Microsoft's own build, as published. Not now keeps the AI features off "
-#~ "this session."
-#~ msgstr ""
-#~ "Version officielle de Microsoft. « Pas maintenant » laisse les fonctions "
-#~ "d'IA désactivées pour cette session."
-
-#~ msgid "Whole person keeps its coarser edge without the Subject model"
-#~ msgstr ""
-#~ "« Personne entière » garde un contour moins précis sans le modèle Sujet"
-
-#~ msgid ""
-#~ "For a Whole person's finer edge, hair against the sky; the mask is made "
-#~ "meanwhile with a coarser one. {note}"
-#~ msgstr ""
-#~ "Pour affiner le contour d'une personne entière, notamment ses cheveux sur "
-#~ "fond de ciel ; en attendant, le masque utilise un contour moins précis. "
-#~ "{note}"
-
-#~ msgid "No configuration directory to keep presets in."
-#~ msgstr ""
-#~ "Aucun dossier de configuration où conserver les paramètres prédéfinis."
-
-#~ msgid "Every default preset is in the list."
-#~ msgstr "Tous les paramètres prédéfinis par défaut figurent dans la liste."
-
-#~ msgid ""
-#~ "{file} was not imported: there is a preset called \"{name}\" already."
-#~ msgstr ""
-#~ "{file} n'a pas été importé : un paramètre prédéfini nommé « {name} » "
-#~ "existe déjà."
 
 #~ msgid "{file} could not be written into the list: {why}."
 #~ msgstr "Impossible d'écrire {file} dans la liste : {why}."
@@ -13256,44 +13071,14 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ "Les réglages sans équivalent ici portent leurs noms Lightroom ; réglez-"
 #~ "les manuellement selon la photo."
 
-#~ msgid "no lens profiles on this machine"
-#~ msgstr "aucun profil d'objectif sur cet ordinateur"
-
 #~ msgid "the file names no lens"
 #~ msgstr "aucun objectif indiqué dans le fichier"
-
-#~ msgid "no profile for {name}"
-#~ msgstr "aucun profil pour {name}"
-
-#~ msgid "No profiles yet: put DCP files in {folder}."
-#~ msgstr ""
-#~ "Aucun profil pour le moment : placez les fichiers DCP dans {folder}."
-
-#~ msgid "No profile directory on this machine."
-#~ msgstr "Aucun dossier de profils sur cet ordinateur."
-
-#~ msgid "{n} more there, for other cameras."
-#~ msgid_plural "{n} more there, for other cameras."
-#~ msgstr[0] "{n} autre profil pour d'autres appareils."
-#~ msgstr[1] "{n} autres profils pour d'autres appareils."
-
-#~ msgid "No look directory on this machine."
-#~ msgstr "Aucun dossier de rendus sur cet ordinateur."
-
-#~ msgid "without the People model a People shape masks nothing"
-#~ msgstr "sans le modèle Personnes, une forme Personnes ne masque rien"
-
-#~ msgid "without the GPU model the original Subject model is offered"
-#~ msgstr "sans le modèle GPU, le modèle Sujet d'origine reste proposé"
 
 #~ msgid "without the model a fill is left as it was"
 #~ msgstr "sans le modèle, le remplissage reste inchangé"
 
 #~ msgid "without the model the engine's own denoise stands in"
 #~ msgstr "sans le modèle, la réduction du bruit intégrée prend le relais"
-
-#~ msgid "without the model the shape masks nothing"
-#~ msgstr "sans le modèle, la forme ne masque rien"
 
 #~ msgid "without the profiles the lens is corrected by hand only"
 #~ msgstr "sans les profils, l'objectif ne peut être corrigé que manuellement"
@@ -13396,27 +13181,10 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr[0] "{n} photo y sera ajoutée"
 #~ msgstr[1] "{n} photos y seront ajoutées"
 
-#~ msgid "Save the filter as a smart collection"
-#~ msgstr "Enregistrer le filtre comme collection dynamique"
-
-#~ msgid "{}, under {}"
-#~ msgstr "{}, sous {}"
-
-#~ msgid "Rename the collection"
-#~ msgstr "Renommer la collection"
-
-#~ msgid "A slash puts it in sets: Clients/2026/Cover"
-#~ msgstr "Une barre oblique crée des ensembles : Clients/2026/Couverture"
-
 #~ msgid "Its file is deleted. The frames in it are not touched."
 #~ msgstr ""
 #~ "Son fichier sera supprimé. Les photos de la collection ne seront pas "
 #~ "touchées."
-
-#~ msgid "Take {n} frame out of the queue?"
-#~ msgid_plural "Take {n} frames out of the queue?"
-#~ msgstr[0] "Retirer {n} photo de la file ?"
-#~ msgstr[1] "Retirer {n} photos de la file ?"
 
 #~ msgid "made {name} with {n} frame"
 #~ msgid_plural "made {name} with {n} frames"
@@ -13428,11 +13196,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "nothing to save: the filter shows every frame"
 #~ msgstr "rien à enregistrer : le filtre affiche toutes les photos"
-
-#~ msgid "a smart collection is saved from a root's view, not a collection's"
-#~ msgstr ""
-#~ "une collection dynamique s'enregistre depuis la vue d'un dossier racine, "
-#~ "pas depuis une collection"
 
 #~ msgid "no frames are flagged reject"
 #~ msgstr "aucune photo marquée comme rejetée"
@@ -13458,11 +13221,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "They go to the trash."
 #~ msgstr "Elles seront déplacées vers la corbeille."
-
-#~ msgid "The trash failed here earlier; a permanent delete can't be undone."
-#~ msgstr ""
-#~ "La corbeille a échoué ici précédemment ; une suppression définitive est "
-#~ "irréversible."
 
 #~ msgid "No trash here: this is permanent."
 #~ msgstr "Pas de corbeille ici : la suppression est définitive."
@@ -13519,28 +13277,8 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ "échec de la suppression ; rien d'autre n'a été supprimé ({n} photos "
 #~ "avaient déjà été supprimées ; voir le journal)"
 
-#~ msgid "the engine's denoise until the model is fetched"
-#~ msgstr "réduction du bruit intégrée en attendant le modèle"
-
-#, fuzzy
-#~ msgid "learned denoise failed"
-#~ msgstr ""
-#~ "pas de réduction du bruit par apprentissage sur cette carte graphique"
-
-#~ msgid "{names} left as it was until the fill model is fetched"
-#~ msgid_plural "{names} left as they were until the fill model is fetched"
-#~ msgstr[0] ""
-#~ "aucune modification de {names} en attendant le modèle de remplissage"
-#~ msgstr[1] ""
-#~ "aucune modification de {names} en attendant le modèle de remplissage"
-
 #~ msgid "{name} left as it was: the remove needs a GPU"
 #~ msgstr "aucune modification de {name} : la suppression nécessite un GPU"
-
-#, fuzzy
-#~ msgid "{name} left as it was: the fill model failed"
-#~ msgstr ""
-#~ "aucune modification de {name} : échec du modèle de remplissage ({why})"
 
 #~ msgid "one thing the edit names that this machine has not got (see the log)"
 #~ msgid_plural ""
@@ -13559,17 +13297,8 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "{title}: overwrite?"
 #~ msgstr "{title} : écraser ?"
 
-#~ msgid " beside each original"
-#~ msgstr " à côté de chaque original"
-
 #~ msgid "the export folder is as it was"
 #~ msgstr "le dossier d'exportation reste inchangé"
-
-#~ msgid "stopping the export after the frame in hand..."
-#~ msgstr "arrêt de l'exportation après la photo en cours..."
-
-#~ msgid "{none} is the picker's; choose another name"
-#~ msgstr "{none} est réservé au sélecteur ; choisissez un autre nom"
 
 #~ msgid "; {n} frame not there, left queued"
 #~ msgid_plural "; {n} frames not there, left queued"
@@ -13580,9 +13309,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid_plural "{n} frames queued; {sets} in the queue"
 #~ msgstr[0] "{n} photo ajoutée à la file ; {sets} dans la file"
 #~ msgstr[1] "{n} photos ajoutées à la file ; {sets} dans la file"
-
-#~ msgid "an export is running; the queue waits for it"
-#~ msgstr "une exportation est en cours ; la file attend sa fin"
 
 #~ msgid "the watermark's PNG {file} is not there"
 #~ msgstr "le PNG du filigrane {file} est introuvable"
@@ -13613,25 +13339,8 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr[0] "{n} photo, {folders}"
 #~ msgstr[1] "{n} photos, {folders}"
 
-#~ msgid "importing {n} frame..."
-#~ msgid_plural "importing {n} frames..."
-#~ msgstr[0] "importation de {n} photo..."
-#~ msgstr[1] "importation de {n} photos..."
-
-#~ msgid "finishing {}... the window closes once it has landed"
-#~ msgstr "finalisation de {}... la fenêtre se fermera une fois terminé"
-
-#~ msgid "stopping the import after the frame in hand..."
-#~ msgstr "arrêt de l'importation après la photo en cours..."
-
-#~ msgid "the Sky model could not be fetched this session"
-#~ msgstr "impossible de télécharger le modèle Ciel pendant cette session"
-
 #~ msgid "the landscape is found once the download in hand is done"
 #~ msgstr "le paysage sera détecté une fois le téléchargement en cours terminé"
-
-#~ msgid "without the Sky model no landscape can be found"
-#~ msgstr "sans le modèle Ciel, le paysage ne peut pas être détecté"
 
 #~ msgid "finding the landscape"
 #~ msgstr "détection du paysage"
@@ -13651,45 +13360,11 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "finding the building"
 #~ msgstr "détection du bâtiment"
 
-#~ msgid ""
-#~ "This run writes no sidecars (--no-sidecars), so nothing can be imported."
-#~ msgstr ""
-#~ "Cette session n'écrit aucun fichier annexe (--no-sidecars) ; "
-#~ "l'importation est impossible."
-
-#~ msgid ""
-#~ "There is no library to import into: this installation has no data folder."
-#~ msgstr ""
-#~ "Aucune bibliothèque de destination : cette installation n'a pas de "
-#~ "dossier de données."
-
-#~ msgid ""
-#~ "Only the case differs from its name now, and Windows and macOS take the "
-#~ "two for one name. Rename it to another name first, then to this one."
-#~ msgstr ""
-#~ "Seule la casse diffère du nom actuel. Sur Windows et macOS, les deux noms "
-#~ "désignent le même fichier. Renommez-le d'abord autrement, puis donnez-lui "
-#~ "ce nom."
-
 #~ msgid "finding the subject"
 #~ msgstr "détection du sujet"
 
 #~ msgid "finding the background"
 #~ msgstr "détection de l'arrière-plan"
-
-#~ msgid ""
-#~ "click a color in the picture to center the window on it; Esc to keep the "
-#~ "skin"
-#~ msgstr ""
-#~ "cliquez sur une couleur de la photo pour centrer la plage dessus ; Échap "
-#~ "conserve la sélection"
-
-#~ msgid ""
-#~ "finding the whole person; loading Subject for its edge takes a few "
-#~ "seconds the first time"
-#~ msgstr ""
-#~ "détection de la personne entière ; le chargement du modèle Sujet pour "
-#~ "affiner son contour prend quelques secondes la première fois"
 
 #~ msgid ""
 #~ "the GPU Subject model could not be fetched ({message}); the original is "
@@ -13703,35 +13378,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "paint; scroll for size; Esc to finish"
 #~ msgstr "peignez ; molette pour la taille ; Échap pour terminer"
-
-#~ msgid "click to add, right-click to exclude, or drag a box; Esc to finish"
-#~ msgstr ""
-#~ "cliquez pour ajouter, clic droit pour exclure, ou tracez un rectangle ; "
-#~ "Échap pour terminer"
-
-#~ msgid "click to add sky, right-click to remove; Esc to finish"
-#~ msgstr ""
-#~ "cliquez pour ajouter le ciel, clic droit pour le retirer ; Échap pour "
-#~ "terminer"
-
-#~ msgid ""
-#~ "drag to place; drag an end line to turn and stretch, Alt to move just "
-#~ "that end"
-#~ msgstr ""
-#~ "faites glisser pour placer ; faites glisser une ligne d'extrémité pour "
-#~ "pivoter et étirer, Alt pour ne déplacer que cette extrémité"
-
-#~ msgid "drag to place"
-#~ msgstr "faites glisser pour placer"
-
-#~ msgid "no sky found in this picture"
-#~ msgstr "aucun ciel détecté dans cette photo"
-
-#~ msgid ""
-#~ "right-click to remove sky (adding needs the Object model); Esc to finish"
-#~ msgstr ""
-#~ "clic droit pour retirer le ciel (l'ajout nécessite le modèle Objet) ; "
-#~ "Échap pour terminer"
 
 #~ msgid "choose two frames or more to merge"
 #~ msgstr "choisissez au moins deux photos à fusionner"
@@ -13762,55 +13408,11 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "in the store"
 #~ msgstr "dans le stockage"
 
-#~ msgid "Each under its own license, kept beside it in the store."
-#~ msgstr ""
-#~ "Chaque modèle a sa propre licence, conservée à côté de lui dans le "
-#~ "stockage."
-
-#~ msgid "No cache directory, so nothing can be downloaded."
-#~ msgstr "Aucun dossier de cache ; aucun téléchargement possible."
-
-#~ msgid "Download every model now?"
-#~ msgstr "Télécharger tous les modèles maintenant ?"
-
-#~ msgid ""
-#~ "{n} model, {size} from {host}. Or each comes as needed, the first time "
-#~ "it's used."
-#~ msgid_plural ""
-#~ "{n} models, {size} from {host}. Or each comes as needed, the first time "
-#~ "it's used."
-#~ msgstr[0] ""
-#~ "{n} modèle, {size} depuis {host}. Ils peuvent aussi être téléchargés à la "
-#~ "première utilisation."
-#~ msgstr[1] ""
-#~ "{n} modèles, {size} depuis {host}. Ils peuvent aussi être téléchargés à "
-#~ "la première utilisation."
-
 #~ msgid " {} comes first."
 #~ msgstr " {} sera téléchargé en premier."
 
-#~ msgid ""
-#~ "\n"
-#~ "\n"
-#~ "{n} skipped here: {why}."
-#~ msgstr ""
-#~ "\n"
-#~ "\n"
-#~ "{n} ignoré ici : {why}."
-
-#~ msgid ""
-#~ "Licenses: {}; each full text sits beside its model in the store. Asked "
-#~ "once; Download all is also in Settings, Models."
-#~ msgstr ""
-#~ "Licences : {} ; le texte complet de chacune se trouve à côté du modèle "
-#~ "dans le stockage. Cette question n'est posée qu'une fois ; « Tout "
-#~ "télécharger » reste disponible dans Paramètres > Modèles."
-
 #~ msgid "each model comes the first time it's used"
 #~ msgstr "chaque modèle est téléchargé à sa première utilisation"
-
-#~ msgid "Now"
-#~ msgstr "Maintenant"
 
 #~ msgid "As needed"
 #~ msgstr "Selon les besoins"
@@ -13818,22 +13420,8 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "finding the people"
 #~ msgstr "détection des personnes"
 
-#~ msgid "click the person, or All people"
-#~ msgstr "cliquez sur la personne ou choisissez « Toutes les personnes »"
-
 #~ msgid "finding the {part}"
 #~ msgstr "détection de {part}"
-
-#~ msgid "no one there: click a person, or All people"
-#~ msgstr ""
-#~ "Aucune personne ici : cliquez sur une personne ou choisissez « Toutes les "
-#~ "personnes »"
-
-#~ msgid "No cache folder: thumbnails are rebuilt each time."
-#~ msgstr "Aucun dossier de cache : les vignettes sont recréées à chaque fois."
-
-#~ msgid "Off: thumbnails are rebuilt each time."
-#~ msgstr "Désactivé : les vignettes sont recréées à chaque fois."
 
 #~ msgid "Off. {n} picture from before, {mb} MB."
 #~ msgid_plural "Off. {n} pictures from before, {mb} MB."
@@ -13845,9 +13433,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "{sheet}, to {folder} beside each original"
 #~ msgstr "{sheet}, vers {folder} à côté de chaque original"
-
-#~ msgid "{sheet}, beside each original"
-#~ msgstr "{sheet}, à côté de chaque original"
 
 #~ msgid "RawTherapee profiles found beside {n} frame"
 #~ msgid_plural "RawTherapee profiles found beside {n} frames"
@@ -13866,16 +13451,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid_plural "imported the RawTherapee profiles: {n} frames written"
 #~ msgstr[0] "profils RawTherapee importés : {n} photo écrite"
 #~ msgstr[1] "profils RawTherapee importés : {n} photos écrites"
-
-#~ msgid ""
-#~ "click or drag to repair; scroll for size; drag pins to move; Esc to finish"
-#~ msgstr ""
-#~ "cliquez ou faites glisser pour corriger ; molette pour la taille ; "
-#~ "déplacez les points par glissement ; Échap pour terminer"
-
-#~ msgid "the order is kept; it applies the next time the list is read"
-#~ msgstr ""
-#~ "l'ordre est conservé ; il s'appliquera à la prochaine lecture de la liste"
 
 #~ msgid "a stack is made of frames in one folder"
 #~ msgstr "une pile contient des photos d'un seul dossier"
@@ -13902,9 +13477,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "the stack's frames are hidden by the filter"
 #~ msgstr "les photos de la pile sont masquées par le filtre"
 
-#~ msgid "Import from a card"
-#~ msgstr "Importer depuis une carte"
-
 #~ msgid ""
 #~ "Library and Loupe, top left (or G), switch between the grid and one "
 #~ "frame; Cull and Develop (C and D) are the Loupe's two modes; ? lists the "
@@ -13928,15 +13500,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ "Teinte sont définies."
 
 #~ msgid ""
-#~ "Set gives every frame this frame's value. Shift moves each frame from its "
-#~ "own by this frame's difference from its as-shot light (Temperature, Tint) "
-#~ "or from 0 EV (Exposure)."
-#~ msgstr ""
-#~ "Définir donne à chaque photo la valeur de celle-ci. Décaler modifie "
-#~ "chaque photo à partir de sa propre valeur, selon l'écart de cette photo à "
-#~ "sa lumière de prise de vue (Température, Teinte) ou à 0 IL (Exposition)."
-
-#~ msgid ""
 #~ "Each frame moves from its own value: {}. That is this frame's difference "
 #~ "from its as-shot light and from 0 EV."
 #~ msgstr ""
@@ -13945,9 +13508,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "put the tool down first (Esc), then sync"
 #~ msgstr "quittez d'abord l'outil (Échap), puis synchronisez"
-
-#~ msgid "choose the frames to sync onto: Ctrl+click or Shift+click"
-#~ msgstr "choisissez les photos à synchroniser : Ctrl+clic ou Maj+clic"
 
 #~ msgid "the frame to sync from is gone; nothing synced"
 #~ msgstr "la photo source a disparu ; rien n'a été synchronisé"
@@ -13976,9 +13536,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "Onto {onto}; {}, which they came from, is left as it is."
 #~ msgstr "Sur {onto} ; {}, leur photo source, reste inchangée."
 
-#~ msgid "Onto {onto}."
-#~ msgstr "Sur {onto}."
-
 #~ msgid "nothing copied yet: right-click a frame for Copy settings, or Ctrl+C"
 #~ msgstr ""
 #~ "rien de copié : clic droit sur une photo puis « Copier les paramètres », "
@@ -13986,11 +13543,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "put the tool down first (Esc), then paste"
 #~ msgstr "quittez d'abord l'outil (Échap), puis collez"
-
-#~ msgid "{} is the frame these came from; choose the frames to paste onto"
-#~ msgstr ""
-#~ "{} est la photo source de ces paramètres ; choisissez les photos de "
-#~ "destination"
 
 #~ msgid "the {n} frame had these already"
 #~ msgid_plural "the {n} frames had these already"
@@ -14023,27 +13575,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgstr[0] "; l'autre {n} photo est déplacée avec elle"
 #~ msgstr[1] "; les {n} autres photos sont déplacées avec elle"
 
-#~ msgid "{}: taken {camera} by its camera's clock{others}"
-#~ msgstr "{} : prise à {camera} selon l'horloge de l'appareil{others}"
-
-#~ msgid ""
-#~ "{}: taken {camera} by its camera's clock, {} now (shifted {}){others}"
-#~ msgstr ""
-#~ "{} : prise à {camera} selon l'horloge de l'appareil, maintenant à {} "
-#~ "(décalée de {}){others}"
-
-#~ msgid "Type the difference as +1:00:00 or -0:05:00, or as 1h, 5m, -30s"
-#~ msgstr ""
-#~ "Saisissez l'écart sous la forme +1:00:00 ou -0:05:00, ou 1h, 5m, -30s"
-
-#~ msgid "{} has no capture time to set from: shift it by a difference instead"
-#~ msgstr ""
-#~ "{} n'a aucune heure de prise de vue de référence : décalez-la en "
-#~ "indiquant un écart"
-
-#~ msgid "Type the date and time as 2026-09-20 14:05:00"
-#~ msgstr "Saisissez la date et l'heure sous la forme 2026-09-20 14:05:00"
-
 #~ msgid "That is further than any clock is set wrong"
 #~ msgstr "Cet écart dépasse une erreur d'horloge plausible"
 
@@ -14052,13 +13583,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "no frame to make a version of"
 #~ msgstr "aucune photo pour créer une version"
-
-#~ msgid ""
-#~ "A version of {file}, with an edit of its own; the rating, flag, label and "
-#~ "keywords are the file's"
-#~ msgstr ""
-#~ "Une version de {file}, avec ses propres modifications ; note, marqueur, "
-#~ "étiquette et mots-clés appartiennent au fichier"
 
 #~ msgid "The version's name"
 #~ msgstr "Nom de la version"
@@ -14070,74 +13594,15 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "the original is swapped from one of its versions"
 #~ msgstr "l'original est échangé avec une de ses versions"
 
-#~ msgid "The file and its other versions stay."
-#~ msgstr "Le fichier et ses autres versions sont conservés."
-
-#~ msgid "The files and their other versions stay."
-#~ msgstr "Les fichiers et leurs autres versions sont conservés."
-
-#~ msgid "Its edit, history and snapshots go with it."
-#~ msgstr ""
-#~ "Ses modifications, son historique et ses instantanés seront supprimés "
-#~ "avec elle."
-
-#~ msgid "no frame to compare"
-#~ msgstr "aucune photo à comparer"
-
 #~ msgid "{what}: no camera profile for this frame"
 #~ msgstr "{what} : aucun profil d'appareil pour cette photo"
-
-#~ msgid "click something neutral; Esc to finish"
-#~ msgstr "cliquez sur une zone neutre ; Échap pour terminer"
-
-#~ msgid ""
-#~ "click a tone to add a point, drag up or down to move it; Esc to finish"
-#~ msgstr ""
-#~ "cliquez sur un ton pour ajouter un point, faites glisser vers le haut ou "
-#~ "le bas pour le déplacer ; Échap pour terminer"
-
-#~ msgid "click a color to center the mask's hue on it; Esc to finish"
-#~ msgstr ""
-#~ "cliquez sur une couleur pour y centrer la teinte du masque ; Échap pour "
-#~ "terminer"
-
-#~ msgid ""
-#~ "defringe is off while picking; zoom to 1:1 and click a fringe; Esc to "
-#~ "finish"
-#~ msgstr ""
-#~ "la correction des franges est désactivée pendant le prélèvement ; zoomez "
-#~ "à 1:1 et cliquez sur une frange ; Échap pour terminer"
-
-#~ msgid ""
-#~ "click a color for its band, drag up or down for saturation, sideways for "
-#~ "hue; Esc to finish"
-#~ msgstr ""
-#~ "cliquez sur une couleur pour sa plage, faites glisser verticalement pour "
-#~ "la saturation et horizontalement pour la teinte ; Échap pour terminer"
 
 #~ msgid "no fringe there: that color does not depart from its neighbors'"
 #~ msgstr "aucune frange ici : cette couleur ne diffère pas de ses voisines"
 
-#~ msgid ""
-#~ "that color is nearly grey (chroma {chroma}, under the floor's {floor}): "
-#~ "lower Chroma to take it in"
-#~ msgstr ""
-#~ "cette couleur est presque grise (chrominance {chroma}, sous le seuil "
-#~ "{floor}) : baissez Chrominance pour l'inclure"
-
-#~ msgid ""
-#~ "the form is open in the browser, and the log's folder: drag greycard-ui."
-#~ "log into the form"
-#~ msgstr ""
-#~ "le formulaire et le dossier du journal sont ouverts dans le navigateur : "
-#~ "glissez greycard-ui.log dans le formulaire"
-
 #~ msgid "the form is open in the browser; there is no log to attach"
 #~ msgstr ""
 #~ "le formulaire est ouvert dans le navigateur ; aucun journal à joindre"
-
-#~ msgid "no browser would open: the form is at {}/issues/new"
-#~ msgstr "aucun navigateur ouvert : le formulaire se trouve sur {}/issues/new"
 
 #~ msgid "the library has no folders: nothing to show"
 #~ msgstr "la bibliothèque ne contient aucun dossier : rien à afficher"
@@ -14145,9 +13610,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "every folder in the library is offline: nothing to show"
 #~ msgstr ""
 #~ "tous les dossiers de la bibliothèque sont hors ligne : rien à afficher"
-
-#~ msgid "nothing under the library's folders"
-#~ msgstr "aucune photo sous les dossiers de la bibliothèque"
 
 #~ msgid "Nothing indexed under the roots yet; the pass is running"
 #~ msgstr ""
@@ -14196,144 +13658,11 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "nothing under {name}"
 #~ msgstr "rien sous {name}"
 
-#~ msgid ""
-#~ "nothing directly in {name}: turn on With subfolders to see the frames "
-#~ "under it"
-#~ msgstr ""
-#~ "rien directement dans {name} : activez « Récursif » pour voir les photos "
-#~ "qu'ils contiennent"
+#~ msgid "Turn the photo left"
+#~ msgstr "Tourner la photo à gauche"
 
-#~ msgid "the release page is open in the browser: {url}"
-#~ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
+#~ msgid "Turn the photo right"
+#~ msgstr "Tourner la photo à droite"
 
-#, fuzzy
-#~ msgid "{} photos"
-#~ msgstr "{n} photo"
-
-#, fuzzy
-#~ msgid "Photo info"
-#~ msgstr "Titre de la photo"
-
-#, fuzzy
-#~ msgid "No photo chosen"
-#~ msgstr "Aucun profil sélectionné"
-
-#~ msgid "Cull mode"
-#~ msgstr "Mode tri"
-
-#~ msgid "Panel tabs"
-#~ msgstr "Onglets du panneau"
-
-#~ msgid "Right panel"
-#~ msgstr "Panneau droit"
-
-#~ msgid "The Loupe (one frame), in the mode it was left in: Cull or Develop"
-#~ msgstr ""
-#~ "Loupe (une photo), dans le dernier mode utilisé : Tri ou Développement"
-
-#~ msgid "Cull; in the Loupe, Cull or Develop in turn"
-#~ msgstr "Tri ; dans la Loupe, alterner entre Tri et Développement"
-
-#~ msgid ""
-#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~ "left pane)"
-#~ msgstr ""
-#~ "Masquer puis réafficher les panneaux et le film fixe (dans la grille, le "
-#~ "panneau gauche)"
-
-#~ msgid "Library view"
-#~ msgstr "Vue Bibliothèque"
-
-#~ msgid "Loupe view"
-#~ msgstr "Vue Loupe"
-
-#, fuzzy
-#~ msgid "The edit's picture could not be made"
-#~ msgstr "impossible de lire le début du fichier"
-
-#~ msgid "INTERFACE"
-#~ msgstr "INTERFACE"
-
-#~ msgid "Treat a JPEG beside its raw as a separate frame"
-#~ msgstr "Traiter un JPEG placé à côté de son RAW comme une photo distincte"
-
-#~ msgid "EXPORT"
-#~ msgstr "EXPORTATION"
-
-#~ msgid "MODELS"
-#~ msgstr "MODÈLES"
-
-#~ msgid "KEYS"
-#~ msgstr "RACCOURCIS"
-
-#~ msgid "{n} thumbnail kept, {mb} MB of {cap} MB."
-#~ msgid_plural "{n} thumbnails kept, {mb} MB of {cap} MB."
-#~ msgstr[0] "{n} vignette conservée, {mb} Mo sur {cap} Mo."
-#~ msgstr[1] "{n} vignettes conservées, {mb} Mo sur {cap} Mo."
-
-#~ msgid "{thumbs} {n} preview from before, {mb} MB."
-#~ msgid_plural "{thumbs} {n} previews from before, {mb} MB."
-#~ msgstr[0] "{thumbs} {n} aperçu antérieur, {mb} Mo."
-#~ msgstr[1] "{thumbs} {n} aperçus antérieurs, {mb} Mo."
-
-#~ msgid "{thumbs} {n} local preview, {mb} MB of {cap} MB."
-#~ msgid_plural "{thumbs} {n} local previews, {mb} MB of {cap} MB."
-#~ msgstr[0] "{thumbs} {n} aperçu local, {mb} Mo sur {cap} Mo."
-#~ msgstr[1] "{thumbs} {n} aperçus locaux, {mb} Mo sur {cap} Mo."
-
-#~ msgid "the engine's denoise: the learned one failed ({message})"
-#~ msgstr "réduction du bruit intégrée : échec du modèle appris ({message})"
-
-#~ msgid "no learned denoise in an X-Trans merge"
-#~ msgstr "pas de réduction du bruit par apprentissage dans une fusion X-Trans"
-
-#~ msgid "learned: not on X-Trans yet"
-#~ msgstr "par apprentissage : pas encore disponible pour X-Trans"
-
-#, fuzzy
-#~ msgid "The lens profile has no data for this correction."
-#~ msgstr "aucun profil d'objectif sur cet ordinateur"
-
-#, fuzzy
-#~ msgid "Adobe profile"
-#~ msgstr "Incorporer le profil"
-
-#~ msgid "{} set or shift"
-#~ msgstr "{} défini ou décalé"
-
-#~ msgid " on the CPU, no usable GPU"
-#~ msgstr " sur le processeur, aucun GPU utilisable"
-
-#~ msgid " on the CPU, drawing in software"
-#~ msgstr " sur le processeur, affichage logiciel"
-
-#~ msgid "in {secs} s"
-#~ msgstr "en {secs} s"
-
-#~ msgid "on the GPU"
-#~ msgstr "sur le GPU"
-
-#~ msgid "kept"
-#~ msgstr "conservé"
-
-#~ msgid ", local contrast at {texture} and {clarity} px {how}"
-#~ msgstr ", contraste local à {texture} et {clarity} px {how}"
-
-#~ msgid ", dehazed {amount} to a mean transmission of {mean}"
-#~ msgstr ""
-#~ ", voile corrigé de {amount} jusqu'à une transmission moyenne de {mean}"
-
-#~ msgid ", sharpened at radius {radius} over {share}% of it"
-#~ msgstr ""
-#~ ", netteté appliquée avec un rayon de {radius} sur {share} % de l'image"
-
-#~ msgid ", learned denoiser {version} on {provider} in {seconds} s"
-#~ msgstr ""
-#~ ", réduction du bruit par apprentissage {version} sur {provider} en "
-#~ "{seconds} s"
-
-#~ msgid ", {names} filled by the model in {seconds} s"
-#~ msgstr ", {names} remplis par le modèle en {seconds} s"
-
-#~ msgid "{width}x{height}, developed in {seconds} s"
-#~ msgstr "{width} × {height}, développé en {seconds} s"
+#~ msgid "off"
+#~ msgstr "désactivé"

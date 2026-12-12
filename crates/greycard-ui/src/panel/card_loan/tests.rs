@@ -296,6 +296,33 @@ fn the_originals_pictures_are_let_go_and_said_once() {
     assert!(!st.develop.renderer.as_ref().unwrap().lent());
 }
 
+/// The Original beside the edit is the Original kept: let go with it,
+/// and said once, as the Original's; the view's renderer it was up on
+/// goes with it.
+#[test]
+fn the_original_beside_the_edit_is_let_go_with_the_originals() {
+    let Some((_app, state, _unset)) = window_with_picture() else {
+        return;
+    };
+    let mut st = state.borrow_mut();
+    let renderer = st.develop.renderer.as_ref().unwrap();
+    let kept = renderer.encoded_texture(64, 32, &[9; 64 * 32 * 4]);
+    crate::panel::original::keep_by_test(&mut st, false, Some(kept), None);
+    crate::panel::beside::renderer_by_test(&mut st);
+    let freed = lend(&mut st, 1);
+    assert!(
+        freed
+            .let_go
+            .contains(&("the Original's pictures", 64 * 32 * 4)),
+        "{freed:?}"
+    );
+    assert!(
+        !crate::panel::beside::kept_by_test(&st),
+        "its renderer let go"
+    );
+    assert!(take_back(&mut st, 1));
+}
+
 /// The Original's picture on its way up again, landed and not yet up,
 /// is said once, as the landed picture read to memory, not again as the
 /// Original's.

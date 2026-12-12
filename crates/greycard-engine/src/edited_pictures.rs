@@ -838,9 +838,11 @@ impl Edited {
         self.wants().contains_key(frame)
     }
 
-    /// The key this frame was last shown under, when one was found.
-    fn shown_key(&self, frame: &Key) -> Option<u64> {
-        match self.wants().get(frame) {
+    /// The key this frame was last shown under, when one was found, on
+    /// a `wants` already locked, for a check-and-set that holds one
+    /// lock throughout.
+    fn shown_key_in(wants: &HashMap<Key, Held>, frame: &Key) -> Option<u64> {
+        match wants.get(frame) {
             Some(Held {
                 want: Want::Key(k), ..
             }) => Some(*k),
@@ -855,12 +857,15 @@ impl Edited {
     /// another copy of the same content may show its own. Whether that
     /// changed what it shows.
     pub fn settle_key(&self, frame: &Key, hash: &str, key: u64, iso: Iso) -> bool {
-        let was = self.shown_key(frame);
-        if let Some(old) = was.filter(|&old| old != key && !self.wanted_elsewhere(frame, old)) {
-            self.remove_key(hash, old);
-        }
-        let row = self.wants().get(frame).and_then(|h| h.row);
-        self.wants().insert(
+        // The whole check-and-set under one lock: with the lookups and
+        // the insert in separate ones, a version of the same file
+        // settled in between would have its `Held` overwritten here,
+        // and its key's pictures taken out while it shows them.
+        let mut wants = self.wants();
+        let was = Self::shown_key_in(&wants, frame);
+        let stale = was.filter(|&old| old != key && !Self::wanted_elsewhere_in(&wants, frame, old));
+        let row = wants.get(frame).and_then(|h| h.row);
+        wants.insert(
             frame.clone(),
             Held {
                 want: Want::Key(key),
@@ -869,6 +874,15 @@ impl Edited {
                 hint: Some(key),
             },
         );
+        // The removal under the same lock: a version of the same file
+        // settling onto `old` in between would find its pictures kept,
+        // and then have them taken out. `remove_key` locks only the
+        // cache, and nothing in this file takes the cache and then
+        // `wants`, so the wants → cache order cannot deadlock.
+        if let Some(old) = stale {
+            self.remove_key(hash, old);
+        }
+        drop(wants);
         was != Some(key)
     }
 
@@ -881,15 +895,23 @@ impl Edited {
     /// frame that last showed another key, and another file at the same
     /// key (its pictures are under its own hash), are no reason to keep
     /// ours.
-    fn wanted_elsewhere(&self, frame: &Key, key: u64) -> bool {
-        self.wants()
+    /// On a `wants` already locked, for a check-and-set that holds one
+    /// lock throughout.
+    fn wanted_elsewhere_in(wants: &HashMap<Key, Held>, frame: &Key, key: u64) -> bool {
+        wants
             .iter()
             .any(|(other, held)| other != frame && other.path == frame.path && held.may_show(key))
     }
 
     /// Every picture of `key` for content `hash` taken out, under both
-    /// recipes; how many.
+    /// recipes; how many. Runs under the `wants` lock, so that no
+    /// settle can land between the stale-key decision and the removal.
     fn remove_key(&self, hash: &str, key: u64) -> usize {
+        #[cfg(any(test, feature = "testing"))]
+        assert!(
+            self.wants.try_lock().is_err(),
+            "remove_key must run while holding the wants lock"
+        );
         match self.cache.lock().expect("thumbnail cache").as_mut() {
             Some(cache) => EDIT_RECIPES
                 .iter()
@@ -1065,14 +1087,20 @@ impl Edited {
     /// pictures of the key it showed are taken out (another copy's of
     /// the same content are left). Whether it showed anything else.
     pub fn reset(&self, frame: &Key, hash: Option<&str>) -> bool {
-        let old = self.shown_key(frame);
-        let held = self.wants().remove(frame).is_some();
+        // The removal under the same lock as the check, as in
+        // `settle_key`: a version of the same file settling onto `old`
+        // in between would find its pictures kept, and then have them
+        // taken out.
+        let mut wants = self.wants();
+        let old = Self::shown_key_in(&wants, frame);
+        let held = wants.remove(frame).is_some();
         let removed = match (old, hash) {
-            (Some(old), Some(hash)) if !self.wanted_elsewhere(frame, old) => {
+            (Some(old), Some(hash)) if !Self::wanted_elsewhere_in(&wants, frame, old) => {
                 self.remove_key(hash, old)
             }
             _ => 0,
         };
+        drop(wants);
         held || removed > 0
     }
 
@@ -2552,6 +2580,202 @@ pub mod tests {
             Shows::Newest,
             "the file's own is held apart"
         );
+    }
+
+    /// `settle_key` settles what it shows and keeps the row's guess:
+    /// the key's `Held` over the frame's, and a second settle of the
+    /// same key is no change.
+    #[test]
+    fn settle_key_keeps_the_row_and_says_when_it_turned() {
+        let edited = Edited::new(Arc::new(Mutex::new(None)));
+        let file = Key::file("/x/IMG_0001.CR3");
+        edited
+            .wants()
+            .insert(file.clone(), Held::from_row(None, Some(11)));
+        assert!(edited.settle_key(&file, "ab", 5, None));
+        assert!(!edited.settle_key(&file, "ab", 5, None), "already at it");
+        let wants = edited.wants();
+        let held = wants.get(&file).expect("held");
+        assert_eq!(held.want, Want::Key(5));
+        assert_eq!(held.row, Some(11), "the row's guess rides along");
+        assert_eq!(held.hint, Some(5));
+    }
+
+    /// Two threads settling two versions of one file never overwrite
+    /// each other's `Held`: each frame ends at the key its own thread
+    /// settled, with the row its entry had. The whole check-and-set is
+    /// under one lock, so the stale-key decision sees the other frame's
+    /// `Held` as the insert does.
+    #[test]
+    fn settle_key_from_two_threads_of_one_file_keeps_each_held() {
+        let edited = Arc::new(Edited::new(Arc::new(Mutex::new(None))));
+        let path = "/x/IMG_0001.CR3";
+        let own = Key::file(path);
+        let warm = Key::of(path, Some("abcd"));
+        edited
+            .wants()
+            .insert(own.clone(), Held::from_row(None, Some(11)));
+        edited
+            .wants()
+            .insert(warm.clone(), Held::from_row(None, Some(22)));
+        let mut hands = Vec::new();
+        for (frame, key) in [(own.clone(), 5u64), (warm.clone(), 6u64)] {
+            let edited = edited.clone();
+            hands.push(std::thread::spawn(move || {
+                for _ in 0..200 {
+                    edited.settle_key(&frame, "ab", key, None);
+                }
+            }));
+        }
+        for hand in hands {
+            hand.join().expect("a settle thread");
+        }
+        let wants = edited.wants();
+        assert_eq!(
+            wants.get(&own).map(|h| (h.want, h.row, h.hint)),
+            Some((Want::Key(5), Some(11), Some(5)))
+        );
+        assert_eq!(
+            wants.get(&warm).map(|h| (h.want, h.row, h.hint)),
+            Some((Want::Key(6), Some(22), Some(6)))
+        );
+    }
+
+    /// Two threads exchanging one shared key between two versions of
+    /// one file: a version settling onto the key finds its pictures
+    /// there, and they stay while it shows them. Without the removal
+    /// under the `wants` lock, the other thread's removal can land
+    /// after this settle and before it reads the cache, and the
+    /// pictures go while the frame shows them.
+    #[test]
+    fn two_threads_exchanging_a_shared_key_keep_its_pictures() {
+        let dir = crate::testing::scratch_dir("edited-shared-key-threads");
+        std::fs::create_dir_all(&dir).unwrap();
+        let cache: ThumbCache = Arc::new(Mutex::new(Some(
+            greycard_library::thumbs::Thumbs::at(
+                dir.join("thumbs"),
+                greycard_library::thumbs::DEFAULT_CAP,
+            )
+            .with_previews(BIG, greycard_library::thumbs::DEFAULT_PREVIEW_CAP),
+        )));
+        let edited = Arc::new(Edited::new(cache.clone()));
+        let hash = "ab".repeat(32);
+        let kept = Thumb {
+            width: 2,
+            height: 1,
+            rgb: vec![0; 6],
+        };
+        let tag = |key: u64| Tag {
+            recipe: EDITED_RECIPE,
+            stamp: key,
+        };
+        cache
+            .lock()
+            .unwrap()
+            .as_mut()
+            .unwrap()
+            .put(&hash, 128, tag(5), &kept)
+            .unwrap();
+        let has = |key: u64| {
+            cache
+                .lock()
+                .unwrap()
+                .as_ref()
+                .unwrap()
+                .has(&hash, 128, tag(key))
+        };
+        let path = "/x/IMG_0001.CR3";
+        let own = Key::file(path);
+        let warm = Key::of(path, Some("abcd"));
+        edited.note_all([
+            (own.clone(), true, None, None),
+            (warm.clone(), true, None, None),
+        ]);
+        edited.settle_key(&own, &hash, 5, None);
+        edited.settle_key(&warm, &hash, 6, None);
+        // The two settling threads and this one, which holds the cache.
+        let barrier = Arc::new(std::sync::Barrier::new(3));
+        let left_for_5 = |i: u64| if i == 0 { 6 } else { 100 + i - 1 };
+        const ROUNDS: u64 = 500;
+        let mut hands = Vec::new();
+        // On even rounds own leaves 5 for a key of its own while warm
+        // leaves its own key for 5; on odd rounds the other way about.
+        // Round i's own key is 100 + i, and the key a frame leaves for
+        // 5 is the one it took the round before (6 at first). Every
+        // round starts with pictures under both keys shown, so every
+        // round has something to lose: a version that settled onto 5
+        // and found its pictures there must still find them once the
+        // other thread's settle is done, and the key it left, which no
+        // frame wants now, keeps none. A thread notes what it finds
+        // wrong and goes on through the rounds, so that the other is
+        // never left waiting at a barrier.
+        for (frame, to_5_on_even) in [(own.clone(), false), (warm.clone(), true)] {
+            let edited = edited.clone();
+            let barrier = barrier.clone();
+            let cache = cache.clone();
+            let hash = hash.clone();
+            hands.push(std::thread::spawn(move || {
+                let has = |key: u64| {
+                    cache
+                        .lock()
+                        .unwrap()
+                        .as_ref()
+                        .unwrap()
+                        .has(&hash, 128, tag(key))
+                };
+                let mut wrong = Vec::new();
+                for i in 0..ROUNDS {
+                    let takes_5 = (i % 2 == 0) == to_5_on_even;
+                    barrier.wait();
+                    let to = if takes_5 { 5 } else { 100 + i };
+                    edited.settle_key(&frame, &hash, to, None);
+                    let seen = takes_5 && has(5);
+                    barrier.wait();
+                    if seen && !has(5) {
+                        wrong.push(format!(
+                            "round {i}: 5's pictures went while a frame showed it"
+                        ));
+                    }
+                    let left = left_for_5(i);
+                    if takes_5 && has(left) {
+                        wrong.push(format!(
+                            "round {i}: {left}'s pictures kept with no frame wanting it"
+                        ));
+                    }
+                    barrier.wait();
+                }
+                wrong
+            }));
+        }
+        for i in 0..ROUNDS {
+            // Each round's pictures put, and the cache held a moment
+            // into the settles: a removal waits on it, so where one ran
+            // after the `wants` lock was let go, the other thread's
+            // settle and its look at the cache would come in between.
+            let mut held = cache.lock().unwrap();
+            for key in [5, left_for_5(i)] {
+                held.as_mut()
+                    .unwrap()
+                    .put(&hash, 128, tag(key), &kept)
+                    .unwrap();
+            }
+            barrier.wait();
+            std::thread::sleep(std::time::Duration::from_micros(200));
+            drop(held);
+            barrier.wait();
+            // The checks done before the next round puts.
+            barrier.wait();
+        }
+        let wrong: Vec<String> = hands
+            .into_iter()
+            .flat_map(|hand| hand.join().expect("a swap thread"))
+            .collect();
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        // Both move on for good: nobody shows 5 any more, and it goes.
+        edited.settle_key(&own, &hash, 7, None);
+        edited.settle_key(&warm, &hash, 9, None);
+        assert!(!has(5));
+        crate::testing::remove_dir_retry(&dir);
     }
 
     #[test]

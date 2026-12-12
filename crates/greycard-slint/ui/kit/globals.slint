@@ -235,6 +235,14 @@ export global Typing {
     }
 }
 
+// The brush's feather moved by steps of a twentieth, held to its
+// slider's range: one function for Shift and a bracket and for Shift
+// and the wheel, so the two cannot drift apart.
+export global BrushFeather {
+    pure public function stepped(feather: float, steps: float) -> float {
+        max(0, min(1, round((feather + steps * 0.05) * 100) / 100))
+    }
+}
 
 // The keys as the window's own last saw them, counted up at each that
 // goes down or up: for a held press (`CurveEditor`) that follows them,

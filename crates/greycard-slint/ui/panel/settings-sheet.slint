@@ -1805,7 +1805,7 @@ export component SettingsSheet inherits Rectangle {
                                     }
                                 }
                             }
-                            // Settings › Map › Usage (§885): only once MapTiler's API key works
+                            // Settings › Map › Usage (§893): only once MapTiler's API key works
                             if MapSettings.usage-shown: Rule { }
                             // Settings › Map: the group of MapTiler's usage this billing period
                             if MapSettings.usage-shown: Heading { text: @tr("USAGE"); }
@@ -1888,7 +1888,7 @@ export component SettingsSheet inherits Rectangle {
                                             color: MapSettings.usage-low ? Theme.warn-red : Theme.text;
                                         }
                                     }
-                                    bar := Rectangle {
+                                    usage-bar := Rectangle {
                                         height: 12px;
                                         accessible-role: progress-indicator;
                                         accessible-label: MapSettings.usage-label;
@@ -2005,7 +2005,7 @@ export component SettingsSheet inherits Rectangle {
                                         horizontal-stretch: 1;
                                     }
                                     PanelButton {
-                                        // Settings › Map › Usage: put another service token in place of one turned down
+                                        // Settings › Map › Usage: replace a token turned down
                                         text: @tr("Replace token");
                                         clicked => { MapSettings.token-replacing = true; }
                                     }
@@ -2073,7 +2073,7 @@ export component SettingsSheet inherits Rectangle {
                                         text: MapSettings.token-kept == "store"
                                             // Settings › Map › Usage: the service token is saved
                                             ? @tr("Service token saved securely on this computer.")
-                                            // Settings › Map › Usage: no credential store, so the token lasts until greycard closes
+                                            // Settings › Map › Usage: no keychain; kept until quit
                                             : @tr("Service token kept until greycard closes: this computer has no secure place to save it.");
                                         font-size: Theme.font-xs;
                                         color: Theme.text-secondary;
@@ -2379,7 +2379,7 @@ export component SettingsSheet inherits Rectangle {
                                 }
                             }
                         }
-                        // MapTiler usage's detail card (§885), over the Map
+                        // MapTiler usage's detail card (§893), over the Map
                         // category, under its bar: drawn here rather than in a
                         // popup, which would take the pointer from the bar.
                         usage-card := PopoverCard {
@@ -2422,7 +2422,7 @@ export component SettingsSheet inherits Rectangle {
             }
         }
     }
-    // A pinned usage card (§885) goes down on a click anywhere off
+    // A pinned usage card (§893) goes down on a click anywhere off
     // it, as a popover does; the click does nothing else. On its bar,
     // resting there doesn't bring it back until the pointer has left.
     // A click inside it leaves it up.

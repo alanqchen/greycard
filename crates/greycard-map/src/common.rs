@@ -92,7 +92,7 @@ pub(crate) fn glide(
 /// `mix` allows and the frames over them. A host's style document is
 /// loaded first, then built on and set as JSON, so it fails as that
 /// load does: offline, or with the host not agreed to. `photos` draws
-/// the frames' pins as their photos (§873).
+/// the frames' pins as their photos (§881).
 pub(crate) fn load(
     map: &Map,
     style: &Style,
