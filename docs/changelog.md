@@ -17,6 +17,10 @@ design note behind it.
   ([§863](https://github.com/jessolmstead/greycard/blob/master/docs/notes/863-the-original-beside-the-edit.md)).
 - The Noise section picks Off, Profiled, or Learned at the top and shows only that denoiser's controls
   ([§861](https://github.com/jessolmstead/greycard/blob/master/docs/notes/861-the-noise-sections-mode-row.md)).
+- The sheets share one look for their fields, choices, and buttons, with clearer words throughout
+  ([pull request 465](https://github.com/jessolmstead/greycard/pull/465)).
+- **Turn left** and **Turn right**, the frame's own quarter turn, move from the Crop tab to the frame's right-click menu
+  ([§865](https://github.com/jessolmstead/greycard/blob/master/docs/notes/865-the-frames-turn-in-the-frame-menu.md)).
 - With the brush in hand, **Shift** and the scroll wheel change its feather, as **Shift+[** and **Shift+]** do.
 
 ### Library
@@ -33,7 +37,16 @@ design note behind it.
 - The export queue writes the title, caption, keywords, rating, and label of an `.xmp` beside a frame it had not opened: they were left out (issue 382).
 - Exported JPEG, TIFF, and PNG files now say 300 pixels per inch, where viewers showed their own 72 or 96 (issue 555).
 
-## 0.14.1
+## 0.14.1, 2026-12-12
+
+Fixes for 0.14.0, and what was ready beside them. A graphics card out
+of memory no longer fails the develop, and a Mac catches a learned
+denoise that came back wrong. Texture, Clarity, Structure, Heal, and
+frames with many Fills develop quicker. Frames move between folders
+with their sidecars, GoPro `.GPR` raws open, a **Depth** mask selects
+by distance, the Windows installer asks where to install, and the AI
+models can be kept on another drive. Plus many fixes for network
+shares, and a dozen changes from contributors.
 
 ### Develop
 

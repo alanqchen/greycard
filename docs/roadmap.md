@@ -32,11 +32,6 @@ working, and what testers report against 0.14.0 is fixed.
       folder on another drive installs there, greycard starts, an
       upgrade asks nothing, and the uninstall takes the folder and
       its Path entry away (issue 451)
-- [ ] `develop --dng` with `--ai-denoise` writes the learned
-      denoiser's samples: today the DNG is the plain demosaic and only
-      its embedded preview, `--preview`, and `-o` are denoised, with
-      no word that the flag was passed over (issue 433; PR 413 builds
-      it, with the DNG's highlights left unclipped)
 
 ## Planned
 
@@ -633,6 +628,14 @@ What we mean to build, in no order within a theme.
 
 ### Export and interop with other apps
 
+- [ ] `develop --dng` with `--ai-denoise` writes the learned
+      denoiser's samples: today the DNG is the plain demosaic and only
+      its embedded preview, `--preview`, and `-o` are denoised, with
+      no word that the flag was passed over (issue 433; PR 413 builds
+      it, with the DNG's highlights left unclipped)
+- [ ] A frame whose export failed leaves the queue (§213) with its
+      reason only in the status line, when it is the one failure, and
+      in the log; nowhere to read why afterwards
 - [ ] A list of marks so text and a logo go on one export; a plate
       or shadow behind text; a bundled font so exports match across
       machines (§157)

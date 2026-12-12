@@ -74,11 +74,11 @@ export component FrameMenu inherits Rectangle {
     /// A rating, a flag or a label ("rating", "flag", "label") and its
     /// value: the stars, or the flag's or label's code.
     callback meta(string, int);
-    /// The shift-capture-time sheet over the selection.
     /// The frame's own quarter turn over the selection, -1 left and 1
     /// right: for a shot the camera recorded the wrong way up, and no
     /// part of the edit.
     callback turn(int);
+    /// The shift-capture-time sheet over the selection.
     callback time-shift();
     /// The metadata presets by name (§763), and one laid on the frames.
     in property <[string]> meta-presets;
