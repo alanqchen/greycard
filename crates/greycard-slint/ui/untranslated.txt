@@ -9,7 +9,6 @@
 "Lambda"
 # Map tile providers' names (Settings › Map).
 "MapTiler"
-"Stadia Maps"
 # Glyphs and punctuation.
 " "
 " %"

@@ -129,6 +129,22 @@ export global MapSettings {
     in property <string> usage-split;
     in property <string> usage-warning;
     in property <string> usage-label;
+    /// The detail card is up, and where: under the bar, in the Map
+    /// category's coordinates. The bar moves these; the sheet draws
+    /// the card over the category, where no popup takes the pointer
+    /// from the bar.
+    in-out property <bool> usage-card;
+    /// Clicked up: the card stays as the pointer leaves the bar, until
+    /// a click on the bar, another category or the section made afresh.
+    in-out property <bool> usage-card-pinned;
+    /// Clicked down on the bar: resting there doesn't bring the card
+    /// back until the pointer has left the bar.
+    in-out property <bool> usage-card-held;
+    /// From the bar's top to the card's.
+    in-out property <length> usage-card-lift;
+    in-out property <length> usage-card-x;
+    in-out property <length> usage-card-y;
+    in-out property <length> usage-card-w;
     /// The detail card's two groups of rows.
     in property <[MapUsageRow]> usage-rows;
     in property <[MapUsageRow]> usage-more;

@@ -220,8 +220,8 @@ design note behind it.
   stay. LOCATION's **Fill in from position** fills photos placed before. Settings › Map says
   which providers can
   ([§868](https://github.com/jessolmstead/greycard/blob/master/docs/notes/868-place-names-from-maptiler.md)).
-- A **Terrain** view shows contours, hill shading and trails, from MapTiler's Outdoor or Stadia's
-  Stamen Terrain map. The view switcher offers only the views your provider has
+- A **Terrain** view shows contours, hill shading and trails, from MapTiler's Outdoor map. The
+  view switcher offers only the views your provider has
   ([§869](https://github.com/jessolmstead/greycard/blob/master/docs/notes/869-terrain-and-the-place-shown-once.md)).
 - On the Map, a photo's place shows once, in LOCATION, with a line for it in METADATA. METADATA's
   Location group has **Fill in from position** too, opens by default, and stays folded once you
@@ -297,7 +297,7 @@ of them from contributors.
   Map on the chosen photos
   ([§859](https://github.com/jessolmstead/greycard/blob/master/docs/notes/859-the-map-workspace-as-built.md)).
 - **Settings › Map** chooses where map tiles come from: the built-in map, free
-  maps, or MapTiler or Stadia Maps with your own key, saved securely on
+  maps, or MapTiler with your own key, saved securely on
   this computer. Each provider is asked about first, with links to its
   terms, and the map says when and why it shows the built-in map
   ([§864](https://github.com/jessolmstead/greycard/blob/master/docs/notes/864-map-tiles-asked-for-per-provider.md)).

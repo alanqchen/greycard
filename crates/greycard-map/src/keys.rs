@@ -198,7 +198,7 @@ mod tests {
         let key = Secret::new("abc").unwrap();
         assert_eq!(keys.set("maptiler", &key).unwrap(), Kept::Store);
         assert!(keys.has("maptiler"));
-        assert!(!keys.has("stadia"), "one entry a provider");
+        assert!(!keys.has("maptiler_usage"), "one entry a provider");
         assert_eq!(keys.get("maptiler").unwrap().expose(), "abc");
         keys.forget("maptiler").unwrap();
         assert!(!keys.has("maptiler"));
@@ -209,9 +209,9 @@ mod tests {
     fn with_no_store_a_key_lasts_the_run() {
         let keys = Keys::session_only();
         let key = Secret::new("abc").unwrap();
-        assert_eq!(keys.set("stadia", &key).unwrap(), Kept::Session);
-        assert!(keys.has("stadia"));
-        keys.forget("stadia").unwrap();
-        assert!(!keys.has("stadia"));
+        assert_eq!(keys.set("maptiler", &key).unwrap(), Kept::Session);
+        assert!(keys.has("maptiler"));
+        keys.forget("maptiler").unwrap();
+        assert!(!keys.has("maptiler"));
     }
 }

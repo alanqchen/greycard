@@ -21,7 +21,10 @@ usage.
 **Only once the maps work.** The group shows when MapTiler is chosen
 and its API key is kept and not turned down. Before that a usage count
 is no use, and a second key would be one too many to ask for at once.
-A kept token stays when the API key goes, for when it comes back.
+Remove key takes the token away with the key: with the key gone the
+group is gone too, and a token that can manage the account would be
+left on the computer with nothing in sight to remove it by. Swapping
+keys means pasting the token again, which is the smaller cost.
 
 **The plan is the user's to say.** The analytics report the account's
 requests and the period, not the plan or its limit. The limit is
@@ -40,7 +43,15 @@ the reset and never charges, Flex charges for the extra, and a Custom
 plan's terms are the user's own. Past the limit the figure is how many
 over, never a negative share. Resting on the bar shows the detail:
 plan, used, left, even pace, the reset and the days to it, tiles and
-place lookups, and when the figures were read.
+place lookups, and when the figures were read. A click on the bar pins
+the card, so it stays as the pointer moves off; a click on the pinned
+bar puts it away, and resting there doesn't bring it back until the
+pointer has left the bar. A click anywhere else off the card puts it
+away too, as a popover's does, and does nothing else; a click inside
+it leaves it up. Another category or provider takes it down.
+The card is drawn over the Map category's content, not in a popup: a
+popup takes the pointer while it's open, so the bar lost its hover
+and the card went down as the pointer moved along it.
 
 **Read when looked at.** The figures are read on Save, on Refresh, and
 when the group comes into view if they are more than five minutes old;

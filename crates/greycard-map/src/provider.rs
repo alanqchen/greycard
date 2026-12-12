@@ -135,8 +135,6 @@ enum Kind {
     Free,
     /// MapTiler's own styles, with the user's key.
     MapTiler,
-    /// Stadia Maps' Alidade styles, with the user's key.
-    Stadia,
     /// An XYZ template of raster tiles, or a style document's URL.
     Custom {
         url: String,
@@ -149,7 +147,6 @@ enum Kind {
 
 const OPENFREEMAP: &str = "tiles.openfreemap.org";
 const MAPTILER: &str = "api.maptiler.com";
-const STADIA: &str = "tiles.stadiamaps.com";
 const EOX: &str = "tiles.maps.eox.at";
 
 /// EOX's Sentinel-2 cloudless mosaic of 2016: the one year under CC BY
@@ -228,38 +225,10 @@ impl Provider {
         }
     }
 
-    /// Stadia Maps, with the user's key: Alidade Smooth for streets,
-    /// Alidade Satellite, which has its labels on, as the hybrid, and
-    /// Stamen Terrain. It has no imagery without labels.
-    pub fn stadia() -> Provider {
-        Provider {
-            id: "stadia",
-            name: "Stadia Maps".into(),
-            hosts: vec![Host {
-                host: STADIA.into(),
-                policy: Policy {
-                    checked: "2026-12-03",
-                    revised: "2026-12-03",
-                    terms: "https://stadiamaps.com/terms-of-service/",
-                    cache: CachePolicy::RespectHeaders,
-                    offline_download: false,
-                    monthly_limit: None,
-                },
-                credit: "© Stadia Maps © OpenMapTiles © OpenStreetMap contributors",
-                views: &[View::Street, View::Hybrid, View::Terrain],
-            }],
-            views: &[View::Street, View::Hybrid, View::Terrain],
-            auth: Auth::Key { param: "api_key" },
-            signup: Some("https://client.stadiamaps.com/signup/"),
-            mix: true,
-            kind: Kind::Stadia,
-        }
-    }
-
     /// The providers that take a key of the user's own, as Settings
     /// offers them.
     pub fn keyed() -> Vec<Provider> {
-        vec![Provider::maptiler(), Provider::stadia()]
+        vec![Provider::maptiler()]
     }
 
     /// The provider kept in settings by its id; `None` for one this
@@ -268,7 +237,6 @@ impl Provider {
         match id {
             "free" => Some(Provider::free()),
             "maptiler" => Some(Provider::maptiler()),
-            "stadia" => Some(Provider::stadia()),
             _ => None,
         }
     }
@@ -285,7 +253,7 @@ impl Provider {
 
     /// The providers Settings offers, in its order.
     pub fn listed() -> Vec<Provider> {
-        vec![Provider::free(), Provider::maptiler(), Provider::stadia()]
+        vec![Provider::free(), Provider::maptiler()]
     }
 
     /// Whether it asks for a key of the user's.
@@ -314,7 +282,6 @@ impl Provider {
     pub fn check_url(&self) -> Option<String> {
         match self.kind {
             Kind::MapTiler => Some(format!("https://{MAPTILER}/maps/streets-v2/style.json")),
-            Kind::Stadia => Some(format!("https://{STADIA}/styles/alidade_smooth.json")),
             _ => None,
         }
     }
@@ -434,15 +401,6 @@ impl Provider {
                     (View::Terrain, _) => "outdoor-v4",
                 };
                 Style::Url(format!("https://{MAPTILER}/maps/{name}/style.json"))
-            }
-            (Kind::Stadia, _) => {
-                let name = match (view, theme) {
-                    (View::Street, Theme::Dark) => "alidade_smooth_dark",
-                    (View::Street, Theme::Light) => "alidade_smooth",
-                    (View::Terrain, _) => "stamen_terrain",
-                    (View::Hybrid | View::Satellite, _) => "alidade_satellite",
-                };
-                Style::Url(format!("https://{STADIA}/styles/{name}.json"))
             }
             (Kind::Custom { url }, _) if is_template(url) => Style::Json(raster_style(
                 &palette,
@@ -745,7 +703,7 @@ mod tests {
     }
 
     #[test]
-    fn terrain_is_maptilers_outdoor_and_stadias_stamen_terrain() {
+    fn terrain_is_maptilers_outdoor() {
         let style = |p: Provider| match p.style(View::Terrain, Theme::Dark) {
             Some(Style::Url(u)) => u,
             other => panic!("{other:?}"),
@@ -754,12 +712,7 @@ mod tests {
             style(Provider::maptiler()),
             format!("https://{MAPTILER}/maps/outdoor-v4/style.json")
         );
-        assert_eq!(
-            style(Provider::stadia()),
-            format!("https://{STADIA}/styles/stamen_terrain.json")
-        );
         assert_eq!(Provider::maptiler().hosts_for(View::Terrain), [MAPTILER]);
-        assert_eq!(Provider::stadia().hosts_for(View::Terrain), [STADIA]);
         let xyz = Provider::custom("https://tile.example.org/{z}/{x}/{y}.png").unwrap();
         assert!(!xyz.draws(View::Terrain));
     }
@@ -772,7 +725,6 @@ mod tests {
         let providers = [
             Provider::free(),
             Provider::maptiler(),
-            Provider::stadia(),
             Provider::custom("https://tile.example.org/{z}/{x}/{y}.png").unwrap(),
             Provider::custom("https://example.org/style.json").unwrap(),
             Provider::local("/maps/here.pmtiles"),
@@ -802,10 +754,6 @@ mod tests {
         assert_eq!(
             ids(&Provider::maptiler()),
             [View::Street, View::Satellite, View::Hybrid, View::Terrain]
-        );
-        assert_eq!(
-            ids(&Provider::stadia()),
-            [View::Street, View::Hybrid, View::Terrain]
         );
         assert_eq!(
             ids(&Provider::free()),

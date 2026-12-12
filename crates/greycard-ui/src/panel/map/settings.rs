@@ -84,9 +84,20 @@ pub(super) fn install(app: &App) {
         };
         let id = LIVE.with(|l| l.borrow().provider.id);
         LIVE.with(|l| l.borrow_mut().refused.remove(id));
-        let note = match LIVE.with(|l| l.borrow().keys.forget(id)) {
+        let forgot = LIVE.with(|l| l.borrow().keys.forget(id));
+        // MapTiler's service token goes with its key (§885): with the
+        // key gone the usage section is too, and nothing would be left
+        // to remove the token with.
+        let token = if id == "maptiler" && forgot.is_ok() {
+            super::usage::forget_token()
+        } else {
+            Ok(false)
+        };
+        let note = match forgot.and(token) {
+            // Settings › Map: the API key and MapTiler's service token taken off this computer
+            Ok(true) => tr!("API key and service token removed."),
             // Settings › Map: the key taken off this computer
-            Ok(()) => tr!("Removed."),
+            Ok(false) => tr!("Removed."),
             Err(e) => {
                 let e = greycard_map::redact(&e.to_string());
                 tracing::warn!("map keys: {e}");
@@ -245,7 +256,14 @@ fn apply_net(app: &App) {
     g.set_key_kept(kept.into());
     let refused = !kept.is_empty() && LIVE.with(|l| l.borrow().refused.contains(provider.id));
     g.set_key_refused(refused);
-    g.set_usage_shown(super::usage::shown_for(chosen, !kept.is_empty(), refused));
+    let usage = super::usage::shown_for(chosen, !kept.is_empty(), refused);
+    g.set_usage_shown(usage);
+    if !usage {
+        // The section gone: its detail card too, pinned or not.
+        g.set_usage_card(false);
+        g.set_usage_card_pinned(false);
+        g.set_usage_card_held(false);
+    }
     super::usage::show(app);
     show_cache(app);
     show_choices(app);
@@ -296,7 +314,7 @@ mod tests {
         assert!(!g.get_usage_shown());
         LIVE.with(|l| l.borrow_mut().refused.remove("maptiler"));
         // Another provider has none of its own.
-        online_with(&g, "stadia");
+        online_with(&g, "free");
         assert_eq!(g.get_key_kept(), "");
         assert!(!g.get_usage_shown());
         online_with(&g, "maptiler");

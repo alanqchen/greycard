@@ -55,7 +55,7 @@ pub(crate) use seek::go_to;
 #[serde(default)]
 pub(crate) struct Kept {
     /// Whose tiles the map draws: "" until the user has chosen,
-    /// "offline", or a provider's id ("free", "maptiler", "stadia"),
+    /// "offline", or a provider's id ("free", "maptiler"),
     /// whose key, if it takes one, is in the credential store and never
     /// here.
     pub(crate) tiles: String,
@@ -1331,7 +1331,7 @@ mod theme_tests {
         set_theme(&app, "Charcoal");
         assert_eq!(LIVE.with(|l| palette(&l.borrow())).chosen, ACCENT);
     }
-    /// The switcher offers the provider's own views: Stadia's three,
+    /// The switcher offers the provider's own views: MapTiler's four,
     /// the free maps' three, one offline (and so no switcher). A view
     /// chosen that a provider has not draws its first, and is kept for
     /// one that has it.
@@ -1344,13 +1344,13 @@ mod theme_tests {
         };
         LIVE.with(|l| {
             let mut l = l.borrow_mut();
-            l.provider = Provider::stadia();
+            l.provider = Provider::maptiler();
             l.net.set_online(true);
             l.kept.view = "terrain".into();
         });
         show_views(&app);
-        assert_eq!(views(&app), ["street", "hybrid", "terrain"]);
-        assert_eq!(app.get_map_view_labels().row_count(), 3);
+        assert_eq!(views(&app), ["street", "satellite", "hybrid", "terrain"]);
+        assert_eq!(app.get_map_view_labels().row_count(), 4);
         assert_eq!(app.get_map_view(), "terrain");
         LIVE.with(|l| l.borrow_mut().provider = Provider::free());
         show_views(&app);

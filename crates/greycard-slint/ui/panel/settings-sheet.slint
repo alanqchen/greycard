@@ -370,6 +370,12 @@ export component SettingsSheet inherits Rectangle {
     /// The category shown, one of `categories`; kept between runs by
     /// the host, which hears of a change.
     in-out property <string> category: "Interface";
+    // MapTiler usage's detail card, pinned or not, goes with its category.
+    changed category => {
+        MapSettings.usage-card = false;
+        MapSettings.usage-card-pinned = false;
+        MapSettings.usage-card-held = false;
+    }
     callback category-changed();
     /// What the About category says: the version, and the folders
     /// greycard keeps its files in, as shown; a row whose folder is
@@ -1907,44 +1913,52 @@ export component SettingsSheet inherits Rectangle {
                                             border-radius: 1px;
                                             background: Theme.text;
                                         }
-                                        bar-touch := TouchArea { }
-                                        Timer {
-                                            interval: 400ms;
-                                            running: bar-touch.has-hover && !detail.is-open;
-                                            triggered => { detail.show(); }
+                                        // Where the detail card stands, under the bar, in the
+                                        // pane's content, so it scrolls with the bar.
+                                        property <length> card-x: self.absolute-position.x - map.absolute-position.x;
+                                        property <length> card-y: self.absolute-position.y - map.absolute-position.y + self.height + Theme.space-2;
+                                        function place() {
+                                            MapSettings.usage-card-x = self.card-x;
+                                            MapSettings.usage-card-y = self.card-y;
+                                            MapSettings.usage-card-w = self.width;
+                                            MapSettings.usage-card-lift = self.height + Theme.space-2;
                                         }
-                                        Timer {
-                                            interval: 100ms;
-                                            running: !bar-touch.has-hover && detail.is-open;
-                                            triggered => { detail.close(); }
+                                        function up() {
+                                            self.place();
+                                            MapSettings.usage-card = true;
                                         }
-                                        detail := PopupWindow {
-                                            x: 0;
-                                            y: parent.height + Theme.space-2;
-                                            width: parent.width;
-                                            height: detail-card.height;
-                                            close-policy: close-on-click-outside;
-                                            detail-card := PopoverCard {
-                                                // Settings › Map › Usage: the detail card's title
-                                                title: "MapTiler";
-                                                width: parent.width;
-                                                for r in MapSettings.usage-rows: HorizontalLayout {
-                                                    Text { text: r.label; font-size: Theme.font-xs; color: Theme.text-secondary; horizontal-stretch: 1; }
-                                                    Text { text: r.value; font-size: Theme.font-xs; color: Theme.text; }
-                                                }
-                                                Rectangle { height: 1px; background: Theme.border; }
-                                                for r in MapSettings.usage-more: HorizontalLayout {
-                                                    Text { text: r.label; font-size: Theme.font-xs; color: Theme.text-secondary; horizontal-stretch: 1; }
-                                                    Text { text: r.value; font-size: Theme.font-xs; color: Theme.text; }
-                                                }
-                                                Text {
-                                                    // Settings › Map › Usage: the count is the account's, not this key's
-                                                    text: @tr("Counts every key on your MapTiler account.");
-                                                    font-size: Theme.font-xs;
-                                                    color: Theme.text-muted;
-                                                    wrap: word-wrap;
+                                        // A section made afresh (another category, another
+                                        // provider, the sheet shut) starts with no card.
+                                        init => {
+                                            MapSettings.usage-card = false;
+                                            MapSettings.usage-card-pinned = false;
+                                        }
+                                        changed card-x => { if (MapSettings.usage-card) { self.place(); } }
+                                        changed card-y => { if (MapSettings.usage-card) { self.place(); } }
+                                        changed width => { if (MapSettings.usage-card) { self.place(); } }
+                                        bar-touch := TouchArea {
+                                            mouse-cursor: MouseCursor.pointer;
+                                            clicked => {
+                                                if (MapSettings.usage-card-pinned) {
+                                                    MapSettings.usage-card-pinned = false;
+                                                    MapSettings.usage-card-held = true;
+                                                    MapSettings.usage-card = false;
+                                                } else {
+                                                    MapSettings.usage-card-pinned = true;
+                                                    parent.up();
                                                 }
                                             }
+                                            changed has-hover => {
+                                                if (!self.has-hover) {
+                                                    MapSettings.usage-card-held = false;
+                                                    if (!MapSettings.usage-card-pinned) { MapSettings.usage-card = false; }
+                                                }
+                                            }
+                                        }
+                                        Timer {
+                                            interval: 400ms;
+                                            running: bar-touch.has-hover && !MapSettings.usage-card && !MapSettings.usage-card-held;
+                                            triggered => { parent.up(); }
                                         }
                                     }
                                     HorizontalLayout {
@@ -2365,6 +2379,33 @@ export component SettingsSheet inherits Rectangle {
                                 }
                             }
                         }
+                        // MapTiler usage's detail card (§885), over the Map
+                        // category, under its bar: drawn here rather than in a
+                        // popup, which would take the pointer from the bar.
+                        usage-card := PopoverCard {
+                            // Settings › Map › Usage: the detail card's title
+                            title: "MapTiler";
+                            visible: root.category == "Map" && MapSettings.usage-shown && MapSettings.usage-has && MapSettings.usage-card;
+                            x: MapSettings.usage-card-x;
+                            y: MapSettings.usage-card-y;
+                            width: MapSettings.usage-card-w;
+                            for r in MapSettings.usage-rows: HorizontalLayout {
+                                Text { text: r.label; font-size: Theme.font-xs; color: Theme.text-secondary; horizontal-stretch: 1; }
+                                Text { text: r.value; font-size: Theme.font-xs; color: Theme.text; }
+                            }
+                            Rectangle { height: 1px; background: Theme.border; }
+                            for r in MapSettings.usage-more: HorizontalLayout {
+                                Text { text: r.label; font-size: Theme.font-xs; color: Theme.text-secondary; horizontal-stretch: 1; }
+                                Text { text: r.value; font-size: Theme.font-xs; color: Theme.text; }
+                            }
+                            Text {
+                                // Settings › Map › Usage: the count is the account's, not this key's
+                                text: @tr("Counts every key on your MapTiler account.");
+                                font-size: Theme.font-xs;
+                                color: Theme.text-muted;
+                                wrap: word-wrap;
+                            }
+                        }
                     }
                 }
                 done-row := HorizontalLayout {
@@ -2379,6 +2420,26 @@ export component SettingsSheet inherits Rectangle {
                     }
                 }
             }
+        }
+    }
+    // A pinned usage card (§885) goes down on a click anywhere off
+    // it, as a popover does; the click does nothing else. On its bar,
+    // resting there doesn't bring it back until the pointer has left.
+    // A click inside it leaves it up.
+    if MapSettings.usage-card-pinned && MapSettings.usage-card && root.category == "Map": TouchArea {
+        clicked => {
+            let x = self.absolute-position.x + self.mouse-x;
+            let y = self.absolute-position.y + self.mouse-y;
+            let cx = usage-card.absolute-position.x;
+            let cy = usage-card.absolute-position.y;
+            if (x >= cx && x <= cx + usage-card.width && y >= cy && y <= cy + usage-card.height) {
+                return;
+            }
+            let on-bar = x >= cx && x <= cx + usage-card.width
+                && y >= cy - MapSettings.usage-card-lift && y < cy - Theme.space-2;
+            MapSettings.usage-card-pinned = false;
+            MapSettings.usage-card = false;
+            MapSettings.usage-card-held = on-bar;
         }
     }
 }

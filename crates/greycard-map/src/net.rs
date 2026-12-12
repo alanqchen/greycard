@@ -390,9 +390,10 @@ mod tests {
             out(&net),
             Let::Out("https://api.maptiler.com/s.json?key=k1".into())
         );
-        // Another provider's key changes nothing here.
-        keys.set("stadia", &Secret::new("k2").unwrap()).unwrap();
-        net.use_key(&keys, &Provider::stadia());
+        // Another entry's secret changes nothing here.
+        keys.set("maptiler_usage", &Secret::new("k2").unwrap())
+            .unwrap();
+        net.use_key(&keys, &maptiler);
         assert_eq!(
             out(&net),
             Let::Out("https://api.maptiler.com/s.json?key=k1".into())
