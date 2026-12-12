@@ -32,6 +32,8 @@ Purple has no key; set it from the frame menu.
 the frame menu. **Rating** and **Label** are submenus, and **Pick**,
 **Reject** and **Unflag** are on the menu itself. A check mark shows
 what the frames already have.
+**Turn left** and **Turn right** turn a frame the camera recorded the
+wrong way up, as **[** and **]** do.
 
 ### On several frames
 
