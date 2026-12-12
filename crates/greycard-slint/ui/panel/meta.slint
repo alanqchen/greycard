@@ -6,7 +6,7 @@ import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme } from "../theme.slint";
 import { KeywordChip, MetaField } from "../structs.slint";
 import { Section, Typing, PanelButton, Folds } from "../controls.slint";
-import { InputField, DisclosureHeader, WrapRow } from "../kit/mod.slint";
+import { TextField, DisclosureHeader, WrapRow } from "../kit/mod.slint";
 import { IconButton } from "../kit/button.slint";
 
 // A keyword on the selection: the word, and a cross that takes it off
@@ -82,7 +82,7 @@ component MetaRow inherits VerticalLayout {
     callback focus-keys();
     spacing: 3px;
     changed field => {
-        if (!input.focused) {
+        if (!input.has-focus) {
             input.text = root.field.value;
             input.reset-dirty();
         }
@@ -98,13 +98,17 @@ component MetaRow inherits VerticalLayout {
             accessible-role: none;
         }
     }
-    input := InputField {
+    input := TextField {
+        lets-go: true;
+        panel-box: true;
+        font-size: Theme.font-sm;
+        height: Theme.control-height - 4px;
         read-only: !root.field.editable;
         enabled: root.enabled;
         mixed: root.field.mixed;
         // METADATA: an empty field's mark, or the chosen photos differing
-        placeholder: root.field.mixed ? @tr("Mixed") : "\u{2014}";
-        accessible-name: root.field.label;
+        placeholder-text: root.field.mixed ? @tr("Mixed") : "\u{2014}";
+        name: root.field.label;
         edited(v) => { root.typed(root.field.key, v); }
         committed(v) => { root.edited(root.field.key, v); }
         // Done with, the field shows what its frames hold: a commit

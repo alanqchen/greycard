@@ -6,7 +6,7 @@
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme, LabelColumn } from "../theme.slint";
 import { Tips, TipArea, Eye, Section, EditSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane, MaskModels } from "../controls.slint";
-import { IconButton, IconToggle, InputField } from "../kit/mod.slint";
+import { IconButton, IconToggle, TextField } from "../kit/mod.slint";
 import { PeopleMenuPopup, ShapePickerMenu } from "../widgets/mask-menus.slint";
 import { MasksState } from "../stores/masks.slint";
 
@@ -999,7 +999,7 @@ export component AdjustmentsSection inherits Section {
             running: root.rename-owed;
             triggered => {
                 root.rename-owed = false;
-                name-field.focus-input();
+                name-field.focus();
                 name-field.select-all();
             }
         }
@@ -1007,13 +1007,16 @@ export component AdjustmentsSection inherits Section {
             spacing: Theme.space-2;
             HorizontalLayout {
                 spacing: Theme.space-1 + 2px;
-                name-field := InputField {
+                name-field := TextField {
+                    lets-go: true;
+                    panel-box: true;
+                    font-size: Theme.font-sm;
                     horizontal-stretch: 1;
                     height: Theme.control-height - 4px;
                     text <=> root.adjustment-name;
-                    placeholder: @tr("Name");
+                    placeholder-text: @tr("Name");
                     // Spoken by a screen reader: the mask's name field
-                    accessible-name: @tr("Mask name");
+                    name: @tr("Mask name");
                     font-weight: Theme.weight-medium;
                     revert-on-escape: false;
                     edited => { root.renamed(); }

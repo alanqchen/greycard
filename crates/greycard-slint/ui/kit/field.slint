@@ -1,4 +1,5 @@
 import { Theme } from "../theme.slint";
+import { Typing } from "globals.slint";
 
 // A field text or a number is typed into, drawn as the window's own
 // controls are: the segmented rows' and the lists' dark ground and thin
@@ -16,21 +17,52 @@ export component TextField inherits Rectangle {
     in property <length> font-size: Theme.input-font;
     /// Its name to a screen reader: the words beside it.
     in property <string> name;
+    in property <int> font-weight: Theme.weight-regular;
+    /// Shown, not typed into: no edge, the words dimmed.
+    in property <bool> read-only;
+    /// The photos chosen differ here: the hint, in italics, says so.
+    in property <bool> mixed;
+    /// What is typed can't be taken (a key turned down, a number out of
+    /// range): a red edge, focused or not, until it is cleared. The
+    /// reason goes in words beside the field.
+    in property <bool> invalid;
+    /// Enter and Escape give the focus back: Enter after `committed`,
+    /// Escape after putting back the text the field had when it took
+    /// the focus (unless `revert-on-escape` is off) and `escaped`.
+    in property <bool> lets-go;
+    in property <bool> revert-on-escape: true;
+    /// One of the panel's boxes: counted in `Typing.boxes` while it has
+    /// the keys, and let go of when `Typing.cancel` asks.
+    in property <bool> panel-box;
     out property <bool> has-focus: input.has-focus;
     callback accepted(string);
     callback edited(string);
+    /// Enter, or the focus leaving, after the text was edited.
+    callback committed(string);
+    /// Escape, under `lets-go`.
+    callback escaped();
+    callback focus-left();
     /// A key before the field takes it: accept to keep it from the field.
     callback key-pressed(KeyEvent) -> EventResult;
     public function select-all() { input.select-all(); }
     public function set-selection-offsets(start: int, end: int) { input.set-selection-offsets(start, end); }
     public function clear-selection() { input.clear-selection(); }
+    /// Forget an edit, so the focus leaving commits nothing.
+    public function reset-dirty() { root.dirty = false; }
+    property <bool> editable: root.enabled && !root.read-only;
+    property <string> before: root.text;
+    property <bool> dirty;
+    property <int> cancel-ticket: Typing.cancel;
+    changed cancel-ticket => {
+        if (root.panel-box && input.has-focus) { input.clear-focus(); }
+    }
     // The room each side of the words, and what the caret needs to
     // stay in sight at the field's end.
     property <length> side: Theme.input-side;
     // The cross that empties the field: while it has the keys and holds
     // something, and not in a field too narrow to show both.
     property <length> cross: 14px;
-    property <bool> clears: root.enabled && input.has-focus && input.text != ""
+    property <bool> clears: root.editable && input.has-focus && input.text != ""
         && root.input-type != InputType.password && root.width >= 96px;
     forward-focus: input;
     height: Theme.input-height;
@@ -38,7 +70,9 @@ export component TextField inherits Rectangle {
     horizontal-stretch: 1;
     border-radius: Theme.radius-md;
     border-width: 1px;
-    border-color: input.has-focus ? Theme.focus-ring : Theme.border;
+    border-color: root.invalid ? Theme.warn-red
+        : root.read-only ? transparent
+        : input.has-focus ? Theme.focus-ring : Theme.border;
     background: Theme.base;
     opacity: root.enabled ? 1 : 0.45;
     Rectangle {
@@ -54,6 +88,7 @@ export component TextField inherits Rectangle {
             height: parent.height;
             text: root.placeholder-text;
             font-size: root.font-size;
+            font-italic: root.mixed;
             color: Theme.text-muted;
             vertical-alignment: center;
             overflow: elide;
@@ -62,7 +97,7 @@ export component TextField inherits Rectangle {
         ContextMenuArea {
             width: parent.width;
             height: parent.height;
-            enabled: root.enabled;
+            enabled: root.editable;
             Menu {
                 MenuItem {
                     // A text field's right-click menu
@@ -107,15 +142,51 @@ export component TextField inherits Rectangle {
                 x: min(0px, max(parent.width - self.width - self.text-cursor-width, self.slid));
                 width: max(parent.width - self.text-cursor-width, self.preferred-width);
                 height: parent.height;
-                enabled: root.enabled;
+                enabled: root.editable;
+                read-only: !root.editable;
                 input-type: root.input-type;
                 single-line: true;
                 font-size: root.font-size;
-                color: Theme.text;
+                font-weight: root.font-weight;
+                color: root.read-only ? Theme.text-secondary : Theme.text;
                 vertical-alignment: center;
-                accepted => { root.accepted(self.text); }
-                edited => { root.edited(self.text); }
-                key-pressed(e) => { return root.key-pressed(e); }
+                changed has-focus => {
+                    if (self.has-focus) {
+                        root.before = root.text;
+                        root.dirty = false;
+                        if (root.panel-box) { Typing.box-focus(true); }
+                    } else {
+                        if (root.panel-box) { Typing.box-focus(false); }
+                        if (root.dirty) {
+                            root.dirty = false;
+                            root.committed(root.text);
+                        }
+                        root.focus-left();
+                    }
+                }
+                accepted => {
+                    if (root.dirty) {
+                        root.dirty = false;
+                        root.committed(self.text);
+                    }
+                    root.accepted(self.text);
+                    if (root.lets-go) { self.clear-focus(); }
+                }
+                edited => {
+                    root.dirty = true;
+                    root.edited(self.text);
+                }
+                key-pressed(e) => {
+                    if (root.key-pressed(e) == EventResult.accept) { return accept; }
+                    if (root.lets-go && e.text == Key.Escape) {
+                        if (root.revert-on-escape) { root.text = root.before; }
+                        root.dirty = false;
+                        root.escaped();
+                        self.clear-focus();
+                        return accept;
+                    }
+                    return reject;
+                }
                 cursor-position-changed(at) => {
                     if (at.x + self.slid < 0px) {
                         self.slid = -at.x;
@@ -138,6 +209,7 @@ export component TextField inherits Rectangle {
             mouse-cursor: MouseCursor.pointer;
             clicked => {
                 input.text = "";
+                root.dirty = true;
                 root.edited("");
                 input.focus();
             }

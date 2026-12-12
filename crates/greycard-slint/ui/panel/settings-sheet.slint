@@ -36,7 +36,6 @@ import { BindRow, CacheLine, ModelLine } from "../structs.slint";
 import { ComboBox, LineEdit } from "std-widgets.slint";
 import { MapSettings } from "../stores/map.slint";
 import { MapLink } from "map-consent.slint";
-import { InputField } from "../kit/input.slint";
 import { DropdownButton, PopoverCard } from "../kit/mod.slint";
 import { Toggle, PanelButton, Segmented, ScrollPane, Meter, Heading, Rule, IconChoice, TextField } from "../controls.slint";
 
@@ -1734,15 +1733,17 @@ export component SettingsSheet inherits Rectangle {
                                     }
                                     HorizontalLayout {
                                         spacing: Theme.space-2;
-                                        map-key-field := InputField {
+                                        map-key-field := TextField {
+                                            lets-go: true;
+                                            panel-box: true;
                                             height: Theme.input-height;
                                             horizontal-stretch: 1;
                                             input-type: InputType.password;
                                             text <=> MapSettings.key-typed;
                                             // Settings › Map: the key field, empty while a key is kept
-                                            placeholder: MapSettings.key-kept != "" ? @tr("Replace API key") : @tr("Paste your {} API key", MapSettings.key-provider);
+                                            placeholder-text: MapSettings.key-kept != "" ? @tr("Replace API key") : @tr("Paste your {} API key", MapSettings.key-provider);
                                             // Settings › Map: the key field, to a screen reader
-                                            accessible-name: @tr("API key");
+                                            name: @tr("API key");
                                             accepted => {
                                                 if (MapSettings.key-typed != "") { MapSettings.key-saved(MapSettings.key-typed); }
                                             }
@@ -1796,7 +1797,9 @@ export component SettingsSheet inherits Rectangle {
                                     }
                                     HorizontalLayout {
                                         spacing: Theme.space-2;
-                                        InputField {
+                                        TextField {
+                                            lets-go: true;
+                                            panel-box: true;
                                             height: Theme.input-height;
                                             horizontal-stretch: 1;
                                             input-type: InputType.password;
@@ -1805,9 +1808,9 @@ export component SettingsSheet inherits Rectangle {
                                             text <=> MapSettings.token-typed;
                                             edited => { MapSettings.token-edited(); }
                                             // Settings › Map › Usage: the service token field
-                                            placeholder: @tr("Paste your MapTiler service token");
+                                            placeholder-text: @tr("Paste your MapTiler service token");
                                             // Settings › Map › Usage: the service token field, to a screen reader
-                                            accessible-name: @tr("Service token");
+                                            name: @tr("Service token");
                                             accepted => {
                                                 if (MapSettings.token-typed != "") { MapSettings.token-saved(MapSettings.token-typed); }
                                             }
@@ -2000,13 +2003,15 @@ export component SettingsSheet inherits Rectangle {
                                     }
                                     if MapSettings.plan-editing: HorizontalLayout {
                                         spacing: Theme.space-2;
-                                        InputField {
+                                        TextField {
+                                            lets-go: true;
+                                            panel-box: true;
                                             height: Theme.input-height;
                                             width: root.field-w;
                                             text <=> MapSettings.plan-limit-typed;
                                             invalid: MapSettings.plan-limit-error != "";
                                             // Settings › Map › Usage: the custom limit's field, to a screen reader
-                                            accessible-name: @tr("Custom limit");
+                                            name: @tr("Custom limit");
                                             init => { self.focus(); }
                                             accepted => { MapSettings.plan-limit-set(); }
                                             focus-left => { MapSettings.plan-limit-set(); }
@@ -2087,11 +2092,13 @@ export component SettingsSheet inherits Rectangle {
                                         color: Theme.text;
                                         vertical-alignment: center;
                                     }
-                                    map-cache-field := InputField {
+                                    map-cache-field := TextField {
+                                        lets-go: true;
+                                        panel-box: true;
                                         height: Theme.input-height;
                                         width: root.field-w;
                                         text <=> MapSettings.cache-mb;
-                                        accessible-name: map-cache-words.text;
+                                        name: map-cache-words.text;
                                         committed => { MapSettings.cache-mb-changed(); }
                                     }
                                     PanelButton {
