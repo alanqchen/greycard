@@ -162,7 +162,7 @@ fn date_chips(st: &State) -> Vec<FacetChip> {
 }
 
 /// "April" for "2026-04".
-fn month_name(month: &str) -> String {
+pub(crate) fn month_name(month: &str) -> String {
     let n: usize = month.get(5..7).and_then(|m| m.parse().ok()).unwrap_or(0);
     match n {
         1 => tr!("January"),

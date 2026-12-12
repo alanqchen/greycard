@@ -246,6 +246,10 @@ design note behind it.
   Loupe, Develop's Info tab and the Export module open their right panel on the photo's card
   from Develop (in Library, led by when it was taken), in place of INFO
   ([§877](https://github.com/jessolmstead/greycard/blob/master/docs/notes/877-the-map-s-tools-and-the-photo-card.md)).
+- With a MapTiler key, Settings › Map › USAGE shows your account's requests this billing period
+  against your plan's limit, and when the count resets. It needs a MapTiler service token; the
+  plan is Free until you pick Flex or type your own limit
+  ([§885](https://github.com/jessolmstead/greycard/blob/master/docs/notes/885-maptiler-usage-in-settings.md)).
 
 ### Masks
 

@@ -15,7 +15,8 @@
 //!   on disk.
 //! - [`Keys`]: the user's own provider keys, in the platform's
 //!   credential store; [`check_key`] asks the provider whether it
-//!   takes one.
+//!   takes one; [`maptiler_usage`] reads a MapTiler account's requests
+//!   this billing period with its service token.
 //! - [`Still`]: a map drawn once into a picture on its own device, for
 //!   the Metadata panel's small map and for tests.
 //! - [`MapView`]: the module's live map, drawing on the window's device
@@ -33,6 +34,7 @@ pub mod provider;
 mod secret;
 mod still;
 pub mod style;
+mod usage;
 mod view;
 
 pub use check::{Checked, Probe, check_key, probe};
@@ -45,6 +47,7 @@ pub use place::{Lookup, Place, place_at};
 pub use provider::{Provider, Theme, View};
 pub use secret::Secret;
 pub use still::{Picture, Still};
+pub use usage::{Counted, USAGE_TOKEN, Usage, maptiler_usage};
 pub use view::{Gpu, MapView, OnImages, OnTiles, RING, TileNews, Wake};
 
 /// A frame on the map: the library's id for it, the photo it shows,

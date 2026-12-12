@@ -36,6 +36,14 @@ export struct MapChoice {
     places: bool,
 }
 
+import { MenuOption } from "../kit/dropdown.slint";
+
+/// A row of the usage's detail card: what, and how much.
+export struct MapUsageRow {
+    label: string,
+    value: string,
+}
+
 export global MapSettings {
     /// The choices Settings offers, in its order.
     in property <[MapChoice]> choices;
@@ -84,4 +92,63 @@ export global MapSettings {
     callback key-saved(string);
     callback key-checked();
     callback key-forgotten();
+
+    // USAGE (§885): a MapTiler account's requests this billing period,
+    // read with a service token, against the plan's limit.
+    /// MapTiler is chosen and its API key kept and not turned down:
+    /// the section shows.
+    in property <bool> usage-shown;
+    /// The token as typed, until Save takes it; it stays in the field
+    /// when MapTiler turns it down there, so it can be fixed in place.
+    in-out property <string> token-typed;
+    /// Where the token is kept: "store", "session", or "" for none.
+    in property <string> token-kept;
+    /// MapTiler is being asked: a token just saved, or the figures.
+    in property <bool> usage-checking;
+    /// What Save said of a token MapTiler turned down; "" for none.
+    in property <string> token-error;
+    /// What the last remove said.
+    in property <string> token-note;
+    /// The field is back for a token in place of one turned down.
+    in-out property <bool> token-replacing;
+    /// A kept token's trouble: "" none, "refused" or "offline"; and
+    /// what the line says of it.
+    in property <string> usage-trouble;
+    in property <string> usage-trouble-words;
+    /// There are figures to show.
+    in property <bool> usage-has;
+    /// What is left of the limit and what would be at an even pace,
+    /// each 0 to 1; low under a tenth left, or past the limit.
+    in property <float> usage-left;
+    in property <float> usage-pace;
+    in property <bool> usage-low;
+    /// The words round the bar, and the screen reader's for it.
+    in property <string> usage-headline;
+    in property <string> usage-used;
+    in property <string> usage-resets;
+    in property <string> usage-split;
+    in property <string> usage-warning;
+    in property <string> usage-label;
+    /// The detail card's two groups of rows.
+    in property <[MapUsageRow]> usage-rows;
+    in property <[MapUsageRow]> usage-more;
+    /// The plan counted against: "free", "flex" or "custom"; the
+    /// button's words; the menu's.
+    in property <string> plan;
+    in property <string> plan-words;
+    in property <[MenuOption]> plan-options;
+    /// The custom limit's field is up in the button's place, its words,
+    /// and what it says of a number it can't take.
+    in-out property <bool> plan-editing;
+    in-out property <string> plan-limit-typed;
+    in property <string> plan-limit-error;
+    callback token-saved(string);
+    /// The token field changed: what Save said of the last one goes.
+    callback token-edited();
+    callback token-forgotten();
+    /// The section came into view: the figures read if they are old.
+    callback usage-wanted();
+    callback usage-refreshed();
+    callback plan-chosen(string);
+    callback plan-limit-set();
 }

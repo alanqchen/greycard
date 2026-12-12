@@ -13,6 +13,7 @@ use crate::settings::Settings;
 use crate::{App, MapSettings, tr};
 
 pub(super) fn install(app: &App) {
+    super::usage::install(app);
     // mln-rs's own cache file, which an earlier version filled: ours
     // is another (§872).
     if let Some(old) = cache_path().and_then(|p| Some(p.parent()?.join("map-tiles.db"))) {
@@ -242,7 +243,10 @@ fn apply_net(app: &App) {
         None => "",
     };
     g.set_key_kept(kept.into());
-    g.set_key_refused(!kept.is_empty() && LIVE.with(|l| l.borrow().refused.contains(provider.id)));
+    let refused = !kept.is_empty() && LIVE.with(|l| l.borrow().refused.contains(provider.id));
+    g.set_key_refused(refused);
+    g.set_usage_shown(super::usage::shown_for(chosen, !kept.is_empty(), refused));
+    super::usage::show(app);
     show_cache(app);
     show_choices(app);
     show_chip(app);
@@ -284,13 +288,22 @@ mod tests {
         assert_eq!(g.get_key_kept(), "store");
         assert!(LIVE.with(|l| l.borrow().key_ready));
         assert_eq!(app.get_map_chip_text(), "");
+        // MapTiler's usage, once its key is kept and not turned down
+        // (§885).
+        assert!(g.get_usage_shown());
+        LIVE.with(|l| l.borrow_mut().refused.insert("maptiler"));
+        apply(&app);
+        assert!(!g.get_usage_shown());
+        LIVE.with(|l| l.borrow_mut().refused.remove("maptiler"));
         // Another provider has none of its own.
         online_with(&g, "stadia");
         assert_eq!(g.get_key_kept(), "");
+        assert!(!g.get_usage_shown());
         online_with(&g, "maptiler");
         assert_eq!(g.get_key_kept(), "store");
         g.invoke_key_forgotten();
         assert_eq!(g.get_key_kept(), "");
+        assert!(!g.get_usage_shown());
         assert!(!LIVE.with(|l| l.borrow().key_ready));
         // The free maps want none.
         online_with(&g, "free");
