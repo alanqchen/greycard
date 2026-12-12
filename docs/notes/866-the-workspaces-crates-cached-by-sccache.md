@@ -1,4 +1,4 @@
-# The workspace's own crates cached by sccache
+# §866. The workspace's own crates cached by sccache
 
 Issue 359, after §864.
 
