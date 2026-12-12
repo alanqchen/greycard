@@ -214,7 +214,7 @@ pub(crate) fn sync_targets(st: &State) -> Vec<usize> {
 /// What the sheet says it will do.
 fn sync_words(st: &State) -> String {
     let n = sync_targets(st).len();
-    let from = st.current.map(|c| frame_name(st, c)).unwrap_or_default();
+    let from = super::name_mark(st.current.map(|c| frame_name(st, c)).unwrap_or_default());
     tr!(
         "From {from} onto {n} other photo." | "From {from} onto {n} other photos." % n,
         from = from
@@ -1819,14 +1819,15 @@ fn forgetting_crop(mut checks: carry::Checks) -> carry::Checks {
 /// frame copied from left out when it is among them.
 fn paste_words(st: &State, clip: &Clipboard, targets: &[usize]) -> String {
     let onto = match targets {
-        [one] => frame_name(st, *one),
+        [one] => super::name_mark(frame_name(st, *one)),
         _ => tr!("{n} photo" | "{n} photos" % targets.len()),
     };
-    let set = chosen_frames(st);
-    if set.len() > targets.len() {
+    // The frame copied from is in the selection: said, so nobody
+    // wonders whether the paste lands on it too.
+    if chosen_frames(st).len() > targets.len() {
         tr!(
             "Applying to {onto} ({}, the source photo, will be left unchanged).",
-            clip.name(),
+            super::name_mark(clip.name()),
             onto = onto
         )
     } else {

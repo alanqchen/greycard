@@ -155,14 +155,13 @@ export component SheetHost inherits Rectangle {
         report-title: PresetReportState.title;
         report-refusals: PresetReportState.refusals;
         report-lines: PresetReportState.lines;
-        report-note: PresetReportState.note;
+        report-part: PresetReportState.part;
     }
 
     if LightroomState.open: LightroomSheet {
         lr-open <=> LightroomState.open;
         lr-step: LightroomState.step;
         lr-title: LightroomState.title;
-        lr-subtitle: LightroomState.subtitle;
         lr-note: LightroomState.note;
         lr-roots: LightroomState.roots;
         lr-set <=> LightroomState.set;
@@ -173,6 +172,7 @@ export component SheetHost inherits Rectangle {
         lr-warning: LightroomState.warning;
         lr-remedy: LightroomState.remedy;
         lr-summary: LightroomState.summary;
+        lr-facts: LightroomState.facts;
         lr-done: LightroomState.done;
         lr-details: LightroomState.details;
         lr-busy: LightroomState.busy;

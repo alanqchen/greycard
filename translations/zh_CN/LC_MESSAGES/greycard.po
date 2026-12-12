@@ -143,10 +143,12 @@ msgstr "浅灰色"
 msgid "Edit"
 msgstr "已编辑"
 
+#. A text field's right-click menu
 #: crates/greycard-slint/ui/app.slint
 msgid "Undo"
 msgstr "撤销"
 
+#. A text field's right-click menu
 #: crates/greycard-slint/ui/app.slint
 msgid "Redo"
 msgstr "重做"
@@ -557,6 +559,28 @@ msgstr[0] "{n} 张照片"
 msgid "Its model is downloaded first"
 msgstr "未下载人物模型"
 
+#. A text field's right-click menu
+#: crates/greycard-slint/ui/kit/field.slint
+#, fuzzy
+msgid "Cut"
+msgstr "输出"
+
+#. A text field's right-click menu
+#: crates/greycard-slint/ui/kit/field.slint
+msgid "Copy"
+msgstr "拷贝"
+
+#. A text field's right-click menu
+#: crates/greycard-slint/ui/kit/field.slint
+msgid "Paste"
+msgstr "粘贴"
+
+#. A text field's right-click menu
+#: crates/greycard-slint/ui/kit/field.slint
+#, fuzzy
+msgid "Select All"
+msgstr "选区"
+
 #. Spoken by a screen reader: a scroll bar
 #: crates/greycard-slint/ui/kit/scroll.slint
 msgid "Scroll"
@@ -861,7 +885,6 @@ msgstr "饱和度"
 msgid "COLOR MIXER"
 msgstr "混色器"
 
-#. Export sheet: the color profile row
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Color"
 msgstr "颜色"
@@ -960,32 +983,47 @@ msgstr "绘制"
 msgid "Aspect"
 msgstr "长宽比"
 
-#. Crop section: the Portrait switch's hover text under 1:1
+#. Crop section: the orientation button's hover text under 1:1
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "A square is the same either way up."
 msgstr ""
 
-#. Crop section: the Portrait switch's hover text under Free
+#. Crop section: the orientation button's hover text under Free
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Pick a ratio to turn it upright."
 msgstr ""
 
-#. Crop section: the Portrait switch's hover text, no ratio named
+#. Crop section: the orientation button's hover text, no ratio named
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Stands the crop up, or lays it down."
 msgstr ""
 
-#. Crop section, Portrait on: tall ratio now, wide ratio after
+#. Crop section, upright now: tall ratio now, wide ratio after
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Lays {} down as {}."
 msgstr ""
 
-#. Crop section, Portrait off: wide ratio now, tall ratio after
+#. Crop section, lying now: wide ratio now, tall ratio after
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Stands {} up as {}."
 msgstr ""
 
+#. that lays the crop down or stands it up
 #: crates/greycard-slint/ui/panel/crop.slint
+msgid "Orientation"
+msgstr ""
+
+#. Crop section: the crop laid down, or stood upright
+#: crates/greycard-slint/ui/panel/crop.slint
+#, fuzzy
+msgctxt "crop orientation"
+msgid "Landscape"
+msgstr "风景"
+
+#. Crop section: the crop laid down, or stood upright
+#: crates/greycard-slint/ui/panel/crop.slint
+#, fuzzy
+msgctxt "crop orientation"
 msgid "Portrait"
 msgstr "竖向"
 
@@ -1285,6 +1323,11 @@ msgstr "Web 2048"
 msgid "Replace"
 msgstr "替换"
 
+#. Export sheet: a heading over a group of rows
+#: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Picture"
+msgstr "图像"
+
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Format"
 msgstr "格式"
@@ -1347,10 +1390,15 @@ msgstr "标准"
 msgid "Overridden by Output sharpen when enabled on a photo."
 msgstr ""
 
+#. Export sheet: the color profile row
 #: crates/greycard-slint/ui/panel/deliver.slint
 #, fuzzy
-msgid "From a file..."
-msgstr "来自文件"
+msgid "Color profile"
+msgstr "显示器配置文件"
+
+#: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Add color profile from a file..."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Embed profile"
@@ -1384,15 +1432,19 @@ msgstr "无"
 msgid "Remove location"
 msgstr "重命名收藏夹"
 
+#. Export sheet: a heading over a group of rows
+#: crates/greycard-slint/ui/panel/deliver.slint
+msgid "Name and path"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Subfolder"
 msgstr "子文件夹"
 
 #. Export subfolder: none, the folder itself
 #: crates/greycard-slint/ui/panel/deliver.slint
-#, fuzzy
-msgid "None (use folder below)"
-msgstr "无：即下方的文件夹"
+msgid "None: directly to output folder"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 #, fuzzy
@@ -1403,28 +1455,32 @@ msgstr "保存在每张原片旁的 {} 中。"
 msgid "If it exists"
 msgstr "如已存在"
 
+#. are red once chosen.
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Increment"
 msgstr "递增编号"
 
+#. are red once chosen.
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Overwrite"
 msgstr "覆盖"
 
-#: crates/greycard-slint/ui/panel/deliver.slint
-#, fuzzy
-msgid "If it exists, more options"
-msgstr "如已存在"
-
+#. are red once chosen.
 #: crates/greycard-slint/ui/panel/deliver.slint
 #, fuzzy
 msgid "Overwrite if changed"
 msgstr "覆盖"
 
-#. Files already there: leave them, export the rest
+#. are red once chosen.
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Skip"
 msgstr "跳过"
+
+#. Export sheet: a heading over a group of rows
+#: crates/greycard-slint/ui/panel/deliver.slint
+#, fuzzy
+msgid "Watermark and border"
+msgstr "水印"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Watermark"
@@ -1473,15 +1529,15 @@ msgstr "边距"
 msgid "Opacity"
 msgstr "不透明度"
 
-#. reader: the row has no box of its own to be one.
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Border"
 msgstr "边框"
 
-#. Export border: a border in the canvas shade
+#. Export border: no border, four shades, or the picture's average color
 #: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Match"
-msgstr "同画布"
+#, fuzzy
+msgid "Picture average"
+msgstr "图像"
 
 #. Export border: the slider
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -1498,8 +1554,9 @@ msgid "Added around the photo."
 msgstr "加在图像之外。"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Folder"
-msgstr "文件夹"
+#, fuzzy
+msgid "Output folder"
+msgstr "打开文件夹"
 
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Add to queue"
@@ -1855,6 +1912,7 @@ msgstr ""
 msgid "Copy settings of {}"
 msgstr "拷贝 {} 的设置"
 
+#. The frame's name between the marks a name is set on its plate by.
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Paste settings from {}"
 msgstr "从 {} 粘贴设置"
@@ -2116,15 +2174,10 @@ msgstr "导入"
 msgid "Add in place"
 msgstr "就地添加"
 
-#. Import sheet: copy the files in, or add them where they are
-#: crates/greycard-slint/ui/panel/import-sheet.slint
-msgid "Copy"
-msgstr "拷贝"
-
 #: crates/greycard-slint/ui/panel/import-sheet.slint
 #, fuzzy
 msgid "Copied files are verified and the source card is left untouched."
-msgstr "副本都经过校验；存储卡不受改动。"
+msgstr "副本都经过校验；不删除任何文件。"
 
 #: crates/greycard-slint/ui/panel/import-sheet.slint
 #, fuzzy
@@ -2132,11 +2185,16 @@ msgid ""
 "Adds a folder and its subfolders to the library without copying any files."
 msgstr "将文件夹及其子文件夹按原位置添加到图库；不拷贝任何文件。"
 
+#. Import sheet: the source row
+#: crates/greycard-slint/ui/panel/import-sheet.slint
+msgid "Folder"
+msgstr "文件夹"
+
 #: crates/greycard-slint/ui/panel/import-sheet.slint
 msgid "No folder chosen"
 msgstr "未选择文件夹"
 
-#. Import sheet: the source row
+#. Import sheet: the heading over where the frames come from
 #: crates/greycard-slint/ui/panel/import-sheet.slint
 msgid "From"
 msgstr "来源"
@@ -2145,7 +2203,7 @@ msgstr "来源"
 msgid "No card found"
 msgstr "未找到存储卡"
 
-#. Import sheet: the destination row
+#. Import sheet: the heading over where the frames go
 #: crates/greycard-slint/ui/panel/import-sheet.slint
 msgid "To"
 msgstr "目标"
@@ -2164,6 +2222,12 @@ msgstr "无"
 msgid "Tokens: {}. Use / to create nested folders."
 msgstr ""
 
+#. Import sheet: the heading over the preset, the backup and the check
+#: crates/greycard-slint/ui/panel/import-sheet.slint
+#, fuzzy
+msgid "On the way"
+msgstr "图库中"
+
 #. Import sheet: the backup row
 #: crates/greycard-slint/ui/panel/import-sheet.slint
 msgid "Backup"
@@ -2174,9 +2238,8 @@ msgid "Verify copied files"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/import-sheet.slint
-#, fuzzy
 msgid "Compares every byte against the source (slower)."
-msgstr "校验会逐字节比较（较慢）。"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/import-sheet.slint
 msgid "Import {n} photo"
@@ -2332,6 +2395,11 @@ msgstr "删除排除文件夹..."
 msgid "Details"
 msgstr "详细信息"
 
+#. Lightroom import sheet: the heading over the collection set and the switches
+#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
+msgid "Options"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
 msgid "Collection set"
 msgstr "收藏夹集"
@@ -2370,15 +2438,6 @@ msgstr "写入"
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
 msgid "Scroll for more"
 msgstr "滚动查看更多"
-
-#: crates/greycard-slint/ui/panel/look-remove-sheet.slint
-#, fuzzy
-msgid "File to remove:"
-msgstr "配置文件色调曲线"
-
-#: crates/greycard-slint/ui/panel/look-remove-sheet.slint
-msgid "Files to remove:"
-msgstr ""
 
 #: crates/greycard-slint/ui/panel/look-rename-sheet.slint
 msgid "Renaming..."
@@ -2727,11 +2786,6 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Show"
 msgstr "显示"
-
-#. Masks list: a shape's menu; the copied shape, under this one
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Paste"
-msgstr "粘贴"
 
 #. Masks list: a shape's menu
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -3113,14 +3167,13 @@ msgid "Fill"
 msgstr "填充"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
-#, fuzzy
 msgid "This file already exists:"
-msgstr "此文件将被移除："
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
 #, fuzzy
 msgid "These files already exist:"
-msgstr "以下文件将被移除："
+msgstr "镜头配置文件已就绪"
 
 #: crates/greycard-slint/ui/panel/overwrite-sheet.slint
 msgid ""
@@ -3160,6 +3213,23 @@ msgid ""
 msgid_plural ""
 "Remove the position from all {n} selected photos, or only the active photo?"
 msgstr[0] ""
+
+#. Preset import report: the heading over the presets that came in
+#: crates/greycard-slint/ui/panel/preset-report-sheet.slint
+#, fuzzy
+msgid "Imported"
+msgstr "导入"
+
+#. Preset import report: the heading over presets imported in part
+#: crates/greycard-slint/ui/panel/preset-report-sheet.slint
+#, fuzzy
+msgid "Imported in part"
+msgstr "已导入 {n} 个预设"
+
+#. Preset import report: over a preset's left-out settings
+#: crates/greycard-slint/ui/panel/preset-report-sheet.slint
+msgid "Left out, not supported:"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/preset-sheet.slint
 msgid "Save preset"
@@ -3268,6 +3338,24 @@ msgstr "{}，正在运行"
 #, fuzzy
 msgid "Drag sets to reorder."
 msgstr "复位各部分的顺序"
+
+#. RawTherapee import sheet: the heading over what a write would do, or did
+#: crates/greycard-slint/ui/panel/rawtherapee-sheet.slint
+#, fuzzy
+msgid "To write"
+msgstr "写入"
+
+#. RawTherapee import sheet: the heading over what a write would do, or did
+#: crates/greycard-slint/ui/panel/rawtherapee-sheet.slint
+#, fuzzy
+msgid "Written"
+msgstr "写入"
+
+#. RawTherapee import sheet: the heading over each frame's lines
+#: crates/greycard-slint/ui/panel/rawtherapee-sheet.slint
+#, fuzzy
+msgid "Frames"
+msgstr "所有照片"
 
 #: crates/greycard-slint/ui/panel/rawtherapee-sheet.slint
 msgid "Overwrite {n} photo that already has edits or ratings"
@@ -4249,12 +4337,15 @@ msgstr "设为"
 msgid "Shift"
 msgstr "偏移"
 
+#. The frame's name between the marks a name is set on its plate by.
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
 msgid "Sync settings"
 msgstr "同步设置"
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
-msgid "Retouch never copies; camera profiles only to the same camera."
+msgid ""
+"Retouch spots are not copied. A camera profile only goes to frames from the "
+"same camera."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
@@ -4346,11 +4437,6 @@ msgstr "版本 {}"
 #: crates/greycard-slint/ui/panel/view-section.slint
 msgid "VIEW"
 msgstr ""
-
-#. VIEW: which picture is on screen, the camera's or the developed one
-#: crates/greycard-slint/ui/panel/view-section.slint
-msgid "Picture"
-msgstr "图像"
 
 #. VIEW: how many frames Compare shows side by side
 #: crates/greycard-slint/ui/panel/view-section.slint
@@ -4478,9 +4564,8 @@ msgstr "无法连接 GitHub"
 
 #. A thumbnail's tip and badge: the picture from the edit is on its way
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-#, fuzzy
 msgid "Updating to show the edit..."
-msgstr "不计入编辑。"
+msgstr ""
 
 #. Spoken by a screen reader: a thumbnail's badge
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
@@ -4812,6 +4897,10 @@ msgstr[0] "；{n} 张相机 JPEG 在其 RAW 文件删除时留在原处（{name}
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{format} quality {quality}"
 msgstr ""
+
+#: crates/greycard-ui/src/export_queue.rs
+msgid "Match"
+msgstr "同画布"
 
 #. The Export queue module's SET summary: a format and its quality
 #: crates/greycard-ui/src/export_queue.rs
@@ -5904,18 +5993,37 @@ msgid "and {n} more"
 msgstr "还有 {n} 个"
 
 #: crates/greycard-ui/src/panel/archive.rs
-msgid "{n} photo to copy, {size}, with their sidecars."
-msgid_plural "{n} photos to copy, {size}, with their sidecars."
-msgstr[0] "要拷贝 {n} 张照片，{size}，连同其附属文件。"
+#: crates/greycard-ui/src/panel/delete.rs
+#: crates/greycard-ui/src/panel/import.rs
+#: crates/greycard-ui/src/panel/lightroom.rs
+#, fuzzy
+msgctxt "count"
+msgid "Photo"
+msgid_plural "Photos"
+msgstr[0] "照片标题"
+
+#. Archive sheet: under the count of frames already at the other end
+#: crates/greycard-ui/src/panel/archive.rs
+#, fuzzy
+msgid "Already in archive"
+msgstr "已在 {name} 中"
 
 #: crates/greycard-ui/src/panel/archive.rs
-msgid "{n} photo to copy, {size}."
-msgid_plural "{n} photos to copy, {size}."
-msgstr[0] "要拷贝 {n} 张照片，{size}。"
+#, fuzzy
+msgid "Already here"
+msgstr "{n} 张已在那里"
 
+#. Archive sheet: the sidecars go along with the frames
 #: crates/greycard-ui/src/panel/archive.rs
-msgid "Sidecars are off for this run."
-msgstr "本次运行已关闭附属文件。"
+#, fuzzy
+msgid "With sidecars"
+msgstr "写入 XMP 附属文件"
+
+#. Archive sheet: the sidecars are left out of this run
+#: crates/greycard-ui/src/panel/archive.rs
+#, fuzzy
+msgid "No sidecars"
+msgstr "无星级"
 
 #: crates/greycard-ui/src/panel/archive.rs
 msgid ""
@@ -5978,7 +6086,8 @@ msgid "Could not be read: {names}."
 msgstr "无法读取：{names}。"
 
 #: crates/greycard-ui/src/panel/archive.rs
-msgid "Under {label}; remembered for this folder."
+#, fuzzy
+msgid "Inside {label}. Used again for this folder next time."
 msgstr "位于 {label} 下；已为此文件夹记住。"
 
 #: crates/greycard-ui/src/panel/archive.rs
@@ -6276,17 +6385,30 @@ msgid "{} has no photos in it"
 msgstr "{} 中没有照片"
 
 #: crates/greycard-ui/src/panel/archive/rejects.rs
-msgid "{n} reject here has {copies} on {label}, {size}:"
-msgid_plural "{n} rejects here have {copies} on {label}, {size}:"
-msgstr[0] "此处 {n} 张排除的照片在 {label} 上有 {copies}，{size}："
+#, fuzzy
+msgid "Reject here"
+msgid_plural "Rejects here"
+msgstr[0] "已排除"
+
+#: crates/greycard-ui/src/panel/archive/rejects.rs
+#, fuzzy
+msgid "Copy in archive"
+msgid_plural "Copies in archive"
+msgstr[0] "没有匹配的归档。"
+
+#: crates/greycard-ui/src/panel/archive/rejects.rs
+#, fuzzy
+msgid "Backup copies of this folder's rejects on {label}:"
+msgstr "移到 {label} 上的排除文件夹"
 
 #: crates/greycard-ui/src/panel/archive/rejects.rs
 msgid "and {} more"
 msgstr "还有 {} 个"
 
 #: crates/greycard-ui/src/panel/archive/rejects.rs
-msgid "No copy of the {n} reject in {dir} was found on {label}."
-msgid_plural "No copy of the {n} rejects in {dir} was found on {label}."
+#, fuzzy
+msgid "The {n} reject in this folder has no backup copy on {label}."
+msgid_plural "The {n} rejects in this folder have no backup copy on {label}."
 msgstr[0] "在 {label} 上找不到 {dir} 中 {n} 张排除照片的副本。"
 
 #: crates/greycard-ui/src/panel/archive/rejects.rs
@@ -6504,11 +6626,10 @@ msgid_plural "{label} is back: moving its {n} rejects queued..."
 msgstr[0] "{label} 已恢复：正在移动其已排队的 {n} 张排除照片..."
 
 #: crates/greycard-ui/src/panel/assets.rs
-#, fuzzy
 msgid ""
 "No lens profiles are installed, so automatic lens corrections are "
 "unavailable."
-msgstr "未安装镜头配置文件；不校正镜头。"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
 #, fuzzy
@@ -6522,7 +6643,7 @@ msgid ""
 "License: {license} ({url})\n"
 "Saved to: {kept_in}"
 msgstr ""
-"lensfun 数据库，约 {size} KB，来自 {host}。\n"
+"{size} MB，来自 {host}。\n"
 "许可证：{license}（{url}）。\n"
 "保存在 {kept_in}。"
 
@@ -6541,14 +6662,18 @@ msgid ""
 msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
-#, fuzzy
-msgid "Distributed under its own license."
-msgstr "有其自己的许可证。"
+msgid "Don't ask again"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
 #, fuzzy
 msgid "Optimized by greycard ({license} license)."
 msgstr "greycard 的更快副本；{license} 许可证。"
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+msgid "Distributed under its own license."
+msgstr "有其自己的许可证。"
 
 #: crates/greycard-ui/src/panel/assets.rs
 #, fuzzy
@@ -6699,12 +6824,6 @@ msgid "Imported {done} of {n} preset"
 msgid_plural "Imported {done} of {n} presets"
 msgstr[0] "已导入 {n} 个预设中的 {done} 个"
 
-#: crates/greycard-ui/src/panel/assets.rs
-msgid ""
-"Unsupported settings are listed by their Lightroom names and can be adjusted "
-"manually."
-msgstr ""
-
 #. Lens picker: the first row, the lens the file names
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "From the file"
@@ -6759,7 +6878,7 @@ msgstr "{name}（缺失）"
 #: crates/greycard-ui/src/panel/assets.rs
 #, fuzzy
 msgid "No camera profiles found. Add .dcp files to {folder}."
-msgstr "还没有配置文件：请将 DCP 文件放入 {folder}。"
+msgstr "还没有风格。请将 .cube 或 HaldCLUT .png 文件添加到 {folder}。"
 
 #: crates/greycard-ui/src/panel/assets.rs
 #, fuzzy
@@ -6781,7 +6900,8 @@ msgid "Refit..."
 msgstr "重新拟合..."
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "No looks yet. Add .cube or HaldCLUT .png files to {folder}."
+#, fuzzy
+msgid "No looks yet. Add .cube or HaldCLUT .png files to this folder: {folder}"
 msgstr "还没有风格。请将 .cube 或 HaldCLUT .png 文件添加到 {folder}。"
 
 #: crates/greycard-ui/src/panel/assets.rs
@@ -7214,6 +7334,7 @@ msgstr "重命名收藏夹"
 msgid "Use slashes to nest collections (e.g., Clients/2026/Cover)."
 msgstr "斜杠可将其放入集中：Clients/2026/Cover"
 
+#. The frame by its whole path, which says where it is too.
 #: crates/greycard-ui/src/panel/collections.rs
 #: crates/greycard-ui/src/panel/delete.rs
 msgid "Delete {}?"
@@ -7498,12 +7619,27 @@ msgid_plural "{n} rejects folders"
 msgstr[0] "{n} 个排除文件夹"
 
 #: crates/greycard-ui/src/panel/delete.rs
-msgid "{frames}{companions} and {sidecars}, from {place}."
-msgstr "{frames}{companions}和 {sidecars}，来自 {place}。"
+#, fuzzy
+msgctxt "count"
+msgid "Camera JPEG"
+msgid_plural "Camera JPEGs"
+msgstr[0] "相机 JPEG"
 
 #: crates/greycard-ui/src/panel/delete.rs
-msgid " {n} left where it is ({why})."
-msgid_plural " {n} left where they are ({why})."
+#, fuzzy
+msgid "Sidecar"
+msgid_plural "Sidecars"
+msgstr[0] "{n} 个附属文件"
+
+#: crates/greycard-ui/src/panel/delete.rs
+#, fuzzy
+msgid "Rejects folders"
+msgstr "{n} 个排除文件夹"
+
+#: crates/greycard-ui/src/panel/delete.rs
+#, fuzzy
+msgid "{n} left where it is ({why})."
+msgid_plural "{n} left where they are ({why})."
 msgstr[0] "{n} 张留在原处（{why}）。"
 
 #: crates/greycard-ui/src/panel/delete.rs
@@ -8216,47 +8352,42 @@ msgid "{name} removed"
 msgstr "已移除 {name}"
 
 #: crates/greycard-ui/src/panel/import.rs
+#, fuzzy
+msgctxt "count"
+msgid "File"
+msgid_plural "Files"
+msgstr[0] "文件"
+
+#. Import sheet: under the count of files that stay on the card
+#: crates/greycard-ui/src/panel/import.rs
+#, fuzzy
+msgid "Left on the card"
+msgstr "留在文件夹中"
+
+#: crates/greycard-ui/src/panel/import.rs
 msgid "No supported photos found."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/import.rs
-msgid ", {files} files with the JPEGs and XMPs that go with their raws"
-msgstr "，{files} 个文件，含随 RAW 文件一起的 JPEG 和 XMP"
+#, fuzzy
+msgctxt "count"
+msgid "Subfolder"
+msgid_plural "Subfolders"
+msgstr[0] "子文件夹"
 
 #: crates/greycard-ui/src/panel/import.rs
-msgid "; {} unsupported files skipped"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/import.rs
-msgid "no subfolders"
-msgstr "没有子文件夹"
-
-#: crates/greycard-ui/src/panel/import.rs
-msgid "{n} subfolder"
-msgid_plural "{n} subfolders"
-msgstr[0] "{n} 个子文件夹"
-
-#: crates/greycard-ui/src/panel/import.rs
-msgid "No supported photos found ({folders})"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/import.rs
-msgid "{n} photo, {folders}"
-msgid_plural "{n} photos, {folders}"
-msgstr[0] "{n} 张照片，{folders}"
-
-#: crates/greycard-ui/src/panel/import.rs
-msgid "; {n} folder could not be read"
-msgid_plural "; {n} folders could not be read"
+#, fuzzy
+msgid "{n} folder could not be read"
+msgid_plural "{n} folders could not be read"
 msgstr[0] "；{n} 个文件夹无法读取"
-
-#: crates/greycard-ui/src/panel/import.rs
-msgid "Not a pattern: {e}"
-msgstr "不是有效的模式：{e}"
 
 #: crates/greycard-ui/src/panel/import.rs
 msgid "{} becomes {}"
 msgstr "{} 将变为 {}"
+
+#: crates/greycard-ui/src/panel/import.rs
+msgid "Not a pattern: {e}"
+msgstr "不是有效的模式：{e}"
 
 #: crates/greycard-ui/src/panel/import.rs
 msgid "Destination missing; is the drive connected?"
@@ -8403,6 +8534,34 @@ msgstr "没有可导入的图库：此安装没有数据文件夹。"
 msgid "{} at {at}"
 msgstr "{}，位于 {at}"
 
+#. Lightroom import sheet: under the count of the catalog's frames not found on disk
+#: crates/greycard-ui/src/panel/lightroom.rs
+msgid "Missing"
+msgstr ""
+
+#. Lightroom import sheet: under the count of frames that carry edits
+#: crates/greycard-ui/src/panel/lightroom.rs
+msgid "With edits"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/lightroom.rs
+#, fuzzy
+msgid "Collection"
+msgid_plural "Collections"
+msgstr[0] "收藏夹"
+
+#: crates/greycard-ui/src/panel/lightroom.rs
+#, fuzzy
+msgctxt "count"
+msgid "Stack"
+msgid_plural "Stacks"
+msgstr[0] "取消堆叠"
+
+#: crates/greycard-ui/src/panel/lightroom.rs
+msgid "Virtual copy"
+msgid_plural "Virtual copies"
+msgstr[0] ""
+
 #: crates/greycard-ui/src/panel/lightroom.rs
 #: crates/greycard-ui/src/panel/rawtherapee.rs
 msgid "writing..."
@@ -8458,6 +8617,7 @@ msgid "Where the catalog's folder is now"
 msgstr "目录的文件夹现在所在的位置"
 
 #: crates/greycard-ui/src/panel/look_remove.rs
+#: crates/greycard-ui/src/panel/look_rename.rs
 msgid "No picture {place} uses it."
 msgstr "{place}没有照片使用它。"
 
@@ -8664,22 +8824,20 @@ msgid_plural "{n} presets"
 msgstr[0] "{n} 个预设"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
-msgid "No picture {place} names it."
-msgstr "{place}没有照片引用它。"
-
-#: crates/greycard-ui/src/panel/look_rename.rs
+#, fuzzy
 msgid ""
-"{n} picture {place} names it; its edit, history and snapshots will name the "
-"new one."
+"{n} picture {place} uses it; its edit, history, and snapshots will use the "
+"new name."
 msgid_plural ""
-"{n} pictures {place} name it; their edits, history and snapshots will name "
-"the new one."
+"{n} pictures {place} use it; their edits, history, and snapshots will use "
+"the new name."
 msgstr[0] ""
 "{place}有 {n} 张照片引用它；其编辑、历史记录和快照将改为引用新名称。"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
-msgid "{n} preset names it and will name the new one."
-msgid_plural "{n} presets name it and will name the new one."
+#, fuzzy
+msgid "{n} preset uses it and will use the new name."
+msgid_plural "{n} presets use it and will use the new name."
 msgstr[0] "有 {n} 个预设引用它，将改为引用新名称。"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
@@ -8700,8 +8858,9 @@ msgid_plural ""
 msgstr[0] "{who}已引用“{new}”（一个不在文件夹中的风格），之后将使用此风格。"
 
 #: crates/greycard-ui/src/panel/look_rename.rs
+#, fuzzy
 msgid ""
-"Edits in other folders that name {old} will show it as missing; renaming it "
+"Edits in other folders that use {old} will show it as missing; renaming it "
 "back to {old} brings them back."
 msgstr "其他文件夹中引用 {old} 的编辑会将其显示为缺失；改回 {old} 即可恢复。"
 
@@ -10597,9 +10756,8 @@ msgid "The original files and their other versions will not be affected."
 msgstr "这些文件及其其他版本会保留。"
 
 #: crates/greycard-ui/src/panel/versions.rs
-#, fuzzy
-msgid "Its edit, history, and snapshots will be deleted."
-msgstr "其编辑、历史记录和快照会一并删除。"
+msgid "Also deletes edit, history, and snapshots."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/versions.rs
 msgid "Delete version"
@@ -11080,7 +11238,7 @@ msgstr "队列"
 #: crates/greycard-ui/src/rows.rs
 #, fuzzy
 msgid "the update of the queued edit"
-msgstr "不计入编辑。"
+msgstr "向左旋转：计入编辑"
 
 #: crates/greycard-ui/src/rows.rs
 msgid "the reset"
@@ -11681,6 +11839,41 @@ msgstr "正在检查..."
 msgid "Opened release page in your browser: {url}"
 msgstr "已在浏览器中打开发布页面：{url}"
 
+#~ msgid "{n} photo to copy, {size}, with their sidecars."
+#~ msgid_plural "{n} photos to copy, {size}, with their sidecars."
+#~ msgstr[0] "要拷贝 {n} 张照片，{size}，连同其附属文件。"
+
+#~ msgid "{n} photo to copy, {size}."
+#~ msgid_plural "{n} photos to copy, {size}."
+#~ msgstr[0] "要拷贝 {n} 张照片，{size}。"
+
+#~ msgid "Sidecars are off for this run."
+#~ msgstr "本次运行已关闭附属文件。"
+
+#~ msgid "{n} reject here has {copies} on {label}, {size}:"
+#~ msgid_plural "{n} rejects here have {copies} on {label}, {size}:"
+#~ msgstr[0] "此处 {n} 张排除的照片在 {label} 上有 {copies}，{size}："
+
+#~ msgid "{frames}{companions} and {sidecars}, from {place}."
+#~ msgstr "{frames}{companions}和 {sidecars}，来自 {place}。"
+
+#~ msgid ", {files} files with the JPEGs and XMPs that go with their raws"
+#~ msgstr "，{files} 个文件，含随 RAW 文件一起的 JPEG 和 XMP"
+
+#~ msgid "no subfolders"
+#~ msgstr "没有子文件夹"
+
+#~ msgid "{n} subfolder"
+#~ msgid_plural "{n} subfolders"
+#~ msgstr[0] "{n} 个子文件夹"
+
+#~ msgid "{n} photo, {folders}"
+#~ msgid_plural "{n} photos, {folders}"
+#~ msgstr[0] "{n} 张照片，{folders}"
+
+#~ msgid "No picture {place} names it."
+#~ msgstr "{place}没有照片引用它。"
+
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr "已排入导出队列，按导出的样子显示。请到它所在的文件夹中编辑。"
 
@@ -11813,9 +12006,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 #~ msgid "None: one copy only"
 #~ msgstr "无：只保留一份"
 
-#~ msgid "Verify against the card"
-#~ msgstr "对照存储卡校验"
-
 #~ msgid "Import {n} frame"
 #~ msgid_plural "Import {n} frames"
 #~ msgstr[0] "导入 {n} 张照片"
@@ -11842,9 +12032,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "Copy masks"
 #~ msgstr "拷贝蒙版"
-
-#~ msgid "Shapes"
-#~ msgstr "形状"
 
 #~ msgid "Invert this shape"
 #~ msgstr "反相此形状"
@@ -12217,14 +12404,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 #~ msgstr ""
 #~ "这些照片位于多个根文件夹下：请一次备份一个根文件夹或一个文件夹的照片"
 
-#~ msgid "{n} frame to copy, {size}, with their sidecars."
-#~ msgid_plural "{n} frames to copy, {size}, with their sidecars."
-#~ msgstr[0] "要拷贝 {n} 张照片，{size}，连同其附属文件。"
-
-#~ msgid "{n} frame to copy, {size}."
-#~ msgid_plural "{n} frames to copy, {size}."
-#~ msgstr[0] "要拷贝 {n} 张照片，{size}。"
-
 #~ msgid ""
 #~ "{n} frame already there has newer sidecars here; only the sidecars copy."
 #~ msgid_plural ""
@@ -12344,22 +12523,8 @@ msgstr "已在浏览器中打开发布页面：{url}"
 #~ msgid_plural "; {why} {n} frames not reached"
 #~ msgstr[0] "；{why}{n} 张照片未到达"
 
-#~ msgid "Their own license. Not now won't ask again; it's also in LENS."
-#~ msgstr "各有其许可证。选“暂不”后不再询问；也可在“镜头”中下载。"
-
-#~ msgid "Their own license."
-#~ msgstr "各有其许可证。"
-
 #~ msgid "{file} could not be written into the list: {why}."
 #~ msgstr "{file} 无法写入列表：{why}。"
-
-#~ msgid "; no place here for {names}"
-#~ msgstr "；此处无法放置 {names}"
-
-#~ msgid ""
-#~ "What had no place here is named as Lightroom names it; set it by hand "
-#~ "where a picture wants it."
-#~ msgstr "在此无处对应的设置按 Lightroom 的名称列出；如图像需要，请手动设置。"
 
 #~ msgid "the file names no lens"
 #~ msgstr "文件未注明镜头"
@@ -12475,9 +12640,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 #~ msgid_plural "moved {n} frames{companions} and {sidecars} back to {folder}"
 #~ msgstr[0] "已将 {n} 张照片{companions}和 {sidecars}移回 {folder}"
 
-#~ msgid "They go to the trash."
-#~ msgstr "它们会被移到回收站。"
-
 #~ msgid "No trash here: this is permanent."
 #~ msgstr "此处没有回收站：删除是永久的。"
 
@@ -12558,16 +12720,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "no frames here the editor opens"
 #~ msgstr "此处没有编辑器能打开的照片"
-
-#~ msgid "; {} left on the card (videos, and files the editor does not open)"
-#~ msgstr "；存储卡上还剩 {} 个（视频，以及编辑器无法打开的文件）"
-
-#~ msgid "no frames here the editor opens; {folders}"
-#~ msgstr "此处没有编辑器能打开的照片；{folders}"
-
-#~ msgid "{n} frame, {folders}"
-#~ msgid_plural "{n} frames, {folders}"
-#~ msgstr[0] "{n} 张照片，{folders}"
 
 #~ msgid "the landscape is found once the download in hand is done"
 #~ msgstr "当前下载完成后才能找到风景"
@@ -12845,12 +12997,3 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "nothing under {name}"
 #~ msgstr "{name} 下没有任何内容"
-
-#~ msgid "Turn the photo left"
-#~ msgstr "将照片向左转"
-
-#~ msgid "Turn the photo right"
-#~ msgstr "将照片向右转"
-
-#~ msgid "off"
-#~ msgstr "关"

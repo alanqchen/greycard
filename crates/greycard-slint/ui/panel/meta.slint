@@ -6,7 +6,7 @@ import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme } from "../theme.slint";
 import { KeywordChip, MetaField } from "../structs.slint";
 import { Section, Typing, PanelButton, Folds } from "../controls.slint";
-import { TextField, DisclosureHeader, WrapRow } from "../kit/mod.slint";
+import { InputField, DisclosureHeader, WrapRow } from "../kit/mod.slint";
 import { IconButton } from "../kit/button.slint";
 
 // A keyword on the selection: the word, and a cross that takes it off
@@ -98,7 +98,7 @@ component MetaRow inherits VerticalLayout {
             accessible-role: none;
         }
     }
-    input := TextField {
+    input := InputField {
         read-only: !root.field.editable;
         enabled: root.enabled;
         mixed: root.field.mixed;

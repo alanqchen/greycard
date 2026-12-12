@@ -143,6 +143,10 @@ pub(crate) enum Shown {
     /// The strip bar's centre group up, as the pointer over the
     /// filmstrip shows it.
     StripMarks,
+    /// The Crop tab's Guides list, open.
+    Guides,
+    /// The Crop tab's Aspect list, open.
+    Aspects,
 }
 
 /// Which step of the RawTherapee profiles' offer and sheet a capture
@@ -210,6 +214,8 @@ impl Shown {
             "wb-presets" => Ok(Self::WhitePresets),
             "strip-filter" => Ok(Self::StripFilter),
             "strip-marks" => Ok(Self::StripMarks),
+            "guides" => Ok(Self::Guides),
+            "aspects" => Ok(Self::Aspects),
             _ => Err(format!(
                 "want export, preset, fetch, lenses, settings, sync, synced, \
                  preset-onto-set, preset-remove, preset-report, paste, pasted, import, \
@@ -458,6 +464,14 @@ impl Shown {
             }
             Self::StripFilter => app.global::<crate::FilterState>().set_popover_shown(true),
             Self::StripMarks => app.global::<crate::StripMarks>().set_pointer_in(true),
+            Self::Guides => {
+                app.set_panel_tab("Crop".into());
+                app.set_crop_guides_shown(true);
+            }
+            Self::Aspects => {
+                app.set_panel_tab("Crop".into());
+                app.set_crop_aspects_shown(true);
+            }
         }
         app.window().request_redraw();
     }

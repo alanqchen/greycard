@@ -168,7 +168,7 @@ export component DangerButton inherits Rectangle {
     in property <bool> enabled: true;
     callback clicked();
 
-    height: Theme.control-height;
+    height: Theme.input-height;
     border-radius: Theme.radius-md;
     border-width: 1px;
     border-color: root.enabled ? Theme.warn-red : Theme.border;
@@ -222,12 +222,16 @@ export component PanelButton inherits Rectangle {
     in property <image> icon;
     in property <bool> enabled: true;
     in property <bool> primary: false;
+    /// It deletes or removes something: ringed and worded in red, and
+    /// filled with red where it is the primary as well.
+    in property <bool> destructive: false;
+    property <color> ink: !root.enabled ? Theme.text-muted : root.primary && root.destructive ? Theme.on-warn : root.primary ? Theme.on-accent : root.destructive ? Theme.warn-red : Theme.text;
     /// What it does needs a download first: a small mark at its right
     /// edge, and the words at the pointer say so.
     in property <bool> fetches: false;
     /// The picture's color: the text's unless a button asks for its own.
-    in property <color> icon-color: !root.enabled ? Theme.text-muted : root.primary ? Theme.on-accent
-        : root.quiet && !ta.has-hover ? Theme.text-secondary : Theme.text;
+    in property <color> icon-color: !root.enabled ? Theme.text-muted : root.primary && root.destructive ? Theme.on-warn : root.primary ? Theme.on-accent
+        : root.destructive ? Theme.warn-red : root.quiet && !ta.has-hover ? Theme.text-secondary : Theme.text;
     /// For a button with a picture and no text: its name, a word or
     /// two, at the pointer after a rest.
     in property <string> words;
@@ -259,14 +263,19 @@ export component PanelButton inherits Rectangle {
     forward-focus: fs;
     // The focus came by a click, not the keys: no ring for it.
     property <bool> clicked-in: false;
-    height: Theme.control-height;
+    // As tall as the fields and lists it stands beside; a toolbar's
+    // quiet icon keeps the toolbar's height.
+    height: root.quiet ? Theme.control-height : Theme.input-height;
     min-width: root.quiet && root.text == "" ? self.height : 0px;
     border-radius: Theme.radius-md;
     // Flat button surface: a fill and no resting border, border reserved for keyboard focus.
-    border-width: fs.has-focus && !root.clicked-in && !root.primary ? 1px : 0px;
-    border-color: fs.has-focus ? Theme.focus-ring : Theme.border-strong;
+    // A destructive one keeps a red ring at rest.
+    border-width: root.destructive && root.enabled ? 1px
+        : fs.has-focus && !root.clicked-in && !root.primary ? 1px : 0px;
+    border-color: fs.has-focus ? Theme.focus-ring : root.destructive && root.enabled ? Theme.warn-red : Theme.border-strong;
     background: root.quiet ? (!root.enabled ? transparent : ta.pressed ? Theme.pressed : ta.has-hover ? Theme.hover : transparent)
         : !root.enabled ? Theme.base
+        : root.primary && root.destructive ? (ta.pressed ? Theme.warn-fill.darker(0.25) : ta.has-hover ? Theme.warn-fill.brighter(0.1) : Theme.warn-fill)
         : root.primary ? (ta.pressed ? Theme.accent-pressed : ta.has-hover ? Theme.accent-hover : Theme.accent)
         : (ta.pressed ? Theme.pressed : ta.has-hover ? Theme.hover : Theme.raised);
     animate background { duration: Theme.quick; }
@@ -284,7 +293,7 @@ export component PanelButton inherits Rectangle {
         }
         if root.text != "": Text {
             text: root.text;
-            color: !root.enabled ? Theme.text-muted : root.primary ? Theme.on-accent : Theme.text;
+            color: root.ink;
             font-size: Theme.font-sm;
             font-weight: Theme.weight-medium;
             vertical-alignment: center;

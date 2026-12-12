@@ -108,16 +108,20 @@ pub(crate) fn open(st: &mut State, app: &App, catalog: PathBuf) {
     st.lightroom.catalog = Some(catalog.clone());
     st.lightroom.roots = std::mem::take(&mut st.lightroom.seed);
     st.lightroom.report = None;
-    app.global::<crate::LightroomState>()
-        .set_title(tr!("Import {name} from Lightroom", name = name).into());
-    app.global::<crate::LightroomState>()
-        .set_subtitle(tilde(&catalog).into());
-    app.global::<crate::LightroomState>().set_note("".into());
-    app.global::<crate::LightroomState>().set_set(name.into());
-    app.global::<crate::LightroomState>().set_creations(true);
-    app.global::<crate::LightroomState>().set_force(false);
-    app.global::<crate::LightroomState>().set_step(0);
-    app.global::<crate::LightroomState>().set_open(true);
+    let lr = app.global::<crate::LightroomState>();
+    lr.set_title(
+        tr!(
+            "Import {name} from Lightroom",
+            name = crate::panel::name_mark(crate::panel::path_end(&tilde(&catalog), 52))
+        )
+        .into(),
+    );
+    lr.set_note("".into());
+    lr.set_set(name.into());
+    lr.set_creations(true);
+    lr.set_force(false);
+    lr.set_step(0);
+    lr.set_open(true);
     if st.views.index_path.is_none() {
         app.global::<crate::LightroomState>()
             .set_note(tr!("No library data folder is available for importing.").into());
@@ -391,14 +395,52 @@ pub(crate) fn show(st: &State, app: &App) {
         .set_roots(ModelRc::new(VecModel::from(roots)));
     let sheet = report.map(|r| r.sheet(&tilde)).unwrap_or_default();
     let (warning, remedy) = sheet.warning.unwrap_or_default();
-    app.global::<crate::LightroomState>()
-        .set_warning(warning.into());
-    app.global::<crate::LightroomState>()
-        .set_remedy(remedy.into());
-    app.global::<crate::LightroomState>()
-        .set_summary(sheet.summary.into());
-    app.global::<crate::LightroomState>()
-        .set_done(sheet.done.unwrap_or_default().into());
+    let lr = app.global::<crate::LightroomState>();
+    lr.set_warning(warning.into());
+    lr.set_remedy(remedy.into());
+    lr.set_summary(sheet.summary.into());
+    // The dry run in figures, as the other sheets count what they hold.
+    let facts = report
+        .filter(|r| r.images > 0)
+        .map(|r| {
+            let collections = r.collections.len() + r.smart.len();
+            let mut facts = vec![
+                crate::panel::fact(
+                    r.images,
+                    tr!("count" => "Photo" | "Photos" % r.images),
+                    false,
+                ),
+                // Lightroom import sheet: under the count of the catalog's frames not found on disk
+                crate::panel::fault(r.images.saturating_sub(r.found), tr!("Missing")),
+                // Lightroom import sheet: under the count of frames that carry edits
+                crate::panel::fact(r.with_edits, tr!("With edits"), r.with_edits == 0),
+            ];
+            if collections > 0 {
+                facts.push(crate::panel::fact(
+                    collections,
+                    tr!("Collection" | "Collections" % collections),
+                    false,
+                ));
+            }
+            if r.stacks > 0 {
+                facts.push(crate::panel::fact(
+                    r.stacks,
+                    tr!("count" => "Stack" | "Stacks" % r.stacks),
+                    false,
+                ));
+            }
+            if r.copies > 0 {
+                facts.push(crate::panel::fact(
+                    r.copies,
+                    tr!("Virtual copy" | "Virtual copies" % r.copies),
+                    false,
+                ));
+            }
+            facts
+        })
+        .unwrap_or_default();
+    lr.set_facts(crate::panel::tally(facts));
+    lr.set_done(sheet.done.unwrap_or_default().into());
     let details: Vec<ReportLine> = sheet
         .details
         .into_iter()

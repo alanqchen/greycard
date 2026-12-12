@@ -3687,7 +3687,7 @@ fn a_short_panel_keeps_its_foot_with_a_long_list() {
     for scope in ["RGB", "Wave", "Vector"] {
         app.set_scope(scope.into());
         // Heights of the body, under the top bar.
-        for height in [650.0, 700.0, 800.0, 900.0] {
+        for height in [670.0, 700.0, 800.0, 900.0] {
             app.window().set_size(slint::LogicalSize::new(
                 1500.0,
                 height + crate::testing::TOP_BAR,

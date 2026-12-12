@@ -254,7 +254,10 @@ impl Checks {
             .iter()
             .map(|&s| {
                 if self.offered(s) {
-                    block_lines(s, self.masks.len())
+                    let lines = block_lines(s, self.masks.len());
+                    // A section with parts sits on a card, which keeps
+                    // half a line clear above its rows and below.
+                    lines + usize::from(lines > 1)
                 } else {
                     0
                 }
@@ -269,7 +272,9 @@ impl Checks {
             }
             let col = usize::from(i >= split);
             let state = self.state(i);
+            let card = heights[i] > 1;
             let at = |line: usize, sub: usize, kind: i32| CarryRow {
+                card,
                 col: col as i32,
                 line: line as i32,
                 sub: sub as i32,
@@ -283,6 +288,7 @@ impl Checks {
                     a11y: text(s.title()).into(),
                     key: s.name().into(),
                     state: state.number(),
+                    span: if card { heights[i] as i32 } else { 0 },
                     ..at(line[col], 0, HEADING)
                 },
             ));
@@ -323,6 +329,7 @@ impl Checks {
                 ));
                 line[col] += 1;
             }
+            line[col] += usize::from(card);
         }
         (rows, line[0].max(line[1]) as i32)
     }

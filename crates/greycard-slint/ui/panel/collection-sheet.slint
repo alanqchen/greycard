@@ -3,9 +3,9 @@
 // to delete one. A slash in the name puts it in sets (`Clients/2026/
 // Cover`). Deleting a collection deletes its file and touches no frame.
 
-import { LineEdit } from "std-widgets.slint";
+
 import { Theme } from "../theme.slint";
-import { PanelButton } from "../controls.slint";
+import { PanelButton, TextField } from "../controls.slint";
 import { ModalSheet } from "../kit/mod.slint";
 
 export component CollectionSheet inherits ModalSheet {
@@ -46,9 +46,9 @@ export component CollectionSheet inherits ModalSheet {
         color: Theme.text-secondary;
         wrap: word-wrap;
     }
-    if root.asks-name: LineEdit {
+    if root.asks-name: TextField {
         // Named by the sheet's heading, which asks for it.
-        accessible-label: heading.text;
+        name: heading.text;
         text <=> root.name;
         placeholder-text: root.placeholder;
         edited(t) => { root.edited(t); }

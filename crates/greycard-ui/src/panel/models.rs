@@ -1175,6 +1175,7 @@ pub(crate) fn offer_once(st: &mut State, app: &App) -> bool {
     app.set_fetch_yes(tr!("Download all").into());
     // The fetch-every-model ask's two buttons
     app.set_fetch_no(tr!("Download as needed").into());
+    app.set_fetch_link("".into());
     app.set_fetch_no_default(true);
     app.set_fetch_open(true);
     true

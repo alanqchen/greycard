@@ -963,7 +963,7 @@ mod tests {
         });
         assert!(app.get_sync_open());
         assert_eq!(
-            app.get_sync_text(),
+            crate::panel::unmarked(app.get_sync_text()),
             "From IMG_0002.CR3 onto 2 other photos."
         );
         assert_eq!(state.borrow().current, Some(2));

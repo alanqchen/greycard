@@ -235,7 +235,7 @@ fn a_version_is_deleted_after_the_sheet_asks() {
     app.invoke_delete_asked("selection".into());
     assert!(app.get_delete_open());
     assert_eq!(
-        app.get_delete_title(),
+        crate::panel::unmarked(app.get_delete_title()),
         "Delete the version Warm of IMG_0000.CR3?"
     );
     assert_eq!(
@@ -337,7 +337,7 @@ fn the_menu_s_delete_version_acts_on_the_cell_right_clicked() {
     assert_eq!(app.get_menu_version(), "Cool");
     app.invoke_version_delete_asked();
     assert_eq!(
-        app.get_delete_title(),
+        crate::panel::unmarked(app.get_delete_title()),
         "Delete the version Cool of IMG_0000.CR3?"
     );
     app.invoke_delete_answered(1);
@@ -826,7 +826,10 @@ fn a_paste_reaches_a_version_and_its_file_and_writes_once() {
     app.invoke_copy_asked();
     app.invoke_select(1);
     app.invoke_paste_asked();
-    assert_eq!(app.get_sync_text(), "Applying to IMG_0000 (Warm).");
+    assert_eq!(
+        crate::panel::unmarked(app.get_sync_text()),
+        "Applying to IMG_0000 (Warm)."
+    );
     app.invoke_sync_applied();
     assert_eq!(app.get_exposure(), -0.6);
     assert_eq!(app.get_history_version(), "Warm");
@@ -1390,7 +1393,7 @@ fn delete_under_compare_takes_the_version_and_the_set_closes_up() {
     app.invoke_delete_asked("selection".into());
     assert!(app.get_delete_open());
     assert_eq!(
-        app.get_delete_title(),
+        crate::panel::unmarked(app.get_delete_title()),
         "Delete the version Warm of IMG_0001.CR3?"
     );
     app.invoke_delete_answered(1);
@@ -1754,7 +1757,7 @@ fn compare_in_a_collection_takes_the_file_s_cells_where_they_stand() {
     assert_eq!(compared(&state.borrow()), [0, 2]);
     app.invoke_delete_asked("selection".into());
     assert_eq!(
-        app.get_delete_title(),
+        crate::panel::unmarked(app.get_delete_title()),
         "Delete the version Warm of IMG_0000.CR3?"
     );
     app.invoke_delete_answered(1);

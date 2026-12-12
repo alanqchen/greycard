@@ -278,6 +278,12 @@ fn the_first_launch_offer_opens_the_sheet_once() {
     assert!(app.get_fetch_open(), "offered");
     assert_eq!(state.borrow().sheets.fetch, Some(Fetch::Lenses));
     assert!(app.get_fetch_text().starts_with(&lenses_why()));
+    // Where the download comes from is said, by its host.
+    assert!(
+        app.get_fetch_text().contains("from lensfun.github.io."),
+        "{}",
+        app.get_fetch_text()
+    );
 
     // Not now: remembered, and the next picture asks nothing.
     app.invoke_fetch_answered(false);
@@ -511,17 +517,21 @@ fn presets_imported_in_the_window_come_into_the_list_and_report_once() {
         .iter()
         .map(|l| l.to_string())
         .collect();
+    // The preset that came in whole, then the one that came in part
+    // with what of it was left out.
+    assert_eq!(lines, ["Fine Grain (1 section)"]);
+    let part: Vec<(String, String)> = app
+        .global::<crate::PresetReportState>()
+        .get_part()
+        .iter()
+        .map(|p| (p.text.to_string(), p.left.to_string()))
+        .collect();
     assert_eq!(
-        lines,
-        [
-            "Soft Matte (2 sections); unsupported settings skipped: ColorNoiseReduction, RedHue, masks",
-            "Fine Grain (1 section)",
-        ]
-    );
-    assert!(
-        app.global::<crate::PresetReportState>()
-            .get_note()
-            .contains("Lightroom")
+        part,
+        [(
+            "Soft Matte (2 sections)".to_string(),
+            "\u{2022} ColorNoiseReduction\n\u{2022} RedHue\n\u{2022} masks".to_string()
+        )]
     );
     // Shown once: closed, it is not put up again by anything.
     app.global::<crate::PresetReportState>().set_open(false);
@@ -565,7 +575,6 @@ fn presets_imported_in_the_window_come_into_the_list_and_report_once() {
             .row_count(),
         0
     );
-    assert_eq!(app.global::<crate::PresetReportState>().get_note(), "");
     assert_eq!(app.get_preset_names().row_count(), 2);
     assert_eq!(
         std::fs::read_to_string(store.join("soft-matte.gcp")).unwrap(),
@@ -659,13 +668,13 @@ fn an_import_report_takes_the_status_line_only_when_it_fits() {
             title,
             refusals,
             lines,
-            note,
+            part,
         } => {
             assert_eq!(title, "Imported Soft Matte");
             assert!(refusals.is_empty());
-            assert_eq!(lines.len(), 1);
-            assert!(lines[0].ends_with("Camera Portrait, masks"));
-            assert!(!note.is_empty());
+            assert!(lines.is_empty());
+            assert_eq!(part.len(), 1);
+            assert!(part[0].1.ends_with("\u{2022} masks"));
         }
         other => panic!("{other:?}"),
     }
@@ -680,9 +689,8 @@ fn an_import_report_takes_the_status_line_only_when_it_fits() {
         other => panic!("{other:?}"),
     }
     match import_report(&[one(&[]), refused]) {
-        Report::Sheet { title, note, .. } => {
+        Report::Sheet { title, .. } => {
             assert_eq!(title, "Imported 1 of 2 presets");
-            assert_eq!(note, "", "nothing was passed over");
         }
         other => panic!("{other:?}"),
     }
@@ -2922,6 +2930,11 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
     std::fs::create_dir_all(&dir).unwrap();
     let jpeg = dir.join("IMG_0001.JPG");
     let app = crate::testing::window(1);
+    // Tall enough that the matches open inside the panel's view: with
+    // the field near the panel's foot they are cut off until the panel
+    // is scrolled (in the backlog), and the rows are not there to find.
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 1300.0));
     let (state, _worker) = crate::testing::state_for(&app, vec![jpeg.clone()]);
     app.invoke_select(0);
     let generation = state.borrow().develop.generation;

@@ -655,6 +655,7 @@ fn fill_looking(app: &App, asked: &Asked) {
     };
     app.set_archive_title(title.into());
     app.set_archive_text(tr!("Looking at what is on {label}...", label = label).into());
+    app.set_archive_facts(crate::panel::tally(Vec::new()));
     app.set_archive_named("".into());
     app.set_archive_dest(asked.ask.dest.to_string_lossy().into_owned().into());
     app.set_archive_dest_note("".into());
@@ -949,24 +950,37 @@ fn fill(app: &App, asked: &Asked, plan: &Plan) {
     let sidecars = plan.sidecars_only();
     let (same, elsewhere) = plan.same();
     let mut lines = Vec::new();
-    if n > 0 {
-        let size = archive::size_words(bytes);
-        lines.push(if plan.ask.sidecars {
-            tr!(
-                "{n} photo to copy, {size}, with their sidecars."
-                    | "{n} photos to copy, {size}, with their sidecars." % n,
-                size = size
-            )
-        } else {
-            tr!(
-                "{n} photo to copy, {size}." | "{n} photos to copy, {size}." % n,
-                size = size
-            )
-        });
-    }
-    if !plan.ask.sidecars {
-        lines.push(tr!("Sidecars are off for this run."));
-    }
+    // The plan in figures, the same four on every plan: what copies,
+    // how much it is, whether the sidecars go along, what is skipped.
+    use crate::panel::fact;
+    let facts = vec![
+        // Archive sheet: under the count of frames a copy would copy
+        fact(n, tr!("count" => "Photo" | "Photos" % n), n == 0),
+        fact(
+            same,
+            match asked.ask.direction {
+                // Archive sheet: under the count of frames already at the other end
+                Direction::BackUp => tr!("Already in archive"),
+                Direction::BringBack => tr!("Already here"),
+            },
+            same == 0,
+        ),
+        // Their size, which says what it is without a name under it.
+        fact(archive::size_words(bytes), String::new(), n == 0),
+        // Whether the sidecars go along, said whole: no name under it.
+        fact(
+            if plan.ask.sidecars {
+                // Archive sheet: the sidecars go along with the frames
+                tr!("With sidecars")
+            } else {
+                // Archive sheet: the sidecars are left out of this run
+                tr!("No sidecars")
+            },
+            String::new(),
+            !plan.ask.sidecars,
+        ),
+    ];
+    app.set_archive_facts(crate::panel::tally(facts));
     if sidecars > 0 {
         lines.push(match asked.ask.direction {
             Direction::BackUp => tr!(
@@ -981,7 +995,7 @@ fn fill(app: &App, asked: &Asked, plan: &Plan) {
             ),
         });
     }
-    if same > 0 {
+    if same > 0 && elsewhere > 0 {
         lines.push(match (asked.ask.direction, elsewhere > 0) {
             (Direction::BackUp, false) => tr!(
                 "{n} photo already on {label}, skipped."
@@ -1046,7 +1060,10 @@ fn fill(app: &App, asked: &Asked, plan: &Plan) {
     app.set_archive_dest(plan.ask.dest.to_string_lossy().into_owned().into());
     let note = match (asked.ask.direction, asked.unpaired) {
         (Direction::BackUp, _) => {
-            tr!("Under {label}; remembered for this folder.", label = label)
+            tr!(
+                "Inside {label}. Used again for this folder next time.",
+                label = label
+            )
         }
         (Direction::BringBack, true) => {
             tr!("Not from {label}: choose a place under it.", label = label)
@@ -2316,11 +2333,8 @@ pub(crate) mod tests {
         assert_eq!(land_sent(&state, &app, &worker), 1);
         assert!(app.get_archive_open());
         assert_eq!(app.get_archive_title(), "Back up to nas");
-        assert!(
-            app.get_archive_text().starts_with("3 photos to copy"),
-            "{}",
-            app.get_archive_text()
-        );
+        let figures = crate::panel::told(&app.get_archive_facts());
+        assert!(figures.starts_with("3 Photos, "), "{figures}");
         assert_eq!(app.get_archive_rejects(), 1);
         assert_eq!(
             app.get_archive_dest(),
@@ -2338,7 +2352,7 @@ pub(crate) mod tests {
         app.set_archive_include_rejects(true);
         app.invoke_archive_look_again();
         assert_eq!(land_sent(&state, &app, &worker), 1);
-        assert!(app.get_archive_text().starts_with("4 photos to copy"));
+        assert!(crate::panel::told(&app.get_archive_facts()).starts_with("4 Photos, "));
         assert_eq!(app.get_archive_confirm(), "Back up 4 photos");
 
         app.invoke_archive_answered(true);
@@ -2399,11 +2413,8 @@ pub(crate) mod tests {
         assert_eq!(land_sent(&state, &app, &worker), 1);
         assert_eq!(app.get_archive_title(), "Bring back to local");
         assert_eq!(app.get_archive_dest(), shoot.to_string_lossy());
-        assert!(
-            app.get_archive_text().contains("3 photos already here"),
-            "{}",
-            app.get_archive_text()
-        );
+        let figures = crate::panel::told(&app.get_archive_facts());
+        assert!(figures.contains("3 Already here"), "{figures}");
         assert!(!app.get_archive_can_confirm());
         app.invoke_archive_answered(false);
         assert!(!app.get_archive_open());
@@ -2570,7 +2581,7 @@ pub(crate) mod tests {
         app.invoke_archive_header_pressed(0);
         assert_eq!(land_sent(&state, &app, &worker), 1);
         assert!(app.get_archive_open());
-        assert!(app.get_archive_text().starts_with("4 photos to copy"));
+        assert!(crate::panel::told(&app.get_archive_facts()).starts_with("4 Photos, "));
         assert!(!nas.join("local").exists());
         crate::testing::remove_scratch(state, &dir);
     }
@@ -2635,10 +2646,9 @@ pub(crate) mod tests {
         state.borrow_mut().window.write_sidecars = false;
         app.invoke_archive_header_pressed(0);
         land_sent(&state, &app, &worker);
-        let text = app.get_archive_text();
-        assert!(text.starts_with("4 photos to copy, "), "{text}");
-        assert!(!text.contains("with their sidecars"), "{text}");
-        assert!(text.contains("Sidecars are off"), "{text}");
+        let figures = crate::panel::told(&app.get_archive_facts());
+        assert!(figures.starts_with("4 Photos, "), "{figures}");
+        assert!(figures.ends_with(", No sidecars"), "{figures}");
         app.invoke_archive_answered(false);
         crate::testing::remove_scratch(state, &dir);
     }
@@ -2831,11 +2841,8 @@ pub(crate) mod tests {
         // The shoot's own subfolder there: the shoot, its path kept.
         open_branch(&state, &app, &worker, &nas, &year.join("exports"));
         assert_eq!(sheet_dest(&state, &app, &worker), shoot.to_string_lossy());
-        assert!(
-            app.get_archive_text().contains("1 photo already here"),
-            "{}",
-            app.get_archive_text()
-        );
+        let figures = crate::panel::told(&app.get_archive_facts());
+        assert!(figures.contains("1 Already here"), "{figures}");
         app.invoke_archive_answered(false);
         crate::testing::remove_scratch(state, &dir);
     }

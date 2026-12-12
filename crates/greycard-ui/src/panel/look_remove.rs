@@ -269,6 +269,9 @@ pub(crate) fn ask(st: &mut State, app: &App) {
         st.sheets.trash_refused.contains(&canonical),
     );
     let counted = uses(st, &name);
+    // The files that go, by name, always: one file alone as well, so
+    // what reaches the trash is read before it is sent. The folder
+    // they are in is the editor's own.
     let names: Vec<slint::SharedString> = files
         .iter()
         .filter_map(|f| f.file_name())
@@ -307,7 +310,10 @@ pub(crate) fn ask(st: &mut State, app: &App) {
         )
     } else {
         (
-            tr!("Remove the look {shown}?", shown = shown),
+            tr!(
+                "Remove the look {shown}?",
+                shown = crate::panel::name_mark(&shown)
+            ),
             uses_line(counted.named, counted.unread.len(), &place),
         )
     };
@@ -734,7 +740,7 @@ mod tests {
         ask(&mut state.borrow_mut(), &app);
         assert!(app.global::<crate::LookRemoveState>().get_open());
         assert_eq!(
-            app.global::<crate::LookRemoveState>().get_title(),
+            crate::panel::unmarked(app.global::<crate::LookRemoveState>().get_title()),
             "Remove the look Neon?"
         );
         answered(&mut state.borrow_mut(), &app, 1);
@@ -756,6 +762,32 @@ mod tests {
             .map(|e| e.name.clone())
             .collect();
         assert!(left.contains(&"Film/Kodak/Gold".to_string()), "{left:?}");
+        LOOK_STORE.with(|s| *s.borrow_mut() = None);
+        crate::testing::remove_dir_retry(&dir);
+    }
+
+    /// A look of one file names it all the same: what goes to the
+    /// trash is listed before it goes.
+    #[test]
+    fn one_file_alone_is_listed() {
+        let dir = scratch("one");
+        let store = store_of(&dir);
+        table(&store, "Gold.cube", &[]);
+        LOOK_STORE.with(|s| *s.borrow_mut() = Some(store.clone()));
+        let app = window(2);
+        let (state, _worker) = state_for(&app, crate::testing::folder(2));
+        state.borrow_mut().window.deletes_allowed = true;
+        app.set_look_name("Gold".into());
+        ask(&mut state.borrow_mut(), &app);
+        assert!(app.global::<crate::LookRemoveState>().get_open());
+        let listed: Vec<String> = app
+            .global::<crate::LookRemoveState>()
+            .get_files()
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert_eq!(listed, ["Gold.cube"]);
+        answered(&mut state.borrow_mut(), &app, 0);
         LOOK_STORE.with(|s| *s.borrow_mut() = None);
         crate::testing::remove_dir_retry(&dir);
     }
@@ -1006,7 +1038,7 @@ mod tests {
         };
         remove(&app);
         assert_eq!(
-            app.global::<crate::LookRemoveState>().get_title(),
+            crate::panel::unmarked(app.global::<crate::LookRemoveState>().get_title()),
             "Remove the look Neon?"
         );
         assert!(

@@ -2,10 +2,9 @@
 // and the CULLING section another.
 
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
-import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { FilterChip, FacetChip, FacetRow, FilterMark, SortMenu } from "../structs.slint";
-import { PanelButton, TipArea, Typing } from "../controls.slint";
+import { PanelButton, TipArea, Typing, TextField } from "../controls.slint";
 import { IconButton, RecessedTray, TrayItem, PopoverCard } from "../kit/mod.slint";
 import { FlagTray, StarRatingRow, ColorLabelSwatches } from "../widgets/rating-controls.slint";
 import { FilterPresets } from "../widgets/filter-presets.slint";
@@ -808,12 +807,12 @@ export component FilterBar inherits Rectangle {
             clip: true;
             visible: root.text-open;
             HorizontalLayout {
-                field := LineEdit {
+                field := TextField {
                     text <=> FilterState.text;
                     // Filter bar's search hint; camera: and iso>= stay English
                     placeholder-text: @tr("Name, keyword, or camera:R6 iso>=3200");
                     // Named as its hint says.
-                    accessible-label: self.placeholder-text;
+                    name: self.placeholder-text;
                     height: Theme.control-height;
                     max-width: root.stacked ? 100000px : 480px;
                     horizontal-stretch: 1;

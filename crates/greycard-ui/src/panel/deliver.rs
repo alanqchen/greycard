@@ -3090,6 +3090,18 @@ pub(crate) fn name_example(st: &State, pattern: &str, typed: &str, format: &str)
     .unwrap_or_default()
 }
 
+/// The file [`name_example`] is of, by its name: the set's first
+/// frame. Empty with no frame.
+pub(crate) fn name_source(st: &State) -> String {
+    chosen_frames(st)
+        .first()
+        .copied()
+        .or(st.current)
+        .and_then(|c| st.path_at(c))
+        .map(|source| file_name(source))
+        .unwrap_or_default()
+}
+
 #[cfg(test)]
 thread_local! {
     /// What the folder chooser answers in a test, in place of asking:
@@ -3408,6 +3420,16 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             },
         );
         app.on_export_name_refused(|pattern| export_name::refused(&pattern));
+    }
+    {
+        let state = state.clone();
+        app.on_export_name_source(move |_name, _index, _count| {
+            // As the Folder row: nothing while the state is lent out.
+            let Ok(st) = state.try_borrow() else {
+                return slint::SharedString::default();
+            };
+            name_source(&st).into()
+        });
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());

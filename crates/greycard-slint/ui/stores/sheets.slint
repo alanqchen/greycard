@@ -3,7 +3,7 @@
 // Moving sheet state into domain globals removes flat prop-drilling through `App`
 // and lets `SheetHost` bind each sheet directly to its own store.
 
-import { LightroomRoot, MatchGroup, ReportLine, QueueFact } from "../structs.slint";
+import { LightroomRoot, MatchGroup, ReportLine, QueueFact, Fact, PartLine } from "../structs.slint";
 
 /// The question a metadata preset asks over more than one chosen
 /// photo (`MetaApplySheet`): the preset, how many are chosen, and the
@@ -111,7 +111,6 @@ export global LightroomState {
     in-out property <bool> open: false;
     in-out property <int> step: 0;
     in-out property <string> title: "";
-    in-out property <string> subtitle: "";
     in-out property <string> note: "";
     in-out property <[LightroomRoot]> roots: [];
     in-out property <string> set: "";
@@ -122,6 +121,8 @@ export global LightroomState {
     in-out property <string> warning: "";
     in-out property <string> remedy: "";
     in-out property <string> summary: "";
+    /// The dry run in figures.
+    in-out property <[Fact]> facts: [];
     in-out property <string> done: "";
     in-out property <[ReportLine]> details: [];
     in-out property <bool> busy: false;
@@ -177,7 +178,8 @@ export global PresetReportState {
     in-out property <string> title: "";
     in-out property <[string]> refusals: [];
     in-out property <[string]> lines: [];
-    in-out property <string> note: "";
+    /// The presets that came in without some of their settings.
+    in-out property <[PartLine]> part: [];
 }
 
 export global RootSheetState {

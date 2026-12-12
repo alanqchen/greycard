@@ -4,10 +4,9 @@
 // row that adds another to it, the first of those sections.
 
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
-import { LineEdit } from "std-widgets.slint";
 import { Theme, LabelColumn } from "../theme.slint";
 import { Tips, TipArea, Eye, Section, EditSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane, MaskModels } from "../controls.slint";
-import { IconButton, IconToggle, TextField } from "../kit/mod.slint";
+import { IconButton, IconToggle, InputField } from "../kit/mod.slint";
 import { PeopleMenuPopup, ShapePickerMenu } from "../widgets/mask-menus.slint";
 import { MasksState } from "../stores/masks.slint";
 
@@ -113,10 +112,12 @@ export component MaskEmptyPicker inherits VerticalLayout {
         }
         PanelButton {
             text: @tr("Linear");
+            icon: @image-url("../icons/mask-linear.svg");
             clicked => { root.create-with-shape("Linear"); }
         }
         PanelButton {
             text: @tr("Radial");
+            icon: @image-url("../icons/mask-radial.svg");
             clicked => { root.create-with-shape("Radial"); }
         }
     }
@@ -1006,7 +1007,7 @@ export component AdjustmentsSection inherits Section {
             spacing: Theme.space-2;
             HorizontalLayout {
                 spacing: Theme.space-1 + 2px;
-                name-field := TextField {
+                name-field := InputField {
                     horizontal-stretch: 1;
                     height: Theme.control-height - 4px;
                     text <=> root.adjustment-name;
@@ -1421,6 +1422,7 @@ export component AdjustmentsSection inherits Section {
                     options: ["Add", "Subtract", "Erase"];
                     // Brush: what a stroke does
                     labels: [@tr("Add"), @tr("Subtract"), @tr("Erase")];
+                    icon: @image-url("../icons/brush.svg");
                     current <=> root.brush-op;
                 }
             }

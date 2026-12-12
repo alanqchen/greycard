@@ -513,22 +513,22 @@ fn the_sheet_renames_a_look_and_everything_of_the_folder_that_names_it() {
     slint::platform::update_timers_and_animations();
     assert!(app.global::<crate::LookRenameState>().get_open());
     assert_eq!(
-        app.global::<crate::LookRenameState>().get_title(),
+        crate::panel::unmarked(app.global::<crate::LookRenameState>().get_title()),
         "Rename the look Neon"
     );
     assert_eq!(app.global::<crate::LookRenameState>().get_name(), "Neon");
     assert!(!app.global::<crate::LookRenameState>().get_ready());
     let uses = app.global::<crate::LookRenameState>().get_uses();
     assert!(
-        uses.starts_with("2 pictures in this folder name it;")
+        uses.starts_with("2 pictures in this folder use it;")
             && uses.contains("Reading the edits of 2 more pictures")
-            && uses.contains("1 preset names it"),
+            && uses.contains("1 preset uses it"),
         "{uses}"
     );
     assert!(
         app.global::<crate::LookRenameState>()
             .get_note()
-            .starts_with("Edits in other folders that name Neon will show it as missing")
+            .starts_with("Edits in other folders that use Neon will show it as missing")
     );
 
     // A name taken is refused and Return does nothing.
@@ -552,7 +552,7 @@ fn the_sheet_renames_a_look_and_everything_of_the_folder_that_names_it() {
     assert!(
         app.global::<crate::LookRenameState>()
             .get_uses()
-            .starts_with("3 pictures in this folder name it;")
+            .starts_with("3 pictures in this folder use it;")
     );
     for _ in 0.."Mono".len() {
         press(&app, Key::Backspace);

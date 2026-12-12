@@ -612,30 +612,35 @@ fn a_kept_width_sets_the_column_at_the_start() {
 /// The vignette's Roundness slider's id.
 const ROUNDNESS_SLIDER: &str = "VignetteSection::roundness-slider";
 
-/// The export sheet keeps its own 68 px column, however wide the
-/// panel.
+/// The export sheet keeps its own column, however wide the panel: 68 px
+/// or its widest label, which the face on each system sets.
 #[test]
 fn the_export_sheet_keeps_its_column() {
     let app = loupe();
-    right_at(&app, 420.0);
     app.set_export_open(true);
-    settle(&app);
-    settle(&app);
-    assert_eq!(
-        slider_part(
-            &app,
-            "ExportSheet::quality-slider",
-            "EditSlider::label-words"
-        )
-        .size()
-        .width,
-        LEAST - GAP
-    );
-    // The row's words, which its choice says to a screen reader.
-    let format = ElementHandle::find_by_element_id(&app, "ExportSheet::format-words")
-        .next()
-        .expect("the Format label");
-    assert_eq!(format.size().width, LEAST);
+    let column_at = |width: f32| {
+        right_at(&app, width);
+        // The row's words, which its choice says to a screen reader.
+        let format = ElementHandle::find_by_element_id(&app, "ExportSheet::format-words")
+            .next()
+            .expect("the Format label")
+            .size()
+            .width;
+        assert_eq!(
+            slider_part(
+                &app,
+                "ExportSheet::quality-slider",
+                "EditSlider::label-words"
+            )
+            .size()
+            .width,
+            format - GAP
+        );
+        format
+    };
+    let column = column_at(334.0);
+    assert!(column >= LEAST, "{column}");
+    assert_eq!(column_at(420.0), column, "the panel's width leaves it");
 }
 
 /// The theme holds the panes' widths, and they are the ones these
