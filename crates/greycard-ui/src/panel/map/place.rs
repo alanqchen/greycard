@@ -20,6 +20,8 @@ use crate::{App, Shared, State};
 thread_local! {
     /// The frames a drag from the strip carries, from its start.
     static CARRIED: RefCell<Vec<Key>> = const { RefCell::new(Vec::new()) };
+    /// Where the bare map's right-click menu was opened (§894).
+    static MENU_AT: std::cell::Cell<Option<Gps>> = const { std::cell::Cell::new(None) };
 }
 
 pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
@@ -100,6 +102,35 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         }
     });
     app.on_map_pin_at(pin_at);
+    app.on_map_menu_asked({
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        move |x, y| {
+            let Some(app) = app_weak.upgrade() else {
+                return 0;
+            };
+            let (x, y) = (f64::from(x), f64::from(y));
+            let hit = LIVE.with(|l| l.borrow().view.as_ref().map(|v| v.hit(x, y)));
+            match hit {
+                Some(Ok(hit)) => menu_asked(&state, &app, hit, || map_position(x, y)),
+                Some(Err(e)) => {
+                    tracing::warn!("map: hit: {e}");
+                    0
+                }
+                None => 0,
+            }
+        }
+    });
+    app.on_map_placed_here({
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
+        move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            if let Some(at) = MENU_AT.take() {
+                meta_on_selection(&state, &app, &worker, Change::Position(Position::Set(at)));
+            }
+        }
+    });
     app.on_map_hovered({
         let app_weak = app.as_weak();
         move |x, y| {
@@ -189,6 +220,58 @@ pub(super) fn hover_moved(app: &App) {
             app.set_map_hover_y(y);
         }
     }
+}
+
+/// A right click on the map over `hit` (§894), answering which menu
+/// goes up, as `MapSheet.menu-asked` reads it. On a pin or a stack its
+/// photos are chosen first, as a click would, unless they all are
+/// already, so its menu acts on them and a stack's asks, as Delete
+/// does, whether all of them or the active one. On the bare map, the
+/// point the chosen photos would be placed at, `at`, is kept.
+fn menu_asked(
+    state: &Rc<Shared>,
+    app: &App,
+    hit: greycard_map::Hit,
+    at: impl FnOnce() -> Option<Gps>,
+) -> i32 {
+    use greycard_map::Hit;
+    let rows: Vec<i64> = match hit {
+        Hit::Pin(row) => vec![row],
+        Hit::Cluster(rows) => rows,
+        Hit::Nothing => {
+            let Some(at) = at() else {
+                return 0;
+            };
+            MENU_AT.set(Some(at));
+            let none = crate::panel::browser::chosen_keys(&state.borrow()).is_empty();
+            return if none { 3 } else { 2 };
+        }
+    };
+    // A faded pin's frame isn't in the list: none of it to choose.
+    let mut rows: Vec<i64> = rows.into_iter().filter(|&r| r < super::FADED).collect();
+    rows.sort_unstable();
+    if rows.is_empty() {
+        return 0;
+    }
+    let chosen = {
+        let st = state.borrow();
+        let chosen = chosen_frames(&st);
+        rows.iter().all(|&r| {
+            st.views
+                .shown
+                .get(r as usize)
+                .is_some_and(|c| chosen.contains(c))
+        })
+    };
+    if !chosen {
+        if let [row] = rows[..] {
+            super::stack::end(app);
+            app.invoke_frame_clicked(row as i32, false, false);
+        } else {
+            super::stack::clicked(state, app, rows, false);
+        }
+    }
+    1
 }
 
 /// The row whose pin the map draws at `x`, `y`, -1 for none (a
@@ -632,6 +715,81 @@ mod tests {
         app.invoke_map_lock_toggled();
         assert_eq!(app.get_map_locked(), !was);
         app.invoke_map_lock_toggled();
+    }
+
+    /// A right click on a stack (§894) chooses its photos, so its menu's
+    /// Remove location asks, as Delete does, whether all of them or the
+    /// active one.
+    #[test]
+    fn a_right_click_on_a_stack_chooses_it_and_asks_all_or_one() {
+        use greycard_map::Hit;
+        let (app, state, _worker) = open(4, 1);
+        assert_eq!(
+            menu_asked(&state, &app, Hit::Cluster(vec![2, 1]), || None),
+            1
+        );
+        assert_eq!(chosen_frames(&state.borrow()), [1, 2]);
+        app.invoke_position_delete_pressed();
+        let sheet = app.global::<crate::PositionRemoveState>();
+        assert!(sheet.get_open());
+        assert_eq!(sheet.get_count(), 2);
+        sheet.invoke_answered(2);
+        assert_eq!(
+            positions(&state, 4),
+            [
+                Position::Camera,
+                Position::Removed,
+                Position::Removed,
+                Position::Camera
+            ]
+        );
+    }
+
+    /// A right click on a pin outside the set chooses its photo alone;
+    /// on one inside it, the set stays. A faded pin has no menu.
+    #[test]
+    fn a_right_click_on_a_pin_chooses_it_unless_it_is_chosen() {
+        use greycard_map::Hit;
+        let (app, state, _worker) = open(3, 2);
+        assert_eq!(menu_asked(&state, &app, Hit::Pin(1), || None), 1);
+        assert_eq!(chosen_frames(&state.borrow()), [0, 1]);
+        assert_eq!(menu_asked(&state, &app, Hit::Pin(2), || None), 1);
+        assert_eq!(chosen_frames(&state.borrow()), [2]);
+        app.invoke_position_delete_pressed();
+        assert!(!app.global::<crate::PositionRemoveState>().get_open());
+        assert_eq!(
+            positions(&state, 3),
+            [Position::Camera, Position::Camera, Position::Removed]
+        );
+        assert_eq!(
+            menu_asked(&state, &app, Hit::Pin(super::super::FADED), || None),
+            0
+        );
+    }
+
+    /// A right click on the bare map: Place selected photos here puts
+    /// the chosen photos where it was opened, in one undo step; with
+    /// none chosen the item is off.
+    #[test]
+    fn the_bare_map_s_menu_places_the_chosen_photos_there() {
+        use greycard_map::Hit;
+        let (app, state, _worker) = open(3, 2);
+        assert_eq!(menu_asked(&state, &app, Hit::Nothing, || Some(here())), 2);
+        app.invoke_map_placed_here();
+        assert_eq!(
+            positions(&state, 3),
+            [
+                Position::Set(here()),
+                Position::Set(here()),
+                Position::Camera
+            ]
+        );
+        app.invoke_undo();
+        assert_eq!(positions(&state, 3), [Position::Camera; 3]);
+        // Off the drawn map: no menu.
+        assert_eq!(menu_asked(&state, &app, Hit::Nothing, || None), 0);
+        crate::panel::browser::deselect(&mut state.borrow_mut(), &app);
+        assert_eq!(menu_asked(&state, &app, Hit::Nothing, || Some(here())), 3);
     }
 
     /// A drop says nothing: the pins and the marks show it.

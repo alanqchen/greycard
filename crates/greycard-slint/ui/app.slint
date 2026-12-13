@@ -1163,6 +1163,11 @@ export component App inherits Window {
     in property <bool> map-chosen-placed;
     callback map-lock-toggled();
     pure callback map-pin-at(length, length) -> int;
+    /// The map's right-click menus (§894): what is at a point, the
+    /// pin's photos chosen first (`MapSheet.menu-asked`), and the
+    /// chosen photos placed where the bare map's menu was opened.
+    callback map-menu-asked(length, length) -> int;
+    callback map-placed-here();
     callback map-pin-dragged(int, length, length, int);
     in-out property <bool> map-pin-dragging;
     /// The pin being dragged, drawn as the map draws it.
@@ -7410,6 +7415,9 @@ export component App inherits Window {
         chosen-placed: root.map-chosen-placed;
         unplace-asked => { root.position-removed(); keys.focus(); }
         pin-at(x, y) => { return root.map-pin-at(x, y); }
+        menu-asked(x, y) => { return root.map-menu-asked(x, y); }
+        remove-asked => { root.position-delete-pressed(); keys.focus(); }
+        placed-here => { root.map-placed-here(); keys.focus(); }
         pin-dragged(r, x, y, phase) => { root.map-pin-dragged(r, x, y, phase); }
         pin-dragging <=> root.map-pin-dragging;
         pin-picture: root.map-pin-picture;
