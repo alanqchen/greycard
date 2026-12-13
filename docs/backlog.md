@@ -11,6 +11,15 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Color, tone, and camera matching
 
+- [ ] Ricoh GR, the rest (§891): the Image Controls not yet seen in
+      a file (Vivid, the monotones, Bleach Bypass, Retro, Cross
+      Processing) and their own settings, each waiting on a frame;
+      the white balance shift's direction; a GR IIIx and a GR IV
+      checked on files
+- [ ] A recipe group for a Ricoh custom slot, as Fujifilm's (PR
+      580): a tester's everyday look is Negative Film with five
+      parameters moved, and fits no look of its own today (issue
+      377). Shadow Correction Auto stays out of any fixed group
 - [ ] Lightroom creative profiles (`.xmp` looks) read with their table,
       by a clean-room decoder from someone who has not read the DNG
       SDK's source, each fact's source written down; until then `.cube`
@@ -342,6 +351,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Library, sidecars, culling, and search
 
+- [ ] An `Indexer` dropped without `stop()` leaves its two threads
+      waiting on each other with the library open. No product path
+      does it; a `Drop` that stops would make it impossible
 - [ ] Keywords, title, and caption read from a JPEG's or TIFF's older
       IPTC block and from an XMP packet split across segments, where
       only the one packet is read (§868); and IPTC keywords written on

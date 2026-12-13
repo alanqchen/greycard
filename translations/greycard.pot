@@ -289,6 +289,10 @@ msgstr ""
 msgid "{} value"
 msgstr ""
 
+#: crates/greycard-slint/ui/kit/tray.slint
+msgid "excluded"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/archive-sheet.slint
 msgid "To this folder:"
 msgstr ""
@@ -1171,6 +1175,7 @@ msgstr ""
 msgid "Embed profile"
 msgstr ""
 
+#. The Library filter's tab: the columns of facets
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Metadata"
 msgstr ""
@@ -1571,6 +1576,7 @@ msgstr ""
 msgid "Roughness"
 msgstr ""
 
+#. The Attribute section: the file types' group
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Type"
 msgstr ""
@@ -1635,34 +1641,24 @@ msgstr ""
 msgid "Demosaic"
 msgstr ""
 
-#. Spoken: a filter chip that hides its matches
+#. Spoken: a Library filter tab whose criteria apply while it is shut
 #: crates/greycard-slint/ui/panel/filter.slint
-msgid "excluded"
+msgid "in use"
 msgstr ""
 
-#. Filter bar: the rating's two modes
+#. A Metadata column's header: the menu of facets it can show
 #: crates/greycard-slint/ui/panel/filter.slint
-msgid "exactly"
+msgid "Column: {}"
 msgstr ""
 
-#. Filter bar: the rating's two modes
+#. A Metadata column's menu
 #: crates/greycard-slint/ui/panel/filter.slint
-msgid "or more"
+msgid "Remove column"
 msgstr ""
 
-#. Filter bar: the flag row
+#. Named for a screen reader: the Metadata section's add button
 #: crates/greycard-slint/ui/panel/filter.slint
-msgid "Flag"
-msgstr ""
-
-#. Filter bar: the label row
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Label"
-msgstr ""
-
-#. Filter bar's search hint; camera: and iso>= stay English
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Name, keyword, or camera:R6 iso>=3200"
+msgid "Add column"
 msgstr ""
 
 #. Filter bar: frames shown of the frames in the folder
@@ -1670,9 +1666,72 @@ msgstr ""
 msgid "{} of {}"
 msgstr ""
 
-#. Filter bar: save the filter as a smart collection
+#. Filter bar: take every filter off
 #: crates/greycard-slint/ui/panel/filter.slint
-msgid "Save..."
+msgid "Clear the filter"
+msgstr ""
+
+#. The Attribute section's Type menu: every file type shown
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "All"
+msgstr ""
+
+#. The Attribute section: the file types' menu, to a screen reader
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "File type"
+msgstr ""
+
+#. The Attribute section's Type menu: raws, a raw paired with a JPEG among them
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Raw"
+msgstr ""
+
+#. The Attribute section's Type menu: every file but a raw
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Not raw"
+msgstr ""
+
+#. The Attribute section: the flags' group
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Flag"
+msgstr ""
+
+#. The Attribute section: the stars' group
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Rating"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "exactly"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "or more"
+msgstr ""
+
+#. Filter bar: shown beside the stars when = 0 filters to unrated frames
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Unrated"
+msgstr ""
+
+#. The Attribute section: the color labels' group
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Label"
+msgstr ""
+
+#. The Library filter's label, before its sections' toggles
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Filters"
+msgstr ""
+
+#. The Library filter's tab: flags, stars, labels and the kind
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Attribute"
+msgstr ""
+
+#. Filter bar's search hint; camera: and iso>= stay English
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Name, keyword, or camera:R6 iso>=3200"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/folders.slint
@@ -1801,10 +1860,6 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Lightbox"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Rating"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
@@ -2099,6 +2154,16 @@ msgid "Add {n} frame"
 msgid_plural "Add {n} frames"
 msgstr[0] ""
 msgstr[1] ""
+
+#. Jobs list: stop the named running job early
+#: crates/greycard-slint/ui/panel/jobs.slint
+msgid "Stop {}"
+msgstr ""
+
+#. Jobs list: take the named failed job off the list
+#: crates/greycard-slint/ui/panel/jobs.slint
+msgid "Dismiss {}"
+msgstr ""
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/keys-sheet.slint
@@ -2658,6 +2723,10 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Remove {} from the list?"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/presets.slint
+msgid "Save..."
 msgstr ""
 
 #. Presets section: the button that opens the sync sheet
@@ -3234,11 +3303,6 @@ msgstr ""
 msgid "Name for {}"
 msgstr ""
 
-#. Edit in: what an app is handed, a rendered TIFF or the raw itself
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Raw"
-msgstr ""
-
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Hand the app the frame rendered with its edit, as a 16-bit TIFF"
 msgstr ""
@@ -3381,6 +3445,18 @@ msgstr ""
 msgid "Clear shift"
 msgstr ""
 
+#. Jobs: the top bar's jobs button, and how many are running
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Jobs: {n} running"
+msgid_plural "Jobs: {n} running"
+msgstr[0] ""
+msgstr[1] ""
+
+#. The top bar's jobs button's card
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Jobs"
+msgstr ""
+
 #. Top bar landmark for screen readers
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Top bar"
@@ -3466,6 +3542,32 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Drag along two lines that should lie flat"
+msgstr ""
+
+#. The saved filters' button: keep the filter on show under a name
+#: crates/greycard-slint/ui/widgets/filter-presets.slint
+msgid "Save current filter..."
+msgstr ""
+
+#. Named for a screen reader: the saved filters' dropdown
+#: crates/greycard-slint/ui/widgets/filter-presets.slint
+msgid "Saved filter"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/rating-controls.slint
+msgid "Picked"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/rating-controls.slint
+msgid "Rejected"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/rating-controls.slint
+msgid "Unflagged"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/rating-controls.slint
+msgid "No label"
 msgstr ""
 
 #. Spoken by a screen reader for a thumbnail: its flag
@@ -3621,6 +3723,18 @@ msgstr ""
 #: crates/greycard-ui/src/archive/rejects.rs
 msgid "the whole file, which is not a queue (set aside as {})"
 msgstr ""
+
+#. Top bar: what the job running is doing, beside the ring
+#: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
+msgid "Exporting"
+msgstr ""
+
+#. Top bar: jobs waiting for others before they begin
+#: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
+msgid "{n} pending"
+msgid_plural "{n} pending"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-ui/src/carry.rs
 msgid "Mask {}"
@@ -3858,13 +3972,19 @@ msgstr ""
 msgid "Camera"
 msgstr ""
 
+#. Filter bar: a facet's chip, the focal length
+#: crates/greycard-ui/src/filter.rs
+msgid "Focal length"
+msgstr ""
+
+#. Filter bar: a facet's chip, the capture day
+#: crates/greycard-ui/src/filter.rs
+msgid "Date"
+msgstr ""
+
 #. Filter bar: a facet's chip
 #: crates/greycard-ui/src/filter.rs
 msgid "Keyword"
-msgstr ""
-
-#: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
-msgid "Unflagged"
 msgstr ""
 
 #: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
@@ -3905,6 +4025,10 @@ msgstr ""
 
 #: crates/greycard-ui/src/filter.rs
 msgid "lens {}"
+msgstr ""
+
+#: crates/greycard-ui/src/filter.rs
+msgid "file type {}"
 msgstr ""
 
 #: crates/greycard-ui/src/filter.rs
@@ -4083,6 +4207,65 @@ msgstr ""
 
 #: crates/greycard-ui/src/import.rs
 msgid "the backup copy"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Importing"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Indexing"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Writing catalog"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Merging"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Fitting look"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Archiving"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Downloading model"
+msgstr ""
+
+#. Top bar: jobs that ended failed, beside the ring
+#: crates/greycard-ui/src/jobs.rs
+msgid "{n} failed"
+msgid_plural "{n} failed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Export {n} frame {place}"
+msgid_plural "Export {n} frames {place}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Index {name}"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "Index the folder"
+msgstr ""
+
+#: crates/greycard-ui/src/jobs.rs crates/greycard-ui/src/panel/delete.rs
+msgid "{n} folder"
+msgid_plural "{n} folders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/jobs.rs
+msgid "{done} of {total} files"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -4838,6 +5021,20 @@ msgstr[1] ""
 #: crates/greycard-ui/src/panel/archive.rs
 msgid "bringing back {n} frame to {label}..."
 msgid_plural "bringing back {n} frames to {label}..."
+msgstr[0] ""
+msgstr[1] ""
+
+#. Jobs list: a copy to an archive, by how many frames and the archive's name
+#: crates/greycard-ui/src/panel/archive.rs
+msgid "Back up {n} frame to {label}"
+msgid_plural "Back up {n} frames to {label}"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Jobs list: a copy from an archive, by how many frames and the archive's name
+#: crates/greycard-ui/src/panel/archive.rs
+msgid "Bring back {n} frame from {label}"
+msgid_plural "Bring back {n} frames from {label}"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -6024,6 +6221,23 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/greycard-ui/src/panel/collections.rs
+msgid "Save filter"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/collections.rs
+msgid "Delete saved filter {}?"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/collections.rs
+msgid "Your photos will not be affected."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/collections.rs
+#: crates/greycard-ui/src/panel/filter_presets/tests.rs
+msgid "Name is already in use by a saved filter."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/collections.rs
 msgid "made {name}"
 msgstr ""
 
@@ -6277,12 +6491,6 @@ msgstr[1] ""
 #: crates/greycard-ui/src/panel/delete.rs
 msgid "{n} rejects folder"
 msgid_plural "{n} rejects folders"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/greycard-ui/src/panel/delete.rs
-msgid "{n} folder"
-msgid_plural "{n} folders"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -6756,6 +6964,114 @@ msgstr ""
 msgid "export queue cleared ({sets})"
 msgstr ""
 
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "January"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "February"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "March"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "April"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "May"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "June"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "July"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "August"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "September"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "October"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "November"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "December"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Monday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Tuesday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Wednesday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Thursday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Friday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Saturday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Sunday"
+msgstr ""
+
+#. The Date column's day row: the day of the month, and its weekday
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "{day} - {weekday}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#: crates/greycard-ui/src/panel/filter_presets/tests.rs
+msgid "No filter"
+msgstr ""
+
+#. The saved filters' dropdown: a filter set that no saved one is
+#: crates/greycard-ui/src/panel/filter_presets.rs
+#: crates/greycard-ui/src/panel/filter_presets/tests.rs
+msgid "Custom filter"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+msgid "Save as smart collection..."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+msgid "Delete {}..."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+msgid "filter saved as {name}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+msgid "deleted the saved filter {name}"
+msgstr ""
+
 #. History: the raw handed to another app by Edit in
 #: crates/greycard-ui/src/panel/history.rs
 msgid "Sent to {app}"
@@ -7042,6 +7358,10 @@ msgid "writing..."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/lightroom.rs
+msgid "Import a Lightroom catalog"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/lightroom.rs
 msgid "importing the catalog: reading it..."
 msgstr ""
 
@@ -7078,10 +7398,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/lightroom.rs
 msgid "choosing a Lightroom catalog..."
-msgstr ""
-
-#: crates/greycard-ui/src/panel/lightroom.rs
-msgid "Import a Lightroom catalog"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/lightroom.rs
@@ -7529,6 +7845,32 @@ msgstr ""
 msgid "choose two frames or more to merge"
 msgstr ""
 
+#. Jobs list: a merge, by how many frames and what it makes
+#: crates/greycard-ui/src/panel/merge.rs
+msgid "Merge {n} frame to HDR"
+msgid_plural "Merge {n} frames to HDR"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/merge.rs
+msgid "Merge {n} frame to a panorama"
+msgid_plural "Merge {n} frames to a panorama"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/merge.rs
+msgid "Merge {n} frame to a focus stack"
+msgid_plural "Merge {n} frames to a focus stack"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Jobs list: a merged file made again from its frames
+#: crates/greycard-ui/src/panel/merge.rs
+msgid "Merge {n} frame again"
+msgid_plural "Merge {n} frames again"
+msgstr[0] ""
+msgstr[1] ""
+
 #: crates/greycard-ui/src/panel/merge.rs
 msgid "these frames are merged once the merge in hand is done"
 msgstr ""
@@ -7550,12 +7892,12 @@ msgid "merging: writing the file"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/merge.rs
-msgid "no learned denoise on this graphics card"
+#: crates/greycard-ui/src/panel/merge/tests.rs
+msgid "not merged: {why}"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/merge.rs
-#: crates/greycard-ui/src/panel/merge/tests.rs
-msgid "not merged: {why}"
+msgid "no learned denoise on this graphics card"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/merge.rs
@@ -7639,6 +7981,21 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/models.rs
 msgid "downloading {}"
+msgstr ""
+
+#. Jobs list: a model or runtime's download, by its name
+#: crates/greycard-ui/src/panel/models.rs
+msgid "Download {}"
+msgstr ""
+
+#. Jobs list: a download that failed: the model's name, and why
+#: crates/greycard-ui/src/panel/models.rs
+msgid "{} did not download: {}"
+msgstr ""
+
+#. Jobs list: a download that is done, by the model's name
+#: crates/greycard-ui/src/panel/models.rs
+msgid "{} downloaded"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/models.rs
@@ -9462,14 +9819,6 @@ msgid "{which} is offline: {} is open from its copy on {where_}"
 msgstr ""
 
 #: crates/greycard-ui/src/tags.rs
-msgid "Rejected"
-msgstr ""
-
-#: crates/greycard-ui/src/tags.rs
-msgid "No label"
-msgstr ""
-
-#: crates/greycard-ui/src/tags.rs
 msgid "Keyword {words}"
 msgid_plural "Keywords {words}"
 msgstr[0] ""
@@ -9608,323 +9957,4 @@ msgstr ""
 
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/jobs.slint
-msgid "Stop {}"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/jobs.slint
-msgid "Dismiss {}"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Jobs: {n} running"
-msgid_plural "Jobs: {n} running"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Jobs"
-msgstr ""
-
-#: crates/greycard-ui/src/capture.rs
-#: crates/greycard-ui/src/jobs.rs
-msgid "Exporting"
-msgstr ""
-
-#: crates/greycard-ui/src/capture.rs
-#: crates/greycard-ui/src/jobs.rs
-msgid "{n} pending"
-msgid_plural "{n} pending"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "Importing"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "Indexing"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "Writing catalog"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "Merging"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "Fitting look"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "Archiving"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "Downloading model"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "{n} failed"
-msgid_plural "{n} failed"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "Export {n} frame {place}"
-msgid_plural "Export {n} frames {place}"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "Index {name}"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "Index the folder"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "{done} of {total} files"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/archive.rs
-msgid "Back up {n} frame to {label}"
-msgid_plural "Back up {n} frames to {label}"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/greycard-ui/src/panel/archive.rs
-msgid "Bring back {n} frame from {label}"
-msgid_plural "Bring back {n} frames from {label}"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/greycard-ui/src/panel/merge.rs
-msgid "Merge {n} frame to HDR"
-msgid_plural "Merge {n} frames to HDR"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/greycard-ui/src/panel/merge.rs
-msgid "Merge {n} frame to a panorama"
-msgid_plural "Merge {n} frames to a panorama"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/greycard-ui/src/panel/merge.rs
-msgid "Merge {n} frame to a focus stack"
-msgid_plural "Merge {n} frames to a focus stack"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/greycard-ui/src/panel/merge.rs
-msgid "Merge {n} frame again"
-msgid_plural "Merge {n} frames again"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/greycard-ui/src/panel/models.rs
-msgid "Download {}"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/models.rs
-msgid "{} did not download: {}"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/models.rs
-msgid "{} downloaded"
-msgstr ""
-
-
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "in use"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Column: {}"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Remove column"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Add column"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Clear the filter"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "All"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "File type"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Not raw"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Unrated"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Filters"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Attribute"
-msgstr ""
-
-#: crates/greycard-slint/ui/widgets/filter-presets.slint
-msgid "Save current filter..."
-msgstr ""
-
-#: crates/greycard-slint/ui/widgets/filter-presets.slint
-msgid "Saved filter"
-msgstr ""
-
-#: crates/greycard-slint/ui/widgets/rating-controls.slint
-msgid "Picked"
-msgstr ""
-
-#: crates/greycard-ui/src/filter.rs
-msgid "Focal length"
-msgstr ""
-
-#: crates/greycard-ui/src/filter.rs
-msgid "Date"
-msgstr ""
-
-#: crates/greycard-ui/src/filter.rs
-msgid "file type {}"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/collections.rs
-msgid "Save filter"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/collections.rs
-msgid "Delete saved filter {}?"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/collections.rs
-msgid "Your photos will not be affected."
-msgstr ""
-
-#: crates/greycard-ui/src/panel/collections.rs
-msgid "Name is already in use by a saved filter."
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "January"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "February"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "March"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "April"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "May"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "June"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "July"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "August"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "September"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "October"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "November"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "December"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "Monday"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "Tuesday"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "Wednesday"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "Thursday"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "Friday"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "Saturday"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "Sunday"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_columns.rs
-msgid "{day} - {weekday}"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_presets.rs
-msgid "No filter"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_presets.rs
-msgid "Custom filter"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_presets.rs
-msgid "Save as smart collection..."
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_presets.rs
-msgid "Delete {}..."
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_presets.rs
-msgid "filter saved as {name}"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/filter_presets.rs
-msgid "deleted the saved filter {name}"
 msgstr ""
