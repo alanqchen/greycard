@@ -364,6 +364,7 @@ fn job_name(job: &Job) -> String {
     let n = job.frames();
     match job {
         Job::Merge(m) => match m.kind {
+            // Jobs list: a merge, by how many photos and what it makes
             Kind::Hdr => tr!("Merge {n} photo to HDR" | "Merge {n} photos to HDR" % n),
             Kind::Pano => {
                 tr!("Merge {n} photo to a panorama" | "Merge {n} photos to a panorama" % n)
@@ -372,11 +373,13 @@ fn job_name(job: &Job) -> String {
                 tr!("Merge {n} photo to a focus stack" | "Merge {n} photos to a focus stack" % n)
             }
         },
+        // Jobs list: a merged file made again from its photos
         Job::Again(_) => tr!("Merge {n} photo again" | "Merge {n} photos again" % n),
     }
 }
 
-/// The merge in hand's line on the jobs list, and where it has got.
+/// The merge in hand's line on the jobs list. A merge cannot say how
+/// far it has got as a share, so its row's bar turns.
 fn job_said(app: &App, line: &str) {
     let Some(state) = crate::STATE.with(|s| s.borrow().clone()) else {
         return;
@@ -979,6 +982,7 @@ fn land(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, done: Done) {
         Some(why) => tr!("{line}; {why}", line = said, why = why),
         None => said,
     };
+    job_done(false, &said);
     // Not a raw tool's result, whatever its name.
     crate::panel::edit_in::wrote(&state.borrow(), &made.out);
     job_done(false, &said);

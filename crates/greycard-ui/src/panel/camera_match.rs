@@ -704,7 +704,7 @@ fn start_run(st: &mut State, app: &App) {
     app.global::<crate::MatchState>().set_fraction(-1.0);
     // On the jobs list (§756), by thousandths of the run.
     st.work.jobs.start_work(
-        tr!("Match the camera's looks"),
+        tr!("Fit this camera's look"),
         1000,
         crate::jobs::Kind::Match,
         true,
@@ -1157,6 +1157,64 @@ mod tests {
             "Stopped. 1 written."
         );
         assert!(st.camera_match.cancel.is_none());
+    }
+
+    /// A run is a row on the jobs list: it moves with the sheet's bar
+    /// and words, its Stop is the sheet's, and it ends stopped, failed
+    /// when it ended short without a stop, or done.
+    #[test]
+    fn a_run_is_a_row_on_the_jobs_list() {
+        use slint::Model as _;
+        let app = crate::testing::window(0);
+        let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+        let row = || app.get_jobs().row_data(0).expect("the run's row");
+        for (complete, stop, phase) in [
+            (true, false, "done"),
+            (false, true, "stopped"),
+            (false, false, "failed"),
+        ] {
+            let mut st = state.borrow_mut();
+            st.work.jobs = Default::default();
+            let cancel = Arc::new(AtomicBool::new(false));
+            st.camera_match.cancel = Some(cancel.clone());
+            st.camera_match.generation = 7;
+            st.work.jobs.start_work(
+                "Fit this camera's look".into(),
+                1000,
+                crate::jobs::Kind::Match,
+                true,
+            );
+            heard(
+                &mut st,
+                &app,
+                7,
+                Message::Progress(Progress::Frame {
+                    group: "g".into(),
+                    index: 5,
+                    of: 10,
+                    done: 5,
+                    total: 10,
+                }),
+            );
+            assert_eq!(row().progress, 0.5);
+            assert_eq!(row().line, app.global::<crate::MatchState>().get_progress());
+            drop(st);
+            if stop {
+                app.global::<crate::MatchState>().invoke_cancel();
+                assert_eq!(row().phase, "stopping");
+            }
+            heard(
+                &mut state.borrow_mut(),
+                &app,
+                7,
+                Message::Finished {
+                    end: "the end".into(),
+                    complete,
+                },
+            );
+            assert_eq!(row().phase, phase);
+            assert_eq!(row().line, "The end");
+        }
     }
 
     /// A run that goes to its end leaves Fit off, Close the sheet's

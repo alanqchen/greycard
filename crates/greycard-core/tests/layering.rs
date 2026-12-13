@@ -26,6 +26,7 @@ const EDGES: &[(&str, &[&str])] = &[
     ("greycard-ai", &["core"]),
     ("greycard-match", &["core"]),
     ("greycard-map", &["core"]),
+    ("greycard-film", &[]),
     ("greycard-render", &["core", "edit"]),
     ("greycard-library", &["core", "edit", "edit-io"]),
     ("greycard-viewport", &["core", "edit", "gpu", "render"]),
@@ -61,6 +62,7 @@ const EDGES: &[(&str, &[&str])] = &[
 /// feature), and these besides, which only its tests use.
 const DEV_ONLY: &[(&str, &str)] = &[
     ("ort-dylib", "core"),
+    ("greycard-film", "core"),
     // The raw-loading speed harness's experiments (`examples/raw_speed.rs`
     // and the engine's timing tests): the window's draw of a develop.
     ("greycard-engine", "viewport"),

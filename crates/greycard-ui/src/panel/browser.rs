@@ -1052,6 +1052,9 @@ pub(crate) fn turn_frames(
     st.develop.rasters.clear();
     st.develop.learned.clear();
     st.develop.depth = None;
+    st.develop.lens_depth = None;
+    st.develop.lens_depth_pending = false;
+    st.develop.focus_shown = None;
     st.develop.asked.clear();
     st.develop.masks_failed.clear();
     crate::panel::mask::tries_afresh(st);
@@ -2844,6 +2847,9 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 // Their own types, which follow what they keep or let
                 // a path that no longer matches go.
                 exporting: _,
+                // Names and lines in words: a root's key is its path
+                // as the pass was asked for, which a move does not
+                // change.
                 // A failed export's frames keep the paths they were
                 // sent with, as the set does: a retry of one moved
                 // since fails again, saying so.
@@ -3141,6 +3147,9 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 planes_wants: _,
                 planes_asked: _,
                 generation: _,
+                lens_depth: _,
+                lens_depth_pending: _,
+                focus_shown: _,
             },
     } = st;
     follow_key(stances, was, to);

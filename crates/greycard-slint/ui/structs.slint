@@ -585,6 +585,8 @@ export struct SectionResets {
     output-sharpen: bool,
     vignette: bool,
     grain: bool,
+    effects: bool,
+    lens-blur: bool,
     demosaic: bool,
     crop: bool,
     rotate: bool,
@@ -640,9 +642,6 @@ export struct ProfileRow {
     indented: bool,
 }
 
-/// One set of the export queue as the export sheet lists it: the
-/// preset it was queued under (the format when none), its frames, and
-/// where it goes; `running` while it is the set the queue is on.
 /// One job of the jobs list (§756): its name, the line under it,
 /// how far it has got (0 to 1, or -1 when it cannot say), where it
 /// stands ("running", "stopping", "done", "failed", "stopped"), and
@@ -654,7 +653,8 @@ export struct JobRow {
     progress: float,
     phase: string,
     can-stop: bool,
-    /// Queued behind another and not begun: its × takes it off.
+    /// Queued behind another and not begun; an export queue's set
+    /// still to come has an × that takes it off.
     waiting: bool,
     /// Ended failed: it stays until its × takes it off.
     can-dismiss: bool,
@@ -666,6 +666,9 @@ export struct JobRow {
     view-queue: bool,
 }
 
+/// One set of the export queue as the export sheet lists it: the
+/// preset it was queued under (the format when none), its frames, and
+/// where it goes; `running` while it is the set the queue is on.
 export struct QueueRow {
     name: string,
     /// Its photos, or while it runs how many of them are done.

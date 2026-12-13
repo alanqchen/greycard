@@ -359,12 +359,12 @@ fn the_progress_counts_across_the_whole_run() {
     assert_eq!(started(0, "IMG_0000.jpg"), "exporting 1 of 2: IMG_0000.jpg");
     let rows = jobs();
     assert_eq!(rows.len(), 3, "{rows:?}");
-    assert_eq!(rows[0].1, "exporting 1 of 2: IMG_0000.jpg");
+    assert_eq!(rows[0].1, "Exporting 1 of 2: IMG_0000.jpg");
     assert_eq!(rows[0].2, "Queue 1/3");
     assert!(!rows[0].3);
     assert_eq!(
         (rows[1].1.as_str(), rows[1].2.as_str(), rows[1].3),
-        ("pending", "Queue 2/3", true)
+        ("Pending", "Queue 2/3", true)
     );
     assert_eq!(rows[2].2, "Queue 3/3");
     assert_eq!(

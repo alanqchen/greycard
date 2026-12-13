@@ -33,6 +33,7 @@ as its `Cargo.toml` has them; test-only dependencies are left out.
 | `greycard-ai` | ONNX Runtime, the model store and registry, the learned masks, the learned denoiser, and the fill | core |
 | `greycard-match` | The camera match's fit: the maker's look from the JPEG a raw carries | core |
 | `greycard-map` | The map (§759): mln-rs's MapLibre Native behind `MapView` (drawn on a device it is lent) and `Still` (offscreen), the tile providers and their styles, the offline base, the pins' layers, and the network guard that asks no host the user has not agreed to | core |
+| `greycard-film` | The film simulation, a port of spektrafilm: its pack of film and paper profiles read and checked, the store entry that pins it, and the spectra the model works in; no consumer yet | none |
 | `greycard-render` | A developed frame made into a picture or a file: the CPU finish the shader is held to, AgX, the profile tone curve, the output sharpen, the masks' detail bands, geometry, the border, the watermark, and the export (JPEG, PNG, 16-bit TIFF, and lossless WebP) | core, edit |
 | `greycard-library` | The SQLite index, the roots, the thumbnail cache, collections, stacks and their carried copies, the catalog import, and a sidecar held or noted from disk | core, edit, edit-io |
 | `greycard-viewport` | The viewport's shader and its renderer, the scopes' binning, the monitor's display table, and the device's loss flag; no Slint type | core, edit, gpu, render |
@@ -55,6 +56,7 @@ The layers, each crate naming only crates on rows below its own:
 2   greycard-render     greycard-edit-io
 1   greycard-edit   greycard-gpu   greycard-ai   greycard-lens   greycard-match   greycard-map
 0   greycard-core   (rawler, rawcolor)        greycard-slint (Slint)   greycard-version
+    greycard-film
 
     tools: greycard-bench (core, ai), ort-dylib, greycard-i18n-probe,
            fuzz/ (core, edit, edit-io, library)

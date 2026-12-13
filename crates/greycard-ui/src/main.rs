@@ -222,7 +222,8 @@ struct Cli {
     /// was written as its edit asks (or left, as --on-exists skip
     /// asks); 2 when every frame was written
     /// but some without something the edit names that this machine
-    /// has not got (a look, a learned model) or could not run, each
+    /// has not got (a look, a learned model) or could not run, or
+    /// --all --version-name left some of a folder's frames out, each
     /// named on stderr; 1, with the reason, when a frame was not
     /// written or the run could not begin
     #[arg(long)]
@@ -231,7 +232,9 @@ struct Cli {
     /// the user gave it, rather than the file's own edit; a name two
     /// versions share takes the first by position and says so. When
     /// a frame has no version of that name, the run stops before
-    /// writing anything and exits 1 naming it. (--version prints the
+    /// writing anything and exits 1 naming it; with --all, a frame a
+    /// folder brought in is left out instead, and said, and the run
+    /// stops only when none has it. (--version prints the
     /// build's version, so
     /// this flag is --version-name)
     #[arg(long, requires = "export")]
@@ -521,6 +524,14 @@ struct Cli {
     /// parser takes it.
     #[arg(long = "after-model-loss", hide = true)]
     _after_model_loss: bool,
+    /// Started again on the CPU after the GPU was lost: the window
+    /// offers the GPU again (`gpu_lost::offer_gpu_again`).
+    #[arg(long = "after-device-loss", hide = true)]
+    after_device_loss: bool,
+    /// Started by Attempt to Re-Enable GPU, or again by a loss in such
+    /// a run: the banner offers no other retry (`gpu_lost::GPU_RETRIED`).
+    #[arg(long = "gpu-retried", hide = true)]
+    gpu_retried: bool,
     /// Once the first develop is on screen, move the sharpen's radius
     /// this many times, logging the time from each move to its frame,
     /// then quit with the mean
@@ -677,8 +688,8 @@ struct Cli {
     #[arg(long, value_name = "DIR")]
     backup: Option<PathBuf>,
     /// The names --import gives, a pattern of {date}, {yyyy}, {mm},
-    /// {dd}, {hours}, {mins}, {secs}, {ms}, {name}, {camera}, {seq}
-    /// and {folder} with any text
+    /// {dd}, {hours}, {mins}, {secs}, {ms}, {name}, {num}, {camera},
+    /// {seq} and {folder} with any text
     /// between; {name} without it
     #[arg(long, value_name = "PATTERN")]
     name: Option<String>,
@@ -1129,6 +1140,9 @@ impl State {
                 learned: HashMap::new(),
                 depth: None,
                 depth_in_store: false,
+                lens_depth: None,
+                lens_depth_pending: false,
+                focus_shown: None,
                 asked: HashMap::new(),
                 tried: HashMap::new(),
                 masks_failed: HashMap::new(),

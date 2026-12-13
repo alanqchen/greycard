@@ -876,7 +876,7 @@ pub(crate) fn pump(st: &mut State, app: &App) {
             st.sheets.fetching = true;
             st.sheets.runtime_next = Some(crate::panel::assets::AfterRuntime::Nothing);
             app.set_status(tr!("downloading {}", short(runtime.name)).into());
-            job_start(st, runtime.name);
+            job_start(st, app, runtime.name);
             send_runtime(st, runtime);
         } else {
             while let Some(m) = st.sheets.models.waiting.pop_front() {
@@ -886,7 +886,7 @@ pub(crate) fn pump(st: &mut State, app: &App) {
                 }
                 st.sheets.models.coming = Some((m, 0));
                 st.sheets.fetching = true;
-                job_start(st, m.name);
+                job_start(st, app, m.name);
                 send(st, m, true);
                 break;
             }
@@ -897,32 +897,37 @@ pub(crate) fn pump(st: &mut State, app: &App) {
 
 /// The model sheet's Download: the model fetched as it always was, and
 /// its line says so while it comes.
-pub(crate) fn sheet_fetch(st: &mut State, model: &'static Model) {
+pub(crate) fn sheet_fetch(st: &mut State, app: &App, model: &'static Model) {
     st.sheets.fetching = true;
     st.sheets.models.sheet = Some((model, 0));
-    job_start(st, model.name);
+    job_start(st, app, model.name);
     send(st, model, false);
 }
 
-/// A download's row on the jobs list (§756), by percent; it runs to
-/// its end. Shown with the rest by `show`.
-fn job_start(st: &mut State, name: &'static str) {
-    st.work.jobs.start_work(
-        tr!("Download {}", short(name)),
-        100,
+/// A download's row on the jobs list, shown as soon as it is asked
+/// for: turning with no share until its first bytes come, by percent
+/// after. It runs to its end.
+fn job_start(st: &mut State, app: &App, name: &'static str) {
+    st.work.jobs.start_keyed(
         crate::jobs::Kind::Models,
-        false,
+        name,
+        // Jobs list: a model or runtime's download, by its name
+        tr!("Download {}", short(name)),
+        0,
     );
+    st.work.jobs.show(app);
 }
 
 /// The download in hand's row ended, `failed` with its error or not.
 fn job_end(st: &mut State, app: &App, name: &str, failed: Option<&str>) {
-    if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Models) {
+    if let Some(id) = st.work.jobs.running_key(crate::jobs::Kind::Models, name) {
         let line = match failed {
             Some(message) => {
                 st.work.jobs.mark_failed(id);
+                // Jobs list: a download that failed: the model's name, and why
                 tr!("{} did not download: {}", short_of(name), brief(message))
             }
+            // Jobs list: a download that is done, by the model's name
             None => tr!("{} downloaded", short_of(name)),
         };
         st.work.jobs.finish(id, false, line);
@@ -987,8 +992,10 @@ pub(crate) fn progress(st: &mut State, app: &App, name: &str, file: &str, done: 
         if pct != was {
             *slot = Some((m, pct));
             moved = true;
-            if let Some(id) = st.work.jobs.running_of(crate::jobs::Kind::Models) {
-                st.work.jobs.progress(id, pct as usize, format!("{pct}%"));
+            if let Some(id) = st.work.jobs.running_key(crate::jobs::Kind::Models, name) {
+                st.work
+                    .jobs
+                    .progress_of(id, pct as usize, 100, format!("{pct}%"));
                 st.work.jobs.show(app);
             }
         }
@@ -1775,11 +1782,14 @@ mod tests {
         let app = crate::testing::window(0);
         let (state, _worker) = crate::testing::state_for(&app, Vec::new());
         let mut st = state.borrow_mut();
-        sheet_fetch(&mut st, &SKY);
-        st.work.jobs.show(&app);
+        sheet_fetch(&mut st, &app, &SKY);
         let row = |app: &App| app.get_jobs().row_data(0).expect("a row");
         assert_eq!(row(&app).phase, "running");
         assert!(!row(&app).can_stop);
+        // On the list as soon as it is asked for, turning until its
+        // first bytes.
+        assert_eq!(row(&app).progress, -1.0);
+        assert_eq!(app.get_jobs_share(), -1.0);
         let file = SKY.files[0].name;
         progress(
             &mut st,
@@ -1790,10 +1800,27 @@ mod tests {
             SKY.files[0].bytes,
         );
         assert!(row(&app).progress > 0.0, "{}", row(&app).progress);
+        assert!(row(&app).line.ends_with('%'), "{}", row(&app).line);
         landed(&mut st, &app, SKY.id, Some("no network"));
         assert_eq!(row(&app).phase, "failed");
         assert!(app.get_jobs_failed());
         assert!(row(&app).line.contains("no network"), "{}", row(&app).line);
+    }
+
+    /// A download that fails before its first bytes ends failed on the
+    /// list all the same, with why.
+    #[test]
+    fn a_download_failed_before_any_bytes_ends_failed() {
+        let app = crate::testing::window(0);
+        let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+        let mut st = state.borrow_mut();
+        sheet_fetch(&mut st, &app, &SKY);
+        landed(&mut st, &app, SKY.id, Some("no network"));
+        let row = app.get_jobs().row_data(0).expect("a row");
+        assert_eq!(row.phase, "failed");
+        assert!(row.can_dismiss);
+        assert!(row.line.contains("no network"), "{}", row.line);
+        assert_eq!(app.get_jobs_running(), 0);
     }
 
     fn lens_offer_is_up(state: &crate::Shared, app: &App) -> bool {

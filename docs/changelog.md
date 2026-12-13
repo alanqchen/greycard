@@ -7,6 +7,12 @@ design note behind it.
 
 ### Interface
 
+- A Jobs button in the top bar lists the running exports, imports, merges, backups, downloads, and index passes, with their progress and a Stop (issue 242)
+  ([§883](https://github.com/jessolmstead/greycard/blob/master/docs/notes/883-the-jobs-list-in-the-top-bar.md)).
+- Focus peaking paints little or nothing on a frame with nothing sharp in it, and its paint holds still as the picture is panned
+  ([§881](https://github.com/jessolmstead/greycard/blob/master/docs/notes/881-focus-peaking-on-the-pixel-grid-at-a-fixed-level.md)).
+- The picture is drawn on the screen's pixel grid, so 1:1 shows the frame's own pixels and a pan moves by whole pixels
+  ([§881](https://github.com/jessolmstead/greycard/blob/master/docs/notes/881-focus-peaking-on-the-pixel-grid-at-a-fixed-level.md)).
 - Library, Develop, and Settings are on a strip at the left, the Develop tools on one at the right, and Help in a top bar
   ([§858](https://github.com/jessolmstead/greycard/blob/master/docs/notes/858-strips-and-a-top-bar-around-the-workspace.md)).
 - Metadata has a place of its own, **Info** (**I**), with a card for the frame in hand, in Develop and beside the grid
@@ -23,8 +29,29 @@ design note behind it.
   ([§865](https://github.com/jessolmstead/greycard/blob/master/docs/notes/865-the-frames-turn-in-the-frame-menu.md)).
 - With the brush in hand, **Shift** and the scroll wheel change its feather, as **Shift+[** and **Shift+]** do.
 
+### Develop
+
+- The user guide has a reference for the `.gcp` preset format: every section, part, field, default, and range
+  ([§885](https://github.com/jessolmstead/greycard/blob/master/docs/notes/885-the-preset-file-format.md)).
+- A new LENS BLUR section blurs by depth around a chosen focus, with Pick focus and Show focus, on the GPU where there is one
+  ([§875](https://github.com/jessolmstead/greycard/blob/master/docs/notes/875-lens-blur-in-the-develop.md),
+  [§877](https://github.com/jessolmstead/greycard/blob/master/docs/notes/877-lens-blur-on-the-gpu.md)).
+- A new EFFECTS section adds Bloom, Halation, and Diffusion: a lens's glow, a film's red fringe, and a mist filter's veil
+  ([§874](https://github.com/jessolmstead/greycard/blob/master/docs/notes/874-bloom-halation-and-diffusion.md)).
+- On integrated graphics that share the machine's memory, the generative remove keeps to half of it and no longer runs the machine out
+  ([§871](https://github.com/jessolmstead/greycard/blob/master/docs/notes/871-the-generative-remove-on-any-unified-memory.md)).
+- Moving a mask's Opacity no longer switches Show mask off; the mask's other sliders still do (issue 471).
+- In a build with `nikon-he`, a Nikon High Efficiency raw is decoded by the curve its own file states, and about ten times quicker
+  ([§867](https://github.com/jessolmstead/greycard/blob/master/docs/notes/867-nikon-high-efficiency-by-the-streams-own-curve.md)).
+
 ### Library
 
+- A number term in the filter takes several values, as in `focal:35,85` or `iso:400,800,1600`, and `!=` for none of them
+  ([§882](https://github.com/jessolmstead/greycard/blob/master/docs/notes/882-several-values-in-a-number-term.md)).
+- Editing, rating, and undo no longer stutter on a network share: a frame's save is written off the window's thread
+  ([§872](https://github.com/jessolmstead/greycard/blob/master/docs/notes/872-a-frames-save-off-the-windows-thread.md)).
+- A JPEG, TIFF, or DNG shows the title, caption, keywords, rating, and label another program saved inside it
+  ([§868](https://github.com/jessolmstead/greycard/blob/master/docs/notes/868-words-read-from-inside-a-picture.md)).
 - Switching between a photo and its versions no longer drops the version's cached pictures mid-settle
   ([§862](https://github.com/jessolmstead/greycard/blob/master/docs/notes/862-a-frames-key-settled-under-one-lock.md)).
 - Adding a folder that is already in the library scans that folder again at once, a rescan without a new control
@@ -32,14 +59,26 @@ design note behind it.
 - A network share that comes back after a read on it hung is scanned afresh, where it waited for a restart
   ([§860](https://github.com/jessolmstead/greycard/blob/master/docs/notes/860-a-folder-walked-on-request-and-a-stuck-share-left-behind.md)).
 
+### Camera match
+
+- A Fujifilm frame shot with Color, Color Chrome Effect, or Color Chrome FX Blue set no longer counts toward a camera match; fit a Fujifilm look again
+  ([§879](https://github.com/jessolmstead/greycard/blob/master/docs/notes/879-fujifilm-color-settings-are-not-fixed.md)).
+
 ### Export
 
+- `greycard export --filter` exports only the frames whose rating, flag, label, name, keywords, or kind pass a filter in the filter bar's syntax (issue 572)
+  ([§884](https://github.com/jessolmstead/greycard/blob/master/docs/notes/884-export-filter-on-the-sidecars-meta.md)).
+- `greycard export --all --version-name NAME` exports the frames that have the version and leaves out the rest, exiting 2 (issue 548)
+  ([§880](https://github.com/jessolmstead/greycard/blob/master/docs/notes/880-all-with-a-version-name-leaves-out-the-rest.md)).
+- `{num}` in an import's or export's Name keeps the camera's file number: `IMG_0042.CR3` becomes `2026-09-24-0042.CR3` (issue 382)
+  ([§876](https://github.com/jessolmstead/greycard/blob/master/docs/notes/876-the-cameras-number-in-a-name.md)).
 - The export queue writes the title, caption, keywords, rating, and label of an `.xmp` beside a frame it had not opened: they were left out (issue 382).
 - Exported JPEG, TIFF, and PNG files now say 300 pixels per inch, where viewers showed their own 72 or 96 (issue 555).
 
 ## 0.14.1, 2026-12-12
 
-Fixes for 0.14.0, and what was ready beside them. A graphics card out
+The first release with a signed Windows installer, with fixes for
+0.14.0 and what was ready beside them. A graphics card out
 of memory no longer fails the develop, and a Mac catches a learned
 denoise that came back wrong. Texture, Clarity, Structure, Heal, and
 frames with many Fills develop quicker. Frames move between folders
@@ -142,6 +181,8 @@ shares, and a dozen changes from contributors.
 
 ### Install
 
+- The Windows installer and programs are signed, through SignPath Foundation's certificate for open source
+  ([§732](https://github.com/jessolmstead/greycard/blob/master/docs/notes/732-the-windows-builds-signed-through-signpath.md)).
 - The Windows installer asks where to install greycard, so it can go on another drive
   ([issue 451](https://github.com/jessolmstead/greycard/issues/451)).
 - Choose where the AI models are kept in Settings, Models, and move the downloaded ones there

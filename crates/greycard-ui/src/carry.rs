@@ -440,7 +440,7 @@ fn split_at(heights: &[usize]) -> usize {
 
 /// greycard-edit's section and part titles, which the sheet shows
 /// through `text`, marked here for the catalog.
-const _MARK_SECTIONS: [&str; 21] = [
+const _MARK_SECTIONS: [&str; 23] = [
     // Sync sheet: a section of the edit
     crate::marked::tr!("Light"),
     crate::marked::tr!("Display curve"),
@@ -459,6 +459,8 @@ const _MARK_SECTIONS: [&str; 21] = [
     crate::marked::tr!("Lens"),
     crate::marked::tr!("Vignette"),
     crate::marked::tr!("Grain"),
+    crate::marked::tr!("Effects"),
+    crate::marked::tr!("Lens blur"),
     crate::marked::tr!("Demosaic"),
     crate::marked::tr!("Camera profile"),
     crate::marked::tr!("Crop"),
@@ -466,7 +468,7 @@ const _MARK_SECTIONS: [&str; 21] = [
 ];
 
 /// The parts' titles, each once.
-const _MARK_PARTS: [&str; 44] = [
+const _MARK_PARTS: [&str; 47] = [
     crate::marked::tr!("Exposure"),
     crate::marked::tr!("Contrast"),
     crate::marked::tr!("Highlights"),
@@ -515,6 +517,10 @@ const _MARK_PARTS: [&str; 44] = [
     // Sync sheet: the grain's kind
     crate::marked::tr!("Type"),
     crate::marked::tr!("Structure"),
+    // Sync sheet: the effects' parts
+    crate::marked::tr!("Bloom"),
+    crate::marked::tr!("Halation"),
+    crate::marked::tr!("Diffusion"),
 ];
 
 #[cfg(test)]

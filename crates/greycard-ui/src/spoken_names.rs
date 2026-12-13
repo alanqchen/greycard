@@ -280,6 +280,8 @@ fn open_every_section(app: &App) {
     app.set_collapsed_sharpen(false);
     app.set_collapsed_vignette(false);
     app.set_collapsed_grain(false);
+    app.set_collapsed_effects(false);
+    app.set_collapsed_lens_blur(false);
     app.set_collapsed_crop(false);
     app.set_collapsed_rotate(false);
     app.set_collapsed_perspective(false);

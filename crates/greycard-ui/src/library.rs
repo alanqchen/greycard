@@ -89,10 +89,7 @@ const LEAVING: u64 = u64::MAX;
 /// What the window asks of the indexer.
 enum Ask {
     /// Index these folders, the generation saying which open asked.
-    Folders {
-        dirs: Vec<PathBuf>,
-        generation: u64,
-    },
+    Folders { dirs: Vec<PathBuf>, generation: u64 },
     /// Bring this file's row up to date after its sidecar was saved.
     File(PathBuf),
     /// Forget these files' rows: the window deleted the files.
@@ -145,10 +142,6 @@ enum Ask {
     LeftOut(Vec<PathBuf>),
     /// The focus scorer wrote scores for rows in these folders: said
     /// to the window from the indexer's thread ([`Told::Scored`]).
-    /// Take a root's launch pass off the queue, if it has not begun:
-    /// the window's × on a job waiting its turn. Answered with
-    /// [`Told::Unqueued`] only when it was still waiting.
-    Unqueue(PathBuf),
     Scored(Vec<PathBuf>),
     /// The editor is leaving: wakes a thread waiting on the next
     /// ask, which the watcher's end of the channel would otherwise
@@ -184,10 +177,7 @@ pub(crate) enum Told {
     /// will be indexed this session: what went wrong, for the log,
     /// and the window's words for it, which stay in the facets' row
     /// through every folder opened after.
-    Failed {
-        message: String,
-        notice: String,
-    },
+    Failed { message: String, notice: String },
     /// A pass is `done` files of `total` into the folders asked for.
     Progress {
         generation: u64,
@@ -243,9 +233,6 @@ pub(crate) enum Told {
     /// The focus scorer has written scores for rows in these folders
     /// (`greycard_library::score`): the rows are read again, so a list
     /// by focus or a `focus` term fills in.
-    /// A root's launch pass was taken off the queue before it began
-    /// ([`Ask::Unqueue`]): counted as the launch's, its rows as they were.
-    Unqueued(PathBuf),
     Scored(Vec<PathBuf>),
     /// A pass over `path` was not made, or was left partway: `root`
     /// did not answer the look before it, or stopped answering in the
@@ -684,12 +671,6 @@ impl Indexer {
         }
     }
 
-    /// Root `root`'s launch pass taken off the queue, if it has not
-    /// begun ([`Ask::Unqueue`]).
-    pub(crate) fn unqueue(&self, root: PathBuf) {
-        self.ask(Ask::Unqueue(root));
-    }
-
     /// A root taken out of the library: the archive writes owed by the
     /// frames under it, or to it, are dropped (§233). The files' rows
     /// stay, as they always have.
@@ -913,14 +894,6 @@ fn queue(background: &mut VecDeque<Background>, job: Background) {
         Background::Change(_) => background.insert(ahead_of_walks(background), job),
         Background::Root(_) | Background::Poll(_) => background.push_back(job),
     }
-}
-
-/// `root`'s launch pass taken out of `background` if it is still
-/// queued there: false once it has begun, or when there is none.
-fn unqueue(background: &mut VecDeque<Background>, root: &Path) -> bool {
-    let before = background.len();
-    background.retain(|b| !matches!(b, Background::Root(r) if r == root));
-    background.len() < before
 }
 
 /// A root just added: its walk ahead of the launch's walks and the
@@ -2112,11 +2085,6 @@ fn serve(
                     left_out = points;
                 }
                 Ask::Scored(folders) => told(Told::Scored(folders)),
-                Ask::Unqueue(root) => {
-                    if unqueue(&mut background, &root) {
-                        told(Told::Unqueued(root));
-                    }
-                }
                 Ask::Leave => return,
             }
         }
@@ -3355,9 +3323,9 @@ pub(crate) fn index_open_folder(st: &mut State, ids: Option<Vec<Option<i64>>>) {
             refresh_ids(st);
         }
     }
-    let Some(indexer) = &st.views.index else {
+    if st.views.index.is_none() {
         return;
-    };
+    }
     // The all-roots view's list came from the index: the launch pass
     // and the watcher keep its rows, and a pass over every folder
     // under every root for it would be the launch pass again. A folder
@@ -3367,22 +3335,28 @@ pub(crate) fn index_open_folder(st: &mut State, ids: Option<Vec<Option<i64>>>) {
         drop_folder_pass(st);
         return;
     }
+    crate::jobs::index_folder_dropped(st);
     st.views.index_generation += 1;
     st.views.index_progress = Some((0, st.files.len()));
     let folders = folders_of(&st.files);
     st.views.index_of = crate::jobs::folders_named(&folders);
-    indexer.folders(folders, st.views.index_generation);
+    if let Some(indexer) = &st.views.index {
+        indexer.folders(folders, st.views.index_generation);
+    }
 }
 
 /// A folder pass still running for the list before dropped, by the
 /// generation, so it does not report over a list of the index's rows.
 pub(crate) fn drop_folder_pass(st: &mut State) {
-    let Some(indexer) = &st.views.index else {
+    if st.views.index.is_none() {
         return;
-    };
+    }
+    crate::jobs::index_folder_dropped(st);
     st.views.index_generation += 1;
     st.views.index_progress = None;
-    indexer.folders(Vec::new(), st.views.index_generation);
+    if let Some(indexer) = &st.views.index {
+        indexer.folders(Vec::new(), st.views.index_generation);
+    }
 }
 
 /// A file's sidecar was written: its row is brought up to date on
@@ -4003,6 +3977,7 @@ pub(crate) fn told(app: &App, told: Told) {
             error,
         } => {
             let what = if launch { "root" } else { "change" };
+            crate::jobs::index_root_done(&mut state.borrow_mut(), app, &path, error.as_deref());
             // A root's own walk failing is said by the indexer; a folder gone
             // before its change's pass is the usual case.
             crate::jobs::index_root_done(&mut state.borrow_mut(), app, &path, error.as_deref());
@@ -4065,17 +4040,6 @@ pub(crate) fn told(app: &App, told: Told) {
                     crate::panel::archive::rejects::heard_from(&mut st, app, &archive, true);
                     crate::sync::heard_from(&mut st, app, &archive, true);
                 }
-            }
-        }
-        Told::Unqueued(root) => {
-            // Counted down as the launch's pass would be; its job off
-            // the list.
-            {
-                let mut st = state.borrow_mut();
-                crate::jobs::index_root_unqueued(&mut st, app, &root);
-            }
-            if !crate::roots::background_done(&state, app, &root, &Report::default(), true, false) {
-                reread(&state, app, false);
             }
         }
         Told::Scored(folders) => {
@@ -4143,6 +4107,7 @@ pub(crate) fn told(app: &App, told: Told) {
                     if generation != st.views.index_generation {
                         return;
                     }
+                    crate::jobs::index_folder_dropped(&mut st);
                     st.views.index_progress = None;
                     st.launch.awaiting_index = false;
                     st.views.index_error = (!slow).then_some(words);
@@ -4154,6 +4119,7 @@ pub(crate) fn told(app: &App, told: Told) {
                 // index moved, so its rows and facets are not read again
                 // (a dead share is skipped at every tick).
                 None => {
+                    crate::jobs::index_root_dropped(&mut state.borrow_mut(), app, &path);
                     crate::roots::background_done(
                         &state,
                         app,
@@ -4187,6 +4153,7 @@ pub(crate) fn told(app: &App, told: Told) {
             tracing::warn!("no library index: {message}");
             let mut st = state.borrow_mut();
             st.views.index = None;
+            crate::jobs::index_all_dropped(&mut st, app);
             // The view of the roots asked for will not come, and a
             // folder opened meanwhile is recorded as any other. A
             // capture waiting on it ends.

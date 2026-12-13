@@ -807,6 +807,7 @@ msgstr ""
 msgid "Tint"
 msgstr ""
 
+#. Lens blur: the focus found on the frame
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Auto"
 msgstr ""
@@ -1741,6 +1742,48 @@ msgid "Tabular"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
+msgid "EFFECTS"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Bloom"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Halation"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Diffusion"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "LENS BLUR"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Focus"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Focus range"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Boost"
+msgstr ""
+
+#. Lens blur: paint what lies in the focus range
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Show focus"
+msgstr ""
+
+#. Lens blur: click the picture where it is to be sharp
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Pick focus"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
 msgid "DEMOSAIC"
 msgstr ""
 
@@ -2102,7 +2145,7 @@ msgstr ""
 msgid "Rename"
 msgstr ""
 
-#. Export queue: remove the set named {}
+#. Jobs list: take the named export set still to come off the queue
 #: crates/greycard-slint/ui/panel/history.slint
 msgid "Remove {}"
 msgstr ""
@@ -2209,6 +2252,21 @@ msgid "Add {n} photo"
 msgid_plural "Add {n} photos"
 msgstr[0] ""
 msgstr[1] ""
+
+#. module where those photos stay
+#: crates/greycard-slint/ui/panel/jobs.slint
+msgid "View in export queue"
+msgstr ""
+
+#. Jobs list: stop the named running job early
+#: crates/greycard-slint/ui/panel/jobs.slint
+msgid "Stop {}"
+msgstr ""
+
+#. Jobs list: take the named failed job off the list
+#: crates/greycard-slint/ui/panel/jobs.slint
+msgid "Dismiss {}"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/keys-sheet.slint
 msgid "Search keys"
@@ -4176,11 +4234,6 @@ msgstr[1] ""
 msgid "Hide filmstrip"
 msgstr ""
 
-#. module where those photos stay
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-msgid "View in export queue"
-msgstr ""
-
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr ""
@@ -4229,8 +4282,10 @@ msgstr ""
 
 #. Jobs: the top bar's jobs button, and how many are running
 #: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Jobs: {} running"
-msgstr ""
+msgid "Jobs: {n} running"
+msgid_plural "Jobs: {n} running"
+msgstr[0] ""
+msgstr[1] ""
 
 #. The top bar, to a screen reader
 #: crates/greycard-slint/ui/panel/top-bar.slint
@@ -4254,13 +4309,24 @@ msgstr ""
 msgid "Update available: {}"
 msgstr ""
 
-#. Jobs list: its title
+#. Top bar banner: an error on the GPU turned acceleration off
 #: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "JOBS"
+msgid "Error encountered on the GPU: Disabling GPU acceleration"
 msgstr ""
 
+#. Top bar banner: the GPU failed again after a retry
 #: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Nothing running"
+msgid "Error encountered on the GPU again: GPU acceleration stays off"
+msgstr ""
+
+#. Top bar banner: turns GPU acceleration back on
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Attempt to Re-Enable GPU"
+msgstr ""
+
+#. Top bar banner: what Attempt to Re-Enable GPU does
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Saves and restarts greycard on the GPU"
 msgstr ""
 
 #. The update popover: its title
@@ -4526,7 +4592,9 @@ msgstr ""
 #. Top bar: jobs waiting for others before they begin
 #: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
 msgid "{n} pending"
-msgstr ""
+msgid_plural "{n} pending"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-ui/src/carry.rs
 msgid "Mask {}"
@@ -4575,6 +4643,14 @@ msgstr ""
 
 #: crates/greycard-ui/src/carry.rs
 msgid "Grain"
+msgstr ""
+
+#: crates/greycard-ui/src/carry.rs
+msgid "Effects"
+msgstr ""
+
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/panel/viewport.rs
+msgid "Lens blur"
 msgstr ""
 
 #: crates/greycard-ui/src/carry.rs
@@ -5055,10 +5131,6 @@ msgid "Indexing"
 msgstr ""
 
 #: crates/greycard-ui/src/jobs.rs
-msgid "Denoising"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
 msgid "Reading photos"
 msgstr ""
 
@@ -5071,7 +5143,7 @@ msgid "Merging"
 msgstr ""
 
 #: crates/greycard-ui/src/jobs.rs
-msgid "Matching camera"
+msgid "Fitting look"
 msgstr ""
 
 #: crates/greycard-ui/src/jobs.rs
@@ -5101,7 +5173,9 @@ msgstr ""
 #. Top bar: jobs that ended failed, beside the ring
 #: crates/greycard-ui/src/jobs.rs
 msgid "{n} failed"
-msgstr ""
+msgid_plural "{n} failed"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-ui/src/jobs.rs
 msgid "Export {n} photo {place}"
@@ -5111,14 +5185,6 @@ msgstr[1] ""
 
 #: crates/greycard-ui/src/jobs.rs
 msgid "Index {name}"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "not indexed: {e}"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "indexed"
 msgstr ""
 
 #: crates/greycard-ui/src/jobs.rs
@@ -5141,22 +5207,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/jobs.rs
 msgid "{read} of {total}"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "read"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "Denoise {name}"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "not denoised: {e}"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "denoised"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -5923,12 +5973,14 @@ msgid_plural "bringing back {n} photos to {label}..."
 msgstr[0] ""
 msgstr[1] ""
 
+#. Jobs list: a copy to an archive, by how many photos and the archive's name
 #: crates/greycard-ui/src/panel/archive.rs
 msgid "Back up {n} photo to {label}"
 msgid_plural "Back up {n} photos to {label}"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Jobs list: a copy from an archive, by how many photos and the archive's name
 #: crates/greycard-ui/src/panel/archive.rs
 msgid "Bring back {n} photo from {label}"
 msgid_plural "Bring back {n} photos from {label}"
@@ -6969,10 +7021,6 @@ msgid "starting..."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/camera_match.rs
-msgid "Match the camera's looks"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/camera_match.rs
 msgid "Stopped. {n} written."
 msgstr ""
 
@@ -7530,9 +7578,19 @@ msgstr[1] ""
 msgid "{name} skipped (AI removal requires a GPU)"
 msgstr ""
 
+#: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/lens_blur.rs
+msgid "Lens blur needs the Depth model"
+msgstr ""
+
 #. Why is the log's.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} skipped (AI Fill failed: {why})"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/lens_blur.rs
+msgid "Making the depth map…"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -9290,6 +9348,7 @@ msgstr ""
 msgid "choose two photos or more to merge"
 msgstr ""
 
+#. Jobs list: a merge, by how many photos and what it makes
 #: crates/greycard-ui/src/panel/merge.rs
 msgid "Merge {n} photo to HDR"
 msgid_plural "Merge {n} photos to HDR"
@@ -9308,6 +9367,7 @@ msgid_plural "Merge {n} photos to a focus stack"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Jobs list: a merged file made again from its photos
 #: crates/greycard-ui/src/panel/merge.rs
 msgid "Merge {n} photo again"
 msgid_plural "Merge {n} photos again"
@@ -9444,14 +9504,17 @@ msgstr ""
 msgid "downloading {}"
 msgstr ""
 
+#. Jobs list: a model or runtime's download, by its name
 #: crates/greycard-ui/src/panel/models.rs
 msgid "Download {}"
 msgstr ""
 
+#. Jobs list: a download that failed: the model's name, and why
 #: crates/greycard-ui/src/panel/models.rs
 msgid "{} did not download: {}"
 msgstr ""
 
+#. Jobs list: a download that is done, by the model's name
 #: crates/greycard-ui/src/panel/models.rs
 msgid "{} downloaded"
 msgstr ""
@@ -11360,10 +11423,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/sort.rs
 msgid "Date edited"
-msgstr ""
-
-#: crates/greycard-ui/src/sort.rs
-msgid "Focus"
 msgstr ""
 
 #: crates/greycard-ui/src/sync.rs

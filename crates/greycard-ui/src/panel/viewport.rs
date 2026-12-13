@@ -821,12 +821,13 @@ pub(crate) fn show_crop_on_view(st: &State, app: &App, geometry: &Geometry) {
         app.get_view_height().max(1) as u32,
     );
     let zoom = effective_zoom(st, vw, vh);
+    let center = drawn_center(st, vw, vh);
     let c = geometry.effective_crop(sw, sh, camera_crop(st));
     let (pw, ph) = geometry.plane_size(sw, sh);
     let to_view = |fx: f32, fy: f32| {
         (
-            ((fx - frame.origin.0 - st.develop.center.0) * zoom + vw as f32 / 2.0) / scale,
-            ((fy - frame.origin.1 - st.develop.center.1) * zoom + vh as f32 / 2.0) / scale,
+            ((fx - frame.origin.0 - center.0) * zoom + vw as f32 / 2.0) / scale,
+            ((fy - frame.origin.1 - center.1) * zoom + vh as f32 / 2.0) / scale,
         )
     };
     let (l, t) = to_view(c.x * pw, c.y * ph);
@@ -962,7 +963,7 @@ pub(crate) fn dropper_down(st: &mut State, app: &App) -> bool {
 pub(crate) fn dropper_on_tab(kind: &str, tab: &str, masked: bool) -> bool {
     match kind {
         "White" | "Curve" | "Mixer" => tab == "Develop" || (tab == "Masks" && masked),
-        "Defringe" => tab == "Develop",
+        "Defringe" | "Focus" => tab == "Develop",
         "Range" => tab == "Masks" && masked,
         _ => false,
     }
@@ -1013,6 +1014,7 @@ pub(crate) fn waiting_said(kind: &str) -> String {
         "Curve" => tr!("curve"),
         "Range" => tr!("color range"),
         "Defringe" => tr!("defringe"),
+        "Focus" => tr!("Lens blur"),
         _ => tr!("color mixer"),
     };
     tr!("{what}: wait for the develop", what = what)
@@ -1029,6 +1031,7 @@ pub(crate) fn picking_hint(kind: &str) -> String {
                 "Defringe is temporarily off while picking. Zoom to 1:1 and click a color fringe (Esc to finish)."
             )
         }
+        "Focus" => tr!("Pick focus"),
         _ => {
             tr!(
                 "Click a color to adjust it: drag up/down for saturation, left/right for hue (Esc to finish)"
@@ -1146,7 +1149,7 @@ impl ViewMap {
             source: (sw, sh),
             geometry,
             origin: frame.origin,
-            center: st.develop.center,
+            center: drawn_center(st, vw, vh),
         }
     }
 
@@ -1206,9 +1209,10 @@ pub(crate) fn view_to_source(st: &State, app: &App, x: f32, y: f32) -> (f32, f32
     } else {
         geometry.frame(sw, sh, camera_crop(st))
     };
+    let center = drawn_center(st, vw, vh);
     let r = (
-        (x * scale - vw as f32 / 2.0) / zoom + st.develop.center.0 + frame.origin.0,
-        (y * scale - vh as f32 / 2.0) / zoom + st.develop.center.1 + frame.origin.1,
+        (x * scale - vw as f32 / 2.0) / zoom + center.0 + frame.origin.0,
+        (y * scale - vh as f32 / 2.0) / zoom + center.1 + frame.origin.1,
     );
     let at = geometry.to_source(r, sw, sh);
     (at.0 / sw, at.1 / sw)
@@ -1245,7 +1249,7 @@ pub(crate) fn picture_at(st: &State, app: &App, x: f32, y: f32) -> bool {
         app.get_view_height().max(1) as u32,
     );
     let zoom = effective_zoom(st, view.0, view.1);
-    let (center, image) = (st.develop.center, st.develop.image_size);
+    let (center, image) = (drawn_center(st, view.0, view.1), st.develop.image_size);
     !zoom::in_view(view, zoom, center, image)
         || zoom::on_picture((x * scale, y * scale), view, zoom, center, image)
 }
@@ -1299,11 +1303,72 @@ fn view_in_frame(
     } else {
         geometry.frame(sw, sh, camera_crop(st))
     };
+    let center = drawn_center(st, vw, vh);
     let at = (
-        (x * scale - vw as f32 / 2.0) / zoom + st.develop.center.0,
-        (y * scale - vh as f32 / 2.0) / zoom + st.develop.center.1,
+        (x * scale - vw as f32 / 2.0) / zoom + center.0,
+        (y * scale - vh as f32 / 2.0) / zoom + center.1,
     );
     (at, frame.size)
+}
+
+/// The center the develop's view is drawn about in a view of `vw` by
+/// `vh` physical pixels: `develop.center` moved as the renderer moves
+/// it (`magnify::grid_center`), so the source position under each
+/// target pixel, the center plus the frame's origin as last laid out,
+/// is on the target's pixel grid, and a pointer is mapped to the
+/// picture pixel drawn under it, never its neighbor. `develop.center`
+/// itself stays where the pan left it, so a slow drag still adds up.
+///
+/// The center as it is wherever the viewport draws something other
+/// than the develop: the compare view, whose tiles each place their
+/// own frame; the culling loupe; and the camera's picture standing in
+/// for a develop in Develop (`cull::loupe_draws` covers it), which is
+/// drawn from a copy at its own scale, in its own tile, at a zoom held
+/// to the copy's 1:1 (`cull::tile_view`, `cull::stand_in_most`). Its
+/// drawn center is that copy's grid, not the develop's, and mapping
+/// through it would repeat the loupe's layout here. The raw center is
+/// off from the drawn one by under half a physical pixel, and the
+/// develop that lands in its place is mapped through its own.
+pub(crate) fn drawn_center(st: &State, vw: u32, vh: u32) -> (f32, f32) {
+    if compared(st) > 1 || crate::panel::cull::loupe_draws(st) {
+        return st.develop.center;
+    }
+    let origin = st
+        .develop
+        .laid
+        .as_ref()
+        .map_or((0.0, 0.0), |l| l.frame.origin);
+    greycard_viewport::render::magnify::grid_center(
+        st.develop.center,
+        origin,
+        effective_zoom(st, vw, vh),
+        (0, 0, vw, vh),
+    )
+}
+
+/// The center a zoom from `old` to `new` leaves, the point `p` from
+/// the view's (or its tile's) middle, physical pixels, held. About a
+/// pointer it is the drawn center ([`drawn_center`]) that is moved, so
+/// the frame pixel drawn under the pointer comes back under it, but
+/// for the new center's own put on the grid (under half a target
+/// pixel); the center a drag left can be half a frame pixel off it,
+/// which a zoom in from the fit multiplies. About the middle (the z and
+/// space keys) the center stays as it is, which `focus_arrived` and
+/// the loupe read as the middle the key left.
+pub(crate) fn zoomed_center(
+    st: &State,
+    (vw, vh): (u32, u32),
+    old: f32,
+    new: f32,
+    (px, py): (f32, f32),
+) -> (f32, f32) {
+    let middle = px.abs() < 1e-2 && py.abs() < 1e-2;
+    let from = if middle {
+        st.develop.center
+    } else {
+        drawn_center(st, vw, vh)
+    };
+    (from.0 + px / old - px / new, from.1 + py / old - py / new)
 }
 
 #[cfg(test)]
@@ -1452,9 +1517,10 @@ pub(crate) fn view_to_plane(st: &State, app: &App, x: f32, y: f32) -> (f32, f32)
         geometry.frame(sw, sh, camera_crop(st))
     };
     let (pw, ph) = geometry.plane_size(sw, sh);
+    let center = drawn_center(st, vw, vh);
     let r = (
-        (x * scale - vw as f32 / 2.0) / zoom + st.develop.center.0 + frame.origin.0,
-        (y * scale - vh as f32 / 2.0) / zoom + st.develop.center.1 + frame.origin.1,
+        (x * scale - vw as f32 / 2.0) / zoom + center.0 + frame.origin.0,
+        (y * scale - vh as f32 / 2.0) / zoom + center.1 + frame.origin.1,
     );
     (r.0 / pw, r.1 / ph)
 }
@@ -1957,6 +2023,14 @@ pub(crate) fn proof_settings(app: &App) -> Option<display::Proof> {
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
+    // A develop slider let go: the rest that records its drag starts
+    // over from the release.
+    {
+        let state = state.clone();
+        app.global::<crate::SliderHold>().on_released(move || {
+            crate::panel::edit::slider_released(&mut state.borrow_mut());
+        });
+    }
     // A change the shader handles: redraw, and remember it.
     {
         let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
@@ -2204,6 +2278,20 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             if !dropper_reads_develop(&st) {
                 crate::panel::deliver::show_hint(&app, &mut st, &waiting_said(picking.as_str()));
+                return;
+            }
+            // Pick focus reads the lens blur's map, not the picture: the
+            // Focus set, the tool put down.
+            if picking == "Focus" {
+                if !crate::panel::lens_blur::pick_focus(&st, &app, x, y) {
+                    if let Some(words) = crate::panel::lens_blur::pick_missed(&st) {
+                        crate::panel::deliver::show_hint(&app, &mut st, &words);
+                    }
+                    return;
+                }
+                drop(st);
+                app.invoke_stop_placing();
+                app.invoke_develop_changed();
                 return;
             }
             // The color pick's square is the size chosen beside it;
@@ -2488,8 +2576,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .map_or(1, |c| c.rows(&st.views.shown).len());
             let top = compare_top(&st);
             let (px, py) = zoom::offset_in_tile(vw, vh, tiles, top, (x * scale, y * scale));
-            st.develop.center.0 += px / old - px / new;
-            st.develop.center.1 += py / old - py / new;
+            st.develop.center = zoomed_center(&st, (vw, vh), old, new, (px, py));
             st.develop.zoom = new;
             st.develop.zoom_free = true;
             st.develop.zoom_back = None;
@@ -2524,8 +2611,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 // the level chosen, which a stand-in is drawn under.
                 let old = effective_zoom(&st, vw, vh);
                 let (px, py) = (x * scale - vw as f32 / 2.0, y * scale - vh as f32 / 2.0);
-                st.develop.center.0 += px / old - px / level;
-                st.develop.center.1 += py / old - py / level;
+                st.develop.center = zoomed_center(&st, (vw, vh), old, level, (px, py));
                 st.develop.zoom = level;
                 st.develop.zoom_free = false;
             }
@@ -2570,12 +2656,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if iw == 0 || ih == 0 {
                 return;
             }
+            // Through the center the picture is drawn about, as
+            // `picture_at` tests a press.
             let zoom = effective_zoom(&st, vw, vh);
             if !zoom::on_picture(
                 (x * scale, y * scale),
                 (vw, vh),
                 zoom,
-                st.develop.center,
+                drawn_center(&st, vw, vh),
                 (iw, ih),
             ) {
                 return;
@@ -2607,12 +2695,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if iw == 0 || ih == 0 {
                 return;
             }
+            // Through the center the picture is drawn about, as
+            // `picture_at` tests a press.
             let zoom = effective_zoom(&st, vw, vh);
             if !zoom::on_picture(
                 (x * scale, y * scale),
                 (vw, vh),
                 zoom,
-                st.develop.center,
+                drawn_center(&st, vw, vh),
                 (iw, ih),
             ) {
                 return;

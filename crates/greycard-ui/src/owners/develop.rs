@@ -351,6 +351,16 @@ pub(crate) struct Develop {
     /// for: one there since lets the failed Depth shapes be asked again
     /// (`panel::mask::depth_offered_now`).
     pub(crate) depth_in_store: bool,
+    /// The map the open frame's lens blur was last given
+    /// (`panel::lens_blur`): what Pick focus reads and Show focus draws.
+    pub(crate) lens_depth: Option<greycard_engine::stages::DepthRef>,
+    /// Whether the open frame's last develop said its lens blur's map
+    /// is being made (`DepthReport::Pending`): what a Pick focus before
+    /// the map says.
+    pub(crate) lens_depth_pending: bool,
+    /// Show focus's overlay as last made, by the map's key, the focus
+    /// (Auto as `u32::MAX`), and the range, so a redraw uploads it once.
+    pub(crate) focus_shown: Option<((u64, u32, u32), greycard_render::finish::RasterRef)>,
     /// The shapes asked of the worker and not yet answered.
     pub(crate) asked: HashMap<Key, Shape>,
     /// The learned shapes a button or a menu just added, not yet
@@ -531,12 +541,11 @@ pub(crate) struct Develop {
     /// shows while a shape is placed, and the toggle comes back after,
     /// unless it was thrown meanwhile.
     pub(crate) show_mask_kept: Option<bool>,
-    /// The look as the panel last showed it, and the mask's Opacity,
-    /// which acts as a look slider does, read back from the panel
+    /// The look as the panel last showed it, read back from the panel
     /// where it is written (`show_edit`) and where it is changed
     /// (`mask::look_edited`), so the next change can tell a look slider
-    /// from a shape control.
-    pub(crate) look_seen: RefCell<Option<(greycard_edit::Look, f32)>>,
+    /// from a shape control or the mask's Opacity.
+    pub(crate) look_seen: RefCell<Option<greycard_edit::Look>>,
     /// The detail planes the shown develop came with: a mask's Detail
     /// moved to ask for one it lacks develops again
     /// (`panel::mask::detail_asks`).

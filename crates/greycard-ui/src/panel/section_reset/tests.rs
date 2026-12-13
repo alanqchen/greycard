@@ -54,6 +54,9 @@ fn moved() -> Edit {
     e.vignette.amount = -0.4;
     e.vignette.place = greycard_edit::vignette::Place::Display;
     e.grain.amount = 0.3;
+    e.effects.halation.amount = 0.4;
+    e.lens_blur.enabled = true;
+    e.lens_blur.focus = Some(0.3);
     e.demosaic = Demosaic::Rcd;
     e.highlight_fill = Some("hl-1".into());
     e.geometry.crop = Some(Crop {

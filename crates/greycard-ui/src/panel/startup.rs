@@ -1184,6 +1184,12 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     // The pane's entry from what the last check found, and this
     // launch's check if a day has gone.
     crate::update::start(&app, state.borrow().window.batch, &remembered.update);
+    // Ops on the CPU for a lost GPU: the top bar says so, with the GPU
+    // to ask for again unless the ask already failed once (`gpu_lost`).
+    crate::gpu_lost::offer_gpu_again(
+        &app,
+        crate::gpu_lost::offer(cli.cpu_ops, cli.after_device_loss, cli.gpu_retried),
+    );
 
     // Frames drawn, said in the log on a timer from launch: a report
     // of a GPU or memory kept busy by an idle window names the cause.
@@ -1496,7 +1502,6 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                         app.set_zoom_text(label);
                     }
                     crate::panel::viewport::show_zoom_mode(st, &app, vw, vh);
-                    crate::jobs::denoise_seen(st, &app);
                     // The brush's size on the view, per unit of the width.
                     app.set_brush_scale(sw * zoom / app.window().scale_factor());
                     // A picture pixel's side on the view, for the color
@@ -1716,6 +1721,10 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     // until it is, the curve editor takes no histogram
                     // of it.
                     let own = crate::panel::viewport::own_develop(st).is_some();
+                    // Show focus: what lies in the lens blur's focus range,
+                    // after the masks.
+                    let focus_shown =
+                        crate::panel::lens_blur::focus_shown(st, &app, &edit, &mut locals);
                     let Some(renderer) = st.develop.renderer.as_mut() else {
                         return;
                     };
@@ -1746,6 +1755,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                             lag,
                         },
                     );
+                    if focus_shown.is_some() {
+                        view.show_mask = focus_shown;
+                    }
                     if lit_shape.is_some() {
                         view.show_mask = lit_shape;
                     }
@@ -2454,7 +2466,7 @@ pub(crate) fn save_at_quit(
     // A batch of sidecars out is waited for while it moves; one that
     // has stopped (a share that stopped answering) is left, its files
     // not yet renamed keeping their old sidecars.
-    crate::panel::saves::finish(st, Some(wait));
+    crate::panel::saves::finish_leaving(st, wait);
     crate::sidecars::retry_leaving(st, wait);
     for p in &st.work.unsaved.edits {
         tracing::warn!(
@@ -2718,6 +2730,9 @@ pub(crate) fn at_exit(app: &App, state: &Rc<Shared>, choices: &Choices) {
                 let edit = read_edit(&app, &st.develop.edit, st.develop.target);
                 save_edit(&mut st, edit);
             }
+            // Its write, and any other still out, waited for while it
+            // moves: the process ends with this hook.
+            crate::panel::saves::finish(&mut st, Some(crate::sync::QUIT_WRITE_WAIT));
             at_exit.write(&app, &st, true);
             // The frame chosen, should the timer not have
             // kept it yet.
@@ -3094,6 +3109,7 @@ pub(crate) fn develop_view(app: &App, edit: &Edit, d: Drawn) -> View {
         pixel: 1.0,
         blocks: app.get_actual_pixels(),
         center: d.center,
+        on_grid: true,
         light,
         mixer,
         color,

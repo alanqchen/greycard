@@ -10,8 +10,8 @@ are in `docs/backlog.md`: an item moves here when we say yes to it.
 
 ## Next
 
-0.14.1: a graphics card that hung or reset under greycard keeps
-working, and what testers report against 0.14.0 is fixed.
+0.15.0: light spreads and a lens blurs in Develop: Bloom, Halation,
+and Diffusion, and a Lens blur by the picture's depth.
 
 - [ ] GPU work that runs past a driver's timeout: an Intel UHD hangs
       seconds after the start, an AMD card resets during a generative
@@ -22,16 +22,8 @@ working, and what testers report against 0.14.0 is fixed.
       issues 343 and 472). Not reproduced here. The switch is in
       (`GREYCARD_SHADER_VARIANTS=off`, or `at-once` to build them in
       the frame): the tester's word on it, then the default
-- [ ] By hand on an Apple silicon Mac, before the cut: a learned
-      denoise at each tier shows no blocks, and the log names no
-      refused tile on an ordinary frame (§857)
-- [ ] By hand, before the cut: frames moved on a scratch folder; out
-      of an archive root is refused, and Move to folder... to another
-      drive asks first (§853)
-- [ ] By hand on Windows, before the cut: the installer given a
-      folder on another drive installs there, greycard starts, an
-      upgrade asks nothing, and the uninstall takes the folder and
-      its Path entry away (issue 451)
+- [ ] The EFFECTS and LENS BLUR sections' look and words, judged in
+      the app and signed off (§874, §875)
 
 ## Planned
 
@@ -254,6 +246,8 @@ What we mean to build, in no order within a theme.
 
 ### Masks, fill, and models
 
+- [ ] A relight: a light placed over the scene by its depth, after
+      Lens blur and on the same plumbing (§870; pixls 61420)
 - [ ] A worker develop beside a running merge shares ONNX Runtime's one
       WebGPU context with the merge's own denoiser, which has no lock of
       its own (§578); a merge's models on the worker's holders, or a
@@ -365,6 +359,13 @@ What we mean to build, in no order within a theme.
 
 ### Develop tools and film
 
+- [ ] A film simulation, ported from spektrafilm: a negative and a
+      print stock chosen in a Film section, which takes the tone
+      curve's place. The data reader (§878) and the per-pixel
+      model on the CPU, checked against upstream's own renders
+      (§886), are in; next grain and halation, a trial
+      on real frames, the section, and the GPU. The download waits
+      on the author's word on three files' licenses
 - [ ] Grain rebuilt to be the best there is (the owner, 2026-11-29,
       who saw light and dark dots, not crystals, at a high Amount and
       Size). Measured against flat-field scans of four stocks: ours
@@ -1121,12 +1122,10 @@ Blocked on something outside the code: a file, a hand run, an upstream answer. E
 - [ ] The sharpen's corner radius offset. Waits on a per-lens notion (§21)
 - [ ] Segment highlights' rebuild modes. Waits on a frame that shows the
       need (§13o)
-- [ ] Nikon High Efficiency, after the build feature (§266): Adobe
-      DNG Converter's decode of the eleven frames against ours, which
-      settles the curve above 1000 DN and the 3% magenta midtones;
-      the report on dnglab/dnglab#835; the decoder read against the
-      standard (§176); HE* from a Z8 or Z9. Waits on a Windows or Mac
-      machine for the converter
+- [ ] Nikon High Efficiency, after the stream's own curve (§867):
+      Adobe DNG Converter's decode of our frames against ours, as a
+      check of our own; HE* from a Z8 or Z9. Waits on a Windows or
+      Mac machine for the converter
 - [ ] Nikon High Efficiency in the published builds: the JPEG XS
       patent pool charges per copy and exempts nothing (§176); the
       macOS system decoder is the one way around it, and a slim one:

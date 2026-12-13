@@ -46,6 +46,8 @@ pub(crate) const SECTIONS: &[&str] = &[
     "output-sharpen",
     "vignette",
     "grain",
+    "effects",
+    "lens-blur",
     "demosaic",
     "crop",
     "rotate",
@@ -123,6 +125,8 @@ pub(crate) fn reset_section(
         "output-sharpen" => edit.output_sharpen = original.output_sharpen,
         "vignette" => edit.vignette = original.vignette,
         "grain" => edit.grain = original.grain,
+        "effects" => edit.effects = original.effects,
+        "lens-blur" => edit.lens_blur = original.lens_blur,
         "demosaic" => {
             edit.demosaic = original.demosaic;
             edit.highlight_fill = original.highlight_fill.clone();
@@ -205,6 +209,8 @@ pub(crate) fn section_at_reset(
         "output-sharpen" => edit.output_sharpen == original.output_sharpen,
         "vignette" => edit.vignette == original.vignette,
         "grain" => edit.grain == original.grain,
+        "effects" => edit.effects == original.effects,
+        "lens-blur" => edit.lens_blur == original.lens_blur,
         "demosaic" => {
             edit.demosaic == original.demosaic && edit.highlight_fill == original.highlight_fill
         }
@@ -245,6 +251,8 @@ fn field<'a>(live: &'a mut SectionResets, name: &str) -> Option<&'a mut bool> {
         "output-sharpen" => &mut live.output_sharpen,
         "vignette" => &mut live.vignette,
         "grain" => &mut live.grain,
+        "effects" => &mut live.effects,
+        "lens-blur" => &mut live.lens_blur,
         "demosaic" => &mut live.demosaic,
         "crop" => &mut live.crop,
         "rotate" => &mut live.rotate,

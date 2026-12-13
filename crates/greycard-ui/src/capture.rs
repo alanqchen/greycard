@@ -522,7 +522,7 @@ fn sample_jobs(app: &App) {
     app.set_jobs_running(1);
     app.set_jobs_share(0.4);
     app.set_jobs_label(crate::tr!("Exporting").into());
-    app.set_jobs_label_more(crate::tr!("{n} pending", n = 1).into());
+    app.set_jobs_label_more(crate::tr!("{n} pending" | "{n} pending" % 1).into());
 }
 
 /// `then`, once no learned mask and no part's people are being waited

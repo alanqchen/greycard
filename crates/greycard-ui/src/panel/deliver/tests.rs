@@ -5337,3 +5337,312 @@ fn an_unlisted_frame_under_an_offline_root_is_read_for_nothing() {
     assert_eq!(back.meta.keywords, ["sea", "rocks"]);
     crate::testing::remove_scratch(state, &dir);
 }
+
+/// An export of a frame whose save is still being written (a share slow
+/// to answer) takes the window's copy of its sidecar, never the file
+/// the write has yet to replace.
+#[test]
+fn an_export_of_a_frame_whose_save_is_out_reads_the_window_s_copy() {
+    use crate::panel::saves::tests::{HOLD, slow_at};
+    let dir = std::env::temp_dir().join(format!("greycard-export-out-{}", std::process::id()));
+    crate::testing::remove_dir_retry(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let raw = dir.join("IMG_0000.CR3");
+    let app = crate::testing::window(1);
+    let (state, _worker) = crate::testing::state_for(&app, vec![raw.clone()]);
+    let mut st = state.borrow_mut();
+    st.window.write_sidecars = true;
+    st.window.placement = greycard_edit::Placement::Beside;
+    st.sidecars[0].meta.rating = 2;
+    crate::sidecars::write_file(&mut st, 0);
+    let gate = slow_at(&raw);
+    HOLD.set(true);
+    st.sidecars[0].meta.rating = 5;
+    crate::sidecars::write_file(&mut st, 0);
+    gate.wait_entered(1);
+    let on_disk = || {
+        greycard_edit::Sidecar::load_as_file(&raw)
+            .unwrap()
+            .unwrap()
+            .meta
+            .rating
+    };
+    assert_eq!(on_disk(), 2, "still being written");
+    assert_eq!(frame_sidecar(&st, &raw).meta.rating, 5);
+    gate.release();
+    HOLD.set(false);
+    assert!(crate::panel::saves::finish(&mut st, None));
+    assert_eq!(on_disk(), 5);
+    drop(st);
+    crate::testing::remove_scratch(state, &dir);
+}
+
+/// A JPEG the window lists and has not read, with Lightroom's words in
+/// its packet and nothing beside it, standing in from its index row:
+/// its export carries the packet's keywords, title, and caption, as an
+/// open of it shows them, from the row, the file's head never read on
+/// the window's thread.
+#[test]
+fn an_unread_frame_exports_the_words_inside_its_file() {
+    use greycard_core::kept::{reads_of, unwatch_reads_under, watch_reads_under};
+    let app = crate::testing::window(1);
+    let dir = crate::testing::scratch_dir("export-words-inside");
+    let shoot = dir.join("shoot");
+    let source = shoot.join("frame.jpg");
+    let packet = greycard_library::fixture::words_packet(
+        "Dusk",
+        "From the quay",
+        &["sea", "rocks"],
+        4,
+        "Green",
+    );
+    greycard_library::fixture::write_jpeg_with_packet(&source, Some(&packet));
+    let out = dir.join("out");
+    std::fs::create_dir_all(&out).unwrap();
+    let mut lib = greycard_library::Library::open_in_memory().unwrap();
+    lib.index_folder(&shoot, &mut |_| {}).unwrap();
+    let row = lib
+        .rows_of_with(std::slice::from_ref(&source), &mut |p| p.to_path_buf())
+        .unwrap()[0]
+        .clone()
+        .unwrap();
+    let (state, _worker) = crate::testing::state_for(&app, vec![source.clone()]);
+    {
+        let mut st = state.borrow_mut();
+        st.window.write_sidecars = true;
+        let held = crate::rows::from_row(&source, &row, true, Default::default());
+        st.sidecars[0] = held.sidecar;
+        st.from_row[0] = held.from_row;
+    }
+    assert!(!state.borrow().from_row[0].read, "standing in");
+
+    watch_reads_under(&shoot, Duration::ZERO);
+    let read = frame_sidecar(&state.borrow(), &source).into_owned();
+    let reads = reads_of(&source);
+    unwatch_reads_under(&shoot);
+    assert_eq!(reads, 0, "the file's head never read here");
+    assert_eq!(read.meta.keywords, ["sea", "rocks"]);
+    assert_eq!(read.meta.caption, "From the quay");
+
+    let (packet, exif) = exported_unlisted(&state, &app, &source, &out, "frame");
+    assert_eq!(subject_of(&packet), ["sea", "rocks"], "{packet}");
+    let xp = xp_keywords("sea;rocks");
+    assert!(exif.windows(xp.len()).any(|w| w == xp), "XPKeywords");
+    assert!(packet.contains("Dusk"), "the title: {packet}");
+    assert!(packet.contains("From the quay"), "the caption: {packet}");
+    assert!(
+        greycard_edit::Sidecar::find(&source).is_none(),
+        "nothing written"
+    );
+    crate::testing::remove_scratch(state, &dir);
+}
+
+/// Starts an export of the folder's three photos into a scratch
+/// folder, with no dialog, and hands back the set and the folder.
+fn export_three(app: &App, state: &Rc<Shared>, name: &str) -> (Arc<queue::Set>, PathBuf) {
+    let dir = crate::testing::scratch_dir(name);
+    std::fs::create_dir_all(&dir).unwrap();
+    {
+        let mut st = state.borrow_mut();
+        st.current = Some(0);
+        st.views.picked = vec![0, 1, 2];
+        st.work.export_last_folder = Some(dir.clone());
+    }
+    app.set_set_count(3);
+    app.invoke_export();
+    let set = state.borrow().work.exporting.clone().expect("the set");
+    assert_eq!(set.total, 3);
+    (set, dir)
+}
+
+/// Frame `index` of `set` begun, named as the worker names it.
+fn frame_started(app: &App, set: &Arc<queue::Set>, index: usize) {
+    deliver(
+        app,
+        Outcome::SetFrameStarted {
+            set: set.clone(),
+            index,
+            name: format!("IMG_000{index}.CR3"),
+        },
+    );
+}
+
+/// Frame `index` of `set` back from the worker as `done`.
+fn frame_back(
+    app: &App,
+    state: &Rc<Shared>,
+    set: &Arc<queue::Set>,
+    index: usize,
+    done: queue::Done,
+) {
+    let source = state.borrow().files[index].clone();
+    deliver(
+        app,
+        Outcome::SetFrameDone {
+            set: set.clone(),
+            index,
+            source,
+            edit: Edit::default(),
+            version: None,
+            done,
+        },
+    );
+}
+
+fn written(index: usize) -> queue::Done {
+    queue::Done::Exported {
+        path: PathBuf::from(format!("/nowhere/IMG_000{index}.jpg")),
+        seconds: 0.5,
+        note: None,
+        left_out: Vec::new(),
+        proof: Default::default(),
+    }
+}
+
+/// An export is a job on the jobs list: its row moves a frame at a
+/// time with the card's words, and its Stop is the export's own Stop.
+/// A frame the Stop passed over leaves the bar where it was, and the
+/// stopped job goes from the list by itself.
+#[test]
+fn an_export_is_a_job_whose_stop_is_the_exports() {
+    let app = crate::testing::window(3);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    let (set, dir) = export_three(&app, &state, "export-job");
+    let row = || app.get_jobs().row_data(0).expect("a row");
+    assert_eq!(app.get_jobs().row_count(), 1);
+    assert!(
+        row().name.starts_with("Export 3 photos to "),
+        "{}",
+        row().name
+    );
+    assert_eq!(app.get_jobs_label(), "Exporting");
+    assert_eq!(row().progress, 0.0);
+    assert!(row().can_stop);
+    frame_started(&app, &set, 0);
+    frame_back(&app, &state, &set, 0, written(0));
+    frame_started(&app, &set, 1);
+    assert_eq!(row().line, "Exporting 2 of 3: IMG_0001.CR3");
+    assert!((row().progress - 1.0 / 3.0).abs() < 1e-6);
+    app.invoke_job_stopped(row().id);
+    assert!(set.is_canceled(), "the export's own Stop");
+    assert!(app.get_export_stopping());
+    assert_eq!(row().phase, "stopping");
+    assert!(!row().can_stop, "no second press");
+    frame_back(&app, &state, &set, 1, written(1));
+    frame_back(&app, &state, &set, 2, queue::Done::Canceled);
+    assert!((row().progress - 2.0 / 3.0).abs() < 1e-6, "the bar stays");
+    let tally = queue::Tally {
+        exported: 2,
+        canceled: 1,
+        ..queue::Tally::default()
+    };
+    deliver(
+        &app,
+        Outcome::SetDone {
+            set: set.clone(),
+            tally,
+        },
+    );
+    assert_eq!(row().phase, "stopped");
+    assert!(
+        row().line.starts_with("Export stopped: 2 of 3"),
+        "{}",
+        row().line
+    );
+    assert!(!app.get_jobs_failed(), "a stop is no failure");
+    crate::testing::remove_dir_retry(&dir);
+}
+
+/// A frame that failed makes the export's job a failure: red, with no
+/// Stop, staying on the list until its × dismisses it.
+#[test]
+fn a_failed_frame_makes_the_export_job_fail_until_dismissed() {
+    let app = crate::testing::window(3);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    let (set, dir) = export_three(&app, &state, "export-job-failed");
+    for i in 0..3 {
+        frame_started(&app, &set, i);
+        let done = if i == 1 {
+            queue::Done::Failed {
+                message: "disk full".into(),
+            }
+        } else {
+            written(i)
+        };
+        frame_back(&app, &state, &set, i, done);
+    }
+    let tally = queue::Tally {
+        exported: 2,
+        failed: vec![("IMG_0001.CR3".into(), "disk full".into())],
+        ..queue::Tally::default()
+    };
+    deliver(
+        &app,
+        Outcome::SetDone {
+            set: set.clone(),
+            tally,
+        },
+    );
+    let row = app.get_jobs().row_data(0).expect("a row");
+    assert_eq!(row.phase, "failed");
+    assert!(row.can_dismiss && !row.can_stop);
+    assert!(app.get_jobs_failed());
+    assert_eq!(app.get_jobs_label(), "1 failed");
+    i_slint_backend_testing::mock_elapsed_time(crate::jobs::LINGER * 2);
+    state.borrow_mut().work.jobs.show(&app);
+    assert_eq!(app.get_jobs().row_count(), 1, "it stays");
+    app.invoke_job_dismissed(row.id);
+    assert_eq!(app.get_jobs().row_count(), 0);
+    assert!(!app.get_jobs_any());
+    crate::testing::remove_dir_retry(&dir);
+}
+
+/// Another kind of work's row reaches its own Stop: an import's, camera
+/// match's and an archive copy's; work that runs to its end (a catalog's
+/// write) has none, and its row stops nothing.
+#[test]
+fn a_rows_stop_is_its_works_own_and_a_catalog_has_none() {
+    use crate::jobs::Kind;
+    let app = crate::testing::window(0);
+    let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    let stops = Rc::new(std::cell::RefCell::new(Vec::new()));
+    for (what, kind) in [
+        ("import", Kind::Import),
+        ("match", Kind::Match),
+        ("archive", Kind::Archive),
+    ] {
+        let stops = stops.clone();
+        let heard = move || stops.borrow_mut().push(what);
+        match kind {
+            Kind::Import => app.on_import_stop(heard),
+            Kind::Match => app.global::<crate::MatchState>().on_cancel(heard),
+            _ => app.on_archive_cancel(heard),
+        }
+    }
+    let ids: Vec<i32> = {
+        let mut st = state.borrow_mut();
+        let ids = [Kind::Import, Kind::Match, Kind::Archive]
+            .into_iter()
+            .map(|k| st.work.jobs.start_work("work".into(), 10, k, true))
+            .collect();
+        st.work.jobs.show(&app);
+        ids
+    };
+    for id in &ids {
+        app.invoke_job_stopped(*id);
+    }
+    assert_eq!(*stops.borrow(), ["import", "match", "archive"]);
+    let catalog = {
+        let mut st = state.borrow_mut();
+        let id = st
+            .work
+            .jobs
+            .start_work("Catalog".into(), 1000, Kind::Lightroom, false);
+        st.work.jobs.show(&app);
+        id
+    };
+    let row = app.get_jobs().row_data(3).expect("the catalog's row");
+    assert!(!row.can_stop);
+    app.invoke_job_stopped(catalog);
+    assert_eq!(stops.borrow().len(), 3, "nothing to stop");
+}

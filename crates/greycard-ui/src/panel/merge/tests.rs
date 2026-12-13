@@ -173,7 +173,7 @@ fn a_bracket_is_merged_named_stacked_and_given_its_reference_edit() {
         [(
             "Merge 3 photos to HDR".to_string(),
             "done".to_string(),
-            "merged 3 photos into IMG_0-HDR.dng".to_string()
+            "Merged 3 photos into IMG_0-HDR.dng".to_string()
         )]
     );
 

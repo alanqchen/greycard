@@ -67,7 +67,7 @@ sample.
 | Camera | Tone settings |
 |---|---|
 | Canon | Auto Lighting Optimizer, Highlight Tone Priority |
-| Fujifilm | Dynamic Range above 100% (set, or chosen by Auto), D-Range Priority, Highlight Tone or Shadow Tone not at 0 |
+| Fujifilm | Dynamic Range above 100% (set, or chosen by Auto), D-Range Priority, Highlight Tone or Shadow Tone not at 0, Color not at 0 (on color simulations), Color Chrome Effect, Color Chrome FX Blue |
 | Nikon | Active D-Lighting, Contrast or Saturation set to A |
 | Sony | Dynamic Range Optimizer (any level or Auto) |
 | Panasonic | Intelligent D-Range (Intelligent Exposure on older bodies) |
@@ -152,6 +152,8 @@ run, with the count of frames done and the group under it; while a
 group's look is fitted, the bar holds and the words count the frames
 held out. **Stop** ends the run after the frame in hand, or after the
 group whose look is being fitted; the groups already done are kept.
+The run is also a job on the jobs list at the right of the top bar,
+with the same bar and words; the square on its row is the same Stop.
 
 ### Reading the result
 
@@ -252,7 +254,7 @@ show it as missing.
   sRGB is fitted under the body's name, one in another color space is
   not fitted.
 - Canon's per-style contrast, saturation and color tone settings,
-  Fujifilm's Color, Color Chrome and Clarity, a Nikon Picture Control's
+  Fujifilm's Clarity, a Nikon Picture Control's
   sharpening, contrast, saturation and hue steps, Sony's contrast,
   saturation and Creative Look settings, a Panasonic Photo Style's
   own adjustments, an Olympus Picture Mode's saturation, contrast,

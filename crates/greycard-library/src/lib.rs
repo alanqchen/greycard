@@ -127,7 +127,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// [`MIGRATIONS`] holds those, and a library they reach is brought up
 /// in place, its rows marked for the next pass to fill. A newer one
 /// is refused.
-pub const SCHEMA_VERSION: i32 = 29;
+pub const SCHEMA_VERSION: i32 = 31;
 
 /// The frame's position, a coordinate at a time: the one set by hand,
 /// none when removed by hand, else the camera's (§759).
@@ -280,8 +280,21 @@ macro_rules! taken_at {
 /// carries its own render, so every `.dng` row not marked with one has
 /// its `lift` cleared, and the next pass over its folder reads its
 /// IFDs for it, once. The same step marks every Sony A7 V and a7R VI
-/// row's EXIF unread, for the lens the reader before misnamed.
-/// Schema 29, this fork's, adds where the camera's GPS says the frame
+/// row's EXIF unread, for the lens the reader before misnamed. Schema
+/// 29 adds `camera_words`: the title, caption, keywords, and label the
+/// XMP packet a file embeds gives (a JPEG or a DNG Lightroom saved its
+/// metadata into), as a `Meta`'s JSON, `{}` for none, NULL until read:
+/// what a frame with no `.gcd` and no XMP beside it shows, as its
+/// camera's stars are. Every row before it comes up NULL, so a pass over
+/// its folder reads the head of each file nothing of ours rates or
+/// names, once, as schema 23's step did for the stars; the step marks
+/// the rows of raws Lightroom never writes into (none but a DNG) read
+/// for none, where their stars are read already. Schema 30 adds nothing:
+/// the reader now treats nonzero Fujifilm Color (on color simulations),
+/// Color Chrome Effect, and Color Chrome FX Blue as not fixed, so every
+/// `.raf` row with `style_fixed = 1` has `style_read` zeroed and the
+/// next pass over its folder re-reads its maker note.
+/// Schema 31, this fork's, adds where the camera's GPS says the frame
 /// was taken (`gps_lat`, `gps_lon`, `gps_alt`, NULL for none) and
 /// whether it has been read (`gps_read`); a row from before it comes up
 /// unread, and the next pass over its folder reads the file's EXIF for
@@ -291,11 +304,12 @@ macro_rules! taken_at {
 /// over the camera's (`pos_lat`, `pos_lon`, `pos_alt`, generated): what
 /// the filter, the map and the panel read (§759). No sidecar held one
 /// before, so no row needs reading again for it. A library this fork
-/// wrote at 26, 27 or 28, before upstream's took those numbers, holds
-/// these and may have missed upstream's steps from 25, 26 and 27: the
-/// step adds whichever columns it lacks and, on a library with a row
-/// whose GPS is read, marks the RAF rows as the step from 25 does and
-/// the DNG and Sony rows as the step from 27 does.
+/// wrote at 26 to 29, before upstream's took those numbers, holds
+/// these and may have missed upstream's steps from 25 to 28: the step
+/// adds whichever columns it lacks and, on a library with a row whose
+/// GPS is read, marks the RAF rows as the step from 25 does, the DNG
+/// and Sony rows as the step from 27 does, and the rows' camera words
+/// as the step from 28 does.
 const MIGRATIONS: &[(i32, &str)] = &[
     (
         2,
@@ -443,25 +457,47 @@ const MIGRATIONS: &[(i32, &str)] = &[
          UPDATE files SET exif_unread = 1 WHERE make LIKE 'Sony%'
              AND (model LIKE 'ILCE-7M5%' OR model LIKE 'ILCE-7RM6%');",
     ),
-    // This fork's step: the camera's GPS, its columns come in
-    // (`COLUMNS_ADDED`) unread, and the next pass reads them. A library
-    // this fork wrote at 26, 27 or 28, before upstream's took those
-    // numbers, took its GPS then and may have missed upstream's steps
-    // from 25, 26 and 27. It is known by a row whose GPS is read, which
-    // none of upstream's has: its RAF rows are marked as the step from
-    // 25 marks them, which re-reads what the step from 26 asks for too,
-    // and its DNG and Sony rows as the step from 27 marks them. Every
-    // library has the step from 26's marks made, again on one that took
-    // upstream's, where it changes nothing.
+    // The words a JPEG, a TIFF, or a DNG embeds: read once for every
+    // row whose file may hold them, and for any row whose stars are not
+    // read yet; the other raws' rows are read for none.
     (
         28,
-        "UPDATE files SET style_read = 0 WHERE lower(name) LIKE '%.raf' AND style_fixed = 0;
-         UPDATE files SET lift = NULL, style_read = 0 WHERE lower(name) LIKE '%.raf'
+        "UPDATE files SET camera_words = '{}' WHERE camera_stars IS NOT NULL
+             AND NOT (lower(name) LIKE '%.jpg' OR lower(name) LIKE '%.jpeg'
+                 OR lower(name) LIKE '%.tif' OR lower(name) LIKE '%.tiff'
+                 OR lower(name) LIKE '%.dng');",
+    ),
+    // Fujifilm frames with nonzero Color (on color simulations), Color
+    // Chrome Effect, or Color Chrome FX Blue are now marked not fixed;
+    // re-read the maker note on fixed RAF rows without touching lift.
+    (
+        29,
+        "UPDATE files SET style_read = 0 WHERE lower(name) LIKE '%.raf' AND style_fixed = 1;",
+    ),
+    // This fork's step: the camera's GPS, its columns come in
+    // (`COLUMNS_ADDED`) unread, and the next pass reads them. A library
+    // this fork wrote at 26 to 29, before upstream's took those
+    // numbers, took its GPS then and may have missed upstream's steps
+    // from 25 to 28. It is known by a row whose GPS is read, which
+    // none of upstream's has: its RAF rows are marked as the step from
+    // 25 marks them, which re-reads what the step from 26 asks for too,
+    // its DNG and Sony rows as the step from 27 marks them, and its
+    // camera words, a column it may lack, as the step from 28 marks
+    // them. A library that took upstream's steps is left as it is.
+    (
+        30,
+        "UPDATE files SET lift = NULL, style_read = 0 WHERE lower(name) LIKE '%.raf'
              AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);
          UPDATE files SET lift = NULL WHERE lower(name) LIKE '%.dng' AND own_render = 0
              AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);
          UPDATE files SET exif_unread = 1 WHERE make LIKE 'Sony%'
              AND (model LIKE 'ILCE-7M5%' OR model LIKE 'ILCE-7RM6%')
+             AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);
+         UPDATE files SET camera_words = '{}' WHERE camera_words IS NULL
+             AND camera_stars IS NOT NULL
+             AND NOT (lower(name) LIKE '%.jpg' OR lower(name) LIKE '%.jpeg'
+                 OR lower(name) LIKE '%.tif' OR lower(name) LIKE '%.tiff'
+                 OR lower(name) LIKE '%.dng')
              AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);",
     ),
 ];
@@ -478,32 +514,34 @@ const COLUMNS_ADDED: &[(i32, &str, &str)] = &[
     (23, "style_failed", "TEXT"),
     (23, "exif_unread", "INTEGER"),
     (24, "own_render", "INTEGER NOT NULL DEFAULT 0"),
+    (28, "camera_words", "TEXT"),
     (27, "style_failed", "TEXT"),
     (27, "exif_unread", "INTEGER"),
     (27, "own_render", "INTEGER NOT NULL DEFAULT 0"),
-    (28, "gps_lat", "REAL"),
-    (28, "gps_lon", "REAL"),
-    (28, "gps_alt", "REAL"),
-    (28, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
-    (28, "hand_lat", "REAL"),
-    (28, "hand_lon", "REAL"),
-    (28, "hand_alt", "REAL"),
-    (28, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
+    (30, "gps_lat", "REAL"),
+    (30, "gps_lon", "REAL"),
+    (30, "gps_alt", "REAL"),
+    (30, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
+    (30, "hand_lat", "REAL"),
+    (30, "hand_lon", "REAL"),
+    (30, "hand_alt", "REAL"),
+    (30, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
     (
-        28,
+        30,
         "pos_lat",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lat), ") VIRTUAL"),
     ),
     (
-        28,
+        30,
         "pos_lon",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lon), ") VIRTUAL"),
     ),
     (
-        28,
+        30,
         "pos_alt",
         concat!("REAL GENERATED ALWAYS AS (", pos!(alt), ") VIRTUAL"),
     ),
+    (30, "camera_words", "TEXT"),
 ];
 
 /// [`COLUMNS_ADDED`]'s for the step from `from`, each where `files`
@@ -671,6 +709,7 @@ CREATE TABLE IF NOT EXISTS files (
     style_failed  TEXT,
     exif_unread   INTEGER,
     own_render    INTEGER NOT NULL DEFAULT 0,
+    camera_words  TEXT,
     gps_lat       REAL,
     gps_lon       REAL,
     gps_alt       REAL,
@@ -793,7 +832,7 @@ const META_COLUMNS: &str = "files.id, files.hash, files.mtime, files.rating, fil
      v.develop_key) ORDER BY v.position) FROM versions v WHERE v.file = files.id), \
     files.taken_at, CASE WHEN files.edited <> 0 THEN files.sidecar_mtime END, files.shift, \
     files.focus, CASE WHEN files.style_read <> 0 THEN COALESCE(files.camera_frame, '') END, \
-    files.lift, files.camera_stars, files.own_render";
+    files.lift, files.camera_stars, files.own_render, files.camera_words";
 
 /// Whether the learned denoiser's `blend` is what nobody has touched:
 /// the default, or what the first open or export of a raw seeds from
@@ -1272,6 +1311,11 @@ pub struct RowMeta {
     /// load of a frame with no `.gcd` lays, with no raw read, and what
     /// the frame shows with sidecars off.
     pub camera_stars: Option<u8>,
+    /// The words the XMP packet the file embeds gives (title, caption,
+    /// keywords, label), apart from `meta`; `None` until the index has
+    /// read them. What a load of a frame with no `.gcd` and no XMP beside
+    /// it lays, with no file read, as it lays [`Self::camera_stars`].
+    pub camera_words: Option<Box<Meta>>,
 }
 
 /// One version of a file as the index mirrors it from the sidecar: what
@@ -3431,7 +3475,16 @@ fn row_meta(row: &rusqlite::Row<'_>, from: usize) -> rusqlite::Result<RowMeta> {
         camera_stars: row
             .get::<_, Option<i64>>(from + 20)?
             .map(|v| v.clamp(0, 5) as u8),
+        camera_words: row
+            .get::<_, Option<String>>(from + 22)?
+            .map(|j| Box::new(words_of_column(&j))),
     })
+}
+
+/// A `camera_words` column's words: a `Meta`'s JSON, read loosely, so
+/// one that will not read is none.
+pub(crate) fn words_of_column(json: &str) -> Meta {
+    serde_json::from_str(json).unwrap_or_default()
 }
 
 #[cfg(test)]

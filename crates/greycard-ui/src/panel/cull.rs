@@ -308,6 +308,7 @@ pub(crate) fn enter_cull(st: &mut State, app: &App, compare: usize) {
     st.develop.save_timer.stop();
     st.develop.debounce.stop();
     crate::panel::mask::held_let_go(st);
+    crate::panel::edit::hold_dropped(app);
     st.develop.peek = None;
     st.develop.status_kept = None;
     st.develop.view_kept = None;
@@ -1698,6 +1699,7 @@ fn tile_view(
         pixel: scale,
         blocks: how.blocks,
         center: (center.0 * scale, center.1 * scale),
+        on_grid: true,
         matrix: geometry.matrix(),
         plane: geometry.plane_size(tw, th),
         frame_origin: frame.origin,

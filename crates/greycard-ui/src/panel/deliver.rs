@@ -1085,7 +1085,6 @@ fn take(app: &App, outcome: Outcome) {
                     } else {
                         tracing::debug!("learned denoiser failed: {message}; the engine's denoise");
                     }
-                    crate::jobs::denoise_ended(&mut st, app, Some(&message));
                     without.push(tr!(
                         "using standard denoise (AI denoise failed: {message})",
                         message = message
@@ -1139,6 +1138,29 @@ fn take(app: &App, outcome: Outcome) {
                     "{name} skipped (AI removal requires a GPU)",
                     name = name
                 ));
+            }
+            // The lens blur without its depth: the model offered where
+            // it is not here, as the denoiser's is. Why, in the log.
+            let lens_blur = st.develop.edit.lens_blur.options().is_some();
+            if !original {
+                st.develop.lens_depth = fills.depth_given.clone();
+                st.develop.lens_depth_pending =
+                    lens_blur && fills.depth == crate::worker::DepthReport::Pending;
+            }
+            // Said only where the model is what is missing: a run that
+            // failed with it in the store is the log's alone.
+            if lens_blur && let crate::worker::DepthReport::Missing(why) = &fills.depth {
+                tracing::info!("lens blur: the depth map: {why}");
+                let model = &greycard_ai::DEPTH;
+                if !st.develop.store.as_ref().is_some_and(|s| s.have(model)) {
+                    without.push(tr!("Lens blur needs the Depth model"));
+                    if st.sheets.fetch.is_none()
+                        && !st.sheets.fetching
+                        && !st.sheets.declined.contains(&model.id)
+                    {
+                        offer_model(&mut st, app, model, false);
+                    }
+                }
             }
             // Each Fill that did not run, signed at its row for as long
             // as the develops say so; the Original's develop is not the
@@ -1246,6 +1268,12 @@ fn take(app: &App, outcome: Outcome) {
                     .filter(|_| !left && !original)
                     .and_then(|id| st.develop.edit.retouch.patches.iter().find(|p| p.id == *id))
                     .map(|p| filling_words(&p.name(), 0, fills.pending.len(), false));
+                // The lens blur's depth, made after this picture.
+                let depth_next = (lens_blur
+                    && fills.depth == crate::worker::DepthReport::Pending
+                    && !left
+                    && !original)
+                    .then(|| tr!("Making the depth map…"));
                 // A frame whose masks wait on a shape nothing has
                 // measured yet is read-only, and says so first (§724).
                 let read_only = st
@@ -1264,6 +1292,7 @@ fn take(app: &App, outcome: Outcome) {
                         .chain(start.as_deref())
                         .chain(without.as_deref())
                         .chain(fills_next.as_deref())
+                        .chain(depth_next.as_deref())
                         .chain(filling.as_deref())
                         .collect();
                     let status = status.join("; ");
@@ -2054,7 +2083,10 @@ fn take(app: &App, outcome: Outcome) {
                 queue::Done::Failed { message } => Some(message.clone()),
                 _ => None,
             };
-            {
+            // Its row on the jobs list: a frame further, the line as
+            // the frame's start said it; a frame a Stop passed over
+            // did not run and moves nothing.
+            if ran {
                 let mut st = state.borrow_mut();
                 if let Some(id) = st.work.jobs.of_set(&set) {
                     if failed {
@@ -2505,22 +2537,24 @@ fn frame_sidecar<'a>(st: &'a State, source: &Path) -> std::borrow::Cow<'a, greyc
 /// queued entry's from another folder above all, so carries the
 /// keywords another program put in its XMP.
 ///
-/// The camera's stars are the index row's where the window lists the
-/// frame and its row has them, and otherwise none: reading them would
-/// fetch the head of every unread raw with no `.gcd` on this thread, so
-/// such a frame's export carries none, as it did before it read the
-/// XMP. Under a root that is offline nothing is read, as the window
-/// reads no sidecar there, and the export carries no words.
+/// What the file says inside it (the camera's stars, the words another
+/// program wrote into its packet) is the index row's where the window
+/// lists the frame and its row has them, and otherwise none: reading it
+/// would fetch the head of every unread frame with no `.gcd` on this
+/// thread, so such a frame's export carries none of it, as it did
+/// before it read the XMP. Under a root that is offline nothing is
+/// read, as the window reads no sidecar there, and the export carries
+/// no words.
 fn sidecar_beside(st: &State, source: &Path) -> greycard_edit::Sidecar {
     use greycard_edit_io::on_disk::{CameraStars, Lift, read_words};
     let fresh = st.window.fresh();
-    let stars = match st
+    let inside = match st
         .file_by_path(source)
         .and_then(|f| st.from_row.get(f))
         .map(|r| r.knows().stars)
     {
-        Some(CameraStars::Given(stars)) => stars,
-        _ => None,
+        Some(CameraStars::Given(inside)) => inside,
+        _ => Default::default(),
     };
     let offline = crate::rows::offline_root_of(st, source);
     if let Some(root) = &offline {
@@ -2531,11 +2565,11 @@ fn sidecar_beside(st: &State, source: &Path) -> greycard_edit::Sidecar {
         );
     }
     match st.window.sidecars() {
-        Some(_) if offline.is_none() => read_words(source, fresh, stars),
+        Some(_) if offline.is_none() => read_words(source, fresh, inside),
         _ => {
             let knows = greycard_library::held::Knows {
                 lift: Lift::Left,
-                stars: CameraStars::Given(stars),
+                stars: CameraStars::Given(inside),
             };
             greycard_library::held::from_disk_knowing(source, None, fresh, |_, _| None, knows)
                 .sidecar
@@ -3370,29 +3404,22 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
         });
     }
-    // A waiting root pass's ×: the indexer asked to take it off its
-    // queue; its row goes when the indexer says it did (`Told::Unqueued`),
-    // and stays if the pass had already begun.
+    // An export queue's set still to come: its ×, off the queue, its
+    // place after the running one by its id.
     {
         let state = state.clone();
         let app_weak = app.as_weak();
         app.on_job_removed(move |id| {
-            // An export queue's pending set: off the queue, its place
-            // after the running one by its id.
-            if id < 0 {
-                let mut st = state.borrow_mut();
-                let Some(app) = app_weak.upgrade() else {
-                    return;
-                };
-                if let Some(run) = st.work.queue_run.as_ref() {
-                    let index = run.entry + (-id) as usize;
-                    crate::panel::export_queue::remove(&mut st, &app, index);
-                }
+            if id >= 0 {
                 return;
             }
-            let st = state.borrow();
-            if let (Some(root), Some(indexer)) = (st.work.jobs.queued_root(id), &st.views.index) {
-                indexer.unqueue(root);
+            let mut st = state.borrow_mut();
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            if let Some(run) = st.work.queue_run.as_ref() {
+                let index = run.entry + (-id) as usize;
+                crate::panel::export_queue::remove(&mut st, &app, index);
             }
         });
     }

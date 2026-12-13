@@ -452,6 +452,12 @@ The tests are:
 - `=` is the exact value, `!=` is anything else.
 - `<`, `<=`, `>`, `>=` compare numbers and dates.
 
+A number test with `:`, `=` or `!=` takes several values, with commas
+and no spaces between them: `focal:35,85` finds either focal length,
+`iso!=400,800` neither ISO. Write decimals with a full stop:
+`aperture:2.8`, as `aperture:2,8` asks for f/2 or f/8. The **ISO** and
+**Focal** sliders don't show a typed list.
+
 Put a value with a space in double quotes: `lens:"RF 24-105"`.
 `!=` leaves out frames that don't record the field at all.
 
@@ -671,6 +677,10 @@ turn on **Write XMP sidecars** in Settings. greycard then also writes
 a standard `.xmp` beside each raw. An `.xmp` that is already there is
 read either way. Picks and rejects have no XMP field, so they stay in
 the `.gcd`.
+
+A JPEG, TIFF, or DNG that another program saved its title, caption,
+keywords, rating, or label inside shows them too. An `.xmp` beside the
+file is read in their place, and what you set in greycard stays.
 
 ### Lightroom edits in XMP sidecars
 

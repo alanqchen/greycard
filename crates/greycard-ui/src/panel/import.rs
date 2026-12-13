@@ -1560,6 +1560,13 @@ mod tests {
         );
         assert_eq!(app.get_import_count(), 2, "only the photos it reached");
         assert_eq!(app.get_import_note(), "1 folder could not be read");
+        // The import's row on the jobs list, as `start` begins it.
+        state.borrow_mut().work.jobs.start_work(
+            "Import 2 frames".into(),
+            2,
+            crate::jobs::Kind::Import,
+            true,
+        );
         finished(&state, &app, &o, report, &[]);
         assert!(
             app.get_status()
@@ -1567,6 +1574,14 @@ mod tests {
             "{}",
             app.get_status()
         );
+        // A folder it could not read ends the row failed, with the line.
+        let row = {
+            use slint::Model as _;
+            app.get_jobs().row_data(0).expect("the import's row")
+        };
+        assert_eq!(row.phase, "failed");
+        assert!(row.line.starts_with("Imported "), "{}", row.line);
+        assert_eq!(row.line.to_lowercase(), app.get_status().to_lowercase());
         crate::testing::remove_dir_retry(&dir);
     }
 

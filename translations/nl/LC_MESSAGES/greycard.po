@@ -849,6 +849,7 @@ msgstr "Temperatuur"
 msgid "Tint"
 msgstr "Tint"
 
+#. Lens blur: the focus found on the frame
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Auto"
 msgstr "Auto"
@@ -1042,10 +1043,9 @@ msgstr "Landschap"
 
 #. Crop section: the crop laid down, or stood upright
 #: crates/greycard-slint/ui/panel/crop.slint
-#, fuzzy
 msgctxt "crop orientation"
 msgid "Portrait"
-msgstr "Staand"
+msgstr ""
 
 #. Export size: the full size, with the pixel counts beside it
 #: crates/greycard-slint/ui/panel/crop.slint
@@ -1802,6 +1802,53 @@ msgid "Tabular"
 msgstr "Tabulair"
 
 #: crates/greycard-slint/ui/panel/edit.slint
+msgid "EFFECTS"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Bloom"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Halation"
+msgstr "Verzadiging"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Diffusion"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "LENS BLUR"
+msgstr "LENS"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Focus"
+msgstr "Scherpte"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Focus range"
+msgstr "kleurbereik"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Boost"
+msgstr ""
+
+#. Lens blur: paint what lies in the focus range
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Show focus"
+msgstr "scherpte"
+
+#. Lens blur: click the picture where it is to be sharp
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Pick focus"
+msgstr "Kleurtoon kiezen"
+
+#: crates/greycard-slint/ui/panel/edit.slint
 msgid "DEMOSAIC"
 msgstr "DEMOZAÏEK"
 
@@ -2176,7 +2223,7 @@ msgstr "{} hernoemen"
 msgid "Rename"
 msgstr "Hernoemen"
 
-#. Export queue: remove the set named {}
+#. Jobs list: take the named export set still to come off the queue
 #: crates/greycard-slint/ui/panel/history.slint
 msgid "Remove {}"
 msgstr "{} verwijderen"
@@ -2288,6 +2335,23 @@ msgid "Add {n} photo"
 msgid_plural "Add {n} photos"
 msgstr[0] "{n} foto toevoegen"
 msgstr[1] "{n} foto's toevoegen"
+
+#. module where those photos stay
+#: crates/greycard-slint/ui/panel/jobs.slint
+#, fuzzy
+msgid "View in export queue"
+msgstr "Exportwachtrij"
+
+#. Jobs list: stop the named running job early
+#: crates/greycard-slint/ui/panel/jobs.slint
+#, fuzzy
+msgid "Stop {}"
+msgstr "Stoppen"
+
+#. Jobs list: take the named failed job off the list
+#: crates/greycard-slint/ui/panel/jobs.slint
+msgid "Dismiss {}"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/keys-sheet.slint
 msgid "Search keys"
@@ -4371,12 +4435,6 @@ msgstr[1] "{n} sets"
 msgid "Hide filmstrip"
 msgstr "Filmstrook verbergen"
 
-#. module where those photos stay
-#: crates/greycard-slint/ui/panel/strip-foot.slint
-#, fuzzy
-msgid "View in export queue"
-msgstr "Exportwachtrij"
-
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
 msgstr "Filmstrook schuiven"
@@ -4426,8 +4484,10 @@ msgstr "Verschuiving wissen"
 #. Jobs: the top bar's jobs button, and how many are running
 #: crates/greycard-slint/ui/panel/top-bar.slint
 #, fuzzy
-msgid "Jobs: {} running"
-msgstr "{}, bezig"
+msgid "Jobs: {n} running"
+msgid_plural "Jobs: {n} running"
+msgstr[0] "{}, bezig"
+msgstr[1] "{}, bezig"
 
 #. The top bar, to a screen reader
 #: crates/greycard-slint/ui/panel/top-bar.slint
@@ -4455,15 +4515,25 @@ msgstr "{} is beschikbaar"
 msgid "Update available: {}"
 msgstr "Bibliotheekindex niet beschikbaar: {e}"
 
-#. Jobs list: its title
+#. Top bar banner: an error on the GPU turned acceleration off
 #: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "JOBS"
+msgid "Error encountered on the GPU: Disabling GPU acceleration"
 msgstr ""
 
+#. Top bar banner: the GPU failed again after a retry
 #: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Nothing running"
-msgstr "{}, bezig"
+msgid "Error encountered on the GPU again: GPU acceleration stays off"
+msgstr ""
+
+#. Top bar banner: turns GPU acceleration back on
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Attempt to Re-Enable GPU"
+msgstr ""
+
+#. Top bar banner: what Attempt to Re-Enable GPU does
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Saves and restarts greycard on the GPU"
+msgstr ""
 
 #. The update popover: its title
 #: crates/greycard-slint/ui/panel/top-bar.slint
@@ -4745,7 +4815,9 @@ msgstr "Exporteren"
 #: crates/greycard-ui/src/capture.rs crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{n} pending"
-msgstr "{n} sectie"
+msgid_plural "{n} pending"
+msgstr[0] "{n} sectie"
+msgstr[1] "{n} secties"
 
 #: crates/greycard-ui/src/carry.rs
 msgid "Mask {}"
@@ -4795,6 +4867,15 @@ msgstr "Vignet"
 #: crates/greycard-ui/src/carry.rs
 msgid "Grain"
 msgstr "Korrel"
+
+#: crates/greycard-ui/src/carry.rs
+msgid "Effects"
+msgstr ""
+
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+msgid "Lens blur"
+msgstr "Lens"
 
 #: crates/greycard-ui/src/carry.rs
 msgid "Camera profile"
@@ -5303,11 +5384,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
-msgid "Denoising"
-msgstr "Ruis verwijderen"
-
-#: crates/greycard-ui/src/jobs.rs
-#, fuzzy
 msgid "Reading photos"
 msgstr "{n} foto lezen..."
 
@@ -5322,9 +5398,8 @@ msgid "Merging"
 msgstr "Marge"
 
 #: crates/greycard-ui/src/jobs.rs
-#, fuzzy
-msgid "Matching camera"
-msgstr "deze camera"
+msgid "Fitting look"
+msgstr ""
 
 #: crates/greycard-ui/src/jobs.rs
 msgid "Archiving"
@@ -5357,7 +5432,9 @@ msgstr "Exportwachtrij"
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
 msgid "{n} failed"
-msgstr "{n} bestand"
+msgid_plural "{n} failed"
+msgstr[0] "{n} bestand"
+msgstr[1] "{n} bestanden"
 
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
@@ -5370,15 +5447,6 @@ msgstr[1] "{n} foto's exporteren"
 #, fuzzy
 msgid "Index {name}"
 msgstr "{name} gemaakt"
-
-#: crates/greycard-ui/src/jobs.rs
-#, fuzzy
-msgid "not indexed: {e}"
-msgstr "niet toegevoegd: {e}"
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "indexed"
-msgstr ""
 
 #: crates/greycard-ui/src/jobs.rs
 #, fuzzy
@@ -5405,25 +5473,6 @@ msgstr "{n} sidecar"
 #, fuzzy
 msgid "{read} of {total}"
 msgstr "{} van {}"
-
-#: crates/greycard-ui/src/jobs.rs
-msgid "read"
-msgstr ""
-
-#: crates/greycard-ui/src/jobs.rs
-#, fuzzy
-msgid "Denoise {name}"
-msgstr "niet in {name}"
-
-#: crates/greycard-ui/src/jobs.rs
-#, fuzzy
-msgid "not denoised: {e}"
-msgstr "geen ruisverwijdering: {why}"
-
-#: crates/greycard-ui/src/jobs.rs
-#, fuzzy
-msgid "denoised"
-msgstr "Ruis verwijderen"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Toggle photo in selection"
@@ -6206,9 +6255,8 @@ msgid "Could not be read: {names}."
 msgstr "Kon niet worden gelezen: {names}."
 
 #: crates/greycard-ui/src/panel/archive.rs
-#, fuzzy
 msgid "Inside {label}. Used again for this folder next time."
-msgstr "Onder {label}; onthouden voor deze map."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/archive.rs
 msgid "Not from {label}: choose a place under it."
@@ -6266,6 +6314,7 @@ msgid_plural "bringing back {n} photos to {label}..."
 msgstr[0] "{n} foto terughalen naar {label}..."
 msgstr[1] "{n} foto's terughalen naar {label}..."
 
+#. Jobs list: a copy to an archive, by how many photos and the archive's name
 #: crates/greycard-ui/src/panel/archive.rs
 #, fuzzy
 msgid "Back up {n} photo to {label}"
@@ -6273,6 +6322,7 @@ msgid_plural "Back up {n} photos to {label}"
 msgstr[0] "back-up van {n} foto naar {label}..."
 msgstr[1] "back-up van {n} foto's naar {label}..."
 
+#. Jobs list: a copy from an archive, by how many photos and the archive's name
 #: crates/greycard-ui/src/panel/archive.rs
 #, fuzzy
 msgid "Bring back {n} photo from {label}"
@@ -6568,13 +6618,10 @@ msgid "and {} more"
 msgstr "en nog {}"
 
 #: crates/greycard-ui/src/panel/archive/rejects.rs
-#, fuzzy
 msgid "The {n} reject in this folder has no backup copy on {label}."
 msgid_plural "The {n} rejects in this folder have no backup copy on {label}."
 msgstr[0] ""
-"Er is geen kopie van de {n} afgewezen foto in {dir} gevonden op {label}."
 msgstr[1] ""
-"Er is geen kopie van de {n} afgewezen foto's in {dir} gevonden op {label}."
 
 #: crates/greycard-ui/src/panel/archive/rejects.rs
 msgid "{label} isn't reachable: moves will queue, deletes can't run."
@@ -7084,9 +7131,8 @@ msgid "{name} (missing)"
 msgstr "{name} (ontbreekt)"
 
 #: crates/greycard-ui/src/panel/assets.rs
-#, fuzzy
 msgid "No camera profiles found. Add .dcp files to {folder}."
-msgstr "Nog geen looks. Zet .cube- of HaldCLUT-.png-bestanden in {folder}."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
 #, fuzzy
@@ -7109,9 +7155,8 @@ msgid "Refit..."
 msgstr "Opnieuw aanpassen..."
 
 #: crates/greycard-ui/src/panel/assets.rs
-#, fuzzy
 msgid "No looks yet. Add .cube or HaldCLUT .png files to this folder: {folder}"
-msgstr "Nog geen looks. Zet .cube- of HaldCLUT-.png-bestanden in {folder}."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
 #, fuzzy
@@ -7417,11 +7462,6 @@ msgstr "Er is geen lookmap op deze computer."
 #: crates/greycard-ui/src/panel/camera_match.rs
 msgid "starting..."
 msgstr "starten..."
-
-#: crates/greycard-ui/src/panel/camera_match.rs
-#, fuzzy
-msgid "Match the camera's looks"
-msgstr "De look van deze camera aanpassen"
 
 #: crates/greycard-ui/src/panel/camera_match.rs
 msgid "Stopped. {n} written."
@@ -7914,8 +7954,9 @@ msgstr "{n} map met afgewezen foto's"
 #, fuzzy
 msgid "{n} left where it is ({why})."
 msgid_plural "{n} left where they are ({why})."
-msgstr[0] " {n} blijft staan waar hij staat ({why})."
-msgstr[1] " {n} blijven staan waar ze staan ({why})."
+msgstr[0] "; {n} bleef staan waar hij stond ({why})"
+msgstr[1] ""
+"; {n} bleven staan waar ze stonden ({why}; de log heeft ze allemaal)"
 
 #: crates/greycard-ui/src/panel/delete.rs
 msgid " {n} rejects folder left alone: it is a link."
@@ -8041,6 +8082,11 @@ msgstr[1] "{names} blijven zoals ze waren tot het vulmodel is opgehaald"
 msgid "{name} skipped (AI removal requires a GPU)"
 msgstr ""
 
+#: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/lens_blur.rs
+msgid "Lens blur needs the Depth model"
+msgstr ""
+
 #. Why is the log's.
 #: crates/greycard-ui/src/panel/deliver.rs
 #, fuzzy
@@ -8049,6 +8095,11 @@ msgstr ""
 "\n"
 "\n"
 "{n} hier overgeslagen: {why}."
+
+#: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/lens_blur.rs
+msgid "Making the depth map…"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
 #, fuzzy
@@ -8690,8 +8741,8 @@ msgstr[1] "Submap"
 #, fuzzy
 msgid "{n} folder could not be read"
 msgid_plural "{n} folders could not be read"
-msgstr[0] "; {n} map kon niet worden gelezen"
-msgstr[1] "; {n} mappen konden niet worden gelezen"
+msgstr[0] "de raw kon niet worden gelezen"
+msgstr[1] "de raw kon niet worden gelezen"
 
 #: crates/greycard-ui/src/panel/import.rs
 msgid "{} becomes {}"
@@ -9184,18 +9235,17 @@ msgid_plural ""
 "{n} pictures {place} use it; their edits, history, and snapshots will use "
 "the new name."
 msgstr[0] ""
-"{n} beeld {place} noemt hem; de bewerking, historie en momentopnamen ervan "
-"noemen straks de nieuwe."
+"{n} beeld {place} gebruikt hem; het toont de look als ontbrekend en rendert "
+"zonder."
 msgstr[1] ""
-"{n} beelden {place} noemen hem; hun bewerkingen, historie en momentopnamen "
-"noemen straks de nieuwe."
+"{n} beelden {place} gebruiken hem; ze tonen de look als ontbrekend en "
+"renderen zonder."
 
 #: crates/greycard-ui/src/panel/look_rename.rs
-#, fuzzy
 msgid "{n} preset uses it and will use the new name."
 msgid_plural "{n} presets use it and will use the new name."
-msgstr[0] "{n} voorinstelling noemt hem en noemt straks de nieuwe."
-msgstr[1] "{n} voorinstellingen noemen hem en noemen straks de nieuwe."
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-ui/src/panel/look_rename.rs
 msgid "{} {place}"
@@ -9220,13 +9270,10 @@ msgstr[1] ""
 "look gebruiken."
 
 #: crates/greycard-ui/src/panel/look_rename.rs
-#, fuzzy
 msgid ""
 "Edits in other folders that use {old} will show it as missing; renaming it "
 "back to {old} brings them back."
 msgstr ""
-"Bewerkingen in andere mappen die {old} noemen, tonen hem als ontbrekend; hem "
-"terug hernoemen naar {old} brengt ze terug."
 
 #: crates/greycard-ui/src/panel/look_rename.rs
 msgid ""
@@ -9955,6 +10002,7 @@ msgstr "kon {} niet tonen: {e}"
 msgid "choose two photos or more to merge"
 msgstr "kies twee of meer foto's om samen te voegen"
 
+#. Jobs list: a merge, by how many photos and what it makes
 #: crates/greycard-ui/src/panel/merge.rs
 #, fuzzy
 msgid "Merge {n} photo to HDR"
@@ -9976,6 +10024,7 @@ msgid_plural "Merge {n} photos to a focus stack"
 msgstr[0] "Samenvoegen tot focusstapel"
 msgstr[1] "Samenvoegen tot focusstapel"
 
+#. Jobs list: a merged file made again from its photos
 #: crates/greycard-ui/src/panel/merge.rs
 msgid "Merge {n} photo again"
 msgid_plural "Merge {n} photos again"
@@ -10124,16 +10173,19 @@ msgstr "de afgewezen foto's konden niet worden verplaatst: {why}"
 msgid "downloading {}"
 msgstr "{} downloaden"
 
+#. Jobs list: a model or runtime's download, by its name
 #: crates/greycard-ui/src/panel/models.rs
 #, fuzzy
 msgid "Download {}"
 msgstr "Downloaden"
 
+#. Jobs list: a download that failed: the model's name, and why
 #: crates/greycard-ui/src/panel/models.rs
 #, fuzzy
 msgid "{} did not download: {}"
 msgstr "niet gedownload"
 
+#. Jobs list: a download that is done, by the model's name
 #: crates/greycard-ui/src/panel/models.rs
 #, fuzzy
 msgid "{} downloaded"
@@ -12168,10 +12220,6 @@ msgstr "Opnametijd"
 msgid "Date edited"
 msgstr "Bewerkingsdatum"
 
-#: crates/greycard-ui/src/sort.rs
-msgid "Focus"
-msgstr "Scherpte"
-
 #: crates/greycard-ui/src/sync.rs
 msgid "{n} edit waiting for {name}"
 msgid_plural "{n} edits waiting for {name}"
@@ -12364,46 +12412,6 @@ msgstr "Controleren..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
-
-#~ msgid "{n} photo to copy, {size}, with their sidecars."
-#~ msgid_plural "{n} photos to copy, {size}, with their sidecars."
-#~ msgstr[0] "{n} foto te kopiëren, {size}, met de sidecars."
-#~ msgstr[1] "{n} foto's te kopiëren, {size}, met hun sidecars."
-
-#~ msgid "{n} photo to copy, {size}."
-#~ msgid_plural "{n} photos to copy, {size}."
-#~ msgstr[0] "{n} foto te kopiëren, {size}."
-#~ msgstr[1] "{n} foto's te kopiëren, {size}."
-
-#~ msgid "Sidecars are off for this run."
-#~ msgstr "Sidecars staan deze keer uit."
-
-#~ msgid "{n} reject here has {copies} on {label}, {size}:"
-#~ msgid_plural "{n} rejects here have {copies} on {label}, {size}:"
-#~ msgstr[0] "{n} afgewezen foto hier heeft {copies} op {label}, {size}:"
-#~ msgstr[1] "{n} afgewezen foto's hier hebben {copies} op {label}, {size}:"
-
-#~ msgid "{frames}{companions} and {sidecars}, from {place}."
-#~ msgstr "{frames}{companions} en {sidecars}, uit {place}."
-
-#~ msgid ", {files} files with the JPEGs and XMPs that go with their raws"
-#~ msgstr ", {files} bestanden met de JPEG's en XMP's die bij hun raws horen"
-
-#~ msgid "no subfolders"
-#~ msgstr "geen submappen"
-
-#~ msgid "{n} subfolder"
-#~ msgid_plural "{n} subfolders"
-#~ msgstr[0] "{n} submap"
-#~ msgstr[1] "{n} submappen"
-
-#~ msgid "{n} photo, {folders}"
-#~ msgid_plural "{n} photos, {folders}"
-#~ msgstr[0] "{n} foto, {folders}"
-#~ msgstr[1] "{n} foto's, {folders}"
-
-#~ msgid "No picture {place} names it."
-#~ msgstr "Geen beeld {place} noemt hem."
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

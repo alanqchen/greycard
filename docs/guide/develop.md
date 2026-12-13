@@ -751,6 +751,39 @@ size. At the fit zoom you may hardly see it, so check it at 1:1.
 A mask can take the grain away where it reaches, or add more there
 ([Grain in a mask](masks.md#grain-in-a-mask)).
 
+## Effects
+
+Three ways light spreads, each off at an Amount of 0. They follow the
+crop and look the same at any export size.
+
+- **Bloom**: a lens's glow around bright light. **Amount**, **Radius**
+  (how far it reaches), and **Threshold** (how bright light must be to
+  glow, in stops over white).
+- **Halation**: the red-orange fringe film gives a lamp or a bright
+  edge. **Amount**, **Radius**, **Threshold**, and **Hue**.
+- **Diffusion**: a mist filter's veil, which spreads all the light a
+  little and eases the contrast. **Amount** and **Radius**.
+
+## Lens blur
+
+Blurs the picture by its depth, as a wider aperture would: what is in
+focus stays sharp, and the rest blurs more the farther it is from the
+focus. It needs the Depth model, which is offered the first time.
+Without a graphics card it runs on the CPU, where a move takes a few
+seconds on a large frame.
+
+- **Amount**: how strong the blur is.
+- **Focus**: the distance kept sharp, near to far. **Auto** takes the
+  camera's focus point where the file has one. Double-click the
+  slider to go back to Auto.
+- **Focus range**: how deep the sharp zone is.
+- **Boost**: how much bright lights open into discs.
+- **Pick focus**: click the picture where it is to be sharp.
+- **Show focus**: shows what is inside the sharp zone.
+
+A sync, a paste, or a preset carries everything but the Focus, which
+goes back to Auto on each frame.
+
 ## Soft proof and monitor
 
 These two sections change what you see on screen, not the edit. See

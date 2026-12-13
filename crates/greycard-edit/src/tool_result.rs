@@ -59,6 +59,8 @@ fn takes(s: Section) -> Takes {
         | Section::Camera
         | Section::Detail
         | Section::Grain
+        | Section::Effects
+        | Section::LensBlur
         | Section::OutputSharpen => Takes::Always,
         Section::Lens | Section::Vignette | Section::Crop | Section::Adjustments => {
             Takes::Uncorrected

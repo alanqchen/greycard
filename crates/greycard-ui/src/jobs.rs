@@ -1,9 +1,9 @@
 //! The jobs list (§756): the work that runs while the window goes on,
-//! one row each, behind the top bar's jobs button. Its producers:
-//! the export's sets, a card's
-//! import, a Lightroom catalog's write, the merges, camera match, the
-//! archives' copies and the model downloads. Each keeps its own Stop
-//! where it has one; the row's reaches it.
+//! one row each, behind the top bar's jobs button. Its producers: the
+//! export's sets and the export queue's, a card's import, a Lightroom
+//! catalog's write, the merges, camera match, the archives' copies, the
+//! model downloads, the index's passes, and the sidecars' reads. Each keeps its own Stop where it has one; the row's
+//! reaches it.
 //!
 //! The list is the UI thread's. A producer starts a job, says how far
 //! it has got, and finishes it; the window is shown the list as rows
@@ -11,7 +11,7 @@
 
 use std::sync::Arc;
 
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use crate::{App, JobRow, queue, tr};
 
@@ -51,8 +51,6 @@ pub(crate) enum Kind {
     Import,
     /// The library's index: a root's pass, or the open folder's.
     Index,
-    /// A develop with the learned denoiser in it.
-    Denoise,
     /// Photos' sidecars read in: a folder's, or the library's view.
     Read,
     Lightroom,
@@ -62,14 +60,15 @@ pub(crate) enum Kind {
     Models,
 }
 
-/// What a job is of, for what its row can do: an export's set, with
-/// the places of its frames that failed; or another kind of work.
+/// What a job is of: an export's set, which its row's Stop reaches
+/// through the export's own, with the places of its frames that
+/// failed; or another kind of work.
 pub(crate) enum Of {
     Export {
         set: Arc<queue::Set>,
         failed: Vec<usize>,
         /// A set of the export queue's run: its failed photos stay in
-        /// the queue (§904), so it has no Retry, and offers the queue.
+        /// the queue (§904), so it offers the queue.
         queued: bool,
     },
     Work(Kind),
@@ -108,19 +107,32 @@ impl Job {
         matches!(self.of, Of::Work(Kind::Index)) && self.key != FOLDER_KEY
     }
 
-    /// What it is doing, in a word or two, for the top bar, beside the jobs ring:
-    /// never its whole name, which the list says.
+    /// Work that runs one at a time in the order asked, so that all but
+    /// the first unfinished of its line wait: the launch passes, and
+    /// the merges. The line it waits in.
+    fn in_turn(&self) -> Option<Kind> {
+        if self.phase.finished() {
+            return None;
+        }
+        match self.of {
+            Of::Work(Kind::Merge) => Some(Kind::Merge),
+            _ if self.queued_pass() => Some(Kind::Index),
+            _ => None,
+        }
+    }
+
+    /// What it is doing, in a word or two, for the top bar beside the
+    /// ring: never its whole name, which the list says.
     fn verb(&self) -> String {
         match self.of {
             // Top bar: what the job running is doing, beside the ring
             Of::Export { .. } => tr!("Exporting"),
             Of::Work(Kind::Import) => tr!("Importing"),
             Of::Work(Kind::Index) => tr!("Indexing"),
-            Of::Work(Kind::Denoise) => tr!("Denoising"),
             Of::Work(Kind::Read) => tr!("Reading photos"),
             Of::Work(Kind::Lightroom) => tr!("Writing catalog"),
             Of::Work(Kind::Merge) => tr!("Merging"),
-            Of::Work(Kind::Match) => tr!("Matching camera"),
+            Of::Work(Kind::Match) => tr!("Fitting look"),
             Of::Work(Kind::Archive) => tr!("Archiving"),
             Of::Work(Kind::Models) => tr!("Downloading model"),
         }
@@ -131,7 +143,7 @@ impl Job {
             tag: tag.into(),
             id: self.id,
             name: self.name.clone().into(),
-            line: self.line.clone().into(),
+            line: capitalize(&self.line).into(),
             progress: if self.total == 0 {
                 -1.0
             } else {
@@ -143,6 +155,24 @@ impl Job {
             can_dismiss: self.phase == Phase::Failed,
             view_queue: self.phase == Phase::Failed && self.queued(),
         }
+    }
+}
+
+/// Capitalize the first character of a job's subtitle line so status
+/// strings that start lowercase on the status bar read cleanly in the
+/// jobs popover.
+fn capitalize(s: &str) -> String {
+    let mut chars = s.chars();
+    match chars.next() {
+        Some(c) => {
+            let mut out = String::with_capacity(s.len());
+            for up in c.to_uppercase() {
+                out.push(up);
+            }
+            out.push_str(chars.as_str());
+            out
+        }
+        None => String::new(),
     }
 }
 
@@ -170,6 +200,9 @@ pub(crate) struct Jobs {
     /// Whether a turn is set to let finished jobs go: one at a time,
     /// however often the list is shown meanwhile.
     letting_go: bool,
+    /// The window last shown the list, for a change made where no
+    /// window is at hand.
+    shown_on: Option<slint::Weak<App>>,
     /// The export queue's run, which the queue sets as it shows itself.
     pub(crate) queue: std::cell::RefCell<QueueShown>,
 }
@@ -332,10 +365,10 @@ impl Jobs {
         }
     }
 
-    /// The jobs done or stopped [`LINGER`] ago or more taken off; a
-    /// failed one stays until it is dismissed. Whether any done or stopped are
-    /// left to go later.
-    fn let_go(&mut self, now: std::time::Instant) -> bool {
+    /// Remove done or stopped jobs that have lingered for at least
+    /// [`LINGER`]; failed jobs stay until dismissed. Returns the
+    /// remaining wait until the earliest lingering job expires, if any.
+    fn let_go(&mut self, now: std::time::Instant) -> Option<std::time::Duration> {
         let goes = |j: &Job| {
             matches!(j.phase, Phase::Done | Phase::Stopped)
                 && j.ended
@@ -344,7 +377,24 @@ impl Jobs {
         self.list.retain(|j| !goes(j));
         self.list
             .iter()
-            .any(|j| matches!(j.phase, Phase::Done | Phase::Stopped))
+            .filter(|j| matches!(j.phase, Phase::Done | Phase::Stopped))
+            .filter_map(|j| j.ended)
+            .map(|t| LINGER.saturating_sub(now.saturating_duration_since(t)))
+            .min()
+    }
+
+    /// Job `id` taken off the list at once, however it stands: work
+    /// whose end is not worth a moment on the list.
+    pub(crate) fn take_off(&mut self, id: i32) {
+        self.list.retain(|j| j.id != id);
+    }
+
+    /// The list shown again on the window it was last shown on, for a
+    /// change made where no window is at hand.
+    pub(crate) fn show_again(&mut self) {
+        if let Some(app) = self.shown_on.as_ref().and_then(|w| w.upgrade()) {
+            self.show(&app);
+        }
     }
 
     /// Job `id` taken off the list, if it failed: its × (failed jobs
@@ -352,20 +402,6 @@ impl Jobs {
     pub(crate) fn dismiss(&mut self, id: i32) {
         self.list
             .retain(|j| !(j.id == id && j.phase == Phase::Failed));
-    }
-
-    /// The root whose launch pass job `id` is, while it has not
-    /// finished: what its × asks the indexer to take off the queue.
-    pub(crate) fn queued_root(&self, id: i32) -> Option<std::path::PathBuf> {
-        self.get(id)
-            .filter(|j| j.queued_pass() && !j.phase.finished())
-            .map(|j| std::path::PathBuf::from(&j.key))
-    }
-
-    /// The finished jobs taken off the list.
-    #[cfg(test)]
-    pub(crate) fn clear_finished(&mut self) {
-        self.list.retain(|j| !j.phase.finished());
     }
 
     /// The jobs not yet finished.
@@ -378,25 +414,32 @@ impl Jobs {
         self.list.iter().any(|j| j.phase == Phase::Failed)
     }
 
-    /// The share of the running jobs' work done, by their totals: for
-    /// the button's ring; none with nothing running.
+    /// Average progress across active jobs with a known total, for the
+    /// button's ring; none when no running job reports a total.
     pub(crate) fn share_done(&self) -> Option<f32> {
-        let (done, total) = self
+        let mut sum = 0.0f32;
+        let mut count = 0usize;
+        for j in self
             .list
             .iter()
-            .filter(|j| !j.phase.finished())
-            .fold((0, 0), |(d, t), j| (d + j.done, t + j.total));
-        (total > 0).then(|| done as f32 / total as f32)
+            .filter(|j| !j.phase.finished() && j.total > 0)
+        {
+            sum += j.done as f32 / j.total as f32;
+            count += 1;
+        }
+        (count > 0).then(|| sum / count as f32)
     }
 
-    /// The list shown: its rows, the count running, a failure's red,
-    /// and the ring's share.
+    /// The list shown: its rows, the words beside the ring, the count
+    /// running, a failure's red, and the ring's share. Finished jobs
+    /// linger briefly so their end is seen, then go by themselves.
     pub(crate) fn show(&mut self, app: &App) {
-        // Finished jobs linger briefly so completion is visible, then
-        // clear automatically.
-        if self.let_go(std::time::Instant::now()) && !self.letting_go {
+        self.shown_on = Some(app.as_weak());
+        if let Some(wait) = self.let_go(std::time::Instant::now())
+            && !self.letting_go
+        {
             self.letting_go = true;
-            let_go_after(app.as_weak(), LINGER);
+            let_go_after(app.as_weak(), wait);
         }
         self.show_rows(app);
     }
@@ -405,8 +448,9 @@ impl Jobs {
     /// calls as its run moves on.
     pub(crate) fn show_rows(&self, app: &App) {
         let shown = self.queue.borrow();
-        // A root's pass behind another unfinished one has not begun.
-        let mut ahead = false;
+        // Work in a line behind another unfinished one of its line has
+        // not begun: the lines with one ahead.
+        let mut ahead: Vec<Kind> = Vec::new();
         // The top bar's words: what the first job begun still running
         // is doing, then how many more run and how many are pending.
         let mut lead: Option<String> = None;
@@ -415,7 +459,8 @@ impl Jobs {
             .list
             .iter()
             .map(|j| {
-                let queued = j.queued_pass() && !j.phase.finished();
+                let line = j.in_turn();
+                let waiting = line.is_some_and(|l| ahead.contains(&l));
                 let tag = match &j.of {
                     Of::Export { set, .. } => shown
                         .tagged
@@ -425,9 +470,10 @@ impl Jobs {
                         .unwrap_or_default(),
                     Of::Work(_) => String::new(),
                 };
-                let waiting = queued && ahead;
                 let row = j.row(waiting, tag);
-                ahead |= queued;
+                if let Some(l) = line.filter(|l| !ahead.contains(l)) {
+                    ahead.push(l);
+                }
                 match j.phase {
                     Phase::Failed => failed += 1,
                     _ if j.phase.finished() => {}
@@ -456,7 +502,7 @@ impl Jobs {
                 name: name.as_str().into(),
                 // Jobs list: an export queue's set waiting for the ones
                 // before it
-                line: tr!("pending").into(),
+                line: capitalize(&tr!("pending")).into(),
                 progress: -1.0,
                 phase: "pending".into(),
                 can_stop: false,
@@ -471,7 +517,7 @@ impl Jobs {
             rows.push(JobRow {
                 id: 0,
                 name: tr!("{n} more pending export" | "{n} more pending exports" % more).into(),
-                line: tr!("in the export queue").into(),
+                line: capitalize(&tr!("in the export queue")).into(),
                 progress: -1.0,
                 phase: "pending".into(),
                 can_stop: false,
@@ -486,31 +532,53 @@ impl Jobs {
         app.set_jobs_label(label.into());
         app.set_jobs_label_more(more.into());
         app.set_jobs_any(!rows.is_empty());
-        app.set_jobs(ModelRc::new(VecModel::from(rows)));
+        keep_rows(app, rows);
         app.set_jobs_running(self.running() as i32);
         app.set_jobs_failed(self.any_failed());
         app.set_jobs_share(self.share_done().unwrap_or(-1.0));
     }
 }
 
+/// Update the window's jobs model in place so progress ticks do not
+/// recreate row widgets and drop hover or button clicks.
+fn keep_rows(app: &App, rows: Vec<JobRow>) {
+    let now = app.get_jobs();
+    let Some(model) = now.as_any().downcast_ref::<VecModel<JobRow>>() else {
+        app.set_jobs(ModelRc::new(VecModel::from(rows)));
+        return;
+    };
+    let common = model.row_count().min(rows.len());
+    for (i, row) in rows.iter().take(common).enumerate() {
+        if model.row_data(i).as_ref() != Some(row) {
+            model.set_row_data(i, row.clone());
+        }
+    }
+    while model.row_count() > rows.len() {
+        model.remove(model.row_count() - 1);
+    }
+    for row in rows.into_iter().skip(common) {
+        model.push(row);
+    }
+}
+
 /// The top bar's short words beside the jobs ring, in two parts, the
-/// second said quieter: a failure first ("1 failed"); else what the
-/// first job running is doing and how many more run and wait
-/// ("Exporting", "+1 · 2 pending"); else how many wait ("2 pending").
-/// Empty when nothing runs, waits or failed.
+/// second said quieter: what the first job running is doing, followed
+/// by any additional running, pending, and failed counts ("Exporting",
+/// "+1 · 2 pending · 1 failed"). When nothing runs, failed counts lead
+/// ("1 failed") or pending counts show quieter ("2 pending").
 fn jobs_label(
     lead: Option<String>,
     running: usize,
     pending: usize,
     failed: usize,
 ) -> (String, String) {
-    if failed > 0 {
+    let failed_words = (failed > 0).then(|| {
         // Top bar: jobs that ended failed, beside the ring
-        return (tr!("{n} failed", n = failed), String::new());
-    }
+        tr!("{n} failed" | "{n} failed" % failed)
+    });
     let pending_words = (pending > 0).then(|| {
         // Top bar: jobs waiting for others before they begin
-        tr!("{n} pending", n = pending)
+        tr!("{n} pending" | "{n} pending" % pending)
     });
     match lead {
         Some(verb) => {
@@ -519,9 +587,13 @@ fn jobs_label(
                 more.push(format!("+{}", running - 1));
             }
             more.extend(pending_words);
+            more.extend(failed_words);
             (verb, more.join(" · "))
         }
-        None => (String::new(), pending_words.unwrap_or_default()),
+        None => match failed_words {
+            Some(f) => (f, pending_words.unwrap_or_default()),
+            None => (String::new(), pending_words.unwrap_or_default()),
+        },
     }
 }
 
@@ -589,20 +661,37 @@ pub(crate) fn index_root_queued(st: &mut crate::State, root: &std::path::Path) {
     st.work.jobs.start_keyed(
         Kind::Index,
         &root.display().to_string(),
+        // Jobs list: a pass of the library's index over a folder, by its name
         tr!("Index {name}", name = name),
         0,
     );
 }
 
-/// A root's launch pass taken off the queue before it began: its row
-/// gone.
-pub(crate) fn index_root_unqueued(st: &mut crate::State, app: &App, root: &std::path::Path) {
+/// A root's pass dropped (skipped or the root removed): its row goes
+/// rather than spinning or holding queued roots behind it.
+pub(crate) fn index_root_dropped(st: &mut crate::State, app: &App, root: &std::path::Path) {
     let key = root.display().to_string();
+    let before = st.work.jobs.list.len();
     st.work
         .jobs
         .list
         .retain(|j| !(j.queued_pass() && j.key == key && !j.phase.finished()));
-    st.work.jobs.show(app);
+    if st.work.jobs.list.len() != before {
+        st.work.jobs.show(app);
+    }
+}
+
+/// The library index itself failed to open: drop every unfinished index
+/// row so none stay spinning.
+pub(crate) fn index_all_dropped(st: &mut crate::State, app: &App) {
+    let before = st.work.jobs.list.len();
+    st.work
+        .jobs
+        .list
+        .retain(|j| !(matches!(j.of, Of::Work(Kind::Index)) && !j.phase.finished()));
+    if st.work.jobs.list.len() != before {
+        st.work.jobs.show(app);
+    }
 }
 
 /// A root's pass done: its row ended, failed with `error`.
@@ -619,12 +708,17 @@ pub(crate) fn index_root_done(
     else {
         return;
     };
+    index_ended(st, app, id, error);
+}
+
+/// Index job `id` ended, failed with `error`.
+fn index_ended(st: &mut crate::State, app: &App, id: i32, error: Option<&str>) {
     let line = match error {
         Some(e) => {
             st.work.jobs.mark_failed(id);
-            tr!("not indexed: {e}", e = e)
+            e.to_string()
         }
-        None => tr!("indexed"),
+        None => String::new(),
     };
     st.work.jobs.finish(id, false, line);
     st.work.jobs.show(app);
@@ -670,20 +764,24 @@ pub(crate) fn index_folder_progress(st: &mut crate::State, app: &App, done: usiz
     st.work.jobs.show(app);
 }
 
+/// The open folder's pass let go of before its end, by the generation
+/// (another folder's pass asked, or a list of the index's rows that
+/// needs none): its row taken off rather than left turning.
+pub(crate) fn index_folder_dropped(st: &mut crate::State) {
+    let jobs = &mut st.work.jobs;
+    let Some(id) = jobs.running_key(Kind::Index, FOLDER_KEY) else {
+        return;
+    };
+    jobs.take_off(id);
+    jobs.show_again();
+}
+
 /// The open folder's pass done: its row ended, failed with `error`.
 pub(crate) fn index_folder_done(st: &mut crate::State, app: &App, error: Option<&str>) {
     let Some(id) = st.work.jobs.running_key(Kind::Index, FOLDER_KEY) else {
         return;
     };
-    let line = match error {
-        Some(e) => {
-            st.work.jobs.mark_failed(id);
-            tr!("not indexed: {e}", e = e)
-        }
-        None => tr!("indexed"),
-    };
-    st.work.jobs.finish(id, false, line);
-    st.work.jobs.show(app);
+    index_ended(st, app, id, error);
 }
 
 /// A read of sidecars out long enough for its bar, `read` of `total`:
@@ -714,46 +812,7 @@ pub(crate) fn read_done(st: &mut crate::State, app: &App, key: &str, error: Opti
             st.work.jobs.mark_failed(id);
             e.to_string()
         }
-        None => tr!("read"),
-    };
-    st.work.jobs.finish(id, false, line);
-    st.work.jobs.show(app);
-}
-
-/// A develop with the learned denoiser in it, as each frame sees it:
-/// its row while the develop is out, and ended once it is not.
-pub(crate) fn denoise_seen(st: &mut crate::State, app: &App) {
-    let learning = app.get_busy() && st.develop.edit.noise.tier().is_some();
-    let running = st.work.jobs.running_of(Kind::Denoise);
-    match (learning, running) {
-        (true, None) => {
-            let name = st
-                .current
-                .and_then(|c| st.files.get(c))
-                .and_then(|f| f.file_name())
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            st.work
-                .jobs
-                .start_work(tr!("Denoise {name}", name = name), 0, Kind::Denoise, false);
-            st.work.jobs.show(app);
-        }
-        (false, Some(_)) => denoise_ended(st, app, None),
-        _ => {}
-    }
-}
-
-/// The denoising develop landed: its row ended, failed with `error`.
-pub(crate) fn denoise_ended(st: &mut crate::State, app: &App, error: Option<&str>) {
-    let Some(id) = st.work.jobs.running_of(Kind::Denoise) else {
-        return;
-    };
-    let line = match error {
-        Some(e) => {
-            st.work.jobs.mark_failed(id);
-            tr!("not denoised: {e}", e = e)
-        }
-        None => tr!("denoised"),
+        None => String::new(),
     };
     st.work.jobs.finish(id, false, line);
     st.work.jobs.show(app);
