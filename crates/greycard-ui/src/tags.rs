@@ -96,11 +96,69 @@ pub fn notice(change: &Change) -> String {
         Change::Text(field, text) => text_notice(*field, text.is_empty()),
         Change::TimeShift(by) => tr!("Capture time {}", signed(*by)),
         Change::ClearTimeShift => tr!("Capture time as the camera set it"),
-        Change::Preset(_) => tr!("Metadata preset"),
+        Change::Preset(p) => preset_notice(p),
         // The undo list's name for a position put on frames by hand
         Change::Position(greycard_edit::meta::Position::Set(_)) => tr!("Position"),
         Change::Position(greycard_edit::meta::Position::Removed) => tr!("No position"),
         Change::Position(greycard_edit::meta::Position::Camera) => tr!("Camera's position"),
+    }
+}
+
+/// The word over the picture for a preset's fields laid. One field
+/// alone, or the location alone, is what the panel's rows and the
+/// map's place names lay: said as what changed. More than that is a
+/// preset applied.
+fn preset_notice(p: &greycard_edit::meta::Preset) -> String {
+    let others = greycard_edit::meta::Preset {
+        creator: None,
+        copyright: None,
+        sublocation: None,
+        city: None,
+        state: None,
+        country: None,
+        title: None,
+        caption: None,
+        ..p.clone()
+    };
+    let location = [&p.sublocation, &p.city, &p.state, &p.country];
+    let empty = |ts: &[&Option<String>]| ts.iter().all(|t| t.as_deref().is_none_or(str::is_empty));
+    let applied = || {
+        // Over the picture, once a metadata preset is put on photos
+        tr!("Metadata preset applied")
+    };
+    if !others.is_empty() {
+        return applied();
+    }
+    let groups = [
+        location.iter().any(|t| t.is_some()),
+        p.title.is_some(),
+        p.caption.is_some(),
+        p.creator.is_some(),
+        p.copyright.is_some(),
+    ];
+    if groups.iter().filter(|&&g| g).count() != 1 {
+        return applied();
+    }
+    if groups[0] {
+        text_notice(Text::City, empty(&location))
+    } else if groups[1] {
+        text_notice(Text::Title, empty(&[&p.title]))
+    } else if groups[2] {
+        text_notice(Text::Caption, empty(&[&p.caption]))
+    } else if groups[3] {
+        if p.creator.as_ref().is_some_and(|c| c.is_empty()) {
+            // Over the picture, once the creator is cleared
+            tr!("No creator")
+        } else {
+            // Over the picture, once the creator is typed in
+            tr!("Creator set")
+        }
+    } else if empty(&[&p.copyright]) {
+        // Over the picture, once the copyright is cleared
+        tr!("No copyright")
+    } else {
+        // Over the picture, once the copyright is typed in
+        tr!("Copyright set")
     }
 }
 
@@ -581,6 +639,49 @@ pub fn landing(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A location laid alone, as the map's place names lay it, is said
+    /// as a location typed in is; a preset of more is a preset.
+    #[test]
+    fn a_location_alone_is_said_as_a_location() {
+        use greycard_edit::meta::Preset;
+        let say = |p: Preset| notice(&Change::Preset(Box::new(p)));
+        let city = Preset {
+            city: Some("Quincy".into()),
+            state: Some("California".into()),
+            ..Preset::default()
+        };
+        assert_eq!(say(city.clone()), "Location set");
+        assert_eq!(
+            say(Preset {
+                city: Some(String::new()),
+                ..Preset::default()
+            }),
+            "No location"
+        );
+        assert_eq!(
+            say(Preset {
+                caption: Some("x".into()),
+                ..Preset::default()
+            }),
+            "Captioned"
+        );
+        let more = Preset {
+            copyright: Some("me".into()),
+            ..city
+        };
+        assert_eq!(say(more), "Metadata preset applied");
+        let creator = Preset {
+            creator: Some(vec!["Ann".into()]),
+            ..Preset::default()
+        };
+        assert_eq!(say(creator), "Creator set");
+        let cleared = Preset {
+            copyright: Some(String::new()),
+            ..Preset::default()
+        };
+        assert_eq!(say(cleared), "No copyright");
+    }
 
     fn tags(rating: u8, flag: Flag) -> Tags {
         Tags {
