@@ -1,5 +1,5 @@
 // Reusable photo-rating and filter widgets: clickable white star tray,
-// 3-way flag tray (Pick / Unflagged / Reject), and color label swatches.
+// 3-way flag tray (Picked / Unflagged / Rejected), and color label swatches.
 //
 // Shared between the inline filmstrip filter bar and the filter popover so
 // styling, Ctrl-click exclusion, and screen-reader semantics stay in sync.
@@ -9,7 +9,7 @@ import { FilterChip } from "../structs.slint";
 import { TipArea } from "../kit/tip.slint";
 import { RecessedTray, TrayItem } from "../kit/mod.slint";
 
-/// Recessed 3-way flag filter tray (Pick, Unflagged, Reject) with optional
+/// Recessed 3-way flag filter tray (Picked, Unflagged, Rejected) with optional
 /// text labels and match counts, plus Ctrl-click exclude support.
 export component FlagTray inherits RecessedTray {
     in property <[FilterChip]> flags;
@@ -21,7 +21,7 @@ export component FlagTray inherits RecessedTray {
     corner-radius: Theme.radius-sm;
     item-spacing: root.compact ? 1px : 2px;
 
-    // Order: Pick (1), Unflagged (0), Reject (2).
+    // Order: Picked (1), Unflagged (0), Rejected (2).
     for idx in [1, 0, 2]: flag-item := TrayItem {
         min-width: root.compact ? 22px : 0px;
         max-width: root.compact ? 22px : 10000px;
@@ -32,7 +32,7 @@ export component FlagTray inherits RecessedTray {
         icon-size: 10px;
         text: !root.compact && idx < root.flags.length ? root.flags[idx].text : "";
         label: idx < root.flags.length ? root.flags[idx].text
-            : idx == 1 ? @tr("Pick")
+            : idx == 1 ? @tr("Picked")
             : idx == 2 ? @tr("Rejected")
             : @tr("Unflagged");
         tip: root.compact && idx < root.flags.length ? root.flags[idx].text : "";
@@ -48,6 +48,8 @@ export component FlagTray inherits RecessedTray {
 export component StarRatingRow inherits Rectangle {
     in property <[FilterChip]> stars;
     in property <int> active: 0;
+    /// True when the filter is matching unrated frames (`=` with 0 stars).
+    in property <bool> unrated: false;
     in property <length> star-size: 10px;
     in property <length> cell-width: 13px;
     in property <length> item-spacing: 2px;
@@ -57,9 +59,9 @@ export component StarRatingRow inherits Rectangle {
     height: Theme.control-height-sm;
     width: inner.preferred-width;
     border-radius: Theme.radius-sm;
-    background: Theme.base;
+    background: root.unrated ? Theme.selection : Theme.base;
     border-width: 1px;
-    border-color: Theme.border;
+    border-color: root.unrated ? Theme.accent-muted : Theme.border;
 
     inner := HorizontalLayout {
         padding-left: root.pad-x;

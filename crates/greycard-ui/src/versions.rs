@@ -602,6 +602,18 @@ pub(crate) fn carry(
             // compared file first and fits the view to the new cells
             // after (`refit_compare`).
             cull.leave_versions(app);
+            // A kept frame goes by its new number, and goes with its
+            // cell; one gone from beside it hands on to the nearest
+            // after it, else before.
+            let pair = cull.pair.and_then(|p| {
+                let kept = to_new(p.kept)?;
+                let beside = (p.beside..old_len)
+                    .chain((0..p.beside).rev())
+                    .filter_map(to_new)
+                    .find(|&c| c != kept)?;
+                Some(crate::panel::cull::Pair { kept, beside })
+            });
+            cull.keep_pair(app, pair);
         }
         // The camera's picture standing in for a develop still to land,
         // and the develop view's pictures in hand: with their frame to

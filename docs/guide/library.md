@@ -329,30 +329,34 @@ The dropdown's menu also deletes the saved filter on show, and offers
 
 ### Attribute
 
-- **Flag**: **Pick**, **Unflagged** and **Reject**.
-- **Rating**: **Any**, **1+** up to **5**. Click **or more** to switch
-  to **exactly**, which shows only that rating.
+- **Flag**: **Picked**, **Unflagged**, and **Rejected**.
+- **Rating**: five stars, with a **≥** / **=** button beside them.
+  Under **≥**, clicking a star shows that rating or higher (click it
+  again to clear). Click **≥** to switch to **=** to match only that
+  rating, or leave no star lit to show **Unrated** frames.
 - **Label**: the five colors and **No label**.
 
-Each chip shows how many photos it would leave. Chips in one group
-add up (Red or Green); different groups narrow each other (Red and
-3+). A chip that would leave nothing is dimmed.
-**Ctrl**+click a chip (**Cmd** on a Mac) to hold it out instead: the
-photos it names are hidden, and it is drawn red.
+Controls in one group add up (Red or Green), and different groups
+narrow each other (Red and 3+). **Ctrl**+click a flag or label
+(**Cmd** on a Mac) to hold it out instead: the frames it names are
+hidden, and it is drawn red.
 
 ### Metadata
 
 Metadata shows columns read from the cameras' data. At first they are
-**Date**, **Camera**, **Lens** and **Keyword**. Each column lists
-**All** and then every value, with how many photos have it.
+**Date**, **Camera**, **Lens**, and **Keyword**. Each column lists
+**All** and then every value, with how many frames have it.
 
 - Click a value to show only it. Click it again to go back to **All**.
 - **Ctrl**+click a value (**Cmd** on a Mac) to add it to the values
-  picked, or take it off. Values in one column add up; columns narrow
-  each other.
+  picked, or take it off. Values in one column add up, and columns
+  narrow each other.
 - **Shift**+click a value to pick every value between it and the
   last one picked.
-- **All** takes the column's picks off.
+- **Alt**+click a value (**Option** on a Mac) to exclude it: matching
+  frames are hidden and the row is drawn red. **Alt**+click again to
+  undo.
+- **All** takes the column's picks and exclusions off.
 
 **Date** lists years, newest first. Click the triangle beside a year
 to show its months, and beside a month to show its days. A year or a

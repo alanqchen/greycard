@@ -48,11 +48,11 @@ export global FilterState {
     in-out property <bool> focus: false;
     /// A column's facet chosen (its place, the facet's code), a column
     /// removed or added, and a value clicked (the facet's code, its
-    /// key or empty for All, Ctrl, Shift), in a column or the strip.
+    /// key or empty for All, Ctrl, Shift, Alt), in a column or the strip.
     callback column-chosen(int, int);
     callback column-removed(int);
     callback column-added();
-    callback value-clicked(int, string, bool, bool);
+    callback value-clicked(int, string, bool, bool, bool);
     /// A nested value's rows opened or shut (the Date's year or
     /// month): the facet's code, the value's key.
     callback value-expanded(int, string);

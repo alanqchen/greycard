@@ -191,7 +191,7 @@ pub(crate) fn show(st: &State, app: &App) {
     if let Some(p) = matched {
         actions.push(MenuOption {
             key: "delete".into(),
-            label: tr!("Delete \u{201c}{}\u{201d}...", p.name).into(),
+            label: tr!("Delete {}...", p.name).into(),
         });
     }
     let state = app.global::<FilterPresetState>();

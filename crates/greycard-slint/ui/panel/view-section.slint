@@ -7,6 +7,7 @@
 import { Theme, LabelColumn } from "../theme.slint";
 import { Section } from "../kit/section.slint";
 import { Segmented } from "../kit/tray.slint";
+import { PanelButton } from "../kit/button.slint";
 
 export component ViewSection inherits Section {
     /// Whether the frame developed is on screen, not the camera's JPEG.
@@ -20,6 +21,10 @@ export component ViewSection inherits Section {
     /// The other picture asked for: true for the frame developed.
     callback picture-asked(bool);
     callback compare-changed(int);
+    /// Whether a frame is kept on the left of the compare, and the pin
+    /// that keeps the open one or lets it go (§892).
+    in property <bool> frame-kept;
+    callback keep-asked();
 
     // Library's right panel: the section of how Loupe and Compare show the frames
     title: @tr("VIEW");
@@ -78,6 +83,14 @@ export component ViewSection inherits Section {
             picks: false;
             current: root.compare;
             selected(v) => { root.compare-changed(v.to-float()); }
+        }
+        keep-button := PanelButton {
+            width: self.height;
+            icon: @image-url("../icons/pin.svg");
+            words: @tr("Keep this frame on the left");
+            primary: root.frame-kept;
+            accessible-checked: root.frame-kept;
+            clicked => { root.keep-asked(); }
         }
     }
 }

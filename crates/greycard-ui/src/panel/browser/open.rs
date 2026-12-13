@@ -107,7 +107,9 @@ pub(crate) fn open_loaded(
         cull.clear_failures();
         cull.anchor = 0;
         // A versions compare is of the last list's cells: not this one's.
+        // Nor is the frame kept.
         cull.leave_versions(app);
+        cull.keep_pair(app, None);
     }
     // Another folder's files, and the pictures kept are keyed by the
     // last one's numbering.
@@ -451,10 +453,10 @@ pub(crate) fn open_first(state: &Rc<Shared>, app: &App) -> bool {
 pub(crate) fn open_row(st: &mut State, app: &App, worker: &Worker, row: i32, extend: bool) {
     // The window's rows are the browser's list, which the
     // filter may have shortened; the file is what is opened.
-    let Some(&i) = usize::try_from(row)
+    let row = usize::try_from(row)
         .ok()
-        .and_then(|r| st.views.shown.get(r))
-    else {
+        .map(|r| crate::panel::cull::row_to_open(st, r));
+    let Some((row, i)) = row.and_then(|r| Some((r as i32, *st.views.shown.get(r)?))) else {
         return;
     };
     if st.current != Some(i) {

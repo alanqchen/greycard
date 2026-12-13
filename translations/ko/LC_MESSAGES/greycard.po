@@ -1912,6 +1912,12 @@ msgstr "일치"
 msgid "or more"
 msgstr "이상"
 
+#. Filter bar: shown beside the stars when = 0 filters to unrated frames
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "Unrated"
+msgstr "등급 없음"
+
 #. The Attribute section: the color labels' group
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "Label"
@@ -4518,6 +4524,11 @@ msgstr ""
 msgid "Side by side"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/view-section.slint
+#, fuzzy
+msgid "Keep this frame on the left"
+msgstr "이 사진의 시간 지정"
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -4527,6 +4538,11 @@ msgstr "카메라 미리 보기"
 #, fuzzy
 msgid "Soft proof active (press S to turn off)"
 msgstr "소프트 교정 켬 (S로 끄기)"
+
+#. Compare view: on the frame kept on the left
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid "Kept"
+msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -4565,6 +4581,11 @@ msgstr "몸"
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Clothing"
 msgstr "옷"
+
+#: crates/greycard-slint/ui/widgets/rating-controls.slint
+#, fuzzy
+msgid "Picked"
+msgstr "채택"
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
 msgid "Rejected"
@@ -5425,6 +5446,16 @@ msgid "Move up or down in grid (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
+msgid "In Compare, swap the frame kept on the left with the one beside it"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid ""
+"In Compare, keep the frame beside the left one in its place, and bring in "
+"the next"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
 msgid "Jump to first or last photo (hold Shift to extend selection)"
 msgstr ""
 
@@ -5636,6 +5667,12 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Toggle Crop tool"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid ""
+"In the Loupe and Compare, keep the open frame on the left of two, and let it "
+"go"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -7475,9 +7512,8 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
 #: crates/greycard-ui/src/panel/filter_presets/tests.rs
-#, fuzzy
-msgid "Name is already in use."
-msgstr "{name}은(는) 이미 적용되어 있습니다"
+msgid "Name is already in use by a saved filter."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
 msgid "made {name}"
@@ -7525,6 +7561,11 @@ msgstr "스마트 컬렉션은 컬렉션 보기가 아니라 루트 폴더 보�
 #: crates/greycard-ui/src/panel/crop.rs
 msgid "the guide needs two different lines"
 msgstr "안내선에는 서로 다른 선 두 개가 필요합니다"
+
+#: crates/greycard-ui/src/panel/cull.rs
+#, fuzzy
+msgid "{name} kept on the left"
+msgstr "{name}은(는) 목록에 없습니다."
 
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "{said}; {status}"
@@ -8308,9 +8349,8 @@ msgid "April"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
-#, fuzzy
 msgid "May"
-msgstr "촬영일"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
 msgid "June"
@@ -8394,7 +8434,7 @@ msgstr "필터를 스마트 컬렉션으로 저장"
 
 #: crates/greycard-ui/src/panel/filter_presets.rs
 #, fuzzy
-msgid "Delete “{}”..."
+msgid "Delete {}..."
 msgstr "삭제..."
 
 #: crates/greycard-ui/src/panel/filter_presets.rs
@@ -10704,10 +10744,9 @@ msgid "Apr"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-#, fuzzy
 msgctxt "short month"
 msgid "May"
-msgstr "촬영일"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/time_shift.rs
 msgctxt "short month"
@@ -12115,12 +12154,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgid "Denoise the frames and merge again"
 #~ msgstr "사진의 노이즈를 제거한 뒤 다시 병합"
 
-#~ msgid "Stars"
-#~ msgstr "별"
-
-#~ msgid "Save..."
-#~ msgstr "저장..."
-
 #~ msgid "Paste settings from {} onto {n} frame..."
 #~ msgid_plural "Paste settings from {} onto {n} frames..."
 #~ msgstr[0] "{} 설정을 사진 {n}장에 붙여넣기..."
@@ -12232,6 +12265,9 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgid "Checked: only what differs from the defaults."
 #~ msgstr "선택됨: 기본값과 다른 항목만."
 
+#~ msgid "Save..."
+#~ msgstr "저장..."
+
 #~ msgid "Write over the {n} frame developed or rated here already"
 #~ msgid_plural "Write over the {n} frames developed or rated here already"
 #~ msgstr[0] "여기에서 이미 현상하거나 등급을 매긴 사진 {n}장 덮어쓰기"
@@ -12297,9 +12333,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgid "An uncropped frame's crop opens at the frame's own shape."
 #~ msgstr "자르지 않은 사진은 사진 본래의 모양으로 자르기를 시작합니다."
 
-#~ msgid "Set this frame to"
-#~ msgstr "이 사진의 시간 지정"
-
 #~ msgid "The camera's own time is kept: Clear shift goes back to it."
 #~ msgstr ""
 #~ "카메라 본래의 시간은 보존됩니다. '이동 지우기'로 되돌릴 수 있습니다."
@@ -12343,15 +12376,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgid "no frames pass the filter; Clear shows the folder again"
 #~ msgstr ""
 #~ "필터를 통과한 사진이 없습니다. '지우기'로 폴더 전체를 다시 표시합니다"
-
-#~ msgid "Kind"
-#~ msgstr "종류"
-
-#~ msgid "Focal"
-#~ msgstr "초점 거리"
-
-#~ msgid "kind {}"
-#~ msgstr "종류: {}"
 
 #~ msgid "import stopped: {done} of {n} frame imported"
 #~ msgid_plural "import stopped: {done} of {n} frames imported"

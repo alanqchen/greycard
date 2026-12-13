@@ -3606,11 +3606,44 @@ fn counts_in_hand(
     counts
 }
 
+/// Filtered counts for a single index-backed facet (used by the Date,
+/// ISO, and Focal length Metadata columns so their counts narrow with
+/// the rest of the active filter, excluding that facet's own criteria).
+pub(crate) fn narrowed_values(st: &State, facet: Facet) -> Vec<FacetCount> {
+    let Some(lib) = &st.views.index_reader else {
+        return Vec::new();
+    };
+    if st.views.index_ids.len() != st.files.len() {
+        return Vec::new();
+    }
+    let typed = st.views.filter.typed();
+    let behind = crate::stacks::behind(st);
+    let within: Vec<i64> = st
+        .files
+        .iter()
+        .zip(&st.sidecars)
+        .zip(&st.views.index_ids)
+        .enumerate()
+        .filter(|(i, _)| !behind.as_ref().is_some_and(|b| b[*i]))
+        .filter_map(|(_, ((path, s), id))| {
+            let frame = filter::Frame {
+                path,
+                meta: &s.meta,
+                index: true,
+            };
+            id.filter(|_| st.views.filter.shows_meta(&typed, frame, None))
+        })
+        .collect();
+    let asked = st.views.filter.index_filter(&typed, Some(facet));
+    lib.facet_counts(facet, Some(&within), &asked)
+        .unwrap_or_default()
+}
+
 /// Every facet's chips, in [`Facet::ALL`]'s order: each value among
 /// the frames the filter's other tests leave, with its count — the
 /// rule the meta rows keep (`filter::Counts`). ISO and the focal
-/// length have no chips: the CULLING section's ranges stand for them
-/// ([`facet_ranges`]), and they are not counted here. The EXIF facets are
+/// length have no chips: their Metadata columns list the narrowed
+/// values ([`narrowed_values`]), and they are not counted here. The EXIF facets are
 /// one `GROUP BY` each on the index: the tests the frames in hand
 /// answer pick the rows (`within`), and the index's own tests, less
 /// the facet's, are the query's filter. The keyword and the kind are
@@ -3786,57 +3819,6 @@ pub(crate) fn facet_rows(st: &State) -> Vec<FacetRow> {
             })
         })
         .collect()
-}
-
-/// The ranged facets' values, and the capture days, over the whole
-/// folder, as the index counts them: not narrowed by the rest of the
-/// filter, as a chip row is, so
-/// the stops stay put while the filter changes and the range's own
-/// ends never take values off it. The frames behind a closed stack are
-/// left out, as the chips' counts leave them. None until the index has
-/// the folder's rows. The answer depends on the frames and their rows
-/// alone, so it is kept against them and read again only when they
-/// change (another folder, a frame indexed, a stack opened or closed);
-/// a read that fails keeps the last answer and asks again next time.
-pub(crate) fn folder_values(st: &State) -> Vec<(Facet, Vec<FacetCount>)> {
-    use std::hash::{Hash, Hasher};
-    let Some(lib) = &st.views.index_reader else {
-        return Vec::new();
-    };
-    if st.views.index_ids.len() != st.files.len() {
-        return Vec::new();
-    }
-    let behind = crate::stacks::behind(st);
-    let within: Vec<i64> = (st.views.index_ids.iter().enumerate())
-        .filter(|(i, _)| !behind.as_ref().is_some_and(|b| b[*i]))
-        .filter_map(|(_, id)| *id)
-        .collect();
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    lib.path().hash(&mut hasher);
-    within.hash(&mut hasher);
-    let key = hasher.finish();
-    let mut kept = st.views.ranges_last.borrow_mut();
-    if let Some((k, values)) = kept.as_ref()
-        && *k == key
-    {
-        return values.clone();
-    }
-    let mut values = Vec::new();
-    // The ranged facets' values, and every capture day for the Date
-    // column's years, months and days: all of them, not a chip row's
-    // most counted.
-    let facets = filter::RANGED.iter().map(|(f, _)| *f).chain([Facet::Date]);
-    for facet in facets {
-        match lib.facet_counts(facet, Some(&within), &greycard_library::Filter::default()) {
-            Ok(counts) => values.push((facet, counts)),
-            Err(e) => {
-                tracing::debug!("index: {facet:?} range: {e}; keeping the last answer");
-                return kept.as_ref().map(|(_, v)| v.clone()).unwrap_or_default();
-            }
-        }
-    }
-    *kept = Some((key, values.clone()));
-    values
 }
 
 /// What the facets' row says before its chips: the index's error, its

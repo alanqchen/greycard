@@ -127,7 +127,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// [`MIGRATIONS`] holds those, and a library they reach is brought up
 /// in place, its rows marked for the next pass to fill. A newer one
 /// is refused.
-pub const SCHEMA_VERSION: i32 = 31;
+pub const SCHEMA_VERSION: i32 = 32;
 
 /// The frame's position, a coordinate at a time: the one set by hand,
 /// none when removed by hand, else the camera's (§759).
@@ -293,8 +293,12 @@ macro_rules! taken_at {
 /// the reader now treats nonzero Fujifilm Color (on color simulations),
 /// Color Chrome Effect, and Color Chrome FX Blue as not fixed, so every
 /// `.raf` row with `style_fixed = 1` has `style_read` zeroed and the
-/// next pass over its folder re-reads its maker note.
-/// Schema 31, this fork's, adds where the camera's GPS says the frame
+/// next pass over its folder re-reads its maker note. Schema 31 adds
+/// nothing: the style reader learned a Ricoh GR's Image Control, so
+/// every Ricoh DNG row with no maker is marked unread and the next pass
+/// reads its tags, as schema 21's step did for Leica's; a Pentax body
+/// of Ricoh's make reads as before, once more.
+/// Schema 32, this fork's, adds where the camera's GPS says the frame
 /// was taken (`gps_lat`, `gps_lon`, `gps_alt`, NULL for none) and
 /// whether it has been read (`gps_read`); a row from before it comes up
 /// unread, and the next pass over its folder reads the file's EXIF for
@@ -309,7 +313,8 @@ macro_rules! taken_at {
 /// adds whichever columns it lacks and, on a library with a row whose
 /// GPS is read, marks the RAF rows as the step from 25 does, the DNG
 /// and Sony rows as the step from 27 does, and the rows' camera words
-/// as the step from 28 does.
+/// as the step from 28 does. One it wrote at 31 missed upstream's step
+/// from 30, and its Ricoh rows are marked as that step marks them.
 const MIGRATIONS: &[(i32, &str)] = &[
     (
         2,
@@ -474,6 +479,11 @@ const MIGRATIONS: &[(i32, &str)] = &[
         29,
         "UPDATE files SET style_read = 0 WHERE lower(name) LIKE '%.raf' AND style_fixed = 1;",
     ),
+    (
+        30,
+        "UPDATE files SET style_read = 0 WHERE maker IS NULL AND make LIKE 'Ricoh%'
+             AND lower(name) LIKE '%.dng';",
+    ),
     // This fork's step: the camera's GPS, its columns come in
     // (`COLUMNS_ADDED`) unread, and the next pass reads them. A library
     // this fork wrote at 26 to 29, before upstream's took those
@@ -483,9 +493,12 @@ const MIGRATIONS: &[(i32, &str)] = &[
     // 25 marks them, which re-reads what the step from 26 asks for too,
     // its DNG and Sony rows as the step from 27 marks them, and its
     // camera words, a column it may lack, as the step from 28 marks
-    // them. A library that took upstream's steps is left as it is.
+    // them. A library this fork wrote at 31, before upstream's took
+    // that number too, has these marks again and missed the step from
+    // 30: its Ricoh rows are marked as that step marks them. A library
+    // that took upstream's steps is left as it is.
     (
-        30,
+        31,
         "UPDATE files SET lift = NULL, style_read = 0 WHERE lower(name) LIKE '%.raf'
              AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);
          UPDATE files SET lift = NULL WHERE lower(name) LIKE '%.dng' AND own_render = 0
@@ -498,6 +511,9 @@ const MIGRATIONS: &[(i32, &str)] = &[
              AND NOT (lower(name) LIKE '%.jpg' OR lower(name) LIKE '%.jpeg'
                  OR lower(name) LIKE '%.tif' OR lower(name) LIKE '%.tiff'
                  OR lower(name) LIKE '%.dng')
+             AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);
+         UPDATE files SET style_read = 0 WHERE maker IS NULL AND make LIKE 'Ricoh%'
+             AND lower(name) LIKE '%.dng'
              AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);",
     ),
 ];
@@ -518,30 +534,30 @@ const COLUMNS_ADDED: &[(i32, &str, &str)] = &[
     (27, "style_failed", "TEXT"),
     (27, "exif_unread", "INTEGER"),
     (27, "own_render", "INTEGER NOT NULL DEFAULT 0"),
-    (30, "gps_lat", "REAL"),
-    (30, "gps_lon", "REAL"),
-    (30, "gps_alt", "REAL"),
-    (30, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
-    (30, "hand_lat", "REAL"),
-    (30, "hand_lon", "REAL"),
-    (30, "hand_alt", "REAL"),
-    (30, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
+    (31, "gps_lat", "REAL"),
+    (31, "gps_lon", "REAL"),
+    (31, "gps_alt", "REAL"),
+    (31, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
+    (31, "hand_lat", "REAL"),
+    (31, "hand_lon", "REAL"),
+    (31, "hand_alt", "REAL"),
+    (31, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
     (
-        30,
+        31,
         "pos_lat",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lat), ") VIRTUAL"),
     ),
     (
-        30,
+        31,
         "pos_lon",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lon), ") VIRTUAL"),
     ),
     (
-        30,
+        31,
         "pos_alt",
         concat!("REAL GENERATED ALWAYS AS (", pos!(alt), ") VIRTUAL"),
     ),
-    (30, "camera_words", "TEXT"),
+    (31, "camera_words", "TEXT"),
 ];
 
 /// [`COLUMNS_ADDED`]'s for the step from `from`, each where `files`

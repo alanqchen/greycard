@@ -928,7 +928,13 @@ impl Filter {
     /// not answered in hand with a chip on, less `except`'s own group
     /// — which is how a facet's count sets its own row aside.
     pub fn index_filter(&self, typed: &Typed, except: Option<Facet>) -> greycard_library::Filter {
-        let mut terms = typed.index.clone();
+        let skip_num = except.and_then(ranged);
+        let mut terms: Vec<Term> = typed
+            .index
+            .iter()
+            .filter(|t| !matches!(t, Term::Number { field, .. } if Some(*field) == skip_num))
+            .cloned()
+            .collect();
         for facet in Facet::ALL {
             if in_hand(facet) || Some(facet) == except {
                 continue;

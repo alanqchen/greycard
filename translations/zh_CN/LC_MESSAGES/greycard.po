@@ -1910,6 +1910,12 @@ msgstr "恰好"
 msgid "or more"
 msgstr "及以上"
 
+#. Filter bar: shown beside the stars when = 0 filters to unrated frames
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "Unrated"
+msgstr "未评级"
+
 #. The Attribute section: the color labels' group
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "Label"
@@ -4512,6 +4518,11 @@ msgstr ""
 msgid "Side by side"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/view-section.slint
+#, fuzzy
+msgid "Keep this frame on the left"
+msgstr "将此照片设为"
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -4521,6 +4532,11 @@ msgstr "相机预览"
 #, fuzzy
 msgid "Soft proof active (press S to turn off)"
 msgstr "软打样已开启（按 S 关闭）"
+
+#. Compare view: on the frame kept on the left
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid "Kept"
+msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -4559,6 +4575,11 @@ msgstr "身体"
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Clothing"
 msgstr "衣服"
+
+#: crates/greycard-slint/ui/widgets/rating-controls.slint
+#, fuzzy
+msgid "Picked"
+msgstr "已标为留用"
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
 msgid "Rejected"
@@ -5413,6 +5434,16 @@ msgid "Move up or down in grid (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
+msgid "In Compare, swap the frame kept on the left with the one beside it"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid ""
+"In Compare, keep the frame beside the left one in its place, and bring in "
+"the next"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
 msgid "Jump to first or last photo (hold Shift to extend selection)"
 msgstr ""
 
@@ -5624,6 +5655,12 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Toggle Crop tool"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid ""
+"In the Loupe and Compare, keep the open frame on the left of two, and let it "
+"go"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -7405,9 +7442,8 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
 #: crates/greycard-ui/src/panel/filter_presets/tests.rs
-#, fuzzy
-msgid "Name is already in use."
-msgstr "{name} 已经应用"
+msgid "Name is already in use by a saved filter."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
 msgid "made {name}"
@@ -7455,6 +7491,11 @@ msgstr "智能收藏夹只能从根文件夹的视图保存，不能从收藏夹
 #: crates/greycard-ui/src/panel/crop.rs
 msgid "the guide needs two different lines"
 msgstr "参考线需要两条不同的线"
+
+#: crates/greycard-ui/src/panel/cull.rs
+#, fuzzy
+msgid "{name} kept on the left"
+msgstr "{name} 不在列表中。"
 
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "{said}; {status}"
@@ -8225,9 +8266,8 @@ msgid "April"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
-#, fuzzy
 msgid "May"
-msgstr "日期"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
 msgid "June"
@@ -8311,7 +8351,7 @@ msgstr "将过滤条件保存为智能收藏夹"
 
 #: crates/greycard-ui/src/panel/filter_presets.rs
 #, fuzzy
-msgid "Delete “{}”..."
+msgid "Delete {}..."
 msgstr "删除..."
 
 #: crates/greycard-ui/src/panel/filter_presets.rs
@@ -10586,10 +10626,9 @@ msgid "Apr"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-#, fuzzy
 msgctxt "short month"
 msgid "May"
-msgstr "日期"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/time_shift.rs
 msgctxt "short month"
@@ -11975,12 +12014,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 #~ msgid "Denoise the frames and merge again"
 #~ msgstr "对这些照片降噪后重新合并"
 
-#~ msgid "Stars"
-#~ msgstr "星级"
-
-#~ msgid "Save..."
-#~ msgstr "保存..."
-
 #~ msgid "Paste settings from {} onto {n} frame..."
 #~ msgid_plural "Paste settings from {} onto {n} frames..."
 #~ msgstr[0] "将 {} 的设置粘贴到 {n} 张照片..."
@@ -12090,6 +12123,9 @@ msgstr "已在浏览器中打开发布页面：{url}"
 #~ msgid "Checked: only what differs from the defaults."
 #~ msgstr "已勾选：仅与默认值不同的项。"
 
+#~ msgid "Save..."
+#~ msgstr "保存..."
+
 #~ msgid "Write over the {n} frame developed or rated here already"
 #~ msgid_plural "Write over the {n} frames developed or rated here already"
 #~ msgstr[0] "覆盖此处已处理或已评级的 {n} 张照片"
@@ -12153,9 +12189,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 #~ msgid "An uncropped frame's crop opens at the frame's own shape."
 #~ msgstr "未裁剪照片的裁剪框按照片自身的形状打开。"
 
-#~ msgid "Set this frame to"
-#~ msgstr "将此照片设为"
-
 #~ msgid "The camera's own time is kept: Clear shift goes back to it."
 #~ msgstr "相机自身的时间会保留：“清除偏移”可以恢复到它。"
 
@@ -12196,15 +12229,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "no frames pass the filter; Clear shows the folder again"
 #~ msgstr "没有照片通过过滤；“清除”可重新显示文件夹"
-
-#~ msgid "Kind"
-#~ msgstr "类型"
-
-#~ msgid "Focal"
-#~ msgstr "焦距"
-
-#~ msgid "kind {}"
-#~ msgstr "类型 {}"
 
 #~ msgid "import stopped: {done} of {n} frame imported"
 #~ msgid_plural "import stopped: {done} of {n} frames imported"

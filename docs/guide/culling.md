@@ -244,6 +244,9 @@ greycard has indexed the folder.
   compare do the same. With no frames chosen, compare takes the
   frame you are on and those after it. Click a frame in compare to
   choose it.
+- **C**, or the pin beside **Side by side** in the **VIEW** panel,
+  keeps the open frame on the left while you go through the others
+  beside it ([Keeping one frame](#keeping-one-frame)).
 - **[** and **]** turn the selected frames a quarter left or right,
   for a shot the camera recorded the wrong way up, as **Photo** ›
   **Turn left** and **Turn right** do. They work in the grid and in
@@ -264,6 +267,31 @@ greycard has indexed the folder.
 A word over the picture confirms each key, such as the new rating.
 When the key makes the frame fall outside the filter, the word says
 so too ("No stars; hidden by the filter").
+
+### Keeping one frame
+
+To find the best of a burst, keep the best so far in place and go
+through the rest beside it. Press **C**, or click the pin beside
+**Side by side** in the **VIEW** panel: the open frame goes to the left, marked **Kept**,
+and compare goes to two frames if it was not there already. Then:
+
+- **← →** change only the frame on the right, through the frames the
+  filter shows.
+- **↓** swaps the two.
+- **↑** keeps the frame on the right in place of the left one, and
+  brings in the next. At the last frame the one it replaces comes in
+  beside it.
+
+The frame on the right is the open one, so ratings, flags, labels,
+and **Move on** are its own. To rate the kept frame, click it: it stays
+on the left, and the next arrow goes back to the frames on the right.
+**Space** and **Z** zoom both to the same spot, and the status line
+names the kept frame.
+
+**C** or the pin again lets the frame go, and compare goes back to
+frames next to each other. So do **V**, the **4** beside **Side by
+side**, leaving the Loupe and Compare, and a filter that hides the
+kept frame.
 
 ### Comparing versions
 

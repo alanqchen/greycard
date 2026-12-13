@@ -24,6 +24,8 @@ and Diffusion, and a Lens blur by the picture's depth.
       the frame): the tester's word on it, then the default
 - [ ] The EFFECTS and LENS BLUR sections' look and words, judged in
       the app and signed off (§874, §875)
+- [ ] The lost-GPU banner's words signed off: the two messages, the
+      button, its tooltip, and Dismiss (§887)
 
 ## Planned
 
@@ -984,6 +986,9 @@ Blocked on something outside the code: a file, a hand run, an upstream answer. E
 
 ### Color, tone, and camera matching
 
+- [ ] A name of the user's own for a camera recipe's group, such as
+      "Reggie's Portra", that its look carries and a refit keeps;
+      waits on the Fujifilm recipe groups of pull request 580
 - [ ] System and File display profiles differ with the same profile
       picked (issue 53): waits on the reporter's profile; a table-based
       monitor profile is the lead
@@ -1057,9 +1062,6 @@ Blocked on something outside the code: a file, a hand run, an upstream answer. E
       turns hue with one; the op in AgX's place takes about 5% of
       chroma from saturated colors with no look at all. Left as it is
       until a frame of the owner's clips under a look
-- [ ] Ricoh GR in camera match: the Image Control read from the
-      DNG's maker note; waits on the reporter's DNG and JPEG pairs
-      (issue 377)
 - [ ] Leica in camera match, the rest: other bodies than the M11
       (an M11-P, M11-D, SL3, or Q3 frame in two styles would say
       whether their notes read the same), and a film style's Contrast

@@ -175,8 +175,9 @@ next start ([Scale](guide/settings.md#scale)).
 Working with your photos:
 
 - [Folders and the library](guide/library.md): opening folders, library
-  roots, the folder tree, filtering, sorting, collections, a raw's
-  camera JPEG, where edits are kept, RawTherapee profiles
+  roots, the folder tree, the filter and saved filters, sorting,
+  collections, a raw's camera JPEG, where edits are kept, RawTherapee
+  profiles
 - [Importing](guide/import.md): from a card, a folder where it is, or
   a Lightroom Classic catalog
 - [Culling and rating](guide/culling.md): ratings, flags, labels,
@@ -241,6 +242,8 @@ shows your own.
 | ← → | Previous or next frame |
 | Shift+← → | Previous or next frame, added to the selection |
 | ↑ ↓ | In the grid, the frame above or below (with Shift, added) |
+| ↓ | In Compare, swap the frame kept on the left with the one beside it |
+| ↑ | In Compare, keep the frame beside the left one in its place, and bring in the next |
 | Home, End | The first or the last frame (with Shift, added) |
 | Alt+← → | In the grid, back or forward through the folders visited |
 | Ctrl+A | Select every frame shown |
@@ -308,7 +311,7 @@ with a drag moves the picture; a tap of **Space** still zooms.
 | Ctrl+C | Copy the open frame's settings |
 | Ctrl+V | Paste them onto the selected frames |
 | Ctrl+Shift+S | Sync the selected frames to the open one |
-| C or R | Crop, and Done |
+| C or R | Crop, and Done; in the Loupe and Compare, keep the open frame on the left of two, and let it go |
 | H or Q | Retouch: heal, clone, and fill, and back |
 | W | White balance from a neutral patch: the pipette |
 | M | New mask with a Linear, placed by the next drag |
@@ -329,7 +332,7 @@ with a drag moves the picture; a tap of **Space** still zooms.
 
 | Key | Does |
 |---|---|
-| Ctrl+F or / | Filter the folder by rating, flag, label or words |
+| Ctrl+F or / | Type in the filter, which also narrows by rating, flag, label, or metadata |
 | Ctrl+O | Open a folder |
 | Ctrl+Shift+I | Import from a card |
 | Ctrl+Shift+E | Export |

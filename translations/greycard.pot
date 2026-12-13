@@ -1863,6 +1863,11 @@ msgstr ""
 msgid "or more"
 msgstr ""
 
+#. Filter bar: shown beside the stars when = 0 filters to unrated frames
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Unrated"
+msgstr ""
+
 #. The Attribute section: the color labels' group
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "Label"
@@ -4359,6 +4364,10 @@ msgstr ""
 msgid "Side by side"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/view-section.slint
+msgid "Keep this frame on the left"
+msgstr ""
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -4366,6 +4375,11 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Soft proof active (press S to turn off)"
+msgstr ""
+
+#. Compare view: on the frame kept on the left
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid "Kept"
 msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
@@ -4401,6 +4415,10 @@ msgstr ""
 
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Clothing"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/rating-controls.slint
+msgid "Picked"
 msgstr ""
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
@@ -5235,6 +5253,16 @@ msgid "Move up or down in grid (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
+msgid "In Compare, swap the frame kept on the left with the one beside it"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid ""
+"In Compare, keep the frame beside the left one in its place, and bring in "
+"the next"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
 msgid "Jump to first or last photo (hold Shift to extend selection)"
 msgstr ""
 
@@ -5425,6 +5453,12 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Toggle Crop tool"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid ""
+"In the Loupe and Compare, keep the open frame on the left of two, and let it "
+"go"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -7185,7 +7219,7 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
 #: crates/greycard-ui/src/panel/filter_presets/tests.rs
-msgid "Name is already in use."
+msgid "Name is already in use by a saved filter."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
@@ -7233,6 +7267,10 @@ msgstr ""
 #. rather than setting a wrong angle silently.
 #: crates/greycard-ui/src/panel/crop.rs
 msgid "the guide needs two different lines"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/cull.rs
+msgid "{name} kept on the left"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/cull.rs
@@ -8083,7 +8121,7 @@ msgid "Save as smart collection..."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/filter_presets.rs
-msgid "Delete “{}”..."
+msgid "Delete {}..."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/filter_presets.rs

@@ -47,12 +47,13 @@ pub(crate) fn column(st: &State, facet: Facet, rows: &[FacetRow], total: usize) 
     } else if let Some(row) = rows.iter().find(|r| r.code == code) {
         chips.extend(row.chips.iter());
     }
-    // A pick the folder has no frame for (a saved filter's year, an ISO
-    // kept from another folder, a folder whose index is not in yet) is
-    // still a row, on, with none: else All would show on while the pick
-    // filters, as the chip columns' own absent picks show (`chips_of`).
+    // A pick or exclusion the folder has no remaining frame for is still
+    // shown at count 0 so the user can see and undo it.
     if tree || filter::ranged(facet).is_some() {
-        for value in st.views.filter.chosen(facet) {
+        let chosen = st.views.filter.chosen(facet);
+        let held_out = st.views.filter.held_out(facet);
+        let mut added = false;
+        for value in chosen.iter().chain(held_out) {
             if !chips.iter().any(|c| c.key.as_str() == value.as_str()) {
                 let text = if tree {
                     match value.len() {
@@ -67,10 +68,19 @@ pub(crate) fn column(st: &State, facet: Facet, rows: &[FacetRow], total: usize) 
                     text: text.into(),
                     key: value.as_str().into(),
                     count: 0,
-                    on: true,
+                    on: chosen.contains(value),
+                    out: held_out.contains(value),
                     ..Default::default()
                 });
+                added = true;
             }
+        }
+        if added && filter::ranged(facet).is_some() {
+            chips.sort_by(|a, b| {
+                let ka = a.key.as_str().parse::<f64>().unwrap_or(f64::INFINITY);
+                let kb = b.key.as_str().parse::<f64>().unwrap_or(f64::INFINITY);
+                ka.total_cmp(&kb)
+            });
         }
     }
     let any = chips.iter().any(|c| c.on || c.out);
@@ -103,20 +113,22 @@ type Months<'a> = BTreeMap<&'a str, (usize, Vec<(&'a str, usize)>)>;
 /// year or a month with a pick under it is shown open, so the pick is
 /// in sight.
 fn date_chips(st: &State) -> Vec<FacetChip> {
-    let values = crate::library::folder_values(st);
-    let Some((_, counts)) = values.iter().find(|(f, _)| *f == Facet::Date) else {
+    let counts = crate::library::narrowed_values(st, Facet::Date);
+    if counts.is_empty() {
         return Vec::new();
-    };
+    }
     let chosen = st.views.filter.chosen(Facet::Date);
+    let held_out = st.views.filter.held_out(Facet::Date);
     let open = |key: &str| {
         st.views.date_open.contains(key)
             || chosen
                 .iter()
+                .chain(held_out)
                 .any(|c| c.len() > key.len() && c.starts_with(key))
     };
     // Year, then month, then day, each with its count.
     let mut tree: BTreeMap<&str, (usize, Months)> = BTreeMap::new();
-    for c in counts {
+    for c in &counts {
         let day = c.value.as_str();
         let (Some(year), Some(month)) = (day.get(..4), day.get(..7)) else {
             continue;
@@ -135,7 +147,7 @@ fn date_chips(st: &State) -> Vec<FacetChip> {
         key: key.into(),
         count: count as i32,
         on: chosen.iter().any(|c| c == key),
-        out: false,
+        out: held_out.iter().any(|c| c == key),
         depth,
         expandable,
         expanded: expandable && open(key),
@@ -206,10 +218,10 @@ fn ranged_chips(st: &State, facet: Facet) -> Vec<FacetChip> {
     let Some(field) = filter::ranged(facet) else {
         return Vec::new();
     };
-    let values = crate::library::folder_values(st);
-    let Some((_, counts)) = values.iter().find(|(f, _)| *f == facet) else {
+    let counts = crate::library::narrowed_values(st, facet);
+    if counts.is_empty() {
         return Vec::new();
-    };
+    }
     let mut sorted: Vec<(f64, &greycard_library::FacetCount)> = counts
         .iter()
         .filter_map(|c| c.value.parse::<f64>().ok().map(|v| (v, c)))
@@ -218,6 +230,7 @@ fn ranged_chips(st: &State, facet: Facet) -> Vec<FacetChip> {
     let numbers: Vec<f64> = sorted.iter().map(|(v, _)| *v).collect();
     let (low, high, on) = filter::range_ends(&st.views.filter.text, field, &numbers);
     let chosen = st.views.filter.chosen(facet);
+    let held_out = st.views.filter.held_out(facet);
     sorted
         .iter()
         .enumerate()
@@ -226,6 +239,7 @@ fn ranged_chips(st: &State, facet: Facet) -> Vec<FacetChip> {
             key: c.value.as_str().into(),
             count: c.count as i32,
             on: (on && (low..=high).contains(&i)) || chosen.contains(&c.value),
+            out: held_out.contains(&c.value),
             ..Default::default()
         })
         .collect()
@@ -257,7 +271,7 @@ pub(crate) fn ranged_click(st: &State, facet: Facet, key: &str, shift: bool) -> 
 /// Whether the filter asks anything of the Attribute section's parts:
 /// the stars, a flag or a label.
 fn attribute_in_force(f: &filter::Filter) -> bool {
-    f.stars.count() > 0
+    f.stars != filter::Stars::default()
         || !f.flags.is_empty()
         || !f.not_flags.is_empty()
         || !f.labels.is_empty()
@@ -519,11 +533,16 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
     {
         let (state, weak) = (state.clone(), app.as_weak());
         app.global::<FilterState>()
-            .on_value_clicked(move |code, key, ctrl, shift| {
+            .on_value_clicked(move |code, key, ctrl, shift, alt| {
                 let Some(app) = weak.upgrade() else { return };
                 let Some(&facet) = Facet::ALL.get(code.max(0) as usize) else {
                     return;
                 };
+                if alt && !key.is_empty() {
+                    state.borrow_mut().views.filter.exclude_facet(facet, &key);
+                    crate::panel::cull::apply_filter(&state, &app);
+                    return;
+                }
                 if filter::ranged(facet).is_some() {
                     if key.is_empty() {
                         let text = {

@@ -2812,9 +2812,9 @@ fn merged(
         recent_collections,
         start_folder,
         filter_bar,
-        actual_pixels,
         filter_columns,
         filter_tabs,
+        actual_pixels,
         grid_wheel,
         masks_place,
         masks_popped,
@@ -2896,9 +2896,9 @@ fn merged(
     settings.recent_collections = recent_collections;
     settings.start_folder = start_folder;
     settings.filter_bar = filter_bar;
-    settings.actual_pixels = actual_pixels;
     settings.filter_columns = filter_columns;
     settings.filter_tabs = filter_tabs;
+    settings.actual_pixels = actual_pixels;
     settings.grid_wheel = grid_wheel;
     settings.masks_place = masks_place;
     settings.masks_popped = masks_popped;

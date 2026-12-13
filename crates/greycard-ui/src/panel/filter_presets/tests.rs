@@ -149,7 +149,7 @@ fn a_saved_filters_name_taken_is_refused() {
     app.invoke_collection_sheet_edited("Test".into());
     assert_eq!(
         app.get_collection_sheet_error(),
-        tr!("Name is already in use.")
+        tr!("Name is already in use by a saved filter.")
     );
     app.invoke_collection_sheet_done();
     assert!(app.get_collection_sheet_open(), "kept up");

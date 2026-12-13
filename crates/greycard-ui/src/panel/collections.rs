@@ -854,7 +854,7 @@ fn ask(st: &mut State, app: &App, asked: Asked) {
 fn name_error(st: &State, typed: &str) -> String {
     if st.views.filter_saved.taken(typed) {
         // The saved filter sheet: the name typed is another's
-        tr!("Name is already in use.")
+        tr!("Name is already in use by a saved filter.")
     } else {
         String::new()
     }

@@ -63,9 +63,9 @@ export component SortButton inherits PanelButton {
 
 // One of a column's values: a row to pick, its count beside it. A
 // click picks it alone, Ctrl (Cmd on a Mac) adds it to the picks or
-// takes it off, Shift picks the run to it. In a column of nested rows
-// it is set in by its depth, and a triangle before it opens the rows
-// under it.
+// takes it off, Shift picks the run to it, and Alt excludes it. In a
+// column of nested rows it is set in by its depth, and a triangle
+// before it opens the rows under it.
 component ValueRow inherits Rectangle {
     in property <string> text;
     in property <int> count;
@@ -75,29 +75,34 @@ component ValueRow inherits Rectangle {
     in property <int> depth;
     in property <bool> expandable;
     in property <bool> expanded;
-    callback clicked(bool, bool);
+    callback clicked(bool, bool, bool);
     callback expand-toggled();
     height: Theme.control-height - 6px;
     border-radius: Theme.radius-sm;
-    background: root.on ? Theme.selection : row-ta.has-hover ? Theme.hover : transparent;
+    background: root.out ? Theme.danger-surface
+        : root.on ? Theme.selection
+        : row-ta.has-hover ? Theme.hover
+        : transparent;
     accessible-role: checkbox;
     accessible-label: root.text;
     accessible-checkable: true;
     accessible-checked: root.on;
     accessible-description: root.out ? @tr("excluded") : "";
     accessible-value: root.count;
-    accessible-action-default => { root.clicked(false, false); }
+    accessible-action-default => { root.clicked(false, false, false); }
     row-ta := TouchArea {
         property <bool> ctrl;
         property <bool> shift;
+        property <bool> alt;
         mouse-cursor: pointer;
         pointer-event(e) => {
             if (e.kind == PointerEventKind.down) {
                 self.ctrl = e.modifiers.control;
                 self.shift = e.modifiers.shift;
+                self.alt = e.modifiers.alt;
             }
         }
-        clicked => { root.clicked(self.ctrl, self.shift); }
+        clicked => { root.clicked(self.ctrl, self.shift, self.alt); }
     }
     HorizontalLayout {
         padding-left: Theme.space-2 + root.depth * 12px;
@@ -149,7 +154,7 @@ component ValueRow inherits Rectangle {
 export global FilterRoom {
     public pure function sections(text: bool, attribute: bool, metadata: bool) -> length {
         return (text ? Theme.control-height + Theme.space-1 : 0px)
-            + (attribute ? Theme.control-height - 4px + Theme.space-1 : 0px)
+            + (attribute ? Theme.control-height - 2px + Theme.space-1 : 0px)
             + (metadata ? FilterRoom.column(6) + Theme.space-1 : 0px);
     }
     /// A column's height at `rows` rows: its head, the rule, the list,
@@ -257,8 +262,8 @@ export component FilterColumn inherits Rectangle {
     callback chosen(int);
     callback removed();
     callback added();
-    /// A value, by its key (empty for All), with Ctrl and Shift.
-    callback value-clicked(string, bool, bool);
+    /// A value, by its key (empty for All), with Ctrl, Shift, and Alt.
+    callback value-clicked(string, bool, bool, bool);
     /// A nested value's rows opened or shut, by its key.
     callback value-expanded(string);
     min-width: 120px;
@@ -321,7 +326,7 @@ export component FilterColumn inherits Rectangle {
                     depth: chip.depth;
                     expandable: chip.expandable;
                     expanded: chip.expanded;
-                    clicked(c, s) => { root.value-clicked(chip.key, c, s); }
+                    clicked(c, s, a) => { root.value-clicked(chip.key, c, s, a); }
                     expand-toggled => { root.value-expanded(chip.key); }
                 }
             }
@@ -547,7 +552,15 @@ component Attributes inherits Rectangle {
             y: (parent.height - self.height) / 2;
             stars: root.stars;
             active: root.active-star;
+            unrated: root.exact && root.active-star == 0;
             picked(s) => { root.star-picked(s); }
+        }
+        if root.exact && root.active-star == 0: unrated-label := Text {
+            // Filter bar: shown beside the stars when = 0 filters to unrated frames
+            text: @tr("Unrated");
+            color: Theme.accent-text;
+            font-size: Theme.font-xs;
+            vertical-alignment: center;
         }
         Rectangle { width: Theme.space-2; }
         GroupWord {
@@ -617,7 +630,14 @@ component Attributes inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 stars: root.stars;
                 active: root.active-star;
+                unrated: root.exact && root.active-star == 0;
                 picked(s) => { root.star-picked(s); }
+            }
+            if root.exact && root.active-star == 0: Text {
+                text: @tr("Unrated");
+                color: Theme.accent-text;
+                font-size: Theme.font-xs;
+                vertical-alignment: center;
             }
         }
         HorizontalLayout {
@@ -695,8 +715,7 @@ export component FilterBar inherits Rectangle {
         root.released();
     }
     VerticalLayout {
-        padding-top: !root.show-tabs && root.text-open ? Theme.space-1 : 0px;
-        spacing: Theme.space-1;
+        spacing: 0px;
         if root.show-tabs && !root.stacked: HorizontalLayout {
             spacing: 2px;
             Text {
@@ -787,6 +806,7 @@ export component FilterBar inherits Rectangle {
                 }
             }
         }
+        if root.show-tabs && root.stacked: Rectangle { height: Theme.space-1; }
         if root.show-tabs && root.stacked: BarButtons {
             shown: FilterState.shown;
             total: FilterState.total;
@@ -803,10 +823,11 @@ export component FilterBar inherits Rectangle {
         // The field is always made, shut to no height while Text is,
         // so a key's call for it finds it on the press that opened it.
         Rectangle {
-            height: root.text-open ? Theme.control-height : 0px;
+            height: root.text-open ? Theme.control-height + Theme.space-1 : 0px;
             clip: true;
             visible: root.text-open;
             HorizontalLayout {
+                padding-top: Theme.space-1;
                 field := TextField {
                     text <=> FilterState.text;
                     // Filter bar's search hint; camera: and iso>= stay English
@@ -836,6 +857,7 @@ export component FilterBar inherits Rectangle {
                 if !root.stacked: Rectangle { horizontal-stretch: 1; }
             }
         }
+        if root.attribute-open: Rectangle { height: Theme.space-1; }
         if root.attribute-open: Attributes {
             stacked: root.stacked;
             stars: FilterState.stars;
@@ -848,6 +870,7 @@ export component FilterBar inherits Rectangle {
             exact-toggled => { FilterState.exact-toggled(); }
             facet-toggled(c, k, x) => { FilterState.facet-toggled(c, k, x); }
         }
+        if root.metadata-open: Rectangle { height: Theme.space-1; }
         if root.metadata-open && !root.stacked: Rectangle {
             border-radius: Theme.radius-md;
             border-width: 1px;
@@ -874,7 +897,7 @@ export component FilterBar inherits Rectangle {
                         chosen(c) => { FilterState.column-chosen(i, c); }
                         removed => { FilterState.column-removed(i); }
                         added => { FilterState.column-added(); root.released(); }
-                        value-clicked(k, c, s) => { FilterState.value-clicked(col.code, k, c, s); }
+                        value-clicked(k, c, s, a) => { FilterState.value-clicked(col.code, k, c, s, a); }
                         value-expanded(k) => { FilterState.value-expanded(col.code, k); }
                     }
                 }
@@ -889,7 +912,7 @@ export component FilterBar inherits Rectangle {
                 list-height: 4 * (Theme.control-height - 6px);
                 chosen(c) => { FilterState.column-chosen(i, c); }
                 removed => { FilterState.column-removed(i); }
-                value-clicked(k, c, s) => { FilterState.value-clicked(col.code, k, c, s); }
+                value-clicked(k, c, s, a) => { FilterState.value-clicked(col.code, k, c, s, a); }
                 value-expanded(k) => { FilterState.value-expanded(col.code, k); }
             }
             if FilterState.columns.length < root.most-columns: HorizontalLayout {

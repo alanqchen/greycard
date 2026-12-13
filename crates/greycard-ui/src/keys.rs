@@ -188,6 +188,17 @@ pub(crate) const TABLE: &[Group] = &[
                 "↑ ↓",
                 marked::tr!("Move up or down in grid (hold Shift to extend selection)"),
             ),
+            // Lightroom's Compare keys, with a frame kept by C.
+            line(
+                &["Down"],
+                marked::tr!("In Compare, swap the frame kept on the left with the one beside it"),
+            ),
+            line(
+                &["Up"],
+                marked::tr!(
+                    "In Compare, keep the frame beside the left one in its place, and bring in the next"
+                ),
+            ),
             shown(
                 // With Ctrl too, as master took them.
                 &[
@@ -414,6 +425,15 @@ pub(crate) const TABLE: &[Group] = &[
                 &["C", "R"],
                 "C or R",
                 marked::tr!("Toggle Crop tool"),
+            ),
+            // Crop's other line, as V has two: Library has no crop.
+            acts(
+                "crop",
+                &["C", "R"],
+                "C or R",
+                marked::tr!(
+                    "In the Loupe and Compare, keep the open frame on the left of two, and let it go"
+                ),
             ),
             acts(
                 "remove",

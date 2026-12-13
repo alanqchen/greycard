@@ -1912,6 +1912,12 @@ msgstr "のみ"
 msgid "or more"
 msgstr "以上"
 
+#. Filter bar: shown beside the stars when = 0 filters to unrated frames
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "Unrated"
+msgstr "レーティングなし"
+
 #. The Attribute section: the color labels' group
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "Label"
@@ -4520,6 +4526,11 @@ msgstr ""
 msgid "Side by side"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/view-section.slint
+#, fuzzy
+msgid "Keep this frame on the left"
+msgstr "この写真を次の日時に設定"
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -4529,6 +4540,11 @@ msgstr "カメラのプレビュー"
 #, fuzzy
 msgid "Soft proof active (press S to turn off)"
 msgstr "ソフト校正オン（Sでオフ）"
+
+#. Compare view: on the frame kept on the left
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid "Kept"
+msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -4567,6 +4583,11 @@ msgstr "体"
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Clothing"
 msgstr "衣服"
+
+#: crates/greycard-slint/ui/widgets/rating-controls.slint
+#, fuzzy
+msgid "Picked"
+msgstr "採用"
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
 msgid "Rejected"
@@ -5429,6 +5450,16 @@ msgid "Move up or down in grid (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
+msgid "In Compare, swap the frame kept on the left with the one beside it"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid ""
+"In Compare, keep the frame beside the left one in its place, and bring in "
+"the next"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
 msgid "Jump to first or last photo (hold Shift to extend selection)"
 msgstr ""
 
@@ -5640,6 +5671,12 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Toggle Crop tool"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid ""
+"In the Loupe and Compare, keep the open frame on the left of two, and let it "
+"go"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -7478,9 +7515,8 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
 #: crates/greycard-ui/src/panel/filter_presets/tests.rs
-#, fuzzy
-msgid "Name is already in use."
-msgstr "{name}は既に適用されています"
+msgid "Name is already in use by a saved filter."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
 msgid "made {name}"
@@ -7530,6 +7566,11 @@ msgstr ""
 #: crates/greycard-ui/src/panel/crop.rs
 msgid "the guide needs two different lines"
 msgstr "ガイドには異なる2本の線が必要です"
+
+#: crates/greycard-ui/src/panel/cull.rs
+#, fuzzy
+msgid "{name} kept on the left"
+msgstr "{name}は一覧にありません。"
 
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "{said}; {status}"
@@ -8309,9 +8350,8 @@ msgid "April"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
-#, fuzzy
 msgid "May"
-msgstr "撮影日"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
 msgid "June"
@@ -8395,7 +8435,7 @@ msgstr "フィルターをスマートコレクションとして保存"
 
 #: crates/greycard-ui/src/panel/filter_presets.rs
 #, fuzzy
-msgid "Delete “{}”..."
+msgid "Delete {}..."
 msgstr "削除..."
 
 #: crates/greycard-ui/src/panel/filter_presets.rs
@@ -10708,10 +10748,9 @@ msgid "Apr"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-#, fuzzy
 msgctxt "short month"
 msgid "May"
-msgstr "撮影日"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/time_shift.rs
 msgctxt "short month"
@@ -12119,12 +12158,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "Denoise the frames and merge again"
 #~ msgstr "写真のノイズを除去して再合成"
 
-#~ msgid "Stars"
-#~ msgstr "星"
-
-#~ msgid "Save..."
-#~ msgstr "保存..."
-
 #~ msgid "Paste settings from {} onto {n} frame..."
 #~ msgid_plural "Paste settings from {} onto {n} frames..."
 #~ msgstr[0] "{}の設定を{n}枚にペースト..."
@@ -12238,6 +12271,9 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "Checked: only what differs from the defaults."
 #~ msgstr "チェック済み：初期値と異なる項目のみ。"
 
+#~ msgid "Save..."
+#~ msgstr "保存..."
+
 #~ msgid "Write over the {n} frame developed or rated here already"
 #~ msgid_plural "Write over the {n} frames developed or rated here already"
 #~ msgstr[0] "既にここで現像またはレーティングした{n}枚を上書き"
@@ -12303,9 +12339,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "An uncropped frame's crop opens at the frame's own shape."
 #~ msgstr "切り抜いていない写真は、写真本来の縦横比で切り抜きを始めます。"
 
-#~ msgid "Set this frame to"
-#~ msgstr "この写真を次の日時に設定"
-
 #~ msgid "The camera's own time is kept: Clear shift goes back to it."
 #~ msgstr "カメラ本来の日時は保持されます。「ずれをクリア」で元に戻せます。"
 
@@ -12350,15 +12383,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgstr ""
 #~ "フィルターに一致する写真はありません。「クリア」でフォルダー全体を再表示し"
 #~ "ます"
-
-#~ msgid "Kind"
-#~ msgstr "種類"
-
-#~ msgid "Focal"
-#~ msgstr "焦点距離"
-
-#~ msgid "kind {}"
-#~ msgstr "種類：{}"
 
 #~ msgid "import stopped: {done} of {n} frame imported"
 #~ msgid_plural "import stopped: {done} of {n} frames imported"

@@ -170,11 +170,7 @@ fn a_focal_stop_off_the_whole_millimeter_passes_its_own_terms() {
     let dir = scratch("focal-tenth");
     let app = crate::testing::window(3);
     let mut st = odd_state(&app, &dir);
-    let counts = folder_values(&st)
-        .into_iter()
-        .find(|(f, _)| *f == Facet::Focal)
-        .map(|(_, c)| c)
-        .unwrap();
+    let counts = narrowed_values(&st, Facet::Focal);
     assert_eq!(counts.len(), 2);
     let focal = crate::panel::filter_columns::column(&st, Facet::Focal, &[], 3);
     let keys: Vec<String> = (focal.chips.iter().skip(1))
@@ -916,7 +912,7 @@ fn an_iso_column_picks_a_range_and_shows_a_typed_one() {
     assert_eq!(words, ["24 mm", "35 mm", "50 mm"]);
 
     app.global::<FilterState>()
-        .invoke_value_clicked(iso, "3200".into(), false, false);
+        .invoke_value_clicked(iso, "3200".into(), false, false, false);
     assert_eq!(
         app.global::<FilterState>().get_text(),
         "iso>=3200 iso<=3200"
@@ -926,7 +922,7 @@ fn an_iso_column_picks_a_range_and_shows_a_typed_one() {
     assert!(!rows[0].2, "All off");
     assert!(app.global::<FilterState>().get_metadata_in_force());
     app.global::<FilterState>()
-        .invoke_value_clicked(iso, "6400".into(), false, true);
+        .invoke_value_clicked(iso, "6400".into(), false, true, false);
     assert_eq!(
         app.global::<FilterState>().get_text(),
         "iso>=3200 iso<=6400"
@@ -939,14 +935,14 @@ fn an_iso_column_picks_a_range_and_shows_a_typed_one() {
     assert_eq!(on_keys(&column_at(&app, 0).1), ["6400"]);
     // All: the range off, the word kept.
     app.global::<FilterState>()
-        .invoke_value_clicked(iso, "".into(), false, false);
+        .invoke_value_clicked(iso, "".into(), false, false, false);
     assert_eq!(app.global::<FilterState>().get_text(), "harbor");
     assert!(column_at(&app, 0).1[0].2);
     // A value on alone, clicked again, comes off.
     app.global::<FilterState>()
-        .invoke_value_clicked(iso, "100".into(), false, false);
+        .invoke_value_clicked(iso, "100".into(), false, false, false);
     app.global::<FilterState>()
-        .invoke_value_clicked(iso, "100".into(), false, false);
+        .invoke_value_clicked(iso, "100".into(), false, false, false);
     assert_eq!(app.global::<FilterState>().get_text(), "harbor");
     state.borrow_mut().views.index_reader = None;
     drop(state);
@@ -995,29 +991,29 @@ fn the_date_column_nests_and_a_click_picks_one_row() {
     assert_eq!(words[3], "21 - Monday");
     // A year alone, then the other alone, then back to All.
     app.global::<FilterState>()
-        .invoke_value_clicked(date, "2026".into(), false, false);
+        .invoke_value_clicked(date, "2026".into(), false, false, false);
     assert_eq!(on_keys(&column_at(&app, 0).1), ["2026"]);
     let in_2026 = app.global::<FilterState>().get_shown();
     app.global::<FilterState>()
-        .invoke_value_clicked(date, "2024".into(), false, false);
+        .invoke_value_clicked(date, "2024".into(), false, false, false);
     assert_eq!(on_keys(&column_at(&app, 0).1), ["2024"]);
     assert!(
         app.global::<FilterState>().get_shown() < in_2026 + 2,
         "one year's photos"
     );
     app.global::<FilterState>()
-        .invoke_value_clicked(date, "2024".into(), false, false);
+        .invoke_value_clicked(date, "2024".into(), false, false, false);
     assert!(on_keys(&column_at(&app, 0).1).is_empty());
     // Ctrl adds: a day and the other year.
     app.global::<FilterState>()
-        .invoke_value_clicked(date, "2026-09-21".into(), true, false);
+        .invoke_value_clicked(date, "2026-09-21".into(), true, false, false);
     app.global::<FilterState>()
-        .invoke_value_clicked(date, "2024".into(), true, false);
+        .invoke_value_clicked(date, "2024".into(), true, false, false);
     assert_eq!(on_keys(&column_at(&app, 0).1), ["2026-09-21", "2024"]);
     // A pick the folder has no photo for (a saved filter's, another
     // folder's) is a row on with none, and All is off while it filters.
     app.global::<FilterState>()
-        .invoke_value_clicked(date, "2019".into(), false, false);
+        .invoke_value_clicked(date, "2019".into(), false, false, false);
     let rows = column_at(&app, 0).1;
     assert_eq!(on_keys(&rows), ["2019"]);
     assert!(!rows[0].2, "All off while 2019 filters");
@@ -1045,18 +1041,33 @@ fn ctrl_picks_any_number_of_a_ranged_columns_values() {
         .collect();
     assert_eq!(keys.len(), 3);
     for (n, k) in keys.iter().enumerate() {
-        app.global::<FilterState>()
-            .invoke_value_clicked(focal, k.as_str().into(), true, false);
+        app.global::<FilterState>().invoke_value_clicked(
+            focal,
+            k.as_str().into(),
+            true,
+            false,
+            false,
+        );
         assert_eq!(on_keys(&column_at(&app, 1).1), keys[..=n], "after {k}");
     }
-    app.global::<FilterState>()
-        .invoke_value_clicked(focal, keys[1].as_str().into(), true, false);
+    app.global::<FilterState>().invoke_value_clicked(
+        focal,
+        keys[1].as_str().into(),
+        true,
+        false,
+        false,
+    );
     assert_eq!(
         on_keys(&column_at(&app, 1).1),
         [keys[0].clone(), keys[2].clone()]
     );
-    app.global::<FilterState>()
-        .invoke_value_clicked(focal, keys[1].as_str().into(), false, false);
+    app.global::<FilterState>().invoke_value_clicked(
+        focal,
+        keys[1].as_str().into(),
+        false,
+        false,
+        false,
+    );
     assert_eq!(on_keys(&column_at(&app, 1).1), [keys[1].clone()]);
     state.borrow_mut().views.index_reader = None;
     drop(state);
@@ -1087,8 +1098,13 @@ fn kept_iso_chips_show_on_in_the_column() {
     assert_eq!(app.global::<FilterState>().get_text(), "");
     assert_eq!(on_keys(&column_at(&app, 0).1), ["100", "6400"]);
     assert_eq!(on_keys(&column_at(&app, 1).1), ["50"]);
-    app.global::<FilterState>()
-        .invoke_value_clicked(slot(Facet::Iso), "".into(), false, false);
+    app.global::<FilterState>().invoke_value_clicked(
+        slot(Facet::Iso),
+        "".into(),
+        false,
+        false,
+        false,
+    );
     assert!(on_keys(&column_at(&app, 0).1).is_empty());
     assert_eq!(on_keys(&column_at(&app, 1).1), ["50"]);
     state.borrow_mut().views.index_reader = None;
@@ -1141,8 +1157,13 @@ fn columns_are_chosen_added_removed_and_tick_their_values() {
         col.chips.iter().find(|c| c.key == key).unwrap().count
     };
     let want = count(&one);
-    app.global::<FilterState>()
-        .invoke_value_clicked(camera, one.clone().into(), false, false);
+    app.global::<FilterState>().invoke_value_clicked(
+        camera,
+        one.clone().into(),
+        false,
+        false,
+        false,
+    );
     assert_eq!(
         state.borrow().views.filter.chosen(Facet::Camera),
         std::slice::from_ref(&one)
@@ -1155,18 +1176,28 @@ fn columns_are_chosen_added_removed_and_tick_their_values() {
         app.global::<FilterState>().get_shown()
     );
     app.global::<FilterState>()
-        .invoke_value_clicked(camera, "".into(), false, false);
+        .invoke_value_clicked(camera, "".into(), false, false, false);
     assert!(state.borrow().views.filter.chosen(Facet::Camera).is_empty());
     // Ctrl (Cmd on a Mac) picks values one by one, as a list's
     // non-adjacent choice does, and takes one back off.
-    app.global::<FilterState>()
-        .invoke_value_clicked(camera, one.clone().into(), true, false);
+    app.global::<FilterState>().invoke_value_clicked(
+        camera,
+        one.clone().into(),
+        true,
+        false,
+        false,
+    );
     assert_eq!(
         state.borrow().views.filter.chosen(Facet::Camera),
         std::slice::from_ref(&one)
     );
-    app.global::<FilterState>()
-        .invoke_value_clicked(camera, one.clone().into(), true, false);
+    app.global::<FilterState>().invoke_value_clicked(
+        camera,
+        one.clone().into(),
+        true,
+        false,
+        false,
+    );
     assert!(state.borrow().views.filter.chosen(Facet::Camera).is_empty());
     assert!(
         state
@@ -2764,9 +2795,13 @@ fn a_dropped_folder_pass_leaves_the_jobs_list() {
     drop_folder_pass(&mut st);
     assert_eq!(app.get_jobs().row_count(), 0, "no row left turning");
     assert!(!app.get_jobs_any());
-    st.views.index = None;
+    // Stopped, not dropped: the focus scorer holds a way to the
+    // indexer's thread, so a dropped indexer's thread waits on for
+    // asks with the library open.
+    let indexer = st.views.index.take().expect("the indexer");
     drop(st);
-    crate::testing::remove_dir_retry(&dir);
+    indexer.stop(Duration::from_secs(20));
+    crate::testing::remove_scratch(state, &dir);
 }
 
 /// The timer's tick goes behind the launch pass, and is skipped for
@@ -4744,6 +4779,141 @@ fn the_type_menu_and_the_file_type_column_show_one_state() {
         .map(|o| o.label.to_string())
         .collect();
     assert!(formats.starts_with(&["JPEG".to_string(), "PNG".into(), "TIFF".into()]));
+    drop(state);
+    crate::testing::remove_dir_retry(&dir);
+}
+
+/// Rating `=` with no stars lit filters to unrated frames, lights the
+/// Attribute tab's indicator dot, and shows the Unrated label.
+#[test]
+fn unrated_rating_lights_attribute_tab_and_shows_label() {
+    let dir = scratch("unrated-dot");
+    let app = crate::testing::window(0);
+    app.set_grid_open(true);
+    app.set_filter_attribute_open(true);
+    let (state, _worker) = columns_state(&app, &dir, &[Facet::Camera]);
+    let store = app.global::<FilterState>();
+    assert!(!store.get_attribute_in_force());
+    store.invoke_exact_toggled();
+    crate::testing::settle(&app);
+    assert!(store.get_exact());
+    assert!(
+        store.get_attribute_in_force(),
+        "Exact(0) Unrated lights the Attribute tab dot"
+    );
+    assert_eq!(
+        crate::testing::count_id(&app, "Attributes::unrated-label"),
+        1,
+        "Unrated label visible when = 0"
+    );
+    assert!(
+        !crate::testing::spoken(&app, "Unrated").is_empty(),
+        "Unrated label carries the catalog wording"
+    );
+    store.invoke_exact_toggled();
+    crate::testing::settle(&app);
+    assert!(!store.get_attribute_in_force());
+    assert_eq!(
+        crate::testing::count_id(&app, "Attributes::unrated-label"),
+        0
+    );
+    state.borrow_mut().views.index_reader = None;
+    drop(state);
+    crate::testing::remove_dir_retry(&dir);
+}
+
+/// Alt+click in a Metadata column excludes that value (sets `out` and
+/// hides matching frames), and Alt+clicking it again clears it.
+#[test]
+fn alt_click_in_a_metadata_column_excludes_that_value() {
+    use slint::Model;
+    let dir = scratch("alt-exclude");
+    let app = crate::testing::window(0);
+    app.set_filter_metadata_open(true);
+    let (state, _worker) = columns_state(&app, &dir, &[Facet::Camera]);
+    let camera = slot(Facet::Camera);
+    let before = state.borrow().views.shown.len();
+    let (_, rows) = column_at(&app, 0);
+    let target = rows[1].1.clone();
+    app.global::<FilterState>().invoke_value_clicked(
+        camera,
+        target.clone().into(),
+        false,
+        false,
+        true,
+    );
+    assert!(state.borrow().views.shown.len() < before);
+    assert!(
+        state
+            .borrow()
+            .views
+            .filter
+            .held_out(Facet::Camera)
+            .contains(&target)
+    );
+    let col = app
+        .global::<FilterState>()
+        .get_columns()
+        .row_data(0)
+        .unwrap();
+    let chip = col.chips.iter().find(|c| c.key == target).unwrap();
+    assert!(chip.out, "excluded row marked out");
+    assert!(!chip.on);
+    // Alt+click again un-excludes it.
+    app.global::<FilterState>()
+        .invoke_value_clicked(camera, target.into(), false, false, true);
+    assert_eq!(state.borrow().views.shown.len(), before);
+    state.borrow_mut().views.index_reader = None;
+    drop(state);
+    crate::testing::remove_dir_retry(&dir);
+}
+
+/// Date, ISO, and Focal length column counts narrow with the rest of
+/// the active filter, matching Camera and Lens.
+#[test]
+fn date_iso_and_focal_counts_narrow_with_the_rest_of_the_filter() {
+    use slint::Model;
+    let dir = scratch("narrow-date-iso-focal");
+    let app = crate::testing::window(0);
+    app.set_filter_metadata_open(true);
+    let (state, _worker) = columns_state(
+        &app,
+        &dir,
+        &[Facet::Camera, Facet::Date, Facet::Iso, Facet::Focal],
+    );
+    let sum_counts = |col_idx: usize| -> i32 {
+        let col = app
+            .global::<FilterState>()
+            .get_columns()
+            .row_data(col_idx)
+            .unwrap();
+        col.chips.iter().skip(1).map(|c| c.count).sum()
+    };
+    let (date_all, iso_all, focal_all) = (sum_counts(1), sum_counts(2), sum_counts(3));
+    assert!(date_all > 0 && iso_all > 0 && focal_all > 0);
+    // Filter to a single camera: Date, ISO, and Focal counts must narrow.
+    let camera = slot(Facet::Camera);
+    let target = column_at(&app, 0).1[1].1.clone();
+    app.global::<FilterState>()
+        .invoke_value_clicked(camera, target.into(), false, false, false);
+    let shown = state.borrow().views.shown.len() as i32;
+    let (date_after, iso_after, focal_after) = (sum_counts(1), sum_counts(2), sum_counts(3));
+    assert!(shown < iso_all, "camera filter narrows the set");
+    assert!(
+        date_after > 0 && date_after < date_all,
+        "Date counts narrow ({date_after} < {date_all})"
+    );
+    assert!(
+        iso_after > 0 && iso_after < iso_all,
+        "ISO counts narrow ({iso_after} < {iso_all})"
+    );
+    assert!(
+        focal_after > 0 && focal_after < focal_all,
+        "Focal counts narrow ({focal_after} < {focal_all})"
+    );
+    assert_eq!(date_after, iso_after);
+    assert_eq!(iso_after, focal_after);
+    state.borrow_mut().views.index_reader = None;
     drop(state);
     crate::testing::remove_dir_retry(&dir);
 }

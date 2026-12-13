@@ -1933,6 +1933,12 @@ msgstr "precies"
 msgid "or more"
 msgstr "of meer"
 
+#. Filter bar: shown beside the stars when = 0 filters to unrated frames
+#: crates/greycard-slint/ui/panel/filter.slint
+#, fuzzy
+msgid "Unrated"
+msgstr "zonder waardering"
+
 #. The Attribute section: the color labels' group
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "Label"
@@ -4568,6 +4574,11 @@ msgstr ""
 msgid "Side by side"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/view-section.slint
+#, fuzzy
+msgid "Keep this frame on the left"
+msgstr "Deze foto instellen op"
+
 #. The word over the stand-in picture while the frame develops
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "camera preview"
@@ -4577,6 +4588,11 @@ msgstr "cameravoorvertoning"
 #, fuzzy
 msgid "Soft proof active (press S to turn off)"
 msgstr "Softproef aan (S zet hem uit)"
+
+#. Compare view: on the frame kept on the left
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid "Kept"
+msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -4615,6 +4631,11 @@ msgstr "Lichaam"
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Clothing"
 msgstr "Kleding"
+
+#: crates/greycard-slint/ui/widgets/rating-controls.slint
+#, fuzzy
+msgid "Picked"
+msgstr "gemarkeerd"
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
 msgid "Rejected"
@@ -5502,6 +5523,16 @@ msgid "Move up or down in grid (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
+msgid "In Compare, swap the frame kept on the left with the one beside it"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid ""
+"In Compare, keep the frame beside the left one in its place, and bring in "
+"the next"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
 msgid "Jump to first or last photo (hold Shift to extend selection)"
 msgstr ""
 
@@ -5713,6 +5744,12 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Toggle Crop tool"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid ""
+"In the Loupe and Compare, keep the open frame on the left of two, and let it "
+"go"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -7651,9 +7688,8 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
 #: crates/greycard-ui/src/panel/filter_presets/tests.rs
-#, fuzzy
-msgid "Name is already in use."
-msgstr "{name} staat al aan"
+msgid "Name is already in use by a saved filter."
+msgstr ""
 
 #: crates/greycard-ui/src/panel/collections.rs
 msgid "made {name}"
@@ -7704,6 +7740,11 @@ msgstr ""
 #: crates/greycard-ui/src/panel/crop.rs
 msgid "the guide needs two different lines"
 msgstr "de hulplijn heeft twee verschillende lijnen nodig"
+
+#: crates/greycard-ui/src/panel/cull.rs
+#, fuzzy
+msgid "{name} kept on the left"
+msgstr "{name} staat niet in de lijst."
 
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "{said}; {status}"
@@ -8532,9 +8573,8 @@ msgid "April"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
-#, fuzzy
 msgid "May"
-msgstr "Dag"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
 msgid "June"
@@ -8618,7 +8658,7 @@ msgstr "Het filter opslaan als slimme verzameling"
 
 #: crates/greycard-ui/src/panel/filter_presets.rs
 #, fuzzy
-msgid "Delete “{}”..."
+msgid "Delete {}..."
 msgstr "Verwijderen..."
 
 #: crates/greycard-ui/src/panel/filter_presets.rs
@@ -11028,10 +11068,9 @@ msgid "Apr"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/time_shift.rs
-#, fuzzy
 msgctxt "short month"
 msgid "May"
-msgstr "Dag"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/time_shift.rs
 msgctxt "short month"
@@ -12508,12 +12547,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Denoise the frames and merge again"
 #~ msgstr "Ruis uit de foto's verwijderen en opnieuw samenvoegen"
 
-#~ msgid "Stars"
-#~ msgstr "Sterren"
-
-#~ msgid "Save..."
-#~ msgstr "Bewaar..."
-
 #~ msgid "Paste settings from {} onto {n} frame..."
 #~ msgid_plural "Paste settings from {} onto {n} frames..."
 #~ msgstr[0] "Instellingen van {} op {n} foto plakken..."
@@ -12638,6 +12671,9 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Checked: only what differs from the defaults."
 #~ msgstr "Aangevinkt: alleen wat afwijkt van de standaard."
 
+#~ msgid "Save..."
+#~ msgstr "Bewaar..."
+
 #~ msgid "Write over the {n} frame developed or rated here already"
 #~ msgid_plural "Write over the {n} frames developed or rated here already"
 #~ msgstr[0] "Overschrijf de {n} foto die hier al ontwikkeld of gewaardeerd is"
@@ -12711,9 +12747,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr ""
 #~ "De uitsnede van een onbewerkte foto opent in de eigen vorm van de foto."
 
-#~ msgid "Set this frame to"
-#~ msgstr "Deze foto instellen op"
-
 #~ msgid "The camera's own time is kept: Clear shift goes back to it."
 #~ msgstr ""
 #~ "De eigen tijd van de camera blijft bewaard: Verschuiving wissen gaat "
@@ -12763,15 +12796,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "no frames pass the filter; Clear shows the folder again"
 #~ msgstr "geen foto's voldoen aan het filter; Wissen toont de map weer"
-
-#~ msgid "Kind"
-#~ msgstr "Soort"
-
-#~ msgid "Focal"
-#~ msgstr "Brandpunt"
-
-#~ msgid "kind {}"
-#~ msgstr "soort {}"
 
 #~ msgid "import stopped: {done} of {n} frame imported"
 #~ msgid_plural "import stopped: {done} of {n} frames imported"
