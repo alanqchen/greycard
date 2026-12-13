@@ -41,6 +41,8 @@ least, so the two cards always differ. Its
 count sits on the picture's badge at a fixed offset, in ems of the
 count's size, which scales with the pins, in the heaviest upright font
 the style names: the first named was a provider's italic for water.
+The count is 13 px at zoom 13, a size up from the style's labels, so it
+reads on a stack drawn small (§894).
 
 **Size.** A pin is 44 px of photo at zoom 13 and in, down to 68% of
 that at zoom 3, so a country's worth of trips stays readable. The
