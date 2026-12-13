@@ -2470,6 +2470,12 @@ msgstr "上一张或下一张照片"
 msgid "Map"
 msgstr ""
 
+#. The map: put the chosen photos where the menu was opened
+#: crates/greycard-slint/ui/panel/map.slint
+#, fuzzy
+msgid "Place selected photos here"
+msgstr "堆叠所选照片"
+
 #. The map's tiles chip, to a screen reader: its two lines
 #: crates/greycard-slint/ui/panel/map.slint
 msgid "{}. {}"
@@ -2497,16 +2503,17 @@ msgstr ""
 msgid "Fit all"
 msgstr "全部复位"
 
-#. The map: draw round pins to choose their photos
+#. The map: draw round pins to select their photos
 #: crates/greycard-slint/ui/panel/map.slint
 #, fuzzy
-msgid "Choose with a lasso"
+msgid "Select with a lasso"
 msgstr "请选择要同步的内容"
 
-#. The map: draw round pins to choose their photos
+#. The map: draw round pins to select their photos
 #: crates/greycard-slint/ui/panel/map.slint
-msgid "Stop choosing with the lasso"
-msgstr ""
+#, fuzzy
+msgid "Stop selecting with the lasso"
+msgstr "请选择要同步的内容"
 
 #. The map: whether the pins can be dragged to move their photos (Ctrl+K)
 #: crates/greycard-slint/ui/panel/map.slint

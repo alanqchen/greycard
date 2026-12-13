@@ -469,8 +469,8 @@ export component MapSheet inherits Rectangle {
         y: view-island.y - self.height - Theme.space-2;
         IconButton {
             icon: @image-url("../icons/lasso.svg");
-            // The map: draw round pins to choose their photos
-            label: root.lasso ? @tr("Stop choosing with the lasso") : @tr("Choose with a lasso");
+            // The map: draw round pins to select their photos
+            label: root.lasso ? @tr("Stop selecting with the lasso") : @tr("Select with a lasso");
             quiet: !root.lasso;
             clicked => { root.lasso = !root.lasso; }
         }
