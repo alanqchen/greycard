@@ -132,9 +132,9 @@ pub(crate) const STACK_W: f32 = 68.0;
 pub(crate) const STACK_H: f32 = 62.0;
 /// The badge's centre, from the canvas's top left, where the count is
 /// written.
-pub(crate) const BADGE: (f32, f32) = (56.0, 11.0);
-const BADGE_W: f32 = 24.0;
-const BADGE_H: f32 = 18.0;
+pub(crate) const BADGE: (f32, f32) = (55.0, 12.0);
+const BADGE_W: f32 = 26.0;
+const BADGE_H: f32 = 20.0;
 /// How far the back card is turned, clockwise, in degrees.
 const BACK_TURN: f32 = 7.0;
 

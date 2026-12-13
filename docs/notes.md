@@ -932,3 +932,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§918. The top bar's buttons are the strips'](notes/918-the-top-bar-s-buttons-are-the-strips.md) (2026-12-09)
 - [§919. A Type menu in the Attribute row](notes/919-a-type-menu-in-the-attribute-row.md) (2026-12-09)
 - [§920. MapTiler usage in Settings](notes/920-maptiler-usage-in-settings.md) (2026-12-11)
+- [§921. The map's right-click menus](notes/921-the-map-s-right-click-menus.md) (2026-12-12)

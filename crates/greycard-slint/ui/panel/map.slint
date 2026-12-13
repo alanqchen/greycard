@@ -10,6 +10,7 @@ import { Theme, Motion } from "../theme.slint";
 import { PanelButton, Segmented } from "../controls.slint";
 import { IconButton } from "../kit/button.slint";
 import { Island } from "../kit/island.slint";
+import { PopMenu, PopItem } from "../kit/menu.slint";
 import { MapSettings } from "../stores/map.slint";
 import { MapLink } from "map-consent.slint";
 import { MapDrop, MapPhotoPin, MapFrameCard } from "map-marks.slint";
@@ -59,6 +60,17 @@ export component MapSheet inherits Rectangle {
     /// takes the chosen photos' positions off (Delete).
     in property <bool> chosen-placed;
     callback unplace-asked();
+    /// A right click at a point: Rust chooses the photos of a pin or a
+    /// stack there as a click would, unless they are chosen already,
+    /// and answers what is there: 0 nothing to offer, 1 a pin or a
+    /// stack, 2 the bare map with photos chosen, 3 with none.
+    callback menu-asked(length, length) -> int;
+    /// A pin's or a stack's menu: their positions taken off, as Delete
+    /// on the map does, asking first over more than one.
+    callback remove-asked();
+    /// The bare map's menu: the chosen photos placed where it was
+    /// opened.
+    callback placed-here();
     /// The row whose pin is drawn at a point, -1 for none: a press
     /// there drags the pin while the pins are not locked.
     pure callback pin-at(length, length) -> int;
@@ -175,6 +187,17 @@ export component MapSheet inherits Rectangle {
             if (e.kind == PointerEventKind.move && !self.pressed) {
                 root.hovered(self.mouse-x, self.mouse-y);
             }
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right
+                && !root.consent-asked && !root.pin-dragging && !root.lasso) {
+                let on = root.menu-asked(self.mouse-x, self.mouse-y);
+                if (on == 1) {
+                    pin-menu.open(self.mouse-x, self.mouse-y);
+                } else if (on >= 2) {
+                    root.place-here = on == 2;
+                    bare-menu.open(self.mouse-x, self.mouse-y);
+                }
+                return;
+            }
             if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
                 self.last-x = self.mouse-x;
                 self.last-y = self.mouse-y;
@@ -234,6 +257,25 @@ export component MapSheet inherits Rectangle {
         scroll-event(e) => {
             root.zoomed(self.mouse-x, self.mouse-y, e.delta-y / 240px);
             return accept;
+        }
+    }
+
+    // Right-click menus (§921): on a pin or a stack, and on the bare
+    // map.
+    property <bool> place-here;
+    pin-menu := PopMenu {
+        PopItem {
+            // The map: take the position off the pin's photos (Delete)
+            text: @tr("Remove location");
+            activated => { root.remove-asked(); }
+        }
+    }
+    bare-menu := PopMenu {
+        PopItem {
+            // The map: put the chosen photos where the menu was opened
+            text: @tr("Place selected photos here");
+            enabled: root.place-here;
+            activated => { root.placed-here(); }
         }
     }
 
@@ -427,8 +469,8 @@ export component MapSheet inherits Rectangle {
         y: view-island.y - self.height - Theme.space-2;
         IconButton {
             icon: @image-url("../icons/lasso.svg");
-            // The map: draw round pins to choose their photos
-            label: root.lasso ? @tr("Stop choosing with the lasso") : @tr("Choose with a lasso");
+            // The map: draw round pins to select their photos
+            label: root.lasso ? @tr("Stop selecting with the lasso") : @tr("Select with a lasso");
             quiet: !root.lasso;
             clicked => { root.lasso = !root.lasso; }
         }

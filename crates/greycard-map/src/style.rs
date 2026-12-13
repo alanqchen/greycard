@@ -311,8 +311,9 @@ pub fn with_photo_pins(style: &mut Value) {
     );
     // The count, on the stack's badge: its offset in ems of the text,
     // which grows with the stack, from the tail's tip the stack stands
-    // on.
-    let size = 11.0;
+    // on. A size up from the style's own labels, so a count reads on a
+    // stack drawn small, zoomed out.
+    let size = 13.0;
     let dx = (crate::pin::BADGE.0 - crate::pin::STACK_W / 2.0) / size as f32;
     let dy = (crate::pin::BADGE.1 - crate::pin::STACK_H) / size as f32;
     let counts = json!({
