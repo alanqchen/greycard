@@ -1921,7 +1921,7 @@ fn submenu(
     (named, counts, foot)
 }
 
-/// Below its lowest entry a fluent menu has its frame's margin (5 px)
+/// Below its lowest entry a menu has its card's inset (5 px)
 /// and its shadow's blur (16 px), all drawn into the shadow's texture:
 /// what must fit in the window for the texture to stay under the
 /// device's limit, which the window's own surface is held to.
@@ -2010,13 +2010,13 @@ fn all_collections_shows_when_the_window_cuts_ten_or_fewer() {
     let (named, counts, _) = submenu(&app, &title, "Shoot ", others, &|_| {});
     assert_eq!((named, counts), (10, vec![0, 1]));
     app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 420.0));
+        .set_size(slint::LogicalSize::new(1500.0, 320.0));
     crate::testing::settle(&app);
-    // 13 rows of 32 px, two kept, three the submenu's own.
+    // 13 rows of 24 px, two kept, three the submenu's own.
     assert_eq!(app.global::<crate::MenuFit>().invoke_rows(3), 8);
     let (named, counts, foot) = submenu(&app, &title, "Shoot ", others, &|_| {});
     assert_eq!((named, counts), (8, vec![1, 1]));
-    assert!(foot + BELOW_THE_LOWEST <= 420.0, "{foot}");
+    assert!(foot + BELOW_THE_LOWEST <= 320.0, "{foot}");
 }
 
 /// Every menu fed from a list, over 400 and 5,000 names at three times
