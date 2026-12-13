@@ -1,4 +1,4 @@
-# §897. A Terrain view, and the place shown once (2026-12-07)
+# §904. A Terrain view, and the place shown once (2026-12-07)
 
 **Terrain.** The map's views were Street, Satellite and Hybrid. A
 fourth, Terrain, draws the land's shape, contours and hill shading
@@ -27,7 +27,7 @@ says the place in one line, its names or else its position, and that
 it is edited in LOCATION above. Elsewhere, Library and Develop and the
 Map with another tool open, METADATA's Location group is the place's
 editor, as before, and has the Fill in from position button LOCATION
-has (§896), or the line saying where to choose a provider that names
+has (§903), or the line saying where to choose a provider that names
 places.
 
 METADATA's Location group is open at first. Folded, it stays folded

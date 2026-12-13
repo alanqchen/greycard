@@ -2269,7 +2269,7 @@ pub(crate) fn failed_title(failed: usize, total: usize) -> String {
 }
 
 /// A direct export ended with photos that did not go out: the dialog
-/// that lists them with why (§904). It only reports; the export keeps
+/// that lists them with why (§911). It only reports; the export keeps
 /// nothing to send again.
 fn show_failed(app: &App, tally: &queue::Tally, total: usize) {
     if tally.failed.is_empty() {

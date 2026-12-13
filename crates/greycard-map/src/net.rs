@@ -31,7 +31,7 @@ pub struct Net {
     hosts: Arc<RwLock<Vec<String>>>,
     refused: Arc<Mutex<Vec<String>>>,
     keyed: Arc<RwLock<Vec<Keyed>>>,
-    /// The tiles kept on disk, for every runtime made here (§900).
+    /// The tiles kept on disk, for every runtime made here (§907).
     cache: Arc<RwLock<Option<Arc<TileCache>>>>,
     /// The cache's own way to the network, behind the same status and
     /// guard as a runtime's; made when first asked for.
@@ -158,7 +158,7 @@ impl Net {
 
     /// A runtime whose requests go through this network, its tiles kept
     /// in memory by mln-rs and on disk by the cache [`Net::use_cache`]
-    /// names (§900).
+    /// names (§907).
     pub(crate) fn runtime(&self) -> Result<Runtime> {
         // Our own status, so the runtime never follows the system's
         // reachability: the map stays offline until the user agrees.

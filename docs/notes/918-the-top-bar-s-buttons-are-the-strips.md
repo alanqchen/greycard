@@ -1,6 +1,6 @@
-# §911. The top bar's buttons are the strips' (2026-12-09)
+# §918. The top bar's buttons are the strips' (2026-12-09)
 
-§909 sized the top bar's buttons as the strips' icons but drew them
+§916 sized the top bar's buttons as the strips' icons but drew them
 with the kit's `IconToggle` at a new `ControlSize.lg`. Side by side
 with the module strip they still read as another kind of control. A
 lit `IconToggle` draws an accent outline and tints its icon with the
@@ -14,7 +14,7 @@ The top bar's queue, update and help buttons are now the strip's
 the way the strips' icons do. `StripCard` gains `below`, which opens
 the card under the icon with its right edge on the icon's, so help's
 card stays inside the window over the right strip. The queue's card
-says Ctrl+Shift+X, its module's key (§904). The jobs button keeps its
+says Ctrl+Shift+X, its module's key (§911). The jobs button keeps its
 ring and its words and takes the same card, named Jobs. `StripIcon`
 gains `spoken`, for a screen-reader label that says more than the
 card does: the queue's count of sets, and the update's version.

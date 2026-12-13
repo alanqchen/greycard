@@ -1,6 +1,6 @@
-# §903. The map's photo card (2026-12-08)
+# §910. The map's photo card (2026-12-08)
 
-The card a pin or a stack puts up on the map (§901, §902) was the
+The card a pin or a stack puts up on the map (§908, §909) was the
 strip cell's hover made bigger: the name and kind on top, a small
 photo, when it was taken under it, 184 px wide. It is now laid out for
 the map, where the photo is the reason to look and the place is
@@ -54,4 +54,4 @@ photo to a tall one (`the_card_holds_its_height_through_a_stack`), and
 a pin's card moves with its pin's spot (`a_pin_s_card_stands_over_its_pin`),
 and shows its photo with no strip cell for it, and once its thumbnail
 comes (`a_pin_s_card_shows_its_photo_off_the_strip`).
-The arrows' tests (§902) still find them by their labels.
+The arrows' tests (§909) still find them by their labels.

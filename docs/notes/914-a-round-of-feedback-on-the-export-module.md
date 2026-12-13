@@ -1,6 +1,6 @@
-# §907. A round of feedback on the Export module (2026-12-08)
+# §914. A round of feedback on the Export module (2026-12-08)
 
-A tester's first pass over §904 on Windows, with Nikon NEF and JPEG
+A tester's first pass over §911 on Windows, with Nikon NEF and JPEG
 pairs, and a few things around it.
 
 **Untouched photos marked edited since queued.** A raw opened in

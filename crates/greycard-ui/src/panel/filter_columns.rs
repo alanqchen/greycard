@@ -262,7 +262,7 @@ fn attribute_in_force(f: &filter::Filter) -> bool {
         || !f.not_flags.is_empty()
         || !f.labels.is_empty()
         || !f.not_labels.is_empty()
-        // The Type menu (§912), which shares the File type chips.
+        // The Type menu (§919), which shares the File type chips.
         || !f.kind_choice().is_empty()
 }
 

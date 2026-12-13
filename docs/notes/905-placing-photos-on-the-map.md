@@ -1,4 +1,4 @@
-# §898. Placing photos on the map, and dragging a pin off (2026-12-07)
+# §905. Placing photos on the map, and dragging a pin off (2026-12-07)
 
 **The filmstrip is the tray.** Photos with no position were placed by
 filtering the strip to them, with the map's "N with no position"

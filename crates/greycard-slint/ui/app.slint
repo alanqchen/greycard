@@ -131,7 +131,7 @@ export component App inherits Window {
     out property <length> view-wide: view.width;
     out property <length> view-high: view.height;
     /// The filmstrip in the window, its bar and its cells, in logical
-    /// pixels: the pointer over it shows the bar's centre group (§888).
+    /// pixels: the pointer over it shows the bar's centre group (§895).
     out property <length> strip-area-left: strip.absolute-position.x;
     out property <length> strip-area-top: strip.absolute-position.y - root.strip-head-h;
     out property <length> strip-area-wide: strip.width;
@@ -1021,7 +1021,7 @@ export component App inherits Window {
     /// show badges of their own.
     property <bool> develop-view: !root.cull-mode && !root.grid-open && !root.lightbox;
     /// The workspace on screen, the module lit (§756): "export" over
-    /// the export queue's frames (§904), in its grid or its loupe,
+    /// the export queue's frames (§911), in its grid or its loupe,
     /// "library" over the grid and over its Loupe and Compare, which
     /// are culling (`cull-mode`), else "develop". Read from the views'
     /// own flags, which stay the truth until each guard reads this; the
@@ -1064,7 +1064,7 @@ export component App inherits Window {
     /// to the middle, and with `closer` (a double-click) zoomed in when
     /// the map is far out.
     callback map-go-to-frame(int, bool);
-    /// The provider chosen names places (§896): LOCATION's Fill in from
+    /// The provider chosen names places (§903): LOCATION's Fill in from
     /// position is offered.
     in property <bool> map-places-on;
     /// A Fill in from position is out.
@@ -1147,7 +1147,7 @@ export component App inherits Window {
     in property <[bool]> map-unplaced;
     in property <int> map-unplaced-count;
     /// The map's Place button: the filter to the frames with no
-    /// position; while it asks for them, placing, and Done (§898).
+    /// position; while it asks for them, placing, and Done (§905).
     callback map-unplaced-asked();
     in property <bool> map-placing;
     callback map-placing-done();
@@ -1168,7 +1168,7 @@ export component App inherits Window {
     /// The pin being dragged, drawn as the map draws it.
     in property <image> map-pin-picture;
     in property <string> map-pin-readout;
-    /// A stack's card on the map (§902): how many photos (0 for no
+    /// A stack's card on the map (§909): how many photos (0 for no
     /// card), the place in it of the photo it shows and its row, the
     /// stack's spot in the map's pixels, whether a click pinned it up or
     /// a hover put it up, the pointer still on the stack, and the
@@ -1271,7 +1271,7 @@ export component App inherits Window {
     callback workspace-asked(string);
     workspace-asked(w) => {
         if (w == root.workspace && !root.lightbox) { return; }
-        // The Export module (§904): the export queue's frames in the
+        // The Export module (§911): the export queue's frames in the
         // grid, from wherever the window is.
         if (w == "export") {
             root.lightbox-leave();
@@ -1349,7 +1349,7 @@ export component App inherits Window {
     in-out property <[string]> keyword-completions: [];
     in-out property <int> keyword-pick: -1;
     in-out property <bool> collapsed-metadata: false;
-    /// Library's VIEW section folded (§910; FOLDS keeps it).
+    /// Library's VIEW section folded (§917; FOLDS keeps it).
     in-out property <bool> collapsed-view: false;
     /// METADATA's Location group folded, in every module (FOLDS keeps it).
     in-out property <bool> collapsed-meta-location: false;
@@ -1388,7 +1388,7 @@ export component App inherits Window {
     in property <string> library-note: "";
     /// A root chosen by its path, or every root for an empty one.
     callback library-root-picked(string);
-    /// The export queue's frames listed, the Export module's (§904):
+    /// The export queue's frames listed, the Export module's (§911):
     /// whether they are, and a press listing them.
     in property <bool> queue-view-on: false;
     callback queue-view-picked();
@@ -1810,7 +1810,7 @@ export component App inherits Window {
     /// A set clicked in the module's left panel: its first photo.
     callback queue-set-picked(int);
     /// The Export module's lightbox: each photo as its set will write
-    /// it, by row of the grid, while As exported is on (§904).
+    /// it, by row of the grid, while As exported is on (§911).
     in property <[ExportLook]> export-looks;
     in-out property <bool> export-as-exported;
     callback export-looks-asked();
@@ -3164,7 +3164,7 @@ export component App inherits Window {
         ? (root.gamut-warning ? @tr("Proof: {} · gamut", root.proof-shown) : @tr("Proof: {}", root.proof-shown))
         : "";
     /// Which picture Cull shows, the camera's JPEG or the frame
-    /// developed, for the VIEW section (§910) and the status line.
+    /// developed, for the VIEW section (§917) and the status line.
     /// Empty outside Cull.
     out property <string> cull-badge: root.culling && !root.compare-developed
         // Cull's corner pill: the camera's own JPEG is on screen
@@ -3801,7 +3801,7 @@ export component App inherits Window {
     }
     /// Whether the export sheet can open now: a frame open, nothing
     /// developing or exporting. Culling too: its frames go out under
-    /// their sidecars' edits, as any frame not on screen does (§907).
+    /// their sidecars' edits, as any frame not on screen does (§914).
     pure function can-export() -> bool {
         return !root.export-open && !root.busy && !root.export-under-way && root.selected >= 0;
     }
@@ -3845,7 +3845,7 @@ export component App inherits Window {
     /// zero-sized corner, it reaches nothing. Its release goes to
     /// whatever is under the pointer, which ignores a release it had no
     /// press for. It is read two ways. Off the keys: a menu (`PopMenu`,
-    /// §890) takes the focus from them while it is up and gives it back
+    /// §897) takes the focus from them while it is up and gives it back
     /// when it closes, however it closes. And from Slint's own list of
     /// the window's popups, set before each of the window's events is
     /// dispatched (`panel::side_buttons`), for a menu opened while a
@@ -3994,11 +3994,11 @@ export component App inherits Window {
     changed strip-photo-default => { root.ceilings(); }
     changed strip-foot => { root.ceilings(); }
     /// The left panel is off: hidden, or the Export queue module's with
-    /// nothing queued, which has nothing to list (§904).
+    /// nothing queued, which has nothing to list (§911).
     property <bool> left-empty: root.workspace == "export" && root.export-queue-sets == 0;
     property <bool> left-off: root.left-hidden || root.left-empty;
     // One least and one ceiling for each pane in every module and view
-    // (§909): what a pane holds wraps to its width, never widens it.
+    // (§916): what a pane holds wraps to its width, never widens it.
     property <length> left-w: root.left-off ? 0px : clamp(root.left-size, Theme.left-pane-least, root.left-most);
     property <length> right-w: root.right-hidden ? 0px : clamp(root.right-size, Theme.right-pane-least, root.right-most);
     // The panel's label column follows its width; Slint runs the
@@ -4025,7 +4025,7 @@ export component App inherits Window {
     in property <[SidebarEntry]> library-tools;
     in property <[SidebarEntry]> map-tools;
     in property <[SidebarEntry]> export-tools;
-    /// Map's tool lit (§905): "location", the photo's card over
+    /// Map's tool lit (§912): "location", the photo's card over
     /// LOCATION, or "info", Library's sidebar.
     in-out property <string> map-tool: "location";
     in-out property <bool> collapsed-location: false;
@@ -4067,7 +4067,7 @@ export component App inherits Window {
     /// Library's toolbar's height (the Export module's queue's too):
     /// none in Develop, on the map, or in the Export queue's lightbox,
     /// which keeps its own bar. Library's lightbox keeps the toolbar,
-    /// a view of Library's as the others are (§910).
+    /// a view of Library's as the others are (§917).
     out property <length> library-bar-h: (root.lightbox && root.queue-view-on) || !(root.workspace == "library" || root.workspace == "export") ? 0px
         : LibraryBarRoom.high(root.filter-bar && !root.queue-view-on, root.filter-text-open, root.filter-attribute-open, root.filter-metadata-open);
     out property <length> edge-l: Theme.sidebar-strip + (root.left-hidden && !root.left-empty ? Theme.edge-handle : 0px);
@@ -5045,7 +5045,7 @@ export component App inherits Window {
                 root.workspace-asked(chord == "Ctrl+1" ? "library" : chord == "Ctrl+2" ? "develop" : "map");
                 return EventResult.accept;
             }
-            // Ctrl+Shift+X: the Export module (§904), the number keys
+            // Ctrl+Shift+X: the Export module (§911), the number keys
             // left for modules to come.
             if (chord == "Ctrl+Shift+X" && !root.sheet-open()) {
                 root.workspace-asked("export");
@@ -5957,7 +5957,7 @@ export component App inherits Window {
                         // The sections meet the panel's left side and
                         // the head above; the right keeps the bar's lane.
                         padding-right: ScrollBars.lane;
-                        // Library's Loupe: the photo's card (§905), as
+                        // Library's Loupe: the photo's card (§912), as
                         // the grid's right sidebar heads with it.
                         if root.shown-tab == "Cull": loupe-card := PhotoCard {
                             padding-top: Theme.space-2;
@@ -5990,7 +5990,7 @@ export component App inherits Window {
                                 index: i;
                                 drag: cull-stack.state;
                                 consider(at, top) => { cull-stack.consider(at, top); }
-                                // How Loupe and Compare show the frames (§910).
+                                // How Loupe and Compare show the frames (§917).
                                 if section == "view": ViewSection {
                                     developed: root.cull-developed || root.compare-developed;
                                     has-picture: root.cull-badge != "";
@@ -7009,7 +7009,7 @@ export component App inherits Window {
                         }
                         // No spacing: each section carries its gap.
                         if root.shown-tab == "Info": VerticalLayout {
-                            // The photo's card (§905), as over Develop's
+                            // The photo's card (§912), as over Develop's
                             // other tabs, which the Info tab's head leaves out.
                             develop-card := PhotoCard {
                                 one-line: true;
@@ -7060,7 +7060,7 @@ export component App inherits Window {
                         }
                     }
                 }
-                // Sync and Reset (§889), held under the sections on
+                // Sync and Reset (§896), held under the sections on
                 // the edit tabs as the head is held over them.
                 if root.shown-tab != "Info" && !root.culling: panel-foot := PanelFoot {
                     set-count: root.set-count;
@@ -7118,7 +7118,7 @@ export component App inherits Window {
                 if (root.map-open && !b && !c) { root.map-go-to-frame(a, false); }
             }
             // As a double-click in the grid: Library's loupe on it, even
-            // with culling left on under the grid (§907). Over the map,
+            // with culling left on under the grid (§914). Over the map,
             // the frame's pin close up instead.
             frame-double-clicked(r) => {
                 if (root.map-open) {
@@ -7299,7 +7299,7 @@ export component App inherits Window {
     /// Library's own fold read until `swap-folds` has handed it over, so
     /// the grid is laid out once, at its width, on the way in.
     /// In the Export module, over the Loupe's develop panel too: PHOTO
-    /// and SET say what the frame will become, in either view (§907).
+    /// and SET say what the frame will become, in either view (§914).
     out property <bool> library-right: (root.grid-open && !root.lightbox
         && (root.folds-for == root.folds-of ? !root.right-hidden
             : root.folds-of == "export" ? !root.export-right-away : !root.library-right-away))
@@ -7539,7 +7539,7 @@ export component App inherits Window {
         chip-button: root.map-chip-button;
         chip-clicked => { root.map-chip-clicked(); }
     }
-    // A pin let go over the strip has its position taken off (§898):
+    // A pin let go over the strip has its position taken off (§905):
     // the strip says so while one is over it, the pin drawn at the
     // pointer as over the map.
     if root.map-open && root.map-pin-dragging && root.map-pin-over-strip: Rectangle {
@@ -7616,10 +7616,10 @@ export component App inherits Window {
             VerticalLayout {
                 // As Develop's: the bar's lane on the right alone.
                 padding-right: ScrollBars.lane;
-                // The photo's card (§905), as Develop's, leading with
+                // The photo's card (§912), as Develop's, leading with
                 // when and which camera: over LOCATION on the Map, in
                 // INFO's place in Library and the Map's Info tool, and
-                // over the Export module's PHOTO (§905).
+                // over the Export module's PHOTO (§912).
                 if root.workspace != "export" || root.queue-photo != "": library-card := PhotoCard {
                     padding-top: Theme.space-2;
                     padding-bottom: Theme.space-2;
@@ -7663,7 +7663,7 @@ export component App inherits Window {
                     edit-set => { root.export-queue-edit(); }
                     focus-keys => { keys.focus(); }
                 }
-                // METADATA, but not under the Map's LOCATION (§905):
+                // METADATA, but not under the Map's LOCATION (§912):
                 // the Location tool is where alone, the Info tool the rest.
                 if root.workspace != "export" && !(root.workspace == "map" && root.map-tool == "location"): library-meta := MetaSection {
                     meta-fields: root.meta-fields;
@@ -7740,7 +7740,7 @@ export component App inherits Window {
                 clicked => { root.left-hidden = true; root.panes-by-hand(true, false, false); keys.focus(); }
             }
         }
-        // The Export queue module's sets (§904), in place of the
+        // The Export queue module's sets (§911), in place of the
         // sections: what it runs, in order.
         if root.workspace == "export": QueueSets {
             vertical-stretch: 0;
@@ -7816,7 +7816,7 @@ export component App inherits Window {
                 // Stretched, so the lists take the room; all else
                 // here keeps its height (a stretch of none), and the
                 // room the lists leave goes to the foot below them.
-                // The sections meet the pane's sides and top (§893).
+                // The sections meet the pane's sides and top (§900).
                 padding: 0;
                 // The spacing before the room at the foot is the gap
                 // at the bottom.
@@ -8863,7 +8863,7 @@ export component App inherits Window {
         listening-done => { root.binding-held = true; }
     }
 
-    // A map provider's prompt (§887), over the settings sheet when it
+    // A map provider's prompt (§894), over the settings sheet when it
     // was chosen there, and over the map when its terms changed.
     if MapSettings.asking != "": MapConsent { }
 

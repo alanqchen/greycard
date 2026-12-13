@@ -1,10 +1,10 @@
-# §909. One least width for the side panes (2026-12-09)
+# §916. One least width for the side panes (2026-12-09)
 
 The left pane went no narrower than 334 px in Library's loupe and
 compare, against 200 px in the grid, Develop, the Map and Export.
 The floor was §756's: the loupe's left pane held FILTER then, whose
 rows were laid out for the develop panel's default width, so in the
-Cull tab the pane was held to that width (`left-wide`). §908 moved the
+Cull tab the pane was held to that width (`left-wide`). §915 moved the
 filter into Library's toolbar, and the floor stayed behind with nothing
 in the pane that needed it. A user dragged the pane narrow in the grid,
 switched to the loupe, and watched it jump back out.

@@ -4687,7 +4687,7 @@ fn a_root_added_under_the_windows_pass_walks_its_whole_tree() {
     crate::testing::remove_dir_retry(&dir);
 }
 
-/// The Attribute section's Type menu (§912) and the Metadata column's
+/// The Attribute section's Type menu (§919) and the Metadata column's
 /// File type chips are one state: a pick in the menu is the chips'
 /// state, and a chip pressed in the column is the menu's words.
 #[test]
