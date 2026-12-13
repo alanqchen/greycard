@@ -212,33 +212,21 @@ fn point(app: &App, x: f32, y: f32) {
     slint::platform::update_timers_and_animations();
 }
 
+/// The menus' cards up, bottom first: their places in the window and
+/// sizes. A menu's popup covers the window, so an element's place in
+/// it is its place in the window.
 fn cards(app: &App) -> Vec<(slint::LogicalPosition, slint::LogicalSize)> {
-    use i_slint_core::window::PopupWindowLocation;
-    let places: Vec<_> =
-        slint::private_unstable_api::re_exports::WindowInner::from_pub(app.window())
-            .active_popups()
-            .iter()
-            .filter_map(|p| match p.location {
-                PopupWindowLocation::ChildWindow(at) => {
-                    Some(slint::LogicalPosition::new(at.x, at.y))
-                }
-                PopupWindowLocation::TopLevel(_) => None,
-            })
-            .collect();
-    let sizes = ElementHandle::find_by_element_id(app, "PopMenu::card").map(|c| c.size());
-    places.into_iter().zip(sizes).collect()
+    ElementHandle::find_by_element_id(app, "PopMenu::card")
+        .map(|c| (c.absolute_position(), c.size()))
+        .collect()
 }
 
-fn row_middle(app: &App, card: usize, label: &str) -> (f32, f32) {
+fn row_middle(app: &App, label: &str) -> (f32, f32) {
     let row = ElementHandle::find_by_accessible_label(app, label)
         .find(|e| matches!(e.type_name().as_deref(), Some("PopItem" | "PopSub")))
         .unwrap_or_else(|| panic!("no {label:?} row"));
     let (at, size) = (row.absolute_position(), row.size());
-    let (card_at, _) = cards(app)[card];
-    (
-        card_at.x + at.x + size.width / 2.0,
-        card_at.y + at.y + size.height / 2.0,
-    )
+    (at.x + size.width / 2.0, at.y + size.height / 2.0)
 }
 
 fn frame_menu(width: f32) -> (App, Rc<Shared>, Rc<crate::worker::Worker>) {
@@ -294,9 +282,8 @@ fn a_menu_taller_than_the_window_scrolls_to_the_row_the_keys_reach() {
     press(&app, Key::UpArrow);
     let (top, high) = last(&app).expect("the last row in view");
     assert!(
-        top >= 0.0 && top + high <= size.height + 0.5,
-        "the last row scrolled into view: {top} + {high} in {}",
-        size.height
+        top >= at.y && top + high <= at.y + size.height + 0.5,
+        "the last row scrolled into view: {top} + {high} in {at:?} {size:?}"
     );
     press(&app, Key::Return);
     settle(&app);
@@ -399,7 +386,7 @@ fn the_keys_pass_over_rows_that_are_off() {
 fn the_pointer_on_a_row_that_is_off_does_not_take_the_keys() {
     let (app, _state, _worker) = field_menu();
     press(&app, Key::DownArrow);
-    let (x, y) = row_middle(&app, 0, &text("Cut"));
+    let (x, y) = row_middle(&app, &text("Cut"));
     point(&app, x, y);
     // From Undo: Redo, then Paste, which with nothing copied does
     // nothing. From Cut it would be Paste, then Select All.
@@ -409,4 +396,89 @@ fn the_pointer_on_a_row_that_is_off_does_not_take_the_keys() {
     settle(&app);
     open_field_menu(&app);
     assert!(!copy_on(&app), "Select All not picked");
+}
+
+/// The `changed` handlers a pass-on sets off, each a turn of the loop:
+/// the row's, then the shut submenu's.
+fn turns() {
+    for _ in 0..3 {
+        slint::platform::update_timers_and_animations();
+    }
+}
+
+fn left_click(app: &App, (x, y): (f32, f32)) {
+    click_with(app, PointerEventButton::Left, x, y);
+    turns();
+}
+
+fn wait(ms: u64) {
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(ms));
+    turns();
+}
+
+fn has_row(app: &App, label: &str) -> bool {
+    row_words(app).iter().any(|w| w == label)
+}
+
+/// The frame menu with Rating's submenu opened by a click.
+fn rating_open() -> (App, Rc<Shared>, Rc<crate::worker::Worker>) {
+    let (app, state, worker) = frame_menu(1500.0);
+    left_click(&app, row_middle(&app, &text("Rating")));
+    assert!(has_row(&app, &text("No stars")), "Rating's submenu up");
+    (app, state, worker)
+}
+
+#[test]
+fn a_click_on_another_row_under_a_submenu_opens_its_submenu() {
+    let (app, _state, _worker) = rating_open();
+    left_click(&app, row_middle(&app, &text("Label")));
+    assert!(has_row(&app, &text("Red")), "Label's submenu up");
+    assert!(!has_row(&app, &text("No stars")), "Rating's shut");
+    assert_eq!(cards(&app).len(), 2);
+}
+
+#[test]
+fn a_click_on_a_row_under_a_submenu_picks_it() {
+    let (app, _state, _worker) = rating_open();
+    left_click(&app, row_middle(&app, &text("Pick")));
+    settle(&app);
+    assert!(rows(&app).is_empty(), "picked and shut");
+}
+
+#[test]
+fn a_rest_on_another_row_under_a_submenu_switches_and_a_pass_does_not() {
+    let (app, _state, _worker) = rating_open();
+    // On the way to the submenu, slowly across Pick.
+    let pick = row_middle(&app, &text("Pick"));
+    for step in 0..4 {
+        point(&app, pick.0 + step as f32 * 10.0, pick.1);
+        wait(100);
+    }
+    assert!(
+        has_row(&app, &text("No stars")),
+        "nothing switched on the way"
+    );
+    let star = row_middle(&app, &text("No stars"));
+    point(&app, star.0, star.1);
+    wait(400);
+    assert!(has_row(&app, &text("No stars")), "Rating's still up");
+
+    let label = row_middle(&app, &text("Label"));
+    point(&app, label.0, label.1);
+    wait(400);
+    assert!(has_row(&app, &text("Red")), "Label's submenu up");
+    assert!(!has_row(&app, &text("No stars")), "Rating's shut");
+}
+
+#[test]
+fn a_click_outside_the_menus_shuts_them_all() {
+    let (app, _state, _worker) = rating_open();
+    let [(menu_at, menu), (sub_at, sub)] = cards(&app)[..] else {
+        panic!("a menu and its submenu up");
+    };
+    let x = sub_at.x.max(menu_at.x) + sub.width.max(menu.width) + 20.0;
+    let y = menu_at.y + 10.0;
+    assert!(x < 1500.0, "room right of the menus");
+    left_click(&app, (x, y));
+    assert!(rows(&app).is_empty(), "both shut");
 }

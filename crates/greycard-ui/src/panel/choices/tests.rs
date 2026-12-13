@@ -31,11 +31,11 @@ fn entry(app: &App, title: &str) -> Option<ElementHandle> {
         .find(|e| e.accessible_label().as_deref() == Some(title))
 }
 
-/// The foot of the lowest entry of the menus up.
+/// The foot of the lowest entry of the menus up, from its card's top.
 fn foot(app: &App) -> f32 {
     menu_entries(app)
         .iter()
-        .map(|e| e.absolute_position().y + e.size().height)
+        .map(|e| crate::testing::menu_entry_foot(app, e))
         .fold(0.0, f32::max)
 }
 

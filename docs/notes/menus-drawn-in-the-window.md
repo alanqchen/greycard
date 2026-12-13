@@ -37,9 +37,22 @@ request in the same direction when a matched row is disabled. A row
 records its menu ID (`MenuState.building`) so submenu rows stay separate
 from their parent. A submenu opens after hovering its row for 200 ms,
 and closes when keyboard navigation moves to another row in its parent.
-While a submenu is open, Slint routes pointer events only to the topmost
-`PopupWindow`, so moving the pointer across parent rows does not close
-it.
+
+**The pointer under a submenu.** Slint gives the pointer to the topmost
+popup alone, so a menu's rows see nothing while one of its submenus is
+up. Each menu's popup therefore covers the window, with its card drawn
+inside, and the popup's backdrop catches what the menus under it would
+have. A press outside every card shuts all the menus at once. A click
+on a menu underneath goes to the row there (`MenuState.point`): a plain
+row is picked, and a submenu row opens its submenu in place of the one
+up. The pointer resting on a row underneath for 250 ms after its last
+move does the same as hovering it, so a diagonal pass across rows on
+the way into a submenu leaves it alone. To find the menu under the
+pointer, each card records its place in the window by depth
+(`MenuState.cards`). Before a row underneath takes the keys, Rust shuts
+the menus above it at once (`MenuState.shut-above`): Slint gives a
+closing popup's keys back to the row that opened it, and that row
+would otherwise take them back from the new one.
 
 **A pick shuts the menus first, from Rust** (`panel::pop_menu`). Slint
 gives a closing popup's keys back to whatever had them when it opened.
@@ -60,13 +73,13 @@ since alone (`MenuState.opened`).
 covers its parent, so `open`'s point is measured from the parent's top
 left. Slint centers an element given a size and no place, which would
 put the menu half its parent's size off. Inside a layout, where Slint
-places it, the caller sizes it to nothing. Slint clamps popups to the
-window bounds. A submenu opens to the right of its parent row when it
-fits within `MenuFit.window-width`, and flips to the left of its parent
-menu otherwise (`MenuSizes.card-left`). Because elements inside a popup
-report `absolute-position` relative to the popup rather than the window,
-each opening records its window x so `PopSub` can compute its card's
-screen position. Clicking outside closes the menus.
+places it, the caller sizes it to nothing. Elements inside a popup
+report `absolute-position` from the popup's corner, which for a popup
+covering the window is the window's, so every card is placed in window
+coordinates and kept inside the window. A submenu opens to the right of
+its parent row when it fits within `MenuFit.window-width`, and to the
+left of its parent menu otherwise. A menu inside a popover would be
+placed from the popover's corner. None is today.
 
 **A text field's menu.** `TextField` puts a `TouchArea` around its
 `TextInput`. The text lets a right press go by, so the area takes it
@@ -85,4 +98,6 @@ put off (`testing::press`), and every test window installs the menus'
 Rust (`testing::window`). `panel::pop_menu`'s tests open the saved
 filters' dropdown and a text field's menu with pointer and keyboard
 selection, tall-menu scrolling, left-flipping submenus at the right
-edge, and skipping disabled rows with keyboard and pointer.
+edge, and skipping disabled rows with keyboard and pointer. The frame
+menu's tests click and rest on rows under Rating's submenu, pass across
+them without switching, and shut both menus with one click outside.

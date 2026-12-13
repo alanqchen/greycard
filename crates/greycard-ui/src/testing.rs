@@ -702,15 +702,12 @@ pub(crate) fn open_submenu(app: &App, title: &str) {
         }
     } else {
         // Row starts below the scrollable viewport: step Down until it scrolls fully in.
-        let view = ElementHandle::find_by_element_id(app, "PopMenu::flick")
+        let flick = ElementHandle::find_by_element_id(app, "PopMenu::flick")
             .next()
-            .expect("a menu up")
-            .size()
-            .height;
-        let inset = 5.0;
+            .expect("a menu up");
+        let foot = flick.absolute_position().y + flick.size().height;
         let reached = |app: &App| {
-            row(app)
-                .is_some_and(|r| r.absolute_position().y + r.size().height <= view + inset + 0.5)
+            row(app).is_some_and(|r| r.absolute_position().y + r.size().height <= foot + 0.5)
         };
         for _ in 0..200 {
             press(app, Key::DownArrow);
@@ -721,6 +718,24 @@ pub(crate) fn open_submenu(app: &App, title: &str) {
         assert!(reached(app), "no {title:?} in the menu");
     }
     press(app, Key::RightArrow);
+}
+
+/// The foot of a menu entry from the top of its menu's card: the
+/// menus' popups cover the window, so its place in the window less the
+/// card's.
+pub(crate) fn menu_entry_foot(app: &App, e: &i_slint_backend_testing::ElementHandle) -> f32 {
+    let y = e.absolute_position().y;
+    let top = i_slint_backend_testing::ElementHandle::find_by_element_id(app, "PopMenu::card")
+        .map(|c| {
+            (
+                c.absolute_position().y,
+                c.absolute_position().y + c.size().height,
+            )
+        })
+        .filter(|(top, foot)| *top <= y && y < *foot)
+        .map(|(top, _)| top)
+        .fold(f32::MIN, f32::max);
+    y + e.size().height - top
 }
 
 /// How many entries of the menus up have a title starting `prefix`:

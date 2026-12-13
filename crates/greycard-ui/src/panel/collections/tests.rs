@@ -1873,7 +1873,7 @@ fn the_settings_list_is_carried_to_the_library_once() {
 /// over the strip's first frame, `then` run once the menu is up (for
 /// what Rust sets as it opens): how many of its entries start with
 /// `prefix` (the list's), how many are each of `others` (catalog
-/// msgids), and the foot of the lowest of those in the popup; the
+/// msgids), and the foot of the lowest of those in its card; the
 /// menus closed again.
 fn submenu(
     app: &App,
@@ -1910,7 +1910,7 @@ fn submenu(
         .collect();
     let foot = mine
         .iter()
-        .map(|e| e.absolute_position().y + e.size().height)
+        .map(|e| crate::testing::menu_entry_foot(app, e))
         .fold(0.0, f32::max);
     crate::testing::press(app, Key::Escape);
     crate::testing::press(app, Key::Escape);

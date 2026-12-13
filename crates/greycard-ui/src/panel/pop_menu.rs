@@ -67,12 +67,33 @@ fn shut_now(app: &App) {
     });
 }
 
+/// The menus deeper than `depth` shut, top first: the root menu's
+/// popup stands at the floor, and each submenu's on the one it opened
+/// from.
+fn shut_above(app: &App, depth: i32) {
+    let Some(floor) = FLOOR.with_borrow(|floor| *floor) else {
+        return;
+    };
+    let keep = floor + usize::try_from(depth + 1).unwrap_or(0);
+    let shut: Vec<_> = popups(app).into_iter().skip(keep).collect();
+    let window = WindowInner::from_pub(app.window());
+    for id in shut.into_iter().rev() {
+        window.close_popup(id);
+    }
+}
+
 pub(crate) fn install(app: &App) {
     let menus = app.global::<MenuState>();
     let weak = app.as_weak();
     menus.on_opening(move |sub| {
         if let Some(app) = weak.upgrade() {
             opening(&app, sub);
+        }
+    });
+    let weak = app.as_weak();
+    menus.on_shut_above(move |depth| {
+        if let Some(app) = weak.upgrade() {
+            shut_above(&app, depth);
         }
     });
     let weak = app.as_weak();
