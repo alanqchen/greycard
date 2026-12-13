@@ -1640,11 +1640,6 @@ msgstr ""
 msgid "excluded"
 msgstr ""
 
-#. Filter bar: the rating row
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Stars"
-msgstr ""
-
 #. Filter bar: the rating's two modes
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "exactly"
@@ -3865,21 +3860,6 @@ msgstr ""
 
 #. Filter bar: a facet's chip
 #: crates/greycard-ui/src/filter.rs
-msgid "Kind"
-msgstr ""
-
-#. Filter bar: a facet's chip, the focal length
-#: crates/greycard-ui/src/filter.rs
-msgid "Focal"
-msgstr ""
-
-#. Filter bar: a facet's chip, the capture day
-#: crates/greycard-ui/src/filter.rs
-msgid "Day"
-msgstr ""
-
-#. Filter bar: a facet's chip
-#: crates/greycard-ui/src/filter.rs
 msgid "Keyword"
 msgstr ""
 
@@ -3925,10 +3905,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/filter.rs
 msgid "lens {}"
-msgstr ""
-
-#: crates/greycard-ui/src/filter.rs
-msgid "kind {}"
 msgstr ""
 
 #: crates/greycard-ui/src/filter.rs
@@ -9762,4 +9738,193 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/models.rs
 msgid "{} downloaded"
+msgstr ""
+
+
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "in use"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Column: {}"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Remove column"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Add column"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Clear the filter"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "All"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "File type"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Not raw"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Unrated"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Filters"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/filter.slint
+msgid "Attribute"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/filter-presets.slint
+msgid "Save current filter..."
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/filter-presets.slint
+msgid "Saved filter"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/rating-controls.slint
+msgid "Picked"
+msgstr ""
+
+#: crates/greycard-ui/src/filter.rs
+msgid "Focal length"
+msgstr ""
+
+#: crates/greycard-ui/src/filter.rs
+msgid "Date"
+msgstr ""
+
+#: crates/greycard-ui/src/filter.rs
+msgid "file type {}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/collections.rs
+msgid "Save filter"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/collections.rs
+msgid "Delete saved filter {}?"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/collections.rs
+msgid "Your photos will not be affected."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/collections.rs
+msgid "Name is already in use by a saved filter."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "January"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "February"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "March"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "April"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "May"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "June"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "July"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "August"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "September"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "October"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "November"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "December"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Monday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Tuesday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Wednesday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Thursday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Friday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Saturday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "Sunday"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_columns.rs
+msgid "{day} - {weekday}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+msgid "No filter"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+msgid "Custom filter"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+msgid "Save as smart collection..."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+msgid "Delete {}..."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+msgid "filter saved as {name}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/filter_presets.rs
+msgid "deleted the saved filter {name}"
 msgstr ""
