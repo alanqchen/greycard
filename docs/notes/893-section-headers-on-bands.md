@@ -1,4 +1,4 @@
-# §873. Section headers on bands (2026-12-05)
+# §893. Section headers on bands (2026-12-05)
 
 §670 drew each of the panels' sections as a header over a raised box,
 and the rework then moved the header into the box as its title bar,

@@ -647,7 +647,7 @@ pub(crate) fn say_compare_picture(st: &State, app: &App) {
 }
 
 /// The room Compare keeps over its tiles, physical pixels: none since
-/// the picture and the count went to the VIEW section (§890), the
+/// the picture and the count went to the VIEW section (§910), the
 /// tiles starting under Library's toolbar.
 pub(crate) fn compare_top_px(_app: &App) -> u32 {
     0
@@ -3514,7 +3514,7 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     store.set_facet_note(note.into());
 }
 
-/// The Attribute section's Type menu (§892) as the File type chips
+/// The Attribute section's Type menu (§912) as the File type chips
 /// stand: its choice, its words, and the formats it offers, each kind
 /// this build reads but a raw.
 fn show_kind(filter: &filter::Filter, store: &FilterState) {

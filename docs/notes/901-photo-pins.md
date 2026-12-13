@@ -1,4 +1,4 @@
-# §881. Photo pins (2026-12-07)
+# §901. Photo pins (2026-12-07)
 
 **What.** Each pin on the Map is its photo's thumbnail: a rounded square
 in a frame, with a tail whose tip is the spot. A cluster is a stack of
@@ -12,7 +12,7 @@ the ground around it. The count is dark on the badge, light or accent. A cluster
 7°, is a second of its photos, in the plain frame a little darker; in
 the chosen colour only when every photo in the cluster is chosen, so a
 blue stack with a plain back card says "some of these". A pin whose
-thumbnail hasn't come yet is the strip's empty tile until it does. Faded pins (§878)
+thumbnail hasn't come yet is the strip's empty tile until it does. Faded pins (§898)
 are the same pictures at the same 40%. METADATA's small map keeps its
 dots: at its size a photo would be a smudge, and the photo is beside it.
 

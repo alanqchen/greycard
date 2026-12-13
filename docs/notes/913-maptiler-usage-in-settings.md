@@ -1,4 +1,4 @@
-# §893. MapTiler usage in Settings (2026-12-11)
+# §913. MapTiler usage in Settings (2026-12-11)
 
 A MapTiler key brings maps and place names, and with them a monthly
 allowance of requests that greycard spends for the user and never
@@ -9,7 +9,7 @@ period, against a limit, and when the count starts again.
 (`service.maptiler.com/v1/analytics/api_usage/top`, the current billing
 period by service) answer only to a service token, not to the API key
 the maps use. So the group asks for one, says why a second key, and
-links to where it's made. It is kept as the API key is (§867): in the
+links to where it's made. It is kept as the API key is (§887): in the
 platform's credential store, under its own entry, in an
 `Authorization` header and never on a URL, over https only. Save asks
 MapTiler for the usage before keeping it: a token MapTiler turns down

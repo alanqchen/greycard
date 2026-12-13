@@ -1065,16 +1065,16 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       JPEG, and every frame from it at 1:1, as Compare versions does:
       the edit's picture is kept only for a frame with an edit and only
       at the view's size. A develop of its own for those frames, and at
-      1:1, would make the pill true of every tile (§886)
+      1:1, would make the pill true of every tile (§906)
 - [ ] A position taken off on the map (Remove, or a pin dragged onto the
       strip) leaves the place names; clear the ones still reading what
-      was looked up for the old spot, as a move replaces them? (§878)
+      was looked up for the old spot, as a move replaces them? (§898)
 - [ ] The map opening on the chosen photo when its position is outside
-      the view kept from the last run, at the same zoom (§878)
+      the view kept from the last run, at the same zoom (§898)
 - [ ] The map's faded pins tested against an indexed folder: the test
-      folders have no index, so `has!=gps` passes every file there (§878)
+      folders have no index, so `has!=gps` passes every file there (§898)
 - [ ] A map cluster topped by its newest photo rather than the last in
-      the list's order: wants the capture time as a pin property (§881)
+      the list's order: wants the capture time as a pin property (§901)
 - [ ] A Lightroom root at the path the catalog names is taken on one sampled file being there,
       with no check of sizes; the guess's size check would turn down another library at a
       reused drive letter (issue 497's review)
@@ -1153,7 +1153,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Clear history, what is left (§760): on every selected frame;
       and a copy that synced between a clear and its Undo keeps the
       steps cleared (discussion 167)
-- [ ] Compare's `top` room, now always 0 (§890): take the parameter
+- [ ] Compare's `top` room, now always 0 (§910): take the parameter
       out of `tile_rects`, `offset_in_tile`, `cell` and `Cull::top`
 
 ### Merge: HDR, panorama, and focus stacks
@@ -1412,6 +1412,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       header carries a copy of `Section`'s (§699)
 - [ ] `FilterBar`'s `stacked` layout in
       `crates/greycard-slint/ui/panel/filter.slint` has no user now
-      that the Loupe's FILTER section is gone; remove it (§886)
+      that the Loupe's FILTER section is gone; remove it (§906)
 - [ ] The clipping warning under focus peaking reads the picture
       before the output sharpen (§663)

@@ -1,4 +1,4 @@
-# §892. A Type menu in the Attribute row (2026-12-09)
+# §912. A Type menu in the Attribute row (2026-12-09)
 
 A user asked for two buttons at the end of the filter's Attribute row,
 after the color labels: show only raws, and show only the other

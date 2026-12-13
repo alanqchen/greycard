@@ -1,9 +1,9 @@
-# §886. Library's three views (2026-12-08)
+# §906. Library's three views (2026-12-08)
 
 Culling is Library's again: the grid, the Loupe on one photo and
 Compare on two to four are three views of one module. This reverses
 commit bf05afd5, which had made Cull a module of its own between
-Library and Develop, and keeps what the Export module (§884) built
+Library and Develop, and keeps what the Export module (§904) built
 after it. The strip is Library, Develop and Map on Ctrl+1 to 3, and N
 is no key.
 

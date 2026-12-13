@@ -1,4 +1,4 @@
-# §882. A stack's card, and its positions removed (2026-12-08)
+# §902. A stack's card, and its positions removed (2026-12-08)
 
 **The card.** A cluster has a card, the hover card a lone pin has,
 held over the stack: a photo of it, its name, kind and when it was
@@ -35,7 +35,7 @@ stood for may have split or merged.
 
 **The stack's picture follows.** A pin now carries whether it is the
 active photo, `cur`, and a cluster's cover counts it above everything
-else (§881's score, with `cur·8e9` on top). So the top card of the
+else (§901's score, with `cur·8e9` on top). So the top card of the
 stack is the photo the card shows, as the arrows step.
 
 **A position taken off leaves the card.** Each time the pins are

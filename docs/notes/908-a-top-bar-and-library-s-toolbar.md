@@ -1,4 +1,4 @@
-# §888. A top bar, and Library's toolbar over every view (2026-12-08)
+# §908. A top bar, and Library's toolbar over every view (2026-12-08)
 
 **The top bar.** A row across the window's top, `TopBar`, as tall as
 the side strips are wide (`top-h`, `Theme.sidebar-strip`), with the
@@ -45,7 +45,7 @@ grid alone, the viewport's own plate saying it elsewhere.
 
 With the bar over the photo, the switch over the photo's corner is
 gone, and the marks take the corner back. The pill and Compare's
-count stay over the photo and fade as before (§886).
+count stay over the photo and fade as before (§906).
 
 **The menu bar in full screen.** `MenuBar`'s `visible` follows the
 window's `full-screen`, so F11 leaves the picture the whole screen;

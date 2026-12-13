@@ -1,6 +1,6 @@
-# §884. The export queue as a module (2026-12-08)
+# §904. The export queue as a module (2026-12-08)
 
-§875 gave the queue's view a bar of its own, but it was still a list
+§895 gave the queue's view a bar of its own, but it was still a list
 inside Library: Library stayed lit on the strip, the way in was the
 strip foot's popover and its Open queue button, and the way out was a
 Back button named for where it went. Testers asked for the queue to

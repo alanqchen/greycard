@@ -1,7 +1,7 @@
-# §880. A tile cache of our own (2026-12-07)
+# §900. A tile cache of our own (2026-12-07)
 
 **Why ours.** mln-rs's cache file needs a rusqlite older than the one we
-keep for RUSTSEC-2026-0459, so since §879 mln-rs keeps tiles in memory
+keep for RUSTSEC-2026-0459, so since §899 mln-rs keeps tiles in memory
 alone. The disk cache comes back as ours, on our rusqlite, in
 `map-cache.db` beside the thumbnails. The file mln-rs filled,
 `map-tiles.db`, is deleted at start; the new one starts empty, so a
@@ -13,7 +13,7 @@ cache didn't answer. Ours answers from disk when the copy is fresh.
 Otherwise it fetches through an `OnlineFileSource` of its own, so the
 HTTP, its caching headers and its 304s are mln-rs's code, not a second
 copy of it. That source has the map's network status and the guard as
-its transform, the same two locks as the runtime's (§867): offline,
+its transform, the same two locks as the runtime's (§887): offline,
 nothing goes out, and only hosts agreed to are asked. What comes back is
 kept unless the server says `no-store` or the resource is volatile. A
 stale copy is asked for with its ETag or date, and a 304 renews it.

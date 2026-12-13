@@ -1,10 +1,10 @@
-# §890. VIEW in the right panel, and the lightbox as a view (2026-12-09)
+# §910. VIEW in the right panel, and the lightbox as a view (2026-12-09)
 
 Two parts of Library's views moved to where the rest of the app keeps
 such things: the Loupe's and Compare's own settings into the right
 panel, and the lightbox under Library's toolbar.
 
-**VIEW, back in the right panel.** §886 took the Loupe's VIEW section
+**VIEW, back in the right panel.** §906 took the Loupe's VIEW section
 out as a second home for the pill over the photo, and left the pill
 (Camera JPEG or Developed) and Compare's count (2, 4, and 3 for a
 photo's versions) floating over the frames, on islands that faded
@@ -51,7 +51,7 @@ badges or marks on the tiles, a ring only on the frame you are on.
 The maintainer chose a toolbar that stays over one that fades with
 the bar's timing.
 
-The Export queue's lightbox (§884) keeps the fading bar: its As
+The Export queue's lightbox (§904) keeps the fading bar: its As
 exported switch and its sets menu are on the bar and not on the
 queue's toolbar, and moving them is its own change. `bar-wake` now
 comes up only there, the grid's head keeps the toolbar's room

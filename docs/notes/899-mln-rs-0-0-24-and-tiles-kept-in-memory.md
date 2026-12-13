@@ -1,4 +1,4 @@
-# §879. mln-rs 0.0.24, and tiles kept in memory (2026-12-07)
+# §899. mln-rs 0.0.24, and tiles kept in memory (2026-12-07)
 
 **The bump.** mln-rs 0.0.21 to 0.0.24. Two things moved for us: the
 screen point is `mln_style::geometry::Point` now that the `geometry`
@@ -30,7 +30,7 @@ memory cache misses. A provider of ours, on our rusqlite, keeps the
 answers on disk, revalidates stale ones with their ETag or date, and
 evicts the least used past the limit, so the group comes back. A
 request handed back to the library comes back without its bytes, so
-the provider fetches for itself, and the offline lock (§867) is then
+the provider fetches for itself, and the offline lock (§887) is then
 ours whole. Each runtime still gets our own `NetworkStatus`: without
 one, 0.0.24 follows the system's reachability, which would put the map
 online without the user's yes.

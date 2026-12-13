@@ -1778,7 +1778,7 @@ export component SettingsSheet inherits Rectangle {
                                     }
                                 }
                             }
-                            // Settings › Map › Usage (§893): only once MapTiler's API key works
+                            // Settings › Map › Usage (§913): only once MapTiler's API key works
                             if MapSettings.usage-shown: Rule { }
                             // Settings › Map: the group of MapTiler's usage this billing period
                             if MapSettings.usage-shown: Heading { text: @tr("USAGE"); }
@@ -2378,7 +2378,7 @@ export component SettingsSheet inherits Rectangle {
             }
         }
     }
-    // MapTiler usage's detail card (§893), under its bar, or over it
+    // MapTiler usage's detail card (§913), under its bar, or over it
     // where the window has no room below. Drawn over the whole sheet,
     // so the category's scrolling pane doesn't cut it off, and not in
     // a popup, which would take the pointer from the bar. The bar puts
@@ -2420,7 +2420,7 @@ export component SettingsSheet inherits Rectangle {
             wrap: word-wrap;
         }
     }
-    // A pinned usage card (§893) goes down on a click anywhere off
+    // A pinned usage card (§913) goes down on a click anywhere off
     // it, as a popover does; the click does nothing else. On its bar,
     // resting there doesn't bring it back until the pointer has left.
     // A click inside it leaves it up.

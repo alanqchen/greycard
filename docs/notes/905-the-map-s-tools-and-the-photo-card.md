@@ -1,4 +1,4 @@
-# §885. The Map's tools, and the photo's card in every module (2026-12-08)
+# §905. The Map's tools, and the photo's card in every module (2026-12-08)
 
 Map had two tools (§759) that showed nearly the same panel. Location
 was Library's sidebar with LOCATION put over it; Info was Library's
@@ -28,14 +28,14 @@ its right sidebar the same way, and opened it says more than INFO did.
 Develop's card keeps leading with the exposure, which is what Develop
 is about; Library's and the Map's lead with when and with what.
 
-**Everywhere else INFO was.** Library's Loupe (§886) kept INFO as a
+**Everywhere else INFO was.** Library's Loupe (§906) kept INFO as a
 section over METADATA, and Develop's Info tab, which leaves out the
 panel's head and so its card, had INFO too. Both now open on the
 card: the Loupe's leading with when and with what, as Library's grid
 does, the Info tab's with the exposure, as Develop's other tabs do.
 The Loupe's sections to order are METADATA alone, a saved order
 naming INFO dropping it as any section gone. With no INFO left
-anywhere, `InfoSection` and its fold go. The Export module (§884)
+anywhere, `InfoSection` and its fold go. The Export module (§904)
 heads its right panel with the card too, Library's, over PHOTO; PHOTO
 loses its name line, the card's now, and keeps what the queue says of
 the photo: its tags, its output size and the way to its edit.
