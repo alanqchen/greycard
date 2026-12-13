@@ -84,13 +84,29 @@ export component ViewSection inherits Section {
             current: root.compare;
             selected(v) => { root.compare-changed(v.to-float()); }
         }
-        keep-button := PanelButton {
-            width: self.height;
-            icon: @image-url("../icons/pin.svg");
-            words: @tr("Pin this photo on the left");
-            primary: root.frame-kept;
-            accessible-checked: root.frame-kept;
-            clicked => { root.keep-asked(); }
+        // Framed as the row beside it is, the button its options' size,
+        // so lit it stands no taller than they do.
+        Rectangle {
+            width: Theme.input-height;
+            height: Theme.input-height;
+            border-radius: Theme.radius-md;
+            background: Theme.base;
+            border-width: 1px;
+            border-color: Theme.border;
+            keep-button := PanelButton {
+                x: 3px;
+                y: 3px;
+                width: parent.width - 6px;
+                height: parent.height - 6px;
+                border-radius: Theme.radius-sm;
+                icon: @image-url("../icons/pin.svg");
+                words: @tr("Pin this photo on the left");
+                primary: root.frame-kept;
+                // Unlit, clear as the options not chosen are.
+                quiet: !root.frame-kept;
+                accessible-checked: root.frame-kept;
+                clicked => { root.keep-asked(); }
+            }
         }
     }
 }

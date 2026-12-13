@@ -5754,8 +5754,7 @@ msgid "Toggle Crop tool"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid ""
-"In the Loupe and Compare, pin the open photo on the left of two, or unpin it"
+msgid "In the Loupe and Compare, pin the open photo on the left, or unpin it"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -12305,13 +12304,38 @@ msgstr "Opnametijd zoals de camera hem instelde"
 
 #: crates/greycard-ui/src/tags.rs
 #, fuzzy
-msgid "Metadata preset"
-msgstr "Metadata"
-
-#: crates/greycard-ui/src/tags.rs
-#, fuzzy
 msgid "Camera's position"
 msgstr "Cameraprofiel"
+
+#. Over the picture, once a metadata preset is put on photos
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "Metadata preset applied"
+msgstr "Metadata"
+
+#. Over the picture, once the creator is cleared
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "No creator"
+msgstr "Maken"
+
+#. Over the picture, once the creator is typed in
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "Creator set"
+msgstr "Maken"
+
+#. Over the picture, once the copyright is cleared
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "No copyright"
+msgstr "Copyright"
+
+#. Over the picture, once the copyright is typed in
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "Copyright set"
+msgstr "Copyright"
 
 #: crates/greycard-ui/src/tags.rs
 msgid "No title"

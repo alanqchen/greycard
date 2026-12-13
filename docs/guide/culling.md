@@ -273,31 +273,26 @@ so too ("No stars; hidden by the filter").
 To find the best of a burst, pin the best so far in place and go
 through the rest beside it. Press **C**, or click the pin beside
 **Side by side** in the **VIEW** panel: the open frame goes to the
-left, marked **Pinned**, and compare goes to two frames if it was not
-there already. Then:
+left, marked **Pinned**. From the Loupe, compare opens at two frames.
+At four, the pinned frame takes the top left. **2**, **4** and **V**
+switch between two and four without unpinning it. Then:
 
-- **← →** change only the frame on the right, through the frames the
-  filter shows.
-- **↓** swaps the two.
-- **↑** pins the frame on the right in place of the left one, and
-  brings in the next. At the last frame the one it replaces comes in
-  beside it.
+- **← →** go through the frames the filter shows beside the pinned
+  one, which stays where it is.
+- **↓** swaps the pinned frame with the open one.
+- **↑** pins the open frame in place of the pinned one, and brings
+  in the next. At the last frame the one it replaces comes in beside
+  it.
 
-The frame on the right is the open one, so ratings, flags, labels,
-and **Move on** are its own. To rate the pinned frame, click it: it
-stays on the left, and the next arrow goes back to the frames on the
-right. **Space** and **Z** zoom both to the same spot, and the status
-line names the pinned frame.
+The open frame is the one marked as chosen, so ratings, flags,
+labels, and **Move on** are its own. To rate the pinned frame, click
+it: it stays where it is, and the next arrow goes back to the frames
+beside it. **Space** and **Z** zoom all of them to the same spot, and
+the status line names the pinned frame.
 
 **C** or the pin again unpins the frame, and compare goes back to
-frames next to each other. So do **V**, the **4** beside **Side by
-side**, leaving the Loupe and Compare, and a filter that hides the
-pinned frame.
-
-**C** or the pin again lets the frame go, and compare goes back to
-frames next to each other. So do **V**, the **4** beside **Side by
-side**, leaving the Loupe and Compare, and a filter that hides the
-kept frame.
+frames next to each other. So do going back to one frame, leaving the
+Loupe and Compare, and a filter that hides the pinned frame.
 
 ### Comparing versions
 

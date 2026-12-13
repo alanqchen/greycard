@@ -5677,8 +5677,7 @@ msgid "Toggle Crop tool"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid ""
-"In the Loupe and Compare, pin the open photo on the left of two, or unpin it"
+msgid "In the Loupe and Compare, pin the open photo on the left, or unpin it"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -11921,13 +11920,38 @@ msgstr "카메라가 기록한 촬영 시간"
 
 #: crates/greycard-ui/src/tags.rs
 #, fuzzy
-msgid "Metadata preset"
-msgstr "메타데이터"
-
-#: crates/greycard-ui/src/tags.rs
-#, fuzzy
 msgid "Camera's position"
 msgstr "카메라 프로필"
+
+#. Over the picture, once a metadata preset is put on photos
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "Metadata preset applied"
+msgstr "메타데이터"
+
+#. Over the picture, once the creator is cleared
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "No creator"
+msgstr "만들기"
+
+#. Over the picture, once the creator is typed in
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "Creator set"
+msgstr "만들기"
+
+#. Over the picture, once the copyright is cleared
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "No copyright"
+msgstr "저작권"
+
+#. Over the picture, once the copyright is typed in
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+msgid "Copyright set"
+msgstr "저작권"
 
 #: crates/greycard-ui/src/tags.rs
 msgid "No title"

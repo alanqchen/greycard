@@ -7673,18 +7673,34 @@ fn a_frame_kept_at_an_end_is_never_stepped_onto() {
     assert_eq!(tiles_and_open(&state), (vec![3, 2], Some(2)));
 }
 
-/// From one frame or four, C goes to two; with one frame shown there
-/// is nothing to put beside it.
+/// From one frame C goes to two; four stays four, the pinned frame
+/// first and the others where they stood. With one frame shown there is
+/// nothing to put beside it.
 #[test]
-fn keeping_a_frame_goes_to_two_up() {
-    for (compare, open, want) in [(1, 1, vec![1, 2]), (4, 2, vec![2, 3]), (1, 4, vec![4, 3])] {
-        let (app, state, _worker) = culling_on(5, compare, open);
+fn keeping_a_frame_goes_to_two_up_from_the_loupe_and_four_stays_four() {
+    for (open, want) in [(1, vec![1, 2]), (4, vec![4, 3])] {
+        let (app, state, _worker) = culling_on(5, 1, open);
         state.borrow_mut().develop.zoom = 1.0;
         app.invoke_keep_asked();
         assert_eq!(app.get_compare(), 2);
         assert_eq!(tiles_and_open(&state), (want.clone(), Some(want[1])));
         assert_eq!(state.borrow().develop.zoom, 0.0, "tiles of another size");
     }
+    let (app, state, _worker) = culling_on(6, 4, 2);
+    let before = tiles_and_open(&state).0;
+    state.borrow_mut().develop.zoom = 1.0;
+    app.invoke_keep_asked();
+    assert!(app.get_frame_kept());
+    assert_eq!(app.get_compare(), 4);
+    let (tiles, open) = tiles_and_open(&state);
+    assert_eq!(tiles[0], 2, "pinned first");
+    let mut rest = tiles[1..].to_vec();
+    rest.sort();
+    let mut was: Vec<usize> = before.into_iter().filter(|&t| t != 2).collect();
+    was.sort();
+    assert_eq!(rest, was, "the others stay");
+    assert_eq!(open, Some(3));
+    assert_eq!(state.borrow().develop.zoom, 1.0, "the same tiles");
     // Two up already: the zoom stands.
     let (app, state, _worker) = culling_on(5, 2, 1);
     state.borrow_mut().develop.zoom = 1.0;
@@ -7695,6 +7711,47 @@ fn keeping_a_frame_goes_to_two_up() {
     assert!(!app.get_frame_kept());
     assert_eq!(app.get_compare(), 1);
     assert_eq!(tiles_and_open(&state), (vec![0], Some(0)));
+}
+
+/// Four up with a frame pinned: it stays in the first tile, the arrows
+/// go through the others past it, and two and four switch with it kept.
+#[test]
+fn a_frame_pinned_at_four_stays_first_as_the_arrows_go() {
+    let (app, state, _worker) = culling_on(8, 1, 1);
+    press(&app, "c");
+    assert_eq!(tiles_and_open(&state), (vec![1, 2], Some(2)));
+    app.invoke_compare_changed(4);
+    assert!(app.get_frame_kept());
+    assert_eq!(app.get_compare(), 4);
+    assert_eq!(tiles_and_open(&state), (vec![1, 2, 3, 4], Some(2)));
+    press(&app, Key::RightArrow);
+    press(&app, Key::RightArrow);
+    assert_eq!(
+        tiles_and_open(&state),
+        (vec![1, 2, 3, 4], Some(4)),
+        "the run stands"
+    );
+    press(&app, Key::RightArrow);
+    assert_eq!(
+        tiles_and_open(&state),
+        (vec![1, 3, 4, 5], Some(5)),
+        "slid by one"
+    );
+    press(&app, Key::Home);
+    assert_eq!(
+        tiles_and_open(&state),
+        (vec![1, 0, 2, 3], Some(0)),
+        "past the pinned one"
+    );
+    app.invoke_compare_changed(2);
+    assert!(app.get_frame_kept());
+    assert_eq!(tiles_and_open(&state), (vec![1, 0], Some(0)));
+    press(&app, "v");
+    assert!(app.get_frame_kept());
+    assert_eq!(app.get_compare(), 4);
+    assert_eq!(tiles_and_open(&state).0[0], 1);
+    press(&app, "v");
+    assert!(!app.get_frame_kept(), "the Loupe lets it go");
 }
 
 /// Down swaps the two and the arrows go on from there; Up keeps the one
@@ -7752,22 +7809,16 @@ fn a_click_on_the_kept_frame_opens_it_in_its_place() {
     assert_eq!(tiles_and_open(&state), (vec![5, 1], Some(1)));
 }
 
-/// V, the 1 and 4 buttons, and leaving Cull let the kept frame go; the
-/// 2 it is already at does not, nor the grid over Cull.
+/// The Loupe and leaving Cull let the kept frame go; the 2 it is
+/// already at does not, nor the grid over Cull.
 #[test]
-fn another_count_or_leaving_cull_lets_the_kept_frame_go() {
+fn the_loupe_or_leaving_cull_lets_the_kept_frame_go() {
     let (app, state, worker) = culling_on(6, 2, 1);
     let keep = || {
         app.invoke_compare_changed(2);
         app.invoke_keep_asked();
         assert!(app.get_frame_kept());
     };
-    keep();
-    press(&app, Key::RightArrow);
-    press(&app, "v");
-    assert!(!app.get_frame_kept());
-    assert_eq!(app.get_compare(), 4);
-    assert_eq!(tiles_and_open(&state), (vec![0, 1, 2, 3], Some(2)));
     keep();
     app.invoke_compare_changed(1);
     assert!(!app.get_frame_kept());

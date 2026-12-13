@@ -432,7 +432,7 @@ pub(crate) const TABLE: &[Group] = &[
                 &["C", "R"],
                 "C or R",
                 marked::tr!(
-                    "In the Loupe and Compare, pin the open photo on the left of two, or unpin it"
+                    "In the Loupe and Compare, pin the open photo on the left, or unpin it"
                 ),
             ),
             acts(

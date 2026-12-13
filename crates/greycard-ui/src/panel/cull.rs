@@ -114,10 +114,13 @@ pub(crate) struct Cull {
     /// The navigator picture last sent to the window: (file, preview
     /// id, turns, flip), so redraws of the same preview do not rebuild it.
     pub(crate) nav_shown: Option<(usize, u64, u8, bool)>,
-    /// The frame kept on the left of two, and the one beside it, while
-    /// one is kept (`keep_pair`, which alone sets it). Never with a
-    /// `set`.
+    /// The frame kept on the left, and the one beside it, while one is
+    /// kept (`keep_pair`, which alone sets it). Never with a `set`.
     pub(crate) pair: Option<Pair>,
+    /// Where the run of frames beside a kept one starts, among the rows
+    /// shown less the kept one's (`cull::pinned_rows`): it stays put
+    /// while the open frame is in it, as `anchor` does.
+    pub(crate) pin_anchor: usize,
 }
 
 /// Two frames compared with one of them kept: by cell, not by row, so a
@@ -146,7 +149,9 @@ impl Cull {
         };
         match (&self.set, self.pair) {
             (Some(set), _) => listed(set),
-            (None, Some(pair)) => listed(&[pair.kept, pair.beside]),
+            (None, Some(pair)) => {
+                cull::pinned_rows(shown, pair.kept, pair.beside, self.compare, self.pin_anchor).0
+            }
             (None, None) => cull::compare_rows(self.anchor, self.compare, shown.len()),
         }
     }
@@ -305,6 +310,7 @@ impl Cull {
             set: None,
             nav_shown: None,
             pair: None,
+            pin_anchor: 0,
         }
     }
 }
@@ -909,6 +915,11 @@ pub(crate) fn cull_select(st: &mut State, app: &App, cell: usize) {
                 .map(|beside| Pair { beside, ..pair });
             cull.keep_pair(app, pair);
         }
+        if let Some(p) = cull.pair {
+            let n = cull.compare;
+            cull.pin_anchor =
+                cull::pinned_rows(&st.views.shown, p.kept, p.beside, n, cull.pin_anchor).1;
+        }
         // A versions compare holds while the focus is one of its cells,
         // wherever they stand in the list; off them it is no longer the
         // file's compare, and the view is placed again as V's views are,
@@ -943,7 +954,7 @@ pub(crate) fn cull_select(st: &mut State, app: &App, cell: usize) {
     app.window().request_redraw();
 }
 
-/// C and the pin in Cull: the open frame kept on the left of two, the
+/// C and the pin in Cull: the open frame kept on the left, the
 /// frame beside it open in its place, or the one kept let go, and the
 /// compare back to frames that stand together. The frame beside is the
 /// other of two compared already, else the next one shown, else the one
@@ -973,7 +984,7 @@ pub(crate) fn keep_or_let_go(st: &mut State, app: &App, worker: &Worker) {
         .position(|&r| r == row)
         .and_then(|at| {
             rows.get(at + 1)
-                .or(if rows.len() == 2 { rows.first() } else { None })
+                .or(at.checked_sub(1).and_then(|b| rows.get(b)))
         })
         .copied()
         .filter(|&r| r != row)
@@ -984,7 +995,14 @@ pub(crate) fn keep_or_let_go(st: &mut State, app: &App, worker: &Worker) {
     cull.leave_versions(app);
     let beside = st.views.shown[other];
     cull.keep_pair(app, Some(Pair { kept: c, beside }));
-    if cull.compare != 2 {
+    // The others stay where they stood: the run beside the kept one
+    // starts at the first of them, counted without the kept one's row.
+    cull.pin_anchor = rows
+        .iter()
+        .find(|&&r| r != row)
+        .map_or(usize::MAX, |&r| if r > row { r - 1 } else { r });
+    // From the Loupe, two; a compare keeps its count.
+    if cull.compare < 2 {
         cull.compare = 2;
         app.set_compare(2);
         // The tiles are another size: fitted afresh.
@@ -3967,8 +3985,17 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(cull) = st.culling.cull.as_mut() else {
                 return;
             };
-            // Two with a frame kept is two already: the kept one stays.
-            if n == 2 && cull.pair.is_some() {
+            // A kept frame stays at either count, first of the tiles.
+            if n > 1 && cull.pair.is_some() {
+                if cull.compare != n {
+                    cull.compare = n;
+                    // The tiles are another size: fitted afresh.
+                    st.develop.zoom = 0.0;
+                    st.develop.image_size = (0, 0);
+                    cull_refresh(&mut st);
+                    say_compare_picture(&st, &app);
+                    app.window().request_redraw();
+                }
                 return;
             }
             cull.keep_pair(&app, None);

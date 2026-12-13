@@ -311,7 +311,7 @@ with a drag moves the picture; a tap of **Space** still zooms.
 | Ctrl+C | Copy the open frame's settings |
 | Ctrl+V | Paste them onto the selected frames |
 | Ctrl+Shift+S | Sync the selected frames to the open one |
-| C or R | Crop, and Done; in the Loupe and Compare, pin the open photo on the left of two, or unpin it |
+| C or R | Crop, and Done; in the Loupe and Compare, pin the open photo on the left, or unpin it |
 | H or Q | Retouch: heal, clone, and fill, and back |
 | W | White balance from a neutral patch: the pipette |
 | M | New mask with a Linear, placed by the next drag |
