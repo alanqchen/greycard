@@ -2202,12 +2202,8 @@ fn the_frame_menu_removes_from_each_collection_the_frame_is_in() {
     assert_eq!(names(&state.borrow()), ["shoot/x.tif"]);
     app.invoke_select(0);
     assert_eq!(removes(0), [from("Prints"), from("Cover")]);
-    // Cover's, by the keys: down past every entry above it.
-    let downs = menu_entries(app)
-        .iter()
-        .position(|e| e.accessible_label().as_deref() == Some(from("Cover").as_str()))
-        .unwrap()
-        + 1;
+    // Cover's, by the keys: down past every entry above it that is on.
+    let downs = crate::testing::downs_to(app, &from("Cover"), "the frame menu");
     for _ in 0..downs {
         press(app, Key::DownArrow);
     }

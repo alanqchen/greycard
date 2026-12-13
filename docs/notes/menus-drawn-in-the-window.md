@@ -20,22 +20,26 @@ presets, the masks' menus and the People parts, the filter's sort,
 type, and column menus, the grid's archive and rejects menus, a text
 field's Undo to Select All, and every `DropdownButton`.
 
-Rows are 24 px (`MenuFit.row`), in the panel's `font-sm`. The lists fed
-to a menu are cut to what the window holds by that height.
+Rows are 24 px (`MenuFit.row`), in the panel's `font-sm`. List-fed menus
+are trimmed to the window height, and any menu still taller than the
+window is capped to `MenuFit.window-height` minus top and bottom insets
+inside a `Flickable` that scrolls with the wheel or keyboard focus
+(`MenuState.see`).
 
-**The keys.** A menu takes the keys as it opens. Down reaches its first
-row, Up and Down move along it, Right or Return opens a submenu, Left
-shuts it, Return or Space picks, and Esc shuts every menu. A row that
-is off takes the keys too and does nothing with Return, so the count of
-Downs to a row is its place. Slint gives a `FocusScope` no call to
-focus another, so the rows find each other by where they are: the keys
-ask (`MenuState.ask`) for the row that starts where the one with the
-keys ends (or ends where it starts, going up), a separator's room
-either way, and the row there takes the focus. A row knows its menu by
-the number the menu took as it opened (`MenuState.building`), which
-keeps a submenu's rows out of its parent's walk. A submenu also opens
-when the pointer rests on its row for 200 ms, and shuts when another
-row of its parent is come to.
+**The keys.** A menu takes focus when it opens. Down reaches its first
+enabled row, Up and Down move along enabled rows (skipping disabled ones
+and stopping at the ends), Right or Return opens a submenu, Left closes
+it, Return or Space activates an item, and Esc closes all menus.
+Disabled rows also disable their `TouchArea` so hovering them does not
+take focus. Because Slint gives a `FocusScope` no call to focus another,
+rows locate neighbors by geometry (`MenuState.ask`), forwarding the
+request in the same direction when a matched row is disabled. A row
+records its menu ID (`MenuState.building`) so submenu rows stay separate
+from their parent. A submenu opens after hovering its row for 200 ms,
+and closes when keyboard navigation moves to another row in its parent.
+While a submenu is open, Slint routes pointer events only to the topmost
+`PopupWindow`, so moving the pointer across parent rows does not close
+it.
 
 **A pick shuts the menus first, from Rust** (`panel::pop_menu`). Slint
 gives a closing popup's keys back to whatever had them when it opened.
@@ -56,8 +60,13 @@ since alone (`MenuState.opened`).
 covers its parent, so `open`'s point is measured from the parent's top
 left. Slint centers an element given a size and no place, which would
 put the menu half its parent's size off. Inside a layout, where Slint
-places it, the caller sizes it to nothing. A submenu opens at its row's
-right, level with it. A click outside the menus shuts them.
+places it, the caller sizes it to nothing. Slint clamps popups to the
+window bounds. A submenu opens to the right of its parent row when it
+fits within `MenuFit.window-width`, and flips to the left of its parent
+menu otherwise (`MenuSizes.card-left`). Because elements inside a popup
+report `absolute-position` relative to the popup rather than the window,
+each opening records its window x so `PopSub` can compute its card's
+screen position. Clicking outside closes the menus.
 
 **A text field's menu.** `TextField` puts a `TouchArea` around its
 `TextInput`. The text lets a right press go by, so the area takes it
@@ -74,5 +83,6 @@ screen reader, a checked one said as checked, as Slint 1.19's
 `AccessibleRole` has no menu item. A test's key press runs what the key
 put off (`testing::press`), and every test window installs the menus'
 Rust (`testing::window`). `panel::pop_menu`'s tests open the saved
-filters' dropdown and a text field's menu and pick by the pointer and
-by the keys.
+filters' dropdown and a text field's menu with pointer and keyboard
+selection, tall-menu scrolling, left-flipping submenus at the right
+edge, and skipping disabled rows with keyboard and pointer.

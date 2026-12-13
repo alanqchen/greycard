@@ -17,8 +17,8 @@ export global MenuState {
     /// The keys asked, in menu `want-menu`, for the row that starts at
     /// `want` going down (`dir` 1) or ends there going up (-1), a
     /// separator's room either way. `asked` is a count moved at each
-    /// ask. The row there takes the keys. One that is off takes them
-    /// too and does nothing with Return, as in Slint's own menus.
+    /// ask. The row there takes the keys, and one that is off passes
+    /// the ask on to the row past it.
     in-out property <int> want-menu: 0;
     in-out property <length> want;
     in-out property <int> dir: 1;
@@ -29,6 +29,13 @@ export global MenuState {
     in-out property <int> came-menu: 0;
     in-out property <int> came-sub: 0;
     in-out property <int> came: 0;
+    in-out property <int> seen-menu: 0;
+    in-out property <length> seen-top;
+    in-out property <length> seen-foot;
+    in-out property <int> seen: 0;
+    in-out property <bool> building-sub: false;
+    in-out property <length> building-right;
+    in-out property <length> building-left;
     /// Left pressed in menu `back-menu`: a submenu shuts, the keys back
     /// on the row that opened it. A count moved at each.
     in-out property <int> back-menu: 0;
@@ -56,6 +63,12 @@ export global MenuState {
         root.came-sub = sub;
         root.came += 1;
     }
+    public function see(menu: int, top: length, foot: length) {
+        root.seen-menu = menu;
+        root.seen-top = top;
+        root.seen-foot = foot;
+        root.seen += 1;
+    }
 }
 
 /// The height of a row, which the lists fed to a menu are cut to fit
@@ -66,6 +79,8 @@ global MenuSizes {
     out property <length> inset: 5px;
     /// A separator's height, the most room between two rows.
     out property <length> line: 9px;
+    out property <length> tallest: max(MenuFit.row + 2 * root.inset, MenuFit.window-height - 2 * root.inset);
+    out property <length> overlap: 2px;
     /// Whether a row from `top`, `high` tall, is the one asked for.
     /// Bridges up to two consecutive separators (`2 * line < row`).
     public pure function is-asked(top: length, high: length) -> bool {
@@ -73,6 +88,14 @@ global MenuSizes {
             return top >= MenuState.want - 0.5px && top <= MenuState.want + 2 * root.line + 0.5px;
         }
         return top + high <= MenuState.want + 0.5px && top + high >= MenuState.want - 2 * root.line - 0.5px;
+    }
+    // Returns the card's window x: root menus clamp to the window, submenus
+    // flip to end at `left` when they do not fit on the right.
+    public pure function card-left(sub: bool, right: length, left: length, w: length) -> length {
+        if (sub && right + w > MenuFit.window-width) {
+            return max(0px, min(left - w, MenuFit.window-width - w));
+        }
+        return max(0px, min(right, MenuFit.window-width - w));
     }
 }
 
@@ -84,6 +107,10 @@ export component PopMenu inherits Rectangle {
     in property <length> min-menu-width: 160px;
     /// True when opened as a submenu inside `PopSub`.
     in property <bool> is-sub: false;
+    // Window x of the menu's parent element (set by PopSub for submenus,
+    // since popup children report absolute-position relative to the popup).
+    in property <length> origin: self.absolute-position.x;
+    property <length> left: root.origin + MenuSizes.overlap - MenuSizes.inset;
     /// Whether the menu is up.
     out property <bool> shown: pop.is-open;
     out property <int> number;
@@ -107,6 +134,9 @@ export component PopMenu inherits Rectangle {
         root.at-y = y;
         // The rows are made as it shows, each taking its menu's number.
         MenuState.building = root.number;
+        MenuState.building-sub = root.is-sub;
+        MenuState.building-right = root.origin + x;
+        MenuState.building-left = root.left;
         MenuState.opened += 1;
         MenuState.opening(root.is-sub);
         pop.show();
@@ -116,14 +146,14 @@ export component PopMenu inherits Rectangle {
     }
 
     pop := PopupWindow {
-        x: root.at-x;
+        x: root.is-sub ? MenuSizes.card-left(true, root.origin + root.at-x, root.left, card.width) - root.origin : root.at-x;
         y: root.at-y;
         width: card.width;
         height: card.height;
         close-policy: close-on-click-outside;
         card := Rectangle {
-            width: max(root.min-menu-width, rows.preferred-width);
-            height: rows.preferred-height;
+            width: max(root.min-menu-width, rows.preferred-width + 2 * MenuSizes.inset);
+            height: min(rows.preferred-height + 2 * MenuSizes.inset, MenuSizes.tallest);
             background: Theme.surface;
             border-radius: Theme.radius-md;
             border-width: 1px;
@@ -141,11 +171,11 @@ export component PopMenu inherits Rectangle {
                 init => { self.focus(); }
                 key-pressed(e) => {
                     if (e.text == Key.DownArrow) {
-                        MenuState.ask(root.number, MenuSizes.inset, 1);
+                        MenuState.ask(root.number, 0, 1);
                         return accept;
                     }
                     if (e.text == Key.UpArrow) {
-                        MenuState.ask(root.number, card.height - MenuSizes.inset, -1);
+                        MenuState.ask(root.number, rows.preferred-height, -1);
                         return accept;
                     }
                     if (e.text == Key.Escape) {
@@ -156,10 +186,33 @@ export component PopMenu inherits Rectangle {
                     return reject;
                 }
             }
-            rows := VerticalLayout {
-                padding: MenuSizes.inset;
-                accessible-role: list;
-                @children
+            // Use `tallest` instead of reading `flick.height` here: querying
+            // layout geometry inside a changed handler can prevent conditional
+            // rows from receiving subsequent focus updates.
+            property <int> seen: MenuState.seen;
+            property <length> view: MenuSizes.tallest - 2 * MenuSizes.inset;
+            changed seen => {
+                if (MenuState.seen-menu == root.number) {
+                    if (MenuState.seen-top + flick.content-y < 0) {
+                        flick.content-y = -MenuState.seen-top;
+                    } else if (MenuState.seen-foot + flick.content-y > self.view) {
+                        flick.content-y = self.view - MenuState.seen-foot;
+                    }
+                }
+            }
+            flick := Flickable {
+                x: MenuSizes.inset;
+                y: MenuSizes.inset;
+                width: parent.width - 2 * MenuSizes.inset;
+                height: parent.height - 2 * MenuSizes.inset;
+                content-width: self.width;
+                content-height: rows.preferred-height;
+                rows := VerticalLayout {
+                    width: flick.content-width;
+                    height: flick.content-height;
+                    accessible-role: list;
+                    @children
+                }
             }
         }
     }
@@ -231,12 +284,14 @@ export component PopItem inherits Rectangle {
             root.activated();
         }
     }
-    // Asked for by the keys: take focus (a disabled row takes focus too
-    // and ignores Return so arrow counts match row positions).
     property <int> asked: MenuState.asked;
     changed asked => {
         if (MenuState.want-menu == root.menu && MenuSizes.is-asked(root.y, root.height)) {
-            fs.focus();
+            if (root.enabled) {
+                fs.focus();
+            } else {
+                MenuState.ask(root.menu, MenuState.dir > 0 ? root.y + root.height : root.y, MenuState.dir);
+            }
         }
     }
     property <bool> lit: root.enabled && (ta.has-hover || fs.has-focus);
@@ -268,6 +323,7 @@ export component PopItem inherits Rectangle {
         changed has-focus => {
             if (self.has-focus) {
                 MenuState.come(root.menu, 0);
+                MenuState.see(root.menu, root.y, root.y + root.height);
             }
         }
     }
@@ -319,28 +375,41 @@ export component PopLine inherits Rectangle {
 }
 
 /// A row that opens a menu beside it: its rows are its children. It
-/// opens on a rest of the pointer, a click, or Right. Left in it, or
-/// another row of this menu come to, shuts it.
+/// opens on a rest of the pointer, a click, or Right, to the right of
+/// its menu when it fits in the window and to the left otherwise. Left
+/// in it, or another row of this menu come to, shuts it.
 export component PopSub inherits Rectangle {
     in property <string> text;
     in property <image> icon;
     in property <bool> enabled: true;
     property <int> menu;
-    init => { root.menu = MenuState.building; }
+    property <bool> in-sub;
+    property <length> menu-right;
+    property <length> menu-left;
+    init => {
+        root.menu = MenuState.building;
+        root.in-sub = MenuState.building-sub;
+        root.menu-right = MenuState.building-right;
+        root.menu-left = MenuState.building-left;
+    }
     function open-sub(by-keys: bool) {
         if (!root.enabled) {
             return;
         }
         MenuState.come(root.menu, sub.number);
-        sub.open(root.width + MenuSizes.inset - 2px, -MenuSizes.inset);
+        sub.open(root.width + MenuSizes.inset - MenuSizes.overlap, -MenuSizes.inset);
         if (by-keys) {
-            MenuState.ask(sub.number, MenuSizes.inset, 1);
+            MenuState.ask(sub.number, 0, 1);
         }
     }
     property <int> asked: MenuState.asked;
     changed asked => {
         if (MenuState.want-menu == root.menu && MenuSizes.is-asked(root.y, root.height)) {
-            fs.focus();
+            if (root.enabled) {
+                fs.focus();
+            } else {
+                MenuState.ask(root.menu, MenuState.dir > 0 ? root.y + root.height : root.y, MenuState.dir);
+            }
         }
     }
     // Another row of this menu come to: the submenu shuts.
@@ -392,8 +461,11 @@ export component PopSub inherits Rectangle {
         act => { root.open-sub(true); }
         right => { root.open-sub(true); }
         changed has-focus => {
-            if (self.has-focus && !sub.shown) {
-                MenuState.come(root.menu, sub.number);
+            if (self.has-focus) {
+                if (!sub.shown) {
+                    MenuState.come(root.menu, sub.number);
+                }
+                MenuState.see(root.menu, root.y, root.y + root.height);
             }
         }
     }
@@ -431,6 +503,7 @@ export component PopSub inherits Rectangle {
     }
     sub := PopMenu {
         is-sub: true;
+        origin: MenuSizes.card-left(root.in-sub, root.menu-right, root.menu-left, root.width + 2 * MenuSizes.inset) + MenuSizes.inset;
         @children
     }
 }

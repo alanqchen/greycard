@@ -266,8 +266,8 @@ pub(crate) fn press(app: &App, key: impl Into<slint::SharedString>) {
         .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
     app.window()
         .dispatch_event(WindowEvent::KeyReleased { text });
-    // What the key put off to the loop's next turn, done: a menu's
-    // Down moves the focus there (`panel::pop_menu`).
+    // Flush Slint `changed` handlers (used by menu keyboard navigation)
+    // without advancing mock time so timers do not fire early.
     slint::platform::update_timers_and_animations();
 }
 
@@ -657,7 +657,8 @@ pub(crate) fn spoken_bounds(
 /// window's language.
 pub(crate) fn menu_entries(app: &App) -> Vec<i_slint_backend_testing::ElementHandle> {
     use i_slint_backend_testing::ElementHandle;
-    settle(app);
+    // Flush pending `changed` handlers without moving the pointer or clock.
+    slint::platform::update_timers_and_animations();
     let mut found: Vec<ElementHandle> = ElementHandle::find_by_element_type_name(app, "PopItem")
         .chain(ElementHandle::find_by_element_type_name(app, "PopSub"))
         .collect();
@@ -665,14 +666,16 @@ pub(crate) fn menu_entries(app: &App) -> Vec<i_slint_backend_testing::ElementHan
     found
 }
 
-/// How many Downs reach `title` in the menu up: the rows to it and
-/// with it, a row that is off among them.
-fn downs_to(app: &App, title: &str, what: &str) -> usize {
-    menu_entries(app)
+pub(crate) fn downs_to(app: &App, title: &str, what: &str) -> usize {
+    let entries = menu_entries(app);
+    let at = entries
         .iter()
         .position(|e| e.accessible_label().as_deref() == Some(title))
-        .unwrap_or_else(|| panic!("no {title:?} in {what}"))
-        + 1
+        .unwrap_or_else(|| panic!("no {title:?} in {what}"));
+    entries[..=at]
+        .iter()
+        .filter(|e| e.accessible_enabled().unwrap_or(true))
+        .count()
 }
 
 /// The device's texture limit, in physical pixels, that a menu's
@@ -686,10 +689,36 @@ pub(crate) const TEXTURE_LIMIT: f32 = 16_384.0;
 /// menu's entries in the popup's own coordinates, where a pointer
 /// would miss them.
 pub(crate) fn open_submenu(app: &App, title: &str) {
+    use i_slint_backend_testing::ElementHandle;
     use slint::platform::Key;
-    let downs = downs_to(app, title, "the menu");
-    for _ in 0..downs {
-        press(app, Key::DownArrow);
+    let row = |app: &App| {
+        menu_entries(app)
+            .into_iter()
+            .find(|e| e.accessible_label().as_deref() == Some(title))
+    };
+    if row(app).is_some() {
+        for _ in 0..downs_to(app, title, "the menu") {
+            press(app, Key::DownArrow);
+        }
+    } else {
+        // Row starts below the scrollable viewport: step Down until it scrolls fully in.
+        let view = ElementHandle::find_by_element_id(app, "PopMenu::flick")
+            .next()
+            .expect("a menu up")
+            .size()
+            .height;
+        let inset = 5.0;
+        let reached = |app: &App| {
+            row(app)
+                .is_some_and(|r| r.absolute_position().y + r.size().height <= view + inset + 0.5)
+        };
+        for _ in 0..200 {
+            press(app, Key::DownArrow);
+            if reached(app) {
+                break;
+            }
+        }
+        assert!(reached(app), "no {title:?} in the menu");
     }
     press(app, Key::RightArrow);
 }

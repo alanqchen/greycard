@@ -3655,8 +3655,10 @@ export component App inherits Window {
         root.right-most = max(334px, root.width / 3);
         root.strip-photo-most = max(root.strip-photo-default,
             root.height / 3 - root.strip-pad - root.strip-cell-rest - root.strip-foot);
-        // And the rows a menu fed from a list shows.
+        // And the rows a menu fed from a list shows, and the room
+        // for a submenu.
         MenuFit.window-height = root.height;
+        MenuFit.window-width = root.width;
     }
     init => {
         root.ceilings();

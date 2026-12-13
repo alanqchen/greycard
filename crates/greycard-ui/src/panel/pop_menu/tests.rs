@@ -203,3 +203,210 @@ fn a_text_fields_right_click_menu_keeps_its_selection() {
     settle(&app);
     assert!(rows(&app).is_empty(), "shut by Esc");
 }
+
+fn point(app: &App, x: f32, y: f32) {
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(x, y),
+        });
+    slint::platform::update_timers_and_animations();
+}
+
+fn cards(app: &App) -> Vec<(slint::LogicalPosition, slint::LogicalSize)> {
+    use i_slint_core::window::PopupWindowLocation;
+    let places: Vec<_> =
+        slint::private_unstable_api::re_exports::WindowInner::from_pub(app.window())
+            .active_popups()
+            .iter()
+            .filter_map(|p| match p.location {
+                PopupWindowLocation::ChildWindow(at) => {
+                    Some(slint::LogicalPosition::new(at.x, at.y))
+                }
+                PopupWindowLocation::TopLevel(_) => None,
+            })
+            .collect();
+    let sizes = ElementHandle::find_by_element_id(app, "PopMenu::card").map(|c| c.size());
+    places.into_iter().zip(sizes).collect()
+}
+
+fn row_middle(app: &App, card: usize, label: &str) -> (f32, f32) {
+    let row = ElementHandle::find_by_accessible_label(app, label)
+        .find(|e| matches!(e.type_name().as_deref(), Some("PopItem" | "PopSub")))
+        .unwrap_or_else(|| panic!("no {label:?} row"));
+    let (at, size) = (row.absolute_position(), row.size());
+    let (card_at, _) = cards(app)[card];
+    (
+        card_at.x + at.x + size.width / 2.0,
+        card_at.y + at.y + size.height / 2.0,
+    )
+}
+
+fn frame_menu(width: f32) -> (App, Rc<Shared>, Rc<crate::worker::Worker>) {
+    let app = window(3);
+    app.window().set_size(slint::LogicalSize::new(width, 950.0));
+    let (state, worker) = state_for(&app, folder(3));
+    app.invoke_select(0);
+    settle(&app);
+    let (x, y) = crate::testing::strip_cell(&app, 1);
+    click_with(&app, PointerEventButton::Right, x, y);
+    settle(&app);
+    (app, state, worker)
+}
+
+#[test]
+fn a_menu_taller_than_the_window_scrolls_to_the_row_the_keys_reach() {
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (state, _worker) = state_for(&app, folder(3));
+    {
+        let mut st = state.borrow_mut();
+        for i in 0..15 {
+            let saved = Saved {
+                text: format!("f{i:02}"),
+                ..Saved::default()
+            };
+            crate::panel::filter_presets::saved(&mut st, &app, &format!("Filter {i:02}"), saved);
+        }
+    }
+    app.set_grid_open(true);
+    settle(&app);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 250.0));
+    settle(&app);
+    open_presets(&app);
+    let [(at, size)] = cards(&app)[..] else {
+        panic!("one menu up");
+    };
+    assert!(size.height <= 250.0 - 10.0 + 0.5, "cut: {size:?}");
+    assert!(
+        at.y >= 0.0 && at.y + size.height <= 250.5,
+        "in the window: {at:?}"
+    );
+    // The search leaves out a row its menu's scroller hides.
+    let last = |app: &App| {
+        ElementHandle::find_by_accessible_label(app, "Filter 14")
+            .next()
+            .map(|row| (row.absolute_position().y, row.size().height))
+    };
+    assert_eq!(last(&app), None, "the last row starts out of view");
+
+    press(&app, Key::UpArrow);
+    let (top, high) = last(&app).expect("the last row in view");
+    assert!(
+        top >= 0.0 && top + high <= size.height + 0.5,
+        "the last row scrolled into view: {top} + {high} in {}",
+        size.height
+    );
+    press(&app, Key::Return);
+    settle(&app);
+    assert_eq!(state.borrow().views.filter.text, "f14");
+}
+
+#[test]
+fn a_submenu_opens_to_the_left_at_the_windows_right_edge() {
+    for (width, right) in [(1500.0, true), (560.0, false)] {
+        let (app, _state, _worker) = frame_menu(width);
+        ElementHandle::find_by_element_type_name(&app, "PopSub")
+            .next()
+            .expect("frame menu has a submenu")
+            .invoke_accessible_default_action();
+        settle(&app);
+        let [(menu_at, menu), (sub_at, sub)] = cards(&app)[..] else {
+            panic!("a menu and its submenu up");
+        };
+        assert!(sub_at.x + sub.width <= width + 0.5, "in the window");
+        if right {
+            assert!(
+                (sub_at.x - (menu_at.x + menu.width - 2.0)).abs() < 0.5,
+                "right of the menu at {width}: {menu_at:?} {menu:?}, {sub_at:?} {sub:?}"
+            );
+        } else {
+            assert!(
+                (sub_at.x + sub.width - (menu_at.x + 2.0)).abs() < 0.5,
+                "left of the menu at {width}: {menu_at:?} {menu:?}, {sub_at:?} {sub:?}"
+            );
+        }
+    }
+}
+
+fn field_menu() -> (App, Rc<Shared>, Rc<crate::worker::Worker>) {
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (state, worker) = state_for(&app, folder(3));
+    app.set_grid_open(true);
+    app.set_filter_text_open(true);
+    app.global::<crate::FilterState>().set_text("harbor".into());
+    settle(&app);
+    open_field_menu(&app);
+    (app, state, worker)
+}
+
+fn open_field_menu(app: &App) {
+    let field = ElementHandle::find_by_element_id(app, "FilterBar::field")
+        .find(|e| e.size().height > 0.0)
+        .expect("the filter's field");
+    let (at, size) = (field.absolute_position(), field.size());
+    click_with(
+        app,
+        PointerEventButton::Right,
+        at.x + size.width / 2.0,
+        at.y + size.height / 2.0,
+    );
+    settle(app);
+}
+
+fn copy_on(app: &App) -> bool {
+    rows(app)
+        .iter()
+        .find(|r| r.accessible_label().as_deref() == Some(text("Copy").as_str()))
+        .and_then(|r| r.accessible_enabled())
+        .expect("Copy")
+}
+
+#[test]
+fn the_keys_pass_over_rows_that_are_off() {
+    let (app, _state, _worker) = field_menu();
+    assert!(!copy_on(&app), "Cut and Copy off");
+    // Undo, Redo, Paste, Select All.
+    for _ in 0..4 {
+        press(&app, Key::DownArrow);
+    }
+    press(&app, Key::Return);
+    settle(&app);
+    open_field_menu(&app);
+    assert!(copy_on(&app), "Select All picked");
+    press(&app, Key::Escape);
+    settle(&app);
+
+    let (app, _state, _worker) = field_menu();
+    // Select All, Paste, Redo, Undo, and Undo again: none above it.
+    for _ in 0..5 {
+        press(&app, Key::UpArrow);
+    }
+    // Redo, Paste, Select All.
+    for _ in 0..3 {
+        press(&app, Key::DownArrow);
+    }
+    press(&app, Key::Return);
+    settle(&app);
+    open_field_menu(&app);
+    assert!(copy_on(&app), "Select All picked");
+}
+
+#[test]
+fn the_pointer_on_a_row_that_is_off_does_not_take_the_keys() {
+    let (app, _state, _worker) = field_menu();
+    press(&app, Key::DownArrow);
+    let (x, y) = row_middle(&app, 0, &text("Cut"));
+    point(&app, x, y);
+    // From Undo: Redo, then Paste, which with nothing copied does
+    // nothing. From Cut it would be Paste, then Select All.
+    press(&app, Key::DownArrow);
+    press(&app, Key::DownArrow);
+    press(&app, Key::Return);
+    settle(&app);
+    open_field_menu(&app);
+    assert!(!copy_on(&app), "Select All not picked");
+}
