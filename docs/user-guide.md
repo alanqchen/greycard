@@ -242,8 +242,8 @@ shows your own.
 | ← → | Previous or next frame |
 | Shift+← → | Previous or next frame, added to the selection |
 | ↑ ↓ | In the grid, the frame above or below (with Shift, added) |
-| ↓ | In Compare, swap the frame kept on the left with the one beside it |
-| ↑ | In Compare, keep the frame beside the left one in its place, and bring in the next |
+| ↓ | In Compare, swap the pinned photo with the one beside it |
+| ↑ | In Compare, pin the photo on the right in place of the left one, and bring in the next |
 | Home, End | The first or the last frame (with Shift, added) |
 | Alt+← → | In the grid, back or forward through the folders visited |
 | Ctrl+A | Select every frame shown |
@@ -311,7 +311,7 @@ with a drag moves the picture; a tap of **Space** still zooms.
 | Ctrl+C | Copy the open frame's settings |
 | Ctrl+V | Paste them onto the selected frames |
 | Ctrl+Shift+S | Sync the selected frames to the open one |
-| C or R | Crop, and Done; in the Loupe and Compare, keep the open frame on the left of two, and let it go |
+| C or R | Crop, and Done; in the Loupe and Compare, pin the open photo on the left of two, or unpin it |
 | H or Q | Retouch: heal, clone, and fill, and back |
 | W | White balance from a neutral patch: the pipette |
 | M | New mask with a Linear, placed by the next drag |

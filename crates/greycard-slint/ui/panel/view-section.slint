@@ -87,7 +87,7 @@ export component ViewSection inherits Section {
         keep-button := PanelButton {
             width: self.height;
             icon: @image-url("../icons/pin.svg");
-            words: @tr("Keep this frame on the left");
+            words: @tr("Pin this photo on the left");
             primary: root.frame-kept;
             accessible-checked: root.frame-kept;
             clicked => { root.keep-asked(); }

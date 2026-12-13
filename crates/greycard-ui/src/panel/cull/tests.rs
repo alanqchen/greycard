@@ -7900,7 +7900,8 @@ fn the_kept_frame_wears_its_word_and_the_status_names_it() {
         ]
     );
     assert!(
-        app.get_status().ends_with("IMG_0000.CR3 kept on the left"),
+        app.get_status()
+            .ends_with("IMG_0000.CR3 pinned on the left"),
         "{}",
         app.get_status()
     );

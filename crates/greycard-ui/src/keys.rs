@@ -188,15 +188,15 @@ pub(crate) const TABLE: &[Group] = &[
                 "↑ ↓",
                 marked::tr!("Move up or down in grid (hold Shift to extend selection)"),
             ),
-            // Lightroom's Compare keys, with a frame kept by C.
+            // Lightroom's Compare keys, with a photo pinned by C.
             line(
                 &["Down"],
-                marked::tr!("In Compare, swap the frame kept on the left with the one beside it"),
+                marked::tr!("In Compare, swap the pinned photo with the one beside it"),
             ),
             line(
                 &["Up"],
                 marked::tr!(
-                    "In Compare, keep the frame beside the left one in its place, and bring in the next"
+                    "In Compare, pin the photo on the right in place of the left one, and bring in the next"
                 ),
             ),
             shown(
@@ -432,7 +432,7 @@ pub(crate) const TABLE: &[Group] = &[
                 &["C", "R"],
                 "C or R",
                 marked::tr!(
-                    "In the Loupe and Compare, keep the open frame on the left of two, and let it go"
+                    "In the Loupe and Compare, pin the open photo on the left of two, or unpin it"
                 ),
             ),
             acts(

@@ -4606,7 +4606,7 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/view-section.slint
 #, fuzzy
-msgid "Keep this frame on the left"
+msgid "Pin this photo on the left"
 msgstr "Ustaw to zdjęcie na"
 
 #. The word over the stand-in picture while the frame develops
@@ -4619,9 +4619,9 @@ msgstr "podgląd z aparatu"
 msgid "Soft proof active (press S to turn off)"
 msgstr "Próba kolorów włączona (S wyłącza)"
 
-#. Compare view: on the frame kept on the left
+#. Compare view: on the photo pinned on the left
 #: crates/greycard-slint/ui/panel/viewport.slint
-msgid "Kept"
+msgid "Pinned"
 msgstr ""
 
 #. People mask: the button over the picture that takes everyone in it
@@ -5573,13 +5573,13 @@ msgid "Move up or down in grid (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "In Compare, swap the frame kept on the left with the one beside it"
+msgid "In Compare, swap the pinned photo with the one beside it"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid ""
-"In Compare, keep the frame beside the left one in its place, and bring in "
-"the next"
+"In Compare, pin the photo on the right in place of the left one, and bring "
+"in the next"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -5798,8 +5798,7 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid ""
-"In the Loupe and Compare, keep the open frame on the left of two, and let it "
-"go"
+"In the Loupe and Compare, pin the open photo on the left of two, or unpin it"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -7861,7 +7860,7 @@ msgstr "prowadnica wymaga dwóch różnych linii"
 
 #: crates/greycard-ui/src/panel/cull.rs
 #, fuzzy
-msgid "{name} kept on the left"
+msgid "{name} pinned on the left"
 msgstr "Brak na liście: {name}."
 
 #: crates/greycard-ui/src/panel/cull.rs

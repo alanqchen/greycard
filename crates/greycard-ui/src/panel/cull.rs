@@ -2756,7 +2756,7 @@ fn draw_cull(st: &mut State, app: &App, state: &Rc<Shared>) {
             tile_name(&st.files[cell.file], cell.version.as_ref(), name.as_deref())
         });
         if let Some(name) = kept {
-            cull.note = Some(tr!("{name} kept on the left", name = name));
+            cull.note = Some(tr!("{name} pinned on the left", name = name));
         }
         let status = cull_status(cull, c, st.develop.zoom, shown_now, &names);
         if shown_now && let Some(said) = cull.said.take() {
