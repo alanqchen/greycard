@@ -30,6 +30,7 @@ design note behind it.
 - **Turn left** and **Turn right**, the frame's own quarter turn, move from the Crop tab to the frame's right-click menu
   ([§865](https://github.com/jessolmstead/greycard/blob/master/docs/notes/865-the-frames-turn-in-the-frame-menu.md)).
 - With the brush in hand, **Shift** and the scroll wheel change its feather, as **Shift+[** and **Shift+]** do.
+- The top bar is 8 px shorter, and the crop tool's name on the tool strip is **Crop and Transform**.
 
 ### Develop
 
@@ -50,9 +51,11 @@ design note behind it.
 
 ### Library
 
+- **Alt** (**Option** on a Mac) and a double-click on a photo in the grid or the filmstrip open it in Develop. Settings › Double-click opens can make Develop the plain double-click's.
+- Settings › Back to Library set to Grid brings Library back to its grid from Develop and the other modules, not to the view it was left in.
 - The Library filter is laid out in sections and columns with a count beside every value, and Alt-click excludes one
   ([§893](https://github.com/jessolmstead/greycard/blob/master/docs/notes/893-the-library-filter-in-sections-and-columns.md)).
-- In Cull's compare, C or the pin keeps the open frame on the left while the arrows change the frame beside it (issue 507)
+- In Compare, C or the pin keeps the open photo in the first tile, at two or four up, while the arrows change the others (issue 507)
   ([§892](https://github.com/jessolmstead/greycard/blob/master/docs/notes/892-one-frame-kept-in-compare.md)).
 - A number term in the filter takes several values, as in `focal:35,85` or `iso:400,800,1600`, and `!=` for none of them
   ([§882](https://github.com/jessolmstead/greycard/blob/master/docs/notes/882-several-values-in-a-number-term.md)).
