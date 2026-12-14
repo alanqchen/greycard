@@ -11731,6 +11731,12 @@ msgstr ""
 "{}의 사이드카를 찾을 수 없지만 라이브러리에 편집, 내보내기 또는 버전 기록이 "
 "있습니다. 덮어쓰지 않습니다"
 
+#. The tool strip: crop, straighten, rotate and perspective
+#: crates/greycard-ui/src/sidebars.rs
+#, fuzzy
+msgid "Crop and Transform"
+msgstr "자르기, 그리고 완료"
+
 #. The tool strip: Library's INFO and METADATA
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Info"
@@ -12535,9 +12541,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "Sync the selected frames to the open one"
 #~ msgstr "선택한 사진을 열린 사진과 동기화"
-
-#~ msgid "Crop, and Done"
-#~ msgstr "자르기, 그리고 완료"
 
 #~ msgid "White balance from a neutral patch: the pipette"
 #~ msgstr "중립 영역으로 화이트 밸런스 지정: 스포이트"

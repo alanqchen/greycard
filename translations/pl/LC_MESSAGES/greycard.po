@@ -12384,6 +12384,12 @@ msgstr ""
 "nie znaleziono pliku pomocniczego {}, choć biblioteka ma zapisaną jego "
 "edycję, eksport lub wersję; nic nie zostanie nadpisane"
 
+#. The tool strip: crop, straighten, rotate and perspective
+#: crates/greycard-ui/src/sidebars.rs
+#, fuzzy
+msgid "Crop and Transform"
+msgstr "Kadrowanie i Gotowe"
+
 #. The tool strip: Library's INFO and METADATA
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Info"
@@ -13271,9 +13277,6 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 
 #~ msgid "Sync the selected frames to the open one"
 #~ msgstr "Synchronizuj zaznaczone zdjęcia z otwartym"
-
-#~ msgid "Crop, and Done"
-#~ msgstr "Kadrowanie i Gotowe"
 
 #~ msgid "White balance from a neutral patch: the pipette"
 #~ msgstr "Balans bieli z neutralnego obszaru: pipeta"

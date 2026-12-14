@@ -12074,6 +12074,12 @@ msgstr ""
 "Bearbeitung, einen Export oder eine Version davon verzeichnet; nichts wird "
 "darüber geschrieben"
 
+#. The tool strip: crop, straighten, rotate and perspective
+#: crates/greycard-ui/src/sidebars.rs
+#, fuzzy
+msgid "Crop and Transform"
+msgstr "Zuschneiden, und Fertig"
+
 #. The tool strip: Library's INFO and METADATA
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Info"
@@ -12965,9 +12971,6 @@ msgstr "die Release-Seite ist im Browser geöffnet: {url}"
 
 #~ msgid "Sync the selected frames to the open one"
 #~ msgstr "Die gewählten Bilder mit dem geöffneten synchronisieren"
-
-#~ msgid "Crop, and Done"
-#~ msgstr "Zuschneiden, und Fertig"
 
 #~ msgid "White balance from a neutral patch: the pipette"
 #~ msgstr "Weißabgleich von einer neutralen Stelle: die Pipette"

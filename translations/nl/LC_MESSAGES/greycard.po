@@ -12110,6 +12110,12 @@ msgstr ""
 "de sidecar van {} is niet gevonden, hoewel de bibliotheek er een bewerking, "
 "een export of een versie van kent; er wordt niets overheen geschreven"
 
+#. The tool strip: crop, straighten, rotate and perspective
+#: crates/greycard-ui/src/sidebars.rs
+#, fuzzy
+msgid "Crop and Transform"
+msgstr "Uitsnijden, en Gereed"
+
 #. The tool strip: Library's INFO and METADATA
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Info"
@@ -12976,9 +12982,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "Sync the selected frames to the open one"
 #~ msgstr "De geselecteerde foto's synchroniseren met de open foto"
-
-#~ msgid "Crop, and Done"
-#~ msgstr "Uitsnijden, en Gereed"
 
 #~ msgid "White balance from a neutral patch: the pipette"
 #~ msgstr "Witbalans van een neutraal vlak: de pipet"

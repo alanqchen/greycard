@@ -11600,6 +11600,12 @@ msgid ""
 "version of it on record; nothing is written over it"
 msgstr "未找到 {} 的附属文件，但图库中记录了它的编辑、导出或版本；不会覆盖它"
 
+#. The tool strip: crop, straighten, rotate and perspective
+#: crates/greycard-ui/src/sidebars.rs
+#, fuzzy
+msgid "Crop and Transform"
+msgstr "裁剪，以及完成"
+
 #. The tool strip: Library's INFO and METADATA
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Info"
@@ -12386,9 +12392,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "Sync the selected frames to the open one"
 #~ msgstr "将所选照片同步到打开的照片"
-
-#~ msgid "Crop, and Done"
-#~ msgstr "裁剪，以及完成"
 
 #~ msgid "White balance from a neutral patch: the pipette"
 #~ msgstr "从中性色块取白平衡：吸管"

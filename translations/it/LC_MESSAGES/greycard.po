@@ -12104,6 +12104,12 @@ msgstr ""
 "il sidecar di {} non è stato trovato, anche se la libreria ne registra una "
 "modifica, un'esportazione o una versione; non viene sovrascritto"
 
+#. The tool strip: crop, straighten, rotate and perspective
+#: crates/greycard-ui/src/sidebars.rs
+#, fuzzy
+msgid "Crop and Transform"
+msgstr "Ritaglio, e Fine"
+
 #. The tool strip: Library's INFO and METADATA
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Info"
@@ -12968,9 +12974,6 @@ msgstr "la pagina della release è aperta nel browser: {url}"
 
 #~ msgid "Sync the selected frames to the open one"
 #~ msgstr "Sincronizza le foto selezionate con quella aperta"
-
-#~ msgid "Crop, and Done"
-#~ msgstr "Ritaglio, e Fine"
 
 #~ msgid "White balance from a neutral patch: the pipette"
 #~ msgstr "Bilanciamento del bianco da una zona neutra: il contagocce"

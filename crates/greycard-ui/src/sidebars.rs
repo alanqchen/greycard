@@ -76,8 +76,8 @@ pub(crate) const DEVELOP_TOOLS: &[Entry] = &[
     },
     Entry {
         id: "crop",
-        // The tool strip
-        name: || tr!("Crop"),
+        // The tool strip: crop, straighten, rotate and perspective
+        name: || tr!("Crop and Transform"),
         key: "C",
         icon: icon!("crop.svg"),
     },

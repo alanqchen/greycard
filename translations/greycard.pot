@@ -11316,6 +11316,11 @@ msgid ""
 "version of it on record; nothing is written over it"
 msgstr ""
 
+#. The tool strip: crop, straighten, rotate and perspective
+#: crates/greycard-ui/src/sidebars.rs
+msgid "Crop and Transform"
+msgstr ""
+
 #. The tool strip: Library's INFO and METADATA
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Info"
