@@ -2177,7 +2177,10 @@ fn the_scroll_bar_sits_at_the_sheets_edge_and_its_thumb_drags() {
     // Under the single-row header, over the strip and its bar.
     assert_eq!(
         (at.y, size.height),
-        (crate::testing::TOP_BAR + 45.0, grid_h)
+        (
+            crate::testing::TOP_BAR + crate::testing::LIBRARY_BAR,
+            grid_h
+        )
     );
     // A drag of the thumb, taken 10 px into it, 150 px down in
     // steps with no time between them, as a fast mouse sends them

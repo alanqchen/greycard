@@ -18,7 +18,7 @@ import { FilterState } from "../stores/filters.slint";
 // kept for it under the grid and over the photo.
 export global LibraryBarRoom {
     pure public function high(filter: bool, text: bool, attribute: bool, metadata: bool) -> length {
-        return Theme.control-height + 2 * Theme.space-2 + 1px
+        return Theme.library-bar
             + (filter ? FilterRoom.sections(text, attribute, metadata) : 0px);
     }
 }
@@ -157,7 +157,10 @@ export component LibraryBar inherits Rectangle {
         animate width { duration: Theme.quick; }
     }
     header := VerticalLayout {
-        padding: Theme.space-2;
+        // The row's room over and under it, the foot's line taken out:
+        // a pixel more over it when the two cannot be even.
+        padding-top: Math.ceil((Theme.library-bar - Theme.control-height - 1px) / 2px) * 1px;
+        padding-bottom: Math.floor((Theme.library-bar - Theme.control-height - 1px) / 2px) * 1px;
         padding-left: Theme.space-4;
         padding-right: Theme.space-4;
         spacing: 0px;

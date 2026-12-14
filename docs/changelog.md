@@ -30,7 +30,7 @@ design note behind it.
 - **Turn left** and **Turn right**, the frame's own quarter turn, move from the Crop tab to the frame's right-click menu
   ([§865](https://github.com/jessolmstead/greycard/blob/master/docs/notes/865-the-frames-turn-in-the-frame-menu.md)).
 - With the brush in hand, **Shift** and the scroll wheel change its feather, as **Shift+[** and **Shift+]** do.
-- The top bar is 8 px shorter, and the crop tool's name on the tool strip is **Crop and Transform**.
+- The top bar, Library's toolbar and the filmstrip's bar are shorter, and the crop tool's name on the tool strip is **Crop and Transform**.
 
 ### Develop
 
