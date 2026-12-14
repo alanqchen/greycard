@@ -38,22 +38,31 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         }
     };
     app.on_position_removed(on(|_| Some(Position::Removed)));
-    // Delete on the map: over more than one chosen photo, asked first
-    // whether all of them or the active one alone.
+    // Delete on the map: over more than one chosen photo with a
+    // position, asked first whether all of them or the active one
+    // alone. Chosen photos with none don't count.
     app.on_position_delete_pressed({
         let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
         move || {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            let n = crate::panel::browser::chosen_keys(&state.borrow()).len();
-            if n <= 1 {
+            let placed = placed_keys(&state.borrow());
+            if placed.len() > 1 {
+                let active = {
+                    let st = state.borrow();
+                    st.current.is_some_and(|c| super::located(&st, c))
+                };
+                let ask = app.global::<crate::PositionRemoveState>();
+                ask.set_count(placed.len() as i32);
+                ask.set_active_placed(active);
+                ask.set_open(true);
+            } else if placed.is_empty() {
                 meta_on_selection(&state, &app, &worker, Change::Position(Position::Removed));
-                return;
+            } else {
+                let removed = Change::Position(Position::Removed);
+                meta_on_keys(&state, &app, &worker, placed, removed);
             }
-            let ask = app.global::<crate::PositionRemoveState>();
-            ask.set_count(n as i32);
-            ask.set_open(true);
         }
     });
     app.global::<crate::PositionRemoveState>().on_answered({
@@ -68,14 +77,17 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 1 => {
                     let key = {
                         let st = state.borrow();
-                        st.current.and_then(|c| st.key_of(c))
+                        st.current
+                            .filter(|&c| super::located(&st, c))
+                            .and_then(|c| st.key_of(c))
                     };
                     if let Some(key) = key {
                         meta_on_keys(&state, &app, &worker, vec![key], removed);
                     }
                 }
                 2 => {
-                    meta_on_selection(&state, &app, &worker, removed);
+                    let placed = placed_keys(&state.borrow());
+                    meta_on_keys(&state, &app, &worker, placed, removed);
                 }
                 _ => {}
             }
@@ -379,6 +391,16 @@ fn map_position(x: f64, y: f64) -> Option<Gps> {
     })
 }
 
+/// The chosen photos with a position, as far as the map knows: what
+/// Delete on the map removes it from.
+fn placed_keys(st: &State) -> Vec<Key> {
+    chosen_frames(st)
+        .into_iter()
+        .filter(|&c| super::located(st, c))
+        .filter_map(|c| st.key_of(c))
+        .collect()
+}
+
 /// Where `file` was taken, as the frame has it now: a position put on
 /// it by hand, else the camera's, from the index or the file itself.
 pub(crate) fn position_of(st: &State, file: usize) -> Option<Gps> {
@@ -440,6 +462,19 @@ mod tests {
 
     fn here() -> Gps {
         Gps::new(47.6553, -122.3035, None).unwrap()
+    }
+
+    /// Gives cells `cs` a camera's position, as a read of their files
+    /// would, so the map counts them placed.
+    fn camera_placed(state: &Rc<Shared>, cs: &[usize]) {
+        let st = state.borrow();
+        LIVE.with(|l| {
+            let mut l = l.borrow_mut();
+            for &c in cs {
+                let path = st.files[st.cells[c].file].clone();
+                l.read.insert(path, Some(here()));
+            }
+        });
     }
 
     #[test]
@@ -688,6 +723,7 @@ mod tests {
     fn a_right_click_on_a_stack_chooses_it_and_asks_all_or_one() {
         use greycard_map::Hit;
         let (app, state, _worker) = open(4, 1);
+        camera_placed(&state, &[1, 2]);
         assert_eq!(
             menu_asked(&state, &app, Hit::Cluster(vec![2, 1]), || None),
             1
@@ -774,6 +810,7 @@ mod tests {
     #[test]
     fn delete_on_the_map_removes_the_chosen_positions() {
         let (app, state, _worker) = open(3, 2);
+        camera_placed(&state, &[0, 1]);
         app.set_map_open(true);
         app.set_map_consent_asked(false);
         settle(&app);
@@ -828,6 +865,101 @@ mod tests {
         assert_eq!(
             positions(&state, 3),
             [Position::Removed, Position::Camera, Position::Camera]
+        );
+    }
+
+    /// Delete on the map counts only the chosen photos with a position:
+    /// with one of them placed it asks nothing, and takes it off that
+    /// one alone. So after the active one of two is taken off, Delete
+    /// again takes the other's off at once.
+    #[test]
+    fn delete_on_the_map_counts_only_the_placed_photos() {
+        let (app, state, _worker) = open(4, 3);
+        camera_placed(&state, &[1]);
+        app.set_map_open(true);
+        app.set_map_consent_asked(false);
+        settle(&app);
+        let sheet = app.global::<crate::PositionRemoveState>();
+        press(&app, Pressed::Delete);
+        assert!(!sheet.get_open());
+        assert_eq!(
+            positions(&state, 4),
+            [
+                Position::Camera,
+                Position::Removed,
+                Position::Camera,
+                Position::Camera
+            ]
+        );
+        let (app, state, _worker) = open(4, 3);
+        camera_placed(&state, &[0, 1]);
+        app.set_map_open(true);
+        app.set_map_consent_asked(false);
+        settle(&app);
+        let sheet = app.global::<crate::PositionRemoveState>();
+        press(&app, Pressed::Delete);
+        assert!(sheet.get_open());
+        assert_eq!(sheet.get_count(), 2);
+        sheet.invoke_answered(1);
+        press(&app, Pressed::Delete);
+        assert!(!sheet.get_open());
+        assert_eq!(
+            positions(&state, 4),
+            [
+                Position::Removed,
+                Position::Removed,
+                Position::Camera,
+                Position::Camera
+            ]
+        );
+    }
+
+    /// The active photo with no position, of several placed: Delete
+    /// asks still, but Active is off, saying why on a rest, and Enter
+    /// is Cancel's.
+    #[test]
+    fn delete_with_the_active_photo_unplaced_turns_active_off() {
+        use slint::platform::WindowEvent;
+        let (app, state, _worker) = open(4, 3);
+        camera_placed(&state, &[1, 2]);
+        app.set_map_open(true);
+        app.set_map_consent_asked(false);
+        settle(&app);
+        let sheet = app.global::<crate::PositionRemoveState>();
+        press(&app, Pressed::Delete);
+        assert!(sheet.get_open());
+        assert_eq!(sheet.get_count(), 2);
+        assert!(!sheet.get_active_placed());
+        let active = crate::testing::spoken(&app, "Active");
+        let active = active.last().expect("the Active button");
+        let (at, size) = (active.absolute_position(), active.size());
+        let middle = slint::LogicalPosition::new(at.x + size.width / 2.0, at.y + size.height / 2.0);
+        app.window()
+            .dispatch_event(WindowEvent::PointerMoved { position: middle });
+        slint::platform::update_timers_and_animations();
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(800));
+        slint::platform::update_timers_and_animations();
+        assert_eq!(
+            app.get_tip_text(),
+            crate::i18n::text("The active photo has no position")
+        );
+        crate::testing::click(&app, middle.x, middle.y);
+        settle(&app);
+        assert!(sheet.get_open(), "an off button answers nothing");
+        press(&app, Pressed::Return);
+        settle(&app);
+        assert!(!sheet.get_open());
+        assert_eq!(positions(&state, 4), [Position::Camera; 4]);
+        press(&app, Pressed::Delete);
+        sheet.invoke_answered(2);
+        assert_eq!(
+            positions(&state, 4),
+            [
+                Position::Camera,
+                Position::Removed,
+                Position::Removed,
+                Position::Camera
+            ]
         );
     }
 

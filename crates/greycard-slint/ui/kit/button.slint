@@ -349,9 +349,11 @@ export component PanelButton inherits Rectangle {
             return ButtonKeys.pass(e) ? accept : reject;
         }
     }
+    // Off, it still takes the pointer when it has words, so a tip can
+    // say why it is off; its presses do nothing.
     ta := TipArea {
         words: root.words != "" ? root.words : root.fetches ? @tr("Its model is downloaded first") : "";
-        enabled: root.enabled;
+        enabled: root.enabled || self.words != "";
         mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
         up(e) => {
             if (e.button == PointerEventButton.middle && root.middle-in) {
@@ -363,6 +365,7 @@ export component PanelButton inherits Rectangle {
             }
         }
         down(e) => {
+            if (!root.enabled) { return; }
             root.middle-in = e.button == PointerEventButton.middle;
             if (root.has-menu && e.button == PointerEventButton.right) {
                 root.clicked-in = true;
@@ -371,6 +374,7 @@ export component PanelButton inherits Rectangle {
             }
         }
         clicked => {
+            if (!root.enabled) { return; }
             root.clicked-in = true;
             fs.focus();
             if (root.has-menu && self.mouse-x >= root.width - root.chevron-w) {

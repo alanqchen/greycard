@@ -66,7 +66,14 @@ chosen photo, which is what a click on a stack leaves, asks: all the
 selected photos' positions, or only the active photo's. The active
 photo is the default and Enter's, the smaller change; Cancel and
 Escape take nothing off. Over one photo it takes the position off at
-once, as before. LOCATION's Remove and the map's own button still act
+once, as before. Only chosen photos with a position count: with one of
+them placed it asks nothing and takes that one's off, so Delete after
+Active took one of two off acts on the other at once, and All selected
+writes nothing on the photos that had none. When the active photo is one
+with none, it asks still, but Active is off: a rest on it says "The
+active photo has no position", and Enter is Cancel's. An off button
+with words takes the pointer for its tip and nothing else, as an icon
+button already did. LOCATION's Remove and the map's own button still act
 on every chosen photo: they say so.
 
 Tests: a chosen stack's arrows step the active photo through it, round
@@ -77,5 +84,7 @@ from a card, and a card with fewer than two goes; a hover's card goes when left 
 pinned one stays, going once the active photo leaves the stack; the
 cover score puts the active photo first; Delete over two chosen photos
 asks, and Cancel, Active and All selected each do what they say; over
-one, it asks nothing. The rest's half second needs a drawn map to hit
-a cluster, so it is checked by hand.
+one, or over several with one placed, it asks nothing; with the active
+photo unplaced, Active is off, says why, and Enter cancels. The
+rest's half second needs a drawn map to hit a cluster, so it is
+checked by hand.
