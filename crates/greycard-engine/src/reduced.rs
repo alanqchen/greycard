@@ -74,7 +74,7 @@ use greycard_core::image::WorkingImage;
 use greycard_edit::Edit;
 
 use crate::ai::{Ai, FillReader};
-use crate::edited_pictures::{Edited, Picture, Shows};
+use crate::edited_pictures::{Edited, Made, Picture, Shows};
 use crate::stages::{Purpose, Stage, Step, stages};
 use crate::version_key::Key;
 use crate::walk::{Buf, Input, Kept, Models, NoHold, NoModels, plan, walk};
@@ -291,6 +291,66 @@ pub fn develop_reading(
         (fills, depth),
         hold,
     )
+}
+
+/// The picture of a frame's edit at `edited_pictures::BIG`, made by the
+/// reduced develop and kept nowhere: Compare on Developed's tile of a
+/// frame with no picture of its edit kept, a frame never edited among
+/// them, which shows its default edit as the editor would open it. The
+/// frame's line is read from its sidecar, the default one when it has
+/// none. An edit with learned masks or a depth map is not made here:
+/// their rasters are the reducer's to ask for.
+pub fn picture_of(path: &Path, version: Option<&str>) -> Result<Made, Why> {
+    let (sidecar, trouble) =
+        greycard_edit_io::on_disk::read_sidecar_said(path, greycard_edit_io::on_disk::Lift::Read);
+    // None on disk is the default, which is the picture wanted.
+    if let Some(greycard_edit_io::on_disk::Trouble::Unreadable(t)) = trouble {
+        return Err(Why::Unread(format!("its sidecar: {t}")));
+    }
+    let line = sidecar
+        .line(version)
+        .ok_or_else(|| Why::Failed("no such version in its sidecar".into()))?;
+    let Some(edit) = line.ready() else {
+        return Err(Why::Failed("its masks wait on the frame's shape".into()));
+    };
+    if draws_learned(edit) || draws_depth(edit) {
+        return Err(Why::Failed("its masks are made by the reducer".into()));
+    }
+    look_ready(edit)?;
+    let lenses = shared_lenses();
+    let developed = develop(path, edit, sidecar.turn, lenses.as_deref())?;
+    let finish = crate::edited_pictures::Finish {
+        edit: edit.clone(),
+        turn: sidecar.turn,
+        source: (developed.image.width as u32, developed.image.height as u32),
+        full: developed.full,
+        rasters: Default::default(),
+        clip_level: developed.clip_level,
+        guide: Some(developed.guide.clone()),
+        kind: developed.kind,
+        white: developed.white.clone(),
+        detail: developed.detail.clone(),
+        camera: developed.camera,
+        own_curve: developed.own_curve.clone(),
+    };
+    crate::edited_pictures::make(&developed.image, &finish).map_err(|e| Why::Failed(e.to_string()))
+}
+
+/// The lens database [`picture_of`] corrects with: shared with the
+/// worker via [`Reduced::set_lenses`], or loaded once from the user's
+/// store on first use if no worker has supplied one.
+static SHARED_LENSES: std::sync::Mutex<Option<Option<Arc<greycard_lens::Database>>>> =
+    std::sync::Mutex::new(None);
+
+fn shared_lenses() -> Option<Arc<greycard_lens::Database>> {
+    let mut held = SHARED_LENSES.lock().expect("shared lenses");
+    held.get_or_insert_with(|| {
+        greycard_lens::Store::user()
+            .ok()
+            .and_then(|s| s.load())
+            .map(|(db, _)| Arc::new(db))
+    })
+    .clone()
 }
 
 /// A reduced develop's hold while a frame is open in the editor, so a
@@ -1014,7 +1074,8 @@ impl Reducer {
     /// The worker's lens database, loaded or fetched: shared here so it
     /// is not loaded twice.
     pub fn set_lenses(&self, lenses: Option<Arc<greycard_lens::Database>>) {
-        *self.lenses.lock().expect("reduced lenses") = Some(lenses);
+        *self.lenses.lock().expect("reduced lenses") = Some(lenses.clone());
+        *SHARED_LENSES.lock().expect("shared lenses") = Some(lenses);
     }
 
     /// The roots on a network mount, as the window has them now.

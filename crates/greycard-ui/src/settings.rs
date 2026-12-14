@@ -137,12 +137,20 @@ pub struct Settings {
     pub hide_left: bool,
     pub hide_right: bool,
     pub hide_strip: bool,
-    /// Per-view sidebar fold state (`[left, right]` hidden) for `"library"`
-    /// (the grid), `"cull"`, and `"develop"`. Missing entries fall back to
-    /// `hide_left` and `hide_right`, except Library's Info sidebar, which
+    /// Per-workspace sidebar fold state (`[left, right]` hidden) for
+    /// `"library"` (its grid, Loupe and Compare alike) and `"develop"`; a
+    /// `"cull"` from an earlier build is let be. Missing entries fall back to
+    /// `hide_left` and `hide_right`, except Library's right panel, which
     /// starts closed (`panes::show_folds`).
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub(crate) sidebars: std::collections::BTreeMap<String, [bool; 2]>,
+    /// Whether Library's right panel has been opened or closed, by its
+    /// first-time default or by hand. Until it has, the grid leaves it
+    /// closed and the Loupe or Compare opens it (`panes::library_right_set`).
+    /// None in a file from before the key, where a saved Library fold
+    /// counts as set.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) library_right_set: Option<bool>,
     /// The left pane's and the develop panel's widths and the strip's
     /// pictures' height, logical pixels, as their edges were last
     /// dragged; none for the default, and only a size dragged from its
@@ -221,14 +229,12 @@ pub struct Settings {
     /// Written as it is chosen.
     #[serde(deserialize_with = "string_leniently")]
     pub start_folder: String,
-    /// The view a launch opens on, one of [`START_VIEWS`]: the Loupe,
-    /// as every earlier build did, or the Library's grid. A file named
-    /// on the command line opens in the Loupe whatever this says
-    /// ([`opens_on_library`]). Written as it is chosen.
-    #[serde(deserialize_with = "start_view_leniently")]
-    pub start_view: String,
-    /// Whether the filter bar is shown, over the grid and in culling's
-    /// section. On by default; off, the bar's room goes to the frames,
+    /// Whether Library's grid was open when the window last closed: a
+    /// launch opens where the last left off ([`opens_on_library`]),
+    /// Library's Loupe or Develop being `loupe_cull`'s to say. An
+    /// earlier build's `start_view` is read past.
+    pub last_grid: bool,
+    /// Whether the filter bar is shown in Library's toolbar. On by default; off, the bar's room goes to the frames,
     /// and a filter set before still applies. Written as the switch
     /// is flipped.
     #[serde(default = "on", deserialize_with = "bool_on_leniently")]
@@ -359,6 +365,14 @@ pub struct Settings {
     /// file reads as the first.
     #[serde(deserialize_with = "scroll_bars_leniently")]
     pub scroll_bars: String,
+    /// Where a double-click on a photo in Library opens it, one of
+    /// [`DOUBLE_CLICK`], as leniently.
+    #[serde(deserialize_with = "double_click_leniently")]
+    pub double_click: String,
+    /// Which view Library comes back to from another module, one of
+    /// [`LIBRARY_RETURN`], as leniently.
+    #[serde(deserialize_with = "library_return_leniently")]
+    pub library_return: String,
     /// How thick the scroll bars are, one of [`SCROLL_BAR_SIZES`], as
     /// leniently.
     #[serde(deserialize_with = "scroll_bar_size_leniently")]
@@ -420,6 +434,24 @@ pub fn theme_named(name: &str) -> &'static str {
 /// the first is the default.
 pub const SCROLL_BARS: [&str; 2] = ["Fade", "Stay"];
 
+/// Where a double-click in Library opens a photo, as the sheet names
+/// it; the first is the default.
+pub const DOUBLE_CLICK: [&str; 2] = ["Loupe", "Develop"];
+
+/// Which view Library comes back to, as the sheet names it; the first,
+/// the view it was left in, is the default.
+pub const LIBRARY_RETURN: [&str; 2] = ["Last view", "Grid"];
+
+/// The one of `names` that `name` is, or the first for a name that is
+/// none.
+pub fn named<'a>(names: &[&'a str], name: &str) -> &'a str {
+    names
+        .iter()
+        .find(|t| **t == name)
+        .copied()
+        .unwrap_or(names[0])
+}
+
 /// The way `name` names, or the first for a name that is none.
 pub fn scroll_bars_named(name: &str) -> &'static str {
     SCROLL_BARS
@@ -460,12 +492,20 @@ where
     one_of(d, &THEMES, "theme")
 }
 
-/// The `start_view` of a file edited by hand, as leniently.
-fn start_view_leniently<'de, D>(d: D) -> Result<String, D::Error>
+/// The `double_click` of a file edited by hand, as leniently.
+fn double_click_leniently<'de, D>(d: D) -> Result<String, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
-    one_of(d, &START_VIEWS, "start_view")
+    one_of(d, &DOUBLE_CLICK, "double_click")
+}
+
+/// The `library_return` of a file edited by hand, as leniently.
+fn library_return_leniently<'de, D>(d: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    one_of(d, &LIBRARY_RETURN, "library_return")
 }
 
 /// The `scroll_bars` of a file edited by hand, as leniently.
@@ -702,16 +742,13 @@ where
     Ok(out)
 }
 
-/// The views a launch may open on, as the Settings sheet's row spells
-/// them; the first is the default.
-pub const START_VIEWS: [&str; 2] = ["Loupe", "Library"];
-
-/// Whether a launch opens on the Library's grid: asked for by `grid`
-/// (the command line's flag), or chosen in `start_view` for a launch
-/// that names no file and that its flags do not own (a capture, a
-/// timing run, or culling asked for). A file named opens on itself.
-pub fn opens_on_library(grid: bool, start_view: &str, file_named: bool, flags_own: bool) -> bool {
-    grid || (start_view == START_VIEWS[1] && !file_named && !flags_own)
+/// Whether a launch opens on Library's grid: asked for by `grid` (the
+/// command line's flag), or left there by the last run (`last_grid`)
+/// for a launch that names no file and that its flags do not own (a
+/// capture, a timing run, or culling asked for). A file named opens on
+/// itself.
+pub fn opens_on_library(grid: bool, last_grid: bool, file_named: bool, flags_own: bool) -> bool {
+    grid || (last_grid && !file_named && !flags_own)
 }
 
 /// What a launch with no path opens first ([`start_listing`]).
@@ -914,6 +951,7 @@ impl Default for Settings {
             hide_right: false,
             hide_strip: false,
             sidebars: Default::default(),
+            library_right_set: None,
             left_width: None,
             right_width: None,
             strip_photo: None,
@@ -928,7 +966,7 @@ impl Default for Settings {
             recent_folders: Vec::new(),
             recent_collections: Vec::new(),
             start_folder: String::new(),
-            start_view: START_VIEWS[0].into(),
+            last_grid: false,
             filter_bar: true,
             filter_columns: Vec::new(),
             filter_tabs: Vec::new(),
@@ -955,6 +993,8 @@ impl Default for Settings {
             settings_category: CATEGORIES[0].into(),
             theme: THEMES[0].into(),
             scroll_bars: SCROLL_BARS[0].into(),
+            double_click: DOUBLE_CLICK[0].into(),
+            library_return: LIBRARY_RETURN[0].into(),
             scroll_bar_size: SCROLL_BAR_SIZES[0].into(),
             language: String::new(),
             windows: Default::default(),
@@ -1556,6 +1596,7 @@ mod tests {
             hide_right: false,
             hide_strip: true,
             sidebars: [("develop".to_string(), [true, true])].into(),
+            library_right_set: Some(true),
             left_width: Some(300.0),
             right_width: Some(420.0),
             strip_photo: Some(150.0),
@@ -1582,7 +1623,7 @@ mod tests {
             recent_folders: vec!["/home/x/Pictures/b".into(), "/mnt/gone/a".into()],
             recent_collections: vec!["collection-b".into(), "collection-a".into()],
             start_folder: "~/Pictures/start".into(),
-            start_view: "Library".into(),
+            last_grid: true,
             filter_bar: false,
             filter_columns: vec!["iso".into(), "camera".into()],
             filter_tabs: vec!["attribute".into(), "metadata".into()],
@@ -1650,6 +1691,8 @@ mod tests {
             settings_category: "Keys".into(),
             theme: "Light".into(),
             scroll_bars: "Stay".into(),
+            double_click: "Develop".into(),
+            library_return: "Grid".into(),
             scroll_bar_size: "Wide".into(),
             language: "fr".into(),
             windows: [(
@@ -1858,42 +1901,40 @@ mod tests {
         }
     }
 
-    /// The view a launch opens on: kept by its row's word, a file
-    /// without it the Loupe, and any other value the Loupe at no cost
-    /// to the rest of the file.
+    /// Where the last run left off: kept, and a file without it opens
+    /// as before it, off the grid. An earlier build's `start_view` is
+    /// read past at no cost to the rest of the file.
     #[test]
-    fn the_start_view_is_kept_by_its_word_and_read_leniently() {
+    fn the_last_grid_is_kept_and_an_old_start_view_is_ignored() {
         let read: Settings = serde_json::from_str("{}").unwrap();
-        assert_eq!(read.start_view, "Loupe");
+        assert!(!read.last_grid);
         let mine = Settings {
-            start_view: "Library".into(),
+            last_grid: true,
             ..Settings::default()
         };
         let text = serde_json::to_value(&mine).unwrap();
-        assert_eq!(text["start_view"], "Library");
+        assert_eq!(text["last_grid"], true);
+        assert!(text.get("start_view").is_none());
         let read: Settings = serde_json::from_value(text).unwrap();
-        assert_eq!(read.start_view, "Library");
-        for text in [
-            r#"{"ui_scale": 150, "start_view": "Grid"}"#,
-            r#"{"ui_scale": 150, "start_view": true}"#,
-            r#"{"ui_scale": 150, "start_view": null}"#,
-        ] {
-            let read: Settings = serde_json::from_str(text).expect(text);
-            assert_eq!(read.ui_scale, 150, "{text}");
-            assert_eq!(read.start_view, "Loupe", "{text}");
-        }
+        assert!(read.last_grid);
+        let read: Settings = serde_json::from_str(
+            r#"{"ui_scale": 150, "start_view": "Library", "last_grid": true}"#,
+        )
+        .unwrap();
+        assert_eq!(read.ui_scale, 150);
+        assert!(read.last_grid);
     }
 
-    /// The first view: the Library when chosen, or asked for on the
-    /// command line; the Loupe for a file named, or a launch its flags
-    /// own, whatever the setting says.
+    /// The first view: Library's grid where the last run left it, or
+    /// when the command line asks; never over a file named or a run
+    /// its flags own.
     #[test]
-    fn a_launch_opens_on_the_view_chosen_unless_a_file_is_named() {
-        assert!(!opens_on_library(false, "Loupe", false, false));
-        assert!(opens_on_library(false, "Library", false, false));
-        assert!(!opens_on_library(false, "Library", true, false));
-        assert!(!opens_on_library(false, "Library", false, true));
-        assert!(opens_on_library(true, "Loupe", true, false));
+    fn a_launch_opens_where_the_last_left_off_unless_a_file_is_named() {
+        assert!(!opens_on_library(false, false, false, false));
+        assert!(opens_on_library(false, true, false, false));
+        assert!(!opens_on_library(false, true, true, false));
+        assert!(!opens_on_library(false, true, false, true));
+        assert!(opens_on_library(true, false, true, false));
     }
 
     /// The Edit in apps: an earlier build's one app, a string, reads
