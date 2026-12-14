@@ -258,12 +258,9 @@ struct Live {
     /// loaded (§908): drawn again when their photo's thumbnail comes or
     /// changes.
     pin_images: std::collections::HashSet<PinImage>,
-    /// The stack whose card is up (§909), and the one the pointer is
+    /// The pin or stack whose card is up (§909), and the one the pointer is
     /// resting on, waiting to put its card up.
     stack: Option<stack::Stack>,
-    /// The spot of the lone pin under the pointer, whose card stands
-    /// over it, not over the pointer.
-    hover_at: Option<Gps>,
     stack_waiting: Option<Vec<i64>>,
     stack_timer: slint::Timer,
 }
@@ -303,7 +300,6 @@ thread_local! {
         faded: Vec::new(),
         pin_images: std::collections::HashSet::new(),
         stack: None,
-        hover_at: None,
         stack_waiting: None,
         stack_timer: slint::Timer::default(),
     });
@@ -602,9 +598,6 @@ pub(crate) fn thumb_came(st: &State, app: &App, c: usize, turns: u8, flip: bool)
     for which in held {
         draw_pin(st, app, which, Some((c, turns, flip)));
     }
-    if card_cell(st, app.get_map_hover_row()) == Some(c) {
-        hover_picture(st, app, Some((turns, flip)));
-    }
     if card_cell(st, app.get_map_stack_row()) == Some(c) {
         stack_picture(st, app, Some((turns, flip)));
     }
@@ -615,16 +608,9 @@ fn card_cell(st: &State, row: i32) -> Option<usize> {
     st.views.shown.get(usize::try_from(row).ok()?).copied()
 }
 
-/// The hovered pin's card's picture (§910), made from its thumbnail:
-/// the strip and the grid carry a row's picture only while they have a
-/// cell for it, and the card is for any pin on the map.
-pub(super) fn hover_picture(st: &State, app: &App, turned: Option<(u8, bool)>) {
-    let c = card_cell(st, app.get_map_hover_row());
-    let picture = c.and_then(|c| crate::panel::browser::picture_of(st, app, c, turned));
-    app.set_map_hover_picture(picture.unwrap_or_default());
-}
-
-/// A stack's card's picture, as [`hover_picture`].
+/// A pin's or a stack's card's picture (§910), made from its
+/// thumbnail: the strip and the grid carry a row's picture only while
+/// they have a cell for it, and the card is for any pin on the map.
 pub(super) fn stack_picture(st: &State, app: &App, turned: Option<(u8, bool)>) {
     let c = card_cell(st, app.get_map_stack_row());
     let picture = c.and_then(|c| crate::panel::browser::picture_of(st, app, c, turned));
@@ -691,7 +677,6 @@ fn pump(app: &App) {
     });
     if let Some(texture) = texture {
         stack::moved(app);
-        place::hover_moved(app);
         match slint::Image::try_from(texture) {
             Ok(image) => app.set_map_picture(image),
             Err(e) => tracing::warn!("map: the frame was not taken: {e:?}"),
@@ -1216,7 +1201,8 @@ fn choose_rows(state: &Rc<Shared>, app: &App, rows: &[i64], adding: bool) {
 }
 
 /// A lasso drawn on the map, `x`, `y` its newest point: begun (0),
-/// drawn on (1), or closed (2), when every pin inside it is chosen.
+/// drawn on (1), or closed (2), when every pin inside it is chosen
+/// and the lasso is put away, so the next drag moves the map again.
 fn lassoed(state: &Rc<Shared>, app: &App, x: f64, y: f64, phase: i32, adding: bool) {
     let points = LIVE.with(|l| {
         let mut l = l.borrow_mut();
@@ -1245,6 +1231,7 @@ fn lassoed(state: &Rc<Shared>, app: &App, x: f64, y: f64, phase: i32, adding: bo
         return;
     }
     app.set_map_lasso_path("".into());
+    app.set_map_lasso(false);
     let caught: Vec<i64> = {
         let st = state.borrow();
         let pins = pins(&st, app);
@@ -1276,10 +1263,13 @@ fn clicked(state: &Rc<Shared>, app: &App, x: f64, y: f64, ctrl: bool, shift: boo
         // A faded pin's frame isn't in the list: a click on it chooses
         // nothing.
         Some(Ok(Hit::Pin(id))) if id >= FADED => {}
-        Some(Ok(Hit::Pin(row))) => {
+        Some(Ok(Hit::Pin(row))) if ctrl || shift => {
             stack::end(app);
             app.invoke_frame_clicked(row as i32, ctrl, shift);
         }
+        // A lone pin is a stack of one: a second click on it chosen
+        // pins its card up.
+        Some(Ok(Hit::Pin(row))) => stack::clicked(state, app, vec![row], false),
         Some(Ok(Hit::Cluster(rows))) => stack::clicked(state, app, rows, ctrl || shift),
         Some(Ok(Hit::Nothing)) => {
             stack::end(app);
@@ -1389,6 +1379,22 @@ mod chosen_tests {
         (0..model.row_count())
             .filter(|&r| model.row_data(r).is_some_and(|t| t.chosen))
             .collect()
+    }
+
+    /// The lasso button readies one lasso: drawn and closed, it is put
+    /// away, and the next drag moves the map.
+    #[test]
+    fn a_lasso_drawn_puts_the_lasso_away() {
+        let (app, _state) = listed(3);
+        app.set_map_lasso(true);
+        app.invoke_map_lassoed(10.0, 10.0, 0, false);
+        app.invoke_map_lassoed(60.0, 10.0, 1, false);
+        app.invoke_map_lassoed(60.0, 60.0, 1, false);
+        assert!(app.get_map_lasso(), "still on while it is drawn");
+        assert!(!app.get_map_lasso_path().is_empty());
+        app.invoke_map_lassoed(10.0, 60.0, 2, false);
+        assert!(!app.get_map_lasso());
+        assert!(app.get_map_lasso_path().is_empty());
     }
 
     #[test]

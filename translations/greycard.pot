@@ -3194,6 +3194,10 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
+#: crates/greycard-slint/ui/panel/position-remove-sheet.slint
+msgid "The active photo has no position"
+msgstr ""
+
 #. Preset import report: the heading over the presets that came in
 #: crates/greycard-slint/ui/panel/preset-report-sheet.slint
 msgid "Imported"

@@ -100,6 +100,7 @@ export component SheetHost inherits Rectangle {
 
     if PositionRemoveState.open: PositionRemoveSheet {
         count: PositionRemoveState.count;
+        active-placed: PositionRemoveState.active-placed;
         answered(a) => {
             PositionRemoveState.answered(a);
             root.focus-keys();

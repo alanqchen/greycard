@@ -13,12 +13,14 @@ import { PanelButton, ScrollPane, Toggle } from "../controls.slint";
 import { ModalSheet, DangerButton } from "../kit/mod.slint";
 
 /// One of a `ConfirmSheet`'s buttons: its words, the answer it gives,
-/// whether it is the default (drawn primary) and whether it is red.
+/// whether it is the default (drawn primary), whether it is red, and
+/// why it is off, its tip on a rest ("" for on).
 export struct ConfirmButton {
     text: string,
     answer: int,
     primary: bool,
     danger: bool,
+    off: string,
 }
 
 export component ConfirmSheet inherits ModalSheet {
@@ -96,6 +98,8 @@ export component ConfirmSheet inherits ModalSheet {
             if !button.danger: PanelButton {
                 text: button.text;
                 primary: button.primary;
+                enabled: button.off == "";
+                words: button.off;
                 clicked => { root.answered(button.answer, root.keep); }
             }
         }

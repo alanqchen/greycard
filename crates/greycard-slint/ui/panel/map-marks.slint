@@ -153,10 +153,9 @@ export component MapFrameCard inherits Rectangle {
         clip: true;
         drop-shadow-blur: 24px;
         drop-shadow-color: Theme.shadow-lg;
-        // A stack's card is clicked on: its clicks are its own, not the
-        // map's under it.
+        // A card is clicked on: its clicks are its own, not the map's
+        // under it.
         hold := TouchArea {
-            visible: root.of > 1;
             mouse-cursor: default;
         }
         Rectangle {

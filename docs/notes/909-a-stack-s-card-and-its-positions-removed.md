@@ -1,9 +1,8 @@
 # §909. A stack's card, and its positions removed (2026-12-08)
 
-**The card.** A cluster has a card, the hover card a lone pin has,
-held over the stack: a photo of it, its name, kind and when it was
-taken, "1 of N", and an arrow on either edge of the photo. It comes up
-two ways.
+**The card.** A cluster has a card held over the stack: a photo of
+it, its name, kind and when it was taken, "1 of N", and an arrow on
+either edge of the photo. It comes up two ways.
 
 - *A rest.* The pointer resting half a second on a stack puts its card
   up. It stays while the pointer is on the stack or on the card, and
@@ -46,6 +45,17 @@ active photo was taken off goes as well, the active photo being one
 outside the stack now. A lone pin's card goes with its pin, rather than
 waiting for the pointer to move.
 
+**A lone pin's card is a stack's of one.** A lone pin's card first
+came up at once under the pointer and went as soon as it left, so it
+behaved unlike a stack's beside it. A lone pin is now a stack of one
+to the card: it comes after the same rest, stays while the pointer is
+on the pin or the card, and a second click on the pin, its photo the
+only one chosen, pins it up. It has no arrows and no "1 of N", and
+like a stack's it takes the clicks on it, rather than the map under it
+taking them and putting a pinned card away. A click
+on a pin that is one of several chosen makes it the only one, as
+before, and puts up no card: the second click pins it.
+
 **Where the card stands.** The map draws a cluster at its pins' middle;
 the card stands over the mean of its photos' positions, close enough at
 the zooms a cluster is drawn at. It is placed again on each frame the
@@ -56,7 +66,14 @@ chosen photo, which is what a click on a stack leaves, asks: all the
 selected photos' positions, or only the active photo's. The active
 photo is the default and Enter's, the smaller change; Cancel and
 Escape take nothing off. Over one photo it takes the position off at
-once, as before. LOCATION's Remove and the map's own button still act
+once, as before. Only chosen photos with a position count: with one of
+them placed it asks nothing and takes that one's off, so Delete after
+Active took one of two off acts on the other at once, and All selected
+writes nothing on the photos that had none. When the active photo is one
+with none, it asks still, but Active is off: a rest on it says "The
+active photo has no position", and Enter is Cancel's. An off button
+with words takes the pointer for its tip and nothing else, as an icon
+button already did. LOCATION's Remove and the map's own button still act
 on every chosen photo: they say so.
 
 Tests: a chosen stack's arrows step the active photo through it, round
@@ -67,5 +84,7 @@ from a card, and a card with fewer than two goes; a hover's card goes when left 
 pinned one stays, going once the active photo leaves the stack; the
 cover score puts the active photo first; Delete over two chosen photos
 asks, and Cancel, Active and All selected each do what they say; over
-one, it asks nothing. The rest's half second needs a drawn map to hit
-a cluster, so it is checked by hand.
+one, or over several with one placed, it asks nothing; with the active
+photo unplaced, Active is off, says why, and Enter cancels. The
+rest's half second needs a drawn map to hit a cluster, so it is
+checked by hand.
