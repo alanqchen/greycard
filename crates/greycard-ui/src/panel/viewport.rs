@@ -1952,6 +1952,10 @@ pub(crate) fn glide_from(st: &mut State, app: &App, from: (f32, (f32, f32))) {
 }
 
 pub(crate) fn glide_step(st: &mut State, app: &App) {
+    glide_step_at(st, app, std::time::Instant::now());
+}
+
+pub(crate) fn glide_step_at(st: &mut State, app: &App, now: std::time::Instant) {
     let Some(mut glide) = st.develop.zoom_glide else {
         return;
     };
@@ -1959,7 +1963,7 @@ pub(crate) fn glide_step(st: &mut State, app: &App) {
         st.develop.zoom_glide = None;
         return;
     }
-    let t = glide.started.elapsed().as_secs_f32() / zoom::GLIDE.as_secs_f32();
+    let t = now.saturating_duration_since(glide.started).as_secs_f32() / zoom::GLIDE.as_secs_f32();
     if t >= 1.0 {
         st.develop.zoom = glide.asked;
         st.develop.center = glide.to.1;

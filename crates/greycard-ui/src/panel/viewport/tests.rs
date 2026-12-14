@@ -5094,15 +5094,19 @@ fn a_zoom_glides_to_its_level_and_a_wheel_takes_over() {
         app.get_view_height() as f32 / 2.0 / app.window().scale_factor(),
     );
     app.invoke_zoom_to(1.0, mx, my);
-    {
+    let started = {
         let st = state.borrow();
         let glide = st.develop.zoom_glide.expect("gliding");
         assert_eq!((glide.from, glide.asked), (fitted, 1.0));
         assert_eq!(view_now(&st, &app), fitted, "it starts where the view was");
-    }
+        glide.started
+    };
     // A step part way: between the two, the clicked point held.
-    std::thread::sleep(std::time::Duration::from_millis(60));
-    glide_step(&mut state.borrow_mut(), &app);
+    glide_step_at(
+        &mut state.borrow_mut(),
+        &app,
+        started + std::time::Duration::from_millis(60),
+    );
     let (z, c) = view_now(&state.borrow(), &app);
     assert!(z > fitted.0 && z < 1.0, "{z}");
     let scale = app.window().scale_factor();
@@ -5110,8 +5114,7 @@ fn a_zoom_glides_to_its_level_and_a_wheel_takes_over() {
     let clicked = fitted.1.0 + off / fitted.0;
     assert!(((clicked - c.0) * z - off).abs() < 0.5, "the point held");
     // Done: the level asked for.
-    std::thread::sleep(zoom::GLIDE);
-    glide_step(&mut state.borrow_mut(), &app);
+    glide_step_at(&mut state.borrow_mut(), &app, started + zoom::GLIDE);
     {
         let st = state.borrow();
         assert!(st.develop.zoom_glide.is_none());
@@ -5120,11 +5123,10 @@ fn a_zoom_glides_to_its_level_and_a_wheel_takes_over() {
     // Back to fit, and a wheel part way: the glide ends where the wheel
     // left it, fit not forced after.
     app.invoke_reset_view();
-    assert!(state.borrow().develop.zoom_glide.is_some());
+    let started = state.borrow().develop.zoom_glide.expect("gliding").started;
     state.borrow_mut().develop.zoom *= 1.1;
     let wheeled = state.borrow().develop.zoom;
-    std::thread::sleep(zoom::GLIDE);
-    glide_step(&mut state.borrow_mut(), &app);
+    glide_step_at(&mut state.borrow_mut(), &app, started + zoom::GLIDE);
     assert!(state.borrow().develop.zoom_glide.is_none());
     assert_eq!(state.borrow().develop.zoom, wheeled);
     GLIDES.with(|g| g.set(false));
@@ -5151,13 +5153,21 @@ fn a_navigator_press_during_a_glide_aims_it_and_does_not_end_it() {
     crate::testing::settle(&app);
     GLIDES.with(|g| g.set(true));
     app.invoke_zoom_at(0.25, 0.25, 1.0);
-    std::thread::sleep(std::time::Duration::from_millis(30));
-    glide_step(&mut state.borrow_mut(), &app);
+    let started = state.borrow().develop.zoom_glide.expect("gliding").started;
+    glide_step_at(
+        &mut state.borrow_mut(),
+        &app,
+        started + std::time::Duration::from_millis(30),
+    );
     assert!(state.borrow().develop.zoom < 1.0, "part way");
     app.invoke_navigate(0.25, 0.25);
-    assert!(state.borrow().develop.zoom_glide.is_some(), "still gliding");
-    std::thread::sleep(zoom::GLIDE);
-    glide_step(&mut state.borrow_mut(), &app);
+    let retargeted = state
+        .borrow()
+        .develop
+        .zoom_glide
+        .expect("still gliding")
+        .started;
+    glide_step_at(&mut state.borrow_mut(), &app, retargeted + zoom::GLIDE);
     GLIDES.with(|g| g.set(false));
     let st = state.borrow();
     assert!(st.develop.zoom_glide.is_none());
@@ -5190,8 +5200,12 @@ fn a_glide_to_fit_reads_as_fit_all_the_way() {
     assert_eq!(zoom_mode(&state.borrow(), vw, vh), ("custom", 0.5));
     GLIDES.with(|g| g.set(true));
     app.invoke_reset_view();
-    std::thread::sleep(std::time::Duration::from_millis(30));
-    glide_step(&mut state.borrow_mut(), &app);
+    let started = state.borrow().develop.zoom_glide.expect("gliding").started;
+    glide_step_at(
+        &mut state.borrow_mut(),
+        &app,
+        started + std::time::Duration::from_millis(30),
+    );
     let (gliding, part_way, read) = {
         let st = state.borrow();
         (
