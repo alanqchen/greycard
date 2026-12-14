@@ -6,10 +6,11 @@ by hand. It answers issue 30 and the roadmap's map item.
 
 **The map.** Frames with a position are pins, which gather into
 clusters with a count as the view zooms out. A click on a pin or a
-cluster selects its frames, and a lasso selects an area. Dragging a
-frame from the strip onto the map gives it that position, and dragging
-a pin moves it. The strip can show only frames without a position,
-each marked with a dot. The right sidebar shows the selection's
+cluster selects its frames, and a lasso selects an area. The lasso
+button readies one lasso: once it is drawn the button is off again, so
+the next drag moves the map. Dragging a frame from the strip onto the
+map gives it that position, and dragging a pin moves it. The strip can
+show only frames without a position, each marked with a dot. The right sidebar shows the selection's
 position and place. Copy position to the rest gives one frame's
 position to the others selected, and Remove position takes it off.
 Search a place moves the view. A track log (GPX, matched against the

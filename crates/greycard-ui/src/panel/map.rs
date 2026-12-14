@@ -1216,7 +1216,8 @@ fn choose_rows(state: &Rc<Shared>, app: &App, rows: &[i64], adding: bool) {
 }
 
 /// A lasso drawn on the map, `x`, `y` its newest point: begun (0),
-/// drawn on (1), or closed (2), when every pin inside it is chosen.
+/// drawn on (1), or closed (2), when every pin inside it is chosen
+/// and the lasso is put away, so the next drag moves the map again.
 fn lassoed(state: &Rc<Shared>, app: &App, x: f64, y: f64, phase: i32, adding: bool) {
     let points = LIVE.with(|l| {
         let mut l = l.borrow_mut();
@@ -1245,6 +1246,7 @@ fn lassoed(state: &Rc<Shared>, app: &App, x: f64, y: f64, phase: i32, adding: bo
         return;
     }
     app.set_map_lasso_path("".into());
+    app.set_map_lasso(false);
     let caught: Vec<i64> = {
         let st = state.borrow();
         let pins = pins(&st, app);
@@ -1389,6 +1391,22 @@ mod chosen_tests {
         (0..model.row_count())
             .filter(|&r| model.row_data(r).is_some_and(|t| t.chosen))
             .collect()
+    }
+
+    /// The lasso button readies one lasso: drawn and closed, it is put
+    /// away, and the next drag moves the map.
+    #[test]
+    fn a_lasso_drawn_puts_the_lasso_away() {
+        let (app, _state) = listed(3);
+        app.set_map_lasso(true);
+        app.invoke_map_lassoed(10.0, 10.0, 0, false);
+        app.invoke_map_lassoed(60.0, 10.0, 1, false);
+        app.invoke_map_lassoed(60.0, 60.0, 1, false);
+        assert!(app.get_map_lasso(), "still on while it is drawn");
+        assert!(!app.get_map_lasso_path().is_empty());
+        app.invoke_map_lassoed(10.0, 60.0, 2, false);
+        assert!(!app.get_map_lasso());
+        assert!(app.get_map_lasso_path().is_empty());
     }
 
     #[test]

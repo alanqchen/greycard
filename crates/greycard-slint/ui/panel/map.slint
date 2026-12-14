@@ -87,8 +87,9 @@ export component MapSheet inherits Rectangle {
     /// The pointer resting over the map, not pressed: Rust answers with
     /// the row of the pin under it in `hover-row`, -1 for none.
     callback hovered(length, length);
-    /// The lasso: on, a press draws round pins to choose their photos
-    /// in place of moving the map. Its points go to Rust as drawn (0
+    /// The lasso: on, the next press draws round pins to choose their
+    /// photos in place of moving the map, and the lasso closed turns it
+    /// off. Its points go to Rust as drawn (0
     /// begun, 1 on, 2 closed, with Ctrl or Shift held to add), which
     /// answers with the path to draw.
     in-out property <bool> lasso;
