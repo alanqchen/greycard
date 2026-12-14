@@ -136,6 +136,16 @@ pub(crate) fn specialize(wgsl: &str, features: Features) -> String {
     out
 }
 
+/// Whether Apple's shader compiler gets `features`' variant wrong, so
+/// the full shader draws it (§943): a look table, a camera profile's
+/// curve, and the gamut op together, where the gamut walk is all
+/// selects and no memory (§904's FXC rewrite), drew some saturated
+/// colors far off on an M1 Pro, while the full shader matched the CPU.
+fn miscompiled_on_apple(features: Features) -> bool {
+    cfg!(target_vendor = "apple")
+        && features.contains(Features::LOOK | Features::PROFILE | Features::GAMUT)
+}
+
 /// How many variants are kept built at once, the full pipeline aside:
 /// a session moves among a few kinds of edit, and each is a pipeline
 /// the driver holds.
@@ -239,7 +249,10 @@ impl Variants {
     }
 
     fn choose(&mut self, device: &gpu::Device, features: Features) -> Option<gpu::RenderPipeline> {
-        if self.build == VariantBuild::Off || features == Features::ALL {
+        if self.build == VariantBuild::Off
+            || features == Features::ALL
+            || miscompiled_on_apple(features)
+        {
             return None;
         }
         self.asked += 1;
@@ -395,6 +408,20 @@ pub(crate) fn assert_the_same_picture(drawn: &[u8], full: &[u8], what: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// On Apple's GPUs a look, a profile, and the gamut op together go
+    /// through the full shader, whatever else the draw runs; any two of
+    /// them still have their variant (§943).
+    #[test]
+    fn apples_miscompiled_variant_is_drawn_by_the_full_shader() {
+        let three = Features::LOOK | Features::PROFILE | Features::GAMUT;
+        let apple = cfg!(target_vendor = "apple");
+        assert_eq!(miscompiled_on_apple(three), apple);
+        assert_eq!(miscompiled_on_apple(three | Features::GRAIN), apple);
+        assert!(!miscompiled_on_apple(Features::LOOK | Features::GAMUT));
+        assert!(!miscompiled_on_apple(Features::PROFILE | Features::GAMUT));
+        assert!(!miscompiled_on_apple(Features::NONE));
+    }
 
     /// With every place taken, a build asked for before each kept one
     /// was last asked for is let go when it arrives, and one asked for

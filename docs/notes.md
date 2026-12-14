@@ -954,3 +954,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§940. A Type menu in the Attribute row](notes/940-a-type-menu-in-the-attribute-row.md) (2026-12-09)
 - [§941. MapTiler usage in Settings](notes/941-maptiler-usage-in-settings.md) (2026-12-11)
 - [§942. The map's right-click menus](notes/942-the-map-s-right-click-menus.md) (2026-12-12)
+- [§943. A variant Apple compiles wrong](notes/943-a-variant-apple-compiles-wrong.md) (2026-12-14)
