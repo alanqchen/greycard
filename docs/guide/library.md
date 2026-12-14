@@ -70,7 +70,8 @@ the loupe or compare as you left it. **V** in the grid opens compare.
 selected, the first **Esc** clears the selection.) **D** goes straight
 to Develop, from the grid or the loupe, and **Enter** in the loupe
 does the same. From Develop, **Library** on the strip or **Ctrl+1**
-comes back to the view you left Library in. Library's loupe remembers
+comes back to the view you left Library in, or to the grid with
+[Back to Library](settings.md#back-to-library) set to **Grid**. Library's loupe remembers
 its picture (the camera's JPEG or the developed frame) for the next
 session.
 

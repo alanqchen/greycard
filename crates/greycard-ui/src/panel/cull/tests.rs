@@ -7428,6 +7428,23 @@ fn alt_and_a_double_click_open_the_photo_in_develop() {
     assert_eq!(seen(&app, &state), Seen::CullCamera, "Alt the other way");
 }
 
+/// Back to Library from Develop: the Loupe it was left in, or the grid
+/// with Grid the setting.
+#[test]
+fn library_comes_back_to_its_last_view_or_the_grid() {
+    let (app, state, _worker) = modes_window();
+    crate::testing::open_loupe(&app);
+    assert_eq!(seen(&app, &state), Seen::CullCamera);
+    crate::testing::click_workspace_tab(&app, "develop");
+    assert_eq!(seen(&app, &state), Seen::Develop);
+    crate::testing::click_workspace_tab(&app, "library");
+    assert_eq!(seen(&app, &state), Seen::CullCamera, "the last view");
+    app.set_library_return("Grid".into());
+    crate::testing::click_workspace_tab(&app, "develop");
+    crate::testing::click_workspace_tab(&app, "library");
+    assert_eq!(seen(&app, &state), Seen::Library, "the grid");
+}
+
 /// The culling loupe's Navigator image scales down to at most 512 px on
 /// the long edge and applies flip + quarter turns in `Geometry::matrix`
 /// order.

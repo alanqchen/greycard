@@ -998,6 +998,10 @@ export component App inherits Window {
             root.show-loupe();
         }
     }
+    /// Which view Library comes back to from another module: "Last
+    /// view", the one it was left in, or "Grid" (Settings).
+    in-out property <string> library-return: "Last view";
+    callback library-return-changed();
     /// Library's view by its name, the way its switch, the View menu
     /// and V go: the grid, the Loupe on one photo, or Compare on two
     /// to four (the photos chosen, or the one open and those after
@@ -1332,7 +1336,7 @@ export component App inherits Window {
             // From Develop, to the view Library was left in: its Loupe
             // or Compare on the frame open, else the grid. With nothing
             // to cull it is the grid.
-            if (root.library-in-loupe && !root.grid-open) {
+            if (root.library-return != "Grid" && root.library-in-loupe && !root.grid-open) {
                 root.cull-asked();
                 if (!root.cull-mode) { root.grid-open = true; }
             } else {
@@ -8846,6 +8850,8 @@ export component App inherits Window {
         photo-controls-changed => { root.photo-controls-changed(); }
         double-click <=> root.double-click;
         double-click-changed => { root.double-click-changed(); }
+        library-return <=> root.library-return;
+        library-return-changed => { root.library-return-changed(); }
         scroll-bar-size <=> root.scroll-bar-size;
         scroll-bar-size-changed => { root.scroll-bar-size-changed(); }
         languages: root.languages;

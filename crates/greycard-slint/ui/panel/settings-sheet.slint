@@ -111,6 +111,9 @@ export component SettingsSheet inherits Rectangle {
     /// "Develop".
     in-out property <string> double-click;
     callback double-click-changed();
+    /// Which view Library comes back to: "Last view" or "Grid".
+    in-out property <string> library-return;
+    callback library-return-changed();
     in-out property <string> scroll-bar-size;
     callback scroll-bar-size-changed();
     /// The Language row: "System" and each language a catalog holds,
@@ -126,17 +129,27 @@ export component SettingsSheet inherits Rectangle {
     // The room between a heading and its rows, and a category's
     // spacing: a `Rule` adds its own above the next heading.
     property <length> section-gap: Theme.space-2;
-    // The Library's filter bar, cell size, wheel and double-click
-    // rows: one label width, the longest, so their controls line up.
+    // The Library's filter bar, cell size, wheel, double-click and
+    // return rows: one label width, the longest, so their controls line
+    // up.
     property <length> grid-label-w: max(root.label-w, filter-bar-toggle.label-preferred, wheel-resizes-toggle.label-preferred,
-        double-click-measure.preferred-width);
+        double-click-measure.preferred-width, library-return-measure.preferred-width);
     // Settings: where a double-click on a photo in Library opens it
     property <string> double-click-label: @tr("Double-click opens");
+    // Settings: the view Library comes back to from another module
+    property <string> library-return-label: @tr("Back to Library");
     double-click-measure := Text {
         accessible-role: none;
         visible: false;
         width: 0;
         text: root.double-click-label;
+        font-size: Theme.font-sm;
+    }
+    library-return-measure := Text {
+        accessible-role: none;
+        visible: false;
+        width: 0;
+        text: root.library-return-label;
         font-size: Theme.font-sm;
     }
     // The label column of a row with a control beside it, and a number
@@ -945,6 +958,19 @@ export component SettingsSheet inherits Rectangle {
                                         tips: [@tr("Alt (Option on a Mac) and a double-click open it in Develop"), @tr("Alt (Option on a Mac) and a double-click open it in the Loupe")];
                                         current <=> root.double-click;
                                         selected => { root.double-click-changed(); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    library-return-words := Text { accessible-role: none; text: root.library-return-label; width: root.grid-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
+                                    library-return-row := Segmented {
+                                        height: Theme.input-height;
+                                        name: library-return-words.text;
+                                        options: ["Last view", "Grid"];
+                                        // Settings: the view Library comes back to
+                                        labels: [@tr("Last view"), @tr("Grid")];
+                                        current <=> root.library-return;
+                                        selected => { root.library-return-changed(); }
                                     }
                                 }
                             }

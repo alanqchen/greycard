@@ -386,6 +386,10 @@ pub(crate) struct Settings {
     /// [`DOUBLE_CLICK`], as leniently.
     #[serde(deserialize_with = "double_click_leniently")]
     pub(crate) double_click: String,
+    /// Which view Library comes back to from another module, one of
+    /// [`LIBRARY_RETURN`], as leniently.
+    #[serde(deserialize_with = "library_return_leniently")]
+    pub(crate) library_return: String,
     /// How thick the scroll bars are, one of [`SCROLL_BAR_SIZES`], as
     /// leniently.
     #[serde(deserialize_with = "scroll_bar_size_leniently")]
@@ -452,6 +456,10 @@ pub(crate) const SCROLL_BARS: [&str; 2] = ["Fade", "Stay"];
 /// it; the first is the default.
 pub(crate) const DOUBLE_CLICK: [&str; 2] = ["Loupe", "Develop"];
 
+/// Which view Library comes back to, as the sheet names it; the first,
+/// the view it was left in, is the default.
+pub(crate) const LIBRARY_RETURN: [&str; 2] = ["Last view", "Grid"];
+
 /// The one of `names` that `name` is, or the first for a name that is
 /// none.
 pub(crate) fn named<'a>(names: &[&'a str], name: &str) -> &'a str {
@@ -516,6 +524,14 @@ where
     D: serde::Deserializer<'de>,
 {
     one_of(d, &DOUBLE_CLICK, "double_click")
+}
+
+/// The `library_return` of a file edited by hand, as leniently.
+fn library_return_leniently<'de, D>(d: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    one_of(d, &LIBRARY_RETURN, "library_return")
 }
 
 /// The `scroll_bars` of a file edited by hand, as leniently.
@@ -1013,6 +1029,7 @@ impl Default for Settings {
             scroll_bars: SCROLL_BARS[0].into(),
             photo_controls: SCROLL_BARS[0].into(),
             double_click: DOUBLE_CLICK[0].into(),
+            library_return: LIBRARY_RETURN[0].into(),
             scroll_bar_size: SCROLL_BAR_SIZES[0].into(),
             language: String::new(),
             windows: Default::default(),
@@ -1707,6 +1724,7 @@ mod tests {
             scroll_bars: "Stay".into(),
             photo_controls: "Stay".into(),
             double_click: "Develop".into(),
+            library_return: "Grid".into(),
             scroll_bar_size: "Wide".into(),
             language: "fr".into(),
             windows: [(

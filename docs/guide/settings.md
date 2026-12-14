@@ -184,6 +184,12 @@ Where a double-click on a frame in the grid or the filmstrip opens it:
 **Loupe**, the default, or **Develop**. With **Alt** (**Option** on a
 Mac) held, a double-click opens it in the other one.
 
+### Back to Library
+
+Which view Library shows when you come back to it from Develop or
+another module: **Last view**, the default, is the grid, loupe or
+compare you left it in. **Grid** always opens the grid.
+
 ### Culling
 
 #### Advance to next photo after rating, flag, or label

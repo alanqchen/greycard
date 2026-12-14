@@ -528,6 +528,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     };
     app.set_photo_controls(photo_controls.into());
     app.set_double_click(settings::named(&settings::DOUBLE_CLICK, &remembered.double_click).into());
+    app.set_library_return(
+        settings::named(&settings::LIBRARY_RETURN, &remembered.library_return).into(),
+    );
     app.set_scroll_bar_size(settings::scroll_bar_size_named(&remembered.scroll_bar_size).into());
     // Which curve the panel shows at the start, for a dump of its
     // picture with `GREYCARD_UI_CURVE`.
@@ -2856,6 +2859,7 @@ fn merged(
         scroll_bars,
         photo_controls,
         double_click,
+        library_return,
         scroll_bar_size,
         language,
         windows,
@@ -2949,6 +2953,7 @@ fn merged(
     settings.scroll_bars = scroll_bars;
     settings.photo_controls = photo_controls;
     settings.double_click = double_click;
+    settings.library_return = library_return;
     settings.scroll_bar_size = scroll_bar_size;
     settings.language = language;
     settings.windows = windows;
@@ -3354,6 +3359,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         scroll_bars: String::new(),
         photo_controls: String::new(),
         double_click: String::new(),
+        library_return: String::new(),
         scroll_bar_size: String::new(),
         // Written as the Settings sheet's language is chosen.
         language: String::new(),

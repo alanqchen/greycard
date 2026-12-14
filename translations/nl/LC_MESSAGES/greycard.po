@@ -319,7 +319,7 @@ msgstr "Bibliotheek"
 msgid "Develop"
 msgstr "Ontwikkelen"
 
-#. Library's view switch: the grid of thumbnails
+#. Settings: the view Library comes back to
 #: crates/greycard-slint/ui/app.slint
 msgid "Grid"
 msgstr ""
@@ -3671,6 +3671,12 @@ msgstr "Druk op een toets"
 msgid "Double-click opens"
 msgstr ""
 
+#. Settings: the view Library comes back to from another module
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Back to Library"
+msgstr "Bibliotheek"
+
 #. Sidecars: the move row's count
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "{n} sidecar"
@@ -3884,6 +3890,12 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Alt (Option on a Mac) and a double-click open it in the Loupe"
 msgstr ""
+
+#. Settings: the view Library comes back to
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Last view"
+msgstr "Startweergave"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CULLING"
@@ -12501,14 +12513,6 @@ msgstr "Controleren..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
-
-#, fuzzy
-#~ msgid "Back to Library"
-#~ msgstr "Bibliotheek"
-
-#, fuzzy
-#~ msgid "Last view"
-#~ msgstr "Startweergave"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

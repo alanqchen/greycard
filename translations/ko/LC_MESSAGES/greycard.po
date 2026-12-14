@@ -314,7 +314,7 @@ msgstr "라이브러리"
 msgid "Develop"
 msgstr "현상"
 
-#. Library's view switch: the grid of thumbnails
+#. Settings: the view Library comes back to
 #: crates/greycard-slint/ui/app.slint
 msgid "Grid"
 msgstr ""
@@ -3627,6 +3627,12 @@ msgstr "키를 누르십시오"
 msgid "Double-click opens"
 msgstr ""
 
+#. Settings: the view Library comes back to from another module
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Back to Library"
+msgstr "라이브러리"
+
 #. Sidecars: the move row's count
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "{n} sidecar"
@@ -3838,6 +3844,12 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Alt (Option on a Mac) and a double-click open it in the Loupe"
 msgstr ""
+
+#. Settings: the view Library comes back to
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Last view"
+msgstr "시작 보기"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CULLING"
@@ -12114,14 +12126,6 @@ msgstr "확인 중..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
-
-#, fuzzy
-#~ msgid "Back to Library"
-#~ msgstr "라이브러리"
-
-#, fuzzy
-#~ msgid "Last view"
-#~ msgstr "시작 보기"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

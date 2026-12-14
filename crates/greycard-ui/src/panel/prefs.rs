@@ -930,7 +930,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             tracing::info!("photo controls {name}");
         });
     }
-    // Where a double-click in Library opens a photo.
+    // Where a double-click in Library opens a photo, and which view
+    // Library comes back to.
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         app.on_double_click_changed(move || {
@@ -941,6 +942,18 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             app.set_double_click(name.into());
             keep(&state.borrow(), |s| s.double_click = name.into());
             tracing::info!("double-click opens {name}");
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_library_return_changed(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let name = settings::named(&settings::LIBRARY_RETURN, &app.get_library_return());
+            app.set_library_return(name.into());
+            keep(&state.borrow(), |s| s.library_return = name.into());
+            tracing::info!("back to Library: {name}");
         });
     }
     // The scroll bars' way and size, as the palette is.

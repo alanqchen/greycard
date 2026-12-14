@@ -312,7 +312,7 @@ msgstr "圖庫"
 msgid "Develop"
 msgstr "編修"
 
-#. Library's view switch: the grid of thumbnails
+#. Settings: the view Library comes back to
 #: crates/greycard-slint/ui/app.slint
 msgid "Grid"
 msgstr ""
@@ -3623,6 +3623,12 @@ msgstr "請按一個鍵"
 msgid "Double-click opens"
 msgstr ""
 
+#. Settings: the view Library comes back to from another module
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Back to Library"
+msgstr "圖庫"
+
 #. Sidecars: the move row's count
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "{n} sidecar"
@@ -3834,6 +3840,12 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Alt (Option on a Mac) and a double-click open it in the Loupe"
 msgstr ""
+
+#. Settings: the view Library comes back to
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Last view"
+msgstr "啟動檢視"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CULLING"
@@ -11981,14 +11993,6 @@ msgstr "正在檢查..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
-
-#, fuzzy
-#~ msgid "Back to Library"
-#~ msgstr "圖庫"
-
-#, fuzzy
-#~ msgid "Last view"
-#~ msgstr "啟動檢視"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr "已排入匯出佇列，顯示的是匯出後的樣子。請到它所在的資料夾中編輯。"
