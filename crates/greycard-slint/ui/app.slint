@@ -980,6 +980,24 @@ export component App inherits Window {
         root.cull-asked();
         root.grid-open = false;
     }
+    /// Where a double-click on a photo in Library opens it: "Loupe" or
+    /// "Develop" (Settings).
+    in-out property <string> double-click: "Loupe";
+    callback double-click-changed();
+    /// Whether a double-click with Alt (Option) held, `alt`, or not
+    /// opens the photo in Develop: Alt turns the setting the other way.
+    pure function opens-develop(alt: bool) -> bool {
+        return (root.double-click == "Develop") != alt;
+    }
+    /// A double-click on a grid cell: Library's Loupe on it, or Develop
+    /// by `opens-develop`. The Export module's grid keeps its Loupe.
+    function open-asked(alt: bool) {
+        if (root.workspace == "library" && root.opens-develop(alt)) {
+            root.workspace-asked("develop");
+        } else {
+            root.show-loupe();
+        }
+    }
     /// Library's view by its name, the way its switch, the View menu
     /// and V go: the grid, the Loupe on one photo, or Compare on two
     /// to four (the photos chosen, or the one open and those after
@@ -7148,10 +7166,13 @@ export component App inherits Window {
             // As a double-click in the grid: Library's loupe on it, even
             // with culling left on under the grid (§914). Over the map,
             // the frame's pin close up instead.
-            frame-double-clicked(r) => {
+            frame-double-clicked(r, alt) => {
                 if (root.map-open) {
                     if (!root.sheet-open()) { root.map-go-to-frame(r, true); }
-                } else if (root.lightbox || root.sheet-open() || !root.grid-open) {
+                } else if (root.lightbox || root.sheet-open()) {
+                } else if (root.workspace == "library" && root.opens-develop(alt)) {
+                    root.workspace-asked("develop");
+                } else if (!root.grid-open) {
                 } else if (root.workspace == "export") {
                     if (!root.cull-mode) { root.show-loupe(); }
                 } else {
@@ -7412,7 +7433,7 @@ export component App inherits Window {
         bar-offset(a, b, c) => { return root.bar-offset(a, b, c); }
         bar-drag(a, b, c, d) => { return root.bar-drag(a, b, c, d); }
         bar-awake <=> root.grid-bar-awake;
-        loupe-asked => { root.show-loupe(); }
+        loupe-asked(alt) => { root.open-asked(alt); }
         filter-bar: root.filter-bar;
         filter-text-open <=> root.filter-text-open;
         filter-attribute-open <=> root.filter-attribute-open;
@@ -8823,6 +8844,8 @@ export component App inherits Window {
         scroll-bars-changed => { root.scroll-bars-changed(); }
         photo-controls <=> root.photo-controls;
         photo-controls-changed => { root.photo-controls-changed(); }
+        double-click <=> root.double-click;
+        double-click-changed => { root.double-click-changed(); }
         scroll-bar-size <=> root.scroll-bar-size;
         scroll-bar-size-changed => { root.scroll-bar-size-changed(); }
         languages: root.languages;

@@ -309,6 +309,7 @@ msgstr "보기"
 msgid "Library"
 msgstr "라이브러리"
 
+#. Settings: where a double-click opens a photo
 #: crates/greycard-slint/ui/app.slint
 msgid "Develop"
 msgstr "현상"
@@ -318,7 +319,7 @@ msgstr "현상"
 msgid "Grid"
 msgstr ""
 
-#. Library's view switch: one photo large
+#. Settings: where a double-click opens a photo
 #: crates/greycard-slint/ui/app.slint
 msgid "Loupe"
 msgstr "확대경"
@@ -3621,6 +3622,11 @@ msgstr "시스템"
 msgid "Press a key"
 msgstr "키를 누르십시오"
 
+#. Settings: where a double-click on a photo in Library opens it
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Double-click opens"
+msgstr ""
+
 #. Sidecars: the move row's count
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "{n} sidecar"
@@ -3824,6 +3830,14 @@ msgstr "셀 크기"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Resize with the wheel"
 msgstr "휠로 크기 조절"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Alt (Option on a Mac) and a double-click open it in Develop"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Alt (Option on a Mac) and a double-click open it in the Loupe"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CULLING"
@@ -12100,6 +12114,14 @@ msgstr "확인 중..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
+
+#, fuzzy
+#~ msgid "Back to Library"
+#~ msgstr "라이브러리"
+
+#, fuzzy
+#~ msgid "Last view"
+#~ msgstr "시작 보기"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

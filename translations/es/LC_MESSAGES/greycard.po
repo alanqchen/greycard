@@ -313,6 +313,7 @@ msgstr "Vistas"
 msgid "Library"
 msgstr "Biblioteca"
 
+#. Settings: where a double-click opens a photo
 #: crates/greycard-slint/ui/app.slint
 msgid "Develop"
 msgstr "Revelar"
@@ -322,7 +323,7 @@ msgstr "Revelar"
 msgid "Grid"
 msgstr ""
 
-#. Library's view switch: one photo large
+#. Settings: where a double-click opens a photo
 #: crates/greycard-slint/ui/app.slint
 msgid "Loupe"
 msgstr "Lupa"
@@ -3655,6 +3656,11 @@ msgstr "Sistema"
 msgid "Press a key"
 msgstr "Pulse una tecla"
 
+#. Settings: where a double-click on a photo in Library opens it
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Double-click opens"
+msgstr ""
+
 #. Sidecars: the move row's count
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "{n} sidecar"
@@ -3860,6 +3866,14 @@ msgstr "Miniatura"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Resize with the wheel"
 msgstr "Cambiar tamaño con la rueda"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Alt (Option on a Mac) and a double-click open it in Develop"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Alt (Option on a Mac) and a double-click open it in the Loupe"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CULLING"
@@ -12459,6 +12473,14 @@ msgstr "Comprobando..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "la página de la versión está abierta en el navegador: {url}"
+
+#, fuzzy
+#~ msgid "Back to Library"
+#~ msgstr "Biblioteca"
+
+#, fuzzy
+#~ msgid "Last view"
+#~ msgstr "Vista inicial"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

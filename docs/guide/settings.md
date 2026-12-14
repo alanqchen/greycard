@@ -178,6 +178,12 @@ On by default. Turn it off and **Ctrl+wheel** scrolls the grid and the
 lightbox as the wheel alone does, never resizing them. **+** and **−**
 still resize.
 
+### Double-click opens
+
+Where a double-click on a frame in the grid or the filmstrip opens it:
+**Loupe**, the default, or **Develop**. With **Alt** (**Option** on a
+Mac) held, a double-click opens it in the other one.
+
 ### Culling
 
 #### Advance to next photo after rating, flag, or label

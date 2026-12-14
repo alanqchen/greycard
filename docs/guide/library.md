@@ -60,7 +60,11 @@ right corner in the loupe and compare. The **View** menu has the same
 three.
 
 In the grid, a double-click on a frame, **E** or **Enter** opens
-Library's loupe on it, and **G** goes back; **G** in the grid opens
+Library's loupe on it, and **G** goes back. **Alt** (**Option** on a
+Mac) and a double-click, in the grid or the filmstrip, open the frame
+in Develop instead, and
+[Double-click opens](settings.md#double-click-opens) can make that
+the plain double-click's; **G** in the grid opens
 the loupe or compare as you left it. **V** in the grid opens compare.
 **Esc** in the loupe goes back to the grid too. (With several frames
 selected, the first **Esc** clears the selection.) **D** goes straight

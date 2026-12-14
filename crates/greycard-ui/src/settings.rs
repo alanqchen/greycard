@@ -382,6 +382,10 @@ pub(crate) struct Settings {
     /// in the file reads as the first.
     #[serde(deserialize_with = "photo_controls_leniently")]
     pub(crate) photo_controls: String,
+    /// Where a double-click on a photo in Library opens it, one of
+    /// [`DOUBLE_CLICK`], as leniently.
+    #[serde(deserialize_with = "double_click_leniently")]
+    pub(crate) double_click: String,
     /// How thick the scroll bars are, one of [`SCROLL_BAR_SIZES`], as
     /// leniently.
     #[serde(deserialize_with = "scroll_bar_size_leniently")]
@@ -444,6 +448,20 @@ pub(crate) fn theme_named(name: &str) -> &'static str {
 /// the first is the default.
 pub(crate) const SCROLL_BARS: [&str; 2] = ["Fade", "Stay"];
 
+/// Where a double-click in Library opens a photo, as the sheet names
+/// it; the first is the default.
+pub(crate) const DOUBLE_CLICK: [&str; 2] = ["Loupe", "Develop"];
+
+/// The one of `names` that `name` is, or the first for a name that is
+/// none.
+pub(crate) fn named<'a>(names: &[&'a str], name: &str) -> &'a str {
+    names
+        .iter()
+        .find(|t| **t == name)
+        .copied()
+        .unwrap_or(names[0])
+}
+
 /// The way `name` names, or the first for a name that is none.
 pub(crate) fn scroll_bars_named(name: &str) -> &'static str {
     SCROLL_BARS
@@ -490,6 +508,14 @@ where
     D: serde::Deserializer<'de>,
 {
     one_of(d, &SCROLL_BARS, "photo_controls")
+}
+
+/// The `double_click` of a file edited by hand, as leniently.
+fn double_click_leniently<'de, D>(d: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    one_of(d, &DOUBLE_CLICK, "double_click")
 }
 
 /// The `scroll_bars` of a file edited by hand, as leniently.
@@ -986,6 +1012,7 @@ impl Default for Settings {
             theme: THEMES[0].into(),
             scroll_bars: SCROLL_BARS[0].into(),
             photo_controls: SCROLL_BARS[0].into(),
+            double_click: DOUBLE_CLICK[0].into(),
             scroll_bar_size: SCROLL_BAR_SIZES[0].into(),
             language: String::new(),
             windows: Default::default(),
@@ -1679,6 +1706,7 @@ mod tests {
             theme: "Light".into(),
             scroll_bars: "Stay".into(),
             photo_controls: "Stay".into(),
+            double_click: "Develop".into(),
             scroll_bar_size: "Wide".into(),
             language: "fr".into(),
             windows: [(

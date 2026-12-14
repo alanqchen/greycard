@@ -7376,6 +7376,58 @@ fn a_double_click_in_the_strip_opens_the_loupe_from_the_grid() {
     assert_eq!(state.borrow().current, Some(3));
 }
 
+/// A double-click on strip cell `i`, with Alt held when `alt`.
+fn double_click_strip(app: &App, i: usize, alt: bool) {
+    let (x, y) = crate::testing::strip_cell(app, i);
+    let position = slint::LogicalPosition::new(x, y);
+    let button = slint::platform::PointerEventButton::Left;
+    let alt_key: slint::SharedString = Key::Alt.into();
+    if alt {
+        app.window().dispatch_event(WindowEvent::KeyPressed {
+            text: alt_key.clone(),
+        });
+    }
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    for _ in 0..2 {
+        app.window()
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        app.window()
+            .dispatch_event(WindowEvent::PointerReleased { position, button });
+    }
+    if alt {
+        app.window()
+            .dispatch_event(WindowEvent::KeyReleased { text: alt_key });
+    }
+}
+
+/// Alt and a double-click in the strip open the photo in Develop, from
+/// the grid and from the Loupe; with Develop the setting, a plain one
+/// does, and Alt opens the Loupe.
+#[test]
+fn alt_and_a_double_click_open_the_photo_in_develop() {
+    let (app, state, _worker) = modes_window();
+    app.set_strip_hidden(false);
+    press(&app, "g");
+    crate::testing::settle(&app);
+    double_click_strip(&app, 3, true);
+    assert_eq!(seen(&app, &state), Seen::Develop, "from the grid");
+    assert_eq!(state.borrow().current, Some(3));
+    press(&app, "g");
+    double_click_strip(&app, 1, false);
+    assert_eq!(seen(&app, &state), Seen::CullCamera, "plain: the Loupe");
+    double_click_strip(&app, 2, true);
+    assert_eq!(seen(&app, &state), Seen::Develop, "from the Loupe");
+    assert_eq!(state.borrow().current, Some(2));
+    app.set_double_click("Develop".into());
+    press(&app, "g");
+    double_click_strip(&app, 1, false);
+    assert_eq!(seen(&app, &state), Seen::Develop, "the setting");
+    press(&app, "g");
+    double_click_strip(&app, 3, true);
+    assert_eq!(seen(&app, &state), Seen::CullCamera, "Alt the other way");
+}
+
 /// The culling loupe's Navigator image scales down to at most 512 px on
 /// the long edge and applies flip + quarter turns in `Geometry::matrix`
 /// order.

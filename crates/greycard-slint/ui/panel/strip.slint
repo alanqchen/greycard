@@ -20,7 +20,8 @@ export component Filmstrip inherits Rectangle {
     /// when it was pressed.
     callback frame-clicked(int, bool, bool);
     /// A double-click on a cell: in Library's grid, its loupe on it.
-    callback frame-double-clicked(int);
+    /// A frame double-clicked, and whether Alt (Option) was held.
+    callback frame-double-clicked(int, bool);
     /// A middle click on a frame: its sync onto the rest of the set.
     callback frame-middle-clicked(int);
     /// A press on a cell may be dragged up out of the strip, carrying
@@ -397,6 +398,7 @@ export component Filmstrip inherits Rectangle {
                     }
                     property <bool> ctrl;
                     property <bool> shift;
+                    property <bool> alt;
                     property <bool> menu;
                     property <bool> dragging;
                     property <bool> dragged;
@@ -534,6 +536,7 @@ export component Filmstrip inherits Rectangle {
                             }
                             self.ctrl = e.modifiers.control;
                             self.shift = e.modifiers.shift;
+                            self.alt = e.modifiers.alt;
                             if (e.button == PointerEventButton.left) {
                                 self.down-x = self.mouse-x;
                                 self.down-y = self.mouse-y;
@@ -548,7 +551,7 @@ export component Filmstrip inherits Rectangle {
                         root.frame-clicked(i, self.ctrl, self.shift);
                     }
                     double-clicked => {
-                        if (!self.menu) { root.frame-double-clicked(i); }
+                        if (!self.menu) { root.frame-double-clicked(i, self.alt); }
                     }
                 }
                 // The bottom line, after the cell's press so a click on
