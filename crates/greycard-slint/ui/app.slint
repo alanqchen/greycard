@@ -4073,9 +4073,8 @@ export component App inherits Window {
                 : id == "remove" ? "Retouch" : id == "info" ? "Info" : "Develop");
         }
     }
-    /// The top bar's height, the strips' width, and where the body
-    /// under it starts.
-    out property <length> top-h: Theme.sidebar-strip;
+    /// The top bar's height, and where the body under it starts.
+    out property <length> top-h: Theme.top-bar;
     /// Library's toolbar's height (the Export module's queue's too):
     /// none in Develop, on the map, or in the Export queue's lightbox,
     /// which keeps its own bar. Library's lightbox keeps the toolbar,

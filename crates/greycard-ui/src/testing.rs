@@ -129,7 +129,7 @@ pub(crate) fn cull_toggled(app: &App) {
 }
 
 /// Height of the top bar above the window body.
-pub(crate) const TOP_BAR: f32 = 48.0;
+pub(crate) const TOP_BAR: f32 = 40.0;
 
 /// An App with a folder of eleven frames on it, shown and
 /// focused, on a backend that opens no window.
